@@ -205,12 +205,22 @@ jobs:
           # Record the commit these artifacts were built from, so the report can
           # warn when the branch is stale relative to the run that published it.
           printf '%s\n' "${GITHUB_SHA}" > out/pc/commit.txt
+          # Measure the build from Ninja's own log. Numbers only - the PCH /
+          # unity-build decision gets made on the trend, not on a hunch.
+          python3 tools/build_stats.py "build/${{ matrix.preset }}" \
+            --out out/pc/build-cost.md > /dev/null 2>&1 || true
+          [ -f out/pc/build-cost.md ] || echo '## Build cost' > out/pc/build-cost.md
+          cat out/pc/build-cost.md 2>/dev/null || true
           # The canonical files were created/tee'd above; guarantee they exist
           # even on a total failure so the artifact is never empty-and-missing.
           [ -f out/pc/build.log ] || : > out/pc/build.log
           [ -f out/pc/ctest.log ] || : > out/pc/ctest.log
           BIN="build/${{ matrix.preset }}/bin/spd_pc"
           if [ -x "$BIN" ]; then cp -f "$BIN" out/pc/spd_pc; fi
+          # Keep the raw log so the report's build-cost block survives the
+          # artifact merge (one build-cost.md per matrix leg would clash).
+          cp -f out/pc/build-cost.md \
+            "out/pc/build-cost-${{ matrix.name }}.md" 2>/dev/null || true
           echo "--- collected ---"
           find out -type f -printf '%10s  %p\n' 2>/dev/null | sort -k2 \
             || find out -type f | sort
@@ -332,6 +342,7 @@ jobs:
               [ -f "$f" ] || continue
               cp -f "$f" "artifacts/pc/logs/$name/" 2>/dev/null || true
             done
+            cp -f "$d"/build-cost*.md "artifacts/pc/logs/$name/" 2>/dev/null || true
             if [ -f "$d/spd_pc" ] && [ ! -f artifacts/pc/spd_pc ]; then
               cp -f "$d/spd_pc" artifacts/pc/spd_pc 2>/dev/null || true
             fi
@@ -340,6 +351,24 @@ jobs:
             fi
           done
           echo "matrix legs with artifacts: $found"
+          # Merge the per-leg build-cost reports into one block, release first.
+          : > artifacts/pc/build-cost.md
+          for leg in gcc-release gcc-debug-noexcept clang-release; do
+            f="artifacts/pc/logs/$leg/build-cost-$leg.md"
+            if [ -f "$f" ]; then
+              cat "$f" >> artifacts/pc/build-cost.md
+            fi
+          done
+          # Fall back to whatever legs did report, if the named ones did not.
+          if [ ! -s artifacts/pc/build-cost.md ]; then
+            for f in artifacts/pc/logs/*/build-cost-*.md; do
+              [ -f "$f" ] || continue
+              cat "$f" >> artifacts/pc/build-cost.md
+            done
+          fi
+          [ -s artifacts/pc/build-cost.md ] || \
+            printf '## Build cost\n\nNot measured this run.\n' \
+              > artifacts/pc/build-cost.md
           : > artifacts/pc/build.log.tmp
           cat artifacts/pc/logs/*/build.log > artifacts/pc/build.log.tmp 2>/dev/null || true
           if [ -s artifacts/pc/build.log.tmp ]; then

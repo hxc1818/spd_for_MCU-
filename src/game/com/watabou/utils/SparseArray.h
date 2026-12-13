@@ -26,6 +26,7 @@
 // Random.cpp); no locking is added.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -57,7 +58,7 @@ public:
 			e_[i].value = value;
 			return old;
 		}
-		e_.insert(e_.begin() + static_cast<long>(i), Entry(key, value));
+		e_.insert(e_.begin() + static_cast<std::ptrdiff_t>(i), Entry(key, value));
 		size++;
 		return T();
 	}
@@ -87,7 +88,7 @@ public:
 		const size_t i = lowerBound(key);
 		if (i < e_.size() && e_[i].key == key) {
 			T old = e_[i].value;
-			e_.erase(e_.begin() + static_cast<long>(i));
+			e_.erase(e_.begin() + static_cast<std::ptrdiff_t>(i));
 			size--;
 			return old;
 		}
@@ -139,7 +140,14 @@ public:
 		return keysCache_;
 	}
 	const std::vector<T>& values() const {
-		valuesCache_ = valueList().vec();
+		// Built directly rather than via valueList().vec(): valueList() returns
+		// the ArrayList *by value*, so taking .vec() of the temporary would be a
+		// dangling reference.
+		valuesCache_.clear();
+		valuesCache_.reserve(e_.size());
+		for (size_t i = 0; i < e_.size(); i++) {
+			valuesCache_.push_back(e_[i].value);
+		}
 		return valuesCache_;
 	}
 

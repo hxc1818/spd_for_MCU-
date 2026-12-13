@@ -100,6 +100,12 @@ public:
 	}
 
 	// Java: public Rect union( Rect other )
+	//
+	// NAME DEVIATION, unavoidable: `union` is a C++ keyword, so the Java name
+	// cannot be used. Both `union` overloads (the non-mutating one taking a Rect
+	// and the mutating one taking x,y) become `unionWith`, which keeps the
+	// position, arity and meaning recognisable in a diff. Same reason BArray's
+	// `and`/`or`/`not` are `and_`/`or_`/`not_`.
 	Rect unionWith(const Rect& other) const {
 		Rect result;
 		result.left = left < other.left ? left : other.left;
@@ -187,7 +193,13 @@ public:
 	// `i <= right` (which would overflow at INT_MAX).
 	spd::ArrayList<Point> getPoints() const {
 		spd::ArrayList<Point> points;
-		for (int i = left; i <= right; i++) {
+		// Java's `i <= right` / `j <= bottom` also yield nothing when the rect is
+		// inverted, so the outer/inner guards keep that: an inverted rect must not
+		// fall into the `;; j++` form below and run forever.
+		if (right < left || bottom < top) {
+			return points;
+		}
+		for (int i = left;; i++) {
 			for (int j = top;; j++) {
 				points.add(Point(i, j));
 				if (j == bottom) break;

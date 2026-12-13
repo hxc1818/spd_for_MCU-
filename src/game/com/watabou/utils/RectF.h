@@ -104,6 +104,8 @@ public:
 	}
 
 	// Java: public RectF union( RectF other ) -- returns a NEW RectF.
+	// `union` is a C++ keyword, so both Java `union` overloads are `unionWith`
+	// here (see the same note in Rect.h).
 	RectF unionWith(const RectF& other) const {
 		RectF result;
 		result.left = javaMin(left, other.left);

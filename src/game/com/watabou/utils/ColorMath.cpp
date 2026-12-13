@@ -115,6 +115,11 @@ int ColorMath::interpolate(float p, std::initializer_list<int> colors) {
 	return interpolate(p, colors.begin(), static_cast<int>(colors.size()));
 }
 
+int ColorMath::interpolate(float p, const std::vector<int>& colors) {
+	return interpolate(p, colors.empty() ? nullptr : colors.data(),
+	                   static_cast<int>(colors.size()));
+}
+
 int ColorMath::random(int a, int b) {
 	return interpolate(a, b, ::spd::game::watabou::Random::Float());
 }

@@ -19,13 +19,10 @@ static_assert(std::is_trivially_copyable<PointF>::value,
 static_assert(sizeof(PointF) == 2 * sizeof(float),
               "PointF must be exactly two floats");
 
-// Out-of-line definitions so the constants have one address in the program
-// (C++17 makes constexpr static members implicitly inline, but defining them
-// here keeps the symbol visible to a debugger and matches the Java static
-// fields having storage).
-constexpr float PointF::PI;
-constexpr float PointF::PI2;
-constexpr float PointF::G2R;
+// NOTE: no out-of-line definitions of PI / PI2 / G2R. In C++17 a static
+// constexpr data member is implicitly inline, so it needs no definition and an
+// out-of-line one would be deprecated (-Wdeprecated). Java's static finals have
+// storage; C++17 gives them one address for free.
 
 }  // namespace utils
 }  // namespace watabou

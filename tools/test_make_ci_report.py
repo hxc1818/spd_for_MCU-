@@ -72,6 +72,12 @@ def main():
             ('uf2 detected', '| `pico/spd_pico.uf2` | present |' in rep),
             ('pc binary missing', '| `pc/spd_pc` | **missing** |' in rep),
             ('inline errors shown', 'json.cpp:21:' in rep),
+            # new: the worst error leads, before the title
+            ('first error block present', '## First error' in rep),
+            ('first error is before the title',
+             rep.index('## First error') < rep.index('# spd_mcu CI report')),
+            ('first error names a real file',
+             'src/compat/json.cpp:21:' in rep.split('## First error')[1]),
         ]
         for name, ok in checks:
             print(f"{'PASS' if ok else 'FAIL'}  {name}")
@@ -157,7 +163,40 @@ def main():
         failures += 1
     _sh.rmtree(t, ignore_errors=True)
 
-    # ---- liveness: "never ran" vs "ran" vs "ran, but stale" --------------
+    # ---- adaptive error budget ------------------------------------------
+    # 40 files x 30 errors each = 1200 distinct errors. With a per-file cap of
+    # 12 and a total cap of 120, the report must stay triageable AND must still
+    # report the true count per file, so nothing is silently hidden.
+    with tempfile.TemporaryDirectory() as t:
+        art = Path(t) / 'a'
+        (art / 'pc').mkdir(parents=True)
+        lines = []
+        for f in range(40):
+            for e in range(30):
+                lines.append(
+                    f'src/game/File{f:02d}.cpp:{e + 1}:5: error: '
+                    f'distinct problem {e} in file {f}')
+        (art / 'pc' / 'build.log').write_text('\n'.join(lines))
+        r = subprocess.run([sys.executable, str(TOOL), str(art)],
+                           capture_output=True, text=True)
+        rep = r.stdout
+        shown = rep.count('distinct problem')
+        checks = [
+            ('budget: total shown is capped near 120', shown <= 130),
+            ('budget: report stays short',
+             len(rep.splitlines()) < 900),
+            ('budget: true count per file preserved',
+             '### `src/game/File00.cpp` (30)' in rep),
+            ('budget: overflow is stated',
+             'Budget reached' in rep or 'more in this file' in rep),
+            ('budget: first error still leads', '## First error' in rep),
+        ]
+        for name, ok in checks:
+            print(f"{'PASS' if ok else 'FAIL'}  {name} (shown={shown})")
+            if not ok:
+                failures += 1
+                print(rep[:800])
+
     def run_with_liveness(live_text, env_sha):
         t = tempfile.mkdtemp()
         art = Path(t) / 'a'

@@ -212,22 +212,27 @@ def read_first_sha(root: Path) -> str:
 # --------------------------------------------------------------------------
 
 def collect_errors(logs: list[Path], max_errors: int,
-                   max_per_file: int = 25):
+                   max_per_file: int = 12):
     """Deduplicate diagnostics, grouped by file.
 
-    At M1 scale (~1200 translation units, 235k lines translated) a single bad
-    header can emit hundreds of errors. Two rules keep the report usable:
+    At M1 scale (~1300 translation units) a single bad header emits hundreds of
+    errors, so three budget rules keep the report a triage tool rather than a
+    log dump:
 
       * dedupe on (file, message) - the same error from 40 template
         instantiations is one problem;
-      * cap per file, so one pathological file cannot consume the whole budget
-        and hide every other failing file. Files are ordered by error count,
-        worst first, because that is where a fix unblocks the most.
+      * cap per file, so one pathological file cannot consume the budget;
+      * cap the TOTAL as well - 12 per file times 100 failing files is still
+        1200 lines. The remaining count per file is still reported, so nothing
+        is hidden, only summarised.
+
+    Files are ordered worst-first: a fix in the top file usually unblocks
+    several others.
     """
     seen: set[tuple] = set()
     by_file: dict[str, list[tuple[str, str, str]]] = {}
     totals: dict[str, int] = {}
-    total = 0
+    emitted = 0
     truncated = False
 
     for log in logs:
@@ -248,18 +253,18 @@ def collect_errors(logs: list[Path], max_errors: int,
             if key in seen:
                 continue
             seen.add(key)
+            # Always count it, even if we cannot afford to print it: the count
+            # is what tells the reader how much is hidden.
             totals[fname] = totals.get(fname, 0) + 1
             kept = by_file.setdefault(fname, [])
-            if len(kept) < max_per_file:
-                kept.append((lineno or '?', msg, log.name))
-            if total < max_errors:
-                total += 1
-            else:
+            if len(kept) >= max_per_file or emitted >= max_errors:
                 truncated = True
+                continue
+            kept.append((lineno or '?', msg, log.name))
+            emitted += 1
 
-    # Worst file first: that is where a fix unblocks the most.
     order = sorted(by_file, key=lambda f: (-totals[f], f))
-    return by_file, order, total, truncated, totals
+    return by_file, order, emitted, truncated, totals
 
 
 def build_report(root: Path, max_errors: int, max_lines: int,
@@ -299,6 +304,33 @@ def build_report(root: Path, max_errors: int, max_lines: int,
             'report SHA.')
         add('')
 
+    # ------------------------------------------------------ FIRST ERROR ----
+    # Deliberately before everything else, including the title. When hundreds of
+    # files are failing, the single worst error is what gets read first, and a
+    # summary at the top buries it.
+    first = None
+    for fname in order:
+        items = by_file[fname]
+        if items:
+            first = (fname, items[0], totals.get(fname, len(items)))
+            break
+    if first:
+        fname, (lineno, msg, _src), count_here = first
+        add('## First error')
+        add('')
+        add('```')
+        add(f'{fname}:{lineno}: {msg}')
+        add('```')
+        add('')
+        add(f'This file has **{count_here}** distinct error(s). Full breakdown '
+            f'below.')
+        add('')
+    elif n_errors == 0 and not order:
+        add('## First error')
+        add('')
+        add('**No compiler errors in the published logs.**')
+        add('')
+
     add('# spd_mcu CI report')
     add('')
     if env['GITHUB_REPOSITORY']:
@@ -316,6 +348,22 @@ def build_report(root: Path, max_errors: int, max_lines: int,
         add(f"- run: `{env['GITHUB_RUN_ID']}` (event: `{env['GITHUB_EVENT_NAME']}`)")
     add(f"- artifacts found: {len(files)} file(s), {len(logs)} log(s)")
     add('')
+
+    # ------------------------------------------------------ BUILD COST ----
+    # Measured from Ninja's own .ninja_log when it was published alongside the
+    # artifacts. Numbers only: the PCH / unity-build decision gets made on these
+    # once they show a trend, not on a hunch.
+    cost = root.rglob('build-cost.md')
+    cost_text = ''
+    for p in cost:
+        try:
+            cost_text = p.read_text(encoding='utf-8', errors='replace').strip()
+        except OSError:
+            continue
+        break
+    if cost_text:
+        add(cost_text)
+        add('')
 
     add('## Outcomes')
     add('')
@@ -381,7 +429,7 @@ def build_report(root: Path, max_errors: int, max_lines: int,
         add('')
 
     if order:
-        add(f'## Errors by file (worst first, {max_per_file} shown per file)')
+        add(f'## Errors by file (worst first, up to {max_per_file} shown each)')
         add('')
         for fname in order:
             items = by_file[fname]
@@ -389,16 +437,26 @@ def build_report(root: Path, max_errors: int, max_lines: int,
             more = total_here - len(items)
             add(f"### `{fname}` ({total_here})")
             add('')
-            add('```')
-            for lineno, msg, src in items:
-                add(f"{fname}:{lineno}: {msg}")
-            if more > 0:
-                add(f"...and {more} more in this file")
-            add('```')
+            if items:
+                add('```')
+                for lineno, msg, src in items:
+                    add(f"{fname}:{lineno}: {msg}")
+                if more > 0:
+                    add(f"...and {more} more in this file")
+                add('```')
+            else:
+                add(f'_{total_here} error(s), not shown (error budget for this '
+                    f'file exhausted). Full log in `pc/build.log`._')
             add('')
             if len(out) > max_lines - 5:
                 add('_...report truncated, see the full build logs._')
                 break
+        if truncated:
+            hidden = sum(totals.values()) - n_errors
+            add(f'_Budget reached: {n_errors} error(s) shown, {hidden} further '
+                f'distinct error(s) summarised only by count. See '
+                f'`pc/build.log` for everything._')
+            add('')
     elif n_errors == 0:
         add('## Errors by file')
         add('')
@@ -455,9 +513,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument('artifacts', type=Path, help='downloaded artifacts directory')
     ap.add_argument('--status-out', type=Path, default=None,
                     help='also write status.json here')
-    ap.add_argument('--max-errors', type=int, default=200,
-                    help='total unique errors considered')
-    ap.add_argument('--max-per-file', type=int, default=25,
+    ap.add_argument('--max-errors', type=int, default=120,
+                    help='total errors printed across all files')
+    ap.add_argument('--max-per-file', type=int, default=12,
                     help='errors shown per file, so one bad header cannot hide '
                          'every other failing file')
     ap.add_argument('--max-lines', type=int, default=2000)

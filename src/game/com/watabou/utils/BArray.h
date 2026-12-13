@@ -48,39 +48,57 @@ public:
 
 	// Java: public static boolean[] and( boolean[] a, boolean[] b, boolean[] result )
 	static BoolArray and_(const BoolArray& a, const BoolArray& b, BoolArray* result = nullptr);
+	// Reference form so the Java call site `BArray.and( passable, openSpace, passable )`
+	// translates to `and_(passable, openSpace, passable)` with no `&` to remember.
+	static BoolArray and_(const BoolArray& a, const BoolArray& b, BoolArray& result);
 
 	// Java: public static boolean[] or( boolean[] a, boolean[] b, boolean[] result )
 	//   { return or( a, b, 0, a.length, result ); }
 	static BoolArray or_(const BoolArray& a, const BoolArray& b, BoolArray* result = nullptr);
+	static BoolArray or_(const BoolArray& a, const BoolArray& b, BoolArray& result);
 
 	// Java: public static boolean[] or( boolean[] a, boolean[] b, int offset, int length, boolean[] result )
-	// NOTE the Java loop bound is `i < offset+length` but `result` is allocated
-	// with `new boolean[length]` -- so this overload is only correct when
-	// offset == 0. That inconsistency is in the original; preserved, not fixed,
-	// because "fixing" it would change which cells a caller sees written.
+	//
+	// The offset/length form is used in earnest by Dungeon.java:931 etc.
+	//   BArray.or( level.visited, level.heroFOV, pos, width, level.visited );
+	// where offset != 0 AND result is one of the inputs. That works in Java only
+	// because `result` is non-null there, so the `new boolean[length]` branch is
+	// never taken; writing outside [0,length) is fine because the buffer is the
+	// caller's full-size array. The port reproduces that: a supplied buffer is
+	// used as-is whenever it is large enough, so overlapping in/out (the common
+	// case, a |= b in place) is exactly the Java behaviour.
 	static BoolArray or_(const BoolArray& a, const BoolArray& b, int offset, int length,
 	                     BoolArray* result = nullptr);
+	static BoolArray or_(const BoolArray& a, const BoolArray& b, int offset, int length,
+	                     BoolArray& result);
 
 	// Java: public static boolean[] not( boolean[] a, boolean[] result )
 	static BoolArray not_(const BoolArray& a, BoolArray* result = nullptr);
+	static BoolArray not_(const BoolArray& a, BoolArray& result);
 
 	// Java: public static boolean[] is( int[] a, boolean[] result, int v1 )
 	static BoolArray is(const std::vector<int32_t>& a, int v1, BoolArray* result = nullptr);
+	static BoolArray is(const std::vector<int32_t>& a, int v1, BoolArray& result);
 
 	// Java: public static boolean[] isOneOf( int[] a, boolean[] result, int... v )
 	static BoolArray isOneOf(const std::vector<int32_t>& a, const int32_t* v, int nv,
 	                         BoolArray* result = nullptr);
 	static BoolArray isOneOf(const std::vector<int32_t>& a, std::initializer_list<int32_t> v,
 	                         BoolArray* result = nullptr);
+	static BoolArray isOneOf(const std::vector<int32_t>& a, BoolArray& result,
+	                         std::initializer_list<int32_t> v);
 
 	// Java: public static boolean[] isNot( int[] a, boolean[] result, int v1 )
 	static BoolArray isNot(const std::vector<int32_t>& a, int v1, BoolArray* result = nullptr);
+	static BoolArray isNot(const std::vector<int32_t>& a, int v1, BoolArray& result);
 
 	// Java: public static boolean[] isNotOneOf( int[] a, boolean[] result, int... v )
 	static BoolArray isNotOneOf(const std::vector<int32_t>& a, const int32_t* v, int nv,
 	                            BoolArray* result = nullptr);
 	static BoolArray isNotOneOf(const std::vector<int32_t>& a, std::initializer_list<int32_t> v,
 	                            BoolArray* result = nullptr);
+	static BoolArray isNotOneOf(const std::vector<int32_t>& a, BoolArray& result,
+	                            std::initializer_list<int32_t> v);
 };
 
 }  // namespace utils

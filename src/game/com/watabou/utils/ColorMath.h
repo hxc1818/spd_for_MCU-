@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <initializer_list>
+#include <vector>
 
 namespace spd {
 namespace game {
@@ -48,6 +49,12 @@ public:
 	// Convenience for the common literal form
 	// `ColorMath.interpolate(p, 0xFF0000, 0x00FF00, ...)`.
 	static int interpolate(float p, std::initializer_list<int> colors);
+
+	// For the call site that passes a pre-built array:
+	//   StatusPane.java:337  ColorMath.interpolate(warning, warningColors)
+	// where warningColors is `int[]`. Java passes the array to the vararg
+	// parameter directly (no copying), which this mirrors.
+	static int interpolate(float p, const std::vector<int>& colors);
 
 	// Java: public static int random( int a, int b )
 	//   return interpolate( a, b, Random.Float() );
