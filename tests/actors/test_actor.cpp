@@ -22,11 +22,15 @@
 //     re-add-after-remove re-offset (Java never resets time on remove), the
 //     retained id on re-add, and remove reading the id FIELD (a never-id'd
 //     actor never touches ids) while still calling onRemove.
-//  4. The Char seam: a test-local class literally named Char completes
-//     Actor.h's forward declaration and exercises the documented hook
-//     contract end to end (chars membership, buff scheduling at add,
-//     findChar, clearTime, delayChar), plus the asChar() default for plain
-//     actors. No RTTI anywhere: everything goes through the hooks.
+//  4. The Char seam: the REAL actors.Char port (headless core) provides
+//     asChar()/charPos()/charBuffs(); a test-local SeamChar subclass
+//     completes the two pure methods (act(), javaClassName()) and
+//     exercises the documented hook contract end to end (chars
+//     membership, buff scheduling at add, findChar, clearTime,
+//     delayChar), plus the asChar() default for plain actors. Buffs are
+//     a test-local TestBuff subclass of the real actors.buffs.Buff,
+//     because Char's buff set holds Buffs now. No RTTI anywhere:
+//     everything goes through the hooks.
 //  5. ID lifecycle: lazy allocation, clear() NOT resetting nextID (Java
 //     quirk), restore's free-id takeover (two restored actors may claim the
 //     same free id; registration only happens at add), collision fallback to
@@ -68,6 +72,8 @@
 #include "compat/java_map.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 
 namespace {
 
@@ -110,11 +116,15 @@ void checkBits(float got, int32_t want, const char* what) {
 // `using` declarations -- the C++ spelling of the reflection a Java test
 // would need to call a protected method.
 //
-// The class literally named Char completes Actor.h's forward declaration.
-// It is NOT the real Char port (a later batch); it fulfills the documented
-// seam contract: asChar() == this, charPos() == pos_, charBuffs() == buffs_.
-// It must live at exactly this namespace scope, non-anonymous, or it would
-// be a different type than the one Actor.h declares.
+// SeamChar and TestBuff subclass the REAL Char and Buff ports (their
+// headless cores landed with the buff/char batch): the seam contract that
+// the pre-Char test enforced with a hand-rolled local Char class is now
+// the port's own behaviour, and these two only fill in the two pure
+// methods (act, javaClassName) plus the test counters. They keep the
+// `using` spellings for the protected time math for the same reason
+// TestActor does. Test-local class names (SeamChar/TestBuff/...) never
+// match a production class name, so no test can collide with the game's
+// own symbols.
 // ---------------------------------------------------------------------------
 
 namespace spd {
@@ -184,20 +194,48 @@ public:
     bool act() override { return false; }
 };
 
-class Char : public Actor {
+// The real Char port's minimal concrete subclass. Char.h keeps act() and
+// javaClassName() pure on purpose (every Java subclass spells its own), so
+// the test fills them in; everything else -- asChar/charPos/charBuffs and
+// the whole membership/death surface -- is the port's own code under test.
+class SeamChar : public Char {
 public:
-    int32_t pos_ = 0;
-    std::vector<spd::Ref<Actor>> buffs_;
     int acts = 0;
 
-    Char* asChar() override { return this; }
-    int32_t charPos() const override { return pos_; }
-    std::vector<spd::Ref<Actor>> charBuffs() const override { return buffs_; }
     bool act() override {
         ++acts;
         return false;
     }
-    const char* javaClassName() const override { return "com.testactor.Char"; }
+    const char* javaClassName() const override {
+        return "com.testactor.SeamChar";
+    }
+
+    // The protected time-math exposure, same trick as TestActor. Char's
+    // own spendConstant/spend are SHADOWS of Actor's (the frozen Actor.h
+    // declares them non-virtual); the using-declaration here publishes
+    // the SHADOW, so the gates Char adds are the ones the tests run.
+    using Char::spendConstant;
+    using Char::spend;
+};
+
+// A concrete Buff for the char's set: counts its hooks the way the seam
+// tests need, exposes Actor's protected spendConstant for the time-math
+// section (Buff does not shadow it -- only Char does).
+class TestBuff : public buffs::Buff {
+public:
+    int acts = 0;
+    int onAdds = 0;
+    int onRemoves = 0;
+
+    bool act() override {
+        ++acts;
+        return false;
+    }
+    void onAdd() override { ++onAdds; }
+    void onRemove() override { ++onRemoves; }
+    const char* javaClassName() const override {
+        return "com.testactor.TestBuff";
+    }
 
     using Actor::spendConstant;
 };
@@ -251,12 +289,13 @@ namespace {
 namespace actors = spd::game::com::shatteredpixel::shatteredpixeldungeon::
     actors;
 using actors::Actor;
-using actors::Char;
 using actors::ClockActor;
 using actors::SaveActor;
+using actors::SeamChar;
 using actors::SelfDestructActor;
 using actors::TestActor;
 using actors::TestBlob;
+using actors::TestBuff;
 using actors::TestMob;
 using actors::TestVfx;
 using actors::TurnActor;
@@ -412,14 +451,18 @@ int main() {
                   "postpone never pulls an actor backward");
     }
     {
-        // clearTime pulls the char AND every buff back by now.
-        Char ch;
-        ch.spendConstant(5.0f);
-        auto buff = std::make_shared<TestActor>();
+        // clearTime pulls the char AND every buff back by now. The char
+        // must be Ref-owned now (the real Char::add consults
+        // Actor::chars().contains(selfRefAsActor()) exactly like Java's
+        // chars().contains(this)); a stack instance is outside the port's
+        // ownership contract and would be refused loudly.
+        auto ch = std::make_shared<SeamChar>();
+        ch->spendConstant(5.0f);
+        auto buff = std::make_shared<TestBuff>();
         buff->spendConstant(3.0f);
-        ch.buffs_.push_back(buff);
-        ch.clearTime();
-        checkBits(ch.cooldown(), 0xc0a00000,
+        ch->add(buff);
+        ch->clearTime();
+        checkBits(ch->cooldown(), 0xc0a00000,
                   "clearTime spends -now: the char's time is 0, cooldown "
                   "0 - 5 = -5.0f");
         checkBits(buff->cooldown(), 0xc0e00000,
@@ -589,16 +632,22 @@ int main() {
     }
 
     // ------------------------------------------------------------------
-    // 5. The Char seam end to end.
+    // 5. The Char seam end to end, now over the REAL port: add() puts the
+    //    buffs in the set without scheduling them (the char is not in
+    //    chars() yet -- Java :1235), and Actor::add(char) then schedules
+    //    the whole set through charBuffs().
     // ------------------------------------------------------------------
     Actor::clear();
     {
-        auto ch = std::make_shared<Char>();
-        ch->pos_ = 3;
-        auto b1 = std::make_shared<TestActor>();
-        auto b2 = std::make_shared<TestActor>();
-        ch->buffs_.push_back(b1);
-        ch->buffs_.push_back(b2);
+        auto ch = std::make_shared<SeamChar>();
+        ch->pos = 3;
+        auto b1 = std::make_shared<TestBuff>();
+        auto b2 = std::make_shared<TestBuff>();
+        ch->add(b1);
+        ch->add(b2);
+        check(Actor::all().size() == 0,
+              "add(buff) on an unscheduled char joins the set only "
+              "(Java :1235 gates Actor::add on chars().contains)");
         Actor::add(ch);
         check(Actor::all().size() == 3,
               "add(Char) schedules the char and every buff (:368-374)");
@@ -622,10 +671,10 @@ int main() {
 
         // two chars on one tile: same divergence class as the pick above.
         // The game never produces this, and the pin documents it.
-        auto c1 = std::make_shared<Char>();
-        c1->pos_ = 9;
-        auto c2 = std::make_shared<Char>();
-        c2->pos_ = 9;
+        auto c1 = std::make_shared<SeamChar>();
+        c1->pos = 9;
+        auto c2 = std::make_shared<SeamChar>();
+        c2->pos = 9;
         Actor::add(c1);
         Actor::add(c2);
         check(Actor::findChar(9) == c1.get(),
@@ -1071,10 +1120,10 @@ int main() {
     // ------------------------------------------------------------------
     Actor::clear();
     {
-        auto ch = std::make_shared<Char>();
+        auto ch = std::make_shared<SeamChar>();
         ch->spendConstant(0.5f);
-        auto buff = std::make_shared<TestActor>();
-        ch->buffs_.push_back(buff);
+        auto buff = std::make_shared<TestBuff>();
+        ch->add(buff);
         Actor::delayChar(ch, 0.5f);
         checkBits(ch->cooldown(), 0x3f800000,
                   "delayChar spends on the char: 0.5 + 0.5 -> 1.0f");
