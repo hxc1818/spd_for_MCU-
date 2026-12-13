@@ -54,22 +54,26 @@ jobs:
           cat out/pico/build.log
 
       - name: Static checks
-        # Advisory here: pc.yml gates the merge on these. On pico it must never
-        # be the reason the firmware build produces no diagnostic output, which
-        # is exactly what happened - the job died here and build.log contained
-        # only the 33-byte breadcrumb.
+        # Advisory: these must never block the firmware build, or a lint or
+        # environment failure hides the actual compile output. Same reasoning as
+        # pc.yml, where this exact coupling cost ten rounds.
         continue-on-error: true
         run: |
           set -uo pipefail
           echo "=== static checks ===" | tee -a out/pico/build.log
-          python3 tools/check_presets.py 2>&1 | tee -a out/pico/build.log || \
-            echo "::warning::presets check failed (advisory on pico)"
-          python3 tools/check_cmake.py 2>&1 | tee -a out/pico/build.log || \
-            echo "::warning::cmake static checks failed (advisory on pico)"
-          python3 tools/check_includes.py 2>&1 | tee -a out/pico/build.log || \
-            echo "::warning::include checks failed (advisory on pico)"
-          python3 tools/check_shadowing.py 2>&1 | tee -a out/pico/build.log || \
-            echo "::warning::shadowing checks failed (advisory on pico)"
+          fail=0
+          for t in check_presets check_cmake check_includes check_shadowing \
+                   check_no_rtti check_workflows; do
+            printf '\n--- %s ---\n' "$t" | tee -a out/pico/build.log
+            if python3 "tools/$t.py" >> out/pico/build.log 2>&1; then
+              echo "RESULT $t: PASS" | tee -a out/pico/build.log
+            else
+              rc=$?
+              echo "RESULT $t: FAIL (exit $rc)" | tee -a out/pico/build.log
+              fail=$((fail + 1))
+            fi
+          done
+          echo "static checks failed: $fail of 6" | tee -a out/pico/build.log
           exit 0
 
       - name: Install arm-none-eabi toolchain

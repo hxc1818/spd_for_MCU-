@@ -3,7 +3,20 @@ import json
 import sys
 from pathlib import Path
 
-import yaml
+# A traceback says "the checker is broken". This says "the environment is
+# missing something", which is the actual problem - and that distinction cost ten
+# rounds: static-checks died on this import, its dependants never started,
+# nothing compiled, and every downstream diagnostic reported on a build that
+# never happened. A checker must never fail for an environmental reason without
+# naming the environment as the cause.
+try:
+    import yaml
+except ImportError:  # pragma: no cover - environment guard
+    sys.exit(
+        "check_workflows.py needs PyYAML, which this environment does not have.\n"
+        "  This is an ENVIRONMENT problem, not a code problem.\n"
+        "  Fix: pip install 'pyyaml>=6,<7'\n"
+        "  CI: actions/setup-python does NOT install it; add the pip line.")
 
 ROOT = Path(__file__).resolve().parent.parent
 problems = []

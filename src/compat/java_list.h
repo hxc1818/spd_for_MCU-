@@ -134,7 +134,15 @@ public:
         ArrayList<T>* l_;
         size_t i_ = 0;
     };
-    JavaIterator iterator() { return JavaIterator(this); }
+    // Named javaIterator(), NOT iterator(). C++ forbids a member function from
+    // sharing a name with a type alias in the same scope, and this class already
+    // has `using iterator = std::vector<T>::iterator` for range-for. Renaming
+    // only the *class* was not enough - the function name collides too:
+    //   error: 'ArrayList<T>::JavaIterator ArrayList<T>::iterator()'
+    //          conflicts with a previous declaration
+    // Java call sites written as `list.iterator()` must become
+    // `list.javaIterator()`; range-for (`for (auto& x : list)`) is unaffected.
+    JavaIterator javaIterator() { return JavaIterator(this); }
 
     // Java's List.equals: same size, element-wise equal.
     bool equals(const ArrayList<T>& o) const { return v_ == o.v_; }
