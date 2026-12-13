@@ -27,7 +27,14 @@
 #include <cstring>
 #include <vector>
 
+#include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/watabou/utils/PathFinder.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -100,6 +107,27 @@ const char* const kTimeFreeze =
 const char* const kTimeBubble =
 	"com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle.TimeBubble";
 
+// speed()'s buff factors (Char.java:770-783) and move()'s Vertigo gate.
+const char* const kCripple =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple";
+const char* const kStamina =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Stamina";
+const char* const kAdrenaline =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Adrenaline";
+const char* const kHaste =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Haste";
+const char* const kVertigo =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo";
+
+// isInvulnerable()'s second buff (SpectatorFreeze is declared above with the
+// other pre-existing names).
+const char* const kInvulnerability =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invulnerability";
+
+// properties()'s one buff-derived property (Char.java:1407-1409).
+const char* const kChampionGiant =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy.Giant";
+
 // Java's `new HashSet<>(c)` dedups at merge time; the port's name lists are
 // ArrayLists, so the merge reproduces the Set semantics with this helper.
 // Every entry added to a resistance/immunity list goes through it.
@@ -128,6 +156,30 @@ std::vector<spd::Ref<Actor>> Char::charBuffs() const {
 		out.push_back(b);
 	}
 	return out;
+}
+
+// Java: protected boolean act() (:197-209). Resizes fieldOfView to the level,
+// refreshes it, and throws items off an IMMOVABLE char. The FOV update is now
+// real (Level::updateFieldOfView's mob branch); throwItems() is the loud
+// refusal, and only an IMMOVABLE char reaches it.
+bool Char::act() {
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Char::act(): Dungeon.level is null (Java NPE'd at "
+			"Dungeon.level.length, Char.java:199)");
+	}
+	const size_t len = static_cast<size_t>(Dungeon::level->length());
+	if (fieldOfView.size() != len) {
+		fieldOfView.assign(len, 0);
+	}
+	Dungeon::level->updateFieldOfView(*this, fieldOfView);
+
+	// Java: if (properties().contains(Property.IMMOVABLE)) throwItems();
+	if (properties().contains(Property::IMMOVABLE)) {
+		throwItems();
+	}
+	return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -443,6 +495,239 @@ bool Char::isImmune(const buffs::Buff& effect) const {
 		}
 	}
 	return false;
+}
+
+// ---------------------------------------------------------------------------
+// Combat surface Mob overrides (:689-723).
+// ---------------------------------------------------------------------------
+
+// Java: public int attackSkill(Char target) (:689-691) -- 0 in the base.
+int32_t Char::attackSkill(Char* target) {
+	(void)target;
+	return 0;
+}
+
+// Java: public int defenseSkill(Char enemy) (:693-695) -- 0 in the base.
+int32_t Char::defenseSkill(Char* enemy) {
+	(void)enemy;
+	return 0;
+}
+
+// Java: public int drRoll() (:701-707):
+//   int dr = 0; dr += Random.NormalIntRange(0, Barkskin.currentLevel(this));
+// Barkskin is not ported. With no Barkskin buff attached currentLevel is 0
+// (Barkskin.java:119-125), which is the only representable state -- but the
+// two Random draws are KEPT (NormalIntRange always draws twice, even for an
+// empty range), because dropping them would shift every later draw and break
+// determinism against Java.
+int32_t Char::drRoll() {
+	return spd::game::com::watabou::utils::Random::NormalIntRange(0, 0);
+}
+
+// Java: public int damageRoll() (:709-711) -- 1 in the base.
+int32_t Char::damageRoll() {
+	return 1;
+}
+
+// Java: public int defenseProc(Char enemy, int damage) (:723-755). LOUD
+// REFUSAL: the body needs Earthroot.Armor, ShieldOfLight's tracker, the hero's
+// talent/gear and PrismaticImage; none is ported. Mob::defenseProc refuses for
+// its own prelude too (Mob.cpp).
+int32_t Char::defenseProc(Char* enemy, int32_t damage) {
+	(void)enemy;
+	(void)damage;
+	spd::throwJavaException(
+		"UnsupportedOperationException",
+		"Char::defenseProc() is not implemented yet: it needs Earthroot, "
+		"ShieldOfLight, Hero gear/talents and PrismaticImage (Char.java:"
+		"723-755), which are not ported");
+}
+
+// Java: public boolean canSurpriseAttack() (:786-788) -- true; only Hero and
+// invisible chars override it.
+bool Char::canSurpriseAttack() {
+	return true;
+}
+
+// Java: public float speed() (:770-783).
+//   float speed = baseSpeed;
+//   Cripple /=2, Stamina *=1.5, Adrenaline *=2, Haste *=3, Dread *=2;
+//   speed *= Swiftness/Flow/Bulk.speedBoost(this, glyphLevel(...));
+//
+// The five buff factors are ported exactly (each is a constant). The three
+// glyph factors are omitted: glyphLevel() needs the hero's armor, and with no
+// hero it returns -1 (Char.java:760-767); every glyph's speedBoost returns 1
+// for level -1 (the "no glyph" contract). Documented, not silently dropped.
+float Char::speed() {
+	float speed = baseSpeed;
+	if (this->buff(kCripple) != nullptr) speed /= 2.0f;
+	if (this->buff(kStamina) != nullptr) speed *= 1.5f;
+	if (this->buff(kAdrenaline) != nullptr) speed *= 2.0f;
+	if (this->buff(kHaste) != nullptr) speed *= 3.0f;
+	if (this->buff(kDread) != nullptr) speed *= 2.0f;
+	return speed;
+}
+
+// Java: public float stealth() (:1283-1289):
+//   stealth += Obfuscation.stealthBoost(this, glyphLevel(Obfuscation.class));
+// No glyph -> level -1 -> boost 0 (Obfuscation.java:38-43), the only
+// representable state.
+float Char::stealth() {
+	return 0.0f;
+}
+
+// Java: public boolean isInvulnerable(Class effect) (:1398-1400) -- the
+// argument is unused by the base body, which checks two buffs by class.
+bool Char::isInvulnerable(const char* effect) {
+	(void)effect;
+	return this->buff(kSpectatorFreeze) != nullptr ||
+	       this->buff(kInvulnerability) != nullptr;
+}
+
+// ---------------------------------------------------------------------------
+// Movement (:1291-1336).
+// ---------------------------------------------------------------------------
+
+// Java: public final void move(int step) (:1291-1293)
+void Char::move(int step) {
+	move(step, true);
+}
+
+// Java: public void move(int step, boolean travelling) (:1299-1327).
+//
+// PORTED: Vertigo's random-step redirection (:1301-1309, all guards intact),
+// previousPos bookkeeping, pos assignment.
+// LOUD REFUSALS: Door.leave (:1311-1313) and occupyCell()'s unported parts
+// (Level.cpp documents which). A non-null sprite is refused too: `sprite.
+// visible = Dungeon.level.heroFOV[pos]` needs CharSprite.
+void Char::move(int step, bool travelling) {
+	if (!Dungeon::level) {
+		spd::throwJavaException("NullPointerException",
+			"Char::move(): Dungeon.level is null");
+	}
+	levels::Level& level = *Dungeon::level;
+
+	// Java: if (travelling && Dungeon.level.adjacent(step, pos) &&
+	//             buff(Vertigo.class) != null)
+	if (travelling && level.adjacent(step, pos) && this->buff(kVertigo) != nullptr) {
+		const int32_t newPos =
+			pos + spd::game::com::watabou::utils::PathFinder::NEIGHBOURS8[
+				static_cast<size_t>(spd::game::com::watabou::utils::Random::Int(8))];
+		if (newPos < 0 || newPos >= level.length()) {
+			spd::throwJavaException("ArrayIndexOutOfBoundsException",
+				"Char::move(): Vertigo step out of the map (%d)", newPos);
+		}
+		if (!(level.passable[static_cast<size_t>(newPos)] ||
+		      level.avoid[static_cast<size_t>(newPos)]) ||
+		    (properties().contains(Property::LARGE) &&
+		     !level.openSpace[static_cast<size_t>(newPos)]) ||
+		    Actor::findChar(newPos) != nullptr) {
+			return;  // don't move
+		}
+		step = newPos;
+	}
+
+	if (level.map[static_cast<size_t>(pos)] == levels::Terrain::OPEN_DOOR) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"Char::move(): standing on an open door needs Door::leave "
+			"(Char.java:1311-1313), which is not ported");
+	}
+
+	if (travelling) {
+		previousPos = pos;
+	} else {
+		previousPos = -1;
+	}
+	pos = step;
+
+	// Java: if (this != Dungeon.hero) sprite.visible = heroFOV[pos];
+	// No hero and no sprite are representable here; a sprite refuses loudly.
+	if (sprite != nullptr) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"Char::move(): setting sprite.visible (Char.java:1322-1324) "
+			"needs CharSprite, which is not ported");
+	}
+
+	level.occupyCell(*this);
+}
+
+// Java: public int distance(Char other) (:1329-1331)
+int Char::distance(const Char& other) const {
+	if (!Dungeon::level) {
+		spd::throwJavaException("NullPointerException",
+			"Char::distance(): Dungeon.level is null");
+	}
+	return Dungeon::level->distance(pos, other.pos);
+}
+
+// Java: public boolean[] modifyPassable(boolean[] passable) (:1333-1336) --
+// do nothing by default; some chars can pass over terrain that others can't.
+spd::game::com::watabou::utils::BoolArray& Char::modifyPassable(
+	spd::game::com::watabou::utils::BoolArray& passable) {
+	return passable;
+}
+
+// Java: public void onMotionComplete() (:1338-1342) -- does nothing by
+// default; the main actor thread already accounts for motion.
+void Char::onMotionComplete() {}
+
+// Java: public void onAttackComplete() (:1344-1346) -- next();
+void Char::onAttackComplete() {
+	next();
+}
+
+// Java: public void onOperateComplete() (:1348-1350) -- next();
+void Char::onOperateComplete() {
+	next();
+}
+
+// Java: protected boolean moveSprite(int from, int to) (:312-322). Needs
+// CharSprite.isVisible/parent/move/turnTo/place and the hero FOV; the headless
+// no-sprite case returns true without a visual (Java would NPE) and a real
+// sprite refuses.
+bool Char::moveSprite(int from, int to) {
+	(void)from;
+	(void)to;
+	if (sprite != nullptr) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"Char::moveSprite(): CharSprite is not ported (Char.java:312-322)");
+	}
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// Properties (:1402-1467).
+// ---------------------------------------------------------------------------
+
+// Java: public HashSet<Property> properties() (:1404-1411) -- a COPY, plus
+// LARGE when a ChampionEnemy.Giant buff is attached. The buff's class is the
+// exact name query (Char.buff(Class) is exact); a Giant subclass would have
+// answered in Java too, but no ChampionEnemy class is ported, so only a test
+// double can ever match.
+spd::HashSet<Char::Property> Char::properties() const {
+	spd::HashSet<Property> props = properties_;
+	if (this->buff(kChampionGiant) != nullptr) {
+		props.add(Property::LARGE);
+	}
+	return props;
+}
+
+// Java: public static boolean hasProp(Char ch, Property p) (:1465-1467) --
+// null-safe, exactly like Java.
+bool Char::hasProp(const Char* ch, Property p) {
+	return ch != nullptr && ch->properties().contains(p);
+}
+
+// Java: protected void throwItems() (:211-226) -- LOUD REFUSAL: needs the
+// level's heaps, Heap and Item, and Tengu's bomb item classes, none ported.
+void Char::throwItems() {
+	spd::throwJavaException(
+		"UnsupportedOperationException",
+		"Char::throwItems() is not implemented yet: it needs Heap, Item and "
+		"Tengu's bomb item classes (Char.java:211-226), which are not ported");
 }
 
 // ---------------------------------------------------------------------------

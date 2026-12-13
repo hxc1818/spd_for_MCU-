@@ -341,12 +341,12 @@ public:
 	// Java: public int mobLimit() (:720-722) -- 0 in the base class.
 	int mobLimit() const;
 
-	// Java: public int mobCount() (:724-732). 0 for an empty mobs set
-	// (faithful); an element needs Mob's fields and aborts.
+	// Java: public int mobCount() (:724-732). Sums spawningWeight() over the
+	// enemy non-miniboss mobs of Dungeon.level (not this level), exactly like
+	// Java.
 	int mobCount();
 
-	// Java: public Mob findMob(int pos) (:734-741). Empty set -> null;
-	// an element needs Mob.pos and aborts.
+	// Java: public Mob findMob(int pos) (:734-741)
 	spd::Ref<actors::mobs::Mob> findMob(int pos);
 
 	// Java: public Actor addRespawner() (:745-756). LOUD STUB: MobSpawner.
@@ -422,15 +422,20 @@ public:
 	// signature).
 	int fallCell(bool fallIntoPit);
 
-	// Java: public void occupyCell(Char ch) (:1169-1230). LOUD STUB.
+	// Java: public void occupyCell(Char ch) (:1169-1230). PARTIAL: the plain-
+	// floor path is complete; every branch that would touch an unported
+	// object (blobs, traps, plants, doors, chasm, hero talents, Piranha)
+	// refuses loudly. See Level.cpp.
 	void occupyCell(actors::Char& ch);
 
 	// Java: public void pressCell(int cell) (:1233-1235) -> the private
-	// pressCell(cell, hard). LOUD STUB: Hero, traps, plants, doors, blobs.
+	// pressCell(cell, hard). Same partial policy as occupyCell.
 	void pressCell(int cell);
 
 	// Java: public void updateFieldOfView(Char c, boolean[] fieldOfView)
-	// (:1321-1535). LOUD STUB: ShadowCaster and the Hero sight family.
+	// (:1321-1535). The mob branch is fully ported (ShadowCaster included);
+	// the hero/grass/smoke/SpiritHawk branches refuse loudly when their
+	// exact conditions are reached. See Level.cpp.
 	void updateFieldOfView(actors::Char& c,
 	                       spd::game::com::watabou::utils::BoolArray& fieldOfView);
 
@@ -488,6 +493,9 @@ private:
 
 	// Java: private MobSpawner respawner; (:743)
 	spd::Ref<actors::mobs::MobSpawner> respawner;
+
+	// Java: private void pressCell(int cell, boolean hard) (:1239-1315).
+	void pressCell(int cell, bool hard);
 };
 
 }  // namespace levels

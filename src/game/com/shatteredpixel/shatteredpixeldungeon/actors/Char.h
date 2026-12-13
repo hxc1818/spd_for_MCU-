@@ -22,29 +22,27 @@
 // none has a ported call site, and the class stays useful without them --
 // omitting beats stubbing, because a stub would invite callers the port
 // cannot serve yet:
-//   * act() stays PURE (Java :197-209 resizes fieldOfView via
-//     Dungeon.level.updateFieldOfView and throwItems()s). Java's Char
-//     overrides Actor.act; this port keeps Char abstract with act unported,
-//     so every concrete subclass must still spell its own act() exactly as
-//     every Java subclass does.
 //   * throwItems() (:211-226) -- Dungeon.level.heaps/pathable, Heap, items.
+//     act() below is ported except for this: an IMMOVABLE char refuses loudly.
 //   * name() (:228-230) -- Messages.get(this, "name"); nothing ported reads
 //     a char's display name yet (Buff::name is the ported Messages user).
 //     Trivial to add with the first caller.
 //   * canInteract/interact/interactHero (:232-...) -- Dungeon.level.adjacent.
 //   * the entire combat family (:368-1092: attack/damage/HP bookkeeping,
-//     shielding, glyphLevel, stealth, elemental resist helpers) -- needs
-//     Random, items, glyphs, talents; the Hero/Mob batches own it.
-//   * move/travel (:1291-1327) and distance() -- Dungeon.level terrain,
-//     Vertigo, Door.
-//   * modifyPassable (:1333-1336), onMotionComplete/onAttackComplete/
-//     onOperateComplete (:1338-1350) -- sprite callbacks, no ported caller.
-//   * isInvulnerable (:1398-1400) -- two name queries; goes with the freeze
-//     and Invulnerability buffs that make it meaningful.
-//   * speed() and the baseSpeed consumers -- glyph gear.
-//   * properties()/Property/hasProp (:1402-1467) -- the enum's resistance
-//     tables name dozens of unported classes; resist()/isImmune() below
-//     document their omitted contribution instead of half-porting it.
+//     shielding, glyphLevel, elemental resist helpers) -- needs
+//     Random, items, glyphs, talents; the Hero/Mob batches own it. The
+//     virtual signatures Mob overrides (attackSkill/defenseSkill/drRoll/
+//     damageRoll/defenseProc) are declared here with the base bodies.
+//   * onMotionComplete/onAttackComplete/onOperateComplete (:1338-1350) --
+//     sprite callbacks, no ported caller.
+//   * speed()'s buff/glyph factors and stealth()'s Obfuscation factor: the
+//     base values are ported; each omitted factor is documented in Char.cpp
+//     (all are 1/0 in a world with no gear, which is the only world this
+//     build can represent).
+//   * properties()' resistance/immunity tables (:1413-1463) -- the enum
+//     constants are ported (hasProp needs them), the per-Property class
+//     tables are not: resist()/isImmune() below document their omitted
+//     contribution instead of half-porting it.
 //
 // REPRESENTATION DECISIONS (each pinned where it happens):
 //   * `sprite` stays a field with its Java name but an opaque pointer type;
@@ -53,10 +51,19 @@
 //   * `Alignment` defaults to NEUTRAL: Java's field default is null, which
 //     an enum class cannot express, and NEUTRAL is what every char that
 //     never assigns one behaves as.
-//   * `fieldOfView` is std::vector<bool>, empty == Java's null (Java's only
-//     null-guard, act()'s length check, is unported anyway).
+//   * `fieldOfView` is BoolArray (BArray.h), the port-wide Java boolean[]
+//     representation, empty == Java's null. (An earlier batch had
+//     std::vector<bool> here; changed when Level::updateFieldOfView -- which
+//     takes the very same array -- landed: std::vector<bool> is a bit proxy
+//     and cannot be handed to BArray/ShadowCaster. Type change only, no
+//     behaviour changed.)
 //   * the private `buffs` field becomes `buffs_`: Java names both a field
 //     and a method `buffs`, and C++ cannot.
+//   * Java's every-method-is-virtual: add(Buff)/remove(Buff)/
+//     updateSpriteState()/destroy()/die() are virtual here because Mob
+//     overrides exactly those (Mob.java:527, :543, :783, :967, :1023). The
+//     earlier batch left them non-virtual when no subclass existed; making
+//     them virtual changes no current behaviour and restores Java's dispatch.
 //
 // C++ SHADOW vs VIRTUAL, spend/spendConstant (see the declarations below):
 // frozen Actor.h declares the time-math members non-virtual, so these are
@@ -81,6 +88,7 @@
 #include "compat/java_map.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
 namespace game {
@@ -134,8 +142,9 @@ public:
 	// Java: public int viewDistance = 8; (:191).
 	int32_t viewDistance = 8;
 
-	// Java: public boolean[] fieldOfView = null; (:193).
-	std::vector<bool> fieldOfView;
+	// Java: public boolean[] fieldOfView = null; (:193). BoolArray, see the
+	// representation note above.
+	spd::game::com::watabou::utils::BoolArray fieldOfView;
 
 	// Java (:1296): protected int previousPos = -1.
 	int32_t previousPos = -1;
@@ -151,6 +160,14 @@ public:
 	Char* asChar() override { return this; }
 	int32_t charPos() const override { return pos; }
 	std::vector<spd::Ref<Actor>> charBuffs() const override;
+
+	// -----------------------------------------------------------------
+	// act() (:197-209) -- resize fieldOfView, refresh it, throw items when
+	// IMMOVABLE. Java's Char.act returns false (the Actor loop's "do not
+	// keep processing"); Mob::act calls it for the FOV side effect only.
+	// throwItems() is a loud refusal (see the NOT PORTED list).
+	// -----------------------------------------------------------------
+	bool act() override;
 
 	// -----------------------------------------------------------------
 	// Buff queries (:1183-1218). Java passes Class objects; with -fno-rtti
@@ -174,20 +191,22 @@ public:
 
 	// -----------------------------------------------------------------
 	// Membership (:1220-1281). Java passes the buff object; the port
-	// passes its Ref (Buff::attachTo hands out selfRef()).
+	// passes its Ref (Buff::attachTo hands out selfRef()). Virtual:
+	// Mob overrides both (Mob.java:527, :543).
 	// -----------------------------------------------------------------
-	bool add(const spd::Ref<buffs::Buff>& buff);
-	bool remove(const spd::Ref<buffs::Buff>& buff);
+	virtual bool add(const spd::Ref<buffs::Buff>& buff);
+	virtual bool remove(const spd::Ref<buffs::Buff>& buff);
 	void remove(const char* buffName);
-	void updateSpriteState();
+	virtual void updateSpriteState();
 
 	// -----------------------------------------------------------------
 	// Death (:1094-1147). Java's die takes the damage source to pick a
 	// falling visual; the visual tail is unported, so the parameter is
-	// gone -- see die() in Char.cpp.
+	// gone -- see die() in Char.cpp. Virtual: Mob overrides both
+	// (Mob.java:967 destroy, :1023 die).
 	// -----------------------------------------------------------------
-	void destroy();
-	void die();
+	virtual void destroy();
+	virtual void die();
 	bool isAlive() const;
 	bool isActive() const;
 
@@ -204,6 +223,104 @@ public:
 	bool isImmune(const buffs::Buff& effect) const;
 
 	// -----------------------------------------------------------------
+	// Combat surface Mob overrides (:689-723 base bodies). The full combat
+	// family is NOT PORTED (see the header list); these are the methods
+	// Mob's AI reads or calls, with Char's base bodies:
+	//   * attackSkill/defenseSkill/drRoll/damageRoll -- Java base bodies
+	//     (:689-711), each omitting only gear/buff factors documented in
+	//     Char.cpp.
+	//   * defenseProc -- Java's base body needs Earthroot, ShieldOfLight
+	//     and hero gear; it is a loud refusal here (Char.cpp), like Mob's
+	//     override.
+	// attack() itself is not declared: its body is the unported combat
+	// family, and Mob::doAttack refuses loudly instead of half-applying it.
+	// -----------------------------------------------------------------
+	virtual int32_t attackSkill(Char* target);
+	virtual int32_t defenseSkill(Char* enemy);
+	virtual int32_t drRoll();
+	virtual int32_t damageRoll();
+	virtual int32_t defenseProc(Char* enemy, int32_t damage);
+
+	// Java: public boolean canSurpriseAttack() (:786-788) -- true by default.
+	virtual bool canSurpriseAttack();
+
+	// Java: public float speed() (:770-783) -- baseSpeed with the buff and
+	// glyph factors; the omitted ones are documented in Char.cpp.
+	virtual float speed();
+
+	// Java: public float stealth() (:1283-1289) -- Obfuscation's glyph boost,
+	// 0 with no glyph (the only representable state).
+	virtual float stealth();
+
+	// Java: public boolean isInvulnerable(Class effect) (:1398-1400). The
+	// parameter is the dotted class name; Java's base body ignores it
+	// anyway (it checks two buffs). Virtual like Java.
+	virtual bool isInvulnerable(const char* effect);
+
+	// -----------------------------------------------------------------
+	// Movement (:1291-1336). move(int) is `final` in Java and delegates to
+	// the overridable move(int, boolean) -- Mob overrides the latter.
+	// -----------------------------------------------------------------
+	void move(int step);
+	virtual void move(int step, bool travelling);
+
+	// Java: public int distance(Char other) (:1329-1331).
+	int distance(const Char& other) const;
+
+	// Java: onMotionComplete()/onAttackComplete()/onOperateComplete()
+	// (:1338-1350) -- the sprite callbacks. The base bodies are fully
+	// portable: motion does nothing (the actor thread already accounts for
+	// motion), attack/operate call next(). Virtual like Java; Mob overrides
+	// onAttackComplete().
+	virtual void onMotionComplete();
+	virtual void onAttackComplete();
+	virtual void onOperateComplete();
+
+	// Java: protected boolean moveSprite(int from, int to) (:312-322).
+	// LOUD REFUSAL when a sprite exists; with the headless null sprite it
+	// returns true without a visual (Java would NPE), the same policy
+	// Char::move documents.
+	virtual bool moveSprite(int from, int to);
+
+	// Java: public boolean[] modifyPassable(boolean[] passable) (:1333-1336)
+	// -- identity in the base class; some chars can pass over terrain
+	// others cannot. Returns the same array (Java returns `passable`).
+	virtual spd::game::com::watabou::utils::BoolArray& modifyPassable(
+		spd::game::com::watabou::utils::BoolArray& passable);
+
+	// -----------------------------------------------------------------
+	// Properties (:1402-1467). The enum constants are Java's; the
+	// per-constant resistance/immunity class tables are NOT PORTED (they
+	// name dozens of classes) -- resist()/isImmune() document the omission.
+	// -----------------------------------------------------------------
+	enum class Property {
+		BOSS,
+		MINIBOSS,
+		BOSS_MINION,
+		UNDEAD,
+		DEMONIC,
+		INORGANIC,
+		FIERY,
+		ICY,
+		ACIDIC,
+		ELECTRIC,
+		LARGE,
+		IMMOVABLE,
+		OBJECT,
+		STATIC,
+	};
+
+	// Java: public HashSet<Property> properties() (:1404-1411) -- a copy,
+	// with LARGE added for a ChampionEnemy.Giant buff. const: no Java
+	// subclass mutates the receiver, and Level's hasProp seam takes a
+	// const Char*.
+	spd::HashSet<Property> properties() const;
+
+	// Java: public static boolean hasProp(Char ch, Property p) (:1465-1467)
+	// -- null-safe, exactly like Java.
+	static bool hasProp(const Char* ch, Property p);
+
+	// -----------------------------------------------------------------
 	// Bundlable (:339-366). Key spellings are Java's, verbatim.
 	// -----------------------------------------------------------------
 	void storeInBundle(spd::Bundle& bundle) const override;
@@ -212,6 +329,20 @@ public:
 	// save name, every concrete subclass spells its own.
 
 protected:
+	// Java: protected PathFinder.Path path; (:176). The movement path, owned
+	// by Char and read/mutated by Mob.getCloser(). Protected exactly like
+	// Java (Mob is a subclass).
+	spd::game::com::watabou::utils::PathFinder::Path path;
+
+	// Java: protected HashSet<Property> properties = new HashSet<>(); (:1402)
+	// -- renamed with the trailing underscore because Java also has a method
+	// named properties().
+	spd::HashSet<Property> properties_;
+
+	// Java: protected void throwItems() (:211-226). Loud refusal: Heap,
+	// items and Tengu's bomb items are unported.
+	virtual void throwItems();
+
 	// Java: protected final HashSet<Class> resistances (:1352) and
 	// immunities (:1374). No method of Char collides with these names, so
 	// unlike Buff's they keep the Java spelling. Modelled as ArrayList of

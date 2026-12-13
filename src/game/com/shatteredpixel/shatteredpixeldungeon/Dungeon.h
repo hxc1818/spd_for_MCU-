@@ -41,20 +41,23 @@
 //
 // NOT PORTED (no ported caller and every one needs unported classes):
 //   quickslot/QuickSlotButton/Toolbar state (:188, :259-261), fail()/win()
-//   (:872-888), updateLevelExplored() (:890-894), findPassable()/findPath()/
-//   findStep()/flee() (:1034-1094 -- they need Char.modifyPassable(),
-//   Char.hasProp() and the Amok/Terror/Dread buffs; PathFinder itself IS
-//   ported, so they return with the Hero/Mob batch).
+//   (:872-888), updateLevelExplored() (:890-894).
+//   findPassable()/findPath()/findStep()/flee() (:1034-1094) ARE ported now
+//   (the Mob batch landed): they need Char.modifyPassable(), Char.hasProp(),
+//   the Amok/Terror/Dread name queries and PathFinder, all of which exist.
 #pragma once
 
 #include <array>
 #include <cstdint>
+#include <optional>
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_list.h"
 #include "compat/java_map.h"
 #include "compat/java_string.h"
+#include "game/com/watabou/utils/BArray.h"
+#include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/SparseArray.h"
 
 namespace spd {
@@ -65,6 +68,7 @@ namespace shatteredpixeldungeon {
 
 // Unported dependencies, forward-declared in their Java packages.
 namespace actors {
+class Char;
 namespace hero {
 class Hero;
 }  // namespace hero
@@ -263,6 +267,60 @@ public:
 	// Java: public static void dropToChasm(Item item) (:520-527).
 	// Ported: the droppedItems map is keyed by depth and holds Refs.
 	static void dropToChasm(spd::Ref<items::Item> item);
+
+	// ------------------------------------------------- pathing (:1025-1094)
+	// Java keeps one shared scratch `passable` array; findPassable returns it
+	// and callers (Dungeon.flee) mutate it, so the port returns a reference
+	// too.
+	//
+	// `vis` is any Java boolean[] (the char's fieldOfView): BoolArray.
+	// Java: public static boolean[] findPassable(Char, boolean[] pass,
+	//         boolean[] vis, boolean chars) (:1034-1036)
+	static spd::game::com::watabou::utils::BoolArray& findPassable(
+		actors::Char& ch, spd::game::com::watabou::utils::BoolArray& pass,
+		spd::game::com::watabou::utils::BoolArray& vis, bool chars);
+	// Java: findPassable(..., boolean considerLarge) (:1038-1061)
+	static spd::game::com::watabou::utils::BoolArray& findPassable(
+		actors::Char& ch, spd::game::com::watabou::utils::BoolArray& pass,
+		spd::game::com::watabou::utils::BoolArray& vis, bool chars,
+		bool considerLarge);
+	// Java: public static PathFinder.Path findPath(Char, int, boolean[],
+	//         boolean[], boolean) (:1063-1067). Java's null is an empty
+	//         optional (PathFinder::find never yields an empty path on
+	//         success).
+	static std::optional<spd::game::com::watabou::utils::PathFinder::Path>
+	findPath(actors::Char& ch, int to,
+	         spd::game::com::watabou::utils::BoolArray& pass,
+	         spd::game::com::watabou::utils::BoolArray& vis, bool chars);
+	// Java: public static int findStep(Char, int, boolean[], boolean[],
+	//         boolean) (:1069-1077)
+	static int findStep(actors::Char& ch, int to,
+	                    spd::game::com::watabou::utils::BoolArray& pass,
+	                    spd::game::com::watabou::utils::BoolArray& visible,
+	                    bool chars);
+	// Java: public static int flee(Char, int, boolean[], boolean[],
+	//         boolean) (:1079-1094)
+	static int flee(actors::Char& ch, int from,
+	                spd::game::com::watabou::utils::BoolArray& pass,
+	                spd::game::com::watabou::utils::BoolArray& visible,
+	                bool chars);
+
+	// ------------------------------------------------------------------
+	// SEAM: Dungeon.hero as a Char (Dungeon.java:185).
+	//
+	// Hero is not ported, so `Ref<Hero> hero` cannot be read as a Char from
+	// a translation unit that only forward-declares Hero. Code that needs
+	// only Char-level access to the hero (Mob's AI, Level's FOV) asks
+	// heroChar() instead. Default: nullptr, matching this build's hero.
+	// The Hero port installs a provider returning its instance; tests may
+	// install a stand-in Char. If `hero` is set while no provider is
+	// installed, heroChar() refuses loudly (an unreadable hero is a wiring
+	// bug, not "no hero").
+	// ------------------------------------------------------------------
+	typedef actors::Char* (*HeroCharProvider)();
+	static void setHeroCharProvider(HeroCharProvider provider);
+	static actors::Char* heroChar();
+
 
 	// ------------------------------------------------- limited drop helpers
 	// The five helpers below are fully ported: they depend only on

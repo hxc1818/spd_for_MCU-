@@ -56,6 +56,8 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CounterBuff
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Crab
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll
 //     com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition
 
 // class: com.shatteredpixel.shatteredpixeldungeon.Rankings.Record (Rankings.java:485)
@@ -1213,11 +1215,6 @@ const bool kRegistered_0233 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CausticSlime",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CausticSlime"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Crab (Crab.java:29)
-const bool kRegistered_0234 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Crab",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Crab"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalGuardian (CrystalGuardian.java:46)
 const bool kRegistered_0235 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalGuardian",
@@ -1382,11 +1379,6 @@ const bool kRegistered_0266 = spd::registerClassWithFactory(
 const bool kRegistered_0267 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul.GhoulLifeLink",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul.GhoulLifeLink"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll (Gnoll.java:29)
-const bool kRegistered_0268 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollExile (GnollExile.java:41)
 const bool kRegistered_0269 = spd::registerClassWithFactory(

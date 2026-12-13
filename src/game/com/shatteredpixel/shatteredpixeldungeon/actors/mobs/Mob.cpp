@@ -1,0 +1,2010 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob
+// (SPN v4.0.3). See Mob.h for the scope, the seams and the stub policy.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+
+#include <algorithm>
+#include <cfloat>
+#include <climits>
+#include <cmath>
+#include <cstring>
+#include <limits>
+
+#include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/watabou/utils/GameMath.h"
+#include "game/com/watabou/utils/PathFinder.h"
+#include "game/com/watabou/utils/PointF.h"
+#include "game/com/watabou/utils/Random.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace actors {
+namespace mobs {
+
+using spd::game::com::watabou::utils::GameMath;
+using spd::game::com::watabou::utils::PathFinder;
+using spd::game::com::watabou::utils::PointF;
+using spd::game::com::watabou::utils::Random;
+
+namespace {
+
+// ---------------------------------------------------------------------------
+// Save keys (:154-167), verbatim.
+// ---------------------------------------------------------------------------
+const char* const STATE = "state";
+const char* const SEEN = "seen";
+const char* const TARGET = "target";
+const char* const MAX_LVL = "max_lvl";
+const char* const ENEMY_ID = "enemy_id";
+const char* const SWARM_TIME = "swarm_time";
+const char* const USING_STEALTH = "using_stealth";
+const char* const INVEST_TURNS = "invest_turns";
+const char* const WANDER_POSITIONS = "wander_positions";
+const char* const WANDER_POS_IDX = "wander_pos_idx";
+
+// ---------------------------------------------------------------------------
+// Dotted Java class names. -fno-rtti has no typeid/instanceof: a class test
+// is the exact dotted name (Buff.h's rule). EXACT matching means a subclass
+// answers only if it is ported with its own name check -- every class named
+// here is unported, so no instance can exist at all today, and a future port
+// must revisit the check it satisfies (see each use).
+// ---------------------------------------------------------------------------
+const char* const kAmok =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok";
+const char* const kAllyBuff =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff";
+const char* const kCharm =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm";
+const char* const kDread =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread";
+const char* const kTerror =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror";
+const char* const kSleep =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep";
+const char* const kSoulMark =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SoulMark";
+const char* const kAdrenaline =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Adrenaline";
+const char* const kAggression =
+	"com.shatteredpixel.shatteredpixeldungeon.items.stones."
+	"StoneOfAggression.Aggression";
+const char* const kFeintConfusion =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist."
+	"Feint.AfterImage.FeintConfusion";
+const char* const kPowerBuff =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric."
+	"PowerOfMany.PowerBuff";
+const char* const kIlluminated =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"GuidingLight.Illuminated";
+const char* const kAscensionChallenge =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge";
+const char* const kMindVision =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision";
+const char* const kTimeFreeze =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"TimekeepersHourglass.timeFreeze";
+const char* const kTimeBubble =
+	"com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle.TimeBubble";
+const char* const kShadowAlly =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue."
+	"ShadowClone.ShadowAlly";
+const char* const kDirectableAlly =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.DirectableAlly";
+
+// Java: Sleep.SWS = 1.5f (Sleep.java:31) -- a plain constant, so the Sleep
+// branch of add() is exact even though Sleep itself is unported.
+constexpr float kSleepSWS = 1.5f;
+
+// ---------------------------------------------------------------------------
+// Loud refusal for a dependency that has no port yet (same policy as the
+// registry's unportedClass()).
+// ---------------------------------------------------------------------------
+[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
+	spd::throwJavaException(
+		"UnsupportedOperationException",
+		"%s is not implemented yet: it needs %s, which is not ported", method,
+		dependency);
+}
+
+// Java: Actor.chars().contains(ch) -- object identity, over the scheduler's
+// Char set. charPos() is irrelevant here, so compare the asChar() identity.
+bool charsContains(Char* ch) {
+	if (ch == nullptr) return false;
+	for (const spd::Ref<Actor>& a : Actor::chars()) {
+		if (a->asChar() == ch) return true;
+	}
+	return false;
+}
+
+// Resolve an actor id to a Char exactly like Java's `(Char)Actor.findById(id)`:
+// a missing actor is null, a non-Char actor is a ClassCastException, which the
+// port refuses loudly.
+Char* charById(int32_t id) {
+	const spd::Ref<Actor> a = Actor::findById(id);
+	if (a == nullptr) return nullptr;
+	Char* const c = a->asChar();
+	if (c == nullptr) {
+		spd::throwJavaException(
+			"ClassCastException",
+			"actor id %d is not a Char (Java's (Char) cast would throw)", id);
+	}
+	return c;
+}
+
+// PathFinder.distance[n] with the port's documented out-of-range policy
+// (PathFinder.h's distAt): Java indexes unchecked and throws beyond the map;
+// the port reads "no such cell" as Integer.MAX_VALUE.
+int32_t pathDistanceAt(int32_t n) {
+	if (n < 0 || static_cast<size_t>(n) >= PathFinder::distance.size()) {
+		return INT_MAX;
+	}
+	return PathFinder::distance[static_cast<size_t>(n)];
+}
+
+// spd::Math::round is floor(x+0.5) like Java, but casting NaN/Infinity to int
+// is UB in C++; Java returns 0 / MIN / MAX. Mob.onAdd can feed it NaN when HT
+// is 0 (0/0 float division), so handle that exactly.
+int32_t javaRoundFloat(float v) {
+	if (std::isnan(v)) return 0;
+	if (v >= 2147483647.0f) return INT_MAX;
+	if (v <= -2147483648.0f) return INT_MIN;
+	return spd::Math::round(v);
+}
+
+}  // namespace
+
+// Java: private static ArrayList<Mob> heldAllies = new ArrayList<>(); (:1732)
+spd::ArrayList<spd::Ref<Mob>> Mob::heldAllies;
+
+// ---------------------------------------------------------------------------
+// Construction (:113-143).
+// ---------------------------------------------------------------------------
+
+Mob::Mob() : timeSeenAt(FLT_MAX) {
+	// Java's instance initializer: { actPriority = MOB_PRIO;
+	//                                alignment = Alignment.ENEMY; }
+	actPriority_ = MOB_PRIO;
+	alignment = Alignment::ENEMY;
+
+	// The per-instance AiState objects (Java inner classes capture `this`).
+	SLEEPING = spd::makeRef<Sleeping>(*this);
+	HUNTING = spd::makeRef<Hunting>(*this);
+	INVESTIGATING = spd::makeRef<Investigating>(*this);
+	WANDERING = spd::makeRef<Wandering>(*this);
+	FLEEING = spd::makeRef<Fleeing>(*this);
+	PASSIVE = spd::makeRef<Passive>(*this);
+	state = SLEEPING;
+}
+
+// The Mob-typed Ref the level containers need. Java's GC always had one; the
+// port's ownership contract (construct through spd::makeRef/the registry)
+// guarantees it, and an unmanaged instance refuses loudly.
+spd::Ref<Mob> Mob::selfRef() {
+	if (weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"Mob::selfRef(): this Mob (%s) has no shared owner; construct it "
+			"with spd::makeRef or the class registry",
+			javaClassName());
+	}
+	return std::static_pointer_cast<Mob>(shared_from_this());
+}
+
+// Java's `sprite` field, base-qualified: Mob::sprite() hides it.
+actors::sprites::CharSprite* Mob::spriteField() const {
+	return static_cast<const Char&>(*this).sprite;
+}
+
+// ---------------------------------------------------------------------------
+// onAdd (:144-152).
+// ---------------------------------------------------------------------------
+
+// Java:
+//   if (firstAdded) {
+//       float percent = HP / (float) HT;
+//       HT = Math.round(HT * AscensionChallenge.statModifier(this));
+//       HP = Math.round(HT * percent);
+//       firstAdded = false;
+//   }
+//
+// AscensionChallenge.statModifier is 1 when there is no hero or the hero does
+// not carry AscensionChallenge (AscensionChallenge.java:105-108), which is the
+// only representable state here; a hero WITH the buff needs the unported
+// modifiers map and refuses.
+void Mob::onAdd() {
+	if (!firstAdded) return;
+
+	Char* const hero = Dungeon::heroChar();
+	if (hero != nullptr && hero->buff(kAscensionChallenge) != nullptr) {
+		unportedMethod("Mob::onAdd",
+		               "AscensionChallenge::statModifier's modifiers map "
+		               "(AscensionChallenge.java:109-127)");
+	}
+
+	const float percent = static_cast<float>(HP) / static_cast<float>(HT);
+	const int32_t newHT = javaRoundFloat(static_cast<float>(HT) * 1.0f);
+	HT = newHT;
+	HP = javaRoundFloat(static_cast<float>(HT) * percent);
+	firstAdded = false;
+}
+
+// ---------------------------------------------------------------------------
+// Save (:154-256).
+// ---------------------------------------------------------------------------
+
+// Java: storeInBundle (:169-205), Java's keys verbatim.
+void Mob::storeInBundle(spd::Bundle& bundle) const {
+	Char::storeInBundle(bundle);
+
+	if (state == SLEEPING) {
+		bundle.putString(STATE, Sleeping::TAG);
+	} else if (state == WANDERING) {
+		bundle.putString(STATE, Wandering::TAG);
+	} else if (state == INVESTIGATING) {
+		bundle.putString(STATE, Investigating::TAG);
+	} else if (state == HUNTING) {
+		bundle.putString(STATE, Hunting::TAG);
+	} else if (state == FLEEING) {
+		bundle.putString(STATE, Fleeing::TAG);
+	} else if (state == PASSIVE) {
+		bundle.putString(STATE, Passive::TAG);
+	}
+	bundle.putBool(SEEN, enemySeen);
+	bundle.putInt(TARGET, target);
+	bundle.putInt(MAX_LVL, maxLvl);
+
+	if (enemy != nullptr) {
+		bundle.putInt(ENEMY_ID, enemy->id());
+	}
+
+	bundle.putFloat(SWARM_TIME, timeSeenAt);
+
+	bundle.putBool(USING_STEALTH, usingStealthGamePlay);
+	if (usingStealthGamePlay) {
+		bundle.putInt(INVEST_TURNS, investigatingTurns);
+		if (wanderPositions.has_value()) {
+			// Bundle's int[] adapter is std::vector<int>; int32_t may differ
+			// from int on some targets, so convert element-wise.
+			const std::vector<int> cells(wanderPositions->begin(),
+			                             wanderPositions->end());
+			bundle.putIntArray(WANDER_POSITIONS, cells);
+			bundle.putInt(WANDER_POS_IDX, wanderPosIdx);
+		}
+	}
+}
+
+// Java: restoreFromBundle (:207-251), in Java's exact order -- the stealth
+// restore happens BEFORE the state tag, because activateSteathGameplayBehaviour
+// swaps the state objects and then the tag picks the (possibly new) one.
+void Mob::restoreFromBundle(spd::Bundle& bundle) {
+	Char::restoreFromBundle(bundle);
+
+	if (bundle.getBoolean(USING_STEALTH)) {
+		activateSteathGameplayBehaviour();
+
+		investigatingTurns = bundle.getInt(INVEST_TURNS);
+		if (bundle.contains(WANDER_POSITIONS)) {
+			const std::vector<int> cells = bundle.getIntArray(WANDER_POSITIONS);
+			wanderPositions =
+				std::vector<int32_t>(cells.begin(), cells.end());
+			wanderPosIdx = bundle.getInt(WANDER_POS_IDX);
+		}
+	}
+
+	const std::string stateTag = bundle.getString(STATE);
+	if (stateTag == Sleeping::TAG) {
+		state = SLEEPING;
+	} else if (stateTag == Wandering::TAG) {
+		state = WANDERING;
+	} else if (stateTag == Investigating::TAG) {
+		state = INVESTIGATING;
+	} else if (stateTag == Hunting::TAG) {
+		state = HUNTING;
+	} else if (stateTag == Fleeing::TAG) {
+		state = FLEEING;
+	} else if (stateTag == Passive::TAG) {
+		state = PASSIVE;
+	}
+
+	enemySeen = bundle.getBoolean(SEEN);
+	target = bundle.getInt(TARGET);
+	maxLvl = bundle.getInt(MAX_LVL);
+	if (bundle.contains(ENEMY_ID)) {
+		enemyID = bundle.getInt(ENEMY_ID);
+	}
+	timeSeenAt = bundle.getFloat(SWARM_TIME);
+
+	// no need to actually save this, must be false
+	firstAdded = false;
+}
+
+// Java: public void restoreEnemy() (:253-256)
+void Mob::restoreEnemy() {
+	if (enemyID != -1 && enemy == nullptr) {
+		enemy = charById(enemyID);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Sprite (:258-260) -- LOUD REFUSAL.
+// ---------------------------------------------------------------------------
+
+// Java: public CharSprite sprite() { return Reflection.newInstance(
+//     spriteClass); } -- the sprite package is unported and the class registry
+// has no CharSprite entries, so this always refuses.
+actors::sprites::CharSprite* Mob::sprite() {
+	unportedMethod("Mob::sprite()",
+	               "CharSprite and Reflection.newInstance(spriteClass) "
+	               "(Mob.java:258-260)");
+}
+
+// ---------------------------------------------------------------------------
+// FOV access.
+// ---------------------------------------------------------------------------
+
+// Java indexes fieldOfView directly in the AI, which NPEs/AIOOBEs on a null or
+// stale array. The port refuses loudly instead of reading out of bounds.
+bool Mob::fovAt(int pos) const {
+	if (!Dungeon::level ||
+	    fieldOfView.size() != static_cast<size_t>(Dungeon::level->length())) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"fieldOfView is null or stale for %s (Java NPE'd/AIOOBE'd)",
+			javaClassName());
+	}
+	if (pos < 0 || static_cast<size_t>(pos) >= fieldOfView.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"fieldOfView[%d] outside the %d-cell level", pos,
+			static_cast<int>(fieldOfView.size()));
+	}
+	return fieldOfView[static_cast<size_t>(pos)] != 0;
+}
+
+// Dungeon.level for direct dereferences. Java throws NullPointerException; the
+// port has no null Ref dereference.
+levels::Level& Mob::requireLevel() {
+	if (!Dungeon::level) {
+		spd::throwJavaException("NullPointerException",
+		                        "Mob: Dungeon.level is null");
+	}
+	return *Dungeon::level;
+}
+
+// ---------------------------------------------------------------------------
+// The turn (:262-344).
+// ---------------------------------------------------------------------------
+
+// Java: protected boolean act() (:262-313).
+bool Mob::act() {
+	Char::act();
+
+	bool justAlerted = alerted;
+	alerted = false;
+
+	if (justAlerted) {
+		if (spriteField() != nullptr) {
+			unportedMethod("Mob::act()", "CharSprite::showAlert (Mob.java:271)");
+		}
+	} else {
+		if (spriteField() != nullptr) {
+			unportedMethod("Mob::act()",
+			               "CharSprite::hideAlert/hideLost/hideInvestigate "
+			               "(Mob.java:274-276)");
+		}
+	}
+
+	if (paralysed > 0) {
+		enemySeen = false;
+		processSwarmIntel(false);
+		spend(TICK);
+		return true;
+	}
+
+	if (buff(kTerror) != nullptr || buff(kDread) != nullptr) {
+		state = FLEEING;
+	}
+
+	enemy = chooseEnemy();
+
+	const bool enemyInFOV = enemy != nullptr && enemy->isAlive() &&
+	                        fovAt(enemy->pos) && enemy->invisible <= 0;
+
+	// prevents action, but still updates enemy seen status
+	if (buff(kFeintConfusion) != nullptr) {
+		enemySeen = enemyInFOV;
+		spend(TICK);
+		return true;
+	}
+
+	const spd::Ref<AiState> curState = state;
+	if (state == nullptr) {
+		spd::throwJavaException("NullPointerException",
+		                        "Mob::act(): state is null");
+	}
+	const bool result = state->act(enemyInFOV, justAlerted);
+
+	// if we just swapped into hunting, this gets processed again
+	processSwarmIntel(enemyInFOV && state == curState);
+
+	// for updating hero FOV
+	if (buff(kPowerBuff) != nullptr) {
+		unportedMethod("Mob::act()",
+		               "Dungeon.level.updateFieldOfView(this, fieldOfView) "
+		               "and GameScene::updateFog (Mob.java:307-310); both are "
+		               "refused here so no half of the pair can drift");
+	}
+
+	return result;
+}
+
+// Java: protected void processSwarmIntel(boolean enemyInFOV) (:317-339).
+void Mob::processSwarmIntel(bool enemyInFOV) {
+	if (alignment == Alignment::ENEMY && state == HUNTING &&
+	    Dungeon::isChallenged(Challenges::SWARM_INTELLIGENCE) &&
+	    enemyInFOV && enemy != nullptr &&
+	    enemy->alignment == Alignment::ALLY) {
+
+		if (timeSeenAt >= Actor::now()) {
+			timeSeenAt = Actor::now() - 1.0f;  // starts at 2
+		}
+
+		const int range = swarmAlertRange();
+		if (!Dungeon::level) {
+			spd::throwJavaException("NullPointerException",
+				"Mob::processSwarmIntel(): Dungeon.level is null");
+		}
+		for (const spd::Ref<Mob>& mob : Dungeon::level->mobs) {
+			if (mob->alignment == Alignment::ENEMY && mob->paralysed <= 0 &&
+			    Dungeon::level->distance(pos, mob->pos) <= range &&
+			    mob->state != mob->HUNTING) {
+				mob->beckon(enemy->pos);
+			}
+		}
+		// Java: Buff.affect(Dungeon.hero, SwarmIntelTracker.class);
+		unportedMethod("Mob::processSwarmIntel()",
+		               "Dungeon.hero and SwarmIntelTracker (Mob.java:335)");
+	} else {
+		timeSeenAt = FLT_MAX;
+	}
+}
+
+// Java: public int swarmAlertRange() (:341-344)
+//   int range = 2*(int)Math.max(now() - timeSeenAt, 0);
+//   return (int)GameMath.gate(0, range, 12);
+int Mob::swarmAlertRange() {
+	const float elapsed = Actor::now() - timeSeenAt;
+	const int32_t cast = spd::Math::toInt(spd::Math::max(elapsed, 0.0f));
+	// Java int arithmetic wraps; C++ signed overflow is UB.
+	const int32_t range =
+		static_cast<int32_t>(static_cast<uint32_t>(2) *
+		                     static_cast<uint32_t>(cast));
+	return spd::Math::toInt(GameMath::gate(0.0f, static_cast<float>(range),
+	                                      12.0f));
+}
+
+// Java: @Override public void fixTime(float decrement) (:346-352).
+// C++ SHADOW of the non-virtual Actor::fixTime(float) -- see Mob.h.
+void Mob::fixTime(float decrement) {
+	if (swarmAlertRange() > 0) {
+		timeSeenAt -= decrement;
+	}
+	Actor::fixTime(decrement);
+}
+
+// ---------------------------------------------------------------------------
+// Targeting (:357-524).
+// ---------------------------------------------------------------------------
+
+// Java: protected Char chooseEnemy() (:357-524).
+//
+// DEVIATION (documented, same class as Actor.h's HashSet note): Java collects
+// candidates in a HashSet<Char> and iterates it in identity-hash order. The
+// compat HashSet iterates in INSERTION order, so the port is deterministic
+// where Java was not; ties in the selection loop are resolved by that order.
+// The selection rules themselves (including Java's `&&`/`||` precedence bug in
+// the last else-if, reproduced with explicit parentheses) are verbatim.
+Char* Mob::chooseEnemy() {
+	// Dread/Terror force the source as the enemy.
+	if (const spd::Ref<buffs::Buff> dread = buff(kDread); dread != nullptr) {
+		Char* const source = charById(dread->buffObject());
+		if (source != nullptr) return source;
+	}
+	if (const spd::Ref<buffs::Buff> terror = buff(kTerror); terror != nullptr) {
+		Char* const source = charById(terror->buffObject());
+		if (source != nullptr) return source;
+	}
+
+	if (!Dungeon::level) {
+		spd::throwJavaException("NullPointerException",
+			"Mob::chooseEnemy(): Dungeon.level is null");
+	}
+	levels::Level& level = *Dungeon::level;
+
+	// if we are an alert enemy, auto-hunt a target that is affected by
+	// aggression, even another enemy
+	if ((alignment == Alignment::ENEMY || buff(kAmok) != nullptr) &&
+	    state != PASSIVE && state != SLEEPING) {
+		if (enemy != nullptr && enemy->buff(kAggression) != nullptr) {
+			state = HUNTING;
+			return enemy;
+		}
+		for (const spd::Ref<Actor>& a : Actor::chars()) {
+			Char* const ch = a->asChar();
+			SPD_ASSERT(ch != nullptr, "Mob::chooseEnemy: chars() held a non-Char");
+			if (ch != this && fovAt(ch->pos) &&
+			    ch->buff(kAggression) != nullptr) {
+				state = HUNTING;
+				return ch;
+			}
+		}
+	}
+
+	// find a new enemy if..
+	bool newEnemy = false;
+	// we have no enemy, or the current one is dead/missing
+	if (enemy == nullptr || !enemy->isAlive() || !charsContains(enemy) ||
+	    state == WANDERING) {
+		newEnemy = true;
+		// We are amoked and current enemy is the hero
+	} else if (buff(kAmok) != nullptr && enemy == Dungeon::heroChar()) {
+		newEnemy = true;
+		// We are charmed and current enemy is what charmed us
+	} else if (const spd::Ref<buffs::Buff> charm = buff(kCharm);
+	           charm != nullptr && charm->buffObject() == enemy->id()) {
+		newEnemy = true;
+	}
+
+	// additionally, if we are an ally, find a new enemy if...
+	if (!newEnemy && alignment == Alignment::ALLY) {
+		// current enemy is also an ally
+		if (enemy->alignment == Alignment::ALLY) {
+			newEnemy = true;
+			// current enemy is invulnerable
+		} else if (enemy->isInvulnerable(javaClassName())) {
+			newEnemy = true;
+		}
+	}
+
+	if (!newEnemy) {
+		return enemy;
+	}
+
+	spd::HashSet<Char*> enemies;
+
+	// if we are amoked...
+	const spd::Ref<buffs::Buff> amok = buff(kAmok);
+	if (amok != nullptr) {
+		// try to find an enemy mob to attack first.
+		for (const spd::Ref<Mob>& mob : level.mobs) {
+			if (mob->alignment == Alignment::ENEMY && mob.get() != this &&
+			    fovAt(mob->pos) && mob->invisible <= 0) {
+				enemies.add(mob.get());
+			}
+		}
+		if (enemies.isEmpty()) {
+			// try to find ally mobs to attack second.
+			for (const spd::Ref<Mob>& mob : level.mobs) {
+				if (mob->alignment == Alignment::ALLY && mob.get() != this &&
+				    fovAt(mob->pos) && mob->invisible <= 0) {
+					enemies.add(mob.get());
+				}
+			}
+			if (enemies.isEmpty()) {
+				// try to find the hero third
+				Char* const hero = Dungeon::heroChar();
+				// Headless: no hero -> no candidate (Java would NPE here).
+				if (hero != nullptr && fovAt(hero->pos) &&
+				    hero->invisible <= 0) {
+					enemies.add(hero);
+				}
+			}
+		}
+
+		// if we are an ally...
+	} else if (alignment == Alignment::ALLY) {
+		// look for hostile mobs to attack
+		for (const spd::Ref<Mob>& mob : level.mobs) {
+			if (mob->alignment == Alignment::ENEMY && fovAt(mob->pos) &&
+			    mob->invisible <= 0 &&
+			    !mob->isInvulnerable(javaClassName())) {
+				// do not target passive mobs
+				// intelligent allies also don't target mobs which are
+				// wandering or asleep
+				if (mob->state != mob->PASSIVE &&
+				    (!intelligentAlly ||
+				     (mob->state != mob->SLEEPING &&
+				      mob->state != mob->WANDERING))) {
+					enemies.add(mob.get());
+				}
+			}
+		}
+
+		// if we are an enemy...
+	} else if (alignment == Alignment::ENEMY) {
+		// look for ally mobs to attack
+		for (const spd::Ref<Mob>& mob : level.mobs) {
+			if (mob->alignment == Alignment::ALLY && fovAt(mob->pos) &&
+			    mob->invisible <= 0) {
+				enemies.add(mob.get());
+			}
+		}
+
+		// and look for the hero -- headless: absent when there is no hero.
+		Char* const hero = Dungeon::heroChar();
+		if (hero != nullptr && fovAt(hero->pos) && hero->invisible <= 0) {
+			enemies.add(hero);
+		}
+	}
+
+	// do not target anything that's charming us
+	if (const spd::Ref<buffs::Buff> charm = buff(kCharm); charm != nullptr) {
+		Char* const source = charById(charm->buffObject());
+		if (source != nullptr && enemies.contains(source) &&
+		    enemies.size() > 1) {
+			enemies.remove(source);
+		}
+	}
+
+	// neutral characters in particular do not choose enemies.
+	if (enemies.isEmpty()) {
+		return nullptr;
+	}
+
+	// go after the closest potential enemy, preferring enemies that can be
+	// reached/attacked, and the hero if two are equidistant
+	PathFinder::buildDistanceMap(
+		pos, Dungeon::findPassable(*this, level.passable, fieldOfView, true));
+	Char* closest = nullptr;
+	int closestDist = INT_MAX;
+
+	for (Char* curr : enemies) {
+		int currDist = INT_MAX;
+		// we aren't trying to move into the target, just toward them
+		for (int i : PathFinder::NEIGHBOURS8) {
+			const int32_t d = pathDistanceAt(curr->pos + i);
+			if (d < currDist) currDist = d;
+		}
+		if (closest == nullptr) {
+			closest = curr;
+			closestDist = currDist;
+		} else if (canAttack(closest) && !canAttack(curr)) {
+			continue;
+		} else if ((canAttack(curr) && !canAttack(closest)) ||
+		           (currDist < closestDist)) {
+			closest = curr;
+		} else if ((curr == Dungeon::heroChar() &&
+		            currDist == closestDist) ||
+		           (canAttack(curr) && canAttack(closest))) {
+			// Java's precedence: (curr == hero && equal dist) || (both
+			// attackable), reproduced exactly.
+			closest = curr;
+		}
+	}
+	// if we were going to target the hero, but an afterimage exists, target
+	// that instead. Feint.AfterImage is unported, so no instance can exist;
+	// a future port must restore this loop.
+
+	return closest;
+}
+
+// Java: @Override public boolean add(Buff buff) (:526-540)
+bool Mob::add(const spd::Ref<buffs::Buff>& buff) {
+	if (Char::add(buff)) {
+		if (buff->isInstanceOf(kAmok) || buff->isInstanceOf(kAllyBuff)) {
+			state = HUNTING;
+		} else if (buff->isInstanceOf(kTerror) ||
+		           buff->isInstanceOf(kDread)) {
+			state = FLEEING;
+		} else if (buff->isInstanceOf(kSleep)) {
+			state = SLEEPING;
+			postpone(kSleepSWS);
+		}
+		return true;
+	}
+	return false;
+}
+
+// Java: @Override public boolean remove(Buff buff) (:542-557)
+bool Mob::remove(const spd::Ref<buffs::Buff>& buff) {
+	if (Char::remove(buff)) {
+		if (state == FLEEING &&
+		    ((buff->isInstanceOf(kTerror) && this->buff(kDread) == nullptr) ||
+		     (buff->isInstanceOf(kDread) && this->buff(kTerror) == nullptr))) {
+			if (enemySeen) {
+				if (spriteField() != nullptr) {
+					unportedMethod(
+						"Mob::remove(Buff)",
+						"CharSprite::showStatus and Messages.get(this, "
+						"\"rage\") (Mob.java:548)");
+				}
+				state = HUNTING;
+			} else {
+				state = WANDERING;
+			}
+		}
+		return true;
+	}
+	return false;
+}
+
+// Java: protected boolean canAttack(Char enemy) (:559-569)
+bool Mob::canAttack(Char* enemy) {
+	if (enemy == nullptr) {
+		// Java NPEs at enemy.pos; refuse instead of UB.
+		spd::throwJavaException("NullPointerException",
+			"Mob::canAttack(): enemy is null");
+	}
+	if (!Dungeon::level) {
+		spd::throwJavaException("NullPointerException",
+			"Mob::canAttack(): Dungeon.level is null");
+	}
+	if (Dungeon::level->adjacent(pos, enemy->pos)) {
+		return true;
+	}
+	// Java: for (ChampionEnemy buff : buffs(ChampionEnemy.class))
+	//           if (buff.canAttackWithExtraReach(enemy)) return true;
+	if (!buffs("com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+	           "ChampionEnemy")
+	         .isEmpty()) {
+		unportedMethod("Mob::canAttack()",
+		               "ChampionEnemy::canAttackWithExtraReach "
+		               "(Mob.java:563-567)");
+	}
+	return false;
+}
+
+// ---------------------------------------------------------------------------
+// Movement (:571-727).
+// ---------------------------------------------------------------------------
+
+// Java: private boolean cellIsPathable(int cell) (:571-589)
+bool Mob::cellIsPathable(int cell) {
+	if (!Dungeon::level) {
+		spd::throwJavaException("NullPointerException",
+			"Mob::cellIsPathable(): Dungeon.level is null");
+	}
+	levels::Level& level = *Dungeon::level;
+	if (cell < 0 || cell >= level.length()) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+			"Mob::cellIsPathable(%d): outside the level", cell);
+	}
+	const size_t at = static_cast<size_t>(cell);
+
+	if (!level.passable[at]) {
+		if (flying || buff(kAmok) != nullptr) {
+			if (!level.avoid[at]) {
+				return false;
+			}
+		} else {
+			return false;
+		}
+	}
+	if (Char::hasProp(this, Property::LARGE) && !level.openSpace[at]) {
+		return false;
+	}
+	if (Actor::findChar(cell) != nullptr) {
+		return false;
+	}
+	return true;
+}
+
+// Java: protected boolean getCloser(int target) (:591-713).
+// The path bookkeeping is verbatim; Java's `path = null` is the port's empty
+// path (every read checks null or emptiness first).
+bool Mob::getCloser(int target) {
+	if (!Dungeon::level) {
+		spd::throwJavaException("NullPointerException",
+			"Mob::getCloser(): Dungeon.level is null");
+	}
+	levels::Level& level = *Dungeon::level;
+
+	if (rooted || target == pos || !level.insideMap(target)) {
+		return false;
+	}
+
+	int step = -1;
+
+	if (level.adjacent(pos, target)) {
+		path.clear();  // Java: path = null
+
+		if (cellIsPathable(target)) {
+			step = target;
+		}
+	} else {
+		bool newPath = false;
+		const float longFactor = state == WANDERING ? 2.0f : 1.33f;
+		// scrap the current path if it's empty, no longer connects to the
+		// current location, or if it's quite inefficient and checking again
+		// may result in a much better path (mobs are much more tolerant of
+		// inefficient paths if wandering)
+		if (path.isEmpty() || !level.adjacent(pos, path.getFirst()) ||
+		    static_cast<float>(path.size()) >
+		        longFactor * static_cast<float>(level.distance(pos, target))) {
+			newPath = true;
+		} else if (path.getLast() != target) {
+			// if the new target is adjacent to the end of the path, adjust for
+			// that rather than scrapping the whole path.
+			if (level.adjacent(target, path.getLast())) {
+				const int last = path.removeLast();
+
+				if (path.isEmpty()) {
+					// shorten for a closer one
+					if (level.adjacent(target, pos)) {
+						path.add(target);
+						// extend the path for a further target
+					} else {
+						path.add(last);
+						path.add(target);
+					}
+				} else {
+					// if the new target is simply 1 earlier in the path
+					// shorten the path
+					if (path.getLast() == target) {
+						// (empty branch in Java too)
+						// if the new target is closer/same, need to modify
+						// end of path
+					} else if (level.adjacent(target, path.getLast())) {
+						path.add(target);
+						// if the new target is further away, need to extend
+						// the path
+					} else {
+						path.add(last);
+						path.add(target);
+					}
+				}
+			} else {
+				newPath = true;
+			}
+		}
+
+		// checks if the next cell along the current path can be stepped into
+		if (!newPath) {
+			const int nextCell = path.removeFirst();
+			if (!cellIsPathable(nextCell)) {
+				newPath = true;
+				// If the next cell on the path can't be moved into, see if
+				// there is another cell that could replace it
+				if (!path.isEmpty()) {
+					for (int i : PathFinder::NEIGHBOURS8) {
+						if (level.adjacent(pos, nextCell + i) &&
+						    level.adjacent(nextCell + i, path.getFirst())) {
+							if (cellIsPathable(nextCell + i)) {
+								path.addFirst(nextCell + i);
+								newPath = false;
+								break;
+							}
+						}
+					}
+				}
+			} else {
+				path.addFirst(nextCell);
+			}
+		}
+
+		// generate a new path
+		if (newPath) {
+			// If we aren't hunting, always take a full path
+			const std::optional<PathFinder::Path> full = Dungeon::findPath(
+				*this, target, level.passable, fieldOfView, true);
+			if (state != HUNTING && state != INVESTIGATING) {
+				path = full.value_or(PathFinder::Path());
+			} else {
+				// otherwise, check if other characters are forcing us to take
+				// a very slow route and don't try to go around them yet in
+				// response, basically assume their blockage is temporary
+				const std::optional<PathFinder::Path> ignoreChars =
+					Dungeon::findPath(*this, target, level.passable,
+					                  fieldOfView, false);
+				if (ignoreChars.has_value() &&
+				    (!full.has_value() ||
+				     full->size() > 2 * ignoreChars->size())) {
+					// check if first cell of shorter path is valid. If it is,
+					// use new shorter path. Otherwise do nothing and wait.
+					path = *ignoreChars;
+					if (!cellIsPathable(ignoreChars->getFirst())) {
+						return false;
+					}
+				} else {
+					path = full.value_or(PathFinder::Path());
+				}
+			}
+		}
+
+		if (!path.isEmpty()) {
+			step = path.removeFirst();
+		} else {
+			return false;
+		}
+	}
+	if (step != -1) {
+		Char::move(step);
+		return true;
+	}
+	return false;
+}
+
+// Java: protected boolean getFurther(int target) (:715-727)
+bool Mob::getFurther(int target) {
+	if (rooted || target == pos) {
+		return false;
+	}
+	const int step = Dungeon::flee(*this, target, requireLevel().passable,
+	                               fieldOfView, true);
+	if (step != -1) {
+		Char::move(step);
+		return true;
+	}
+	return false;
+}
+
+// Java: @Override public void move(int step, boolean travelling) (:732-780).
+// The super move runs; the stealth movement-shadow visual then needs
+// CharSprite/Dungeon.hero/GameScene, so a non-null sprite refuses.
+void Mob::move(int step, bool travelling) {
+	Char::move(step, travelling);
+
+	if (usingStealthGamePlay && travelling && spriteField() != nullptr) {
+		unportedMethod("Mob::move()",
+		               "the stealth movement shadow: CharSprite.visible, "
+		               "Dungeon.hero, GameScene.updateFog, DungeonTilemap and "
+		               "AlphaTweener (Mob.java:736-779)");
+	}
+}
+
+// Java: @Override public void updateSpriteState() (:782-788)
+void Mob::updateSpriteState() {
+	Char::updateSpriteState();
+	Char* const hero = Dungeon::heroChar();
+	if (hero == nullptr) {
+		// Headless: no hero, so no hero-owned freeze/bubble buff can exist
+		// (Java would NPE here).
+		return;
+	}
+	if (hero->buff(kTimeFreeze) != nullptr ||
+	    hero->buff(kTimeBubble) != nullptr) {
+		if (spriteField() != nullptr) {
+			unportedMethod("Mob::updateSpriteState()",
+			               "CharSprite::add(State.PARALYSED) (Mob.java:787)");
+		}
+	}
+}
+
+// Java: public float attackDelay() (:790-794)
+float Mob::attackDelay() {
+	float delay = 1.0f;
+	if (buff(kAdrenaline) != nullptr) delay /= 1.5f;
+	return delay;
+}
+
+// Java: protected boolean doAttack(Char enemy) (:796-808) -- LOUD REFUSAL.
+// Both branches are the unported combat family: sprite.attack(enemy.pos) or
+// attack(enemy) + Invisibility.dispel(this) + spend(attackDelay()).
+bool Mob::doAttack(Char* enemy) {
+	(void)enemy;
+	unportedMethod("Mob::doAttack()",
+	               "Char.attack, Invisibility.dispel and the sprite combat "
+	               "animation (Mob.java:796-808)");
+}
+
+// Java: @Override public void onAttackComplete() (:810-816) -- LOUD REFUSAL
+// (attack + Invisibility.dispel + spend).
+void Mob::onAttackComplete() {
+	unportedMethod("Mob::onAttackComplete()",
+	               "Char.attack and Invisibility.dispel (Mob.java:810-816)");
+}
+
+// Java: @Override public int defenseSkill(Char enemy) (:818-840)
+int32_t Mob::defenseSkill(Char* enemy) {
+	if (buff(kIlluminated) != nullptr) {
+		// Java reads Dungeon.hero.heroClass and the attacker's weapon/STR.
+		unportedMethod("Mob::defenseSkill()",
+		               "GuidingLight.Illuminated, HeroClass and the Hero's "
+		               "belongings (Mob.java:820-831)");
+	}
+
+	if (!surprisedBy(enemy) && paralysed == 0 &&
+	    !(alignment == Alignment::ALLY && enemy == Dungeon::heroChar())) {
+		return defenseSkill_;
+	}
+	return 0;
+}
+
+// Java: @Override public int defenseProc(Char enemy, int damage) (:842-900)
+// -- LOUD REFUSAL. The body needs Statistics/Badges, Sample, Wound/Surprise,
+// Preparation, SoulMark, Dungeon.hero's talents and Char.defenseProc.
+int32_t Mob::defenseProc(Char* enemy, int32_t damage) {
+	(void)enemy;
+	(void)damage;
+	unportedMethod("Mob::defenseProc()",
+	               "Statistics, Badges, Sample/Sounds, Surprise, Wound, "
+	               "Preparation, SoulMark, Hero talents and Char::defenseProc "
+	               "(Mob.java:842-900)");
+}
+
+// Java: @Override public float speed() (:902-905)
+float Mob::speed() {
+	return Char::speed() * ascensionEnemySpeedModifier();
+}
+
+// Java: AscensionChallenge.enemySpeedModifier(this) (AscensionChallenge.java:
+// 140-149). With no hero the Java body NPEs; headless there is no ascension
+// buff, so the modifier is 1. A hero WITH the buff needs the unported stacks
+// field -> refuse.
+float Mob::ascensionEnemySpeedModifier() {
+	Char* const hero = Dungeon::heroChar();
+	if (hero == nullptr) return 1.0f;
+	if (hero->buff(kAscensionChallenge) != nullptr) {
+		unportedMethod("Mob::speed()",
+		               "AscensionChallenge stacks and state modifiers "
+		               "(AscensionChallenge.java:140-149)");
+	}
+	return 1.0f;
+}
+
+// Java: public final boolean surprisedBy(Char enemy) (:907-909)
+bool Mob::surprisedBy(Char* enemy) {
+	return surprisedBy(enemy, true);
+}
+
+// Java: public boolean surprisedBy(Char enemy, boolean attacking) (:911-915)
+//   return enemy == Dungeon.hero
+//       && (enemy.invisible > 0 || !enemySeen ||
+//           (fieldOfView != null && fieldOfView.length == Dungeon.level.length()
+//            && !fieldOfView[enemy.pos]))
+//       && (!attacking || enemy.canSurpriseAttack());
+bool Mob::surprisedBy(Char* enemy, bool attacking) {
+	if (enemy == nullptr) {
+		// Java: enemy == Dungeon.hero is true for null==null and then NPEs;
+		// with a real hero it is false. Headless: no hero, so no surprise.
+		return false;
+	}
+	if (!Dungeon::level) {
+		spd::throwJavaException("NullPointerException",
+			"Mob::surprisedBy(): Dungeon.level is null");
+	}
+	bool fovClause = false;
+	if (!fieldOfView.empty() &&
+	    fieldOfView.size() == static_cast<size_t>(Dungeon::level->length())) {
+		if (enemy->pos < 0 ||
+		    static_cast<size_t>(enemy->pos) >= fieldOfView.size()) {
+			spd::throwJavaException(
+				"ArrayIndexOutOfBoundsException",
+				"Mob::surprisedBy(): enemy.pos %d outside the level",
+				enemy->pos);
+		}
+		fovClause = fieldOfView[static_cast<size_t>(enemy->pos)] == 0;
+	}
+	return enemy == Dungeon::heroChar() &&
+	       (enemy->invisible > 0 || !enemySeen || fovClause) &&
+	       (!attacking || enemy->canSurpriseAttack());
+}
+
+// Java: public boolean heroShouldInteract() (:917-920)
+bool Mob::heroShouldInteract() {
+	return alignment != Alignment::ENEMY && buff(kAmok) == nullptr;
+}
+
+// Java: public void aggro(Char ch) (:922-927)
+void Mob::aggro(Char* ch) {
+	enemy = ch;
+	if (state != PASSIVE) {
+		state = HUNTING;
+	}
+}
+
+// Java: public void clearEnemy() (:929-933)
+void Mob::clearEnemy() {
+	enemy = nullptr;
+	enemySeen = false;
+	if (state == HUNTING) state = WANDERING;
+}
+
+// Java: public boolean isTargeting(Char ch) (:935-937)
+bool Mob::isTargeting(Char* ch) {
+	return enemy == ch;
+}
+
+// Java: @Override public void damage(int dmg, Object src) (:939-963).
+//
+// STAND-IN: Java's Object src becomes the dotted class name (-fno-rtti).
+// The portable prelude (invulnerability gate and the SLEEPING -> WANDERING
+// wake) is ported; the rest needs the class hierarchy (Corruption/Wand/
+// ClericSpell/ArmorAbility instanceof), the hero to aggro, and Char.damage.
+void Mob::damage(int32_t dmg, const char* srcClassName) {
+	if (srcClassName == nullptr) {
+		spd::throwJavaException("NullPointerException",
+			"Mob::damage(): src is null (Java NPEs at src.getClass())");
+	}
+	if (!isInvulnerable(srcClassName)) {
+		if (state == SLEEPING) {
+			state = WANDERING;
+		}
+		unportedMethod(
+			"Mob::damage()",
+			"src instanceof Corruption/Wand/ClericSpell/ArmorAbility, "
+			"Dungeon.hero aggro and Char.damage (Mob.java:946-962)");
+	}
+	unportedMethod("Mob::damage()", "Char.damage (Mob.java:962)");
+}
+
+// ---------------------------------------------------------------------------
+// Death (:966-1074).
+// ---------------------------------------------------------------------------
+
+// Java: @Override public void destroy() (:966-1020).
+// PORTED: Char.destroy() and the removal from Dungeon.level.mobs.
+// Headless tail: the remaining body is entirely hero-gated; with no hero it has
+// no subject and is skipped (Java would NPE). With a hero it refuses -- the
+// branches need Statistics/Badges/Bestiary/AscensionChallenge/Hero exp/
+// VaultLevel/Ring/MonkEnergy.
+void Mob::destroy() {
+	Char::destroy();
+
+	if (!Dungeon::level) {
+		spd::throwJavaException("NullPointerException",
+			"Mob::destroy(): Dungeon.level is null");
+	}
+	Dungeon::level->mobs.remove(selfRef());
+
+	Char* const hero = Dungeon::heroChar();
+	if (hero == nullptr) {
+		return;
+	}
+
+	if (hero->buff(kMindVision) != nullptr) {
+		unportedMethod("Mob::destroy()",
+		               "Dungeon.observe() and GameScene.updateFog (Mob.java:"
+		               "973-976)");
+	}
+
+	if (hero->isAlive()) {
+		if (alignment == Alignment::ENEMY) {
+			unportedMethod(
+				"Mob::destroy()",
+				"Badges, Bestiary, AscensionChallenge, Hero::earnExp, "
+				"VaultLevel ring IDing and MonkEnergy (Mob.java:980-1018); "
+				"Statistics.enemiesSlain/qualifiedForNoKilling are ported");
+		}
+	}
+}
+
+// Java: @Override public void die(Object cause) (:1022-1074).
+//
+// The cause parameter is gone with Char's (Char.h), so the Chasm EXP halving
+// and the cause-based talent triggers cannot be evaluated at all; they are
+// documented here and refused through the enemy-loot block below.
+void Mob::die() {
+	if (alignment == Alignment::ENEMY) {
+		// Java: rollToDropLoot() runs for every enemy, plus the cause checks
+		// (Chasm, hero/Weapon) and the trap/badge/ascension bookkeeping.
+		unportedMethod(
+			"Mob::die()",
+			"rollToDropLoot (Item/Heap/Generator), the cause Object "
+			"(Chasm EXP, Hero/Weapon talents), Badges and AscensionChallenge "
+			"(Mob.java:1025-1052)");
+	}
+
+	Char* const hero = Dungeon::heroChar();
+	if (hero != nullptr && hero->isAlive() &&
+	    !requireLevel().heroFOV[static_cast<size_t>(pos)]) {
+		unportedMethod("Mob::die()", "GLog (Mob.java:1054-1056)");
+	}
+
+	const bool soulMarked = buff(kSoulMark) != nullptr;
+
+	Char::die();
+
+	if (soulMarked) {
+		// Java: Wraith.spawnAt + Corruption + CellEmitter/Sample (:1062-1073).
+		unportedMethod("Mob::die()",
+		               "Wraith::spawnAt, Corruption, CellEmitter and Sample "
+		               "(Mob.java:1062-1073)");
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Loot (:1076-1166).
+// ---------------------------------------------------------------------------
+
+// Java: public float lootChance() (:1076-1095).
+//   float dropBonus = RingOfWealth.dropChanceMultiplier(Dungeon.hero);
+//   ... BountyHunter/Preparation, ShardOfOblivion ...
+//   return lootChance * dropBonus;
+// With no hero there are no belongings, talents or trinkets: every factor is
+// 1 (their no-gear values), so the raw field is exact. With a hero, refuse.
+float Mob::lootChance() {
+	if (Dungeon::heroChar() == nullptr) {
+		return lootChance_;
+	}
+	unportedMethod("Mob::lootChance()",
+	               "RingOfWealth, BountyHunter/Preparation and ShardOfOblivion "
+	               "(Mob.java:1079-1094)");
+}
+
+// Java: public void rollToDropLoot() (:1097-1134) -- LOUD REFUSAL: createLoot,
+// Heap, RingOfWealth, Lucky, SoulEater and the hero.
+void Mob::rollToDropLoot() {
+	unportedMethod("Mob::rollToDropLoot()",
+	               "createLoot, Dungeon.level.drop, RingOfWealth, Lucky and "
+	               "Talent::onFoodEaten (Mob.java:1097-1134)");
+}
+
+// Java: public Item createLoot() (:1140-1166) -- LOUD REFUSAL: Generator,
+// ExoticPotion/ExoticScroll, ExoticCrystals and Item.
+spd::Ref<items::Item> Mob::createLoot() {
+	unportedMethod("Mob::createLoot()",
+	               "Generator, exotic potions/scrolls and Item "
+	               "(Mob.java:1140-1166)");
+}
+
+// Java: public float spawningWeight() (:1169-1171) -- 1.
+float Mob::spawningWeight() {
+	return 1.0f;
+}
+
+// Java: public boolean reset() (:1173-1175) -- false.
+bool Mob::reset() {
+	return false;
+}
+
+// Java: public void beckon(int cell) (:1177-1185)
+void Mob::beckon(int cell) {
+	notice();
+	if (state != HUNTING && state != FLEEING) {
+		state = WANDERING;
+	}
+	target = cell;
+}
+
+// Java: public String description() (:1187-1189) -- LOUD REFUSAL: needs the
+// Messages class chain (`Messages.get(this, "desc")`).
+spd::String Mob::description() {
+	unportedMethod("Mob::description()",
+	               "Messages.get(this, \"desc\") and the mob message-class "
+	               "chain (Mob.java:1187-1189)");
+}
+
+// Java: public String info() (:1191-1199) -- LOUD REFUSAL: ChampionEnemy.
+spd::String Mob::info() {
+	unportedMethod("Mob::info()",
+	               "ChampionEnemy's name()/desc() (Mob.java:1191-1199)");
+}
+
+// Java: public void notice() (:1201-1203) -- sprite.showAlert().
+void Mob::notice() {
+	if (spriteField() != nullptr) {
+		unportedMethod("Mob::notice()", "CharSprite::showAlert (Mob.java:1202)");
+	}
+}
+
+// Java: public void yell(String str) (:1205-1208) -- LOUD REFUSAL: GLog and
+// Messages.titleCase(name()).
+void Mob::yell(const spd::String& str) {
+	(void)str;
+	unportedMethod("Mob::yell()",
+	               "GLog and Messages.titleCase(name()) (Mob.java:1205-1208)");
+}
+
+// Java: public Notes.Landmark landmark() (:1212-1214) -- null by default.
+// The port returns the landmark's dotted class name (Notes is unported);
+// nullptr is Java's null.
+const char* Mob::landmark() {
+	return nullptr;
+}
+
+// ---------------------------------------------------------------------------
+// Stealth gameplay (:1554-1730).
+// ---------------------------------------------------------------------------
+
+// Java: public void activateSteathGameplayBehaviour() (:1559-1580). Swaps
+// the three states, rewriting `state` if it currently points at the old one.
+void Mob::activateSteathGameplayBehaviour() {
+	if (!usingStealthGamePlay) {
+		usingStealthGamePlay = true;
+
+		const spd::Ref<AiState> oldInvestigate = INVESTIGATING;
+		INVESTIGATING = spd::makeRef<StealthGameplayInvestigating>(*this);
+		if (state == oldInvestigate) {
+			state = INVESTIGATING;
+		}
+
+		const spd::Ref<AiState> oldWander = WANDERING;
+		WANDERING = spd::makeRef<StealthGameplayWandering>(*this);
+		if (state == oldWander) {
+			state = WANDERING;
+		}
+
+		const spd::Ref<AiState> oldSleep = SLEEPING;
+		SLEEPING = spd::makeRef<StealthGameplaySleeping>(*this);
+		if (state == oldSleep) {
+			state = SLEEPING;
+		}
+	}
+}
+
+// Java: public void setupStealthGameplayWanderPositions(int[] wanderPositions,
+//     int startingIdx) (:1610-1613). Java stores the array reference; C++
+// arrays are values, so this copies (the only Java caller builds it fresh).
+void Mob::setupStealthGameplayWanderPositions(
+	const std::vector<int32_t>& positions, int startingIdx) {
+	wanderPositions = positions;
+	wanderPosIdx = startingIdx;
+}
+
+// ---------------------------------------------------------------------------
+// The AiState classes.
+// ---------------------------------------------------------------------------
+
+// Java: protected class Sleeping (:1220-1300)
+
+bool Mob::Sleeping::act(bool enemyInFOV, bool justAlerted) {
+	(void)justAlerted;
+	// debuffs cause mobs to wake as well
+	for (const spd::Ref<buffs::Buff>& b : mob_.buffs()) {
+		if (b->type == buffs::Buff::buffType::NEGATIVE) {
+			awaken(enemyInFOV);
+			if (mob_.state == mob_.SLEEPING) {
+				mob_.spend(TICK);  // wait if we can't wake up for some reason
+			}
+			return true;
+		}
+	}
+
+	// can be awoken by the least stealthy hostile present, not necessarily
+	// just our target
+	if (enemyInFOV ||
+	    (mob_.enemy != nullptr && mob_.enemy->invisible > 0)) {
+
+		float highestChance = std::numeric_limits<float>::infinity();
+		Char* closestHostile = nullptr;
+
+		for (const spd::Ref<Actor>& a : Actor::chars()) {
+			Char* const ch = a->asChar();
+			SPD_ASSERT(ch != nullptr,
+			           "Mob::Sleeping::act: chars() held a non-Char");
+			if (mob_.fovAt(ch->pos) && ch->invisible == 0 &&
+			    ch->alignment != mob_.alignment &&
+			    ch->alignment != Alignment::NEUTRAL) {
+				float bestChance = detectionChance(ch);
+				// silent steps rogue talent, which also applies to rogue's
+				// shadow clone
+				if (ch == Dungeon::heroChar()) {
+					unportedMethod("Mob::Sleeping::act()",
+					               "Hero talents (SILENT_STEPS) (Mob.java:1247-1253)");
+				}
+				if (std::strcmp(ch->javaClassName(), kShadowAlly) == 0) {
+					unportedMethod("Mob::Sleeping::act()",
+					               "ShadowClone.ShadowAlly and Hero talents "
+					               "(Mob.java:1247-1253)");
+				}
+				// flying characters are naturally stealthy
+				if (ch->flying && mob_.distance(*ch) >= 2) {
+					bestChance = std::numeric_limits<float>::infinity();
+				}
+				if (bestChance < highestChance) {
+					highestChance = bestChance;
+					closestHostile = ch;
+				}
+			}
+		}
+
+		if (closestHostile != nullptr &&
+		    Random::Float() < detectionChance(closestHostile)) {
+			awaken(enemyInFOV);
+			if (mob_.state == mob_.SLEEPING) {
+				mob_.spend(TICK);
+			}
+			return true;
+		}
+	}
+
+	mob_.enemySeen = false;
+	mob_.spend(TICK);
+	return true;
+}
+
+// chance is 1 in (distance + stealth)
+float Mob::Sleeping::detectionChance(Char* enemy) {
+	return 1.0f /
+	       (static_cast<float>(mob_.distance(*enemy)) + enemy->stealth());
+}
+
+void Mob::Sleeping::awaken(bool enemyInFOV) {
+	if (enemyInFOV) {
+		mob_.enemySeen = true;
+		mob_.notice();
+		mob_.state = mob_.HUNTING;
+		mob_.target = mob_.enemy->pos;
+	} else {
+		mob_.notice();
+		mob_.state = mob_.WANDERING;
+		if (!Dungeon::level) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Mob::Sleeping::awaken(): Dungeon.level is null");
+		}
+		mob_.target = Dungeon::level->randomDestination(&mob_);
+	}
+
+	mob_.spend(TIME_TO_WAKE_UP);
+}
+
+// Java: protected class Wandering (:1302-1354)
+
+bool Mob::Wandering::act(bool enemyInFOV, bool justAlerted) {
+	if (enemyInFOV &&
+	    (justAlerted || Random::Float() < detectionChance(mob_.enemy))) {
+		return noticeEnemy();
+	}
+	return continueWandering();
+}
+
+// chance is 1 in (distance/2 + stealth)
+float Mob::Wandering::detectionChance(Char* enemy) {
+	return 1.0f / (static_cast<float>(mob_.distance(*enemy)) / 2.0f +
+	               enemy->stealth());
+}
+
+bool Mob::Wandering::noticeEnemy() {
+	mob_.enemySeen = true;
+
+	mob_.notice();
+	mob_.alerted = true;
+	mob_.state = mob_.HUNTING;
+	mob_.target = mob_.enemy->pos;
+
+	return true;
+}
+
+bool Mob::Wandering::continueWandering() {
+	mob_.enemySeen = false;
+
+	const int oldPos = mob_.pos;
+	if (mob_.target != -1 && mob_.getCloser(mob_.target)) {
+		mob_.spend(1.0f / mob_.speed());
+		return mob_.moveSprite(oldPos, mob_.pos);
+	}
+	mob_.target = randomDestination();
+	mob_.spend(TICK);
+	return true;
+}
+
+int Mob::Wandering::randomDestination() {
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Mob::Wandering::randomDestination(): Dungeon.level is null");
+	}
+	return Dungeon::level->randomDestination(&mob_);
+}
+
+// Java: protected class Investigating extends Wandering (:1464-1487)
+
+bool Mob::Investigating::act(bool enemyInFOV, bool justAlerted) {
+	if (enemyInFOV) {
+		mob_.target = mob_.enemy->pos;
+	} else {
+		// we lose our target BEFORE reaching their last known position
+		if (mob_.requireLevel().distance(mob_.pos, mob_.target) <= 1) {
+			if (mob_.spriteField() != nullptr) {
+				unportedMethod("Mob::Investigating::act()",
+				               "CharSprite::showLost (Mob.java:1475)");
+			}
+			mob_.state = mob_.WANDERING;
+			mob_.target =
+				static_cast<Wandering&>(*mob_.WANDERING).randomDestination();
+			mob_.spend(TICK);
+			return true;
+		}
+	}
+	return Wandering::act(enemyInFOV, justAlerted);
+}
+
+// Java: protected class Hunting (:1359-1460)
+
+bool Mob::Hunting::act(bool enemyInFOV, bool justAlerted) {
+	mob_.enemySeen = enemyInFOV;
+	if (enemyInFOV && !mob_.isCharmedBy(*mob_.enemy) &&
+	    mob_.canAttack(mob_.enemy)) {
+		mob_.recentlyAttackedBy.clear();
+		mob_.target = mob_.enemy->pos;
+		return mob_.doAttack(mob_.enemy);
+	}
+
+	// if we cannot attack our target, but were hit by something else that
+	// is visible and attackable or closer, swap targets
+	if (handleRecentAttackers()) {
+		return act(true, justAlerted);
+	}
+
+	if (enemyInFOV) {
+		mob_.target = mob_.enemy->pos;
+	} else if (mob_.enemy == nullptr) {
+		if (mob_.spriteField() != nullptr) {
+			unportedMethod("Mob::Hunting::act()",
+			               "CharSprite::showLost (Mob.java:1383)");
+		}
+		mob_.state = mob_.WANDERING;
+		mob_.target =
+			static_cast<Wandering&>(*mob_.WANDERING).randomDestination();
+		mob_.spend(TICK);
+		return true;
+	}
+
+	const int oldPos = mob_.pos;
+	if (mob_.target != -1 && mob_.getCloser(mob_.target)) {
+		mob_.spend(1.0f / mob_.speed());
+		return mob_.moveSprite(oldPos, mob_.pos);
+	}
+	return handleUnreachableTarget(enemyInFOV, justAlerted);
+}
+
+bool Mob::Hunting::handleRecentAttackers() {
+	bool swapped = false;
+	if (!mob_.recentlyAttackedBy.isEmpty()) {
+		for (Char* const ch : mob_.recentlyAttackedBy) {
+			if (ch != nullptr && ch->isActive() && charsContains(ch) &&
+			    mob_.alignment != ch->alignment && mob_.fovAt(ch->pos) &&
+			    ch->invisible == 0 && !mob_.isCharmedBy(*ch)) {
+				if (mob_.canAttack(ch) || mob_.enemy == nullptr ||
+				    mob_.requireLevel().distance(mob_.pos, ch->pos) <
+				        mob_.requireLevel().distance(mob_.pos,
+				                                     mob_.enemy->pos)) {
+					mob_.enemy = ch;
+					mob_.target = ch->pos;
+					swapped = true;
+				}
+			}
+		}
+		mob_.recentlyAttackedBy.clear();
+	}
+	return swapped;
+}
+
+bool Mob::Hunting::handleUnreachableTarget(bool enemyInFOV, bool justAlerted) {
+	// if we are large, and being attacked by an unreachable enemy out of FOV
+	// then try to 'side-step' a bit vs. a path to them, to try and put them
+	// into view
+	if (mob_.enemy != nullptr &&
+	    Char::hasProp(&mob_, Char::Property::LARGE) && !enemyInFOV &&
+	    justAlerted) {
+		levels::Level& level = mob_.requireLevel();
+		PathFinder::buildDistanceMap(mob_.enemy->pos, level.passable,
+		                             8);
+		for (int i : PathFinder::NEIGHBOURS8) {
+			const int n = mob_.pos + i;
+			// Java indexes unchecked and throws at the map edge; the port
+			// skips out-of-range neighbours (PathFinder.h's documented
+			// no-such-cell policy).
+			if (n < 0 || n >= level.length()) {
+				continue;
+			}
+			if (level.openSpace[static_cast<size_t>(n)] &&
+			    pathDistanceAt(n) <= pathDistanceAt(mob_.pos)) {
+				mob_.target = n;
+				return true;
+			}
+		}
+	}
+
+	// prevents rare infinite loop cases
+	if (!recursing) {
+		Char* const oldEnemy = mob_.enemy;
+		mob_.enemy = nullptr;
+		mob_.enemy = mob_.chooseEnemy();
+		if (mob_.enemy != nullptr && mob_.enemy != oldEnemy) {
+			recursing = true;
+			const bool result = act(enemyInFOV, justAlerted);
+			recursing = false;
+			return result;
+		}
+	}
+
+	mob_.spend(TICK);
+	if (!enemyInFOV) {
+		if (mob_.spriteField() != nullptr) {
+			unportedMethod("Mob::Hunting::handleUnreachableTarget()",
+			               "CharSprite::showLost (Mob.java:1454)");
+		}
+		mob_.state = mob_.WANDERING;
+		mob_.target =
+			static_cast<Wandering&>(*mob_.WANDERING).randomDestination();
+	}
+	return true;
+}
+
+// Java: protected class Fleeing (:1489-1539)
+
+bool Mob::Fleeing::act(bool enemyInFOV, bool justAlerted) {
+	(void)justAlerted;
+	mob_.enemySeen = enemyInFOV;
+	// triggers escape logic when 0-dist rolls a 6 or greater.
+	if (mob_.enemy == nullptr ||
+	    (!enemyInFOV &&
+	     1 + Random::Int(mob_.requireLevel().distance(mob_.pos, mob_.target)) >=
+	         6)) {
+		escaped();
+		if (mob_.state != mob_.FLEEING) {
+			mob_.spend(TICK);
+			return true;
+		}
+
+		// if enemy isn't in FOV, keep running from their previous position.
+	} else if (enemyInFOV) {
+		mob_.target = mob_.enemy->pos;
+	}
+
+	const int oldPos = mob_.pos;
+	if (mob_.target != -1 && mob_.getFurther(mob_.target)) {
+		mob_.spend(1.0f / mob_.speed());
+		return mob_.moveSprite(oldPos, mob_.pos);
+	}
+
+	mob_.spend(TICK);
+	nowhereToRun();
+	return true;
+}
+
+void Mob::Fleeing::escaped() {
+	// does nothing by default, some enemies have special logic for this
+}
+
+// enemies will turn and fight if they have nowhere to run and aren't affected
+// by terror
+void Mob::Fleeing::nowhereToRun() {
+	if (mob_.buff(kTerror) == nullptr && mob_.buff(kDread) == nullptr) {
+		if (mob_.enemySeen) {
+			if (mob_.spriteField() != nullptr) {
+				unportedMethod("Mob::Fleeing::nowhereToRun()",
+				               "CharSprite::showStatus and Messages.get(Mob."
+				               "class, \"rage\") (Mob.java:1532)");
+			}
+			mob_.state = mob_.HUNTING;
+		} else {
+			mob_.state = mob_.WANDERING;
+		}
+	}
+}
+
+// Java: protected class Passive (:1541-1551)
+
+bool Mob::Passive::act(bool enemyInFOV, bool justAlerted) {
+	(void)justAlerted;
+	mob_.enemySeen = enemyInFOV;
+	mob_.spend(TICK);
+	return true;
+}
+
+// Java: protected class StealthGameplayInvestigating extends Investigating
+// (:1587-1608)
+
+bool Mob::StealthGameplayInvestigating::act(bool enemyInFOV,
+                                            bool justAlerted) {
+	if (enemyInFOV) {
+		mob_.investigatingTurns++;
+	} else {
+		mob_.investigatingTurns = 0;
+	}
+	return Investigating::act(enemyInFOV, justAlerted);
+}
+
+// chance is 1 in (distance/2 + stealth) at base (classic wandering), but
+// reduced if enemy was only just seen
+float Mob::StealthGameplayInvestigating::detectionChance(Char* enemy) {
+	float chance =
+		1.0f / (static_cast<float>(mob_.distance(*enemy)) / 2.0f +
+		        enemy->stealth());
+	if (mob_.investigatingTurns == 1 && chance <= 1.0f) {
+		chance -= 0.33f;
+	}
+	return chance;
+}
+
+// Java: protected class StealthGameplayWandering extends Wandering
+// (:1619-1691)
+
+bool Mob::StealthGameplayWandering::act(bool enemyInFOV, bool justAlerted) {
+	return Wandering::act(enemyInFOV, justAlerted);
+}
+
+float Mob::StealthGameplayWandering::detectionChance(Char* enemy) {
+	levels::Level& level = mob_.requireLevel();
+	// defaults to 1 in (distance + stealth) (classic sleeping detection)
+	if (!level.adjacent(mob_.pos, mob_.previousPos)) {
+		return 1.0f / (static_cast<float>(mob_.distance(*enemy)) +
+		               enemy->stealth());
+	}
+
+	const float movementDir =
+		PointF::angle(level.cellToPoint(mob_.previousPos),
+		              level.cellToPoint(mob_.pos)) /
+		PointF::G2R;
+	const float enemyDir =
+		PointF::angle(level.cellToPoint(mob_.pos),
+		              level.cellToPoint(enemy->pos)) /
+		PointF::G2R;
+	// classic wandering detection if enemy is touching a 75 degree cone of
+	// vision and within 6 tiles
+	if (spd::Math::abs(enemyDir - movementDir) <= 37.5f &&
+	    level.distance(mob_.pos, enemy->pos) <= 6) {
+		return 1.0f / (static_cast<float>(mob_.distance(*enemy)) / 2.0f +
+		               enemy->stealth());
+		// classic sleeping (i.e. default) detection if enemy is touching a
+		// 150 degree vision cone
+	} else if (spd::Math::abs(enemyDir - movementDir) <= 75.0f) {
+		return 1.0f / (static_cast<float>(mob_.distance(*enemy)) +
+		               enemy->stealth());
+		// otherwise uses very low chance detection (1/8 at 2 tiles, 0% at 3+)
+	} else {
+		const float chance =
+			1.0f / static_cast<float>(spd::Math::pow(
+			           static_cast<double>(mob_.distance(*enemy)) +
+			               static_cast<double>(enemy->stealth()),
+			           3.0));
+		if (chance < 0.1f) {
+			return 0.0f;
+		}
+		return chance;
+	}
+}
+
+bool Mob::StealthGameplayWandering::noticeEnemy() {
+	Wandering::noticeEnemy();
+	mob_.alerted = false;
+	mob_.state = mob_.INVESTIGATING;
+	mob_.investigatingTurns = 0;
+	if (mob_.spriteField() != nullptr) {
+		unportedMethod("Mob::StealthGameplayWandering::noticeEnemy()",
+		               "CharSprite::showInvestigate (Mob.java:1658)");
+	}
+	mob_.spend(TICK);
+	// hero must know if they are detected
+	if (!mob_.requireLevel().heroFOV[static_cast<size_t>(mob_.pos)]) {
+		unportedMethod("Mob::StealthGameplayWandering::noticeEnemy()",
+		               "Dungeon.hero and TalismanOfForesight.CharAwareness "
+		               "(Mob.java:1660-1663)");
+	}
+	return true;
+}
+
+int Mob::StealthGameplayWandering::randomDestination() {
+	// stay still by default if given no other wandering behaviour
+	if (!mob_.wanderPositions.has_value()) {
+		mob_.wanderPositions = std::vector<int32_t>{mob_.pos};
+	}
+
+	const size_t count = mob_.wanderPositions->size();
+	if (count == 0 ||
+	    mob_.wanderPosIdx < 0 ||
+	    static_cast<size_t>(mob_.wanderPosIdx) >= count) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"Mob::StealthGameplayWandering::randomDestination(): "
+			"wanderPosIdx %d with %d positions",
+			mob_.wanderPosIdx, static_cast<int>(count));
+	}
+	int wanderPos =
+		(*mob_.wanderPositions)[static_cast<size_t>(mob_.wanderPosIdx)];
+	if (wanderPos == mob_.pos) {
+		if (count > 1) {
+			mob_.wanderPosIdx++;
+			if (static_cast<size_t>(mob_.wanderPosIdx) == count) {
+				mob_.wanderPosIdx = 0;
+			}
+			wanderPos =
+				(*mob_.wanderPositions)[static_cast<size_t>(
+					mob_.wanderPosIdx)];
+		} else {
+			// reset this, representing the mob looking around in place
+			mob_.previousPos = mob_.pos;
+			if (mob_.spriteField() != nullptr) {
+				unportedMethod(
+					"Mob::StealthGameplayWandering::randomDestination()",
+					"CharSprite::idle (Mob.java:1686)");
+			}
+		}
+	}
+	return wanderPos;
+}
+
+// Java: protected class StealthGameplaySleeping extends Sleeping
+// (:1693-1730)
+
+bool Mob::StealthGameplaySleeping::act(bool enemyInFOV, bool justAlerted) {
+	// stay still by default if given no other wandering behaviour
+	if (!mob_.wanderPositions.has_value()) {
+		mob_.wanderPositions = std::vector<int32_t>{mob_.pos};
+	}
+	return Sleeping::act(enemyInFOV, justAlerted);
+}
+
+void Mob::StealthGameplaySleeping::awaken(bool enemyInFOV) {
+	Sleeping::awaken(enemyInFOV);
+	if (mob_.state == mob_.HUNTING) {
+		mob_.alerted = false;
+		mob_.state = mob_.INVESTIGATING;
+		mob_.investigatingTurns = 0;
+		if (mob_.spriteField() != nullptr) {
+			unportedMethod("Mob::StealthGameplaySleeping::awaken()",
+			               "CharSprite::showInvestigate (Mob.java:1711)");
+		}
+		// hero must know if they are detected
+		if (!mob_.requireLevel().heroFOV[static_cast<size_t>(mob_.pos)]) {
+			unportedMethod("Mob::StealthGameplaySleeping::awaken()",
+			               "Dungeon.hero and TalismanOfForesight.CharAwareness "
+			               "(Mob.java:1713-1715)");
+		}
+	}
+}
+
+// chance is 1 in (distance + stealth)^2, 0 below 10%
+float Mob::StealthGameplaySleeping::detectionChance(Char* enemy) {
+	const float chance =
+		1.0f / static_cast<float>(spd::Math::pow(
+		           static_cast<double>(mob_.distance(*enemy)) +
+		               static_cast<double>(enemy->stealth()),
+		           2.0));
+	if (chance < 0.1f) {
+		return 0.0f;
+	}
+	return chance;
+}
+
+// ---------------------------------------------------------------------------
+// Allies (:1732-1829).
+// ---------------------------------------------------------------------------
+
+// Java: public static void holdAllies(Level level) (:1734-1736)
+void Mob::holdAllies(levels::Level& level) {
+	Char* const hero = Dungeon::heroChar();
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Mob::holdAllies(): Dungeon.hero is null (Java NPEs at "
+			"Dungeon.hero.pos, Mob.java:1735)");
+	}
+	holdAllies(level, hero->pos);
+}
+
+// Java: public static void holdAllies(Level level, int holdFromPos)
+// (:1738-1758)
+void Mob::holdAllies(levels::Level& level, int holdFromPos) {
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Mob::holdAllies(): Dungeon.level is null (Java NPEs at "
+			"Dungeon.level.distance, Mob.java:1753)");
+	}
+	heldAllies.clear();
+	// Java: for (Mob mob : level.mobs.toArray(new Mob[0])) -- a snapshot.
+	for (const spd::Ref<Mob>& mobRef : level.mobs.toArray()) {
+		Mob* const mob = mobRef.get();
+		// preserve directable allies or empowered intelligent allies no
+		// matter where they are
+		if (std::strcmp(mob->javaClassName(), kDirectableAlly) == 0) {
+			unportedMethod("Mob::holdAllies()",
+			               "DirectableAlly::clearDefensingPos (Mob.java:1745)");
+		}
+		if (mob->intelligentAlly) {
+			// Java: PowerOfMany.getPoweredAlly() == mob. With no hero there is
+			// no powered ally (the ability cannot exist), so the condition is
+			// false; a hero would need the unported PowerOfMany state.
+			if (Dungeon::heroChar() != nullptr) {
+				unportedMethod("Mob::holdAllies()",
+				               "PowerOfMany::getPoweredAlly (Mob.java:1743)");
+			}
+		}
+		// preserve other intelligent allies if they are near the hero
+		if (mob->alignment == Alignment::ALLY && mob->intelligentAlly &&
+		    Dungeon::level->distance(holdFromPos, mob->pos) <= 5) {
+			level.mobs.remove(mobRef);
+			heldAllies.add(mobRef);
+		}
+	}
+}
+
+// Java: public static void restoreAllies(Level level, int pos) (:1760-1762)
+void Mob::restoreAllies(levels::Level& level, int pos) {
+	restoreAllies(level, pos, -1);
+}
+
+// Java: public static void restoreAllies(Level level, int pos,
+//     int gravitatePos) (:1764-1825)
+void Mob::restoreAllies(levels::Level& level, int pos, int gravitatePos) {
+	if (!heldAllies.isEmpty()) {
+		if (!Dungeon::level) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Mob::restoreAllies(): Dungeon.level is null");
+		}
+
+		std::vector<int32_t> candidatePositions;
+		for (int i : PathFinder::NEIGHBOURS8) {
+			const int cell = i + pos;
+			// Java indexes unchecked and throws at the map edge; the port
+			// skips out-of-range neighbours (PathFinder.h's policy).
+			if (cell < 0 || cell >= Dungeon::level->length()) {
+				continue;
+			}
+			if (!Dungeon::level->solid[static_cast<size_t>(cell)] &&
+			    !Dungeon::level->avoid[static_cast<size_t>(cell)] &&
+			    level.findMob(cell) == nullptr) {
+				candidatePositions.push_back(cell);
+			}
+		}
+
+		// gravitate pos sets a preferred location for allies to be closer to
+		if (gravitatePos == -1) {
+			// Java: Collections.shuffle(candidatePositions) -- an unseeded
+			// java.util.Random, i.e. not reproducible in Java either. The
+			// port pins the game's seeded Random instead (documented
+			// divergence, same policy as HashMap iteration order).
+			Random::shuffle(candidatePositions);
+		} else {
+			// Java: Collections.sort, a stable sort by distance.
+			std::stable_sort(
+				candidatePositions.begin(), candidatePositions.end(),
+				[gravitatePos](int32_t t1, int32_t t2) {
+					return Dungeon::level->distance(gravitatePos, t1) <
+					       Dungeon::level->distance(gravitatePos, t2);
+				});
+		}
+
+		// Java: if (Stasis.getStasisAlly() != null) ... -- Stasis is
+		// unported and no stasis ally can exist; treated as null.
+
+		for (const spd::Ref<Mob>& ally : heldAllies) {
+			// can only have one empowered ally at once, prioritize incoming
+			// ally
+			if (ally->buff(kPowerBuff) != nullptr) {
+				unportedMethod("Mob::restoreAllies()",
+				               "PowerOfMany.PowerBuff detach loop "
+				               "(Mob.java:1799-1805)");
+			}
+
+			level.mobs.add(ally);
+			ally->state = ally->WANDERING;
+
+			if (!candidatePositions.empty()) {
+				ally->pos = candidatePositions.front();
+				candidatePositions.erase(candidatePositions.begin());
+			} else {
+				ally->pos = pos;
+			}
+			if (ally->spriteField() != nullptr) {
+				unportedMethod("Mob::restoreAllies()",
+				               "CharSprite::place (Mob.java:1815)");
+			}
+
+			if (ally->fieldOfView.size() !=
+			    static_cast<size_t>(level.length())) {
+				ally->fieldOfView.assign(static_cast<size_t>(level.length()),
+				                         0);
+			}
+			Dungeon::level->updateFieldOfView(*ally, ally->fieldOfView);
+		}
+	}
+	heldAllies.clear();
+}
+
+// Java: public static void clearHeldAllies() (:1827-1829)
+void Mob::clearHeldAllies() {
+	heldAllies.clear();
+}
+
+}  // namespace mobs
+}  // namespace actors
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
