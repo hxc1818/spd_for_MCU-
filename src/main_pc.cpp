@@ -1,13 +1,12 @@
 // spd_pc entry point (SDL2 desktop build).
 //
-// This file is a thin bootstrap. It is written to compile in three states,
-// because the port is being built up by several workers in parallel:
-//   1. src/hal/hal.h does not exist yet          -> stub message + exit 0
+// This file is a thin bootstrap. It has to compile in three states, because
+// the port is being built up by several workers in parallel:
+//   1. src/hal/hal.h does not exist yet          -> explanatory message
 //   2. hal.h exists but no game entry point yet  -> HAL smoke run
-//   3. spd::game::main_entry(argc, argv) exists  -> hand over
+//   3. spd_game_main(argc, argv) is linked       -> hand over
 //
-// The real game loop lives in src/game/, not here. Do not put game logic in
-// this file.
+// The real game loop lives in src/game/. Do not put game logic in this file.
 
 #include <cstdio>
 #include <cstring>
@@ -17,48 +16,50 @@
 #define SPD_HAVE_HAL_H 1
 #endif
 
-// The game layer publishes this symbol when it is ready. Weak declaration so
-// the linker does not fail while the game layer is still empty.
-#if defined(__GNUC__) || defined(__clang__)
-extern "C" int spd_game_main(int argc, char** argv) __attribute__((weak));
-#define SPD_WEAK_GAME_MAIN 1
-#elif defined(_MSC_VER)
-extern "C" int spd_game_main(int argc, char** argv);
-// MSVC has no portable weak symbols; the game layer must supply it or the
-// stub below is used. Set SPD_PC_NO_GAME_MAIN to force the stub.
-#ifndef SPD_PC_NO_GAME_MAIN
-#define SPD_PC_NO_GAME_MAIN 1
-#endif
-#endif
-
+// The game layer publishes spd_game_main when it is ready. We declare it weak
+// so the link succeeds while src/game/ is still empty.
+//
+// MSVC has no portable weak symbols. There we rely on the game layer not
+// defining it yet: SPD_PC_NO_GAME_MAIN (set from CMake) supplies the stub, and
+// is switched off once src/game/ provides the real symbol.
+#if defined(_MSC_VER)
 #ifdef SPD_PC_NO_GAME_MAIN
 extern "C" int spd_game_main(int, char**) { return -1; }
+#endif
+extern "C" int spd_game_main(int argc, char** argv);
+#else
+extern "C" int spd_game_main(int argc, char** argv) __attribute__((weak));
 #endif
 
 namespace {
 
-// Target panel geometry. Kept local so this file does not depend on names
-// that hal.h (owned by the HAL worker) may spell differently.
+// Target panel geometry. Local constants so this file does not depend on how
+// hal.h spells its size macros.
 constexpr int kScreenW = 480;
 constexpr int kScreenH = 320;
 
 int run_hal_smoke_test() {
 #ifdef SPD_HAVE_HAL_H
-    std::printf("[spd_pc] hal.h present - running display smoke test\n");
-    if (hal_display_init(kScreenW, kScreenH) != 0) {
+    std::printf("[spd_pc] hal.h present - running HAL smoke test\n");
+    if (hal_display_init(kScreenW, kScreenH) != HAL_OK) {
         std::fprintf(stderr, "[spd_pc] hal_display_init failed\n");
         return 3;
     }
-    std::printf("[spd_pc] display %dx%d OK, t=%dms\n",
-                kScreenW, kScreenH, hal_time_ms());
+    HalDisplayCaps caps{};
+    hal_display_caps(&caps);
+    std::printf("[spd_pc] backend=%s display=%dx%d band=%d fps=%d t=%llums\n",
+                hal_backend_name(), caps.width, caps.height,
+                caps.band_height, caps.target_fps,
+                static_cast<unsigned long long>(hal_time_ms()));
+    hal_display_shutdown();
     return 0;
 #else
     std::printf(
         "[spd_pc] skeleton build OK, but the port is not wired up yet:\n"
-        "         src/hal/hal.h      : missing (owned by the HAL worker)\n"
-        "         src/game/          : missing (owned by the game workers)\n"
-        "         This binary exists so that the build, link and ctest\n"
-        "         pipeline can be verified end to end.\n");
+        "         src/hal/hal.h  : missing (owned by the HAL worker)\n"
+        "         src/game/      : missing (owned by the game workers)\n"
+        "         This binary exists so the build, link and ctest pipeline\n"
+        "         can be verified end to end.\n");
     return 0;
 #endif
 }
@@ -76,9 +77,11 @@ int main(int argc, char** argv) {
         }
     }
 
+#ifndef _MSC_VER
     if (spd_game_main != nullptr) {
         return spd_game_main(argc, argv);
     }
+#endif
 
     std::printf("[spd_pc] no game entry point linked yet (spd_game_main).\n");
     return run_hal_smoke_test();

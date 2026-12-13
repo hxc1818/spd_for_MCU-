@@ -11,7 +11,7 @@
 
 include_guard(GLOBAL)
 
-set(SPD_PICO_STATUS "disabled" PARENT_SCOPE)
+set(SPD_PICO_STATUS "disabled")
 
 if(NOT SPD_PICO)
     set(SPD_PICO_STATUS "disabled (-DSPD_PICO=OFF)")
@@ -42,7 +42,7 @@ if(NOT PICO_SDK_PATH)
         COMMAND ${CMAKE_COMMAND} -E echo
             "spd_pico is config-only: set PICO_SDK_PATH to a pico-sdk checkout."
         VERBATIM)
-    set(SPD_PICO_STATUS "config-only (PICO_SDK_PATH unset)" PARENT_SCOPE)
+    set(SPD_PICO_STATUS "config-only (PICO_SDK_PATH unset)")
     return()
 endif()
 
@@ -50,6 +50,17 @@ if(NOT EXISTS "${PICO_SDK_PATH}/pico_sdk_init.cmake")
     message(FATAL_ERROR
         "PICO_SDK_PATH='${PICO_SDK_PATH}' does not contain "
         "pico_sdk_init.cmake - it is not a pico-sdk checkout.")
+endif()
+
+# pico_sdk_init() sets the toolchain for the WHOLE build tree, so spd_pc cannot
+# be built in the same tree as the firmware. Say so loudly instead of failing
+# later with a confusing ARM/x86 linker error.
+if(SPD_PC)
+    message(WARNING
+        "SPD_PC and a resolved PICO_SDK_PATH are both set. pico_sdk_init() "
+        "replaces the toolchain for the entire build tree, so spd_pc would be "
+        "cross-compiled for ARM and fail. Configure the desktop target with "
+        "-DSPD_PICO=OFF (or unset PICO_SDK_PATH) in a separate build dir.")
 endif()
 
 # ---- Branch B: SDK present -> real firmware -------------------------------
@@ -71,14 +82,31 @@ if(_pico_hal)
     target_sources(spd_pico PRIVATE ${_pico_hal})
 endif()
 
-target_link_libraries(spd_pico PRIVATE spd::core)
+target_link_libraries(spd_pico PRIVATE spd::core pico_stdlib hardware_clocks hardware_timer)
 spd_common_target(spd_pico)
 
+# Size-first optimisation for the whole core on the target. spd_options.cmake
+# sets Release to -O2 for the PC (plenty of RAM); on the RP2350 flash is 4 MB
+# and RAM 520 KB, so everything the firmware links must be -Os. GCC/Clang take
+# the last -O, so -Os here overrides -O2 from the config flags.
+target_compile_options(spd_core PRIVATE
+    $<$<CONFIG:Release>:-Os>
+    $<$<CONFIG:Debug>:-Og>)
+
 # Embedded hardening: no exceptions, no RTTI, no heap surprises.
-target_compile_options(spd_pico PRIVATE
+#
+# IMPORTANT: these go on spd_core PUBLIC, not just on the executable. The
+# engine lives in spd_core, so putting -fno-exceptions only on spd_pico would
+# leave every engine translation unit still using exceptions on the target -
+# the exact thing this port must not do. PUBLIC also means any target linked
+# into the firmware inherits it.
+target_compile_options(spd_core PUBLIC
     -fno-exceptions -fno-rtti
     -fno-unwind-tables -fno-asynchronous-unwind-tables
-    -fno-threadsafe-statics      # no __cxa_guard_acquire at runtime
+    -fno-threadsafe-statics)      # no __cxa_guard_acquire at runtime
+target_compile_definitions(spd_core PUBLIC SPD_NO_EXCEPTIONS=1)
+
+target_compile_options(spd_pico PRIVATE
     -ffunction-sections -fdata-sections
     $<$<CONFIG:Release>:-Os>     # size first; -Os, never -Ofast
     -fno-fast-math -ffp-contract=off)
@@ -94,5 +122,5 @@ target_compile_definitions(spd_pico PRIVATE
 pico_add_extra_outputs(spd_pico)
 
 set(SPD_PICO_STATUS
-    "${SPD_PICO_BOARD} -> ${CMAKE_BINARY_DIR}/spd_pico.uf2" PARENT_SCOPE)
+    "${SPD_PICO_BOARD} -> ${CMAKE_BINARY_DIR}/spd_pico.uf2")
 message(STATUS " spd_pico: ${SPD_PICO_BOARD} (${SPD_PICO_PLATFORM})")

@@ -53,9 +53,27 @@ public:
 
     const String& pattern() const { return src_; }
 
-    bool matches(const String& input) const;             // whole-string match
-    bool find(const String& input) const;                // any match anywhere
-    bool find(const String& input, int from) const;
+    // Whole-string match.
+    bool matches(const String& input) const;
+
+    // Leftmost match starting at or after `from`; returns false if none.
+    // NOTE ON ZERO-WIDTH MATCHES: if the returned match is empty (start==end)
+    // the caller must continue from end+1, exactly as Matcher.find() does
+    // internally. This is why the primitive below takes an explicit position.
+    bool find(const String& input, int from, int* startOut, int* endOut) const;
+
+    // Try to match with the pattern anchored exactly at `at` (no scanning).
+    // Used by split/replaceAll and by the lookbehind implementation.
+    bool matchAt(const String& input, int at, int* endOut) const;
+
+    bool find(const String& input) const {
+        int a = 0, b = 0;
+        return find(input, 0, &a, &b);
+    }
+    bool find(const String& input, int from) const {
+        int a = 0, b = 0;
+        return find(input, from, &a, &b);
+    }
 
     int firstMatchStart(const String& input, int from = 0) const;   // -1 if none
     int firstMatchEnd(const String& input, int from = 0) const;     // -1 if none
@@ -70,7 +88,7 @@ public:
 private:
     String src_;
     int flags_ = 0;
-    Ref<RegexImpl> impl_;
+    mutable Ref<RegexImpl> impl_;   // compiled lazily on first use
     const RegexImpl& impl() const;
 };
 

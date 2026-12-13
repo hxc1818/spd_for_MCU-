@@ -189,7 +189,11 @@ public:
     }
     bool contains(const T& e) const { return idx_.find(e) != idx_.end(); }
 
-    ArrayList<T> toArray() const { return ArrayList<T>(v_.begin(), v_.end()); }
+    ArrayList<T> toArray() const {
+        ArrayList<T> out;
+        out.vec().assign(v_.begin(), v_.end());
+        return out;
+    }
     const std::vector<T>& vec() const { return v_; }
 
     typename std::vector<T>::iterator begin() { return v_.begin(); }
@@ -203,3 +207,6 @@ private:
 };
 
 template <class T>
+using LinkedHashSet = HashSet<T>;
+
+} // namespace spd

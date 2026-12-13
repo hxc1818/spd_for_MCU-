@@ -72,7 +72,7 @@ jobs:
           exit 1
 
       - name: Smoke-run the binary
-        run: ./build/ci-linux/bin/spd_pc --version
+        run: ./build/${{ matrix.preset }}/bin/spd_pc --version
 
       - name: Upload test logs
         if: always()
@@ -92,12 +92,41 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fail if any non-deterministic float flag was added
         run: |
-          if grep -rnE -- '-ffast-math|-Ofast|-ffinite-math-only|-funsafe-math-optimizations|/fp:fast' \
-               --include='*.cmake' --include='CMakeLists.txt' --include='*.txt' \
-               --include='*.yml' --include='*.json' \
-               . | grep -v 'spd_options.cmake'; then
+          set +e
+          # Secondary check only: the real defence is the configure-time
+          # FATAL_ERROR in cmake/spd_options.cmake. Two lessons baked in here:
+          #   * no `--` before the pattern (it made grep treat --include=* as a
+          #     filename and match every file in the tree),
+          #   * exclude this workflow and skip lines that are comments, so the
+          #     guard cannot match its own documentation.
+          HITS=$(grep -rnE \
+                   --include='*.cmake' --include='CMakeLists.txt' \
+                   --include='*.txt' --include='CMakePresets.json' \
+                   '(^|[^-])-ffast-math|(^|[^-])-Ofast|/fp:fast|-ffinite-math-only' \
+                   . 2>/dev/null \
+                 | grep -v '^\./\.github/' \
+                 | grep -vE ':[0-9]+:[[:space:]]*(#|//)' \
+                 | grep -v 'spd_options.cmake' \
+                 | grep -v 'pc.yml')
+          if [ -n "$HITS" ]; then
+            echo "$HITS"
             echo "::error::A non-deterministic float flag was added to the build."
             echo "The simulation must produce identical results on every target."
             exit 1
           fi
           echo "No non-deterministic float flags found."
+
+      - name: Fail if the flag reached a generated build tree
+        # Catches flags injected through a toolchain file, which the source
+        # grep cannot see. SDL2 is not needed to configure: we turn the PC
+        # target off and only inspect the generated flags.
+        run: |
+          cmake --preset ci-linux \
+            -DSPD_PC=OFF -DSPD_PC_REQUIRE_SDL2=OFF -DSPD_TESTS=ON \
+            > /dev/null
+          if grep -rl -- '-ffast-math' \
+                build/ci-linux/CMakeFiles/*/flags.make 2>/dev/null; then
+            echo "::error::-ffast-math is in a real compile command line."
+            exit 1
+          fi
+          echo "Generated build is clean."

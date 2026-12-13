@@ -10,7 +10,7 @@
 
 include_guard(GLOBAL)
 
-set(SPD_TEST_COUNT 0 PARENT_SCOPE)
+set(SPD_TEST_COUNT 0)
 
 if(NOT SPD_TESTS)
     return()
@@ -35,7 +35,10 @@ else()
     message(STATUS " tests: no headless HAL stub yet (tests/hal/*.cpp)")
 endif()
 
-add_custom_target(spd_tests)
+# EXCLUDE_FROM_ALL on the aggregate target itself: a custom target is otherwise
+# always "out of date" and would drag every test into a plain `cmake --build .`.
+# CI asks for it by name (--target spd_tests).
+add_custom_target(spd_tests EXCLUDE_FROM_ALL)
 
 file(GLOB_RECURSE _test_src CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/*/test_*.cpp")
@@ -69,8 +72,12 @@ foreach(_src IN LISTS _test_src)
     set_target_properties(${_tgt} PROPERTIES EXCLUDE_FROM_ALL ON)
 
     # Golden-file tests read data relative to the repo root, not the build dir.
+    # The path goes into a C string literal, so it must use forward slashes:
+    # a Windows source dir like E:\proj\spd would otherwise become the invalid
+    # escape sequence '\p' inside the literal.
+    file(TO_CMAKE_PATH "${CMAKE_CURRENT_SOURCE_DIR}" _src_dir_cmake)
     target_compile_definitions(${_tgt} PRIVATE
-        SPD_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+        SPD_SOURCE_DIR="${_src_dir_cmake}")
 
     add_test(NAME "${_name}" COMMAND ${_tgt})
     set_tests_properties("${_name}" PROPERTIES
@@ -85,4 +92,4 @@ if(SPD_TEST_COUNT EQUAL 0)
     message(STATUS " tests: none found yet (tests/*/test_*.cpp)")
 endif()
 
-set(SPD_TEST_COUNT "${SPD_TEST_COUNT}" PARENT_SCOPE)
+# SPD_TEST_COUNT already in this scope

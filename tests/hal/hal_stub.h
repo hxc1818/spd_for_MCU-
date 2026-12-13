@@ -8,10 +8,6 @@
 
 #include "hal.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /* ---- memory display ---------------------------------------------------- */
 
 /* Whole framebuffer the stub renders into (w*h RGB565, row-major). */
@@ -55,9 +51,5 @@ const char* hal_stub_music_path(void);    /* "" when no stream is open */
 /* Advance the stub clock (ms). hal_time_ms() returns base + advanced. */
 void hal_stub_advance_ms(uint64_t delta);
 void hal_stub_reset_time(void);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif /* SPD_HAL_STUB_H */

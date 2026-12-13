@@ -53,6 +53,18 @@ if(NOT CMAKE_RUNTIME_OUTPUT_DIRECTORY)
 endif()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# ------------------------------------------------- per-config opt levels ----
+# Debug  : no optimisation, asserts on, debug info.
+# Release: PC is -O2 (speed, plenty of RAM); the RP2350 target overrides to
+#          -Os in spd_pico.cmake because flash is 4 MB and RAM is 520 KB.
+# Never -O3-with-fast-math: -O3 alone is fine, -Ofast is not (see the guard).
+if(NOT MSVC)
+    set(CMAKE_CXX_FLAGS_DEBUG   "-O0 -g" CACHE STRING "" FORCE)
+    set(CMAKE_CXX_FLAGS_RELEASE "-O2 -DNDEBUG" CACHE STRING "" FORCE)
+    set(CMAKE_C_FLAGS_DEBUG     "-O0 -g" CACHE STRING "" FORCE)
+    set(CMAKE_C_FLAGS_RELEASE   "-O2 -DNDEBUG" CACHE STRING "" FORCE)
+endif()
+
 # -------------------------------------------------------------- helper ----
 # spd_common_target(<target>) : language-level + warning settings shared by
 # every target we build ourselves. Deliberately does NOT touch exceptions or

@@ -280,7 +280,7 @@ int Random::chances(const float* weights, int length) {
 	float sum = 0;
 	for (int i = 0; i < length; i++) {
 		const float w = weights[i];
-		sum += (w > 0.0f) ? w : 0.0f;  // Java Math.max(0, NaN) == NaN? see note
+		sum += javaMaxZero(w);
 	}
 	if (sum <= 0) {
 		return -1;
@@ -290,7 +290,7 @@ int Random::chances(const float* weights, int length) {
 	sum = 0;
 	for (int i = 0; i < length; i++) {
 		const float w = weights[i];
-		sum += (w > 0.0f) ? w : 0.0f;
+		sum += javaMaxZero(w);
 		if (value < sum) {
 			return i;
 		}
@@ -314,4 +314,15 @@ int Random::index(size_t size) {
 void Random::shuffle(int32_t* array, size_t length) {
 	if (array == nullptr) return;
 	for (size_t i = 0; i + 1 < length; i++) {
-		const int32_t j = Int(static_cast<int32_t>
+		const int32_t j = Int(static_cast<int32_t>(i), static_cast<int32_t>(length));
+		if (static_cast<size_t>(j) != i) {
+			const int32_t t = array[i];
+			array[i] = array[static_cast<size_t>(j)];
+			array[static_cast<size_t>(j)] = t;
+		}
+	}
+}
+
+}  // namespace watabou
+}  // namespace game
+}  // namespace spd
