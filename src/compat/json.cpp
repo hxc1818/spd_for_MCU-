@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cerrno>
 
 namespace spd {
 namespace json {
@@ -356,3 +357,298 @@ std::string Value::dump() const {
     dumpTo(out);
     return out;
 }
+
+// ---------------------------------------------------------------------------
+// Parser. Liberal by design -- see the contract in json.h. Never throws:
+// returns nullptr and fills *err. No exceptions, no RTTI.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+struct Parser {
+    const char* p = nullptr;
+    const char* end = nullptr;
+    ParseError* err = nullptr;
+    int depth = 0;
+
+    bool fail(const char* msg) {
+        if (err && err->message.empty()) {
+            err->offset = (size_t)(p - end);
+            err->message = msg;
+        }
+        return false;
+    }
+
+    void skipWs() {
+        for (;;) {
+            while (p < end && (unsigned char)*p <= ' ') ++p;
+            if (p + 1 < end && p[0] == '/' && p[1] == '/') {
+                p += 2;
+                while (p < end && *p != '\n') ++p;
+                continue;
+            }
+            if (p + 1 < end && p[0] == '/' && p[1] == '*') {
+                p += 2;
+                while (p + 1 < end && !(p[0] == '*' && p[1] == '/')) ++p;
+                p = (p + 1 < end) ? p + 2 : end;
+                continue;
+            }
+            break;
+        }
+    }
+
+    bool value(Value** out);
+    bool str(std::string* outS, bool allowUnquoted);
+    bool number(Value** out);
+    bool hex4(unsigned* outU);
+    bool array(Value** out);
+    bool object(Value** out);
+};
+
+static void appendUtf8(std::string& s, unsigned cp) {
+    if (cp <= 0x7f) {
+        s.push_back((char)cp);
+    } else if (cp <= 0x7ff) {
+        s.push_back((char)(0xc0 | (cp >> 6)));
+        s.push_back((char)(0x80 | (cp & 0x3f)));
+    } else if (cp <= 0xffff) {
+        s.push_back((char)(0xe0 | (cp >> 12)));
+        s.push_back((char)(0x80 | ((cp >> 6) & 0x3f)));
+        s.push_back((char)(0x80 | (cp & 0x3f)));
+    } else {
+        s.push_back((char)(0xf0 | (cp >> 18)));
+        s.push_back((char)(0x80 | ((cp >> 12) & 0x3f)));
+        s.push_back((char)(0x80 | ((cp >> 6) & 0x3f)));
+        s.push_back((char)(0x80 | (cp & 0x3f)));
+    }
+}
+
+bool Parser::hex4(unsigned* outU) {
+    if (end - p < 4) return fail("truncated \\u escape");
+    unsigned v = 0;
+    for (int i = 0; i < 4; ++i) {
+        char c = p[i];
+        v <<= 4;
+        if (c >= '0' && c <= '9') v |= (unsigned)(c - '0');
+        else if (c >= 'a' && c <= 'f') v |= (unsigned)(c - 'a' + 10);
+        else if (c >= 'A' && c <= 'F') v |= (unsigned)(c - 'A' + 10);
+        else return fail("bad hex digit in \\u escape");
+    }
+    p += 4;
+    *outU = v;
+    return true;
+}
+
+bool Parser::str(std::string* outS, bool allowUnquoted) {
+    outS->clear();
+    if (p < end && (*p == '\'' || *p == '"')) {
+        char quote = *p++;
+        for (;;) {
+            if (p >= end) return fail("unterminated string");
+            char c = *p++;
+            if (c == quote) return true;
+            if (c != '\\') { outS->push_back(c); continue; }
+            if (p >= end) return fail("trailing backslash");
+            char e = *p++;
+            switch (e) {
+                case '"':  outS->push_back('"');  break;
+                case '\'': outS->push_back('\''); break;
+                case '\\': outS->push_back('\\'); break;
+                case '/':  outS->push_back('/');  break;
+                case 'b':  outS->push_back('\b'); break;
+                case 'f':  outS->push_back('\f'); break;
+                case 'n':  outS->push_back('\n'); break;
+                case 'r':  outS->push_back('\r'); break;
+                case 't':  outS->push_back('\t'); break;
+                case 'u': {
+                    unsigned cp;
+                    if (!hex4(&cp)) return false;
+                    if (cp >= 0xd800 && cp <= 0xdbff && end - p >= 6 &&
+                        p[0] == '\\' && p[1] == 'u') {
+                        const char* save = p;
+                        p += 2;
+                        unsigned lo;
+                        if (hex4(&lo) && lo >= 0xdc00 && lo <= 0xdfff) {
+                            cp = 0x10000u + ((cp - 0xd800u) << 10) + (lo - 0xdc00u);
+                        } else {
+                            p = save;
+                        }
+                    }
+                    appendUtf8(*outS, cp);
+                    break;
+                }
+                default:
+                    outS->push_back(e);
+                    break;
+            }
+        }
+    }
+
+    if (!allowUnquoted) return fail("expected a quoted string");
+
+    const char* start = p;
+    while (p < end && *p != ':' && *p != ',' && *p != '}' && *p != ']' &&
+           (unsigned char)*p > ' ') {
+        ++p;
+    }
+    if (p == start) return fail("expected a value");
+    outS->assign(start, (size_t)(p - start));
+    return true;
+}
+
+bool Parser::number(Value** out) {
+    const char* start = p;
+    if (p < end && (*p == '-' || *p == '+')) ++p;
+    bool digit = false, dot = false, exp = false;
+    while (p < end) {
+        char c = *p;
+        if (c >= '0' && c <= '9') { digit = true; ++p; }
+        else if (c == '.' && !dot && !exp) { dot = true; ++p; }
+        else if ((c == 'e' || c == 'E') && !exp && digit) {
+            exp = true; ++p;
+            if (p < end && (*p == '-' || *p == '+')) ++p;
+        } else break;
+    }
+    if (!digit) return fail("expected a number");
+
+    std::string lex(start, (size_t)(p - start));
+    if (!dot && !exp) {
+        errno = 0;
+        long long v = std::strtoll(lex.c_str(), nullptr, 10);
+        if (errno != ERANGE) {
+            *out = Value::makeInt((int64_t)v);
+            return true;
+        }
+    }
+    *out = Value::makeDouble(std::strtod(lex.c_str(), nullptr));
+    return true;
+}
+
+bool Parser::array(Value** out) {
+    if (++depth > 200) return fail("nesting too deep");
+    ++p;
+    Value* arr = Value::makeArray();
+    skipWs();
+    if (p < end && *p == ']') { ++p; --depth; *out = arr; return true; }
+    for (;;) {
+        skipWs();
+        Value* item = nullptr;
+        if (!value(&item)) { delete arr; return false; }
+        arr->push(item);
+        skipWs();
+        if (p >= end) { delete arr; return fail("unterminated array"); }
+        if (*p == ',') {
+            ++p;
+            skipWs();
+            if (p < end && *p == ']') { ++p; --depth; *out = arr; return true; }
+            continue;
+        }
+        if (*p == ']') { ++p; --depth; *out = arr; return true; }
+        delete arr;
+        return fail("expected ',' or ']' in array");
+    }
+}
+
+bool Parser::object(Value** out) {
+    if (++depth > 200) return fail("nesting too deep");
+    ++p;
+    Value* obj = Value::makeObject();
+    skipWs();
+    if (p < end && *p == '}') { ++p; --depth; *out = obj; return true; }
+    for (;;) {
+        skipWs();
+        std::string key;
+        if (!str(&key, true)) { delete obj; return false; }
+        skipWs();
+        if (p >= end || *p != ':') {
+            delete obj;
+            return fail("expected ':' after object key");
+        }
+        ++p;
+        skipWs();
+        Value* v = nullptr;
+        if (!value(&v)) { delete obj; return false; }
+        obj->put(key, v);   // duplicate keys: last wins, first position kept
+        skipWs();
+        if (p >= end) { delete obj; return fail("unterminated object"); }
+        if (*p == ',') {
+            ++p;
+            skipWs();
+            if (p < end && *p == '}') { ++p; --depth; *out = obj; return true; }
+            continue;
+        }
+        if (*p == '}') { ++p; --depth; *out = obj; return true; }
+        delete obj;
+        return fail("expected ',' or '}' in object");
+    }
+}
+
+bool Parser::value(Value** out) {
+    if (p >= end) return fail("unexpected end of input");
+    char c = *p;
+    if (c == '{') return object(out);
+    if (c == '[') return array(out);
+    if (c == '"' || c == '\'') {
+        std::string s;
+        if (!str(&s, false)) return false;
+        *out = Value::makeString(s);
+        return true;
+    }
+    if ((c >= '0' && c <= '9') || c == '-' || c == '+' || c == '.') {
+        return number(out);
+    }
+    if (end - p >= 4 && std::strncmp(p, "true", 4) == 0) {
+        p += 4; *out = Value::makeBool(true); return true;
+    }
+    if (end - p >= 5 && std::strncmp(p, "false", 5) == 0) {
+        p += 5; *out = Value::makeBool(false); return true;
+    }
+    if (end - p >= 4 && std::strncmp(p, "null", 4) == 0) {
+        p += 4; *out = Value::makeNull(); return true;
+    }
+    return fail("unrecognised value");
+}
+
+}  // anonymous namespace
+
+Value* parse(const char* text, size_t len, ParseError* err) {
+    if (err) { err->offset = 0; err->message.clear(); }
+    if (!text) {
+        if (err) err->message = "null input";
+        return nullptr;
+    }
+    const char* start = text;
+    if (len >= 3 && (unsigned char)start[0] == 0xef &&
+        (unsigned char)start[1] == 0xbb && (unsigned char)start[2] == 0xbf) {
+        start += 3;
+        len -= 3;
+    }
+    Parser ps;
+    ps.p = start;
+    ps.end = start + len;
+    ps.err = err;
+    ps.skipWs();
+    if (ps.p >= ps.end) {
+        if (err) err->message = "empty input";
+        return nullptr;
+    }
+    Value* v = nullptr;
+    if (!ps.value(&v)) return nullptr;
+    ps.skipWs();
+    if (ps.p != ps.end) {
+        if (err && err->message.empty()) {
+            err->offset = (size_t)(ps.p - start);
+            err->message = "trailing data after JSON value";
+        }
+        delete v;
+        return nullptr;
+    }
+    return v;
+}
+
+Value* parse(const std::string& text, ParseError* err) {
+    return parse(text.data(), text.size(), err);
+}
+
+}  // namespace json
+}  // namespace spd
