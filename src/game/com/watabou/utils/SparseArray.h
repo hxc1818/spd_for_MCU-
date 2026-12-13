@@ -28,6 +28,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <type_traits>
 #include <vector>
 
 #include "compat/compat.h"
@@ -63,15 +65,61 @@ public:
 		return T();
 	}
 
-	// Java: T get(int key) -- IntMap returns null for a missing key, which is
-	// T() here (nullptr for Ref<T>, 0 for ints). Check containsKey first when
-	// the difference matters, as the shim header also warns.
-	T get(int key) const {
+	// Java: T get(int key) -- IntMap returns a *reference*, either to the stored
+	// object or to null. Two consequences, both load-bearing:
+	//
+	//   * The return is a REFERENCE, because Java call sites mutate through it:
+	//       Dungeon.java:522  ArrayList<Item> dropped = droppedItems.get(depth);
+	//       m.get(3).add(item);            <- must grow the stored list
+	//     Returning T by value here would compile and silently mutate a
+	//     temporary. That bug was caught by test_sparsearray.cpp, not by reading.
+	//
+	//   * A MISSING key yields null in Java, and SPD leans on that:
+	//       Hero.java:1022  Dungeon.level.plants.get(cell) == null
+	//     For an element type that can represent null -- spd::Ref<T>, i.e.
+	//     std::shared_ptr -- a static null instance is returned, which is exactly
+	//     Java's null and compares equal to nullptr.
+	//
+	//     For a *value* element type (float, ArrayList<Item>) null is not
+	//     representable, so a missing key is a port bug: the Java code either
+	//     dereferences the null immediately (NPE) or guards it with containsKey.
+	//     That is an assertion here rather than a silent empty value, because a
+	//     silent default is how a pooled scratch buffer quietly becomes shared
+	//     game state. Value-type call sites must use containsKey/tryGet/get(k,def),
+	//     which is the same rule src/compat/java_map.h already documents.
+	T& get(int key) {
 		const size_t i = lowerBound(key);
 		if (i < e_.size() && e_[i].key == key) {
 			return e_[i].value;
 		}
-		return T();
+		return missing();
+	}
+
+	const T& get(int key) const {
+		const size_t i = lowerBound(key);
+		if (i < e_.size() && e_[i].key == key) {
+			return e_[i].value;
+		}
+		return missing();
+	}
+
+	// Java's `map.get(k) != null` idiom, spelled as a pointer: nullptr when the
+	// key is absent, otherwise the stored object. This is the form to use where
+	// the Java code genuinely tests for null on a value element type.
+	T* find(int key) {
+		const size_t i = lowerBound(key);
+		if (i < e_.size() && e_[i].key == key) {
+			return &e_[i].value;
+		}
+		return nullptr;
+	}
+
+	const T* find(int key) const {
+		const size_t i = lowerBound(key);
+		if (i < e_.size() && e_[i].key == key) {
+			return &e_[i].value;
+		}
+		return nullptr;
 	}
 
 	// Java: @Override public synchronized T get(int key, T defaultValue)
@@ -133,23 +181,10 @@ public:
 		return out;
 	}
 
-	// libGDX IntMap.keys() / values() as plain accessors, for port code that
-	// wants to walk both arrays without copying.
-	const std::vector<int>& keys() const {
-		keysCache_ = keyArray();
-		return keysCache_;
-	}
-	const std::vector<T>& values() const {
-		// Built directly rather than via valueList().vec(): valueList() returns
-		// the ArrayList *by value*, so taking .vec() of the temporary would be a
-		// dangling reference.
-		valuesCache_.clear();
-		valuesCache_.reserve(e_.size());
-		for (size_t i = 0; i < e_.size(); i++) {
-			valuesCache_.push_back(e_[i].value);
-		}
-		return valuesCache_;
-	}
+	// libGDX IntMap also exposes keys()/values() as array views. They are
+	// deliberately NOT provided: SPD only ever uses keyArray()/valueList(), and a
+	// reference-returning keys() would need a cache member whose lifetime the
+	// caller cannot see. Add them when a call site actually needs them.
 
 private:
 	struct Entry {
@@ -172,11 +207,45 @@ private:
 		return lo;
 	}
 
+	// The null a Java miss returns. One static shared instance so the reference
+	// stays valid forever and `get(k) == nullptr` works for Ref<T>. It is
+	// function-local and const after initialisation, so no caller can write
+	// through it.
+	//
+	// For a value element type the null is not representable. `nullFor<T>` is
+	// therefore SFINAE'd: it exists only for types constructible from nullptr
+	// (spd::Ref<T>), and `missing()` asserts for everything else. Value types must
+	// go through get(k, default) / containsKey / find, which is the same contract
+	// java_map.h documents for HashMap.
+	template <class U = T>
+	static typename std::enable_if<
+		std::is_constructible<U, std::nullptr_t>::value, U&>::type
+	nullFor() {
+		static U s_null = U(nullptr);
+		return s_null;
+	}
+
+	template <class U = T>
+	static typename std::enable_if<
+		!std::is_constructible<U, std::nullptr_t>::value, U&>::type
+	nullFor() {
+		missingAssert();
+		// Unreachable: missingAssert() does not return. The static exists only to
+		// give the compiler something to bind to after the noreturn call.
+		static U s_dummy{};
+		return s_dummy;
+	}
+
+	static T& missing() { return nullFor(); }
+
+	// A value-type miss. Java returned null and the next line either NPE'd or the
+	// Java code was wrong to take this path, so this is fatal rather than a
+	// silent T{} -- a silent default would hand out a reference to a static
+	// empty object that a caller can mutate, and two unrelated levels would then
+	// share it.
+	static void missingAssert();
+
 	std::vector<Entry> e_;
-	// Backing storage for keys()/values() so they can return a reference like
-	// libGDX's array views, without the caller having to own a vector.
-	mutable std::vector<int> keysCache_;
-	mutable std::vector<T> valuesCache_;
 };
 
 }  // namespace utils

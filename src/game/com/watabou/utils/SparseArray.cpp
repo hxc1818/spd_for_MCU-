@@ -1,9 +1,10 @@
-// SPD C++17 port -- com.watabou.utils.SparseArray (SPN v4.0.3). See SparseArray.h.
+// Out-of-line definition for the fatal "value-type key miss" path, and the
+// explicit instantiations that make the template body actually compile.
 //
-// SparseArray is a header-only template (it must be, to be instantiated for
-// Heap/Plant/Trap/Item/ArrayList<Item>/...). This TU instantiates the element
-// types the game is known to use, which is what actually compiles the template:
-// a template header with zero instantiations is never checked by the compiler.
+// SparseArray.h is a template: without an explicit instantiation the compiler
+// never checks most of its body, which is how a template can be "written" and
+// still not compile. The instantiations below cover every element type the game
+// is known to use.
 #include "game/com/watabou/utils/SparseArray.h"
 
 #include <cstdint>
@@ -14,13 +15,32 @@ namespace com {
 namespace watabou {
 namespace utils {
 
-// An identity-carrying element (the typical case: Level.heaps is
-// SparseArray<Ref<Heap>> once the item classes are ported) and a value element
-// (Statistics.floorsExplored is SparseArray<Float>, i.e. float here).
+namespace {
+// NOTE: no `typeid(T).name()` -- RTTI is compiled out (-fno-rtti) on every
+// target, so the element type cannot be named at runtime. The message is
+// static and points at the rule instead.
+void reportValueMiss() {
+	throwJavaException("NullPointerException",
+	                   "SparseArray::get miss on a value element type: this type "
+	                   "cannot hold Java's null. Use get(key, default), "
+	                   "containsKey or find() instead.");
+}
+}  // namespace
+
+template <class T>
+void SparseArray<T>::missingAssert() {
+	reportValueMiss();
+}
+
+// Identity element type: Level.heaps / plants / traps, Actor.ids,
+// TargetedCell.cells, FloatingText.stacks, Dungeon.droppedItems.
 template class SparseArray<spd::Ref<int>>;
+
+// Value element types: Statistics.floorsExplored is SparseArray<Float>, and
+// Dungeon.droppedItems is SparseArray<ArrayList<Item>> in an earlier revision.
 template class SparseArray<float>;
 template class SparseArray<int32_t>;
-template class SparseArray<spd::ArrayList<int32_t>>;
+template class SparseArray<spd::ArrayList<int>>;
 
 }  // namespace utils
 }  // namespace watabou

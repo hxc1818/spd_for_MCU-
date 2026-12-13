@@ -31,6 +31,10 @@
 // part of the result (see buildPath below), so implementors must preserve it.
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
 #include "compat/compat.h"
 #include "compat/java_list.h"
 
@@ -94,7 +98,7 @@ class Graph {
 public:
 	// Java: public static <T extends Node> void setPrice( List<T> nodes, int value )
 	template <class T>
-	static void setPrice(spd::ArrayList<T*>& nodes, int value) {
+	static void setPrice(const spd::ArrayList<T*>& nodes, int value) {
 		for (T* node : nodes) node->price(value);
 	}
 
@@ -107,7 +111,7 @@ public:
 	// `nodes` order. Do not "optimise" this into Dijkstra -- that changes which
 	// equal-distance node a path walks through (board hazard #1).
 	template <class T>
-	static void buildDistanceMap(spd::ArrayList<T*>& nodes, Node* focus) {
+	static void buildDistanceMap(const spd::ArrayList<T*>& nodes, Node* focus) {
 		for (T* node : nodes) node->distance(INT32_MAX);
 
 		detail::NodeQueue& queue = detail::scratchQueue();
@@ -145,14 +149,18 @@ public:
 	// order wins and later ties are ignored. Changing `<` to `<=` reverses every
 	// tie and makes mob/room paths diverge from the original.
 	//
-	// Returns an empty list when `from == to` (the while loop never runs), and
-	// returns null when a dead end is reached (Java returns null, not empty) --
-	// signalled here as a null pointer, see the note in Graph.cpp.
+	// RETURN CONVENTION (deviation, forced by no-exceptions/no-nullable-refs):
+	// Java returns `List<T>` or `null`. `null` and "empty path" are different
+	// results (from == to yields empty, a dead end yields null), so the port
+	// returns bool: true = path in `out` (possibly empty), false = Java's null.
+	// Graph.buildPath has no call sites in the v4.0.3 tree, so nothing depends on
+	// the exact shape yet; the bool keeps the two outcomes distinguishable.
 	template <class T>
-	static Path<T> buildPath(spd::ArrayList<T*>& nodes, T* from, T* to) {
+	static bool buildPath(const spd::ArrayList<T*>& nodes, T* from, T* to, Path<T>& out) {
 		(void)nodes;
 
-		Path<T> path;
+		Path<T>& path = out;
+		path.clear();
 
 		T* room = from;
 		while (room != to) {
@@ -170,12 +178,15 @@ public:
 				}
 			}
 
-			if (next == nullptr) return Path<T>(); // Java: return null
+			if (next == nullptr) {
+				path.clear(); // Java: return null -- do not hand back a partial path
+				return false;
+			}
 			path.add(next);
 			room = next;
 		}
 
-		return path;
+		return true;
 	}
 };
 
