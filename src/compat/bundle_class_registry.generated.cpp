@@ -51,6 +51,12 @@ const bool kAliasRegistered = []() {
     return true;
 }();
 
+// Registered by hand in C++ (SPD_REGISTER_CLASS /
+// registerClassWithFactory), so no stub is emitted here:
+//     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff
+//     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CounterBuff
+//     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff
+
 // class: com.shatteredpixel.shatteredpixeldungeon.Rankings.Record (Rankings.java:485)
 const bool kRegistered_0000 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.Rankings.Record",
@@ -246,11 +252,6 @@ const bool kRegistered_0038 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlobImmunity",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlobImmunity"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff (Buff.java:34)
-const bool kRegistered_0039 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning (Burning.java:52)
 const bool kRegistered_0040 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning",
@@ -321,11 +322,6 @@ const bool kRegistered_0053 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CounterBuff (CounterBuff.java:27)
-const bool kRegistered_0054 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CounterBuff",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CounterBuff"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple (Cripple.java:26)
 const bool kRegistered_0055 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple",
@@ -365,11 +361,6 @@ const bool kRegistered_0061 = spd::registerClassWithFactory(
 const bool kRegistered_0062 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FireImbue",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FireImbue"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff (FlavourBuff.java:27)
-const bool kRegistered_0063 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Foresight (Foresight.java:28)
 const bool kRegistered_0064 = spd::registerClassWithFactory(
