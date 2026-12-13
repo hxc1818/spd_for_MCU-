@@ -13,13 +13,51 @@
 
 include_guard(GLOBAL)
 
-file(GLOB_RECURSE SPD_CORE_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/compat/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/compat/*.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/noosa/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/noosa/*.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.c")
+# ------------------------------------------------------ source discovery ----
+# Default: glob. Convenient while the port is being built up by many workers -
+# a new file needs no build edit.
+#
+# At M1 scale the reference tree is 1324 .java files / 235k lines, so spd_core
+# will reach ~1200 translation units. `CONFIGURE_DEPENDS` makes the build tool
+# re-check every globbed directory on EVERY invocation, which turns incremental
+# builds into thousands of stat() calls. CI configures once per run so it is
+# unaffected, but a developer's edit-build loop is not.
+#
+# So there is an escape hatch that does not change behaviour:
+#   -DSPD_EXPLICIT_SOURCES=ON
+# reads cmake/spd_sources.cmake (a generated list) instead of globbing.
+# Generate that list with `python tools/gen_source_list.py`.
+#
+# Threshold guidance and measurements: docs/SCALING.md.
+option(SPD_EXPLICIT_SOURCES
+       "Use an explicit source list instead of globbing (large trees)"
+       OFF)
+
+set(SPD_CORE_SOURCES "")
+
+if(SPD_EXPLICIT_SOURCES)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/spd_sources.cmake")
+        include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/spd_sources.cmake")
+        message(STATUS " spd_core: explicit source list "
+                       "(${CMAKE_CURRENT_SOURCE_DIR}/cmake/spd_sources.cmake)")
+    else()
+        message(WARNING
+            "SPD_EXPLICIT_SOURCES=ON but cmake/spd_sources.cmake does not "
+            "exist. Run `python tools/gen_source_list.py` first, or unset the "
+            "option. Falling back to globbing.")
+        set(SPD_EXPLICIT_SOURCES OFF)
+    endif()
+endif()
+
+if(NOT SPD_EXPLICIT_SOURCES)
+    file(GLOB_RECURSE SPD_CORE_SOURCES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/compat/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/compat/*.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/noosa/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/noosa/*.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.c")
+endif()
 
 add_library(spd_core STATIC ${SPD_CORE_SOURCES})
 add_library(spd::core ALIAS spd_core)

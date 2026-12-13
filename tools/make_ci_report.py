@@ -211,12 +211,24 @@ def read_first_sha(root: Path) -> str:
 # Report
 # --------------------------------------------------------------------------
 
-def collect_errors(logs: list[Path], max_errors: int):
-    """Deduplicate diagnostics, grouped by file, preserving first-seen order."""
+def collect_errors(logs: list[Path], max_errors: int,
+                   max_per_file: int = 25):
+    """Deduplicate diagnostics, grouped by file.
+
+    At M1 scale (~1200 translation units, 235k lines translated) a single bad
+    header can emit hundreds of errors. Two rules keep the report usable:
+
+      * dedupe on (file, message) - the same error from 40 template
+        instantiations is one problem;
+      * cap per file, so one pathological file cannot consume the whole budget
+        and hide every other failing file. Files are ordered by error count,
+        worst first, because that is where a fix unblocks the most.
+    """
     seen: set[tuple] = set()
     by_file: dict[str, list[tuple[str, str, str]]] = {}
-    order: list[str] = []
+    totals: dict[str, int] = {}
     total = 0
+    truncated = False
 
     for log in logs:
         try:
@@ -232,26 +244,30 @@ def collect_errors(logs: list[Path], max_errors: int):
             if not d or d[0] != 'error':
                 continue
             _sev, fname, lineno, msg = d
-            # Dedupe on file+message: the same error reported by 40 template
-            # instantiations is one problem, not forty.
             key = (fname, msg[:200])
             if key in seen:
                 continue
             seen.add(key)
-            if fname not in by_file:
-                by_file[fname] = []
-                order.append(fname)
-            by_file[fname].append((lineno or '?', msg, log.name))
-            total += 1
-            if total >= max_errors:
-                return by_file, order, total, True
-    return by_file, order, total, False
+            totals[fname] = totals.get(fname, 0) + 1
+            kept = by_file.setdefault(fname, [])
+            if len(kept) < max_per_file:
+                kept.append((lineno or '?', msg, log.name))
+            if total < max_errors:
+                total += 1
+            else:
+                truncated = True
+
+    # Worst file first: that is where a fix unblocks the most.
+    order = sorted(by_file, key=lambda f: (-totals[f], f))
+    return by_file, order, total, truncated, totals
 
 
-def build_report(root: Path, max_errors: int, max_lines: int) -> tuple[str, dict]:
+def build_report(root: Path, max_errors: int, max_lines: int,
+                 max_per_file: int = 25) -> tuple[str, dict]:
     logs, files = walk_artifacts(root)
     inferred = job_status_from_files(files, logs)
-    by_file, order, n_errors, truncated = collect_errors(logs, max_errors)
+    by_file, order, n_errors, truncated, totals = collect_errors(
+        logs, max_errors)
 
     env = {k: os.environ.get(k, '') for k in
            ('GITHUB_SHA', 'GITHUB_REF_NAME', 'GITHUB_REPOSITORY',
@@ -365,15 +381,19 @@ def build_report(root: Path, max_errors: int, max_lines: int) -> tuple[str, dict
         add('')
 
     if order:
-        add('## Errors by file')
+        add(f'## Errors by file (worst first, {max_per_file} shown per file)')
         add('')
         for fname in order:
             items = by_file[fname]
-            add(f"### `{fname}` ({len(items)})")
+            total_here = totals.get(fname, len(items))
+            more = total_here - len(items)
+            add(f"### `{fname}` ({total_here})")
             add('')
             add('```')
             for lineno, msg, src in items:
                 add(f"{fname}:{lineno}: {msg}")
+            if more > 0:
+                add(f"...and {more} more in this file")
             add('```')
             add('')
             if len(out) > max_lines - 5:
@@ -435,12 +455,17 @@ def main(argv: list[str]) -> int:
     ap.add_argument('artifacts', type=Path, help='downloaded artifacts directory')
     ap.add_argument('--status-out', type=Path, default=None,
                     help='also write status.json here')
-    ap.add_argument('--max-errors', type=int, default=200)
+    ap.add_argument('--max-errors', type=int, default=200,
+                    help='total unique errors considered')
+    ap.add_argument('--max-per-file', type=int, default=25,
+                    help='errors shown per file, so one bad header cannot hide '
+                         'every other failing file')
     ap.add_argument('--max-lines', type=int, default=2000)
     args = ap.parse_args(argv[1:])
 
     try:
-        text, status = build_report(args.artifacts, args.max_errors, args.max_lines)
+        text, status = build_report(args.artifacts, args.max_errors,
+                                    args.max_lines, args.max_per_file)
     except Exception as exc:  # noqa: BLE001 - a crash must not hide the failure
         # Guarantee a report exists no matter what went wrong here.
         text = ('# spd_mcu CI report\n\n'

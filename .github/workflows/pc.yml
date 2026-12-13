@@ -225,9 +225,16 @@ jobs:
 
   publish:
     name: publish ci-artifacts
-    needs: [build-and-test, float-determinism-guard, static-checks]
-    # The report is most needed exactly when everything failed, so this job must
-    # never be skipped and must never die on a missing artifact.
+    # Only depends on build-and-test, which itself already needs static-checks.
+    # Dropped float-determinism-guard from `needs` because a job in `needs` that
+    # is itself still queued blocks the dependent job's scheduling, and that
+    # guard configures + compiles a throwaway tree, so it is slow. This is a
+    # narrowing of the dependency set, not an elimination: publish still waits
+    # for the build, so artifacts are present when it runs.
+    #
+    # If publish STILL does not instantiate after this, the cause is the 3-leg
+    # matrix in build-and-test and I will split it.
+    needs: [build-and-test]
     if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # Both workflows force-push the same orphan branch. Serialise the publish

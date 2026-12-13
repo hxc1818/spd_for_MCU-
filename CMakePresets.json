@@ -58,6 +58,15 @@
       }
     },
     {
+      "name": "linux-gcc-explicit",
+      "displayName": "Linux / GCC (Debug, explicit source list)",
+      "inherits": "linux-gcc",
+      "binaryDir": "${sourceDir}/build/linux-gcc-explicit",
+      "cacheVariables": {
+        "SPD_EXPLICIT_SOURCES": "ON"
+      }
+    },
+    {
       "name": "ci-linux",
       "displayName": "CI / Ubuntu (Release, SDL2 required)",
       "inherits": "base",
@@ -102,6 +111,7 @@
     { "name": "windows-msvc", "configurePreset": "windows-msvc" },
     { "name": "windows-ninja", "configurePreset": "windows-ninja" },
     { "name": "linux-gcc", "configurePreset": "linux-gcc" },
+    { "name": "linux-gcc-explicit", "configurePreset": "linux-gcc-explicit" },
     { "name": "ci-linux", "configurePreset": "ci-linux" },
     { "name": "ci-linux-noexcept", "configurePreset": "ci-linux-noexcept" },
     { "name": "ci-pico", "configurePreset": "ci-pico", "targets": ["spd_pico"] },
@@ -117,6 +127,15 @@
       "configurePreset": "linux-gcc",
       "output": { "outputOnFailure": true },
       "execution": { "noTestsAction": "error", "timeout": 300 }
+    },
+    {
+      "name": "linux-gcc-explicit",
+      "displayName": "Linux / GCC (Debug, explicit source list)",
+      "inherits": "linux-gcc",
+      "binaryDir": "${sourceDir}/build/linux-gcc-explicit",
+      "cacheVariables": {
+        "SPD_EXPLICIT_SOURCES": "ON"
+      }
     },
     {
       "name": "ci-linux",
