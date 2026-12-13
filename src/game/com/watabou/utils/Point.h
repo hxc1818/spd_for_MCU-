@@ -92,11 +92,15 @@ public:
 	}
 
 	// Java: public static float distance( Point a, Point b )
-	// Java computes in float here (dx/dy are float locals), so this is the
-	// non-overflowing variant -- kept exactly as Java writes it.
+	//   float dx = a.x - b.x;
+	//
+	// The subtraction is *int* arithmetic in Java (int - int), wrapping, and only
+	// then widened to float. Doing it in float would differ both in the overflow
+	// case and in rounding for coordinates above 2^24, so the int subtraction is
+	// done first, exactly as written.
 	static float distance(const Point& a, const Point& b) {
-		const float dx = static_cast<float>(a.x) - static_cast<float>(b.x);
-		const float dy = static_cast<float>(a.y) - static_cast<float>(b.y);
+		const float dx = static_cast<float>(wrapSub(a.x, b.x));
+		const float dy = static_cast<float>(wrapSub(a.y, b.y));
 		return static_cast<float>(std::sqrt(static_cast<double>(dx * dx + dy * dy)));
 	}
 
@@ -111,6 +115,9 @@ public:
 private:
 	static int32_t wrapAdd(int32_t a, int32_t b) {
 		return static_cast<int32_t>(static_cast<uint32_t>(a) + static_cast<uint32_t>(b));
+	}
+	static int32_t wrapSub(int32_t a, int32_t b) {
+		return static_cast<int32_t>(static_cast<uint32_t>(a) - static_cast<uint32_t>(b));
 	}
 	static int32_t wrapMul(int32_t a, int32_t b) {
 		return static_cast<int32_t>(static_cast<uint32_t>(a) * static_cast<uint32_t>(b));

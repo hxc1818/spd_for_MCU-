@@ -77,7 +77,7 @@ int ColorMath::interpolate(int A, int B, float p) {
 }
 
 int ColorMath::interpolate(float p, const int* colors, int count) {
-	// Java would throw ArrayIndexOutOfBoundsException for a null/empty array;
+	// Java would raise ArrayIndexOutOfBoundsException for a null/empty array;
 	// there is no catching here, so assert. Callers in the game pass literals.
 	if (colors == nullptr || count < 1) {
 		SPD_ASSERT(false, "ColorMath.interpolate: empty colour array");
@@ -98,7 +98,7 @@ int ColorMath::interpolate(float p, const int* colors, int count) {
 	// Java: interpolate( colors[segment], colors[segment+1],
 	//                    (p * (colors.length - 1)) % 1 )
 	// For p in (0,1) segment <= count-2 unless floating-point rounding pushes it
-	// to count-1; Java would then throw. Guard rather than read out of bounds,
+	// to count-1; Java would then fault. Guard rather than read out of bounds,
 	// because a port bug must not become memory corruption.
 	if (segment < 0 || segment + 1 >= count) {
 		SPD_ASSERT(false, "ColorMath.interpolate: segment out of range");

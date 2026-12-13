@@ -46,8 +46,19 @@ public:
 	//     return a value with the sign of the dividend.
 	static int interpolate(float p, const int* colors, int count);
 
+	// HAZARD GUARD, not part of the Java API.
+	//
+	// In Java, `interpolate(0.5f, 0xFF0000, 0x00FF00)` cannot bind to
+	// interpolate(int,int,float) because Java has no implicit float->int
+	// narrowing, so only the vararg overload is applicable. In C++ the
+	// conversion IS implicit, so the same text would silently select
+	// (int A, int B, float p) with the arguments *reversed* -- a wrong colour
+	// that compiles. Deleting this overload makes that mistake a compile error
+	// and forces the correct spelling `interpolate(p, {a, b})`.
+	static int interpolate(float p, int a, int b) = delete;
+
 	// Convenience for the common literal form
-	// `ColorMath.interpolate(p, 0xFF0000, 0x00FF00, ...)`.
+	// `ColorMath.interpolate(p, 0xFF0000, 0x00FF00, ...)` -> `interpolate(p, {...})`.
 	static int interpolate(float p, std::initializer_list<int> colors);
 
 	// For the call site that passes a pre-built array:

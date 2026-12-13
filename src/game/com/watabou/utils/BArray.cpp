@@ -49,7 +49,7 @@ BoolArray BArray::and_(const BoolArray& a, const BoolArray& b, BoolArray* result
 		local = makeBoolArray(length);
 		result = &local;
 	} else if (result->size() < length) {
-		// Java would throw ArrayIndexOutOfBoundsException; a short buffer from a
+		// Java would raise ArrayIndexOutOfBoundsException; a short buffer from a
 		// caller is a port bug, not a recoverable state.
 		SPD_ASSERT(false, "BArray.and: result shorter than a");
 	}
