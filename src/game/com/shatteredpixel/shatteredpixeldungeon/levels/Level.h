@@ -1,0 +1,498 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.levels.Level
+// (SPN v4.0.3), HEADLESS CORE.
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/Level.java
+//   (1691 lines)
+// for the world-state core this batch owns: the tile map and its derived
+// arrays, the flag maps, transitions, containers, the save format, and the
+// pure geometry/query helpers.
+//
+// WHAT THIS IS
+//   * setSize() (:328-354): every boolean[] map (visited/mapped/heroFOV,
+//     passable/losBlocking/flamable/secret/solid/avoid/water/pit, openSpace),
+//     the int[] map, and PathFinder.setMapSize.
+//   * buildFlagMaps() (:865-913), cleanWalls() (:949-968), updateOpenSpace()
+//     (:916-934), updateCellFlags() (:984-1008), set() (:970-982).
+//   * transitions: getTransition(Type/int), entrance(), exit() (:553-594).
+//   * containers: mobs, heaps, blobs, plants, traps, custom tilemaps,
+//     respawner (:184-193, :743).
+//   * findMob() (:734-741), randomRespawnCell() (:802-818),
+//     randomDestination() (:820-827), fallCell() (:1159-1167).
+//   * storeInBundle()/restoreFromBundle() (:370-507) with Java's exact keys.
+//   * geometry/query helpers: distance/adjacent/trueDistance (:1541-1560),
+//     invalidHeroPos/insideMap (:1562-1576), cellToPoint/pointToCell
+//     (:1578-1584), tileName/tileDesc (:1586-1690), levelExplorePercent.
+//
+// NAME DEVIATIONS (C++ cannot express Java's field/method pairs):
+//   * `protected int width/height/length` become width_/height_/length_; the
+//     METHODS width()/height()/length() keep Java's names. Same rule Actor.h
+//     applied to `time`. `public int entrance/exit` (:176-177) are DROPPED:
+//     nothing in the reference tree reads or writes them (every use is a
+//     local variable or the same-named methods), and they would collide with
+//     entrance()/exit().
+//
+// REPRESENTATION DECISIONS
+//   * Java boolean[] -> spd::game::com::watabou::utils::BoolArray
+//     (std::vector<uint8_t>), the port-wide choice (BArray.h): std::vector<bool>
+//     is a bit proxy and several of these arrays are handed to BArray.
+//   * Java int[] -> std::vector<int32_t>; the Bundle adapters in Level.cpp
+//     convert to/from Bundle's std::vector<int> and boolean[] spellings.
+//   * Containers of unported classes hold spd::Ref<T> of FORWARD-DECLARED
+//     types (Mob, Heap, Blob, Plant, Trap, CustomTilemap, Item, MobSpawner).
+//     They can only ever be EMPTY in this build -- no factory for those
+//     classes exists -- and every method that would have to touch an element
+//     aborts loudly naming the missing class instead of silently skipping
+//     it. The save code writes the exact Java keys with empty collections
+//     and refuses to write a non-empty one. Restores go through the class
+//     registry, whose generated stubs already abort on every unported class
+//     name (see src/compat/bundle_class_registry.generated.cpp).
+//   * transitions is ArrayList<Ref<LevelTransition>> -- LevelTransition IS
+//     ported, and the bundle round-trip adopts the registry-created objects
+//     into Refs exactly like Char's buffs.
+//   * Dungeon::level is Ref<Level>; `Dungeon.level == this` is spelled
+//     Dungeon::level.get() == this.
+//   * Nullable enums: none here (Feeling is a plain enum), but LevelTransition
+//     documents its own optional<Type> fields.
+//
+// SEAMS for unported dependencies (function pointers installed via set*(),
+// Random::setErrorHandler style; nullptr restores the default):
+//   * Char.hasProp(ch, Char.Property.LARGE) -- Char.h does not port
+//     properties(). Used by randomRespawnCell()/randomDestination(). Default
+//     false, which is Java's answer for a null char and for every char that
+//     does not carry LARGE (no LARGE mob is ported).
+//
+// NOT PORTED (each entry says why, and what to do when its batch lands):
+//   * create()'s item/feeling prelude (:221-317). The build loop, the flag
+//     maps and createMobs()/createItems() ARE ported; the prelude needs
+//     Generator/Item/trinkets/Hero. NOTE the RNG consequence: Java draws from
+//     the level seed before build(), the port does not, so generated levels
+//     will not match Java until the prelude lands. No ported subclass exists
+//     to observe it.
+//   * visuals (Group visuals/wallVisuals, addVisuals/addWallVisuals
+//     :690-717) -- effects are unported and return no game state.
+//   * plant()/setTrap() (:1057-1109) -- Plant.Seed and Trap's members are
+//     unported; uproot()/disarmTrap()/discover() ARE ported (the visual
+//     GameScene.updateMap calls are omitted with a comment).
+//   * occupyCell()/pressCell() (:1169-1315) -- Blob/Web/SacrificialFire/
+//     Burning/Ooze/Chasm/Door/Piranha/Hero, all unported.
+//   * updateFieldOfView() (:1321-1535) -- ShadowCaster and the Hero sight
+//     family; the heroFOV array itself is ported.
+//   * activateTransition()/beforeTransition() (:596-649) -- Hero and the
+//     buffs; seal()/unseal() keep their `locked` no-op branches and abort
+//     where Buff.affect / the hero would run.
+//   * spawnMob()/respawnCooldown()/addRespawner() (:745-800) -- MobSpawner,
+//     ChampionEnemy, GameScene, DimensionalSundial. mobCount() returns 0 for
+//     an empty mobs set (faithful) and aborts on an element.
+//   * drop() (:1010-1055) -- Item and Heap are unported; the method exists
+//     with Java's signature and aborts naming them.
+//   The 15 concrete Level subclasses -- SewerLevel, SewerBossLevel,
+//   PrisonLevel, PrisonBossLevel, CavesLevel, CavesBossLevel, CityLevel,
+//   CityBossLevel, HallsLevel, HallsBossLevel, LastLevel, LastShopLevel,
+//   MiningLevel, VaultLevel, DeadEndLevel -- are NOT half-ported here: each
+//   stays a registry stub whose factory aborts with the class's Java name.
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <vector>
+
+#include "compat/Bundle.h"
+#include "compat/compat.h"
+#include "compat/java_list.h"
+#include "compat/java_map.h"
+#include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
+#include "game/com/watabou/utils/BArray.h"
+#include "game/com/watabou/utils/Point.h"
+#include "game/com/watabou/utils/SparseArray.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+
+// Unported dependencies of Level.java's full surface. Every one is only ever
+// named through a pointer/Ref in this header; the .cpp supplies the loud
+// refusals. They are forward-declared in their real Java packages so the
+// eventual ports drop in without moving anything.
+namespace actors {
+class Actor;
+class Char;
+namespace blobs {
+class Blob;
+}  // namespace blobs
+namespace hero {
+class Hero;
+}  // namespace hero
+namespace mobs {
+class Mob;
+class MobSpawner;
+}  // namespace mobs
+}  // namespace actors
+namespace items {
+class Heap;
+class Item;
+}  // namespace items
+namespace plants {
+class Plant;
+}  // namespace plants
+namespace tiles {
+class CustomTilemap;
+}  // namespace tiles
+namespace levels {
+namespace traps {
+class Trap;
+}  // namespace traps
+}  // namespace levels
+
+namespace levels {
+
+class Level : public spd::Bundlable {
+public:
+	// Java: public static enum Feeling { NONE, CHASM, WATER, GRASS, DARK,
+	//                                  LARGE, TRAPS, SECRETS; } (:127-144)
+	// ORDER is the save format (Bundle.getEnum falls back to the first).
+	enum class Feeling {
+		NONE = 0,
+		CHASM = 1,
+		WATER = 2,
+		GRASS = 3,
+		DARK = 4,
+		LARGE = 5,
+		TRAPS = 6,
+		SECRETS = 7,
+	};
+
+	// Java's Feeling.values() names, declaration order.
+	static const std::array<const char*, 8> FEELING_NAMES;
+
+	// Java: Feeling.title() (:137-139) / Feeling.desc() (:141-143). A scoped
+	// enum has no methods, so they become statics taking the constant.
+	// NAME DEVIATION: title/desc -> feelingTitle/feelingDesc.
+	static spd::String feelingTitle(Feeling feeling);
+	static spd::String feelingDesc(Feeling feeling);
+
+	// Java: protected static final float TIME_TO_RESPAWN = 50; (:150).
+	// Public: a compile-time constant that tests and subclasses need.
+	static constexpr float TIME_TO_RESPAWN = 50.0f;
+
+	// Java: Game.versionCode, the value storeInBundle() writes and
+	// restoreFromBundle() gates on. Game (noosa) is not ported; the SPD
+	// v4.0.3 build number is fixed here (build.gradle appVersionCode).
+	static constexpr int32_t GAME_VERSION_CODE = 932;
+	// Java: ShatteredPixelDungeon.v3_1_1 (:376) -- saves older than this are
+	// refused ("old save").
+	static constexpr int32_t V3_1_1 = 850;
+
+	Level();
+	~Level() override = default;
+
+	// ------------------------------------------------------------- fields
+	// Java: public int version; (:152)
+	int32_t version = 0;
+
+	// Java: public int[] map; (:154) and the boolean[] arrays (:155-161).
+	// discoverable is allocated lazily by cleanWalls(), exactly like Java
+	// (there is no null here: an empty BoolArray is Java's null).
+	std::vector<int32_t> map;
+	spd::game::com::watabou::utils::BoolArray visited;
+	spd::game::com::watabou::utils::BoolArray mapped;
+	spd::game::com::watabou::utils::BoolArray discoverable;
+
+	// Java: public int viewDistance = Dungeon.isChallenged(DARKNESS) ? 2 : 8;
+	// (:159). The initial value is set by the constructor (Level.cpp) because
+	// Dungeon.h is not visible here.
+	int32_t viewDistance = 8;
+
+	// Java: public boolean[] heroFOV; (:161)
+	spd::game::com::watabou::utils::BoolArray heroFOV;
+
+	// Java: public boolean[] passable/losBlocking/flamable/secret/solid/
+	// avoid/water/pit; (:163-170)
+	spd::game::com::watabou::utils::BoolArray passable;
+	spd::game::com::watabou::utils::BoolArray losBlocking;
+	spd::game::com::watabou::utils::BoolArray flamable;
+	spd::game::com::watabou::utils::BoolArray secret;
+	spd::game::com::watabou::utils::BoolArray solid;
+	spd::game::com::watabou::utils::BoolArray avoid;
+	spd::game::com::watabou::utils::BoolArray water;
+	spd::game::com::watabou::utils::BoolArray pit;
+
+	// Java: public boolean[] openSpace; (:172)
+	spd::game::com::watabou::utils::BoolArray openSpace;
+
+	// Java: public Feeling feeling = Feeling.NONE; (:174)
+	Feeling feeling = Feeling::NONE;
+
+	// Java: public ArrayList<LevelTransition> transitions; (:179)
+	spd::ArrayList<spd::Ref<features::LevelTransition>> transitions;
+
+	// Java: public boolean locked = false; (:182) -- set when a boss level
+	// locks.
+	bool locked = false;
+
+	// Java: public HashSet<Mob> mobs; (:184)
+	spd::HashSet<spd::Ref<actors::mobs::Mob>> mobs;
+	// Java: public SparseArray<Heap> heaps; (:185)
+	spd::game::com::watabou::utils::SparseArray<spd::Ref<items::Heap>> heaps;
+	// Java: public HashMap<Class<? extends Blob>,Blob> blobs; (:186)
+	// The Java Class key is the registry entry (spd::Class), like
+	// Statistics.itemTypesDiscovered.
+	spd::HashMap<const spd::Class*, spd::Ref<actors::blobs::Blob>> blobs;
+	// Java: public SparseArray<Plant> plants; (:187)
+	spd::game::com::watabou::utils::SparseArray<spd::Ref<plants::Plant>> plants;
+	// Java: public SparseArray<Trap> traps; (:188)
+	spd::game::com::watabou::utils::SparseArray<spd::Ref<traps::Trap>> traps;
+	// Java: public ArrayList<CustomTilemap> customTiles/customTerrain/
+	// customWalls; (:189-191)
+	spd::ArrayList<spd::Ref<tiles::CustomTilemap>> customTiles;
+	spd::ArrayList<spd::Ref<tiles::CustomTilemap>> customTerrain;
+	spd::ArrayList<spd::Ref<tiles::CustomTilemap>> customWalls;
+
+	// Java: public int color1 = 0x004400; public int color2 = 0x88CC44;
+	// (:198-199)
+	int32_t color1 = 0x004400;
+	int32_t color2 = 0x88CC44;
+
+	// -------------------------------------------------------- level setup
+	// Java: public void create() (:219-326). PARTIAL -- see the header note.
+	virtual void create();
+
+	// Java: public void setSize(int w, int h) (:328-354)
+	void setSize(int w, int h);
+
+	// Java: public void reset() (:356-364)
+	virtual void reset();
+
+	// Java: public void playLevelMusic() (:366-368) -- no-op by default.
+	virtual void playLevelMusic();
+
+	// ------------------------------------------------------------- save
+	// Java: @Override public void restoreFromBundle(Bundle) (:370-483)
+	void restoreFromBundle(spd::Bundle& bundle) override;
+	// Java: @Override public void storeInBundle(Bundle) (:485-507)
+	void storeInBundle(spd::Bundle& bundle) const override;
+
+	// ---------------------------------------------------------- geometry
+	// Java: public int tunnelTile() (:509-511)
+	int tunnelTile() const;
+
+	// Java: public int width()/height()/length() (:513-523)
+	int width() const;
+	int height() const;
+	int length() const;
+
+	// Java: public String tilesTex()/waterTex() (:525-531) -- null by default.
+	const char* tilesTex() const;
+	const char* waterTex() const;
+
+	// ------------------------------------------------------ subclass hooks
+	// Java: abstract protected boolean build(); (:533)
+	virtual bool build() = 0;
+
+	// Java: public Mob createMob() (:537-543). Aborts: MobSpawner and Mob are
+	// unported.
+	spd::Ref<actors::mobs::Mob> createMob();
+
+	// Java: public void rollForChampion(Mob m) (:545-547). Aborts:
+	// ChampionEnemy is unported.
+	void rollForChampion(spd::Ref<actors::mobs::Mob> m);
+
+	// Java: abstract protected void createMobs(); (:549)
+	virtual void createMobs() = 0;
+	// Java: abstract protected void createItems(); (:551)
+	virtual void createItems() = 0;
+
+	// -------------------------------------------------------- transitions
+	// Java: public int entrance() (:553-559)
+	int entrance();
+	// Java: public int exit() (:561-567)
+	int exit();
+	// Java: public LevelTransition getTransition(Type type) (:569-585).
+	// Java passes null for "any entrance"; std::nullopt is that null.
+	spd::Ref<features::LevelTransition> getTransition(
+		std::optional<features::LevelTransition::Type> type);
+	// Java: public LevelTransition getTransition(int cell) (:587-594)
+	spd::Ref<features::LevelTransition> getTransition(int cell);
+
+	// Java: public boolean activateTransition(Hero, LevelTransition)
+	// (:596-612). LOUD STUB: needs Hero and InterlevelScene.
+	bool activateTransition(spd::Ref<actors::hero::Hero> hero,
+	                        spd::Ref<features::LevelTransition> transition);
+
+	// Java: public static void beforeTransition() (:614-649). LOUD STUB:
+	// needs Hero, the buffs and the Actor loop.
+	static void beforeTransition();
+
+	// Java: public void seal()/unseal() (:651-665). The `locked` no-op
+	// branches are faithful; the branches that touch buffs abort.
+	void seal();
+	void unseal();
+
+	// Java: public ArrayList<Item> getItemsToPreserveFromSealedResurrect()
+	// (:667-688). LOUD STUB: Heap/Mob/Hero/items are unported.
+	spd::ArrayList<spd::Ref<items::Item>>
+	getItemsToPreserveFromSealedResurrect();
+
+	// ------------------------------------------------------ mob management
+	// Java: public int mobLimit() (:720-722) -- 0 in the base class.
+	int mobLimit() const;
+
+	// Java: public int mobCount() (:724-732). 0 for an empty mobs set
+	// (faithful); an element needs Mob's fields and aborts.
+	int mobCount();
+
+	// Java: public Mob findMob(int pos) (:734-741). Empty set -> null;
+	// an element needs Mob.pos and aborts.
+	spd::Ref<actors::mobs::Mob> findMob(int pos);
+
+	// Java: public Actor addRespawner() (:745-756). LOUD STUB: MobSpawner.
+	spd::Ref<actors::Actor> addRespawner();
+
+	// Java: public float respawnCooldown() (:758-774). LOUD STUB:
+	// DimensionalSundial, Mob count.
+	float respawnCooldown();
+
+	// Java: public boolean spawnMob(int disLimit) (:776-800). LOUD STUB:
+	// Mob/ChampionEnemy/GameScene.
+	bool spawnMob(int disLimit);
+
+	// Java: public int randomRespawnCell(Char ch) (:802-818). `ch` may be
+	// null (fallCell passes null), exactly like Java.
+	int randomRespawnCell(actors::Char* ch);
+
+	// Java: public int randomDestination(Char ch) (:820-827)
+	int randomDestination(actors::Char* ch);
+
+	// Java: public void addItemToSpawn(Item item) (:829-833). Storing a Ref is
+	// faithful; the list can only ever hold null-constructed entries today.
+	void addItemToSpawn(spd::Ref<items::Item> item);
+
+	// Java: public Item findPrizeItem()/findPrizeItem(Class) (:835-863).
+	// Empty list -> null (faithful); a non-empty list needs Item's class
+	// checks and aborts.
+	spd::Ref<items::Item> findPrizeItem();
+	spd::Ref<items::Item> findPrizeItem(const spd::Class* match);
+
+	// ------------------------------------------------------ map / flags
+	// Java: public void buildFlagMaps() (:865-913)
+	void buildFlagMaps();
+
+	// Java: public void updateOpenSpace(int cell) (:916-934)
+	void updateOpenSpace(int cell);
+
+	// Java: public void destroy(int pos) (:936-947)
+	void destroy(int pos);
+
+	// Java: public void cleanWalls() (:949-968)
+	void cleanWalls();
+
+	// Java: public static void set(int cell, int terrain)
+	//       public static void set(int cell, int terrain, Level level)
+	// (:970-982). Painter.set's one-line body is inlined (see Level.cpp).
+	static void set(int cell, int terrain);
+	static void set(int cell, int terrain, Level* level);
+
+	// Java: public void updateCellFlags(int cell) (:984-1008)
+	void updateCellFlags(int cell);
+
+	// ------------------------------------------------------ items / traps
+	// Java: public Heap drop(Item item, int cell) (:1010-1055).
+	// LOUD STUB: Item and Heap are unported.
+	spd::Ref<items::Heap> drop(spd::Ref<items::Item> item, int cell);
+
+	// Java: public void uproot(int pos) (:1095-1098)
+	void uproot(int pos);
+
+	// Java: public void disarmTrap(int pos) (:1111-1114)
+	void disarmTrap(int pos);
+
+	// Java: public void discover(int cell) (:1116-1122)
+	void discover(int cell);
+
+	// Java: public boolean setCellToWater(boolean includeTraps, int cell)
+	// (:1124-1157)
+	bool setCellToWater(bool includeTraps, int cell);
+
+	// Java: public int fallCell(boolean fallIntoPit) (:1159-1167).
+	// NOTE: Java ignores the parameter; so does the port (kept for the
+	// signature).
+	int fallCell(bool fallIntoPit);
+
+	// Java: public void occupyCell(Char ch) (:1169-1230). LOUD STUB.
+	void occupyCell(actors::Char& ch);
+
+	// Java: public void pressCell(int cell) (:1233-1235) -> the private
+	// pressCell(cell, hard). LOUD STUB: Hero, traps, plants, doors, blobs.
+	void pressCell(int cell);
+
+	// Java: public void updateFieldOfView(Char c, boolean[] fieldOfView)
+	// (:1321-1535). LOUD STUB: ShadowCaster and the Hero sight family.
+	void updateFieldOfView(actors::Char& c,
+	                       spd::game::com::watabou::utils::BoolArray& fieldOfView);
+
+	// Java: public float levelExplorePercent(int depth) (:1537-1539) -- 0 in
+	// the base class.
+	virtual float levelExplorePercent(int depth);
+
+	// ----------------------------------------------------------- geometry
+	// Java: public int distance(int a, int b) (:1541-1547)
+	int distance(int a, int b) const;
+	// Java: public boolean adjacent(int a, int b) (:1549-1551)
+	bool adjacent(int a, int b) const;
+	// Java: public float trueDistance(int a, int b) (:1553-1560)
+	float trueDistance(int a, int b) const;
+
+	// Java: public boolean invalidHeroPos(int tile) (:1562-1568)
+	bool invalidHeroPos(int tile) const;
+	// Java: public boolean insideMap(int tile) (:1570-1576)
+	bool insideMap(int tile) const;
+
+	// Java: public Point cellToPoint(int cell) (:1578-1580)
+	spd::game::com::watabou::utils::Point cellToPoint(int cell) const;
+	// Java: public int pointToCell(Point p) (:1582-1584)
+	int pointToCell(const spd::game::com::watabou::utils::Point& p) const;
+
+	// -------------------------------------------------------- descriptive
+	// Java: public String tileName(int tile) (:1586-1649)
+	spd::String tileName(int tile);
+	// Java: public String tileDesc(int tile) (:1651-1690)
+	spd::String tileDesc(int tile);
+
+	// ------------------------------------------------------------------
+	// SEAM: Char.hasProp(ch, Char.Property.LARGE) (Char.java:1459).
+	// Char.h does not port properties(); default false (Java for null and for
+	// every non-LARGE char). The Char port installs the real predicate.
+	// `ch` may be null (fallCell passes null), so the check must be
+	// null-safe exactly like Java's hasProp.
+	// ------------------------------------------------------------------
+	typedef bool (*CharLargeCheck)(const actors::Char* ch);
+	static void setCharLargeCheck(CharLargeCheck check);
+
+protected:
+	// Java: protected int width/height/length (:146-148) -- renamed with a
+	// trailing underscore because Java also has width()/height()/length().
+	int32_t width_ = 0;
+	int32_t height_ = 0;
+	int32_t length_ = 0;
+
+	// Java: protected ArrayList<Item> itemsToSpawn = new ArrayList<>(); (:193)
+	spd::ArrayList<spd::Ref<items::Item>> itemsToSpawn;
+
+private:
+	// Java: private ArrayList<Class<?extends Mob>> mobsToSpawn (:535).
+	spd::ArrayList<const spd::Class*> mobsToSpawn;
+
+	// Java: private MobSpawner respawner; (:743)
+	spd::Ref<actors::mobs::MobSpawner> respawner;
+};
+
+}  // namespace levels
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

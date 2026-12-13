@@ -1,0 +1,256 @@
+// Fatal-path tests for Level's and Dungeon's loud stubs.
+//
+// WHY A SUBPROCESS
+//   spd::throwJavaException() logs and aborts the process; there is no
+//   catching it (an uncaught Java exception is a fatal bug in the port, not a
+//   recoverable condition). A test that the abort HAPPENS cannot run
+//   in-process: this binary re-executes itself as a child with the case name
+//   as argv[1], the child walks into the fatal call, and the parent only
+//   accepts "the child died" as a pass. A child that walks into the case and
+//   somehow survives returns the sentinel 42, so "the fatal call is missing"
+//   is distinguishable from "the child crashed as expected". (Same pattern as
+//   tests/actors/test_actor_fatal.cpp.)
+//
+// WHAT IS FATAL ON PURPOSE
+//   * Dungeon::newLevel(): every concrete Level subclass is an unported
+//     registry stub (never half-ported), so the factory aborts naming the
+//     class the depth/branch table picked.
+//   * Dungeon::init/saveGame/loadGame/deleteGame/preview/observe/switchLevel:
+//     loud stubs naming Hero, items, scenes and the save stack.
+//   * Level::drop/createMob/activateTransition/pressCell: loud stubs naming
+//     Item/Heap/Mob/Hero/Trap/...
+//   * Level::restoreFromBundle(): an old save version is Java's
+//     RuntimeException("old save"); a heap element goes through the registry
+//     and aborts naming com...items.Heap.
+
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+#include "TestLevel.h"
+#include "compat/Bundle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
+
+#if defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#else
+#include <unistd.h>
+#endif
+
+namespace {
+
+namespace game = spd::game::com::shatteredpixel::shatteredpixeldungeon;
+namespace levels = game::levels;
+namespace features = game::levels::features;
+
+// -- the cases: each one MUST abort ------------------------------------------
+
+void caseNewLevelSewer() {
+    game::Dungeon::depth = 1;
+    game::Dungeon::branch = 0;
+    game::Dungeon::newLevel();  // registry stub: SewerLevel
+}
+
+void caseNewLevelLast() {
+    game::Dungeon::depth = 26;
+    game::Dungeon::branch = 0;
+    game::Dungeon::newLevel();  // registry stub: LastLevel
+}
+
+void caseNewLevelMining() {
+    game::Dungeon::depth = 11;
+    game::Dungeon::branch = 1;
+    game::Dungeon::newLevel();  // registry stub: MiningLevel
+}
+
+void caseNewLevelDeadEnd() {
+    game::Dungeon::depth = 31;
+    game::Dungeon::branch = 0;
+    game::Dungeon::newLevel();  // registry stub: DeadEndLevel
+}
+
+void caseDungeonInit() {
+    game::Dungeon::init();
+}
+
+void caseDungeonSaveGame() {
+    game::Dungeon::saveGame(1);
+}
+
+void caseDungeonLoadGame() {
+    game::Dungeon::loadGame(1);
+}
+
+void caseDungeonDeleteGame() {
+    game::Dungeon::deleteGame(1, true);
+}
+
+void caseDungeonPreview() {
+    game::Dungeon::preview();
+}
+
+void caseDungeonObserve() {
+    game::Dungeon::observe();
+}
+
+void caseSwitchLevel() {
+    spd::Ref<testdungeon::TestLevel> level =
+        spd::makeRef<testdungeon::TestLevel>();
+    level->setSize(3, 3);
+    for (int i = 0; i < 9; i++) level->map[static_cast<size_t>(i)] = levels::Terrain::EMPTY;
+    level->buildFlagMaps();
+    game::Dungeon::level = level;
+    game::Dungeon::switchLevel(level, 4);  // aborts at hero.pos
+}
+
+void caseLevelDrop() {
+    spd::Ref<testdungeon::TestLevel> level =
+        spd::makeRef<testdungeon::TestLevel>();
+    level->setSize(3, 3);
+    level->drop(nullptr, 4);
+}
+
+void caseLevelCreateMob() {
+    spd::Ref<testdungeon::TestLevel> level =
+        spd::makeRef<testdungeon::TestLevel>();
+    level->createMob();
+}
+
+void caseLevelActivateTransition() {
+    spd::Ref<testdungeon::TestLevel> level =
+        spd::makeRef<testdungeon::TestLevel>();
+    level->activateTransition(nullptr, nullptr);
+}
+
+void caseLevelPressCell() {
+    spd::Ref<testdungeon::TestLevel> level =
+        spd::makeRef<testdungeon::TestLevel>();
+    level->setSize(3, 3);
+    level->buildFlagMaps();
+    level->pressCell(4);
+}
+
+void caseLevelOldSave() {
+    spd::Bundle b;
+    b.putInt("version", 849);  // < ShatteredPixelDungeon.v3_1_1 (850)
+    b.putInt("width", 1);
+    b.putInt("height", 1);
+    testdungeon::TestLevel level;
+    level.restoreFromBundle(b);
+}
+
+// A stand-in carrying a real unported class name: putCollection writes only
+// __className, and restore then asks the registry for it.
+class FakeHeap : public spd::Bundlable {
+public:
+    void restoreFromBundle(spd::Bundle&) override {}
+    void storeInBundle(spd::Bundle&) const override {}
+    const char* javaClassName() const override {
+        return "com.shatteredpixel.shatteredpixeldungeon.items.Heap";
+    }
+};
+
+void caseLevelHeapRestore() {
+    spd::Bundle b;
+    b.putInt("version", 932);
+    b.putInt("width", 1);
+    b.putInt("height", 1);
+    b.putIntArray("map", std::vector<int>{levels::Terrain::EMPTY});
+    FakeHeap heap;
+    b.putCollection("heaps", std::vector<spd::Bundlable*>{&heap});
+    testdungeon::TestLevel level;
+    level.restoreFromBundle(b);  // registry stub aborts naming Heap
+}
+
+struct Case {
+    const char* name;
+    void (*fn)();
+};
+
+const Case kCases[] = {
+    {"dungeon-newlevel-sewer", caseNewLevelSewer},
+    {"dungeon-newlevel-last", caseNewLevelLast},
+    {"dungeon-newlevel-mining", caseNewLevelMining},
+    {"dungeon-newlevel-deadend", caseNewLevelDeadEnd},
+    {"dungeon-init", caseDungeonInit},
+    {"dungeon-savegame", caseDungeonSaveGame},
+    {"dungeon-loadgame", caseDungeonLoadGame},
+    {"dungeon-deletegame", caseDungeonDeleteGame},
+    {"dungeon-preview", caseDungeonPreview},
+    {"dungeon-observe", caseDungeonObserve},
+    {"dungeon-switchlevel", caseSwitchLevel},
+    {"level-drop", caseLevelDrop},
+    {"level-createmob", caseLevelCreateMob},
+    {"level-activatetransition", caseLevelActivateTransition},
+    {"level-presscell", caseLevelPressCell},
+    {"level-oldsave", caseLevelOldSave},
+    {"level-heap-restore", caseLevelHeapRestore},
+};
+
+// -- re-exec plumbing --------------------------------------------------------
+
+std::string selfExePath() {
+#if defined(_WIN32)
+    char buf[MAX_PATH];
+    DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
+    if (n == 0 || n >= MAX_PATH) return std::string();
+    return std::string(buf, n);
+#else
+    char buf[4096];
+    ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
+    if (n <= 0) return std::string();
+    buf[n] = '\0';
+    return std::string(buf, static_cast<size_t>(n));
+#endif
+}
+
+const int kSurvived = 42;  // child walked into the case and lived: a BUG
+const int kBadCase = 43;   // parent handed the child an unknown case
+
+int runChild(const char* name) {
+    for (const Case& c : kCases) {
+        if (std::string(c.name) == name) {
+            std::fprintf(stderr, "fatal-case %s: entering\n", name);
+            c.fn();
+            // Reaching this means the "fatal" call was not fatal.
+            std::fprintf(stderr, "fatal-case %s: SURVIVED, expected abort\n",
+                         name);
+            return kSurvived;
+        }
+    }
+    std::fprintf(stderr, "fatal-case: no such case '%s'\n", name);
+    return kBadCase;
+}
+
+int runParent(const std::string& exe) {
+    int failures = 0;
+    for (const Case& c : kCases) {
+        // Quote the exe path: the build dir may contain spaces.
+        std::string cmd = "\"" + exe + "\" " + c.name;
+        int rc = std::system(cmd.c_str());
+        bool died = rc != 0 && rc != kSurvived && rc != kBadCase;
+        std::printf("  %-28s -> child exit %d (%s)\n", c.name, rc,
+                    died ? "aborted as expected" : "DID NOT ABORT");
+        if (!died) ++failures;
+    }
+    return failures == 0 ? 0 : 1;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc > 1) return runChild(argv[1]);
+
+    std::string exe = selfExePath();
+    if (exe.empty()) {
+        std::fprintf(stderr, "FAIL: cannot locate this binary for re-exec\n");
+        return 1;
+    }
+    return runParent(exe);
+}
