@@ -69,6 +69,8 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dagger
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon
 //     com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room$Door
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ExitRoom
 //     com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed
 //     com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass
 //     com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass$Seed
@@ -4218,11 +4220,6 @@ const bool kRegistered_0838 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm$Falling",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm$Falling"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room$Door (Room.java:442)
-const bool kRegistered_0840 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room$Door",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room$Door"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.connection.BridgeRoom (BridgeRoom.java:31)
 const bool kRegistered_0841 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.connection.BridgeRoom",
@@ -5112,11 +5109,6 @@ const bool kRegistered_1017 = spd::registerClassWithFactory(
 const bool kRegistered_1018 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleWallExitRoom",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleWallExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ExitRoom (ExitRoom.java:37)
-const bool kRegistered_1019 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ExitRoom"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.HallwayExitRoom (HallwayExitRoom.java:31)
 const bool kRegistered_1020 = spd::registerClassWithFactory(
