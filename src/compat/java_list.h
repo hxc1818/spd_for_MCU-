@@ -113,9 +113,14 @@ public:
     }
 
     // java.util.Iterator emulation for the few explicit .iterator() sites.
-    class Iterator {
+    //
+    // Named JavaIterator, not Iterator: the class scopes already declare
+    // `using iterator = std::vector<T>::iterator` for range-for support, and a
+    // member function `Iterator iterator()` both hides that alias and collides
+    // with it (C++ treats the name as the return type first).
+    class JavaIterator {
     public:
-        explicit Iterator(ArrayList<T>* l) : l_(l) {}
+        explicit JavaIterator(ArrayList<T>* l) : l_(l) {}
         bool hasNext() const { return i_ < l_->v_.size(); }
         T& next() {
             if (!hasNext()) throwJavaException("NoSuchElementException", "ArrayList iterator exhausted");
@@ -129,7 +134,7 @@ public:
         ArrayList<T>* l_;
         size_t i_ = 0;
     };
-    Iterator iterator() { return Iterator(this); }
+    JavaIterator iterator() { return JavaIterator(this); }
 
     // Java's List.equals: same size, element-wise equal.
     bool equals(const ArrayList<T>& o) const { return v_ == o.v_; }

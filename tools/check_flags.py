@@ -7,6 +7,19 @@ non-deterministic float flag, so it sees flags injected by a toolchain file, an
 INTERFACE property or a cache variable - none of which a source grep can catch.
 It also cannot false-positive on prose, which two earlier CI runs did.
 
+Token parsing, not regex-over-the-line
+    A flag inside a preprocessor define is prose, not a flag:
+        cc -O2 -DMSG="never use -Ofast" -c a.cpp
+    and a flag at the end of a command may be followed by `)` or a quote:
+        cmake -DCMAKE_CXX_FLAGS=-ffast-math
+    Both defeat a single regex, in opposite directions. So the command is
+    tokenised with shlex and each token is classified:
+      * starts with -D / /D  -> a define, skip it entirely
+      * the token IS a forbidden flag, or starts with one followed by `=`
+        -> a real violation
+    This was found by tools/test_checkers_bite.py, which caught the previous
+    pattern silently missing `target_compile_options(x PRIVATE -ffast-math)`.
+
 Usage
     cmake --preset ci-linux -DSPD_PC=OFF
     python tools/check_flags.py build/ci-linux/compile_commands.json
@@ -19,18 +32,45 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 import sys
 from pathlib import Path
 
-# Matched against a whole command line, as a flag token.
-FORBIDDEN = re.compile(
-    r'(?:^|\s)(-ffast-math|-Ofast|-ffinite-math-only'
-    r'|-funsafe-math-optimizations|-fassociative-math|-freciprocal-math'
-    r'|-fno-signed-zeros|-mfast-fp|/fp:fast)(?=\s|$)'
-)
+FORBIDDEN = {
+    '-ffast-math', '-Ofast', '-ffinite-math-only',
+    '-funsafe-math-optimizations', '-fassociative-math', '-freciprocal-math',
+    '-fno-signed-zeros', '-mfast-fp', '/fp:fast',
+}
 
 # Flags we require to be present, to prove the determinism settings survived.
 REQUIRED = ('-ffp-contract=off',)
+
+
+def tokenise(command: str) -> list[str]:
+    """Split a command line into words, tolerating unbalanced quotes."""
+    try:
+        return shlex.split(command)
+    except ValueError:
+        # Unbalanced quote (common in hand-written CI lines): fall back to a
+        # whitespace split. Missing a violation is worse than over-reporting.
+        return command.split()
+
+
+def violation_in(tokens: list[str]) -> str | None:
+    """Return the offending flag, or None."""
+    for tok in tokens:
+        # A preprocessor define is a string; flags inside it are prose.
+        if tok.startswith(('-D', '/D', '-U', '/U')):
+            continue
+        # Strip surrounding quotes left by the shell.
+        bare = tok.strip('\'"')
+        if bare in FORBIDDEN:
+            return bare
+        # -Ofast=... / -ffast-math=... style
+        head = bare.split('=', 1)[0]
+        if head in FORBIDDEN:
+            return head
+    return None
 
 
 def check_compile_commands(path: Path) -> int:
@@ -45,16 +85,14 @@ def check_compile_commands(path: Path) -> int:
     missing_contract: list[str] = []
 
     for entry in entries:
-        # `command` is present when the generator used the simple format;
-        # `arguments` when it used the list format. Handle both.
         cmd = entry.get('command') or ' '.join(entry.get('arguments', []))
         if not cmd:
             continue
         checked += 1
         f = entry.get('file', '?')
-        m = FORBIDDEN.search(cmd)
-        if m:
-            hits.append((f, m.group(1)))
+        bad = violation_in(tokenise(cmd))
+        if bad:
+            hits.append((f, bad))
         elif '-ffp-contract=off' not in cmd and 'third_party/' not in f:
             missing_contract.append(f)
 
@@ -90,8 +128,10 @@ def check_flags_make(build_dir: Path) -> int:
     hits: list[tuple[Path, str]] = []
     for f in files:
         text = f.read_text(encoding='utf-8', errors='replace')
-        for m in FORBIDDEN.finditer(text):
-            hits.append((f, m.group(1)))
+        for line in text.splitlines():
+            bad = violation_in(tokenise(line))
+            if bad:
+                hits.append((f, bad))
     if hits:
         print("::error::non-deterministic float flag reaches the compiler:",
               file=sys.stderr)

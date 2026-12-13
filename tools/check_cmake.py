@@ -40,12 +40,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# A flag token, not a substring: preceded by start/whitespace and followed by
-# end/whitespace or a comma-equivalent, so "never -Ofast" inside a comment is
-# only caught if comments are not stripped (they are).
+# A flag token, not a substring. The lookahead must allow `)` as a terminator:
+# `target_compile_options(x PRIVATE -ffast-math)` is the most natural way to
+# write it, and an earlier version of this pattern only accepted whitespace
+# after the flag - so the single most likely spelling was INVISIBLE to the
+# check. Found by tools/test_checkers_bite.py, not by inspection.
 FORBIDDEN_TOKEN = re.compile(
-    r'(?:^|[\s;,])(-ffast-math|-Ofast|-ffinite-math-only|'
-    r'-funsafe-math-optimizations|-mfast-fp|/fp:fast)(?=[\s;,]|$)'
+    r'(?:^|[\s;,(])'
+    r'(-ffast-math|-Ofast|-ffinite-math-only|-funsafe-math-optimizations'
+    r'|-mfast-fp|/fp:fast)'
+    r'(?=[\s;,)"]|$)'
 )
 
 
