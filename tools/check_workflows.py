@@ -76,6 +76,21 @@ for name in ('pc.yml', 'pico.yml'):
     if not pub.get('needs'):
         problems.append(f"{name}: publish job must depend on the build jobs")
 
+    # Both workflows force-push one branch, so their publish jobs must share a
+    # concurrency group or they can interleave and erase each other's work.
+    conc = pub.get('concurrency') or {}
+    if isinstance(conc, dict):
+        if conc.get('group') != 'ci-artifacts-publish':
+            problems.append(
+                f"{name}: publish job concurrency group must be "
+                "'ci-artifacts-publish' so pc and pico serialize")
+        if conc.get('cancel-in-progress') is not False:
+            problems.append(
+                f"{name}: publish concurrency must not cancel in progress "
+                "(a half-written branch is worse than a stale one)")
+    else:
+        problems.append(f"{name}: publish job needs a concurrency group")
+
     script = ROOT / 'tools' / 'publish_ci_artifacts.sh'
     if script.exists():
         if 'publish_ci_artifacts.sh' not in flat:

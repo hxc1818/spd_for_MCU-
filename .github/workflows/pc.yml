@@ -176,6 +176,14 @@ jobs:
     # never be skipped and must never die on a missing artifact.
     if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    # Both workflows force-push the same orphan branch. Serialise the publish
+    # jobs via one shared group so two pushes cannot interleave; the script also
+    # retries a raced push, so this is belt and braces. cancel-in-progress is
+    # false on purpose: cancelling a publish mid-flight could leave the branch
+    # half-written.
+    concurrency:
+      group: ci-artifacts-publish
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:

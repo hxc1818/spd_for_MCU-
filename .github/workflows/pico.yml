@@ -170,6 +170,11 @@ jobs:
     needs: [firmware]
     if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    # Shared with pc.yml: both force-push ci-artifacts, so their publish jobs
+    # must not interleave. See the note in pc.yml.
+    concurrency:
+      group: ci-artifacts-publish
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
