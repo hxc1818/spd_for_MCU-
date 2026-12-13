@@ -113,10 +113,23 @@ jobs:
       - name: Start breadcrumb
         # Tee into the published artifact path from the very first command, so
         # the log exists even if configure dies immediately.
+        #
+        # stages.env is the record of WHAT ACTUALLY RAN. Without it, "compiled
+        # cleanly, 0 errors" and "never compiled at all" print identically, and
+        # that ambiguity has cost this project six rounds of wrong guesses.
+        # Every stage writes its own result here at the point of truth.
         run: |
           set -uo pipefail
           mkdir -p out/pc
           printf '%s\n' "${GITHUB_SHA}" > out/pc/commit.txt
+          : > out/pc/stages.env
+          echo "leg=${{ matrix.name }}" >> out/pc/stages.env
+          echo "preset=${{ matrix.preset }}" >> out/pc/stages.env
+          echo "configure=pending" >> out/pc/stages.env
+          echo "build=pending" >> out/pc/stages.env
+          echo "tests=pending" >> out/pc/stages.env
+          echo "ctest=pending" >> out/pc/stages.env
+          echo "cmake_invoked=false" >> out/pc/stages.env
           {
             echo "pc job started"
             echo "  preset=${{ matrix.preset }}"
@@ -131,9 +144,13 @@ jobs:
         run: |
           set -o pipefail
           echo "=== configure ===" | tee -a out/pc/build.log
+          # Record that cmake was actually invoked, before it can fail.
+          sed -i 's/^cmake_invoked=.*/cmake_invoked=true/' out/pc/stages.env
           if cmake --preset ${{ matrix.preset }} 2>&1 | tee -a out/pc/build.log; then
+            sed -i 's/^configure=.*/configure=success/' out/pc/stages.env
             echo "configure ok"
           else
+            sed -i 's/^configure=.*/configure=failure/' out/pc/stages.env
             echo "::error::configure failed - see pc/build.log"
             exit 1
           fi
@@ -157,8 +174,10 @@ jobs:
           echo "=== build spd_pc ===" | tee -a out/pc/build.log
           if cmake --build --preset ${{ matrix.preset }} --target spd_pc \
                2>&1 | tee -a out/pc/build.log; then
+            sed -i 's/^build=.*/build=success/' out/pc/stages.env
             echo "build ok"
           else
+            sed -i 's/^build=.*/build=failure/' out/pc/stages.env
             echo "::error::spd_pc build failed - see pc/build.log"
             exit 1
           fi
@@ -179,8 +198,13 @@ jobs:
         run: |
           set -o pipefail
           echo "=== build tests ===" | tee -a out/pc/build.log
-          cmake --build --preset ${{ matrix.preset }} --target spd_tests \
-            2>&1 | tee -a out/pc/build.log
+          if cmake --build --preset ${{ matrix.preset }} --target spd_tests \
+               2>&1 | tee -a out/pc/build.log; then
+            sed -i 's/^tests=.*/tests=success/' out/pc/stages.env
+          else
+            sed -i 's/^tests=.*/tests=failure/' out/pc/stages.env
+            exit 1
+          fi
 
       - name: Run ctest
         if: steps.build_tests.outcome == 'success'
@@ -188,8 +212,12 @@ jobs:
         run: |
           set -o pipefail
           echo "=== ctest ===" | tee -a out/pc/build.log
-          ctest --preset ${{ matrix.preset }} --output-on-failure 2>&1 \
-            | tee -a out/pc/build.log | tee out/pc/ctest.log || true
+          if ctest --preset ${{ matrix.preset }} --output-on-failure 2>&1 \
+               | tee -a out/pc/build.log | tee out/pc/ctest.log; then
+            sed -i 's/^ctest=.*/ctest=pass/' out/pc/stages.env
+          else
+            sed -i 's/^ctest=.*/ctest=fail/' out/pc/stages.env
+          fi
 
       - name: Report test-build failure
         if: steps.build_tests.outcome != 'success'

@@ -29,6 +29,17 @@
 //     void edges(spd::ArrayList<Node*>& out) const override;
 // Iteration order of `out` is the iteration order of the Java collection and is
 // part of the result (see buildPath below), so implementors must preserve it.
+//
+// TODO(Room port): Room.edges() (Room.java:407) builds `new ArrayList<>()` and
+// fills it from `connected.keySet()` on every call. That is an allocation per
+// node per buildDistanceMap, i.e. per turn. When Room is ported it must append
+// into the caller's buffer (as TestNode does in GraphInstantiate.cpp) and must
+// walk `connected` in the SAME order the Java HashMap does, because that order
+// feeds the buildPath tie-break. Both facts belong to Room, not here.
+//
+// Verifying this file: the algorithms are templates, so they are only compiled
+// when instantiated. GraphInstantiate.cpp does that (with assertions on the
+// tie-break), which is why a change here should keep that TU green.
 #pragma once
 
 #include <cstddef>

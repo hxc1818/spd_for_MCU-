@@ -81,7 +81,6 @@ LINK_ERROR = re.compile(
 # errors, which is worse than under-normalising: a false merge hides a real
 # problem behind another one.
 QUOTED = re.compile(r"'[^']*'|`[^`]*`")
-NUMERIC = re.compile(r'\b\d+(?:\.\d+)?\b')
 HEX = re.compile(r'\b0x[0-9a-fA-F]+\b')
 TEMPLATE_ARGS = re.compile(r'<[^<>]*>')
 # Location noise that differs per file but is not part of the cause.
@@ -93,14 +92,31 @@ IN_FILE_NOTE = re.compile(
 def cause_key(msg: str) -> str:
     """Normalise a diagnostic into a root-cause key.
 
-    Keeps the compiler's wording; removes the parts that vary between two
-    instances of the same underlying problem.
+    What is stripped, and why, in priority order:
+
+      * quoted identifiers/types  -> `'foo'`/`'bar'` in "no member named X in Y"
+        are the per-site detail; the cause is the missing-member shape.
+      * template arguments        -> `HashSet<int>` vs `HashSet<Foo>` is the
+        same missing method.
+      * hex addresses             -> vary per instantiation.
+
+    What is deliberately KEPT:
+
+      * decimal numbers. They are often part of the *identity* of the problem:
+        stripping them collapsed "unique problem number 0" ... "number 9" into
+        ONE cause affecting 10 files, which is a false merge - the exact failure
+        this grouping must not commit, because it hides nine real problems
+        behind one. Decimal digits in a compiler message are usually a count, an
+        arity or an index, not noise.
+
+    A false merge is worse than a missed merge: it sends the reader to fix one
+    thing and declares the rest solved. So normalisation stays conservative and
+    the cost of under-merging is accepted.
     """
     s = msg
     s = IN_FILE_NOTE.sub('', s)
     s = QUOTED.sub("'X'", s)     # identifiers/types inside quotes
-    s = HEX.sub('N', s)
-    s = NUMERIC.sub('N', s)
+    s = HEX.sub('0xN', s)
     s = TEMPLATE_ARGS.sub('<...>', s)
     s = re.sub(r'\s+', ' ', s).strip()
     # Truncate to a stable prefix: the tail of a long message often carries
@@ -178,6 +194,48 @@ def job_status_from_files(files: dict[str, Path], logs: list[Path]) -> dict:
         'pico_uf2': 'spd_pico.uf2' in files,
         'pico_elf': 'spd_pico.elf' in files,
     }
+
+
+def read_stage_records(root: Path) -> list[dict]:
+    """Read out/pc/stages.env files written by the workflow at each stage.
+
+    This is the ONLY trustworthy source for "did a compile actually happen".
+    Inferring it from error counts is what produced six rounds of wrong
+    diagnoses: "0 errors" is printed identically whether the compiler ran and
+    succeeded or was never invoked at all.
+    """
+    records: list[dict] = []
+    for p in sorted(root.rglob('stages.env')):
+        rec: dict[str, str] = {}
+        try:
+            text = p.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            continue
+        for line in text.splitlines():
+            if '=' in line:
+                k, v = line.split('=', 1)
+                rec[k.strip()] = v.strip()
+        rec['_path'] = str(p)
+        records.append(rec)
+    return records
+
+
+def count_translation_units(root: Path) -> int | None:
+    """How many .o files exist in the build tree?
+
+    A direct count of compilation that happened, independent of logs. Returns
+    None when no build tree was published (which is itself information).
+    """
+    objs = 0
+    saw_tree = False
+    for p in root.rglob('*'):
+        if p.suffix == '.o' or p.suffix == '.obj':
+            objs += 1
+        elif p.name == 'CMakeCache.txt':
+            saw_tree = True
+    if objs:
+        return objs
+    return 0 if saw_tree else None
 
 
 def find_liveness(root: Path) -> dict[str, str]:
@@ -330,6 +388,7 @@ def group_causes(by_file: dict[str, list[tuple[str, str, str]]],
 
     causes = []
     narrow = 0
+    single_file_causes = 0
     for key, files in cause_files.items():
         if len(files) >= min_files:
             sample = cause_sample[key]
@@ -338,8 +397,10 @@ def group_causes(by_file: dict[str, list[tuple[str, str, str]]],
                            sample[2], occurrences))
         else:
             narrow += 1
+            if len(files) == 1:
+                single_file_causes += 1
     causes.sort(key=lambda c: (-len(c[1]), c[0]))
-    return causes, narrow
+    return causes, narrow, single_file_causes
 
 
 def build_report(root: Path, max_errors: int, max_lines: int,
@@ -383,6 +444,44 @@ def build_report(root: Path, max_errors: int, max_lines: int,
     # Deliberately before everything else, including the title. When hundreds of
     # files are failing, the single worst error is what gets read first, and a
     # summary at the top buries it.
+    stages = read_stage_records(root)
+    tu_count = count_translation_units(root)
+    attempted = any(r.get('cmake_invoked') == 'true' for r in stages)
+
+    # The three facts that used to print identically. Stated in words, once,
+    # at the top, because everything below is unreadable without it:
+    #   "compiled N units, 0 errors" / "compiled N units, M errors" /
+    #   "no compilation was attempted this run"
+    add('## Did it compile?')
+    add('')
+    if attempted:
+        units = f'{tu_count} units' if tu_count else 'an unrecorded number of units'
+        if n_errors:
+            add(f'**Compiled {units}, {n_errors} error(s).**')
+        else:
+            add(f'**Compiled {units}, 0 errors.**')
+    elif stages:
+        add('**No compilation was attempted this run.** `cmake` was never '
+            'invoked, so any "0 errors" below means "nothing was built", not '
+            '"the code is clean".')
+    elif tu_count:
+        add(f'**No stage record published, but {tu_count} object file(s) exist '
+            f'in the artifacts**, so a build tree was produced. Stage results '
+            f'are unknown; treat the error count as unverified.')
+    else:
+        add('**No compilation was attempted this run** - no stage record and no '
+            'build tree were published. A "0 errors" figure here is meaningless.')
+    add('')
+
+    if stages:
+        add('| leg | cmake invoked | configure | build | tests | ctest |')
+        add('| --- | --- | --- | --- | --- | --- |')
+        for r in stages:
+            add(f"| `{r.get('leg', '?')}` | {r.get('cmake_invoked', '?')} | "
+                f"{r.get('configure', '?')} | {r.get('build', '?')} | "
+                f"{r.get('tests', '?')} | {r.get('ctest', '?')} |")
+        add('')
+
     first = None
     for fname in order:
         items = by_file[fname]
@@ -504,7 +603,31 @@ def build_report(root: Path, max_errors: int, max_lines: int,
         add('')
 
     if order:
-        causes, narrow = group_causes(by_file, totals)
+        causes, narrow, single_file = group_causes(by_file, totals)
+
+        # Breadth vs depth is a decision, not a detail: many one-file causes
+        # means a missing shim affecting everything (fix once, unblock many);
+        # a few deep files means one or two broken translation units. At 1300
+        # TUs the reader needs to know which before choosing where to spend the
+        # next hour, so state it explicitly.
+        add('## Shape of the failure')
+        add('')
+        if single_file > len(order) * 0.6 and len(order) > 3:
+            add(f'**Breadth problem.** {single_file} of {len(order)} failing '
+                f'files have their own distinct cause, each affecting only that '
+                f'file. That pattern means a shared assumption is wrong (a '
+                f'missing shim member, a renamed API) rather than N unrelated '
+                f'bugs. Look for the common shape across the per-file listing.')
+        elif causes and len(causes[0][1]) > len(order) * 0.5:
+            add(f'**Depth problem, one dominant cause.** The top cause alone '
+                f'affects {len(causes[0][1])} of {len(order)} failing files. '
+                f'Fixing that one thing should clear most of the build.')
+        else:
+            add(f'{len(causes)} cause(s) affecting 3+ files, {single_file} '
+                f'cause(s) affecting exactly one file, across {len(order)} '
+                f'failing file(s). Mixed: fix the multi-file causes first.')
+        add('')
+
         if causes:
             add('## Root causes (same normalised error in 3+ files)')
             add('')
@@ -606,6 +729,26 @@ def build_report(root: Path, max_errors: int, max_lines: int,
         'report_sha': publishing_sha,
         'artifact_shas': artifact_shas,
         'sha_mismatch': bool(stale),
+        # Structured, so a consumer never has to infer "did it compile" from an
+        # error count. `attempted` is explicit and is the field that would have
+        # prevented six rounds of wrong diagnosis.
+        'build': {
+            'attempted': bool(attempted),
+            'compiled_translation_units': tu_count,
+            'error_count': n_errors,
+            'legs': [
+                {
+                    'name': r.get('leg', '?'),
+                    'cmake_invoked': r.get('cmake_invoked') == 'true',
+                    'configure': r.get('configure', 'unknown'),
+                    'build': r.get('build', 'unknown'),
+                    'tests': r.get('tests', 'unknown'),
+                    'ctest': r.get('ctest', 'unknown'),
+                }
+                for r in stages
+            ],
+        },
+        'liveness': sorted(find_liveness(root)),
     }
     return text, status
 

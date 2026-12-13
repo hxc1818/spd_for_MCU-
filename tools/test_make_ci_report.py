@@ -163,7 +163,128 @@ def main():
         failures += 1
     _sh.rmtree(t, ignore_errors=True)
 
-    # ---- root-cause grouping ---------------------------------------------
+    # ---- did-it-compile: the three facts that used to print identically ----
+    # "compiled N units, 0 errors" / "compiled N units, M errors" /
+    # "no compilation was attempted". Six rounds of wrong diagnoses came from
+    # these being indistinguishable.
+    def run_did_compile(stages: str | None, log: str | None):
+        t = tempfile.mkdtemp()
+        art = Path(t) / 'a'
+        (art / 'pc').mkdir(parents=True)
+        if log is not None:
+            (art / 'pc' / 'build.log').write_text(log)
+        if stages is not None:
+            (art / 'pc' / 'stages.env').write_text(stages)
+        r = subprocess.run([sys.executable, str(TOOL), str(art)],
+                           capture_output=True, text=True)
+        return r.stdout, t
+
+    STAGES_OK = ('leg=gcc-release\nconfigure=success\nbuild=success\n'
+                 'tests=success\nctest=pass\ncmake_invoked=true\n')
+
+    # case 1: compiled, no errors
+    out, t = run_did_compile(STAGES_OK, 'pc job started\n')
+    ok = ('Compiled' in out and '0 errors' in out
+          and 'No compilation was attempted' not in out)
+    print(f"{'PASS' if ok else 'FAIL'}  did-compile: clean build says "
+          f"'compiled N units, 0 errors'")
+    if not ok:
+        failures += 1
+        print(out[:600])
+    _sh.rmtree(t, ignore_errors=True)
+
+    # case 2: cmake never invoked -> must NOT say 0 errors are good news
+    out, t = run_did_compile(
+        'leg=gcc-release\nconfigure=pending\nbuild=pending\n'
+        'tests=pending\nctest=pending\ncmake_invoked=false\n',
+        'pc job started\n')
+    ok = ('No compilation was attempted' in out
+          and 'Compiled' not in out)
+    print(f"{'PASS' if ok else 'FAIL'}  did-compile: never invoked says "
+          f"'no compilation was attempted'")
+    if not ok:
+        failures += 1
+        print(out[:600])
+    _sh.rmtree(t, ignore_errors=True)
+
+    # case 3: no stage record at all -> must not claim a clean build
+    out, t = run_did_compile(None, '')
+    ok = ('No compilation was attempted' in out
+          or 'unverified' in out)
+    print(f"{'PASS' if ok else 'FAIL'}  did-compile: missing record is not "
+          f"treated as clean")
+    if not ok:
+        failures += 1
+        print(out[:600])
+    _sh.rmtree(t, ignore_errors=True)
+
+    # case 4: compiled WITH errors
+    out, t = run_did_compile(
+        STAGES_OK,
+        'src/x.cpp:1:1: error: something broke\n')
+    ok = 'error(s)' in out and 'Compiled' in out
+    print(f"{'PASS' if ok else 'FAIL'}  did-compile: failing build says "
+          f"'compiled N units, M errors'")
+    if not ok:
+        failures += 1
+        print(out[:600])
+    _sh.rmtree(t, ignore_errors=True)
+
+    # case 5: the stage table is rendered per leg
+    out, t = run_did_compile(STAGES_OK, '')
+    ok = '| leg | cmake invoked |' in out and 'gcc-release' in out
+    print(f"{'PASS' if ok else 'FAIL'}  did-compile: per-leg stage table")
+    if not ok:
+        failures += 1
+    _sh.rmtree(t, ignore_errors=True)
+
+    # case 6: status.json must carry the structured build block
+    with tempfile.TemporaryDirectory() as t:
+        art = Path(t) / 'a'
+        (art / 'pc').mkdir(parents=True)
+        (art / 'pc' / 'stages.env').write_text(STAGES_OK)
+        (art / 'pc' / 'build.log').write_text('')
+        st = Path(t) / 'status.json'
+        subprocess.run([sys.executable, str(TOOL), str(art),
+                        '--status-out', str(st)],
+                       capture_output=True, text=True)
+        try:
+            doc = json.loads(st.read_text())
+            b = doc.get('build', {})
+            ok = (b.get('attempted') is True
+                  and 'compiled_translation_units' in b
+                  and isinstance(b.get('legs'), list)
+                  and b['legs']
+                  and b['legs'][0].get('name') == 'gcc-release'
+                  and b['legs'][0].get('cmake_invoked') is True)
+        except Exception as exc:  # noqa: BLE001
+            ok = False
+            print(f'      status.json invalid: {exc}')
+        print(f"{'PASS' if ok else 'FAIL'}  did-compile: status.json has "
+              f"structured build block with attempted=true")
+        if not ok:
+            failures += 1
+            print(st.read_text()[:700])
+
+    # case 7: attempted=false must be explicit
+    with tempfile.TemporaryDirectory() as t:
+        art = Path(t) / 'a'
+        (art / 'pc').mkdir(parents=True)
+        (art / 'pc' / 'stages.env').write_text(
+            'leg=gcc-release\nconfigure=pending\nbuild=pending\n'
+            'cmake_invoked=false\n')
+        (art / 'pc' / 'build.log').write_text('')
+        st = Path(t) / 'status.json'
+        subprocess.run([sys.executable, str(TOOL), str(art),
+                        '--status-out', str(st)],
+                       capture_output=True, text=True)
+        doc = json.loads(st.read_text())
+        ok = doc.get('build', {}).get('attempted') is False
+        print(f"{'PASS' if ok else 'FAIL'}  did-compile: status.json reports "
+              f"attempted=false when cmake never ran")
+        if not ok:
+            failures += 1
+
     # The scenario that matters at 1300 TUs: ONE missing shim method breaking
     # many files. It must collapse to a single cause, not N entries.
     with tempfile.TemporaryDirectory() as t:
@@ -201,12 +322,72 @@ def main():
             # stay distinct
             ('causes: distinct messages not merged',
              rep.count('### 1.') == 1),
+            ('shape: breadth/depth stated', '## Shape of the failure' in rep),
         ]
         for name, ok in checks:
             print(f"{'PASS' if ok else 'FAIL'}  {name}")
             if not ok:
                 failures += 1
                 print(rep[:1200])
+
+    # ---- shape: breadth (many 1-file causes) vs depth (one dominant cause) --
+    with tempfile.TemporaryDirectory() as t:
+        art = Path(t) / 'a'
+        (art / 'pc').mkdir(parents=True)
+        lines = []
+        for f in range(10):
+            lines.append(
+                f"src/game/B{f}.cpp:5:1: error: unique problem number {f} "
+                f"here and nowhere else")
+        (art / 'pc' / 'build.log').write_text('\n'.join(lines))
+        r = subprocess.run([sys.executable, str(TOOL), str(art)],
+                           capture_output=True, text=True)
+        ok = 'Breadth problem' in r.stdout
+        print(f"{'PASS' if ok else 'FAIL'}  shape: many 1-file causes -> breadth")
+        if not ok:
+            failures += 1
+            print(r.stdout[:800])
+
+    with tempfile.TemporaryDirectory() as t:
+        art = Path(t) / 'a'
+        (art / 'pc').mkdir(parents=True)
+        lines = []
+        for f in range(9):
+            lines.append(
+                f"src/game/D{f}.cpp:5:1: error: no member named 'm{f}' "
+                f"in 'spd::String'")
+        lines.append("src/game/Other.cpp:1:1: error: a separate problem")
+        (art / 'pc' / 'build.log').write_text('\n'.join(lines))
+        r = subprocess.run([sys.executable, str(TOOL), str(art)],
+                           capture_output=True, text=True)
+        ok = 'Depth problem' in r.stdout
+        print(f"{'PASS' if ok else 'FAIL'}  shape: one dominant cause -> depth")
+        if not ok:
+            failures += 1
+            print(r.stdout[:800])
+
+    # ---- false-merge regression -------------------------------------------
+    # My first normaliser stripped decimal numbers, which collapsed
+    #   "unique problem number 0" ... "unique problem number 9"
+    # into ONE cause affecting 10 files. That is the worst failure this grouping
+    # can have: it declares nine real problems solved. Numbers that are part of
+    # the message's identity must survive normalisation.
+    with tempfile.TemporaryDirectory() as t:
+        art = Path(t) / 'a'
+        (art / 'pc').mkdir(parents=True)
+        lines = [f"src/game/N{f}.cpp:1:1: error: arity mismatch with {f} "
+                 f"arguments" for f in range(6)]
+        (art / 'pc' / 'build.log').write_text('\n'.join(lines))
+        r = subprocess.run([sys.executable, str(TOOL), str(art)],
+                           capture_output=True, text=True)
+        out = r.stdout
+        ok = ('## Root causes' not in out
+              and 'affects 6 files' not in out)
+        print(f"{'PASS' if ok else 'FAIL'}  false-merge: distinct numbers do NOT "
+              f"collapse into one cause")
+        if not ok:
+            failures += 1
+            print(out[:900])
 
     # 40 files x 30 errors each = 1200 distinct errors. With a per-file cap of
     # 12 and a total cap of 120, the report must stay triageable AND must still
