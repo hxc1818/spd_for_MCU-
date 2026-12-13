@@ -31,15 +31,12 @@
 //   exception: the member COUNT is pinned, so a parser that dropped or
 //   duplicated a member cannot pass silently.)
 //
-// THE PINNED -0 DIVERGENCE (docs/SAVES.md has the full story)
+// NEGATIVE ZERO PARITY (docs/SAVES.md has the full story)
 //   Java writes -0.0f as the integer-looking lexeme "-0", and org.json READS
-//   "-0" back as a Double, because stringToValue() special-cases the literal
-//   (org.json 20170516, JSONObject.java: "-0".equals(string)). The sign bit
-//   therefore survives in Java. The frozen json.cpp parser routes "-0"
-//   through strtoll, so the C++ side parses integral +0 and floatnegz /
-//   floatArr[1] read as +0.0f, 0x00000000. Everything else in these blobs
-//   round-trips bit-exact. If json.cpp ever adopts the org.json special
-//   case, flip the two pinned expectations to 0x80000000 (kBitsNegZ).
+//   "-0" back as a Double because stringToValue() special-cases that literal
+//   (org.json 20170516, JSONObject.java: "-0".equals(string)). json.cpp mirrors
+//   the special case, so floatnegz / floatArr[1] keep bits 0x80000000 in both
+//   directions.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -113,6 +110,7 @@ const bool kGoldenRegistered = SPD_REGISTER_CLASS(kGoldenName, GoldenItem);
 // --- the fixture's pinned float bits ----------------------------------------
 
 const int32_t kBits01 = 0x3dcccccd;               // 0.1f
+const int32_t kBitsNegZ = 0x80000000u;            // -0.0f, sign bit preserved
 const int32_t kBitsThird = 0x3eaaaaab;            // 1/3f
 const int32_t kBitsSub = 0x00000001;              // 1.4e-45f, Float.MIN_VALUE
 const int32_t kBitsHalf = 0x3f000000;             // 0.5f
@@ -172,11 +170,10 @@ void verifyValues(const spd::Bundle& b) {
     checkEq(b.getLong("longmin"), INT64_MIN, "longmin (Long.MIN_VALUE)");
 
     check(floatToBits(b.getFloat("float01")) == kBits01, "float01 bit-exact");
-    // PINNED DIVERGENCE -- see the file header and docs/SAVES.md. Java wrote
-    // "-0"; org.json reads that as a Double and keeps the sign, our frozen
-    // parser reads integral +0. 0x80000000 is the value Java sees.
-    check(floatToBits(b.getFloat("floatnegz")) == 0,
-          "floatnegz reads as +0.0f (pinned: the \"-0\" lexeme)");
+    // Java wrote "-0"; both org.json and json.cpp read that exact lexeme as a
+    // Double and keep the sign bit.
+    check(floatToBits(b.getFloat("floatnegz")) == kBitsNegZ,
+          "floatnegz reads as -0.0f (the \"-0\" lexeme)");
     check(floatToBits(b.getFloat("floatthird")) == kBitsThird,
           "floatthird bit-exact");
     check(floatToBits(b.getFloat("floatsub")) == kBitsSub,
@@ -253,9 +250,9 @@ void verifyValues(const spd::Bundle& b) {
     check(floatArr.size() == 4, "floatArr length");
     if (floatArr.size() == 4) {
         check(floatToBits(floatArr[0]) == kBits01, "floatArr[0] bit-exact");
-        // PINNED DIVERGENCE (same as floatnegz above): Java's "-0".
-        check(floatToBits(floatArr[1]) == 0,
-              "floatArr[1] reads as +0.0f (pinned)");
+        // Same exact "-0" lexeme as floatnegz above.
+        check(floatToBits(floatArr[1]) == kBitsNegZ,
+              "floatArr[1] reads as -0.0f");
         check(floatToBits(floatArr[2]) == kBitsThird, "floatArr[2] bit-exact");
         check(floatToBits(floatArr[3]) == kBitsSub, "floatArr[3] bit-exact");
     }
@@ -341,8 +338,8 @@ int emitMode(const char* outPath) {
           "emitted blob is a gzip member");
 
     // Self-check with OUR reader first: mirrors GenJavaBundle, which refuses
-    // to write blobs its own reader cannot round-trip. Same pinned -0
-    // expectation as the Java blobs: our reader reads our own "-0" as +0.
+    // to write blobs its own reader cannot round-trip. Our reader preserves the
+    // same -0 sign bit as the real Java reader.
     spd::Bundle back;
     if (spd::Bundle::read(gz, back)) {
         verifyValues(back);

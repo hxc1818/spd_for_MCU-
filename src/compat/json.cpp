@@ -512,6 +512,13 @@ bool Parser::number(Value** out) {
     if (!digit) return fail("expected a number");
 
     std::string lex(start, (size_t)(p - start));
+    // org.json 20170516 special-cases the exact lexeme "-0" as a Double,
+    // preserving the sign bit of negative zero. Route it to strtod before the
+    // integer path so Java -> C++ save loads keep -0.0f bit-exact.
+    if (lex == "-0") {
+        *out = Value::makeDouble(-0.0);
+        return true;
+    }
     if (!dot && !exp) {
         errno = 0;
         long long v = std::strtoll(lex.c_str(), nullptr, 10);

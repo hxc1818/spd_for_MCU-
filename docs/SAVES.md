@@ -92,31 +92,24 @@ NaN/Inf, so the Java `put` throws and is swallowed by `Bundle.put`'s catch;
 the port logs and keeps the previous value of the key instead
 (`Bundle.cpp`, `putFloat`). Pinned in `tests/bundle/test_bundle.cpp`.
 
-### The `-0` divergence (pinned, read side only)
+### Negative zero parity
 
-`-0.0f` is the one value whose *meaning* differs across a Java -> C++ load.
+Java writes `-0.0f` as the integer-looking lexeme `"-0"` (measured, both
+writers agree). org.json **reads** that exact lexeme back as a `Double`,
+because `stringToValue` special-cases it (`org.json` 20170516,
+`JSONObject.java`, `... || "-0".equals(string)` -> `Double.valueOf`), so the
+sign bit survives in Java.
 
-Java writes `-0` (measured, both writers agree). But org.json **reads** the
-integer-looking lexeme `"-0"` back as a `Double`, because `stringToValue`
-special-cases it (`org.json` 20170516, `JSONObject.java`,
-`... || "-0".equals(string)` -> `Double.valueOf`), so the sign bit survives in
-Java. The frozen `json.cpp` parser routes `"-0"` through `strtoll` and gets
-integral `+0`, so a Java-written `-0.0f` loads as `+0.0f` (bits
-`0x00000000`, not `0x80000000`).
+`json.cpp` mirrors the special case before its integer path: the exact lexeme
+`"-0"` becomes `makeDouble(-0.0)`, while `"-00"` and other integer spellings
+keep their ordinary integer meaning. Therefore:
 
-Direction by direction:
+* **Java -> C++**: `-0.0f` keeps bits `0x80000000`.
+* **C++ -> Java**: Java reads our `"-0"` through the same special case, and
+  `VerifyJavaBundle` asserts bits `0x80000000`.
 
-* **Java -> C++**: negative zero loses its sign. Pinned in
-  `tests/bundle/test_bundle_golden.cpp` (`floatnegz`, `floatArr[1]`), with
-  the fix-forward note in the comment.
-* **C++ -> Java**: preserved -- Java reads our `"-0"` through the org.json
-  special case, and `VerifyJavaBundle` asserts bits `0x80000000`.
-
-Recommended fix (belongs to `json.cpp`, frozen for this task, so **not
-applied here**): mirror the org.json special case in the number parser --
-treat the exact lexeme `"-0"` as a double before the `strtoll` path. That
-makes the read side agree with the writer on both platforms; the golden test
-then flips its two pinned expectations to `0x80000000`.
+Pinned in `tests/bundle/test_bundle_golden.cpp` (`floatnegz`, `floatArr[1]`)
+in both directions.
 
 ## String escaping
 
