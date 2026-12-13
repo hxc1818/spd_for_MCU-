@@ -32,9 +32,9 @@ int32_t Statistics::heldItemValue = 0;
 int32_t Statistics::treasureScore = 0;
 spd::game::com::watabou::utils::SparseArray<float> Statistics::floorsExplored;
 int32_t Statistics::exploreScore = 0;
-std::vector<int32_t> Statistics::bossScores(5, 0);
+std::vector<int> Statistics::bossScores(5, 0);
 int32_t Statistics::totalBossScore = 0;
-std::vector<int32_t> Statistics::questScores(5, 0);
+std::vector<int> Statistics::questScores(5, 0);
 int32_t Statistics::totalQuestScore = 0;
 // Java: plain `public static float winMultiplier;` -- 0f until reset()
 // assigns 1. Deliberately 0 here, not 1: a fresh process must match Java
@@ -166,9 +166,9 @@ void Statistics::reset() {
 	treasureScore = 0;
 	floorsExplored.clear();  // Java rebinds to a fresh SparseArray; same state
 	exploreScore = 0;
-	bossScores = std::vector<int32_t>(5, 0);
+	bossScores = std::vector<int>(5, 0);
 	totalBossScore = 0;
-	questScores = std::vector<int32_t>(5, 0);
+	questScores = std::vector<int>(5, 0);
 	totalQuestScore = 0;
 	winMultiplier = 1.0f;
 	chalMultiplier = 1.0f;
@@ -300,13 +300,13 @@ void Statistics::restoreFromBundle(spd::Bundle& bundle) {
 	if (bundle.contains(BOSS_SCORES)) {
 		bossScores = bundle.getIntArray(BOSS_SCORES);
 	} else {
-		bossScores = std::vector<int32_t>(5, 0);
+		bossScores = std::vector<int>(5, 0);
 	}
 	totalBossScore = bundle.getInt(TOT_BOSS);
 	if (bundle.contains(QUEST_SCORES)) {
 		questScores = bundle.getIntArray(QUEST_SCORES);
 	} else {
-		questScores = std::vector<int32_t>(5, 0);
+		questScores = std::vector<int>(5, 0);
 	}
 	totalQuestScore = bundle.getInt(TOT_QUEST);
 	winMultiplier = bundle.getFloat(WIN_MULT);

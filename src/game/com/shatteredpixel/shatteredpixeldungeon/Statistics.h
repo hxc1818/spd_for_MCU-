@@ -11,7 +11,7 @@
 //
 // REPRESENTATION DECISIONS, each observable through the save format:
 //
-//  * int[] bossScores/questScores -> std::vector<int32_t>, because Java
+//  * int[] bossScores/questScores -> std::vector<int>, because Java
 //    REBINDS the array reference on restore (`bossScores =
 //    bundle.getIntArray(BOSS_SCORES)`, Statistics.java:243). A save written
 //    with three entries restores a THREE-element array in Java; a fixed
@@ -84,9 +84,9 @@ public:
 	static int32_t treasureScore;
 	static spd::game::com::watabou::utils::SparseArray<float> floorsExplored;
 	static int32_t exploreScore;
-	static std::vector<int32_t> bossScores;   // Java: int[5], see header note
+	static std::vector<int> bossScores;   // Java: int[5], see header note
 	static int32_t totalBossScore;
-	static std::vector<int32_t> questScores;  // Java: int[5], see header note
+	static std::vector<int> questScores;  // Java: int[5], see header note
 	static int32_t totalQuestScore;
 	static float winMultiplier;
 	static float chalMultiplier;
