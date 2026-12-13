@@ -1,0 +1,19 @@
+# Normalise text files to LF in every checkout.
+#
+# Without this, Windows checkouts use CRLF (core.autocrlf=true) while Linux
+# and CI use LF. Golden data files are compared byte-for-byte by tests, so a
+# CRLF checkout makes `getline` keep a trailing '\r' and turns every
+# "parse golden line, compare field" assertion into a platform-dependent
+# failure. Keeping one line ending everywhere removes that class of bug.
+*
+text=auto eol=lf
+
+# Binary assets: never convert or diff as text.
+*.bundle binary
+*.png binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
