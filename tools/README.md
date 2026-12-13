@@ -9,6 +9,7 @@ are what we version.
 | `bake_textures.py` | PNGs → RGB565 atlas + index keyed by the Java asset path |
 | `bake_font.py` | 3×5 Latin bitmap font + 12px CJK subset from the message files |
 | `bake_text.py` | `.properties` (en, zh) → blob + sorted key→offset index |
+| `bake_messages.py` | Messages' nine `.properties` bundles -> committed C++ tables; `--check` verifies freshness |
 | `gen_class_registry.py` | Java tree → the committed Bundlable class table; `--check` verifies it is fresh. See "The class registry pipeline" below. |
 
 Build checks (not bake steps — these run in CI, see below):
@@ -44,6 +45,7 @@ add a checker or discover a bug class.
 | `test_check_includes.py` | 7 include fixtures, incl. both real CI failures |
 | `test_check_flags.py` | 8 flag fixtures, incl. the prose false positive |
 | `test_make_ci_report.py` | report shape, SHA provenance, staleness liveness, adaptive error budget, root-cause grouping |
+| `test_bake_messages.py` | `.properties` parser fixtures (escapes, continuations, duplicate last-wins) and I18NBundle merge order |
 | `test_build_stats.py` | `.ninja_log` tab parsing, slowest-N, link detection |
 | `test_flatten_artifacts.py` | `cp glob file` loses logs (control case) |
 | `test_publish_ci_artifacts.sh` | 17 checks against a throwaway bare repo |
