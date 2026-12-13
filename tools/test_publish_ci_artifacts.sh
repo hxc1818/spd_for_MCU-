@@ -1,23 +1,29 @@
 #!/usr/bin/env bash
-# Exercise tools/publish_ci_artifacts.sh against a local bare repo, including
-# the two properties that matter and are easy to get wrong:
+# Exercise tools/publish_ci_artifacts.sh against a local bare repo.
 #
+# Properties under test, each one a bug we actually shipped:
 #   1. Cross-workflow preservation: publishing `pico` must not delete `pc`.
-#   2. Stale clearing: if this run did NOT produce a binary, the previously
-#      published one must NOT survive - otherwise the branch advertises an
-#      artifact this commit never built.
+#   2. Stale clearing: if this run produced no binary, the previously published
+#      one must NOT survive.
+#   3. Report is derived from the merged tree, so a pico run's report still
+#      describes pc's results. (The bug: both workflows owned report.md and
+#      status.json, so pico's report erased pc's.)
+#   4. Only ci-artifacts is force-pushed; main is never touched.
+#   5. The branch is orphaned (one commit, no history).
 #
-# Run: bash scratch/selftest_publish.sh
+# Run: bash tools/test_publish_ci_artifacts.sh
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SCRIPT="$HERE/../tools/publish_ci_artifacts.sh"
+SCRIPT="$HERE/publish_ci_artifacts.sh"
+TOOL="$HERE/make_ci_report.py"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 export GH_TOKEN=dummy GITHUB_REPOSITORY=test/spd GITHUB_SHA=deadbeef1234
 export GITHUB_WORKFLOW=test
 export CI_ARTIFACTS_REMOTE="$WORK/remote.git"
+export SPD_REPORT_TOOL="$TOOL"
 git init -q --bare "$WORK/remote.git"
 
 fail=0
@@ -33,47 +39,65 @@ remote_has() {
     git --git-dir="$WORK/remote.git" cat-file -e "ci-artifacts:$1" 2>/dev/null \
         && echo yes || echo no
 }
+remote_show() {
+    git --git-dir="$WORK/remote.git" show "ci-artifacts:$1" 2>/dev/null || true
+}
 
-# ---- run 1: pc publishes a binary and a report ---------------------------
+# ---- run 1: pc publishes a binary ---------------------------------------
 mkdir -p "$WORK/a1/pc"
 echo binary   > "$WORK/a1/pc/spd_pc"
 echo ctestlog > "$WORK/a1/pc/ctest.log"
-echo "# report 1" > "$WORK/a1/report.md"
-echo '{}'        > "$WORK/a1/status.json"
-( cd "$WORK" && bash "$SCRIPT" a1 pc report.md status.json ) >/dev/null 2>&1
+echo buildlog > "$WORK/a1/pc/build.log"
+( cd "$WORK" && bash "$SCRIPT" a1 pc ) >/dev/null 2>&1
 check "run1: pc binary published"        yes "$(remote_has pc/spd_pc)"
-check "run1: report published"           yes "$(remote_has report.md)"
+check "run1: report exists"              yes "$(remote_has report.md)"
+check "run1: status exists"              yes "$(remote_has status.json)"
 
-# ---- run 2: pico publishes; must NOT delete pc --------------------------
+# ---- run 2: pico publishes; must NOT delete pc, and its report must
+#            still report pc's binary as present (the shipped bug) -------
 mkdir -p "$WORK/a2/pico"
 echo uf2 > "$WORK/a2/pico/spd_pico.uf2"
-echo "# report 2" > "$WORK/a2/report.md"
-echo '{}'        > "$WORK/a2/status.json"
-( cd "$WORK" && bash "$SCRIPT" a2 pico report.md status.json ) >/dev/null 2>&1
+echo txt > "$WORK/a2/pico/size.txt"
+( cd "$WORK" && bash "$SCRIPT" a2 pico ) >/dev/null 2>&1
 check "run2: pico uf2 published"          yes "$(remote_has pico/spd_pico.uf2)"
 check "run2: pc binary PRESERVED"         yes "$(remote_has pc/spd_pc)"
-check "run2: report updated in place"     yes "$(remote_has report.md)"
+check "run2: pc ctest.log preserved"      yes "$(remote_has pc/ctest.log)"
+if remote_show report.md | grep -q 'pc/spd_pc.*present'; then
+    echo "PASS  run2: report still knows about pc"
+else
+    echo "FAIL  run2: report lost pc (report.md was erased by the pico run)"
+    echo "      report was:"
+    remote_show report.md | sed 's/^/      /' | head -20
+    fail=$((fail + 1))
+fi
+if remote_show report.md | grep -q 'pico/spd_pico.uf2.*present'; then
+    echo "PASS  run2: report knows about pico"
+else
+    echo "FAIL  run2: report does not mention pico"
+    fail=$((fail + 1))
+fi
 
 # ---- run 3: pc still owns pc/ but produced NO binary -------------------
-# This is the honesty test: the stale pc/spd_pc from run 1 must be gone.
 mkdir -p "$WORK/a3/pc"
-: > "$WORK/a3/pc/ctest.log"          # ran, failed, no binary
-echo "# report 3" > "$WORK/a3/report.md"
-echo '{}'        > "$WORK/a3/status.json"
-( cd "$WORK" && bash "$SCRIPT" a3 pc report.md status.json ) >/dev/null 2>&1
-check "run3: stale pc/spd_pc CLEARED"    no  "$(remote_has pc/spd_pc)"
-check "run3: pico uf2 still preserved"   yes "$(remote_has pico/spd_pico.uf2)"
-check "run3: ctest.log still published"  yes "$(remote_has pc/ctest.log)"
+: > "$WORK/a3/pc/ctest.log"
+: > "$WORK/a3/pc/build.log"
+( cd "$WORK" && bash "$SCRIPT" a3 pc ) >/dev/null 2>&1
+check "run3: stale pc/spd_pc CLEARED"     no  "$(remote_has pc/spd_pc)"
+check "run3: pico uf2 still preserved"    yes "$(remote_has pico/spd_pico.uf2)"
+check "run3: ctest.log still published"   yes "$(remote_has pc/ctest.log)"
+if remote_show report.md | grep -q 'pc/spd_pc.*\*\*missing\*\*'; then
+    echo "PASS  run3: report says pc binary missing (honest)"
+else
+    echo "FAIL  run3: report still claims a pc binary"
+    fail=$((fail + 1))
+fi
 
-# ---- run 4: no build/ or .git pushed ----------------------------------
-check "run4: no build/ in branch"        no  "$(remote_has build)"
-check "run4: README present"             yes "$(remote_has README.md)"
-
-# ---- the branch must be orphan: exactly one commit --------------------
+# ---- invariants --------------------------------------------------------
+check "no build/ in branch"               no  "$(remote_has build)"
+check "no .git/ in branch"                no  "$(remote_has .git/config)"
+check "README present"                    yes "$(remote_has README.md)"
 COMMITS=$(git --git-dir="$WORK/remote.git" rev-list --count ci-artifacts)
-check "branch is orphaned (1 commit)"    1 "$COMMITS"
-
-# ---- main must be untouched -------------------------------------------
+check "branch is orphaned (1 commit)"     1 "$COMMITS"
 if git --git-dir="$WORK/remote.git" rev-parse --verify -q main >/dev/null; then
     echo "FAIL  a 'main' ref appeared in the remote"
     fail=$((fail + 1))

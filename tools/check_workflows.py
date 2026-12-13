@@ -48,6 +48,22 @@ for name in ('pc.yml', 'pico.yml'):
         problems.append(f"{name}: no publish job")
         continue
 
+    # Every job must have a name/steps structure. A step that leaks into the
+    # next job block (which happened when a `jobs:` key was deleted by a bad
+    # edit) still parses as valid YAML, so assert the shape explicitly.
+    for jname, job in jobs.items():
+        if not isinstance(job, dict):
+            problems.append(f"{name}: job '{jname}' is not a mapping")
+            continue
+        if 'runs-on' not in job:
+            problems.append(
+                f"{name}: job '{jname}' has no runs-on - a step has probably "
+                "leaked into it from the previous job block")
+        if 'steps' not in job:
+            problems.append(f"{name}: job '{jname}' has no steps")
+    if 'float-determinism-guard' not in jobs and 'pc' in name:
+        problems.append(f"{name}: float-determinism-guard job is missing")
+
     pub = jobs['publish']
     steps = pub.get('steps', [])
     flat = yaml.safe_dump(pub)

@@ -32,7 +32,9 @@ jobs:
         with:
           python-version: '3.11'
       - name: Check build files
-        run: python3 tools/check_cmake.py
+        run: |
+          python3 tools/check_cmake.py
+          python3 tools/check_includes.py
 
   float-determinism-guard:
     name: float determinism

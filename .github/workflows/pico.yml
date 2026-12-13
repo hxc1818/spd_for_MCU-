@@ -72,36 +72,78 @@ jobs:
             || { echo "::error::pico-sdk checkout is incomplete"; exit 1; }
 
       - name: Configure
-        run: cmake --preset ci-pico
+        run: |
+          set -o pipefail
+          # Capture stdout+stderr AT the shell level, before the step can fail.
+          # A `cp` afterwards never runs if configure dies, which is why the
+          # previous pico/build.log was 0 bytes - the report was blind exactly
+          # where it mattered.
+          mkdir -p out/pico
+          : > out/pico/build.log
+          if cmake --preset ci-pico 2>&1 | tee -a out/pico/build.log; then
+            echo "configure ok"
+          else
+            echo "::error::configure failed - see pico/build.log"
+            exit 1
+          fi
 
       - name: Assert float determinism in the firmware build
-        run: python3 tools/check_flags.py build/ci-pico/compile_commands.json
+        run: |
+          mkdir -p out/pico
+          if python3 tools/check_flags.py build/ci-pico/compile_commands.json \
+                >> out/pico/build.log 2>&1; then
+            echo "flags ok"
+          else
+            echo "::error::non-deterministic float flag in the firmware build"
+            exit 1
+          fi
 
       - name: Build firmware
-        run: cmake --build --preset ci-pico 2>&1 | tee pico-build.log
+        run: |
+          set -o pipefail
+          mkdir -p out/pico
+          if cmake --build --preset ci-pico 2>&1 | tee -a out/pico/build.log; then
+            echo "build ok"
+          else
+            echo "::error::firmware build failed - see pico/build.log"
+            exit 1
+          fi
 
       - name: Image size
         if: always()
         run: |
-          ELF=$(find build/ci-pico -name '*.elf' -print -quit || true)
+          set -uo pipefail
+          mkdir -p out/pico
+          ELF=$(find build/ci-pico -name '*.elf' -print -quit 2>/dev/null || true)
           if [ -n "$ELF" ]; then
-            arm-none-eabi-size -A "$ELF" | tee pico-size.txt
-            arm-none-eabi-size "$ELF" | tail -n1 | tee -a pico-size.txt
+            arm-none-eabi-size -A "$ELF" 2>&1 | tee out/pico/size.txt
+            arm-none-eabi-size "$ELF" 2>&1 | tail -n1 | tee -a out/pico/size.txt
           else
-            echo "no ELF produced" > pico-size.txt
+            echo "no ELF produced" | tee out/pico/size.txt
+            echo "no ELF produced - see pico/build.log" >> out/pico/build.log
           fi
+          exit 0
 
       - name: Collect artifacts
         if: always()
         run: |
+          set -uo pipefail
           mkdir -p out/pico
+          # Canonical files first, so the artifact is never empty-and-missing.
+          : > out/pico/build.log.tmp
+          [ -f out/pico/build.log ] && cat out/pico/build.log \
+            > out/pico/build.log.tmp 2>/dev/null || true
+          mv -f out/pico/build.log.tmp out/pico/build.log
+          : > out/pico/size.txt.tmp
+          [ -f out/pico/size.txt ] && cat out/pico/size.txt \
+            > out/pico/size.txt.tmp 2>/dev/null || true
+          mv -f out/pico/size.txt.tmp out/pico/size.txt
           shopt -s nullglob
           for f in build/ci-pico/*.uf2 build/ci-pico/*.elf build/ci-pico/*.bin; do
-            cp -f "$f" out/pico/ || true
+            cp -f "$f" out/pico/ 2>/dev/null || true
           done
-          cp -f pico-build.log out/pico/build.log || true
-          cp -f pico-size.txt  out/pico/size.txt  || true
-          ls -lR out || true
+          find out -type f | sort || true
+          exit 0
 
       - name: Upload artifacts
         if: always()

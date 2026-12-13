@@ -64,6 +64,13 @@ MUTATIONS = [
      'group: pc-${{ github.workflow }}-${{ github.ref }}',
      'group: shared-${{ github.ref }}',
      None),  # no assertion: this one is informational, not checked
+    # The structural break a bad edit actually caused: deleting a job key makes
+    # its steps merge into the previous job, and YAML still parses.
+    ('job key deleted, steps leak into previous job',
+     'pc.yml',
+     '  float-determinism-guard:\n    name: float determinism\n    runs-on: ubuntu-latest\n',
+     '',
+     "float-determinism-guard job is missing"),
 ]
 
 

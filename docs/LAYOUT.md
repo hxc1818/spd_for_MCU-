@@ -56,18 +56,34 @@ class Rat { /* ... */ };
 ```cpp
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.h"   // correct
 #include "compat/java_string.h"                                               // correct
+#include "hal/hal.h"                                                          // correct
 #include "../compat/java_random.h"                                            // WRONG
+#include "hal.h"                                                              // WRONG
 ```
 
 **`../` in an `#include` is forbidden anywhere in this repository.** It resolves
 relative to the *including file's own directory*, not the include root, so it
 breaks the moment a file moves or the include depth is off by one — which is
-exactly the bug that broke `src/game/watabou/utils/Random.h` on the first CI
-run (`../compat/java_random.h` resolved to `src/game/watabou/compat/...`).
+exactly the bug that broke `src/game/watabou/utils/Random.h` on the first CI run
+(`../compat/java_random.h` resolved to `src/game/watabou/compat/...`).
 
-`tools/check_cmake.py` cannot police this (it does not parse C++), so the rule
-is enforced by review: if you find yourself typing `../`, you need an include
-root instead.
+**A bare filename is also forbidden for a project header.** `#include "hal.h"`
+resolves to `tests/hal/hal.h`, not `src/hal/hal.h`, and the header is at the
+latter — that was the second include failure CI hit. Write `"hal/hal.h"`.
+
+### This rule is enforced, not just documented
+
+`tools/check_includes.py` walks every `#include "..."` in `src/` and `tests/` and
+rejects any that
+
+- contains `..` (parent-relative, always wrong), or
+- neither resolves from `src/` nor exists beside the including file, and
+- is not a known third-party or SDK header (`pico/…`, `hardware/…`, `SDL.h`,
+  `miniz.h`, vendored headers in `third_party/`).
+
+It runs as CI step 2, so a bad include costs 2 seconds instead of a compile
+round trip. `tools/test_check_includes.py` reproduces both real failures as
+fixtures and asserts the checker rejects them.
 
 ## Rules the build enforces
 
