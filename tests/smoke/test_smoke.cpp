@@ -1,8 +1,13 @@
-# Smoke test for the build skeleton.
-#
-# Lives here so that `ctest` is never empty: it proves the toolchain, C++17
-# mode, the static library link and the ctest wiring all work before any
-# worker's suite exists. Deliberately has no dependency on game code.
+// Smoke test for the build skeleton.
+//
+// Lives here so that `ctest` is never empty: it proves the toolchain, C++17
+// mode, the static library link and the ctest wiring all work before any
+// worker's suite exists. Deliberately has no dependency on game code.
+//
+// NOTE: these were written as `#` comments (Python style) and sat unbuilt for
+// many rounds because `spd_tests` was never compiled - the CI gate failed
+// earlier. They are C++ `//` comments now. A file that has never been compiled
+// is not a file you can trust; this is the second instance of that today.
 
 #include <cstdio>
 #include <cstdint>
