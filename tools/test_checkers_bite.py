@@ -108,6 +108,22 @@ def mut_shadowing(repo: Path) -> None:
         '}\n', encoding='utf-8')
 
 
+def mut_hash_comments(repo: Path) -> None:
+    """Python-style `#` comments in a C++ file.
+
+    Shipped for real: tests/smoke/test_smoke.cpp began with `# Smoke test ...`
+    and had never been compiled, so nobody saw `invalid preprocessing directive`
+    for many rounds. This repository legitimately contains Python, shell and
+    YAML where `#` IS the comment marker, which makes the mistake easy.
+    """
+    d = repo / 'tests/smoke'
+    d.mkdir(parents=True, exist_ok=True)
+    (d / 'test_bad.cpp').write_text(
+        '# Smoke test\n'
+        '# Lives here\n'
+        'int main() { return 0; }\n', encoding='utf-8')
+
+
 def mut_rtti(repo: Path) -> None:
     """A `typeid` use, which is illegal under -fno-rtti.
 
@@ -132,6 +148,7 @@ CHECKS = [
     ('check_includes.py', mut_include_parent, 'parent-relative include'),
     ('check_shadowing.py', mut_shadowing, 'param shadows method'),
     ('check_no_rtti.py', mut_rtti, 'typeid under -fno-rtti'),
+    ('check_hash_comments.py', mut_hash_comments, 'python # comment in C++'),
 ]
 
 # Pairs whose finding is a WARNING, not an error: the checker must still name

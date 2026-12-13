@@ -62,9 +62,11 @@ jobs:
           set -uo pipefail
           echo "=== static checks ===" | tee -a out/pico/build.log
           fail=0
+          total=0
           for t in check_presets check_cmake check_includes check_shadowing \
                    check_alias_collision check_no_rtti
-                   check_unconstrained_ctor check_workflows; do
+                   check_unconstrained_ctor check_hash_comments check_workflows; do
+            total=$((total + 1))
             printf '\n--- %s ---\n' "$t" | tee -a out/pico/build.log
             if python3 "tools/$t.py" >> out/pico/build.log 2>&1; then
               echo "RESULT $t: PASS" | tee -a out/pico/build.log
@@ -74,7 +76,7 @@ jobs:
               fail=$((fail + 1))
             fi
           done
-          echo "static checks failed: $fail of 6" | tee -a out/pico/build.log
+          echo "static checks failed: $fail of $total" | tee -a out/pico/build.log
           exit 0
 
       - name: Install arm-none-eabi toolchain

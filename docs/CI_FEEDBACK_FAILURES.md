@@ -51,7 +51,7 @@ build-and-test:
 
 - `build-and-test` 不再 `needs: [static-checks]`，**编译永远执行**；
 - 静态检查 `continue-on-error`，且**每个检查器独立报告**，
-  一个坏掉不会掩盖其余的，末尾打印 `static checks failed: N of 6`；
+  一个坏掉不会掩盖其余的，末尾打印 `static checks failed: N of <total>`；
 - 检查器因 `ModuleNotFoundError` 而死时，输出
   `::warning::<name> could not run: missing Python dependency`，
   明确这是**环境**问题而不是代码问题 —— traceback 说的是"检查器坏了"，

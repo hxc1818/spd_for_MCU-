@@ -50,7 +50,7 @@ check_cmake.py         unbalanced paren                   detected
 check_cmake.py         forbidden float flag               detected
 check_workflows.py     deleted job key                    detected
 check_includes.py      parent-relative include            detected
-all 6 checker/mutation pairs behave correctly
+all checker/mutation pairs behave correctly
 ```
 
 Add a pair here whenever a checker is added or a bug class is discovered. The

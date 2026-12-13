@@ -16,7 +16,7 @@ def bash():
 
 
 CHECKERS = ['check_presets', 'check_cmake', 'check_includes', 'check_shadowing',
-            'check_alias_collision', 'check_no_rtti', 'check_unconstrained_ctor',
+            'check_alias_collision', 'check_no_rtti', 'check_unconstrained_ctor', 'check_hash_comments',
             'check_workflows']
 
 TESTS = ['test_missing_deps', 'test_liveness_cleanup', 'test_harness_noop',

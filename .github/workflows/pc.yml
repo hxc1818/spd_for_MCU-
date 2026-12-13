@@ -58,9 +58,11 @@ jobs:
         run: |
           set -uo pipefail
           fail=0
+          total=0
           for t in check_presets check_cmake check_includes check_shadowing \
                    check_alias_collision check_no_rtti
-                   check_unconstrained_ctor check_workflows; do
+                   check_unconstrained_ctor check_hash_comments check_workflows; do
+            total=$((total + 1))
             printf '\n=== %s ===\n' "$t"
             if python3 "tools/$t.py"; then
               echo "RESULT $t: PASS"
@@ -75,7 +77,7 @@ jobs:
               fi
             fi
           done
-          echo "static checks failed: $fail of 6"
+          echo "static checks failed: $fail of $total"
           [ "$fail" -eq 0 ] || echo "::error::$fail static check(s) failed"
           exit 0
 
