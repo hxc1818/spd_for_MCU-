@@ -14,6 +14,8 @@ set(SPD_CORE_SOURCES
     "src/compat/java_random.cpp"
     "src/compat/java_string.cpp"
     "src/compat/json.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/Statistics.cpp"
     "src/game/com/watabou/utils/BArray.cpp"
     "src/game/com/watabou/utils/Callback.cpp"
     "src/game/com/watabou/utils/ColorMath.cpp"
