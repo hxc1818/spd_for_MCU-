@@ -25,6 +25,11 @@ What it registers
     rule ("Skip none-static inner classes as they can't be instantiated
     through bundle restoring"), so this is parity, not a simplification.
 
+    Every emitted name is the JVM BINARY name (Class.getName()): nested
+    classes use '$' (com...plants.Sungrass$Seed). That is the spelling a save
+    file stores, so the registry must be keyed by it; the parser keeps dotted
+    names internally only for source-level type resolution.
+
     A class that has no C++ port yet gets a stub factory that aborts with a
     message naming the class. That is deliberate: a save referencing the
     class is asking for an object we cannot construct, and a silent skip is
@@ -264,6 +269,23 @@ class Decl:
     @property
     def member(self) -> bool:
         return self.parent is not None and not self.local
+
+    @property
+    def binary_name(self) -> str:
+        """The JVM binary name: nested classes joined with '$'.
+
+        This is what Class.getName() returns, and therefore exactly the
+        string Java writes as __className in every save file. `fqcn` stays
+        dotted on purpose -- it is the key the source parser and type
+        resolution work with -- so the registry converts at emission time.
+        Local/anonymous classes are never registered, and their synthetic
+        binary names are not modelled.
+        """
+        if self.local:
+            return self.fqcn
+        if self.parent is None:
+            return f'{self.package}.{self.name}' if self.package else self.name
+        return f'{self.parent.binary_name}${self.name}'
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return f'<{self.kind} {self.fqcn}>'
@@ -694,7 +716,10 @@ def collect_aliases(java_root: Path, index: JavaIndex,
                       f"{path}", file=sys.stderr)
                 sys.exit(2)
             alias = alias_arg[1:-1]
-            found.append((live, alias))
+            # The live name is emitted as the JVM binary name, like every
+            # other name in the registry; the alias is an old save spelling
+            # and is kept verbatim.
+            found.append((index.decls[live].binary_name, alias))
     return sorted(set(found))
 
 
@@ -708,6 +733,11 @@ HEADER = '''\
 // The Bundlable class registry for the save layer: every concrete Java class
 // whose instances may appear in a save file, as {name, factory} pairs, plus
 // the class-name aliases the game registers for older saves.
+//
+// NAMES ARE JVM BINARY NAMES: Class.getName(), i.e. nested classes joined
+// with '$' (e.g. com...plants.Sungrass$Seed), because that is exactly the
+// string Java writes as __className in every save file. Dotted source
+// spellings are NOT registry keys.
 //
 //   * Regenerate:  python tools/gen_class_registry.py
 //   * CI check:    python tools/gen_class_registry.py --check
@@ -774,15 +804,15 @@ def render(classes: list[Decl], hand_registered: set[str],
             lines.append(f'//     {name}')
 
     for i, d in enumerate(classes):
-        if d.fqcn in hand_registered:
+        if d.binary_name in hand_registered:
             continue
         lines.append('')
-        lines.append(f'// {d.kind}: {d.fqcn} ({d.file.name}:{d.line})')
+        lines.append(f'// {d.kind}: {d.binary_name} ({d.file.name}:{d.line})')
         lines.append(f'const bool kRegistered_{i:04d} = '
                      'spd::registerClassWithFactory(')
-        lines.append(f'    "{d.fqcn}",')
+        lines.append(f'    "{d.binary_name}",')
         lines.append(f'    []() -> spd::Bundlable* '
-                     f'{{ return unportedClass("{d.fqcn}"); }});')
+                     f'{{ return unportedClass("{d.binary_name}"); }});')
 
     lines.append('')
     lines.append('}  // namespace')
@@ -814,7 +844,11 @@ def main(argv: list[str]) -> int:
     hand = collect_hand_registered()
     aliases = collect_aliases(java_root, index, decls)
 
-    missing_hand = sorted(n for n in hand if n not in bundlable)
+    # Hand-registered C++ names are JVM binary names ('$' for nested classes),
+    # exactly what the registry now emits; compare them against the binary
+    # spelling of the Java Bundlable set.
+    bundlable_binary = {index.decls[fq].binary_name for fq in bundlable}
+    missing_hand = sorted(n for n in hand if n not in bundlable_binary)
     if missing_hand:
         print(f"error: hand-registered C++ class(es) do not implement "
               f"Bundlable in the Java tree: {', '.join(missing_hand)}",
@@ -832,7 +866,7 @@ def main(argv: list[str]) -> int:
             print(f"{OUT.relative_to(ROOT)} is out of date; regenerate with "
                   f"`python tools/gen_class_registry.py`", file=sys.stderr)
             return 1
-        n_stub = sum(1 for d in classes if d.fqcn not in hand)
+        n_stub = sum(1 for d in classes if d.binary_name not in hand)
         print(f"class registry up to date: {len(classes)} restorable "
               f"({n_stub} stubs, {len(hand)} hand-registered), "
               f"{len(aliases)} alias(es)")
@@ -850,7 +884,7 @@ def main(argv: list[str]) -> int:
         print(f'  bundlable roots: {n_roots}')
         print(f'  reached via inheritance: {n_inherited}')
         print(f'  restorable (registered): {len(classes)} '
-              f'({sum(1 for d in classes if d.fqcn in hand)} by hand, '
+              f'({sum(1 for d in classes if d.binary_name in hand)} by hand, '
               f'{len(hand)} hand names seen)')
         print(f'  abstract bundlable (skipped): {n_abstract}')
         print(f'  aliases: {len(aliases)}')

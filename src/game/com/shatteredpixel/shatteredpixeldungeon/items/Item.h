@@ -1,0 +1,414 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.Item
+// (SPN v4.0.3), HEADLESS CORE.
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/Item.java
+//   (727 lines)
+// for everything that does not need the Hero, the UI or the sprite layer:
+//
+//   * the complete field set (:73-101) -- see the FIELD NAME MAP below for the
+//     four renames C++ forces;
+//   * the stackable/unique/upgradable predicates, name/desc/title/status via
+//     the real Messages text layer (:485-574), price/value helpers;
+//   * Bundlable (:580-627) with Java's exact keys, including the one key this
+//     build cannot write (quickslotpos -- see below);
+//   - split()/duplicate() (:287-317) and the level/upgrade/degrade family
+//     (:373-441), which only need the class registry;
+//   * merge() and isSimilar() (:197-204, :367-369), the two methods Heap's
+//     stacking logic is built on.
+//
+// FIELD NAME MAP (Java fields whose names collide with a C++ method of the
+// same class -- C++ cannot have both spellings, so the FIELD gets the
+// underscore and the method keeps the Java name, the same rule Buff follows):
+//
+//   Java field            C++ field          Java method that forced it
+//   int level             level_             int level()
+//   int quantity          quantity_          int quantity()
+//   String defaultAction  defaultAction_     String defaultAction()
+//   int image             image_             int image()
+//
+// The brief mentions Java fields `stack` and `identified`; this Java version
+// has neither. `stack` is `stackable` (:80) and "identified" is the derived
+// `isIdentified()` (:451-453) = levelKnown && cursedKnown. No extra field is
+// invented for them.
+//
+// METHODS THAT KEEP THEIR JAVA NAME BUT NOT THEIR JAVA TYPE:
+//   * virtual() (:559-566) -- `virtual` is a C++ keyword, so the method is
+//     virtualItem(). It has no ported caller yet.
+//   * every method returning `this` returns Item& here (level, upgrade,
+//     degrade, identify, merge). Java's reference return and C++'s reference
+//     return mean the same thing; callers that need a Ref use the one they
+//     already hold.
+//
+// WHAT IS A LOUD STUB (aborts naming the missing classes, never a silent
+// no-op): doPickUp, doDrop, doThrow, execute (the possession checks need
+// Belongings), collect(Bag) and collect(), detachAll (Bag + Dungeon.quickslot),
+// cast, throwPos/targetingPos (Ballistica), throwSound, evoke, and the
+// buffedLvl()/identify()/info() branches that only run when a Hero exists.
+// The exact list is on each declaration. Dungeon.hero is null in this build,
+// so those branches are exactly Java's own null-hero branches until the Hero
+// batch lands; when it does, they abort loudly instead of guessing.
+//
+// QUICKSLOT SAVE KEY: Java writes "quickslotpos" when Dungeon.quickslot holds
+// the item, and reads it back only while Belongings.bundleRestoring. Neither
+// Dungeon.quickslot nor Belongings is ported, so this build never writes the
+// key and, on restore, logs one loud warning if a Java save contains it and
+// ignores the value (it is a UI hint, not part of the item graph). Aborting
+// there would make every real Java save with a quickslotted item unloadable;
+// silently changing any other key would be worse. This is the only key of
+// Item's save format that does not round-trip yet.
+//
+// NOT PORTED (no ported caller): the static CellSelector.Listener `thrower`
+// (:715-726) -- it needs the unported CellSelector/scenes UI, and cast() is a
+// stub anyway.
+//
+// OWNERSHIP: items have identity and are shared between heaps and bags, so a
+// Ref<Item> is the port's item reference (compat.h). Item derives
+// enable_shared_from_this; construct with spd::makeRef or the class registry.
+#pragma once
+
+#include <cstdint>
+#include <memory>
+
+#include "compat/Bundle.h"
+#include "compat/compat.h"
+#include "compat/java_list.h"
+#include "compat/java_string.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+
+// Unported dependencies, forward-declared in their Java packages.
+namespace actors {
+class Char;
+namespace hero {
+class Hero;
+}
+}  // namespace actors
+namespace bags {
+class Bag;
+}
+namespace sprites {
+class ItemSprite;
+}
+namespace messages {
+struct MessageClass;
+}
+namespace items {
+
+// Loud refusal for a dependency that has no port yet. Same policy as
+// Level.cpp's file-local unportedMethod() and the registry's
+// unportedClass(): a silent skip would act on missing objects, which is the
+// undiagnosable failure mode. Defined once in Item.cpp so every class of the
+// item foundation shares it.
+[[noreturn]] void unportedMethod(const char* method, const char* dependency);
+
+// Java: public class Item implements Bundlable (Item.java:61). Concrete in
+// Java (it has a public no-arg constructor) and concrete here; registered in
+// the class registry by Item.cpp.
+class Item : public spd::Bundlable,
+             public std::enable_shared_from_this<Item> {
+public:
+	// Java (:63-64): protected static final String TXT_TO_STRING_LVL = "%s %+d";
+	// and TXT_TO_STRING_X = "%s x%d". Protected in Java; kept protected.
+	// Java (:66-68): the action time costs.
+	static constexpr float TIME_TO_THROW = 1.0f;
+	static constexpr float TIME_TO_PICK_UP = 1.0f;
+	static constexpr float TIME_TO_DROP = 1.0f;
+
+	// Java (:70-71).
+	static constexpr const char* AC_DROP = "DROP";
+	static constexpr const char* AC_THROW = "THROW";
+
+	// Java's declaration order and access modifiers are kept (:73-101).
+	// Java (:73): protected String defaultAction; -- Java's default is null,
+	// which spd::String cannot express; the EMPTY string is the port's null
+	// (same convention as Buff::heroMessage). No Java code assigns "".
+protected:
+	spd::String defaultAction_;
+
+public:
+	// Java (:74): public boolean usesTargeting;
+	bool usesTargeting = false;
+
+	// Java (:77): public int image = 0; -- renamed image_, see FIELD NAME MAP.
+	int32_t image_ = 0;
+	// Java (:78): public int icon = -1; -- identifier for randomized images.
+	int32_t icon = -1;
+
+	// Java (:80): public boolean stackable = false;
+	bool stackable = false;
+	// Java (:81): protected int quantity = 1;
+protected:
+	int32_t quantity_ = 1;
+
+public:
+	// Java (:82): public boolean dropsDownHeap = false;
+	bool dropsDownHeap = false;
+
+	// Java (:86): public boolean levelKnown = false;
+	bool levelKnown = false;
+
+	// Java (:88-89): public boolean cursed; public boolean cursedKnown;
+	bool cursed = false;
+	bool cursedKnown = false;
+
+	// Java (:92): unique items persist through revival.
+	bool unique = false;
+	// Java (:96): preserved even if the hero's inventory is lost.
+	bool keptThoughLostInvent = false;
+	// Java (:99): whether an item can be included in heroes remains.
+	bool bones = false;
+	// Java (:101): public int customNoteID = -1;
+	int32_t customNoteID = -1;
+
+private:
+	// Java (:84): private int level = 0; -- renamed level_, see FIELD NAME MAP.
+	int32_t level_ = 0;
+
+public:
+
+	~Item() override = default;
+
+	// -----------------------------------------------------------------
+	// Actions (:110-188).
+	// -----------------------------------------------------------------
+	// Java's Hero parameter is kept (a raw borrow: the caller owns it); the
+	// base body never dereferences it.
+	virtual spd::ArrayList<spd::String> actions(actors::hero::Hero* hero);
+
+	// Java (:117-119): Messages.get(this, "ac_" + action). Fully ported.
+	virtual spd::String actionName(const spd::String& action,
+	                               actors::hero::Hero* hero);
+
+	// Java (:121-123): final boolean doPickUp(Hero) -> doPickUp(hero, hero.pos).
+	// LOUD STUB: only the Hero dereference is missing; the two-argument form
+	// is the real body.
+	bool doPickUp(actors::hero::Hero* hero);
+
+	// Java (:125-136). LOUD STUB: needs hero.belongings.backpack,
+	// GameScene.pickUp, Sample and hero.spendAndNext.
+	virtual bool doPickUp(actors::hero::Hero* hero, int32_t pos);
+
+	// Java (:138-142). LOUD STUB: needs hero.belongings.backpack,
+	// Dungeon.level.drop (Level::drop is itself unported) and the heap sprite.
+	virtual void doDrop(actors::hero::Hero* hero);
+
+	// Java (:145-147). Fully ported.
+	virtual void reset();
+
+	// Java (:149-151). Fully ported.
+	bool keptThroughLostInventory() const;
+
+	// Java (:153-155). LOUD STUB: GameScene.selectCell(thrower).
+	virtual void doThrow(actors::hero::Hero* hero);
+
+	// Java (:157-176). PARTIAL: curUser/curItem are set exactly like Java,
+	// then the two branches need hero.belongings.backpack (Belongings is not
+	// ported) and abort. An action that is neither DROP nor THROW returns,
+	// exactly like Java's fall-through.
+	virtual void execute(actors::hero::Hero* hero, const spd::String& action);
+
+	// Java (:179-181). Fully ported.
+	virtual spd::String defaultAction();
+
+	// Java (:183-188): run the default action when there is one. No-op when
+	// defaultAction() is empty (= Java null).
+	virtual void execute(actors::hero::Hero* hero);
+
+	// Java (:190-195). PARTIAL: Dungeon.level.drop() and heap.sprite. When a
+	// Level exists this reaches Level::drop, which is still a loud stub; the
+	// sprite drop is skipped when sprite is null (headless), exactly like
+	// Char's sprite handling.
+	virtual void onThrow(int32_t cell);
+
+	// Java (:197-204). Fully ported; returns the merged item by reference
+	// (Java returns `this`).
+	virtual Item& merge(Item& other);
+
+	// Java (:206-280). LOUD STUB: Bag (its items list, canHold), Badges,
+	// Talent, Catalog, Statistics, Dungeon.hero, quickslot, TippedDart/Dart.
+	virtual bool collect(bags::Bag* container);
+
+	// Java (:282-284): final boolean collect() -> Dungeon.hero.belongings.
+	// LOUD STUB for the same reason.
+	bool collect();
+
+	// Java (:286-306). Fully ported through the class registry: Java's
+	// Reflection.newInstance(getClass()) is spd::newInstance(javaClassName()).
+	// Returns null when the registry cannot build the class, exactly like
+	// Java's `if (split == null) return null`.
+	virtual spd::Ref<Item> split(int32_t amount);
+
+	// Java (:308-317). Same mechanism as split().
+	spd::Ref<Item> duplicate();
+
+	// Java (:319-343): final Item detach(Bag). PARTIAL: the quantity logic is
+	// Java's; quantity == 1 calls detachAll() (stub) and the stackable
+	// quickslot placeholder is a no-op here (quickslot unported).
+	spd::Ref<Item> detach(bags::Bag* container);
+
+	// Java (:345-365): final Item detachAll(Bag). LOUD STUB: needs
+	// Dungeon.quickslot, the Bag items list and Bag::grabItems.
+	spd::Ref<Item> detachAll(bags::Bag* container);
+
+	// Java (:367-369): getClass() == item.getClass(). With no RTTI the class
+	// IS the JVM binary name (nested classes use '$'), so this compares
+// javaClassName() strings.
+	virtual bool isSimilar(const Item& item) const;
+
+	// Java (:371). Empty by default; fully ported.
+	virtual void onDetach();
+
+	// Java (:373-376): final trueLevel() -- ignores all modifiers.
+	int trueLevel() const;
+
+	// Java (:378-381). Fully ported.
+	virtual int level() const;
+
+	// Java (:383-393). PARTIAL: the Hero/Degrade branch aborts (both are
+	// unported); with no hero it is Java's own else branch.
+	virtual int buffedLvl();
+
+	// Java (:395-401). Fully ported.
+	virtual Item& level(int32_t value);
+
+	// Java (:403-410). Fully ported.
+	virtual Item& upgrade();
+
+	// Java (:412-418): final upgrade(int) -- calls the virtual upgrade() n
+	// times, exactly like Java.
+	Item& upgrade(int32_t n);
+
+	// Java (:420-432).
+	virtual Item& degrade();
+	Item& degrade(int32_t n);
+
+	// Java (:435-445).
+	int visiblyUpgraded();
+	int buffedVisiblyUpgraded();
+	bool visiblyCursed();
+
+	// Java (:447-457). isEquipped's base body ignores the hero and returns
+	// false; subclasses consult Belongings (loud stubs there).
+	virtual bool isUpgradable();
+	virtual bool isIdentified();
+	virtual bool isEquipped(actors::hero::Hero* hero);
+
+	// Java (:459-475). identify() is final; identify(boolean) is virtual.
+	Item& identify();
+	virtual Item& identify(bool byHero);
+
+	// Java (:477-479). No-op by default; fully ported.
+	virtual void onHeroGainExp(float levelPercent, actors::hero::Hero* hero);
+
+	// Java (:481-483). LOUD STUB: hero.sprite.emitter()/Speck.
+	static void evoke(actors::hero::Hero* hero);
+
+	// Java (:103-108): public static final Comparator<Item> itemComparator,
+	// ordering by Generator.Category.order(). Generator is unported, so this
+	// is a loud stub; Bag::collect is the only Java caller and is a stub too.
+	static int itemComparator(const Item& lhs, const Item& rhs);
+
+	// Java (:485-497). Fully ported.
+	virtual spd::String title();
+
+	// Java (:499-505).
+	virtual spd::String name();
+	spd::String trueName() const;
+
+	// Java (:507-509): public int image() -- the field is image_.
+	virtual int32_t image();
+
+	// Java (:511-515) glowing() and emitter() are NOT ported: both return
+	// types belong to the unported sprite/particle layer (ItemSprite.Glowing,
+	// Emitter). Nothing in the headless core calls them.
+
+	// Java (:517-538). PARTIAL: the custom-note block only runs when a Hero
+	// exists (Notes is unported), so with no hero this is Java's desc().
+	virtual spd::String info();
+	virtual spd::String desc();
+
+	// Java (:540-547).
+	int quantity() const;
+	Item& quantity(int32_t value);
+
+	// Java (:549-557). Base value is 0; subclasses price themselves.
+	virtual int value();
+	virtual int energyVal();
+
+	// Java (:559-570). PARTIAL: virtual() has no ported caller and is renamed
+	// virtualItem(); random() is fully ported (returns *this).
+	virtual spd::Ref<Item> virtualItem();
+	virtual Item& random();
+
+	// Java (:572-574): returns null when quantity == 1. C++ has no null
+	// String, so the port returns the EMPTY string (Buff::heroMessage rule).
+	virtual spd::String status();
+
+	// Java (:576-578): GameScene.updateItemDisplays = true. Rendering-only,
+	// no headless state -- the same policy Level::uproot/disarmTrap follow.
+	static void updateQuickslot();
+
+	// Java (:589-627). Keys verbatim; see the header note for quickslotpos.
+	void storeInBundle(spd::Bundle& bundle) const override;
+	void restoreFromBundle(spd::Bundle& bundle) override;
+
+	// Java (:629-706). targetingPos/throwPos need Ballistica (LOUD STUB);
+	// throwSound needs Sample (LOUD STUB); cast needs the whole sprite/callback
+	// machinery (LOUD STUB); castDelay/pickupDelay are fully ported.
+	virtual int32_t targetingPos(actors::hero::Hero* user, int32_t dst);
+	virtual int32_t throwPos(actors::hero::Hero* user, int32_t dst);
+	virtual void throwSound();
+	virtual void cast(actors::hero::Hero* user, int32_t dst);
+	virtual float castDelay(actors::Char* user, int32_t cell);
+	virtual float pickupDelay();
+
+	// Java (:710-713). Fully ported (curItem is a Ref, see below).
+	void setCurrent(actors::hero::Hero* hero);
+
+	// Bundlable. Item is concrete in Java (and here), so it spells its own
+	// save name; subclasses override.
+	const char* javaClassName() const override;
+
+	// -----------------------------------------------------------------
+	// -fno-rtti seams (same shape as Buff's).
+	// -----------------------------------------------------------------
+	// Java messages lookups key off getClass(); the port keys off the binary
+	// Java name plus the superclass chain.
+	virtual const messages::MessageClass* messageClass() const;
+	// This class's own chain, usable without an instance: Java elsewhere
+	// calls Messages.get(Item.class, key) (e.g. Weapon.Enchantment.name()),
+	// which needs the Class object rather than an object. The convention is
+	// uniform across the port: messageClass() returns staticMessageClass().
+	static const messages::MessageClass* staticMessageClass();
+	// Models Class.forName(name).isInstance(this): true iff this object's
+	// class is `javaClassName` or a subclass. Base body answers for Item
+	// itself; subclasses link their own name onto it.
+	virtual bool isInstanceOf(const char* javaClassName) const;
+
+protected:
+	// Java (:580-587) keys, private in Java -- file-local in Item.cpp, like
+	// Buff's MNEMONIC_EXTENDED.
+
+	// Java (:708-709): protected static Hero curUser = null;
+	// protected static Item curItem = null;
+	// curUser is a borrow (Dungeon owns the hero); curItem is a Ref because
+	// Java's static field keeps the item alive.
+	static actors::hero::Hero* curUser;
+	static spd::Ref<Item> curItem;
+
+	// The Ref Java's `this` always is. Unmanaged instance -> loud refusal,
+	// the rule Buff::selfRef()/Char::selfRefAsActor() already apply.
+	spd::Ref<Item> selfRef();
+};
+
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

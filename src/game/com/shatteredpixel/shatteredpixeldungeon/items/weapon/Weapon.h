@@ -1,0 +1,239 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.weapon.
+// Weapon (SPN v4.0.3), HEADLESS CORE.
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/
+//   Weapon.java (667 lines)
+// for the weapon core:
+//
+//   * ACC/DLY/RCH, Augment (with its damage/delay factors), the ID-progress
+//     fields, the enchantment fields, and the full Bundlable format with
+//     Java's exact keys (:218-249);
+//   * level()/upgrade()/STRReq() (:352-408, :484-495), name() (:410-419),
+//     hasGoodEnchant()/hasCurseEnchant() (:496-502), the base
+//     accuracyFactor()/delayFactor()/reachFactor()/baseDelay() math
+//     (:288-350), and the Enchantment base class's Messages surface
+//     (:581-598) plus its empty save hooks (:600-608).
+//
+// WHAT IS A LOUD STUB:
+//   * proc() (:136-207) -- MagicImmune, the trinity enchant, HolyWeapon,
+//     Smite, Talent, MissileWeapon, ShardOfOblivion. The body unconditionally
+//     touches Dungeon.hero, so there is no meaningful headless prefix.
+//   * onHeroGainExp(), random(), enchant() -- Talent/ParchmentScrap/the
+//     enchantment content family.
+//   * Enchantment::genericProcChanceMultiplier() and the random*() factories
+//     -- rings/buffs/talents and the enchantment content tables.
+//   * the upgrade(boolean) enchant-maintenance block: with no enchantment it
+//     is skipped exactly like Java; with one it aborts.
+//
+// AUGMENT REPRESENTATION: Java's Augment is an enum with two private float
+// fields. A C++ scoped enum cannot carry per-constant state, so (the
+// Dungeon::LimitedDrops precedent) the constants are static instances of a
+// small struct: `augment.damageFactor(x)` keeps the Java spelling and
+// `Augment::NONE` keeps the Java name.
+//
+// ENCHANTMENT: Java's nested abstract class is modelled as a nested C++
+// abstract class deriving spd::Bundlable. No concrete enchantment is ported;
+// a save that carries one restores through the class registry and aborts
+// there with the enchantment's own Java name. `enchantment` is a Ref because
+// a weapon owns its enchantment (Java's field pins it).
+//
+// STRUCTURAL NOTE: the nested Enchantment class is defined before the methods
+// that name it in their signatures. C++ needs the complete nested type there;
+// Java's later declaration is legal only because Java compiles the whole
+// compilation unit at once. The member set is unchanged.
+#pragma once
+
+#include <cstdint>
+#include <vector>
+
+#include "compat/Bundle.h"
+#include "compat/compat.h"
+#include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+namespace weapon {
+
+class Weapon : public KindOfWeapon {
+public:
+	// Java (:93-95): public float ACC = 1f; public float DLY = 1f;
+	// public int RCH = 1;
+	float ACC = 1.0f;
+	float DLY = 1.0f;
+	int32_t RCH = 1;
+
+	// Java (:97-121): the Augment enum. See the header note.
+	class Augment {
+	public:
+		const char* name = "";
+		float damageFactor_ = 1.0f;
+		float delayFactor_ = 1.0f;
+
+		int damageFactor(int dmg) const;
+		float damageFactor(float dmg) const;
+		float delayFactor(float dly) const;
+
+		static const Augment SPEED;
+		static const Augment DAMAGE;
+		static const Augment NONE;
+
+		bool operator==(const Augment& o) const;
+		bool operator!=(const Augment& o) const { return !(*this == o); }
+	};
+
+	// -------------------------------------------------------------------
+	// Java (:516-666): public static abstract class Enchantment implements
+	// Bundlable. Defined here because later members name it.
+	// -------------------------------------------------------------------
+	class Enchantment : public spd::Bundlable,
+	                    public std::enable_shared_from_this<Enchantment> {
+	public:
+		// Java (:542): abstract int proc(Weapon, Char, Char, int).
+		virtual int proc(Weapon& weapon, actors::Char& attacker,
+		                 actors::Char& defender, int damage) = 0;
+
+		// Java (:544-546).
+		virtual float procChanceMultiplier(actors::Char& attacker);
+
+		// Java (:548-579). LOUD STUB: RingOfArcana, Berserk, RunicBlade,
+		// Smite, ElementalStrike and Talent trackers.
+		static float genericProcChanceMultiplier(actors::Char& attacker);
+
+		// Java (:581-598).
+		virtual spd::String name();
+		virtual spd::String name(const spd::String& weaponName);
+		virtual spd::String desc();
+		virtual bool curse();
+
+		// Java (:600-608): both empty.
+		void restoreFromBundle(spd::Bundle& bundle) override;
+		void storeInBundle(spd::Bundle& bundle) const override;
+
+		// Java (:610-664). LOUD STUBS: the enchantment content family.
+		static spd::Ref<Enchantment> random(
+			const std::vector<const char*>& toIgnore = {});
+		static spd::Ref<Enchantment> randomCommon(
+			const std::vector<const char*>& toIgnore = {});
+		static spd::Ref<Enchantment> randomUncommon(
+			const std::vector<const char*>& toIgnore = {});
+		static spd::Ref<Enchantment> randomRare(
+			const std::vector<const char*>& toIgnore = {});
+		static spd::Ref<Enchantment> randomCurse(
+			const std::vector<const char*>& toIgnore = {});
+
+		// -fno-rtti seams.
+		virtual const messages::MessageClass* messageClass() const;
+		virtual bool isInstanceOf(const char* javaClassName) const;
+	};
+
+	// Java (:123): public Augment augment = Augment.NONE;
+	Augment augment = Augment::NONE;
+
+	// Java (:131-134): public Enchantment enchantment;
+	// public boolean enchantHardened/curseInfusionBonus/masteryPotionBonus;
+	spd::Ref<Enchantment> enchantment;
+	bool enchantHardened = false;
+	bool curseInfusionBonus = false;
+	bool masteryPotionBonus = false;
+
+	// Java's field initialisers (:128-129) call usesToID(); C++ runs this in
+	// the constructor. A virtual call there resolves to Weapon's own
+	// implementation (no ported subclass overrides usesToID()), which is
+	// observationally identical to Java for this tree.
+	Weapon();
+
+	// Java (:136-207). LOUD STUB -- see the header note.
+	int proc(actors::Char* attacker, actors::Char* defender,
+	         int damage) override;
+
+	// Java (:209-216). LOUD STUB: Talent.
+	void onHeroGainExp(float levelPercent, actors::hero::Hero* hero) override;
+
+	// Java (:226-249). Fully ported; a saved enchantment restores through the
+	// registry (and aborts there while no enchantment is ported).
+	void storeInBundle(spd::Bundle& bundle) const override;
+	void restoreFromBundle(spd::Bundle& bundle) override;
+
+	// Java (:251-256).
+	void reset() override;
+
+	// Java (:258-269).
+	bool collect(bags::Bag* container) override;
+
+	// Java (:271-278).
+	Item& identify(bool byHero) override;
+
+	// Java (:280-286).
+	void setIDReady();
+	bool readyToIdentify();
+
+	// Java (:288-304).
+	float accuracyFactor(actors::Char* owner, actors::Char* target) override;
+	float delayFactor(actors::Char* owner) override;
+	float baseDelay(actors::Char* owner);
+
+	// Java (:323-331). LOUD STUB: RingOfFuror and Scimitar's SwordDance buff.
+	float speedMultiplier(actors::Char* owner);
+
+	// Java (:333-350). Hero/RingOfForce/AscendedForm branches abort; the
+	// enchant check goes through hasEnchant().
+	int reachFactor(actors::Char* owner) override;
+
+	// Java (:352-363).
+	int STRReq();
+	virtual int STRReq(int32_t lvl) = 0;
+	static int STRReq(int32_t tier, int32_t lvl);
+
+	// Java (:365-370). The using-declaration keeps Item::level(int) visible
+	// next to this override (C++ hides base overloads by name).
+	using Item::level;
+	int level() const override;
+
+	// Java (:372-408).
+	Item& upgrade() override;
+	virtual Item& upgrade(bool enchant);
+
+	// Java (:410-419).
+	spd::String name() override;
+
+	// Java (:421-452). LOUD STUB: Enchantment::random/randomCurse and
+	// ParchmentScrap.
+	Item& random() override;
+
+	// Java (:454-472). With a null enchantment this is fully ported; the
+	// enchantment family is a stub.
+	Weapon& enchant(spd::Ref<Enchantment> ench);
+	Weapon& enchant();
+
+	// Java (:474-502).
+	bool hasEnchant(const char* type, actors::Char* owner);
+	bool hasGoodEnchant();
+	bool hasCurseEnchant();
+
+	// -fno-rtti seams (see Item.h).
+	static const messages::MessageClass* staticMessageClass();
+	const messages::MessageClass* messageClass() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+
+protected:
+	// Java (:125-127): protected int usesToID() { return 20; }
+	virtual int usesToID() const;
+	// Java (:128-129): protected float usesLeftToID = usesToID();
+	// protected float availableUsesToID = usesToID()/2f;
+	float usesLeftToID = 0.0f;
+	float availableUsesToID = 0.0f;
+};
+
+}  // namespace weapon
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
