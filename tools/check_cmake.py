@@ -32,7 +32,9 @@ Exit code 0 = all checks passed, 1 = at least one problem (printed to stderr).
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -104,6 +106,21 @@ def check_parens(files: list[Path], problems: list[str]) -> None:
 
 
 def check_presets(root: Path, problems: list[str]) -> dict:
+    """Parse CMakePresets.json and validate SCHEMA, then references.
+
+    Two lessons are baked in here, both learned from a green checker on broken
+    input:
+
+      * Referential integrity is not conformance. Checking that a
+        `configurePreset` resolves says nothing about whether the entry's
+        fields are legal in that section. A preset in `testPresets` carrying
+        `binaryDir` passed every reference check and made CMake refuse to parse
+        the whole file, so every CI configure died before compiling anything.
+
+      * Do not keep two copies of a schema. If `tools/check_presets.py` exists,
+        defer to it - it owns the field allow-lists. This function keeps only
+        the cross-section checks that presets.py deliberately does not make.
+    """
     path = root / 'CMakePresets.json'
     try:
         presets = json.loads(path.read_text(encoding='utf-8'))
@@ -111,10 +128,27 @@ def check_presets(root: Path, problems: list[str]) -> dict:
         problems.append(f"CMakePresets.json does not parse: {exc}")
         return {}
 
+    # ---- schema conformance: delegate to the dedicated validator -----------
+    validator = root / 'tools' / 'check_presets.py'
+    if validator.exists():
+        r = subprocess.run([sys.executable, str(validator)],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            for line in (r.stderr or r.stdout).splitlines():
+                line = line.strip().lstrip('-').strip()
+                if line and not line.startswith(('PRESET', 'presets ', 'OK ')):
+                    problems.append(f"presets schema: {line}")
+    else:
+        # Fall back to a minimal inline allow-list rather than silently
+        # skipping the check. Never leave a gap where a validator might be.
+        _check_preset_fields_inline(presets, problems)
+
     configure = presets.get('configurePresets', [])
-    names = {c['name'] for c in configure if 'name' in c}
+    names = {c['name'] for c in configure if isinstance(c, dict) and 'name' in c}
 
     for c in configure:
+        if not isinstance(c, dict):
+            continue
         parent = c.get('inherits')
         parents = [parent] if isinstance(parent, str) else (parent or [])
         for p in parents:
@@ -124,6 +158,8 @@ def check_presets(root: Path, problems: list[str]) -> dict:
 
     for section in ('buildPresets', 'testPresets'):
         for p in presets.get(section, []):
+            if not isinstance(p, dict):
+                continue
             cp = p.get('configurePreset')
             if cp and cp not in names:
                 problems.append(f"{section}/{p.get('name')}: unknown "
