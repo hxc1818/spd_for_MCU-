@@ -105,6 +105,39 @@ def check_parens(files: list[Path], problems: list[str]) -> None:
             problems.append(f"{f.name}: unbalanced parentheses ({depth:+d})")
 
 
+def _check_preset_fields_inline(presets: dict, problems: list[str]) -> None:
+    """Minimal field allow-list, used only if tools/check_presets.py is absent.
+
+    Deliberately incomplete: fields that are illegal in a section but valid in
+    another are enough to break CMake's whole-file parse, and those are exactly
+    the ones listed here. The full schema lives in check_presets.py.
+    """
+    configure_only = {
+        'binaryDir', 'cacheVariables', 'generator', 'architecture',
+        'toolchainFile', 'toolset', 'installDir', 'vendor',
+    }
+    sections = {
+        'buildPresets': {'name', 'hidden', 'displayName', 'description',
+                         'inherits', 'configurePreset', 'environment',
+                         'nativeToolOptions', 'jobs', 'targets', 'configuration',
+                         'cleanFirst', 'verbose', 'vendor', 'condition'},
+        'testPresets': {'name', 'hidden', 'displayName', 'description',
+                        'inherits', 'configurePreset', 'environment',
+                        'configuration', 'overwriteConfigurationFile', 'output',
+                        'filter', 'execution', 'vendor', 'condition'},
+    }
+    for section, allowed in sections.items():
+        for i, p in enumerate(presets.get(section, []) or []):
+            if not isinstance(p, dict):
+                continue
+            for field in p:
+                if field in configure_only and field not in allowed:
+                    problems.append(
+                        f"{section}[{i}] ({p.get('name')}): field '{field}' is "
+                        "configure-preset-only and makes CMake reject the whole "
+                        "presets file")
+
+
 def check_presets(root: Path, problems: list[str]) -> dict:
     """Parse CMakePresets.json and validate SCHEMA, then references.
 
