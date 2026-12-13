@@ -1,13 +1,20 @@
-// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.messages.Messages
-// (SPN v4.0.3). See Messages.h for the seam contract, the unported
-// superclass walk, the args-formatter subset and the decimalFormat
-// derivation; every divergence named there is implemented (or refused)
-// here.
+// SPD C++17 port -- Messages.java implementation. See Messages.h for the
+// contract, the language seam and the documented deviations.
+//
+// NOTE ON STRING HELPERS: this file does its small string work on std::string
+// (ASCII case mapping, UTF-8 code-point scan). That is the same policy as
+// java_string.h -- ASCII-only case mapping over UTF-8 -- and it keeps the
+// text layer independent of java_string.cpp. Two Java operations are spelled
+// out by hand here:
+//   * titleCase's  str.split("(?<=\\p{Zs})")  -> splitAfterZs()
+//   * titleCase's  replaceAll(":|[0-9]", "")   -> stripColonAndDigits()
+// Both are exact for the data (see Messages.h); using the regex engine for
+// two fixed patterns would add a dependency for no fidelity.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
-#include <cmath>
+#include <algorithm>
+#include <cstdint>
 #include <cstring>
-#include <string>
 
 namespace spd {
 namespace game {
@@ -16,465 +23,300 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace messages {
 
-const char* const Messages::NO_TEXT_FOUND = "!!!NO TEXT FOUND!!!";
-
 namespace {
 
-// ---------------------------------------------------------------------------
-// The bundle seam. Default: key passthrough (see Messages.h).
-// ---------------------------------------------------------------------------
+Messages::LanguageFn g_languageFn = nullptr;
 
-spd::String defaultBackendGet(const char* key) { return spd::String(key); }
+// The Java package prefix stripped from class names before building a key.
+const char* const kClassPrefix = "com.shatteredpixel.shatteredpixeldungeon.";
 
-Messages::GetFn g_backend = &defaultBackendGet;
+// Index into the baked language list; unbaked codes fall back to English,
+// which the bake tool always emits first (MessagesData.h).
+int currentLanguage() {
+	const char* code = g_languageFn ? g_languageFn() : nullptr;
+	const int index = messagesdata::languageIndex(code);
+	return index >= 0 ? index : 0;
+}
 
-// Java :128-135:
-//   key = c.getName().replace("com.shatteredpixel.shatteredpixeldungeon.", "");
-//   key += "." + k;
-//   ... getFromBundle(key.toLowerCase(Locale.ENGLISH))
-//
-// Deliberately implemented over raw bytes (std::string), NOT
-// String::replace/String::toLowerCase: those two are defined in
-// java_string.cpp, and that TU also defines split/replaceAll/replaceFirst,
-// which reference spd::Pattern -- and java_regex.cpp is not landed, so any
-// object pulling java_string.cpp.obj cannot link (same rationale as
-// Integer::toString's std::to_string body). The scan below is Java's
-// replace-all with an empty target (non-overlapping, left to right);
-// Locale.ENGLISH lowercasing over these ASCII-only keys is exactly an A-Z
-// byte fold, with UTF-8 bytes (>= 0x80) passing through untouched.
-spd::String keyFor(const spd::Bundlable& b, const char* k) {
-	SPD_ASSERT(k != nullptr, "Messages::get with a null local key");
-	static const char PREFIX[] = "com.shatteredpixel.shatteredpixeldungeon.";
-	const size_t PREFIX_LEN = sizeof(PREFIX) - 1;
+// Compares an entry's key bytes with a key, in the tables' sort order
+// (UTF-8 bytes; UTF-8 preserves code-point order, which is what the bake
+// tool sorted by).
+int compareEntryKey(const messagesdata::Table& t, const messagesdata::Entry& e,
+                    const std::string& key) {
+	const int n = std::min(e.keyLength, static_cast<int>(key.size()));
+	const int c = std::memcmp(t.blob + e.keyOffset, key.data(),
+	                          static_cast<size_t>(n));
+	if (c != 0) return c;
+	return e.keyLength - static_cast<int>(key.size());
+}
 
-	std::string key(b.javaClassName());
-	std::string out;
-	size_t i = 0;
-	for (size_t hit; (hit = key.find(PREFIX, i)) != std::string::npos;) {
-		out.append(key, i, hit - i);
-		i = hit + PREFIX_LEN;  // empty target: nothing to append
+const messagesdata::Entry* findEntry(const messagesdata::Table& t,
+                                     const std::string& key) {
+	int lo = 0;
+	int hi = t.count - 1;
+	while (lo <= hi) {
+		const int mid = lo + (hi - lo) / 2;
+		const int c = compareEntryKey(t, t.entries[mid], key);
+		if (c < 0) lo = mid + 1;
+		else if (c > 0) hi = mid - 1;
+		else return &t.entries[mid];
 	}
-	out.append(key, i, std::string::npos);
-	out.push_back('.');
-	out.append(k);
-	for (char& c : out) {
+	return nullptr;
+}
+
+// Locale.ENGLISH lower/upper case for this data: ASCII only, exactly like
+// String::toLowerCase/toUpperCase (java_string.h documents the deviation).
+std::string asciiLower(std::string s) {
+	for (char& c : s)
 		if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
-	}
-	return spd::String(std::move(out));
+	return s;
 }
 
-// ---------------------------------------------------------------------------
-// String.format(Locale.ENGLISH, fmt, args) subset. See Messages.h for the
-// verb table, the catchable-vs-port-gap split, and the retirement condition.
-// ---------------------------------------------------------------------------
+std::string asciiUpper(std::string s) {
+	for (char& c : s)
+		if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+	return s;
+}
 
-// Decimal digits of a long long; std::to_string is locale-free and
-// deterministic (same call Statistics.cpp:139 already makes).
-std::string toDecimal(long long v) { return std::to_string(v); }
+// Byte length of the UTF-8 sequence at s[i] (1 if malformed), same rule as
+// utf8SeqLen() in java_string.h.
+int seqLen(const std::string& s, size_t i) {
+	const unsigned char c = static_cast<unsigned char>(s[i]);
+	const int need = c < 0x80 ? 1 : (c >> 5) == 0x6 ? 2 : (c >> 4) == 0xE ? 3
+	                 : (c >> 3) == 0x1E ? 4 : 1;
+	if (i + static_cast<size_t>(need) > s.size()) return 1;
+	for (int k = 1; k < need; ++k)
+		if ((static_cast<unsigned char>(s[i + k]) & 0xC0) != 0x80) return 1;
+	return need;
+}
 
-// Java %,d: English grouping, a comma every three digits, sign untouched.
-std::string groupEnglish(const std::string& body) {
-	const size_t start =
-		(!body.empty() && (body[0] == '-' || body[0] == '+')) ? 1 : 0;
+// String::length() semantics: number of code points.
+int codePointCount(const std::string& s) {
+	int n = 0;
+	size_t i = 0;
+	while (i < s.size()) {
+		i += static_cast<size_t>(seqLen(s, i));
+		++n;
+	}
+	return n;
+}
+
+// Decodes the code point at s[i]; *len receives its byte length.
+jchar decodeAt(const std::string& s, size_t i, int* len) {	const unsigned char c = static_cast<unsigned char>(s[i]);
+	const int n = seqLen(s, i);
+	*len = n;
+	switch (n) {
+		case 1: return c;
+		case 2: return static_cast<jchar>(((c & 0x1F) << 6) |
+		          (static_cast<unsigned char>(s[i + 1]) & 0x3F));
+		case 3: return static_cast<jchar>(((c & 0x0F) << 12) |
+		          ((static_cast<unsigned char>(s[i + 1]) & 0x3F) << 6) |
+		          (static_cast<unsigned char>(s[i + 2]) & 0x3F));
+		default: return static_cast<jchar>(((c & 0x07) << 18) |
+		          ((static_cast<unsigned char>(s[i + 1]) & 0x3F) << 12) |
+		          ((static_cast<unsigned char>(s[i + 2]) & 0x3F) << 6) |
+		          (static_cast<unsigned char>(s[i + 3]) & 0x3F));
+	}
+}
+
+void appendUtf8(std::string& out, jchar cp) {
+	const uint32_t c = static_cast<uint32_t>(cp);
+	if (c < 0x80) {
+		out.push_back(static_cast<char>(c));
+	} else if (c < 0x800) {
+		out.push_back(static_cast<char>(0xC0 | (c >> 6)));
+		out.push_back(static_cast<char>(0x80 | (c & 0x3F)));
+	} else if (c < 0x10000) {
+		out.push_back(static_cast<char>(0xE0 | (c >> 12)));
+		out.push_back(static_cast<char>(0x80 | ((c >> 6) & 0x3F)));
+		out.push_back(static_cast<char>(0x80 | (c & 0x3F)));
+	} else {
+		out.push_back(static_cast<char>(0xF0 | (c >> 18)));
+		out.push_back(static_cast<char>(0x80 | ((c >> 12) & 0x3F)));
+		out.push_back(static_cast<char>(0x80 | ((c >> 6) & 0x3F)));
+		out.push_back(static_cast<char>(0x80 | (c & 0x3F)));
+	}
+}
+
+// Character.isSpaceChar for the Zs category (what \p{Zs} matches), from the
+// Unicode general category: the exact set Java 21 has.
+bool isZs(jchar cp) {
+	if (cp == 0x20 || cp == 0xA0 || cp == 0x1680 || cp == 0x202F ||
+	    cp == 0x205F || cp == 0x3000)
+		return true;
+	return cp >= 0x2000 && cp <= 0x200A;
+}
+
+// Java's str.split("(?<=\\p{Zs})", 0): cut AFTER every Zs code point, then
+// drop trailing empty strings. An empty input yields one empty string
+// (String::split's early return, mirrored from java_string.cpp).
+std::vector<std::string> splitAfterZs(const std::string& s) {
+	std::vector<std::string> out;
+	if (s.empty()) {
+		out.push_back(std::string());
+		return out;
+	}
+	size_t start = 0;
+	size_t i = 0;
+	while (i < s.size()) {
+		int len = 0;
+		const jchar cp = decodeAt(s, i, &len);
+		i += static_cast<size_t>(len);
+		if (isZs(cp)) {
+			out.push_back(s.substr(start, i - start));
+			start = i;
+		}
+	}
+	out.push_back(s.substr(start));
+	while (out.size() > 1 && out.back().empty()) out.pop_back();
+	return out;
+}
+
+// Java String.trim: strip chars <= U+0020 at both ends. In UTF-8 every byte
+// of a multi-byte sequence is >= 0x80, so a byte test is exact.
+std::string javaTrim(const std::string& s) {
+	size_t b = 0;
+	size_t e = s.size();
+	while (b < e && static_cast<unsigned char>(s[b]) <= 0x20) ++b;
+	while (e > b && static_cast<unsigned char>(s[e - 1]) <= 0x20) --e;
+	return s.substr(b, e - b);
+}
+
+// Java: word.replaceAll(":|[0-9]", "").
+std::string stripColonAndDigits(const std::string& s) {
 	std::string out;
-	size_t n = body.size() - start;
-	size_t lead = n % 3;
-	size_t i = start;
-	if (lead == 0 && n > 0) lead = 3;
-	out.append(body, 0, start);
-	for (size_t k = 0; k < lead; ++k) out.push_back(body[i++]);
-	while (i < body.size()) {
-		out.push_back(',');
-		out.append(body, i, 3);
-		i += 3;
+	out.reserve(s.size());
+	for (char c : s) {
+		if (c == ':' || (c >= '0' && c <= '9')) continue;
+		out += c;
 	}
 	return out;
 }
 
-// Java width/flags: right-justify with spaces by default, '-' left-justifies,
-// '0' zero-pads numbers after the sign.
-std::string padToWidth(const std::string& body, size_t width, bool leftJust,
-                       bool zeroPad) {
-	if (body.size() >= width) return body;
-	std::string out;
-	if (leftJust) {
-		out = body;
-		out.append(width - body.size(), ' ');
-	} else if (zeroPad) {
-		const size_t signLen =
-			(!body.empty() && (body[0] == '-' || body[0] == '+')) ? 1 : 0;
-		out.append(body, 0, signLen);
-		out.append(width - body.size(), '0');
-		out.append(body, signLen, body.size() - signLen);
-	} else {
-		out.append(width - body.size(), ' ');
-		out += body;
-	}
-	return out;
+// Messages.capitalize: upper-case the first code point, keep the rest.
+std::string capitalizeFirst(const std::string& s) {
+	if (s.empty()) return s;
+	int len = 0;
+	const jchar cp = decodeAt(s, 0, &len);
+	std::string first;
+	appendUtf8(first, cp);
+	first = asciiUpper(first);
+	return first + s.substr(static_cast<size_t>(len));
 }
 
-// Java String.valueOf(arg) for the kinds %s can meet. FLOATING is the port
-// gap (String.valueOf(double) is FloatingDecimal, unported; no ported call
-// site formats a bare double into a message).
-std::string valueOfStringArg(const spd::FormatArg& a) {
-	switch (a.kind) {
-		case spd::FormatArg::STRING:
-			return a.s.str();
-		case spd::FormatArg::INTEGRAL:
-			return toDecimal(a.i);
-		case spd::FormatArg::BOOLEAN:
-			return a.b ? "true" : "false";
-		case spd::FormatArg::CHAR: {
-			std::string out;
-			utf8Append(out, a.c);
-			return out;
-		}
-		case spd::FormatArg::FLOATING:
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Messages: %%s of a floating value needs Java's "
-				"String.valueOf(double) (FloatingDecimal), which is not "
-				"ported. Pass Messages::decimalFormat output or extend the "
-				"formatter when a call site needs this.");
+// Words which should not be capitalized in title case, from Messages.java.
+bool isNoCapWord(const std::string& word) {
+	static const char* const kNoCaps[] = {"a", "an",  "and", "of", "by",
+	                                      "to", "the", "x",  "for"};
+	const std::string w = stripColonAndDigits(
+	    asciiLower(javaTrim(word)));
+	for (const char* candidate : kNoCaps) {
+		if (w == candidate) return true;
 	}
-	return std::string();  // unreachable
-}
-
-// The engine. Java-parity failure modes return the format string unformatted
-// after spd::javaLog, exactly what Messages.java:170-175's catch does.
-spd::String formatJavaSubset(const spd::String& fmt, const spd::FormatArg* args,
-                             std::size_t count) {
-	const std::string& f = fmt.str();
-	std::string out;
-	std::size_t next = 0;  // ordinary (sequential) argument index
-	std::size_t i = 0;
-
-	while (i < f.size()) {
-		if (f[i] != '%') {
-			out.push_back(f[i]);
-			++i;
-			continue;
-		}
-		++i;
-		if (i >= f.size()) {
-			spd::javaLog("Messages: trailing '%%' in \"%s\"", f.c_str());
-			return fmt;
-		}
-		if (f[i] == '%') {
-			out.push_back('%');
-			++i;
-			continue;
-		}
-
-		// Optional explicit argument index: digits '$'.
-		std::size_t argIdx = 0;
-		bool explicitIdx = false;
-		{
-			std::size_t j = i, v = 0, digits = 0;
-			while (j < f.size() && f[j] >= '0' && f[j] <= '9') {
-				v = v * 10 + static_cast<std::size_t>(f[j] - '0');
-				++digits;
-				++j;
-			}
-			if (digits > 0 && j < f.size() && f[j] == '$') {
-				if (v == 0) {
-					spd::javaLog("Messages: %%0$ index in \"%s\"", f.c_str());
-					return fmt;
-				}
-				argIdx = v - 1;
-				explicitIdx = true;
-				i = j + 1;
-			}
-		}
-
-		// Flags the message corpus uses: ',', '-', '0'.
-		bool commaFlag = false, leftJust = false, zeroPad = false;
-		while (i < f.size()) {
-			if (f[i] == ',') {
-				commaFlag = true;
-				++i;
-			} else if (f[i] == '-') {
-				leftJust = true;
-				++i;
-			} else if (f[i] == '0') {
-				zeroPad = true;
-				++i;
-			} else {
-				break;
-			}
-		}
-
-		// Width.
-		std::size_t width = 0;
-		while (i < f.size() && f[i] >= '0' && f[i] <= '9') {
-			width = width * 10 + static_cast<std::size_t>(f[i] - '0');
-			++i;
-		}
-
-		// Precision. Only %s uses it (as a truncation); on 'd' Java throws
-		// IllegalFormatPrecisionException, which Messages.format catches.
-		std::size_t precision = 0;
-		bool hasPrecision = false;
-		if (i < f.size() && f[i] == '.') {
-			hasPrecision = true;
-			++i;
-			while (i < f.size() && f[i] >= '0' && f[i] <= '9') {
-				precision = precision * 10 +
-				            static_cast<std::size_t>(f[i] - '0');
-				++i;
-			}
-		}
-
-		if (i >= f.size()) {
-			spd::javaLog("Messages: conversion cut off in \"%s\"", f.c_str());
-			return fmt;
-		}
-		const char conv = f[i];
-		++i;
-
-		if (!explicitIdx) argIdx = next++;
-		if (argIdx >= count) {
-			spd::javaLog("Messages: missing argument %zu in \"%s\"", argIdx,
-			             f.c_str());
-			return fmt;
-		}
-		const spd::FormatArg& a = args[argIdx];
-
-		std::string body;
-		switch (conv) {
-			case 's':
-				body = valueOfStringArg(a);
-				if (hasPrecision && precision < body.size()) {
-					// Java truncates by UTF-16 code units; the corpus is
-					// ASCII, so byte truncation is the same thing.
-					body.resize(precision);
-				}
-				break;
-			case 'd':
-				if (a.kind != spd::FormatArg::INTEGRAL) {
-					spd::javaLog("Messages: %d of a non-integer in \"%s\"",
-					             f.c_str());
-					return fmt;
-				}
-				if (hasPrecision) {
-					spd::javaLog("Messages: precision on %%d in \"%s\"",
-					             f.c_str());
-					return fmt;
-				}
-				body = toDecimal(a.i);
-				if (commaFlag) body = groupEnglish(body);
-				break;
-			case 'f':
-				// PORT GAP, not a Java error (Java formats %f happily): abort
-				// loudly rather than emit a half-template.
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"Messages: %%f is not ported (no ported call site formats "
-					"a float into a message). Extend this engine, or switch "
-					"Messages to compat/java_format.h's String::format once "
-					"that TU lands. Format was \"%s\".", f.c_str());
-			default:
-				spd::javaLog("Messages: unknown conversion %%%c in \"%s\"",
-				             conv, f.c_str());
-				return fmt;
-		}
-
-		out += padToWidth(body, width, leftJust, zeroPad);
-	}
-	return spd::String(std::move(out));
-}
-
-// ---------------------------------------------------------------------------
-// decimalFormat("#.##"). The composite the header comment derives: round the
-// EXACT decimal expansion at the 2-fraction-digit position, half-even, ties
-// only where the expansion ends exactly at the dropped 5. Everything below
-// is integer and string arithmetic -- no float ops after the bit unpack, so
-// no fast-math hazard can reach it.
-// ---------------------------------------------------------------------------
-
-// d is a nonempty decimal digit string; multiply by m (2..5) in place.
-void multiplyDigits(std::string& d, unsigned m) {
-	unsigned carry = 0;
-	for (int i = static_cast<int>(d.size()) - 1; i >= 0; --i) {
-		const unsigned v = static_cast<unsigned>(d[i] - '0') * m + carry;
-		d[static_cast<size_t>(i)] = static_cast<char>('0' + v % 10);
-		carry = v / 10;
-	}
-	while (carry) {
-		d.insert(d.begin(), static_cast<char>('0' + carry % 10));
-		carry /= 10;
-	}
-}
-
-spd::String formatHashDotHashHash(double number) {
-	// Java DecimalFormat's non-finite specials (DecimalFormatSymbols English:
-	// NaN, and U+221E for infinity, with the minus sign).
-	if (std::isnan(number)) return spd::String("NaN");
-	const bool neg = std::signbit(number);
-	if (std::isinf(number)) {
-		return neg ? spd::String("-\xE2\x88\x9E") : spd::String("\xE2\x88\x9E");
-	}
-
-	// IEEE-754 binary64 unpack. value = mant * 2^e2, exact.
-	uint64_t bits = 0;
-	std::memcpy(&bits, &number, sizeof bits);
-	const uint64_t frac = bits & ((1ull << 52) - 1);
-	const int expField = static_cast<int>((bits >> 52) & 0x7FF);
-
-	uint64_t mant;
-	int e2;
-	if (expField == 0) {
-		mant = frac;      // subnormal (or zero): no implicit bit
-		e2 = -1074;
-	} else {
-		mant = frac | (1ull << 52);
-		e2 = expField - 1075;
-	}
-
-	// Exact expansion into a digit string plus the decimal point position:
-	//   e2 >= 0: digits = mant * 2^e2            (integer; point after it)
-	//   e2  < 0: digits = mant * 5^-e2, value = digits * 10^e2
-	//            (point sits e2 places before the end of the string)
-	std::string digits = std::to_string(mant);
-	if (e2 >= 0) {
-		for (int k = 0; k < e2; ++k) multiplyDigits(digits, 2);
-	} else {
-		for (int k = 0; k < -e2; ++k) multiplyDigits(digits, 5);
-	}
-	const int len = static_cast<int>(digits.size());
-	const int pointPos = (e2 >= 0) ? len : len + e2;
-	// Digit j (0-based) has decimal position pointPos-1-j; the ones digit is
-	// position 0, the first fraction digit is -1.
-
-	// Round at the 2-fraction-digit position.
-	bool roundUp = false;
-	const int jDrop = pointPos + 2;  // index of the digit at position -3
-	if (jDrop >= 0 && jDrop < len) {
-		const char d = digits[jDrop];
-		if (d > '5') {
-			roundUp = true;
-		} else if (d == '5') {
-			bool tailNonZero = false;
-			for (int j = jDrop + 1; j < len; ++j) {
-				if (digits[j] != '0') {
-					tailNonZero = true;
-					break;
-				}
-			}
-			if (tailNonZero) {
-				roundUp = true;  // strictly past the midpoint
-			} else {
-				// Exact tie: half-even on the kept digit at position -2
-				// (an absent digit reads as '0', which is even).
-				char kept = '0';
-				const int jKeep = pointPos + 1;
-				if (jKeep >= 0 && jKeep < len) kept = digits[jKeep];
-				roundUp = (kept - '0') % 2 == 1;
-			}
-		}
-	}
-
-	// The kept prefix (positions >= -2), zero-extended down to position -2,
-	// then the rounding increment with carry.
-	std::string n;
-	int keptCount = pointPos + 2;
-	if (keptCount > len) keptCount = len;
-	if (keptCount > 0) {
-		n.assign(digits, 0, static_cast<size_t>(keptCount));
-		while (static_cast<int>(n.size()) < pointPos + 2) n.push_back('0');
-		if (roundUp) {
-			int i = static_cast<int>(n.size()) - 1;
-			for (; i >= 0; --i) {
-				if (n[static_cast<size_t>(i)] == '9') {
-					n[static_cast<size_t>(i)] = '0';
-					continue;
-				}
-				++n[static_cast<size_t>(i)];
-				break;
-			}
-			if (i < 0) n.insert(n.begin(), '1');  // 999.995 -> "1000"
-		}
-	} else {
-		// Every digit is below position -2: rounding can only produce a
-		// single 1 at position -2 (0.005 -> "0.01").
-		if (roundUp) n = "1";
-	}
-
-	// Split into 2 fraction digits, strip trailing zeros, no trailing point;
-	// a zero magnitude prints "0"/"-0" (sign preserved, as the JDK probes
-	// pin: -1e-9 -> "-0", -0.0 -> "-0").
-	std::string mag;
-	if (n.empty()) {
-		mag = "0";
-	} else {
-		std::string padded = n;
-		if (padded.size() < 2) padded.insert(padded.begin(), 2 - padded.size(), '0');
-		std::string intPart = padded.substr(0, padded.size() - 2);
-		if (intPart.empty()) intPart = "0";
-		std::string fracPart = padded.substr(padded.size() - 2);
-		while (!fracPart.empty() && fracPart.back() == '0') fracPart.pop_back();
-		mag = intPart;
-		if (!fracPart.empty()) {
-			mag.push_back('.');
-			mag += fracPart;
-		}
-	}
-	if (neg) mag.insert(mag.begin(), '-');
-	return spd::String(std::move(mag));
+	return false;
 }
 
 }  // namespace
 
-void Messages::setBackend(GetFn fn) {
-	g_backend = fn ? fn : &defaultBackendGet;
+void Messages::setLanguageFn(LanguageFn fn) { g_languageFn = fn; }
+
+Messages::LanguageFn Messages::languageFn() { return g_languageFn; }
+
+String Messages::languageCode() {
+	const char* code = g_languageFn ? g_languageFn() : nullptr;
+	return String(code ? code : "en");
 }
 
-// ---------------------------------------------------------------------------
-// Resource grabbing (:119-149). The superclass walk is not ported
-// (Messages.h); a miss is NO_TEXT_FOUND directly.
-// ---------------------------------------------------------------------------
-
-spd::String Messages::get(const char* key) {
-	SPD_ASSERT(key != nullptr, "Messages::get with a null key");
-	const spd::String v = g_backend(key);
-	return v.isEmpty() ? spd::String(NO_TEXT_FOUND) : v;
-}
-
-spd::String Messages::get(const spd::Bundlable& b, const char* k) {
-	const spd::String v = g_backend(keyFor(b, k).c_str());
-	return v.isEmpty() ? spd::String(NO_TEXT_FOUND) : v;
-}
-
-spd::String Messages::getArgs(const char* key, const spd::FormatArg* args,
-                              std::size_t count) {
-	const spd::String v = g_backend(key);
-	if (v.isEmpty()) return spd::String(NO_TEXT_FOUND);
-	if (count == 0) return v;
-	return formatJavaSubset(v, args, count);
-}
-
-spd::String Messages::getArgs(const spd::Bundlable& b, const char* k,
-                              const spd::FormatArg* args, std::size_t count) {
-	const spd::String v = g_backend(keyFor(b, k).c_str());
-	if (v.isEmpty()) return spd::String(NO_TEXT_FOUND);
-	if (count == 0) return v;
-	return formatJavaSubset(v, args, count);
-}
-
-// ---------------------------------------------------------------------------
-// decimalFormat (:180-185).
-// ---------------------------------------------------------------------------
-
-spd::String Messages::decimalFormat(const char* format, double number) {
-	if (std::strcmp(format, "#.##") != 0) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Messages::decimalFormat(\"%s\"): only \"#.##\" is ported (the "
-			"full java.text.DecimalFormat pattern language is not, and no "
-			"ported call site uses another pattern). Extend here when one "
-			"does.", format);
+bool Messages::lookup(const String& key, String* out) {
+	const std::string& k = key.str();
+	const int language = currentLanguage();
+	for (int bundle = 0; bundle < messagesdata::BUNDLE_COUNT; ++bundle) {
+		const messagesdata::Table t =
+		    messagesdata::tableFor(language, bundle);
+		const messagesdata::Entry* e = findEntry(t, k);
+		if (e == nullptr) continue;
+		const std::string value(t.blob + e->valueOffset,
+		                        static_cast<size_t>(e->valueLength));
+		// Messages.getFromBundle treats libGDX's missing-key marker by
+		// SHAPE, not identity: "???key???" has length key+6 and contains the
+		// key, so a real value of that shape is also skipped. Reproduce it
+		// (length counted in code points, as String::length() does).
+		if (codePointCount(value) == codePointCount(k) + 6 &&
+		    value.find(k) != std::string::npos)
+			continue;
+		*out = String(value);
+		return true;
 	}
-	return formatHashDotHashHash(number);
+	return false;
+}
+
+String Messages::get(const String& key) {
+	return getImpl(nullptr, key, nullptr, 0);
+}
+
+String Messages::get(const MessageClass* c, const String& key) {
+	return getImpl(c, key, nullptr, 0);
+}
+
+String Messages::getImpl(const MessageClass* c, const String& k,
+                         const FormatArg* args, size_t count) {
+	if (c == nullptr) {
+		// Java's get(Class c = null, ...) path: the key is used verbatim.
+		String value;
+		const String key(asciiLower(k.str()));
+		if (!lookup(key, &value)) return String(NO_TEXT_FOUND);
+		return count > 0 ? formatArgs(value, args, count) : value;
+	}
+	// Child classes inherit their parents' text: on a miss, retry with the
+	// superclass. The chain ends at null (Java's Object has no superclass).
+	for (const MessageClass* cur = c; cur != nullptr; cur = cur->superclass) {
+		std::string name(cur->name ? cur->name : "");
+		// Java String.replace: every occurrence, not just a leading prefix.
+		const size_t prefixLen = std::strlen(kClassPrefix);
+		for (size_t at = name.find(kClassPrefix); at != std::string::npos;
+		     at = name.find(kClassPrefix, at))
+			name.replace(at, prefixLen, "");
+		const String key(asciiLower(name + "." + k.str()));
+		String value;
+		if (!lookup(key, &value)) continue;
+		return count > 0 ? formatArgs(value, args, count) : value;
+	}
+	return String(NO_TEXT_FOUND);
+}
+
+String Messages::capitalize(const String& str) {
+	return String(capitalizeFirst(str.str()));
+}
+
+String Messages::titleCase(const String& str) {
+	// English capitalizes every word except a few; every other language uses
+	// sentence case (Messages.java).
+	if (languageCode().equals("en")) {
+		std::string result;
+		for (const std::string& word : splitAfterZs(str.str())) {
+			if (isNoCapWord(word)) result += word;
+			else result += capitalizeFirst(word);
+		}
+		return String(capitalizeFirst(result));
+	}
+	return capitalize(str);
+}
+
+String Messages::upperCase(const String& str) {
+	return String(asciiUpper(str.str()));
+}
+
+String Messages::lowerCase(const String& str) {
+	return String(asciiLower(str.str()));
+}
+
+String Messages::decimalFormat(const String& format, double number) {
+	return spd::decimalFormat(format, number, '.');
+}
+
+String Messages::decimalFormat(const String& format, double number,
+                               jchar decimalSeparator) {
+	return spd::decimalFormat(format, number, decimalSeparator);
 }
 
 }  // namespace messages

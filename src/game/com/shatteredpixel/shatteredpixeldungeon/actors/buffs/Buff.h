@@ -41,10 +41,10 @@
 //   * Java's every-method-is-virtual means the game's buffs override any of
 //     these members; the port marks them all virtual so subclass ports
 //     dispatch the same way. Only the seams the current callers need are
-//     const: isInstanceOf()/buffObject()/resistances()/immunities() and
-//     CounterBuff::count(). Everything else keeps Java's non-const shape,
-//     because several real overrides call cooldown() (non-const in the
-//     frozen Actor.h).
+//     const: isInstanceOf()/buffObject()/messageClass()/resistances()/
+//     immunities() and CounterBuff::count(). Everything else keeps Java's
+//     non-const shape, because several real overrides call cooldown()
+//     (non-const in the frozen Actor.h).
 //
 // OWNERSHIP: Buff derives enable_shared_from_this; construct with
 // spd::makeRef or the registry factory, never on the stack. Char::add takes
@@ -61,6 +61,7 @@
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
 namespace game {
@@ -151,21 +152,29 @@ public:
 	virtual void fx(bool on);
 
 	// -----------------------------------------------------------------
-	// The Messages surface (:118-143). The translation lookup goes
-	// through the Messages backend seam (Messages.h); on the default
-	// backend name() returns the resolved key, deterministic for tests.
+	// The Messages surface (:118-143), on the ported Messages text layer
+	// (Messages.h). get(this, key) resolves to
+	//   <binary name minus "com.shatteredpixel.shatteredpixeldungeon.">
+	//   + "." + key, lower-cased,
+	// then walks the superclass chain on a miss, exactly like Java's
+	// get(Class, ...).
 	//
 	// heroMessage(): Java returns null when the heromsg translation is
-	// empty (:118-125). C++ has no null String, and the Messages seam maps
-	// an empty backend answer to NO_TEXT_FOUND (Messages.h: an empty
-	// translation is indistinguishable from a missing key), so the port's
-	// result is never empty and Java's null branch has no C++ spelling.
-	// Callers that need "no hero message" compare against NO_TEXT_FOUND --
-	// the same value Java's missing-key path returns.
+	// empty (:118-125). C++ has no null String, so the port returns the
+	// EMPTY String and the caller tests isEmpty() -- Java's
+	// `msg.length() == 0` branch, spelled the same way. NO_TEXT_FOUND
+	// stays reserved for a key no class in the chain defines.
 	// -----------------------------------------------------------------
 	virtual spd::String heroMessage();
 	virtual spd::String name();
 	virtual spd::String desc();
+
+	// The Java class chain Messages.get walks: this class's binary name,
+	// then its superclasses, ending at java.lang.Object (nullptr
+	// superclass). Each ported subclass overrides it and links its own
+	// name onto the parent's chain -- the -fno-rtti replacement for
+	// Java's getClass().getSuperclass() walk.
+	virtual const messages::MessageClass* messageClass() const;
 
 	// Java: public float visualcooldown() (:140-143) -- cooldown()+1, for
 	// display, because buffs act after the hero.

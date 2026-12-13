@@ -107,22 +107,35 @@ void Buff::fx(bool on) {
 }
 
 // ---------------------------------------------------------------------------
-// The Messages surface (:118-143), through the backend seam (Messages.h).
+// The Messages surface (:118-143), on the ported Messages text layer.
 // ---------------------------------------------------------------------------
 
-// Java (:118-125): empty translation -> null. Unrepresentable here: the
-// port returns the empty String and the caller tests isEmpty() -- the
-// divergence note lives on the declaration in Buff.h.
+// Java (:118-125): an empty heromsg translation means "no hero message"
+// and Java returns null. The port returns the empty String instead (the
+// caller tests isEmpty()); NO_TEXT_FOUND is only what the lookup returns
+// when no class in the chain defines the key.
 spd::String Buff::heroMessage() {
-	return messages::Messages::get(*this, "heromsg");
+	return messages::Messages::get(messageClass(), "heromsg");
 }
 
 spd::String Buff::name() {
-	return messages::Messages::get(*this, "name");
+	return messages::Messages::get(messageClass(), "name");
 }
 
 spd::String Buff::desc() {
-	return messages::Messages::get(*this, "desc");
+	return messages::Messages::get(messageClass(), "desc");
+}
+
+// The Java chain for this class: Buff -> Actor -> java.lang.Object
+// (Object's superclass is null, so the chain ends there). Subclasses link
+// their own binary name onto the parent's chain -- see FlavourBuff.cpp.
+const messages::MessageClass* Buff::messageClass() const {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                  nullptr};
+	static const messages::MessageClass kActorClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObjectClass};
+	static const messages::MessageClass kBuffClass{kName, &kActorClass};
+	return &kBuffClass;
 }
 
 // Java: public float visualcooldown() (:140-143) -- cooldown()+1f, float

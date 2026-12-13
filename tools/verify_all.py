@@ -24,7 +24,7 @@ TESTS = ['test_missing_deps', 'test_liveness_cleanup', 'test_harness_noop',
          'test_flatten_artifacts', 'test_check_presets', 'test_check_cmake',
          'test_check_workflows', 'test_check_includes',
          'test_check_alias_collision', 'test_check_unconstrained_ctor',
-         'test_make_ci_report']
+         'test_make_ci_report', 'test_bake_messages']
 
 
 def first_reason(out: str) -> str:

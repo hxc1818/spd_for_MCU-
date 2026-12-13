@@ -42,6 +42,7 @@ public:
 
 	const char* javaClassName() const override;
 	bool isInstanceOf(const char* javaClassName) const override;
+	const messages::MessageClass* messageClass() const override;
 
 private:
 	// Java: private float count = 0 (:29). Trailing underscore: Java also

@@ -6,8 +6,9 @@
 //
 //  1. Defaults. Java's field defaults and default methods: actPriority is
 //     BUFF_PRIO (the instance initializer), icon() is BuffIndicator.NONE, no
-//     tint/fade/text/fx, and the Messages-backed name()/desc() resolve the
-//     dotted key on the default backend. mnemonicExtended is written ONLY
+//     tint/fade/text/fx, and the Messages-backed name()/desc() resolve
+//     through the baked English tables (an unknown test class name resolves
+//     nothing, so it is NO_TEXT_FOUND). mnemonicExtended is written ONLY
 //     when true and read only when present -- a Java save with a default buff
 //     has no "mnemonic_extended" key.
 //  2. attach/detach. attachTo sets target, inserts into the char's set and
@@ -35,7 +36,8 @@
 //  7. FlavourBuff countdown. desc() feeds dispTurns() into the message
 //     formatter, dispTurns() is the base's decimalFormat over
 //     visualcooldown() == cooldown()+1, iconTextDisplay() is the SATURATING
-//     int cast, and act() detaches and returns true.
+//     int cast, and act() detaches and returns true. The text is checked
+//     against a REAL baked English entry (EnhancedRings, a FlavourBuff).
 //  8. CounterBuff float bit-exactness. countUp/countDown are plain IEEE
 //     accumulation (no rounding, no reassociation) and the count survives a
 //     text bundle round-trip bit for bit.
@@ -43,14 +45,16 @@
 //     affect reuses the EXACT class only, the duration overloads spend
 //     duration*resist, prolong only ever pushes forward, count accumulates,
 //     and detach(target, class) detaches assignable buffs.
-// 10. Messages seam. Install/replace/restore a backend, the resolved key
-//     spelling, NO_TEXT_FOUND on an empty translation, the empty-String
-//     stand-in for Java's null heroMessage, and the "#.##" decimalFormat
-//     probes (half-even with exact-expansion ties).
+// 10. The Messages surface. Real baked-English lookups through Buff's class
+//     chain: an unknown test class resolves nothing (NO_TEXT_FOUND), Buff's
+//     empty heromsg entry comes back as the empty String (Java's null
+//     stand-in), a real buff resolves name/desc, a real heromsg resolves,
+//     and the "#.##" decimalFormat probes (half-even with exact-expansion
+//     ties) stay.
 //
 // The fatal paths (null-target detach, unmanaged instances, unknown registry
-// names, non-"#.##" patterns, %f formatting) live in test_buff_fatal.cpp:
-// throwJavaException aborts and cannot run in here.
+// names, refused DecimalFormat patterns, unknown format conversions) live in
+// test_buff_fatal.cpp: throwJavaException aborts and cannot run in here.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -114,6 +118,15 @@ void checkStr(const spd::String& got, const char* want, const char* what) {
 
 }  // namespace
 
+namespace {
+
+// The Messages namespace is needed by the test doubles below (their
+// messageClass() chains), before the main alias block further down.
+namespace messages = spd::game::com::shatteredpixel::shatteredpixeldungeon::
+    messages;
+
+}  // namespace
+
 // ---------------------------------------------------------------------------
 // Test doubles, inside the real namespaces.
 //
@@ -151,6 +164,13 @@ public:
     const char* javaClassName() const override { return kName; }
     bool isInstanceOf(const char* n) const override {
         return std::strcmp(n, kName) == 0 || Buff::isInstanceOf(n);
+    }
+    // The fake class name, then Buff's real chain. The baked tables do not
+    // know the fake name -- that IS the miss path the test pins.
+    const messages::MessageClass* messageClass() const override {
+        static const messages::MessageClass chain{kName,
+                                                  Buff::messageClass()};
+        return &chain;
     }
 };
 
@@ -276,6 +296,39 @@ public:
     }
 };
 
+// --- doubles for the text layer: the baked English tables only know
+// --- production class names, so each presents a real game class (and its
+// --- real superclass chain) to Messages. None is registered: no save ever
+// --- names them.
+
+// EnhancedRings extends FlavourBuff in Java; its desc is the shortest real
+// flavour description with a single %s, the countdown dispTurns() fills.
+class EnhancedRingsLikeBuff : public FlavourBuff {
+public:
+    static constexpr const char* kName =
+        "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.EnhancedRings";
+    const char* javaClassName() const override { return kName; }
+    const messages::MessageClass* messageClass() const override {
+        static const messages::MessageClass chain{
+            kName, FlavourBuff::messageClass()};
+        return &chain;
+    }
+    using Actor::spend;
+};
+
+// Blindness extends FlavourBuff in Java and has a real non-empty heromsg.
+class BlindnessLikeBuff : public FlavourBuff {
+public:
+    static constexpr const char* kName =
+        "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness";
+    const char* javaClassName() const override { return kName; }
+    const messages::MessageClass* messageClass() const override {
+        static const messages::MessageClass chain{
+            kName, FlavourBuff::messageClass()};
+        return &chain;
+    }
+};
+
 namespace {
 
 // The registry fixtures: only classes registered here can be rebuilt by
@@ -300,8 +353,7 @@ const bool kParentRegistered =
 }  // namespace spd
 
 // ---------------------------------------------------------------------------
-// Aliases + the Messages backends (plain functions: the seam is a raw
-// function pointer, and a capturing lambda would not convert).
+// Aliases shared by the checks below.
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -310,18 +362,18 @@ namespace actors = spd::game::com::shatteredpixel::shatteredpixeldungeon::
     actors;
 namespace buffs = spd::game::com::shatteredpixel::shatteredpixeldungeon::
     actors::buffs;
-namespace messages = spd::game::com::shatteredpixel::shatteredpixeldungeon::
-    messages;
 namespace ui = spd::game::com::shatteredpixel::shatteredpixeldungeon::ui;
 
 using actors::Actor;
 using actors::BuffTestChar;
 using buffs::AllyLikeBuff;
+using buffs::BlindnessLikeBuff;
 using buffs::Buff;
 using buffs::ChildTestBuff;
 using buffs::CleanseLikeBuff;
 using buffs::CounterBuff;
 using buffs::CounterTestBuff;
+using buffs::EnhancedRingsLikeBuff;
 using buffs::FlavourBuff;
 using buffs::FlavourTestBuff;
 using buffs::FreezeLikeBuff;
@@ -331,14 +383,6 @@ using buffs::ParentTestBuff;
 using buffs::PlainTestBuff;
 using buffs::ResistantTestBuff;
 using messages::Messages;
-
-spd::String backendEmpty(const char*) { return spd::String(""); }
-
-spd::String backendTurns(const char* key) {
-    if (std::strstr(key, "heromsg") != nullptr) return spd::String("");
-    if (std::strstr(key, "desc") != nullptr) return spd::String("%s turns");
-    return spd::String(key);
-}
 
 // ---------------------------------------------------------------------------
 // 1. Defaults.
@@ -621,25 +665,34 @@ void testFlavourCountdown() {
 
         checkBits(f->cooldown(), 2.5f, "cooldown is the spent time");
         checkBits(f->visualcooldown(), 3.5f, "visualcooldown is cooldown+1");
-
-        Messages::setBackend(&backendTurns);
-        checkStr(f->desc(), "3.5 turns",
-                 "desc formats dispTurns() == decimalFormat(visualcooldown)");
         checkStr(f->iconTextDisplay(), "3",
                  "iconTextDisplay truncates visualcooldown to int");
-        Messages::setBackend(nullptr);
 
         f->spend(2.25f);
         checkBits(f->cooldown(), 4.75f, "spend accumulates");
-        Messages::setBackend(&backendTurns);
-        checkStr(f->desc(), "5.75 turns", "countdown keeps two decimals");
         checkStr(f->iconTextDisplay(), "5", "icon text saturating cast");
-        Messages::setBackend(nullptr);
 
         check(f->act(), "FlavourBuff::act returns true");
         check(ch->buff(FlavourTestBuff::kName) == nullptr,
               "FlavourBuff::act detaches (the expiry)");
         check(!Actor::all().contains(f), "and leaves the scheduler");
+    }
+
+    // desc() against the REAL baked English tables: EnhancedRings extends
+    // FlavourBuff in Java, and its desc ends with the %s countdown that
+    // dispTurns() fills from decimalFormat("#.##", visualcooldown()).
+    {
+        const auto f = std::make_shared<EnhancedRingsLikeBuff>();
+        f->spend(2.5f);
+        checkStr(f->desc(),
+                 "The Rogue's recently used artifact is empowering his rings, "
+                 "granting them +1 level.\n\nTurns remaining: 3.5.",
+                 "desc formats dispTurns() == decimalFormat(visualcooldown)");
+        f->spend(2.25f);
+        checkStr(f->desc(),
+                 "The Rogue's recently used artifact is empowering his rings, "
+                 "granting them +1 level.\n\nTurns remaining: 5.75.",
+                 "countdown keeps two decimals");
     }
 }
 
@@ -759,28 +812,42 @@ void testFactories() {
 }
 
 // ---------------------------------------------------------------------------
-// 10. Messages seam.
+// 10. The Messages surface against the real baked English tables.
 // ---------------------------------------------------------------------------
-void testMessagesSeam() {
+void testMessages() {
+    // A test class name the baked tables do not know: every link of the
+    // chain misses, so the lookup is NO_TEXT_FOUND (never an empty string).
     const auto b = std::make_shared<PlainTestBuff>();
-
-    Messages::setBackend(nullptr);
-    checkStr(b->name(), "com.spdtest.buffs.plaintestbuff.name",
-             "default backend returns the fully resolved, lowercased key");
-    checkStr(b->desc(), "com.spdtest.buffs.plaintestbuff.desc",
-             "desc uses the same key spelling");
-
-    Messages::setBackend(&backendEmpty);
     checkStr(b->name(), Messages::NO_TEXT_FOUND,
-             "an empty translation falls back to NO_TEXT_FOUND");
-    checkStr(b->heroMessage(), Messages::NO_TEXT_FOUND,
-             "empty heromsg -> NO_TEXT_FOUND, Java's missing-key value (the "
-             "null branch is unrepresentable, Messages.h)");
+             "unknown class name resolves nothing");
+    checkStr(b->desc(), Messages::NO_TEXT_FOUND,
+             "desc miss is NO_TEXT_FOUND too");
 
-    Messages::setBackend(&backendTurns);
-    checkStr(b->heroMessage(), Messages::NO_TEXT_FOUND,
-             "heromsg stays NO_TEXT_FOUND for this backend");
-    Messages::setBackend(nullptr);
+    // Buff itself has an EMPTY heromsg entry in actors.properties, inherited
+    // by every buff: an empty translation comes back as "" -- NO_TEXT_FOUND
+    // is reserved for a miss, and Java's null branch is unrepresentable, so
+    // callers test isEmpty() (Buff.h).
+    checkStr(b->heroMessage(), "",
+             "empty heromsg entry returns the empty String");
+
+    // A real buff resolves name and desc from the tables.
+    const auto rings = std::make_shared<EnhancedRingsLikeBuff>();
+    checkStr(rings->name(), "enhanced rings", "real name entry resolves");
+    checkStr(rings->desc(),
+             "The Rogue's recently used artifact is empowering his rings, "
+             "granting them +1 level.\n\nTurns remaining: 1.",
+             "real desc entry, countdown at visualcooldown() == 1");
+
+    // A real non-empty heromsg.
+    const auto blind = std::make_shared<BlindnessLikeBuff>();
+    checkStr(blind->heroMessage(), "You are blinded!",
+             "real heromsg entry resolves");
+
+    // Placeholder formatting is String.format: the same template with an
+    // already-formatted countdown.
+    checkStr(Messages::format("Turns remaining: %s.",
+                              Messages::decimalFormat("#.##", 2.5)),
+             "Turns remaining: 2.5.", "format substitutes %s");
 
     // decimalFormat("#.##"): exact-expansion rounding, half-even on ties.
     checkStr(Messages::decimalFormat("#.##", 2.675), "2.67",
@@ -811,7 +878,7 @@ int main() {
     testFlavourCountdown();
     testCounterBuffBits();
     testFactories();
-    testMessagesSeam();
+    testMessages();
 
     if (g_failures != 0) {
         std::fprintf(stderr, "%d of %d checks FAILED\n", g_failures, g_checks);

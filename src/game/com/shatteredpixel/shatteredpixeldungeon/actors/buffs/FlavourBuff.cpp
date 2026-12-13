@@ -29,11 +29,10 @@ bool FlavourBuff::act() {
 }
 
 // Java (:35-38): Messages.get(this, "desc", dispTurns()). The args form
-// substitutes the formatted turns into the translation's %s; on the
-// default backend the key comes back raw and unformatted, exactly the
-// seam contract Messages.h pins.
+// substitutes the formatted turns into the translation's %s; the lookup
+// walks this class's MessageClass chain (FlavourBuff.cpp).
 spd::String FlavourBuff::desc() {
-	return messages::Messages::get(*this, "desc", dispTurns());
+	return messages::Messages::get(messageClass(), "desc", dispTurns());
 }
 
 // Java (:41-43): dispTurns(visualcooldown()) -- unqualified lookup finds
@@ -69,6 +68,13 @@ const char* FlavourBuff::javaClassName() const {
 bool FlavourBuff::isInstanceOf(const char* javaClassName) const {
 	return std::strcmp(javaClassName, kName) == 0 ||
 	       Buff::isInstanceOf(javaClassName);
+}
+
+// The Buff.h idiom for the text layer: own binary name first, then the
+// parent's chain (FlavourBuff -> Buff -> Actor -> Object).
+const messages::MessageClass* FlavourBuff::messageClass() const {
+	static const messages::MessageClass kChain{kName, Buff::messageClass()};
+	return &kChain;
 }
 
 namespace {

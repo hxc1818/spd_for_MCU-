@@ -4,6 +4,8 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+
 namespace spd {
 namespace game {
 namespace com {
@@ -61,6 +63,13 @@ const char* CounterBuff::javaClassName() const {
 bool CounterBuff::isInstanceOf(const char* javaClassName) const {
 	return std::strcmp(javaClassName, kName) == 0 ||
 	       Buff::isInstanceOf(javaClassName);
+}
+
+// The Buff.h idiom for the text layer: own binary name first, then the
+// parent's chain (CounterBuff -> Buff -> Actor -> Object).
+const messages::MessageClass* CounterBuff::messageClass() const {
+	static const messages::MessageClass kChain{kName, Buff::messageClass()};
+	return &kChain;
 }
 
 namespace {

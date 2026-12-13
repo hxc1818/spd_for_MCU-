@@ -19,10 +19,12 @@
 //     Buff.java:69;
 //   * a factory name the registry does not know -- Java's
 //     Reflection.newInstance reported and returned null, then NPE'd;
-//   * a DecimalFormat pattern other than "#.##" -- the pattern language is
-//     not ported, and a wrong format would silently reach buff descriptions;
-//   * %f in a message -- a port gap (Java formats it), and a half-template
-//     must never reach a save or a test oracle.
+//   * a DecimalFormat pattern the port refuses (grouping) -- only the
+//     subset the game's own patterns use is ported, and a silently wrong
+//     format would reach buff descriptions;
+//   * an unknown conversion in a message format -- the format engine throws
+//     (fatal) rather than return a half-formatted template that could reach
+//     a save or a test oracle.
 
 #include <cstdio>
 #include <cstdlib>
@@ -86,8 +88,6 @@ namespace buffs = spd::game::com::shatteredpixel::shatteredpixeldungeon::
 namespace messages = spd::game::com::shatteredpixel::shatteredpixeldungeon::
     messages;
 
-spd::String backendPercentF(const char*) { return spd::String("%f"); }
-
 // -- the cases: each one MUST abort ------------------------------------------
 
 void caseDetachNullTarget() {
@@ -114,12 +114,11 @@ void caseUnknownRegistryClass() {
 }
 
 void caseDecimalFormatPattern() {
-    messages::Messages::decimalFormat("#.#", 1.0);
+    messages::Messages::decimalFormat("###,###", 1234567.0);
 }
 
-void caseFormatFloatGap() {
-    messages::Messages::setBackend(&backendPercentF);
-    messages::Messages::get("any key", 1.5f);
+void caseFormatUnknownConversion() {
+    messages::Messages::format("%q", 1);
 }
 
 struct Case {
@@ -133,7 +132,7 @@ const Case kCases[] = {
     {"append-null-target", caseAppendNullTarget},
     {"unknown-registry-class", caseUnknownRegistryClass},
     {"decimal-format-pattern", caseDecimalFormatPattern},
-    {"format-float-gap", caseFormatFloatGap},
+    {"format-unknown-conversion", caseFormatUnknownConversion},
 };
 
 // -- re-exec plumbing --------------------------------------------------------

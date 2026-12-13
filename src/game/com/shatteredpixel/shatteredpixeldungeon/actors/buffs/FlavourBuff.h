@@ -43,6 +43,7 @@ public:
 
 	const char* javaClassName() const override;
 	bool isInstanceOf(const char* javaClassName) const override;
+	const messages::MessageClass* messageClass() const override;
 
 protected:
 	// Java: protected String dispTurns() (:41-43) -- a NEW overload that
