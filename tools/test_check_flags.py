@@ -25,8 +25,12 @@ CASES = [
     ('prose-ok', ['cc -O2 -ffp-contract=off -DMSG="never use -Ofast" -c a.cpp'], 0),
     # missing -ffp-contract=off must be reported
     ('no-contract', ['cc -O2 -c a.cpp'], 1),
-    # third_party is exempt from the -ffp-contract requirement
+    # third_party and pico-sdk are exempt from the -ffp-contract requirement
     ('third-party', ['cc -O2 -c third_party/miniz/miniz.c'], 0),
+    ('pico-sdk-cpp', ['cc -O2 -c build/ci-pico/pico-sdk/src/foo.cpp'], 0),
+    # Assembly has no FP expressions to contract, but forbidden flags still apply.
+    ('assembly-ok', ['cc -O2 -c build/ci-pico/pico-sdk/src/boot_stage2.S'], 0),
+    ('assembly-bad', ['cc -O2 -ffast-math -c build/ci-pico/pico-sdk/src/boot_stage2.S'], 1),
 ]
 
 
@@ -49,7 +53,7 @@ def main():
         # Use the real filename from the command so third_party/ is detected.
         for e, c in zip(entries, cmds):
             for tok in c.split():
-                if tok.endswith(('.cpp', '.c')):
+                if tok.endswith(('.cpp', '.c', '.cc', '.cxx', '.S', '.s', '.asm')):
                     e['file'] = tok
                     break
         got, out = run(entries)

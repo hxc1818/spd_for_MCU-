@@ -73,6 +73,19 @@ def violation_in(tokens: list[str]) -> str | None:
     return None
 
 
+def requires_contract_flag(file: str) -> bool:
+    """Whether -ffp-contract=off is meaningful for this source file.
+
+    Assembly has no floating-point expressions to contract, and vendored SDK
+    sources are not built with our determinism contract. Forbidden flags are
+    still checked for every command; this only gates the REQUIRED flag.
+    """
+    normalised = file.replace('\\', '/')
+    if 'third_party/' in normalised or 'pico-sdk/' in normalised:
+        return False
+    return Path(normalised).suffix.lower() not in {'.s', '.asm'}
+
+
 def check_compile_commands(path: Path) -> int:
     try:
         entries = json.loads(path.read_text(encoding='utf-8'))
@@ -93,7 +106,7 @@ def check_compile_commands(path: Path) -> int:
         bad = violation_in(tokenise(cmd))
         if bad:
             hits.append((f, bad))
-        elif '-ffp-contract=off' not in cmd and 'third_party/' not in f:
+        elif '-ffp-contract=off' not in cmd and requires_contract_flag(f):
             missing_contract.append(f)
 
     if checked == 0:
