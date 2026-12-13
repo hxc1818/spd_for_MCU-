@@ -22,7 +22,10 @@ template <class T>
 class ArrayDeque {
 public:
     ArrayDeque() = default;
-    template <class C> explicit ArrayDeque(const C& c) : d_(c.begin(), c.end()) {}
+    template <class C,
+              class = decltype(std::declval<const C&>().begin()),
+              class = decltype(std::declval<const C&>().end())>
+    explicit ArrayDeque(const C& c) : d_(c.begin(), c.end()) {}
 
     int size() const { return static_cast<int>(d_.size()); }
     bool isEmpty() const { return d_.empty(); }
@@ -82,7 +85,7 @@ public:
         return false;
     }
 
-    ArrayList<T> toArray() const { return ArrayList<T>(d_.begin(), d_.end()); }
+    ArrayList<T> toArray() const { return ArrayList<T>(d_); }
 
 private:
     std::deque<T> d_;
