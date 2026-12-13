@@ -38,7 +38,15 @@ endif()
 # EXCLUDE_FROM_ALL on the aggregate target itself: a custom target is otherwise
 # always "out of date" and would drag every test into a plain `cmake --build .`.
 # CI asks for it by name (--target spd_tests).
-add_custom_target(spd_tests EXCLUDE_FROM_ALL)
+# A custom target with NO COMMAND is emitted by CMake as an empty build rule,
+# and with `EXCLUDE_FROM_ALL` as a positional argument some generator versions
+# emit the literal word as the command:
+#   [9/10] cd .../build/ci-linux && EXCLUDE_FROM_ALL
+#   /bin/sh: 1: EXCLUDE_FROM_ALL: not found
+#   ninja: build stopped
+# Setting the property afterwards is unambiguous and generates no command at all.
+add_custom_target(spd_tests)
+set_target_properties(spd_tests PROPERTIES EXCLUDE_FROM_ALL ON)
 
 file(GLOB_RECURSE _test_src CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/*/test_*.cpp")
