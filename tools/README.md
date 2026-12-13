@@ -11,6 +11,7 @@ are what we version.
 | `bake_text.py` | `.properties` (en, zh) → blob + sorted key→offset index |
 | `bake_messages.py` | Messages' nine `.properties` bundles -> committed C++ tables; `--check` verifies freshness |
 | `gen_class_registry.py` | Java tree → the committed Bundlable class table; `--check` verifies it is fresh. See "The class registry pipeline" below. |
+| `gen_items.py` | Java item sources → the committed mechanical C++ for an item family (fields, stat formulas, identity seams, registration); `--check` verifies freshness. See "The item converter" below. |
 
 Build checks (not bake steps — these run in CI, see below):
 
@@ -46,6 +47,7 @@ add a checker or discover a bug class.
 | `test_check_flags.py` | 8 flag fixtures, incl. the prose false positive |
 | `test_make_ci_report.py` | report shape, SHA provenance, staleness liveness, adaptive error budget, root-cause grouping |
 | `test_bake_messages.py` | `.properties` parser fixtures (escapes, continuations, duplicate last-wins) and I18NBundle merge order |
+| `test_gen_items.py` | `gen_items.py` parsing/emission on a synthetic Java fixture, expression translation, skip reasons, `PYTHONHASHSEED` determinism and `--check` drift |
 | `test_build_stats.py` | `.ninja_log` tab parsing, slowest-N, link detection |
 | `test_flatten_artifacts.py` | `cp glob file` loses logs (control case) |
 | `test_publish_ci_artifacts.sh` | 17 checks against a throwaway bare repo |
@@ -117,3 +119,31 @@ python tools/gen_class_registry.py --src ../shattered-pixel-dungeon --check
 
 Semantics (fatal policy, aliases, hand registration) are documented in
 `docs/SAVES.md`, "The class registry".
+
+## The item converter
+
+`gen_items.py` implements docs/PORTING.md's "write the converter" step for the
+item family: it reads the read-only Java item sources and writes the
+mechanical C++ (`--out-h`/`--out-cpp`), so the hand-written pilots stay the
+only reviewed-by-hand item code.
+
+* **Generate** what is mechanical: class identity seams (`javaClassName` with
+  the JVM binary name, the full `MessageClass` chain, `isInstanceOf`),
+  initializer-block field data, static constants, pure stat formulas
+  (`min`/`max`/`STRReq`/`value`/`DRMin`/`DRMax`), the standard
+  `targetingPrompt()`, mechanical `Bundle` overrides and `SPD_REGISTER_CLASS`.
+* **Refuse** the rest: a class with a unique override, a nested type, an
+  untranslatable formula or a field with no known counterpart is skipped and
+  named in the printed skip report. Non-mechanical boilerplate that is safe to
+  inherit is listed as a TODO in the generated header -- the converter never
+  invents a body.
+* **Never self-detect**: `.generated.` files are excluded from the
+  hand-registered scan, so a second run sees the same candidates.
+* **Check** freshness after touching the Java tree or the generator:
+
+```bash
+python tools/gen_items.py --src ../shattered-pixel-dungeon --check
+```
+
+The first generated family is the melee weapons;
+`tests/items/java/README.md` documents the Java golden that verifies it.

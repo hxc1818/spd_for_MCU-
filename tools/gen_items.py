@@ -1,0 +1,1767 @@
+#!/usr/bin/env python3
+"""Generate the mechanical part of C++ item classes from the Java sources.
+
+Why this exists
+    docs/PORTING.md splits the item family into a hand-ported core and a
+    generated tail: pilot by hand, extract the pattern, then convert. This is
+    the converter for items. It reads the read-only Java tree and writes C++
+    for the members that are pure data or a pure formula, and refuses (with a
+    printed reason) every class or member it cannot translate exactly --
+    generated code must never invent semantics.
+
+What it generates, per class
+    * the class identity seams the port needs without RTTI:
+      javaClassName() (the JVM BINARY name, nested classes with '$'),
+      messageClass() with the full Java superclass chain, isInstanceOf();
+    * the C++ class declaration, its namespace from the Java package, and
+      the include of its (ported or generated) base class header;
+    * instance field data from Java initializer blocks and initialized
+      fields (tier, ACC, DLY, RCH, hitSoundPitch, bones, ...);
+    * static final primitive/String constants;
+    * pure stat formulas: min/max/STRReq/value/DRMin/DRMax (a small Java
+      expression subset -- arithmetic, parentheses, Math.round);
+    * the standard `targetingPrompt() { return Messages.get(this, "prompt"); }`;
+    * straight-line Bundle store/restore overrides;
+    * SPD_REGISTER_CLASS for every concrete generated class.
+
+What it does NOT generate
+    Anything with behaviour: ability/proc/execute/collect/effect bodies,
+    Hero branches, asset ids, augments, message formatting. Those members are
+    listed in a TODO comment and INHERITED from the C++ base class (which
+    documents its own loud stubs). image/hitSound are not reproducible, so the
+    fields keep their base defaults, exactly like the Dagger pilot documents.
+
+    Nested C++ classes are not emitted yet: a Java class that declares a
+    nested type is skipped and named in the report (its binary '$' name is
+    still parsed and indexed). One generated file also holds one Java package,
+    because its namespace block is the package.
+
+Determinism
+    Sorted class order, source order preserved inside a class, fixed
+    formatting, no timestamps, no absolute paths in the output. Running twice
+    is a no-op and PYTHONHASHSEED does not change a byte. `--check` regenerates
+    in memory and diffs against the committed files.
+
+Usage
+    python tools/gen_items.py [--src JAVA_TREE] [--java-subtree RELPATH]
+                              [--out-h PATH] [--out-cpp PATH] [--check]
+                              [--quiet]
+
+    JAVA_TREE defaults to ../shattered-pixel-dungeon, the sibling checkout the
+    repo documents (tools/README.md). The Java tree is read only. Defaults
+    target the first converted family, the melee weapons; later families pass
+    their own --java-subtree/--out-* options.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_JAVA = ROOT.parent / 'shattered-pixel-dungeon'
+JAVA_MAIN = 'core/src/main/java'
+GAME_PACKAGE = 'com.shatteredpixel.shatteredpixeldungeon'
+
+MELEE_DIR = (ROOT / 'src/game/com/shatteredpixel/shatteredpixeldungeon/'
+             'items/weapon/melee')
+DEFAULT_SUBTREE = (JAVA_MAIN + '/' + GAME_PACKAGE.replace('.', '/') +
+                   '/items/weapon/melee')
+DEFAULT_OUT_H = MELEE_DIR / 'generated_melee_weapons.generated.h'
+DEFAULT_OUT_CPP = MELEE_DIR / 'generated_melee_weapons.generated.cpp'
+
+# ---------------------------------------------------------------------------
+# Java lexing helpers
+# ---------------------------------------------------------------------------
+
+PKG_RE = re.compile(r'^\s*package\s+([\w.]+)\s*;', re.M)
+IMPORT_RE = re.compile(r'^\s*import\s+(?:static\s+)?([\w.]+(?:\.\*)?)\s*;', re.M)
+DECL_RE = re.compile(r'\b(class|interface|enum)\s+([A-Za-z_$][\w$]*)')
+ANNOTATION_RE = re.compile(r'@\s*[\w$.]+(?:\s*\([^()]*\))?')
+
+MODIFIERS = {
+    'public', 'protected', 'private', 'static', 'final', 'abstract', 'native',
+    'synchronized', 'transient', 'volatile', 'default', 'strictfp', 'sealed',
+}
+
+JAVA_TO_CPP_TYPE = {
+    'int': 'int32_t', 'long': 'int64_t', 'float': 'float', 'double': 'double',
+    'boolean': 'bool', 'char': 'jchar', 'byte': 'int8_t', 'short': 'int16_t',
+    'String': 'spd::String', 'void': 'void',
+}
+
+
+def blank_java(text: str) -> tuple[str, str]:
+    """Blank out comments in both returns, literals only in the first.
+
+    Returns (code, nocode) with every string/char literal and comment replaced
+    by spaces of the SAME length, keeping newlines, so offsets are identical in
+    all three strings (the raw source and both results). `code` is for
+    structure (braces, declarations); `nocode` still has the literals, for
+    reading Bundle keys and message arguments.
+    """
+    code: list[str] = []
+    nocode: list[str] = []
+    i, n = 0, len(text)
+    mode = None
+    while i < n:
+        c = text[i]
+        if mode is None:
+            if c == '/' and i + 1 < n and text[i + 1] == '/':
+                code.append('  ')
+                nocode.append('  ')
+                i += 2
+                mode = 'line'
+                continue
+            if c == '/' and i + 1 < n and text[i + 1] == '*':
+                code.append('  ')
+                nocode.append('  ')
+                i += 2
+                mode = 'block'
+                continue
+            if c in '"\'':
+                code.append(' ')
+                nocode.append(c)
+                i += 1
+                mode = 'str' if c == '"' else 'chr'
+                continue
+            code.append(c)
+            nocode.append(c)
+            i += 1
+            continue
+        if mode == 'line':
+            if c == '\n':
+                mode = None
+                code.append('\n')
+                nocode.append('\n')
+            else:
+                code.append(' ')
+                nocode.append(' ')
+            i += 1
+            continue
+        if mode == 'block':
+            if c == '*' and i + 1 < n and text[i + 1] == '/':
+                code.append('  ')
+                nocode.append('  ')
+                i += 2
+                mode = None
+                continue
+            v = '\n' if c == '\n' else ' '
+            code.append(v)
+            nocode.append(v)
+            i += 1
+            continue
+        # Inside a string/char literal: blank in `code`, keep in `nocode`.
+        code.append(' ')
+        if c == '\\' and i + 1 < n:
+            code.append(' ')
+            nocode.append(text[i:i + 2])
+            i += 2
+            continue
+        if (mode == 'str' and c == '"') or (mode == 'chr' and c == "'"):
+            mode = None
+        nocode.append(c)
+        i += 1
+    return ''.join(code), ''.join(nocode)
+
+
+def match_brace(code: str, open_pos: int) -> int:
+    """Index of the '}' matching code[open_pos] == '{'."""
+    depth = 0
+    for i in range(open_pos, len(code)):
+        c = code[i]
+        if c == '{':
+            depth += 1
+        elif c == '}':
+            depth -= 1
+            if depth == 0:
+                return i
+    raise ValueError(f'unbalanced braces from offset {open_pos}')
+
+
+def line_of(code: str, pos: int) -> int:
+    return code.count('\n', 0, pos) + 1
+
+
+def first_code_pos(code: str, start: int, end: int) -> int:
+    """First non-whitespace offset in [start, end), else end.
+
+    Member chunks start right after the previous ';' or '}', often on an
+    earlier line; the declaration's real line is where its first token is.
+    """
+    for i in range(start, end):
+        if not code[i].isspace():
+            return i
+    return end
+
+
+def decl_line(code: str, start: int, end: int) -> int:
+    """Line of a declaration's first token, skipping leading annotations.
+
+    Hand-ported files cite the signature line (e.g. `Java (:55-59)`), not the
+    `@Override` line above it, so the converter must skip annotations too.
+    """
+    offset = 0
+    for m in ANNOTATION_RE.finditer(code[start:end]):
+        offset = m.end()
+    return line_of(code, first_code_pos(code, start + offset, end))
+
+
+def split_top_level(s: str, angle: bool = False) -> list[str]:
+    """Split on commas outside (), [], {} (and <> when `angle`)."""
+    parts: list[str] = []
+    start = 0
+    depth = 0
+    for i, c in enumerate(s):
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth = max(0, depth - 1)
+        elif angle and c == '<':
+            depth += 1
+        elif angle and c == '>':
+            depth = max(0, depth - 1)
+        elif c == ',' and depth == 0:
+            parts.append(s[start:i])
+            start = i + 1
+    parts.append(s[start:])
+    return [p.strip() for p in parts if p.strip()]
+
+
+def split_modifiers(header: str) -> tuple[set[str], str]:
+    """Strip annotations and leading modifiers; return (mods, rest)."""
+    h = ANNOTATION_RE.sub(' ', header)
+    words = h.split()
+    mods: set[str] = set()
+    i = 0
+    while i < len(words) and words[i] in MODIFIERS:
+        mods.add(words[i])
+        i += 1
+    return mods, ' '.join(words[i:])
+
+
+def has_top_level_eq(s: str) -> bool:
+    """True for a top-level '=' that is an assignment, not ==/!=/<=/>=."""
+    depth = 0
+    for i, c in enumerate(s):
+        if c in '([{<':
+            depth += 1
+        elif c in ')]}>':
+            depth = max(0, depth - 1)
+        elif c == '=' and depth == 0:
+            nxt = s[i + 1] if i + 1 < len(s) else ''
+            prev = s[i - 1] if i else ''
+            if nxt not in '=' and prev not in '=!<>':
+                return True
+    return False
+
+
+# ---------------------------------------------------------------------------
+# Java model
+# ---------------------------------------------------------------------------
+
+@dataclass
+class Field:
+    name: str
+    type: str
+    init: str | None
+    mods: set[str]
+    line: int
+
+
+@dataclass
+class Unsupported:
+    text: str
+    line: int
+
+
+@dataclass
+class InitBlock:
+    static: bool
+    body: str
+    line: int
+    end_line: int
+
+
+@dataclass
+class Method:
+    name: str
+    ret: str
+    params: str
+    body: str | None
+    mods: set[str]
+    line: int
+    end_line: int
+    is_ctor: bool = False
+
+    @property
+    def arity(self) -> int:
+        if not self.params.strip():
+            return 0
+        return len(split_top_level(self.params, angle=True))
+
+
+@dataclass
+class JClass:
+    name: str
+    pkg: str
+    file: Path
+    line: int
+    kind: str
+    abstract: bool
+    static: bool
+    extends_tok: str
+    depth: int = 0
+    body_start: int = 0
+    body_end: int = 0
+    enclosing: 'JClass | None' = None
+    superclass: 'JClass | None' = None
+    local: bool = False
+    nested: list['JClass'] = field(default_factory=list)
+    members: list[object] = field(default_factory=list)
+    imports_exact: dict[str, str] = field(default_factory=dict)
+    imports_wild: list[str] = field(default_factory=list)
+
+    @property
+    def fqcn(self) -> str:
+        if self.enclosing is None:
+            return f'{self.pkg}.{self.name}' if self.pkg else self.name
+        return f'{self.enclosing.fqcn}.{self.name}'
+
+    @property
+    def binary_name(self) -> str:
+        if self.local:
+            return f'{self.fqcn}#local{self.line}'
+        if self.enclosing is None:
+            return f'{self.pkg}.{self.name}' if self.pkg else self.name
+        return f'{self.enclosing.binary_name}${self.name}'
+
+    @property
+    def methods(self) -> list[Method]:
+        return [m for m in self.members if isinstance(m, Method)]
+
+    @property
+    def fields(self) -> list[Field]:
+        return [m for m in self.members if isinstance(m, Field)]
+
+    @property
+    def inits(self) -> list[InitBlock]:
+        return [m for m in self.members if isinstance(m, InitBlock)]
+
+
+def parse_method(owner: JClass, header: str, body: str | None,
+                 line: int, end_line: int) -> Method | None:
+    mods, rest = split_modifiers(header)
+    m = re.search(r'([A-Za-z_$][\w$]*)\s*\((.*)\)\s*$', rest, re.S)
+    if not m:
+        return None
+    name, params = m.group(1), m.group(2)
+    before = rest[:m.start(1)].strip()
+    # Generic method type parameters: <T> T foo(...) -> drop the <...>.
+    while before.startswith('<'):
+        depth = 0
+        cut = -1
+        for i, c in enumerate(before):
+            if c == '<':
+                depth += 1
+            elif c == '>':
+                depth -= 1
+                if depth == 0:
+                    cut = i
+                    break
+        if cut < 0:
+            return None
+        before = before[cut + 1:].strip()
+    return Method(name=name, ret=before, params=params, body=body, mods=mods,
+                  line=line, end_line=end_line,
+                  is_ctor=(not before and name == owner.name))
+
+
+def parse_field_group(mods: set[str], rest: str, line: int) -> list[object]:
+    parts = split_top_level(rest, angle=True)
+    if not parts:
+        return [Unsupported(rest, line)]
+    out: list[object] = []
+    first = parts[0]
+    m = re.match(r'^(.*?)\b([A-Za-z_$][\w$]*)\s*(?:=\s*(.*))?$', first, re.S)
+    if not m or not m.group(1).strip():
+        return [Unsupported(first, line)]
+    typ = m.group(1).strip()
+    out.append(Field(name=m.group(2), type=typ, init=m.group(3), mods=mods,
+                     line=line))
+    for extra in parts[1:]:
+        m2 = re.match(r'^([A-Za-z_$][\w$]*)\s*(?:=\s*(.*))?$', extra, re.S)
+        if m2:
+            out.append(Field(name=m2.group(1), type=typ, init=m2.group(2),
+                             mods=mods, line=line))
+        else:
+            out.append(Unsupported(extra, line))
+    return out
+
+
+def parse_members(cls: JClass, code: str, nocode: str) -> None:
+    start, end = cls.body_start, cls.body_end
+    i = start
+    seg = start
+    paren = bracket = 0
+
+    def handle(kind: str, h_start: int, h_end: int,
+               b_start: int | None, b_end: int | None) -> None:
+        hdr_code = code[h_start:h_end]
+        hdr = nocode[h_start:h_end]
+        line = decl_line(code, h_start, h_end)
+        if kind == 'stmt':
+            mods, rest = split_modifiers(hdr)
+            if '(' in rest and not has_top_level_eq(rest):
+                m = parse_method(cls, hdr, None, line, line)
+                if m:
+                    cls.members.append(m)
+            else:
+                cls.members.extend(parse_field_group(mods, rest, line))
+            return
+        body = nocode[b_start:b_end]
+        end_line = line_of(code, b_end)
+        norm = hdr.strip()
+        if not norm or norm == 'static':
+            cls.members.append(InitBlock(static=(norm == 'static'), body=body,
+                                         line=line, end_line=end_line))
+        elif re.search(r'\b(class|interface|enum)\b', hdr_code):
+            return  # nested type: modelled by the declaration scanner
+        elif '(' in hdr:
+            m = parse_method(cls, hdr, body, line, end_line)
+            if m:
+                cls.members.append(m)
+        else:
+            cls.members.append(Unsupported(hdr, line))
+
+    while i < end:
+        c = code[i]
+        if c == '(':
+            paren += 1
+        elif c == ')':
+            paren = max(0, paren - 1)
+        elif c == '[':
+            bracket += 1
+        elif c == ']':
+            bracket = max(0, bracket - 1)
+        elif c == ';' and paren == 0 and bracket == 0:
+            handle('stmt', seg, i, None, None)
+            seg = i + 1
+        elif c == '{' and paren == 0 and bracket == 0:
+            close = match_brace(code, i)
+            head = code[seg:i]
+            if has_top_level_eq(head):
+                i = close  # array/lambda/anonymous-class initializer
+            else:
+                handle('block', seg, i, i + 1, close)
+                seg = close + 1
+                i = close
+        i += 1
+
+
+def parse_java_file(path: Path) -> list[JClass]:
+    """Parse one .java file; returns top-level classes with nested attached."""
+    raw = path.read_text(encoding='utf-8', errors='replace')
+    code, nocode = blank_java(raw)
+
+    pkg_m = PKG_RE.search(code)
+    pkg = pkg_m.group(1) if pkg_m else ''
+    imports_exact: dict[str, str] = {}
+    imports_wild: list[str] = []
+    for m in IMPORT_RE.finditer(code):
+        target = m.group(1)
+        if target.endswith('.*'):
+            imports_wild.append(target[:-2])
+        else:
+            imports_exact[target.rsplit('.', 1)[-1]] = target
+
+    matches: list[tuple[re.Match[str], int, int]] = []
+    for m in DECL_RE.finditer(code):
+        if code[:m.start()].rstrip().endswith('.'):
+            continue  # X.class literal
+        # Header terminator: the body '{', or a ';' (no body).
+        pos = m.end()
+        angle = paren = 0
+        header_end = -1
+        while pos < len(code):
+            c = code[pos]
+            if c == '<':
+                angle += 1
+            elif c == '>':
+                angle = max(0, angle - 1)
+            elif c == '(':
+                paren += 1
+            elif c == ')':
+                paren = max(0, paren - 1)
+            elif c == '{' and angle == 0 and paren == 0:
+                header_end = pos
+                break
+            elif c == ';' and angle == 0 and paren == 0:
+                break
+            pos += 1
+        if header_end < 0:
+            continue
+        matches.append((m, header_end, match_brace(code, header_end)))
+
+    # Brace depth just before each declaration, for local-class detection.
+    depths: list[int] = []
+    d = 0
+    mi = 0
+    for i, c in enumerate(code):
+        if mi < len(matches) and i == matches[mi][0].start():
+            depths.append(d)
+            mi += 1
+        if c == '{':
+            d += 1
+        elif c == '}':
+            d -= 1
+    while len(depths) < len(matches):
+        depths.append(0)
+
+    top: list[JClass] = []
+    stack: list[JClass] = []
+    for idx, (m, header_end, close) in enumerate(matches):
+        pos = m.start()
+        while stack and not (stack[-1].body_start < pos < stack[-1].body_end):
+            stack.pop()
+        # Modifiers immediately before the keyword (since the last ; { }).
+        j = pos - 1
+        while j >= 0 and code[j] not in ';}{':
+            j -= 1
+        words = re.findall(r'[A-Za-z_$][\w$]*', code[j + 1:pos])
+        mods = {w for w in words if w in MODIFIERS}
+        cls = JClass(name=m.group(2), pkg=pkg, file=path,
+                     line=line_of(code, pos), kind=m.group(1),
+                     abstract='abstract' in mods, static='static' in mods,
+                     extends_tok='', depth=depths[idx],
+                     body_start=header_end + 1, body_end=close,
+                     imports_exact=imports_exact,
+                     imports_wild=imports_wild)
+        if stack:
+            cls.enclosing = stack[-1]
+            cls.local = stack[-1].depth + 1 != cls.depth
+            stack[-1].nested.append(cls)
+        else:
+            top.append(cls)
+        stack.append(cls)
+
+    everything = list(top)
+    i = 0
+    while i < len(everything):
+        everything.extend(everything[i].nested)
+        i += 1
+    for cls in everything:
+        parse_members(cls, code, nocode)
+        parse_extends(cls, code)
+
+    return top
+
+
+def parse_extends(cls: JClass, code: str) -> None:
+    """Fill extends_tok from the header of a declaration (best effort)."""
+    decl = None
+    pattern = re.compile(r'\b(class|interface|enum)\s+'
+                         + re.escape(cls.name) + r'\b')
+    for m in pattern.finditer(code, 0, cls.body_start):
+        decl = m
+    if decl is None:
+        return
+    header = code[decl.end():cls.body_start - 1]
+    m = re.search(r'\bextends\b(.*?)(?:\bimplements\b|$)', header, re.S)
+    if m:
+        toks = split_top_level(m.group(1), angle=True)
+        cls.extends_tok = toks[0].strip() if toks else ''
+
+
+class JavaIndex:
+    def __init__(self) -> None:
+        self.by_fqcn: dict[str, JClass] = {}
+        self.by_pkg_simple: dict[tuple[str, str], list[JClass]] = {}
+
+    def add(self, cls: JClass) -> None:
+        def visit(c: JClass) -> None:
+            self.by_fqcn.setdefault(c.fqcn, c)
+            self.by_pkg_simple.setdefault((c.pkg, c.name), []).append(c)
+            for nested in c.nested:
+                visit(nested)
+
+        visit(cls)
+
+    def resolve(self, token: str, ctx: JClass) -> JClass | None:
+        token = token.strip()
+        if not token:
+            return None
+        if '<' in token:
+            token = token[:token.find('<')].strip()
+        if token in ('Object', 'java.lang.Object'):
+            return None
+        if '.' in token:
+            if token in self.by_fqcn:
+                return self.by_fqcn[token]
+            first, _, rest = token.partition('.')
+            head = self._resolve_simple(first, ctx)
+            if head is not None:
+                cand = self.by_fqcn.get(head.fqcn + '.' + rest)
+                if cand is not None:
+                    return cand
+            return None
+        return self._resolve_simple(token, ctx)
+
+    def _resolve_simple(self, name: str, ctx: JClass) -> JClass | None:
+        walk: JClass | None = ctx
+        while walk is not None:
+            if walk.name == name:
+                return walk
+            walk = walk.enclosing
+        hits = self.by_pkg_simple.get((ctx.pkg, name), [])
+        if hits:
+            return sorted(hits, key=lambda c: c.fqcn)[0]
+        hit = ctx.imports_exact.get(name)
+        if hit and hit in self.by_fqcn:
+            return self.by_fqcn[hit]
+        for wild in ctx.imports_wild:
+            hits = self.by_pkg_simple.get((wild, name), [])
+            if hits:
+                return sorted(hits, key=lambda c: c.fqcn)[0]
+        return None
+
+
+def scan_java_tree(java_root: Path) -> JavaIndex:
+    index = JavaIndex()
+    core = java_root / JAVA_MAIN
+    if not core.exists():
+        raise SystemExit(f'error: {core} does not exist (is --src correct?)')
+    for path in sorted(core.rglob('*.java')):
+        for cls in parse_java_file(path):
+            index.add(cls)
+    return index
+
+
+def subtree_classes(index: JavaIndex, subtree: Path) -> list[JClass]:
+    out: list[JClass] = []
+    for cls in index.by_fqcn.values():
+        if cls.enclosing is None and subtree in cls.file.parents:
+            out.append(cls)
+    return sorted(out, key=lambda c: c.binary_name)
+
+
+def resolve_supers(index: JavaIndex, classes: list[JClass]) -> None:
+    def visit(cls: JClass) -> None:
+        if cls.extends_tok:
+            cls.superclass = index.resolve(cls.extends_tok, cls)
+        for nested in cls.nested:
+            visit(nested)
+
+    for cls in classes:
+        visit(cls)
+
+
+# ---------------------------------------------------------------------------
+# Java expression -> C++ expression (a deliberately small subset)
+# ---------------------------------------------------------------------------
+
+TOKEN_RE = re.compile(
+    r'(?P<num>\d+\.\d+[fFdD]?|\d+[fFdD]?|\.\d+[fFdD]?)'
+    r'|(?P<id>[A-Za-z_$][\w$]*)'
+    r'|(?P<op>==|!=|<=|>=|&&|\|\||[-+*/%()<>.,?:!\[\]])')
+
+
+class ExprError(Exception):
+    pass
+
+
+def tokenize_expr(text: str) -> list[tuple[str, str]]:
+    toks: list[tuple[str, str]] = []
+    i = 0
+    while i < len(text):
+        if text[i].isspace():
+            i += 1
+            continue
+        m = TOKEN_RE.match(text, i)
+        if not m:
+            raise ExprError(f'unsupported character {text[i]!r}')
+        kind = 'num' if m.group('num') else ('id' if m.group('id') else 'op')
+        toks.append((kind, m.group(kind)))
+        i = m.end()
+    return toks
+
+
+def rewrite_math(tokens: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    out: list[tuple[str, str]] = []
+    i = 0
+    while i < len(tokens):
+        if (tokens[i] == ('id', 'Math') and i + 3 < len(tokens)
+                and tokens[i + 1] == ('op', '.')
+                and tokens[i + 2][0] == 'id'
+                and tokens[i + 3] == ('op', '(')):
+            fn = tokens[i + 2][1]
+            if fn != 'round':
+                raise ExprError(f'Math.{fn} is not supported')
+            out.append(('id', 'javaRound'))
+            i += 3
+            continue
+        out.append(tokens[i])
+        i += 1
+    return out
+
+
+def cpp_number(text: str) -> str:
+    """Java numeric literal -> C++: `1f` is invalid C++, write `1.0f`."""
+    if text[-1] in 'fF':
+        base = text[:-1]
+        if '.' not in base:
+            base += '.0'
+        return base + 'f'
+    if text[-1] in 'dD':
+        base = text[:-1]
+        return base + '.0' if '.' not in base else base
+    return text
+
+
+def format_tokens(tokens: list[tuple[str, str]]) -> str:
+    def operand_end(tok: tuple[str, str] | None) -> bool:
+        return tok is not None and (tok[0] in ('num', 'id') or tok[1] == ')')
+
+    pieces: list[str] = []
+    for idx, tok in enumerate(tokens):
+        kind, text = tok
+        prev = tokens[idx - 1] if idx else None
+        if kind != 'op':
+            pieces.append(cpp_number(text) if kind == 'num' else text)
+            continue
+        if text == '(':
+            pieces.append('(')
+        elif text == ')':
+            pieces.append(')')
+        elif text == ',':
+            pieces.append(', ')
+        elif text == '.':
+            pieces.append('.')
+        elif text in ('+', '-') and not operand_end(prev):
+            pieces.append(text)  # unary
+        else:
+            pieces.append(f' {text} ')
+    expr = ''.join(pieces)
+    expr = re.sub(r'\s+', ' ', expr).strip()
+    expr = expr.replace('( ', '(').replace(' )', ')').replace(' ,', ',')
+    return expr
+
+
+JAVA_KEYWORDS = {'this', 'super', 'new', 'null', 'instanceof', 'class',
+                 'static', 'final', 'void'}
+
+
+def translate_expr(text: str) -> str:
+    """Translate a pure Java arithmetic expression, or raise ExprError."""
+    tokens = rewrite_math(tokenize_expr(text))
+    # Validate: only arithmetic, parentheses and plain names survive.
+    for idx, (kind, tok) in enumerate(tokens):
+        if kind == 'op':
+            if tok not in ('+', '-', '*', '/', '%', '(', ')'):
+                raise ExprError(f'operator {tok!r} is not supported')
+        elif kind == 'id':
+            if tok in JAVA_KEYWORDS:
+                raise ExprError(f'Java keyword {tok!r} is not supported')
+            if idx + 1 < len(tokens) and tokens[idx + 1] == ('op', '(') \
+                    and tok != 'javaRound':
+                raise ExprError(f'call to {tok}() is not supported')
+            if idx > 0 and tokens[idx - 1] == ('op', '.'):
+                raise ExprError('member access is not supported')
+    return format_tokens(tokens)
+
+
+# ---------------------------------------------------------------------------
+# Planning: what is mechanical, what is skipped
+# ---------------------------------------------------------------------------
+
+MECHANICAL_STATS = {'min', 'max', 'STRReq', 'value', 'DRMin', 'DRMax'}
+
+FIELD_MAP = {
+    'tier': 'tier', 'ACC': 'ACC', 'DLY': 'DLY', 'RCH': 'RCH',
+    'hitSoundPitch': 'hitSoundPitch', 'bones': 'bones',
+    'stackable': 'stackable', 'unique': 'unique', 'dropsDownHeap': 'dropsDownHeap',
+    'keptThoughLostInvent': 'keptThoughLostInvent', 'cursed': 'cursed',
+    'cursedKnown': 'cursedKnown', 'levelKnown': 'levelKnown',
+    'masteryPotionBonus': 'masteryPotionBonus',
+    'curseInfusionBonus': 'curseInfusionBonus',
+    'enchantHardened': 'enchantHardened',
+}
+
+# Asset ids: real Java data, but the asset layer is not ported. The pilot
+# policy (Dagger) is to omit the assignment and document it; the field keeps
+# its base default.
+ASSET_FIELDS = {'image', 'hitSound', 'icon'}
+
+
+@dataclass
+class GenMethod:
+    java: Method
+    kind: str               # stat | prompt | store | restore
+    ret: str
+    params: str
+    body: list[str]
+    using_parent: bool = False
+
+
+@dataclass
+class ClassPlan:
+    cls: JClass
+    reason: str = ''
+    constants: list[Field] = field(default_factory=list)
+    ctor_assigns: list[tuple[str, str]] = field(default_factory=list)
+    ctor_line: tuple[int, int] | None = None
+    asset_notes: list[str] = field(default_factory=list)
+    methods: list[GenMethod] = field(default_factory=list)
+    todos: list[Method] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not self.reason
+
+
+def cpp_type(java: str) -> str:
+    java = java.strip()
+    if java in JAVA_TO_CPP_TYPE:
+        return JAVA_TO_CPP_TYPE[java]
+    return java
+
+
+def literal_ok(expr: str) -> bool:
+    e = expr.strip()
+    if re.fullmatch(r'-?\d+(\.\d+)?[fF]?', e):
+        return True
+    if e in ('true', 'false'):
+        return True
+    if re.fullmatch(r'"(?:[^"\\]|\\.)*"', e):
+        return True
+    return False
+
+
+def extract_return(body: str) -> str | None:
+    b = body.strip()
+    m = re.fullmatch(r'return\s+(.*?)\s*;', b, re.S)
+    return m.group(1) if m else None
+
+
+def chain_method_arities(cls: JClass) -> dict[str, set[int]]:
+    out: dict[str, set[int]] = {}
+    walk: JClass | None = cls
+    while walk is not None:
+        for m in walk.methods:
+            if not m.is_ctor:
+                out.setdefault(m.name, set()).add(m.arity)
+        walk = walk.superclass
+    return out
+
+
+def needs_using(cls: JClass, name: str) -> bool:
+    """C++ hides every base overload with the same name; Java does not."""
+    arities = chain_method_arities(cls)
+    return len(arities.get(name, ())) > 1
+
+
+def parse_simple_assignments(body: str) -> list[tuple[str, str]] | None:
+    """Split an initializer body into `field = expr;` statements, or None."""
+    stmts = split_statements(body)
+    if stmts is None:
+        return None
+    out: list[tuple[str, str]] = []
+    for stmt in stmts:
+        m = re.fullmatch(r'([A-Za-z_$][\w$]*)\s*=\s*(.+)', stmt, re.S)
+        if not m:
+            return None
+        out.append((m.group(1), m.group(2).strip()))
+    return out
+
+
+def split_statements(body: str) -> list[str] | None:
+    """Top-level `;`-separated statements, or None on an unbalanced tail."""
+    out: list[str] = []
+    start = 0
+    depth = 0
+    for i, c in enumerate(body):
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth = max(0, depth - 1)
+        elif c == ';' and depth == 0:
+            stmt = body[start:i].strip()
+            if stmt:
+                out.append(stmt)
+            start = i + 1
+    if body[start:].strip():
+        return None
+    return out
+
+
+# Bundle fields a generated subclass may touch mechanically, with their C++
+# spelling and type. Only fields reachable from a subclass are listed (Item's
+# private level_ is not), and the type is what decides putInt vs putBoolean.
+BUNDLE_FIELDS: dict[str, tuple[str, str]] = {
+    'tier': ('tier', 'int'),
+    'ACC': ('ACC', 'float'),
+    'DLY': ('DLY', 'float'),
+    'RCH': ('RCH', 'int'),
+    'hitSoundPitch': ('hitSoundPitch', 'float'),
+    'bones': ('bones', 'bool'),
+    'stackable': ('stackable', 'bool'),
+    'unique': ('unique', 'bool'),
+    'dropsDownHeap': ('dropsDownHeap', 'bool'),
+    'keptThoughLostInvent': ('keptThoughLostInvent', 'bool'),
+    'cursed': ('cursed', 'bool'),
+    'cursedKnown': ('cursedKnown', 'bool'),
+    'levelKnown': ('levelKnown', 'bool'),
+    'masteryPotionBonus': ('masteryPotionBonus', 'bool'),
+    'curseInfusionBonus': ('curseInfusionBonus', 'bool'),
+    'enchantHardened': ('enchantHardened', 'bool'),
+    'usesLeftToID': ('usesLeftToID', 'int'),
+    'availableUsesToID': ('availableUsesToID', 'int'),
+}
+
+BUNDLE_PUT = {'putInt': 'int', 'putFloat': 'float', 'putBoolean': 'bool',
+              'putString': 'String'}
+BUNDLE_GET = {'getInt': 'int', 'getFloat': 'float', 'getBoolean': 'bool',
+              'getString': 'String'}
+
+
+def plan_bundle_method(plan: ClassPlan, m: Method) -> None:
+    """Emit a straight-line super.store/restore + Bundle put/get sequence."""
+    stmts = split_statements(m.body or '')
+    if stmts is None or not stmts:
+        plan.reason = f'{m.name}() body is not straight-line'
+        return
+    store = m.name == 'storeInBundle'
+    super_re = (r'super\s*\.\s*storeInBundle\s*\(\s*bundle\s*\)' if store
+                else r'super\s*\.\s*restoreFromBundle\s*\(\s*bundle\s*\)')
+    if not re.fullmatch(super_re, stmts[0]):
+        plan.reason = f'{m.name}() does not start with super.{m.name}'
+        return
+    body: list[str] = []
+    if store:
+        for stmt in stmts[1:]:
+            mm = re.fullmatch(
+                r'bundle\s*\.\s*(put\w+)\s*\(\s*"([^"]*)"\s*,\s*'
+                r'([A-Za-z_$][\w$]*)\s*\)', stmt, re.S)
+            if not mm or mm.group(1) not in BUNDLE_PUT:
+                plan.reason = f'{m.name}() has a non-mechanical put'
+                return
+            kind = BUNDLE_PUT[mm.group(1)]
+            field_info = BUNDLE_FIELDS.get(mm.group(3))
+            if field_info is None or field_info[1] != kind:
+                plan.reason = f'{m.name}() touches unknown field {mm.group(3)}'
+                return
+            body.append(f'bundle.{mm.group(1)}("{mm.group(2)}", '
+                        f'{field_info[0]});')
+    else:
+        for stmt in stmts[1:]:
+            mm = re.fullmatch(
+                r'([A-Za-z_$][\w$]*)\s*=\s*bundle\s*\.\s*(get\w+)\s*\(\s*'
+                r'"([^"]*)"\s*\)', stmt, re.S)
+            if not mm or mm.group(2) not in BUNDLE_GET:
+                plan.reason = f'{m.name}() has a non-mechanical get'
+                return
+            kind = BUNDLE_GET[mm.group(2)]
+            field_info = BUNDLE_FIELDS.get(mm.group(1))
+            if field_info is None or field_info[1] != kind:
+                plan.reason = f'{m.name}() touches unknown field {mm.group(1)}'
+                return
+            value = f'bundle.{mm.group(2)}("{mm.group(3)}")'
+            if kind == 'String':
+                value = f'spd::String({value})'
+            body.append(f'{field_info[0]} = {value};')
+    plan.methods.append(GenMethod(
+        java=m, kind='store' if store else 'restore', ret='void', params='spd::Bundle& bundle',
+        body=body))
+
+
+def plan_assign(plan: ClassPlan, java_name: str, expr: str) -> bool:
+    if java_name in FIELD_MAP:
+        cpp = FIELD_MAP[java_name]
+        if not literal_ok(expr):
+            plan.reason = f'field {java_name} initializer is not a literal'
+            return False
+        plan.ctor_assigns.append((cpp, cpp_number(expr.strip())))
+        return True
+    if java_name in ASSET_FIELDS:
+        plan.asset_notes.append(f'{java_name} = {expr.strip()}')
+        return True
+    plan.reason = f'field {java_name} has no known C++ counterpart'
+    return False
+
+
+def is_standard_ability_body(body: str | None) -> bool:
+    """True for the shared `dmgBoost = ...; SomeClass.ability(..., this);`
+    shape every ordinary weapon ability uses.
+
+    Anything with control flow, an anonymous class, or a call on an instance
+    (hero.…, this.…) is unique behaviour and makes the class non-mechanical.
+    """
+    if body is None:
+        return False
+    if re.search(r'[{}\[\]]', body):
+        return False
+    stmts = [s.strip() for s in body.split(';') if s.strip()]
+    if not stmts:
+        return False
+    last = stmts[-1]
+    if not re.fullmatch(r'[A-Z][\w$]*\s*\.\s*\w+\s*\(.*\)', last, re.S):
+        return False
+    for stmt in stmts[:-1]:
+        if not re.fullmatch(r'(?:int|float|boolean|double)\s+\w+\s*=\s*.+',
+                            stmt, re.S):
+            return False
+    return True
+
+
+def plan_method(plan: ClassPlan, m: Method) -> None:
+    if m.name in MECHANICAL_STATS:
+        expr = extract_return(m.body or '')
+        if expr is None:
+            plan.reason = f'{m.name}() body is not a single return'
+            return
+        try:
+            cpp = translate_expr(expr)
+        except ExprError as exc:
+            plan.reason = f'{m.name}() formula not translated: {exc}'
+            return
+        plan.methods.append(GenMethod(
+            java=m, kind='stat', ret='int', params='int32_t lvl',
+            body=[f'return {cpp};'], using_parent=needs_using(plan.cls, m.name)))
+        return
+    if m.name == 'targetingPrompt':
+        expr = extract_return(m.body or '')
+        if expr is None or re.sub(r'\s+', '', expr) != \
+                'Messages.get(this,"prompt")':
+            plan.reason = 'targetingPrompt() is not the standard prompt'
+            return
+        plan.methods.append(GenMethod(
+            java=m, kind='prompt', ret='spd::String', params='',
+            body=['return messages::Messages::get(messageClass(), "prompt");']))
+        return
+    if m.name == 'duelistAbility':
+        if not is_standard_ability_body(m.body):
+            plan.reason = 'duelistAbility() has unique behaviour'
+            return
+        plan.todos.append(m)
+        return
+    if m.name in ('abilityInfo', 'upgradeAbilityStat'):
+        plan.todos.append(m)
+        return
+    if m.name in ('storeInBundle', 'restoreFromBundle'):
+        plan_bundle_method(plan, m)
+        return
+    plan.reason = f'unique override {m.name}()'
+
+
+def plan_class(cls: JClass) -> ClassPlan:
+    plan = ClassPlan(cls)
+    if cls.kind != 'class':
+        plan.reason = f'not a class ({cls.kind})'
+        return plan
+    if cls.abstract:
+        plan.reason = 'abstract base class'
+        return plan
+    if cls.local:
+        plan.reason = 'local class'
+        return plan
+    if cls.nested:
+        # The converter does not emit nested C++ classes yet; refusing is
+        # better than silently dropping the nested type.
+        plan.reason = ('has nested type(s): ' +
+                       ', '.join(n.name for n in cls.nested))
+        return plan
+    if cls.superclass is None:
+        plan.reason = (f'superclass {cls.extends_tok or "Object"} is not in '
+                       f'the scanned Java tree')
+        return plan
+
+    ctor_lines: list[int] = []
+    for member in cls.members:
+        if isinstance(member, Field):
+            if 'static' in member.mods:
+                if 'final' in member.mods and member.init and \
+                        literal_ok(member.init):
+                    plan.constants.append(member)
+                elif member.init:
+                    plan.reason = f'static field {member.name} is not a constant'
+                    return plan
+                continue
+            if member.init is None:
+                # Java would declare a NEW field shadowing the base's; the
+                # port shares one field, so this is not mechanical.
+                plan.reason = f'field {member.name} has no initializer'
+                return plan
+            if not plan_assign(plan, member.name, member.init):
+                return plan
+            ctor_lines.append(member.line)
+        elif isinstance(member, InitBlock):
+            if member.static:
+                if member.body.strip():
+                    plan.reason = 'non-empty static initializer'
+                    return plan
+                continue
+            assigns = parse_simple_assignments(member.body)
+            if assigns is None:
+                plan.reason = 'instance initializer is not plain assignments'
+                return plan
+            for java_name, expr in assigns:
+                if not plan_assign(plan, java_name, expr):
+                    return plan
+            ctor_lines.extend([member.line, member.end_line])
+        elif isinstance(member, Method):
+            if member.is_ctor:
+                plan.reason = 'explicit constructor'
+                return plan
+            plan_method(plan, member)
+            if not plan.ok:
+                return plan
+        else:
+            plan.reason = 'unsupported member'
+            return plan
+    if ctor_lines:
+        plan.ctor_line = (min(ctor_lines), max(ctor_lines))
+    return plan
+
+
+def select_plans(plans: dict[str, ClassPlan],
+                 hand_ported: set[str]) -> set[str]:
+    selected: set[str] = set()
+    changed = True
+    while changed:
+        changed = False
+        for name in sorted(plans):
+            if name in selected:
+                continue
+            plan = plans[name]
+            if not plan.ok:
+                continue
+            parent = plan.cls.superclass
+            if parent is not None and (parent.binary_name in hand_ported
+                                       or parent.binary_name in selected):
+                selected.add(name)
+                changed = True
+    return selected
+
+
+# ---------------------------------------------------------------------------
+# Hand-registered class scan (same registrations gen_class_registry reads)
+# ---------------------------------------------------------------------------
+
+HAND_REGISTERED_RES = (
+    re.compile(r'\bSPD_REGISTER_CLASS\s*\(\s*"((?:[^"\\]|\\.)*)"'),
+    re.compile(r'\bregisterClassWithFactory\s*\(\s*"((?:[^"\\]|\\.)*)"'),
+    re.compile(r'\bregisterClassOf\s*<[^>]*>\s*\(\s*"((?:[^"\\]|\\.)*)"'),
+    re.compile(r'\bregisterClass\s*\(\s*\{\s*"((?:[^"\\]|\\.)*)"'),
+)
+
+
+def strip_cxx_comments_keep_strings(text: str) -> str:
+    out: list[str] = []
+    i, n = 0, len(text)
+    mode = None
+    while i < n:
+        c = text[i]
+        if mode is None:
+            if c == '/' and i + 1 < n and text[i + 1] == '/':
+                mode = 'line'
+                out.append('  ')
+                i += 2
+                continue
+            if c == '/' and i + 1 < n and text[i + 1] == '*':
+                mode = 'block'
+                out.append('  ')
+                i += 2
+                continue
+            if c == '"':
+                mode = 'str'
+            out.append(c)
+            i += 1
+            continue
+        if mode == 'line':
+            if c == '\n':
+                mode = None
+                out.append('\n')
+            else:
+                out.append(' ')
+            i += 1
+            continue
+        if mode == 'block':
+            if c == '*' and i + 1 < n and text[i + 1] == '/':
+                mode = None
+                out.append('  ')
+                i += 2
+                continue
+            out.append('\n' if c == '\n' else ' ')
+            i += 1
+            continue
+        if c == '\\' and i + 1 < n:
+            out.append(text[i:i + 2])
+            i += 2
+            continue
+        if c == '"':
+            mode = None
+        out.append(c)
+        i += 1
+    return ''.join(out)
+
+
+def collect_hand_registered() -> set[str]:
+    """Java names already registered by hand in the C++ tree.
+
+    `.generated.` files are excluded: they are converter output, and counting
+    them would make the second run see its own classes as hand-ported and emit
+    nothing. This is the same self-exclusion gen_class_registry.py does for its
+    own output file.
+    """
+    names: set[str] = set()
+    base = ROOT / 'src'
+    if not base.exists():
+        return names
+    for path in sorted(base.rglob('*')):
+        if path.suffix not in ('.cpp', '.cc', '.h', '.hpp'):
+            continue
+        if 'third_party' in path.parts or 'build' in path.parts:
+            continue
+        if '.generated.' in path.name:
+            continue
+        try:
+            text = strip_cxx_comments_keep_strings(
+                path.read_text(encoding='utf-8', errors='replace'))
+        except OSError:
+            continue
+        for rx in HAND_REGISTERED_RES:
+            for m in rx.finditer(text):
+                if m.group(1):
+                    names.add(m.group(1))
+    return names
+
+
+# ---------------------------------------------------------------------------
+# Emission
+# ---------------------------------------------------------------------------
+
+GENERATED_PARAGRAPHS = (
+    'WHAT IS GENERATED: the class identity seams (javaClassName, '
+    'messageClass with the full Java superclass chain, isInstanceOf), '
+    'instance field data from Java initializer blocks, static constants, '
+    'pure stat formulas (min/max/STRReq/value/DRMin/DRMax), the standard '
+    'targetingPrompt(), and SPD_REGISTER_CLASS. NAMES ARE JVM BINARY NAMES: '
+    "nested classes use '$', exactly the spelling a save file stores.",
+    'WHAT IS NOT GENERATED: anything with behaviour (ability/proc/execute/'
+    'collect/effect bodies, Hero branches, asset ids). Each class lists what '
+    'was left out; those members are INHERITED from the C++ base class. '
+    'image and hitSound are not reproducible, so the fields keep their base '
+    'defaults, exactly like the Dagger pilot.',
+    'This file is converter output: regenerate it with tools/gen_items.py '
+    'and the same options that produced it. `--check` regenerates in memory '
+    'and fails on any drift.',
+)
+
+
+def generated_banner(subtree: str) -> str:
+    lines = ['// GENERATED by tools/gen_items.py -- DO NOT EDIT BY HAND.', '//']
+    lines.extend(comment_block('The mechanical part of the Java item classes '
+                               'under', ''))
+    lines.extend(comment_block('  ' + subtree, ''))
+    for para in GENERATED_PARAGRAPHS:
+        lines.append('//')
+        lines.extend(comment_block(para, ''))
+    return '\n'.join(lines) + '\n'
+
+
+def comment_block(text: str, indent: str = '', width: int = 78) -> list[str]:
+    """Wrap prose into `// ` lines, breaking a long path/name token if needed.
+
+    Leading whitespace in `text` is kept on every produced line, so a caller
+    can hang an explanation under the item it belongs to.
+    """
+    lead = text[:len(text) - len(text.lstrip())]
+    prefix = indent + '// ' + lead
+    words = text.split()
+    lines: list[str] = []
+    cur = ''
+
+    def flush() -> None:
+        nonlocal cur
+        if cur:
+            lines.append(prefix + cur)
+            cur = ''
+
+    for word in words:
+        while len(prefix) + len(word) > width:
+            room = width - len(prefix) - (len(cur) + 1 if cur else 0)
+            cut = max(word.rfind('.', 0, room), word.rfind('/', 0, room))
+            cut = cut + 1 if cut > 0 else room
+            if cur:
+                flush()
+            lines.append(prefix + word[:cut])
+            word = word[cut:]
+        if not cur:
+            cur = word
+        elif len(prefix) + len(cur) + 1 + len(word) <= width:
+            cur += ' ' + word
+        else:
+            flush()
+            cur = word
+    flush()
+    return lines
+
+
+def namespace_parts(pkg: str) -> list[str]:
+    return ['spd', 'game'] + [p for p in pkg.split('.') if p]
+
+
+def wrap_literal(text: str, indent: str, width: int = 78) -> list[str]:
+    """Split a long C++ string literal at '.' boundaries, one literal per line."""
+    room = max(16, width - len(indent) - 2)
+    chunks: list[str] = []
+    rest = text
+    while len(rest) > room:
+        cut = rest.rfind('.', 0, room)
+        if cut <= 0:
+            cut = room
+        else:
+            cut += 1  # keep the dot on the left chunk
+        chunks.append(rest[:cut])
+        rest = rest[cut:]
+    chunks.append(rest)
+    return [f'{indent}"{c}"' for c in chunks]
+
+
+def var_suffix(cls: JClass) -> str:
+    return cls.binary_name.rsplit('.', 1)[-1].replace('$', '_')
+
+
+def message_chain(cls: JClass) -> list[JClass]:
+    chain: list[JClass] = [cls]
+    walk = cls.superclass
+    while walk is not None:
+        chain.append(walk)
+        walk = walk.superclass
+    return chain
+
+
+def cpp_ref(target: JClass, context: JClass) -> str:
+    """Shortest C++ qualified name of `target` usable from `context`."""
+    if target.enclosing is not None:
+        raise ValueError('nested C++ type reference not supported')
+    ctx = context.pkg.split('.') if context.pkg else []
+    tgt = target.pkg.split('.') if target.pkg else []
+    common = 0
+    while common < len(ctx) and common < len(tgt) and ctx[common] == tgt[common]:
+        common += 1
+    rel = tgt[common:]
+    return '::'.join(rel + [target.name]) if rel else target.name
+
+
+def include_path(cls: JClass) -> str:
+    pkg = cls.pkg.replace('.', '/')
+    return f'game/{pkg}/{cls.name}.h'
+
+
+def class_header_lines(plan: ClassPlan, indent: str) -> list[str]:
+    cls = plan.cls
+    parent = cpp_ref(cls.superclass, cls)
+    out = [f'{indent}// ' + '-' * 75]
+    out.extend(comment_block(f'{cls.name} -- Java {cls.fqcn}', indent))
+    out.extend(comment_block(f'  extends {cls.extends_tok or "Object"} '
+                             f'({cls.file.name}:{cls.line})', indent))
+    out.append(f'{indent}//')
+    generated = []
+    if plan.ctor_assigns:
+        generated.append('the instance field data')
+    for m in plan.methods:
+        generated.append(f'{m.java.name}()')
+    if plan.constants:
+        generated.append('static constants')
+    out.extend(comment_block(
+        'GENERATED: ' + (', '.join(generated) if generated
+                         else 'only the class identity seams'), indent))
+    if plan.asset_notes:
+        out.extend(comment_block('ASSETS (not reproducible; the field keeps '
+                                 'its base default):', indent))
+        for note in plan.asset_notes:
+            out.extend(comment_block('  ' + note, indent))
+    if plan.todos:
+        out.extend(comment_block(
+            f'NOT GENERATED -- inherited from {parent} (which documents its '
+            f'own stubs):', indent))
+        for m in plan.todos:
+            span = f'{cls.file.name}:{m.line}'
+            if m.end_line and m.end_line != m.line:
+                span += f'-{m.end_line}'
+            out.extend(comment_block(f'  {m.name}({m.params})  ({span})',
+                                     indent))
+            out.extend(comment_block(
+                '      non-mechanical body: needs Hero/buffs/Messages '
+                'formatting or shared ability helpers.', indent))
+    out.append(f'{indent}//')
+    return out
+
+
+def cpp_literal_for_class(cls: JClass) -> list[str]:
+    return wrap_literal(cls.binary_name, '\t')
+
+
+def emit_message_chain(plan: ClassPlan, lines: list[str]) -> None:
+    cls = plan.cls
+    chain = list(reversed(message_chain(cls)))
+    lines.append('')
+    lines.append(f'const messages::MessageClass* '
+                 f'{cls.name}::staticMessageClass() {{')
+    lines.append('\tstatic const messages::MessageClass kObjectClass{'
+                 '"java.lang.Object",')
+    align = '\t' + ' ' * len('static const messages::MessageClass kObjectClass{')
+    lines.append(align + 'nullptr};')
+    prev_var = 'kObjectClass'
+    # Object is not in the chain (it is java.lang); the rest are game classes.
+    chain = [c for c in chain if c.binary_name != 'java.lang.Object']
+    for i, c in enumerate(chain):
+        var = f'k{var_suffix(c)}Class'
+        super_var = prev_var
+        is_leaf = (i == len(chain) - 1)
+        expr = f'k{var_suffix(c)}Name' if is_leaf else None
+        if expr is not None:
+            one = f'\tstatic const messages::MessageClass {var}{{{expr}, ' \
+                  f'&{super_var}}};'
+            if len(one) <= 79:
+                lines.append(one)
+            else:
+                lines.append(f'\tstatic const messages::MessageClass {var}{{')
+                lines.append(f'\t\t{expr}, &{super_var}}};')
+        else:
+            lit_lines = wrap_literal(c.binary_name, '\t\t')
+            combined = f'\t\t{lit_lines[0].strip()}, &{super_var}}};'
+            if len(lit_lines) == 1 and len(combined) <= 79:
+                lines.append(f'\tstatic const messages::MessageClass {var}{{')
+                lines.append(combined)
+            else:
+                lines.append(f'\tstatic const messages::MessageClass {var}{{')
+                wrapped = list(lit_lines)
+                wrapped[-1] += ','
+                lines.extend(wrapped)
+                lines.append(f'\t\t&{super_var}}};')
+        prev_var = var
+    lines.append(f'\treturn &{prev_var};')
+    lines.append('}')
+
+
+def emit_class_header(plan: ClassPlan, lines: list[str],
+                      indent: str = '') -> None:
+    cls = plan.cls
+    lines.extend(class_header_lines(plan, indent))
+    parent = cpp_ref(cls.superclass, cls)
+    lines.append(f'{indent}class {cls.name} : public {parent} {{')
+    inner = indent + '\t'
+    lines.append(f'{indent}public:')
+    lines.append(f'{inner}const char* javaClassName() const override;')
+    lines.append(f'{indent}public:')
+    for c in plan.constants:
+        lines.append(f'{inner}// Java {cls.file.name} ({c.line}).')
+        if c.type == 'String':
+            lines.append(f'{inner}static constexpr const char* {c.name} = '
+                         f'{c.init};')
+        else:
+            lines.append(f'{inner}static constexpr {cpp_type(c.type)} '
+                         f'{c.name} = {c.init};')
+        lines.append('')
+    if plan.ctor_assigns:
+        span = plan.ctor_line
+        where = f'{cls.file.name} (:{span[0]}-{span[1]})' if span and \
+            span[0] != span[1] else f'{cls.file.name} (:{span[0]})' if span \
+            else cls.file.name
+        lines.append(f'{inner}// Java {where}: the instance initializer.')
+        lines.append(f'{inner}{cls.name}();')
+        lines.append('')
+    for m in plan.methods:
+        java = m.java
+        lines.append(f'{inner}// Java {cls.file.name} (:{java.line}-'
+                     f'{java.end_line}).')
+        if m.kind == 'prompt':
+            lines.append(f'{inner}// The key resolves to '
+                         f'meleeweapon.prompt through the chain.')
+        if m.using_parent:
+            lines.append(f'{inner}// C++ hides base overloads by name; Java '
+                         f'does not, so restore them.')
+            lines.append(f'{inner}using {parent}::{java.name};')
+        const = ' const' if m.kind == 'store' else ''
+        lines.append(f'{inner}{m.ret} {java.name}({m.params}) override{const};')
+        lines.append('')
+    lines.append(f'{inner}// -fno-rtti seams (see Item.h).')
+    lines.append(f'{inner}static const messages::MessageClass* '
+                 f'staticMessageClass();')
+    lines.append(f'{inner}const messages::MessageClass* messageClass() '
+                 f'const override;')
+    lines.append(f'{inner}bool isInstanceOf(const char* javaClassName) '
+                 f'const override;')
+    lines.append(f'{indent}}};')
+    lines.append('')
+
+
+def emit_class_cpp(plan: ClassPlan, lines: list[str]) -> None:
+    cls = plan.cls
+    name = cls.name
+    sub = cls.file.name
+    lines.append('// ' + '-' * 75)
+    lines.append(f'// {cls.binary_name}')
+    lines.append('// ' + '-' * 75)
+
+    if plan.ctor_assigns:
+        span = plan.ctor_line
+        where = f'{sub} (:{span[0]}-{span[1]})' if span and span[0] != span[1] \
+            else f'{sub} (:{span[0]})' if span else sub
+        lines.append(f'// Java {where}: the instance initializer. image/hitSound '
+                     f'are')
+        lines.append('// unported asset ids (see the header).')
+        lines.append(f'{name}::{name}() {{')
+        for cpp_field, value in plan.ctor_assigns:
+            lines.append(f'\t{cpp_field} = {value};')
+        lines.append('}')
+        lines.append('')
+
+    for m in plan.methods:
+        lines.append(f'// Java {sub} (:{m.java.line}-{m.java.end_line}).')
+        const = ' const' if m.kind == 'store' else ''
+        lines.append(f'{m.ret} {name}::{m.java.name}({m.params}){const} {{')
+        for body_line in m.body:
+            lines.append(f'\t{body_line}')
+        lines.append('}')
+        lines.append('')
+
+    lines.append('// -fno-rtti / Messages seams.')
+    lines.append('')
+    lines.append(f'const char* {name}::javaClassName() const {{')
+    lines.append(f'\treturn k{var_suffix(cls)}Name;')
+    lines.append('}')
+    emit_message_chain(plan, lines)
+    lines.append('')
+    lines.append(f'const messages::MessageClass* {name}::messageClass() const {{')
+    lines.append('\treturn staticMessageClass();')
+    lines.append('}')
+    lines.append('')
+    lines.append(f'bool {name}::isInstanceOf(const char* javaClassName) const {{')
+    lines.append(f'\treturn std::strcmp(javaClassName, '
+                 f'k{var_suffix(cls)}Name) == 0 ||')
+    lines.append(f'\t       {cpp_ref(cls.superclass, cls)}::isInstanceOf('
+                 f'javaClassName);')
+    lines.append('}')
+    lines.append('')
+
+
+def render(subtree_display: str, plans: list[ClassPlan],
+           header_include: str) -> tuple[str, str]:
+    if not plans:
+        raise SystemExit('error: no class selected')
+    packages = {p.cls.pkg for p in plans}
+    if len(packages) != 1:
+        raise SystemExit('error: all selected classes must share one Java '
+                         f'package (got {sorted(packages)})')
+    pkg = plans[0].cls.pkg
+
+    # ---- header ----
+    h: list[str] = [generated_banner(subtree_display)]
+    h.append('#pragma once')
+    h.append('')
+    includes = set()
+    for plan in plans:
+        includes.add(include_path(plan.cls.superclass))
+    for inc in sorted(includes):
+        h.append(f'#include "{inc}"')
+    h.append('')
+    for i, part in enumerate(namespace_parts(pkg)):
+        h.append(f'namespace {part} {{')
+    h.append('')
+    for plan in plans:
+        emit_class_header(plan, h)
+    for part in reversed(namespace_parts(pkg)):
+        h.append(f'}}  // namespace {part}')
+    h.append('')
+
+    # ---- implementation ----
+    c: list[str] = [generated_banner(subtree_display)]
+    c.append(f'#include "{header_include}"')
+    c.append('')
+    c.append('#include <cstring>')
+    if any('javaRound' in line for plan in plans for m in plan.methods
+           for line in m.body):
+        c.append('#include <cmath>')
+    if any(m.kind in ('store', 'restore') for plan in plans
+           for m in plan.methods):
+        c.append('')
+        c.append('#include "compat/Bundle.h"')
+    if any(m.kind == 'prompt' for plan in plans for m in plan.methods):
+        c.append('')
+        c.append('#include "game/com/shatteredpixel/shatteredpixeldungeon/'
+                 'messages/Messages.h"')
+    c.append('')
+    for part in namespace_parts(pkg):
+        c.append(f'namespace {part} {{')
+    c.append('')
+    c.append('namespace {')
+    c.append('')
+    for plan in plans:
+        cls = plan.cls
+        first = f'const char* const k{var_suffix(cls)}Name ='
+        c.append(first)
+        literal = cpp_literal_for_class(cls)
+        literal[-1] += ';'
+        c.extend(literal)
+    c.append('')
+    if any('javaRound' in line for plan in plans for m in plan.methods
+           for line in m.body):
+        c.append('// Java Math.round(float) is (int)Math.floor(x + 0.5f): round')
+        c.append('// half UP, unlike C++ std::round for negative values.')
+        c.append('int32_t javaRound(float x) {')
+        c.append('\treturn static_cast<int32_t>(std::floor(x + 0.5f));')
+        c.append('}')
+        c.append('')
+    c.append('}  // namespace')
+    c.append('')
+    for plan in plans:
+        emit_class_cpp(plan, c)
+    c.append('// The registry drops its unportedClass() stub for these names')
+    c.append('// (tools/gen_class_registry.py).')
+    c.append('namespace {')
+    c.append('')
+    for plan in plans:
+        cls = plan.cls
+        c.append(f'const bool kRegistered{var_suffix(cls)} = SPD_REGISTER_CLASS(')
+        literal = wrap_literal(cls.binary_name, '\t')
+        literal[-1] += ','
+        c.extend(literal)
+        c.append(f'\t{cls.name});')
+        c.append('')
+    c.append('}  // namespace')
+    c.append('')
+    for part in reversed(namespace_parts(pkg)):
+        c.append(f'}}  // namespace {part}')
+    c.append('')
+    return '\n'.join(h), '\n'.join(c)
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(
+        description='Generate the mechanical part of C++ item classes')
+    ap.add_argument('--src', default=str(DEFAULT_JAVA),
+                    help='shattered-pixel-dungeon checkout to scan '
+                         '(default: ../shattered-pixel-dungeon)')
+    ap.add_argument('--java-subtree', default=DEFAULT_SUBTREE,
+                    help='Java subtree to convert, relative to --src')
+    ap.add_argument('--out-h', default=str(DEFAULT_OUT_H),
+                    help='generated header path')
+    ap.add_argument('--out-cpp', default=str(DEFAULT_OUT_CPP),
+                    help='generated implementation path')
+    ap.add_argument('--check', action='store_true',
+                    help='fail if the generated files are out of date')
+    ap.add_argument('--quiet', action='store_true', help='less stdout')
+    args = ap.parse_args(argv[1:])
+
+    java_root = Path(args.src)
+    if not java_root.exists():
+        print(f'error: Java tree {java_root} does not exist. Pass --src '
+              f'pointing at a shattered-pixel-dungeon checkout.',
+              file=sys.stderr)
+        return 2
+    subtree = java_root / args.java_subtree
+    if not subtree.exists():
+        print(f'error: Java subtree {subtree} does not exist.',
+              file=sys.stderr)
+        return 2
+
+    index = scan_java_tree(java_root)
+    # Resolve the superclass of every indexed class, not only the candidates:
+    # the MessageClass chain walks through non-candidate bases (Weapon's
+    # parent KindOfWeapon, ...), which must therefore be linked too.
+    resolve_supers(index, list(index.by_fqcn.values()))
+    candidates = subtree_classes(index, subtree)
+
+    hand = collect_hand_registered()
+    plans = {cls.binary_name: plan_class(cls) for cls in candidates}
+    selected = select_plans(plans, hand)
+
+    chosen = [plans[n] for n in selected]
+    chosen.sort(key=lambda p: (message_depth(p.cls), p.cls.binary_name))
+
+    if not chosen:
+        print('error: no class is mechanical enough to generate; see the '
+              'skip report', file=sys.stderr)
+        for name in sorted(plans):
+            print(f'  skip {name}: {plans[name].reason}', file=sys.stderr)
+        return 1
+
+    out_h = Path(args.out_h)
+    out_cpp = Path(args.out_cpp)
+
+    # Include-rooted header path for the .cpp. If the header is outside the
+    # repo (a scratch run), keep only its name: the generated text must not
+    # embed an absolute path, or two runs in different directories would
+    # differ and --check could never be stable.
+    try:
+        header_include = out_h.resolve().relative_to(
+            (ROOT / 'src').resolve()).as_posix()
+    except ValueError:
+        header_include = out_h.name
+
+    text_h, text_cpp = render(args.java_subtree.replace('\\', '/'), chosen,
+                             header_include)
+
+    if args.check:
+        for path, text in ((out_h, text_h), (out_cpp, text_cpp)):
+            if not path.exists():
+                print(f'{path} does not exist; regenerate with '
+                      f'`python tools/gen_items.py`', file=sys.stderr)
+                return 1
+            if path.read_text(encoding='utf-8') != text:
+                print(f'{path} is out of date; regenerate with '
+                      f'`python tools/gen_items.py`', file=sys.stderr)
+                return 1
+        if not args.quiet:
+            print(f'gen_items up to date: {len(chosen)} class(es)')
+        return 0
+
+    out_h.parent.mkdir(parents=True, exist_ok=True)
+    out_cpp.parent.mkdir(parents=True, exist_ok=True)
+    out_h.write_text(text_h, encoding='utf-8', newline='\n')
+    out_cpp.write_text(text_cpp, encoding='utf-8', newline='\n')
+
+    if not args.quiet:
+        print(f'wrote {out_h}')
+        print(f'wrote {out_cpp}')
+        print('')
+        print(f'generated {len(chosen)} class(es):')
+        for plan in chosen:
+            print(f'  {plan.cls.binary_name}')
+        print('')
+        print('skip report:')
+        skipped = [(n, plans[n]) for n in sorted(plans) if n not in selected]
+        if not skipped:
+            print('  (none)')
+        for name, plan in skipped:
+            reason = plan.reason
+            if name in hand:
+                reason = 'already hand-ported (registered in src/)'
+            elif not reason:
+                parent = plan.cls.superclass
+                reason = (f'superclass {parent.binary_name if parent else "?"}'
+                          f' is not ported')
+            print(f'  {name}: {reason}')
+    return 0
+
+
+def message_depth(cls: JClass) -> int:
+    depth = 0
+    walk = cls.superclass
+    while walk is not None:
+        depth += 1
+        walk = walk.superclass
+    return depth
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))
