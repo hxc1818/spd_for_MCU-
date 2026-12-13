@@ -61,6 +61,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CounterBuff
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Crab
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll
 //     com.shatteredpixel.shatteredpixeldungeon.items.Heap
@@ -697,11 +698,6 @@ const bool kRegistered_0124 = spd::registerClassWithFactory(
 const bool kRegistered_0125 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero (Hero.java:197)
-const bool kRegistered_0126 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$AggressiveBarrierCooldown (Talent.java:293)
 const bool kRegistered_0127 = spd::registerClassWithFactory(

@@ -1,0 +1,407 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero
+// (SPN v4.0.3), HEADLESS CORE.
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/hero/
+//   Hero.java (2696 lines)
+//
+// WHAT THIS IS: the Hero class core -- the state the scheduler, the save
+// format and the movement code touch:
+//
+//   * the constants (MAX_LEVEL = 30, STARTING_STR = 10, TIME_TO_REST,
+//     TIME_TO_SEARCH, HUNGER_FOR_SEARCH) and the fields Hero.java declares
+//     (:213-247), with their Java defaults;
+//   * the constructor (:249-258): HP = HT = 20, STR = 10, belongings, the
+//     HERO_PRIO priority and ALLY alignment (instance initializer :199-203);
+//   * updateHT()/STR()'s headless branches (:260-292);
+//   * className() (:422-424);
+//   * spend/spendConstant/spendAndNext/spendAndNextConstant (:822-842),
+//     busy/interrupt/resume (:944-1012), next() (:2687-2691);
+//   * act()'s paralysed/resting/curAction dispatch (:844-942), actMove()
+//     (:1025-1041) and the headless getCloser() (:1819-1930);
+//   * attackTarget() (:1512-1514) and the visible-enemy accessors
+//     (:1805-1815), including the headless part of checkVisibleMobs()
+//     (:1726-1803);
+//   * earnExp()'s exp/level loop (:2022-2120) with its unported tail refused;
+//     maxExp() (:2122-2128);
+//   * storeInBundle/restoreFromBundle (:306-352) with Java's exact keys.
+//
+// FIELD NAME MAP (Java field vs Java method of the same name -- the field gets
+// the underscore, the method keeps the Java spelling; the Item.h rule):
+//
+//   Java field            C++ field          Java method that forced it
+//   int STR                STR_               int STR()
+//   boolean ready          ready_             void ready()
+//   Char attackTarget      attackTarget_      Char attackTarget()
+//   ArrayList visibleEnemies visibleEnemies_  int visibleEnemies()
+//   int attackSkill        attackSkill_       int attackSkill(Char)
+//   int defenseSkill       defenseSkill_      int defenseSkill(Char)
+//   boolean canSelfTrample canSelfTrample_    boolean canSelfTrample()
+//
+// LOUD, DOCUMENTED STUBS (each aborts naming the missing classes, never a
+// silent no-op):
+//   * the combat family: attackSkill/defenseSkill/drRoll/damageRoll/
+//     defenseProc canSurpriseAttack attackDelay attackProc glyphLevel
+//     damage defenseVerb hitSound blockSound shoot onAttackComplete -- they
+//     need rings, gear, glyphs, talents, buffs and the RNG composition of
+//     Hero.java. speed() is a SEAM instead: every unported factor is guarded
+//     and with no gear/buffs it is Java's exact result. Char::attack itself
+//     is not even declared in the port, so there is no base to override; the
+//     unported family is documented in Char.h.
+//   * death/revival: die/reallyDie/resurrect/live.
+//   * search() -- talents, buffs, traps, GameScene and ScrollOfMagicMapping.
+//   * onOperateComplete() -- keys, notes, level edits and GLog.
+//   * rest() -- talents, buffs and the sprite.
+//
+// NOT PORTED AT ALL (no ported caller; documented rather than half-ported):
+//   * handle(int cell) (:1932-2020) -- UI input, Heap, traps, level
+//     transitions and the visible-enemy list. Tests set curAction directly.
+//   * move(int, boolean) (:2341-2363) -- a sound-only override (Sample,
+//     Assets); the inherited Char::move is behaviourally identical headless.
+//   * add(Buff)/remove(Buff) (:2135-2181) -- hero messages and sprite state;
+//     the inherited Char bodies run instead.
+//   * name() (:427-433) -- HeroDisguise buff or className(); Char::name() is
+//     not declared in the port at all.
+//   * onMotionComplete() (:2398-2400) -- its only statement is
+//     GameScene.checkKeyHold(), UI-only; the inherited body is already empty.
+//   * isStarving() (:2130-2132) -- Buff.affect(Hunger), unported.
+//   * interact/talk/read/use and every scene/window action -- UI.
+//
+// SEAMS (documented reductions, not silent no-ops):
+//   * talents: Talent is unported. pointsInTalent() answers the only
+//     representable state (no talents, Java's empty-map answer 0) and
+//     restoreFromBundle() refuses a save that carries real talent points.
+//   * armorAbility: ArmorAbility is unported, so the slot is a Ref to a
+//     forward-declared class, always empty; storing/restoring one refuses.
+//   * Dungeon.hero: Dungeon::heroChar() is the Char-level seam (Dungeon.h).
+//     This class does not install it -- the owner of the hero (a test today,
+//     Dungeon::init later) does. Tests also install Actor::setHeroProvider /
+//     setHeroAliveCheck when the scheduler needs the hero.
+//   * root-package statics (Assets, Badges, Bones, GamesInProgress,
+//     SPDSettings, ShatteredPixelDungeon): unported. No empty C++ stand-in is
+//     invented for them (that would invite callers); every stub that needs one
+//     names it in its abort message.
+//
+// C++ SHADOW vs VIRTUAL: Actor::next(), Actor::spend()/spendConstant() and
+// Char::isAlive() are non-virtual in the port, so Hero::next(), Hero::spend(),
+// Hero::spendConstant() and Hero::isAlive() are SHADOWS, not overrides. Calls
+// written inside Hero bind them (Java's dispatch); calls through Actor*/Char*
+// bind the base and skip them. The gate bodies of spend/spendConstant are
+// Char's loud refusals for unported buffs, so the divergence is currently
+// unobservable; next()'s alive guard is observable only for a dead Hero.
+#pragma once
+
+#include <cstdint>
+#include <memory>
+
+#include "compat/Bundle.h"
+#include "compat/compat.h"
+#include "compat/java_list.h"
+#include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroAction.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+
+namespace levels {
+class Level;
+}
+
+namespace actors {
+
+namespace mobs {
+class Mob;
+}
+
+namespace hero {
+
+// Unported dependencies of Hero.java, forward-declared in their Java
+// packages. They are only ever named by stubs and Refs here.
+class ArmorAbility;
+class Talent;
+
+class Hero : public Char {
+public:
+	// Java: public static final int MAX_LEVEL = 30; (:205)
+	static constexpr int32_t MAX_LEVEL = 30;
+	// Java: public static final int STARTING_STR = 10; (:207)
+	static constexpr int32_t STARTING_STR = 10;
+	// Java (:209-211): private, exposed here like Challenges' constants (they
+	// are compile-time values tests pin, with no state).
+	static constexpr float TIME_TO_REST = 1.0f;
+	static constexpr float TIME_TO_SEARCH = 2.0f;
+	static constexpr float HUNGER_FOR_SEARCH = 6.0f;
+
+	// Java (:213-247). Declaration order kept; see the FIELD NAME MAP above.
+	HeroClass heroClass = HeroClass::ROGUE;
+	HeroSubClass subClass = HeroSubClass::NONE;
+
+	// Java: public ArmorAbility armorAbility = null; (:215). Unported type:
+	// always empty in this build.
+	spd::Ref<ArmorAbility> armorAbility;
+
+	// Java: private int attackSkill = 10; (:219)
+	int32_t attackSkill_ = 10;
+	// Java: private int defenseSkill = 5; (:220)
+	int32_t defenseSkill_ = 5;
+
+	// Java: public boolean ready = false; (:222)
+	bool ready_ = false;
+	// Java: public boolean damageInterrupt = true; (:223)
+	bool damageInterrupt = true;
+	// Java: public HeroAction curAction = null; (:224)
+	spd::Ref<HeroAction> curAction;
+	// Java: public HeroAction lastAction = null; (:225)
+	spd::Ref<HeroAction> lastAction;
+
+	// Java: public boolean resting = false; (:230)
+	bool resting = false;
+
+	// Java: public Belongings belongings; (:232) -- a value member here.
+	Belongings belongings;
+
+	// Java: public int STR; (:234)
+	int32_t STR_ = 0;
+
+	// Java: public float awareness; (:236)
+	float awareness = 0.0f;
+
+	// Java: public int lvl = 1; (:238) / public int exp = 0; (:239)
+	int32_t lvl = 1;
+	int32_t exp = 0;
+
+	// Java: public int HTBoost = 0; (:241)
+	int32_t HTBoost = 0;
+
+	// Java: public ArrayList<Mob> mindVisionEnemies = new ArrayList<>(); (:247)
+	spd::ArrayList<spd::Ref<mobs::Mob>> mindVisionEnemies;
+
+	// Java: public boolean waitOrPickup = false; (:1123)
+	bool waitOrPickup = false;
+
+	Hero();
+	~Hero() override = default;
+
+	// Java class name, for the save registry.
+	const char* javaClassName() const override;
+
+	// -----------------------------------------------------------------
+	// Stats (:260-292).
+	// -----------------------------------------------------------------
+
+	// Java: public void updateHT(boolean boostHP) (:260-275). Headless branch:
+	// RingOfMight's multiplier is 1 with no ring (a non-null ring refuses) and
+	// the ElixirOfMight.HTBoost buff cannot exist here (a non-null one
+	// refuses), so the base formula is Java's exact result.
+	void updateHT(bool boostHP);
+
+	// Java: public int STR() (:277-292). RingOfMight's bonus, AdrenalineSurge
+	// and the STRONGMAN talent are unported; each is guarded/documented in
+	// Hero.cpp. With no gear/buffs/talents this is exactly `STR`.
+	int32_t STR() const;
+
+	// -----------------------------------------------------------------
+	// Save (:294-352). Keys are Java's verbatim.
+	// -----------------------------------------------------------------
+	void storeInBundle(spd::Bundle& bundle) const override;
+	void restoreFromBundle(spd::Bundle& bundle) override;
+
+	// Java: public static void preview(GamesInProgress.Info info, Bundle
+	// bundle) (:354-365) -- LOUD STUB: GamesInProgress.Info is unported, so
+	// the parameter is reduced to the bundle.
+	static void preview(spd::Bundle& bundle);
+
+	// -----------------------------------------------------------------
+	// Talents (:367-420) -- SEAM. Talent is unported; the only representable
+	// state is an empty talent map, whose Java answers are 0/false. The save
+	// layer refuses a bundle with real talent points.
+	// -----------------------------------------------------------------
+	bool hasTalent(const char* talentName);
+	int32_t pointsInTalent(const char* talentName);
+
+	// -----------------------------------------------------------------
+	// Identity (:422-424).
+	// -----------------------------------------------------------------
+	spd::String className() const;
+
+	// -----------------------------------------------------------------
+	// Time (:822-842). Public shadows of Char's protected members, exactly
+	// like Java (Char declares them protected, Hero overrides them public).
+	// -----------------------------------------------------------------
+	void spend(float time);
+	void spendConstant(float time);
+	void spendAndNextConstant(float time);
+	void spendAndNext(float time);
+
+	// -----------------------------------------------------------------
+	// The turn (:844-1041).
+	// -----------------------------------------------------------------
+	bool act() override;
+
+	// Java: public void busy() (:944-946)
+	void busy();
+
+	// Java: public void interrupt() (:996-1005)
+	void interrupt();
+	// Java: public void resume() (:1007-1012)
+	void resume();
+
+	// Java: @Override public void next() (:2687-2691) -- a SHADOW here (see
+	// the header note).
+	void next();
+
+	// Java: public Char attackTarget() (:1512-1514)
+	Char* attackTarget();
+
+	// Java: public void rest(boolean fullRest) (:1516-1532) -- LOUD STUB:
+	// talents, HoldFast/PatientStrike buffs and the sprite.
+	void rest(bool fullRest);
+
+	// -----------------------------------------------------------------
+	// Visible enemies (:1726-1815).
+	// -----------------------------------------------------------------
+	int32_t visibleEnemies() const;
+	spd::Ref<mobs::Mob> visibleEnemy(int32_t index) const;
+	spd::ArrayList<spd::Ref<mobs::Mob>> getVisibleEnemies() const;
+
+	// Java: public void checkVisibleMobs() (:1726-1803). Ported for an empty
+	// or fully invisible mob set; a visible mob hits QuickSlotButton/Ballistica
+	// or Notes and refuses (see Hero.cpp).
+	void checkVisibleMobs();
+
+	// -----------------------------------------------------------------
+	// Experience (:2022-2128).
+	// -----------------------------------------------------------------
+
+	// Java: public void earnExp(int exp, Class source) (:2022-2120). `source`
+	// is the dotted Java class name (nullptr == Java null), the -fno-rtti
+	// reduction. The exp/level loop is real; the buff/item/UI tails refuse.
+	void earnExp(int32_t exp, const char* sourceClassName);
+
+	// Java: public int maxExp() (:2122-2124)
+	int32_t maxExp() const;
+	// Java: public static int maxExp(int lvl) (:2126-2128)
+	static int32_t maxExp(int32_t lvl);
+
+	// Java: public boolean search(boolean intentional) (:2502-2651) -- LOUD
+	// STUB: talents, Foresight/Talisman buffs, traps, GameScene and
+	// ScrollOfMagicMapping. Virtual like Java, so a test double can replace it
+	// while exercising getCloser().
+	virtual bool search(bool intentional);
+
+	// -----------------------------------------------------------------
+	// Char overrides that are LOUD STUBS here (see the header list).
+	// -----------------------------------------------------------------
+	int32_t attackSkill(Char* target) override;
+	int32_t defenseSkill(Char* enemy) override;
+	int32_t drRoll() override;
+	int32_t damageRoll() override;
+	int32_t defenseProc(Char* enemy, int32_t damage) override;
+	bool canSurpriseAttack() override;
+	float speed() override;
+
+	void onAttackComplete() override;
+	void onOperateComplete() override;
+
+	// Java: @Override public void die(Object cause) (:2183-2249) -- LOUD
+	// STUB (Char::die is virtual and takes no cause in the port).
+	void die() override;
+
+	// Java: @Override public boolean isAlive() (:2328-2338) -- SHADOW, see
+	// the header note.
+	bool isAlive() const;
+
+	// Java: public static void reallyDie(Object cause) (:2253-2327) -- LOUD
+	// STUB; the cause is the dotted class name.
+	static void reallyDie(const char* causeClassName);
+
+	// Java: public void resurrect() (:2653-2685) -- LOUD STUB.
+	void resurrect();
+
+	// Java: public void live() (:456-462) -- LOUD STUB.
+	void live();
+
+	// -----------------------------------------------------------------
+	// Methods Hero.java overrides on Char members the port has no base
+	// declaration for. Each is a LOUD STUB with the reduced signature.
+	// -----------------------------------------------------------------
+	// Java: public int attackProc(Char enemy, int damage) (:1534-...)
+	int32_t attackProc(Char* enemy, int32_t damage);
+	// Java: public int glyphLevel(Class<? extends Armor.Glyph> cls)
+	// (:1626-...). The class is the dotted name (-fno-rtti).
+	int32_t glyphLevel(const char* glyphClassName);
+	// Java: public void damage(int dmg, Object src) (:1639-...). The source is
+	// the dotted class name.
+	void damage(int32_t dmg, const char* srcClassName);
+	// Java: public String defenseVerb() (:617-644)
+	spd::String defenseVerb();
+	// Java: public void hitSound(float pitch) (:435-445)
+	void hitSound(float pitch);
+	// Java: public boolean blockSound(float pitch) (:447-454)
+	bool blockSound(float pitch);
+	// Java: public float attackDelay() (:790-820)
+	float attackDelay();
+	// Java: public boolean shoot(Char enemy, MissileWeapon wep) (:475-498).
+	// MissileWeapon is unported; the ported weapon base stands in.
+	bool shoot(Char* enemy, items::KindOfWeapon* wep);
+
+private:
+	// Java: private boolean canSelfTrample = false; (:1014)
+	bool canSelfTrample_ = false;
+	// Java: private boolean walkingToVisibleTrapInFog = false; (:1817)
+	bool walkingToVisibleTrapInFog = false;
+	// Java: private Char attackTarget; (:228) -- see the FIELD NAME MAP.
+	Char* attackTarget_ = nullptr;
+	// Java: private ArrayList<Mob> visibleEnemies; (:243)
+	spd::ArrayList<spd::Ref<mobs::Mob>> visibleEnemies_;
+
+	// Java: private void ready() (:948-994). The flag updates are real; the
+	// UI calls are rendering-only, and the VaultLevel warning needs unported
+	// classes (see Hero.cpp).
+	void ready();
+
+	// Java: private boolean actMove(HeroAction.Move action) (:1025-1041)
+	bool actMove(HeroAction::Move& action);
+
+	// Java: private boolean getCloser(int target) (:1819-1930). Headless: the
+	// path/adjacency decisions and the move are Java's; the sprite, Chasm,
+	// GreaterHaste, Momentum and trap branches refuse, and search() is the
+	// normal (stubbed) virtual call.
+	bool getCloser(int32_t target);
+
+	// Java: public boolean canSelfTrample() (:1015-1023)
+	bool canSelfTrample();
+
+	// The remaining curAction handlers (:1043-1467), all LOUD STUBS.
+	bool actInteract(HeroAction::Interact& action);
+	bool actBuy(HeroAction::Buy& action);
+	bool actPickUp(HeroAction::PickUp& action);
+	bool actOpenChest(HeroAction::OpenChest& action);
+	bool actUnlock(HeroAction::Unlock& action);
+	bool actMine(HeroAction::Mine& action);
+	bool actTransition(HeroAction::LvlTransition& action);
+	bool actAttack(HeroAction::Attack& action);
+	bool actAlchemy(HeroAction::Alchemy& action);
+
+	// Dungeon.level for the direct dereferences above: Java NPEs on null, the
+	// port refuses loudly instead of dereferencing a null Ref.
+	levels::Level& requireLevel();
+
+	// Java NPEs/AIOOBEs on a null or stale fieldOfView; the port refuses.
+	bool fovAt(int32_t cell) const;
+};
+
+}  // namespace hero
+}  // namespace actors
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

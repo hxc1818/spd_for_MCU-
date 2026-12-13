@@ -1,0 +1,241 @@
+// Fatal-path tests for the Hero core.
+//
+// WHY A SUBPROCESS
+//   spd::throwJavaException() logs and aborts the process; there is no
+//   catching it. This binary re-executes itself as a child with the case name
+//   as argv[1]; the parent only accepts "the child died" as a pass. A child
+//   that survives returns the sentinel 42, so a missing fatal call is
+//   distinguishable from an expected crash.
+//
+// WHAT IS FATAL ON PURPOSE (each one pins a refusal Hero.cpp documents):
+//   * act-no-level        -- Dungeon.level dereference with no level;
+//   * search              -- the unported search body;
+//   * die/resurrect/live  -- the death and revival families;
+//   * attack-skill        -- the combat family;
+//   * operate-complete    -- keys/notes/level edits;
+//   * visible-empty       -- index % 0 on an empty visible list;
+//   * restore-ability     -- a save carrying an ArmorAbility;
+//   * restore-talents     -- a save carrying real talent points;
+//   * belongings-restore-ring -- a save carrying an unported Ring slot;
+//   * earn-exp-level      -- the level-up tail (Badges);
+//   * preview             -- GamesInProgress::Info;
+//   * hero-char-unwired   -- Dungeon.hero set with no heroChar provider;
+//   * act-visible-mob     -- checkVisibleMobs' target selection.
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <string>
+
+#include "HeroFixture.h"
+#include "TestLevel.h"
+#include "compat/Bundle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+
+#if defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#else
+#include <unistd.h>
+#endif
+
+namespace {
+
+namespace game = spd::game::com::shatteredpixel::shatteredpixeldungeon;
+namespace actors = game::actors;
+namespace hero = actors::hero;
+namespace mobs = actors::mobs;
+
+// A concrete Mob for the visible-enemy case (Mob's javaClassName is pure).
+class FatalMob : public mobs::Mob {
+public:
+	const char* javaClassName() const override {
+		return "com.testhero.FatalMob";
+	}
+};
+
+// -- the cases: each one MUST abort ------------------------------------------
+
+void caseActNoLevel() {
+	testhero::resetWorld();
+	hero::Hero h;
+	h.act();
+}
+
+void caseSearch() {
+	hero::Hero h;
+	h.search(true);
+}
+
+void caseDie() {
+	hero::Hero h;
+	h.die();
+}
+
+void caseResurrect() {
+	hero::Hero h;
+	h.resurrect();
+}
+
+void caseLive() {
+	hero::Hero h;
+	h.live();
+}
+
+void caseAttackSkill() {
+	hero::Hero h;
+	h.attackSkill(nullptr);
+}
+
+void caseOperateComplete() {
+	hero::Hero h;
+	h.onOperateComplete();
+}
+
+void caseVisibleEmpty() {
+	hero::Hero h;
+	h.visibleEnemy(0);
+}
+
+void caseRestoreAbility() {
+	hero::Hero h;
+	spd::Bundle bundle;
+	bundle.putString("armorAbility", "anything");
+	h.restoreFromBundle(bundle);
+}
+
+void caseRestoreTalents() {
+	hero::Hero h;
+	spd::Bundle bundle;
+	spd::Bundle tier;
+	tier.putInt("some_talent", 1);
+	bundle.putBundle("talents_tier_1", tier);
+	h.restoreFromBundle(bundle);
+}
+
+void caseBelongingsRestoreRing() {
+	hero::Hero h;
+	spd::Bundle bundle;
+	bundle.putString("ring", "anything");
+	h.belongings.restoreFromBundle(bundle);
+}
+
+void caseEarnExpLevel() {
+	hero::Hero h;
+	// lvl 1 maxExp is 10: exactly enough to level up and hit the tail.
+	h.earnExp(10, nullptr);
+}
+
+void casePreview() {
+	spd::Bundle bundle;
+	hero::Hero::preview(bundle);
+}
+
+void caseHeroCharUnwired() {
+	testhero::resetWorld();
+	game::Dungeon::hero = spd::makeRef<hero::Hero>();
+	game::Dungeon::setHeroCharProvider(nullptr);
+	game::Dungeon::heroChar();
+}
+
+void caseActVisibleMob() {
+	testhero::resetWorld();
+	const auto level = testhero::makeOpenLevel(8, 8);
+	level->heroFOV[27] = 1;
+
+	const auto mob = spd::makeRef<FatalMob>();
+	mob->pos = 27;
+	level->mobs.add(mob);
+
+	testhero::TestHero h;
+	h.pos = 26;
+	h.ready_ = true;
+	h.act();
+}
+
+struct Case {
+	const char* name;
+	void (*fn)();
+};
+
+const Case kCases[] = {
+	{"act-no-level", caseActNoLevel},
+	{"search", caseSearch},
+	{"die", caseDie},
+	{"resurrect", caseResurrect},
+	{"live", caseLive},
+	{"attack-skill", caseAttackSkill},
+	{"operate-complete", caseOperateComplete},
+	{"visible-empty", caseVisibleEmpty},
+	{"restore-ability", caseRestoreAbility},
+	{"restore-talents", caseRestoreTalents},
+	{"belongings-restore-ring", caseBelongingsRestoreRing},
+	{"earn-exp-level", caseEarnExpLevel},
+	{"preview", casePreview},
+	{"hero-char-unwired", caseHeroCharUnwired},
+	{"act-visible-mob", caseActVisibleMob},
+};
+
+// -- re-exec plumbing --------------------------------------------------------
+
+std::string selfExePath() {
+#if defined(_WIN32)
+	char buf[MAX_PATH];
+	DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
+	if (n == 0 || n >= MAX_PATH) return std::string();
+	return std::string(buf, n);
+#else
+	char buf[4096];
+	ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
+	if (n <= 0) return std::string();
+	buf[n] = '\0';
+	return std::string(buf, static_cast<size_t>(n));
+#endif
+}
+
+const int kSurvived = 42;  // child walked into the case and lived: a BUG
+const int kBadCase = 43;   // parent handed the child an unknown case
+
+int runChild(const char* name) {
+	for (const Case& c : kCases) {
+		if (std::string(c.name) == name) {
+			std::fprintf(stderr, "fatal-case %s: entering\n", name);
+			c.fn();
+			std::fprintf(stderr, "fatal-case %s: SURVIVED, expected abort\n",
+			             name);
+			return kSurvived;
+		}
+	}
+	std::fprintf(stderr, "fatal-case: no such case '%s'\n", name);
+	return kBadCase;
+}
+
+int runParent(const std::string& exe) {
+	int failures = 0;
+	for (const Case& c : kCases) {
+		const std::string cmd = "\"" + exe + "\" " + c.name;
+		const int rc = std::system(cmd.c_str());
+		const bool died = rc != 0 && rc != kSurvived && rc != kBadCase;
+		std::printf("  %-24s -> child exit %d (%s)\n", c.name, rc,
+		            died ? "aborted as expected" : "DID NOT ABORT");
+		if (!died) ++failures;
+	}
+	return failures == 0 ? 0 : 1;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+	if (argc > 1) return runChild(argv[1]);
+
+	const std::string exe = selfExePath();
+	if (exe.empty()) {
+		std::fprintf(stderr, "FAIL: cannot locate this binary for re-exec\n");
+		return 1;
+	}
+	return runParent(exe);
+}
