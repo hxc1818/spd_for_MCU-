@@ -17,8 +17,9 @@
 //     class the depth/branch table picked.
 //   * Dungeon::init/saveGame/loadGame/deleteGame/preview/observe/switchLevel:
 //     loud stubs naming Hero, items, scenes and the save stack.
-//   * Level::drop/createMob/activateTransition/pressCell: loud stubs naming
-//     Item/Heap/Mob/Hero/Trap/...
+//   * Level::drop/createMob/activateTransition: loud stubs naming
+//     Item/Heap/Mob/Hero/Trap/...; pressCell is a partial port that still
+//     refuses on unported terrain/traps/plants (the case steps on a trap).
 //   * Level::restoreFromBundle(): an old save version is Java's
 //     RuntimeException("old save"); a heap element goes through the registry
 //     and aborts naming com...items.Heap.
@@ -133,6 +134,10 @@ void caseLevelPressCell() {
         spd::makeRef<testdungeon::TestLevel>();
     level->setSize(3, 3);
     level->buildFlagMaps();
+    // pressCell is now a partial port: a plain floor cell is a faithful no-op,
+    // so this case has to step on something that still refuses. A trap cell
+    // needs Trap::trigger (unported).
+    level->map[4] = levels::Terrain::TRAP;
     level->pressCell(4);
 }
 

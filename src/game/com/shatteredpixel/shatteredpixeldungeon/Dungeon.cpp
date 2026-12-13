@@ -3,11 +3,13 @@
 // stub.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 
+#include <algorithm>
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -18,6 +20,8 @@ namespace game {
 namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
+
+using spd::game::com::watabou::utils::BArray;
 
 // ---------------------------------------------------------------------------
 // Statics (:182-214). Java's field initial values are all zero/false/empty;
@@ -52,6 +56,25 @@ bool Dungeon::dailyReplay = false;
 spd::String Dungeon::customSeedText;
 int64_t Dungeon::seed = 0;
 int64_t Dungeon::lastPlayed = 0;
+
+namespace {
+// SEAM: Dungeon.hero as a Char -- see Dungeon.h. Default: no hero.
+Dungeon::HeroCharProvider g_heroCharProvider = nullptr;
+
+// Java: private static boolean[] passable; (:1025) -- one shared scratch
+// array, returned by findPassable and mutated by callers (Dungeon.flee).
+spd::game::com::watabou::utils::BoolArray g_passable;
+
+// Buff names findPassable()/flee() query. The buffs themselves are unported;
+// the exact dotted names are the -fno-rtti class identity (Buff.h's rule).
+const char* const AMOK =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok";
+const char* const TERROR =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror";
+const char* const DREAD =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread";
+
+}  // namespace
 
 namespace {
 
@@ -511,6 +534,179 @@ void Dungeon::dropToChasm(spd::Ref<items::Item> item) {
 		dropped = droppedItems.find(d);
 	}
 	dropped->add(item);
+}
+
+// ---------------------------------------------------------------------------
+// Hero seam (Dungeon.java:185)
+// ---------------------------------------------------------------------------
+
+void Dungeon::setHeroCharProvider(HeroCharProvider provider) {
+	g_heroCharProvider = provider;
+}
+
+// Hero is not representable as a Char in this build (see Dungeon.h). A null
+// provider means "no hero"; a set `hero` with no provider is a wiring bug and
+// is refused rather than silently treated as no hero.
+actors::Char* Dungeon::heroChar() {
+	if (g_heroCharProvider != nullptr) {
+		return g_heroCharProvider();
+	}
+	if (Dungeon::hero != nullptr) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"Dungeon::heroChar(): Dungeon.hero is set but no heroChar provider "
+			"is installed. Hero is not ported; install a provider with "
+			"Dungeon::setHeroCharProvider().");
+	}
+	return nullptr;
+}
+
+// ---------------------------------------------------------------------------
+// Pathing (:1025-1094)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+// Java: private static void setupPassable() (:1027-1032)
+void setupPassable(int length) {
+	if (g_passable.size() != static_cast<size_t>(length)) {
+		g_passable.assign(static_cast<size_t>(length), 0);
+	} else {
+		BArray::setFalse(g_passable);
+	}
+}
+
+// Java's unchecked array reads throw ArrayIndexOutOfBoundsException; the port
+// refuses loudly instead of reading out of bounds.
+void checkPathArray(const spd::game::com::watabou::utils::BoolArray& a,
+                    int length, const char* what) {
+	if (a.size() < static_cast<size_t>(length)) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"Dungeon: %s is shorter than Dungeon.level.length()", what);
+	}
+}
+
+}  // namespace
+
+// Java: public static boolean[] findPassable(Char ch, boolean[] pass,
+//         boolean[] vis, boolean chars) (:1034-1036)
+spd::game::com::watabou::utils::BoolArray& Dungeon::findPassable(
+	actors::Char& ch, spd::game::com::watabou::utils::BoolArray& pass,
+	spd::game::com::watabou::utils::BoolArray& vis, bool chars) {
+	return findPassable(ch, pass, vis, chars, chars);
+}
+
+// Java: findPassable(..., boolean considerLarge) (:1038-1061)
+spd::game::com::watabou::utils::BoolArray& Dungeon::findPassable(
+	actors::Char& ch, spd::game::com::watabou::utils::BoolArray& pass,
+	spd::game::com::watabou::utils::BoolArray& vis, bool chars,
+	bool considerLarge) {
+	if (!Dungeon::level) {
+		spd::throwJavaException("NullPointerException",
+			"Dungeon::findPassable(): Dungeon.level is null");
+	}
+	levels::Level& level = *Dungeon::level;
+	const int length = level.length();
+	setupPassable(length);
+	checkPathArray(pass, length, "findPassable's pass");
+	checkPathArray(vis, length, "findPassable's vis");
+
+	if (ch.flying || ch.buff(AMOK) != nullptr) {
+		BArray::or_(pass, level.avoid, g_passable);
+	} else {
+		std::copy(pass.begin(), pass.begin() + length, g_passable.begin());
+	}
+
+	if (considerLarge && actors::Char::hasProp(&ch, actors::Char::Property::LARGE)) {
+		BArray::and_(g_passable, level.openSpace, g_passable);
+	}
+
+	ch.modifyPassable(g_passable);
+
+	if (chars) {
+		for (const spd::Ref<actors::Actor>& c : actors::Actor::chars()) {
+			actors::Char* const cc = c->asChar();
+			SPD_ASSERT(cc != nullptr, "Dungeon::findPassable: chars() held a non-Char");
+			const int at = cc->charPos();
+			if (at >= 0 && at < length && vis[static_cast<size_t>(at)]) {
+				g_passable[static_cast<size_t>(at)] = 0;
+			}
+		}
+	}
+
+	return g_passable;
+}
+
+// Java: public static PathFinder.Path findPath(Char ch, int to,
+//         boolean[] pass, boolean[] vis, boolean chars) (:1063-1067)
+std::optional<spd::game::com::watabou::utils::PathFinder::Path>
+Dungeon::findPath(actors::Char& ch, int to,
+                  spd::game::com::watabou::utils::BoolArray& pass,
+                  spd::game::com::watabou::utils::BoolArray& vis, bool chars) {
+	spd::game::com::watabou::utils::PathFinder::Path out;
+	if (!spd::game::com::watabou::utils::PathFinder::find(
+			ch.pos, to, findPassable(ch, pass, vis, chars), out)) {
+		return std::nullopt;
+	}
+	return out;
+}
+
+// Java: public static int findStep(Char ch, int to, boolean[] pass,
+//         boolean[] visible, boolean chars) (:1069-1077)
+int Dungeon::findStep(actors::Char& ch, int to,
+                      spd::game::com::watabou::utils::BoolArray& pass,
+                      spd::game::com::watabou::utils::BoolArray& visible,
+                      bool chars) {
+	if (!Dungeon::level) {
+		spd::throwJavaException("NullPointerException",
+			"Dungeon::findStep(): Dungeon.level is null");
+	}
+	if (Dungeon::level->adjacent(ch.pos, to)) {
+		if (actors::Actor::findChar(to) == nullptr) {
+			if (to < 0 || to >= Dungeon::level->length() ||
+			    static_cast<size_t>(to) >= pass.size()) {
+				spd::throwJavaException(
+					"ArrayIndexOutOfBoundsException",
+					"Dungeon::findStep(): pass[%d] is outside the level", to);
+			}
+			return pass[static_cast<size_t>(to)] ? to : -1;
+		}
+		return -1;
+	}
+	return spd::game::com::watabou::utils::PathFinder::getStep(
+		ch.pos, to, findPassable(ch, pass, visible, chars));
+}
+
+// Java: public static int flee(Char ch, int from, boolean[] pass,
+//         boolean[] visible, boolean chars) (:1079-1094)
+int Dungeon::flee(actors::Char& ch, int from,
+                  spd::game::com::watabou::utils::BoolArray& pass,
+                  spd::game::com::watabou::utils::BoolArray& visible,
+                  bool chars) {
+	spd::game::com::watabou::utils::BoolArray& passable =
+		findPassable(ch, pass, visible, false, true);
+	if (ch.pos < 0 || static_cast<size_t>(ch.pos) >= passable.size()) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+			"Dungeon::flee(): ch.pos %d is outside the level", ch.pos);
+	}
+	passable[static_cast<size_t>(ch.pos)] = 1;
+
+	// chars affected by terror have a shorter lookahead and can't approach
+	// the fear source
+	const bool canApproachFromPos =
+		ch.buff(TERROR) == nullptr && ch.buff(DREAD) == nullptr;
+	const int lookahead = canApproachFromPos ? 8 : 4;
+	int step = spd::game::com::watabou::utils::PathFinder::getStepBack(
+		ch.pos, from, lookahead, passable, canApproachFromPos);
+
+	// only consider chars impassable if our retreat step runs into them
+	while (step != -1 && actors::Actor::findChar(step) != nullptr && chars) {
+		passable[static_cast<size_t>(step)] = 0;
+		step = spd::game::com::watabou::utils::PathFinder::getStepBack(
+			ch.pos, from, lookahead, passable, canApproachFromPos);
+	}
+	return step;
 }
 
 // ---------------------------------------------------------------------------
