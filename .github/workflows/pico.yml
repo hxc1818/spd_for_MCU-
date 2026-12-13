@@ -13,10 +13,10 @@ on:
   # repository through this workflow.
 
 concurrency:
-  # Scoped per workflow: see the note in pc.yml. pc and pico publish to the same
-  # branch and must not cancel each other.
+  # cancel-in-progress false for the same reason as pc.yml: a cancelled run never
+  # reaches `publish`, and `if: always()` cannot rescue it.
   group: pico-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   PICO_SDK_VERSION: "2.1.0"
@@ -54,7 +54,19 @@ jobs:
           cat out/pico/build.log
 
       - name: Static checks
-        run: python3 tools/check_cmake.py
+        # Advisory here: pc.yml gates the merge on these. On pico it must never
+        # be the reason the firmware build produces no diagnostic output, which
+        # is exactly what happened - the job died here and build.log contained
+        # only the 33-byte breadcrumb.
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          echo "=== static checks ===" | tee -a out/pico/build.log
+          python3 tools/check_cmake.py 2>&1 | tee -a out/pico/build.log || \
+            echo "::warning::cmake static checks failed (advisory on pico)"
+          python3 tools/check_includes.py 2>&1 | tee -a out/pico/build.log || \
+            echo "::warning::include checks failed (advisory on pico)"
+          exit 0
 
       - name: Install arm-none-eabi toolchain
         run: |
@@ -146,6 +158,9 @@ jobs:
           mkdir -p out/pico
           # Record the commit these artifacts were built from (see docs/CI.md).
           printf '%s\n' "${GITHUB_SHA}" > out/pico/commit.txt
+          # Guarantee both canonical files exist even after a total failure.
+          [ -f out/pico/build.log ] || : > out/pico/build.log
+          [ -f out/pico/size.txt ] || : > out/pico/size.txt
           # Canonical files first, so the artifact is never empty-and-missing.
           : > out/pico/build.log.tmp
           [ -f out/pico/build.log ] && cat out/pico/build.log \
@@ -195,6 +210,25 @@ jobs:
     permissions:
       contents: write
     steps:
+      # LIVENESS PROOF: written before anything can fail. Absence proves this
+      # job never ran; presence proves it did, and records each dependency's
+      # result. See docs/CI.md.
+      - name: Publish liveness record
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts
+          {
+            echo "workflow=pico"
+            echo "job=publish"
+            echo "started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "commit=${GITHUB_SHA:-unknown}"
+            echo "event=${GITHUB_EVENT_NAME:-unknown}"
+            echo "run_id=${GITHUB_RUN_ID:-unknown}"
+            echo "needs.firmware.result=${{ needs.firmware.result }}"
+          } > artifacts/pico-publish-ran.txt
+          cat artifacts/pico-publish-ran.txt
+
       # Same design rule as pc.yml: nothing but the push may fail this job. A
       # failed build is when report.md matters most.
       - uses: actions/checkout@v4
@@ -330,6 +364,8 @@ jobs:
           path: |
             artifacts/report.md
             artifacts/status.json
+            artifacts/pico-publish-ran.txt
+            artifacts/pico/commit.txt
             push-error.txt
             push.log
           if-no-files-found: warn

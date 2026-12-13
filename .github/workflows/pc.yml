@@ -248,6 +248,31 @@ jobs:
       # failure. The push is the only step whose failure is real information.
       # ---------------------------------------------------------------------
 
+      # ------------------------------------------------------------------
+      # LIVENESS PROOF. Written before anything else can fail, and uploaded
+      # with if: always(). Its absence proves "the publish job never ran";
+      # its presence proves it ran, and records what each dependency did.
+      # Without this, "publish never ran" and "publish ran and failed" are
+      # indistinguishable from the branch alone - which cost several rounds.
+      # ------------------------------------------------------------------
+      - name: Publish liveness record
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts
+          {
+            echo "workflow=pc"
+            echo "job=publish"
+            echo "started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "commit=${GITHUB_SHA:-unknown}"
+            echo "event=${GITHUB_EVENT_NAME:-unknown}"
+            echo "run_id=${GITHUB_RUN_ID:-unknown}"
+            echo "needs.build-and-test.result=${{ needs.build-and-test.result }}"
+            echo "needs.float-determinism-guard.result=${{ needs.float-determinism-guard.result }}"
+            echo "needs.static-checks.result=${{ needs.static-checks.result }}"
+          } > artifacts/pc-publish-ran.txt
+          cat artifacts/pc-publish-ran.txt
+
       # persist-credentials: false is load-bearing. Left on, checkout writes an
       # http.extraheader helper into the local git config, and the later push to
       # a URL carrying x-access-token then competes with it and 403s - which
@@ -375,6 +400,8 @@ jobs:
           path: |
             artifacts/report.md
             artifacts/status.json
+            artifacts/pc-publish-ran.txt
+            artifacts/pc/commit.txt
             push-error.txt
             push.log
           if-no-files-found: warn

@@ -139,6 +139,18 @@ def job_status_from_files(files: dict[str, Path], logs: list[Path]) -> dict:
     }
 
 
+def find_liveness(root: Path) -> dict[str, str]:
+    """Read pc-publish-ran.txt / pico-publish-ran.txt, if present."""
+    out: dict[str, str] = {}
+    for p in sorted(root.rglob('*publish-ran.txt')):
+        name = 'pc' if p.name.startswith('pc') else 'pico'
+        try:
+            out[name] = p.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            out[name] = ''
+    return out
+
+
 # A commit SHA as written by the workflows into their logs, so a report can tell
 # which commit the binaries came from.
 SHA_LINE = re.compile(
@@ -306,6 +318,51 @@ def build_report(root: Path, max_errors: int, max_lines: int) -> tuple[str, dict
     add(f"Compiler errors: **{n_errors}**"
         + (f" (truncated at {max_errors})" if truncated else ""))
     add('')
+
+    # ------------------------------------------------------------- liveness --
+    # "publish never ran" and "publish ran and failed" look identical from the
+    # branch alone. The liveness file distinguishes them, so report it.
+    live = sorted(root.rglob('*publish-ran.txt'))
+    add('## Publish-job liveness')
+    add('')
+    current_any = False
+    if live:
+        for p in live:
+            try:
+                rel = p.relative_to(root).as_posix()
+            except ValueError:
+                rel = p.name
+            body = p.read_text(encoding='utf-8', errors='replace')
+            # A preserved liveness file from an older run must not be read as
+            # proof that THIS commit published. Say which one it is.
+            m = re.search(r'^commit=([0-9a-f]+)$', body, re.M)
+            live_sha = m.group(1) if m else ''
+            current = sha_matches(live_sha, publishing_sha) if live_sha else False
+            current_any = current_any or current
+            if current:
+                add(f"`{rel}` - **this commit's** publish job ran.")
+            else:
+                add(f"`{rel}` - from an **older run** "
+                    f"(`{live_sha[:12] or 'unknown'}`), not this commit.")
+            add('')
+            add('```')
+            for line in body.splitlines()[:20]:
+                add(line)
+            add('```')
+            add('')
+        if not current_any:
+            add('> [!IMPORTANT]')
+            add('> **None of the liveness records match this commit.** The '
+                'artifacts above are therefore stale - published by earlier '
+                'runs. Do not conclude anything about the current commit '
+                'from them.')
+            add('')
+    else:
+        add('No `*-publish-ran.txt` found. That means **no publish job has ever '
+            'completed its first step** - so the contents below are all that '
+            'previous runs left behind, and the current commit has not '
+            'published anything. Do not treat the rows above as current.')
+        add('')
 
     if order:
         add('## Errors by file')

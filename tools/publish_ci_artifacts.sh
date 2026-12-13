@@ -121,6 +121,9 @@ merge_and_push() {
     [ -s status.json ] || printf '{}\n' > status.json
 
     # 3. assemble the orphan branch
+    #    Remove only VCS/build litter. The liveness files (*-publish-ran.txt)
+    #    must survive: they are the proof that this job ran, and they are how a
+    #    report distinguishes "never ran" from "ran and failed".
     rm -rf .git _previous build .cache CMakeCache.txt 2>/dev/null || true
     git config --local --unset-all http.https://github.com/.extraheader 2>/dev/null || true
     git init -q . || return 1

@@ -191,6 +191,34 @@ for name in ('pc.yml', 'pico.yml'):
     if name == 'pico.yml' and 'pico job started' not in text:
         problems.append(f"{name}: no start-of-job breadcrumb in the build log")
 
+    # Liveness proof: a file written by the publish job before it can fail, so
+    # "publish never ran" is distinguishable from "publish ran and failed".
+    if f'{name.split(".")[0]}-publish-ran.txt' not in text:
+        problems.append(
+            f"{name}: no publish liveness record. Without it, 'the publish job "
+            "never ran' and 'it ran and failed' are indistinguishable from the "
+            "branch alone.")
+
+    # A cancelled run never reaches `publish`, and `if: always()` cannot rescue
+    # it. cancel-in-progress: true silently guarantees the publish job starves
+    # whenever pushes are frequent.
+    wconc = doc.get('concurrency') or {}
+    if isinstance(wconc, dict) and wconc.get('cancel-in-progress') is True:
+        problems.append(
+            f"{name}: workflow concurrency.cancel-in-progress is true - a "
+            "cancelled run never reaches publish, so the branch goes stale")
+
+    # Advisory checks must not be able to abort the pico build before it has
+    # produced any diagnostic output.
+    if name == 'pico.yml':
+        for step in jobs.get('firmware', {}).get('steps', []) or []:
+            if isinstance(step, dict) and 'Static checks' == str(step.get('name')):
+                if step.get('continue-on-error') is not True:
+                    problems.append(
+                        f"{name}: 'Static checks' must be continue-on-error on "
+                        "the pico job, or it kills the build before any "
+                        "diagnostic output exists")
+
 # ---- the two workflows must publish disjoint, documented paths ----------
 # Format-tolerant: the invocation is wrapped across lines in both files.
 for name, want in (('pc.yml', ['pc', 'report.md', 'status.json']),

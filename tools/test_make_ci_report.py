@@ -157,6 +157,51 @@ def main():
         failures += 1
     _sh.rmtree(t, ignore_errors=True)
 
+    # ---- liveness: "never ran" vs "ran" vs "ran, but stale" --------------
+    def run_with_liveness(live_text, env_sha):
+        t = tempfile.mkdtemp()
+        art = Path(t) / 'a'
+        (art / 'pc').mkdir(parents=True)
+        (art / 'pc' / 'build.log').write_text('configure ok\n')
+        if live_text is not None:
+            (art / 'pc-publish-ran.txt').write_text(live_text)
+        env = dict(os.environ)
+        env['GITHUB_SHA'] = env_sha
+        r = subprocess.run([sys.executable, str(TOOL), str(art)],
+                           capture_output=True, text=True, env=env)
+        return r.stdout, t
+
+    # no liveness file at all -> warn that nothing current has published
+    out, t = run_with_liveness(None, 'aaaaaaaaaaaaaaaa')
+    ok = 'ever *completed its first step*' in out or 'has ever' in out
+    print(f"{'PASS' if ok else 'FAIL'}  no liveness file -> 'never ran' warning")
+    if not ok:
+        failures += 1
+        print(out[:500])
+    _sh.rmtree(t, ignore_errors=True)
+
+    # current liveness -> reported as this commit
+    out, t = run_with_liveness(
+        'workflow=pc\ncommit=aaaaaaaaaaaaaaaa\n'
+        'needs.build-and-test.result=success\n', 'aaaaaaaaaaaaaaaa')
+    ok = "**this commit's** publish job ran" in out
+    print(f"{'PASS' if ok else 'FAIL'}  current liveness -> this commit")
+    if not ok:
+        failures += 1
+        print(out[:500])
+    _sh.rmtree(t, ignore_errors=True)
+
+    # stale liveness -> must NOT be presented as proof, and must warn
+    out, t = run_with_liveness(
+        'workflow=pc\ncommit=bbbbbbbbbbbbbbbb\n', 'aaaaaaaaaaaaaaaa')
+    ok = ('older run' in out
+          and 'None of the liveness records match this commit' in out)
+    print(f"{'PASS' if ok else 'FAIL'}  stale liveness -> flagged as stale")
+    if not ok:
+        failures += 1
+        print(out[:600])
+    _sh.rmtree(t, ignore_errors=True)
+
     print()
     if failures:
         print(f"{failures} check(s) failed")
