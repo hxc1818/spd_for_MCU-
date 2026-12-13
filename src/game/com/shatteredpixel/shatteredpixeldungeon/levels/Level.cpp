@@ -1,0 +1,1277 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.levels.Level
+// (SPN v4.0.3). See Level.h for what is ported, what is stubbed, and the
+// representation decisions.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstddef>
+#include <cstring>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/PathFinder.h"
+#include "game/com/watabou/utils/Random.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace levels {
+
+using spd::game::com::watabou::utils::BoolArray;
+using spd::game::com::watabou::utils::PathFinder;
+using spd::game::com::watabou::utils::Point;
+using spd::game::com::watabou::utils::Random;
+
+// ---------------------------------------------------------------------------
+// Save keys -- Level.java:201-217, verbatim (they are the save format).
+// ---------------------------------------------------------------------------
+
+namespace {
+
+const char* const VERSION = "version";
+const char* const WIDTH = "width";
+const char* const HEIGHT = "height";
+const char* const MAP = "map";
+const char* const VISITED = "visited";
+const char* const MAPPED = "mapped";
+const char* const TRANSITIONS = "transitions";
+const char* const LOCKED = "locked";
+const char* const HEAPS = "heaps";
+const char* const PLANTS = "plants";
+const char* const TRAPS = "traps";
+const char* const CUSTOM_TILES = "customTiles";
+const char* const CUSTOM_TERRAIN = "customTerrain";
+const char* const CUSTOM_WALLS = "customWalls";
+const char* const MOBS = "mobs";
+const char* const BLOBS = "blobs";
+const char* const FEELING = "feeling";
+// Literal keys used inline by restore/store (:459, :465, :470, :504-506).
+const char* const MOBS_TO_SPAWN = "mobs_to_spawn";
+const char* const RESPAWNER = "respawner";
+const char* const TARGETED_CELLS = "targeted_cells";
+
+// Concrete Level subclass names that updateCellFlags() tests with
+// `instanceof`. No subclass is ported, so no instance can ever match; the
+// exact-name comparison is documented in the header's NOT PORTED list.
+const char* const SEWER_LEVEL =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel";
+
+// ---------------------------------------------------------------------------
+// Loud refusal for a dependency that has no port yet. Same policy as the
+// registry's unportedClass(): a silent skip would load or act on missing
+// objects, which is the undiagnosable failure mode.
+// ---------------------------------------------------------------------------
+[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
+	spd::throwJavaException(
+		"UnsupportedOperationException",
+		"%s is not implemented yet: it needs %s, which is not ported",
+		method, dependency);
+}
+
+// SEAM: Char.hasProp(ch, Char.Property.LARGE). See Level.h.
+bool defaultCharLargeCheck(const actors::Char*) { return false; }
+Level::CharLargeCheck g_charLargeCheck = &defaultCharLargeCheck;
+
+// Java int arithmetic wraps; C++ signed overflow is UB.
+int32_t wrapMul(int32_t a, int32_t b) {
+	return static_cast<int32_t>(static_cast<uint32_t>(a) *
+	                            static_cast<uint32_t>(b));
+}
+int32_t wrapAdd(int32_t a, int32_t b) {
+	return static_cast<int32_t>(static_cast<uint32_t>(a) +
+	                            static_cast<uint32_t>(b));
+}
+int32_t wrapSub(int32_t a, int32_t b) {
+	return static_cast<int32_t>(static_cast<uint32_t>(a) -
+	                            static_cast<uint32_t>(b));
+}
+// Java's int division/remainder: /0 throws ArithmeticException, and
+// INT_MIN/-1 overflows (wraps to INT_MIN for division, 0 for remainder).
+int32_t javaDiv(int32_t a, int32_t b) {
+	if (b == 0) {
+		spd::throwJavaException("ArithmeticException", "Level: int division by zero");
+	}
+	if (b == -1) return static_cast<int32_t>(0u - static_cast<uint32_t>(a));
+	return a / b;
+}
+int32_t javaRem(int32_t a, int32_t b) {
+	if (b == 0) {
+		spd::throwJavaException("ArithmeticException", "Level: int remainder by zero");
+	}
+	if (b == -1) return 0;
+	return a % b;
+}
+
+// Terrain.flags[terrain] with Java's array bounds check made explicit (an
+// invalid terrain id in a corrupt save is an ArrayIndexOutOfBoundsException
+// there, not silent memory).
+int32_t terrainFlags(int32_t terrain) {
+	if (terrain < 0 || terrain >= 256) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "Level: terrain id %d is outside Terrain.flags[256]",
+		                        terrain);
+	}
+	return Terrain::flags[static_cast<size_t>(terrain)];
+}
+
+// Checked boolean-array read for the openSpace computation, where Java indexes
+// neighbouring cells unchecked and would throw on a malformed map. Returning
+// the abort keeps the C++ free of out-of-bounds reads while preserving the
+// observable outcome (both die).
+bool flagAt(const BoolArray& a, int idx) {
+	if (idx < 0 || static_cast<size_t>(idx) >= a.size()) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "Level: cell %d is outside a %d-cell array", idx,
+		                        static_cast<int>(a.size()));
+	}
+	return a[static_cast<size_t>(idx)] != 0;
+}
+
+// Bundle::putBooleanArray takes Java's bool[], the port's BoolArray is
+// uint8_t-based (BArray.h documents why). Copy into a real bool buffer.
+void putBooleanArray(spd::Bundle& bundle, const char* key, const BoolArray& a) {
+	std::unique_ptr<bool[]> tmp(new bool[a.size()]);
+	for (size_t i = 0; i < a.size(); i++) tmp[i] = a[i] != 0;
+	bundle.putBooleanArray(key, tmp.get(), a.size());
+}
+
+BoolArray toBoolArray(const std::vector<bool>& v) {
+	BoolArray out;
+	out.reserve(v.size());
+	for (bool b : v) out.push_back(b ? 1 : 0);
+	return out;
+}
+
+std::vector<int> toJavaIntArray(const std::vector<int32_t>& v) {
+	return std::vector<int>(v.begin(), v.end());
+}
+
+std::vector<int32_t> fromJavaIntArray(const std::vector<int>& v) {
+	return std::vector<int32_t>(v.begin(), v.end());
+}
+
+// Lowercase for a message key; Java uses toLowerCase(Locale.ENGLISH) and the
+// names are ASCII.
+std::string asciiLower(const char* s) {
+	std::string out(s);
+	for (char& c : out) {
+		c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+	}
+	return out;
+}
+
+// Messages.get(Level.class, key) and Messages.get(Feeling.class, key), which
+// the current Messages API cannot express: it takes Bundlable objects, and
+// Level is abstract while Feeling is an enum (not Bundlable). The key
+// transform is Messages.java:127-135 -- strip the game's package prefix,
+// append "." + key, lowercase -- so it is reproduced here for these two
+// classes only. (Gap noted for the Messages owner: a get(Class, key) overload
+// would delete this helper.)
+spd::String levelMessage(const char* key) {
+	const std::string full = std::string("levels.level.") + key;
+	return messages::Messages::get(full.c_str());
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// Feeling (:127-144)
+// ---------------------------------------------------------------------------
+
+const std::array<const char*, 8> Level::FEELING_NAMES = {
+	"NONE", "CHASM", "WATER", "GRASS", "DARK", "LARGE", "TRAPS", "SECRETS"};
+
+// Java: public String title() { return Messages.get(this, name()+"_title"); }
+spd::String Level::feelingTitle(Feeling feeling) {
+	const std::string full =
+		"levels.level$feeling." +
+		asciiLower(FEELING_NAMES[static_cast<size_t>(feeling)]) + "_title";
+	return messages::Messages::get(full.c_str());
+}
+
+// Java: public String desc() { return Messages.get(this, name()+"_desc"); }
+spd::String Level::feelingDesc(Feeling feeling) {
+	const std::string full =
+		"levels.level$feeling." +
+		asciiLower(FEELING_NAMES[static_cast<size_t>(feeling)]) + "_desc";
+	return messages::Messages::get(full.c_str());
+}
+
+// ---------------------------------------------------------------------------
+// Seam installation
+// ---------------------------------------------------------------------------
+
+void Level::setCharLargeCheck(CharLargeCheck check) {
+	g_charLargeCheck = check ? check : &defaultCharLargeCheck;
+}
+
+// ---------------------------------------------------------------------------
+// Construction
+// ---------------------------------------------------------------------------
+
+// Java field initialiser: viewDistance = Dungeon.isChallenged(DARKNESS) ? 2:8
+// (:159), evaluated when a Level is constructed.
+Level::Level() {
+	viewDistance = Dungeon::isChallenged(Challenges::DARKNESS) ? 2 : 8;
+}
+
+// ---------------------------------------------------------------------------
+// create() (:219-326) -- PARTIAL, see Level.h. The build loop, flag maps and
+// subclass hooks are faithful; the item/feeling prelude is not ported.
+// ---------------------------------------------------------------------------
+
+void Level::create() {
+	// Java: TargetedCell.cells.clear(); -- effects are unported and no
+	// TargetedCell can exist, so there is nothing to clear.
+
+	Random::pushGenerator(Dungeon::seedCurDepth());
+
+	// NOT PORTED (:225-301): the item/feeling prelude. It needs
+	// Generator/Item (food, strength potions, scrolls, stylus, stones,
+	// trinket catalyst), the trinkets (MossyClump, TrapMechanism) and the
+	// feeling switch that adds items to itemsToSpawn. NOTE the RNG
+	// consequence documented in Level.h: this prelude consumes draws from
+	// the level generator in Java before build() runs.
+
+	do {
+		width_ = height_ = length_ = 0;
+
+		transitions = spd::ArrayList<spd::Ref<features::LevelTransition>>();
+
+		mobs = spd::HashSet<spd::Ref<actors::mobs::Mob>>();
+		heaps = spd::game::com::watabou::utils::SparseArray<
+			spd::Ref<items::Heap>>();
+		blobs = spd::HashMap<const spd::Class*,
+		                    spd::Ref<actors::blobs::Blob>>();
+		plants = spd::game::com::watabou::utils::SparseArray<
+			spd::Ref<plants::Plant>>();
+		traps = spd::game::com::watabou::utils::SparseArray<
+			spd::Ref<traps::Trap>>();
+		customTiles = spd::ArrayList<spd::Ref<tiles::CustomTilemap>>();
+		customTerrain = spd::ArrayList<spd::Ref<tiles::CustomTilemap>>();
+		customWalls = spd::ArrayList<spd::Ref<tiles::CustomTilemap>>();
+	} while (!build());
+
+	buildFlagMaps();
+	cleanWalls();
+
+	createMobs();
+	createItems();
+
+	Random::popGenerator();
+}
+
+// Java: public void setSize(int w, int h) (:328-354)
+void Level::setSize(int w, int h) {
+	width_ = w;
+	height_ = h;
+	length_ = wrapMul(w, h);
+	if (length_ < 0) {
+		// Java: new int[negative] throws NegativeArraySizeException.
+		spd::throwJavaException("NegativeArraySizeException",
+		                        "Level::setSize(%d, %d) yields length %d", w, h,
+		                        length_);
+	}
+	const size_t n = static_cast<size_t>(length_);
+
+	map.assign(n, feeling == Feeling::CHASM ? Terrain::CHASM : Terrain::WALL);
+
+	visited.assign(n, 0);
+	mapped.assign(n, 0);
+
+	heroFOV.assign(n, 0);
+
+	passable.assign(n, 0);
+	losBlocking.assign(n, 0);
+	flamable.assign(n, 0);
+	secret.assign(n, 0);
+	solid.assign(n, 0);
+	avoid.assign(n, 0);
+	water.assign(n, 0);
+	pit.assign(n, 0);
+
+	openSpace.assign(n, 0);
+
+	PathFinder::setMapSize(w, h);
+}
+
+// Java: public void reset() (:356-364)
+void Level::reset() {
+	// Java iterates a snapshot (mobs.toArray) while removing. Ref elements are
+	// cheap to copy, so the snapshot is the vector copy.
+	const std::vector<spd::Ref<actors::mobs::Mob>> snapshot = mobs.vec();
+	for (const spd::Ref<actors::mobs::Mob>& mob : snapshot) {
+		(void)mob;
+		// Java: if (!mob.reset()) mobs.remove(mob);
+		unportedMethod("Level::reset", "Mob::reset()");
+	}
+	createMobs();
+}
+
+// Java: public void playLevelMusic() -- do nothing by default (:366-368)
+void Level::playLevelMusic() {}
+
+// ---------------------------------------------------------------------------
+// Save format (:370-507)
+// ---------------------------------------------------------------------------
+
+// Java: @Override public void restoreFromBundle(Bundle) (:370-483)
+void Level::restoreFromBundle(spd::Bundle& bundle) {
+	version = bundle.getInt(VERSION);
+
+	// saves from before v3.1.1 are not supported
+	if (version < V3_1_1) {
+		// Java: throw new RuntimeException("old save");
+		spd::throwJavaException("RuntimeException", "old save");
+	}
+
+	setSize(bundle.getInt(WIDTH), bundle.getInt(HEIGHT));
+
+	mobs = spd::HashSet<spd::Ref<actors::mobs::Mob>>();
+	heaps = spd::game::com::watabou::utils::SparseArray<spd::Ref<items::Heap>>();
+	blobs = spd::HashMap<const spd::Class*, spd::Ref<actors::blobs::Blob>>();
+	plants = spd::game::com::watabou::utils::SparseArray<spd::Ref<plants::Plant>>();
+	traps = spd::game::com::watabou::utils::SparseArray<spd::Ref<traps::Trap>>();
+	customTiles = spd::ArrayList<spd::Ref<tiles::CustomTilemap>>();
+	customTerrain = spd::ArrayList<spd::Ref<tiles::CustomTilemap>>();
+	customWalls = spd::ArrayList<spd::Ref<tiles::CustomTilemap>>();
+
+	map = fromJavaIntArray(bundle.getIntArray(MAP));
+
+	visited = toBoolArray(bundle.getBooleanArray(VISITED));
+	mapped = toBoolArray(bundle.getBooleanArray(MAPPED));
+
+	transitions = spd::ArrayList<spd::Ref<features::LevelTransition>>();
+	for (spd::Bundlable* b : bundle.getCollection(TRANSITIONS)) {
+		if (b == nullptr) continue;
+		// Java's blind cast `(LevelTransition) b` throws ClassCastException on
+		// a mismatch; with no RTTI the class name is the check.
+		if (std::strcmp(b->javaClassName(),
+		                features::LevelTransition::JAVA_CLASS_NAME) != 0) {
+			spd::throwJavaException(
+				"ClassCastException",
+				"Level::restoreFromBundle: transitions contains %s",
+				b->javaClassName());
+		}
+		// Adopt the registry-created object (Bundle hands over ownership),
+		// exactly like Char::restoreFromBundle does for buffs.
+		transitions.add(spd::Ref<features::LevelTransition>(
+			static_cast<features::LevelTransition*>(b)));
+	}
+
+	locked = bundle.getBoolean(LOCKED);
+
+	// Every container element type below is unported. getCollection() already
+	// aborts for an unported __className through the registry stub; if one is
+	// ever registered, this loop still refuses to touch it blindly.
+	for (spd::Bundlable* h : bundle.getCollection(HEAPS)) {
+		if (h != nullptr) unportedMethod("Level::restoreFromBundle(heaps)", "Heap");
+	}
+
+	for (spd::Bundlable* p : bundle.getCollection(PLANTS)) {
+		if (p != nullptr) unportedMethod("Level::restoreFromBundle(plants)", "Plant");
+	}
+
+	for (spd::Bundlable* p : bundle.getCollection(TRAPS)) {
+		if (p != nullptr) unportedMethod("Level::restoreFromBundle(traps)", "Trap");
+	}
+
+	for (spd::Bundlable* p : bundle.getCollection(CUSTOM_TILES)) {
+		if (p != nullptr) unportedMethod("Level::restoreFromBundle(customTiles)", "CustomTilemap");
+	}
+
+	for (spd::Bundlable* p : bundle.getCollection(CUSTOM_TERRAIN)) {
+		if (p != nullptr) unportedMethod("Level::restoreFromBundle(customTerrain)", "CustomTilemap");
+	}
+
+	for (spd::Bundlable* p : bundle.getCollection(CUSTOM_WALLS)) {
+		if (p != nullptr) unportedMethod("Level::restoreFromBundle(customWalls)", "CustomTilemap");
+	}
+
+	for (spd::Bundlable* m : bundle.getCollection(MOBS)) {
+		if (m != nullptr) unportedMethod("Level::restoreFromBundle(mobs)", "Mob");
+	}
+
+	for (spd::Bundlable* b : bundle.getCollection(BLOBS)) {
+		if (b != nullptr) unportedMethod("Level::restoreFromBundle(blobs)", "Blob");
+	}
+
+	feeling = static_cast<Feeling>(bundle.getEnum(
+		FEELING, FEELING_NAMES.data(), static_cast<int>(FEELING_NAMES.size())));
+	if (feeling == Feeling::DARK) {
+		// Java: Math.round(5 * viewDistance / 8f) -- int multiply, float divide.
+		viewDistance =
+			spd::Math::round(static_cast<float>(5 * viewDistance) / 8.0f);
+	}
+
+	if (bundle.contains(MOBS_TO_SPAWN)) {
+		for (spd::Class* mob : bundle.getClassArray(MOBS_TO_SPAWN)) {
+			if (mob != nullptr) mobsToSpawn.add(mob);
+		}
+	}
+
+	if (bundle.contains(RESPAWNER)) {
+		spd::Bundlable* r = bundle.get(RESPAWNER);
+		if (r != nullptr) {
+			unportedMethod("Level::restoreFromBundle(respawner)", "MobSpawner");
+		}
+	}
+
+	// Java: TargetedCell.cells.clear(); then the targeted_cells collection.
+	// TargetedCell is unported and no state exists.
+	if (bundle.contains(TARGETED_CELLS)) {
+		for (spd::Bundlable* c : bundle.getCollection(TARGETED_CELLS)) {
+			if (c != nullptr) unportedMethod("Level::restoreFromBundle(targeted_cells)", "TargetedCell");
+		}
+	}
+
+	buildFlagMaps();
+	cleanWalls();
+}
+
+// Java: @Override public void storeInBundle(Bundle) (:485-507)
+void Level::storeInBundle(spd::Bundle& bundle) const {
+	bundle.putInt(VERSION, GAME_VERSION_CODE);
+	bundle.putInt(WIDTH, width_);
+	bundle.putInt(HEIGHT, height_);
+	bundle.putIntArray(MAP, toJavaIntArray(map));
+	putBooleanArray(bundle, VISITED, visited);
+	putBooleanArray(bundle, MAPPED, mapped);
+
+	std::vector<spd::Bundlable*> transitionOut;
+	transitionOut.reserve(transitions.vec().size());
+	for (const spd::Ref<features::LevelTransition>& t : transitions.vec()) {
+		transitionOut.push_back(t.get());
+	}
+	bundle.putCollection(TRANSITIONS, transitionOut);
+
+	bundle.putBool(LOCKED, locked);
+
+	// Java writes the containers themselves. Their element types are unported,
+	// so they can only be empty here; a non-empty container is a port bug and
+	// aborts rather than writing a lossy collection.
+	if (!heaps.isEmpty()) unportedMethod("Level::storeInBundle(heaps)", "Heap");
+	bundle.putCollection(HEAPS, std::vector<spd::Bundlable*>());
+
+	if (!plants.isEmpty()) unportedMethod("Level::storeInBundle(plants)", "Plant");
+	bundle.putCollection(PLANTS, std::vector<spd::Bundlable*>());
+
+	if (!traps.isEmpty()) unportedMethod("Level::storeInBundle(traps)", "Trap");
+	bundle.putCollection(TRAPS, std::vector<spd::Bundlable*>());
+
+	if (!customTiles.isEmpty()) unportedMethod("Level::storeInBundle(customTiles)", "CustomTilemap");
+	bundle.putCollection(CUSTOM_TILES, std::vector<spd::Bundlable*>());
+
+	if (!customTerrain.isEmpty()) unportedMethod("Level::storeInBundle(customTerrain)", "CustomTilemap");
+	bundle.putCollection(CUSTOM_TERRAIN, std::vector<spd::Bundlable*>());
+
+	if (!customWalls.isEmpty()) unportedMethod("Level::storeInBundle(customWalls)", "CustomTilemap");
+	bundle.putCollection(CUSTOM_WALLS, std::vector<spd::Bundlable*>());
+
+	if (!mobs.isEmpty()) unportedMethod("Level::storeInBundle(mobs)", "Mob");
+	bundle.putCollection(MOBS, std::vector<spd::Bundlable*>());
+
+	if (!blobs.isEmpty()) unportedMethod("Level::storeInBundle(blobs)", "Blob");
+	bundle.putCollection(BLOBS, std::vector<spd::Bundlable*>());
+
+	bundle.putEnum(FEELING, FEELING_NAMES[static_cast<size_t>(feeling)]);
+
+	std::vector<const spd::Class*> mobClasses = mobsToSpawn.vec();
+	bundle.putClassArray(MOBS_TO_SPAWN,
+	                     mobClasses.empty() ? nullptr : mobClasses.data(),
+	                     mobClasses.size());
+
+	if (respawner != nullptr) {
+		unportedMethod("Level::storeInBundle(respawner)", "MobSpawner");
+	}
+	bundle.putBundlable(RESPAWNER, nullptr);
+
+	// Java: TargetedCell.cells.valueList() -- unported, always empty.
+	bundle.putCollection(TARGETED_CELLS, std::vector<spd::Bundlable*>());
+}
+
+// ---------------------------------------------------------------------------
+// Geometry accessors (:509-531)
+// ---------------------------------------------------------------------------
+
+// Java: public int tunnelTile() (:509-511)
+int Level::tunnelTile() const {
+	return feeling == Feeling::CHASM ? Terrain::EMPTY_SP : Terrain::EMPTY;
+}
+
+int Level::width() const { return width_; }
+int Level::height() const { return height_; }
+int Level::length() const { return length_; }
+
+const char* Level::tilesTex() const { return nullptr; }
+const char* Level::waterTex() const { return nullptr; }
+
+// ---------------------------------------------------------------------------
+// Subclass hooks (:537-551)
+// ---------------------------------------------------------------------------
+
+spd::Ref<actors::mobs::Mob> Level::createMob() {
+	unportedMethod("Level::createMob", "MobSpawner::getMobRotation() and Mob");
+}
+
+void Level::rollForChampion(spd::Ref<actors::mobs::Mob> m) {
+	(void)m;
+	unportedMethod("Level::rollForChampion", "ChampionEnemy");
+}
+
+// ---------------------------------------------------------------------------
+// Transitions (:553-594)
+// ---------------------------------------------------------------------------
+
+// Java: public int entrance() (:553-559)
+int Level::entrance() {
+	spd::Ref<features::LevelTransition> l = getTransition(std::nullopt);
+	if (l != nullptr) {
+		return l->cell();
+	}
+	return 0;
+}
+
+// Java: public int exit() (:561-567)
+int Level::exit() {
+	spd::Ref<features::LevelTransition> l =
+		getTransition(features::LevelTransition::Type::REGULAR_EXIT);
+	if (l != nullptr) {
+		return l->cell();
+	}
+	return 0;
+}
+
+// Java: public LevelTransition getTransition(Type type) (:569-585)
+spd::Ref<features::LevelTransition> Level::getTransition(
+	std::optional<features::LevelTransition::Type> type) {
+	if (transitions.isEmpty()) {
+		return nullptr;
+	}
+	for (const spd::Ref<features::LevelTransition>& transition :
+	     transitions.vec()) {
+		// if we don't specify a type, prefer to return any entrance
+		if (!type.has_value() &&
+		    (transition->type == features::LevelTransition::Type::REGULAR_ENTRANCE ||
+		     transition->type == features::LevelTransition::Type::BRANCH_ENTRANCE ||
+		     transition->type == features::LevelTransition::Type::SURFACE)) {
+			return transition;
+		} else if (transition->type == type) {
+			return transition;
+		}
+	}
+	return type.has_value() ? getTransition(std::nullopt)
+	                        : transitions.get(0);
+}
+
+// Java: public LevelTransition getTransition(int cell) (:587-594)
+spd::Ref<features::LevelTransition> Level::getTransition(int cell) {
+	for (const spd::Ref<features::LevelTransition>& transition :
+	     transitions.vec()) {
+		if (transition->inside(cell)) {
+			return transition;
+		}
+	}
+	return nullptr;
+}
+
+// Java: public boolean activateTransition(Hero, LevelTransition) (:596-612)
+bool Level::activateTransition(spd::Ref<actors::hero::Hero> hero,
+                               spd::Ref<features::LevelTransition> transition) {
+	(void)hero;
+	(void)transition;
+	unportedMethod("Level::activateTransition", "Hero and InterlevelScene");
+}
+
+// Java: public static void beforeTransition() (:614-649)
+void Level::beforeTransition() {
+	unportedMethod("Level::beforeTransition",
+	                "Hero, the buffs and the Actor loop");
+}
+
+// Java: public void seal() (:651-656)
+void Level::seal() {
+	if (!locked) {
+		locked = true;
+		// Java: Buff.affect(Dungeon.hero, LockedFloor.class);
+		unportedMethod("Level::seal", "Buff::affect, LockedFloor and Dungeon.hero");
+	}
+}
+
+// Java: public void unseal() (:658-665)
+void Level::unseal() {
+	if (locked) {
+		locked = false;
+		// Java: if (Dungeon.hero.buff(LockedFloor.class) != null) detach();
+		unportedMethod("Level::unseal", "Dungeon.hero and the LockedFloor buff");
+	}
+}
+
+// Java: public ArrayList<Item> getItemsToPreserveFromSealedResurrect()
+// (:667-688)
+spd::ArrayList<spd::Ref<items::Item>>
+Level::getItemsToPreserveFromSealedResurrect() {
+	unportedMethod("Level::getItemsToPreserveFromSealedResurrect",
+	                "Heap, Mob, PinCushion, HeavyBoomerang, Hero and Item");
+}
+
+// ---------------------------------------------------------------------------
+// Mob management (:720-800)
+// ---------------------------------------------------------------------------
+
+// Java: public int mobLimit() (:720-722) -- 0 in the base class.
+int Level::mobLimit() const { return 0; }
+
+// Java: public int mobCount() (:724-732)
+int Level::mobCount() {
+	float count = 0;
+	if (!Dungeon::level) {
+		spd::throwJavaException("NullPointerException",
+		                        "Level::mobCount(): Dungeon.level is null");
+	}
+	// Java reads Dungeon.level.mobs (not this.mobs). Empty set -> 0, faithful.
+	for (const spd::Ref<actors::mobs::Mob>& mob : Dungeon::level->mobs.vec()) {
+		(void)mob;
+		unportedMethod("Level::mobCount",
+		               "Mob::alignment, Mob::properties() and Mob::spawningWeight()");
+	}
+	return spd::Math::round(count);  // Java Math.round(float) -> int
+}
+
+// Java: public Mob findMob(int pos) (:734-741)
+spd::Ref<actors::mobs::Mob> Level::findMob(int pos) {
+	(void)pos;
+	for (const spd::Ref<actors::mobs::Mob>& mob : mobs.vec()) {
+		(void)mob;
+		// Java: if (mob.pos == pos) return mob;
+		unportedMethod("Level::findMob", "Mob::pos");
+	}
+	return nullptr;
+}
+
+// Java: public Actor addRespawner() (:745-756)
+spd::Ref<actors::Actor> Level::addRespawner() {
+	unportedMethod("Level::addRespawner",
+	               "MobSpawner, Actor::addDelayed and Actor::add");
+}
+
+// Java: public float respawnCooldown() (:758-774)
+float Level::respawnCooldown() {
+	unportedMethod("Level::respawnCooldown",
+	               "DimensionalSundial and Mob count");
+}
+
+// Java: public boolean spawnMob(int disLimit) (:776-800)
+bool Level::spawnMob(int disLimit) {
+	(void)disLimit;
+	unportedMethod("Level::spawnMob",
+	               "Mob, ChampionEnemy, GameScene and PathFinder distances");
+}
+
+// Java: public int randomRespawnCell(Char ch) (:802-818)
+int Level::randomRespawnCell(actors::Char* ch) {
+	if (length_ <= 0) {
+		// Java: Random.Int(0) is 0 and heroFOV[0] on an empty array throws.
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "Level::randomRespawnCell(): empty level");
+	}
+	int cell;
+	int count = 0;
+	do {
+		if (++count > 30) {
+			return -1;
+		}
+		cell = Random::Int(length_);
+	} while ((Dungeon::level.get() == this && heroFOV[static_cast<size_t>(cell)] != 0) ||
+	         passable[static_cast<size_t>(cell)] == 0 ||
+	         (g_charLargeCheck(ch) && openSpace[static_cast<size_t>(cell)] == 0) ||
+	         actors::Actor::findChar(cell) != nullptr);
+	return cell;
+}
+
+// Java: public int randomDestination(Char ch) (:820-827)
+int Level::randomDestination(actors::Char* ch) {
+	if (length_ <= 0) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "Level::randomDestination(): empty level");
+	}
+	int cell;
+	do {
+		cell = Random::Int(length_);
+	} while (passable[static_cast<size_t>(cell)] == 0 ||
+	         (g_charLargeCheck(ch) && openSpace[static_cast<size_t>(cell)] == 0));
+	return cell;
+}
+
+// Java: public void addItemToSpawn(Item item) (:829-833)
+void Level::addItemToSpawn(spd::Ref<items::Item> item) {
+	if (item != nullptr) {
+		itemsToSpawn.add(item);
+	}
+}
+
+// Java: public Item findPrizeItem() (:835)
+spd::Ref<items::Item> Level::findPrizeItem() {
+	return findPrizeItem(nullptr);
+}
+
+// Java: public Item findPrizeItem(Class<? extends Item> match) (:837-863)
+spd::Ref<items::Item> Level::findPrizeItem(const spd::Class* match) {
+	if (itemsToSpawn.isEmpty()) {
+		return nullptr;
+	}
+	if (match == nullptr) {
+		for (const spd::Ref<items::Item>& item : itemsToSpawn.vec()) {
+			(void)item;
+			// Java: if (item instanceof TrinketCatalyst) { ... }
+			unportedMethod("Level::findPrizeItem", "Item and TrinketCatalyst");
+		}
+		// Java: Item item = Random.element(itemsToSpawn); remove; return.
+	} else {
+		for (const spd::Ref<items::Item>& item : itemsToSpawn.vec()) {
+			(void)item;
+			// Java: if (match.isInstance(item)) { ... }
+			unportedMethod("Level::findPrizeItem", "Item and Class::isInstance");
+		}
+	}
+	return nullptr;
+}
+
+// ---------------------------------------------------------------------------
+// Flag maps (:865-968)
+// ---------------------------------------------------------------------------
+
+// Java: public void buildFlagMaps() (:865-913)
+void Level::buildFlagMaps() {
+	if (map.size() != static_cast<size_t>(length_)) {
+		// Java indexes map[i] for i < length() and would throw if a restored
+		// map is shorter.
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"Level::buildFlagMaps(): map has %d entries, level length is %d",
+			static_cast<int>(map.size()), length_);
+	}
+	for (int i = 0; i < length(); i++) {
+		const int32_t flags = terrainFlags(map[static_cast<size_t>(i)]);
+		passable[static_cast<size_t>(i)] = (flags & Terrain::PASSABLE) != 0;
+		losBlocking[static_cast<size_t>(i)] = (flags & Terrain::LOS_BLOCKING) != 0;
+		flamable[static_cast<size_t>(i)] = (flags & Terrain::FLAMABLE) != 0;
+		secret[static_cast<size_t>(i)] = (flags & Terrain::SECRET) != 0;
+		solid[static_cast<size_t>(i)] = (flags & Terrain::SOLID) != 0;
+		avoid[static_cast<size_t>(i)] = (flags & Terrain::AVOID) != 0;
+		water[static_cast<size_t>(i)] = (flags & Terrain::LIQUID) != 0;
+		pit[static_cast<size_t>(i)] = (flags & Terrain::PIT) != 0;
+	}
+
+	for (const auto& blob : blobs) {
+		(void)blob;
+		unportedMethod("Level::buildFlagMaps", "Blob::onBuildFlagMaps()");
+	}
+
+	const int lastRow = length() - width();
+	for (int i = 0; i < width(); i++) {
+		passable[static_cast<size_t>(i)] = avoid[static_cast<size_t>(i)] = 0;
+		losBlocking[static_cast<size_t>(i)] = solid[static_cast<size_t>(i)] = 1;
+		passable[static_cast<size_t>(lastRow + i)] =
+			avoid[static_cast<size_t>(lastRow + i)] = 0;
+		losBlocking[static_cast<size_t>(lastRow + i)] =
+			solid[static_cast<size_t>(lastRow + i)] = 1;
+	}
+	for (int i = width(); i < lastRow; i += width()) {
+		passable[static_cast<size_t>(i)] = avoid[static_cast<size_t>(i)] = 0;
+		losBlocking[static_cast<size_t>(i)] = solid[static_cast<size_t>(i)] = 1;
+		passable[static_cast<size_t>(i + width() - 1)] =
+			avoid[static_cast<size_t>(i + width() - 1)] = 0;
+		losBlocking[static_cast<size_t>(i + width() - 1)] =
+			solid[static_cast<size_t>(i + width() - 1)] = 1;
+	}
+
+	// an open space is large enough to fit large mobs. A space is open when it
+	// is open/passable and there is an open/passable corner with both adjacent
+	// cells open/passable.
+	for (int i = 0; i < length(); i++) {
+		openSpace[static_cast<size_t>(i)] = 0;
+		if (!solid[static_cast<size_t>(i)] || passable[static_cast<size_t>(i)]) {
+			for (int j = 1; j < static_cast<int>(PathFinder::CIRCLE8.size());
+			     j += 2) {
+				const int a = i + PathFinder::CIRCLE8[static_cast<size_t>(j % 8)];
+				const int b =
+					i + PathFinder::CIRCLE8[static_cast<size_t>((j + 1) % 8)];
+				const int c =
+					i + PathFinder::CIRCLE8[static_cast<size_t>((j + 2) % 8)];
+				if ((!flagAt(solid, a) || flagAt(passable, a)) &&
+				    (!flagAt(solid, b) || flagAt(passable, b)) &&
+				    (!flagAt(solid, c) || flagAt(passable, c))) {
+					openSpace[static_cast<size_t>(i)] = 1;
+					break;
+				}
+			}
+		}
+	}
+}
+
+// Java: public void updateOpenSpace(int cell) (:916-934) -- updates the cell
+// itself and its neighbours.
+void Level::updateOpenSpace(int cell) {
+	if (solid.size() != static_cast<size_t>(length_)) {
+		// Java would throw on the first index into an unbuilt array.
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"Level::updateOpenSpace(): solid has %d entries, length is %d "
+			"(buildFlagMaps() has not run)",
+			static_cast<int>(solid.size()), length_);
+	}
+	for (int i : PathFinder::NEIGHBOURS9) {
+		if (insideMap(cell + i)) {
+			if (solid[static_cast<size_t>(cell + i)]) {
+				openSpace[static_cast<size_t>(cell + i)] = 0;
+			} else {
+				for (int j = 1; j < static_cast<int>(PathFinder::CIRCLE8.size());
+				     j += 2) {
+					const int a = cell + i +
+						PathFinder::CIRCLE8[static_cast<size_t>(j)];
+					if (solid[static_cast<size_t>(a)]) {
+						openSpace[static_cast<size_t>(cell + i)] = 0;
+					} else if (!solid[static_cast<size_t>(
+								   cell + i +
+								   PathFinder::CIRCLE8[static_cast<size_t>((j + 1) % 8)])] &&
+					           !solid[static_cast<size_t>(
+								   cell + i +
+								   PathFinder::CIRCLE8[static_cast<size_t>((j + 2) % 8)])]) {
+						openSpace[static_cast<size_t>(cell + i)] = 1;
+						break;
+					}
+				}
+			}
+		}
+	}
+}
+
+// Java: public void destroy(int pos) (:936-947)
+void Level::destroy(int pos) {
+	if (pos < 0 || pos >= length_) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "Level::destroy(%d): length %d", pos, length_);
+	}
+	// if raw tile type is flammable or empty
+	const int terr = map[static_cast<size_t>(pos)];
+	if (terr == Terrain::EMPTY || terr == Terrain::EMPTY_DECO ||
+	    (terrainFlags(map[static_cast<size_t>(pos)]) & Terrain::FLAMABLE) != 0) {
+		set(pos, Terrain::EMBERS);
+	}
+	if (!blobs.isEmpty()) {
+		// Java: Blob web = blobs.get(Web.class); if (web != null) web.clear(pos);
+		unportedMethod("Level::destroy", "Blob and Web");
+	}
+}
+
+// Java: public void cleanWalls() (:949-968)
+void Level::cleanWalls() {
+	if (map.size() != static_cast<size_t>(length_)) {
+		// Java indexes map[n] for n < length() and would throw.
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"Level::cleanWalls(): map has %d entries, level length is %d",
+			static_cast<int>(map.size()), length_);
+	}
+	if (discoverable.size() != static_cast<size_t>(length_)) {
+		discoverable.assign(static_cast<size_t>(length_), 0);
+	}
+
+	for (int i = 0; i < length(); i++) {
+		bool d = false;
+
+		for (int j = 0; j < static_cast<int>(PathFinder::NEIGHBOURS9.size());
+		     j++) {
+			const int n = i + PathFinder::NEIGHBOURS9[static_cast<size_t>(j)];
+			if (n >= 0 && n < length() &&
+			    map[static_cast<size_t>(n)] != Terrain::WALL &&
+			    map[static_cast<size_t>(n)] != Terrain::WALL_DECO) {
+				d = true;
+				break;
+			}
+		}
+
+		discoverable[static_cast<size_t>(i)] = d ? 1 : 0;
+	}
+}
+
+// Java: public static void set(int cell, int terrain) (:970-972) -- delegates
+// with Dungeon.level.
+void Level::set(int cell, int terrain) {
+	set(cell, terrain, Dungeon::level.get());
+}
+
+// Java: public static void set(int cell, int terrain, Level level) (:974-982)
+void Level::set(int cell, int terrain, Level* level) {
+	if (level == nullptr) {
+		// Java: Painter.set dereferences level -> NPE.
+		spd::throwJavaException("NullPointerException",
+		                        "Level::set(): level is null");
+	}
+	if (cell < 0 || cell >= level->length_) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "Level::set(%d): length %d", cell,
+		                        level->length_);
+	}
+	// Java: Painter.set(level, cell, terrain); -- whose whole body is
+	// `level.map[cell] = value;` (Painter.java:42-44). Painter is not ported
+	// and has nothing else to contribute to this call.
+	level->map[static_cast<size_t>(cell)] = terrain;
+
+	if (terrain != Terrain::TRAP && terrain != Terrain::SECRET_TRAP &&
+	    terrain != Terrain::INACTIVE_TRAP) {
+		level->traps.remove(cell);
+	}
+
+	level->updateCellFlags(cell);
+}
+
+// Java: public void updateCellFlags(int cell) (:984-1008)
+void Level::updateCellFlags(int cell) {
+	if (cell < 0 || cell >= length_) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "Level::updateCellFlags(%d): length %d", cell,
+		                        length_);
+	}
+	const int terrain = map[static_cast<size_t>(cell)];
+
+	const int32_t flags = terrainFlags(terrain);
+	passable[static_cast<size_t>(cell)] = (flags & Terrain::PASSABLE) != 0;
+	losBlocking[static_cast<size_t>(cell)] = (flags & Terrain::LOS_BLOCKING) != 0;
+	flamable[static_cast<size_t>(cell)] = (flags & Terrain::FLAMABLE) != 0;
+	secret[static_cast<size_t>(cell)] = (flags & Terrain::SECRET) != 0;
+	solid[static_cast<size_t>(cell)] = (flags & Terrain::SOLID) != 0;
+	avoid[static_cast<size_t>(cell)] = (flags & Terrain::AVOID) != 0;
+	pit[static_cast<size_t>(cell)] = (flags & Terrain::PIT) != 0;
+	water[static_cast<size_t>(cell)] = terrain == Terrain::WATER;
+
+	// Java: if (this instanceof SewerLevel) -- an inheritance test. The port
+	// has no class hierarchy in the registry, so it compares the exact class
+	// name; no Level subclass is ported, so nothing matches today. When
+	// SewerLevel lands and has subclasses, this needs a proper isInstanceOf.
+	if (std::strcmp(javaClassName(), SEWER_LEVEL) == 0) {
+		if (map[static_cast<size_t>(cell)] == Terrain::REGION_DECO ||
+		    map[static_cast<size_t>(cell)] == Terrain::REGION_DECO_ALT) {
+			flamable[static_cast<size_t>(cell)] = 1;
+		}
+	}
+
+	for (const auto& blob : blobs) {
+		(void)blob;
+		unportedMethod("Level::updateCellFlags", "Blob::onUpdateCellFlags()");
+	}
+
+	updateOpenSpace(cell);
+}
+
+// ---------------------------------------------------------------------------
+// Items and traps (:1010-1230)
+// ---------------------------------------------------------------------------
+
+// Java: public Heap drop(Item item, int cell) (:1010-1055)
+spd::Ref<items::Heap> Level::drop(spd::Ref<items::Item> item, int cell) {
+	(void)item;
+	(void)cell;
+	unportedMethod("Level::drop", "Item and Heap");
+}
+
+// Java: public void uproot(int pos) (:1095-1098)
+void Level::uproot(int pos) {
+	plants.remove(pos);
+	// Java: GameScene.updateMap(pos) -- rendering only, no headless state.
+}
+
+// Java: public void disarmTrap(int pos) (:1111-1114)
+void Level::disarmTrap(int pos) {
+	set(pos, Terrain::INACTIVE_TRAP);
+	// Java: GameScene.updateMap(pos) -- rendering only.
+}
+
+// Java: public void discover(int cell) (:1116-1122)
+void Level::discover(int cell) {
+	if (cell < 0 || cell >= length_) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "Level::discover(%d): length %d", cell, length_);
+	}
+	set(cell, Terrain::discover(map[static_cast<size_t>(cell)]));
+	if (traps.containsKey(cell)) {
+		// Java: Trap trap = traps.get(cell); if (trap != null) trap.reveal();
+		unportedMethod("Level::discover", "Trap::reveal()");
+	}
+	// Java: GameScene.updateMap(cell) -- rendering only.
+}
+
+// Java: public boolean setCellToWater(boolean includeTraps, int cell)
+// (:1124-1157)
+bool Level::setCellToWater(bool includeTraps, int cell) {
+	if (cell < 0 || cell >= length_) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "Level::setCellToWater(%d): length %d", cell,
+		                        length_);
+	}
+
+	// Java computes `Point p = cellToPoint(cell)` first and uses it only in
+	// the custom-tilemap loop; computing it inside the guard is equivalent.
+	if (!customTiles.isEmpty()) {
+		const Point p = cellToPoint(cell);
+		(void)p;
+		unportedMethod("Level::setCellToWater", "CustomTilemap::allowWater()");
+	}
+
+	const int terr = map[static_cast<size_t>(cell)];
+	if (terr == Terrain::EMPTY || terr == Terrain::GRASS ||
+	    terr == Terrain::EMBERS || terr == Terrain::EMPTY_SP ||
+	    terr == Terrain::HIGH_GRASS || terr == Terrain::FURROWED_GRASS ||
+	    terr == Terrain::EMPTY_DECO) {
+		set(cell, Terrain::WATER);
+		// Java: GameScene.updateMap(cell) -- rendering only.
+		return true;
+	} else if (includeTraps &&
+	           (terr == Terrain::SECRET_TRAP || terr == Terrain::TRAP ||
+	            terr == Terrain::INACTIVE_TRAP)) {
+		set(cell, Terrain::WATER);
+		traps.remove(cell);
+		// Java: GameScene.updateMap(cell) -- rendering only.
+		return true;
+	}
+
+	return false;
+}
+
+// Java: public int fallCell(boolean fallIntoPit) (:1159-1167)
+int Level::fallCell(bool fallIntoPit) {
+	(void)fallIntoPit;  // unused in Java too
+	int result;
+	do {
+		result = randomRespawnCell(nullptr);
+		if (result == -1) return -1;
+	} while (traps.containsKey(result) || findMob(result) != nullptr);
+	return result;
+}
+
+// Java: public void occupyCell(Char ch) (:1169-1230)
+void Level::occupyCell(actors::Char& ch) {
+	(void)ch;
+	unportedMethod("Level::occupyCell",
+	               "Blob/Web/SacrificialFire, buffs, Chasm, Door, Piranha, Hero");
+}
+
+// Java: public void pressCell(int cell) (:1233-1235)
+void Level::pressCell(int cell) {
+	(void)cell;
+	unportedMethod("Level::pressCell",
+	               "Dungeon.hero, Trap, Plant, Door, HighGrass, WellWater, Web");
+}
+
+// Java: public void updateFieldOfView(Char c, boolean[] fieldOfView)
+// (:1321-1535)
+void Level::updateFieldOfView(actors::Char& c, BoolArray& fieldOfView) {
+	(void)c;
+	(void)fieldOfView;
+	unportedMethod("Level::updateFieldOfView",
+	               "ShadowCaster and the Hero sight family");
+}
+
+// Java: public float levelExplorePercent(int depth) (:1537-1539) -- 0.
+float Level::levelExplorePercent(int depth) {
+	(void)depth;
+	return 0.0f;
+}
+
+// ---------------------------------------------------------------------------
+// Geometry (:1541-1584)
+// ---------------------------------------------------------------------------
+
+// Java: public int distance(int a, int b) (:1541-1547)
+int Level::distance(int a, int b) const {
+	const int ax = javaRem(a, width_);
+	const int ay = javaDiv(a, width_);
+	const int bx = javaRem(b, width_);
+	const int by = javaDiv(b, width_);
+	return spd::Math::max(spd::Math::abs(wrapSub(ax, bx)),
+	                      spd::Math::abs(wrapSub(ay, by)));
+}
+
+// Java: public boolean adjacent(int a, int b) (:1549-1551)
+bool Level::adjacent(int a, int b) const {
+	return distance(a, b) == 1;
+}
+
+// Java: public float trueDistance(int a, int b) (:1553-1560) -- Pythagorean,
+// as if there were no movement grid.
+float Level::trueDistance(int a, int b) const {
+	const int ax = javaRem(a, width_);
+	const int ay = javaDiv(a, width_);
+	const int bx = javaRem(b, width_);
+	const int by = javaDiv(b, width_);
+	const double dx = static_cast<double>(spd::Math::abs(wrapSub(ax, bx)));
+	const double dy = static_cast<double>(spd::Math::abs(wrapSub(ay, by)));
+	return static_cast<float>(
+		spd::Math::sqrt(spd::Math::pow(dx, 2.0) + spd::Math::pow(dy, 2.0)));
+}
+
+// Java: public boolean invalidHeroPos(int tile) (:1562-1568) -- only checks
+// the base terrain; temporary blob changes (e.g. light wall) are ignored.
+bool Level::invalidHeroPos(int tile) const {
+	if (tile < 0 || tile >= length_) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "Level::invalidHeroPos(%d): length %d", tile,
+		                        length_);
+	}
+	const int32_t flags = terrainFlags(map[static_cast<size_t>(tile)]);
+	// not passable and not avoid
+	return (flags & Terrain::PASSABLE) == 0 && (flags & Terrain::AVOID) == 0;
+}
+
+// Java: public boolean insideMap(int tile) (:1570-1576) -- top and bottom row
+// and beyond, left and right column.
+bool Level::insideMap(int tile) const {
+	if (width_ == 0) {
+		// Java: `tile % width` throws ArithmeticException.
+		spd::throwJavaException("ArithmeticException",
+		                        "Level::insideMap(): width is 0");
+	}
+	return !((tile < width_ || tile >= length_ - width_) ||
+	         (javaRem(tile, width_) == 0 || javaRem(tile, width_) == width_ - 1));
+}
+
+// Java: public Point cellToPoint(int cell) (:1578-1580)
+Point Level::cellToPoint(int cell) const {
+	return Point(javaRem(cell, width_), javaDiv(cell, width_));
+}
+
+// Java: public int pointToCell(Point p) (:1582-1584)
+int Level::pointToCell(const Point& p) const {
+	return wrapAdd(wrapMul(p.y, width_), p.x);
+}
+
+// ---------------------------------------------------------------------------
+// Descriptive names (:1586-1690). The keys -- including Java's "entrace_name"
+// typo -- are copied verbatim; they are message-bundle keys, not code.
+// ---------------------------------------------------------------------------
+
+// Java: public String tileName(int tile) (:1586-1649)
+spd::String Level::tileName(int tile) {
+	switch (tile) {
+	case Terrain::CHASM:
+		return levelMessage("chasm_name");
+	case Terrain::EMPTY:
+	case Terrain::EMPTY_SP:
+	case Terrain::EMPTY_DECO:
+	case Terrain::CUSTOM_DECO_EMPTY:
+	case Terrain::SECRET_TRAP:
+		return levelMessage("floor_name");
+	case Terrain::GRASS:
+		return levelMessage("grass_name");
+	case Terrain::WATER:
+		return levelMessage("water_name");
+	case Terrain::WALL:
+	case Terrain::WALL_DECO:
+	case Terrain::SECRET_DOOR:
+		return levelMessage("wall_name");
+	case Terrain::DOOR:
+		return levelMessage("closed_door_name");
+	case Terrain::OPEN_DOOR:
+		return levelMessage("open_door_name");
+	case Terrain::ENTRANCE:
+	case Terrain::ENTRANCE_SP:
+		return levelMessage("entrace_name");  // Java's typo
+	case Terrain::EXIT:
+		return levelMessage("exit_name");
+	case Terrain::EMBERS:
+		return levelMessage("embers_name");
+	case Terrain::FURROWED_GRASS:
+		return levelMessage("furrowed_grass_name");
+	case Terrain::LOCKED_DOOR:
+	case Terrain::HERO_LKD_DR:
+		return levelMessage("locked_door_name");
+	case Terrain::CRYSTAL_DOOR:
+		return levelMessage("crystal_door_name");
+	case Terrain::PEDESTAL:
+		return levelMessage("pedestal_name");
+	case Terrain::BARRICADE:
+		return levelMessage("barricade_name");
+	case Terrain::HIGH_GRASS:
+		return levelMessage("high_grass_name");
+	case Terrain::LOCKED_EXIT:
+		return levelMessage("locked_exit_name");
+	case Terrain::UNLOCKED_EXIT:
+		return levelMessage("unlocked_exit_name");
+	case Terrain::WELL:
+		return levelMessage("well_name");
+	case Terrain::EMPTY_WELL:
+		return levelMessage("empty_well_name");
+	case Terrain::STATUE:
+	case Terrain::STATUE_SP:
+		return levelMessage("statue_name");
+	case Terrain::INACTIVE_TRAP:
+		return levelMessage("inactive_trap_name");
+	case Terrain::BOOKSHELF:
+		return levelMessage("bookshelf_name");
+	case Terrain::ALCHEMY:
+		return levelMessage("alchemy_name");
+	default:
+		return levelMessage("default_name");
+	}
+}
+
+// Java: public String tileDesc(int tile) (:1651-1690)
+spd::String Level::tileDesc(int tile) {
+	switch (tile) {
+	case Terrain::CHASM:
+		return levelMessage("chasm_desc");
+	case Terrain::WATER:
+		return levelMessage("water_desc");
+	case Terrain::ENTRANCE:
+	case Terrain::ENTRANCE_SP:
+		return levelMessage("entrance_desc");
+	case Terrain::EXIT:
+	case Terrain::UNLOCKED_EXIT:
+		return levelMessage("exit_desc");
+	case Terrain::EMBERS:
+		return levelMessage("embers_desc");
+	case Terrain::HIGH_GRASS:
+	case Terrain::FURROWED_GRASS:
+		return levelMessage("high_grass_desc");
+	case Terrain::LOCKED_DOOR:
+	case Terrain::HERO_LKD_DR:
+		return levelMessage("locked_door_desc");
+	case Terrain::CRYSTAL_DOOR:
+		return levelMessage("crystal_door_desc");
+	case Terrain::LOCKED_EXIT:
+		return levelMessage("locked_exit_desc");
+	case Terrain::BARRICADE:
+		return levelMessage("barricade_desc");
+	case Terrain::INACTIVE_TRAP:
+		return levelMessage("inactive_trap_desc");
+	case Terrain::STATUE:
+	case Terrain::STATUE_SP:
+		return levelMessage("statue_desc");
+	case Terrain::ALCHEMY:
+		return levelMessage("alchemy_desc");
+	case Terrain::EMPTY_WELL:
+		return levelMessage("empty_well_desc");
+	default:
+		return spd::String("");
+	}
+}
+
+}  // namespace levels
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

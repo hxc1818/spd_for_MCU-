@@ -1,0 +1,326 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.Dungeon
+// (SPN v4.0.3), HEADLESS CORE.
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/Dungeon.java
+//   (1096 lines)
+// for the world state this batch owns:
+//
+//   * the run statics: challenges, hero, level, depth, branch, gold, energy,
+//     generatedLevels, droppedItems, seed (:182-214);
+//   * LimitedDrops (:104-180) -- the mutable count per limited drop, with
+//     Java's exact enum-constant names as the save keys;
+//   * isChallenged() (:289-291), levelHasBeenGenerated() (:293-295);
+//   * the depth/branch helpers: shopOnLevel/bossLevel/scalingDepth
+//     (:433-453), posNeeded/souNeeded/asNeeded/enchStoneNeeded/
+//     intStoneNeeded/trinketCataNeeded/labRoomNeeded (:529-599);
+//   * seedCurDepth/seedForDepth (:414-431);
+//   * newLevel()'s depth/branch -> level class table (:297-404), with every
+//     level class going through the save registry's unportedClass() stub;
+//   * dropToChasm() (:520-527).
+//
+// WHAT IS A STUB (loud, documented, naming the missing classes):
+//   initSeed(), init(), observe(), switchLevel(), saveGame(), saveLevel(),
+//   saveAll(), loadGame(), loadLevel(), deleteGame(), preview().
+//   Hero, items, scenes, SPDSettings, DungeonSeed, GamesInProgress, Notes,
+//   Badges and Generator are unported; a silent no-op would look like a
+//   working save/observe, which is exactly the failure mode the stubs exist
+//   to prevent. See each declaration.
+//
+// FIELD TYPES
+//   * hero: Ref<Hero> (actors are Ref-owned, compat.h) with Hero only
+//     forward-declared. It is null in this build -- Hero is unported -- and
+//     every method that touches it aborts rather than pretending.
+//   * level: Ref<Level>. Java's `Dungeon.level == this` comparisons become
+//     Dungeon::level.get() == this.
+//   * droppedItems: SparseArray<ArrayList<Ref<Item>>> -- Java is
+//     SparseArray<ArrayList<Item>>; Item is forward-declared, so only the
+//     container shape and dropToChasm() are usable today.
+//   * chapters: HashSet<int32_t> (Java HashSet<Integer>; the ints are never
+//     null). customSeedText: spd::String (Java String).
+//
+// NOT PORTED (no ported caller and every one needs unported classes):
+//   quickslot/QuickSlotButton/Toolbar state (:188, :259-261), fail()/win()
+//   (:872-888), updateLevelExplored() (:890-894), findPassable()/findPath()/
+//   findStep()/flee() (:1034-1094 -- they need Char.modifyPassable(),
+//   Char.hasProp() and the Amok/Terror/Dread buffs; PathFinder itself IS
+//   ported, so they return with the Hero/Mob batch).
+#pragma once
+
+#include <array>
+#include <cstdint>
+
+#include "compat/Bundle.h"
+#include "compat/compat.h"
+#include "compat/java_list.h"
+#include "compat/java_map.h"
+#include "compat/java_string.h"
+#include "game/com/watabou/utils/SparseArray.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+
+// Unported dependencies, forward-declared in their Java packages.
+namespace actors {
+namespace hero {
+class Hero;
+}  // namespace hero
+}  // namespace actors
+namespace items {
+class Item;
+}  // namespace items
+namespace levels {
+class Level;
+}  // namespace levels
+
+class Dungeon {
+public:
+	// Java: public static enum LimitedDrops { ... } (Dungeon.java:104-180).
+	//
+	// REPRESENTATION DECISION: Java's enum constants are objects carrying a
+	// mutable `public int count`, and the game reads/writes
+	// `LimitedDrops.STRENGTH_POTIONS.count` directly. A C++ enum class has no
+	// per-constant state, so each Java constant becomes a static instance of
+	// this class -- `Dungeon::LimitedDrops::STRENGTH_POTIONS.count++` keeps
+	// the Java spelling, and values() is an array of pointers in declaration
+	// order (Java's values() order, which is also the save key order).
+	class LimitedDrops {
+	public:
+		// Java: the enum constant's own name(); the save keys.
+		const char* name = "";
+		// Java: public int count = 0;
+		int count = 0;
+
+		// Java: public boolean dropped() { return count != 0; } (:150-152)
+		bool dropped() const;
+		// Java: public void drop() { count = 1; } (:153-155)
+		void drop();
+
+		// The 29 constants, declaration order (:106-145). Every one is a
+		// distinct static object, exactly like the Java enum instances.
+		static LimitedDrops STRENGTH_POTIONS;
+		static LimitedDrops UPGRADE_SCROLLS;
+		static LimitedDrops ARCANE_STYLI;
+		static LimitedDrops ENCH_STONE;
+		static LimitedDrops INT_STONE;
+		static LimitedDrops TRINKET_CATA;
+		static LimitedDrops LAB_ROOM;
+		static LimitedDrops SWARM_HP;
+		static LimitedDrops NECRO_HP;
+		static LimitedDrops BAT_HP;
+		static LimitedDrops WARLOCK_HP;
+		static LimitedDrops COOKING_HP;
+		static LimitedDrops BLANDFRUIT_SEED;
+		static LimitedDrops SLIME_WEP;
+		static LimitedDrops SKELE_WEP;
+		static LimitedDrops THEIF_MISC;
+		static LimitedDrops GUARD_ARM;
+		static LimitedDrops SHAMAN_WAND;
+		static LimitedDrops DM200_EQUIP;
+		static LimitedDrops GOLEM_EQUIP;
+		static LimitedDrops VELVET_POUCH;
+		static LimitedDrops SCROLL_HOLDER;
+		static LimitedDrops POTION_BANDOLIER;
+		static LimitedDrops MAGICAL_HOLSTER;
+		static LimitedDrops LORE_SEWERS;
+		static LimitedDrops LORE_PRISON;
+		static LimitedDrops LORE_CAVES;
+		static LimitedDrops LORE_CITY;
+		static LimitedDrops LORE_HALLS;
+
+		// Java: values(), declaration order, as stable pointers.
+		static const std::array<LimitedDrops*, 29>& values();
+
+		// Java: public static void reset() (:157-161)
+		static void reset();
+		// Java: public static void store(Bundle) (:163-167)
+		static void store(spd::Bundle& bundle);
+		// Java: public static void restore(Bundle) (:169-178)
+		static void restore(spd::Bundle& bundle);
+	};
+
+	// ------------------------------------------------------------- statics
+	// Java: public static int challenges; (:182)
+	static int32_t challenges;
+	// Java: public static float mobsToChampion; (:183)
+	static float mobsToChampion;
+
+	// Java: public static Hero hero; (:185)
+	static spd::Ref<actors::hero::Hero> hero;
+	// Java: public static Level level; (:186)
+	static spd::Ref<levels::Level> level;
+
+	// Java: public static int depth; (:190)
+	static int32_t depth;
+	// Java: public static int branch; (:194)
+	static int32_t branch;
+
+	// Java: public static ArrayList<Integer> generatedLevels (:197)
+	static spd::ArrayList<int32_t> generatedLevels;
+
+	// Java: public static int gold; (:199) / public static int energy; (:200)
+	static int32_t gold;
+	static int32_t energy;
+
+	// Java: public static HashSet<Integer> chapters; (:202)
+	static spd::HashSet<int32_t> chapters;
+
+	// Java: public static SparseArray<ArrayList<Item>> droppedItems; (:204)
+	static spd::game::com::watabou::utils::SparseArray<
+		spd::ArrayList<spd::Ref<items::Item>>>
+		droppedItems;
+
+	// Java: public static int initialVersion; (:208) / public static int
+	// version; (:209)
+	static int32_t initialVersion;
+	static int32_t version;
+
+	// Java: public static boolean daily/dailyReplay; (:210-211)
+	static bool daily;
+	static bool dailyReplay;
+	// Java: public static String customSeedText = ""; (:212)
+	static spd::String customSeedText;
+	// Java: public static long seed; (:213) / public static long lastPlayed;
+	// (:214)
+	static int64_t seed;
+	static int64_t lastPlayed;
+
+	// --------------------------------------------------------------- setup
+	// Java: public static void initSeed() (:217-231). LOUD STUB: needs
+	// SPDSettings and DungeonSeed.
+	static void initSeed();
+
+	// Java: public static void init() (:233-287). LOUD STUB: needs
+	// SPDSettings, Actor seeding, Scroll/Potion/Ring init, the room pools,
+	// Generator, Statistics::reset, Notes, the quickslot/toolbar UI, the four
+	// NPC quests, Hero and Badges.
+	static void init();
+
+	// Java: public static boolean isChallenged(int mask) (:289-291)
+	static bool isChallenged(int32_t mask);
+
+	// Java: public static boolean levelHasBeenGenerated(int depth, int branch)
+	// (:293-295)
+	static bool levelHasBeenGenerated(int depth, int branch);
+
+	// Java: public static Level newLevel() (:297-404).
+	//
+	// Returns Ref<Level> (Java's GC owned it; the caller adopts it). The
+	// class selection goes through spd::newInstance(), i.e. the generated
+	// save registry: every concrete level class is still an unportedClass()
+	// stub that aborts with its Java name, so no half-ported level can ever
+	// be returned. When a class is ported and registered, the rest of the
+	// Java body (generatedLevels, Statistics, create()) is already here and
+	// runs.
+	static spd::Ref<levels::Level> newLevel();
+
+	// The depth/branch -> Java class name switch extracted VERBATIM from
+	// newLevel() (:303-375) so the table is testable without porting a level.
+	// Behaviour is identical: branch 0 has the ten-region ladder, branch 1
+	// the Mining/Vault floors, everything else DeadEndLevel.
+	static const char* levelClassName(int depth, int branch);
+
+	// Java: public static void resetLevel() (:406-412)
+	static void resetLevel();
+
+	// Java: public static long seedCurDepth() (:414-416)
+	static int64_t seedCurDepth();
+
+	// Java: public static long seedForDepth(int depth, int branch)
+	// (:418-431) -- pushes the run seed, walks depth+30*branch draws, takes
+	// one more, pops. Fully ported and pinned by test_dungeon.cpp.
+	static int64_t seedForDepth(int depth, int branch);
+
+	// Java: public static boolean shopOnLevel() (:433-435)
+	static bool shopOnLevel();
+
+	// Java: public static boolean bossLevel() (:437-439) /
+	// public static boolean bossLevel(int depth) (:441-443)
+	static bool bossLevel();
+	static bool bossLevel(int depth);
+
+	// Java: public static int scalingDepth() (:447-453). Returns depth when
+	// hero is null (Java's own branch); aborts if a hero exists, because
+	// AscensionChallenge is unported.
+	static int32_t scalingDepth();
+
+	// Java: public static boolean interfloorTeleportAllowed() (:455-462).
+	// Level checks are ported (exact class-name compare for Mining/Vault, see
+	// the .cpp); a non-null hero aborts, because belongings/Amulet are
+	// unported.
+	static bool interfloorTeleportAllowed();
+
+	// Java: public static void switchLevel(Level, int pos) (:464-518).
+	// PARTIAL: the transition-based position resolution and map-size setup are
+	// ported; it aborts where `hero.pos = pos` would run (Hero is unported),
+	// and the rest (buffs, Mob::restoreAllies, Actor::init, addRespawner, Light,
+	// observe, saveAll) is named in the abort message.
+	static void switchLevel(spd::Ref<levels::Level> level, int32_t pos);
+
+	// Java: public static void dropToChasm(Item item) (:520-527).
+	// Ported: the droppedItems map is keyed by depth and holds Refs.
+	static void dropToChasm(spd::Ref<items::Item> item);
+
+	// ------------------------------------------------- limited drop helpers
+	// The five helpers below are fully ported: they depend only on
+	// LimitedDrops' counts, depth and com.watabou.utils.Random.
+	//
+	// Java: public static boolean posNeeded() (:529-543)
+	static bool posNeeded();
+	// Java: public static boolean souNeeded() (:545-554)
+	static bool souNeeded();
+	// Java: public static boolean asNeeded() (:556-564)
+	static bool asNeeded();
+	// Java: public static boolean enchStoneNeeded() (:566-577)
+	static bool enchStoneNeeded();
+	// Java: public static boolean intStoneNeeded() (:579-582)
+	static bool intStoneNeeded();
+	// Java: public static boolean trinketCataNeeded() (:584-587)
+	static bool trinketCataNeeded();
+	// Java: public static boolean labRoomNeeded() (:589-599)
+	static bool labRoomNeeded();
+
+	// ------------------------------------------------------------ save/load
+	// All LOUD STUBS. Java signatures that mention unported types are reduced
+	// to what can be declared (same policy as Statistics::preview()).
+
+	// Java: public static void saveGame(int save) (:624-697)
+	static void saveGame(int save);
+	// Java: public static void saveLevel(int save) throws IOException
+	// (:699-704)
+	static void saveLevel(int save);
+	// Java: public static void saveAll() throws IOException (:706-717)
+	static void saveAll();
+	// Java: public static void loadGame(int save) throws IOException (:719-721)
+	static void loadGame(int save);
+	// Java: public static void loadGame(int save, boolean fullLoad)
+	// (:723-824)
+	static void loadGame(int save, bool fullLoad);
+	// Java: public static Level loadLevel(int save) throws IOException
+	// (:826-840)
+	static spd::Ref<levels::Level> loadLevel(int save);
+	// Java: public static void deleteGame(int save, boolean deleteLevels)
+	// (:842-856)
+	static void deleteGame(int save, bool deleteLevels);
+
+	// Java: public static void preview(GamesInProgress.Info, Bundle)
+	// (:858-870). GamesInProgress.Info is unported; the parameter is reduced
+	// to nothing (the stub names the dependency).
+	static void preview();
+
+	// -------------------------------------------------------------- observe
+	// Java: public static void observe() (:897-906) and
+	// public static void observe(int dist) (:908-1022). LOUD STUBS: Hero,
+	// GameScene and the mob/effect sight family.
+	static void observe();
+	static void observe(int dist);
+};
+
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

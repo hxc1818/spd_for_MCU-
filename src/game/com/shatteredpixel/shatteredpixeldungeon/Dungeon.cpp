@@ -1,0 +1,680 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.Dungeon
+// (SPN v4.0.3). See Dungeon.h for what is ported and what is a documented
+// stub.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+
+#include <cstring>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
+#include "game/com/watabou/utils/PathFinder.h"
+#include "game/com/watabou/utils/Random.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+
+// ---------------------------------------------------------------------------
+// Statics (:182-214). Java's field initial values are all zero/false/empty;
+// customSeedText's initialiser is "".
+// ---------------------------------------------------------------------------
+
+int32_t Dungeon::challenges = 0;
+float Dungeon::mobsToChampion = 0.0f;
+
+spd::Ref<actors::hero::Hero> Dungeon::hero;
+spd::Ref<levels::Level> Dungeon::level;
+
+int32_t Dungeon::depth = 0;
+int32_t Dungeon::branch = 0;
+
+spd::ArrayList<int32_t> Dungeon::generatedLevels;
+
+int32_t Dungeon::gold = 0;
+int32_t Dungeon::energy = 0;
+
+spd::HashSet<int32_t> Dungeon::chapters;
+
+spd::game::com::watabou::utils::SparseArray<
+	spd::ArrayList<spd::Ref<items::Item>>>
+	Dungeon::droppedItems;
+
+int32_t Dungeon::initialVersion = 0;
+int32_t Dungeon::version = 0;
+
+bool Dungeon::daily = false;
+bool Dungeon::dailyReplay = false;
+spd::String Dungeon::customSeedText;
+int64_t Dungeon::seed = 0;
+int64_t Dungeon::lastPlayed = 0;
+
+namespace {
+
+// ---------------------------------------------------------------------------
+// The Java class names of the 15 concrete Level subclasses. They MUST match
+// the names in src/compat/bundle_class_registry.generated.cpp -- that registry
+// is what turns each into a loud unportedClass() abort.
+// ---------------------------------------------------------------------------
+
+const char* const SEWER_LEVEL =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel";
+const char* const SEWER_BOSS_LEVEL =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel";
+const char* const PRISON_LEVEL =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.PrisonLevel";
+const char* const PRISON_BOSS_LEVEL =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel";
+const char* const CAVES_LEVEL =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel";
+const char* const CAVES_BOSS_LEVEL =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel";
+const char* const CITY_LEVEL =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CityLevel";
+const char* const CITY_BOSS_LEVEL =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel";
+const char* const HALLS_LEVEL =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.HallsLevel";
+const char* const HALLS_BOSS_LEVEL =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel";
+const char* const LAST_LEVEL =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.LastLevel";
+const char* const MINING_LEVEL =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel";
+const char* const VAULT_LEVEL =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel";
+const char* const DEAD_END_LEVEL =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.DeadEndLevel";
+
+// Java int arithmetic wraps; C++ signed overflow is UB.
+int32_t wrapAdd(int32_t a, int32_t b) {
+	return static_cast<int32_t>(static_cast<uint32_t>(a) +
+	                            static_cast<uint32_t>(b));
+}
+int32_t wrapMul(int32_t a, int32_t b) {
+	return static_cast<int32_t>(static_cast<uint32_t>(a) *
+	                            static_cast<uint32_t>(b));
+}
+
+// Java: depth + 1000*branch, used by levelHasBeenGenerated and newLevel.
+int32_t levelId(int depth, int branch) {
+	return wrapAdd(depth, wrapMul(1000, branch));
+}
+
+// Loud refusal, the same policy as the registry's unportedClass().
+[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
+	spd::throwJavaException(
+		"UnsupportedOperationException",
+		"%s is not implemented yet: it needs %s, which is not ported",
+		method, dependency);
+}
+
+// Challenges::isChallenged(int) reads Dungeon.challenges through its provider
+// seam (Challenges.h). Dungeon is now ported, so it installs the real
+// provider; a test may still override it.
+int32_t dungeonChallengesProvider() {
+	return Dungeon::challenges;
+}
+
+const bool kChallengesProviderInstalled = []() {
+	Challenges::setChallengesProvider(&dungeonChallengesProvider);
+	return true;
+}();
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// LimitedDrops (:104-180)
+// ---------------------------------------------------------------------------
+
+Dungeon::LimitedDrops Dungeon::LimitedDrops::STRENGTH_POTIONS = {"STRENGTH_POTIONS", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::UPGRADE_SCROLLS = {"UPGRADE_SCROLLS", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::ARCANE_STYLI = {"ARCANE_STYLI", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::ENCH_STONE = {"ENCH_STONE", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::INT_STONE = {"INT_STONE", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::TRINKET_CATA = {"TRINKET_CATA", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::LAB_ROOM = {"LAB_ROOM", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::SWARM_HP = {"SWARM_HP", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::NECRO_HP = {"NECRO_HP", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::BAT_HP = {"BAT_HP", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::WARLOCK_HP = {"WARLOCK_HP", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::COOKING_HP = {"COOKING_HP", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::BLANDFRUIT_SEED = {"BLANDFRUIT_SEED", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::SLIME_WEP = {"SLIME_WEP", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::SKELE_WEP = {"SKELE_WEP", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::THEIF_MISC = {"THEIF_MISC", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::GUARD_ARM = {"GUARD_ARM", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::SHAMAN_WAND = {"SHAMAN_WAND", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::DM200_EQUIP = {"DM200_EQUIP", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::GOLEM_EQUIP = {"GOLEM_EQUIP", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::VELVET_POUCH = {"VELVET_POUCH", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::SCROLL_HOLDER = {"SCROLL_HOLDER", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::POTION_BANDOLIER = {"POTION_BANDOLIER", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::MAGICAL_HOLSTER = {"MAGICAL_HOLSTER", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::LORE_SEWERS = {"LORE_SEWERS", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::LORE_PRISON = {"LORE_PRISON", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::LORE_CAVES = {"LORE_CAVES", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::LORE_CITY = {"LORE_CITY", 0};
+Dungeon::LimitedDrops Dungeon::LimitedDrops::LORE_HALLS = {"LORE_HALLS", 0};
+
+// Java: values() -- declaration order. Function-local so static initialisation
+// order cannot bite (the constants themselves are constant-initialised).
+const std::array<Dungeon::LimitedDrops*, 29>& Dungeon::LimitedDrops::values() {
+	static const std::array<LimitedDrops*, 29> v = {{
+		&STRENGTH_POTIONS, &UPGRADE_SCROLLS, &ARCANE_STYLI, &ENCH_STONE,
+		&INT_STONE, &TRINKET_CATA, &LAB_ROOM, &SWARM_HP, &NECRO_HP, &BAT_HP,
+		&WARLOCK_HP, &COOKING_HP, &BLANDFRUIT_SEED, &SLIME_WEP, &SKELE_WEP,
+		&THEIF_MISC, &GUARD_ARM, &SHAMAN_WAND, &DM200_EQUIP, &GOLEM_EQUIP,
+		&VELVET_POUCH, &SCROLL_HOLDER, &POTION_BANDOLIER, &MAGICAL_HOLSTER,
+		&LORE_SEWERS, &LORE_PRISON, &LORE_CAVES, &LORE_CITY, &LORE_HALLS,
+	}};
+	return v;
+}
+
+// Java: public boolean dropped() (:150-152)
+bool Dungeon::LimitedDrops::dropped() const {
+	return count != 0;
+}
+
+// Java: public void drop() (:153-155)
+void Dungeon::LimitedDrops::drop() {
+	count = 1;
+}
+
+// Java: public static void reset() (:157-161)
+void Dungeon::LimitedDrops::reset() {
+	for (LimitedDrops* lim : values()) {
+		lim->count = 0;
+	}
+}
+
+// Java: public static void store(Bundle) (:163-167)
+void Dungeon::LimitedDrops::store(spd::Bundle& bundle) {
+	for (LimitedDrops* lim : values()) {
+		bundle.putInt(lim->name, lim->count);
+	}
+}
+
+// Java: public static void restore(Bundle) (:169-178) -- a missing key resets
+// to 0.
+void Dungeon::LimitedDrops::restore(spd::Bundle& bundle) {
+	for (LimitedDrops* lim : values()) {
+		if (bundle.contains(lim->name)) {
+			lim->count = bundle.getInt(lim->name);
+		} else {
+			lim->count = 0;
+		}
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Setup stubs (:217-287)
+// ---------------------------------------------------------------------------
+
+void Dungeon::initSeed() {
+	unportedMethod("Dungeon::initSeed", "SPDSettings and DungeonSeed");
+}
+
+void Dungeon::init() {
+	unportedMethod(
+		"Dungeon::init",
+		"SPDSettings, Scroll/Potion/Ring init, SpecialRoom/SecretRoom, "
+		"Generator, Statistics::reset, Notes, the quickslot/toolbar UI, the "
+		"NPC quests, Hero and Badges");
+}
+
+// ---------------------------------------------------------------------------
+// Challenges and generated levels (:289-295)
+// ---------------------------------------------------------------------------
+
+// Java: public static boolean isChallenged(int mask) (:289-291)
+bool Dungeon::isChallenged(int32_t mask) {
+	return (challenges & mask) != 0;
+}
+
+// Java: public static boolean levelHasBeenGenerated(int depth, int branch)
+// (:293-295)
+bool Dungeon::levelHasBeenGenerated(int depth, int branch) {
+	return generatedLevels.contains(levelId(depth, branch));
+}
+
+// ---------------------------------------------------------------------------
+// newLevel (:297-404)
+// ---------------------------------------------------------------------------
+
+// The switch from newLevel() (:303-375), extracted unchanged.
+const char* Dungeon::levelClassName(int depth, int branch) {
+	if (branch == 0) {
+		switch (depth) {
+		case 1:
+		case 2:
+		case 3:
+		case 4:
+			return SEWER_LEVEL;
+		case 5:
+			return SEWER_BOSS_LEVEL;
+		case 6:
+		case 7:
+		case 8:
+		case 9:
+			return PRISON_LEVEL;
+		case 10:
+			return PRISON_BOSS_LEVEL;
+		case 11:
+		case 12:
+		case 13:
+		case 14:
+			return CAVES_LEVEL;
+		case 15:
+			return CAVES_BOSS_LEVEL;
+		case 16:
+		case 17:
+		case 18:
+		case 19:
+			return CITY_LEVEL;
+		case 20:
+			return CITY_BOSS_LEVEL;
+		case 21:
+		case 22:
+		case 23:
+		case 24:
+			return HALLS_LEVEL;
+		case 25:
+			return HALLS_BOSS_LEVEL;
+		case 26:
+			return LAST_LEVEL;
+		default:
+			return DEAD_END_LEVEL;
+		}
+	} else if (branch == 1) {
+		switch (depth) {
+		case 11:
+		case 12:
+		case 13:
+		case 14:
+			return MINING_LEVEL;
+		case 16:
+		case 17:
+		case 18:
+		case 19:
+			return VAULT_LEVEL;
+		default:
+			return DEAD_END_LEVEL;
+		}
+	}
+	return DEAD_END_LEVEL;
+}
+
+// Java: public static Level newLevel() (:297-404)
+spd::Ref<levels::Level> Dungeon::newLevel() {
+	Dungeon::level = nullptr;
+	actors::Actor::clear();
+
+	const char* className = levelClassName(depth, branch);
+
+	// Java: `level = new SewerLevel();` ... The registry stub for each of the
+	// 15 concrete classes aborts with the class's Java name (they are not
+	// half-ported). Once a class is ported and registered, this constructs it.
+	spd::Bundlable* created = spd::newInstance(className);
+	if (created == nullptr) {
+		// Java: level.create() on a null level -> NPE. All table names ARE in
+		// the registry, so this only fires if the registry and table drift.
+		spd::throwJavaException(
+			"NullPointerException",
+			"Dungeon::newLevel(): no registered class named '%s'", className);
+	}
+	// Valid downcast: every class in the table extends Level.
+	const spd::Ref<levels::Level> newLevel(
+		static_cast<levels::Level*>(created));
+
+	// dead end levels get cleared, don't count as generated
+	if (std::strcmp(className, DEAD_END_LEVEL) != 0) {
+		const int32_t id = levelId(depth, branch);
+		if (!generatedLevels.contains(id)) {
+			generatedLevels.add(id);
+		}
+
+		if (depth > Statistics::deepestFloor && branch == 0) {
+			Statistics::deepestFloor = depth;
+
+			if (Statistics::qualifiedForNoKilling) {
+				Statistics::completedWithNoKilling = true;
+			} else {
+				Statistics::completedWithNoKilling = false;
+			}
+		}
+	}
+
+	Statistics::qualifiedForBossRemainsBadge = false;
+
+	newLevel->create();
+
+	if (branch == 0) Statistics::qualifiedForNoKilling = !bossLevel();
+	Statistics::qualifiedForBossChallengeBadge = false;
+
+	return newLevel;
+}
+
+// Java: public static void resetLevel() (:406-412)
+void Dungeon::resetLevel() {
+	actors::Actor::clear();
+
+	if (!level) {
+		spd::throwJavaException("NullPointerException",
+		                        "Dungeon::resetLevel(): Dungeon.level is null");
+	}
+	level->reset();
+	switchLevel(level, level->entrance());
+}
+
+// ---------------------------------------------------------------------------
+// Seeds (:414-431)
+// ---------------------------------------------------------------------------
+
+// Java: public static long seedCurDepth() (:414-416)
+int64_t Dungeon::seedCurDepth() {
+	return seedForDepth(depth, branch);
+}
+
+// Java: public static long seedForDepth(int depth, int branch) (:418-431)
+int64_t Dungeon::seedForDepth(int depth, int branch) {
+	// Java int arithmetic wraps; the sums here are tiny in practice.
+	int lookAhead = wrapAdd(depth, wrapMul(30, branch));
+
+	spd::game::com::watabou::utils::Random::pushGenerator(seed);
+
+	for (int i = 0; i < lookAhead; i++) {
+		// we don't care about these values, just need to go through them
+		spd::game::com::watabou::utils::Random::Long();
+	}
+	const int64_t result = spd::game::com::watabou::utils::Random::Long();
+
+	spd::game::com::watabou::utils::Random::popGenerator();
+	return result;
+}
+
+// ---------------------------------------------------------------------------
+// Depth queries (:433-462)
+// ---------------------------------------------------------------------------
+
+// Java: public static boolean shopOnLevel() (:433-435)
+bool Dungeon::shopOnLevel() {
+	return depth == 6 || depth == 11 || depth == 16;
+}
+
+// Java: public static boolean bossLevel() (:437-439)
+bool Dungeon::bossLevel() {
+	return bossLevel(depth);
+}
+
+// Java: public static boolean bossLevel(int depth) (:441-443)
+bool Dungeon::bossLevel(int depth) {
+	return depth == 5 || depth == 10 || depth == 15 || depth == 20 ||
+	       depth == 25;
+}
+
+// Java: public static int scalingDepth() (:447-453)
+int32_t Dungeon::scalingDepth() {
+	if (hero != nullptr) {
+		// Java: if (Dungeon.hero != null && Dungeon.hero.buff(
+		//           AscensionChallenge.class) != null) return 26;
+		unportedMethod("Dungeon::scalingDepth",
+		               "Hero and AscensionChallenge");
+	}
+	return depth;
+}
+
+// Java: public static boolean interfloorTeleportAllowed() (:455-462)
+bool Dungeon::interfloorTeleportAllowed() {
+	if (!level) {
+		spd::throwJavaException("NullPointerException",
+		                        "Dungeon::interfloorTeleportAllowed(): "
+		                        "Dungeon.level is null");
+	}
+	if (level->locked) {
+		return false;
+	}
+	// Java: level instanceof MiningLevel || level instanceof VaultLevel.
+	// Exact-name compare: the registry has no inheritance graph (no subclass
+	// is ported today).
+	const char* const name = level->javaClassName();
+	if (std::strcmp(name, MINING_LEVEL) == 0 ||
+	    std::strcmp(name, VAULT_LEVEL) == 0) {
+		return false;
+	}
+	if (hero != nullptr) {
+		// Java: Dungeon.hero.belongings.getItem(Amulet.class) != null
+		unportedMethod("Dungeon::interfloorTeleportAllowed",
+		               "Hero, belongings and Amulet");
+	}
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// switchLevel (:464-518) -- PARTIAL
+// ---------------------------------------------------------------------------
+
+void Dungeon::switchLevel(spd::Ref<levels::Level> level, int32_t pos) {
+	// Position of -2 specifically means trying to place the hero at the exit.
+	if (pos == -2) {
+		spd::Ref<levels::features::LevelTransition> t =
+			level->getTransition(
+				levels::features::LevelTransition::Type::REGULAR_EXIT);
+		if (t != nullptr) pos = t->cell();
+	}
+
+	// Place the hero at the entrance if out of the map (often pos = -1) or on
+	// invalid terrain (except in the mining level, where that happens).
+	if (pos < 0 || pos >= level->length() || level->invalidHeroPos(pos)) {
+		spd::Ref<levels::features::LevelTransition> t =
+			level->getTransition(std::nullopt);
+		if (!t) {
+			// Java: level.getTransition(null).cell() -> NPE
+			spd::throwJavaException(
+				"NullPointerException",
+				"Dungeon::switchLevel(): level has no entrance transition");
+		}
+		pos = t->cell();
+	}
+
+	spd::game::com::watabou::utils::PathFinder::setMapSize(level->width(),
+	                                                       level->height());
+
+	Dungeon::level = level;
+
+	// Java: hero.pos = pos; then AscensionChallenge, Mob.restoreAllies,
+	// Actor.init(), addRespawner(), the mob displacement loop, Light,
+	// observe() and saveAll(). Hero is not ported (only forward-declared).
+	unportedMethod(
+		"Dungeon::switchLevel",
+		"Hero (pos/belongings), AscensionChallenge, Mob::restoreAllies, "
+		"Actor::init, Level::addRespawner, Light, Dungeon::observe and "
+		"Dungeon::saveAll");
+}
+
+// ---------------------------------------------------------------------------
+// dropToChasm (:520-527)
+// ---------------------------------------------------------------------------
+
+void Dungeon::dropToChasm(spd::Ref<items::Item> item) {
+	const int32_t d = wrapAdd(depth, 1);
+	// Java: ArrayList<Item> dropped = Dungeon.droppedItems.get(depth);
+	// IntMap.get returns null for a missing key; the value type here is not
+	// nullable, so the port uses find() (the documented SparseArray idiom).
+	spd::ArrayList<spd::Ref<items::Item>>* dropped = droppedItems.find(d);
+	if (dropped == nullptr) {
+		droppedItems.put(d, spd::ArrayList<spd::Ref<items::Item>>());
+		dropped = droppedItems.find(d);
+	}
+	dropped->add(item);
+}
+
+// ---------------------------------------------------------------------------
+// Limited-drop helpers (:529-599) -- fully ported.
+// ---------------------------------------------------------------------------
+
+// Java: public static boolean posNeeded() (:529-543)
+bool Dungeon::posNeeded() {
+	// 2 POS each floor set
+	const int posLeftThisSet =
+		2 - (LimitedDrops::STRENGTH_POTIONS.count - (depth / 5) * 2);
+	if (posLeftThisSet <= 0) return false;
+
+	const int floorThisSet = depth % 5;
+
+	// pos drops every two floors, (numbers 1-2, and 3-4) with a 50% chance for
+	// the earlier one each time.
+	int targetPOSLeft = 2 - floorThisSet / 2;
+	if (floorThisSet % 2 == 1 &&
+	    spd::game::com::watabou::utils::Random::Int(2) == 0) {
+		targetPOSLeft--;
+	}
+
+	return targetPOSLeft < posLeftThisSet;
+}
+
+// Java: public static boolean souNeeded() (:545-554)
+bool Dungeon::souNeeded() {
+	// 3 SOU each floor set
+	const int souLeftThisSet =
+		3 - (LimitedDrops::UPGRADE_SCROLLS.count - (depth / 5) * 3);
+	if (souLeftThisSet <= 0) return false;
+
+	const int floorThisSet = depth % 5;
+	// chance is floors left / scrolls left
+	return spd::game::com::watabou::utils::Random::Int(5 - floorThisSet) <
+	       souLeftThisSet;
+}
+
+// Java: public static boolean asNeeded() (:556-564)
+bool Dungeon::asNeeded() {
+	// 1 AS each floor set
+	const int asLeftThisSet =
+		1 - (LimitedDrops::ARCANE_STYLI.count - (depth / 5));
+	if (asLeftThisSet <= 0) return false;
+
+	const int floorThisSet = depth % 5;
+	// chance is floors left / scrolls left
+	return spd::game::com::watabou::utils::Random::Int(5 - floorThisSet) <
+	       asLeftThisSet;
+}
+
+// Java: public static boolean enchStoneNeeded() (:566-577)
+bool Dungeon::enchStoneNeeded() {
+	// 1 enchantment stone, spawns on chapter 2 or 3
+	if (!LimitedDrops::ENCH_STONE.dropped()) {
+		const int region = 1 + depth / 5;
+		if (region > 1) {
+			int floorsVisited = depth - 5;
+			if (floorsVisited > 4) floorsVisited--;  // skip floor 10
+			// 1/8 chance each floor
+			return spd::game::com::watabou::utils::Random::Int(9 - floorsVisited) ==
+			       0;
+		}
+	}
+	return false;
+}
+
+// Java: public static boolean intStoneNeeded() (:579-582)
+bool Dungeon::intStoneNeeded() {
+	// one stone on floors 1-3
+	return depth < 5 && !LimitedDrops::INT_STONE.dropped() &&
+	       spd::game::com::watabou::utils::Random::Int(4 - depth) == 0;
+}
+
+// Java: public static boolean trinketCataNeeded() (:584-587)
+bool Dungeon::trinketCataNeeded() {
+	// one trinket catalyst on floors 1-3
+	return depth < 5 && !LimitedDrops::TRINKET_CATA.dropped() &&
+	       spd::game::com::watabou::utils::Random::Int(4 - depth) == 0;
+}
+
+// Java: public static boolean labRoomNeeded() (:589-599)
+bool Dungeon::labRoomNeeded() {
+	// one laboratory each floor set, in floor 3 or 4, 1/2 chance each floor
+	const int region = 1 + depth / 5;
+	if (region > LimitedDrops::LAB_ROOM.count) {
+		const int floorThisRegion = depth % 5;
+		if (floorThisRegion >= 4 ||
+		    (floorThisRegion == 3 &&
+		     spd::game::com::watabou::utils::Random::Int(2) == 0)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// ---------------------------------------------------------------------------
+// Save/load stubs (:624-870)
+// ---------------------------------------------------------------------------
+
+void Dungeon::saveGame(int save) {
+	(void)save;
+	unportedMethod("Dungeon::saveGame",
+	               "Hero, items, quickslot, notes, badges, Game and FileUtils");
+}
+
+void Dungeon::saveLevel(int save) {
+	(void)save;
+	unportedMethod("Dungeon::saveLevel", "Level, Game and FileUtils");
+}
+
+void Dungeon::saveAll() {
+	unportedMethod("Dungeon::saveAll", "Hero, Actor::fixTime and FileUtils");
+}
+
+void Dungeon::loadGame(int save) {
+	(void)save;
+	unportedMethod("Dungeon::loadGame",
+	               "Hero, items, notes, badges and FileUtils");
+}
+
+void Dungeon::loadGame(int save, bool fullLoad) {
+	(void)save;
+	(void)fullLoad;
+	unportedMethod("Dungeon::loadGame",
+	               "Hero, items, notes, badges and FileUtils");
+}
+
+spd::Ref<levels::Level> Dungeon::loadLevel(int save) {
+	(void)save;
+	unportedMethod("Dungeon::loadLevel", "Level, Game and FileUtils");
+}
+
+void Dungeon::deleteGame(int save, bool deleteLevels) {
+	(void)save;
+	(void)deleteLevels;
+	unportedMethod("Dungeon::deleteGame", "GamesInProgress and FileUtils");
+}
+
+void Dungeon::preview() {
+	// Java takes (GamesInProgress.Info info, Bundle bundle); Info is unported,
+	// so the parameter is reduced to nothing (same policy as
+	// Statistics::preview).
+	unportedMethod("Dungeon::preview",
+	               "GamesInProgress::Info, Hero::preview and Statistics");
+}
+
+// ---------------------------------------------------------------------------
+// observe (:897-1022) -- LOUD STUBS
+// ---------------------------------------------------------------------------
+
+void Dungeon::observe() {
+	unportedMethod("Dungeon::observe", "Hero and Talent::FARSIGHT");
+}
+
+void Dungeon::observe(int dist) {
+	(void)dist;
+	unportedMethod("Dungeon::observe(int)",
+	               "Hero, GameScene, Mob, Heap and the sight buffs");
+}
+
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

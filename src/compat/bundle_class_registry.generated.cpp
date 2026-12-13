@@ -56,6 +56,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CounterBuff
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff
+//     com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition
 
 // class: com.shatteredpixel.shatteredpixeldungeon.Rankings.Record (Rankings.java:485)
 const bool kRegistered_0000 = spd::registerClassWithFactory(
@@ -4236,11 +4237,6 @@ const bool kRegistered_0837 = spd::registerClassWithFactory(
 const bool kRegistered_0838 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm.Falling",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm.Falling"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition (LevelTransition.java:32)
-const bool kRegistered_0839 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room.Door (Room.java:442)
 const bool kRegistered_0840 = spd::registerClassWithFactory(
