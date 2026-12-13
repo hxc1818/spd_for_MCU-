@@ -291,7 +291,24 @@ jobs:
             echo "no log content found in any artifact directory" \
               >> artifacts/pico/build.log
           fi
-          rm -rf artifacts/pico-* 2>/dev/null || true
+          # Cleanup must NOT use a bare `rm -rf artifacts/pico-*`: the glob
+          # matches artifacts/pico-publish-ran.txt, which is the only record of
+          # what the upstream job did. Deleting it made the report assert "no
+          # publish job has ever run" 1.8s after printing the record.
+          # Proven by tools/test_liveness_cleanup.py.
+          for d in artifacts/pico-*; do
+            case "$d" in
+              *-publish-ran.txt|*report.md|*status.json|*download-tree.txt|\
+              *upstream.txt) continue ;;
+            esac
+            [ -e "$d" ] && rm -rf "$d"
+          done
+          # Publish the liveness record so it survives in the orphan branch.
+          mkdir -p artifacts/pico
+          cp -f artifacts/pico-publish-ran.txt \
+            artifacts/pico/publish-ran.txt 2>/dev/null || true
+          echo "--- artifacts after cleanup ---"
+          ls -l artifacts 2>/dev/null || true
           echo "--- merged tree (before report generation) ---"
           find artifacts -type f -printf '%10s  %p\n' 2>/dev/null | sort -k2 \
             || find artifacts -type f | sort

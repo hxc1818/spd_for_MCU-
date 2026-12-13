@@ -249,10 +249,37 @@ def count_translation_units(root: Path) -> int | None:
 
 
 def find_liveness(root: Path) -> dict[str, str]:
-    """Read pc-publish-ran.txt / pico-publish-ran.txt, if present."""
+    """Find the liveness records.
+
+    A diagnostic that cannot see its own input must never assert the negative.
+    The record is written to `artifacts/<wf>-publish-ran.txt` by the publish job
+    itself, in that job's workspace. An earlier version searched only `root`
+    (the same directory, so the file *was* reachable) but the cleanup glob
+    deleted it first - and the report then confidently announced that no publish
+    job had ever run, 1.8 seconds after printing the record to the log.
+
+    So: search the report root, the current working directory, and the parent of
+    the root. Report where it was found, so the reader can tell "found in the
+    workspace" from "found in the bundle".
+    """
     out: dict[str, str] = {}
-    for p in sorted(root.rglob('*publish-ran.txt')):
+    candidates: list[Path] = []
+    for base in (root, Path.cwd(), Path.cwd() / 'artifacts', root.parent):
+        try:
+            if base.exists():
+                candidates.extend(sorted(base.glob('*publish-ran.txt')))
+                candidates.extend(sorted(base.glob('*/publish-ran.txt')))
+        except OSError:
+            continue
+    seen: set[Path] = set()
+    for p in candidates:
+        rp = p.resolve()
+        if rp in seen:
+            continue
+        seen.add(rp)
         name = 'pc' if p.name.startswith('pc') else 'pico'
+        if name in out:
+            continue       # first (most local) wins
         try:
             out[name] = p.read_text(encoding='utf-8', errors='replace')
         except OSError:
@@ -266,35 +293,71 @@ SHA_LINE = re.compile(
     r'(?:commit|sha|revision|GITHUB_SHA)[:= ]+([0-9a-f]{7,40})\b', re.I)
 
 
-def find_artifact_shas(logs: list[Path], root: Path | None = None) -> list[str]:
-    """Collect distinct commit SHAs recorded inside the published artifacts.
+def find_artifact_shas(logs: list[Path], root: Path | None = None,
+                       current_run: str = '') -> list[str]:
+    """Collect commit SHAs that came from THIS run's artifacts.
 
-    Two sources, in priority order:
-      * a `commit.txt` the workflows drop beside each artifact (unambiguous),
-      * a `commit: <sha>` line inside a build log (best effort).
+    Why run-tagging rather than just reading `commit.txt`:
+    the report runs on the merged tree, which includes files preserved from
+    earlier runs of the *other* workflow. A `commit.txt` from three runs ago
+    would therefore populate `artifact_shas` as if it described this run - a
+    field that is confidently wrong, which is worse than an absent one.
+
+    Each workflow now writes two lines:
+        <sha>
+        run=<GITHUB_RUN_ID>
+    A record whose `run=` does not match the current run is IGNORED, and the
+    count of ignored records is reported so the omission is visible rather than
+    silent. Single-line legacy files are still accepted (they cannot be dated,
+    so they are treated as this run's - the conservative choice for a *missing*
+    signal is to keep the existing behaviour).
+
+    Returns the list of SHAs, newest-first by discovery order.
     """
     found: list[str] = []
+    stale = 0
     if root is not None:
         for candidate in sorted(root.rglob('commit.txt')):
             try:
-                text = candidate.read_text(encoding='utf-8', errors='replace').strip()
+                text = candidate.read_text(encoding='utf-8', errors='replace')
             except OSError:
                 continue
-            for line in text.splitlines():
-                sha = line.strip()
-                if re.fullmatch(r'[0-9a-f]{7,40}', sha) and sha not in found:
-                    found.append(sha)
-    for log in logs:
-        try:
-            if log.stat().st_size > 8 * 1024 * 1024:
-                continue            # do not scan a huge log for this
-            text = log.read_text(encoding='utf-8', errors='replace')
-        except OSError:
-            continue
-        for m in SHA_LINE.finditer(text):
-            sha = m.group(1)
+            lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+            if not lines:
+                continue
+            sha = lines[0]
+            if not re.fullmatch(r'[0-9a-f]{7,40}', sha):
+                continue
+            run_tag = ''
+            for ln in lines[1:]:
+                if ln.startswith('run='):
+                    run_tag = ln[4:].strip()
+            if run_tag and current_run and run_tag != current_run:
+                stale += 1
+                continue
             if sha not in found:
                 found.append(sha)
+    find_artifact_shas.stale_ignored = stale  # type: ignore[attr-defined]
+
+    # Secondary source: a `commit: <sha>` line inside a build log, useful for
+    # artifacts that predate commit.txt. Cannot be run-tagged, so it is only
+    # consulted when commit.txt produced nothing - otherwise a preserved log
+    # would reintroduce exactly the confidently-wrong value the tag prevents.
+    if not found:
+        for log in logs:
+            try:
+                if log.stat().st_size > 8 * 1024 * 1024:
+                    continue        # do not scan a huge log for this
+                text = log.read_text(encoding='utf-8', errors='replace')
+            except OSError:
+                continue
+            for m in SHA_LINE.finditer(text):
+                sha = m.group(1)
+                if sha not in found:
+                    found.append(sha)
+                    break
+            if found:
+                break
     return found
 
 
@@ -432,7 +495,8 @@ def build_report(root: Path, max_errors: int, max_lines: int,
     # run) against every SHA we can find recorded inside the artifacts (the
     # builds that produced them). If they differ, shout at the top.
     publishing_sha = env['GITHUB_SHA']
-    artifact_shas = find_artifact_shas(logs, root)
+    artifact_shas = find_artifact_shas(logs, root, env['GITHUB_RUN_ID'])
+    stale_records = getattr(find_artifact_shas, 'stale_ignored', 0)
     stale = [s for s in artifact_shas if s and publishing_sha
              and not sha_matches(s, publishing_sha)]
 
@@ -450,13 +514,43 @@ def build_report(root: Path, max_errors: int, max_lines: int,
             'report SHA.')
         add('')
 
+    # If nothing at all was downloaded, say only that - and say it BEFORE any
+    # other block. An empty report is fine; an empty report carrying a "Did it
+    # compile?" block and an Outcomes table reads as "the build was clean",
+    # which is a lie by omission. This must come before the FIRST ERROR block:
+    # placing it after still emitted those tables, because they are appended
+    # unconditionally to `out` earlier in the function.
+    stages = read_stage_records(root)
+    tu_count = count_translation_units(root)
+    attempted = any(r.get('cmake_invoked') == 'true' for r in stages)
+
+    if not all_files:
+        add('# Nothing to report')
+        add('')
+        add("This workflow's upstream job produced **no artifacts**, so nothing "
+            'about the build is known.')
+        add('')
+        add('Read the job log for the reason. Do not read this file as '
+            '"no errors" - no compilation is evidenced here at all.')
+        add('')
+        status = {
+            'repo': env['GITHUB_REPOSITORY'],
+            'sha': env['GITHUB_SHA'],
+            'ref': env['GITHUB_REF_NAME'],
+            'run_id': env['GITHUB_RUN_ID'],
+            'nothing_to_report': True,
+            'all_published_files': [],
+            'payload_files': [],
+            'build': {'attempted': bool(attempted), 'error_count': None,
+                      'compiled_translation_units': tu_count, 'legs': []},
+            'liveness': sorted(find_liveness(root)),
+        }
+        return '\n'.join(out), status
+
     # ------------------------------------------------------ FIRST ERROR ----
     # Deliberately before everything else, including the title. When hundreds of
     # files are failing, the single worst error is what gets read first, and a
     # summary at the top buries it.
-    stages = read_stage_records(root)
-    tu_count = count_translation_units(root)
-    attempted = any(r.get('cmake_invoked') == 'true' for r in stages)
 
     # The three facts that used to print identically. Stated in words, once,
     # at the top, because everything below is unreadable without it:
@@ -515,6 +609,9 @@ def build_report(root: Path, max_errors: int, max_lines: int,
         add('**No compiler errors in the published logs.**')
         add('')
 
+    # (the "nothing downloaded" early-return is above, before the FIRST ERROR
+    #  block; leaving a second copy here would never execute but would mislead)
+
     add('# spd_mcu CI report')
     add('')
     if env['GITHUB_REPOSITORY']:
@@ -525,7 +622,12 @@ def build_report(root: Path, max_errors: int, max_lines: int,
     if artifact_shas:
         for s in artifact_shas:
             mark = 'same' if sha_matches(s, publishing_sha) else '**DIFFERENT**'
-            add(f"- artifact build commit: `{s[:12]}` ({mark})")
+            add(f"- artifact build commit: `{s[:12]}` ({mark}, this run)")
+    elif stale_records:
+        add(f'- artifact build commit: **unknown** - {stale_records} `commit.txt` '
+            f'record(s) were ignored because they belong to a different run '
+            f'(`run=` tag did not match `{env["GITHUB_RUN_ID"]}`). No artifact '
+            f'from this run recorded its commit.')
     else:
         add('- artifact build commit: not recorded in any log')
     if env['GITHUB_RUN_ID']:
@@ -534,16 +636,9 @@ def build_report(root: Path, max_errors: int, max_lines: int,
         f"total, {len(logs)} log(s)")
     add('')
 
-    # An artifact that exists but holds nothing, and an artifact holding only
-    # logs, look identical if you report only the payload map. The `files` field
-    # of status.json once read `[]` for an artifact that had content, and that
-    # single misreading cost a round of diagnosis.
-    if not all_files:
-        add('> [!WARNING]')
-        add('> **No files were published at all.** The artifact bundle is empty, '
-            'which means the collection step produced nothing - not that the '
-            'build succeeded with nothing to report.')
-        add('')
+    # An artifact holding only logs is not an empty bundle; that case is handled
+    # by the early return above. This block is now unreachable in practice and
+    # exists only so the condition can never silently reappear.
 
     # ------------------------------------------------------ BUILD COST ----
     # Measured from Ninja's own .ninja_log when it was published alongside the
@@ -743,10 +838,15 @@ def build_report(root: Path, max_errors: int, max_lines: int,
         'inferred': inferred,
         'error_count': n_errors,
         'errors_truncated': truncated,
-        'files': all_files,
+        # Named for the question each answers. A field called `files` that meant
+        # "recognised build outputs" was read as "what was published", and that
+        # ambiguity produced six wrong hypotheses. Long names cost nothing.
+        'all_published_files': all_files,
+        'payload_files': sorted(files),
         'report_sha': publishing_sha,
         'artifact_shas': artifact_shas,
         'sha_mismatch': bool(stale),
+        'stale_commit_records_ignored': stale_records,
         # Structured, so a consumer never has to infer "did it compile" from an
         # error count. `attempted` is explicit and is the field that would have
         # prevented six rounds of wrong diagnosis.

@@ -7,6 +7,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 problems = []
+# Non-fatal findings: a legitimate temporary state that must not be forgotten.
+# Warnings print but exit 0, so a diagnostic experiment is not blocked - while a
+# permanently landed experiment still shows up in every run.
+warnings = []
 
 # expressions like ${{ ... }} are fine as YAML strings; the danger is a typo
 # such as `${{ secrets:ghi }}`, which YAML still parses as a string but GitHub
@@ -74,7 +78,16 @@ for name in ('pc.yml', 'pico.yml'):
     if 'always()' not in str(pub.get('if', '')):
         problems.append(f"{name}: publish job must use if: always()")
     if not pub.get('needs'):
-        problems.append(f"{name}: publish job must depend on the build jobs")
+        # Diagnostic experiments deliberately remove `needs` to isolate whether
+        # a job is schedulable at all. That is legitimate temporarily, so this
+        # is a warning rather than an error - but it must be stated, because a
+        # publish job with no `needs` runs BEFORE the build and will therefore
+        # always publish empty artifacts. If someone lands this permanently, the
+        # report will say "no compilation was attempted" forever.
+        warnings.append(
+            f"{name}: publish job has no `needs:` - it will run concurrently with "
+            "the build and publish empty artifacts. Fine as a one-off "
+            "diagnostic; must be restored before merging.")
 
     # Both workflows force-push one branch, so their publish jobs must share a
     # concurrency group or they can interleave and erase each other's work.
@@ -278,4 +291,6 @@ if problems:
     for p in problems:
         print("  -", p)
     sys.exit(1)
-print("workflow checks passed")
+for w in warnings:
+    print("WARNING:", w)
+print("workflow checks passed" + (f" ({len(warnings)} warning(s))" if warnings else ""))

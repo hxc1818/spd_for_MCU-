@@ -95,24 +95,33 @@ def main():
             failures += 1
             print(f"FAIL  status.json invalid: {exc}")
 
-    # Empty artifacts: must still produce a report and exit 0.
+    # Empty artifacts: must produce NOTHING-but-an-explanation, not a full
+    # report claiming 0 errors. An empty report that carries an Outcomes table
+    # reads as "the build was clean", which is a lie by omission.
     with tempfile.TemporaryDirectory() as tmp:
         empty = Path(tmp) / 'nothing'
         empty.mkdir()
         r = subprocess.run([sys.executable, str(TOOL), str(empty)],
                            capture_output=True, text=True)
-        ok = r.returncode == 0 and '# spd_mcu CI report' in r.stdout
-        print(f"{'PASS' if ok else 'FAIL'}  empty artifacts still reports")
+        ok = (r.returncode == 0
+              and '# Nothing to report' in r.stdout
+              and 'Outcomes' not in r.stdout
+              and 'First error' not in r.stdout
+              and 'Did it compile' not in r.stdout)
+        print(f"{'PASS' if ok else 'FAIL'}  empty artifacts -> "
+              f"'Nothing to report', no false tables")
         if not ok:
             failures += 1
+            print(r.stdout[:600])
 
-    # Nonexistent path: must not raise.
+    # Nonexistent path: same treatment, must not raise.
     with tempfile.TemporaryDirectory() as tmp:
         missing = Path(tmp) / 'does-not-exist'
         r = subprocess.run([sys.executable, str(TOOL), str(missing)],
                            capture_output=True, text=True)
-        ok = r.returncode == 0 and '# spd_mcu CI report' in r.stdout
-        print(f"{'PASS' if ok else 'FAIL'}  missing dir tolerated")
+        ok = (r.returncode == 0
+              and '# Nothing to report' in r.stdout)
+        print(f"{'PASS' if ok else 'FAIL'}  missing dir -> 'Nothing to report'")
         if not ok:
             failures += 1
 
@@ -389,6 +398,56 @@ def main():
             failures += 1
             print(out[:900])
 
+    # ---- run-tagged commit.txt: a stale record must not populate shas ----
+    # The report runs on the MERGED tree, which includes files preserved from
+    # earlier runs. Without the run= tag, an old commit.txt would make
+    # artifact_shas confidently wrong - worse than absent.
+    def run_with_commit(commit_text, run_id='9999', sha='aaaaaaaaaaaaaaaa'):
+        t = tempfile.mkdtemp()
+        art = Path(t) / 'a'
+        (art / 'pc').mkdir(parents=True)
+        (art / 'pc' / 'commit.txt').write_text(commit_text)
+        (art / 'pc' / 'build.log').write_text('')
+        env = dict(os.environ)
+        env['GITHUB_SHA'] = sha
+        env['GITHUB_RUN_ID'] = run_id
+        st = Path(t) / 'status.json'
+        r = subprocess.run([sys.executable, str(TOOL), str(art),
+                            '--status-out', str(st)],
+                           capture_output=True, text=True, env=env)
+        return r.stdout, json.loads(st.read_text()), t
+
+    # current run: accepted
+    out, doc, t = run_with_commit('bbbbbbbbbbbbbbbb\nrun=9999\n')
+    ok = doc.get('artifact_shas') == ['bbbbbbbbbbbbbbbb']
+    print(f"{'PASS' if ok else 'FAIL'}  commit tag: matching run= is accepted")
+    if not ok:
+        failures += 1
+        print(json.dumps(doc.get('artifact_shas')))
+    _sh.rmtree(t, ignore_errors=True)
+
+    # stale run: ignored, and counted
+    out, doc, t = run_with_commit('bbbbbbbbbbbbbbbb\nrun=1111\n')
+    ok = (doc.get('artifact_shas') == []
+          and doc.get('stale_commit_records_ignored') == 1
+          and 'unknown' in out)
+    print(f"{'PASS' if ok else 'FAIL'}  commit tag: stale run= is IGNORED and "
+          f"reported as unknown")
+    if not ok:
+        failures += 1
+        print(json.dumps({k: doc.get(k) for k in
+                          ('artifact_shas', 'stale_commit_records_ignored')}))
+    _sh.rmtree(t, ignore_errors=True)
+
+    # legacy single-line file: still accepted (cannot be dated)
+    out, doc, t = run_with_commit('bbbbbbbbbbbbbbbb\n')
+    ok = doc.get('artifact_shas') == ['bbbbbbbbbbbbbbbb']
+    print(f"{'PASS' if ok else 'FAIL'}  commit tag: legacy untagged file still "
+          f"accepted")
+    if not ok:
+        failures += 1
+    _sh.rmtree(t, ignore_errors=True)
+
     # ---- inventory: "empty artifact" must not be confused with "no payloads"
     # status.json once reported files: [] for an artifact that DID have content,
     # because it listed only recognised build outputs. That misreading cost a
@@ -404,12 +463,12 @@ def main():
                             '--status-out', str(st)],
                            capture_output=True, text=True)
         doc = json.loads(st.read_text())
-        files = doc.get('files', [])
+        files = doc.get('all_published_files', [])
         ok = (len(files) >= 2
               and any('stages.env' in f for f in files)
               and any('commit.txt' in f for f in files))
-        print(f"{'PASS' if ok else 'FAIL'}  inventory: files[] lists ALL "
-              f"published files, not just payloads ({len(files)} found)")
+        print(f"{'PASS' if ok else 'FAIL'}  inventory: all_published_files lists "
+              f"ALL published files, not just payloads ({len(files)} found)")
         if not ok:
             failures += 1
             print(json.dumps(doc, indent=2)[:600])
@@ -426,9 +485,10 @@ def main():
         art.mkdir(parents=True)
         r = subprocess.run([sys.executable, str(TOOL), str(art)],
                            capture_output=True, text=True)
-        ok = 'No files were published at all' in r.stdout
+        ok = ('# Nothing to report' in r.stdout
+              and 'no artifacts' in r.stdout.lower())
         print(f"{'PASS' if ok else 'FAIL'}  inventory: genuinely empty bundle is "
-              f"called out")
+              f"called out as 'nothing to report'")
         if not ok:
             failures += 1
 

@@ -44,6 +44,21 @@ def mut_workflow_job_key(repo: Path) -> None:
                  encoding='utf-8')
 
 
+def mut_workflow_publish_needs(repo: Path) -> None:
+    """Restore a `needs:`-less publish job.
+
+    check_workflows.py treats a missing `needs:` as a WARNING (a legitimate
+    temporary diagnostic), so it does not change the exit code. It must still
+    be *reported*, which is what this asserts.
+    """
+    p = repo / '.github/workflows/pc.yml'
+    t = p.read_text(encoding='utf-8')
+    t = t.replace(
+        "    needs: [build-and-test, float-determinism-guard, static-checks]\n",
+        '', 1)
+    p.write_text(t, encoding='utf-8')
+
+
 def mut_cmake_paren(repo: Path) -> None:
     p = repo / 'cmake/spd_core.cmake'
     p.write_text(p.read_text(encoding='utf-8') + '\nif(TRUE\n', encoding='utf-8')
@@ -89,6 +104,21 @@ def mut_shadowing(repo: Path) -> None:
         '}\n', encoding='utf-8')
 
 
+def mut_rtti(repo: Path) -> None:
+    """A `typeid` use, which is illegal under -fno-rtti.
+
+    Without RTTI there is no type_info at all, so `typeid` cannot even be
+    compiled - it is a build break, and the checker exists to catch it before
+    the compiler does.
+    """
+    d = repo / 'src/game/com/watabou/utils'
+    d.mkdir(parents=True, exist_ok=True)
+    (d / 'RttiBad.cpp').write_text(
+        '#include <typeinfo>\n'
+        'const char* nameOf(const int* p) { return typeid(*p).name(); }\n',
+        encoding='utf-8')
+
+
 CHECKS = [
     ('check_presets.py', mut_preset_schema, 'schema field in wrong section'),
     ('check_cmake.py', mut_preset_schema, 'schema field in wrong section'),
@@ -97,6 +127,15 @@ CHECKS = [
     ('check_workflows.py', mut_workflow_job_key, 'deleted job key'),
     ('check_includes.py', mut_include_parent, 'parent-relative include'),
     ('check_shadowing.py', mut_shadowing, 'param shadows method'),
+    ('check_no_rtti.py', mut_rtti, 'typeid under -fno-rtti'),
+]
+
+# Pairs whose finding is a WARNING, not an error: the checker must still name
+# the problem, but exit 0, because the condition is a legitimate temporary
+# diagnostic. Asserting on stdout instead of the exit code.
+WARN_CHECKS = [
+    ('check_workflows.py', mut_workflow_publish_needs,
+     'publish job without needs', 'no `needs:`'),
 ]
 
 
@@ -200,10 +239,39 @@ def main() -> int:
     if failures:
         print(f"{failures} checker(s) did not bite")
         return 1
-    msg = f"all {len(CHECKS) - skipped} checker/mutation pairs behave correctly"
+
+    # Warning-pairs: the checker must NAME the problem but exit 0. Asserting on
+    # stdout, because these are legitimate temporary diagnostic states that must
+    # be surfaced without blocking the run.
+    for checker, mutation, desc, needle in WARN_CHECKS:
+        if not (ROOT / 'tools' / checker).exists():
+            print(f"{checker:<22} {desc:<34} SKIP (absent)")
+            continue
+        with tempfile.TemporaryDirectory() as t:
+            repo = Path(t) / 'repo'
+            repo.mkdir()
+            snapshot(ROOT, repo)
+            applied, reason = apply_mutation(mutation, repo)
+            if not applied:
+                print(f"{checker:<22} {desc:<34} SKIP (harness: {reason})")
+                continue
+            code, out = run(checker, repo)
+            if needle in out:
+                print(f"{checker:<22} {desc:<34} warned (exit {code})")
+            else:
+                print(f"{checker:<22} {desc:<34} *** NOT REPORTED ***")
+                failures += 1
+                print('      ' + out.strip().replace('\n', '\n      ')[:400])
+
+    print()
+    if failures:
+        print(f"{failures} checker(s) did not bite")
+        return 1
+    msg = f"all {len(CHECKS)} checker/mutation pairs behave correctly"
     if skipped:
         msg += f" ({skipped} skipped)"
     print(msg)
+    print(f"{len(WARN_CHECKS)} warning-pair(s) reported correctly")
     return 0
 
 

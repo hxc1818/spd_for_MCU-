@@ -35,6 +35,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
+      # PyYAML is a hard dependency of check_workflows.py. Without it the import
+      # fails, this job exits 1, `build-and-test` never runs because its
+      # `needs: [static-checks]` is unsatisfied, and the ONLY symptom is a
+      # 25-second failure with no compile output - which looked exactly like a
+      # broken build for many rounds. Install it explicitly, and pin the version
+      # so a future PyYAML change cannot alter checker behaviour silently.
+      - name: Install checker dependencies
+        run: python3 -m pip install --quiet 'pyyaml>=6,<7'
       - name: Check build files
         # check_presets MUST run before anything invokes `cmake --preset`: CMake
         # refuses to parse the whole presets file if one entry has an illegal
@@ -54,6 +63,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
+      # PyYAML is a hard dependency of check_workflows.py. Without it the import
+      # fails, this job exits 1, `build-and-test` never runs because its
+      # `needs: [static-checks]` is unsatisfied, and the ONLY symptom is a
+      # 25-second failure with no compile output - which looked exactly like a
+      # broken build for many rounds. Install it explicitly, and pin the version
+      # so a future PyYAML change cannot alter checker behaviour silently.
+      - name: Install checker dependencies
+        run: python3 -m pip install --quiet 'pyyaml>=6,<7'
 
       - name: Install toolchain
         # No SDL2 needed: we configure with the PC target off and only inspect
@@ -101,6 +119,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
+      # PyYAML is a hard dependency of check_workflows.py. Without it the import
+      # fails, this job exits 1, `build-and-test` never runs because its
+      # `needs: [static-checks]` is unsatisfied, and the ONLY symptom is a
+      # 25-second failure with no compile output - which looked exactly like a
+      # broken build for many rounds. Install it explicitly, and pin the version
+      # so a future PyYAML change cannot alter checker behaviour silently.
+      - name: Install checker dependencies
+        run: python3 -m pip install --quiet 'pyyaml>=6,<7'
 
       - name: Install toolchain
         run: |
@@ -231,9 +258,14 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p out/pc
-          # Record the commit these artifacts were built from, so the report can
-          # warn when the branch is stale relative to the run that published it.
-          printf '%s\n' "${GITHUB_SHA}" > out/pc/commit.txt
+          # Record the commit these artifacts were built from, TAGGED with the
+          # run id. Without the tag, a commit.txt preserved from an earlier run
+          # would populate the report's artifact_shas as if it described this
+          # run - confidently wrong, which is worse than absent.
+          {
+            printf '%s\n' "${GITHUB_SHA}"
+            printf 'run=%s\n' "${GITHUB_RUN_ID}"
+          } > out/pc/commit.txt
           # Measure the build from Ninja's own log. Numbers only - the PCH /
           # unity-build decision gets made on the trend, not on a hunch.
           python3 tools/build_stats.py "build/${{ matrix.preset }}" \
@@ -288,6 +320,7 @@ jobs:
     #
     # Downside while this is in place: publish may run before build-and-test has
     # uploaded artifacts, so a run can publish "no artifacts for this commit".
+    needs: [build-and-test, float-determinism-guard, static-checks]
     # The liveness record and the commit SHA make that unambiguous rather than
     # misleading, and this is a temporary state, not the design.
     if: always() && github.event_name != 'pull_request'
@@ -334,6 +367,22 @@ jobs:
             echo "needs.static-checks.result=${{ needs.static-checks.result }}"
           } > artifacts/pc-publish-ran.txt
           cat artifacts/pc-publish-ran.txt
+
+      # Exactly one question, answered from data available without the API:
+      # did the upstream matrix job even execute?
+      - name: Upstream job outcomes
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts
+          {
+            echo "needs.build-and-test.result=${{ needs.build-and-test.result }}"
+            echo "needs.build-and-test.outputs=${{ toJSON(needs.build-and-test.outputs) }}"
+            echo "needs.float-determinism-guard.result=${{ needs.float-determinism-guard.result }}"
+            echo "needs.static-checks.result=${{ needs.static-checks.result }}"
+            echo "matrix-leg-count=${{ strategy.job-total }}"
+          } > artifacts/upstream.txt 2>&1 || true
+          cat artifacts/upstream.txt || true
 
       # persist-credentials: false is load-bearing. Left on, checkout writes an
       # http.extraheader helper into the local git config, and the later push to
@@ -433,7 +482,22 @@ jobs:
           else
             rm -f artifacts/pc/build.log.tmp
           fi
-          rm -rf artifacts/pc-* 2>/dev/null || true
+          # Cleanup must NOT use a bare `rm -rf artifacts/pc-*`: the glob matches
+          # artifacts/pc-publish-ran.txt and deletes the only record of what the
+          # upstream jobs did. Proven by tools/test_liveness_cleanup.py.
+          for d in artifacts/pc-*; do
+            case "$d" in
+              *-publish-ran.txt|*report.md|*status.json|*download-tree.txt|\
+              *upstream.txt) continue ;;
+            esac
+            [ -e "$d" ] && rm -rf "$d"
+          done
+          echo "--- artifacts after cleanup ---"
+          ls -l artifacts 2>/dev/null || true
+          # Publish the liveness record so it survives in the orphan branch.
+          mkdir -p artifacts/pc
+          cp -f artifacts/pc-publish-ran.txt \
+            artifacts/pc/publish-ran.txt 2>/dev/null || true
           echo "--- merged tree (before report generation) ---"
           find artifacts -type f -printf '%10s  %p\n' 2>/dev/null | sort -k2 \
             || find artifacts -type f | sort
