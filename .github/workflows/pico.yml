@@ -68,6 +68,8 @@ jobs:
             echo "::warning::cmake static checks failed (advisory on pico)"
           python3 tools/check_includes.py 2>&1 | tee -a out/pico/build.log || \
             echo "::warning::include checks failed (advisory on pico)"
+          python3 tools/check_shadowing.py 2>&1 | tee -a out/pico/build.log || \
+            echo "::warning::shadowing checks failed (advisory on pico)"
           exit 0
 
       - name: Install arm-none-eabi toolchain

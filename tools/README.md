@@ -19,6 +19,7 @@ Build checks (not bake steps — these run in CI, see below):
 | `check_cmake.py` | CMake tree invariants: paren balance, preset schema (delegates to `check_presets.py`), load-bearing include ordering, float guard present *and called*, skeleton invariants. |
 | `check_flags.py` | **Semantic** determinism check: tokenises the real compile commands and rejects any that receive a non-deterministic float flag. Tokenised with `shlex`, not regex, so `-DMSG="never use -Ofast"` is not a false positive. |
 | `check_includes.py` | Enforces "include relative to `src/`, never `../`" across `src/` and `tests/`. |
+| `check_shadowing.py` | Rejects a parameter whose name equals its method name and is called unqualified — the Java→C++ bug where `GameMath.speed(...)` becomes `speed(speed, ...)`. |
 | `check_workflows.py` | The workflows' own contract: no `pull_request` trigger, `permissions: contents: write`, `persist-credentials: false`, shared publish script, every job has `runs-on`+`steps`, publish steps all `continue-on-error` except the push, liveness record present. |
 | `check_scale.py` | Reports TU counts against the 1324-file reference tree and warns past the glob threshold. |
 | `make_ci_report.py` | Builds `report.md` + `status.json`; never raises, tolerates zero artifacts. |
@@ -42,7 +43,8 @@ add a checker or discover a bug class.
 | `test_check_workflows.py` | 7 workflow mutations, incl. a deleted job key |
 | `test_check_includes.py` | 7 include fixtures, incl. both real CI failures |
 | `test_check_flags.py` | 8 flag fixtures, incl. the prose false positive |
-| `test_make_ci_report.py` | report shape, SHA provenance, staleness liveness |
+| `test_make_ci_report.py` | report shape, SHA provenance, staleness liveness, adaptive error budget, root-cause grouping |
+| `test_build_stats.py` | `.ninja_log` tab parsing, slowest-N, link detection |
 | `test_flatten_artifacts.py` | `cp glob file` loses logs (control case) |
 | `test_publish_ci_artifacts.sh` | 17 checks against a throwaway bare repo |
 

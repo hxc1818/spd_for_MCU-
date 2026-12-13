@@ -43,6 +43,7 @@ jobs:
           python3 tools/check_presets.py
           python3 tools/check_cmake.py
           python3 tools/check_includes.py
+          python3 tools/check_shadowing.py
           python3 tools/check_workflows.py
 
   float-determinism-guard:
@@ -221,13 +222,16 @@ jobs:
           # artifact merge (one build-cost.md per matrix leg would clash).
           cp -f out/pc/build-cost.md \
             "out/pc/build-cost-${{ matrix.name }}.md" 2>/dev/null || true
+          # The binary must be copied BEFORE any early exit. A previous version
+          # of this step ended with `exit 0` above this line, which made the
+          # copy dead code - so pc/spd_pc was never published and every run
+          # looked like a failed build. Do not reintroduce an early exit here.
+          BIN="build/${{ matrix.preset }}/bin/spd_pc"
+          if [ -x "$BIN" ]; then cp -f "$BIN" out/pc/spd_pc; fi
           echo "--- collected ---"
           find out -type f -printf '%10s  %p\n' 2>/dev/null | sort -k2 \
             || find out -type f | sort
           exit 0
-          BIN="build/${{ matrix.preset }}/bin/spd_pc"
-          if [ -x "$BIN" ]; then cp -f "$BIN" out/pc/spd_pc; fi
-          ls -lR out || true
 
       - name: Upload artifacts
         if: always()

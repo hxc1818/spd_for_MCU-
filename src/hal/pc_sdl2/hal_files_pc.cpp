@@ -347,9 +347,6 @@ int hal_files_list(const char* dir, HalDirVisitor visit, void* user) {
 		if (n >= sizeof(e.name)) n = sizeof(e.name) - 1;
 		memcpy(e.name, de->d_name, n);
 		char child[1800];
-		if (resolve(de->d_name, child, sizeof(child))) {
-			/* resolve() puts it under the root; rebuild the real path instead */
-		}
 		snprintf(child, sizeof(child), "%s/%s", hp, de->d_name);
 		struct stat st;
 		if (stat(child, &st) == 0) {

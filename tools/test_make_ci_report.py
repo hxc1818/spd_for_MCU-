@@ -163,7 +163,51 @@ def main():
         failures += 1
     _sh.rmtree(t, ignore_errors=True)
 
-    # ---- adaptive error budget ------------------------------------------
+    # ---- root-cause grouping ---------------------------------------------
+    # The scenario that matters at 1300 TUs: ONE missing shim method breaking
+    # many files. It must collapse to a single cause, not N entries.
+    with tempfile.TemporaryDirectory() as t:
+        art = Path(t) / 'a'
+        (art / 'pc').mkdir(parents=True)
+        lines = []
+        # 12 files, each with the same underlying error (different member),
+        # plus one genuinely distinct error in one file.
+        for f in range(12):
+            lines.append(
+                f"src/game/M{f}.cpp:10:5: error: no member named 'method{f}' "
+                f"in 'spd::String'")
+        lines.append(
+            "src/game/Only.cpp:7:1: error: 'speed' cannot be used as a function")
+        (art / 'pc' / 'build.log').write_text('\n'.join(lines))
+        r = subprocess.run([sys.executable, str(TOOL), str(art)],
+                           capture_output=True, text=True)
+        rep = r.stdout
+        causes_block = rep.split('## Root causes')[1].split('---')[0] \
+            if '## Root causes' in rep else ''
+        checks = [
+            ('causes: section present', '## Root causes' in rep),
+            ('causes: 12-file cause collapses to ONE entry',
+             causes_block.count('affects 12 files') == 1),
+            ('causes: cause lists the affected files',
+             'src/game/M0.cpp' in causes_block),
+            ('causes: single-file cause excluded from the cause list',
+             'speed' not in causes_block),
+            ('causes: narrow-cause note present',
+             'fewer than 3 files' in causes_block),
+            ('causes: cause appears before per-file listing',
+             rep.index('## Root causes')
+             < rep.index('## Errors by file')),
+            # a false merge would be worse than a miss: distinct wording must
+            # stay distinct
+            ('causes: distinct messages not merged',
+             rep.count('### 1.') == 1),
+        ]
+        for name, ok in checks:
+            print(f"{'PASS' if ok else 'FAIL'}  {name}")
+            if not ok:
+                failures += 1
+                print(rep[:1200])
+
     # 40 files x 30 errors each = 1200 distinct errors. With a per-file cap of
     # 12 and a total cap of 120, the report must stay triageable AND must still
     # report the true count per file, so nothing is silently hidden.

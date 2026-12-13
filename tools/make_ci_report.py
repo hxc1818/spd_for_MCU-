@@ -66,6 +66,47 @@ LINK_ERROR = re.compile(
     r'^(?P<msg>(?:undefined reference to|multiple definition of|'
     r'cannot find -l|ld: |/usr/bin/ld:|collect2:|undefined symbol).*)$')
 
+
+# --------------------------------------------------------------- causes ----
+# At ~1300 translation units, ten files failing because of ONE missing shim
+# method is one decision, not ten. Grouping by file was right at 16 TUs; at 300
+# the useful unit is the root cause.
+#
+# Normalising is the hard part and it is deliberately conservative: strip
+# identifiers and literals *inside quotes/backticks* so that
+#     no member named 'foo' in 'spd::String'
+#     no member named 'bar' in 'spd::HashSet<int>'
+# collapse to one cause, while keeping the compiler's own wording so a reader
+# can still recognise it. Over-normalising would merge genuinely different
+# errors, which is worse than under-normalising: a false merge hides a real
+# problem behind another one.
+QUOTED = re.compile(r"'[^']*'|`[^`]*`")
+NUMERIC = re.compile(r'\b\d+(?:\.\d+)?\b')
+HEX = re.compile(r'\b0x[0-9a-fA-F]+\b')
+TEMPLATE_ARGS = re.compile(r'<[^<>]*>')
+# Location noise that differs per file but is not part of the cause.
+IN_FILE_NOTE = re.compile(
+    r'\s*(?:note:|In (?:function|instantiation of|file included from|member '
+    r'function).*)$')
+
+
+def cause_key(msg: str) -> str:
+    """Normalise a diagnostic into a root-cause key.
+
+    Keeps the compiler's wording; removes the parts that vary between two
+    instances of the same underlying problem.
+    """
+    s = msg
+    s = IN_FILE_NOTE.sub('', s)
+    s = QUOTED.sub("'X'", s)     # identifiers/types inside quotes
+    s = HEX.sub('N', s)
+    s = NUMERIC.sub('N', s)
+    s = TEMPLATE_ARGS.sub('<...>', s)
+    s = re.sub(r'\s+', ' ', s).strip()
+    # Truncate to a stable prefix: the tail of a long message often carries
+    # per-site detail.
+    return s[:160]
+
 # Paths inside a scrubbed-message that we want to keep repo-relative.
 KEEP_EXT = ('.cpp', '.c', '.h', '.hpp', '.md', '.txt', '.json', '.yml', '.log',
             '.py', '.java', '.cmake')
@@ -267,6 +308,40 @@ def collect_errors(logs: list[Path], max_errors: int,
     return by_file, order, emitted, truncated, totals
 
 
+def group_causes(by_file: dict[str, list[tuple[str, str, str]]],
+                 totals: dict[str, int], min_files: int = 3):
+    """Collapse the same normalised error across files into one root cause.
+
+    Returns (causes, single_file_count) where each cause is
+    (key, [files], sample_file, sample_line, sample_msg, occurrences).
+
+    A cause is only listed when it affects >= `min_files` files; anything
+    narrower stays in the by-file listing, which is the right unit for it.
+    """
+    cause_files: dict[str, list[str]] = {}
+    cause_sample: dict[str, tuple[str, str, str]] = {}
+    for fname in by_file:
+        for lineno, msg, _src in by_file[fname]:
+            key = cause_key(msg)
+            lst = cause_files.setdefault(key, [])
+            if fname not in lst:
+                lst.append(fname)
+            cause_sample.setdefault(key, (fname, lineno, msg))
+
+    causes = []
+    narrow = 0
+    for key, files in cause_files.items():
+        if len(files) >= min_files:
+            sample = cause_sample[key]
+            occurrences = sum(totals.get(f, 0) for f in files)
+            causes.append((key, sorted(files), sample[0], sample[1],
+                           sample[2], occurrences))
+        else:
+            narrow += 1
+    causes.sort(key=lambda c: (-len(c[1]), c[0]))
+    return causes, narrow
+
+
 def build_report(root: Path, max_errors: int, max_lines: int,
                  max_per_file: int = 25) -> tuple[str, dict]:
     logs, files = walk_artifacts(root)
@@ -429,6 +504,33 @@ def build_report(root: Path, max_errors: int, max_lines: int,
         add('')
 
     if order:
+        causes, narrow = group_causes(by_file, totals)
+        if causes:
+            add('## Root causes (same normalised error in 3+ files)')
+            add('')
+            add(f'{len(causes)} distinct cause(s) across '
+                f'{len(order)} failing file(s). Fixing one of these usually '
+                f'unblocks several files at once.')
+            add('')
+            for i, (key, files, sfile, sline, smsg, occ) in enumerate(causes, 1):
+                add(f'### {i}. affects {len(files)} files ({occ} occurrences)')
+                add('')
+                add('```')
+                add(f'{sfile}:{sline}: {smsg}')
+                add('```')
+                add('')
+                shown = ', '.join(f'`{f}`' for f in files[:8])
+                if len(files) > 8:
+                    shown += f', … +{len(files) - 8} more'
+                add(f'Files: {shown}')
+                add('')
+            if narrow:
+                add(f'_{narrow} cause(s) affect fewer than 3 files and appear '
+                    f'only in the per-file listing below._')
+                add('')
+            add('---')
+            add('')
+
         add(f'## Errors by file (worst first, up to {max_per_file} shown each)')
         add('')
         for fname in order:
