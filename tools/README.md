@@ -9,7 +9,7 @@ are what we version.
 | `bake_textures.py` | PNGs → RGB565 atlas + index keyed by the Java asset path |
 | `bake_font.py` | 3×5 Latin bitmap font + 12px CJK subset from the message files |
 | `bake_text.py` | `.properties` (en, zh) → blob + sorted key→offset index |
-| `gen_class_registry.py` | Scans the Java sources for `Bundlable` implementors and emits a C++ class table |
+| `gen_class_registry.py` | Java tree → the committed Bundlable class table; `--check` verifies it is fresh. See "The class registry pipeline" below. |
 
 Build checks (not bake steps — these run in CI, see below):
 
@@ -85,8 +85,33 @@ python tools/bake_text.py     --src ../shattered-pixel-dungeon/core/src/main/ass
 * **Third-party fonts need a recorded licence.** Do not vendor a font whose
   licence is unstated. `docs/ASSETS.md` carries the provenance table.
 
-## Not wired into the build yet
+## The class registry pipeline
 
-`gen_class_registry.py` is written but its output is not consumed by CMake. The
-class table is declared by one worker and generated here; wiring happens once
-both halves exist.
+`gen_class_registry.py` is not a bake step: its output is **committed
+source**, versioned like hand-written code, because the whole port has to
+build from a checkout with no Java tree present.
+
+* **Scan** the read-only Java tree (`core` + `SPD-classes`) for `Bundlable`
+  roots and everything reachable from them by inheritance; cross-check the
+  names hand-registered in `src/` against that set so a C++ registration
+  cannot silently miss its Java counterpart.
+* **Emit** `src/compat/bundle_class_registry.generated.cpp`: one
+  `registerClassWithFactory` per restorable class. A class with no C++ port
+  yet gets a stub factory that aborts naming the class, so a save referencing
+  it cannot load with the object silently missing. Byte-deterministic:
+  same tree in, same file out, independent of `PYTHONHASHSEED`.
+* **Build** it with everything else: the file sits under `src/compat/` and
+  spd_core's glob picks it up; no CMake edit is needed to add it.
+* **Link** it despite being an unreferenced static-library member:
+  `Bundle.cpp` references `bundleRegistryLinkAnchor()` from that TU so the
+  linker cannot prune it; `tests/bundle/test_bundle.cpp` fails if that stops
+  working.
+* **Check** freshness after touching the Java tree (also part of the CI
+  verify pass):
+
+```bash
+python tools/gen_class_registry.py --src ../shattered-pixel-dungeon --check
+```
+
+Semantics (fatal policy, aliases, hand registration) are documented in
+`docs/SAVES.md`, "The class registry".
