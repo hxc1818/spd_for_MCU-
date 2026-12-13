@@ -7,7 +7,16 @@
 // stack (Java: ArrayDeque.peekFirst / push) is what new numbers come from; the
 // bottom (peekLast) is the always-present base generator, created unseeded, and
 // is used when a caller explicitly asks for "pure random" via the
-// useGeneratorStack=false overloads.
+// Generator::Base overloads.
+//
+// Java spells that choice as a boolean (`useGeneratorStack`). A `bool`
+// parameter cannot be used here: on 32-bit ARM `int32_t` is `long`, so
+// `Int(2)` would convert `int`->`long` (integral conversion) and
+// `int`->`bool` (boolean conversion), both rank Conversion, and the call is
+// ambiguous. Hosts where `int32_t` is `int` (LP64/LLP64, and ILP32 targets
+// like x86) compile it by accident, which is exactly the kind of breakage CI
+// has to catch on the MCU. Naming the choice with a scoped enum keeps `Int(2)`
+// and `Int(n)` unambiguous for every integer type.
 //
 // Design notes for the port:
 //  * Deliberately self-contained: only std::vector/std::pair/stdint. It does NOT
@@ -33,6 +42,10 @@ namespace utils {
 
 class Random {
 public:
+	// Java's `boolean useGeneratorStack`: which end of the generator stack a
+	// draw comes from. See the header note for why this is not a plain bool.
+	enum class Generator { Stack, Base };
+
 	// ---------------------------------------------------------------------
 	// Generator stack
 	// ---------------------------------------------------------------------
@@ -75,7 +88,7 @@ public:
 
 	// [0, 1)
 	static float Float();
-	static float Float(bool useGeneratorStack);
+	static float Float(Generator generator);
 	// [0, max)
 	static float Float(float max);
 	// [min, max)
@@ -91,10 +104,10 @@ public:
 
 	// [-2^31, 2^31)
 	static int32_t Int();
-	static int32_t Int(bool useGeneratorStack);
+	static int32_t Int(Generator generator);
 	// [0, max); returns 0 for max <= 0
 	static int32_t Int(int32_t max);
-	static int32_t Int(int32_t max, bool useGeneratorStack);
+	static int32_t Int(int32_t max, Generator generator);
 	// [min, max)
 	static int32_t Int(int32_t min, int32_t max);
 	// [min, max] (inclusive both ends)
@@ -113,7 +126,7 @@ public:
 
 	// [-2^63, 2^63)
 	static int64_t Long();
-	static int64_t Long(bool useGeneratorStack);
+	static int64_t Long(Generator generator);
 	// [0, max). Java: result = Long(); if (result < 0) result += Long.MAX_VALUE;
 	//              return result % max;
 	static int64_t Long(int64_t max);
