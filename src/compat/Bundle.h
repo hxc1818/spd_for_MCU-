@@ -52,7 +52,23 @@ namespace spd {
 // with a message naming X. A silent skip here would let a save load with
 // objects missing, which is exactly the bug class that is impossible to debug.
 // ---------------------------------------------------------------------------
-class Bundlable;
+// Java: public interface Bundlable { void restoreFromBundle(Bundle);
+//                                       void storeInBundle(Bundle); }
+//
+// One addition to the Java interface, and the only one: javaClassName().
+// Java recovers an object's class name from `object.getClass().getName()`.
+// We compile with -fno-rtti, so there is no typeid to fall back on, and the
+// class registry is keyed by name and cannot be searched by type. Requiring the
+// name from the object itself is the only mechanism that works, and it is
+// cheaper at runtime than any alternative.
+class Bundlable {
+public:
+    virtual ~Bundlable() {}
+    virtual void restoreFromBundle(Bundle& bundle) = 0;
+    virtual void storeInBundle(Bundle& bundle) const = 0;
+    // Dotted Java name, identical to the string passed to SPD_REGISTER_CLASS.
+    virtual const char* javaClassName() const = 0;
+};
 
 struct Class {
     const char* name;                  // dotted Java name, e.g. "com.foo.Rat"
@@ -78,21 +94,19 @@ void clearClassRegistryForTest();
 // Bundle::getBundlable(), which is fatal).
 Bundlable* newInstance(const char* javaName);
 
-// Static-initialiser helper. Usage, in a .cpp next to the class it registers:
+// Static-initialiser helper. Usage, in the .cpp next to the class it registers:
 //
 //   namespace {
-//   Bundlable* makeRat() { return new Rat(); }
-//   const bool ratRegistered = spd::registerClassOf<Rat>("...actors.mobs.Rat");
+//   const bool ratRegistered = SPD_REGISTER_CLASS("...actors.mobs.Rat", Rat);
 //   }
+//
+// Expands to a file-local factory plus a file-local `const bool` whose
+// initialisation performs the registration. Because it declares variables, it
+// must be used at namespace scope and must be assigned to a `const bool`.
 #define SPD_REGISTER_CLASS(javaName, T)                                        \
-    namespace {                                                                \
-    Bundlable* spd_reg_factory_##T() { return new T(); }                       \
-    const bool spd_reg_once_##T = ::spd::registerClassOf<T>(javaName);         \
-    }                                                                          \
-    static_assert(true, "SPD_REGISTER_CLASS needs a trailing semicolon")
+    ::spd::registerClassOf<T>(javaName)
 
-// Same, but without requiring T to be default-constructible with the factory
-// shape above -- use when the class needs a bespoke factory.
+// Same, but with a bespoke factory instead of `new T()`.
 bool registerClassWithFactory(const char* javaName, Bundlable* (*factory)());
 
 template <class T>

@@ -225,17 +225,24 @@ jobs:
 
   publish:
     name: publish ci-artifacts
-    # Only depends on build-and-test, which itself already needs static-checks.
-    # Dropped float-determinism-guard from `needs` because a job in `needs` that
-    # is itself still queued blocks the dependent job's scheduling, and that
-    # guard configures + compiles a throwaway tree, so it is slow. This is a
-    # narrowing of the dependency set, not an elimination: publish still waits
-    # for the build, so artifacts are present when it runs.
+    # NO `needs` at all. This is the final diagnostic after four failed guesses.
     #
-    # If publish STILL does not instantiate after this, the cause is the 3-leg
-    # matrix in build-and-test and I will split it.
-    needs: [build-and-test]
-    if: always() && github.event_name != 'pull_request'
+    # Facts: pico's publish always runs; pc's never has, across every commit,
+    # with every combination of `needs` I tried ([all three], [build-and-test]).
+    # The YAML validates, all needs resolve, all jobs have runs-on+steps, the
+    # float guard is distinct from static-checks, and concurrency is per-workflow
+    # with cancel-in-progress: false.
+    #
+    # So: does a job with no `needs` in this workflow start at all?
+    #   - If it starts  -> the blocker is `needs`-related after all, and I will
+    #                      add back the minimum needed.
+    #   - If it does not -> the workflow file itself is not being scheduled the
+    #                      way I think, and the answer is in the Actions UI,
+    #                      which I cannot read. I will ask the user to look.
+    #
+    # Note `if: always()` is dropped too: with no needs there is nothing to be
+    # skipped after, and `always()` on a needs-less job is a no-op.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # Both workflows force-push the same orphan branch. Serialise the publish
     # jobs via one shared group so two pushes cannot interleave; the script also
