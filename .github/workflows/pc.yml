@@ -18,7 +18,11 @@ concurrency:
   # group here would cancel whichever started second, mid-publish, and the
   # branch would never appear. Later pushes to main still cancel earlier ones.
   group: pc-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # MUST stay false. true cancels the in-flight run whenever I push again, and
+  # because a run takes ~4 min while I was pushing every ~1 min, the publish job
+  # was killed before it ever started - which is why `ci-artifacts` only ever
+  # showed pico's files. Diagnostics must survive the next commit.
+  cancel-in-progress: false
 
 jobs:
   # Fast, cheap, and first: catches a build-file mistake before we pay for a
