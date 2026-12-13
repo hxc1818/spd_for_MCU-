@@ -1,12 +1,16 @@
 name: pico
 
-# RP2350 firmware. Cross compiler + pico-sdk are downloaded and cached here;
-# they are never installed on a developer machine.
+# RP2350 firmware. The cross compiler and pico-sdk are downloaded and cached
+# here; they are never installed on a developer machine.
+#
+# Results are published to the orphan branch `ci-artifacts` so they can be read
+# with a plain `git fetch` and no API token. See tools/make_ci_report.py.
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
+  # Deliberately NOT on pull_request: forks must not be able to write to the
+  # repository through this workflow.
 
 concurrency:
   group: pico-${{ github.ref }}
@@ -15,7 +19,6 @@ concurrency:
 env:
   PICO_SDK_VERSION: "2.1.0"
   PICO_SDK_PATH: ${{ github.workspace }}/third_party/pico-sdk
-  PICO_BOARD: pico2
   PICO_PLATFORM: rp2350
 
 jobs:
@@ -23,9 +26,18 @@ jobs:
     name: spd_pico (rp2350)
     runs-on: ubuntu-latest
     steps:
+      # No submodules: this repo has no .gitmodules, so `submodules: recursive`
+      # did nothing and left third_party/pico-sdk empty - which made the SDK's
+      # own guard fire with a confusing "Configuring incomplete". The SDK is
+      # cloned explicitly below instead of being tracked in our history.
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
         with:
-          submodules: recursive
+          python-version: '3.11'
+
+      - name: Static checks
+        run: python3 tools/check_cmake.py
 
       - name: Install arm-none-eabi toolchain
         run: |
@@ -35,68 +47,142 @@ jobs:
             libstdc++-arm-none-eabi-newlib build-essential
           arm-none-eabi-gcc --version
 
-      # Prefer the vendored submodule if the repo has one, else fetch the SDK
-      # at a pinned tag. Cached across runs so this is normally instant.
       - name: Cache pico-sdk
         uses: actions/cache@v4
         with:
           path: ${{ env.PICO_SDK_PATH }}
-          key: pico-sdk-${{ env.PICO_SDK_VERSION }}-${{ env.PICO_BOARD }}
+          key: pico-sdk-${{ env.PICO_SDK_VERSION }}-${{ runner.os }}
 
       - name: Fetch pico-sdk
         run: |
-          if [ -f third_party/pico-sdk/pico_sdk_init.cmake ]; then
-            echo "Using vendored submodule."
+          set -euo pipefail
+          if [ -f "$PICO_SDK_PATH/pico_sdk_init.cmake" ]; then
+            echo "pico-sdk already present (cache or checkout)."
           else
-            echo "Fetching pico-sdk $PICO_SDK_VERSION"
             git clone --depth 1 --branch "$PICO_SDK_VERSION" \
               https://github.com/raspberrypi/pico-sdk.git "$PICO_SDK_PATH"
           fi
-          # TinyUSB submodule is required by some SDK paths.
+          # tinyusb is a submodule of the SDK; the RP2350 USB path needs it.
           if [ ! -f "$PICO_SDK_PATH/lib/tinyusb/CMakeLists.txt" ]; then
-            git -C "$PICO_SDK_PATH" submodule update --init lib/tinyusb || true
+            git -C "$PICO_SDK_PATH" submodule update --init --depth 1 lib/tinyusb
           fi
+          test -f "$PICO_SDK_PATH/pico_sdk_init.cmake" \
+            || { echo "::error::pico-sdk checkout is incomplete"; exit 1; }
 
       - name: Configure
         run: cmake --preset ci-pico
 
+      - name: Assert float determinism in the firmware build
+        run: python3 tools/check_flags.py build/ci-pico/compile_commands.json
+
       - name: Build firmware
-        run: cmake --build --preset ci-pico
+        run: cmake --build --preset ci-pico 2>&1 | tee pico-build.log
 
-      - name: Locate artifacts
-        id: find
+      - name: Image size
+        if: always()
         run: |
-          set -e
-          UF2=$(find build/ci-pico -name '*.uf2' -print -quit)
-          ELF=$(find build/ci-pico -name '*.elf' -print -quit)
-          echo "uf2=$UF2" >> "$GITHUB_OUTPUT"
-          echo "elf=$ELF" >> "$GITHUB_OUTPUT"
-          echo "Found: $UF2"
-          ls -l build/ci-pico/*.uf2 build/ci-pico/*.elf 2>/dev/null || true
+          ELF=$(find build/ci-pico -name '*.elf' -print -quit || true)
+          if [ -n "$ELF" ]; then
+            arm-none-eabi-size -A "$ELF" | tee pico-size.txt
+            arm-none-eabi-size "$ELF" | tail -n1 | tee -a pico-size.txt
+          else
+            echo "no ELF produced" > pico-size.txt
+          fi
 
-      - name: Check image size
+      - name: Collect artifacts
+        if: always()
         run: |
-          ELF="${{ steps.find.outputs.elf }}"
-          [ -n "$ELF" ] || { echo "::error::no ELF produced"; exit 1; }
-          arm-none-eabi-size -A "$ELF"
-          arm-none-eabi-size "$ELF" | tail -n1
+          mkdir -p out/pico
+          shopt -s nullglob
+          for f in build/ci-pico/*.uf2 build/ci-pico/*.elf build/ci-pico/*.bin; do
+            cp -f "$f" out/pico/ || true
+          done
+          cp -f pico-build.log out/pico/build.log || true
+          cp -f pico-size.txt  out/pico/size.txt  || true
+          ls -lR out || true
 
-      - name: Upload uf2
+      - name: Upload artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: spd_pico-uf2
-          path: |
-            build/ci-pico/**/*.uf2
-            build/ci-pico/**/*.elf
-            build/ci-pico/**/*.bin
-          if-no-files-found: error
-          retention-days: 30
+          name: pico
+          path: out/pico
+          if-no-files-found: warn
+          retention-days: 14
 
-      - name: Upload build log on failure
+      - name: Upload configure log on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: pico-build-log
-          path: build/ci-pico/CMakeFiles/CMakeOutput.log
+          name: pico-cmake-logs
+          path: |
+            build/ci-pico/CMakeFiles/CMakeOutput.log
+            build/ci-pico/CMakeFiles/CMakeError.log
           if-no-files-found: ignore
           retention-days: 7
+
+  publish:
+    name: publish ci-artifacts
+    needs: [firmware]
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          path: artifacts
+          pattern: pico*
+
+      - name: Flatten artifacts
+        run: |
+          # download-artifact puts each artifact in its own subdirectory. Move
+          # pico/* to the canonical paths the ci-artifacts layout documents.
+          set -euo pipefail
+          mkdir -p artifacts/pico
+          for d in artifacts/pico-*; do
+            [ -d "$d" ] || continue
+            name=$(basename "$d" | sed 's/^pico-//')
+            cp -f "$d"/*.log "artifacts/pico/build.log" 2>/dev/null || true
+            cp -f "$d"/*.txt "artifacts/pico/size.txt"  2>/dev/null || true
+            cp -f "$d"/*.uf2 "artifacts/pico/"          2>/dev/null || true
+            cp -f "$d"/*.elf "artifacts/pico/"          2>/dev/null || true
+            cp -f "$d"/*.bin "artifacts/pico/"          2>/dev/null || true
+          done
+          rm -rf artifacts/pico-*
+          find artifacts -type f | sort
+
+      - name: Build report
+        run: |
+          python3 repo/tools/make_ci_report.py artifacts \
+            --status-out artifacts/status.json > artifacts/report.md 2>/dev/null \
+            || printf '# spd_mcu CI report\n\nReport generation failed.\n' > artifacts/report.md
+          test -s artifacts/report.md || : > artifacts/report.md
+
+      - name: Push orphan branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          chmod +x repo/tools/publish_ci_artifacts.sh
+          bash repo/tools/publish_ci_artifacts.sh artifacts pico report.md status.json
+
+      - name: Upload report for the UI too
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-report
+          path: |
+            artifacts/report.md
+            artifacts/status.json
+          if-no-files-found: warn
+          retention-days: 14

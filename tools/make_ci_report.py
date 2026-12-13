@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""Build the CI report published to the `ci-artifacts` orphan branch.
+
+Input : a directory tree of downloaded CI artifacts (they land in per-artifact
+        subdirectories, so this walks everything) plus any *.log files.
+Output: `report.md` on stdout, and a summary on stderr.
+
+Design rules, all of them learned the hard way:
+  * Never raise. A crash here would hide the real build failure, which is the
+    only reason the report exists. Every failure becomes a line in the report.
+  * Always produce a report, even with no artifacts at all.
+  * Deduplicate compiler errors and group them by file, because a single bad
+    header produces hundreds of identical-looking lines and the swarm reads
+    this to fix code.
+  * Strip runner paths and timestamps so the output is stable across runs and
+    diffable between two commits.
+  * Cap the report length; the full log is published beside it.
+
+Usage
+    python tools/make_ci_report.py <artifacts-dir> [--status-out FILE]
+                                   [--max-errors N] [--max-lines N]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+# --------------------------------------------------------------------------
+# Log scrubbing
+# --------------------------------------------------------------------------
+
+# Runner absolute paths -> the repo-relative form, so the report is readable
+# and diffable. Ordered longest-first so /home/runner/work/repo/repo wins over
+# /home/runner/work.
+PATH_SCRUBS = [
+    (re.compile(r'/home/runner/work/[^/\s]+/[^/\s]+/'), ''),
+    (re.compile(r'/home/runner/work/'), ''),
+    (re.compile(r'/__w/[^/\s]+/[^/\s]+/'), ''),
+    (re.compile(r'[A-Za-z]:\\\\?[^:\s]*?\\spd_mcu\\'), ''),
+    (re.compile(r'^\./'), ''),
+]
+
+TIMESTAMP = re.compile(
+    r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\s*')
+ANSI = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
+# CMake/Ninja status chatter and progress, not information.
+NOISE = re.compile(
+    r'^(?:--\s|\[\d+/\d+\]|ninja: |Consolidate compiler generated|'
+    r'Building CXX object|Building C object|Linking CXX|'
+    r'-- (?:Detecting|Check for working|The CXX compiler))')
+
+# gcc/clang:  path/file.cpp:12:34: error: message
+# msvc:       path\file.cpp(12): error C2065: message
+GCC_DIAG = re.compile(
+    r'^(?P<file>[^:\s][^:]*?\.(?:cpp|c|cc|cxx|h|hpp))(?::(?P<line>\d+))?'
+    r'(?::(?P<col>\d+))?:\s*(?P<sev>error|fatal error|warning):\s*(?P<msg>.*)$')
+MSVC_DIAG = re.compile(
+    r'^(?P<file>[^(\s][^(]*?)\((?P<line>\d+)\):\s*'
+    r'(?P<sev>error|warning)\s+(?P<code>[A-Z]+\d+)?:?\s*(?P<msg>.*)$')
+LINK_ERROR = re.compile(
+    r'^(?P<msg>(?:undefined reference to|multiple definition of|'
+    r'cannot find -l|ld: |/usr/bin/ld:|collect2:|undefined symbol).*)$')
+
+# Paths inside a scrubbed-message that we want to keep repo-relative.
+KEEP_EXT = ('.cpp', '.c', '.h', '.hpp', '.md', '.txt', '.json', '.yml', '.log',
+            '.py', '.java', '.cmake')
+
+
+def scrub(line: str) -> str:
+    line = ANSI.sub('', line).rstrip()
+    line = TIMESTAMP.sub('', line)
+    for pattern, repl in PATH_SCRUBS:
+        line = pattern.sub(repl, line)
+    return line
+
+
+def diag_of(line: str):
+    """Return (severity, file, line_no, message) or None."""
+    m = GCC_DIAG.match(line)
+    if m:
+        sev = 'error' if m.group('sev') in ('error', 'fatal error') else 'warning'
+        return sev, m.group('file'), m.group('line'), m.group('msg').strip()
+    m = MSVC_DIAG.match(line)
+    if m:
+        return m.group('sev'), m.group('file'), m.group('line'), m.group('msg').strip()
+    m = LINK_ERROR.match(line)
+    if m:
+        return 'error', '(link)', None, m.group('msg').strip()
+    return None
+
+
+# --------------------------------------------------------------------------
+# Discovery
+# --------------------------------------------------------------------------
+
+def walk_artifacts(root: Path):
+    """Return (logs: list[Path], files: dict[name -> Path])."""
+    logs: list[Path] = []
+    files: dict[str, Path] = {}
+    if not root.exists():
+        return logs, files
+    for dirpath, _dirnames, filenames in os.walk(root):
+        for name in filenames:
+            p = Path(dirpath) / name
+            low = name.lower()
+            if low.endswith(('.log', '.txt')) and 'size' not in low:
+                logs.append(p)
+            # Keep a flat, stable map of "interesting" payload files.
+            if low in ('spd_pc', 'spd_pico.uf2', 'spd_pico.elf', 'spd_pico.bin'):
+                files[low] = p
+            elif low.endswith('.uf2') or low.endswith('.elf'):
+                files.setdefault(low, p)
+    return sorted(logs), files
+
+
+def job_status_from_files(files: dict[str, Path], logs: list[Path]) -> dict:
+    """Infer outcomes from artifacts, not from job conclusions.
+
+    A `continue-on-error` job still reports `success` on the workflow level in
+    some configurations, so presence of files is the honest signal.
+    """
+    def any_log_matching(*needles: str) -> bool:
+        for p in logs:
+            low = p.name.lower()
+            if any(n in low for n in needles):
+                return True
+        return False
+
+    return {
+        'pc_binary': 'spd_pc' in files,
+        'pc_ctest_log': any_log_matching('ctest'),
+        'pico_uf2': 'spd_pico.uf2' in files,
+        'pico_elf': 'spd_pico.elf' in files,
+    }
+
+
+# --------------------------------------------------------------------------
+# Report
+# --------------------------------------------------------------------------
+
+def collect_errors(logs: list[Path], max_errors: int):
+    """Deduplicate diagnostics, grouped by file, preserving first-seen order."""
+    seen: set[tuple] = set()
+    by_file: dict[str, list[tuple[str, str, str]]] = {}
+    order: list[str] = []
+    total = 0
+
+    for log in logs:
+        try:
+            text = log.read_text(encoding='utf-8', errors='replace')
+        except OSError as exc:
+            print(f"warning: cannot read {log}: {exc}", file=sys.stderr)
+            continue
+        for raw in text.splitlines():
+            line = scrub(raw)
+            if not line or NOISE.match(line):
+                continue
+            d = diag_of(line)
+            if not d or d[0] != 'error':
+                continue
+            _sev, fname, lineno, msg = d
+            # Dedupe on file+message: the same error reported by 40 template
+            # instantiations is one problem, not forty.
+            key = (fname, msg[:200])
+            if key in seen:
+                continue
+            seen.add(key)
+            if fname not in by_file:
+                by_file[fname] = []
+                order.append(fname)
+            by_file[fname].append((lineno or '?', msg, log.name))
+            total += 1
+            if total >= max_errors:
+                return by_file, order, total, True
+    return by_file, order, total, False
+
+
+def build_report(root: Path, max_errors: int, max_lines: int) -> tuple[str, dict]:
+    logs, files = walk_artifacts(root)
+    inferred = job_status_from_files(files, logs)
+    by_file, order, n_errors, truncated = collect_errors(logs, max_errors)
+
+    env = {k: os.environ.get(k, '') for k in
+           ('GITHUB_SHA', 'GITHUB_REF_NAME', 'GITHUB_REPOSITORY',
+            'GITHUB_RUN_ID', 'GITHUB_WORKFLOW', 'GITHUB_EVENT_NAME',
+            'GITHUB_JOB')}
+
+    out: list[str] = []
+    add = out.append
+
+    add('# spd_mcu CI report')
+    add('')
+    if env['GITHUB_REPOSITORY']:
+        add(f"- repo: `{env['GITHUB_REPOSITORY']}`")
+    if env['GITHUB_SHA']:
+        add(f"- commit: `{env['GITHUB_SHA'][:12]}` on `{env['GITHUB_REF_NAME']}`")
+    if env['GITHUB_RUN_ID']:
+        add(f"- run: `{env['GITHUB_RUN_ID']}` (event: `{env['GITHUB_EVENT_NAME']}`)")
+    add(f"- artifacts found: {len(files)} file(s), {len(logs)} log(s)")
+    add('')
+
+    add('## Outcomes')
+    add('')
+    add('Inferred from published artifacts, not from job conclusions:')
+    add('')
+    add('| item | state |')
+    add('| --- | --- |')
+    for key, val in (
+        ('`pc/spd_pc`', inferred['pc_binary']),
+        ('`pc/ctest.log`', inferred['pc_ctest_log']),
+        ('`pico/spd_pico.uf2`', inferred['pico_uf2']),
+        ('`pico/spd_pico.elf`', inferred['pico_elf']),
+    ):
+        add(f"| {key} | {'present' if val else '**missing**'} |")
+    add('')
+    add(f"Compiler errors: **{n_errors}**"
+        + (f" (truncated at {max_errors})" if truncated else ""))
+    add('')
+
+    if order:
+        add('## Errors by file')
+        add('')
+        for fname in order:
+            items = by_file[fname]
+            add(f"### `{fname}` ({len(items)})")
+            add('')
+            add('```')
+            for lineno, msg, src in items:
+                add(f"{fname}:{lineno}: {msg}")
+            add('```')
+            add('')
+            if len(out) > max_lines - 5:
+                add('_...report truncated, see the full build logs._')
+                break
+    elif n_errors == 0:
+        add('## Errors by file')
+        add('')
+        add('No compiler errors found in the published logs.')
+        add('')
+
+    if logs:
+        add('## Logs published')
+        add('')
+        for p in logs[:40]:
+            try:
+                rel = p.relative_to(root)
+            except ValueError:
+                rel = p
+            add(f"- `{rel.as_posix()}` ({p.stat().st_size} bytes)")
+        if len(logs) > 40:
+            add(f"- ...and {len(logs) - 40} more")
+        add('')
+
+    add('## How to read this')
+    add('')
+    add('```bash')
+    add('git fetch origin ci-artifacts')
+    add('git show origin/ci-artifacts:report.md')
+    add('```')
+    add('')
+    add('The branch is rewritten by every push (orphan, force-pushed). It is a')
+    add('build output, not history - do not branch from it.')
+
+    text = '\n'.join(out[:max_lines])
+    if len(out) > max_lines:
+        text += '\n\n_...report truncated, see the full build logs._\n'
+
+    status = {
+        'repo': env['GITHUB_REPOSITORY'],
+        'sha': env['GITHUB_SHA'],
+        'ref': env['GITHUB_REF_NAME'],
+        'event': env['GITHUB_EVENT_NAME'],
+        'run_id': env['GITHUB_RUN_ID'],
+        'workflow': env['GITHUB_WORKFLOW'],
+        'inferred': inferred,
+        'error_count': n_errors,
+        'errors_truncated': truncated,
+        'files': sorted(files),
+    }
+    return text, status
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('artifacts', type=Path, help='downloaded artifacts directory')
+    ap.add_argument('--status-out', type=Path, default=None,
+                    help='also write status.json here')
+    ap.add_argument('--max-errors', type=int, default=200)
+    ap.add_argument('--max-lines', type=int, default=2000)
+    args = ap.parse_args(argv[1:])
+
+    try:
+        text, status = build_report(args.artifacts, args.max_errors, args.max_lines)
+    except Exception as exc:  # noqa: BLE001 - a crash must not hide the failure
+        # Guarantee a report exists no matter what went wrong here.
+        text = ('# spd_mcu CI report\n\n'
+                f'The report generator failed: `{exc}`\n\n'
+                'This is a bug in `tools/make_ci_report.py`, not necessarily in '
+                'the build. Read the published logs directly.\n')
+        status = {'report_error': str(exc)}
+
+    sys.stdout.write(text if text.endswith('\n') else text + '\n')
+
+    if args.status_out:
+        try:
+            args.status_out.write_text(
+                json.dumps(status, indent=2, sort_keys=True) + '\n',
+                encoding='utf-8')
+        except OSError as exc:
+            print(f"warning: cannot write status file: {exc}", file=sys.stderr)
+
+    n = status.get('error_count', 0)
+    print(f"report written: {n} unique error(s), "
+          f"{len(status.get('files', []))} artifact file(s)", file=sys.stderr)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))

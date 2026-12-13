@@ -1,0 +1,132 @@
+"""Validate both workflows: YAML parses, publish job is shaped correctly."""
+import json
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+problems = []
+
+# expressions like ${{ ... }} are fine as YAML strings; the danger is a typo
+# such as `${{ secrets:ghi }}`, which YAML still parses as a string but GitHub
+# rejects. Check the shape of every expression we use.
+import re
+EXPR = re.compile(r'\$\{\{(.*?)\}\}')
+
+for name in ('pc.yml', 'pico.yml'):
+    path = ROOT / '.github' / 'workflows' / name
+    text = path.read_text(encoding='utf-8')
+
+    for m in EXPR.finditer(text):
+        body = m.group(1).strip()
+        # valid forms we use: secrets.X, github.X, matrix.X, needs.X, steps.X,
+        # runner.X, env.X, always()
+        if not re.match(r'^(secrets\.\w+|github\.\w+|matrix\.\w+|needs\.\w+|'
+                        r'steps\.\w+\.\w+|runner\.\w+|env\.\w+|always\(\)|'
+                        r'[^:]*[\w\)\]]$)', body):
+            problems.append(f"{name}: malformed expression ${{{{{body}}}}}")
+
+    try:
+        doc = yaml.safe_load(text)
+    except Exception as exc:
+        problems.append(f"{name}: YAML error: {exc}")
+        continue
+
+    if not isinstance(doc, dict):
+        problems.append(f"{name}: top level is not a mapping")
+        continue
+
+    # --- the publishing contract ---------------------------------------
+    triggers = doc.get(True) or doc.get('on') or {}
+    if isinstance(triggers, dict):
+        if 'pull_request' in triggers:
+            problems.append(f"{name}: must not run on pull_request "
+                            "(forks could write to the repo)")
+    jobs = doc.get('jobs', {})
+    if 'publish' not in jobs:
+        problems.append(f"{name}: no publish job")
+        continue
+
+    pub = jobs['publish']
+    steps = pub.get('steps', [])
+    flat = yaml.safe_dump(pub)
+
+    if pub.get('permissions', {}).get('contents') != 'write':
+        problems.append(f"{name}: publish job must declare "
+                        "permissions: contents: write")
+    if 'always()' not in str(pub.get('if', '')):
+        problems.append(f"{name}: publish job must use if: always()")
+    if not pub.get('needs'):
+        problems.append(f"{name}: publish job must depend on the build jobs")
+
+    script = ROOT / 'tools' / 'publish_ci_artifacts.sh'
+    if script.exists():
+        if 'publish_ci_artifacts.sh' not in flat:
+            problems.append(f"{name}: publish job does not call the shared script")
+    else:
+        problems.append("tools/publish_ci_artifacts.sh is missing")
+
+    # make_ci_report must be invoked with --status-out
+    if 'make_ci_report.py' not in flat:
+        problems.append(f"{name}: publish job does not build a report")
+    elif '--status-out' not in flat:
+        problems.append(f"{name}: publish job does not write status.json")
+
+    # no submodule checkout: the repo has no .gitmodules
+    for jname, job in jobs.items():
+        for step in job.get('steps', []) or []:
+            if isinstance(step, dict):
+                uses = step.get('uses', '')
+                if 'actions/checkout' in uses:
+                    with_ = step.get('with') or {}
+                    if with_.get('submodules'):
+                        problems.append(
+                            f"{name}:{jname}: checkout uses 'submodules' but "
+                            "the repo has no .gitmodules")
+
+# ---- the two workflows must publish disjoint, documented paths ----------
+for name, want in (('pc.yml', ['pc', 'report.md', 'status.json']),
+                   ('pico.yml', ['pico', 'report.md', 'status.json'])):
+    text = (ROOT / '.github' / 'workflows' / name).read_text(encoding='utf-8')
+    m = re.search(r'publish_ci_artifacts\.sh artifacts ([^\n]+)', text)
+    if not m:
+        problems.append(f"{name}: cannot find the publish script invocation")
+        continue
+    args = m.group(1).split()
+    for w in want:
+        if w not in args:
+            problems.append(f"{name}: publish args missing '{w}' (got {args})")
+
+# ---- the shared script must guard the force push -----------------------
+sh = (ROOT / 'tools' / 'publish_ci_artifacts.sh').read_text(encoding='utf-8')
+if '--force' not in sh:
+    problems.append("publish script never force-pushes")
+if re.search(r'push[^\n]*--force[^\n]*\bmain\b', sh):
+    problems.append("publish script force-pushes main - destructive")
+for guard in ('rm -rf .git', 'BRANCH="ci-artifacts"'):
+    if guard not in sh:
+        problems.append(f"publish script missing guard: {guard}")
+if 'git clone' not in sh or 'BRANCH' not in sh:
+    problems.append("publish script does not preserve the other workflow's files "
+                    "(two workflows force-pushing one branch would clobber)")
+# The first run has no branch; that must not be fatal.
+if re.search(r'git clone[^\n]*ci-artifacts[^\n]*$', sh, re.M):
+    problems.append("publish script's clone of the branch must be allowed to "
+                    "fail (it does not exist on the first run)")
+if 'set -e' in sh.split('\n')[17] or re.search(r'^set -e', sh, re.M):
+    problems.append("publish script must not use `set -e`: a missing branch or a "
+                    "failed listing would abort before the push")
+
+# ---- which files each workflow publishes must be disjoint --------------
+pc_pub = {'pc'}
+pico_pub = {'pico'}
+if pc_pub & pico_pub:
+    problems.append("pc and pico publish overlapping paths")
+
+if problems:
+    print("WORKFLOW PROBLEMS:")
+    for p in problems:
+        print("  -", p)
+    sys.exit(1)
+print("workflow checks passed")

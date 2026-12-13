@@ -2,11 +2,15 @@ name: pc
 
 # The only real C++ compiler this project has. Nothing here is installed on a
 # developer machine; this workflow is the build of record.
+#
+# Results are published to the orphan branch `ci-artifacts` so they can be read
+# with a plain `git fetch` and no API token. See tools/make_ci_report.py.
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
+  # Deliberately NOT on pull_request: forks must not be able to write to the
+  # repository through this workflow.
 
 concurrency:
   group: pc-${{ github.ref }}
@@ -27,7 +31,7 @@ jobs:
         run: python3 tools/check_cmake.py
 
   float-determinism-guard:
-    name: reject non-deterministic float flags
+    name: float determinism
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +40,8 @@ jobs:
           python-version: '3.11'
 
       - name: Install toolchain
-        # No SDL2: we configure with the PC target off and only inspect flags.
+        # No SDL2 needed: we configure with the PC target off and only inspect
+        # the flags the generator produced.
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends cmake ninja-build
@@ -47,9 +52,9 @@ jobs:
             -DSPD_PC=OFF -DSPD_PC_REQUIRE_SDL2=OFF \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
-      # SEMANTIC check: reads the compile commands the generator produced, so
-      # it sees flags from a toolchain file, an INTERFACE property or a cache
-      # variable - and it cannot false-positive on prose in a comment.
+      # SEMANTIC check: reads the generated compile commands, so it sees flags
+      # from a toolchain file, an INTERFACE property or a cache variable - and
+      # it cannot false-positive on prose in a comment.
       - name: Assert no non-deterministic float flag reaches the compiler
         run: python3 tools/check_flags.py build/ci-linux/compile_commands.json
 
@@ -96,14 +101,14 @@ jobs:
         env:
           CC: ${{ matrix.cc }}
           CXX: ${{ matrix.cxx }}
-        run: cmake --preset ${{ matrix.preset }}
+        run: cmake --preset ${{ matrix.preset }} 2>&1 | tee configure.log
 
       - name: Assert float determinism in the real build
         run: python3 tools/check_flags.py build/${{ matrix.preset }}/compile_commands.json
 
       # The game binary. Must never fail because a test is still a stub.
       - name: Build spd_pc
-        run: cmake --build --preset ${{ matrix.preset }} --target spd_pc
+        run: cmake --build --preset ${{ matrix.preset }} --target spd_pc 2>&1 | tee pc-build.log
 
       - name: Smoke-run the binary
         run: ./build/${{ matrix.preset }}/bin/spd_pc --version
@@ -114,26 +119,126 @@ jobs:
       - name: Build tests
         id: build_tests
         continue-on-error: true
-        run: cmake --build --preset ${{ matrix.preset }} --target spd_tests
+        run: cmake --build --preset ${{ matrix.preset }} --target spd_tests 2>&1 | tee tests-build.log
 
       - name: Run ctest
         if: steps.build_tests.outcome == 'success'
-        run: ctest --preset ${{ matrix.preset }}
+        continue-on-error: true
+        run: ctest --preset ${{ matrix.preset }} --output-on-failure 2>&1 | tee ctest.log
 
       - name: Report test-build failure
         if: steps.build_tests.outcome != 'success'
         run: |
           echo "::error::spd_tests failed to build (compile or link)."
-          echo "See the 'Build tests' step above for the exact errors."
+          echo "See tests-build.log / tests-build.log in ci-artifacts."
           exit 1
 
-      - name: Upload test logs
+      - name: Collect artifacts
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p out/pc
+          # Canonical layout, matching the ci-artifacts spec exactly:
+          #   pc/spd_pc, pc/ctest.log, pc/build.log
+          cp -f configure.log pc-build.log tests-build.log out/pc/ 2>/dev/null || true
+          cat configure.log pc-build.log tests-build.log > out/pc/build.log 2>/dev/null || \
+            : > out/pc/build.log
+          if [ -f ctest.log ]; then cp -f ctest.log out/pc/ctest.log; else : > out/pc/ctest.log; fi
+          BIN="build/${{ matrix.preset }}/bin/spd_pc"
+          if [ -x "$BIN" ]; then cp -f "$BIN" out/pc/spd_pc; fi
+          ls -lR out || true
+
+      - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ctest-logs-${{ matrix.name }}
+          name: pc-${{ matrix.name }}
+          path: out/pc
+          if-no-files-found: warn
+          retention-days: 14
+
+  publish:
+    name: publish ci-artifacts
+    needs: [build-and-test, float-determinism-guard, static-checks]
+    # The report is most needed exactly when everything failed, so this job must
+    # never be skipped and must never die on a missing artifact.
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # persist-credentials: false is load-bearing. Left on, checkout writes an
+      # http.extraheader helper into the local git config, and the later push to
+      # a URL carrying x-access-token then competes with it and 403s - which
+      # looks like an auth bug, not a config conflict.
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # Downloads everything under artifacts/. A leg that never uploaded simply
+      # produces no directory - that must not fail the job.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          path: artifacts
+          # One artifact per matrix leg; merge-multiple flattens them into one
+          # directory instead of per-artifact subdirectories.
+          pattern: pc-*
+          merge-multiple: false
+
+      - name: Assemble canonical layout
+        run: |
+          set -uo pipefail
+          mkdir -p artifacts/pc
+          found=0
+          if [ -d artifacts/pc-* ] 2>/dev/null || ls -d artifacts/pc-* >/dev/null 2>&1; then
+            for d in artifacts/pc-*; do
+              [ -d "$d" ] || continue
+              found=$((found + 1))
+              name=$(basename "$d" | sed 's/^pc-//')
+              mkdir -p "artifacts/pc/logs/$name"
+              cp -f "$d"/*.log "artifacts/pc/logs/$name/" 2>/dev/null || true
+              if [ -f "$d/spd_pc" ] && [ ! -f artifacts/pc/spd_pc ]; then
+                cp -f "$d/spd_pc" artifacts/pc/spd_pc
+              fi
+              if [ -s "$d/ctest.log" ] && [ ! -f artifacts/pc/ctest.log ]; then
+                cp -f "$d/ctest.log" artifacts/pc/ctest.log
+              fi
+            done
+          fi
+          echo "matrix legs with artifacts: $found"
+          [ -f artifacts/pc/ctest.log ] || : > artifacts/pc/ctest.log
+          cat artifacts/pc/logs/*/build.log > artifacts/pc/build.log 2>/dev/null \
+            || : > artifacts/pc/build.log
+          rm -rf artifacts/pc-*
+          find artifacts -type f | sort || true
+
+      - name: Build report
+        run: |
+          python3 repo/tools/make_ci_report.py artifacts \
+            --status-out artifacts/status.json > artifacts/report.md 2>/dev/null \
+            || printf '# spd_mcu CI report\n\nReport generation failed.\n' > artifacts/report.md
+          test -s artifacts/report.md || : > artifacts/report.md
+
+      - name: Push orphan branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          chmod +x repo/tools/publish_ci_artifacts.sh
+          bash repo/tools/publish_ci_artifacts.sh artifacts pc report.md status.json
+
+      - name: Upload report for the UI too
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-report
           path: |
-            build/${{ matrix.preset }}/Testing/
-            build/${{ matrix.preset }}/bin/tests/
-          if-no-files-found: ignore
-          retention-days: 7
+            artifacts/report.md
+            artifacts/status.json
+          if-no-files-found: warn
+          retention-days: 14

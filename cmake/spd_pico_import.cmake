@@ -95,10 +95,36 @@ if(NOT PICO_PLATFORM)
     endif()
     set(PICO_PLATFORM "${SPD_PICO_PLATFORM}" CACHE STRING "Pico platform" FORCE)
 endif()
-if(NOT PICO_BOARD)
-    if(NOT SPD_PICO_BOARD)
-        set(SPD_PICO_BOARD "pico2")
+
+# ---- board selection ------------------------------------------------------
+# Our BOM is RP2350 + 16 MB flash + 8 MB PSRAM, which matches no stock SDK
+# board: pico2 assumes 4 MB. boards/spd_rp2350.h inherits the stock pico2
+# definition and overrides only the deltas (see that file's header comment).
+#
+# Escape hatch, deliberately one flag: -DSPD_PICO_BOARD=pico2 uses the stock
+# board and accepts 4 MB flash if the custom header ever misbehaves.
+set(SPD_PICO_CUSTOM_BOARD ON CACHE BOOL
+    "Use boards/spd_rp2350.h (16 MB flash) instead of the SDK's pico2")
+set(SPD_PICO_BOARD "pico2" CACHE STRING
+    "Pico SDK board; with SPD_PICO_CUSTOM_BOARD=ON this must be the stock name the custom header wraps")
+
+if(SPD_PICO_CUSTOM_BOARD)
+    set(_spd_board_dir "${CMAKE_CURRENT_SOURCE_DIR}/boards")
+    if(EXISTS "${_spd_board_dir}/spd_rp2350.h")
+        # The custom board is named spd_rp2350 and must be *found* first. The
+        # SDK appends its own boards dir to this list, so the custom header can
+        # still `#include "pico2.h"` and inherit the stock definition.
+        list(PREPEND PICO_BOARD_HEADER_DIRS "${_spd_board_dir}")
+        set(PICO_BOARD "spd_rp2350" CACHE STRING "Pico board" FORCE)
+        message(STATUS " spd_pico: custom board boards/spd_rp2350.h (16 MB flash)")
+    else()
+        message(WARNING
+            "SPD_PICO_CUSTOM_BOARD=ON but boards/spd_rp2350.h is missing; "
+            "falling back to the stock '${SPD_PICO_BOARD}' board.")
+        set(PICO_BOARD "${SPD_PICO_BOARD}" CACHE STRING "Pico board" FORCE)
     endif()
+else()
     set(PICO_BOARD "${SPD_PICO_BOARD}" CACHE STRING "Pico board" FORCE)
+    message(STATUS " spd_pico: stock board '${PICO_BOARD}' (custom board disabled)")
 endif()
 message(STATUS " spd_pico: PICO_BOARD=${PICO_BOARD} PICO_PLATFORM=${PICO_PLATFORM}")
