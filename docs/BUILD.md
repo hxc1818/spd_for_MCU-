@@ -53,6 +53,13 @@ ls build/ci-pico/*.uf2
 `PICO_SDK_PATH` is resolved in this order: the CMake variable, the environment
 variable, then `third_party/pico-sdk`.
 
+`PICO_PLATFORM` defaults to `rp2350-arm-s`. The family name `rp2350` is also
+accepted and is expanded to `rp2350-arm-s` (the SDK's
+`PICO_DEFAULT_RP2350_PLATFORM`) *before* the SDK import, because the platform
+CMake file is `<sdk>/src/<platform>.cmake` and there is no `src/rp2350.cmake`.
+A `PICO_PLATFORM_CMAKE_FILE` cached for a different platform is dropped and
+recomputed, so switching platforms never leaves a stale path behind.
+
 ### spd_pico configures cleanly without the SDK
 
 This is a hard requirement, not a nicety: a developer without the ARM toolchain
@@ -93,6 +100,7 @@ is not.
 | `SPD_PC_REQUIRE_SDL2` | `OFF` | turn a missing SDL2 into a configure error (CI sets this) |
 | `SPD_WERROR` | `OFF` | `-Werror` / `/WX` |
 | `SPD_NO_SDL2MAIN` | unset | do not link `SDL2::SDL2main` |
+| `SPD_PICO_PLATFORM` | `rp2350-arm-s` | pico-sdk platform; `rp2350` is expanded to `rp2350-arm-s` |
 
 ## Missing SDL2
 

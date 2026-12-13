@@ -48,6 +48,100 @@ endif()
 set(SPD_PICO_SDK_PATH "${PICO_SDK_PATH}")
 set(SPD_PICO_SDK_FOUND TRUE)
 
+# ---- platform: settle it BEFORE the SDK import ----------------------------
+# pico_sdk_init.cmake (included by the import below) resolves PICO_PLATFORM
+# immediately and caches it, and src/CMakeLists.txt later derives
+#   PICO_PLATFORM_CMAKE_FILE = ${PICO_PLATFORM_CMAKE_DIR}/${PICO_PLATFORM}.cmake
+# from whatever PICO_PLATFORM says at that moment. The value therefore has to
+# be concrete before the import, and nothing may rewrite it afterwards.
+#
+# "rp2350" is a family name, not a platform: it has no src/rp2350.cmake (the
+# real files are rp2350-arm-s.cmake and rp2350-riscv.cmake). pico-sdk 2.1.0
+# expands it to PICO_DEFAULT_RP2350_PLATFORM ("rp2350-arm-s" by default) inside
+# its preload. Doing the same expansion here means the SDK, this cache and the
+# platform CMake file all name the same thing - which is what stops a relative
+# or absolute <sdk>/src/rp2350.cmake from ever being requested.
+#
+# Precedence follows the SDK: an explicit PICO_PLATFORM (cache or environment)
+# wins over SPD_PICO_PLATFORM, which wins over the default.
+if(NOT PICO_PLATFORM AND DEFINED ENV{PICO_PLATFORM})
+    set(PICO_PLATFORM "$ENV{PICO_PLATFORM}")
+endif()
+if(NOT PICO_PLATFORM)
+    if(NOT SPD_PICO_PLATFORM)
+        set(SPD_PICO_PLATFORM "rp2350")
+    endif()
+    set(PICO_PLATFORM "${SPD_PICO_PLATFORM}")
+endif()
+
+if(PICO_PLATFORM STREQUAL "rp2350")
+    if(NOT PICO_DEFAULT_RP2350_PLATFORM)
+        if(DEFINED ENV{PICO_DEFAULT_RP2350_PLATFORM})
+            set(PICO_DEFAULT_RP2350_PLATFORM
+                "$ENV{PICO_DEFAULT_RP2350_PLATFORM}")
+        else()
+            set(PICO_DEFAULT_RP2350_PLATFORM "rp2350-arm-s")
+        endif()
+    endif()
+    message(STATUS " spd_pico: PICO_PLATFORM 'rp2350' -> "
+        "'${PICO_DEFAULT_RP2350_PLATFORM}' (family name expanded)")
+    set(PICO_PLATFORM "${PICO_DEFAULT_RP2350_PLATFORM}")
+endif()
+
+# One concrete value, in both variables and in the cache, so no later module
+# can re-derive a different one from a stale variable.
+set(PICO_PLATFORM "${PICO_PLATFORM}" CACHE STRING "Pico platform" FORCE)
+set(SPD_PICO_PLATFORM "${PICO_PLATFORM}" CACHE STRING
+    "Pico platform, concrete (e.g. rp2350-arm-s)" FORCE)
+
+# ---- stale platform-file guard -------------------------------------------
+# pico-sdk's src/CMakeLists.txt does
+#   set(PICO_PLATFORM_CMAKE_FILE "${PICO_PLATFORM_CMAKE_FILE}" CACHE INTERNAL "")
+# and only fills the variable in `if (NOT PICO_PLATFORM_CMAKE_FILE)`. A path
+# cached for one platform is therefore reused verbatim on every later
+# configure, even after PICO_PLATFORM changed - and because the cache is
+# INTERNAL, the only way out is deleting the build directory. When it names
+# <sdk>/src/rp2350.cmake, a file that does not exist, configure dies with
+# "PICO_PLATFORM_CMAKE_FILE does not exist" and the broken path survives the
+# retry, so the next attempt fails identically.
+#
+# Clear the cached path when the file is gone, or when it was auto-derived for
+# this platform directory but names a different platform. A file the user
+# pointed at deliberately, outside that directory, is left alone: that is the
+# SDK's documented override for custom platforms.
+if(PICO_PLATFORM_CMAKE_FILE)
+    set(_spd_platform_dir "${PICO_PLATFORM_CMAKE_DIR}")
+    if(NOT _spd_platform_dir)
+        set(_spd_platform_dir "${SPD_PICO_SDK_PATH}/src")
+    endif()
+    get_filename_component(_spd_platform_dir "${_spd_platform_dir}" ABSOLUTE)
+    get_filename_component(_spd_cached_dir "${PICO_PLATFORM_CMAKE_FILE}"
+        DIRECTORY)
+    get_filename_component(_spd_cached_dir "${_spd_cached_dir}" ABSOLUTE)
+    get_filename_component(_spd_cached_name "${PICO_PLATFORM_CMAKE_FILE}" NAME)
+
+    set(_spd_cached_is_stale FALSE)
+    if(NOT EXISTS "${PICO_PLATFORM_CMAKE_FILE}")
+        set(_spd_cached_is_stale TRUE)
+    elseif("${_spd_cached_dir}" STREQUAL "${_spd_platform_dir}"
+            AND NOT "${_spd_cached_name}" STREQUAL "${PICO_PLATFORM}.cmake")
+        set(_spd_cached_is_stale TRUE)
+    endif()
+
+    if(_spd_cached_is_stale)
+        message(STATUS
+            " spd_pico: dropping cached PICO_PLATFORM_CMAKE_FILE="
+            "'${PICO_PLATFORM_CMAKE_FILE}' (PICO_PLATFORM=${PICO_PLATFORM})")
+        unset(PICO_PLATFORM_CMAKE_FILE CACHE)
+        unset(PICO_PLATFORM_CMAKE_FILE)
+    endif()
+
+    unset(_spd_cached_is_stale)
+    unset(_spd_platform_dir)
+    unset(_spd_cached_dir)
+    unset(_spd_cached_name)
+endif()
+
 # pico_sdk_import.cmake is what actually selects the toolchain. It moved around
 # between SDK generations, so look in both documented places.
 set(_spd_import "")
@@ -85,15 +179,15 @@ message(STATUS " spd_pico: importing toolchain from ${_spd_import}")
 include("${_spd_import}")
 unset(_spd_import)
 
-# ---- finalize: the platform, now that the toolchain is known ---------------
-# PICO_PLATFORM is normally set from PICO_BOARD inside pico_sdk_init(), but the
-# toolchain file needs it earlier to pick the right float ABI (RP2350 has a
-# single-precision FPU only). Set it explicitly, defaulting to rp2350.
-if(NOT PICO_PLATFORM)
-    if(NOT SPD_PICO_PLATFORM)
-        set(SPD_PICO_PLATFORM "rp2350")
-    endif()
-    set(PICO_PLATFORM "${SPD_PICO_PLATFORM}" CACHE STRING "Pico platform" FORCE)
+# ---- finalize: record the platform the SDK actually selected ---------------
+# The concrete value was set before the import (see above); this only mirrors
+# it back into SPD_PICO_PLATFORM, so the two can never disagree in a status
+# line or a downstream check. It is deliberately not conditional on anything
+# else: a stale default written here after the preload is exactly how
+# PICO_PLATFORM and PICO_PLATFORM_CMAKE_FILE came to disagree.
+if(PICO_PLATFORM)
+    set(SPD_PICO_PLATFORM "${PICO_PLATFORM}" CACHE STRING
+        "Pico platform, concrete (e.g. rp2350-arm-s)" FORCE)
 endif()
 
 # ---- board selection ------------------------------------------------------

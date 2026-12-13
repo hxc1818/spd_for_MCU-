@@ -28,10 +28,23 @@ if(NOT SPD_PICO_SDK_FOUND)
 endif()
 
 # ---- Branch B: SDK present -> real firmware -------------------------------
+# PICO_PLATFORM was resolved and normalized in spd_pico_import.cmake, before
+# the SDK preload read it. Do NOT push SPD_PICO_PLATFORM's default back into
+# PICO_PLATFORM here: doing that after the preload had already chosen
+# "rp2350-arm-s" reset it to the family name "rp2350", so src/CMakeLists.txt
+# cached PICO_PLATFORM_CMAKE_FILE=${PICO_SDK_PATH}/src/rp2350.cmake, which does
+# not exist, and every later configure reused that cached path.
 set(SPD_PICO_BOARD "pico2" CACHE STRING "Pico SDK board (pico2 = RP2350)")
-set(SPD_PICO_PLATFORM "rp2350" CACHE STRING "Pico SDK platform")
-set(PICO_BOARD "${SPD_PICO_BOARD}" CACHE STRING "" FORCE)
-set(PICO_PLATFORM "${SPD_PICO_PLATFORM}" CACHE STRING "" FORCE)
+set(SPD_PICO_PLATFORM "rp2350-arm-s" CACHE STRING
+    "Pico SDK platform, concrete (rp2350-arm-s / rp2350-riscv)")
+# spd_pico_import.cmake already selected the custom board. Do not overwrite it
+# with the stock fallback here, or the 16 MB board header silently disappears.
+if(NOT PICO_BOARD)
+    set(PICO_BOARD "${SPD_PICO_BOARD}" CACHE STRING "" FORCE)
+endif()
+if(NOT PICO_PLATFORM)
+    set(PICO_PLATFORM "${SPD_PICO_PLATFORM}" CACHE STRING "" FORCE)
+endif()
 
 pico_sdk_init()
 

@@ -21,7 +21,12 @@ concurrency:
 env:
   PICO_SDK_VERSION: "2.1.0"
   PICO_SDK_PATH: ${{ github.workspace }}/third_party/pico-sdk
-  PICO_PLATFORM: rp2350
+  # Name the concrete platform, not the family: "rp2350" is only a prefix that
+  # pico-sdk 2.1.0 expands to rp2350-arm-s (PICO_DEFAULT_RP2350_PLATFORM), and
+  # the platform CMake file is <sdk>/src/${PICO_PLATFORM}.cmake, so the family
+  # name has no file. cmake/spd_pico_import.cmake performs the same expansion
+  # for local builds, so -DPICO_PLATFORM=rp2350 still works.
+  PICO_PLATFORM: rp2350-arm-s
 
 jobs:
   firmware:
