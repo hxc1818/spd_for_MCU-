@@ -13,7 +13,9 @@ on:
   # repository through this workflow.
 
 concurrency:
-  group: pico-${{ github.ref }}
+  # Scoped per workflow: see the note in pc.yml. pc and pico publish to the same
+  # branch and must not cancel each other.
+  group: pico-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -129,12 +131,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Same design rule as pc.yml: nothing but the push may fail this job. A
+      # failed build is when report.md matters most.
       - uses: actions/checkout@v4
+        continue-on-error: true
         with:
           path: repo
           persist-credentials: false
 
       - uses: actions/setup-python@v5
+        continue-on-error: true
         with:
           python-version: '3.11'
 
@@ -143,38 +149,79 @@ jobs:
         with:
           path: artifacts
           pattern: pico*
+          merge-multiple: false
 
       - name: Flatten artifacts
+        continue-on-error: true
         run: |
           # download-artifact puts each artifact in its own subdirectory. Move
-          # pico/* to the canonical paths the ci-artifacts layout documents.
-          set -euo pipefail
+          # them to the canonical paths documented in docs/CI.md.
+          set -uo pipefail
           mkdir -p artifacts/pico
-          for d in artifacts/pico-*; do
+          : > artifacts/pico/build.log
+          found=0
+          for d in artifacts/pico*; do
             [ -d "$d" ] || continue
-            name=$(basename "$d" | sed 's/^pico-//')
-            cp -f "$d"/*.log "artifacts/pico/build.log" 2>/dev/null || true
-            cp -f "$d"/*.txt "artifacts/pico/size.txt"  2>/dev/null || true
-            cp -f "$d"/*.uf2 "artifacts/pico/"          2>/dev/null || true
-            cp -f "$d"/*.elf "artifacts/pico/"          2>/dev/null || true
-            cp -f "$d"/*.bin "artifacts/pico/"          2>/dev/null || true
+            found=$((found + 1))
+            cp -f "$d"/*.log artifacts/pico/build.log 2>/dev/null || true
+            cp -f "$d"/*.txt artifacts/pico/size.txt   2>/dev/null || true
+            cp -f "$d"/*.uf2 artifacts/pico/           2>/dev/null || true
+            cp -f "$d"/*.elf artifacts/pico/           2>/dev/null || true
+            cp -f "$d"/*.bin artifacts/pico/           2>/dev/null || true
           done
-          rm -rf artifacts/pico-*
-          find artifacts -type f | sort
+          echo "artifact dirs: $found"
+          rm -rf artifacts/pico-* 2>/dev/null || true
+          find artifacts -type f | sort 2>/dev/null || true
+          exit 0
 
       - name: Build report
+        continue-on-error: true
         run: |
+          set -uo pipefail
+          mkdir -p artifacts
           python3 repo/tools/make_ci_report.py artifacts \
-            --status-out artifacts/status.json > artifacts/report.md 2>/dev/null \
-            || printf '# spd_mcu CI report\n\nReport generation failed.\n' > artifacts/report.md
-          test -s artifacts/report.md || : > artifacts/report.md
+            --status-out artifacts/status.json > artifacts/report.md 2>/dev/null || true
+          if [ ! -s artifacts/report.md ]; then
+            {
+              echo '# spd_mcu CI report'
+              echo
+              echo 'Report generation failed. This is a bug in'
+              echo 'tools/make_ci_report.py, not necessarily in the build.'
+            } > artifacts/report.md
+          fi
+          if [ ! -s artifacts/status.json ]; then
+            printf '{"report_error":"generator produced no status"}\n' \
+              > artifacts/status.json
+          fi
+          cat artifacts/report.md
+          exit 0
 
+      # The only step allowed to fail this job; it records its own reason.
       - name: Push orphan branch
+        id: push
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          chmod +x repo/tools/publish_ci_artifacts.sh
-          bash repo/tools/publish_ci_artifacts.sh artifacts pico report.md status.json
+          set -uo pipefail
+          chmod +x repo/tools/publish_ci_artifacts.sh 2>/dev/null || true
+          if bash repo/tools/publish_ci_artifacts.sh \
+               artifacts pico report.md status.json 2>&1 | tee push.log; then
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "pushed=false" >> "$GITHUB_OUTPUT"
+          {
+            echo "orphan branch push failed"
+            echo "reason: see push.log"
+            echo
+            echo "Most likely cause: repository Actions permissions are read-only."
+            echo "Fix (one-time, manual): Settings -> Actions -> General ->"
+            echo "Workflow permissions -> 'Read and write permissions'."
+            echo
+            echo "--- git ls-remote ---"
+            git ls-remote "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" 2>&1 | head -5
+          } | tee push-error.txt
+          exit 1
 
       - name: Upload report for the UI too
         if: always()
@@ -184,5 +231,7 @@ jobs:
           path: |
             artifacts/report.md
             artifacts/status.json
+            push-error.txt
+            push.log
           if-no-files-found: warn
           retention-days: 14

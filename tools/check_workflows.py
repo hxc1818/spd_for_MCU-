@@ -73,6 +73,45 @@ for name in ('pc.yml', 'pico.yml'):
     elif '--status-out' not in flat:
         problems.append(f"{name}: publish job does not write status.json")
 
+    # THE structural invariant: only the push may fail the publish job. Every
+    # other step must be continue-on-error, or a failed compile kills the report
+    # - exactly when the report matters most.
+    for step in steps:
+        if not isinstance(step, dict):
+            continue
+        label = step.get('name') or step.get('uses') or '?'
+        is_push = (step.get('id') == 'push'
+                   or 'Push orphan branch' in str(step.get('name', '')))
+        if is_push:
+            continue
+        if step.get('uses') in ('actions/upload-artifact@v4',):
+            continue          # guarded by if: always()
+        if step.get('continue-on-error') is not True:
+            problems.append(
+                f"{name}: publish step '{label}' is not continue-on-error; "
+                "only the push may fail this job")
+
+    # download-artifact throws when nothing matches.
+    dl = [s for s in steps
+          if isinstance(s, dict) and 'download-artifact' in s.get('uses', '')]
+    if not dl:
+        problems.append(f"{name}: publish job never downloads artifacts")
+    for s in dl:
+        if s.get('continue-on-error') is not True:
+            problems.append(f"{name}: download-artifact must be continue-on-error")
+
+    # The push step must record its own failure reason.
+    push_steps = [s for s in steps
+                  if isinstance(s, dict) and 'Push orphan branch' in str(s.get('name', ''))]
+    if not push_steps:
+        problems.append(f"{name}: no 'Push orphan branch' step")
+    else:
+        body = str(push_steps[0])
+        if 'push-error.txt' not in body:
+            problems.append(f"{name}: push step must write push-error.txt")
+        if 'GITHUB_OUTPUT' not in body:
+            problems.append(f"{name}: push step must publish its outcome")
+
     # no submodule checkout: the repo has no .gitmodules
     for jname, job in jobs.items():
         for step in job.get('steps', []) or []:
@@ -86,10 +125,12 @@ for name in ('pc.yml', 'pico.yml'):
                             "the repo has no .gitmodules")
 
 # ---- the two workflows must publish disjoint, documented paths ----------
+# Format-tolerant: the invocation is wrapped across lines in both files.
 for name, want in (('pc.yml', ['pc', 'report.md', 'status.json']),
                    ('pico.yml', ['pico', 'report.md', 'status.json'])):
     text = (ROOT / '.github' / 'workflows' / name).read_text(encoding='utf-8')
-    m = re.search(r'publish_ci_artifacts\.sh artifacts ([^\n]+)', text)
+    m = re.search(r'publish_ci_artifacts\.sh\s*\\?\s*\n?\s*artifacts\b([^\n]*)',
+                  text)
     if not m:
         problems.append(f"{name}: cannot find the publish script invocation")
         continue
@@ -117,6 +158,19 @@ if re.search(r'git clone[^\n]*ci-artifacts[^\n]*$', sh, re.M):
 if 'set -e' in sh.split('\n')[17] or re.search(r'^set -e', sh, re.M):
     problems.append("publish script must not use `set -e`: a missing branch or a "
                     "failed listing would abort before the push")
+
+# Checkout in a publish job must not persist credentials: it writes an
+# http.extraheader that competes with the x-access-token URL and 403s.
+for name in ('pc.yml', 'pico.yml'):
+    text = (ROOT / '.github' / 'workflows' / name).read_text(encoding='utf-8')
+    doc = yaml.safe_load(text)
+    pub = doc.get('jobs', {}).get('publish', {})
+    for step in pub.get('steps', []) or []:
+        if isinstance(step, dict) and 'actions/checkout' in step.get('uses', ''):
+            with_ = step.get('with') or {}
+            if with_.get('persist-credentials') is not False:
+                problems.append(f"{name}: publish checkout must set "
+                                "persist-credentials: false")
 
 # ---- which files each workflow publishes must be disjoint --------------
 pc_pub = {'pc'}

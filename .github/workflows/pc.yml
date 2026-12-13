@@ -13,7 +13,11 @@ on:
   # repository through this workflow.
 
 concurrency:
-  group: pc-${{ github.ref }}
+  # Scoped per workflow, not per ref: pc and pico both publish to the same
+  # orphan branch, so they must be allowed to finish independently. A shared
+  # group here would cancel whichever started second, mid-publish, and the
+  # branch would never appear. Later pushes to main still cancel earlier ones.
+  group: pc-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -136,14 +140,20 @@ jobs:
       - name: Collect artifacts
         if: always()
         run: |
-          set -euo pipefail
+          set -uo pipefail
           mkdir -p out/pc
+          # Create the canonical files FIRST, so the uploaded artifact is never
+          # empty-and-missing even if the build died before producing anything.
+          : > out/pc/build.log
+          : > out/pc/ctest.log
           # Canonical layout, matching the ci-artifacts spec exactly:
           #   pc/spd_pc, pc/ctest.log, pc/build.log
-          cp -f configure.log pc-build.log tests-build.log out/pc/ 2>/dev/null || true
-          cat configure.log pc-build.log tests-build.log > out/pc/build.log 2>/dev/null || \
-            : > out/pc/build.log
-          if [ -f ctest.log ]; then cp -f ctest.log out/pc/ctest.log; else : > out/pc/ctest.log; fi
+          cp -f configure.log    out/pc/configure.log   2>/dev/null || true
+          cp -f pc-build.log     out/pc/pc-build.log    2>/dev/null || true
+          cp -f tests-build.log  out/pc/tests-build.log 2>/dev/null || true
+          cp -f ctest.log        out/pc/ctest.log       2>/dev/null || true
+          cat configure.log pc-build.log tests-build.log \
+            > out/pc/build.log 2>/dev/null || : > out/pc/build.log
           BIN="build/${{ matrix.preset }}/bin/spd_pc"
           if [ -x "$BIN" ]; then cp -f "$BIN" out/pc/spd_pc; fi
           ls -lR out || true
@@ -167,70 +177,122 @@ jobs:
     permissions:
       contents: write
     steps:
+      # ---------------------------------------------------------------------
+      # Design rule for this job: NOTHING except the final push may fail it.
+      # A failed compile is exactly when report.md matters most, so every
+      # preparatory step is continue-on-error and every shell line tolerates
+      # failure. The push is the only step whose failure is real information.
+      # ---------------------------------------------------------------------
+
       # persist-credentials: false is load-bearing. Left on, checkout writes an
       # http.extraheader helper into the local git config, and the later push to
       # a URL carrying x-access-token then competes with it and 403s - which
       # looks like an auth bug, not a config conflict.
       - uses: actions/checkout@v4
+        continue-on-error: true
         with:
           path: repo
           persist-credentials: false
 
       - uses: actions/setup-python@v5
+        continue-on-error: true
         with:
           python-version: '3.11'
 
-      # Downloads everything under artifacts/. A leg that never uploaded simply
-      # produces no directory - that must not fail the job.
+      # download-artifact THROWS when no artifact matches. That single call used
+      # to kill this job before the report was written - backwards.
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with:
           path: artifacts
-          # One artifact per matrix leg; merge-multiple flattens them into one
-          # directory instead of per-artifact subdirectories.
           pattern: pc-*
           merge-multiple: false
 
       - name: Assemble canonical layout
+        continue-on-error: true
         run: |
           set -uo pipefail
-          mkdir -p artifacts/pc
+          mkdir -p artifacts/pc/logs
+          # Create the canonical files up front: the branch must always carry
+          # these three paths.
+          : > artifacts/pc/build.log
+          : > artifacts/pc/ctest.log
           found=0
-          if [ -d artifacts/pc-* ] 2>/dev/null || ls -d artifacts/pc-* >/dev/null 2>&1; then
-            for d in artifacts/pc-*; do
-              [ -d "$d" ] || continue
-              found=$((found + 1))
-              name=$(basename "$d" | sed 's/^pc-//')
-              mkdir -p "artifacts/pc/logs/$name"
-              cp -f "$d"/*.log "artifacts/pc/logs/$name/" 2>/dev/null || true
-              if [ -f "$d/spd_pc" ] && [ ! -f artifacts/pc/spd_pc ]; then
-                cp -f "$d/spd_pc" artifacts/pc/spd_pc
-              fi
-              if [ -s "$d/ctest.log" ] && [ ! -f artifacts/pc/ctest.log ]; then
-                cp -f "$d/ctest.log" artifacts/pc/ctest.log
-              fi
-            done
-          fi
+          for d in artifacts/pc-*; do
+            [ -d "$d" ] || continue
+            found=$((found + 1))
+            name=$(basename "$d" | sed 's/^pc-//')
+            mkdir -p "artifacts/pc/logs/$name" 2>/dev/null || true
+            cp -f "$d"/*.log "artifacts/pc/logs/$name/" 2>/dev/null || true
+            if [ -f "$d/spd_pc" ] && [ ! -f artifacts/pc/spd_pc ]; then
+              cp -f "$d/spd_pc" artifacts/pc/spd_pc 2>/dev/null || true
+            fi
+            if [ -s "$d/ctest.log" ] && [ ! -s artifacts/pc/ctest.log ]; then
+              cp -f "$d/ctest.log" artifacts/pc/ctest.log 2>/dev/null || true
+            fi
+          done
           echo "matrix legs with artifacts: $found"
-          [ -f artifacts/pc/ctest.log ] || : > artifacts/pc/ctest.log
-          cat artifacts/pc/logs/*/build.log > artifacts/pc/build.log 2>/dev/null \
-            || : > artifacts/pc/build.log
-          rm -rf artifacts/pc-*
-          find artifacts -type f | sort || true
+          : > artifacts/pc/build.log.tmp
+          cat artifacts/pc/logs/*/build.log > artifacts/pc/build.log.tmp 2>/dev/null || true
+          if [ -s artifacts/pc/build.log.tmp ]; then
+            mv -f artifacts/pc/build.log.tmp artifacts/pc/build.log
+          else
+            rm -f artifacts/pc/build.log.tmp
+          fi
+          rm -rf artifacts/pc-* 2>/dev/null || true
+          find artifacts -type f | sort 2>/dev/null || true
+          exit 0
 
       - name: Build report
+        continue-on-error: true
         run: |
+          set -uo pipefail
+          mkdir -p artifacts
           python3 repo/tools/make_ci_report.py artifacts \
-            --status-out artifacts/status.json > artifacts/report.md 2>/dev/null \
-            || printf '# spd_mcu CI report\n\nReport generation failed.\n' > artifacts/report.md
-          test -s artifacts/report.md || : > artifacts/report.md
+            --status-out artifacts/status.json > artifacts/report.md 2>/dev/null || true
+          if [ ! -s artifacts/report.md ]; then
+            {
+              echo '# spd_mcu CI report'
+              echo
+              echo 'Report generation failed. This is a bug in'
+              echo 'tools/make_ci_report.py, not necessarily in the build.'
+              echo 'Read the published logs directly.'
+            } > artifacts/report.md
+          fi
+          if [ ! -s artifacts/status.json ]; then
+            printf '{"report_error":"generator produced no status"}\n' \
+              > artifacts/status.json
+          fi
+          cat artifacts/report.md
+          exit 0
 
+      # The only step allowed to fail this job. It records its own reason so
+      # the failure survives in the artifact bundle.
       - name: Push orphan branch
+        id: push
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          chmod +x repo/tools/publish_ci_artifacts.sh
-          bash repo/tools/publish_ci_artifacts.sh artifacts pc report.md status.json
+          set -uo pipefail
+          chmod +x repo/tools/publish_ci_artifacts.sh 2>/dev/null || true
+          if bash repo/tools/publish_ci_artifacts.sh \
+               artifacts pc report.md status.json 2>&1 | tee push.log; then
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "pushed=false" >> "$GITHUB_OUTPUT"
+          {
+            echo "orphan branch push failed"
+            echo "reason: see push.log"
+            echo
+            echo "Most likely cause: repository Actions permissions are read-only."
+            echo "Fix (one-time, manual): Settings -> Actions -> General ->"
+            echo "Workflow permissions -> 'Read and write permissions'."
+            echo
+            echo "--- git ls-remote ---"
+            git ls-remote "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" 2>&1 | head -5
+          } | tee push-error.txt
+          exit 1
 
       - name: Upload report for the UI too
         if: always()
@@ -240,5 +302,7 @@ jobs:
           path: |
             artifacts/report.md
             artifacts/status.json
+            push-error.txt
+            push.log
           if-no-files-found: warn
           retention-days: 14
