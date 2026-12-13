@@ -28,6 +28,14 @@ if(NOT SPD_PICO_SDK_FOUND)
 endif()
 
 # ---- Branch B: SDK present -> real firmware -------------------------------
+# The save layer only needs miniz's in-memory deflate/inflate and CRC32 APIs.
+# Newlib's file-time/utime surface is not available on this target, and none of
+# miniz's archive/file helpers are used by the firmware, so compile them out.
+if(TARGET spd_miniz)
+    target_compile_definitions(spd_miniz PRIVATE
+        MINIZ_NO_STDIO=1 MINIZ_NO_TIME=1)
+endif()
+
 # PICO_PLATFORM was resolved and normalized in spd_pico_import.cmake, before
 # the SDK preload read it. Do NOT push SPD_PICO_PLATFORM's default back into
 # PICO_PLATFORM here: doing that after the preload had already chosen

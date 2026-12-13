@@ -93,7 +93,13 @@ inline int32_t hashCode(char v) { return static_cast<int32_t>(v); }
 // per-run pointer hash is good enough and documented as such.
 inline int32_t identityHashCode(const void* p) {
     uintptr_t v = reinterpret_cast<uintptr_t>(p);
+#if UINTPTR_MAX > 0xffffffffULL
     return static_cast<int32_t>((v >> 4) ^ (v << 12) ^ (v >> 32));
+#else
+    // RP2350 is 32-bit: shifting a uint32_t by 32 is undefined. Keep the two
+    // terms that are meaningful on the target instead of emitting UB.
+    return static_cast<int32_t>((v >> 4) ^ (v << 12));
+#endif
 }
 
 // Java's >>> on 32/64-bit ints.
