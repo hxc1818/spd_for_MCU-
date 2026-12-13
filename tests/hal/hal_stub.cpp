@@ -5,7 +5,7 @@
  * Not part of the game's contract; test hooks live in tests/hal/hal_stub.h.
  * No exceptions, no RTTI, no SDL.
  */
-#include "hal.h"
+#include "hal/hal.h"
 #include "hal_stub.h"
 
 #include <stdio.h>

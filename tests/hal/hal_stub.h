@@ -6,7 +6,7 @@
 #ifndef SPD_HAL_STUB_H
 #define SPD_HAL_STUB_H
 
-#include "hal.h"
+#include "hal/hal.h"
 
 #ifdef __cplusplus
 extern "C" {
