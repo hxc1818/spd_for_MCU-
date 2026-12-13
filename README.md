@@ -85,6 +85,10 @@ docs/                   build, layout, determinism, save-format notes
    plain structs, callbacks, no templates.
 4. **Never modify the Java original** (`../shattered-pixel-dungeon`). It is the
    read-only reference and the correctness oracle.
+5. **Bulk content is generated, not hand-translated.** Items, mobs and rooms
+   are hundreds of near-identical classes. Port a small pilot set by hand,
+   extract the pattern, then write a deterministic, `--check`-able converter
+   and review its output. Details in [docs/PORTING.md](docs/PORTING.md).
 
 ## Licence
 
