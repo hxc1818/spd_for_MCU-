@@ -7,6 +7,8 @@
 # See docs/SCALING.md.
 
 set(SPD_CORE_SOURCES
+    "src/compat/Bundle.cpp"
+    "src/compat/bundle_class_registry.generated.cpp"
     "src/compat/compat.cpp"
     "src/compat/gzip.cpp"
     "src/compat/java_random.cpp"
@@ -18,6 +20,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/watabou/utils/GameMath.cpp"
     "src/game/com/watabou/utils/Graph.cpp"
     "src/game/com/watabou/utils/GraphInstantiate.cpp"
+    "src/game/com/watabou/utils/PathFinder.cpp"
     "src/game/com/watabou/utils/Point.cpp"
     "src/game/com/watabou/utils/PointF.cpp"
     "src/game/com/watabou/utils/Random.cpp"
