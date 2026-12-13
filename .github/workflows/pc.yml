@@ -58,7 +58,7 @@ jobs:
         run: |
           set -uo pipefail
           fail=0
-          for t in check_presets check_cmake check_includes check_shadowing \\
+          for t in check_presets check_cmake check_includes check_shadowing \
                    check_alias_collision check_no_rtti check_workflows; do
             printf '\n=== %s ===\n' "$t"
             if python3 "tools/$t.py"; then

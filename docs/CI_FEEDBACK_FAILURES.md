@@ -38,6 +38,33 @@ ModuleNotFoundError: No module named 'yaml'
 **当报告说"什么也没发生"时，第一个问题不是"报告为什么说谎"，
 而是"报告者是否在故障点的下游"。**
 
+### 结构性的修法（比流程更重要）
+
+第 0 条的根因不是"忘了装 PyYAML"，而是**一个检查器可以阻塞编译**：
+
+```yaml
+build-and-test:
+  needs: [static-checks]      # 检查器失败 → 全部编译停止
+```
+
+这条依赖把一个 lint 缺陷变成了"什么都看不见"。修法不是更小心地装依赖，而是去掉依赖：
+
+- `build-and-test` 不再 `needs: [static-checks]`，**编译永远执行**；
+- 静态检查 `continue-on-error`，且**每个检查器独立报告**，
+  一个坏掉不会掩盖其余的，末尾打印 `static checks failed: N of 6`；
+- 检查器因 `ModuleNotFoundError` 而死时，输出
+  `::warning::<name> could not run: missing Python dependency`，
+  明确这是**环境**问题而不是代码问题 —— traceback 说的是"检查器坏了"，
+  那句话说的是"这个环境缺东西"，两者把人引向完全不同的地方。
+
+由 `tools/test_missing_deps.py` 固定：用真实的 `__init__.py` 遮蔽模块，
+断言退出码非零、消息可读、**无 traceback**、且给出修复命令；
+同时断言两个 workflow 的编译 job 都不被静态检查门禁。
+
+> **规则：检查器绝不允许阻塞编译。**
+> 一个检查器的 bug 和一个编译器的 bug 是两个不同的事实，
+> 折叠成一个，就意味着你无法分辨自己正在看哪一个。
+
 先问"job 启动了吗"，再问"job 做了什么"。这是两个不同层次的问题，
 需要两种不同的工具：
 

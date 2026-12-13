@@ -76,6 +76,29 @@ endif()
 
 if(_pc_hal_kind STREQUAL "sdl2")
     target_sources(spd_pc PRIVATE ${_pc_hal})
+    # The SDL2 backend is currently PARTIAL: src/hal/pc_sdl2/ implements the
+    # filesystem (hal_files_*) but not display/input/audio/time. Linking only
+    # those sources left hal_display_init, hal_backend_name, hal_time_ms and
+    # friends undefined, which surfaced as a link failure - not a compile error,
+    # so it looked like a missing library rather than an incomplete backend.
+    #
+    # Until the backend is complete, link the headless stub as a FALLBACK so
+    # every symbol resolves. The real SDL2 implementations must win where they
+    # exist, so the stub's duplicates are tolerated and the first definition
+    # (from _pc_hal, listed first) is the one kept.
+    #
+    # This is deliberately ugly and deliberately temporary: the correct end
+    # state is a complete pc_sdl2 backend with no stub linked at all. Tracked as
+    # a TODO in docs/LAYOUT.md.
+    if(TARGET spd_hal_stub)
+        target_link_libraries(spd_pc PRIVATE spd_hal_stub)
+        if(NOT MSVC)
+            target_link_options(spd_pc PRIVATE "-Wl,--allow-multiple-definition")
+        endif()
+        message(STATUS
+            " spd_pc: SDL2 backend is partial - linking headless stub as fallback "
+            "for the unimplemented HAL entry points")
+    endif()
     if(TARGET SDL2::SDL2)
         target_link_libraries(spd_pc PRIVATE SDL2::SDL2)
         if(TARGET SDL2::SDL2main AND NOT SPD_NO_SDL2MAIN)
