@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <type_traits>
 #include <initializer_list>
+#include <utility>
 
 namespace spd {
 
@@ -34,8 +35,20 @@ public:
     ArrayList() = default;
     ArrayList(std::initializer_list<T> init) : v_(init) {}
     explicit ArrayList(int initialCapacity) { if (initialCapacity > 0) v_.reserve(static_cast<size_t>(initialCapacity)); }
-    // Java's `new ArrayList<>(otherCollection)` copy constructor.
-    template <class C> explicit ArrayList(const C& c) : v_(c.begin(), c.end()) {}
+    // Java's `new ArrayList<>(otherCollection)` copy-from-any-collection ctor.
+    //
+    // SFINAE-constrained, NOT a bare `template <class C>`. An unconstrained
+    // version also matches `ArrayList<T> x(nullptr)`, deducing
+    // C = std::nullptr_t, and then `c.begin()` fails:
+    //   error: member reference base type 'const std::nullptr_t' is not a
+    //          structure or union
+    // clang reports it, gcc did not - so this only showed up on the clang leg.
+    // Requiring begin()/end() keeps the Java meaning ("copy this collection")
+    // and makes anything else fall through to a different ctor or fail loudly.
+    template <class C,
+              class = decltype(std::declval<const C&>().begin()),
+              class = decltype(std::declval<const C&>().end())>
+    explicit ArrayList(const C& c) : v_(c.begin(), c.end()) {}
 
     // --- Java List API ----------------------------------------------------
     int size() const { return static_cast<int>(v_.size()); }

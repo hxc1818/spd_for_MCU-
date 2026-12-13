@@ -70,9 +70,15 @@ def main() -> int:
     patched = src.replace('def mut_preset_schema(repo: Path) -> None:',
                           NOOP_MUTATION
                           + '\ndef mut_preset_schema(repo: Path) -> None:')
-    # Replace the CHECKS list with just the no-op pair.
+    # Replace BOTH the error pairs and the warning pairs, so the only thing the
+    # harness can report is the no-op. Leaving WARN_CHECKS populated made this
+    # test fail for an unrelated reason (its mutation no longer applied), which
+    # would have been reported as a harness bug that was not there.
     patched = re.sub(r'CHECKS = \[.*?\n\]',
                      'CHECKS = [\n' + NOOP_CHECK + ']',
+                     patched, count=1, flags=re.S)
+    patched = re.sub(r'WARN_CHECKS = \[.*?\n\]',
+                     'WARN_CHECKS = []',
                      patched, count=1, flags=re.S)
 
     code, out = run_harness(patched)

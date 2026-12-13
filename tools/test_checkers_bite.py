@@ -45,17 +45,21 @@ def mut_workflow_job_key(repo: Path) -> None:
 
 
 def mut_workflow_publish_needs(repo: Path) -> None:
-    """Restore a `needs:`-less publish job.
+    """Remove the publish job's `needs:` entirely.
 
     check_workflows.py treats a missing `needs:` as a WARNING (a legitimate
-    temporary diagnostic), so it does not change the exit code. It must still
-    be *reported*, which is what this asserts.
+    temporary diagnostic), so it does not change the exit code. It must still be
+    *reported*, which is what this asserts.
     """
     p = repo / '.github/workflows/pc.yml'
     t = p.read_text(encoding='utf-8')
+    before = t
     t = t.replace(
-        "    needs: [build-and-test, float-determinism-guard, static-checks]\n",
-        '', 1)
+        "    needs: [build-and-test, float-determinism-guard]\n", '', 1)
+    if t == before:
+        # The exact string changed; fall back to any publish `needs:` line.
+        t = re.sub(r'\n    needs: \[[^\]]*\]\n(?=\s{4}if: always)',
+                   '\n', before, count=1)
     p.write_text(t, encoding='utf-8')
 
 
