@@ -32,6 +32,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/Item.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/generated_melee_weapons.generated.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.cpp"
