@@ -61,6 +61,8 @@ namespace spd {
 // class registry is keyed by name and cannot be searched by type. Requiring the
 // name from the object itself is the only mechanism that works, and it is
 // cheaper at runtime than any alternative.
+class Bundle;  // fwd: the methods below take Bundle&, declared later in file
+
 class Bundlable {
 public:
     virtual ~Bundlable() {}
