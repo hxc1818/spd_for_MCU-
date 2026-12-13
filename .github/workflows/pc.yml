@@ -13,8 +13,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Fast, cheap, and first: catches a build-file mistake before we pay for a
+  # full compile. CI is our compiler, so a 2-second static check is worth it.
+  static-checks:
+    name: cmake static checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check build files
+        run: python3 tools/check_cmake.py
+
+  float-determinism-guard:
+    name: reject non-deterministic float flags
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install toolchain
+        # No SDL2: we configure with the PC target off and only inspect flags.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build
+
+      - name: Configure
+        run: |
+          cmake --preset ci-linux \
+            -DSPD_PC=OFF -DSPD_PC_REQUIRE_SDL2=OFF \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+      # SEMANTIC check: reads the compile commands the generator produced, so
+      # it sees flags from a toolchain file, an INTERFACE property or a cache
+      # variable - and it cannot false-positive on prose in a comment.
+      - name: Assert no non-deterministic float flag reaches the compiler
+        run: python3 tools/check_flags.py build/ci-linux/compile_commands.json
+
   build-and-test:
     name: ${{ matrix.name }}
+    needs: [static-checks]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -36,6 +77,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Install toolchain
         run: |
           sudo apt-get update
@@ -44,18 +89,28 @@ jobs:
           cmake --version
           ${{ matrix.cxx }} --version
 
+      - name: Check build files
+        run: python3 tools/check_cmake.py
+
       - name: Configure
         env:
           CC: ${{ matrix.cc }}
           CXX: ${{ matrix.cxx }}
         run: cmake --preset ${{ matrix.preset }}
 
+      - name: Assert float determinism in the real build
+        run: python3 tools/check_flags.py build/${{ matrix.preset }}/compile_commands.json
+
       # The game binary. Must never fail because a test is still a stub.
       - name: Build spd_pc
         run: cmake --build --preset ${{ matrix.preset }} --target spd_pc
 
-      # Tests are a separate, explicitly-named target so that a broken test
-      # does not block the game build, but is still reported.
+      - name: Smoke-run the binary
+        run: ./build/${{ matrix.preset }}/bin/spd_pc --version
+
+      # Tests are a separate, explicitly-named target. A test that does not even
+      # link is reported as a failure of *this* step, with the linker output,
+      # rather than being hidden.
       - name: Build tests
         id: build_tests
         continue-on-error: true
@@ -68,11 +123,9 @@ jobs:
       - name: Report test-build failure
         if: steps.build_tests.outcome != 'success'
         run: |
-          echo "::error::spd_tests failed to compile - see the 'Build tests' step."
+          echo "::error::spd_tests failed to build (compile or link)."
+          echo "See the 'Build tests' step above for the exact errors."
           exit 1
-
-      - name: Smoke-run the binary
-        run: ./build/${{ matrix.preset }}/bin/spd_pc --version
 
       - name: Upload test logs
         if: always()
@@ -84,49 +137,3 @@ jobs:
             build/${{ matrix.preset }}/bin/tests/
           if-no-files-found: ignore
           retention-days: 7
-
-  float-determinism-guard:
-    name: reject -ffast-math
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Fail if any non-deterministic float flag was added
-        run: |
-          set +e
-          # Secondary check only: the real defence is the configure-time
-          # FATAL_ERROR in cmake/spd_options.cmake. Two lessons baked in here:
-          #   * no `--` before the pattern (it made grep treat --include=* as a
-          #     filename and match every file in the tree),
-          #   * exclude this workflow and skip lines that are comments, so the
-          #     guard cannot match its own documentation.
-          HITS=$(grep -rnE \
-                   --include='*.cmake' --include='CMakeLists.txt' \
-                   --include='*.txt' --include='CMakePresets.json' \
-                   '(^|[^-])-ffast-math|(^|[^-])-Ofast|/fp:fast|-ffinite-math-only' \
-                   . 2>/dev/null \
-                 | grep -v '^\./\.github/' \
-                 | grep -vE ':[0-9]+:[[:space:]]*(#|//)' \
-                 | grep -v 'spd_options.cmake' \
-                 | grep -v 'pc.yml')
-          if [ -n "$HITS" ]; then
-            echo "$HITS"
-            echo "::error::A non-deterministic float flag was added to the build."
-            echo "The simulation must produce identical results on every target."
-            exit 1
-          fi
-          echo "No non-deterministic float flags found."
-
-      - name: Fail if the flag reached a generated build tree
-        # Catches flags injected through a toolchain file, which the source
-        # grep cannot see. SDL2 is not needed to configure: we turn the PC
-        # target off and only inspect the generated flags.
-        run: |
-          cmake --preset ci-linux \
-            -DSPD_PC=OFF -DSPD_PC_REQUIRE_SDL2=OFF -DSPD_TESTS=ON \
-            > /dev/null
-          if grep -rl -- '-ffast-math' \
-                build/ci-linux/CMakeFiles/*/flags.make 2>/dev/null; then
-            echo "::error::-ffast-math is in a real compile command line."
-            exit 1
-          fi
-          echo "Generated build is clean."

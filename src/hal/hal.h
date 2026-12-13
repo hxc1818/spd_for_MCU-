@@ -23,12 +23,23 @@
  *    failure code instead of crashing.
  *  - No function here may block for longer than one frame budget, except file
  *    I/O and music_stream_open (both documented as blocking).
+ *
+ * Linkage: every function below has C linkage (extern "C") so the backend
+ * translation units, the headless stub and any C-flavoured host can all link
+ * the same symbols. Do NOT re-declare these functions yourself: include this
+ * header and define them once in exactly one backend TU. A second, hand-written
+ * set of declarations in a different linkage mode is a hard compile error
+ * ("conflicting declaration ... with 'C' linkage") and has already broken CI.
  */
 #ifndef SPD_HAL_H
 #define SPD_HAL_H
 
 #include <stddef.h>
 #include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* Native panel geometry. The game renders at exactly this size. */
 #define HAL_DISPLAY_W 480
@@ -302,5 +313,9 @@ void hal_shutdown_all(void);
 
 /* Backend identity, for logging: "pc_sdl2", "rp2350", "stub". */
 const char* hal_backend_name(void);
+
+#ifdef __cplusplus
+} /* extern "C" */
+#endif
 
 #endif /* SPD_HAL_H */

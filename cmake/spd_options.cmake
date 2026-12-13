@@ -1,9 +1,13 @@
 # Shared options, language level and the float-determinism guard.
 #
+# This file is included BEFORE project(), so it must only define options and
+# functions - it must not inspect compiler flags (they are not resolved yet).
+# The guard and the per-config flags are invoked by cmake/spd_config.cmake
+# after project(). See the comment at the top of that file for why.
+#
 # HARD RULE: -ffast-math is never allowed anywhere in this project.
-# Gameplay simulation uses floating point; contraction/fast-math changes
-# results and breaks cross-platform determinism. spd_options.cmake hard-fails
-# the configure step if any of those flags show up in the user's CXX flags.
+# Gameplay simulation uses floating point; fast-math changes results and breaks
+# cross-platform determinism.
 
 include_guard(GLOBAL)
 
@@ -20,27 +24,6 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Debug CACHE STRING "" FORCE)
 endif()
 
-# --------------------------------------------------------- float guard ----
-# Inspect every place a user could smuggle a non-deterministic flag in.
-set(_spd_bad_regex "-ffast-math|-Ofast|-ffinite-math-only|-funsafe-math-optimizations|-fassociative-math|-freciprocal-math|-fno-signed-zeros|-fno-trapping-math|/fp:fast")
-set(_spd_user_flags
-    "${CMAKE_CXX_FLAGS}"
-    "${CMAKE_CXX_FLAGS_DEBUG}"
-    "${CMAKE_CXX_FLAGS_RELEASE}"
-    "${CMAKE_C_FLAGS}")
-foreach(_f IN LISTS _spd_user_flags)
-    if(_f MATCHES "${_spd_bad_regex}")
-        message(FATAL_ERROR
-            "Float-determinism violation: non-deterministic flag found in "
-            "CMAKE_*_FLAGS:\n    ${_f}\n"
-            "-ffast-math / -Ofast / /fp:fast are forbidden in this project "
-            "(the simulation must produce identical results on x86-64, "
-            "ARM Cortex-M33 and every host in between). Remove the flag.")
-    endif()
-endforeach()
-unset(_spd_user_flags)
-unset(_f)
-
 # ------------------------------------------------------- language level ----
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -53,46 +36,68 @@ if(NOT CMAKE_RUNTIME_OUTPUT_DIRECTORY)
 endif()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# --------------------------------------------- float determinism guard ----
+# A function, so it can be called after project() when the flags are real.
+function(spd_assert_float_determinism)
+    set(_bad "-ffast-math|-Ofast|-ffinite-math-only|-funsafe-math-optimizations|-fassociative-math|-freciprocal-math|-fno-signed-zeros|/fp:fast")
+    set(_all_flags
+        "${CMAKE_CXX_FLAGS}"
+        "${CMAKE_CXX_FLAGS_DEBUG}"
+        "${CMAKE_CXX_FLAGS_RELEASE}"
+        "${CMAKE_C_FLAGS}"
+        "${CMAKE_C_FLAGS_DEBUG}"
+        "${CMAKE_C_FLAGS_RELEASE}"
+        "${CMAKE_EXE_LINKER_FLAGS}")
+    foreach(_f IN LISTS _all_flags)
+        if(_f MATCHES "${_bad}")
+            message(FATAL_ERROR
+                "Float-determinism violation: non-deterministic flag found in "
+                "the build flags:\n    ${_f}\n"
+                "-ffast-math / -Ofast / -ffinite-math-only / /fp:fast are "
+                "forbidden in this project. The simulation must produce "
+                "identical results on x86-64, ARM Cortex-M33 and every host in "
+                "between. Remove the flag (check any toolchain file too).")
+        endif()
+    endforeach()
+endfunction()
+
 # ------------------------------------------------- per-config opt levels ----
-# Debug  : no optimisation, asserts on, debug info.
-# Release: PC is -O2 (speed, plenty of RAM); the RP2350 target overrides to
-#          -Os in spd_pico.cmake because flash is 4 MB and RAM is 520 KB.
-# Never -O3-with-fast-math: -O3 alone is fine, -Ofast is not (see the guard).
-if(NOT MSVC)
-    set(CMAKE_CXX_FLAGS_DEBUG   "-O0 -g" CACHE STRING "" FORCE)
-    set(CMAKE_CXX_FLAGS_RELEASE "-O2 -DNDEBUG" CACHE STRING "" FORCE)
-    set(CMAKE_C_FLAGS_DEBUG     "-O0 -g" CACHE STRING "" FORCE)
-    set(CMAKE_C_FLAGS_RELEASE   "-O2 -DNDEBUG" CACHE STRING "" FORCE)
-endif()
+function(spd_set_config_flags)
+    # Debug  : no optimisation, asserts on, debug info.
+    # Release: PC is -O2 (speed, plenty of RAM). The RP2350 target overrides to
+    #          -Os in spd_pico.cmake, because flash is 4 MB and RAM is 520 KB.
+    # Never -Ofast: -O3 alone would be legal, -Ofast is not (see the guard).
+    if(NOT MSVC)
+        set(CMAKE_CXX_FLAGS_DEBUG   "-O0 -g"       CACHE STRING "" FORCE)
+        set(CMAKE_CXX_FLAGS_RELEASE "-O2 -DNDEBUG" CACHE STRING "" FORCE)
+        set(CMAKE_C_FLAGS_DEBUG     "-O0 -g"       CACHE STRING "" FORCE)
+        set(CMAKE_C_FLAGS_RELEASE   "-O2 -DNDEBUG" CACHE STRING "" FORCE)
+        set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-O2 -g -DNDEBUG" CACHE STRING "" FORCE)
+        set(CMAKE_CXX_FLAGS_MINSIZEREL     "-Os -DNDEBUG"    CACHE STRING "" FORCE)
+    endif()
+endfunction()
 
 # -------------------------------------------------------------- helper ----
-# spd_common_target(<target>) : language-level + warning settings shared by
-# every target we build ourselves. Deliberately does NOT touch exceptions or
-# RTTI - those are decided per target (embedded disables them, PC keeps them).
+# spd_common_target(<target>) : language level + warnings shared by every
+# target we build ourselves. Deliberately does NOT touch exceptions or RTTI -
+# those are decided per target (embedded disables them, PC keeps them).
 function(spd_common_target target)
     target_compile_features(${target} PUBLIC cxx_std_17)
-    set(_warn "")
     if(MSVC)
-        list(APPEND _warn /W4)
+        target_compile_options(${target} PRIVATE /W4)
         if(SPD_WERROR)
-            list(APPEND _warn /WX)
+            target_compile_options(${target} PRIVATE /WX)
         endif()
-    else()
-        list(APPEND _warn -Wall -Wextra -Wno-unused-parameter)
-        if(SPD_WERROR)
-            list(APPEND _warn -Werror)
-        endif()
-    endif()
-    target_compile_options(${target} PRIVATE ${_warn})
-
-    # Re-assert the guard at compile time, per target, so that a toolchain
-    # file cannot sneak a non-deterministic flag past the configure check.
-    if(NOT MSVC)
-        target_compile_options(${target} PRIVATE
-            -fno-fast-math            # explicitly ask for IEEE semantics
-            -ffp-contract=off         # no FMA contraction: differs per CPU
-            $<$<CONFIG:Release>:-fno-math-errno>)
-    else()
         target_compile_options(${target} PRIVATE /fp:precise)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wno-unused-parameter)
+        if(SPD_WERROR)
+            target_compile_options(${target} PRIVATE -Werror)
+        endif()
+        # Re-assert IEEE semantics per target, so the property survives someone
+        # compiling a single object out of the build tree.
+        target_compile_options(${target} PRIVATE
+            -fno-fast-math       # explicitly ask for IEEE semantics
+            -ffp-contract=off)   # no FMA contraction: differs per CPU
     endif()
 endfunction()

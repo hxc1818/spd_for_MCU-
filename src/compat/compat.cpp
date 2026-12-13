@@ -23,6 +23,15 @@ JavaLogFn g_sink = nullptr;
 // integer verbs. Each verb must be handed exactly the type in the table below
 // (int for %d, long for %ld, long long for %lld, unsigned equivalents for
 // %u/%x) or the va_arg is undefined.
+// Two functions, deliberately: the real work takes a va_list, and a thin
+// variadic wrapper does va_start/va_end. The bug CI caught (compat.cpp:136,
+// "cannot convert 'const char*' to '__va_list_tag*'") was calling the
+// va_list-taking function with a plain string + varargs, which silently tried
+// to bind the first vararg to the va_list parameter. Never make the worker
+// variadic and never pass a va_list through a variadic call.
+// NOTE: va_list may be an array type on SysV/x86-64, so the helper must take
+// `va_list &` semantics; taking it by value and reusing it after a call is
+// undefined. Every caller below does va_start -> worker -> va_end once.
 void putUnsigned(char* out, size_t cap, size_t& o, unsigned long long u, unsigned base) {
     const char* dig = (base == 16) ? "0123456789abcdef" : "0123456789";
     char tmp[24];
@@ -40,7 +49,8 @@ void putSigned(char* out, size_t cap, size_t& o, long long v) {
     putUnsigned(out, cap, o, u, 10);
 }
 
-void formatInto(char* out, size_t cap, const char* fmt, va_list ap) {
+// The real worker: takes an already-started va_list.
+void formatIntoV(char* out, size_t cap, const char* fmt, va_list ap) {
     size_t o = 0;
     for (const char* p = fmt; *p && o + 1 < cap; ++p) {
         if (*p != '%') { out[o++] = *p; continue; }
@@ -105,6 +115,13 @@ void formatInto(char* out, size_t cap, const char* fmt, va_list ap) {
     out[o] = 0;
 }
 
+// Plain string concatenation into a fixed buffer, for composing an already
+// formatted message without touching varargs again.
+void appendStr(char* out, size_t cap, size_t& o, const char* s) {
+    if (!s) s = "(null)";
+    while (*s && o + 1 < cap) out[o++] = *s++;
+}
+
 void emit(const char* text) {
     if (g_sink) { g_sink(text); return; }
     std::fputs(text, stderr);
@@ -120,7 +137,7 @@ void javaLog(const char* fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
     char buf[512];
-    formatInto(buf, sizeof buf, fmt, ap);
+    formatIntoV(buf, sizeof buf, fmt, ap);
     va_end(ap);
     emit(buf);
 }
@@ -129,11 +146,18 @@ void throwJavaException(const char* javaType, const char* fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
     char buf[384];
-    formatInto(buf, sizeof buf, fmt, ap);
+    formatIntoV(buf, sizeof buf, fmt, ap);
     va_end(ap);
 
+    // Second stage composes the final line by plain concatenation -- no second
+    // formatIntoV call, so no chance of reusing a consumed va_list.
     char line[512];
-    formatInto(line, sizeof line, "spd: uncaught java %s: %s", javaType, buf);
+    size_t o = 0;
+    appendStr(line, sizeof line, o, "spd: uncaught java ");
+    appendStr(line, sizeof line, o, javaType);
+    appendStr(line, sizeof line, o, ": ");
+    appendStr(line, sizeof line, o, buf);
+    line[o] = 0;
     emit(line);
 
     std::abort();

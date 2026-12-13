@@ -49,8 +49,10 @@ Full details, including the configure-clean-without-SDK behaviour:
 CMakeLists.txt          top-level build, includes cmake/*.cmake
 CMakePresets.json       windows-msvc, windows-ninja, linux-gcc, ci-*
 cmake/                  build modules + fallback anchor sources
-  spd_options.cmake     options, C++17, the float-determinism guard
-  spd_core.cmake        spd_core static library (globbed sources)
+  spd_options.cmake     options, C++17, warning helper (pre-project)
+  spd_pico_import.cmake pico-sdk toolchain import (MUST run before project())
+  spd_config.cmake      float guard + per-config flags (post-project)
+  spd_core.cmake        spd_core static library (globbed sources), miniz/zlib
   spd_tests.cmake       ctest auto-registration, headless HAL stub
   spd_pc.cmake          SDL2 target with a stub fallback
   spd_pico.cmake        RP2350 target, config-only without the SDK

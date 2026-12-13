@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-#include "../compat/java_random.h"
+#include "compat/java_random.h"
 
 namespace spd {
 namespace game {

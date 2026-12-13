@@ -104,7 +104,7 @@
     { "name": "linux-gcc", "configurePreset": "linux-gcc" },
     { "name": "ci-linux", "configurePreset": "ci-linux" },
     { "name": "ci-linux-noexcept", "configurePreset": "ci-linux-noexcept" },
-    { "name": "ci-pico", "configurePreset": "ci-pico" },
+    { "name": "ci-pico", "configurePreset": "ci-pico", "targets": ["spd_pico"] },
     {
       "name": "tests",
       "configurePreset": "linux-gcc",

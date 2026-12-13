@@ -92,7 +92,9 @@ void hal_display_caps(HalDisplayCaps* out) {
 	out->width = g_disp_w;
 	out->height = g_disp_h;
 	out->target_fps = 60;
-	out->band_height = g_disp_h;
+	/* Deliberately NOT the full height: the renderer must size its strip
+	 * buffer from this value, and tests must exercise multi-band commits. */
+	out->band_height = 40;
 	out->full_frame = 1;
 	out->supports_vsync = 0;
 	out->pixel_format = HAL_PF_RGB565;
@@ -475,8 +477,9 @@ int32_t hal_audio_play_sample(int32_t id, float vol, float pitch) {
 	if (id < 0) return HAL_ERR_INVAL;
 	if (vol <= 0.0f) return HAL_ERR_INVAL;
 	(void)pitch;
-	if (g_samples >= HAL_AUDIO_MAX_VOICES) return HAL_ERR_NOSPACE;
-	return g_samples++;
+	/* No real voices: always succeeds so game logic is never gated on audio.
+	 * The handle is just a rotating id; tests use hal_stub_sample_count(). */
+	return (int32_t)(g_samples++ % HAL_AUDIO_MAX_VOICES);
 }
 
 int hal_audio_music_stream_open(const char* path) {

@@ -97,12 +97,16 @@ else()
     message(STATUS " spd_pc: no HAL backend at all - linking no-op anchor")
 endif()
 
-# Sanitizers: PC Debug only. The RP2350 build never gets them.
-if(SPD_SANITIZE AND NOT MSVC AND CMAKE_BUILD_TYPE STREQUAL "Debug")
+# Sanitizers: PC Debug only, and never on MSVC. Uses a generator expression
+# rather than CMAKE_BUILD_TYPE because multi-config generators (Visual Studio,
+# Xcode) leave CMAKE_BUILD_TYPE empty at configure time.
+if(SPD_SANITIZE AND NOT MSVC)
     target_compile_options(spd_pc PRIVATE
-        -fsanitize=address,undefined -fno-omit-frame-pointer)
-    target_link_options(spd_pc PRIVATE -fsanitize=address,undefined)
-    message(STATUS " spd_pc: ASan+UBSan enabled (Debug)")
+        $<$<CONFIG:Debug>:-fsanitize=address,undefined>
+        $<$<CONFIG:Debug>:-fno-omit-frame-pointer>)
+    target_link_options(spd_pc PRIVATE
+        $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+    message(STATUS " spd_pc: ASan+UBSan enabled for Debug configuration")
 endif()
 
 set(SPD_PC_STATUS "SDL2 ${SDL2_VERSION} / ${_pc_hal_kind}")
