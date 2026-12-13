@@ -127,13 +127,14 @@ int32_t JavaRandom::nextInt(int32_t bound) {
 
 // public long nextLong()
 //   return ((long)(next(32)) << 32) + next(32);
-// Both halves are zero-extended through uint32_t (in Java the cast to long is
-// sign-extending, but the shift by 32 discards the high half, so the low 32
-// bits are what actually land in the upper word) and added as uint64 to avoid
-// signed overflow UB.
+// Both next(32) results are signed Java ints. Convert each directly to uint64_t
+// so the conversion sign-extends; the shift and addition then wrap modulo 2^64,
+// exactly like Java. In particular, a negative low word must SUBTRACT from the
+// high word. Zero-extending it (the previous port) produced a different long
+// whenever the low int was negative.
 int64_t JavaRandom::nextLong() {
-	uint64_t hi = static_cast<uint32_t>(next(32));
-	uint64_t lo = static_cast<uint32_t>(next(32));
+	uint64_t hi = static_cast<uint64_t>(next(32));
+	uint64_t lo = static_cast<uint64_t>(next(32));
 	return static_cast<int64_t>((hi << 32) + lo);
 }
 

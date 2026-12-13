@@ -201,9 +201,10 @@ int main(int argc, char** argv) {
 
         std::string sname(name);
         spd::compat::JavaRandom rng;
-        // Java's seeded ctor scrambles: new Random(seed) does
-        // (seed ^ 0x5DEECE66D) & mask. Our JavaRandom::setSeed must match.
-        rng.setSeed(seed);
+        // Java's seeded ctor applies the 48-bit mask internally. The SPN
+        // wrapper cases additionally construct new Random(scramble(seed)); the
+        // plain java.util.Random cases construct new Random(seed).
+        rng.setSeed(isSpnCase(sname) ? spnScramble(seed) : seed);
 
         // Pick the draw function.
         DrawFn fn = nullptr;
