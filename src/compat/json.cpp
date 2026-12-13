@@ -226,3 +226,133 @@ void Value::pushDouble(double v) { push(makeDouble(v)); }
 void Value::pushString(const std::string& v) { push(makeString(v)); }
 
 Value* Value::at(size_t i) const { return i < items_.size() ? items_[i] : nullptr; }
+
+// ---------------------------------------------------------------------------
+// Number formatting: shortest decimal that reads back as the same value.
+//
+// std::to_chars is not available on every embedded libc we target, so we widen
+// %.g precision until strtod() reproduces the exact bit pattern. 17 significant
+// digits always suffice for a double and 9 for a float, so the loops are short.
+// The bit comparison keeps -0.0 distinct from 0.0.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+bool doubleRoundTrips(const char* buf, double v) {
+    double back = std::strtod(buf, nullptr);
+    if (v == 0.0) return back == 0.0 && std::signbit(back) == std::signbit(v);
+    return std::memcmp(&back, &v, sizeof(double)) == 0;
+}
+
+bool floatRoundTrips(const char* buf, float v) {
+    float back = (float)std::strtod(buf, nullptr);
+    if (v == 0.0f) return back == 0.0f && std::signbit(back) == std::signbit(v);
+    return std::memcmp(&back, &v, sizeof(float)) == 0;
+}
+
+}  // namespace
+
+std::string formatDouble(double v) {
+    if (std::isnan(v) || std::isinf(v)) return "null";  // JSON has no non-finite
+    char buf[40];
+    for (int p = 1; p <= 17; ++p) {
+        std::snprintf(buf, sizeof(buf), "%.*g", p, v);
+        if (doubleRoundTrips(buf, v)) return std::string(buf);
+    }
+    std::snprintf(buf, sizeof(buf), "%.17g", v);
+    return std::string(buf);
+}
+
+std::string formatFloat(float v) {
+    if (std::isnan(v) || std::isinf(v)) return "null";
+    char buf[40];
+    for (int p = 1; p <= 9; ++p) {
+        std::snprintf(buf, sizeof(buf), "%.*g", p, (double)v);
+        if (floatRoundTrips(buf, v)) return std::string(buf);
+    }
+    std::snprintf(buf, sizeof(buf), "%.9g", (double)v);
+    return std::string(buf);
+}
+
+// ---------------------------------------------------------------------------
+// Writer -- org.json's toString() shape. Compact: no spaces. Escaping follows
+// org.json 20170516 (see docs/SAVES.md): '"', '\\', \b \f \n \r \t named, the
+// HTML trio < > & as \u003c \u003e \u0026, any other C0 control as \u00XX,
+// '/' left alone, DEL (0x7f) raw, bytes >= 0x80 emitted raw as UTF-8.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+void writeEscaped(std::string& out, const std::string& s) {
+    static const char kHex[] = "0123456789abcdef";
+    out.push_back('"');
+    for (size_t k = 0; k < s.size(); ++k) {
+        unsigned char c = (unsigned char)s[k];
+        switch (c) {
+            case '"':  out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\b': out += "\\b";  break;
+            case '\f': out += "\\f";  break;
+            case '\n': out += "\\n";  break;
+            case '\r': out += "\\r";  break;
+            case '\t': out += "\\t";  break;
+            case '<':  out += "\\u003c"; break;
+            case '>':  out += "\\u003e"; break;
+            case '&':  out += "\\u0026"; break;
+            default:
+                if (c < 0x20) {
+                    out += "\\u00";
+                    out.push_back(kHex[(c >> 4) & 0xf]);
+                    out.push_back(kHex[c & 0xf]);
+                } else {
+                    out.push_back((char)c);  // '/' , 0x7f and UTF-8 bytes: raw
+                }
+        }
+    }
+    out.push_back('"');
+}
+
+}  // namespace
+
+void Value::dumpTo(std::string& out) const {
+    switch (type_) {
+        case Type::NUL: out += "null"; break;
+        case Type::BOOL: out += b_ ? "true" : "false"; break;
+        case Type::NUMBER:
+            if (integral_) {
+                char buf[24];
+                std::snprintf(buf, sizeof(buf), "%lld", (long long)i_);
+                out += buf;
+            } else {
+                out += formatDouble(d_);
+            }
+            break;
+        case Type::STRING: writeEscaped(out, s_); break;
+        case Type::ARRAY: {
+            out.push_back('[');
+            for (size_t k = 0; k < items_.size(); ++k) {
+                if (k != 0) out.push_back(',');
+                items_[k]->dumpTo(out);
+            }
+            out.push_back(']');
+            break;
+        }
+        case Type::OBJECT: {
+            out.push_back('{');
+            for (size_t k = 0; k < members_.size(); ++k) {
+                if (k != 0) out.push_back(',');
+                writeEscaped(out, members_[k].key);
+                out.push_back(':');
+                members_[k].val->dumpTo(out);
+            }
+            out.push_back('}');
+            break;
+        }
+    }
+}
+
+std::string Value::dump() const {
+    std::string out;
+    dumpTo(out);
+    return out;
+}
