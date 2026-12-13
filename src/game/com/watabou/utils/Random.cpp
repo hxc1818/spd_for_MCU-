@@ -169,8 +169,8 @@ float Random::Float() {
 	return top().nextFloat();
 }
 
-float Random::Float(bool useGeneratorStack) {
-	return useGeneratorStack ? top().nextFloat() : base().nextFloat();
+float Random::Float(Generator generator) {
+	return generator == Generator::Stack ? top().nextFloat() : base().nextFloat();
 }
 
 float Random::Float(float max) {
@@ -194,17 +194,17 @@ int32_t Random::Int() {
 	return top().nextInt();
 }
 
-int32_t Random::Int(bool useGeneratorStack) {
-	return useGeneratorStack ? top().nextInt() : base().nextInt();
+int32_t Random::Int(Generator generator) {
+	return generator == Generator::Stack ? top().nextInt() : base().nextInt();
 }
 
 int32_t Random::Int(int32_t max) {
-	return Int(max, true);
+	return Int(max, Generator::Stack);
 }
 
-int32_t Random::Int(int32_t max, bool useGeneratorStack) {
+int32_t Random::Int(int32_t max, Generator generator) {
 	if (max <= 0) return 0;
-	return useGeneratorStack ? top().nextInt(max) : base().nextInt(max);
+	return generator == Generator::Stack ? top().nextInt(max) : base().nextInt(max);
 }
 
 int32_t Random::Int(int32_t min, int32_t max) {
@@ -249,8 +249,8 @@ int64_t Random::Long() {
 	return top().nextLong();
 }
 
-int64_t Random::Long(bool useGeneratorStack) {
-	return useGeneratorStack ? top().nextLong() : base().nextLong();
+int64_t Random::Long(Generator generator) {
+	return generator == Generator::Stack ? top().nextLong() : base().nextLong();
 }
 
 int64_t Random::Long(int64_t max) {
