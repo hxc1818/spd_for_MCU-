@@ -259,6 +259,7 @@ jobs:
           echo "--- collected ---"
           find out -type f -printf '%10s  %p\n' 2>/dev/null | sort -k2 \
             || find out -type f | sort
+          echo "--- end out tree ---"
           exit 0
 
       - name: Upload artifacts
@@ -272,17 +273,23 @@ jobs:
 
   publish:
     name: publish ci-artifacts
-    # Restored: publish MUST wait for the build, otherwise it runs against an
-    # empty artifact set and publishes a report saying everything is missing -
-    # which is exactly the false signal I chased for several rounds. With no
-    # `needs`, `pc/build.log` came out 0 bytes while the build job was still
-    # running: proof that removing `needs` was the wrong diagnostic.
+    # DIAGNOSTIC: `needs` removed, `if: always()` KEPT.
     #
-    # `if: always()` is correct here: it lets publish run when the build FAILED,
-    # which is when the log matters most. A failed build still uploads its
-    # artifacts (Collect/Upload both carry `if: always()`), so publish has
-    # something to report on.
-    needs: [build-and-test]
+    # Every previous attempt changed two things at once. Specifically, the run
+    # without `needs` also dropped `always()`, so it published an empty report -
+    # and I concluded "removing needs publishes empty reports", which was the
+    # wrong lesson. The two variables were confounded.
+    #
+    # This isolates it: with no `needs` the job is unconditionally schedulable,
+    # and with `always()` it still runs regardless of what other jobs did. If it
+    # publishes now, the cause was the dependency on a 3-leg matrix job. If it
+    # still does not, the job is not being created at all and the answer is in
+    # the Actions UI, which I cannot read - I will ask the user.
+    #
+    # Downside while this is in place: publish may run before build-and-test has
+    # uploaded artifacts, so a run can publish "no artifacts for this commit".
+    # The liveness record and the commit SHA make that unambiguous rather than
+    # misleading, and this is a temporary state, not the design.
     if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # Both workflows force-push the same orphan branch. Serialise the publish
@@ -351,6 +358,24 @@ jobs:
           path: artifacts
           pattern: pc-*
           merge-multiple: false
+
+      # Unconditional evidence dump immediately after the download. This is the
+      # one command that distinguishes "uploaded an empty directory" from
+      # "downloaded fine but assemble looks elsewhere" - and it stays useful as
+      # a permanent record, so it is published with the artifacts.
+      - name: List what was actually downloaded
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts
+          {
+            echo "=== artifacts tree after download ==="
+            find artifacts -type f -printf '%10s  %p\n' 2>/dev/null | sort -k2 \
+              || find artifacts -type f | sort
+            echo "=== directory listing (incl. empty dirs) ==="
+            find artifacts -type d | sort
+            echo "=== end tree ==="
+          } | tee artifacts/download-tree.txt
+          exit 0
 
       - name: Assemble canonical layout
         continue-on-error: true

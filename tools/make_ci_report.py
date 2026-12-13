@@ -156,23 +156,33 @@ def diag_of(line: str):
 # --------------------------------------------------------------------------
 
 def walk_artifacts(root: Path):
-    """Return (logs: list[Path], files: dict[name -> Path])."""
+    """Return (logs, payloads, all_files).
+
+    `payloads` is the map of interesting build outputs only. `all_files` is
+    every published file, which is what "was the artifact empty?" actually
+    needs - reporting the payload map as `files` made an artifact that held
+    only logs look empty, and that misreading cost a round of diagnosis.
+    """
     logs: list[Path] = []
-    files: dict[str, Path] = {}
+    payloads: dict[str, Path] = {}
+    all_files: list[str] = []
     if not root.exists():
-        return logs, files
+        return logs, payloads, all_files
     for dirpath, _dirnames, filenames in os.walk(root):
         for name in filenames:
             p = Path(dirpath) / name
             low = name.lower()
+            try:
+                all_files.append(p.relative_to(root).as_posix())
+            except ValueError:
+                all_files.append(str(p))
             if low.endswith(('.log', '.txt')) and 'size' not in low:
                 logs.append(p)
-            # Keep a flat, stable map of "interesting" payload files.
             if low in ('spd_pc', 'spd_pico.uf2', 'spd_pico.elf', 'spd_pico.bin'):
-                files[low] = p
-            elif low.endswith('.uf2') or low.endswith('.elf'):
-                files.setdefault(low, p)
-    return sorted(logs), files
+                payloads[low] = p
+            elif low.endswith(('.uf2', '.elf')):
+                payloads.setdefault(low, p)
+    return sorted(logs), payloads, sorted(all_files)
 
 
 def job_status_from_files(files: dict[str, Path], logs: list[Path]) -> dict:
@@ -405,7 +415,7 @@ def group_causes(by_file: dict[str, list[tuple[str, str, str]]],
 
 def build_report(root: Path, max_errors: int, max_lines: int,
                  max_per_file: int = 25) -> tuple[str, dict]:
-    logs, files = walk_artifacts(root)
+    logs, files, all_files = walk_artifacts(root)
     inferred = job_status_from_files(files, logs)
     by_file, order, n_errors, truncated, totals = collect_errors(
         logs, max_errors)
@@ -520,8 +530,20 @@ def build_report(root: Path, max_errors: int, max_lines: int,
         add('- artifact build commit: not recorded in any log')
     if env['GITHUB_RUN_ID']:
         add(f"- run: `{env['GITHUB_RUN_ID']}` (event: `{env['GITHUB_EVENT_NAME']}`)")
-    add(f"- artifacts found: {len(files)} file(s), {len(logs)} log(s)")
+    add(f"- artifacts found: {len(files)} payload(s), {len(all_files)} file(s) "
+        f"total, {len(logs)} log(s)")
     add('')
+
+    # An artifact that exists but holds nothing, and an artifact holding only
+    # logs, look identical if you report only the payload map. The `files` field
+    # of status.json once read `[]` for an artifact that had content, and that
+    # single misreading cost a round of diagnosis.
+    if not all_files:
+        add('> [!WARNING]')
+        add('> **No files were published at all.** The artifact bundle is empty, '
+            'which means the collection step produced nothing - not that the '
+            'build succeeded with nothing to report.')
+        add('')
 
     # ------------------------------------------------------ BUILD COST ----
     # Measured from Ninja's own .ninja_log when it was published alongside the
@@ -689,16 +711,12 @@ def build_report(root: Path, max_errors: int, max_lines: int,
         add('')
 
     if logs:
-        add('## Logs published')
+        add('## Files published')
         add('')
-        for p in logs[:40]:
-            try:
-                rel = p.relative_to(root)
-            except ValueError:
-                rel = p
-            add(f"- `{rel.as_posix()}` ({p.stat().st_size} bytes)")
-        if len(logs) > 40:
-            add(f"- ...and {len(logs) - 40} more")
+        for rel in all_files[:80]:
+            add(f"- `{rel}`")
+        if len(all_files) > 80:
+            add(f"- ...and {len(all_files) - 80} more")
         add('')
 
     add('## How to read this')
@@ -725,7 +743,7 @@ def build_report(root: Path, max_errors: int, max_lines: int,
         'inferred': inferred,
         'error_count': n_errors,
         'errors_truncated': truncated,
-        'files': sorted(files),
+        'files': all_files,
         'report_sha': publishing_sha,
         'artifact_shas': artifact_shas,
         'sha_mismatch': bool(stale),

@@ -23,6 +23,16 @@
 //
 // TEST-ONLY. Do not include anything from this file; no game code may depend on
 // it. Its only effect is one self-check that runs before main.
+//
+// DECISION ON RECORD (2026-12-13, graph + coordinator): the assertions run from a
+// static initialiser on purpose, so a broken Graph breaks the PC binary at
+// startup rather than failing one ctest case, and the `spd_pc --version` smoke
+// test becomes the gate without any test infrastructure. Revisit if static-init
+// order or cost becomes a problem on the RP2350 target; the check is pure and
+// order-independent today, so the only real risk there is code size.
+// Caveat: a failure here fires before the Java log sink is installed, so the
+// abort message may go nowhere. If that ever hides a failure, move the call to
+// the top of main() -- the assertions themselves do not change.
 #include "game/com/watabou/utils/Graph.h"
 
 #include "compat/compat.h"

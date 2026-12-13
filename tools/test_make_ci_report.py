@@ -389,6 +389,49 @@ def main():
             failures += 1
             print(out[:900])
 
+    # ---- inventory: "empty artifact" must not be confused with "no payloads"
+    # status.json once reported files: [] for an artifact that DID have content,
+    # because it listed only recognised build outputs. That misreading cost a
+    # round of diagnosis.
+    with tempfile.TemporaryDirectory() as t:
+        art = Path(t) / 'a'
+        (art / 'pc-gcc-release').mkdir(parents=True)
+        (art / 'pc-gcc-release' / 'stages.env').write_text(
+            'leg=gcc-release\ncmake_invoked=true\n')
+        (art / 'pc-gcc-release' / 'commit.txt').write_text('abc123\n')
+        st = Path(t) / 'status.json'
+        r = subprocess.run([sys.executable, str(TOOL), str(art),
+                            '--status-out', str(st)],
+                           capture_output=True, text=True)
+        doc = json.loads(st.read_text())
+        files = doc.get('files', [])
+        ok = (len(files) >= 2
+              and any('stages.env' in f for f in files)
+              and any('commit.txt' in f for f in files))
+        print(f"{'PASS' if ok else 'FAIL'}  inventory: files[] lists ALL "
+              f"published files, not just payloads ({len(files)} found)")
+        if not ok:
+            failures += 1
+            print(json.dumps(doc, indent=2)[:600])
+        # and the report must not claim the bundle was empty
+        ok2 = 'No files were published at all' not in r.stdout
+        print(f"{'PASS' if ok2 else 'FAIL'}  inventory: non-empty bundle is not "
+              f"reported as empty")
+        if not ok2:
+            failures += 1
+
+    # truly empty bundle must be called out
+    with tempfile.TemporaryDirectory() as t:
+        art = Path(t) / 'a'
+        art.mkdir(parents=True)
+        r = subprocess.run([sys.executable, str(TOOL), str(art)],
+                           capture_output=True, text=True)
+        ok = 'No files were published at all' in r.stdout
+        print(f"{'PASS' if ok else 'FAIL'}  inventory: genuinely empty bundle is "
+              f"called out")
+        if not ok:
+            failures += 1
+
     # 40 files x 30 errors each = 1200 distinct errors. With a per-file cap of
     # 12 and a total cap of 120, the report must stay triageable AND must still
     # report the true count per file, so nothing is silently hidden.
