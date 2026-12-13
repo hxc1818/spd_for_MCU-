@@ -129,15 +129,6 @@
       "execution": { "noTestsAction": "error", "timeout": 300 }
     },
     {
-      "name": "linux-gcc-explicit",
-      "displayName": "Linux / GCC (Debug, explicit source list)",
-      "inherits": "linux-gcc",
-      "binaryDir": "${sourceDir}/build/linux-gcc-explicit",
-      "cacheVariables": {
-        "SPD_EXPLICIT_SOURCES": "ON"
-      }
-    },
-    {
       "name": "ci-linux",
       "configurePreset": "ci-linux",
       "output": { "outputOnFailure": true },
