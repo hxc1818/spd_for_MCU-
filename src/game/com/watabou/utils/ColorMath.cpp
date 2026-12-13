@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include "compat/compat.h"
-#include "game/watabou/utils/Random.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -121,7 +121,7 @@ int ColorMath::interpolate(float p, const std::vector<int>& colors) {
 }
 
 int ColorMath::random(int a, int b) {
-	return interpolate(a, b, ::spd::game::watabou::Random::Float());
+	return interpolate(a, b, ::spd::game::com::watabou::utils::Random::Float());
 }
 
 }  // namespace utils

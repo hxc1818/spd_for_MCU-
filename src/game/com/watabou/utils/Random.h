@@ -27,7 +27,9 @@
 
 namespace spd {
 namespace game {
+namespace com {
 namespace watabou {
+namespace utils {
 
 class Random {
 public:
@@ -291,6 +293,8 @@ void Random::shuffle(U* u, V* v, size_t length) {
 	}
 }
 
+}  // namespace utils
 }  // namespace watabou
+}  // namespace com
 }  // namespace game
 }  // namespace spd

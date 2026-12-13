@@ -7,7 +7,9 @@
 
 namespace spd {
 namespace game {
+namespace com {
 namespace watabou {
+namespace utils {
 
 // ---------------------------------------------------------------------------
 // Java numeric helpers
@@ -323,6 +325,8 @@ void Random::shuffle(int32_t* array, size_t length) {
 	}
 }
 
+}  // namespace utils
 }  // namespace watabou
+}  // namespace com
 }  // namespace game
 }  // namespace spd

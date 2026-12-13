@@ -13,7 +13,7 @@
 
 #include "compat/compat.h"
 #include "compat/java_list.h"
-#include "game/watabou/utils/Random.h"
+#include "game/com/watabou/utils/Random.h"
 #include "game/com/watabou/utils/Point.h"
 
 namespace spd {
@@ -163,9 +163,9 @@ public:
 		const bool evenW = javaRem(wrapSub(right, left), 2) == 0;
 		const bool evenH = javaRem(wrapSub(bottom, top), 2) == 0;
 		int cx = javaDiv(wrapAdd(left, right), 2);
-		if (evenW) cx = wrapAdd(cx, ::spd::game::watabou::Random::Int(2));
+		if (evenW) cx = wrapAdd(cx, ::spd::game::com::watabou::utils::Random::Int(2));
 		int cy = javaDiv(wrapAdd(top, bottom), 2);
-		if (evenH) cy = wrapAdd(cy, ::spd::game::watabou::Random::Int(2));
+		if (evenH) cy = wrapAdd(cy, ::spd::game::com::watabou::utils::Random::Int(2));
 		return Point(cx, cy);
 	}
 
