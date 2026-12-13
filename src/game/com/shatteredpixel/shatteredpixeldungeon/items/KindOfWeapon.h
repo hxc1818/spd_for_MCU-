@@ -1,0 +1,107 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.
+// KindOfWeapon (SPN v4.0.3), HEADLESS CORE.
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/
+//   KindOfWeapon.java (293 lines)
+// for the mechanical core shared by every weapon:
+//
+//   * the hit-sound fields (:46-47) -- pitch is a real float; the sound id is
+//     an unported asset constant (see below);
+//   * isEquipped() (:94-97), timeToEquip() (:101-103) with the swift-equip
+//     static, min()/max() (:234-243), the abstract min(int)/max(int),
+//     damageRoll() (:245-251), accuracyFactor()/delayFactor()/reachFactor()
+//     (:253-263), canReach() (:265-279), defenseFactor()/proc() (:281-287);
+//   * execute() (:49-92) and the equip/unequip family (:105-232) as LOUD
+//     STUBS where they need Hero, Belongings, Talent, Badges, Buffs, GLog or
+//     the windows/sprites.
+//
+// ASSETS: hitSound is Assets.Sounds.HIT in Java. Assets is not ported, so the
+// field exists (subclasses may assign) but holds the empty string, and
+// hitSound() aborts rather than pretend to play something. hitSoundPitch is
+// real data and is kept.
+#pragma once
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+
+class KindOfWeapon : public EquipableItem {
+public:
+	// Java (:46-47): protected String hitSound = Assets.Sounds.HIT;
+	// protected float hitSoundPitch = 1f;
+	// The FIELD is hitSound_ because C++ cannot also have the method
+	// hitSound(float) (Buff's field/method rule). Assets is unported, so the
+	// default is empty; see the header note.
+	spd::String hitSound_;
+	float hitSoundPitch = 1.0f;
+
+	// Java (:49-92). The Champion branch needs HeroSubClass and WndOptions;
+	// everything else falls through to EquipableItem::execute().
+	void execute(actors::hero::Hero* hero, const spd::String& action) override;
+
+	// Java (:94-97). Null hero -> false (Java's first conjunct); a real hero
+	// needs Belongings, which is unported -> loud abort.
+	bool isEquipped(actors::hero::Hero* hero) override;
+
+	// Java (:101-103).
+	float timeToEquip(actors::hero::Hero* hero) override;
+
+	// Java (:105-159). LOUD STUB: Talent, Belongings, Badges, Buff, GLog.
+	bool doEquip(actors::hero::Hero* hero) override;
+
+	// Java (:161-206). LOUD STUB, same dependencies plus secondWep.
+	bool equipSecondary(actors::hero::Hero* hero);
+
+	// Java (:208-232). LOUD STUB: Belongings.secondWep before the super call.
+	bool doUnequip(actors::hero::Hero* hero, bool collect,
+	               bool single) override;
+
+	// Java (:234-243).
+	int min();
+	int max();
+	virtual int min(int32_t lvl) = 0;
+	virtual int max(int32_t lvl) = 0;
+
+	// Java (:245-251). The Hero branch needs Hero::heroDamageIntRange; the
+	// other branch is Random.NormalIntRange, fully ported.
+	virtual int damageRoll(actors::Char* owner);
+
+	// Java (:253-263).
+	virtual float accuracyFactor(actors::Char* owner, actors::Char* target);
+	virtual float delayFactor(actors::Char* owner);
+	virtual int reachFactor(actors::Char* owner);
+
+	// Java (:265-279). Fully ported over the ported Level/PathFinder; a null
+	// Dungeon.level or owner is Java's NPE and aborts loudly.
+	virtual bool canReach(actors::Char* owner, int32_t target);
+
+	// Java (:281-287).
+	virtual int defenseFactor(actors::Char* owner);
+	virtual int proc(actors::Char* attacker, actors::Char* defender,
+	                 int damage);
+
+	// Java (:289-291). LOUD STUB: Sample.
+	virtual void hitSound(float pitch);
+
+	// -fno-rtti seams (see Item.h).
+	static const messages::MessageClass* staticMessageClass();
+	const messages::MessageClass* messageClass() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+
+protected:
+	// Java (:99): private static boolean isSwiftEquipping = false;
+	static bool isSwiftEquipping;
+};
+
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

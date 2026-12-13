@@ -1,0 +1,135 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.weapon.
+// melee.MeleeWeapon (SPN v4.0.3), HEADLESS CORE.
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/
+//   melee/MeleeWeapon.java (587 lines)
+// for the melee-weapon core:
+//
+//   * tier, min(int)/max(int), STRReq(int), the default actions and
+//     actionName() (:76-101, :152-164, :247-267), the damage roll wrapper
+//     (:293-304), statsInfo()/abilityInfo()/upgradeAbilityStat() (:372-382),
+//     status() (:384-393) and value() (:395-414).
+//
+// WHAT IS A LOUD STUB: activate(), defaultAction(), the ability family
+// (execute, beforeAbilityUsed, afterAbilityUsed, onAbilityKill), the
+// Hero-dependent halves of actions()/info()/buffedLvl()/status(), and the
+// nested Charger buff, which is NOT ported at all (it needs Talent, rings and
+// the ActionIndicator UI -- it belongs to the Duelist batch).
+//
+// The Hero checks use an exact-class-name test (Hero has no subclasses in the
+// Java tree); the helper is file-local and documented in the .cpp.
+#pragma once
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+namespace weapon {
+namespace melee {
+
+class MeleeWeapon : public Weapon {
+public:
+	const char* javaClassName() const override;
+public:
+	// Java (:65): public static String AC_ABILITY = "ABILITY";
+	static constexpr const char* AC_ABILITY = "ABILITY";
+
+	// Java (:68-73).
+	void activate(actors::Char* ch) override;
+
+	// Java (:76-83).
+	spd::String defaultAction() override;
+
+	// Java (:86-92).
+	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
+
+	// Java (:95-101).
+	spd::String actionName(const spd::String& action,
+	                       actors::hero::Hero* hero) override;
+
+	// Java (:104-150). LOUD STUB for the ability body.
+	void execute(actors::hero::Hero* hero, const spd::String& action) override;
+
+	// Java (:152-164). Java returns null for "no targeting"; the port uses
+	// the EMPTY string as its null (Buff::heroMessage convention).
+	virtual spd::String targetingPrompt();
+	virtual bool useTargeting();
+
+	// Java (:162-164).
+	int32_t targetingPos(actors::hero::Hero* user, int32_t dst) override;
+
+protected:
+	// Java (:166-168). No-op by default.
+	virtual void duelistAbility(actors::hero::Hero* hero, int32_t target);
+
+	// Java (:170-237). LOUD STUBS: Talent, Buff, Hero::belongings, GLog.
+	virtual void beforeAbilityUsed(actors::hero::Hero* hero,
+	                               actors::Char* target);
+	virtual void afterAbilityUsed(actors::hero::Hero* hero);
+
+	// Java (:239-242). Fully ported (1 by default).
+	virtual int baseChargeUse(actors::hero::Hero* hero,
+	                          actors::Char* target);
+
+public:
+	// Java (:232-237).
+	static void onAbilityKill(actors::hero::Hero* hero, actors::Char* killed);
+
+	// Java (:243-245): final in Java.
+	float abilityChargeUse(actors::hero::Hero* hero, actors::Char* target);
+
+	// Java (:247-259).
+	int32_t tier = 0;
+
+	// C++ hides base overloads by name where Java overloads across the
+	// hierarchy; these using-declarations restore Java's min()/min(int),
+	// max()/max(int), STRReq()/STRReq(int) call sets.
+	using KindOfWeapon::min;
+	using KindOfWeapon::max;
+	using Weapon::STRReq;
+
+	int min(int32_t lvl) override;
+	int max(int32_t lvl) override;
+
+	// Java (:261-267).
+	int STRReq(int32_t lvl) override;
+
+	// Java (:269-291). LOUD STUB when a hero exists (Twin Upgrades).
+	int buffedLvl() override;
+
+	// Java (:293-304).
+	int damageRoll(actors::Char* owner) override;
+
+	// Java (:306-370).
+	spd::String info() override;
+
+	// Java (:372-382).
+	virtual spd::String statsInfo();
+	virtual spd::String abilityInfo();
+	virtual spd::String upgradeAbilityStat(int32_t level);
+
+	// Java (:384-393). LOUD STUB when a hero exists (Charger).
+	spd::String status() override;
+
+	// Java (:395-414).
+	int value() override;
+
+	// -fno-rtti seams (see Item.h).
+	static const messages::MessageClass* staticMessageClass();
+	const messages::MessageClass* messageClass() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+};
+
+}  // namespace melee
+}  // namespace weapon
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

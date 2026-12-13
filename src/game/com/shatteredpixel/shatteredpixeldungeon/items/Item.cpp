@@ -1,0 +1,597 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.Item
+// (SPN v4.0.3), implementation. Item.h owns the port's scope, the field-name
+// map and the stub policy; the bodies cite the Java lines that could drift.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+
+#include <cstring>
+#include <string>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+
+namespace {
+
+const char* const kName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.Item";
+
+// Java (:63-64): protected static final String TXT_TO_STRING_LVL / _X.
+// Only used by title(); file-local is enough.
+const char* const TXT_TO_STRING_LVL = "%s %+d";
+const char* const TXT_TO_STRING_X = "%s x%d";
+
+// Java (:580-587) save keys, private in Java.
+const char* const QUANTITY = "quantity";
+const char* const LEVEL = "level";
+const char* const LEVEL_KNOWN = "levelKnown";
+const char* const CURSED = "cursed";
+const char* const CURSED_KNOWN = "cursedKnown";
+const char* const QUICKSLOT = "quickslotpos";
+const char* const KEPT_LOST = "kept_lost";
+const char* const CUSTOM_NOTE_ID = "custom_note_id";
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// Loud refusal, shared by the whole item foundation.
+// ---------------------------------------------------------------------------
+[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
+	spd::throwJavaException(
+		"UnsupportedOperationException",
+		"%s is not implemented yet: it needs %s, which is not ported",
+		method, dependency);
+}
+
+// Static state, Java (:708-709).
+actors::hero::Hero* Item::curUser = nullptr;
+spd::Ref<Item> Item::curItem;
+
+// ---------------------------------------------------------------------------
+// Actions (:110-188).
+// ---------------------------------------------------------------------------
+
+// Java (:110-115): DROP then THROW; the Hero parameter is unused here.
+spd::ArrayList<spd::String> Item::actions(actors::hero::Hero* hero) {
+	(void)hero;
+	spd::ArrayList<spd::String> actions;
+	actions.add(spd::String(AC_DROP));
+	actions.add(spd::String(AC_THROW));
+	return actions;
+}
+
+// Java (:117-119): Messages.get(this, "ac_" + action).
+spd::String Item::actionName(const spd::String& action,
+                             actors::hero::Hero* hero) {
+	(void)hero;
+	return messages::Messages::get(messageClass(), "ac_" + action);
+}
+
+// Java (:121-123). The Hero::pos dereference is unported, so the one-argument
+// form cannot even name the cell for the two-argument form.
+bool Item::doPickUp(actors::hero::Hero* hero) {
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Item::doPickUp(Hero) with a null hero (Java NPE'd at hero.pos, "
+			"Item.java:122)");
+	}
+	unportedMethod("Item::doPickUp(Hero)", "Hero and Belongings");
+}
+
+// Java (:125-136): collect(backpack), GameScene.pickUp, Sample, spendAndNext.
+bool Item::doPickUp(actors::hero::Hero* hero, int32_t pos) {
+	(void)hero;
+	(void)pos;
+	unportedMethod("Item::doPickUp(Hero,int)",
+	               "Hero/Belongings, GameScene, Sample");
+}
+
+// Java (:138-142).
+void Item::doDrop(actors::hero::Hero* hero) {
+	(void)hero;
+	unportedMethod("Item::doDrop",
+	               "Hero/Belongings, Level::drop and ItemSprite");
+}
+
+// Java (:145-147).
+void Item::reset() {
+	keptThoughLostInvent = false;
+}
+
+// Java (:149-151).
+bool Item::keptThroughLostInventory() const {
+	return keptThoughLostInvent;
+}
+
+// Java (:153-155).
+void Item::doThrow(actors::hero::Hero* hero) {
+	(void)hero;
+	unportedMethod("Item::doThrow", "GameScene.selectCell");
+}
+
+// Java (:157-176). GameScene.cancel() is rendering-only. curUser/curItem are
+// set exactly like Java's; the two branches then need the hero's backpack.
+void Item::execute(actors::hero::Hero* hero, const spd::String& action) {
+	curUser = hero;
+	curItem = selfRef();
+	if (action.equals(AC_DROP) || action.equals(AC_THROW)) {
+		unportedMethod("Item::execute",
+		               "Hero::belongings (Bag) and Dungeon.quickslot");
+	}
+}
+
+// Java (:179-181).
+spd::String Item::defaultAction() {
+	return defaultAction_;
+}
+
+// Java (:183-188). The empty string is the port's null (see Item.h).
+void Item::execute(actors::hero::Hero* hero) {
+	const spd::String action = defaultAction();
+	if (!action.empty()) {
+		execute(hero, action);
+	}
+}
+
+// Java (:190-195). The heap/sprite half is UI; the drop itself reaches
+// Level::drop, which is still a loud stub.
+void Item::onThrow(int32_t cell) {
+	if (Dungeon::level == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Item::onThrow: Dungeon.level is null (Java NPE'd at "
+			"Dungeon.level.drop, Item.java:191)");
+	}
+	const spd::Ref<Heap> heap = Dungeon::level->drop(selfRef(), cell);
+	if (!heap->isEmpty() && heap->sprite != nullptr) {
+		unportedMethod("Item::onThrow(heap.sprite.drop)", "ItemSprite");
+	}
+}
+
+// Java (:197-204): merge quantities when the classes are equal.
+Item& Item::merge(Item& other) {
+	if (isSimilar(other)) {
+		quantity_ += other.quantity_;
+		other.quantity_ = 0;
+	}
+	return *this;
+}
+
+// Java (:206-280).
+bool Item::collect(bags::Bag* container) {
+	(void)container;
+	unportedMethod("Item::collect(Bag)",
+	               "Bag, Badges, Talent, Catalog, Dungeon.hero, quickslot, "
+	               "TippedDart");
+}
+
+// Java (:282-284).
+bool Item::collect() {
+	unportedMethod("Item::collect()", "Dungeon.hero/Belongings and Bag");
+}
+
+// Java (:286-306). Reflection.newInstance(getClass()) is the registry lookup;
+// the Bundle copy is the Java store/restore pair verbatim.
+spd::Ref<Item> Item::split(int32_t amount) {
+	if (amount <= 0 || amount >= quantity()) {
+		return nullptr;
+	}
+	spd::Bundlable* const raw = spd::newInstance(javaClassName());
+	if (raw == nullptr) {
+		return nullptr;
+	}
+	const spd::Ref<Item> splitItem(static_cast<Item*>(raw));
+
+	spd::Bundle copy;
+	storeInBundle(copy);
+	splitItem->restoreFromBundle(copy);
+	splitItem->quantity(amount);
+	quantity_ -= amount;
+
+	return splitItem;
+}
+
+// Java (:308-317), same mechanism.
+spd::Ref<Item> Item::duplicate() {
+	spd::Bundlable* const raw = spd::newInstance(javaClassName());
+	if (raw == nullptr) {
+		return nullptr;
+	}
+	const spd::Ref<Item> dupe(static_cast<Item*>(raw));
+
+	spd::Bundle copy;
+	storeInBundle(copy);
+	dupe->restoreFromBundle(copy);
+	return dupe;
+}
+
+// Java (:319-343). The quickslot placeholder conversion is UI state and the
+// quickslot system is unported, so detachAll() is where this stops.
+spd::Ref<Item> Item::detach(bags::Bag* container) {
+	if (quantity_ <= 0) {
+		return nullptr;
+	}
+	if (quantity_ == 1) {
+		if (stackable) {
+			// Java: Dungeon.quickslot.convertToPlaceholder(this) -- unported.
+			updateQuickslot();
+		}
+		return detachAll(container);
+	}
+	const spd::Ref<Item> detached = split(1);
+	updateQuickslot();
+	if (detached != nullptr) detached->onDetach();
+	return detached;
+}
+
+// Java (:345-365).
+spd::Ref<Item> Item::detachAll(bags::Bag* container) {
+	(void)container;
+	unportedMethod("Item::detachAll", "Dungeon.quickslot and Bag");
+}
+
+// Java (:367-369): getClass() == item.getClass(), i.e. no RTTI needed -- the
+// JVM binary name is the class identity.
+bool Item::isSimilar(const Item& item) const {
+	return std::strcmp(javaClassName(), item.javaClassName()) == 0;
+}
+
+// Java (:371).
+void Item::onDetach() {}
+
+// Java (:373-376).
+int Item::trueLevel() const {
+	return level_;
+}
+
+// Java (:378-381).
+int Item::level() const {
+	return level_;
+}
+
+// Java (:383-393). The Degrade/Hero branch needs both unported classes; with
+// no hero it is Java's own else branch.
+int Item::buffedLvl() {
+	if (Dungeon::hero != nullptr) {
+		unportedMethod("Item::buffedLvl",
+		               "Hero, Belongings and the Degrade buff");
+	}
+	return level();
+}
+
+// Java (:395-401).
+Item& Item::level(int32_t value) {
+	level_ = value;
+	updateQuickslot();
+	return *this;
+}
+
+// Java (:403-410).
+Item& Item::upgrade() {
+	level_++;
+	updateQuickslot();
+	return *this;
+}
+
+// Java (:412-418): final in Java; calls the virtual upgrade() n times.
+Item& Item::upgrade(int32_t n) {
+	for (int32_t i = 0; i < n; i++) {
+		upgrade();
+	}
+	return *this;
+}
+
+// Java (:420-433).
+Item& Item::degrade() {
+	level_--;
+	return *this;
+}
+
+Item& Item::degrade(int32_t n) {
+	for (int32_t i = 0; i < n; i++) {
+		degrade();
+	}
+	return *this;
+}
+
+// Java (:435-445).
+int Item::visiblyUpgraded() {
+	return levelKnown ? level() : 0;
+}
+
+int Item::buffedVisiblyUpgraded() {
+	return levelKnown ? buffedLvl() : 0;
+}
+
+bool Item::visiblyCursed() {
+	return cursed && cursedKnown;
+}
+
+// Java (:447-457).
+bool Item::isUpgradable() {
+	return true;
+}
+
+bool Item::isIdentified() {
+	return levelKnown && cursedKnown;
+}
+
+bool Item::isEquipped(actors::hero::Hero* hero) {
+	(void)hero;
+	return false;
+}
+
+// Java (:459-475).
+Item& Item::identify() {
+	return identify(true);
+}
+
+Item& Item::identify(bool byHero) {
+	if (byHero && Dungeon::hero != nullptr) {
+		unportedMethod("Item::identify",
+		               "Hero, Catalog and Statistics.itemTypesDiscovered");
+	}
+	levelKnown = true;
+	cursedKnown = true;
+	updateQuickslot();
+	return *this;
+}
+
+// Java (:477-479).
+void Item::onHeroGainExp(float levelPercent, actors::hero::Hero* hero) {
+	(void)levelPercent;
+	(void)hero;
+}
+
+// Java (:481-483).
+void Item::evoke(actors::hero::Hero* hero) {
+	(void)hero;
+	unportedMethod("Item::evoke", "Hero::sprite and Speck");
+}
+
+// Java (:103-108).
+int Item::itemComparator(const Item& lhs, const Item& rhs) {
+	(void)lhs;
+	(void)rhs;
+	unportedMethod("Item::itemComparator", "Generator.Category.order");
+}
+
+// Java (:485-497).
+spd::String Item::title() {
+	spd::String title = name();
+	if (visiblyUpgraded() != 0) {
+		title = messages::Messages::format(TXT_TO_STRING_LVL, title,
+		                                   visiblyUpgraded());
+	}
+	if (quantity_ > 1) {
+		title = messages::Messages::format(TXT_TO_STRING_X, title, quantity_);
+	}
+	return title;
+}
+
+// Java (:499-505).
+spd::String Item::name() {
+	return trueName();
+}
+
+spd::String Item::trueName() const {
+	return messages::Messages::get(messageClass(), "name");
+}
+
+// Java (:507-509).
+int32_t Item::image() {
+	return image_;
+}
+
+// Java (:517-538). The Notes/custom-note block only runs with a hero.
+spd::String Item::info() {
+	if (Dungeon::hero != nullptr) {
+		unportedMethod("Item::info(custom notes)", "Hero and Notes");
+	}
+	return desc();
+}
+
+// Java (:536-538).
+spd::String Item::desc() {
+	return messages::Messages::get(messageClass(), "desc");
+}
+
+// Java (:540-547).
+int Item::quantity() const {
+	return quantity_;
+}
+
+Item& Item::quantity(int32_t value) {
+	quantity_ = value;
+	return *this;
+}
+
+// Java (:549-557).
+int Item::value() {
+	return 0;
+}
+
+int Item::energyVal() {
+	return 0;
+}
+
+// Java (:559-566). `virtual` is a C++ keyword; the method is virtualItem().
+spd::Ref<Item> Item::virtualItem() {
+	spd::Bundlable* const raw = spd::newInstance(javaClassName());
+	if (raw == nullptr) return nullptr;
+	const spd::Ref<Item> item(static_cast<Item*>(raw));
+	item->quantity_ = 0;
+	item->level_ = level_;
+	return item;
+}
+
+// Java (:568-570).
+Item& Item::random() {
+	return *this;
+}
+
+// Java (:572-574): null when quantity == 1; the empty string here.
+spd::String Item::status() {
+	return quantity_ != 1 ? spd::String(std::to_string(quantity_))
+	                     : spd::String();
+}
+
+// Java (:576-578): GameScene.updateItemDisplays = true -- rendering only.
+void Item::updateQuickslot() {
+	// No headless state to update; GameScene is not ported.
+}
+
+// ---------------------------------------------------------------------------
+// Bundlable (:589-627).
+// ---------------------------------------------------------------------------
+
+// Java (:589-601). Key order and conditionals verbatim. quickslotpos is only
+// written when Dungeon.quickslot holds the item; that system is unported, so
+// this build never writes it (see Item.h).
+void Item::storeInBundle(spd::Bundle& bundle) const {
+	bundle.putInt(QUANTITY, quantity_);
+	bundle.putInt(LEVEL, level_);
+	bundle.putBool(LEVEL_KNOWN, levelKnown);
+	bundle.putBool(CURSED, cursed);
+	bundle.putBool(CURSED_KNOWN, cursedKnown);
+	bundle.putBool(KEPT_LOST, keptThoughLostInvent);
+	if (customNoteID != -1) bundle.putInt(CUSTOM_NOTE_ID, customNoteID);
+}
+
+// Java (:603-627). The level is applied through the virtual upgrade/degrade,
+// exactly like Java (a Weapon's override runs during restore).
+void Item::restoreFromBundle(spd::Bundle& bundle) {
+	quantity_ = bundle.getInt(QUANTITY);
+	levelKnown = bundle.getBoolean(LEVEL_KNOWN);
+	cursedKnown = bundle.getBoolean(CURSED_KNOWN);
+
+	// Java spells this local `level`, shadowing the method; renamed only.
+	const int savedLevel = bundle.getInt(LEVEL);
+	if (savedLevel > 0) {
+		upgrade(savedLevel);
+	} else if (savedLevel < 0) {
+		degrade(-savedLevel);
+	}
+
+	cursed = bundle.getBoolean(CURSED);
+
+	// Java: only while Belongings.bundleRestoring, Dungeon.quickslot.setSlot.
+	// Both are unported. Warn once so a Java save's hint is not lost silently.
+	if (bundle.contains(QUICKSLOT)) {
+		static bool warned = false;
+		if (!warned) {
+			warned = true;
+			spd::javaLog(
+				"Item::restoreFromBundle: ignoring \"quickslotpos\" -- "
+				"Dungeon.quickslot and Belongings.bundleRestoring are not "
+				"ported; items load, only the quickslot hint is dropped");
+		}
+	}
+
+	keptThoughLostInvent = bundle.getBoolean(KEPT_LOST);
+	if (bundle.contains(CUSTOM_NOTE_ID)) customNoteID = bundle.getInt(CUSTOM_NOTE_ID);
+}
+
+// ---------------------------------------------------------------------------
+// Targeting/throwing (:629-706).
+// ---------------------------------------------------------------------------
+
+int32_t Item::targetingPos(actors::hero::Hero* user, int32_t dst) {
+	(void)user;
+	(void)dst;
+	unportedMethod("Item::targetingPos", "Ballistica");
+}
+
+int32_t Item::throwPos(actors::hero::Hero* user, int32_t dst) {
+	(void)user;
+	(void)dst;
+	unportedMethod("Item::throwPos", "Ballistica");
+}
+
+void Item::throwSound() {
+	unportedMethod("Item::throwSound", "Sample and Assets.Sounds");
+}
+
+void Item::cast(actors::hero::Hero* user, int32_t dst) {
+	(void)user;
+	(void)dst;
+	unportedMethod("Item::cast", "MissileSprite, Callback and Hero");
+}
+
+float Item::castDelay(actors::Char* user, int32_t cell) {
+	(void)user;
+	(void)cell;
+	return TIME_TO_THROW;
+}
+
+float Item::pickupDelay() {
+	return TIME_TO_PICK_UP;
+}
+
+// Java (:710-713).
+void Item::setCurrent(actors::hero::Hero* hero) {
+	curUser = hero;
+	curItem = selfRef();
+}
+
+// ---------------------------------------------------------------------------
+// -fno-rtti seams.
+// ---------------------------------------------------------------------------
+
+const char* Item::javaClassName() const {
+	return kName;
+}
+
+// Java chain: Item -> java.lang.Object.
+const messages::MessageClass* Item::staticMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                  nullptr};
+	static const messages::MessageClass kItemClass{kName, &kObjectClass};
+	return &kItemClass;
+}
+
+const messages::MessageClass* Item::messageClass() const {
+	return staticMessageClass();
+}
+
+// Base body answers for Item itself only; subclasses link their own name.
+bool Item::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kName) == 0;
+}
+
+// The Ref Java's `this` always is.
+spd::Ref<Item> Item::selfRef() {
+	if (weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"Item::selfRef() on an unmanaged Item (%s): construct it with "
+			"spd::makeRef or the class registry. Java's GC could always "
+			"produce this reference; the port's shared ownership must be "
+			"able to.", javaClassName());
+	}
+	return shared_from_this();
+}
+
+// The registry drops its unportedClass() stub for this name when this
+// registration exists (tools/gen_class_registry.py).
+namespace {
+
+const bool kRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.Item", Item);
+
+}  // namespace
+
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

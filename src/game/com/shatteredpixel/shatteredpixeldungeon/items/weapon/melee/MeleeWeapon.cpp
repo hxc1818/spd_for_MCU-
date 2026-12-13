@@ -1,0 +1,353 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.weapon.
+// melee.MeleeWeapon (SPN v4.0.3), implementation. MeleeWeapon.h owns the scope.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
+
+#include <cstring>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+namespace weapon {
+namespace melee {
+
+namespace {
+
+const char* const kName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon";
+const char* const kHeroName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
+
+// Java: owner instanceof Hero. Hero has no subclasses in the Java tree, so
+// the exact-name compare is the same test (an instanceof stand-in).
+bool isHero(const actors::Char* ch) {
+	return ch != nullptr &&
+	       std::strcmp(ch->javaClassName(), kHeroName) == 0;
+}
+
+}  // namespace
+
+// Java (:68-73).
+void MeleeWeapon::activate(actors::Char* ch) {
+	KindOfWeapon::activate(ch);
+	if (isHero(ch)) {
+		unportedMethod("MeleeWeapon::activate", "Hero and the Charger buff");
+	}
+}
+
+// Java (:76-83).
+spd::String MeleeWeapon::defaultAction() {
+	if (Dungeon::hero != nullptr) {
+		unportedMethod("MeleeWeapon::defaultAction", "HeroClass and Talent");
+	}
+	return KindOfWeapon::defaultAction();
+}
+
+// Java (:86-92). Any real hero aborts: isEquipped() needs Belongings.
+spd::ArrayList<spd::String> MeleeWeapon::actions(actors::hero::Hero* hero) {
+	spd::ArrayList<spd::String> actions = Weapon::actions(hero);
+	if (hero != nullptr && isEquipped(hero)) {
+		// Java then reads hero.heroClass; unreachable without Hero.
+		unportedMethod("MeleeWeapon::actions", "Hero and HeroClass");
+	}
+	return actions;
+}
+
+// Java (:95-101).
+spd::String MeleeWeapon::actionName(const spd::String& action,
+                                    actors::hero::Hero* hero) {
+	if (action.equals(AC_ABILITY)) {
+		return messages::Messages::upperCase(
+			messages::Messages::get(messageClass(), "ability_name"));
+	}
+	return Weapon::actionName(action, hero);
+}
+
+// Java (:104-150).
+void MeleeWeapon::execute(actors::hero::Hero* hero,
+                          const spd::String& action) {
+	Weapon::execute(hero, action);
+	if (action.equals(AC_ABILITY)) {
+		unportedMethod("MeleeWeapon::execute(ABILITY)",
+		               "Hero, Talent, Buff, GLog, CellSelector and GameScene");
+	}
+}
+
+// Java (:152-155). Java returns null; the port returns the empty string.
+spd::String MeleeWeapon::targetingPrompt() {
+	return spd::String();
+}
+
+// Java (:157-159).
+bool MeleeWeapon::useTargeting() {
+	return !targetingPrompt().empty();
+}
+
+// Java (:162-164): weapon abilities do not use projectile logic.
+int32_t MeleeWeapon::targetingPos(actors::hero::Hero* user, int32_t dst) {
+	(void)user;
+	return dst;
+}
+
+// Java (:166-168).
+void MeleeWeapon::duelistAbility(actors::hero::Hero* hero, int32_t target) {
+	(void)hero;
+	(void)target;
+}
+
+// Java (:170-189).
+void MeleeWeapon::beforeAbilityUsed(actors::hero::Hero* hero,
+                                    actors::Char* target) {
+	(void)hero;
+	(void)target;
+	unportedMethod("MeleeWeapon::beforeAbilityUsed",
+	               "Hero, Belongings, Charger, Talent, Barrier, CharSprite and "
+	               "FloatingText");
+}
+
+// Java (:191-230).
+void MeleeWeapon::afterAbilityUsed(actors::hero::Hero* hero) {
+	(void)hero;
+	unportedMethod("MeleeWeapon::afterAbilityUsed",
+	               "Hero, Talent, Buff, Charger, ScrollOfRecharging and "
+	               "MonkEnergy");
+}
+
+// Java (:232-237).
+void MeleeWeapon::onAbilityKill(actors::hero::Hero* hero,
+                                actors::Char* killed) {
+	(void)hero;
+	(void)killed;
+	unportedMethod("MeleeWeapon::onAbilityKill", "Hero, Char and GreaterHaste");
+}
+
+// Java (:239-245).
+int MeleeWeapon::baseChargeUse(actors::hero::Hero* hero,
+                               actors::Char* target) {
+	(void)hero;
+	(void)target;
+	return 1;
+}
+
+float MeleeWeapon::abilityChargeUse(actors::hero::Hero* hero,
+                                    actors::Char* target) {
+	return static_cast<float>(baseChargeUse(hero, target));
+}
+
+// Java (:249-259).
+int MeleeWeapon::min(int32_t lvl) {
+	return tier + lvl;
+}
+
+int MeleeWeapon::max(int32_t lvl) {
+	return 5 * (tier + 1) + lvl * (tier + 1);
+}
+
+// Java (:261-267).
+int MeleeWeapon::STRReq(int32_t lvl) {
+	int req = STRReq(tier, lvl);
+	if (masteryPotionBonus) {
+		req -= 2;
+	}
+	return req;
+}
+
+// Java (:269-291).
+int MeleeWeapon::buffedLvl() {
+	if (Dungeon::hero != nullptr) {
+		unportedMethod("MeleeWeapon::buffedLvl", "Hero, Belongings and Talent");
+	}
+	return Item::buffedLvl();
+}
+
+// Java (:293-304).
+int MeleeWeapon::damageRoll(actors::Char* owner) {
+	const int damage =
+		augment.damageFactor(KindOfWeapon::damageRoll(owner));
+	if (isHero(owner)) {
+		unportedMethod("MeleeWeapon::damageRoll(Hero)",
+		               "Hero::STR and heroDamageIntRange");
+	}
+	return damage;
+}
+
+// Java (:306-370).
+spd::String MeleeWeapon::info() {
+	spd::String info = Item::info();
+
+	if (levelKnown) {
+		info = info + "\n\n" +
+		       messages::Messages::get(staticMessageClass(), "stats_known",
+		                               tier, augment.damageFactor(min()),
+		                               augment.damageFactor(max()), STRReq());
+		if (Dungeon::hero != nullptr) {
+			unportedMethod("MeleeWeapon::info(stats_known)", "Hero::STR");
+		}
+	} else {
+		info = info + "\n\n" +
+		       messages::Messages::get(staticMessageClass(), "stats_unknown",
+		                               tier, min(0), max(0), STRReq(0));
+		if (Dungeon::hero != nullptr) {
+			unportedMethod("MeleeWeapon::info(stats_unknown)", "Hero::STR");
+		}
+	}
+
+	const spd::String stats = statsInfo();
+	if (!stats.equals("")) {
+		info = info + "\n\n" + stats;
+	}
+
+	if (augment == Augment::SPEED) {
+		info = info + " " +
+		       messages::Messages::get(Weapon::staticMessageClass(), "faster");
+	} else if (augment == Augment::DAMAGE) {
+		info = info + " " +
+		       messages::Messages::get(Weapon::staticMessageClass(), "stronger");
+	}
+
+	if (Dungeon::hero != nullptr) {
+		unportedMethod("MeleeWeapon::info(holy enchant)",
+		               "Hero, Belongings, HolyWeapon and HeroSubClass");
+	}
+	if (enchantment != nullptr) {
+		unportedMethod("MeleeWeapon::info(enchantment)", "Enchantment");
+	}
+	if (enchantHardened) {
+		info = info + "\n\n" +
+		       messages::Messages::get(Weapon::staticMessageClass(),
+		                               "hardened_no_enchant");
+	}
+
+	if (cursed && isEquipped(Dungeon::hero.get())) {
+		info = info + "\n\n" +
+		       messages::Messages::get(Weapon::staticMessageClass(),
+		                               "cursed_worn");
+	} else if (cursedKnown && cursed) {
+		info = info + "\n\n" +
+		       messages::Messages::get(Weapon::staticMessageClass(), "cursed");
+	} else if (!isIdentified() && cursedKnown) {
+		if (enchantment != nullptr && enchantment->curse()) {
+			info = info + "\n\n" +
+			       messages::Messages::get(Weapon::staticMessageClass(),
+			                               "weak_cursed");
+		} else {
+			info = info + "\n\n" +
+			       messages::Messages::get(Weapon::staticMessageClass(),
+			                               "not_cursed");
+		}
+	}
+
+	if (Dungeon::hero != nullptr) {
+		unportedMethod("MeleeWeapon::info(duelist ability)", "Hero and MagesStaff");
+	}
+
+	return info;
+}
+
+// Java (:372-374).
+spd::String MeleeWeapon::statsInfo() {
+	return messages::Messages::get(messageClass(), "stats_desc");
+}
+
+// Java (:376-378).
+spd::String MeleeWeapon::abilityInfo() {
+	return messages::Messages::get(messageClass(), "ability_desc");
+}
+
+// Java (:380-382): returns null in Java; the empty string here.
+spd::String MeleeWeapon::upgradeAbilityStat(int32_t level) {
+	(void)level;
+	return spd::String();
+}
+
+// Java (:384-393).
+spd::String MeleeWeapon::status() {
+	if (Dungeon::hero != nullptr) {
+		unportedMethod("MeleeWeapon::status", "Hero and the Charger buff");
+	}
+	return Item::status();
+}
+
+// Java (:395-414).
+int MeleeWeapon::value() {
+	int price = 20 * tier;
+	if (hasGoodEnchant()) {
+		price = static_cast<int>(price * 1.5f);
+		if (enchantment->isInstanceOf(
+		        "com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+		        "enchantments.Crystal")) {
+			price *= 3;
+		}
+	}
+	if (cursedKnown && (cursed || hasCurseEnchant())) {
+		price /= 2;
+	}
+	if (levelKnown && level() > 0) {
+		price *= (level() + 1);
+	}
+	if (price < 1) {
+		price = 1;
+	}
+	return price;
+}
+
+// ---------------------------------------------------------------------------
+// -fno-rtti / Messages seams.
+// ---------------------------------------------------------------------------
+
+const char* MeleeWeapon::javaClassName() const {
+	return kName;
+}
+
+const messages::MessageClass* MeleeWeapon::staticMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                  nullptr};
+	static const messages::MessageClass kItemClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.Item", &kObjectClass};
+	static const messages::MessageClass kEquipableClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem",
+		&kItemClass};
+	static const messages::MessageClass kKindOfWeaponClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon",
+		&kEquipableClass};
+	static const messages::MessageClass kWeaponClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon",
+		&kKindOfWeaponClass};
+	static const messages::MessageClass kMeleeWeaponClass{kName,
+	                                                      &kWeaponClass};
+	return &kMeleeWeaponClass;
+}
+
+const messages::MessageClass* MeleeWeapon::messageClass() const {
+	return staticMessageClass();
+}
+
+bool MeleeWeapon::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kName) == 0 ||
+	       Weapon::isInstanceOf(javaClassName);
+}
+
+// The registry drops its unportedClass() stub for this name when this
+// registration exists (tools/gen_class_registry.py).
+namespace {
+
+const bool kRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon",
+	MeleeWeapon);
+
+}  // namespace
+
+}  // namespace melee
+}  // namespace weapon
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

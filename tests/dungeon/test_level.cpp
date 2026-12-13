@@ -103,7 +103,9 @@ void resetWorld() {
     game::actors::Actor::clear();
     watabou::Random::resetGenerators();
     levels::Level::setCharLargeCheck(nullptr);
-    messages::Messages::setBackend(nullptr);
+    // Base-tree repair: Messages has no setBackend(); the language seam is
+    // the only resettable text-layer state (nullptr restores English).
+    messages::Messages::setLanguageFn(nullptr);
 }
 
 spd::Ref<TestLevel> makeLevel(int w, int h) {
@@ -528,26 +530,31 @@ void testGeometry() {
 void testMessages() {
     spd::Ref<TestLevel> level = makeLevel(3, 3);
 
-    // Default Messages backend: the fully resolved key comes back unchanged,
-    // so this pins the Class-key transform without needing translations.
-    checkStr(level->tileName(Terrain::CHASM), "levels.level.chasm_name",
-             "tileName CHASM key");
-    checkStr(level->tileName(Terrain::ENTRANCE),
-             "levels.level.entrace_name",
+    // The real text layer is loaded, so these are the RESOLVED English
+    // strings -- exactly what Java's Messages.get returns from
+    // levels.properties (the key itself is never returned). The ENTRANCE case
+    // pins Java's "entrace_name" typo indirectly: the misspelled key is the
+    // one that has a translation, hence "Depth entrance".
+    checkStr(level->tileName(Terrain::CHASM), "Chasm",
+             "tileName CHASM");
+    checkStr(level->tileName(Terrain::ENTRANCE), "Depth entrance",
              "tileName ENTRANCE keeps Java's typo");
-    checkStr(level->tileName(Terrain::EMPTY), "levels.level.floor_name",
-             "tileName EMPTY key");
-    checkStr(level->tileName(999), "levels.level.default_name",
-             "tileName default key");
-    checkStr(level->tileDesc(Terrain::WATER), "levels.level.water_desc",
-             "tileDesc WATER key");
+    checkStr(level->tileName(Terrain::EMPTY), "Floor",
+             "tileName EMPTY");
+    checkStr(level->tileName(999), "???",
+             "tileName default");
+    checkStr(level->tileDesc(Terrain::WATER),
+             "In case of burning step into the water to extinguish the "
+             "fire.",
+             "tileDesc WATER");
     checkStr(level->tileDesc(Terrain::WALL), "",
              "tileDesc default is the empty string");
 
-    checkStr(Level::feelingTitle(Level::Feeling::CHASM),
-             "levels.level$feeling.chasm_title", "Feeling.title key");
+    checkStr(Level::feelingTitle(Level::Feeling::CHASM), "chasm floor",
+             "Feeling.title");
     checkStr(Level::feelingDesc(Level::Feeling::SECRETS),
-             "levels.level$feeling.secrets_desc", "Feeling.desc key");
+             "The atmosphere hints that this floor hides many secrets.",
+             "Feeling.desc");
 }
 
 // ---------------------------------------------------------------------------

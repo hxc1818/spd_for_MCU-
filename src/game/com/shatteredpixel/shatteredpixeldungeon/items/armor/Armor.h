@@ -1,0 +1,248 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.armor.
+// Armor (SPN v4.0.3), HEADLESS CORE.
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/armor/
+//   Armor.java (919 lines)
+// for the armour core:
+//
+//   * Augment (evasion/defence factors), tier, the ID-progress fields, the
+//     glyph/hardening/curse/mastery flags and the full Bundlable format with
+//     Java's exact keys (:133-167);
+//   * DRMax()/DRMin() (:375-407) -- fully ported over the ported Challenges;
+//   * evasionFactor()/speedFactor() (:413-442) in the non-Hero case;
+//   * level()/upgrade() (:444-496), STRReq() (:686-703), value()
+//     (:705-723) and hasGoodGlyph()/hasCurseGlyph() (:771-778);
+//   * the Glyph base class's Messages surface (:833-850) and empty save hooks
+//     (:852-858).
+//
+// WHAT IS A LOUD STUB:
+//   * proc() (:497-561) -- MagicImmune, the trinity glyph, HolyWard,
+//     AuraOfProtection, LifeLink, Talent, ShardOfOblivion.
+//   * doEquip() (:231-299), doUnequip() (:351-368), collect()/identify()'s
+//     glyph catalog halves, onHeroGainExp(), random(), inscribe()'s glyph
+//     choice, hasGlyph() for a real owner, name()/info()'s Hero/glyph/seal
+//     halves, and Glyph::random*().
+//   * the nested Glyph content family: no concrete glyph is ported, so a save
+//     that carries one aborts in the registry with the glyph's Java name.
+//
+// SEAL: BrokenSeal is not ported. `seal` is a Ref<BrokenSeal> over a
+// forward-declared class, always null in this build; every operation that
+// would touch it aborts, and the save key is written as nothing (Java's
+// putBundlable(null) writes nothing) and restored only when null.
+//
+// AUGMENT REPRESENTATION: see Weapon.h -- static instances of a small struct,
+// because a C++ scoped enum cannot carry Java's per-constant float fields.
+#pragma once
+
+#include <cstdint>
+
+#include "compat/Bundle.h"
+#include "compat/compat.h"
+#include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+namespace armor {
+
+// Unported dependency, forward-declared in its Java package.
+class BrokenSeal;
+
+class Armor : public EquipableItem {
+public:
+	const char* javaClassName() const override;
+public:
+	// Java (:90): protected static final String AC_DETACH = "DETACH";
+	static constexpr const char* AC_DETACH = "DETACH";
+
+	// Java (:92-112): the Augment enum. See the header note.
+	class Augment {
+	public:
+		const char* name = "";
+		float evasionFactor_ = 0.0f;
+		float defenceFactor_ = 0.0f;
+
+		int evasionFactor(int level) const;
+		int defenseFactor(int level) const;
+
+		static const Augment EVASION;
+		static const Augment DEFENSE;
+		static const Augment NONE;
+
+		bool operator==(const Augment& o) const;
+		bool operator!=(const Augment& o) const { return !(*this == o); }
+	};
+
+	// -------------------------------------------------------------------
+	// Java (:792-918): public static abstract class Glyph implements
+	// Bundlable. Defined before the members that name it.
+	// -------------------------------------------------------------------
+	class Glyph : public spd::Bundlable,
+	              public std::enable_shared_from_this<Glyph> {
+	public:
+		// Java (:815): abstract int proc(Armor, Char, Char, int).
+		virtual int proc(Armor& armor, actors::Char& attacker,
+		                 actors::Char& defender, int damage) = 0;
+
+		// Java (:817-831).
+		virtual float procChanceMultiplier(actors::Char& defender);
+		static float genericProcChanceMultiplier(actors::Char& defender);
+
+		// Java (:833-850).
+		virtual spd::String name();
+		virtual spd::String name(const spd::String& armorName);
+		virtual spd::String desc();
+		virtual bool curse();
+
+		// Java (:852-858): both empty.
+		void restoreFromBundle(spd::Bundle& bundle) override;
+		void storeInBundle(spd::Bundle& bundle) const override;
+
+		// Java (:862-916). LOUD STUBS: the glyph content family.
+		static spd::Ref<Glyph> random(
+			const std::vector<const char*>& toIgnore = {});
+		static spd::Ref<Glyph> randomCommon(
+			const std::vector<const char*>& toIgnore = {});
+		static spd::Ref<Glyph> randomUncommon(
+			const std::vector<const char*>& toIgnore = {});
+		static spd::Ref<Glyph> randomRare(
+			const std::vector<const char*>& toIgnore = {});
+		static spd::Ref<Glyph> randomCurse(
+			const std::vector<const char*>& toIgnore = {});
+
+		// -fno-rtti seams.
+		virtual const messages::MessageClass* messageClass() const;
+		virtual bool isInstanceOf(const char* javaClassName) const;
+	};
+
+	// Java (:114): public Augment augment = Augment.NONE;
+	Augment augment = Augment::NONE;
+
+	// Java (:116-119).
+	spd::Ref<Glyph> glyph;
+	bool glyphHardened = false;
+	bool curseInfusionBonus = false;
+	bool masteryPotionBonus = false;
+
+	// Java (:121): protected BrokenSeal seal;
+	spd::Ref<BrokenSeal> seal;
+
+	// Java (:123): public int tier;
+	int32_t tier = 0;
+
+	// Java (:129-131): public Armor(int tier).
+	explicit Armor(int32_t tier);
+
+	// Java (:142-167).
+	void storeInBundle(spd::Bundle& bundle) const override;
+	void restoreFromBundle(spd::Bundle& bundle) override;
+
+	// Java (:169-176).
+	void reset() override;
+
+	// Java (:178-199).
+	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
+	void execute(actors::hero::Hero* hero, const spd::String& action) override;
+
+	// Java (:201-221).
+	bool collect(bags::Bag* container) override;
+	Item& identify(bool byHero) override;
+
+	// Java (:223-229).
+	void setIDReady();
+	bool readyToIdentify();
+
+	// Java (:231-299). LOUD STUB.
+	bool doEquip(actors::hero::Hero* hero) override;
+
+	// Java (:301-304).
+	void activate(actors::Char* ch) override;
+
+	// Java (:306-349). LOUD STUBS while BrokenSeal is unported.
+	void affixSeal(spd::Ref<BrokenSeal> seal);
+	spd::Ref<BrokenSeal> detachSeal();
+	spd::Ref<BrokenSeal> checkSeal();
+
+	// Java (:351-368).
+	bool doUnequip(actors::hero::Hero* hero, bool collect,
+	               bool single) override;
+
+	// Java (:370-373).
+	bool isEquipped(actors::hero::Hero* hero) override;
+
+	// Java (:375-407). Fully ported.
+	int DRMax();
+	int DRMax(int32_t lvl);
+	int DRMin();
+	int DRMin(int32_t lvl);
+
+	// Java (:409-442).
+	static bool testingNoArmDefSkill;
+	virtual float evasionFactor(actors::Char& owner, float evasion);
+	virtual float speedFactor(actors::Char& owner, float speed);
+
+	// Java (:444-496). The using-declaration keeps Item::level(int) visible
+	// next to this override (C++ hides base overloads by name).
+	using Item::level;
+	int level() const override;
+	Item& upgrade() override;
+	virtual Item& upgrade(bool inscribe);
+
+	// Java (:497-561). LOUD STUB.
+	virtual int proc(actors::Char* attacker, actors::Char* defender,
+	                 int damage);
+
+	// Java (:563-570). LOUD STUB: Talent.
+	void onHeroGainExp(float levelPercent, actors::hero::Hero* hero) override;
+
+	// Java (:572-581).
+	spd::String name() override;
+
+	// Java (:583-641).
+	spd::String info() override;
+
+	// Java (:653-684). LOUD STUB: ParchmentScrap and glyphs.
+	Item& random() override;
+
+	// Java (:686-703).
+	int STRReq();
+	int STRReq(int32_t lvl);
+	static int STRReq(int32_t tier, int32_t lvl);
+
+	// Java (:705-723).
+	int value() override;
+
+	// Java (:725-748).
+	Armor& inscribe(spd::Ref<Glyph> glyph);
+	Armor& inscribe();
+
+	// Java (:750-778).
+	bool hasGlyph(const char* type, actors::Char* owner);
+	bool hasGoodGlyph();
+	bool hasCurseGlyph();
+
+	// -fno-rtti seams (see Item.h).
+	static const messages::MessageClass* staticMessageClass();
+	const messages::MessageClass* messageClass() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+
+private:
+	// Java (:125): private static final int USES_TO_ID = 10;
+	static constexpr int32_t USES_TO_ID = 10;
+	// Java (:126-127): private float usesLeftToID / availableUsesToID.
+	float usesLeftToID = static_cast<float>(USES_TO_ID);
+	float availableUsesToID = USES_TO_ID / 2.0f;
+};
+
+}  // namespace armor
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
