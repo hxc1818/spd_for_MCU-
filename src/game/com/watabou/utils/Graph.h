@@ -96,7 +96,7 @@ public:
 
 private:
 	std::vector<Node*> buf_;
-	size_t head_ = 0;
+	std::size_t head_ = 0;
 };
 
 // The single shared scratch queue. Single-threaded by design (same decision as
@@ -174,11 +174,16 @@ public:
 		path.clear();
 
 		T* room = from;
+
+		// Hoisted out of the loop: one buffer for the whole walk, matching the
+		// "allocate once" rule for per-turn pathfinding.
+		spd::ArrayList<Node*> edges;
+
 		while (room != to) {
 			int min = room->distance();
 			T* next = nullptr;
 
-			spd::ArrayList<Node*> edges;
+			edges.clear();
 			room->edges(edges);
 
 			for (Node* edge : edges) {

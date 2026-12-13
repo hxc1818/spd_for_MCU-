@@ -18,6 +18,7 @@
 // between calls.
 #include "game/com/watabou/utils/Graph.h"
 
+#include <cstddef>
 #include <cstdint>
 
 namespace spd {

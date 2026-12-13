@@ -63,7 +63,7 @@ jobs:
           echo "=== static checks ===" | tee -a out/pico/build.log
           fail=0
           for t in check_presets check_cmake check_includes check_shadowing \
-                   check_no_rtti check_workflows; do
+                   check_alias_collision check_no_rtti check_workflows; do
             printf '\n--- %s ---\n' "$t" | tee -a out/pico/build.log
             if python3 "tools/$t.py" >> out/pico/build.log 2>&1; then
               echo "RESULT $t: PASS" | tee -a out/pico/build.log
