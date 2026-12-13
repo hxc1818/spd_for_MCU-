@@ -1,0 +1,134 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 20, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "SPD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "windows-msvc",
+      "displayName": "Windows / MSVC (Debug)",
+      "inherits": "base",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "cacheVariables": {
+        "SPD_PC": "ON",
+        "SPD_PICO": "OFF"
+      },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "windows-ninja",
+      "displayName": "Windows / Ninja + clang-cl (Debug)",
+      "inherits": "base",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "SPD_PC": "ON",
+        "SPD_PICO": "OFF"
+      }
+    },
+    {
+      "name": "linux-gcc",
+      "displayName": "Linux / GCC (Debug)",
+      "inherits": "base",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "SPD_PC": "ON",
+        "SPD_PICO": "OFF",
+        "SPD_PC_REQUIRE_SDL2": "ON"
+      },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
+    },
+    {
+      "name": "ci-linux",
+      "displayName": "CI / Ubuntu (Release, SDL2 required)",
+      "inherits": "base",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "SPD_PC": "ON",
+        "SPD_PC_REQUIRE_SDL2": "ON",
+        "SPD_PICO": "OFF",
+        "SPD_WERROR": "OFF"
+      }
+    },
+    {
+      "name": "ci-linux-noexcept",
+      "displayName": "CI / Ubuntu (Debug, -fno-exceptions -fno-rtti proof)",
+      "inherits": "base",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "SPD_PC": "ON",
+        "SPD_PC_REQUIRE_SDL2": "ON",
+        "SPD_NO_EXCEPTIONS": "ON",
+        "SPD_SANITIZE": "ON",
+        "SPD_PICO": "OFF"
+      }
+    },
+    {
+      "name": "ci-pico",
+      "displayName": "CI / RP2350 firmware",
+      "inherits": "base",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "SPD_PC": "OFF",
+        "SPD_PICO": "ON",
+        "SPD_TESTS": "OFF",
+        "PICO_SDK_PATH": "${sourceDir}/third_party/pico-sdk"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "windows-msvc", "configurePreset": "windows-msvc" },
+    { "name": "windows-ninja", "configurePreset": "windows-ninja" },
+    { "name": "linux-gcc", "configurePreset": "linux-gcc" },
+    { "name": "ci-linux", "configurePreset": "ci-linux" },
+    { "name": "ci-linux-noexcept", "configurePreset": "ci-linux-noexcept" },
+    { "name": "ci-pico", "configurePreset": "ci-pico" },
+    {
+      "name": "tests",
+      "configurePreset": "linux-gcc",
+      "targets": ["spd_tests"]
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "linux-gcc",
+      "configurePreset": "linux-gcc",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "timeout": 300 }
+    },
+    {
+      "name": "ci-linux",
+      "configurePreset": "ci-linux",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "ignore", "timeout": 300 }
+    },
+    {
+      "name": "ci-linux-noexcept",
+      "configurePreset": "ci-linux-noexcept",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "ignore", "timeout": 300 }
+    }
+  ]
+}

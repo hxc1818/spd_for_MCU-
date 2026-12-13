@@ -1,0 +1,103 @@
+name: pc
+
+# The only real C++ compiler this project has. Nothing here is installed on a
+# developer machine; this workflow is the build of record.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: pc-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gcc-release
+            preset: ci-linux
+            cc: gcc
+            cxx: g++
+          - name: gcc-debug-noexcept
+            preset: ci-linux-noexcept
+            cc: gcc
+            cxx: g++
+          - name: clang-release
+            preset: ci-linux
+            cc: clang
+            cxx: clang++
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build libsdl2-dev
+          cmake --version
+          ${{ matrix.cxx }} --version
+
+      - name: Configure
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: cmake --preset ${{ matrix.preset }}
+
+      # The game binary. Must never fail because a test is still a stub.
+      - name: Build spd_pc
+        run: cmake --build --preset ${{ matrix.preset }} --target spd_pc
+
+      # Tests are a separate, explicitly-named target so that a broken test
+      # does not block the game build, but is still reported.
+      - name: Build tests
+        id: build_tests
+        continue-on-error: true
+        run: cmake --build --preset ${{ matrix.preset }} --target spd_tests
+
+      - name: Run ctest
+        if: steps.build_tests.outcome == 'success'
+        run: ctest --preset ${{ matrix.preset }}
+
+      - name: Report test-build failure
+        if: steps.build_tests.outcome != 'success'
+        run: |
+          echo "::error::spd_tests failed to compile - see the 'Build tests' step."
+          exit 1
+
+      - name: Smoke-run the binary
+        run: ./build/ci-linux/bin/spd_pc --version
+
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-logs-${{ matrix.name }}
+          path: |
+            build/${{ matrix.preset }}/Testing/
+            build/${{ matrix.preset }}/bin/tests/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  float-determinism-guard:
+    name: reject -ffast-math
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail if any non-deterministic float flag was added
+        run: |
+          if grep -rnE -- '-ffast-math|-Ofast|-ffinite-math-only|-funsafe-math-optimizations|/fp:fast' \
+               --include='*.cmake' --include='CMakeLists.txt' --include='*.txt' \
+               --include='*.yml' --include='*.json' \
+               . | grep -v 'spd_options.cmake'; then
+            echo "::error::A non-deterministic float flag was added to the build."
+            echo "The simulation must produce identical results on every target."
+            exit 1
+          fi
+          echo "No non-deterministic float flags found."

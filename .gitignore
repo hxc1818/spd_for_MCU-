@@ -1,0 +1,51 @@
+# Build outputs
+build/
+out/
+cmake-build-*/
+*.o
+*.obj
+*.a
+*.lib
+*.exe
+*.elf
+*.bin
+*.uf2
+*.hex
+*.map
+compile_commands.json
+CMakeUserPresets.json
+
+# Test / tooling scratch
+.cache/
+.ccls-cache/
+.clangd/
+*.class
+__pycache__/
+*.pyc
+.pytest_cache/
+scratch/
+.venv/
+venv/
+
+# Vendored SDKs (fetched, never committed)
+third_party/pico-sdk/
+third_party/*/.git
+
+# Generated assets (bake pipeline output; tools/ and docs/ are committed)
+assets/generated/
+assets/*.atlas
+assets/*.bin
+assets/*.h
+!assets/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+*.user
+*.suo
+.vs/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

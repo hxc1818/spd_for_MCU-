@@ -1,0 +1,102 @@
+name: pico
+
+# RP2350 firmware. Cross compiler + pico-sdk are downloaded and cached here;
+# they are never installed on a developer machine.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: pico-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PICO_SDK_VERSION: "2.1.0"
+  PICO_SDK_PATH: ${{ github.workspace }}/third_party/pico-sdk
+  PICO_BOARD: pico2
+  PICO_PLATFORM: rp2350
+
+jobs:
+  firmware:
+    name: spd_pico (rp2350)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install arm-none-eabi toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi \
+            libstdc++-arm-none-eabi-newlib build-essential
+          arm-none-eabi-gcc --version
+
+      # Prefer the vendored submodule if the repo has one, else fetch the SDK
+      # at a pinned tag. Cached across runs so this is normally instant.
+      - name: Cache pico-sdk
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PICO_SDK_PATH }}
+          key: pico-sdk-${{ env.PICO_SDK_VERSION }}-${{ env.PICO_BOARD }}
+
+      - name: Fetch pico-sdk
+        run: |
+          if [ -f third_party/pico-sdk/pico_sdk_init.cmake ]; then
+            echo "Using vendored submodule."
+          else
+            echo "Fetching pico-sdk $PICO_SDK_VERSION"
+            git clone --depth 1 --branch "$PICO_SDK_VERSION" \
+              https://github.com/raspberrypi/pico-sdk.git "$PICO_SDK_PATH"
+          fi
+          # TinyUSB submodule is required by some SDK paths.
+          if [ ! -f "$PICO_SDK_PATH/lib/tinyusb/CMakeLists.txt" ]; then
+            git -C "$PICO_SDK_PATH" submodule update --init lib/tinyusb || true
+          fi
+
+      - name: Configure
+        run: cmake --preset ci-pico
+
+      - name: Build firmware
+        run: cmake --build --preset ci-pico
+
+      - name: Locate artifacts
+        id: find
+        run: |
+          set -e
+          UF2=$(find build/ci-pico -name '*.uf2' -print -quit)
+          ELF=$(find build/ci-pico -name '*.elf' -print -quit)
+          echo "uf2=$UF2" >> "$GITHUB_OUTPUT"
+          echo "elf=$ELF" >> "$GITHUB_OUTPUT"
+          echo "Found: $UF2"
+          ls -l build/ci-pico/*.uf2 build/ci-pico/*.elf 2>/dev/null || true
+
+      - name: Check image size
+        run: |
+          ELF="${{ steps.find.outputs.elf }}"
+          [ -n "$ELF" ] || { echo "::error::no ELF produced"; exit 1; }
+          arm-none-eabi-size -A "$ELF"
+          arm-none-eabi-size "$ELF" | tail -n1
+
+      - name: Upload uf2
+        uses: actions/upload-artifact@v4
+        with:
+          name: spd_pico-uf2
+          path: |
+            build/ci-pico/**/*.uf2
+            build/ci-pico/**/*.elf
+            build/ci-pico/**/*.bin
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pico-build-log
+          path: build/ci-pico/CMakeFiles/CMakeOutput.log
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,88 @@
+# spd_tests - automatic ctest registration.
+#
+# Convention (no build-file edits needed to add a test):
+#     tests/<suite>/test_<anything>.cpp   -> one executable, ctest name = <suite>
+#     tests/<suite>/<helper>.cpp          -> compiled into that suite, no test
+#
+# All tests are EXCLUDE_FROM_ALL and gathered into the `spd_tests` target, so a
+# plain `cmake --build .` only builds the game, and a suite that is still a stub
+# cannot break the game build. CI builds --target spd_tests explicitly.
+
+include_guard(GLOBAL)
+
+set(SPD_TEST_COUNT 0 PARENT_SCOPE)
+
+if(NOT SPD_TESTS)
+    return()
+endif()
+
+enable_testing()
+
+# Headless HAL stub, shared by every test that needs to link a HAL without a
+# window. Files named test_* are excluded so their main() never lands in here.
+file(GLOB_RECURSE _hal_stub_src CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/hal/*.cpp")
+list(FILTER _hal_stub_src EXCLUDE REGEX "/test_[^/]*\\.cpp$")
+
+if(_hal_stub_src)
+    add_library(spd_hal_stub STATIC ${_hal_stub_src})
+    spd_common_target(spd_hal_stub)
+    target_include_directories(spd_hal_stub PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    set(SPD_HAL_STUB_LIB spd_hal_stub)
+else()
+    set(SPD_HAL_STUB_LIB "")
+    message(STATUS " tests: no headless HAL stub yet (tests/hal/*.cpp)")
+endif()
+
+add_custom_target(spd_tests)
+
+file(GLOB_RECURSE _test_src CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/*/test_*.cpp")
+
+foreach(_src IN LISTS _test_src)
+    get_filename_component(_dir "${_src}" DIRECTORY)
+    get_filename_component(_suite "${_dir}" NAME)
+    get_filename_component(_stem "${_src}" NAME_WE)
+
+    # Test name: the suite directory, unless a suite has several test files.
+    set(_name "${_suite}")
+    file(GLOB _siblings "${_dir}/test_*.cpp")
+    list(LENGTH _siblings _sib_n)
+    if(_sib_n GREATER 1)
+        string(REGEX REPLACE "^test_" "" _short "${_stem}")
+        set(_name "${_suite}.${_short}")
+    endif()
+
+    set(_tgt "spd_test_${_suite}_${_stem}")
+    string(REGEX REPLACE "[^A-Za-z0-9_]" "_" _tgt "${_tgt}")
+
+    add_executable(${_tgt} "${_src}")
+    target_link_libraries(${_tgt} PRIVATE spd::core)
+    if(SPD_HAL_STUB_LIB)
+        target_link_libraries(${_tgt} PRIVATE ${SPD_HAL_STUB_LIB})
+    endif()
+    spd_common_target(${_tgt})
+    set_target_properties(${_tgt} PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/tests")
+    add_dependencies(spd_tests ${_tgt})
+    set_target_properties(${_tgt} PROPERTIES EXCLUDE_FROM_ALL ON)
+
+    # Golden-file tests read data relative to the repo root, not the build dir.
+    target_compile_definitions(${_tgt} PRIVATE
+        SPD_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+
+    add_test(NAME "${_name}" COMMAND ${_tgt})
+    set_tests_properties("${_name}" PROPERTIES
+        TIMEOUT 300
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+
+    math(EXPR SPD_TEST_COUNT "${SPD_TEST_COUNT} + 1")
+    message(STATUS " test ${_name} <- ${_src}")
+endforeach()
+
+if(SPD_TEST_COUNT EQUAL 0)
+    message(STATUS " tests: none found yet (tests/*/test_*.cpp)")
+endif()
+
+set(SPD_TEST_COUNT "${SPD_TEST_COUNT}" PARENT_SCOPE)
