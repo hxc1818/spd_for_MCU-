@@ -15,9 +15,36 @@ Build checks (not bake steps — these run in CI, see below):
 
 | Script | Purpose |
 | --- | --- |
-| `check_cmake.py` | Static checks on the build tree: paren balance, preset references, load-bearing module ordering, float guard present and called, skeleton invariants. Seconds, no compiler needed. |
-| `check_flags.py` | **Semantic** determinism check: reads `compile_commands.json` and rejects any command line that actually receives a non-deterministic float flag. Cannot false-positive on prose. |
-| `test_check_flags.py` | Self-test for `check_flags.py` against synthetic fixtures (clean, `-ffast-math`, `-Ofast`, `/fp:fast`, prose, third-party). Run it after editing the checker. |
+| `check_presets.py` | Validates `CMakePresets.json` against the CMake schema per section. Must run before anything invokes `cmake --preset`. |
+| `check_cmake.py` | CMake tree invariants: paren balance, preset schema (delegates to `check_presets.py`), load-bearing include ordering, float guard present *and called*, skeleton invariants. |
+| `check_flags.py` | **Semantic** determinism check: tokenises the real compile commands and rejects any that receive a non-deterministic float flag. Tokenised with `shlex`, not regex, so `-DMSG="never use -Ofast"` is not a false positive. |
+| `check_includes.py` | Enforces "include relative to `src/`, never `../`" across `src/` and `tests/`. |
+| `check_workflows.py` | The workflows' own contract: no `pull_request` trigger, `permissions: contents: write`, `persist-credentials: false`, shared publish script, every job has `runs-on`+`steps`, publish steps all `continue-on-error` except the push, liveness record present. |
+| `check_scale.py` | Reports TU counts against the 1324-file reference tree and warns past the glob threshold. |
+| `make_ci_report.py` | Builds `report.md` + `status.json`; never raises, tolerates zero artifacts. |
+| `publish_ci_artifacts.sh` | Merges into the orphan branch and force-pushes it. |
+| `gen_source_list.py` | Writes `cmake/spd_sources.cmake` for `-DSPD_EXPLICIT_SOURCES=ON`. |
+
+### Every checker must be proven to bite
+
+`tools/test_checkers_bite.py` copies the repo, applies one mutation per known bug
+class, and asserts the corresponding checker rejects it — with an unmutated
+baseline first, so a checker cannot "pass" by failing on everything.
+
+A checker with no failing case is decoration. Add a mutation pair whenever you
+add a checker or discover a bug class.
+
+| Test script | Covers |
+| --- | --- |
+| `test_checkers_bite.py` | meta: all checkers detect their bug class |
+| `test_check_presets.py` | `binaryDir` in `testPresets` must be rejected |
+| `test_check_cmake.py` | `#` inside a quoted string is not a comment |
+| `test_check_workflows.py` | 7 workflow mutations, incl. a deleted job key |
+| `test_check_includes.py` | 7 include fixtures, incl. both real CI failures |
+| `test_check_flags.py` | 8 flag fixtures, incl. the prose false positive |
+| `test_make_ci_report.py` | report shape, SHA provenance, staleness liveness |
+| `test_flatten_artifacts.py` | `cp glob file` loses logs (control case) |
+| `test_publish_ci_artifacts.sh` | 17 checks against a throwaway bare repo |
 
 ## Why the flag check is semantic
 

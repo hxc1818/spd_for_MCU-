@@ -36,9 +36,14 @@ jobs:
         with:
           python-version: '3.11'
       - name: Check build files
+        # check_presets MUST run before anything invokes `cmake --preset`: CMake
+        # refuses to parse the whole presets file if one entry has an illegal
+        # field, and the only symptom is "no binary".
         run: |
+          python3 tools/check_presets.py
           python3 tools/check_cmake.py
           python3 tools/check_includes.py
+          python3 tools/check_workflows.py
 
   float-determinism-guard:
     name: float determinism

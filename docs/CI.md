@@ -16,6 +16,47 @@ with a plain `git fetch` and no API token.
 write to this repository through the publish step. Consequence: a PR from a fork
 gets no CI. Push a branch into the repo instead.
 
+## Verification
+
+Every checker must be proven to FAIL on the bug it claims to catch. Two checkers
+were confidently green on broken input:
+
+1. `check_cmake.py` validated preset *references* but not preset *schema*, so a
+   `binaryDir` inside a `testPresets` entry passed while CMake refused to parse
+   the entire presets file — and every PC CI configure died before compiling a
+   single source file. The only symptom was "no binary".
+2. `check_workflows.py` validated job fields but not job *shape*, so a deleted
+   `float-determinism-guard:` key left its steps merged into the previous job
+   and still "passed".
+3. `check_cmake.py`'s float-flag pattern did not accept `)` as a flag
+   terminator, so `target_compile_options(x PRIVATE -ffast-math)` — the most
+   natural spelling — was **invisible** to it. And tightening it broke the
+   opposite case, a flag inside `-DMSG="never use -Ofast"`, which is prose.
+
+The last one is why `check_flags.py` tokenises with `shlex` instead of matching
+a regex against the line: a define is a string, a flag is a flag, and no single
+regex separates them correctly.
+
+`tools/test_checkers_bite.py` is the meta-check. It copies the real repo, applies
+one mutation per known bug class, and asserts the corresponding checker rejects
+it — with an unmutated baseline run first, so "fails on the mutation" cannot be
+faked by failing on everything:
+
+```
+checker                mutation                           result
+check_presets.py       schema field in wrong section      detected
+check_cmake.py         schema field in wrong section      detected
+check_cmake.py         unbalanced paren                   detected
+check_cmake.py         forbidden float flag               detected
+check_workflows.py     deleted job key                    detected
+check_includes.py      parent-relative include            detected
+all 6 checker/mutation pairs behave correctly
+```
+
+Add a pair here whenever a checker is added or a bug class is discovered. The
+rule of thumb, stated so it survives this conversation: **a checker that has no
+failing case is not a check, it is decoration.**
+
 ## Reading results
 
 ```bash

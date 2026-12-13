@@ -62,6 +62,8 @@ jobs:
         run: |
           set -uo pipefail
           echo "=== static checks ===" | tee -a out/pico/build.log
+          python3 tools/check_presets.py 2>&1 | tee -a out/pico/build.log || \
+            echo "::warning::presets check failed (advisory on pico)"
           python3 tools/check_cmake.py 2>&1 | tee -a out/pico/build.log || \
             echo "::warning::cmake static checks failed (advisory on pico)"
           python3 tools/check_includes.py 2>&1 | tee -a out/pico/build.log || \
