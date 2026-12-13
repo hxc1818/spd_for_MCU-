@@ -80,5 +80,65 @@ target_link_options(spd_pico PRIVATE
 # The SDK owns the final link (linker script, boot2, uf2 generation).
 pico_add_extra_outputs(spd_pico)
 
-set(SPD_PICO_STATUS "${SPD_PICO_BOARD} -> spd_pico.uf2")
-message(STATUS " spd_pico: ${SPD_PICO_BOARD} (${SPD_PICO_PLATFORM})")
+# ---------------------------------------------------------------- report ----
+# State the board and the flash size ACTUALLY resolved, in the configure log.
+#
+# boards/spd_rp2350.h has never been compiled against a real SDK, so its
+# "16 MB flash" claim is unverified. Printing the number here means a wrong
+# header shows up as `flash size bytes: 4194304` in the CI log instead of being
+# discovered on hardware. Parsed from the resolved board header, not assumed.
+set(SPD_PICO_FLASH_SIZE_BYTES "unknown")
+set(_board_header "")
+foreach(_dir IN LISTS PICO_BOARD_HEADER_DIRS)
+    if(EXISTS "${_dir}/${PICO_BOARD}.h")
+        set(_board_header "${_dir}/${PICO_BOARD}.h")
+        break()
+    endif()
+endforeach()
+if(NOT _board_header)
+    # The SDK keeps its own boards in this well-known location.
+    if(EXISTS "${SPD_PICO_SDK_PATH}/src/boards/include/boards/${PICO_BOARD}.h")
+        set(_board_header
+            "${SPD_PICO_SDK_PATH}/src/boards/include/boards/${PICO_BOARD}.h")
+    endif()
+endif()
+
+if(_board_header)
+    file(STRINGS "${_board_header}" _flash_lines
+         REGEX "^[ \t]*#define[ \t]+PICO_FLASH_SIZE_BYTES")
+    if(_flash_lines)
+        list(GET _flash_lines 0 _flash_line)
+        string(REGEX REPLACE
+               "^[ \t]*#define[ \t]+PICO_FLASH_SIZE_BYTES[ \t]+" ""
+               _flash_expr "${_flash_line}")
+        # Evaluate simple arithmetic like (16 * 1024 * 1024); otherwise show
+        # the expression verbatim rather than guessing a number.
+        string(REGEX REPLACE "[() \t]" "" _flash_expr_clean "${_flash_expr}")
+        if(_flash_expr_clean MATCHES "^[0-9*+]+$")
+            math(EXPR SPD_PICO_FLASH_SIZE_BYTES "${_flash_expr_clean}" OUTPUT_FORMAT DECIMAL)
+        else()
+            set(SPD_PICO_FLASH_SIZE_BYTES "${_flash_expr}")
+        endif()
+    endif()
+    message(STATUS " spd_pico: board header ${_board_header}")
+else()
+    message(STATUS " spd_pico: board header for '${PICO_BOARD}' NOT FOUND - "
+                   "cannot verify the flash size")
+endif()
+
+message(STATUS " spd_pico: board=${PICO_BOARD} platform=${PICO_PLATFORM}")
+message(STATUS " spd_pico: flash size bytes=${SPD_PICO_FLASH_SIZE_BYTES}")
+
+if(SPD_PICO_FLASH_SIZE_BYTES MATCHES "^[0-9]+$")
+    if(SPD_PICO_FLASH_SIZE_BYTES LESS 16000000)
+        message(WARNING
+            "spd_pico: resolved flash size is ${SPD_PICO_FLASH_SIZE_BYTES} "
+            "bytes, but this BOM has 16 MB (16777216). The custom board header "
+            "may not have been picked up; stock pico2 is 4 MB. Set "
+            "-DSPD_PICO_CUSTOM_BOARD=OFF to accept 4 MB deliberately.")
+    endif()
+endif()
+
+set(SPD_PICO_STATUS
+    "${PICO_BOARD}, flash ${SPD_PICO_FLASH_SIZE_BYTES} B -> spd_pico.uf2")
+message(STATUS " spd_pico: ${SPD_PICO_STATUS}")

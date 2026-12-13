@@ -95,10 +95,27 @@ merge_and_push() {
     # 2. derive report.md from the MERGED tree, not from this run alone.
     #    That is why report.md is not an owned path: it must describe both
     #    workflows, and each run only downloads its own artifacts.
+    #
+    #    Print the merged tree FIRST. Without this line it is impossible to tell
+    #    "the merge did not preserve pc/" from "the report generator ignored
+    #    pc/" - two very different bugs, previously confused for each other.
+    echo "--- merged tree before report (owned: ${OWNED[*]}) ---"
+    if command -v find >/dev/null 2>&1; then
+        find . -type f -not -path './.git/*' -printf '%10s  %p\n' 2>/dev/null \
+            | sort -k2 || find . -type f -not -path './.git/*' | sort
+    fi
+    echo "--- end merged tree ---"
+    for must in report.md status.json; do
+        [ -e "$must" ] && echo "  present: $must" || echo "  absent : $must"
+    done
+
     if [ -n "$REPORT_TOOL" ] && [ -f "$REPORT_TOOL" ]; then
         python3 "$REPORT_TOOL" . --status-out status.json > report.md 2>/dev/null \
             || echo "report generation failed" > report.md
-        echo "Report regenerated from merged tree."
+        echo "Report regenerated from merged tree ($(wc -l < report.md) lines)."
+        echo "--- report says ---"
+        grep -E '^\| `(pc|pico)/|^\s*- (report|artifact) ' report.md 2>/dev/null || true
+        echo "--- end ---"
     fi
     [ -s report.md ] || echo "_no report generated_" > report.md
     [ -s status.json ] || printf '{}\n' > status.json
@@ -151,20 +168,42 @@ EOF
 # Two attempts: the remote can move between our clone and our push because the
 # other workflow may be publishing at the same time. A second merge picks up
 # whatever landed.
+#
+# Retries are deliberately LOUD. A silent retry that eventually succeeds is
+# fine; a silent retry that eventually fails and reports nothing is not, so
+# every attempt logs a warning and the final failure is written to
+# push-error.txt inside the artifact dir (which the workflow uploads).
 ATTEMPTS=2
 i=1
 while [ "$i" -le "$ATTEMPTS" ]; do
     echo "--- publish attempt $i/$ATTEMPTS ---"
     if merge_and_push; then
+        if [ "$i" -gt 1 ]; then
+            echo "::warning::ci-artifacts push raced on attempt $((i - 1)); " \
+                 "succeeded on retry $i."
+        fi
+        rm -f push-error.txt 2>/dev/null || true
         exit 0
     fi
-    echo "::warning::attempt $i failed; retrying after re-reading the branch"
+    echo "::warning::ci-artifacts push raced; retrying (attempt $i of $ATTEMPTS)"
     i=$((i + 1))
     sleep 3
 done
 
-echo "::error::orphan push failed after $ATTEMPTS attempts. Most likely cause:"
-echo "repository Actions permissions are read-only. Fix: Settings -> Actions ->"
-echo "General -> Workflow permissions -> 'Read and write permissions'."
+# Final failure: leave a durable record next to the artifacts.
+{
+    echo "orphan branch push failed after $ATTEMPTS attempts"
+    echo "commit: ${GITHUB_SHA:-unknown}"
+    echo "workflow: ${GITHUB_WORKFLOW:-unknown}"
+    echo
+    echo "Most likely cause: repository Actions permissions are read-only."
+    echo "Fix (one-time, manual): Settings -> Actions -> General ->"
+    echo "Workflow permissions -> 'Read and write permissions'."
+    echo
+    echo "Second most likely cause: both workflows published concurrently and"
+    echo "the shared concurrency group was not applied (see docs/CI.md)."
+} > push-error.txt
+echo "::error::ci-artifacts push failed after $ATTEMPTS attempts - see push-error.txt"
+echo "Most likely cause: repository Actions permissions are read-only."
 echo "Remote in use: ${REMOTE%%\?*} (token redacted)"
 exit 1

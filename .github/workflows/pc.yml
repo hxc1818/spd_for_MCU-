@@ -100,24 +100,65 @@ jobs:
           cmake --version
           ${{ matrix.cxx }} --version
 
-      - name: Check build files
-        run: python3 tools/check_cmake.py
+      - name: Start breadcrumb
+        # Tee into the published artifact path from the very first command, so
+        # the log exists even if configure dies immediately.
+        run: |
+          set -uo pipefail
+          mkdir -p out/pc
+          printf '%s\n' "${GITHUB_SHA}" > out/pc/commit.txt
+          {
+            echo "pc job started"
+            echo "  preset=${{ matrix.preset }}"
+            echo "  cc=${{ matrix.cc }} cxx=${{ matrix.cxx }}"
+            echo "  commit=${GITHUB_SHA:-unknown}"
+          } | tee out/pc/build.log
 
       - name: Configure
         env:
           CC: ${{ matrix.cc }}
           CXX: ${{ matrix.cxx }}
-        run: cmake --preset ${{ matrix.preset }} 2>&1 | tee configure.log
+        run: |
+          set -o pipefail
+          echo "=== configure ===" | tee -a out/pc/build.log
+          if cmake --preset ${{ matrix.preset }} 2>&1 | tee -a out/pc/build.log; then
+            echo "configure ok"
+          else
+            echo "::error::configure failed - see pc/build.log"
+            exit 1
+          fi
 
       - name: Assert float determinism in the real build
-        run: python3 tools/check_flags.py build/${{ matrix.preset }}/compile_commands.json
+        run: |
+          echo "=== float determinism ===" | tee -a out/pc/build.log
+          if python3 tools/check_flags.py \
+               build/${{ matrix.preset }}/compile_commands.json \
+               >> out/pc/build.log 2>&1; then
+            echo "flags ok"
+          else
+            echo "::error::non-deterministic float flag reaches the compiler"
+            exit 1
+          fi
 
       # The game binary. Must never fail because a test is still a stub.
       - name: Build spd_pc
-        run: cmake --build --preset ${{ matrix.preset }} --target spd_pc 2>&1 | tee pc-build.log
+        run: |
+          set -o pipefail
+          echo "=== build spd_pc ===" | tee -a out/pc/build.log
+          if cmake --build --preset ${{ matrix.preset }} --target spd_pc \
+               2>&1 | tee -a out/pc/build.log; then
+            echo "build ok"
+          else
+            echo "::error::spd_pc build failed - see pc/build.log"
+            exit 1
+          fi
 
       - name: Smoke-run the binary
-        run: ./build/${{ matrix.preset }}/bin/spd_pc --version
+        run: |
+          set -o pipefail
+          echo "=== smoke ===" | tee -a out/pc/build.log
+          ./build/${{ matrix.preset }}/bin/spd_pc --version 2>&1 \
+            | tee -a out/pc/build.log
 
       # Tests are a separate, explicitly-named target. A test that does not even
       # link is reported as a failure of *this* step, with the linker output,
@@ -125,18 +166,26 @@ jobs:
       - name: Build tests
         id: build_tests
         continue-on-error: true
-        run: cmake --build --preset ${{ matrix.preset }} --target spd_tests 2>&1 | tee tests-build.log
+        run: |
+          set -o pipefail
+          echo "=== build tests ===" | tee -a out/pc/build.log
+          cmake --build --preset ${{ matrix.preset }} --target spd_tests \
+            2>&1 | tee -a out/pc/build.log
 
       - name: Run ctest
         if: steps.build_tests.outcome == 'success'
         continue-on-error: true
-        run: ctest --preset ${{ matrix.preset }} --output-on-failure 2>&1 | tee ctest.log
+        run: |
+          set -o pipefail
+          echo "=== ctest ===" | tee -a out/pc/build.log
+          ctest --preset ${{ matrix.preset }} --output-on-failure 2>&1 \
+            | tee -a out/pc/build.log | tee out/pc/ctest.log || true
 
       - name: Report test-build failure
         if: steps.build_tests.outcome != 'success'
         run: |
           echo "::error::spd_tests failed to build (compile or link)."
-          echo "See tests-build.log / tests-build.log in ci-artifacts."
+          echo "See pc/build.log in the ci-artifacts branch."
           exit 1
 
       - name: Collect artifacts
@@ -144,18 +193,19 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p out/pc
-          # Create the canonical files FIRST, so the uploaded artifact is never
-          # empty-and-missing even if the build died before producing anything.
-          : > out/pc/build.log
-          : > out/pc/ctest.log
-          # Canonical layout, matching the ci-artifacts spec exactly:
-          #   pc/spd_pc, pc/ctest.log, pc/build.log
-          cp -f configure.log    out/pc/configure.log   2>/dev/null || true
-          cp -f pc-build.log     out/pc/pc-build.log    2>/dev/null || true
-          cp -f tests-build.log  out/pc/tests-build.log 2>/dev/null || true
-          cp -f ctest.log        out/pc/ctest.log       2>/dev/null || true
-          cat configure.log pc-build.log tests-build.log \
-            > out/pc/build.log 2>/dev/null || : > out/pc/build.log
+          # Record the commit these artifacts were built from, so the report can
+          # warn when the branch is stale relative to the run that published it.
+          printf '%s\n' "${GITHUB_SHA}" > out/pc/commit.txt
+          # The canonical files were created/tee'd above; guarantee they exist
+          # even on a total failure so the artifact is never empty-and-missing.
+          [ -f out/pc/build.log ] || : > out/pc/build.log
+          [ -f out/pc/ctest.log ] || : > out/pc/ctest.log
+          BIN="build/${{ matrix.preset }}/bin/spd_pc"
+          if [ -x "$BIN" ]; then cp -f "$BIN" out/pc/spd_pc; fi
+          echo "--- collected ---"
+          find out -type f -printf '%10s  %p\n' 2>/dev/null | sort -k2 \
+            || find out -type f | sort
+          exit 0
           BIN="build/${{ matrix.preset }}/bin/spd_pc"
           if [ -x "$BIN" ]; then cp -f "$BIN" out/pc/spd_pc; fi
           ls -lR out || true
@@ -233,7 +283,13 @@ jobs:
             found=$((found + 1))
             name=$(basename "$d" | sed 's/^pc-//')
             mkdir -p "artifacts/pc/logs/$name" 2>/dev/null || true
-            cp -f "$d"/*.log "artifacts/pc/logs/$name/" 2>/dev/null || true
+            # Concatenate, never `cp glob dest-file`: with 2+ matches cp refuses
+            # ("target is not a directory") and with 0 it creates nothing, so a
+            # pre-created empty file survives. Same bug as pico/build.log had.
+            for f in "$d"/*.log; do
+              [ -f "$f" ] || continue
+              cp -f "$f" "artifacts/pc/logs/$name/" 2>/dev/null || true
+            done
             if [ -f "$d/spd_pc" ] && [ ! -f artifacts/pc/spd_pc ]; then
               cp -f "$d/spd_pc" artifacts/pc/spd_pc 2>/dev/null || true
             fi
@@ -250,7 +306,10 @@ jobs:
             rm -f artifacts/pc/build.log.tmp
           fi
           rm -rf artifacts/pc-* 2>/dev/null || true
-          find artifacts -type f | sort 2>/dev/null || true
+          echo "--- merged tree (before report generation) ---"
+          find artifacts -type f -printf '%10s  %p\n' 2>/dev/null | sort -k2 \
+            || find artifacts -type f | sort
+          echo "--- end merged tree ---"
           exit 0
 
       - name: Build report

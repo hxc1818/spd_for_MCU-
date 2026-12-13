@@ -54,7 +54,7 @@ README.md            generated index
 
 ### Two workflows, one branch
 
-`pc` and `pico` both publish here, so the code that merges is shared:
+`pc` and `pico` both publish here, so the merge code is shared:
 `tools/publish_ci_artifacts.sh`. Each run declares the top-level paths it owns
 (`pc` or `pico`):
 
@@ -63,8 +63,55 @@ README.md            generated index
   must never advertise an artifact this commit did not build;
 - **everything else is preserved** — a pico run cannot delete pc's output.
 
-`tools/test_publish_ci_artifacts.sh` proves this against a throwaway bare repo,
-including the stale-binary case. Run it after touching the script.
+> [!IMPORTANT]
+> **`report.md` and `status.json` are NOT owned by either workflow.** They are
+> *derived*: after the merge, the script regenerates them from the merged tree.
+
+This is the single most expensive mistake made in this project so far, and the
+distinction is worth stating precisely, because the two failures are not equally
+bad:
+
+| failure | effect | why it is worse |
+| --- | --- | --- |
+| losing data | a file is gone from the branch | visible, self-announcing |
+| **lying about data** | the branch still holds `pc/spd_pc`, but the report says `pc/spd_pc: missing` | sends people to fix the wrong thing |
+
+Both workflows originally listed `report.md` as owned. Each run downloads only
+its **own** artifacts, so a pico run generated a report from a tree containing
+only pico — and then overwrote pc's report with it. The branch was correct the
+whole time; the report was not. Two rounds of work were aimed at a
+non-existent clobbering bug as a result.
+
+The rule that follows: **a path that describes the whole branch cannot be owned
+by one producer of it.** Derive it after the merge, or do not publish it.
+
+`tools/test_publish_ci_artifacts.sh` asserts exactly this (`run2: report still
+knows about pc`), so the mistake cannot silently come back.
+
+### Race prevention
+
+Two workflows force-pushing one branch can interleave: pico clones at T0, pc
+pushes at T1, pico's force-push erases what its clone never saw. Two defences:
+
+1. both publish jobs declare the same `concurrency` group
+   (`ci-artifacts-publish`) with `cancel-in-progress: false`, so they serialise;
+2. the script re-clones and retries the whole merge up to 2× if the push races.
+
+Retry was chosen over serialising the *builds* because putting the PC feedback
+loop behind pico's ~400 MB SDK clone would add ten minutes to the loop every
+translation worker depends on. Retries are loud: `::warning::` on each race,
+and a final failure writes `push-error.txt` next to the artifacts.
+
+### Staleness: the report names its commit
+
+`report.md` states **the commit the report was generated from** next to **the
+commit the artifacts were built from**, taken from `commit.txt` which each
+workflow writes beside its artifacts. If they differ, a warning banner appears
+*above the title*, naming both SHAs.
+
+Without this, a stale branch and a fresh one look identical — which misled a
+whole round of work once already. If the banner appears, read the results as
+belonging to the artifact SHA, not the report SHA.
 
 ## Tooling
 

@@ -139,6 +139,62 @@ def job_status_from_files(files: dict[str, Path], logs: list[Path]) -> dict:
     }
 
 
+# A commit SHA as written by the workflows into their logs, so a report can tell
+# which commit the binaries came from.
+SHA_LINE = re.compile(
+    r'(?:commit|sha|revision|GITHUB_SHA)[:= ]+([0-9a-f]{7,40})\b', re.I)
+
+
+def find_artifact_shas(logs: list[Path], root: Path | None = None) -> list[str]:
+    """Collect distinct commit SHAs recorded inside the published artifacts.
+
+    Two sources, in priority order:
+      * a `commit.txt` the workflows drop beside each artifact (unambiguous),
+      * a `commit: <sha>` line inside a build log (best effort).
+    """
+    found: list[str] = []
+    if root is not None:
+        for candidate in sorted(root.rglob('commit.txt')):
+            try:
+                text = candidate.read_text(encoding='utf-8', errors='replace').strip()
+            except OSError:
+                continue
+            for line in text.splitlines():
+                sha = line.strip()
+                if re.fullmatch(r'[0-9a-f]{7,40}', sha) and sha not in found:
+                    found.append(sha)
+    for log in logs:
+        try:
+            if log.stat().st_size > 8 * 1024 * 1024:
+                continue            # do not scan a huge log for this
+            text = log.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            continue
+        for m in SHA_LINE.finditer(text):
+            sha = m.group(1)
+            if sha not in found:
+                found.append(sha)
+    return found
+
+
+def sha_matches(a: str, b: str) -> bool:
+    """True when two SHAs agree, allowing one to be an abbreviation of the other."""
+    if not a or not b:
+        return False
+    n = min(len(a), len(b), 40)
+    return a[:n].lower() == b[:n].lower()
+
+
+def read_first_sha(root: Path) -> str:
+    """Look for a dedicated <dir>/commit.txt the workflows can drop."""
+    for candidate in root.rglob('commit.txt'):
+        try:
+            return candidate.read_text(encoding='utf-8').strip()
+        except OSError:
+            continue
+    return ''
+
+
 # --------------------------------------------------------------------------
 # Report
 # --------------------------------------------------------------------------
@@ -190,15 +246,44 @@ def build_report(root: Path, max_errors: int, max_lines: int) -> tuple[str, dict
             'GITHUB_RUN_ID', 'GITHUB_WORKFLOW', 'GITHUB_EVENT_NAME',
             'GITHUB_JOB')}
 
+    # ---------------------------------------------------------------- SHA ----
+    # A stale branch and a fresh one are otherwise indistinguishable, and that
+    # has already caused a whole round of work to be done against the wrong
+    # commit. Compare the SHA this report was generated from (the publishing
+    # run) against every SHA we can find recorded inside the artifacts (the
+    # builds that produced them). If they differ, shout at the top.
+    publishing_sha = env['GITHUB_SHA']
+    artifact_shas = find_artifact_shas(logs, root)
+    stale = [s for s in artifact_shas if s and publishing_sha
+             and not sha_matches(s, publishing_sha)]
+
     out: list[str] = []
     add = out.append
+
+    if stale:
+        add('> [!WARNING]')
+        add(f'> **These artifacts were built from a different commit than this '
+            f'report.**')
+        add(f'> report SHA `{publishing_sha[:12]}` vs artifact SHA '
+            f'`{", ".join(s[:12] for s in stale)}`.')
+        add('> A build may have failed before it recorded its own SHA. Treat '
+            'the results below as belonging to the artifact SHA, not the '
+            'report SHA.')
+        add('')
 
     add('# spd_mcu CI report')
     add('')
     if env['GITHUB_REPOSITORY']:
         add(f"- repo: `{env['GITHUB_REPOSITORY']}`")
-    if env['GITHUB_SHA']:
-        add(f"- commit: `{env['GITHUB_SHA'][:12]}` on `{env['GITHUB_REF_NAME']}`")
+    if publishing_sha:
+        add(f"- **report generated from commit: `{publishing_sha[:12]}`** "
+            f"on `{env['GITHUB_REF_NAME']}`")
+    if artifact_shas:
+        for s in artifact_shas:
+            mark = 'same' if sha_matches(s, publishing_sha) else '**DIFFERENT**'
+            add(f"- artifact build commit: `{s[:12]}` ({mark})")
+    else:
+        add('- artifact build commit: not recorded in any log')
     if env['GITHUB_RUN_ID']:
         add(f"- run: `{env['GITHUB_RUN_ID']}` (event: `{env['GITHUB_EVENT_NAME']}`)")
     add(f"- artifacts found: {len(files)} file(s), {len(logs)} log(s)")
@@ -281,6 +366,9 @@ def build_report(root: Path, max_errors: int, max_lines: int) -> tuple[str, dict
         'error_count': n_errors,
         'errors_truncated': truncated,
         'files': sorted(files),
+        'report_sha': publishing_sha,
+        'artifact_shas': artifact_shas,
+        'sha_mismatch': bool(stale),
     }
     return text, status
 

@@ -38,6 +38,21 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Start breadcrumb
+        # Belt and braces: even if every later capture fails, the log says the
+        # job ran and with what inputs.
+        run: |
+          mkdir -p out/pico
+          {
+            echo "pico job started"
+            echo "  PICO_BOARD=${PICO_BOARD:-unset}"
+            echo "  PICO_PLATFORM=${PICO_PLATFORM:-unset}"
+            echo "  PICO_SDK_VERSION=${PICO_SDK_VERSION:-unset}"
+            echo "  PICO_SDK_PATH=${PICO_SDK_PATH:-unset}"
+            echo "  commit=${GITHUB_SHA:-unknown}"
+          } > out/pico/build.log
+          cat out/pico/build.log
+
       - name: Static checks
         run: python3 tools/check_cmake.py
 
@@ -129,6 +144,8 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p out/pico
+          # Record the commit these artifacts were built from (see docs/CI.md).
+          printf '%s\n' "${GITHUB_SHA}" > out/pico/commit.txt
           # Canonical files first, so the artifact is never empty-and-missing.
           : > out/pico/build.log.tmp
           [ -f out/pico/build.log ] && cat out/pico/build.log \
@@ -203,6 +220,12 @@ jobs:
         run: |
           # download-artifact puts each artifact in its own subdirectory. Move
           # them to the canonical paths documented in docs/CI.md.
+          #
+          # NOTE: concatenate, never `cp glob dest-file`. `cp -f "$d"/*.log
+          # dest.log` fails when the glob matches 2+ files ("target is not a
+          # directory") and creates nothing when it matches 0, so the `|| true`
+          # left a pre-created EMPTY log behind. That is why pico/build.log was
+          # 0 bytes on every run.
           set -uo pipefail
           mkdir -p artifacts/pico
           : > artifacts/pico/build.log
@@ -210,15 +233,31 @@ jobs:
           for d in artifacts/pico*; do
             [ -d "$d" ] || continue
             found=$((found + 1))
-            cp -f "$d"/*.log artifacts/pico/build.log 2>/dev/null || true
-            cp -f "$d"/*.txt artifacts/pico/size.txt   2>/dev/null || true
-            cp -f "$d"/*.uf2 artifacts/pico/           2>/dev/null || true
-            cp -f "$d"/*.elf artifacts/pico/           2>/dev/null || true
-            cp -f "$d"/*.bin artifacts/pico/           2>/dev/null || true
+            echo "  collecting from $d"
+            for f in "$d"/*.log; do
+              [ -f "$f" ] || continue
+              echo "--- $f ---" >> artifacts/pico/build.log
+              cat "$f" >> artifacts/pico/build.log 2>/dev/null || true
+            done
+            for f in "$d"/*.txt; do
+              [ -f "$f" ] || continue
+              cat "$f" >> artifacts/pico/size.txt 2>/dev/null || true
+            done
+            for f in "$d"/*.uf2 "$d"/*.elf "$d"/*.bin; do
+              [ -f "$f" ] || continue
+              cp -f "$f" artifacts/pico/ 2>/dev/null || true
+            done
           done
           echo "artifact dirs: $found"
+          if [ ! -s artifacts/pico/build.log ]; then
+            echo "no log content found in any artifact directory" \
+              >> artifacts/pico/build.log
+          fi
           rm -rf artifacts/pico-* 2>/dev/null || true
-          find artifacts -type f | sort 2>/dev/null || true
+          echo "--- merged tree (before report generation) ---"
+          find artifacts -type f -printf '%10s  %p\n' 2>/dev/null | sort -k2 \
+            || find artifacts -type f | sort
+          echo "--- end merged tree ---"
           exit 0
 
       - name: Build report
@@ -234,7 +273,20 @@ jobs:
               echo
               echo 'Report generation failed. This is a bug in'
               echo 'tools/make_ci_report.py, not necessarily in the build.'
+              echo
+              echo 'Files present:'
+              find artifacts -type f 2>/dev/null || true
             } > artifacts/report.md
+          fi
+          # A pico-only report must never claim pc is missing: if pc/ is in the
+          # tree but not in the report, say so loudly instead of lying.
+          if [ -d artifacts/pc ] && ! grep -q 'pc/spd_pc' artifacts/report.md 2>/dev/null; then
+            echo "::warning::pc/ present in artifact tree but absent from the " \
+                 "report - report generator is not seeing merged files"
+            { echo ''; echo '> [!WARNING]'
+              echo '> `pc/` exists in the artifact tree but is not described '
+              echo '> above. Treat the pc rows as unknown, not missing.'; } \
+              >> artifacts/report.md
           fi
           if [ ! -s artifacts/status.json ]; then
             printf '{"report_error":"generator produced no status"}\n' \

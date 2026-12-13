@@ -1,3 +1,11 @@
+// SPD-MCU -- minimal JSON DOM: implementation of json.h.
+//
+// Contract lives in json.h (frozen). This file adds nothing to it:
+//   * Type is {NUL,BOOL,NUMBER,STRING,ARRAY,OBJECT}; there is one NUMBER kind
+//     and `integral_` distinguishes an integer spelling from a fractional one;
+//   * every object mutation funnels through setMember() so index_ cannot drift;
+//   * Value owns its children and is non-copyable (no copy ctor/assign here).
+// No exceptions, no RTTI, no throw: parse() reports failure via ParseError.
 #include "json.h"
 
 #include <cmath>
@@ -8,146 +16,189 @@
 namespace spd {
 namespace json {
 
+namespace {
+
+// Decimal digit count for an integer spelling, used only to decide how many
+// bytes a number token may occupy.
+bool isDigitChar(char c) { return c >= '0' && c <= '9'; }
+
+}  // namespace
+
 // ---------------------------------------------------------------------------
-// Value
+// Value: lifetime
 // ---------------------------------------------------------------------------
 
-Value::Value() : type_(Type::Null) {}
+Value::Value() : type_(Type::NUL) {}
+
 Value::Value(Type t) : type_(t) {}
 
-void Value::freeContents() {
+// Frees children without touching the type, so put()/push() can reuse a node
+// after switching its type. Non-copyable by design: no copy ctor or copy
+// assignment is defined here (they are = delete in the header).
+void Value::clearContents() {
     for (Value* v : items_) delete v;
     items_.clear();
     for (Member& m : members_) delete m.val;
     members_.clear();
+    index_.clear();
 }
 
-Value::~Value() { freeContents(); }
+Value::~Value() { clearContents(); }
 
-Value::Value(const Value& o) : type_(Type::Null) { *this = o; }
+// ---------------------------------------------------------------------------
+// Factories -- caller owns the returned pointer.
+// ---------------------------------------------------------------------------
 
-Value& Value::operator=(const Value& o) {
-    if (this == &o) return *this;
-    freeContents();
-    type_ = o.type_;
-    b_ = o.b_;
-    i_ = o.i_;
-    d_ = o.d_;
-    s_ = o.s_;
-    items_.reserve(o.items_.size());
-    for (Value* v : o.items_) items_.push_back(new Value(*v));
-    members_.reserve(o.members_.size());
-    for (const Member& m : o.members_) {
-        Member c;
-        c.key = m.key;
-        c.val = new Value(*m.val);
-        members_.push_back(c);
-    }
-    return *this;
+Value* Value::makeNull() { return new Value(Type::NUL); }
+
+Value* Value::makeBool(bool v) {
+    Value* n = new Value(Type::BOOL);
+    n->b_ = v;
+    return n;
 }
 
-// Java optLong(): a value that cannot be read as a long yields 0, and a
-// fractional double truncates toward zero. Matches org.json's coerce path.
+Value* Value::makeInt(int64_t v) {
+    Value* n = new Value(Type::NUMBER);
+    n->integral_ = true;
+    n->i_ = v;
+    n->d_ = (double)v;
+    return n;
+}
+
+Value* Value::makeDouble(double v) {
+    Value* n = new Value(Type::NUMBER);
+    n->integral_ = false;
+    n->d_ = v;
+    n->i_ = 0;
+    return n;
+}
+
+Value* Value::makeString(const std::string& s) {
+    Value* n = new Value(Type::STRING);
+    n->s_ = s;
+    return n;
+}
+
+Value* Value::makeArray() { return new Value(Type::ARRAY); }
+
+Value* Value::makeObject() { return new Value(Type::OBJECT); }
+
+// ---------------------------------------------------------------------------
+// Scalar reads -- Java opt* semantics: a value of the wrong type reads as the
+// zero of the requested type, never as an error and never by throwing.
+// ---------------------------------------------------------------------------
+
+bool Value::asBool() const { return type_ == Type::BOOL ? b_ : false; }
+
 int64_t Value::asLong() const {
-    switch (type_) {
-        case Type::Int:   return i_;
-        case Type::Float: return (int64_t)d_;  // C++ truncates toward zero too
-        case Type::Bool:  return b_ ? 1 : 0;
-        case Type::String: {
-            if (s_.empty()) return 0;
-            char* end = nullptr;
-            long long v = std::strtoll(s_.c_str(), &end, 10);
-            if (end == s_.c_str()) return 0;
-            return (int64_t)v;
-        }
-        default: return 0;
-    }
+    if (type_ != Type::NUMBER) return 0;
+    if (integral_) return i_;
+    // C++ casts truncate toward zero, which is what Java's (long) cast and
+    // optLong() do; NaN/Inf are undefined in both, so guard them to 0.
+    if (std::isnan(d_) || std::isinf(d_)) return 0;
+    return (int64_t)d_;
 }
 
 double Value::asDouble() const {
-    switch (type_) {
-        case Type::Int:   return (double)i_;
-        case Type::Float: return d_;
-        case Type::Bool:  return b_ ? 1.0 : 0.0;
-        case Type::String: {
-            if (s_.empty()) return 0.0;
-            char* end = nullptr;
-            double v = std::strtod(s_.c_str(), &end);
-            if (end == s_.c_str()) return 0.0;
-            return v;
-        }
-        default: return 0.0;
+    if (type_ != Type::NUMBER) return 0.0;
+    return integral_ ? (double)i_ : d_;
+}
+
+// asString/asFloat are inline in json.h; asString returns s_, which is empty
+// for every non-string node, and makeString is the only way to fill it.
+
+// ---------------------------------------------------------------------------
+// Object mutation. setMember is the ONLY writer of members_ and index_, so the
+// two can never disagree. Callers (put*, find, parser) go through it.
+// ---------------------------------------------------------------------------
+
+void Value::setMember(const std::string& key, Value* v) {
+    if (type_ != Type::OBJECT) {
+        // Switching a scalar/array node into an object: drop what it held.
+        clearContents();
+        type_ = Type::OBJECT;
     }
-}
-
-int Value::objIndex(const std::string& key) const {
-    for (size_t k = 0; k < members_.size(); ++k)
-        if (members_[k].key == key) return (int)k;
-    return -1;
-}
-
-void Value::put(const std::string& key, Value* v) {
-    int idx = objIndex(key);
-    if (idx >= 0) {          // duplicate key: replace in place, keep position
-        delete members_[(size_t)idx].val;
-        members_[(size_t)idx].val = v;
+    auto it = index_.find(key);
+    if (it != index_.end()) {
+        // Overwrite in place: org.json keeps the original insertion position.
+        Member& m = members_[it->second];
+        if (m.val != v) {
+            delete m.val;
+            m.val = v;
+        }
         return;
     }
-    if (type_ != Type::Object) { freeContents(); type_ = Type::Object; }
+    size_t pos = members_.size();
     Member m;
     m.key = key;
     m.val = v;
     members_.push_back(m);
+    index_[key] = pos;
 }
 
-void Value::putBool(const std::string& key, bool v) {
-    Value* n = new Value(Type::Bool);
-    n->b_ = v;
-    put(key, n);
-}
-void Value::putInt(const std::string& key, int64_t v) {
-    Value* n = new Value(Type::Int);
-    n->i_ = v;
-    put(key, n);
-}
-void Value::putFloat(const std::string& key, float v) {
-    Value* n = new Value(Type::Float);
-    n->d_ = (double)v;
-    put(key, n);
-}
-void Value::putDouble(const std::string& key, double v) {
-    Value* n = new Value(Type::Float);
-    n->d_ = v;
-    put(key, n);
-}
+void Value::put(const std::string& key, Value* v) { setMember(key, v); }
+
+void Value::putBool(const std::string& key, bool v) { setMember(key, makeBool(v)); }
+
+void Value::putInt(const std::string& key, int64_t v) { setMember(key, makeInt(v)); }
+
+void Value::putDouble(const std::string& key, double v) { setMember(key, makeDouble(v)); }
+
 void Value::putString(const std::string& key, const std::string& v) {
-    Value* n = new Value(Type::String);
-    n->s_ = v;
-    put(key, n);
+    setMember(key, makeString(v));
 }
-void Value::putNull(const std::string& key) { put(key, new Value(Type::Null)); }
 
-bool Value::has(const std::string& key) const { return objIndex(key) >= 0; }
+void Value::putNull(const std::string& key) { setMember(key, makeNull()); }
 
+// ---------------------------------------------------------------------------
+// Object reads
+// ---------------------------------------------------------------------------
+
+bool Value::has(const std::string& key) const {
+    if (type_ != Type::OBJECT) return false;
+    return index_.find(key) != index_.end();
+}
+
+// Bundle.contains(): true only for a key that exists AND holds JSON null.
 bool Value::isMemberNull(const std::string& key) const {
-    int idx = objIndex(key);
-    return idx >= 0 && members_[(size_t)idx].val->isNull();
+    const Member* m = find(key);
+    return m != nullptr && m->val != nullptr && m->val->isNull();
 }
 
-Value* Value::find(const std::string& key) const {
-    int idx = objIndex(key);
-    return idx < 0 ? nullptr : members_[(size_t)idx].val;
+Member* Value::find(const std::string& key) {
+    if (type_ != Type::OBJECT) return nullptr;
+    auto it = index_.find(key);
+    if (it == index_.end()) return nullptr;
+    return &members_[it->second];
+}
+
+const Member* Value::find(const std::string& key) const {
+    if (type_ != Type::OBJECT) return nullptr;
+    auto it = index_.find(key);
+    if (it == index_.end()) return nullptr;
+    return &members_[it->second];
+}
+
+Value* Value::get(const std::string& key) const {
+    const Member* m = find(key);
+    return m == nullptr ? nullptr : m->val;
 }
 
 bool Value::remove(const std::string& key) {
-    int idx = objIndex(key);
-    if (idx < 0) return false;
-    delete members_[(size_t)idx].val;
-    members_.erase(members_.begin() + idx);
+    if (type_ != Type::OBJECT) return false;
+    auto it = index_.find(key);
+    if (it == index_.end()) return false;
+    size_t pos = it->second;
+    delete members_[pos].val;
+    members_.erase(members_.begin() + (std::ptrdiff_t)pos);
+    // Every member after the hole shifted down by one: rebuild the index from
+    // pos onwards. O(n) with n = size - pos, and keeps it exact.
+    index_.erase(it);
+    for (size_t k = pos; k < members_.size(); ++k) index_[members_[k].key] = k;
     return true;
 }
 
-size_t Value::size() const { return type_ == Type::Object ? members_.size() : 0; }
+size_t Value::size() const { return type_ == Type::OBJECT ? members_.size() : 0; }
 
 std::vector<std::string> Value::keys() const {
     std::vector<std::string> out;
@@ -156,158 +207,22 @@ std::vector<std::string> Value::keys() const {
     return out;
 }
 
+// ---------------------------------------------------------------------------
+// Array mutation / reads
+// ---------------------------------------------------------------------------
+
 void Value::push(Value* v) {
-    if (type_ != Type::Array) { freeContents(); type_ = Type::Array; }
+    if (type_ != Type::ARRAY) {
+        clearContents();
+        type_ = Type::ARRAY;
+    }
     items_.push_back(v);
 }
-void Value::pushInt(int64_t v) {
-    Value* n = new Value(Type::Int);
-    n->i_ = v;
-    push(n);
-}
-void Value::pushFloat(float v) {
-    Value* n = new Value(Type::Float);
-    n->d_ = (double)v;
-    push(n);
-}
-void Value::pushString(const std::string& v) {
-    Value* n = new Value(Type::String);
-    n->s_ = v;
-    push(n);
-}
-Value* Value::at(size_t i) const {
-    return i < items_.size() ? items_[i] : nullptr;
-}
 
-}  // namespace json
-}  // namespace spd
-// Part 2 of json.cpp: number formatting, the writer, and the liberal parser.
-// Split across two translation units in the same module for readability.
-#include "json.h"
+void Value::pushInt(int64_t v) { push(makeInt(v)); }
 
-#include <cmath>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
+void Value::pushDouble(double v) { push(makeDouble(v)); }
 
-namespace spd {
-namespace json {
+void Value::pushString(const std::string& v) { push(makeString(v)); }
 
-// ---------------------------------------------------------------------------
-// Number formatting
-//
-// We want the shortest decimal string that reads back as the exact same value.
-// Rather than relying on std::to_chars (absent from many embedded libcs), we
-// try increasing %g precision until strtod() round-trips. 17 significant digits
-// always suffice for a double, 9 for a float, so the loop is bounded and cheap.
-// ---------------------------------------------------------------------------
-static bool gRoundTrips(const char* buf, double v) {
-    double back = std::strtod(buf, nullptr);
-    if (std::isnan(v)) return std::isnan(back);
-    // Compare bit patterns so -0.0 and 0.0 stay distinct.
-    return std::memcmp(&back, &v, sizeof(double)) == 0;
-}
-
-std::string formatDouble(double v) {
-    if (std::isnan(v) || std::isinf(v)) return "null";  // JSON has no non-finite
-    char buf[40];
-    for (int p = 1; p <= 17; ++p) {
-        std::snprintf(buf, sizeof(buf), "%.*g", p, v);
-        if (gRoundTrips(buf, v)) return std::string(buf);
-    }
-    std::snprintf(buf, sizeof(buf), "%.17g", v);
-    return std::string(buf);
-}
-
-std::string formatFloat(float v) {
-    if (std::isnan(v) || std::isinf(v)) return "null";
-    char buf[40];
-    double dv = (double)v;
-    for (int p = 1; p <= 9; ++p) {
-        std::snprintf(buf, sizeof(buf), "%.*g", p, dv);
-        // Round-trip through float, not double: a float field must survive as a
-        // float. Bit-compare to keep -0.0f distinct.
-        float back = (float)std::strtod(buf, nullptr);
-        if (std::memcmp(&back, &v, sizeof(float)) == 0) return std::string(buf);
-    }
-    std::snprintf(buf, sizeof(buf), "%.9g", dv);
-    return std::string(buf);
-}
-
-// ---------------------------------------------------------------------------
-// Writer -- byte-compatible with org.json's toString() for structure, per
-// board #8 we keep org.json's escaping style because it costs nothing.
-// ---------------------------------------------------------------------------
-static void writeEscaped(std::string& out, const std::string& s) {
-    out.push_back('"');
-    for (unsigned char c : s) {
-        switch (c) {
-            case '"':  out += "\\\""; break;
-            case '\\': out += "\\\\"; break;
-            case '\b': out += "\\b";  break;
-            case '\f': out += "\\f";  break;
-            case '\n': out += "\\n";  break;
-            case '\r': out += "\\r";  break;
-            case '\t': out += "\\t";  break;
-            // org.json additionally escapes the HTML-sensitive trio, and any
-            // other C0 control. Bytes >= 0x80 are emitted raw as UTF-8.
-            case '<':  out += "\\u003c"; break;
-            case '>':  out += "\\u003e"; break;
-            case '&':  out += "\\u0026"; break;
-            default:
-                if (c < 0x20) {
-                    char esc[8];
-                    std::snprintf(esc, sizeof(esc), "\\u%04x", (unsigned)c);
-                    out += esc;
-                } else {
-                    out.push_back((char)c);
-                }
-        }
-    }
-    out.push_back('"');
-}
-
-void Value::dumpTo(std::string& out) const {
-    switch (type_) {
-        case Type::Null:   out += "null"; break;
-        case Type::Bool:   out += b_ ? "true" : "false"; break;
-        case Type::Int: {
-            char buf[24];
-            std::snprintf(buf, sizeof(buf), "%lld", (long long)i_);
-            out += buf;
-            break;
-        }
-        case Type::Float:  out += formatDouble(d_); break;
-        case Type::String: writeEscaped(out, s_); break;
-        case Type::Array: {
-            out.push_back('[');
-            for (size_t k = 0; k < items_.size(); ++k) {
-                if (k) out.push_back(',');
-                items_[k]->dumpTo(out);
-            }
-            out.push_back(']');
-            break;
-        }
-        case Type::Object: {
-            out.push_back('{');
-            for (size_t k = 0; k < members_.size(); ++k) {
-                if (k) out.push_back(',');
-                writeEscaped(out, members_[k].key);
-                out.push_back(':');
-                members_[k].val->dumpTo(out);
-            }
-            out.push_back('}');
-            break;
-        }
-    }
-}
-
-std::string Value::dump() const {
-    std::string out;
-    dumpTo(out);
-    return out;
-}
-
-}  // namespace json
-}  // namespace spd
-
+Value* Value::at(size_t i) const { return i < items_.size() ? items_[i] : nullptr; }

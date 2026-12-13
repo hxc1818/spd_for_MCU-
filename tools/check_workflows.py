@@ -155,6 +155,42 @@ for name in ('pc.yml', 'pico.yml'):
                             f"{name}:{jname}: checkout uses 'submodules' but "
                             "the repo has no .gitmodules")
 
+    # ------------------------------------------------------------------
+    # `cp -f "$d"/*.log  <file>` is wrong unless the glob matches exactly one
+    # file: cp refuses with 2+ ("target is not a directory") and creates
+    # nothing with 0. Behind `|| true` and a pre-created `: > dest`, that
+    # leaves a 0-byte file that looks like a successful capture. This is what
+    # made pico/build.log empty on every run.
+    # Only real command lines are inspected: comments are stripped first so
+    # this document cannot trip it.
+    # ------------------------------------------------------------------
+    code_lines = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        stripped = line.lstrip()
+        if stripped.startswith('#'):
+            continue
+        # drop trailing shell comments too
+        code_lines.append(re.sub(r'\s+#.*$', '', line))
+    cp_glob = re.compile(
+        r'\bcp\s+(?:-[a-zA-Z]+\s+)*["\']?[^"\'\s]*\*[^"\'\s]*["\']?\s+'
+        r'(?:"?[^"\s]*\.(?:log|txt|json|md)"?)\s*(?:$|2>|\|)')
+    for line in code_lines:
+        if cp_glob.search(line):
+            problems.append(
+                f"{name}: `cp <glob> <file>` in a shell step - with 0 or 2+ "
+                "matches this silently leaves an empty/pre-existing file. "
+                "Concatenate with a for-loop instead.")
+            break
+
+    # Capture must be shell-level, not a cp after the fact.
+    if 'tee -a out/' not in text and 'tee -a artifacts/' not in text:
+        problems.append(f"{name}: build output is not teed at the shell level, "
+                        "so a failing step leaves no log")
+
+    # A breadcrumb written before anything else runs.
+    if name == 'pico.yml' and 'pico job started' not in text:
+        problems.append(f"{name}: no start-of-job breadcrumb in the build log")
+
 # ---- the two workflows must publish disjoint, documented paths ----------
 # Format-tolerant: the invocation is wrapped across lines in both files.
 for name, want in (('pc.yml', ['pc', 'report.md', 'status.json']),

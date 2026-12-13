@@ -48,10 +48,40 @@ FORBIDDEN_TOKEN = re.compile(
 
 
 def strip_cmake_comments_and_strings(line: str) -> str:
-    """Remove # comments and double-quoted strings from one CMake line."""
-    line = re.sub(r'#.*$', '', line)
-    line = re.sub(r'"[^"]*"', '""', line)
-    return line
+    """Remove # comments and double-quoted strings from one CMake line.
+
+    Order matters and a naive two-pass regex gets it wrong: `#` inside a quoted
+    string is NOT a comment start. In this very project,
+
+        REGEX "^[ \\t]*#define[ \\t]+PICO_FLASH_SIZE_BYTES")
+
+    truncated at `#define` if comments are stripped first, which dropped the
+    closing paren and produced a phantom "unbalanced parentheses" failure. So
+    this walks the line with a real (if tiny) state machine.
+    """
+    out: list[str] = []
+    in_string = False
+    i = 0
+    while i < len(line):
+        ch = line[i]
+        if in_string:
+            if ch == '\\':          # escaped character inside a string
+                i += 2
+                continue
+            if ch == '"':
+                in_string = False
+                out.append('""')    # keep a placeholder for the string
+            i += 1
+            continue
+        if ch == '#':               # comment starts only outside a string
+            break
+        if ch == '"':
+            in_string = True
+            i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return ''.join(out)
 
 
 def strip_c_comments(text: str) -> str:

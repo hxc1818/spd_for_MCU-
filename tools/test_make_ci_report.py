@@ -1,5 +1,6 @@
 """Fixture test for tools/make_ci_report.py against a realistic failing build."""
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -108,6 +109,53 @@ def main():
         print(f"{'PASS' if ok else 'FAIL'}  missing dir tolerated")
         if not ok:
             failures += 1
+
+    # ---- SHA provenance -------------------------------------------------
+    # A stale branch looks identical to a fresh one. If the SHA recorded in the
+    # artifacts differs from the SHA the report is generated from, the report
+    # must say so loudly at the top.
+    def run_with_sha(log_text, env_sha):
+        t = tempfile.mkdtemp()
+        art = Path(t) / 'a'
+        (art / 'pc').mkdir(parents=True)
+        (art / 'pc' / 'build.log').write_text(log_text)
+        env = dict(os.environ)
+        env['GITHUB_SHA'] = env_sha
+        r = subprocess.run([sys.executable, str(TOOL), str(art)],
+                           capture_output=True, text=True, env=env)
+        return r.stdout, t
+
+    import shutil as _sh
+    # matching SHA: no warning
+    out, t = run_with_sha("commit: aaaaaaaaaaaaaaaa\nconfigure ok\n",
+                          'aaaaaaaaaaaaaaaa')
+    ok = '[!WARNING]' not in out and 'same' in out
+    print(f"{'PASS' if ok else 'FAIL'}  matching SHA -> no warning")
+    if not ok:
+        failures += 1
+        print(out[:400])
+    _sh.rmtree(t, ignore_errors=True)
+
+    # differing SHA: warning at the very top
+    out, t = run_with_sha("commit: bbbbbbbbbbbbbbbb\nconfigure ok\n",
+                          'aaaaaaaaaaaaaaaa')
+    ok = ('[!WARNING]' in out
+          and 'DIFFERENT' in out
+          and out.index('[!WARNING]') < out.index('# spd_mcu CI report'))
+    print(f"{'PASS' if ok else 'FAIL'}  differing SHA -> banner above the title")
+    if not ok:
+        failures += 1
+        print(out[:600])
+    _sh.rmtree(t, ignore_errors=True)
+
+    # abbreviated SHA must still count as a match
+    out, t = run_with_sha("commit: aaaaaaaa\nconfigure ok\n",
+                          'aaaaaaaaaaaaaaaa')
+    ok = '[!WARNING]' not in out
+    print(f"{'PASS' if ok else 'FAIL'}  abbreviated SHA matches")
+    if not ok:
+        failures += 1
+    _sh.rmtree(t, ignore_errors=True)
 
     print()
     if failures:
