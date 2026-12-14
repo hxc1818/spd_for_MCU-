@@ -29,7 +29,6 @@ const char* const BOOST = "boost";
 const char* const LEFT = "left";
 
 // Java's Talent.STRENGTHENING_MEAL, read through Hero::pointsInTalent.
-const char* const kStrengtheningMeal = "STRENGTHENING_MEAL";
 
 // Java int multiplication wraps on overflow; signed C++ overflow is UB.
 // This is the exact two's-complement product Java computes.
@@ -70,7 +69,9 @@ void PhysicalEmpower::tintIcon(watabou::noosa::Image& icon) {
 // Java (:47-51), with the no-hero reduction documented in the header.
 float PhysicalEmpower::iconFadePercent() {
 	const int32_t points =
-		Dungeon::hero ? Dungeon::hero->pointsInTalent(kStrengtheningMeal) : 0;
+		Dungeon::hero
+			? Dungeon::hero->pointsInTalent(hero::Talent::STRENGTHENING_MEAL)
+			: 0;
 	const int32_t maxInt = 1 + points;
 	const float max = static_cast<float>(maxInt);
 	return Math::max(0.0f, (max - static_cast<float>(left)) / max);

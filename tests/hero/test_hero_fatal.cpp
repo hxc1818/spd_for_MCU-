@@ -14,8 +14,7 @@
 //   * attack-skill        -- the combat family;
 //   * operate-complete    -- keys/notes/level edits;
 //   * visible-empty       -- index % 0 on an empty visible list;
-//   * restore-ability     -- a save carrying an ArmorAbility;
-//   * restore-talents     -- a save carrying real talent points;
+//   * restore-ability     -- a save carrying an unported ArmorAbility subclass;
 //   * belongings-restore-ring -- a save carrying an unported Ring slot;
 //   * earn-exp-level      -- the level-up tail (Badges);
 //   * preview             -- GamesInProgress::Info;
@@ -104,16 +103,11 @@ void caseVisibleEmpty() {
 void caseRestoreAbility() {
 	hero::Hero h;
 	spd::Bundle bundle;
-	bundle.putString("armorAbility", "anything");
-	h.restoreFromBundle(bundle);
-}
-
-void caseRestoreTalents() {
-	hero::Hero h;
-	spd::Bundle bundle;
-	spd::Bundle tier;
-	tier.putInt("some_talent", 1);
-	bundle.putBundle("talents_tier_1", tier);
+	spd::Bundle ability;
+	ability.putString("__className",
+	                  "com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+	                  "abilities.warrior.HeroicLeap");
+	bundle.putBundle("armorAbility", ability);
 	h.restoreFromBundle(bundle);
 }
 
@@ -172,7 +166,6 @@ const Case kCases[] = {
 	{"operate-complete", caseOperateComplete},
 	{"visible-empty", caseVisibleEmpty},
 	{"restore-ability", caseRestoreAbility},
-	{"restore-talents", caseRestoreTalents},
 	{"belongings-restore-ring", caseBelongingsRestoreRing},
 	{"earn-exp-level", caseEarnExpLevel},
 	{"preview", casePreview},

@@ -14,6 +14,9 @@
 //     empty backpack, the iterator and its Java index-based remove() quirk.
 //  5. Hero save: exact key list and key order, values, round-trip, and the
 //     missing-key defaults (including getEnum's first-constant fallback).
+//     Talent points are part of the save now: the four tier bundles and the
+//     replacements bundle are written even when empty, and a restored hero
+//     rebuilds its tiers and drops talents that are not in its class's tiers.
 //  6. spendAndNext/spendAndNextConstant time math as raw float bits.
 //  7. act()'s paralysed and resting branches (time spent, flags), and the
 //     curAction=Move dispatch into actMove().
@@ -45,6 +48,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -386,6 +390,11 @@ void testBelongings() {
 void testSave() {
 	testhero::resetWorld();
 	testhero::TestHero h;
+	// Talent.initClassTalents fills the four tier maps; Java's Hero always has
+	// them by the time it is saved (HeroClass.initHero), and
+	// Talent.storeTalentsInBundle indexes all four.
+	hero::talent::initClassTalents(h);
+	h.upgradeTalent(hero::Talent::CACHED_RATIONS);
 
 	spd::Bundle bundle;
 	h.storeInBundle(bundle);
@@ -394,7 +403,8 @@ void testSave() {
 	const std::vector<std::string> want = {
 		"time",       "id",       "pos",       "prev_pos",
 		"HP",         "HT",       "buffs",     "class",
-		"subClass",   "attackSkill", "defenseSkill",
+		"subClass",   "talents_tier_1", "talents_tier_2", "talents_tier_3",
+		"talents_tier_4", "replacements", "attackSkill", "defenseSkill",
 		"STR",        "STR_BONUS", "lvl",      "exp",
 		"htboost"};
 	++g_checks;
@@ -420,6 +430,12 @@ void testSave() {
 	checkEq(bundle.getInt("htboost"), 0, "save htboost");
 	checkEq(bundle.getInt("HP"), 20, "save HP");
 	checkEq(bundle.getInt("HT"), 20, "save HT");
+	checkEq(bundle.getBundle("talents_tier_1").getInt("CACHED_RATIONS"), 1,
+	        "save talent points");
+	check(bundle.getBundle("talents_tier_2").getKeys().empty(),
+	      "empty tier 2 bundle is still written");
+	check(bundle.getBundle("replacements").getKeys().empty(),
+	      "empty replacements bundle is still written");
 
 	// Round-trip.
 	h.lvl = 4;
@@ -427,6 +443,10 @@ void testSave() {
 	h.HTBoost = 3;
 	h.heroClass = HeroClass::HUNTRESS;
 	h.subClass = HeroSubClass::SNIPER;
+	// Re-init for the new class, then put one point in a Huntress T1 talent.
+	h.talents.clear();
+	hero::talent::initClassTalents(h);
+	h.upgradeTalent(hero::Talent::NATURES_BOUNTY);
 	h.attackSkill_ = 13;
 	h.defenseSkill_ = 8;
 	h.STR_ = 12;
@@ -456,6 +476,11 @@ void testSave() {
 	checkEq(restored.HT, 35, "restore HT");
 	checkEq(restored.pos, 27, "restore pos");
 	checkEq(restored.previousPos, 26, "restore previousPos");
+	checkEq(restored.talents.size(), 4, "restore rebuilds four talent tiers");
+	checkEq(restored.pointsInTalent(hero::Talent::NATURES_BOUNTY), 1,
+	        "restore talent points");
+	checkEq(restored.pointsInTalent(hero::Talent::CACHED_RATIONS), 0,
+	        "restore drops a talent not in the class's tiers");
 
 	// Missing keys: Java's getInt/getEnum defaults, not the field defaults.
 	testhero::TestHero fresh;

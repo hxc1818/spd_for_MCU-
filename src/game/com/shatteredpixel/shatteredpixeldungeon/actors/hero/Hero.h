@@ -68,11 +68,13 @@
 //   * interact/talk/read/use and every scene/window action -- UI.
 //
 // SEAMS (documented reductions, not silent no-ops):
-//   * talents: Talent is unported. pointsInTalent() answers the only
-//     representable state (no talents, Java's empty-map answer 0) and
-//     restoreFromBundle() refuses a save that carries real talent points.
-//   * armorAbility: ArmorAbility is unported, so the slot is a Ref to a
-//     forward-declared class, always empty; storing/restoring one refuses.
+//   * talents: the Talent enum, its table, the nested trackers and the
+//     init/save/restore code are ported (Talent.h). The hook branches that
+//     need unported items/buffs refuse loudly, and Hero::bonusTalentPoints
+//     refuses when a Divine Inspiration tracker is attached.
+//   * armorAbility: the ArmorAbility BASE is ported (ArmorAbility.h), but no
+//     concrete ability is, so the slot stays empty; a save entry is restored
+//     through the registry, which aborts for the unported concrete class.
 //   * Dungeon.hero: Dungeon::heroChar() is the Char-level seam (Dungeon.h).
 //     This class does not install it -- the owner of the hero (a test today,
 //     Dungeon::init later) does. Tests also install Actor::setHeroProvider /
@@ -103,6 +105,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 
 namespace spd {
 namespace game {
@@ -122,10 +125,9 @@ class Mob;
 
 namespace hero {
 
-// Unported dependencies of Hero.java, forward-declared in their Java
-// packages. They are only ever named by stubs and Refs here.
+namespace abilities {
 class ArmorAbility;
-class Talent;
+}  // namespace abilities
 
 class Hero : public Char {
 public:
@@ -143,9 +145,18 @@ public:
 	HeroClass heroClass = HeroClass::ROGUE;
 	HeroSubClass subClass = HeroSubClass::NONE;
 
-	// Java: public ArmorAbility armorAbility = null; (:215). Unported type:
-	// always empty in this build.
-	spd::Ref<ArmorAbility> armorAbility;
+	// Java: public ArmorAbility armorAbility = null; (:215). The base class is
+	// ported (abilities/ArmorAbility.h) but no concrete ability is, so this
+	// is always empty in this build.
+	spd::Ref<abilities::ArmorAbility> armorAbility;
+
+	// Java: public ArrayList<LinkedHashMap<Talent, Integer>> talents = new
+	// ArrayList<>(); (:216) and
+	// public LinkedHashMap<Talent, Talent> metamorphedTalents = new
+	// LinkedHashMap<>(); (:217). Filled by Talent::initClassTalents and
+	// friends; Talent::store/restoreTalentsFromBundle persist them.
+	spd::ArrayList<spd::LinkedHashMap<Talent, int32_t>> talents;
+	spd::LinkedHashMap<Talent, Talent> metamorphedTalents;
 
 	// Java: private int attackSkill = 10; (:219)
 	int32_t attackSkill_ = 10;
@@ -219,12 +230,18 @@ public:
 	static void preview(spd::Bundle& bundle);
 
 	// -----------------------------------------------------------------
-	// Talents (:367-420) -- SEAM. Talent is unported; the only representable
-	// state is an empty talent map, whose Java answers are 0/false. The save
-	// layer refuses a bundle with real talent points.
+	// Talents (:367-420).
 	// -----------------------------------------------------------------
-	bool hasTalent(const char* talentName);
-	int32_t pointsInTalent(const char* talentName);
+	bool hasTalent(Talent talent) const;
+	int32_t pointsInTalent(Talent talent) const;
+	// Java: public void upgradeTalent(Talent talent) (:381-389).
+	void upgradeTalent(Talent talent);
+	// Java: public int talentPointsSpent(int tier) (:391-397).
+	int32_t talentPointsSpent(int32_t tier) const;
+	// Java: public int talentPointsAvailable(int tier) (:399-407).
+	int32_t talentPointsAvailable(int32_t tier) const;
+	// Java: public int bonusTalentPoints(int tier) (:409-419).
+	int32_t bonusTalentPoints(int32_t tier) const;
 
 	// -----------------------------------------------------------------
 	// Identity (:422-424).
