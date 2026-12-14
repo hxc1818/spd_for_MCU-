@@ -1,0 +1,133 @@
+// SPD-MCU -- port of
+// com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene (SPN v4.0.3).
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/
+//   GameScene.java
+//
+// WHAT THIS IS
+//   The M1 skeleton of the in-game screen: the ordered scene groups
+//   (terrain, heaps, mobs, effects, ui), a deterministic placeholder tilemap,
+//   a hero marker, a small HUD, the modal Window helpers, and the scene
+//   lifecycle (create/update/destroy/onBackPressed).
+//
+// PORT NOTES
+//   * Java bails out through TitleScene.class. There is no TitleScene in this
+//     tree, so the fallback is a factory seam (setFallbackSceneFactory) with
+//     no dependency on any concrete scene class.
+//   * The tilemap is one Image over a procedurally filled Bitmap. Java's
+//     DungeonTerrainTilemap / walls / fog / occlusion stack is not ported;
+//     updateMap() rebuilds the placeholder from Level::map.
+//   * flash() records the colour and counts calls instead of fading: Java
+//     posts the fade to the render thread, and the M1 visual layer has no
+//     flash overlay yet.
+//   * Java's ready() touches the cell selector and quickslots. The port has
+//     neither, so ready() marks the scene input-ready and isReady() reports
+//     that flag.
+#pragma once
+
+#include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
+#include "game/com/watabou/noosa/BitmapText.h"
+#include "game/com/watabou/noosa/ColorBlock.h"
+#include "game/com/watabou/noosa/Group.h"
+#include "game/com/watabou/noosa/Image.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace scenes {
+
+class GameScene : public PixelScene {
+public:
+	// Edge length in pixels of one placeholder tilemap cell. Java's
+	// DungeonTilemap.SIZE is 16; the M1 placeholder is a compact 8 so the
+	// whole level fits the 480x320 target.
+	static constexpr int TILE_PX = 8;
+
+	// Java: static GameScene scene; (:159). The single active instance, the
+	// same "one scene" assumption PixelScene::uiCamera makes.
+	inline static GameScene* scene = nullptr;
+
+	// Java selects the scene with TitleScene.class. C++ has no reflection:
+	// this factory builds a fresh GameScene for Game::SceneFactory.
+	static spd::Ref<watabou::noosa::Scene> createScene();
+
+	// The scene installed when create() finds no hero/level (Java's
+	// switchNoFade(TitleScene.class)). nullptr means "stay on the empty
+	// scene"; the caller owns the returned factory's lifetime.
+	static void setFallbackSceneFactory(watabou::noosa::Game::SceneFactory factory);
+	static watabou::noosa::Game::SceneFactory fallbackSceneFactory();
+
+	// The ordered draw layers, back to front. Java has many more groups; M1
+	// keeps exactly the ones the skeleton uses.
+	spd::Ref<watabou::noosa::Group> terrain;
+	spd::Ref<watabou::noosa::Group> heaps;
+	spd::Ref<watabou::noosa::Group> mobs;
+	spd::Ref<watabou::noosa::Group> effects;
+	spd::Ref<watabou::noosa::Group> uiGroup;
+
+	// Java: public static void show(Window wnd) (:1416-1438). The offset
+	// inheritance from an inventory pane is not ported.
+	static void show(const spd::Ref<ui::Window>& wnd);
+	// Java: public static boolean showingWindow() (:1440-1448).
+	static bool showingWindow();
+
+	// Java: public static void ready() (:1707-1716). M1 seam: the cell
+	// selector, quickslots and toolbar of the Java body are unported, so this
+	// only flips the ready flag that isReady() reports.
+	static void ready();
+	static bool isReady();
+
+	// Java: public static void flash(int color) (:1524-1545). M1 visual
+	// seam: records the colour and counts the request; no fade is added.
+	static void flash(int col);
+
+	// Java: public static void updateMap() / updateMap(int cell)
+	// (:1373-1402). Marks the placeholder tilemap for a rebuild on the next
+	// update(); the per-cell variant accepts Java's cell argument but the
+	// placeholder rebuilds the whole map.
+	static void updateMap();
+	static void updateMap(int cell);
+
+	int flashCount() const;
+	int lastFlashColor() const;
+
+	// Java: public void create() (:221-779) / update() (:851-946) /
+	// destroy() (:781-797) / onBackPressed() (:1032-1037).
+	void create() override;
+	void update() override;
+	void destroy() override;
+
+protected:
+	void onBackPressed() override;
+
+private:
+	// Paints Level::map into the placeholder Bitmap (TILE_PX cells) and
+	// installs/replaces the Image texture.
+	void rebuildTilemap();
+	void updateHeroMarker();
+	void updateHud();
+
+	inline static watabou::noosa::Game::SceneFactory fallbackSceneFactory_ =
+	    nullptr;
+	inline static bool ready_ = false;
+
+	spd::Ref<watabou::noosa::Image> tilemap_;
+	spd::Ref<watabou::noosa::ColorBlock> heroMarker_;
+	spd::Ref<watabou::noosa::BitmapText> hudText_;
+
+	bool mapDirty_ = true;
+	int flashCount_ = 0;
+	int lastFlashColor_ = 0;
+};
+
+}  // namespace scenes
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
