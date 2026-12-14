@@ -4,8 +4,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.h"
 
 #include <cstdint>
+#include <cstring>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/watabou/utils/Random.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
@@ -22,6 +25,7 @@ namespace standard {
 namespace exit {
 
 using spd::game::com::watabou::utils::Point;
+using spd::game::com::watabou::utils::Random;
 
 using painters::Painter;
 
@@ -81,11 +85,90 @@ bool ExitRoom::canPlaceCharacter(const Point& p, Level& l) const {
 }
 
 // Java: public static StandardRoom createExit() (:121-123)
+//
+// The table and per-depth chance rows are Java's verbatim. Every concrete
+// exit variant is still unported, so any selection aborts with the variant's
+// exact Java name (never a silent fallback to the plain ExitRoom, which is not
+// in the table).
 StandardRoom* ExitRoom::createExit() {
-	unportedMethod(
-		"ExitRoom::createExit",
-		"the concrete exit room table (none of the exit variants are ported "
-		"yet), Dungeon.depth-dependent selection and Reflection");
+	static const char* const kRoomNames[] = {
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.WaterBridgeExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoPatchExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RingExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleBasinExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoLineExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ChasmBridgeExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.PillarsExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CellBlockExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CaveExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoBridgeExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CavesFissureExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleWallExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.HallwayExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.StatuesExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.LibraryHallExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.LibraryRingExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoPatchExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RuinsExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ChasmExitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RitualExitRoom",
+	};
+	static_assert(sizeof(kRoomNames) / sizeof(kRoomNames[0]) == 20,
+	              "ExitRoom.createExit table must match the Java list");
+
+	static const float e1[] = {4, 3, 0, 0, 0, 0, 0, 0, 0, 0,
+	                          0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+	static const float e2[] = {4, 3, 2, 1, 0, 0, 0, 0, 0, 0,
+	                          0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+	static const float e6[] = {0, 0, 0, 0, 4, 3, 2, 1, 0, 0,
+	                          0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+	static const float e11[] = {0, 0, 0, 0, 0, 0, 0, 0, 4, 3,
+	                           2, 1, 0, 0, 0, 0, 0, 0, 0, 0};
+	static const float e16[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	                           0, 0, 4, 3, 2, 1, 0, 0, 0, 0};
+	static const float e21[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	                           0, 0, 0, 0, 0, 0, 4, 3, 2, 1};
+	static const float* const kRows[27] = {
+		nullptr, e1, e2, e2, e2, e2,  // 0-5
+		e6, e6, e6, e6, e6, e11,      // 6-11
+		e11, e11, e11, e11, e16, e16, // 12-17
+		e16, e16, e16, e21, e21, e21, // 18-23
+		e21, e21, e21,               // 24-26
+	};
+
+	const int depth = Dungeon::depth;
+	if (depth < 0 || depth >= 27) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "ExitRoom::createExit(): depth %d", depth);
+	}
+	const float* const row = kRows[depth];
+	if (row == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"ExitRoom::createExit(): no chance table for depth %d", depth);
+	}
+	const int index = Random::chances(row, 20);
+	if (index < 0) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "ExitRoom::createExit(): chances() = %d", index);
+	}
+	const char* const javaName = kRoomNames[index];
+
+	spd::Class* const cls = spd::findClass(javaName);
+	if (cls == nullptr) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"ExitRoom::createExit() selected unported room class %s "
+			"(depth %d, index %d)", javaName, depth, index);
+	}
+	spd::Bundlable* const raw = cls->factory();
+	if (raw == nullptr || std::strcmp(raw->javaClassName(), javaName) != 0) {
+		spd::throwJavaException(
+			"ClassCastException",
+			"ExitRoom::createExit(): registry entry %s built %s", javaName,
+			raw == nullptr ? "null" : raw->javaClassName());
+	}
+	return static_cast<StandardRoom*>(raw);
 }
 
 const char* ExitRoom::javaClassName() const {

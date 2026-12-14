@@ -1,0 +1,722 @@
+# Generator golden for tests/levelgen/test_generator.cpp.
+# Generated from the UNMODIFIED upstream Generator.java -- do not edit by hand.
+CATEGORY 0 TRINKET 0 0 com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket
+CLASSCOUNT 17
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.RatSkull
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ParchmentScrap
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.PetrifiedSeed
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ExoticCrystals
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MossyClump
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.DimensionalSundial
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ThirteenLeafClover
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.TrapMechanism
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MimicTooth
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.WondrousResin
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.EyeOfNewt
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.SaltCube
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.VialOfBlood
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ShardOfOblivion
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ChaoticCenser
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.FerretTuft
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.trinkets.CrackedSpyglass
+PROBS 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216
+DEFAULTS 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216
+DEFAULTS2 null
+TOTAL null
+CATEGORY 1 WEAPON 1073741824 1073741824 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon
+CLASSCOUNT 0
+PROBS
+DEFAULTS null
+DEFAULTS2 null
+TOTAL null
+CATEGORY 2 WEP_T1 0 0 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon
+CLASSCOUNT 6
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WornShortsword
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dagger
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Gloves
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Rapier
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Cudgel
+PROBS 1073741824 0 1073741824 1073741824 1073741824 1073741824
+DEFAULTS 1073741824 0 1073741824 1073741824 1073741824 1073741824
+DEFAULTS2 null
+TOTAL null
+CATEGORY 3 WEP_T2 0 0 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon
+CLASSCOUNT 7
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Shortsword
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.HandAxe
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Spear
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dirk
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sickle
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe
+PROBS 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 0
+DEFAULTS 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 0
+DEFAULTS2 null
+TOTAL null
+CATEGORY 4 WEP_T3 0 0 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon
+CLASSCOUNT 6
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sword
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Mace
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sai
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Whip
+PROBS 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824
+DEFAULTS 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824
+DEFAULTS2 null
+TOTAL null
+CATEGORY 5 WEP_T4 0 0 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon
+CLASSCOUNT 7
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Longsword
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.BattleAxe
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Flail
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RunicBlade
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.AssassinsBlade
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Katana
+PROBS 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824
+DEFAULTS 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824
+DEFAULTS2 null
+TOTAL null
+CATEGORY 6 WEP_T5 0 0 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon
+CLASSCOUNT 7
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarHammer
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Glaive
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greataxe
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatshield
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Gauntlet
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarScythe
+PROBS 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824
+DEFAULTS 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824
+DEFAULTS2 null
+TOTAL null
+CATEGORY 7 ARMOR 1073741824 1065353216 com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor
+CLASSCOUNT 11
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.armor.WarriorArmor
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.armor.MageArmor
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.armor.RogueArmor
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.armor.HuntressArmor
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.armor.DuelistArmor
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.armor.ClericArmor
+PROBS 1065353216 1065353216 1065353216 1065353216 1065353216 0 0 0 0 0 0
+DEFAULTS null
+DEFAULTS2 null
+TOTAL null
+CATEGORY 8 MISSILE 1065353216 1073741824 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon
+CLASSCOUNT 0
+PROBS
+DEFAULTS null
+DEFAULTS2 null
+TOTAL null
+CATEGORY 9 MIS_T1 0 0 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon
+CLASSCOUNT 4
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingStone
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingKnife
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpike
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart
+PROBS 1077936128 1077936128 1077936128 0
+DEFAULTS 1077936128 1077936128 1077936128 0
+DEFAULTS2 null
+TOTAL null
+CATEGORY 10 MIS_T2 0 0 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon
+CLASSCOUNT 3
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.FishingSpear
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingClub
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Shuriken
+PROBS 1077936128 1077936128 1077936128
+DEFAULTS 1077936128 1077936128 1077936128
+DEFAULTS2 null
+TOTAL null
+CATEGORY 11 MIS_T3 0 0 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon
+CLASSCOUNT 3
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpear
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Kunai
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Bolas
+PROBS 1077936128 1077936128 1077936128
+DEFAULTS 1077936128 1077936128 1077936128
+DEFAULTS2 null
+TOTAL null
+CATEGORY 12 MIS_T4 0 0 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon
+CLASSCOUNT 3
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Javelin
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Tomahawk
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.HeavyBoomerang
+PROBS 1077936128 1077936128 1077936128
+DEFAULTS 1077936128 1077936128 1077936128
+DEFAULTS2 null
+TOTAL null
+CATEGORY 13 MIS_T5 0 0 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon
+CLASSCOUNT 3
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingHammer
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ForceCube
+PROBS 1077936128 1077936128 1077936128
+DEFAULTS 1077936128 1077936128 1077936128
+DEFAULTS2 null
+TOTAL null
+CATEGORY 14 WAND 1065353216 1065353216 com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand
+CLASSCOUNT 13
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLightning
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfDisintegration
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFireblast
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorrosion
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFrost
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfPrismaticLight
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfTransfusion
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorruption
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth
+PROBS 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128
+DEFAULTS 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128
+DEFAULTS2 null
+TOTAL null
+CATEGORY 15 RING 1065353216 0 com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring
+CLASSCOUNT 12
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfAccuracy
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfElements
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEvasion
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfForce
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfFuror
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfHaste
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfMight
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfSharpshooting
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth
+PROBS 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128
+DEFAULTS 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128 1077936128
+DEFAULTS2 null
+TOTAL null
+CATEGORY 16 ARTIFACT 0 1065353216 com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact
+CLASSCOUNT 13
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.artifacts.AlchemistsToolkit
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.artifacts.ChaliceOfBlood
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.artifacts.EtherealChains
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HornOfPlenty
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MasterThievesArmband
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.artifacts.SandalsOfNature
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.artifacts.SkeletonKey
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.artifacts.UnstableSpellbook
+PROBS 1065353216 1065353216 0 1065353216 1065353216 0 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216
+DEFAULTS 1065353216 1065353216 0 1065353216 1065353216 0 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216
+DEFAULTS2 null
+TOTAL null
+CATEGORY 17 FOOD 0 0 com.shatteredpixel.shatteredpixeldungeon.items.food.Food
+CLASSCOUNT 3
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.food.Food
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.food.Pasty
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat
+PROBS 1082130432 1065353216 0
+DEFAULTS 1082130432 1065353216 0
+DEFAULTS2 null
+TOTAL null
+CATEGORY 18 POTION 1090519040 1090519040 com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion
+CLASSCOUNT 12
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfStrength
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfToxicGas
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLevitation
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfParalyticGas
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience
+PROBS 0 1077936128 1073741824 1065353216 1073741824 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216
+DEFAULTS 0 1077936128 1073741824 1065353216 1073741824 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216
+DEFAULTS2 0 1077936128 1073741824 1073741824 1065353216 1073741824 1065353216 1065353216 1065353216 1065353216 1065353216 0
+TOTAL 0 1086324736 1082130432 1077936128 1077936128 1077936128 1073741824 1073741824 1073741824 1073741824 1073741824 1065353216
+CATEGORY 19 SEED 1065353216 1065353216 com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed
+CLASSCOUNT 12
+CLASS com.shatteredpixel.shatteredpixeldungeon.plants.Rotberry$Seed
+CLASS com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass$Seed
+CLASS com.shatteredpixel.shatteredpixeldungeon.plants.Fadeleaf$Seed
+CLASS com.shatteredpixel.shatteredpixeldungeon.plants.Icecap$Seed
+CLASS com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom$Seed
+CLASS com.shatteredpixel.shatteredpixeldungeon.plants.Sorrowmoss$Seed
+CLASS com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle$Seed
+CLASS com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed$Seed
+CLASS com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine$Seed
+CLASS com.shatteredpixel.shatteredpixeldungeon.plants.Earthroot$Seed
+CLASS com.shatteredpixel.shatteredpixeldungeon.plants.Mageroyal$Seed
+CLASS com.shatteredpixel.shatteredpixeldungeon.plants.Starflower$Seed
+PROBS 0 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1065353216
+DEFAULTS 0 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1065353216
+DEFAULTS2 null
+TOTAL null
+CATEGORY 20 SCROLL 1090519040 1090519040 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll
+CLASSCOUNT 12
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMirrorImage
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRage
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTerror
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTransmutation
+PROBS 0 1077936128 1073741824 1065353216 1073741824 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216
+DEFAULTS 0 1077936128 1073741824 1065353216 1073741824 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216 1065353216
+DEFAULTS2 0 1077936128 1073741824 1073741824 1065353216 1073741824 1065353216 1065353216 1065353216 1065353216 1065353216 0
+TOTAL 0 1086324736 1082130432 1077936128 1077936128 1077936128 1073741824 1073741824 1073741824 1073741824 1073741824 1065353216
+CATEGORY 21 STONE 1065353216 1065353216 com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone
+CLASSCOUNT 12
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfEnchantment
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfIntuition
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfDetectMagic
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfFlock
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfShock
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfBlink
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfDeepSleep
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfClairvoyance
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfAggression
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfBlast
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfFear
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfAugmentation
+PROBS 0 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 0
+DEFAULTS 0 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 0
+DEFAULTS2 null
+TOTAL null
+CATEGORY 22 GOLD 1092616192 1092616192 com.shatteredpixel.shatteredpixeldungeon.items.Gold
+CLASSCOUNT 1
+CLASS com.shatteredpixel.shatteredpixeldungeon.items.Gold
+PROBS 1065353216
+DEFAULTS null
+DEFAULTS2 null
+TOTAL null
+TRACE_RANDOM DEPTH 1
+DRAW 0 com.shatteredpixel.shatteredpixeldungeon.items.Gold 3411566664414274257
+DRAW 1 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -2407322923345856764
+DRAW 2 com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor 7851809983206332206
+DRAW 3 com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass$Seed 7740780854298774619
+DRAW 4 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility 1880440245220014418
+DRAW 5 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -2517518471522511726
+DRAW 6 com.shatteredpixel.shatteredpixeldungeon.items.Gold -2577788595688820886
+DRAW 7 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse 2708113373889000418
+DRAW 8 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost 2767962040569619433
+DRAW 9 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision -5779390352800482584
+DRAW 10 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby -3900973672193770314
+DRAW 11 com.shatteredpixel.shatteredpixeldungeon.items.artifacts.SandalsOfNature 6699276466182649344
+DRAW 12 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse 1221722375133308582
+DRAW 13 com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfDeepSleep 3550123712787382790
+DRAW 14 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution 6348632900059931073
+DRAW 15 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar -239836972380309339
+DRAW 16 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.HandAxe -5798785870165088637
+DRAW 17 com.shatteredpixel.shatteredpixeldungeon.items.Gold -7750488672313822353
+DRAW 18 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify -8981098860061582023
+DRAW 19 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging 704169214259787398
+DRAW 20 com.shatteredpixel.shatteredpixeldungeon.items.Gold 6959116794432888178
+DRAW 21 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 3921553531792591433
+DRAW 22 com.shatteredpixel.shatteredpixeldungeon.items.Gold -4390006543843337585
+DRAW 23 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Tomahawk 1011764879218701514
+DRAW 24 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Shuriken 7922294470247097308
+DRAW 25 com.shatteredpixel.shatteredpixeldungeon.items.Gold 7542022430826494318
+DRAW 26 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTerror -2890749750078959581
+DRAW 27 com.shatteredpixel.shatteredpixeldungeon.items.Gold 6788125753194445097
+DRAW 28 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation 2433289712782131391
+DRAW 29 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -2830953516003356508
+TRACE_RANDOM DEPTH 6
+DRAW 0 com.shatteredpixel.shatteredpixeldungeon.items.Gold 3411566664414274257
+DRAW 1 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -2407322923345856764
+DRAW 2 com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor 7851809983206332206
+DRAW 3 com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass$Seed 7740780854298774619
+DRAW 4 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility 1880440245220014418
+DRAW 5 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -2517518471522511726
+DRAW 6 com.shatteredpixel.shatteredpixeldungeon.items.Gold -2577788595688820886
+DRAW 7 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse 2708113373889000418
+DRAW 8 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost 2767962040569619433
+DRAW 9 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision -5779390352800482584
+DRAW 10 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby -3900973672193770314
+DRAW 11 com.shatteredpixel.shatteredpixeldungeon.items.artifacts.SandalsOfNature 6699276466182649344
+DRAW 12 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse 1221722375133308582
+DRAW 13 com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfDeepSleep 3550123712787382790
+DRAW 14 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution 6348632900059931073
+DRAW 15 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow -239836972380309339
+DRAW 16 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar -5798785870165088637
+DRAW 17 com.shatteredpixel.shatteredpixeldungeon.items.Gold -7750488672313822353
+DRAW 18 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify -8981098860061582023
+DRAW 19 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging 704169214259787398
+DRAW 20 com.shatteredpixel.shatteredpixeldungeon.items.Gold 6959116794432888178
+DRAW 21 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 3921553531792591433
+DRAW 22 com.shatteredpixel.shatteredpixeldungeon.items.Gold -4390006543843337585
+DRAW 23 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident 1011764879218701514
+DRAW 24 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Kunai 7922294470247097308
+DRAW 25 com.shatteredpixel.shatteredpixeldungeon.items.Gold 7542022430826494318
+DRAW 26 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTerror -2890749750078959581
+DRAW 27 com.shatteredpixel.shatteredpixeldungeon.items.Gold 6788125753194445097
+DRAW 28 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation 2433289712782131391
+DRAW 29 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -2830953516003356508
+TRACE_RANDOM DEPTH 11
+DRAW 0 com.shatteredpixel.shatteredpixeldungeon.items.Gold 3411566664414274257
+DRAW 1 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -2407322923345856764
+DRAW 2 com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor 7851809983206332206
+DRAW 3 com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass$Seed 7740780854298774619
+DRAW 4 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility 1880440245220014418
+DRAW 5 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -2517518471522511726
+DRAW 6 com.shatteredpixel.shatteredpixeldungeon.items.Gold -2577788595688820886
+DRAW 7 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse 2708113373889000418
+DRAW 8 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost 2767962040569619433
+DRAW 9 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision -5779390352800482584
+DRAW 10 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby -3900973672193770314
+DRAW 11 com.shatteredpixel.shatteredpixeldungeon.items.artifacts.SandalsOfNature 6699276466182649344
+DRAW 12 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse 1221722375133308582
+DRAW 13 com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfDeepSleep 3550123712787382790
+DRAW 14 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution 6348632900059931073
+DRAW 15 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow -239836972380309339
+DRAW 16 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar -5798785870165088637
+DRAW 17 com.shatteredpixel.shatteredpixeldungeon.items.Gold -7750488672313822353
+DRAW 18 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify -8981098860061582023
+DRAW 19 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging 704169214259787398
+DRAW 20 com.shatteredpixel.shatteredpixeldungeon.items.Gold 6959116794432888178
+DRAW 21 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 3921553531792591433
+DRAW 22 com.shatteredpixel.shatteredpixeldungeon.items.Gold -4390006543843337585
+DRAW 23 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident 1011764879218701514
+DRAW 24 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Kunai 7922294470247097308
+DRAW 25 com.shatteredpixel.shatteredpixeldungeon.items.Gold 7542022430826494318
+DRAW 26 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTerror -2890749750078959581
+DRAW 27 com.shatteredpixel.shatteredpixeldungeon.items.Gold 6788125753194445097
+DRAW 28 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation 2433289712782131391
+DRAW 29 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -2830953516003356508
+TRACE_RANDOM DEPTH 16
+DRAW 0 com.shatteredpixel.shatteredpixeldungeon.items.Gold 3411566664414274257
+DRAW 1 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -2407322923345856764
+DRAW 2 com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor 7851809983206332206
+DRAW 3 com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass$Seed 7740780854298774619
+DRAW 4 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility 1880440245220014418
+DRAW 5 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -2517518471522511726
+DRAW 6 com.shatteredpixel.shatteredpixeldungeon.items.Gold -2577788595688820886
+DRAW 7 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse 2708113373889000418
+DRAW 8 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost 2767962040569619433
+DRAW 9 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision -5779390352800482584
+DRAW 10 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby -3900973672193770314
+DRAW 11 com.shatteredpixel.shatteredpixeldungeon.items.artifacts.SandalsOfNature 6699276466182649344
+DRAW 12 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse 1221722375133308582
+DRAW 13 com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfDeepSleep 3550123712787382790
+DRAW 14 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution 6348632900059931073
+DRAW 15 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarHammer -239836972380309339
+DRAW 16 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow -5798785870165088637
+DRAW 17 com.shatteredpixel.shatteredpixeldungeon.items.Gold -7750488672313822353
+DRAW 18 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify -8981098860061582023
+DRAW 19 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging 704169214259787398
+DRAW 20 com.shatteredpixel.shatteredpixeldungeon.items.Gold 6959116794432888178
+DRAW 21 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 3921553531792591433
+DRAW 22 com.shatteredpixel.shatteredpixeldungeon.items.Gold -4390006543843337585
+DRAW 23 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident 1011764879218701514
+DRAW 24 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Tomahawk 7922294470247097308
+DRAW 25 com.shatteredpixel.shatteredpixeldungeon.items.Gold 7542022430826494318
+DRAW 26 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTerror -2890749750078959581
+DRAW 27 com.shatteredpixel.shatteredpixeldungeon.items.Gold 6788125753194445097
+DRAW 28 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation 2433289712782131391
+DRAW 29 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -2830953516003356508
+TRACE_RANDOM DEPTH 21
+DRAW 0 com.shatteredpixel.shatteredpixeldungeon.items.Gold 3411566664414274257
+DRAW 1 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -2407322923345856764
+DRAW 2 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor 7851809983206332206
+DRAW 3 com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass$Seed 7740780854298774619
+DRAW 4 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility 1880440245220014418
+DRAW 5 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -2517518471522511726
+DRAW 6 com.shatteredpixel.shatteredpixeldungeon.items.Gold -2577788595688820886
+DRAW 7 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse 2708113373889000418
+DRAW 8 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost 2767962040569619433
+DRAW 9 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision -5779390352800482584
+DRAW 10 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby -3900973672193770314
+DRAW 11 com.shatteredpixel.shatteredpixeldungeon.items.artifacts.SandalsOfNature 6699276466182649344
+DRAW 12 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse 1221722375133308582
+DRAW 13 com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfDeepSleep 3550123712787382790
+DRAW 14 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution 6348632900059931073
+DRAW 15 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarHammer -239836972380309339
+DRAW 16 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greataxe -5798785870165088637
+DRAW 17 com.shatteredpixel.shatteredpixeldungeon.items.Gold -7750488672313822353
+DRAW 18 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify -8981098860061582023
+DRAW 19 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging 704169214259787398
+DRAW 20 com.shatteredpixel.shatteredpixeldungeon.items.Gold 6959116794432888178
+DRAW 21 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 3921553531792591433
+DRAW 22 com.shatteredpixel.shatteredpixeldungeon.items.Gold -4390006543843337585
+DRAW 23 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident 1011764879218701514
+DRAW 24 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingHammer 7922294470247097308
+DRAW 25 com.shatteredpixel.shatteredpixeldungeon.items.Gold 7542022430826494318
+DRAW 26 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTerror -2890749750078959581
+DRAW 27 com.shatteredpixel.shatteredpixeldungeon.items.Gold 6788125753194445097
+DRAW 28 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation 2433289712782131391
+DRAW 29 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -2830953516003356508
+TRACE_DEFAULTS DEPTH 1
+DRAW 0 com.shatteredpixel.shatteredpixeldungeon.items.Gold 3411566664414274257
+DRAW 1 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfParalyticGas 5066750808989049967
+DRAW 2 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMirrorImage 4386813000116933504
+DRAW 3 com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor -5719698678155207998
+DRAW 4 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.FishingSpear -2517518471522511726
+DRAW 5 com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfFear -2577788595688820886
+DRAW 6 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify -1287057652839529323
+DRAW 7 com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth 5695336798785075992
+DRAW 8 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost -3900973672193770314
+DRAW 9 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost -6704885679602328446
+DRAW 10 com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor -6744092655354604875
+DRAW 11 com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor 6348632900059931073
+DRAW 12 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Whip 6432328449149505372
+DRAW 13 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 8088859118433027769
+DRAW 14 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfToxicGas -3815758968304086120
+DRAW 15 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby -8433497688048814549
+DRAW 16 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility -3296316836041998373
+DRAW 17 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse 3921553531792591433
+DRAW 18 com.shatteredpixel.shatteredpixeldungeon.items.Gold -4390006543843337585
+DRAW 19 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Longsword 1012171689884193557
+TRACE_DEFAULTS DEPTH 6
+DRAW 0 com.shatteredpixel.shatteredpixeldungeon.items.Gold 3411566664414274257
+DRAW 1 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfParalyticGas 5066750808989049967
+DRAW 2 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMirrorImage 4386813000116933504
+DRAW 3 com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor -5719698678155207998
+DRAW 4 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpear -2517518471522511726
+DRAW 5 com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfFear -2577788595688820886
+DRAW 6 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify -1287057652839529323
+DRAW 7 com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth 5695336798785075992
+DRAW 8 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost -3900973672193770314
+DRAW 9 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost -6704885679602328446
+DRAW 10 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor -6744092655354604875
+DRAW 11 com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor 6348632900059931073
+DRAW 12 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Katana 6432328449149505372
+DRAW 13 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 8088859118433027769
+DRAW 14 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfToxicGas -3815758968304086120
+DRAW 15 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby -8433497688048814549
+DRAW 16 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility -3296316836041998373
+DRAW 17 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse 3921553531792591433
+DRAW 18 com.shatteredpixel.shatteredpixeldungeon.items.Gold -4390006543843337585
+DRAW 19 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword 1012171689884193557
+TRACE_DEFAULTS DEPTH 11
+DRAW 0 com.shatteredpixel.shatteredpixeldungeon.items.Gold 3411566664414274257
+DRAW 1 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfParalyticGas 5066750808989049967
+DRAW 2 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMirrorImage 4386813000116933504
+DRAW 3 com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor -5719698678155207998
+DRAW 4 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Javelin -2517518471522511726
+DRAW 5 com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfFear -2577788595688820886
+DRAW 6 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify -1287057652839529323
+DRAW 7 com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth 5695336798785075992
+DRAW 8 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost -3900973672193770314
+DRAW 9 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost -6704885679602328446
+DRAW 10 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor -6744092655354604875
+DRAW 11 com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor 6348632900059931073
+DRAW 12 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Katana 6432328449149505372
+DRAW 13 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 8088859118433027769
+DRAW 14 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfToxicGas -3815758968304086120
+DRAW 15 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby -8433497688048814549
+DRAW 16 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility -3296316836041998373
+DRAW 17 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse 3921553531792591433
+DRAW 18 com.shatteredpixel.shatteredpixeldungeon.items.Gold -4390006543843337585
+DRAW 19 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword 1012171689884193557
+TRACE_DEFAULTS DEPTH 16
+DRAW 0 com.shatteredpixel.shatteredpixeldungeon.items.Gold 3411566664414274257
+DRAW 1 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfParalyticGas 5066750808989049967
+DRAW 2 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMirrorImage 4386813000116933504
+DRAW 3 com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor -5719698678155207998
+DRAW 4 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident -2517518471522511726
+DRAW 5 com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfFear -2577788595688820886
+DRAW 6 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify -1287057652839529323
+DRAW 7 com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth 5695336798785075992
+DRAW 8 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost -3900973672193770314
+DRAW 9 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost -6704885679602328446
+DRAW 10 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor -6744092655354604875
+DRAW 11 com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor 6348632900059931073
+DRAW 12 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarScythe 6432328449149505372
+DRAW 13 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 8088859118433027769
+DRAW 14 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfToxicGas -3815758968304086120
+DRAW 15 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby -8433497688048814549
+DRAW 16 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility -3296316836041998373
+DRAW 17 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse 3921553531792591433
+DRAW 18 com.shatteredpixel.shatteredpixeldungeon.items.Gold -4390006543843337585
+DRAW 19 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword 1012171689884193557
+TRACE_DEFAULTS DEPTH 21
+DRAW 0 com.shatteredpixel.shatteredpixeldungeon.items.Gold 3411566664414274257
+DRAW 1 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfParalyticGas 5066750808989049967
+DRAW 2 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMirrorImage 4386813000116933504
+DRAW 3 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor -5719698678155207998
+DRAW 4 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident -2517518471522511726
+DRAW 5 com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfFear -2577788595688820886
+DRAW 6 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify -1287057652839529323
+DRAW 7 com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth 5695336798785075992
+DRAW 8 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost -3900973672193770314
+DRAW 9 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost -6704885679602328446
+DRAW 10 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor -6744092655354604875
+DRAW 11 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor 6348632900059931073
+DRAW 12 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarScythe 6432328449149505372
+DRAW 13 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 8088859118433027769
+DRAW 14 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfToxicGas -3815758968304086120
+DRAW 15 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby -8433497688048814549
+DRAW 16 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility -3296316836041998373
+DRAW 17 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse 3921553531792591433
+DRAW 18 com.shatteredpixel.shatteredpixeldungeon.items.Gold -4390006543843337585
+DRAW 19 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword 1012171689884193557
+TRACE_MIXED DEPTH 1
+DRAW 0 com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor -5970430730250464818
+DRAW 1 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.HandAxe 7307913430841129102
+DRAW 2 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Shuriken 1672845847767211453
+DRAW 3 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision 7496544495553514689
+DRAW 4 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing 7740780854298774619
+DRAW 5 com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor 1880440245220014418
+DRAW 6 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Spear -2517518471522511726
+DRAW 7 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingClub -255916636249662738
+DRAW 8 com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor 2708113373889000418
+DRAW 9 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility 4975708570699548368
+DRAW 10 com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor 5695336798785075992
+DRAW 11 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dirk 6882969701234570525
+DRAW 12 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingClub 3872527465515097204
+DRAW 13 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation 1221722375133308582
+DRAW 14 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -6744092655354604875
+DRAW 15 com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor 7040356190317633532
+DRAW 16 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff 233958193983666698
+DRAW 17 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Tomahawk 6432328449149505372
+DRAW 18 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 8088859118433027769
+DRAW 19 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost 5989177393903877022
+DRAW 20 com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor 7041751402579540524
+DRAW 21 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff -8433497688048814549
+DRAW 22 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Shuriken -4492674790410084019
+DRAW 23 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame 4371804910378559529
+DRAW 24 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision -1284359010666083416
+DRAW 25 com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor -4390006543843337585
+DRAW 26 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Shortsword -921070730122460468
+DRAW 27 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.FishingSpear 810950390123047803
+DRAW 28 com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine$Seed -8683506528128620772
+DRAW 29 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 7542022430826494318
+TRACE_MIXED DEPTH 6
+DRAW 0 com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor -5970430730250464818
+DRAW 1 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar 7307913430841129102
+DRAW 2 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Kunai 1672845847767211453
+DRAW 3 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision 7496544495553514689
+DRAW 4 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing 7740780854298774619
+DRAW 5 com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor 1880440245220014418
+DRAW 6 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sword -2517518471522511726
+DRAW 7 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpear -255916636249662738
+DRAW 8 com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor 2708113373889000418
+DRAW 9 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility 4975708570699548368
+DRAW 10 com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor 5695336798785075992
+DRAW 11 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.HandAxe 6882969701234570525
+DRAW 12 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Shuriken 3872527465515097204
+DRAW 13 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation 1221722375133308582
+DRAW 14 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -6744092655354604875
+DRAW 15 com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor 7040356190317633532
+DRAW 16 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar 233958193983666698
+DRAW 17 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident 6432328449149505372
+DRAW 18 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 8088859118433027769
+DRAW 19 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost 5989177393903877022
+DRAW 20 com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor 7041751402579540524
+DRAW 21 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Mace -8433497688048814549
+DRAW 22 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpear -4492674790410084019
+DRAW 23 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame 4371804910378559529
+DRAW 24 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision -1284359010666083416
+DRAW 25 com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor -4390006543843337585
+DRAW 26 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Spear -921070730122460468
+DRAW 27 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingClub 810950390123047803
+DRAW 28 com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine$Seed -8683506528128620772
+DRAW 29 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 7542022430826494318
+TRACE_MIXED DEPTH 11
+DRAW 0 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor -5970430730250464818
+DRAW 1 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar 7307913430841129102
+DRAW 2 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Kunai 1672845847767211453
+DRAW 3 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision 7496544495553514689
+DRAW 4 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing 7740780854298774619
+DRAW 5 com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor 1880440245220014418
+DRAW 6 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sword -2517518471522511726
+DRAW 7 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Tomahawk -255916636249662738
+DRAW 8 com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor 2708113373889000418
+DRAW 9 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility 4975708570699548368
+DRAW 10 com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor 5695336798785075992
+DRAW 11 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar 6882969701234570525
+DRAW 12 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpear 3872527465515097204
+DRAW 13 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation 1221722375133308582
+DRAW 14 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -6744092655354604875
+DRAW 15 com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor 7040356190317633532
+DRAW 16 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow 233958193983666698
+DRAW 17 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident 6432328449149505372
+DRAW 18 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 8088859118433027769
+DRAW 19 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost 5989177393903877022
+DRAW 20 com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor 7041751402579540524
+DRAW 21 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.AssassinsBlade -8433497688048814549
+DRAW 22 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpear -4492674790410084019
+DRAW 23 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame 4371804910378559529
+DRAW 24 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision -1284359010666083416
+DRAW 25 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor -4390006543843337585
+DRAW 26 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Mace -921070730122460468
+DRAW 27 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Bolas 810950390123047803
+DRAW 28 com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine$Seed -8683506528128620772
+DRAW 29 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 7542022430826494318
+TRACE_MIXED DEPTH 16
+DRAW 0 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor -5970430730250464818
+DRAW 1 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow 7307913430841129102
+DRAW 2 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Tomahawk 1672845847767211453
+DRAW 3 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision 7496544495553514689
+DRAW 4 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing 7740780854298774619
+DRAW 5 com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor 1880440245220014418
+DRAW 6 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.AssassinsBlade -2517518471522511726
+DRAW 7 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident -255916636249662738
+DRAW 8 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor 2708113373889000418
+DRAW 9 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility 4975708570699548368
+DRAW 10 com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor 5695336798785075992
+DRAW 11 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.BattleAxe 6882969701234570525
+DRAW 12 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Kunai 3872527465515097204
+DRAW 13 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation 1221722375133308582
+DRAW 14 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -6744092655354604875
+DRAW 15 com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor 7040356190317633532
+DRAW 16 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.AssassinsBlade 233958193983666698
+DRAW 17 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingHammer 6432328449149505372
+DRAW 18 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 8088859118433027769
+DRAW 19 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost 5989177393903877022
+DRAW 20 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor 7041751402579540524
+DRAW 21 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarHammer -8433497688048814549
+DRAW 22 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.HeavyBoomerang -4492674790410084019
+DRAW 23 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame 4371804910378559529
+DRAW 24 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision -1284359010666083416
+DRAW 25 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor -4390006543843337585
+DRAW 26 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar -921070730122460468
+DRAW 27 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpear 810950390123047803
+DRAW 28 com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine$Seed -8683506528128620772
+DRAW 29 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 7542022430826494318
+TRACE_MIXED DEPTH 21
+DRAW 0 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor -5970430730250464818
+DRAW 1 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarHammer 7307913430841129102
+DRAW 2 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident 1672845847767211453
+DRAW 3 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision 7496544495553514689
+DRAW 4 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing 7740780854298774619
+DRAW 5 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor 1880440245220014418
+DRAW 6 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greataxe -2517518471522511726
+DRAW 7 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingHammer -255916636249662738
+DRAW 8 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor 2708113373889000418
+DRAW 9 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility 4975708570699548368
+DRAW 10 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor 5695336798785075992
+DRAW 11 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword 6882969701234570525
+DRAW 12 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Tomahawk 3872527465515097204
+DRAW 13 com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation 1221722375133308582
+DRAW 14 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing -6744092655354604875
+DRAW 15 com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor 7040356190317633532
+DRAW 16 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Glaive 233958193983666698
+DRAW 17 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident 6432328449149505372
+DRAW 18 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 8088859118433027769
+DRAW 19 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost 5989177393903877022
+DRAW 20 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor 7041751402579540524
+DRAW 21 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatshield -8433497688048814549
+DRAW 22 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingHammer -4492674790410084019
+DRAW 23 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame 4371804910378559529
+DRAW 24 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision -1284359010666083416
+DRAW 25 com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor -4390006543843337585
+DRAW 26 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow -921070730122460468
+DRAW 27 com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.HeavyBoomerang 810950390123047803
+DRAW 28 com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine$Seed -8683506528128620772
+DRAW 29 com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste 7542022430826494318

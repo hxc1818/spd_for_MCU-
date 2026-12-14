@@ -19,7 +19,8 @@
 //   * randomRespawnCell()/randomDestination()/fallCell(): bounds and the
 //     passable/heroFOV/LARGE/occupant predicates, plus the -1 give-up.
 //   * create(): the build loop, flag maps, subclass hooks and balanced RNG
-//     stack (the item prelude is not ported -- see Level.h).
+//     stack (run on a boss level so the now-ported item prelude takes Java's
+//     boss-level branch -- see testCreate).
 //   * geometry helpers and the message keys of tileName()/tileDesc().
 //
 // Level::drop() is a loud stub (Item/Heap unported); its abort is covered in
@@ -460,6 +461,13 @@ void testRandomCells() {
 // create() (:219-326) -- the ported core
 // ---------------------------------------------------------------------------
 void testCreate() {
+    // The item/feeling prelude is ported now and aborts on unported items.
+    // A boss level (depth 5) takes Java's `!Dungeon.bossLevel()` false branch,
+    // which is exactly the part this test drives: build loop, hooks and RNG
+    // balance.
+    const int depthBeforeCreate = game::Dungeon::depth;
+    game::Dungeon::depth = 5;
+
     spd::Ref<TestLevel> level = spd::makeRef<TestLevel>();
     level->buildWidth = 4;
     level->buildHeight = 3;
@@ -482,6 +490,8 @@ void testCreate() {
     retry->create();
     checkEq(retry->buildCalls, 3, "create() retries until build() returns true");
     checkEq(retry->width(), 2, "create() keeps the successful build's size");
+
+    game::Dungeon::depth = depthBeforeCreate;
 }
 
 // ---------------------------------------------------------------------------

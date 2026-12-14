@@ -34,12 +34,11 @@ through `SPD_REGISTER_CLASS` (regenerate with
 ## Not ported (loud stubs, never silent)
 
 * `StandardRoom::createRoom()` and `ExitRoom::createExit()`: the Java room
-  tables and `Dungeon.depth`-dependent selection still need `Reflection` and
-  the remaining concrete rooms.
-* `EntranceRoom`, `SpecialRoom`, the builders (`Builder`, `LoopBuilder`,
-  `FigureEightBuilder`, ...), the concrete painters and `RegularLevel`.
-  `RegularLevel` is the layer that would tie rooms to `Level::create()`; no
-  ported room needs it yet, and it needs the whole room family plus the item
+  tables are ported, but most concrete rooms they name are not; a selected
+  unported room aborts with its binary name.
+* `EntranceRoom` and `SpecialRoom`/`SecretRoom`; the generation pipeline
+  (builders, `ConnectionRoom`, `RegularLevel`, `Generator`) now lives in
+  `tests/levelgen`, see its README.
   `Generator`.
 
 ## Tests

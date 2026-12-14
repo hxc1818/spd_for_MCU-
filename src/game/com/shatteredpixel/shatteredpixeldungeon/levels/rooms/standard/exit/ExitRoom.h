@@ -58,7 +58,9 @@ public:
 	bool canPlaceCharacter(const spd::game::com::watabou::utils::Point& p,
 	                       Level& l) const override;
 
-	// Java: public static StandardRoom createExit() (:121-123). LOUD STUB.
+	// Java: public static StandardRoom createExit() (:121-123). Selects from
+	// Java's full 20-entry table with the depth chance rows; every exit
+	// variant is unported, so a selection aborts loudly with its binary name.
 	static StandardRoom* createExit();
 
 	// Registry identity.

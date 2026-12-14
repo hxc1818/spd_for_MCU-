@@ -1,0 +1,141 @@
+// SPD-MCU -- port of
+// com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel (SPN v4.0.3)
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/
+//   RegularLevel.java (927 lines)
+//
+// WHAT THIS IS: the level-generation pipeline above the room/builder/painter
+// layer -- initRooms() (entrance + exit + standard + shop + special + secret),
+// build() (shuffle, retry until the builder succeeds, paint), the mob/item
+// creation passes, and the room-based respawn/drop-cell helpers.
+//
+// OWNERSHIP
+//   Java's ArrayList<Room> is the owning room list. Rooms are identity objects
+//   linked by the graph, so the port owns them as Ref<Room> (RoomList) and
+//   hands raw Room* to the painter, which never outlives the list. The painter
+//   shuffles that list (Java does), so the order is copied back afterwards.
+//
+// LOUD STUBS
+//   * initRooms() reaches EntranceRoom.createEntrance() first; EntranceRoom and
+//     every concrete entrance room are unported, so a default RegularLevel
+//     aborts there with the Java class name. The rest of the method is written
+//     out faithfully so the abort is the only gap.
+//   * createMobs() is faithful up to Level.createMob(), which needs MobSpawner
+//     and the mob tables (unported; Level::createMob aborts).
+//   * createItems() is faithful up to the first Heap/Item operation Level
+//     still stubs, and aborts before any RNG draw it would have to skip.
+//   * levelExplorePercent() needs Heap/Blob/Mob/Notes state; it aborts naming
+//     them instead of returning a wrong score.
+#pragma once
+
+#include <cstdint>
+#include <vector>
+
+#include "compat/java_list.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/Builder.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace levels {
+
+class RegularLevel : public Level {
+public:
+	using RoomRef = spd::Ref<rooms::Room>;
+	using RoomList = spd::ArrayList<RoomRef>;
+
+	RegularLevel() = default;
+	~RegularLevel() override = default;
+
+	// Java: @Override protected boolean build() (:105-123)
+	bool build() override;
+
+	// Java: public ArrayList<Room> rooms() (:721-723)
+	RoomList rooms() const;
+
+	// Java: @Override public int mobLimit() (:206-218)
+	int mobLimit() const override;
+
+	// Java: @Override protected void createMobs() (:220-321)
+	void createMobs() override;
+
+	// Java: @Override public int randomRespawnCell(Char ch) (:323-351)
+	int randomRespawnCell(actors::Char* ch) override;
+
+	// Java: @Override public int randomDestination(Char ch) (:353-379)
+	int randomDestination(actors::Char* ch) override;
+
+	// Java: @Override protected void createItems() (:381-710)
+	void createItems() override;
+
+	// Java: @Override public int fallCell(boolean fallIntoPit) (:786-808)
+	int fallCell(bool fallIntoPit) override;
+
+	// Java: @Override public float levelExplorePercent(int depth) (:810-903)
+	float levelExplorePercent(int depth) override;
+
+	// Java: @Override public void storeInBundle(Bundle) (:905-909)
+	void storeInBundle(spd::Bundle& bundle) const override;
+	// Java: @Override public void restoreFromBundle(Bundle) (:911-925)
+	void restoreFromBundle(spd::Bundle& bundle) override;
+
+	// Java: public Room room(Class<? extends Room> type) (:730-738), reduced to
+	// the binary name (no RTTI).
+	RoomRef room(const char* javaClassName);
+	// Java: public Room room(int pos) (:740-748)
+	RoomRef room(int pos);
+
+protected:
+	// Java: protected ArrayList<Room> initRooms() (:125-167). Default aborts at
+	// EntranceRoom.createEntrance(), see the header note.
+	virtual RoomList initRooms();
+
+	// Java: protected int standardRooms(boolean forceMax) (:169-171) -- 0.
+	virtual int standardRooms(bool forceMax);
+	// Java: protected int specialRooms(boolean forceMax) (:173-175) -- 0.
+	virtual int specialRooms(bool forceMax);
+
+	// Java: protected Builder builder() (:177-190). Loop vs FigureEight, with
+	// the exact RNG draws.
+	virtual spd::Ref<builders::Builder> builder();
+
+	// Java: protected abstract Painter painter() (:192)
+	virtual spd::Ref<painters::Painter> painter() = 0;
+
+	// Java: protected int nTraps() (:194-196)
+	virtual int nTraps();
+	// Java: protected Class<?>[] trapClasses() (:198-200)
+	virtual std::vector<const spd::Class*> trapClasses();
+	// Java: protected float[] trapChances() (:202-204)
+	virtual std::vector<float> trapChances();
+
+	// Java: protected Room randomRoom(Class<? extends Room> type) (:725-728).
+	// Shuffles the room list (an RNG draw) then returns the first match.
+	RoomRef randomRoom(const char* javaClassName);
+
+	// Java: protected int randomDropCell() (:750-752)
+	int randomDropCell();
+	// Java: protected int randomDropCell(Class<? extends Room> roomType)
+	// (:754-784)
+	int randomDropCell(const char* roomTypeName);
+
+	// Java: protected ArrayList<Room> rooms; (:98)
+	RoomList rooms_;
+	// Java: protected Builder builder; (:100)
+	spd::Ref<builders::Builder> builder_;
+	// Java: protected Room roomEntrance; protected Room roomExit; (:102-103)
+	RoomRef roomEntrance;
+	RoomRef roomExit;
+};
+
+}  // namespace levels
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

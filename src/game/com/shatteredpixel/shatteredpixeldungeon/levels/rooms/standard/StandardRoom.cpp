@@ -8,8 +8,11 @@
 #include <cstring>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CirclePitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/generated_standard_rooms.generated.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -232,12 +235,132 @@ bool StandardRoom::isInstanceOf(const char* javaClassName) const {
 
 // Java: public static StandardRoom createRoom() { return Reflection
 //   .newInstance(rooms.get(Random.chances(chances[Dungeon.depth]))); }
+// (:190-192)
+//
+// The table and every per-depth chance row are Java's, verbatim; entries are
+// JVM binary names so an unported room aborts with its exact Java name only
+// when it is selected (the three ported entries -- CirclePitRoom,
+// CircleWallRoom, SkullsRoom -- construct through the registry).
 StandardRoom* StandardRoom::createRoom() {
-	unportedMethod(
-		"StandardRoom::createRoom",
-		"the full concrete standard room table (only EmptyRoom, "
-		"CircleWallRoom, SkullsRoom and CirclePitRoom are ported so far), "
-		"Dungeon.depth-dependent selection and Reflection");
+	static const char* const kRoomNames[] = {
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SewerPipeRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RingRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.WaterBridgeRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RegionDecoPatchRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CircleBasinRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RegionDecoLineRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SegmentedRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.PillarsRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.ChasmBridgeRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CellBlockRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CaveRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RegionDecoBridgeRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CavesFissureRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CirclePitRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CircleWallRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.HallwayRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.LibraryHallRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.LibraryRingRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StatuesRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SegmentedLibraryRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RuinsRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RegionDecoPatchRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.ChasmRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SkullsRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RitualRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.PlantsRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.AquariumRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.PlatformRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.BurnedRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.FissureRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.GrassyGraveRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StripedRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StudyRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SuspiciousChestRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.MinefieldRoom",
+	};
+	static_assert(sizeof(kRoomNames) / sizeof(kRoomNames[0]) == 35,
+	              "StandardRoom.createRoom table must match the Java list");
+
+	// Java rows; repeated rows share one array exactly like the Java aliases.
+	static const float r1[] = {16, 8, 8, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	                           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1,
+	                           0, 1, 1, 0, 0};
+	static const float r2[] = {16, 8, 8, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	                           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1,
+	                           1, 1, 1, 1, 1};
+	static const float r5[] = {16, 8, 8, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	                           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	                           0, 0, 0, 0, 0};
+	static const float r6[] = {0, 0, 0, 0, 0, 10, 10, 10, 5, 5, 0, 0, 0, 0, 0,
+	                           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1,
+	                           1, 1, 1, 1, 1};
+	static const float r11[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 8, 8, 4, 4,
+	                            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1,
+	                            1, 1, 1, 1, 1};
+	static const float r16[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	                            10, 10, 10, 5, 5, 0, 0, 0, 0, 0, 1, 1, 1, 1,
+	                            1, 1, 1, 1, 1, 1};
+	static const float r21[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	                            0, 0, 0, 0, 0, 10, 10, 10, 5, 5, 1, 1, 1, 1,
+	                            1, 1, 1, 1, 1, 1};
+	static const float* const kRows[27] = {
+		nullptr, r1, r2, r2, r2, r5,  // 0-5
+		r6, r6, r6, r6, r6, r11,      // 6-11
+		r11, r11, r11, r11, r16, r16, // 12-17
+		r16, r16, r16, r21, r21, r21, // 18-23
+		r21, r21, r21,               // 24-26
+	};
+
+	const int depth = Dungeon::depth;
+	if (depth < 0 || depth >= 27) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "StandardRoom::createRoom(): depth %d", depth);
+	}
+	const float* const row = kRows[depth];
+	if (row == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"StandardRoom::createRoom(): no chance table for depth %d", depth);
+	}
+	const int index = Random::chances(row, 35);
+	if (index < 0) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "StandardRoom::createRoom(): chances() = %d",
+		                        index);
+	}
+	const char* const javaName = kRoomNames[index];
+
+	// Ported entries are constructed DIRECTLY (not through the registry):
+	// a registry lookup is not a symbol reference, so the static library would
+	// prune their registration TUs. Unported entries still abort by name.
+	StandardRoom* room = nullptr;
+	switch (index) {
+	case 13:
+		room = new CirclePitRoom();
+		break;
+	case 14:
+		room = new CircleWallRoom();
+		break;
+	case 23:
+		room = new SkullsRoom();
+		break;
+	default:
+		break;
+	}
+	if (room == nullptr) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"StandardRoom::createRoom() selected unported room class %s "
+			"(depth %d, index %d)", javaName, depth, index);
+	}
+	if (std::strcmp(room->javaClassName(), javaName) != 0) {
+		spd::throwJavaException(
+			"ClassCastException",
+			"StandardRoom::createRoom(): entry %s built %s", javaName,
+			room->javaClassName());
+	}
+	return room;
 }
 
 }  // namespace standard

@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -36,6 +37,7 @@ using spd::game::com::watabou::utils::BoolArray;
 using spd::game::com::watabou::utils::PathFinder;
 using spd::game::com::watabou::utils::Point;
 using spd::game::com::watabou::utils::Random;
+using items::Generator;
 
 // ---------------------------------------------------------------------------
 // Save keys -- Level.java:201-217, verbatim (they are the save format).
@@ -126,6 +128,28 @@ bool isNamed(const actors::Char* ch, const char* javaName) {
 		"UnsupportedOperationException",
 		"%s is not implemented yet: it needs %s, which is not ported",
 		method, dependency);
+}
+
+// Java's `new X()` for a prelude item: the registry factory runs the real
+// constructor (and its RNG draws) when X is ported, and aborts at the call
+// site when it is not -- never before the Java would have drawn, never by
+// silently skipping the item.
+spd::Ref<items::Item> newItemForPrelude(const char* javaName) {
+	spd::Class* const cls = spd::findClass(javaName);
+	if (cls == nullptr) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"%s is not ported; the Java constructor cannot be reproduced",
+			javaName);
+	}
+	spd::Bundlable* const raw = cls->factory();
+	if (raw == nullptr ||
+	    std::strcmp(raw->javaClassName(), javaName) != 0) {
+		spd::throwJavaException(
+			"ClassCastException", "Level::create: registry entry %s built %s",
+			javaName, raw == nullptr ? "null" : raw->javaClassName());
+	}
+	return spd::Ref<items::Item>(static_cast<items::Item*>(raw));
 }
 
 // SEAM: Char.hasProp(ch, Char.Property.LARGE). See Level.h. Now that Char is
@@ -280,8 +304,9 @@ Level::Level() {
 }
 
 // ---------------------------------------------------------------------------
-// create() (:219-326) -- PARTIAL, see Level.h. The build loop, flag maps and
-// subclass hooks are faithful; the item/feeling prelude is not ported.
+// create() (:219-326) -- the item/feeling prelude is ported; it aborts on the
+// first unported item (see Level.h). The build loop, flag maps and subclass
+// hooks are faithful.
 // ---------------------------------------------------------------------------
 
 void Level::create() {
@@ -290,12 +315,97 @@ void Level::create() {
 
 	Random::pushGenerator(Dungeon::seedCurDepth());
 
-	// NOT PORTED (:225-301): the item/feeling prelude. It needs
-	// Generator/Item (food, strength potions, scrolls, stylus, stones,
-	// trinket catalyst), the trinkets (MossyClump, TrapMechanism) and the
-	// feeling switch that adds items to itemsToSpawn. NOTE the RNG
-	// consequence documented in Level.h: this prelude consumes draws from
-	// the level generator in Java before build() runs.
+	// Java (:225-301): the item/feeling prelude. Every constructor is the
+	// real one (through the registry), so its RNG draws match Java exactly;
+	// an unported item aborts at its `new` call, before any draw it would
+	// have made.
+	if (!Dungeon::bossLevel() && Dungeon::branch == 0) {
+		addItemToSpawn(Generator::random(Generator::Category::FOOD));
+
+		if (Dungeon::posNeeded()) {
+			Dungeon::LimitedDrops::STRENGTH_POTIONS.count++;
+			addItemToSpawn(newItemForPrelude(
+				"com.shatteredpixel.shatteredpixeldungeon.items.potions."
+				"PotionOfStrength"));
+		}
+		if (Dungeon::souNeeded()) {
+			Dungeon::LimitedDrops::UPGRADE_SCROLLS.count++;
+			// every 2nd scroll of upgrade is removed with forbidden runes
+			if (!Dungeon::isChallenged(Challenges::NO_SCROLLS) ||
+			    Dungeon::LimitedDrops::UPGRADE_SCROLLS.count % 2 != 0) {
+				addItemToSpawn(newItemForPrelude(
+					"com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+					"ScrollOfUpgrade"));
+			}
+		}
+		if (Dungeon::asNeeded()) {
+			Dungeon::LimitedDrops::ARCANE_STYLI.count++;
+			addItemToSpawn(newItemForPrelude(
+				"com.shatteredpixel.shatteredpixeldungeon.items.Stylus"));
+		}
+		if (Dungeon::enchStoneNeeded()) {
+			Dungeon::LimitedDrops::ENCH_STONE.drop();
+			addItemToSpawn(newItemForPrelude(
+				"com.shatteredpixel.shatteredpixeldungeon.items.stones."
+				"StoneOfEnchantment"));
+		}
+		if (Dungeon::intStoneNeeded()) {
+			Dungeon::LimitedDrops::INT_STONE.drop();
+			addItemToSpawn(newItemForPrelude(
+				"com.shatteredpixel.shatteredpixeldungeon.items.stones."
+				"StoneOfIntuition"));
+		}
+		if (Dungeon::trinketCataNeeded()) {
+			Dungeon::LimitedDrops::TRINKET_CATA.drop();
+			addItemToSpawn(newItemForPrelude(
+				"com.shatteredpixel.shatteredpixeldungeon.items.trinkets."
+				"TrinketCatalyst"));
+		}
+
+		if (Dungeon::depth > 1) {
+			// 50% chance of getting a level feeling, ~7.15% for each feeling
+			switch (Random::Int(14)) {
+			case 0:
+				feeling = Feeling::CHASM;
+				break;
+			case 1:
+				feeling = Feeling::WATER;
+				break;
+			case 2:
+				feeling = Feeling::GRASS;
+				break;
+			case 3:
+				feeling = Feeling::DARK;
+				// Java: Math.round(5*viewDistance/8f)
+				viewDistance = spd::Math::round(
+					static_cast<float>(5 * viewDistance) / 8.0f);
+				break;
+			case 4:
+				feeling = Feeling::LARGE;
+				addItemToSpawn(Generator::random(Generator::Category::FOOD));
+				break;
+			case 5:
+				feeling = Feeling::TRAPS;
+				break;
+			case 6:
+				feeling = Feeling::SECRETS;
+				break;
+			default: {
+				// Pre-generate the floats so Random is called consistently
+				// (Java comment). The trinket chances are unported, so the
+				// decision aborts AFTER the two draws -- never before.
+				const float mossyChance = Random::Float();
+				const float trapMechChance = Random::Float();
+				(void)mossyChance;
+				(void)trapMechChance;
+				unportedMethod(
+					"Level::create (level feeling)",
+					"MossyClump.overrideNormalLevelChance/getNextFeeling and "
+					"TrapMechanism.overrideNormalLevelChance/getNextFeeling");
+			}
+			}
+		}
+	}
 
 	do {
 		width_ = height_ = length_ = 0;

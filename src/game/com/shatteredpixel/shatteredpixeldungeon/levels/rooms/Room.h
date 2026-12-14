@@ -46,15 +46,16 @@
 //     arise here; Door's `typeLocked` stays private like Java.
 //
 // NOT PORTED HERE
-//   * Builders, the concrete painters and RegularLevel: no ported room needs
-//     them yet. RegularLevel::build/initRooms/painter is the next layer; it
-//     needs Builder, every concrete room, and Generator (items), so it is left
-//     for its own batch rather than half-ported. Level::create()'s item/feeling
-//     prelude stays unported for the same reason (it is already documented in
-//     Level.h).
-//   * EntranceRoom, SpecialRoom and the rest of the room family: registry
-//     stubs. EntranceRoom::paint needs Document/Guidebook/Level::drop, which
-//     are unported; ExitRoom was chosen as the least dependent pilot.
+//   * EntranceRoom / ShopRoom / SpecialRoom / SecretRoom and most of the
+//     standard/exit variants: registry stubs. RegularLevel::initRooms() aborts
+//     at EntranceRoom.createEntrance(), and StandardRoom::createRoom() /
+//     ExitRoom::createExit() abort when their Java tables select one of them.
+//   * The build/connection layer that now exists: Builder (with Loop,
+//     FigureEight, Line and Branches), ConnectionRoom and its six concrete
+//     rooms, RegularLevel, RegularPainter, and Generator (items). The room
+//     family is still the bottleneck for a full level, not the pipeline.
+//   * EntranceRoom::paint needs Document/Guidebook/Level::drop, which are
+//     unported; ExitRoom was chosen as the least dependent pilot.
 #pragma once
 
 #include <array>

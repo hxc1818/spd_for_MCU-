@@ -63,12 +63,14 @@
 //     does not carry LARGE (no LARGE mob is ported).
 //
 // NOT PORTED (each entry says why, and what to do when its batch lands):
-//   * create()'s item/feeling prelude (:221-317). The build loop, the flag
-//     maps and createMobs()/createItems() ARE ported; the prelude needs
-//     Generator/Item/trinkets/Hero. NOTE the RNG consequence: Java draws from
-//     the level seed before build(), the port does not, so generated levels
-//     will not match Java until the prelude lands. No ported subclass exists
-//     to observe it.
+//   * create()'s item/feeling prelude is now IMPLEMENTED (Generator landed),
+//     but most of the items it names are not: it aborts at the first `new`
+//     or Generator selection whose class has no C++ port, after exactly the
+//     RNG draws Java makes before that point. The MossyClump/TrapMechanism
+//     branch draws both Random.Float() values first and then aborts, because
+//     Java pre-generates them. See Level.cpp.
+//   * createItems() in RegularLevel aborts at the first Heap placement for
+//     the same reason (Level::drop is still a loud stub).
 //   * visuals (Group visuals/wallVisuals, addVisuals/addWallVisuals
 //     :690-717) -- effects are unported and return no game state.
 //   * plant()/setTrap() (:1057-1109) -- Plant.Seed and Trap's members are
@@ -339,7 +341,7 @@ public:
 
 	// ------------------------------------------------------ mob management
 	// Java: public int mobLimit() (:720-722) -- 0 in the base class.
-	int mobLimit() const;
+	virtual int mobLimit() const;
 
 	// Java: public int mobCount() (:724-732). Sums spawningWeight() over the
 	// enemy non-miniboss mobs of Dungeon.level (not this level), exactly like
@@ -362,10 +364,10 @@ public:
 
 	// Java: public int randomRespawnCell(Char ch) (:802-818). `ch` may be
 	// null (fallCell passes null), exactly like Java.
-	int randomRespawnCell(actors::Char* ch);
+	virtual int randomRespawnCell(actors::Char* ch);
 
 	// Java: public int randomDestination(Char ch) (:820-827)
-	int randomDestination(actors::Char* ch);
+	virtual int randomDestination(actors::Char* ch);
 
 	// Java: public void addItemToSpawn(Item item) (:829-833). Storing a Ref is
 	// faithful; the list can only ever hold null-constructed entries today.
@@ -420,7 +422,7 @@ public:
 	// Java: public int fallCell(boolean fallIntoPit) (:1159-1167).
 	// NOTE: Java ignores the parameter; so does the port (kept for the
 	// signature).
-	int fallCell(bool fallIntoPit);
+	virtual int fallCell(bool fallIntoPit);
 
 	// Java: public void occupyCell(Char ch) (:1169-1230). PARTIAL: the plain-
 	// floor path is complete; every branch that would touch an unported
