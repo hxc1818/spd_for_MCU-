@@ -1,12 +1,13 @@
 // Stage test for the RegularLevel build pipeline.
 //
-// A full Java map golden is not possible yet: RegularLevel.initRooms() starts
-// with EntranceRoom.createEntrance() and then needs ShopRoom/SpecialRoom/
-// SecretRoom, none of which are ported. This test therefore drives the part
-// that IS complete -- shuffle, builder retry loop, painter, door placement,
-// room painting -- through a test subclass that supplies a ported room list
-// and the real LoopBuilder. The determinism check (same seed -> identical map,
-// two runs) is the property that would catch an RNG-order regression here.
+// RegularLevel.initRooms() now wires EntranceRoom, ExitRoom, SpecialRoom and
+// SecretRoom (ShopRoom and the concrete special/secret rooms are still
+// unported). This test checks that wiring through a subclass that calls the
+// real initRooms(), and separately drives the rest of the pipeline -- shuffle,
+// builder retry loop, painter, door placement, room painting -- through a
+// subclass that supplies a ported room list and the real LoopBuilder. The
+// determinism check (same seed -> identical map, two runs) is the property
+// that would catch an RNG-order regression here.
 //
 // No gtest: plain checks and a nonzero exit.
 
@@ -14,6 +15,7 @@
 #include <cstdio>
 #include <string>
 
+#include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -22,7 +24,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/RegularPainter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SpecialRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/generated_standard_rooms.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/BridgeRoom.h"
@@ -40,7 +45,10 @@ namespace spdn = spd::game::com::shatteredpixel::shatteredpixeldungeon;
 namespace levels = spdn::levels;
 namespace rooms = levels::rooms;
 namespace standard = rooms::standard;
+namespace entrance_ = standard::entrance;
 namespace exit_ = standard::exit;
+namespace secret_ = rooms::secret;
+namespace special_ = rooms::special;
 namespace builders = levels::builders;
 namespace painters = levels::painters;
 namespace features = levels::features;
@@ -121,6 +129,61 @@ protected:
 	}
 };
 
+// Registry names used by the initRooms() wiring test. The concrete rooms are
+// unported, so the test registers factory stand-ins under real registry names
+// (the same seam tests/levels/test_special_secret_rooms.cpp uses).
+constexpr const char* kInitSpecialName =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.GardenRoom";
+constexpr const char* kInitSecretName =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret."
+	"SecretGardenRoom";
+
+class FakeInitSpecialRoom : public special_::SpecialRoom {
+public:
+	explicit FakeInitSpecialRoom(const char* name) : name_(name) {}
+	void paint(levels::Level& level) override { (void)level; }
+	const char* javaClassName() const override { return name_; }
+
+private:
+	const char* name_;
+};
+
+class FakeInitSecretRoom : public secret_::SecretRoom {
+public:
+	explicit FakeInitSecretRoom(const char* name) : name_(name) {}
+	void paint(levels::Level& level) override { (void)level; }
+	const char* javaClassName() const override { return name_; }
+
+private:
+	const char* name_;
+};
+
+// Calls the REAL RegularLevel::initRooms() with no standard rooms and one
+// special room, so the base wiring (entrance, exit, special, secret) is what
+// is under test.
+class InitRoomsLevel : public levels::RegularLevel {
+public:
+	RoomList runInitRooms() { return initRooms(); }
+	RoomRef entranceRoom() const { return roomEntrance; }
+	RoomRef exitRoom() const { return roomExit; }
+	const char* javaClassName() const override {
+		return "com.testlevelgen.InitRoomsLevel";
+	}
+
+protected:
+	int standardRooms(bool forceMax) override {
+		(void)forceMax;
+		return 0;
+	}
+	int specialRooms(bool forceMax) override {
+		(void)forceMax;
+		return 1;
+	}
+	spd::Ref<painters::Painter> painter() override {
+		return spd::makeRef<StagePainter>();
+	}
+};
+
 RoomList makeRooms() {
 	// Constructed under the run's generator, exactly like Java's initRooms().
 	RoomList list;
@@ -183,9 +246,75 @@ RunResult run(int64_t seed) {
 	return result;
 }
 
+// Drives the real RegularLevel::initRooms() and checks it creates the entrance,
+// exit, a SpecialRoom and a SecretRoom. Depth 9 is the last floor of a region,
+// so secretsForFloor() hands out the whole remaining region budget; setting the
+// lab counter to the current region keeps LaboratoryRoom out of the special
+// queue.
+void testInitRoomsWiring() {
+	const int32_t oldDepth = spdn::Dungeon::depth;
+	const int oldLab = spdn::Dungeon::LimitedDrops::LAB_ROOM.count;
+	spdn::Dungeon::depth = 9;
+	spdn::Dungeon::LimitedDrops::LAB_ROOM.count = 2;
+
+	special_::SpecialRoom::clearRoomFactoriesForTest();
+	check(special_::SpecialRoom::registerRoomFactory(
+	          kInitSpecialName, []() -> special_::SpecialRoom* {
+		          return new FakeInitSpecialRoom(kInitSpecialName);
+	          }),
+	      "special factory registered");
+	check(special_::SpecialRoom::registerRoomFactory(
+	          kInitSecretName, []() -> special_::SpecialRoom* {
+		          return new FakeInitSecretRoom(kInitSecretName);
+	          }),
+	      "secret factory registered");
+
+	watabou::Random::resetGenerators();
+	watabou::Random::pushGenerator(0x5EED);
+
+	secret_::SecretRoom::initForRun();  // seeds the per-region secret budget
+	secret_::SecretRoom::runSecrets.clear();
+	secret_::SecretRoom::runSecrets.add(spd::findClass(kInitSecretName));
+	special_::SpecialRoom::runSpecials.clear();
+	special_::SpecialRoom::runSpecials.add(spd::findClass(kInitSpecialName));
+
+	InitRoomsLevel level;
+	const RoomList list = level.runInitRooms();
+
+	int specials = 0;
+	int secrets = 0;
+	for (const auto& r : list) {
+		if (r->isInstanceOf(secret_::SecretRoom::JAVA_CLASS_NAME)) {
+			secrets++;
+		} else if (r->isInstanceOf(special_::SpecialRoom::JAVA_CLASS_NAME)) {
+			specials++;
+		}
+	}
+
+	check(level.entranceRoom() != nullptr, "initRooms sets roomEntrance");
+	check(level.entranceRoom()->isInstanceOf(
+	          entrance_::EntranceRoom::JAVA_CLASS_NAME),
+	      "roomEntrance is an EntranceRoom");
+	check(level.exitRoom() != nullptr, "initRooms sets roomExit");
+	check(specials >= 1, "initRooms creates a SpecialRoom");
+	check(secrets >= 1, "initRooms creates a SecretRoom");
+	check(list.size() >= 4,
+	      "initRooms returns entrance, exit, special and secret");
+
+	watabou::Random::popGenerator();
+
+	special_::SpecialRoom::clearRoomFactoriesForTest();
+	spdn::Dungeon::depth = oldDepth;
+	spdn::Dungeon::LimitedDrops::LAB_ROOM.count = oldLab;
+}
+
 }  // namespace
 
 int main() {
+	// Pull the generated class registry out of the static library: findClass()
+	// is a runtime lookup, which the linker cannot see.
+	(void)spd::registeredClassCount();
+
 	// Force the connection-room registration TUs into the link: the builder
 	// selects them by registry name at runtime, which the static-library
 	// linker cannot see (same reason test_connection_rooms constructs them).
@@ -198,6 +327,8 @@ int main() {
 		rooms::connection::RingBridgeRoom f;
 		(void)a; (void)b; (void)c; (void)d; (void)e; (void)f;
 	}
+
+	testInitRoomsWiring();
 
 	const RunResult a = run(0x5EED);
 	const RunResult b = run(0x5EED);

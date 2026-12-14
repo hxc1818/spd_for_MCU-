@@ -21,7 +21,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/FigureEightBuilder.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/LoopBuilder.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SpecialRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/watabou/utils/BArray.h"
@@ -49,7 +52,10 @@ using items::Item;
 using painters::Painter;
 using rooms::Room;
 using rooms::standard::StandardRoom;
+namespace entrance_ = rooms::standard::entrance;
 namespace exit_ = rooms::standard::exit;
+namespace secret_ = rooms::secret;
+namespace special_ = rooms::special;
 
 namespace {
 
@@ -66,15 +72,6 @@ namespace {
 		"%s is not ported; the Java call site cannot be reproduced", javaName);
 }
 
-constexpr const char* kEntranceRoom =
-	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance."
-	"EntranceRoom";
-constexpr const char* kShopRoom =
-	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ShopRoom";
-constexpr const char* kSpecialRoom =
-	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SpecialRoom";
-constexpr const char* kSecretRoom =
-	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretRoom";
 constexpr const char* kPitRoom =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.PitRoom";
 constexpr const char* kArtifact =
@@ -158,13 +155,7 @@ RegularLevel::RoomList RegularLevel::initRooms() {
 	RoomList initRooms;
 
 	// Java: initRooms.add ( roomEntrance = EntranceRoom.createEntrance() );
-	// EntranceRoom and every concrete entrance room are unported. Aborting
-	// here is the exact Java call site; the rest of the method is kept so the
-	// missing piece is the only gap.
-	unportedClass(kEntranceRoom);
-
-	// Unreachable until EntranceRoom lands; kept faithful so the only gap
-	// stays the first line.
+	roomEntrance = spd::Ref<Room>(entrance_::EntranceRoom::createEntrance());
 	initRooms.add(roomEntrance);
 	roomExit = spd::Ref<Room>(exit_::ExitRoom::createExit());
 	initRooms.add(roomExit);
@@ -185,7 +176,8 @@ RegularLevel::RoomList RegularLevel::initRooms() {
 	}
 
 	if (Dungeon::shopOnLevel()) {
-		unportedClass(kShopRoom);  // Java: initRooms.add(new ShopRoom());
+		// TODO(ShopRoom): initRooms.add(spd::makeRef<special_::ShopRoom>());
+		// ShopRoom is not ported in this worktree yet.
 	}
 
 	// force max special rooms and add one more for large levels
@@ -193,15 +185,19 @@ RegularLevel::RoomList RegularLevel::initRooms() {
 	if (feeling == Feeling::LARGE) {
 		specials++;
 	}
-	unportedClass(kSpecialRoom);  // SpecialRoom.initForFloor(); createRoom()
+	special_::SpecialRoom::initForFloor();
 	for (int i = 0; i < specials; i++) {
-		// if (s instanceof PitRoom) specials++;
+		spd::Ref<special_::SpecialRoom> s =
+			special_::SpecialRoom::createRoom();
+		if (s->isInstanceOf(kPitRoom)) specials++;
+		initRooms.add(s);
 	}
 
-	const int secrets = 0;  // SecretRoom.secretsForFloor(Dungeon.depth)
-	unportedClass(kSecretRoom);
+	int secrets = secret_::SecretRoom::secretsForFloor(Dungeon::depth);
+	// one additional secret for secret levels
+	if (feeling == Feeling::SECRETS) secrets++;
 	for (int i = 0; i < secrets; i++) {
-		// initRooms.add(SecretRoom.createRoom());
+		initRooms.add(secret_::SecretRoom::createRoom());
 	}
 
 	return initRooms;

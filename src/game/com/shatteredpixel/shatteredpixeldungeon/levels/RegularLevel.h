@@ -17,10 +17,12 @@
 //   shuffles that list (Java does), so the order is copied back afterwards.
 //
 // LOUD STUBS
-//   * initRooms() reaches EntranceRoom.createEntrance() first; EntranceRoom and
-//     every concrete entrance room are unported, so a default RegularLevel
-//     aborts there with the Java class name. The rest of the method is written
-//     out faithfully so the abort is the only gap.
+//   * initRooms() wires EntranceRoom, ExitRoom, SpecialRoom and SecretRoom.
+//     ShopRoom and the concrete special/secret rooms are not ported yet:
+//     ShopRoom is a TODO(ShopRoom) in the method, and SpecialRoom.createRoom()
+//     aborts by Java name until a concrete room registers a factory.
+//     EntranceRoom.createEntrance() falls back to the base room while its
+//     variants are unported.
 //   * createMobs() is faithful up to Level.createMob(), which needs MobSpawner
 //     and the mob tables (unported; Level::createMob aborts).
 //   * createItems() is faithful up to the first Heap/Item operation Level
@@ -91,8 +93,9 @@ public:
 	RoomRef room(int pos);
 
 protected:
-	// Java: protected ArrayList<Room> initRooms() (:125-167). Default aborts at
-	// EntranceRoom.createEntrance(), see the header note.
+	// Java: protected ArrayList<Room> initRooms() (:125-167). Wires the
+	// entrance/exit, standard, special and secret rooms; see the header note
+	// for the still-unported concrete room families.
 	virtual RoomList initRooms();
 
 	// Java: protected int standardRooms(boolean forceMax) (:169-171) -- 0.
