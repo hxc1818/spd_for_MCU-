@@ -190,8 +190,10 @@ void testBundle() {
         checkEq(restored->tier, 1, "restored tier");
         check(!restored->bones, "restored bones");
         checkNear(restored->hitSoundPitch, 1.2f, "restored hitSoundPitch");
-        checkNear(restored->durabilityPerUse(0), 100.0f / 12.0f + 0.001f,
-                  "restored baseUses");
+        // The restored item carries the saved SPEED augment, so 12 uses
+        // become 12/(2/3) = 18 (durabilityPerUse divides by delayFactor).
+        checkNear(restored->durabilityPerUse(0), 100.0f / 18.0f + 0.001f,
+                  "restored baseUses (speed augment: 12/(2/3) = 18 uses)");
 
         checkEq(restored->level(), 2, "restored level");
         check(restored->levelKnown, "restored levelKnown");
