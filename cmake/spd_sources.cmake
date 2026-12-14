@@ -78,6 +78,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/armor/generated_armor_pieces.generated.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CloakOfShadows.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/bags/VelvetPouch.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.cpp"

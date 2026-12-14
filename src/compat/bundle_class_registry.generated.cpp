@@ -147,6 +147,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor
 //     com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact
 //     com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows
+//     com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome
 //     com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag
 //     com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch
 //     com.shatteredpixel.shatteredpixeldungeon.items.food.ChargrilledMeat
@@ -1979,11 +1980,6 @@ const bool kRegistered_0431 = spd::registerClassWithFactory(
 const bool kRegistered_0432 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.artifacts.EtherealChains",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.artifacts.EtherealChains"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome (HolyTome.java:48)
-const bool kRegistered_0433 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HornOfPlenty (HornOfPlenty.java:54)
 const bool kRegistered_0434 = spd::registerClassWithFactory(
