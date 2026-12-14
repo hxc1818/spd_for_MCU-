@@ -52,6 +52,15 @@ bool isHero(const actors::Char* ch) {
 // Plant
 // ---------------------------------------------------------------------------
 
+// Java (:82): public abstract void activate(Char ch). The concrete plants are
+// generated (generated_plants.generated.*) and inherit this loud stub; a plant
+// whose effect is not ported aborts with its Java name instead of doing
+// nothing.
+void Plant::activate(actors::Char* ch) {
+	(void)ch;
+	unportedMethod("Plant::activate", "the plant effect");
+}
+
 // Java (:60-80).
 void Plant::trigger() {
 	actors::Char* const ch = actors::Actor::findChar(pos);

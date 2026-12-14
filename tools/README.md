@@ -131,24 +131,34 @@ only reviewed-by-hand item code.
 
 * **Generate** what is mechanical: class identity seams (`javaClassName` with
   the JVM binary name, the full `MessageClass` chain, `isInstanceOf`),
-  initializer-block field data, static constants, pure stat formulas
-  (`min`/`max`/`STRReq`/`value`/`DRMin`/`DRMax`), the standard
-  `targetingPrompt()`, mechanical `Bundle` overrides and `SPD_REGISTER_CLASS`.
-* **Refuse** the rest: a class with a unique override, a nested type, an
-  untranslatable formula or a field with no known counterpart is skipped and
-  named in the printed skip report. Non-mechanical boilerplate that is safe to
-  inherit is listed as a TODO in the generated header -- the converter never
-  invents a body.
+  initializer-block field data, `super(<literal>)` constructors, static
+  constants, pure stat formulas (`min`/`max`/`STRReq`/`value`/`DRMin`/`DRMax`/
+  `energyVal`), the standard `targetingPrompt()`, mechanical `Bundle`
+  overrides, nested types that are themselves mechanical, class literals
+  (`X.class` split into the binary name and the `MessageClass` chain) and
+  `SPD_REGISTER_CLASS`.
+* **Refuse** the rest: a class with a unique override, a non-mechanical
+  member type, an untranslatable formula or a field with no known counterpart
+  is skipped and named in the printed skip report. Non-mechanical boilerplate
+  that is safe to inherit is listed as a TODO in the generated header -- the
+  converter never invents a body.
 * **Never self-detect**: `.generated.` files are excluded from the
   hand-registered scan, so a second run sees the same candidates.
+* **Report** the whole item family: `--report` writes
+  `tools/item_conversion_report.txt`, a deterministic TSV of the summary,
+  skip reasons grouped by count, and one record per class. `--check` covers
+  it too when both flags are passed.
 * **Check** freshness after touching the Java tree or the generator:
 
 ```bash
 python tools/gen_items.py --src ../shattered-pixel-dungeon --check
 ```
 
-The first generated family is the melee weapons;
-`tests/items/java/README.md` documents the Java golden that verifies it.
+Generated families: melee weapons
+(`items/weapon/melee/generated_melee_weapons.generated.*`), armour pieces
+(`items/armor/generated_armor_pieces.generated.*`) and plants with their
+nested seeds (`plants/generated_plants.generated.*`).
+`tests/items/java/README.md` documents the Java goldens that verify them.
 
 ## The room converter
 
