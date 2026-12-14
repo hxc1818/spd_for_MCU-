@@ -67,6 +67,10 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.Heap
 //     com.shatteredpixel.shatteredpixeldungeon.items.Item
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor
+//     com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor
+//     com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor
+//     com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor
+//     com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.BattleAxe
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Cudgel
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dagger
@@ -80,7 +84,25 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room$Door
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.plants.BlandfruitBush
+//     com.shatteredpixel.shatteredpixeldungeon.plants.BlandfruitBush$Seed
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed$Seed
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Fadeleaf
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Fadeleaf$Seed
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom$Seed
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Icecap
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Icecap$Seed
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Mageroyal
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Mageroyal$Seed
 //     com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Sorrowmoss
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Sorrowmoss$Seed
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Starflower
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Starflower$Seed
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine
+//     com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine$Seed
 //     com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass
 //     com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass$Seed
 
@@ -2004,35 +2026,15 @@ const bool kRegistered_0392 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.armor.HuntressArmor",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.armor.HuntressArmor"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor (LeatherArmor.java:26)
-const bool kRegistered_0393 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.items.armor.MageArmor (MageArmor.java:26)
 const bool kRegistered_0394 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.armor.MageArmor",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.armor.MageArmor"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor (MailArmor.java:26)
-const bool kRegistered_0395 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor (PlateArmor.java:26)
-const bool kRegistered_0396 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.items.armor.RogueArmor (RogueArmor.java:26)
 const bool kRegistered_0397 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.armor.RogueArmor",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.armor.RogueArmor"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor (ScaleArmor.java:26)
-const bool kRegistered_0398 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.items.armor.WarriorArmor (WarriorArmor.java:26)
 const bool kRegistered_0399 = spd::registerClassWithFactory(
@@ -5319,26 +5321,6 @@ const bool kRegistered_1068 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.traps.WornDartTrap",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.WornDartTrap"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.BlandfruitBush (BlandfruitBush.java:28)
-const bool kRegistered_1069 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.BlandfruitBush",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.BlandfruitBush"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.BlandfruitBush$Seed (BlandfruitBush.java:40)
-const bool kRegistered_1070 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.BlandfruitBush$Seed",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.BlandfruitBush$Seed"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed (Blindweed.java:38)
-const bool kRegistered_1071 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed$Seed (Blindweed.java:67)
-const bool kRegistered_1072 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed$Seed",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed$Seed"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.plants.Earthroot (Earthroot.java:38)
 const bool kRegistered_1073 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.plants.Earthroot",
@@ -5354,46 +5336,6 @@ const bool kRegistered_1075 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.plants.Earthroot$Seed",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Earthroot$Seed"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Fadeleaf (Fadeleaf.java:39)
-const bool kRegistered_1076 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Fadeleaf",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Fadeleaf"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Fadeleaf$Seed (Fadeleaf.java:78)
-const bool kRegistered_1077 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Fadeleaf$Seed",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Fadeleaf$Seed"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom (Firebloom.java:39)
-const bool kRegistered_1078 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom$Seed (Firebloom.java:64)
-const bool kRegistered_1079 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom$Seed",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom$Seed"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Icecap (Icecap.java:37)
-const bool kRegistered_1080 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Icecap",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Icecap"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Icecap$Seed (Icecap.java:61)
-const bool kRegistered_1081 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Icecap$Seed",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Icecap$Seed"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Mageroyal (Mageroyal.java:34)
-const bool kRegistered_1082 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Mageroyal",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Mageroyal"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Mageroyal$Seed (Mageroyal.java:57)
-const bool kRegistered_1083 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Mageroyal$Seed",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Mageroyal$Seed"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed$PlaceHolder (Plant.java:236)
 const bool kRegistered_1085 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed$PlaceHolder",
@@ -5408,36 +5350,6 @@ const bool kRegistered_1086 = spd::registerClassWithFactory(
 const bool kRegistered_1087 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.plants.Rotberry$Seed",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Rotberry$Seed"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Sorrowmoss (Sorrowmoss.java:37)
-const bool kRegistered_1088 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Sorrowmoss",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Sorrowmoss"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Sorrowmoss$Seed (Sorrowmoss.java:62)
-const bool kRegistered_1089 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Sorrowmoss$Seed",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Sorrowmoss$Seed"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Starflower (Starflower.java:35)
-const bool kRegistered_1090 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Starflower",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Starflower"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Starflower$Seed (Starflower.java:58)
-const bool kRegistered_1091 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Starflower$Seed",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Starflower$Seed"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine (Stormvine.java:34)
-const bool kRegistered_1092 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine$Seed (Stormvine.java:56)
-const bool kRegistered_1093 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine$Seed",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine$Seed"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass$Health (Sungrass.java:72)
 const bool kRegistered_1095 = spd::registerClassWithFactory(

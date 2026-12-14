@@ -64,8 +64,11 @@ public:
 	// Java (:60-80). LOUD STUB at the first unported dependency.
 	virtual void trigger();
 
-	// Java (:82): public abstract void activate(Char ch);
-	virtual void activate(actors::Char* ch) = 0;
+	// Java (:82): public abstract void activate(Char ch). A loud stub rather
+	// than pure virtual: the generated plant tail inherits it (and documents
+	// the omission), exactly like the melee weapons inherit MeleeWeapon's
+	// duelistAbility() stub.
+	virtual void activate(actors::Char* ch);
 
 	// Java (:84-107).
 	virtual void wither();

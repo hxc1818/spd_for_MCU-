@@ -1,16 +1,6 @@
-// Stub of com.shatteredpixel.shatteredpixeldungeon.messages.Messages for the
-// item golden harness.
-//
-// The REAL key rule is reproduced here because the golden pins the name key:
-// Messages.get(Class c, String k) builds
-//     c.getName() minus the game package prefix, + "." + k, lower-cased,
-// then walks c.getSuperclass() on a miss (Messages.java).
-//
-// The text comes from the real items.properties, loaded by GenItemGolden with
-// java.util.Properties -- the same oracle tests/messages/java uses and
-// justifies.
-//
-// Not compiled into the C++ build in any way; see tests/items/java/README.md.
+// Stub for the item golden harness: only the members the real
+// reference classes touch are declared. Not compiled into the C++
+// build in any way; see tests/items/java/README.md.
 package com.shatteredpixel.shatteredpixeldungeon.messages;
 
 import java.util.Locale;
@@ -24,10 +14,16 @@ public class Messages {
     public static Properties props = new Properties();
 
     public static String get(Object o, String key, Object... args) {
-        Class<?> c = o.getClass();
+        return get(o.getClass(), key, args);
+    }
+
+    // The REAL key rule (Messages.java:127-148): Class.getName() minus the
+    // game package prefix, + "." + key, lower-cased, then up the superclass
+    // chain on a miss.
+    public static String get(Class<?> c, String k, Object... args) {
         while (c != null) {
             String name = c.getName().replace(PREFIX, "");
-            String full = (name + "." + key).toLowerCase(Locale.ENGLISH);
+            String full = (name + "." + k).toLowerCase(Locale.ENGLISH);
             String value = props.getProperty(full);
             if (value != null) {
                 return args.length == 0 ? value

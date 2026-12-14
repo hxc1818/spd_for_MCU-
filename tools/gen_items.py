@@ -17,11 +17,17 @@ What it generates, per class
       the include of its (ported or generated) base class header;
     * instance field data from Java initializer blocks and initialized
       fields (tier, ACC, DLY, RCH, hitSoundPitch, bones, ...);
+    * `super(<literal>)` constructors (e.g. the armour pieces' super(tier));
     * static final primitive/String constants;
-    * pure stat formulas: min/max/STRReq/value/DRMin/DRMax (a small Java
-      expression subset -- arithmetic, parentheses, Math.round);
+    * pure stat formulas: min/max/STRReq/value/DRMin/DRMax/energyVal (a small
+      Java expression subset -- arithmetic, parentheses, Math.round, and the
+      port's field accessors such as quantity());
     * the standard `targetingPrompt() { return Messages.get(this, "prompt"); }`;
     * straight-line Bundle store/restore overrides;
+    * nested types that are themselves mechanical (a plant's Seed), emitted
+      inside the generated outer class;
+    * class literals (`X.class`) split into the JVM binary name and the
+      MessageClass chain, for fields the port represents that way;
     * SPD_REGISTER_CLASS for every concrete generated class.
 
 What it does NOT generate
@@ -31,26 +37,34 @@ What it does NOT generate
     documents its own loud stubs). image/hitSound are not reproducible, so the
     fields keep their base defaults, exactly like the Dagger pilot documents.
 
-    Nested C++ classes are not emitted yet: a Java class that declares a
-    nested type is skipped and named in the report (its binary '$' name is
-    still parsed and indexed). One generated file also holds one Java package,
-    because its namespace block is the package.
+    A member nested type that cannot be generated refuses the outer class (a
+    generated outer must not silently lack a Java member); a local class
+    belongs to a method body and does not. One generated file holds one Java
+    package, because its namespace block is the package.
+
+Coverage report
+    --report writes (or, with --check, verifies) tools/item_conversion_report.txt:
+    a deterministic TSV with one summary line per root (the whole items tree
+    and the plants package), the skip reasons grouped by count, and one record
+    per top-level class. It uses the same planner and selection as the CLI, so
+    its "generated" set is exactly what the converter would emit.
 
 Determinism
     Sorted class order, source order preserved inside a class, fixed
     formatting, no timestamps, no absolute paths in the output. Running twice
     is a no-op and PYTHONHASHSEED does not change a byte. `--check` regenerates
-    in memory and diffs against the committed files.
+    in memory and diffs against the committed files (and the report with
+    --report).
 
 Usage
     python tools/gen_items.py [--src JAVA_TREE] [--java-subtree RELPATH]
                               [--out-h PATH] [--out-cpp PATH] [--check]
-                              [--quiet]
+                              [--report] [--report-path PATH] [--quiet]
 
     JAVA_TREE defaults to ../shattered-pixel-dungeon, the sibling checkout the
     repo documents (tools/README.md). The Java tree is read only. Defaults
     target the first converted family, the melee weapons; later families pass
-    their own --java-subtree/--out-* options.
+    their own --java-subtree/--out-* options (armour pieces, plants).
 """
 from __future__ import annotations
 
@@ -339,6 +353,24 @@ class JClass:
         return f'{self.enclosing.binary_name}${self.name}'
 
     @property
+    def top_level(self) -> 'JClass':
+        """The outermost class; its name is also the Java file's name."""
+        cls = self
+        while cls.enclosing is not None:
+            cls = cls.enclosing
+        return cls
+
+    @property
+    def cpp_scope(self) -> list[str]:
+        """C++ names from the outermost class down to this one."""
+        names: list[str] = []
+        cls: JClass | None = self
+        while cls is not None:
+            names.append(cls.name)
+            cls = cls.enclosing
+        return list(reversed(names))
+
+    @property
     def methods(self) -> list[Method]:
         return [m for m in self.members if isinstance(m, Method)]
 
@@ -614,6 +646,11 @@ class JavaIndex:
         while walk is not None:
             if walk.name == name:
                 return walk
+            # Java's scoping: a nested type of an enclosing class is visible
+            # by its simple name (e.g. `Seed` inside Firebloom.Seed).
+            for nested in walk.nested:
+                if nested.name == name:
+                    return nested
             walk = walk.enclosing
         hits = self.by_pkg_simple.get((ctx.pkg, name), [])
         if hits:
@@ -769,14 +806,23 @@ def translate_expr(text: str) -> str:
                 raise ExprError(f'call to {tok}() is not supported')
             if idx > 0 and tokens[idx - 1] == ('op', '.'):
                 raise ExprError('member access is not supported')
-    return format_tokens(tokens)
+    # The port sometimes keeps a Java field private behind an accessor
+    # (Item::quantity); rewrite only bare identifiers, never a call.
+    mapped: list[tuple[str, str]] = []
+    for idx, (kind, tok) in enumerate(tokens):
+        if kind == 'id' and tok in EXPR_IDENT_MAP and not (
+                idx + 1 < len(tokens) and tokens[idx + 1] == ('op', '(')):
+            tok = EXPR_IDENT_MAP[tok]
+        mapped.append((kind, tok))
+    return format_tokens(mapped)
 
 
 # ---------------------------------------------------------------------------
 # Planning: what is mechanical, what is skipped
 # ---------------------------------------------------------------------------
 
-MECHANICAL_STATS = {'min', 'max', 'STRReq', 'value', 'DRMin', 'DRMax'}
+MECHANICAL_STATS = {'min', 'max', 'STRReq', 'value', 'DRMin', 'DRMax',
+                    'energyVal'}
 
 FIELD_MAP = {
     'tier': 'tier', 'ACC': 'ACC', 'DLY': 'DLY', 'RCH': 'RCH',
@@ -791,8 +837,33 @@ FIELD_MAP = {
 
 # Asset ids: real Java data, but the asset layer is not ported. The pilot
 # policy (Dagger) is to omit the assignment and document it; the field keeps
-# its base default.
+# its base default. `image` is special-cased in plan_assign: when the class is
+# a Plant and the value is a plain int, Plant has its own int image field and
+# the assignment is real data (the Sungrass pilot sets it).
 ASSET_FIELDS = {'image', 'hitSound', 'icon'}
+
+# Java fields holding a Class object, and the C++ fields that replace it.
+# -fno-rtti: a Class is split into the JVM binary name (registry) and the
+# MessageClass chain (Messages); the port uses this split everywhere.
+CLASS_HANDLE_FIELDS: dict[str, list[tuple[str, str]]] = {
+    'seedClass': [('seedClassName', 'binary')],
+    'plantClass': [('plantClassName', 'binary'),
+                   ('plantMessageClass', 'message')],
+}
+
+# Identifiers that a Java formula reads as a base field but the C++ port
+# exposes through an accessor (Item's fields are private, see Item.h).
+EXPR_IDENT_MAP = {'quantity': 'quantity()'}
+
+# Non-mechanical overrides that are safe to leave out because the port's C++
+# base class already provides a loud stub: (method -> Java binary name that
+# must be on the superclass chain). The generated class inherits the stub and
+# documents the omission, exactly like the melee weapons inherit
+# duelistAbility(). Listed per family, never per one-off class.
+INHERITED_OVERRIDES: dict[str, str] = {
+    'activate':
+        'com.shatteredpixel.shatteredpixeldungeon.plants.Plant',
+}
 
 
 @dataclass
@@ -808,17 +879,28 @@ class GenMethod:
 @dataclass
 class ClassPlan:
     cls: JClass
+    index: 'JavaIndex | None' = None
     reason: str = ''
     constants: list[Field] = field(default_factory=list)
     ctor_assigns: list[tuple[str, str]] = field(default_factory=list)
     ctor_line: tuple[int, int] | None = None
+    base_args: str | None = None
     asset_notes: list[str] = field(default_factory=list)
     methods: list[GenMethod] = field(default_factory=list)
     todos: list[Method] = field(default_factory=list)
+    nested: list['ClassPlan'] = field(default_factory=list)
+    nested_skips: list[tuple[str, str]] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
         return not self.reason
+
+
+def all_plans(plan: ClassPlan):
+    """This plan and every nested plan, emission order."""
+    yield plan
+    for nested in plan.nested:
+        yield from all_plans(nested)
 
 
 def cpp_type(java: str) -> str:
@@ -976,7 +1058,42 @@ def plan_bundle_method(plan: ClassPlan, m: Method) -> None:
         body=body))
 
 
+def is_plant(cls: JClass) -> bool:
+    walk: JClass | None = cls
+    while walk is not None:
+        if walk.name == 'Plant' and walk.pkg.endswith('.plants'):
+            return True
+        walk = walk.superclass
+    return False
+
+
 def plan_assign(plan: ClassPlan, java_name: str, expr: str) -> bool:
+    if java_name == 'image':
+        # Plant declares its own int image field, so a plain int is real
+        # data there; everywhere else `image` is an unported sprite id.
+        if is_plant(plan.cls) and re.fullmatch(r'-?\d+', expr.strip()):
+            plan.ctor_assigns.append(('image', expr.strip()))
+        else:
+            plan.asset_notes.append(f'{java_name} = {expr.strip()}')
+        return True
+    if java_name in CLASS_HANDLE_FIELDS:
+        m = re.fullmatch(r'([A-Za-z_$][\w$.]*)\.class', expr.strip())
+        if not m:
+            plan.reason = f'field {java_name} is not a class literal'
+            return False
+        target = plan.index.resolve(m.group(1), plan.cls) \
+            if plan.index is not None else None
+        if target is None:
+            plan.reason = f'class literal {m.group(1)}.class does not resolve'
+            return False
+        for cpp_field, kind in CLASS_HANDLE_FIELDS[java_name]:
+            if kind == 'binary':
+                plan.ctor_assigns.append((cpp_field, f'"{target.binary_name}"'))
+            else:
+                plan.ctor_assigns.append(
+                    (cpp_field,
+                     f'{cpp_ref(target, plan.cls)}::staticMessageClass()'))
+        return True
     if java_name in FIELD_MAP:
         cpp = FIELD_MAP[java_name]
         if not literal_ok(expr):
@@ -989,6 +1106,13 @@ def plan_assign(plan: ClassPlan, java_name: str, expr: str) -> bool:
         return True
     plan.reason = f'field {java_name} has no known C++ counterpart'
     return False
+
+
+def superclass_chain(cls: JClass):
+    walk = cls.superclass
+    while walk is not None:
+        yield walk
+        walk = walk.superclass
 
 
 def is_standard_ability_body(body: str | None) -> bool:
@@ -1017,7 +1141,10 @@ def is_standard_ability_body(body: str | None) -> bool:
 
 def plan_method(plan: ClassPlan, m: Method) -> None:
     if m.name in MECHANICAL_STATS:
-        expr = extract_return(m.body or '')
+        if m.body is None or m.ret != 'int':
+            plan.reason = f'{m.name}() is not an int method with a body'
+            return
+        expr = extract_return(m.body)
         if expr is None:
             plan.reason = f'{m.name}() body is not a single return'
             return
@@ -1026,9 +1153,18 @@ def plan_method(plan: ClassPlan, m: Method) -> None:
         except ExprError as exc:
             plan.reason = f'{m.name}() formula not translated: {exc}'
             return
+        params = m.params.strip()
+        if not params:
+            cpp_params = ''
+        elif re.fullmatch(r'int\s+[A-Za-z_$][\w$]*', params):
+            cpp_params = 'int32_t lvl'
+        else:
+            plan.reason = f'{m.name}() parameters are not a single int'
+            return
         plan.methods.append(GenMethod(
-            java=m, kind='stat', ret='int', params='int32_t lvl',
-            body=[f'return {cpp};'], using_parent=needs_using(plan.cls, m.name)))
+            java=m, kind='stat', ret='int', params=cpp_params,
+            body=[f'return {cpp};'],
+            using_parent=needs_using(plan.cls, m.name)))
         return
     if m.name == 'targetingPrompt':
         expr = extract_return(m.body or '')
@@ -1052,11 +1188,18 @@ def plan_method(plan: ClassPlan, m: Method) -> None:
     if m.name in ('storeInBundle', 'restoreFromBundle'):
         plan_bundle_method(plan, m)
         return
+    if m.name in INHERITED_OVERRIDES and m.body is not None:
+        base = INHERITED_OVERRIDES[m.name]
+        if any(c.binary_name == base for c in superclass_chain(plan.cls)):
+            # The C++ base class owns a loud stub for this family method; the
+            # generated class inherits it and says so in its TODO list.
+            plan.todos.append(m)
+            return
     plan.reason = f'unique override {m.name}()'
 
 
-def plan_class(cls: JClass) -> ClassPlan:
-    plan = ClassPlan(cls)
+def plan_class(cls: JClass, index: 'JavaIndex | None' = None) -> ClassPlan:
+    plan = ClassPlan(cls, index=index)
     if cls.kind != 'class':
         plan.reason = f'not a class ({cls.kind})'
         return plan
@@ -1066,18 +1209,28 @@ def plan_class(cls: JClass) -> ClassPlan:
     if cls.local:
         plan.reason = 'local class'
         return plan
-    if cls.nested:
-        # The converter does not emit nested C++ classes yet; refusing is
-        # better than silently dropping the nested type.
-        plan.reason = ('has nested type(s): ' +
-                       ', '.join(n.name for n in cls.nested))
-        return plan
     if cls.superclass is None:
         plan.reason = (f'superclass {cls.extends_tok or "Object"} is not in '
                        f'the scanned Java tree')
         return plan
 
+    # Nested types are planned too: a mechanical nested class is emitted
+    # inside its outer class. A member type that cannot be generated blocks
+    # the outer class -- emitting the outer without it would silently drop a
+    # Java member (local classes belong to method bodies and do not block).
+    for nested in cls.nested:
+        nested_plan = plan_class(nested, index)
+        if nested_plan.ok:
+            plan.nested.append(nested_plan)
+        elif not nested.local:
+            plan.reason = (f'nested type {nested.name} is not mechanical: '
+                           f'{nested_plan.reason}')
+            return plan
+        else:
+            plan.nested_skips.append((nested.binary_name, nested_plan.reason))
+
     ctor_lines: list[int] = []
+    seen_ctor = False
     for member in cls.members:
         if isinstance(member, Field):
             if 'static' in member.mods:
@@ -1112,11 +1265,34 @@ def plan_class(cls: JClass) -> ClassPlan:
             ctor_lines.extend([member.line, member.end_line])
         elif isinstance(member, Method):
             if member.is_ctor:
-                plan.reason = 'explicit constructor'
-                return plan
-            plan_method(plan, member)
-            if not plan.ok:
-                return plan
+                if seen_ctor:
+                    plan.reason = 'multiple constructors'
+                    return plan
+                seen_ctor = True
+                if member.body is None:
+                    plan.reason = 'constructor without a body'
+                    return plan
+                stmts = split_statements(member.body)
+                if stmts is None:
+                    plan.reason = 'constructor body is not straight-line'
+                    return plan
+                for stmt in stmts:
+                    mm = re.fullmatch(r'super\s*\((.*)\)', stmt, re.S)
+                    if not mm:
+                        plan.reason = 'explicit constructor'
+                        return plan
+                    args = mm.group(1).strip()
+                    if args and not all(literal_ok(a)
+                                        for a in split_top_level(args)):
+                        plan.reason = ('constructor super() arguments are not '
+                                       'literals')
+                        return plan
+                    plan.base_args = args
+                ctor_lines.append(member.line)
+            else:
+                plan_method(plan, member)
+                if not plan.ok:
+                    return plan
         else:
             plan.reason = 'unsupported member'
             return plan
@@ -1125,24 +1301,65 @@ def plan_class(cls: JClass) -> ClassPlan:
     return plan
 
 
-def select_plans(plans: dict[str, ClassPlan],
-                 hand_ported: set[str]) -> set[str]:
+def select_plans(plans: dict[str, ClassPlan], hand: set[str],
+                 ported: set[str]) -> set[str]:
     selected: set[str] = set()
     changed = True
     while changed:
         changed = False
         for name in sorted(plans):
-            if name in selected:
+            if name in selected or name in hand:
                 continue
             plan = plans[name]
             if not plan.ok:
                 continue
             parent = plan.cls.superclass
-            if parent is not None and (parent.binary_name in hand_ported
-                                       or parent.binary_name in selected):
-                selected.add(name)
-                changed = True
+            if parent is not None and parent.binary_name not in ported \
+                    and parent.binary_name not in selected:
+                continue
+            enclosing = plan.cls.enclosing
+            if enclosing is not None and enclosing.binary_name not in selected:
+                continue
+            selected.add(name)
+            changed = True
     return selected
+
+
+def prune_unported_nested(plan: ClassPlan, ported: set[str]) -> None:
+    """Drop nested plans whose own superclass has no C++ port.
+
+    select_plans enforces this for top-level candidates; nested plans are
+    carried inside their outer, so the same rule is applied here before
+    emission (a generated nested type may not hang off an unported base).
+    """
+    kept: list[ClassPlan] = []
+    for nested in plan.nested:
+        parent = nested.cls.superclass
+        if parent is not None and parent.binary_name not in ported:
+            continue
+        prune_unported_nested(nested, ported)
+        kept.append(nested)
+    plan.nested = kept
+
+
+def expand_ported(hand: set[str], index: 'JavaIndex') -> set[str]:
+    """Hand-registered names plus their Java superclass chain.
+
+    A registered class cannot exist without its base classes in C++, so an
+    abstract base that is never itself registered (Armor, Plant, ...) is still
+    ported. Registration alone would make every family hang off a base the
+    converter believes is missing.
+    """
+    by_binary = {c.binary_name: c for c in index.by_fqcn.values()}
+    ported = set(hand)
+    stack = [by_binary[n] for n in hand if n in by_binary]
+    while stack:
+        cls = stack.pop()
+        parent = cls.superclass
+        if parent is not None and parent.binary_name not in ported:
+            ported.add(parent.binary_name)
+            stack.append(parent)
+    return ported
 
 
 # ---------------------------------------------------------------------------
@@ -1345,37 +1562,44 @@ def message_chain(cls: JClass) -> list[JClass]:
 
 def cpp_ref(target: JClass, context: JClass) -> str:
     """Shortest C++ qualified name of `target` usable from `context`."""
-    if target.enclosing is not None:
-        raise ValueError('nested C++ type reference not supported')
     ctx = context.pkg.split('.') if context.pkg else []
     tgt = target.pkg.split('.') if target.pkg else []
     common = 0
     while common < len(ctx) and common < len(tgt) and ctx[common] == tgt[common]:
         common += 1
     rel = tgt[common:]
-    return '::'.join(rel + [target.name]) if rel else target.name
+    return '::'.join(rel + target.cpp_scope)
+
+
+def cpp_local_ref(cls: JClass) -> str:
+    """Name of `cls` inside its own namespace block: Outer::Nested."""
+    return '::'.join(cls.cpp_scope)
 
 
 def include_path(cls: JClass) -> str:
-    pkg = cls.pkg.replace('.', '/')
-    return f'game/{pkg}/{cls.name}.h'
+    pkg = cls.top_level.pkg.replace('.', '/')
+    return f'game/{pkg}/{cls.top_level.name}.h'
 
 
 def class_header_lines(plan: ClassPlan, indent: str) -> list[str]:
     cls = plan.cls
     parent = cpp_ref(cls.superclass, cls)
-    out = [f'{indent}// ' + '-' * 75]
+    out = [f'{indent}// ' + '-' * max(10, 75 - len(indent))]
     out.extend(comment_block(f'{cls.name} -- Java {cls.fqcn}', indent))
     out.extend(comment_block(f'  extends {cls.extends_tok or "Object"} '
                              f'({cls.file.name}:{cls.line})', indent))
     out.append(f'{indent}//')
     generated = []
+    if plan.base_args:
+        generated.append(f'the super({plan.base_args}) constructor')
     if plan.ctor_assigns:
         generated.append('the instance field data')
     for m in plan.methods:
         generated.append(f'{m.java.name}()')
     if plan.constants:
         generated.append('static constants')
+    for nested in plan.nested:
+        generated.append(f'nested {nested.cls.name}')
     out.extend(comment_block(
         'GENERATED: ' + (', '.join(generated) if generated
                          else 'only the class identity seams'), indent))
@@ -1397,6 +1621,12 @@ def class_header_lines(plan: ClassPlan, indent: str) -> list[str]:
             out.extend(comment_block(
                 '      non-mechanical body: needs Hero/buffs/Messages '
                 'formatting or shared ability helpers.', indent))
+    if plan.nested_skips:
+        out.extend(comment_block(
+            'NOT GENERATED -- nested type(s); each stays an unported class in '
+            'the registry:', indent))
+        for binary, reason in plan.nested_skips:
+            out.extend(comment_block(f'  {binary}: {reason}', indent))
     out.append(f'{indent}//')
     return out
 
@@ -1407,10 +1637,11 @@ def cpp_literal_for_class(cls: JClass) -> list[str]:
 
 def emit_message_chain(plan: ClassPlan, lines: list[str]) -> None:
     cls = plan.cls
+    local = cpp_local_ref(cls)
     chain = list(reversed(message_chain(cls)))
     lines.append('')
     lines.append(f'const messages::MessageClass* '
-                 f'{cls.name}::staticMessageClass() {{')
+                 f'{local}::staticMessageClass() {{')
     lines.append('\tstatic const messages::MessageClass kObjectClass{'
                  '"java.lang.Object",')
     align = '\t' + ' ' * len('static const messages::MessageClass kObjectClass{')
@@ -1467,12 +1698,14 @@ def emit_class_header(plan: ClassPlan, lines: list[str],
             lines.append(f'{inner}static constexpr {cpp_type(c.type)} '
                          f'{c.name} = {c.init};')
         lines.append('')
-    if plan.ctor_assigns:
+    if plan.ctor_assigns or plan.base_args:
         span = plan.ctor_line
         where = f'{cls.file.name} (:{span[0]}-{span[1]})' if span and \
             span[0] != span[1] else f'{cls.file.name} (:{span[0]})' if span \
             else cls.file.name
-        lines.append(f'{inner}// Java {where}: the instance initializer.')
+        what = 'the initializer and constructor' if plan.base_args \
+            else 'the instance initializer'
+        lines.append(f'{inner}// Java {where}: {what}.')
         lines.append(f'{inner}{cls.name}();')
         lines.append('')
     for m in plan.methods:
@@ -1489,6 +1722,8 @@ def emit_class_header(plan: ClassPlan, lines: list[str],
         const = ' const' if m.kind == 'store' else ''
         lines.append(f'{inner}{m.ret} {java.name}({m.params}) override{const};')
         lines.append('')
+    for nested in plan.nested:
+        emit_class_header(nested, lines, inner)
     lines.append(f'{inner}// -fno-rtti seams (see Item.h).')
     lines.append(f'{inner}static const messages::MessageClass* '
                  f'staticMessageClass();')
@@ -1502,20 +1737,24 @@ def emit_class_header(plan: ClassPlan, lines: list[str],
 
 def emit_class_cpp(plan: ClassPlan, lines: list[str]) -> None:
     cls = plan.cls
-    name = cls.name
+    local = cpp_local_ref(cls)
     sub = cls.file.name
     lines.append('// ' + '-' * 75)
     lines.append(f'// {cls.binary_name}')
     lines.append('// ' + '-' * 75)
 
-    if plan.ctor_assigns:
+    if plan.ctor_assigns or plan.base_args:
         span = plan.ctor_line
         where = f'{sub} (:{span[0]}-{span[1]})' if span and span[0] != span[1] \
             else f'{sub} (:{span[0]})' if span else sub
-        lines.append(f'// Java {where}: the instance initializer. image/hitSound '
-                     f'are')
+        what = 'the initializer and constructor' if plan.base_args \
+            else 'the instance initializer'
+        lines.append(f'// Java {where}: {what}. image/hitSound are')
         lines.append('// unported asset ids (see the header).')
-        lines.append(f'{name}::{name}() {{')
+        base = ''
+        if plan.base_args:
+            base = f' : {cpp_ref(cls.superclass, cls)}({plan.base_args})'
+        lines.append(f'{local}::{cls.name}(){base} {{')
         for cpp_field, value in plan.ctor_assigns:
             lines.append(f'\t{cpp_field} = {value};')
         lines.append('}')
@@ -1524,7 +1763,7 @@ def emit_class_cpp(plan: ClassPlan, lines: list[str]) -> None:
     for m in plan.methods:
         lines.append(f'// Java {sub} (:{m.java.line}-{m.java.end_line}).')
         const = ' const' if m.kind == 'store' else ''
-        lines.append(f'{m.ret} {name}::{m.java.name}({m.params}){const} {{')
+        lines.append(f'{m.ret} {local}::{m.java.name}({m.params}){const} {{')
         for body_line in m.body:
             lines.append(f'\t{body_line}')
         lines.append('}')
@@ -1532,22 +1771,32 @@ def emit_class_cpp(plan: ClassPlan, lines: list[str]) -> None:
 
     lines.append('// -fno-rtti / Messages seams.')
     lines.append('')
-    lines.append(f'const char* {name}::javaClassName() const {{')
+    lines.append(f'const char* {local}::javaClassName() const {{')
     lines.append(f'\treturn k{var_suffix(cls)}Name;')
     lines.append('}')
     emit_message_chain(plan, lines)
     lines.append('')
-    lines.append(f'const messages::MessageClass* {name}::messageClass() const {{')
+    lines.append(f'const messages::MessageClass* {local}::messageClass() '
+                 f'const {{')
     lines.append('\treturn staticMessageClass();')
     lines.append('}')
     lines.append('')
-    lines.append(f'bool {name}::isInstanceOf(const char* javaClassName) const {{')
+    lines.append(f'bool {local}::isInstanceOf(const char* javaClassName) '
+                 f'const {{')
     lines.append(f'\treturn std::strcmp(javaClassName, '
                  f'k{var_suffix(cls)}Name) == 0 ||')
     lines.append(f'\t       {cpp_ref(cls.superclass, cls)}::isInstanceOf('
                  f'javaClassName);')
     lines.append('}')
     lines.append('')
+
+    for nested in plan.nested:
+        emit_class_cpp(nested, lines)
+
+
+def every_plan(plans: list[ClassPlan]):
+    for plan in plans:
+        yield from all_plans(plan)
 
 
 def render(subtree_display: str, plans: list[ClassPlan],
@@ -1565,12 +1814,12 @@ def render(subtree_display: str, plans: list[ClassPlan],
     h.append('#pragma once')
     h.append('')
     includes = set()
-    for plan in plans:
+    for plan in every_plan(plans):
         includes.add(include_path(plan.cls.superclass))
     for inc in sorted(includes):
         h.append(f'#include "{inc}"')
     h.append('')
-    for i, part in enumerate(namespace_parts(pkg)):
+    for part in namespace_parts(pkg):
         h.append(f'namespace {part} {{')
     h.append('')
     for plan in plans:
@@ -1584,24 +1833,25 @@ def render(subtree_display: str, plans: list[ClassPlan],
     c.append(f'#include "{header_include}"')
     c.append('')
     c.append('#include <cstring>')
-    if any('javaRound' in line for plan in plans for m in plan.methods
+    flat = list(every_plan(plans))
+    if any('javaRound' in line for plan in flat for m in plan.methods
            for line in m.body):
         c.append('#include <cmath>')
-    if any(m.kind in ('store', 'restore') for plan in plans
+    if any(m.kind in ('store', 'restore') for plan in flat
            for m in plan.methods):
         c.append('')
         c.append('#include "compat/Bundle.h"')
-    if any(m.kind == 'prompt' for plan in plans for m in plan.methods):
-        c.append('')
-        c.append('#include "game/com/shatteredpixel/shatteredpixeldungeon/'
-                 'messages/Messages.h"')
+    # Every generated class spells a MessageClass chain.
+    c.append('')
+    c.append('#include "game/com/shatteredpixel/shatteredpixeldungeon/'
+             'messages/Messages.h"')
     c.append('')
     for part in namespace_parts(pkg):
         c.append(f'namespace {part} {{')
     c.append('')
     c.append('namespace {')
     c.append('')
-    for plan in plans:
+    for plan in flat:
         cls = plan.cls
         first = f'const char* const k{var_suffix(cls)}Name ='
         c.append(first)
@@ -1609,7 +1859,7 @@ def render(subtree_display: str, plans: list[ClassPlan],
         literal[-1] += ';'
         c.extend(literal)
     c.append('')
-    if any('javaRound' in line for plan in plans for m in plan.methods
+    if any('javaRound' in line for plan in flat for m in plan.methods
            for line in m.body):
         c.append('// Java Math.round(float) is (int)Math.floor(x + 0.5f): round')
         c.append('// half UP, unlike C++ std::round for negative values.')
@@ -1625,13 +1875,13 @@ def render(subtree_display: str, plans: list[ClassPlan],
     c.append('// (tools/gen_class_registry.py).')
     c.append('namespace {')
     c.append('')
-    for plan in plans:
+    for plan in flat:
         cls = plan.cls
         c.append(f'const bool kRegistered{var_suffix(cls)} = SPD_REGISTER_CLASS(')
         literal = wrap_literal(cls.binary_name, '\t')
         literal[-1] += ','
         c.extend(literal)
-        c.append(f'\t{cls.name});')
+        c.append(f'\t{cpp_local_ref(cls)});')
         c.append('')
     c.append('}  // namespace')
     c.append('')
@@ -1639,6 +1889,109 @@ def render(subtree_display: str, plans: list[ClassPlan],
         c.append(f'}}  // namespace {part}')
     c.append('')
     return '\n'.join(h), '\n'.join(c)
+
+
+# ---------------------------------------------------------------------------
+# Coverage report
+# ---------------------------------------------------------------------------
+
+# The converter's whole domain: every item class, plus the plants package
+# (plant seeds are stackable items and the second generated family).
+REPORT_ROOTS = (
+    JAVA_MAIN + '/' + GAME_PACKAGE.replace('.', '/') + '/items',
+    JAVA_MAIN + '/' + GAME_PACKAGE.replace('.', '/') + '/plants',
+)
+DEFAULT_REPORT = ROOT / 'tools/item_conversion_report.txt'
+
+
+def walk_classes(cls: JClass):
+    """Every declaration in a file, outermost first."""
+    yield cls
+    for nested in cls.nested:
+        yield from walk_classes(nested)
+
+
+def class_status(plan: ClassPlan, selected: set[str],
+                 hand: set[str], ported: set[str]) -> tuple[str, str]:
+    name = plan.cls.binary_name
+    if name in ported:
+        if name in hand:
+            return 'hand', 'already hand-ported (registered in src/)'
+        return 'hand', 'already hand-ported (base class)'
+    if name in selected:
+        return 'generated', ''
+    if plan.reason:
+        return 'skip', plan.reason
+    parent = plan.cls.superclass
+    if parent is not None and parent.binary_name not in ported \
+            and parent.binary_name not in selected:
+        return 'skip', f'superclass {parent.binary_name} is not ported'
+    enclosing = plan.cls.enclosing
+    if enclosing is not None and enclosing.binary_name not in selected:
+        return 'skip', f'enclosing class {enclosing.binary_name} is not generated'
+    return 'skip', 'not selected'
+
+
+def build_report(index: JavaIndex, java_root: Path, hand: set[str],
+                 ported: set[str]) -> str:
+    """Deterministic, machine-readable coverage report (TSV records)."""
+    lines = [
+        '# Item conversion coverage report.',
+        '# GENERATED by tools/gen_items.py --report -- DO NOT EDIT BY HAND.',
+        '#',
+        '# Roots, relative to the Java tree:',
+    ]
+    for root in REPORT_ROOTS:
+        lines.append(f'#   {root}')
+    lines.extend([
+        '#',
+        '# Schema: one TSV record per line, sorted deterministically.',
+        '#   summary <root> classes=<n> generated=<n> hand=<n> skipped=<n>',
+        '#           nested_generated=<n>',
+        '#   reason  <root> <count> <skip reason>',
+        '#   class   <root> <JVM binary name> <generated|hand|skip> <reason>',
+        '#',
+        '# <root> is the last path segment above. A class is "generated" when',
+        '# the converter would emit it (its superclass chain is ported), "hand"',
+        '# when src/ already has a C++ port (registered or a base class of one),',
+        '# "skip" otherwise; the reason is the converter\'s own refusal text, so',
+        '# the report and the CLI agree.',
+        '# Regenerate: python tools/gen_items.py --src <java tree> --report',
+    ])
+    for root in REPORT_ROOTS:
+        label = root.rsplit('/', 1)[-1]
+        tops = subtree_classes(index, java_root / root)
+        # Nested declarations are planned too (a generated outer may emit
+        # them), but the record unit is the top-level Java class: nested
+        # helper classes are part of their outer, exactly as in Java files.
+        every = [c for top in tops for c in walk_classes(top)]
+        plans = {c.binary_name: plan_class(c, index) for c in every}
+        selected = select_plans(plans, hand, ported)
+        records = []
+        for c in tops:
+            status, reason = class_status(plans[c.binary_name], selected, hand,
+                                          ported)
+            records.append((c.binary_name, status, reason))
+        records.sort()
+        counts = {'generated': 0, 'hand': 0, 'skip': 0}
+        reasons: dict[str, int] = {}
+        for _, status, reason in records:
+            counts[status] += 1
+            if status == 'skip':
+                reasons[reason] = reasons.get(reason, 0) + 1
+        nested_generated = sum(
+            1 for name in selected
+            if plans[name].cls.enclosing is not None)
+        lines.append(f'summary\t{label}\tclasses={len(records)}'
+                     f'\tgenerated={counts["generated"]}'
+                     f'\thand={counts["hand"]}\tskipped={counts["skip"]}'
+                     f'\tnested_generated={nested_generated}')
+        for reason, count in sorted(reasons.items(),
+                                    key=lambda kv: (-kv[1], kv[0])):
+            lines.append(f'reason\t{label}\t{count}\t{reason}')
+        for binary, status, reason in records:
+            lines.append(f'class\t{label}\t{binary}\t{status}\t{reason}')
+    return '\n'.join(lines) + '\n'
 
 
 # ---------------------------------------------------------------------------
@@ -1659,6 +2012,11 @@ def main(argv: list[str]) -> int:
                     help='generated implementation path')
     ap.add_argument('--check', action='store_true',
                     help='fail if the generated files are out of date')
+    ap.add_argument('--report', action='store_true',
+                    help='also write/check the item coverage report')
+    ap.add_argument('--report-path', default=str(DEFAULT_REPORT),
+                    help='coverage report path '
+                         f'(default: {DEFAULT_REPORT.name} in tools/)')
     ap.add_argument('--quiet', action='store_true', help='less stdout')
     args = ap.parse_args(argv[1:])
 
@@ -1682,11 +2040,14 @@ def main(argv: list[str]) -> int:
     candidates = subtree_classes(index, subtree)
 
     hand = collect_hand_registered()
-    plans = {cls.binary_name: plan_class(cls) for cls in candidates}
-    selected = select_plans(plans, hand)
+    ported = expand_ported(hand, index)
+    plans = {cls.binary_name: plan_class(cls, index) for cls in candidates}
+    selected = select_plans(plans, hand, ported)
 
     chosen = [plans[n] for n in selected]
     chosen.sort(key=lambda p: (message_depth(p.cls), p.cls.binary_name))
+    for plan in chosen:
+        prune_unported_nested(plan, ported)
 
     if not chosen:
         print('error: no class is mechanical enough to generate; see the '
@@ -1711,6 +2072,10 @@ def main(argv: list[str]) -> int:
     text_h, text_cpp = render(args.java_subtree.replace('\\', '/'), chosen,
                              header_include)
 
+    report_path = Path(args.report_path)
+    report_text = build_report(index, java_root, hand, ported) \
+        if args.report else None
+
     if args.check:
         for path, text in ((out_h, text_h), (out_cpp, text_cpp)):
             if not path.exists():
@@ -1721,6 +2086,15 @@ def main(argv: list[str]) -> int:
                 print(f'{path} is out of date; regenerate with '
                       f'`python tools/gen_items.py`', file=sys.stderr)
                 return 1
+        if report_text is not None:
+            if not report_path.exists():
+                print(f'{report_path} does not exist; regenerate with '
+                      f'`python tools/gen_items.py --report`', file=sys.stderr)
+                return 1
+            if report_path.read_text(encoding='utf-8') != report_text:
+                print(f'{report_path} is out of date; regenerate with '
+                      f'`python tools/gen_items.py --report`', file=sys.stderr)
+                return 1
         if not args.quiet:
             print(f'gen_items up to date: {len(chosen)} class(es)')
         return 0
@@ -1729,13 +2103,16 @@ def main(argv: list[str]) -> int:
     out_cpp.parent.mkdir(parents=True, exist_ok=True)
     out_h.write_text(text_h, encoding='utf-8', newline='\n')
     out_cpp.write_text(text_cpp, encoding='utf-8', newline='\n')
+    if report_text is not None:
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(report_text, encoding='utf-8', newline='\n')
 
     if not args.quiet:
         print(f'wrote {out_h}')
         print(f'wrote {out_cpp}')
         print('')
         print(f'generated {len(chosen)} class(es):')
-        for plan in chosen:
+        for plan in every_plan(chosen):
             print(f'  {plan.cls.binary_name}')
         print('')
         print('skip report:')
@@ -1751,6 +2128,9 @@ def main(argv: list[str]) -> int:
                 reason = (f'superclass {parent.binary_name if parent else "?"}'
                           f' is not ported')
             print(f'  {name}: {reason}')
+        for name in sorted(plans):
+            for binary, reason in plans[name].nested_skips:
+                print(f'  {binary}: {reason}')
     return 0
 
 

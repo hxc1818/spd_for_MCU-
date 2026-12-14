@@ -71,6 +71,8 @@ public abstract class MeleeWeapon extends Weapon {
 	public float DLY = 1f;
 	public int RCH = 1;
 	public float hitSoundPitch = 1f;
+	public MeleeWeapon() { }
+	public MeleeWeapon(int tier) { }
 	public int max(int lvl) { return 5 * (tier + 1) + lvl * (tier + 1); }
 	public String targetingPrompt() { return ""; }
 	public String abilityInfo() { return ""; }
@@ -169,6 +171,57 @@ public class Outer {
 }
 '''
 
+TEST_CTOR = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
+
+public class TestCtor extends MeleeWeapon {
+
+	{
+		tier = 2;
+	}
+
+	public TestCtor() {
+		super( 3 );
+	}
+}
+'''
+
+TEST_NESTED = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
+
+public class TestOuter extends MeleeWeapon {
+
+	public static class Inner extends MeleeWeapon {
+
+		{
+			tier = 1;
+		}
+	}
+}
+'''
+
+TEST_CLASS_LITERAL = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
+
+public class TestClassLiteral extends MeleeWeapon {
+
+	{
+		plantClass = TestAxe.class;
+	}
+}
+'''
+
+TEST_BAD_NESTED = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
+
+public class TestBadNested extends MeleeWeapon {
+
+	static class Helper {
+		void helper() { }
+	}
+}
+'''
+
 
 def make_java_tree(tmp: Path) -> Path:
     base = tmp / SUBTREE
@@ -180,6 +233,11 @@ def make_java_tree(tmp: Path) -> Path:
     (base / 'TestUnique.java').write_text(TEST_UNIQUE, encoding='utf-8')
     (base / 'TestBundle.java').write_text(TEST_BUNDLE, encoding='utf-8')
     (base / 'Outer.java').write_text(OUTER, encoding='utf-8')
+    (base / 'TestCtor.java').write_text(TEST_CTOR, encoding='utf-8')
+    (base / 'TestOuter.java').write_text(TEST_NESTED, encoding='utf-8')
+    (base / 'TestClassLiteral.java').write_text(TEST_CLASS_LITERAL,
+                                               encoding='utf-8')
+    (base / 'TestBadNested.java').write_text(TEST_BAD_NESTED, encoding='utf-8')
     return tmp
 
 
@@ -266,6 +324,34 @@ def test_planning(tmp: Path) -> None:
                      ('restoreFromBundle', 'restore')],
              'mechanical Bundle overrides are generated')
 
+    # ---- constructor support: super(<literal>) ----
+    ctor = index.by_fqcn[f'{PKG}.items.weapon.melee.TestCtor']
+    cp = gen_items.plan_class(ctor, index)
+    check(cp.ok, f'TestCtor is mechanical ({cp.reason})')
+    check_eq(cp.base_args, '3', 'constructor super() arguments are kept')
+    check_eq(cp.ctor_assigns, [('tier', '2')], 'initializer data with a ctor')
+
+    # ---- nested C++ types ----
+    outer = index.by_fqcn[f'{PKG}.items.weapon.melee.TestOuter']
+    op = gen_items.plan_class(outer, index)
+    check(op.ok, f'TestOuter is mechanical ({op.reason})')
+    check_eq([n.cls.name for n in op.nested], ['Inner'], 'nested class planned')
+
+    bad = index.by_fqcn[f'{PKG}.items.weapon.melee.TestBadNested']
+    bp2 = gen_items.plan_class(bad, index)
+    check(not bp2.ok, 'a non-mechanical member type refuses the outer')
+    check(bp2.reason.startswith('nested type Helper is not mechanical:'),
+          f'member-type refusal names the nested type ({bp2.reason})')
+
+    # ---- class literals split into binary name + message chain ----
+    lit = index.by_fqcn[f'{PKG}.items.weapon.melee.TestClassLiteral']
+    lp = gen_items.plan_class(lit, index)
+    check(lp.ok, f'TestClassLiteral is mechanical ({lp.reason})')
+    check_eq(lp.ctor_assigns,
+             [('plantClassName', f'"{PKG}.items.weapon.melee.TestAxe"'),
+              ('plantMessageClass', 'TestAxe::staticMessageClass()')],
+             'class literal split into binary name + message chain')
+
 
 def test_cli(tmp: Path) -> None:
     java_root = make_java_tree(tmp / 'cli')
@@ -295,6 +381,20 @@ def test_cli(tmp: Path) -> None:
     check('#include "compat/Bundle.h"' in cpp,
           'Bundle header included for the override')
 
+    # ---- new emission features ----
+    check('class TestOuter : public MeleeWeapon {' in text,
+          'nested outer class declared')
+    check('\tclass Inner : public MeleeWeapon {' in text,
+          'nested class declared inside the outer')
+    check('TestOuter::Inner::Inner()' in cpp,
+          'nested constructor defined with the outer scope')
+    check(f'"{PKG}.items.weapon.melee.TestOuter$Inner"' in cpp,
+          'nested registration uses the $ binary name')
+    check('\tTestOuter::Inner);' in cpp,
+          'nested registration names Outer::Inner')
+    check('TestCtor::TestCtor() : MeleeWeapon(3) {' in cpp,
+          'super(literal) becomes a base initializer')
+
     # --check: fresh output passes, one changed byte fails.
     r = run_cli(java_root, out1 / 'gen.h', out1 / 'gen.cpp', '--check',
                 '--quiet')
@@ -319,6 +419,44 @@ def test_cli(tmp: Path) -> None:
              'header output is byte-identical across PYTHONHASHSEED')
 
 
+def test_report(tmp: Path) -> None:
+    java_root = make_java_tree(tmp / 'report')
+    out = tmp / 'report-out'
+    out.mkdir()
+    h, cpp = out / 'gen.h', out / 'gen.cpp'
+    report = tmp / 'report.txt'
+    report2 = tmp / 'report2.txt'
+
+    r = run_cli(java_root, h, cpp, '--report', '--report-path', str(report),
+                '--quiet', seed='0')
+    check_eq(r.returncode, 0, f'--report generation succeeds\n{r.stderr}')
+    text = report.read_text(encoding='utf-8')
+    check('summary\titems\tclasses=' in text, 'report has the items summary')
+    check('reason\titems\t' in text, 'report groups skip reasons')
+    check(f'class\titems\t{PKG}.items.weapon.melee.TestAxe\tgenerated\t' in text,
+          'report records a generated class')
+    check(f'class\titems\t{PKG}.items.weapon.melee.TestUnique\tskip\t'
+          'unique override damageRoll()' in text,
+          'report records the refusal reason')
+
+    # Determinism: different PYTHONHASHSEED, same report bytes.
+    r = run_cli(java_root, h, cpp, '--report', '--report-path', str(report2),
+                '--quiet', seed='987654')
+    check_eq(r.returncode, 0, f'second --report run succeeds\n{r.stderr}')
+    check_eq(report.read_bytes(), report2.read_bytes(),
+             'report is byte-identical across PYTHONHASHSEED')
+
+    # --check covers the report.
+    r = run_cli(java_root, h, cpp, '--report', '--report-path', str(report),
+                '--check', '--quiet')
+    check_eq(r.returncode, 0, f'--check passes on a fresh report\n{r.stderr}')
+    report.write_text(text + 'drift\n', encoding='utf-8', newline='\n')
+    r = run_cli(java_root, h, cpp, '--report', '--report-path', str(report),
+                '--check', '--quiet')
+    check_eq(r.returncode, 1, '--check detects report drift')
+    check('out of date' in r.stderr, '--check explains report drift')
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory(prefix='gen_items_test_') as td:
         tmp = Path(td)
@@ -326,6 +464,7 @@ def main() -> int:
         test_expression_translation()
         test_planning(tmp)
         test_cli(tmp)
+        test_report(tmp)
     if failures:
         print(f'\ntest_gen_items: {failures} of {checks} checks FAILED')
         return 1

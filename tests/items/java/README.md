@@ -1,19 +1,21 @@
-# Generated melee weapons -- Java golden harness
+# Generated item families -- Java golden harness
 
-`tests/items/weapon_golden.txt` holds the stats of every weapon emitted by
-`tools/gen_items.py` into
-`src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/generated_melee_weapons.generated.h`.
-`tests/items/test_generated_weapons.cpp` replays it through the C++ classes and
-also checks registry resolution by binary name and a `Bundle` round trip.
+Three goldens, each written by the **real Java classes** compiled straight from
+the read-only reference tree:
 
-The golden is written by the **real Java weapon classes** compiled straight
-from the read-only reference tree. The base chain is a stub
-(`com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.java`)
-whose `min`/`max`/`STRReq`/`value` are copied verbatim from the real sources
-(each is marked with its origin); the other stubs only satisfy imports
-(`Hero`, `ItemSpriteSheet`, `Assets`, the ability helpers). The weapon names
-come from the real `items.properties` through a reproduction of
-`Messages.get`'s key rule, so the golden pins the message key as well.
+| golden | C++ test | pins |
+|---|---|---|
+| `tests/items/weapon_golden.txt` | `tests/items/test_generated_weapons.cpp` | tier, min/max, STRReq, value, name key/text of the 8 generated melee weapons |
+| `tests/items/armor_golden.txt` | `tests/items/test_generated_armor.cpp` | tier (from `super(tier)`), DRMin/DRMax, STRReq, value, name of the 4 generated armour pieces |
+| `tests/items/plant_golden.txt` | `tests/items/test_generated_plants.cpp` | outer image + seed class; seed bones/stackable/value/energyVal/name/desc of the 9 generated plants and their nested seeds |
+
+The base chain is always a stub whose formulas are copied verbatim from the
+real sources (each is marked with its origin): `MeleeWeapon` for weapons,
+`Armor` for armour, `Plant`/`Plant.Seed` for plants. The other stubs only
+satisfy imports (`Hero`, `ItemSpriteSheet`, `Assets`, buffs, effects, ...).
+Names and descriptions come from the real `items.properties` and
+`plants.properties` through a reproduction of `Messages.get`'s key rule, so
+the goldens pin the message keys as well.
 
 This directory is manual machinery, like `tests/messages/java`: it needs a JDK
 and the shattered-pixel-dungeon checkout, which CI does not assume.
@@ -23,17 +25,20 @@ Regeneration is rare -- only when the Java tree or the generator changes.
 
 | file | role |
 |---|---|
-| `com/goldenitems/GenItemGolden.java` | instantiates the 8 real weapons, prints tier/min/max/STRReq/value/name-key/name, writes `../weapon_golden.txt` |
-| `com/.../items/weapon/melee/MeleeWeapon.java` | stub base; the stat formulas are copied verbatim from the real `MeleeWeapon`/`Weapon`/`KindOfWeapon` |
-| `com/.../items/weapon/melee/{Mace,Sai,Spear,Sickle}.java` | empty ability helpers the weapon bodies call |
+| `com/goldenitems/GenItemGolden.java` | instantiates the 8 real weapons, writes `../weapon_golden.txt` |
+| `com/goldenitems/GenArmorGolden.java` | instantiates the 4 real armour pieces, writes `../armor_golden.txt` |
+| `com/goldenitems/GenPlantGolden.java` | instantiates the 9 real plants and their seeds, writes `../plant_golden.txt` |
+| `com/.../items/weapon/melee/MeleeWeapon.java` | weapon base stub; formulas copied verbatim |
+| `com/.../items/armor/Armor.java` | armour base stub; formulas copied verbatim |
+| `com/.../plants/Plant.java` | plant base stub, incl. the nested Seed |
 | `com/.../messages/Messages.java` | reproduces the real `get(Class, key)` lookup over `java.util.Properties` |
-| `com/.../actors/hero/Hero.java`, `com/.../sprites/ItemSpriteSheet.java`, `com/.../Assets.java` | minimal stubs |
+| everything else under `com/...` | minimal stubs for the imports the real classes touch |
 
-## Regenerating the golden file
+## Regenerating the golden files
 
-Prerequisite: a JDK 21 (`javac` on PATH). From the repo root
-(`JAVA_TREE` = the shattered-pixel-dungeon checkout; in the canonical layout
-it is the sibling `../shattered-pixel-dungeon`):
+Prerequisite: a JDK 21 (`javac` on PATH). From the repo root (`JAVA_TREE` =
+the shattered-pixel-dungeon checkout; in the canonical layout it is the
+sibling `../shattered-pixel-dungeon`):
 
 ```sh
 JAVA_TREE=../shattered-pixel-dungeon
@@ -41,16 +46,7 @@ J="$JAVA_TREE/core/src/main/java/com/shatteredpixel/shatteredpixeldungeon"
 OUT=build/item-golden-classes
 
 javac -encoding UTF-8 -d "$OUT" \
-  tests/items/java/com/goldenitems/GenItemGolden.java \
-  tests/items/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.java \
-  tests/items/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Mace.java \
-  tests/items/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sai.java \
-  tests/items/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Spear.java \
-  tests/items/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sickle.java \
-  tests/items/java/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.java \
-  tests/items/java/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.java \
-  tests/items/java/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.java \
-  tests/items/java/com/shatteredpixel/shatteredpixeldungeon/Assets.java \
+  $(find tests/items/java -name '*.java') \
   "$J/items/weapon/melee/BattleAxe.java" \
   "$J/items/weapon/melee/Cudgel.java" \
   "$J/items/weapon/melee/Gauntlet.java" \
@@ -58,14 +54,30 @@ javac -encoding UTF-8 -d "$OUT" \
   "$J/items/weapon/melee/Gloves.java" \
   "$J/items/weapon/melee/HandAxe.java" \
   "$J/items/weapon/melee/WarHammer.java" \
-  "$J/items/weapon/melee/WarScythe.java"
+  "$J/items/weapon/melee/WarScythe.java" \
+  "$J/items/armor/LeatherArmor.java" \
+  "$J/items/armor/MailArmor.java" \
+  "$J/items/armor/PlateArmor.java" \
+  "$J/items/armor/ScaleArmor.java" \
+  "$J/plants/BlandfruitBush.java" \
+  "$J/plants/Blindweed.java" \
+  "$J/plants/Fadeleaf.java" \
+  "$J/plants/Firebloom.java" \
+  "$J/plants/Icecap.java" \
+  "$J/plants/Mageroyal.java" \
+  "$J/plants/Sorrowmoss.java" \
+  "$J/plants/Starflower.java" \
+  "$J/plants/Stormvine.java"
 
-java -cp "$OUT" GenItemGolden "$JAVA_TREE" tests/items/weapon_golden.txt
+java -cp "$OUT" GenItemGolden  "$JAVA_TREE" tests/items/weapon_golden.txt
+java -cp "$OUT" GenArmorGolden "$JAVA_TREE" tests/items/armor_golden.txt
+java -cp "$OUT" GenPlantGolden "$JAVA_TREE" tests/items/plant_golden.txt
 ```
 
-On Windows the same command works with `;` as the classpath separator and
-backslashes; the harness itself is platform independent.
+On Windows the same works in PowerShell with `;` as the classpath separator
+and `(Get-ChildItem tests/items/java -Recurse -Filter *.java).FullName` instead
+of `$(find ...)`.
 
-Adding a weapon to the generated set means adding it to the array in
-`GenItemGolden.java` as well: the C++ test fails when the generated header and
-the golden disagree on the class set.
+Adding a class to a generated set means adding it to the matching array in the
+golden generator as well: each C++ test fails when the generated header and the
+golden disagree on the class set.
