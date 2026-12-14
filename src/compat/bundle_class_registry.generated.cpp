@@ -137,6 +137,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.Gold
 //     com.shatteredpixel.shatteredpixeldungeon.items.Heap
 //     com.shatteredpixel.shatteredpixeldungeon.items.Item
+//     com.shatteredpixel.shatteredpixeldungeon.items.Waterskin
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor
@@ -1771,11 +1772,6 @@ const bool kRegistered_0384 = spd::registerClassWithFactory(
 const bool kRegistered_0385 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.Torch",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.Torch"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.Waterskin (Waterskin.java:39)
-const bool kRegistered_0386 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.Waterskin",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.Waterskin"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor (Armor.java:88)
 const bool kRegistered_0387 = spd::registerClassWithFactory(
