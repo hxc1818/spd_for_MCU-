@@ -15,12 +15,15 @@ What it generates, per class
     * the class declaration in its Java package namespace and the include of
       its (ported or generated) base class header;
     * size overrides:  Math.max(super.minWidth(), 7)  ->
-      spd::Math::max(StandardRoom::minWidth(), 7);
+      spd::Math::max(StandardRoom::minWidth(), 7), and the same for
+      Math.min;
     * sizeCatProbs() from a `new float[]{...}` literal;
     * isExit()/isEntrance() from a plain `return true/false;`;
     * paint(Level) composed only of Painter.fill / Painter.fillEllipse and
-      the two door-loop shapes the Java rooms share (plain `door.set`, or
-      `door.set` plus the width()/height() drawInside branch);
+      the door-loop statements the Java rooms share: `door.set(REGULAR)`,
+      `Painter.set(level, door, Terrain.X)`,
+      `Painter.drawInside(level, this, door, N, Terrain.X)` and the
+      width()/height() drawInside branch;
     * the class identity seam javaClassName() (the JVM BINARY name) and
       SPD_REGISTER_CLASS, so the Bundle registry can construct the room.
 
@@ -239,8 +242,8 @@ class RoomPlan:
 SIZE_METHODS = ('minWidth', 'maxWidth', 'minHeight', 'maxHeight')
 FLAG_METHODS = ('isExit', 'isEntrance')
 
-MAX_EXPR_RE = re.compile(
-    r'Math\s*\.\s*max\s*\(\s*(.*?)\s*,\s*(.*?)\s*\)\s*$', re.S)
+CLAMP_EXPR_RE = re.compile(
+    r'Math\s*\.\s*(max|min)\s*\(\s*(.*?)\s*,\s*(.*?)\s*\)\s*$', re.S)
 
 PROBS_RE = re.compile(
     r'new\s+float\s*\[\s*\]\s*\{\s*([^}]*?)\s*\}\s*$', re.S)
@@ -255,6 +258,18 @@ FOR_DOOR_RE = re.compile(
 
 DOOR_SET_RE = re.compile(r'door\s*\.\s*set\s*\(\s*Door\s*\.\s*Type\s*\.\s*'
                          r'REGULAR\s*\)\s*;$')
+
+# Painter.set(level, door, Terrain.X) inside the door loop: the Point overload
+# with the Door (a Point) as the location. Exact, same argument order.
+DOOR_SET_TERRAIN_RE = re.compile(
+    r'Painter\s*\.\s*set\s*\(\s*level\s*,\s*door\s*,\s*Terrain\s*\.\s*'
+    r'([A-Z][A-Z0-9_]*)\s*\)\s*;$')
+
+# Painter.drawInside(level, this, door, N, Terrain.X) inside the door loop,
+# with a literal inset N (the shared branch shape uses width()/2, height()/2).
+DOOR_DRAW_INSIDE_RE = re.compile(
+    r'Painter\s*\.\s*drawInside\s*\(\s*level\s*,\s*this\s*,\s*door\s*,\s*'
+    r'(\d+)\s*,\s*Terrain\s*\.\s*([A-Z][A-Z0-9_]*)\s*\)\s*;$')
 
 IF_ELSE_RE = re.compile(r'if\s*\((.*?)\)\s*\{(.*?)\}\s*else\s*\{(.*?)\}\s*$',
                         re.S)
@@ -287,11 +302,28 @@ def plan_statement(stmt: str, terrain: set[str],
             refusals.append('paint() has an empty door loop')
             return None
         has_set = False
-        branch: tuple[str] | None = None
+        ops: list[tuple] = []
         for st in inner:
             n = normalize(st)
             if DOOR_SET_RE.match(n):
                 has_set = True
+                ops.append(('set_regular',))
+                continue
+            sm = DOOR_SET_TERRAIN_RE.match(n)
+            if sm:
+                name = sm.group(1)
+                if name not in terrain:
+                    refusals.append(f'paint() uses unported Terrain.{name}')
+                    return None
+                ops.append(('set_terrain', name))
+                continue
+            dm = DOOR_DRAW_INSIDE_RE.match(n)
+            if dm:
+                inset, name = dm.group(1), dm.group(2)
+                if name not in terrain:
+                    refusals.append(f'paint() uses unported Terrain.{name}')
+                    return None
+                ops.append(('draw_inside', inset, name))
                 continue
             im = IF_ELSE_RE.match(n)
             if im:
@@ -313,7 +345,7 @@ def plan_statement(stmt: str, terrain: set[str],
                     refusals.append(
                         f'paint() uses unported Terrain.{t.group(2)}')
                     return None
-                branch = (t.group(2),)
+                ops.append(('draw_inside_branch', t.group(2)))
                 continue
             refusals.append(f'paint() door loop statement not supported: '
                             f'{n[:60]}')
@@ -321,7 +353,7 @@ def plan_statement(stmt: str, terrain: set[str],
         if not has_set:
             refusals.append('paint() door loop does not set REGULAR')
             return None
-        return ('doors', branch[0] if branch else None)
+        return ('doors', tuple(ops))
 
     refusals.append(f'paint() statement not supported: {text[:70]}')
     return None
@@ -357,24 +389,35 @@ def plan_paint(plan: RoomPlan, m: gj.Method, terrain: set[str]) -> None:
         java=m, kind='paint', ret='void', params='Level& level', body=body))
 
 
-def emit_door_loop(cls_name: str, branch: str | None) -> list[str]:
+def emit_door_loop(cls_name: str, ops: tuple) -> list[str]:
     lines = ['for (const auto& entry : connected.entries()) {',
              '\tif (entry.value == nullptr) {',
              '\t\tspd::throwJavaException(',
              '\t\t\t"NullPointerException",',
              f'\t\t\t"{cls_name}::paint(): connected room has no Door yet");',
-             '\t}',
-             '\tentry.value->set(Door::Type::REGULAR);']
-    if branch:
-        lines += [
-            '\tif (entry.value->x == left || entry.value->x == right) {',
-            '\t\tPainter::drawInside(level, *this, *entry.value, width() / 2,',
-            f'\t\t                    Terrain::{branch});',
-            '\t} else {',
-            '\t\tPainter::drawInside(level, *this, *entry.value, height() / 2,',
-            f'\t\t                    Terrain::{branch});',
-            '\t}',
-        ]
+             '\t}']
+    for op in ops:
+        if op[0] == 'set_regular':
+            lines.append('\tentry.value->set(Door::Type::REGULAR);')
+        elif op[0] == 'set_terrain':
+            lines.append(f'\tPainter::set(level, *entry.value, '
+                         f'Terrain::{op[1]});')
+        elif op[0] == 'draw_inside':
+            lines.append(f'\tPainter::drawInside(level, *this, *entry.value, '
+                         f'{op[1]}, Terrain::{op[2]});')
+        else:
+            branch = op[1]
+            lines += [
+                '\tif (entry.value->x == left || entry.value->x == right) {',
+                '\t\tPainter::drawInside(level, *this, *entry.value, '
+                'width() / 2,',
+                f'\t\t                    Terrain::{branch});',
+                '\t} else {',
+                '\t\tPainter::drawInside(level, *this, *entry.value, '
+                'height() / 2,',
+                f'\t\t                    Terrain::{branch});',
+                '\t}',
+            ]
     lines.append('}')
     return lines
 
@@ -389,11 +432,12 @@ def plan_method(plan: RoomPlan, m: gj.Method, terrain: set[str]) -> None:
             plan.reason = f'{name}() body is not a single return'
             return
         expr = normalize(match.group(1))
-        mm = MAX_EXPR_RE.match(expr)
+        mm = CLAMP_EXPR_RE.match(expr)
         if not mm:
-            plan.reason = f'{name}() is not Math.max(...)'
+            plan.reason = f'{name}() is not Math.max/Math.min(...)'
             return
-        a, b = normalize(mm.group(1)), normalize(mm.group(2))
+        fn = mm.group(1)
+        a, b = normalize(mm.group(2)), normalize(mm.group(3))
         super_tok = f'super.{name}()'
         if a == super_tok:
             other = b
@@ -410,7 +454,7 @@ def plan_method(plan: RoomPlan, m: gj.Method, terrain: set[str]) -> None:
         parent = gj.cpp_ref(plan.cls.superclass, plan.cls)
         plan.methods.append(MethodPlan(
             java=m, kind='size', ret='int', params='',
-            body=[f'return spd::Math::max({parent}::{name}(), {cpp});'],
+            body=[f'return spd::Math::{fn}({parent}::{name}(), {cpp});'],
             const=True))
 
     elif name == 'sizeCatProbs':

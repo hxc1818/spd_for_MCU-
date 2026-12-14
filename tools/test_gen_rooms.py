@@ -160,6 +160,92 @@ public class UnportedTerrainRoom extends StandardRoom {
 }
 '''
 
+MIN_CLAMP = '''\
+public class MinClampRoom extends StandardRoom {
+
+	@Override
+	public int minWidth() {
+		return Math.min(super.minWidth(), 9);
+	}
+
+	@Override
+	public void paint(Level level) {
+		Painter.fill( level, this, Terrain.WALL );
+	}
+}
+'''
+
+ABS_SIZE = '''\
+public class AbsSizeRoom extends StandardRoom {
+
+	@Override
+	public int minWidth() {
+		return Math.abs(super.minWidth());
+	}
+
+	@Override
+	public void paint(Level level) {
+		Painter.fill( level, this, Terrain.WALL );
+	}
+}
+'''
+
+DOOR_SET = '''\
+public class DoorSetRoom extends StandardRoom {
+
+	@Override
+	public void paint(Level level) {
+		Painter.fill( level, this, Terrain.WALL );
+		for (Door door : connected.values()) {
+			door.set( Door.Type.REGULAR );
+			Painter.set(level, door, Terrain.EMPTY);
+		}
+	}
+}
+'''
+
+DOOR_SET_BAD_TERRAIN = '''\
+public class DoorSetBadTerrainRoom extends StandardRoom {
+
+	@Override
+	public void paint(Level level) {
+		Painter.fill( level, this, Terrain.WALL );
+		for (Door door : connected.values()) {
+			door.set( Door.Type.REGULAR );
+			Painter.set(level, door, Terrain.NOT_A_REAL_TERRAIN);
+		}
+	}
+}
+'''
+
+DOOR_INSET = '''\
+public class DoorInsetRoom extends StandardRoom {
+
+	@Override
+	public void paint(Level level) {
+		Painter.fill( level, this, Terrain.WALL );
+		for (Door door : connected.values()) {
+			Painter.drawInside(level, this, door, 2, Terrain.EMPTY_SP);
+			door.set( Door.Type.REGULAR );
+		}
+	}
+}
+'''
+
+DOOR_INSET_NONLITERAL = '''\
+public class DoorInsetNonLiteralRoom extends StandardRoom {
+
+	@Override
+	public void paint(Level level) {
+		Painter.fill( level, this, Terrain.WALL );
+		for (Door door : connected.values()) {
+			Painter.drawInside(level, this, door, width()/3, Terrain.EMPTY);
+			door.set( Door.Type.REGULAR );
+		}
+	}
+}
+'''
+
 
 def make_java_tree(tmp: Path) -> Path:
     base = tmp / SUBTREE
@@ -171,6 +257,18 @@ def make_java_tree(tmp: Path) -> Path:
                        ('UnportedTerrainRoom', UNPORTED_TERRAIN)):
         (base / f'{name}.java').write_text(PACKAGE + text, encoding='utf-8')
     return tmp
+
+
+def plan_one(tmp: Path, name: str, text: str):
+    root = tmp / f'one_{name}'
+    base = root / SUBTREE
+    base.mkdir(parents=True)
+    (base / 'StandardRoom.java').write_text(PACKAGE + BASE, encoding='utf-8')
+    (base / f'{name}.java').write_text(PACKAGE + text, encoding='utf-8')
+    index = gen_rooms.gj.scan_java_tree(root)
+    gen_rooms.gj.resolve_supers(index, list(index.by_fqcn.values()))
+    return gen_rooms.plan_class(index.by_fqcn[f'{ROOM_PKG}.{name}'],
+                               gen_rooms.ported_terrain_names())
 
 
 def run_cli(java_root: Path, out_h: Path, out_cpp: Path, out_skip: Path,
@@ -233,6 +331,43 @@ def test_planning(tmp: Path) -> None:
         index.by_fqcn[f'{ROOM_PKG}.UnportedTerrainRoom'], terrain)
     check(not unported.ok and 'unported Terrain' in unported.reason,
           f'UnportedTerrainRoom is refused ({unported.reason})')
+
+
+def test_matchers(tmp: Path) -> None:
+    p = plan_one(tmp, 'MinClampRoom', MIN_CLAMP)
+    check(p.ok, f'Math.min size clamp is mechanical ({p.reason})')
+    size = [m for m in p.methods if m.java.name == 'minWidth'][0]
+    check_eq(size.body,
+             ['return spd::Math::min(StandardRoom::minWidth(), 9);'],
+             'Math.min clamp emitted')
+
+    p = plan_one(tmp, 'AbsSizeRoom', ABS_SIZE)
+    check(not p.ok and 'Math.max/Math.min' in p.reason,
+          f'Math.abs size formula is refused ({p.reason})')
+
+    p = plan_one(tmp, 'DoorSetRoom', DOOR_SET)
+    check(p.ok, f'door-loop Painter.set is mechanical ({p.reason})')
+    joined = '\n'.join([m for m in p.methods if m.kind == 'paint'][0].body)
+    check('Painter::set(level, *entry.value, Terrain::EMPTY);' in joined,
+          'door-loop Painter.set emitted')
+
+    p = plan_one(tmp, 'DoorSetBadTerrainRoom', DOOR_SET_BAD_TERRAIN)
+    check(not p.ok and 'unported Terrain' in p.reason,
+          f'door-loop Painter.set with unported terrain is refused '
+          f'({p.reason})')
+
+    p = plan_one(tmp, 'DoorInsetRoom', DOOR_INSET)
+    check(p.ok, f'door-loop drawInside inset is mechanical ({p.reason})')
+    joined = '\n'.join([m for m in p.methods if m.kind == 'paint'][0].body)
+    check('Painter::drawInside(level, *this, *entry.value, 2, '
+          'Terrain::EMPTY_SP);' in joined, 'door-loop drawInside emitted')
+    check(joined.index('drawInside') < joined.index('set(Door::Type::REGULAR)'),
+          'door-loop statements keep Java source order')
+
+    p = plan_one(tmp, 'DoorInsetNonLiteralRoom', DOOR_INSET_NONLITERAL)
+    check(not p.ok and 'door loop statement not supported' in p.reason,
+          f'door-loop drawInside with non-literal inset is refused '
+          f'({p.reason})')
 
 
 def test_cli(tmp: Path) -> None:
@@ -302,6 +437,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix='gen_rooms_test_') as td:
         tmp = Path(td)
         test_planning(tmp)
+        test_matchers(tmp)
         test_cli(tmp)
     if failures:
         print(f'\ntest_gen_rooms: {failures} of {checks} checks FAILED')
