@@ -188,6 +188,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll$PlaceHolder
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby
+//     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRage
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution
@@ -2568,11 +2569,6 @@ const bool kRegistered_0578 = spd::registerClassWithFactory(
 const bool kRegistered_0579 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth$TriesToDropTracker",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth$TriesToDropTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping (ScrollOfMagicMapping.java:36)
-const bool kRegistered_0583 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMirrorImage (ScrollOfMirrorImage.java:39)
 const bool kRegistered_0584 = spd::registerClassWithFactory(
