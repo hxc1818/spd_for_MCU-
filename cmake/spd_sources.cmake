@@ -72,6 +72,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/Challenges.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/Chrome.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/GameMain.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/armor/generated_armor_pieces.generated.cpp"
