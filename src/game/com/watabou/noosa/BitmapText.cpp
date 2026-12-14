@@ -1,0 +1,432 @@
+// SPD C++17 port -- self-contained 5x7 ASCII bitmap text Visual.
+// See BitmapText.h.
+#include "game/com/watabou/noosa/BitmapText.h"
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+
+#include "game/com/watabou/noosa/Camera.h"
+#include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Renderer.h"
+#include "game/com/watabou/utils/RectF.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace watabou {
+namespace noosa {
+
+namespace {
+
+constexpr int kFirstChar = 0x20;
+constexpr int kLastChar = 0x7E;
+constexpr int kGlyphCount = kLastChar - kFirstChar + 1;
+constexpr int kGlyphWidth = 5;
+constexpr int kGlyphHeight = 7;
+constexpr int kAdvance = 6;
+constexpr int kLinePitch = 8;
+
+// 5x7 glyphs for printable ASCII 0x20..0x7E, one entry per character in code
+// point order. Each row is a 5-bit mask: bit 4 is the leftmost column, bit 0 the
+// rightmost, so a row reads like the picture it draws:
+//
+//     0b01110  ->  .###.
+//
+// The table is deliberately literal data: no image file, no font decoder, no
+// platform dependency, so the same glyphs appear on every host and on the MCU.
+const uint8_t kFont[][kGlyphHeight] = {
+	// 0x20 ' '
+	{0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000},
+	// 0x21 '!'
+	{0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00000, 0b00100},
+	// 0x22 '"'
+	{0b01010, 0b01010, 0b01010, 0b00000, 0b00000, 0b00000, 0b00000},
+	// 0x23 '#'
+	{0b01010, 0b01010, 0b11111, 0b01010, 0b11111, 0b01010, 0b01010},
+	// 0x24 '$'
+	{0b00100, 0b01111, 0b10010, 0b01110, 0b00101, 0b11110, 0b00100},
+	// 0x25 '%'
+	{0b11001, 0b11001, 0b00010, 0b00100, 0b01000, 0b10011, 0b10011},
+	// 0x26 '&'
+	{0b01100, 0b10010, 0b10010, 0b01100, 0b10101, 0b10010, 0b01101},
+	// 0x27 '\''
+	{0b00100, 0b00100, 0b00100, 0b00000, 0b00000, 0b00000, 0b00000},
+	// 0x28 '('
+	{0b00010, 0b00100, 0b01000, 0b01000, 0b01000, 0b00100, 0b00010},
+	// 0x29 ')'
+	{0b01000, 0b00100, 0b00010, 0b00010, 0b00010, 0b00100, 0b01000},
+	// 0x2A '*'
+	{0b00000, 0b00100, 0b10101, 0b01110, 0b10101, 0b00100, 0b00000},
+	// 0x2B '+'
+	{0b00000, 0b00100, 0b00100, 0b11111, 0b00100, 0b00100, 0b00000},
+	// 0x2C ','
+	{0b00000, 0b00000, 0b00000, 0b00000, 0b00100, 0b00100, 0b01000},
+	// 0x2D '-'
+	{0b00000, 0b00000, 0b00000, 0b11111, 0b00000, 0b00000, 0b00000},
+	// 0x2E '.'
+	{0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00100},
+	// 0x2F '/'
+	{0b00001, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b10000},
+	// 0x30 '0'
+	{0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110},
+	// 0x31 '1'
+	{0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110},
+	// 0x32 '2'
+	{0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b01000, 0b11111},
+	// 0x33 '3'
+	{0b11111, 0b00010, 0b00100, 0b00010, 0b00001, 0b10001, 0b01110},
+	// 0x34 '4'
+	{0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010},
+	// 0x35 '5'
+	{0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110},
+	// 0x36 '6'
+	{0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110},
+	// 0x37 '7'
+	{0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000},
+	// 0x38 '8'
+	{0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110},
+	// 0x39 '9'
+	{0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100},
+	// 0x3A ':'
+	{0b00000, 0b00100, 0b00100, 0b00000, 0b00100, 0b00100, 0b00000},
+	// 0x3B ';'
+	{0b00000, 0b00100, 0b00100, 0b00000, 0b00100, 0b00100, 0b01000},
+	// 0x3C '<'
+	{0b00010, 0b00100, 0b01000, 0b10000, 0b01000, 0b00100, 0b00010},
+	// 0x3D '='
+	{0b00000, 0b00000, 0b11111, 0b00000, 0b11111, 0b00000, 0b00000},
+	// 0x3E '>'
+	{0b01000, 0b00100, 0b00010, 0b00001, 0b00010, 0b00100, 0b01000},
+	// 0x3F '?'
+	{0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b00000, 0b00100},
+	// 0x40 '@'
+	{0b01110, 0b10001, 0b10111, 0b10101, 0b10111, 0b10000, 0b01110},
+	// 0x41 'A'
+	{0b01110, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001},
+	// 0x42 'B'
+	{0b11110, 0b10001, 0b10001, 0b11110, 0b10001, 0b10001, 0b11110},
+	// 0x43 'C'
+	{0b01110, 0b10001, 0b10000, 0b10000, 0b10000, 0b10001, 0b01110},
+	// 0x44 'D'
+	{0b11110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b11110},
+	// 0x45 'E'
+	{0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b11111},
+	// 0x46 'F'
+	{0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b10000},
+	// 0x47 'G'
+	{0b01110, 0b10001, 0b10000, 0b10111, 0b10001, 0b10001, 0b01111},
+	// 0x48 'H'
+	{0b10001, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001},
+	// 0x49 'I'
+	{0b01110, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110},
+	// 0x4A 'J'
+	{0b00111, 0b00010, 0b00010, 0b00010, 0b00010, 0b10010, 0b01100},
+	// 0x4B 'K'
+	{0b10001, 0b10010, 0b10100, 0b11000, 0b10100, 0b10010, 0b10001},
+	// 0x4C 'L'
+	{0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b11111},
+	// 0x4D 'M'
+	{0b10001, 0b11011, 0b10101, 0b10101, 0b10001, 0b10001, 0b10001},
+	// 0x4E 'N'
+	{0b10001, 0b11001, 0b10101, 0b10011, 0b10001, 0b10001, 0b10001},
+	// 0x4F 'O'
+	{0b01110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110},
+	// 0x50 'P'
+	{0b11110, 0b10001, 0b10001, 0b11110, 0b10000, 0b10000, 0b10000},
+	// 0x51 'Q'
+	{0b01110, 0b10001, 0b10001, 0b10001, 0b10101, 0b10010, 0b01101},
+	// 0x52 'R'
+	{0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001},
+	// 0x53 'S'
+	{0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110},
+	// 0x54 'T'
+	{0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100},
+	// 0x55 'U'
+	{0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110},
+	// 0x56 'V'
+	{0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01010, 0b00100},
+	// 0x57 'W'
+	{0b10001, 0b10001, 0b10001, 0b10101, 0b10101, 0b11011, 0b10001},
+	// 0x58 'X'
+	{0b10001, 0b10001, 0b01010, 0b00100, 0b01010, 0b10001, 0b10001},
+	// 0x59 'Y'
+	{0b10001, 0b10001, 0b01010, 0b00100, 0b00100, 0b00100, 0b00100},
+	// 0x5A 'Z'
+	{0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b11111},
+	// 0x5B '['
+	{0b01110, 0b01000, 0b01000, 0b01000, 0b01000, 0b01000, 0b01110},
+	// 0x5C '\\'
+	{0b10000, 0b10000, 0b01000, 0b00100, 0b00010, 0b00001, 0b00001},
+	// 0x5D ']'
+	{0b01110, 0b00010, 0b00010, 0b00010, 0b00010, 0b00010, 0b01110},
+	// 0x5E '^'
+	{0b00100, 0b01010, 0b10001, 0b00000, 0b00000, 0b00000, 0b00000},
+	// 0x5F '_'
+	{0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111},
+	// 0x60 '`'
+	{0b01000, 0b00100, 0b00010, 0b00000, 0b00000, 0b00000, 0b00000},
+	// 0x61 'a'
+	{0b00000, 0b00000, 0b01110, 0b00001, 0b01111, 0b10001, 0b01111},
+	// 0x62 'b'
+	{0b10000, 0b10000, 0b11110, 0b10001, 0b10001, 0b10001, 0b11110},
+	// 0x63 'c'
+	{0b00000, 0b00000, 0b01110, 0b10000, 0b10000, 0b10000, 0b01110},
+	// 0x64 'd'
+	{0b00001, 0b00001, 0b01111, 0b10001, 0b10001, 0b10001, 0b01111},
+	// 0x65 'e'
+	{0b00000, 0b00000, 0b01110, 0b10001, 0b11111, 0b10000, 0b01110},
+	// 0x66 'f'
+	{0b00110, 0b01000, 0b01000, 0b11110, 0b01000, 0b01000, 0b01000},
+	// 0x67 'g'
+	{0b00000, 0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b01110},
+	// 0x68 'h'
+	{0b10000, 0b10000, 0b11110, 0b10001, 0b10001, 0b10001, 0b10001},
+	// 0x69 'i'
+	{0b00100, 0b00000, 0b01100, 0b00100, 0b00100, 0b00100, 0b01110},
+	// 0x6A 'j'
+	{0b00010, 0b00000, 0b00110, 0b00010, 0b00010, 0b10010, 0b01100},
+	// 0x6B 'k'
+	{0b10000, 0b10000, 0b10010, 0b10100, 0b11000, 0b10100, 0b10010},
+	// 0x6C 'l'
+	{0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110},
+	// 0x6D 'm'
+	{0b00000, 0b00000, 0b11010, 0b10101, 0b10101, 0b10101, 0b10101},
+	// 0x6E 'n'
+	{0b00000, 0b00000, 0b11110, 0b10001, 0b10001, 0b10001, 0b10001},
+	// 0x6F 'o'
+	{0b00000, 0b00000, 0b01110, 0b10001, 0b10001, 0b10001, 0b01110},
+	// 0x70 'p'
+	{0b00000, 0b00000, 0b11110, 0b10001, 0b10001, 0b11110, 0b10000},
+	// 0x71 'q'
+	{0b00000, 0b00000, 0b01111, 0b10001, 0b10001, 0b01111, 0b00001},
+	// 0x72 'r'
+	{0b00000, 0b00000, 0b10110, 0b11000, 0b10000, 0b10000, 0b10000},
+	// 0x73 's'
+	{0b00000, 0b00000, 0b01111, 0b10000, 0b01110, 0b00001, 0b11110},
+	// 0x74 't'
+	{0b01000, 0b01000, 0b11110, 0b01000, 0b01000, 0b01000, 0b00110},
+	// 0x75 'u'
+	{0b00000, 0b00000, 0b10001, 0b10001, 0b10001, 0b10001, 0b01111},
+	// 0x76 'v'
+	{0b00000, 0b00000, 0b10001, 0b10001, 0b10001, 0b01010, 0b00100},
+	// 0x77 'w'
+	{0b00000, 0b00000, 0b10001, 0b10001, 0b10101, 0b10101, 0b01010},
+	// 0x78 'x'
+	{0b00000, 0b00000, 0b10001, 0b01010, 0b00100, 0b01010, 0b10001},
+	// 0x79 'y'
+	{0b00000, 0b00000, 0b10001, 0b10001, 0b01111, 0b00001, 0b01110},
+	// 0x7A 'z'
+	{0b00000, 0b00000, 0b11111, 0b00010, 0b00100, 0b01000, 0b11111},
+	// 0x7B '{'
+	{0b00010, 0b00100, 0b00100, 0b01000, 0b00100, 0b00100, 0b00010},
+	// 0x7C '|'
+	{0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100},
+	// 0x7D '}'
+	{0b01000, 0b00100, 0b00100, 0b00010, 0b00100, 0b00100, 0b01000},
+	// 0x7E '~'
+	{0b00000, 0b00000, 0b01101, 0b10110, 0b00000, 0b00000, 0b00000},
+};
+
+// The unsized first dimension is inferred from the initialisers, so a missing
+// or duplicated glyph entry is a compile error instead of silently renumbering
+// every character after it.
+static_assert(static_cast<int>(sizeof(kFont) / sizeof(kFont[0])) ==
+                  kGlyphCount,
+              "font table must cover printable ASCII 0x20..0x7E exactly");
+
+const uint8_t* glyphFor(char ch) {
+	const unsigned char uc = static_cast<unsigned char>(ch);
+	int index = static_cast<int>(uc) - kFirstChar;
+	if (index < 0 || index >= kGlyphCount) {
+		index = '?' - kFirstChar;
+	}
+	return kFont[index];
+}
+
+// Unscaled pixel width of a line holding `chars` characters: N glyphs of 5 px
+// with a 1 px gap between them (the trailing gap is not part of the text box).
+int linePixelWidth(std::size_t chars) {
+	if (chars == 0) return 0;
+	return static_cast<int>(chars) * kAdvance - 1;
+}
+
+}  // namespace
+
+BitmapText::BitmapText(const std::string& str) : Visual(0, 0, 0, 0) {
+	text_ = str;
+	measure();
+}
+
+void BitmapText::text(const std::string& str) {
+	if (text_ == str) return;
+	text_ = str;
+	layoutDirty_ = true;
+	measure();
+}
+
+void BitmapText::maxWidth(int maxW) {
+	if (maxWidth_ == maxW) return;
+	maxWidth_ = maxW;
+	layoutDirty_ = true;
+	measure();
+}
+
+void BitmapText::setPixelSize(int pxSize) {
+	const float s = static_cast<float>(pxSize > 1 ? pxSize : 1) /
+	                static_cast<float>(kGlyphHeight);
+	scale.x = s;
+	scale.y = s;
+}
+
+void BitmapText::measure() {
+	if (!layoutDirty_) return;
+
+	lines_ = wrapLines();
+	nLines_ = static_cast<int>(lines_.size());
+
+	int widest = 0;
+	for (const std::string& line : lines_) {
+		widest = std::max(widest, linePixelWidth(line.size()));
+	}
+	width = static_cast<float>(widest);
+	height = nLines_ > 0
+	             ? static_cast<float>(nLines_ * kLinePitch - 1)
+	             : 0.0f;
+
+	layoutDirty_ = false;
+	bitmapDirty_ = true;
+}
+
+std::vector<std::string> BitmapText::wrapLines() const {
+	std::vector<std::string> out;
+	if (text_.empty()) return out;
+
+	std::size_t start = 0;
+	while (true) {
+		const std::size_t nl = text_.find('\n', start);
+		const bool last = (nl == std::string::npos);
+		const std::string para =
+		    text_.substr(start, last ? std::string::npos : nl - start);
+
+		// A trailing newline ends the last line; it does not open an extra
+		// empty one. Interior blank lines are kept.
+		if (last && para.empty()) break;
+
+		wrapParagraph(para, maxWidth_, out);
+		if (last) break;
+		start = nl + 1;
+	}
+	return out;
+}
+
+void BitmapText::wrapParagraph(const std::string& para, int maxW,
+                               std::vector<std::string>& out) const {
+	if (maxW <= 0 || linePixelWidth(para.size()) <= maxW) {
+		out.push_back(para);
+		return;
+	}
+
+	// A run of only spaces is one empty line, not a stream of blanks.
+	if (para.find_first_not_of(' ') == std::string::npos) {
+		out.push_back("");
+		return;
+	}
+
+	std::size_t start = 0;
+	while (start < para.size()) {
+		// Longest prefix that fits. At least one character is always taken so
+		// the loop makes progress even when maxW is narrower than a glyph.
+		std::size_t count = 0;
+		while (start + count < para.size() &&
+		       linePixelWidth(count + 1) <= maxW) {
+			++count;
+		}
+		if (count == 0) count = 1;
+
+		std::size_t end = start + count;
+		if (end < para.size()) {
+			// Prefer breaking after the last space inside the chunk, so a
+			// whole word moves to the next line instead of being cut.
+			for (std::size_t k = end; k > start; --k) {
+				if (para[k - 1] == ' ') {
+					end = k;
+					break;
+				}
+			}
+		}
+
+		std::string line = para.substr(start, end - start);
+		while (!line.empty() && line.back() == ' ') line.pop_back();
+		out.push_back(line);
+
+		start = end;
+		while (start < para.size() && para[start] == ' ') ++start;
+	}
+}
+
+void BitmapText::buildTexture() {
+	const int w = static_cast<int>(width);
+	const int h = static_cast<int>(height);
+	if (w <= 0 || h <= 0) {
+		bitmap_.reset();
+		texture_.reset();
+		return;
+	}
+
+	bitmap_ = spd::makeRef<Bitmap>(w, h);
+	for (int li = 0; li < nLines_; ++li) {
+		const std::string& line = lines_[static_cast<std::size_t>(li)];
+		for (std::size_t ci = 0; ci < line.size(); ++ci) {
+			const uint8_t* glyph = glyphFor(line[ci]);
+			const int gx = static_cast<int>(ci) * kAdvance;
+			const int gy = li * kLinePitch;
+			for (int row = 0; row < kGlyphHeight; ++row) {
+				const uint8_t bits = glyph[row];
+				for (int col = 0; col < kGlyphWidth; ++col) {
+					if (((bits >> (kGlyphWidth - 1 - col)) & 1u) != 0) {
+						bitmap_->set(gx + col, gy + row, 0xFFFFFFFFu);
+					}
+				}
+			}
+		}
+	}
+	texture_ = spd::makeRef<Texture>(bitmap_);
+}
+
+void BitmapText::draw() {
+	measure();
+	if (bitmapDirty_) {
+		buildTexture();
+		bitmapDirty_ = false;
+	}
+
+	// Nothing to rasterise (empty text) or the cached texture is gone.
+	if (width <= 0.0f || height <= 0.0f) return;
+	if (!texture_) return;
+
+	// Same camera/transform/lighting path as Image::draw(), so tint,
+	// hardlight, alpha, scale, origin and camera behave identically.
+	Visual::draw();
+
+	Camera* cam = camera();
+	if (cam == nullptr) return;
+
+	Renderer* renderer = Game::renderer();
+	if (renderer == nullptr) return;
+
+	renderer->drawTexture(*texture_, utils::RectF(0, 0, 1, 1), width, height,
+	                      matrix_, *cam, false, false, lighting());
+}
+
+void BitmapText::destroy() {
+	texture_.reset();
+	bitmap_.reset();
+	Visual::destroy();
+}
+
+}  // namespace noosa
+}  // namespace watabou
+}  // namespace com
+}  // namespace game
+}  // namespace spd
