@@ -22,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/LoopBuilder.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ShopRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SpecialRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.h"
@@ -176,8 +177,7 @@ RegularLevel::RoomList RegularLevel::initRooms() {
 	}
 
 	if (Dungeon::shopOnLevel()) {
-		// TODO(ShopRoom): initRooms.add(spd::makeRef<special_::ShopRoom>());
-		// ShopRoom is not ported in this worktree yet.
+		initRooms.add(spd::makeRef<special_::ShopRoom>());
 	}
 
 	// force max special rooms and add one more for large levels

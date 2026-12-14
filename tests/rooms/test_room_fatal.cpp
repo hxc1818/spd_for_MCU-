@@ -11,8 +11,8 @@
 // WHAT IS FATAL ON PURPOSE (all documented in the owning headers)
 //   * StandardRoom::createRoom() -- the whole concrete standard-room table is
 //     unported.
-//   * ExitRoom::createExit() -- the whole concrete exit-room table is
-//     unported.
+//   * ExitRoom::createExit() at depth 0 -- Java has no chance-table row for
+//     depth 0 (chances[0] is null).
 //   * Room::edges() with a connected room that has no Door -- Java NPE.
 //   * ExitRoom::paint() with a connected room that has no Door -- Java NPE.
 //   * Room::set(self) -- Java ConcurrentModificationException, asserted here.

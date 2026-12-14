@@ -10,7 +10,7 @@ do not mass-translate), then the converter for the mechanical tail.
 | `levels/rooms/Room.java` | `src/game/.../levels/rooms/Room.{h,cpp}` | Rect geometry, `inside`/`intersect`, random cells, connection logic, `Graph.Node`, `Bundlable`, nested `Door` |
 | `levels/painters/Painter.java` | `src/game/.../levels/painters/Painter.{h,cpp}` | static `set`/`fill`/`drawLine`/`fillEllipse`/`fillDiamond`/`drawInside`; concrete painters are unported |
 | `levels/rooms/standard/StandardRoom.java` | `src/game/.../levels/rooms/standard/StandardRoom.{h,cpp}` | size categories, weights, `canMerge`; `createRoom()` is a loud stub; `DeferSizeCat` keeps the virtual-initialiser draw count at one |
-| `levels/rooms/standard/exit/ExitRoom.java` | `src/game/.../levels/rooms/standard/exit/ExitRoom.{h,cpp}` | the pilot special room; `createExit()` is a loud stub |
+| `levels/rooms/standard/exit/ExitRoom.java` | `src/game/.../levels/rooms/standard/exit/ExitRoom.{h,cpp}` | the pilot special room; `createExit()` falls back to `ExitRoom` while its variants are unported |
 
 ## Generated (tools/gen_rooms.py)
 
@@ -33,10 +33,10 @@ through `SPD_REGISTER_CLASS` (regenerate with
 
 ## Not ported (loud stubs, never silent)
 
-* `StandardRoom::createRoom()` and `ExitRoom::createExit()`: the Java room
-  tables are ported, but most concrete rooms they name are not; a selected
-  unported room aborts with its binary name.
-* `EntranceRoom` and `SpecialRoom`/`SecretRoom`; the generation pipeline
+* `StandardRoom::createRoom()`: the Java room table is ported, but most
+  concrete rooms it names are not; a selected unported room aborts with its
+  binary name. `ExitRoom::createExit()` instead falls back to `ExitRoom`.
+* The concrete `SpecialRoom`/`SecretRoom` classes; the generation pipeline
   (builders, `ConnectionRoom`, `RegularLevel`, `Generator`) now lives in
   `tests/levelgen`, see its README.
   `Generator`.
@@ -55,8 +55,8 @@ through `SPD_REGISTER_CLASS` (regenerate with
   rooms and `CirclePitRoom`: dimensions, weights, size-category probability
   bits and the painted 20x20 map.
 * `test_room_fatal.cpp` -- subprocess death tests for `createRoom`,
-  `createExit`, a null Door in `edges`/`paint`, `Room::set(self)` and Painter
-  bounds.
+  `createExit` at depth 0, a null Door in `edges`/`paint`, `Room::set(self)`
+  and Painter bounds.
 
 ## Regenerating the Java golden
 

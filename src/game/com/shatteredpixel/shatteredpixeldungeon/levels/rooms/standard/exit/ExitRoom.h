@@ -14,9 +14,10 @@
 // excludes the exit cell.
 //
 // NOT PORTED: createExit()'s table of 20 concrete exit room variants. Every
-// one is still an unported registry stub, so the factory refuses loudly rather
-// than returning a room that is not in the Java table. The variant classes are
-// the next generation step (docs/PORTING.md: pilot, then generate).
+// one is still an unported registry stub, so createExit() makes Java's weighted
+// draw and returns the base ExitRoom (like EntranceRoom::createEntrance()). The
+// variant classes are the next generation step (docs/PORTING.md: pilot, then
+// generate).
 #pragma once
 
 #include <cstdint>
@@ -60,7 +61,7 @@ public:
 
 	// Java: public static StandardRoom createExit() (:121-123). Selects from
 	// Java's full 20-entry table with the depth chance rows; every exit
-	// variant is unported, so a selection aborts loudly with its binary name.
+	// variant is unported, so a selection falls back to the base ExitRoom.
 	static StandardRoom* createExit();
 
 	// Registry identity.

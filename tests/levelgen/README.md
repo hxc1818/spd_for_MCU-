@@ -16,7 +16,7 @@ painters and the item tables together.
 | `levels/builders/BranchesBuilder.java` | `.../BranchesBuilder.{h,cpp}` | branches angled at the entrance. |
 | `levels/builders/GridBuilder.java` | `.../GridBuilder.{h,cpp}` | grid-aligned placement; no golden yet (see below). |
 | `levels/rooms/connection/*` | `levels/rooms/connection/*` | `ConnectionRoom` plus all six concrete rooms, so the builder tables are complete. |
-| `levels/RegularLevel.java` | `levels/RegularLevel.{h,cpp}` | `build()` pipeline, `initRooms()` (aborts at `EntranceRoom`), mob/item passes (abort at the first unported dependency), room helpers, Bundle round-trip. |
+| `levels/RegularLevel.java` | `levels/RegularLevel.{h,cpp}` | `build()` pipeline, `initRooms()` (entrance/exit/shop/special/secret wiring), mob/item passes (abort at the first unported dependency), room helpers, Bundle round-trip. |
 
 `GridBuilder` is ported and compiles, but has no test yet: it needs a room
 family with grid-sized rooms, and every Java standard/special room that it
@@ -65,9 +65,11 @@ ctest. They need a JDK and the read-only reference checkout.
   the identical map twice, a different seed does not.
 * `test_levelgen_fatal.cpp` -- subprocess death tests for unported Generator
   selections, the exotic-conversion guard, depth 0 in the connection table,
-  unported StandardRoom/ExitRoom selections, and `RegularLevel.initRooms()`.
+  unported StandardRoom selections, and `RegularLevel.initRooms()` at depth 0.
 
-A full RegularLevel map golden against Java is **not** possible yet:
-`initRooms()` starts with `EntranceRoom.createEntrance()` and then needs
-`ShopRoom`, `SpecialRoom` and `SecretRoom`, none of which are ported. The
-stage test is the honest substitute; it is not claimed to match Java.
+A full RegularLevel map golden against Java is still limited by the unported
+concrete special/secret rooms (`createRoom()` aborts until a factory
+registers). `EntranceRoom.createEntrance()` and `ExitRoom.createExit()` make
+Java's weighted draw and fall back to the base room while their variants are
+unported. The stage test is the honest substitute; it is not claimed to match
+Java.

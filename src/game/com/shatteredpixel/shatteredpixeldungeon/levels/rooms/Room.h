@@ -46,10 +46,11 @@
 //     arise here; Door's `typeLocked` stays private like Java.
 //
 // NOT PORTED HERE
-//   * EntranceRoom / ShopRoom / SpecialRoom / SecretRoom and most of the
-//     standard/exit variants: registry stubs. RegularLevel::initRooms() aborts
-//     at EntranceRoom.createEntrance(), and StandardRoom::createRoom() /
-//     ExitRoom::createExit() abort when their Java tables select one of them.
+//   * Most of the entrance/exit variants and the concrete special/secret
+//     rooms: registry stubs. RegularLevel::initRooms() falls back to the base
+//     EntranceRoom/ExitRoom when a variant is unported, and
+//     StandardRoom::createRoom() aborts when its Java table selects an
+//     unported room.
 //   * The build/connection layer that now exists: Builder (with Loop,
 //     FigureEight, Line and Branches), ConnectionRoom and its six concrete
 //     rooms, RegularLevel, RegularPainter, and Generator (items). The room

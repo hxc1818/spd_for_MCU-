@@ -1,7 +1,7 @@
 // Stage test for the RegularLevel build pipeline.
 //
-// RegularLevel.initRooms() now wires EntranceRoom, ExitRoom, SpecialRoom and
-// SecretRoom (ShopRoom and the concrete special/secret rooms are still
+// RegularLevel.initRooms() now wires EntranceRoom, ExitRoom, ShopRoom,
+// SpecialRoom and SecretRoom (the concrete special/secret rooms are still
 // unported). This test checks that wiring through a subclass that calls the
 // real initRooms(), and separately drives the rest of the pipeline -- shuffle,
 // builder retry loop, painter, door placement, room painting -- through a
@@ -25,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/RegularPainter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ShopRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SpecialRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.h"
@@ -300,6 +301,18 @@ void testInitRoomsWiring() {
 	check(secrets >= 1, "initRooms creates a SecretRoom");
 	check(list.size() >= 4,
 	      "initRooms returns entrance, exit, special and secret");
+
+	// On a shop floor (6/11/16) initRooms adds exactly one ShopRoom. Depth 6
+	// keeps the same region as depth 9; the secret budget may be exhausted by
+	// the run above, so only the shop is asserted here.
+	spdn::Dungeon::depth = 6;
+	InitRoomsLevel shopLevel;
+	const RoomList shopList = shopLevel.runInitRooms();
+	int shops = 0;
+	for (const auto& r : shopList) {
+		if (r->isInstanceOf(special_::ShopRoom::JAVA_CLASS_NAME)) shops++;
+	}
+	check(shops == 1, "initRooms creates one ShopRoom on a shop floor");
 
 	watabou::Random::popGenerator();
 

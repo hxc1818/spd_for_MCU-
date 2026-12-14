@@ -14,8 +14,8 @@
 //     chances[0] is null.
 //   * StandardRoom.createRoom() on depth 5, where every weighted entry is an
 //     unported room.
-//   * ExitRoom.createExit(): no concrete exit variant is ported.
-//   * RegularLevel.initRooms(): EntranceRoom.createEntrance() is unported.
+//   * RegularLevel.initRooms() at depth 0: EntranceRoom.createEntrance() has
+//     no chance-table row for depth 0 (Java's chances[0] is null).
 
 #include <cstdio>
 #include <cstdlib>
@@ -28,7 +28,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/ConnectionRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.h"
 #include "game/com/watabou/utils/Random.h"
 
 #if defined(_WIN32)
@@ -45,7 +44,6 @@ namespace spdn = spd::game::com::shatteredpixel::shatteredpixeldungeon;
 namespace levels = spdn::levels;
 namespace rooms = levels::rooms;
 namespace standard = rooms::standard;
-namespace exit_ = standard::exit;
 namespace connection = rooms::connection;
 namespace items = spdn::items;
 namespace builders = levels::builders;
@@ -133,13 +131,6 @@ void caseStandardRoomUnported() {
 	standard::StandardRoom::createRoom();
 }
 
-void caseExitRoomUnported() {
-	watabou::Random::resetGenerators();
-	watabou::Random::pushGenerator(0x5EED);
-	spdn::Dungeon::depth = 1;
-	exit_::ExitRoom::createExit();
-}
-
 void caseRegularLevelInitRooms() {
 	FatalRegularLevel level;
 	level.triggerInitRooms();
@@ -166,7 +157,6 @@ const Case kCases[] = {
 	{"generator-exotic-guard", caseGeneratorExoticGuard},
 	{"connection-depth-zero", caseConnectionDepthZero},
 	{"standard-room-unported", caseStandardRoomUnported},
-	{"exit-room-unported", caseExitRoomUnported},
 	{"regular-level-init-rooms", caseRegularLevelInitRooms},
 	{"level-create-prelude", caseLevelCreatePrelude},
 };

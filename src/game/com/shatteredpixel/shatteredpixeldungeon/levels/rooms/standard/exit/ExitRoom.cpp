@@ -4,7 +4,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.h"
 
 #include <cstdint>
-#include <cstring>
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
@@ -87,9 +86,9 @@ bool ExitRoom::canPlaceCharacter(const Point& p, Level& l) const {
 // Java: public static StandardRoom createExit() (:121-123)
 //
 // The table and per-depth chance rows are Java's verbatim. Every concrete
-// exit variant is still unported, so any selection aborts with the variant's
-// exact Java name (never a silent fallback to the plain ExitRoom, which is not
-// in the table).
+// exit variant is still unported, so after making Java's single weighted draw
+// the port returns the base ExitRoom instead of aborting the whole level: the
+// base paint() is the variant paint minus its decoration.
 StandardRoom* ExitRoom::createExit() {
 	static const char* const kRoomNames[] = {
 		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.WaterBridgeExitRoom",
@@ -152,23 +151,22 @@ StandardRoom* ExitRoom::createExit() {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
 		                        "ExitRoom::createExit(): chances() = %d", index);
 	}
+	// The selected Java class (kept so the table cannot drift unnoticed).
 	const char* const javaName = kRoomNames[index];
+	(void)javaName;
 
-	spd::Class* const cls = spd::findClass(javaName);
-	if (cls == nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"ExitRoom::createExit() selected unported room class %s "
-			"(depth %d, index %d)", javaName, depth, index);
-	}
-	spd::Bundlable* const raw = cls->factory();
-	if (raw == nullptr || std::strcmp(raw->javaClassName(), javaName) != 0) {
-		spd::throwJavaException(
-			"ClassCastException",
-			"ExitRoom::createExit(): registry entry %s built %s", javaName,
-			raw == nullptr ? "null" : raw->javaClassName());
-	}
-	return static_cast<StandardRoom*>(raw);
+	// No concrete exit variant is ported yet, so return the base ExitRoom:
+	// its paint() is the variant paint minus the decoration. This matches
+	// EntranceRoom::createEntrance(), which also makes Java's weighted draw
+	// and falls back while its variants are unported.
+	// TODO: when a variant lands, add its index to a switch here and return it
+	// directly (the StandardRoom::createRoom pattern). The indices are:
+	//   0 WaterBridge, 1 RegionDecoPatch, 2 Ring, 3 CircleBasin,
+	//   4 RegionDecoLine, 5 ChasmBridge, 6 Pillars, 7 CellBlock,
+	//   8 Cave, 9 RegionDecoBridge, 10 CavesFissure, 11 CircleWall,
+	//   12 Hallway, 13 Statues, 14 LibraryHall, 15 LibraryRing,
+	//   16 RegionDecoPatch (again), 17 Ruins, 18 Chasm, 19 Ritual.
+	return new ExitRoom();
 }
 
 const char* ExitRoom::javaClassName() const {
