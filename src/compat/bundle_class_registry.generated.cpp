@@ -137,6 +137,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.Gold
 //     com.shatteredpixel.shatteredpixeldungeon.items.Heap
 //     com.shatteredpixel.shatteredpixeldungeon.items.Item
+//     com.shatteredpixel.shatteredpixeldungeon.items.Waterskin
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor
@@ -180,6 +181,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity$Tenacity
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll$PlaceHolder
+//     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRage
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution
@@ -200,6 +202,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarHammer
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarScythe
+//     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WornShortsword
 //     com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room$Door
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.connection.BridgeRoom
@@ -1772,11 +1775,6 @@ const bool kRegistered_0385 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.Torch",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.Torch"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.items.Waterskin (Waterskin.java:39)
-const bool kRegistered_0386 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.Waterskin",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.Waterskin"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor (Armor.java:88)
 const bool kRegistered_0387 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor",
@@ -2581,11 +2579,6 @@ const bool kRegistered_0578 = spd::registerClassWithFactory(
 const bool kRegistered_0579 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth$TriesToDropTracker",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth$TriesToDropTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify (ScrollOfIdentify.java:36)
-const bool kRegistered_0581 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping (ScrollOfMagicMapping.java:36)
 const bool kRegistered_0583 = spd::registerClassWithFactory(
@@ -3416,11 +3409,6 @@ const bool kRegistered_0763 = spd::registerClassWithFactory(
 const bool kRegistered_0766 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Whip",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Whip"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WornShortsword (WornShortsword.java:30)
-const bool kRegistered_0767 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WornShortsword",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WornShortsword"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Bolas (Bolas.java:30)
 const bool kRegistered_0768 = spd::registerClassWithFactory(
