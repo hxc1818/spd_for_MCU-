@@ -404,7 +404,7 @@ void testHeroAndDoRead() {
 
         const spd::Ref<scrolls::ScrollOfRemoveCurse> scroll =
             spd::makeRef<scrolls::ScrollOfRemoveCurse>();
-        scroll->execute(&hero);  // defaultAction() == READ -> doRead()
+        scroll->execute(&hero, scroll->defaultAction());  // READ -> doRead()
 
         check(scroll->isKnown(), "doRead identifies the scroll");
         check(!dagger->cursed, "doRead cleansed the equipped weapon");
