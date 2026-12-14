@@ -43,14 +43,17 @@
 //     getClass(); damage() takes the dotted class name. die() keeps Char's
 //     parameterless signature (Char.h documents the same drop) and the
 //     cause-dependent prelude is part of the documented refusal.
-//   * Items -- Item is only forward-declared (a concurrent batch owns
-//     items/). loot holds the dotted class name; createLoot() refuses.
+//   * Items -- Item and Generator are ported. Java's single `loot` Object is
+//     split into typed slots (see the field note in the class): the Class form
+//     is the dotted name, the Generator.Category form is an optional enum, and
+//     the Item-instance form is not represented (createLoot() refuses it).
 //
 // LOUD, DOCUMENTED STUBS (each names the Java lines and what to port):
-//   sprite(), createLoot(), rollToDropLoot(), lootChance() with a hero,
-//   defenseProc(), doAttack(), onAttackComplete(), damage(), yell(),
-//   destroy()'s hero tail, die()'s enemy/tail branches, info(),
-//   description(), and every branch that mutates the hero.
+//   sprite(), lootChance() with a hero, createLoot()'s Item-instance form,
+//   rollToDropLoot()'s drop / ring / lucky / soul-eater tails, defenseProc(),
+//   doAttack(), onAttackComplete(), damage(), yell(), destroy()'s hero tail,
+//   die()'s cause-dependent and Wraith tails, info(), description(), and
+//   every branch that mutates the hero.
 //
 // NOT PORTED AT ALL, because nothing can call them yet and a half port would
 // be worse than the refusal:
@@ -80,6 +83,7 @@
 #include "compat/java_map.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 
 namespace spd {
 namespace game {
@@ -283,9 +287,11 @@ public:
 	// the level.mobs removal are real; the hero tail refuses.
 	void destroy() override;
 
-	// Java: @Override public void die(Object cause) (:1022-1074). The
-	// cause parameter is gone with Char's (Char.h); the enemy loot block and
-	// the tail refuse.
+	// Java: @Override public void die(Object cause) (:1022-1074). The cause
+	// parameter is gone with Char's (Char.h): the Chasm EXP halving and the
+	// cause-based talent triggers cannot be evaluated and are documented at
+	// their sites. The ENEMY loot roll runs rollToDropLoot(); the Wraith tail
+	// refuses.
 	void die() override;
 
 	// -----------------------------------------------------------------
@@ -294,22 +300,33 @@ public:
 
 	// Java: public float lootChance() (:1076-1095). With no hero, the
 	// ring/talent/trinket multipliers are all 1 (no belongings can exist),
-	// so the raw field is exact; with a hero the body refuses.
-	float lootChance();
+	// so the raw field is exact; with a hero the body refuses. Virtual like
+	// Java: a subclass may override it and rollToDropLoot() dispatches.
+	virtual float lootChance();
 
-	// Java: public void rollToDropLoot() (:1097-1134) -- LOUD REFUSAL.
+	// Java: public void rollToDropLoot() (:1097-1134). The level gate and
+	// the RNG draw are real; the drop, ring, lucky and soul-eater tails
+	// refuse (see Mob.cpp).
 	void rollToDropLoot();
 
-	// Java: protected Object loot = null; (:1136). The port holds the dotted
-	// Java class name of the Class form (e.g. Gnoll's Gold), or null;
-	// Generator.Category and Item instances are not representable yet.
+	// Java: protected Object loot = null; (:1136). One Java slot holding one
+	// of three runtime forms; -fno-rtti cannot inspect an Object, so the port
+	// keeps typed slots and createLoot() refuses an ambiguous state:
+	//   * loot         -- the Class<? extends Item> form, dotted Java name
+	//                     (Gnoll/Crab already use it);
+	//   * lootCategory -- the Generator.Category form.
+	// The Item-instance form is not represented: createLoot() refuses it,
+	// which is also Java's else branch for a null slot.
 	const char* loot = nullptr;
+	std::optional<items::Generator::Category> lootCategory;
 
 	// Java: protected float lootChance = 0; (:1137) -- trailing underscore:
 	// Java also has a method named lootChance().
 	float lootChance_ = 0.0f;
 
-	// Java: public Item createLoot() (:1140-1166) -- LOUD REFUSAL.
+	// Java: public Item createLoot() (:1140-1166). The Class and
+	// Generator.Category forms are ported; the Item-instance form refuses
+	// (see Mob.cpp).
 	virtual spd::Ref<items::Item> createLoot();
 
 	// Java: public float spawningWeight() (:1169-1171) -- 1 by default.
