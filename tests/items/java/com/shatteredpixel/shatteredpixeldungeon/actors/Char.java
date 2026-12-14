@@ -3,24 +3,34 @@
 // build in any way; see tests/items/java/README.md.
 package com.shatteredpixel.shatteredpixeldungeon.actors;
 
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
+
 import java.util.HashSet;
 
 public class Char {
     public int pos;
-    public Object sprite;
+    public CharSprite sprite = new CharSprite();
 
     public int HT = 20;
     public int HP = 20;
 
     public HashSet<Property> properties() { return new HashSet<>(); }
 
-    public enum Property { IMMOVABLE }
+    public enum Property { IMMOVABLE, BOSS, MINIBOSS, DEMONIC, UNDEAD }
 
     public enum Alignment { ENEMY, NEUTRAL, ALLY }
 
     public Alignment alignment = Alignment.NEUTRAL;
 
     public int id() { return 1; }
+
+    public float cooldown() { return 0f; }
+
+    public void spend(float time) { }
+
+    public void damage(int dmg, Object src) { }
+
+    public boolean isAlive() { return HP > 0; }
 
     public <T> T buff(Class<T> type) { return null; }
 }

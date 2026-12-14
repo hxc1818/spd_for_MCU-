@@ -4,6 +4,17 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
 public class Buff {
+    public com.shatteredpixel.shatteredpixeldungeon.actors.Char target;
+
+    public boolean attachTo(com.shatteredpixel.shatteredpixeldungeon.actors.Char target) {
+        this.target = target;
+        return true;
+    }
+
+    public void detach() { }
+
+    public boolean act() { return true; }
+
     public static <T> T affect(com.shatteredpixel.shatteredpixeldungeon.actors.Char ch, Class<T> type) {
         return newInstance(type);
     }

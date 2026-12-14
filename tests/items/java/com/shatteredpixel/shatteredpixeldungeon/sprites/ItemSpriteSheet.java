@@ -31,6 +31,18 @@ public class ItemSpriteSheet {
     public static final int SCROLL_HOLDER = 40;
     public static final int SCROLL_KAUNAN = 41;
 
+    public static final int STEAK = 50;
+    public static final int CARPACCIO = 51;
+    public static final int PHANTOM_MEAT = 52;
+    public static final int OVERPRICED = 53;
+
+    public static final int WAND_CORROSION = 60;
+    public static final int WAND_DISINTEGRATION = 61;
+    public static final int WAND_FROST = 62;
+    public static final int WAND_PRISMATIC_LIGHT = 63;
+    public static final int WAND_MAGIC_MISSILE = 64;
+    public static final int WAND_HOLDER = 65;
+
     public static class Icons {
         public static final int POTION_EXP = 101;
         public static final int POTION_FROST = 102;
@@ -47,5 +59,18 @@ public class ItemSpriteSheet {
         public static final int SCROLL_RAGE = 122;
         public static final int SCROLL_RETRIB = 123;
         public static final int SCROLL_TERROR = 124;
+
+        public static final int RING_ACCURACY = 141;
+        public static final int RING_ARCANA = 142;
+        public static final int RING_ELEMENTS = 143;
+        public static final int RING_ENERGY = 144;
+        public static final int RING_EVASION = 145;
+        public static final int RING_FORCE = 146;
+        public static final int RING_FUROR = 147;
+        public static final int RING_HASTE = 148;
+        public static final int RING_MIGHT = 149;
+        public static final int RING_SHARPSHOOT = 150;
+        public static final int RING_TENACITY = 151;
+        public static final int RING_WEALTH = 152;
     }
 }

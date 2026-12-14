@@ -15,7 +15,7 @@
 //   * operate-complete    -- keys/notes/level edits;
 //   * visible-empty       -- index % 0 on an empty visible list;
 //   * restore-ability     -- a save carrying an unported ArmorAbility subclass;
-//   * belongings-restore-ring -- a save carrying an unported Ring slot;
+//   * belongings-restore-artifact -- a save carrying an unported Artifact slot;
 //   * earn-exp-level      -- the level-up tail (Badges);
 //   * preview             -- GamesInProgress::Info;
 //   * hero-char-unwired   -- Dungeon.hero set with no heroChar provider;
@@ -117,10 +117,10 @@ void caseRestoreAbility() {
 	h.restoreFromBundle(bundle);
 }
 
-void caseBelongingsRestoreRing() {
+void caseBelongingsRestoreArtifact() {
 	hero::Hero h;
 	spd::Bundle bundle;
-	bundle.putString("ring", "anything");
+	bundle.putString("artifact", "anything");
 	h.belongings.restoreFromBundle(bundle);
 }
 
@@ -172,7 +172,7 @@ const Case kCases[] = {
 	{"operate-complete", caseOperateComplete},
 	{"visible-empty", caseVisibleEmpty},
 	{"restore-ability", caseRestoreAbility},
-	{"belongings-restore-ring", caseBelongingsRestoreRing},
+	{"belongings-restore-artifact", caseBelongingsRestoreArtifact},
 	{"earn-exp-level", caseEarnExpLevel},
 	{"preview", casePreview},
 	{"hero-char-unwired", caseHeroCharUnwired},

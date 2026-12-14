@@ -14,6 +14,10 @@ public class Item {
     public boolean stackable = false;
     public boolean bones = false;
     public boolean unique = false;
+    public boolean usesTargeting = false;
+    public boolean levelKnown = false;
+    public boolean cursed = false;
+    public boolean cursedKnown = false;
     public String defaultAction;
     public ItemSprite sprite = new ItemSprite();
 

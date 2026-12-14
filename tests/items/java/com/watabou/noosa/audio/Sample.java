@@ -7,4 +7,7 @@ public class Sample {
     public static final Sample INSTANCE = new Sample();
 
     public void play(Object sound) { }
+    public void play(Object sound, float volume) { }
+    public void play(Object sound, float volume, float pitch) { }
+    public void play(Object sound, float volume, float pitch, float pan) { }
 }

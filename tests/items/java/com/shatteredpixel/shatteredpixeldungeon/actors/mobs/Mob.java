@@ -15,6 +15,7 @@ public class Mob extends com.shatteredpixel.shatteredpixeldungeon.actors.Char {
     // which the plant code compares state against.
     public static final State HUNTING = State.HUNTING;
     public static final State WANDERING = State.WANDERING;
+    public static final State PASSIVE = State.WANDERING;
 
     public CharSprite sprite = new CharSprite();
 

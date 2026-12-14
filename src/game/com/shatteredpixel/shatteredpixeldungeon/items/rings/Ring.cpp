@@ -1,0 +1,508 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring
+// (SPN v4.0.3), implementation. Ring.h owns the port's scope.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
+
+#include <algorithm>
+#include <cstring>
+#include <set>
+#include <string>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/Random.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+namespace rings {
+
+using items::unportedMethod;
+
+namespace {
+
+const char* const kName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring";
+const char* const kRingBuffName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring$RingBuff";
+const char* const kHeroName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
+const char* const kMagicImmuneName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
+const char* const kEnhancedRingsName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.EnhancedRings";
+const char* const kSpiritFormBuffName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"SpiritForm$SpiritFormBuff";
+
+// Java (:315): private static final String LEVELS_TO_ID = "levels_to_ID";
+const char* const kLevelsToID = "levels_to_ID";
+
+// SEAM (see Ring.h): ItemStatusHandler.known, keyed by JVM binary name.
+std::set<std::string>& knownClasses() {
+	static std::set<std::string> known;
+	return known;
+}
+
+}  // namespace
+
+Ring::Ring() {
+	// Java (:101-104): super(); reset();
+	reset();
+}
+
+// Java (:106-113).
+void Ring::anonymize() {
+	if (!isKnown()) {
+		// image = ItemSpriteSheet.RING_HOLDER -- unported asset id.
+	}
+	anonymous = true;
+}
+
+// Java (:115-125).
+void Ring::reset() {
+	Item::reset();
+	levelsToID = 1.0f;
+	// handler != null && handler.contains(this): the handler (and the random
+	// gem/sprite assignment) is not ported. Java's else branch:
+	gem = spd::String("garnet");
+	// image = ItemSpriteSheet.RING_GARNET -- unported asset id.
+}
+
+// Java (:127-134).
+void Ring::activate(actors::Char* ch) {
+	if (buff_ != nullptr) {
+		buff_->detach();
+		buff_ = nullptr;
+	}
+	buff_ = buff();
+	if (buff_ != nullptr) {
+		if (ch == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Ring::activate: ch is null (Java NPE'd at "
+				"buff.attachTo, Ring.java:133)");
+		}
+		buff_->ring_ = this;
+		buff_->attachTo(*ch);
+	}
+}
+
+// Java (:136-152).
+bool Ring::doUnequip(actors::hero::Hero* hero, bool collect, bool single) {
+	if (KindofMisc::doUnequip(hero, collect, single)) {
+		if (buff_ != nullptr) {
+			buff_->detach();
+			buff_ = nullptr;
+		}
+		return true;
+	}
+	return false;
+}
+
+// Java (:154-156) + the identification seam (see Ring.h).
+bool Ring::isKnown() const {
+	return anonymous || knownClasses().count(javaClassName()) != 0;
+}
+
+// Java (:158-169).
+void Ring::setKnown() {
+	if (!anonymous) {
+		if (!isKnown()) {
+			knownClasses().insert(javaClassName());
+		}
+		if (Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
+			unportedMethod("Ring::setKnown",
+			               "Catalog.setSeen and "
+			               "Statistics.itemTypesDiscovered");
+		}
+	}
+}
+
+// Java (:171-174). Java asks Ring.class (not this class) for the gem text.
+spd::String Ring::name() {
+	return isKnown() ? Item::name()
+	                 : messages::Messages::get(staticMessageClass(), gem);
+}
+
+// Java (:176-179).
+spd::String Ring::desc() {
+	return isKnown()
+	           ? Item::desc()
+	           : messages::Messages::get(messageClass(), "unknown_desc");
+}
+
+// Java (:181-209). The local is `text`, not Java's `desc`: C++ has no
+// separate method namespace, so `desc = desc()` would not compile.
+spd::String Ring::info() {
+	spd::String text;
+	if (anonymous && !isKnown()) {
+		text = desc();
+	} else {
+		text = Item::info();
+	}
+
+	actors::hero::Hero* const hero =
+		Dungeon::hero != nullptr ? Dungeon::hero.get() : nullptr;
+	if (cursed && isEquipped(hero)) {
+		text = text + spd::String("\n\n") +
+		       messages::Messages::get(staticMessageClass(), "cursed_worn");
+	} else if (cursed && cursedKnown) {
+		text = text + spd::String("\n\n") +
+		       messages::Messages::get(staticMessageClass(), "curse_known");
+	} else if (!isIdentified() && cursedKnown) {
+		text = text + spd::String("\n\n") +
+		       messages::Messages::get(staticMessageClass(), "not_cursed");
+	}
+
+	if (isKnown()) {
+		text = text + spd::String("\n\n") + statsInfo();
+	}
+	return text;
+}
+
+// Java (:211-213).
+spd::String Ring::statsInfo() {
+	return spd::String();
+}
+
+// Java (:215-225): each returns null in Java; the empty String is the port's
+// null (the Buff::heroMessage rule).
+spd::String Ring::upgradeStat1(int32_t level) {
+	(void)level;
+	return spd::String();
+}
+
+spd::String Ring::upgradeStat2(int32_t level) {
+	(void)level;
+	return spd::String();
+}
+
+spd::String Ring::upgradeStat3(int32_t level) {
+	(void)level;
+	return spd::String();
+}
+
+// Java (:227-236).
+Item& Ring::upgrade() {
+	Item::upgrade();
+	if (com::watabou::utils::Random::Int(3) == 0) {
+		cursed = false;
+	}
+	return *this;
+}
+
+// Java (:238-241).
+bool Ring::isIdentified() {
+	return Item::isIdentified() && isKnown();
+}
+
+// Java (:243-248).
+Item& Ring::identify(bool byHero) {
+	setKnown();
+	levelsToID = 0;
+	return Item::identify(byHero);
+}
+
+// Java (:250-252).
+void Ring::setIDReady() {
+	levelsToID = -1;
+}
+
+// Java (:254-256).
+bool Ring::readyToIdentify() {
+	return !isIdentified() && levelsToID <= 0;
+}
+
+// Java (:258-278).
+Item& Ring::random() {
+	// +0: 66.67% (2/3), +1: 26.67% (4/15), +2: 6.67% (1/15).
+	int n = 0;
+	if (com::watabou::utils::Random::Int(3) == 0) {
+		n++;
+		if (com::watabou::utils::Random::Int(5) == 0) {
+			n++;
+		}
+	}
+	level(n);
+	// 30% chance to be cursed.
+	if (com::watabou::utils::Random::Float() < 0.3f) {
+		cursed = true;
+	}
+	return *this;
+}
+
+// Java (:292-309).
+int Ring::value() {
+	int price = 75;
+	if (cursed && cursedKnown) {
+		price /= 2;
+	}
+	if (levelKnown) {
+		if (level() > 0) {
+			price *= (level() + 1);
+		} else if (level() < 0) {
+			price /= (1 - level());
+		}
+	}
+	if (price < 1) {
+		price = 1;
+	}
+	return price;
+}
+
+// Java (:311-313): the ring-glyph SEAM. Java returns null by default.
+spd::Ref<Ring::RingBuff> Ring::buff() {
+	return nullptr;
+}
+
+// Java (:317-327).
+void Ring::storeInBundle(spd::Bundle& bundle) const {
+	KindofMisc::storeInBundle(bundle);
+	bundle.putFloat(kLevelsToID, levelsToID);
+}
+
+void Ring::restoreFromBundle(spd::Bundle& bundle) {
+	KindofMisc::restoreFromBundle(bundle);
+	levelsToID = bundle.getFloat(kLevelsToID);
+}
+
+// Java (:329-346).
+void Ring::onHeroGainExp(float levelPercent, actors::hero::Hero* hero) {
+	if (isIdentified() || !isEquipped(hero)) {
+		return;
+	}
+	levelPercent *= actors::hero::talent::itemIDSpeedFactor(*hero, *this);
+	// Becomes IDed after 1 level.
+	levelsToID -= levelPercent;
+	if (levelsToID <= 0) {
+		// ShardOfOblivion::passiveIDDisabled() -- the trinket is unported;
+		// with no trinket equipped it is false, Java's default.
+		identify();
+		// GLog.p(Messages.get(Ring.class, "identify")) and
+		// Badges.validateItemLevelAquired(this) are unported.
+		unportedMethod("Ring::onHeroGainExp", "GLog and Badges");
+	}
+}
+
+// Java (:348-355).
+int Ring::buffedLvl() {
+	int lvl = Item::buffedLvl();
+	if (Dungeon::hero != nullptr &&
+	    Dungeon::hero->buff(kEnhancedRingsName) != nullptr) {
+		// Java: lvl++ -- EnhancedRings is unported, so a present buff cannot
+		// be evaluated.
+		unportedMethod("Ring::buffedLvl", "EnhancedRings");
+	}
+	return lvl;
+}
+
+// Java (:357-371).
+int Ring::getBonus(actors::Char& target, const char* ringBuffClassName) {
+	if (target.buff(kMagicImmuneName) != nullptr) {
+		return 0;
+	}
+	int bonus = 0;
+	for (const spd::Ref<actors::buffs::Buff>& b :
+	     target.buffs(ringBuffClassName)) {
+		// Java's generic for-each guarantees the type; -fno-rtti has no
+		// dynamic_cast, so the name contract is the cast (Buff.h's policy).
+		RingBuff* const rb = static_cast<RingBuff*>(b.get());
+		bonus += rb->level();
+	}
+	if (target.buff(kSpiritFormBuffName) != nullptr) {
+		// Java (:363-369): the SpiritForm fallback reads the spirit's ring.
+		unportedMethod("Ring::getBonus", "SpiritForm");
+	}
+	return bonus;
+}
+
+// Java (:373-386).
+int Ring::getBuffedBonus(actors::Char& target, const char* ringBuffClassName) {
+	if (target.buff(kMagicImmuneName) != nullptr) {
+		return 0;
+	}
+	int bonus = 0;
+	for (const spd::Ref<actors::buffs::Buff>& b :
+	     target.buffs(ringBuffClassName)) {
+		RingBuff* const rb = static_cast<RingBuff*>(b.get());
+		bonus += rb->buffedLvl();
+	}
+	if (target.buff(kSpiritFormBuffName) != nullptr) {
+		unportedMethod("Ring::getBuffedBonus", "SpiritForm");
+	}
+	return bonus;
+}
+
+// Java (:388-395).
+int Ring::soloBonus() {
+	if (cursed) {
+		return std::min(0, level() - 2);
+	}
+	return level() + 1;
+}
+
+// Java (:397-404).
+int Ring::soloBuffedBonus() {
+	if (cursed) {
+		return std::min(0, buffedLvl() - 2);
+	}
+	return buffedLvl() + 1;
+}
+
+// Java (:406-416). The raw Belongings slots are read directly: the accessors'
+// lost-inventory filter is not reproduced here (LostInventory is a stub in
+// this build, see Belongings.h).
+int Ring::combinedBonus(actors::hero::Hero& hero) {
+	int bonus = 0;
+	if (hero.belongings.ring_ != nullptr &&
+	    std::strcmp(hero.belongings.ring_->javaClassName(), javaClassName()) ==
+	        0) {
+		bonus += hero.belongings.ring_->soloBonus();
+	}
+	if (hero.belongings.misc_ != nullptr &&
+	    std::strcmp(hero.belongings.misc_->javaClassName(), javaClassName()) ==
+	        0) {
+		bonus += static_cast<Ring*>(hero.belongings.misc_.get())->soloBonus();
+	}
+	return bonus;
+}
+
+// Java (:418-428).
+int Ring::combinedBuffedBonus(actors::hero::Hero& hero) {
+	int bonus = 0;
+	if (hero.belongings.ring_ != nullptr &&
+	    std::strcmp(hero.belongings.ring_->javaClassName(), javaClassName()) ==
+	        0) {
+		bonus += hero.belongings.ring_->soloBuffedBonus();
+	}
+	if (hero.belongings.misc_ != nullptr &&
+	    std::strcmp(hero.belongings.misc_->javaClassName(), javaClassName()) ==
+	        0) {
+		bonus +=
+			static_cast<Ring*>(hero.belongings.misc_.get())->soloBuffedBonus();
+	}
+	return bonus;
+}
+
+// ---------------------------------------------------------------------------
+// RingBuff (:430-458)
+// ---------------------------------------------------------------------------
+
+// Java (:432-442).
+bool Ring::RingBuff::attachTo(actors::Char& target) {
+	if (actors::buffs::Buff::attachTo(target)) {
+		// if loading in and the hero has partially spent a turn, delay 1 turn.
+		if (std::strcmp(target.javaClassName(), kHeroName) == 0 &&
+		    Dungeon::hero == nullptr && cooldown() == 0 &&
+		    target.cooldown() > 0) {
+			spend(TICK);
+		}
+		return true;
+	}
+	return false;
+}
+
+// Java (:444-448).
+bool Ring::RingBuff::act() {
+	spend(TICK);
+	return true;
+}
+
+// Java (:450-452). The explicit outer pointer replaces the Java inner-class
+// reference; an unattached RingBuff (ring_ == nullptr) has no ring to ask.
+int Ring::RingBuff::level() {
+	return ring_ != nullptr ? ring_->soloBonus() : 0;
+}
+
+// Java (:454-456).
+int Ring::RingBuff::buffedLvl() {
+	return ring_ != nullptr ? ring_->soloBuffedBonus() : 0;
+}
+
+const char* Ring::RingBuff::javaClassName() const {
+	return kRingBuffName;
+}
+
+const messages::MessageClass* Ring::RingBuff::staticMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                  nullptr};
+	static const messages::MessageClass kActorClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor",
+		&kObjectClass};
+	static const messages::MessageClass kBuffClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff",
+		&kActorClass};
+	static const messages::MessageClass kRingClass{kName, &kBuffClass};
+	static const messages::MessageClass kRingBuffClass{kRingBuffName,
+	                                                   &kRingClass};
+	return &kRingBuffClass;
+}
+
+const messages::MessageClass* Ring::RingBuff::messageClass() const {
+	return staticMessageClass();
+}
+
+bool Ring::RingBuff::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kRingBuffName) == 0 ||
+	       actors::buffs::Buff::isInstanceOf(javaClassName);
+}
+
+// ---------------------------------------------------------------------------
+// -fno-rtti / Messages seams.
+// ---------------------------------------------------------------------------
+
+const char* Ring::javaClassName() const {
+	return kName;
+}
+
+const messages::MessageClass* Ring::staticMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                  nullptr};
+	static const messages::MessageClass kItemClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.Item", &kObjectClass};
+	static const messages::MessageClass kEquipableClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem",
+		&kItemClass};
+	static const messages::MessageClass kKindofMiscClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.KindofMisc",
+		&kEquipableClass};
+	static const messages::MessageClass kRingClass{kName, &kKindofMiscClass};
+	return &kRingClass;
+}
+
+const messages::MessageClass* Ring::messageClass() const {
+	return staticMessageClass();
+}
+
+bool Ring::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kName) == 0 ||
+	       KindofMisc::isInstanceOf(javaClassName);
+}
+
+// The registry drops its unportedClass() stub for these names when these
+// registrations exist (tools/gen_class_registry.py). RingBuff is registered
+// so the generator can emit a ring's nested buff identity: it is a concrete
+// Bundlable with a default constructor (ring_ starts null).
+namespace {
+
+const bool kRegisteredRing = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring", Ring);
+const bool kRegisteredRingBuff = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring$RingBuff",
+	Ring::RingBuff);
+
+}  // namespace
+
+}  // namespace rings
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

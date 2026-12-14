@@ -137,11 +137,18 @@ only reviewed-by-hand item code.
   overrides, nested types that are themselves mechanical, class literals
   (`X.class` split into the binary name and the `MessageClass` chain) and
   `SPD_REGISTER_CLASS`.
+* **Translate field data through tables**: a field initializer may be a
+  literal or a constant expression over `CONSTANT_EXPRESSIONS` (unported
+  classes' constants, e.g. `Hunger.HUNGRY`, `Ballistica.MAGIC_BOLT`), which is
+  how enum-valued fields (`collisionProperties`) and float data (`energy`)
+  keep their Java meaning. A `Class`-valued field becomes its JVM binary name.
 * **Refuse** the rest: a class with a unique override, a non-mechanical
   member type, an untranslatable formula or a field with no known counterpart
   is skipped and named in the printed skip report. Non-mechanical boilerplate
   that is safe to inherit is listed as a TODO in the generated header -- the
-  converter never invents a body.
+  converter never invents a body. Static helpers (in the families that opt in)
+  and private helpers are documented the same way: they are not part of the
+  instance contract.
 * **Never self-detect**: `.generated.` files are excluded from the
   hand-registered scan, so a second run sees the same candidates.
 * **Report** the whole item family: `--report` writes
@@ -157,11 +164,15 @@ python tools/gen_items.py --src ../shattered-pixel-dungeon --check
 Generated families: melee weapons
 (`items/weapon/melee/generated_melee_weapons.generated.*`), armour pieces
 (`items/armor/generated_armor_pieces.generated.*`), plants with their
-nested seeds (`plants/generated_plants.generated.*`), and the consumable
+nested seeds (`plants/generated_plants.generated.*`), the consumable
 families potions (`items/potions/generated_potions.generated.*`) and scrolls
-(`items/scrolls/generated_scrolls.generated.*`). The potion/scroll family
-bases (`Potion`, `Scroll`) are hand-ported next to them; a generated consumable
-inherits the base's loud effect stub and documents that omission in its header.
+(`items/scrolls/generated_scrolls.generated.*`), and the newest families wands
+(`items/wands/generated_wands.generated.*`), rings
+(`items/rings/generated_rings.generated.*`) and food
+(`items/food/generated_food.generated.*`). The family bases (`Potion`,
+`Scroll`, `Wand`, `DamageWand`, `Ring`, `Food`, `Gold`) are hand-ported next to
+them; a generated subclass inherits the base's loud effect stub and documents
+that omission in its header.
 Stat formulas may use the family pattern `isKnown() ? <price> : super.value()`
 (the ternary and a parent call are translated only in that exact shape).
 `tests/items/java/README.md` documents the Java goldens that verify them.

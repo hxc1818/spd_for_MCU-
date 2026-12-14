@@ -702,7 +702,7 @@ def resolve_supers(index: JavaIndex, classes: list[JClass]) -> None:
 TOKEN_RE = re.compile(
     r'(?P<num>\d+\.\d+[fFdD]?|\d+[fFdD]?|\.\d+[fFdD]?)'
     r'|(?P<id>[A-Za-z_$][\w$]*)'
-    r'|(?P<op>==|!=|<=|>=|&&|\|\||[-+*/%()<>.,?:!\[\]])')
+    r'|(?P<op>==|!=|<=|>=|&&|\|\||[-+*/%()<>.,?:!\[\]|])')
 
 
 class ExprError(Exception):
@@ -791,17 +791,53 @@ def format_tokens(tokens: list[tuple[str, str]]) -> str:
 JAVA_KEYWORDS = {'this', 'super', 'new', 'null', 'instanceof', 'class',
                  'static', 'final', 'void'}
 
+# Qualified Java constants (unported classes' static data) and the C++
+# expression they become. A field initializer or formula may name them; they
+# are substituted through placeholders so the C++ spelling can be a scoped
+# name. General feature: add an entry when a family reads another class's
+# constant. The values are the Java sources':
+#   * Hunger.HUNGRY/STARVING (Hunger.java:40-41) are carried by Food;
+#   * Ballistica's collision flags are the ported mechanics/Ballistica.h.
+CONSTANT_EXPRESSIONS: dict[str, str] = {
+    'Hunger.HUNGRY': 'Food::HUNGRY',
+    'Hunger.STARVING': 'Food::STARVING',
+    'Ballistica.STOP_TARGET': 'mechanics::Ballistica::STOP_TARGET',
+    'Ballistica.STOP_CHARS': 'mechanics::Ballistica::STOP_CHARS',
+    'Ballistica.STOP_SOLID': 'mechanics::Ballistica::STOP_SOLID',
+    'Ballistica.IGNORE_SOFT_SOLID': 'mechanics::Ballistica::IGNORE_SOFT_SOLID',
+    'Ballistica.PROJECTILE': 'mechanics::Ballistica::PROJECTILE',
+    'Ballistica.MAGIC_BOLT': 'mechanics::Ballistica::MAGIC_BOLT',
+    'Ballistica.WONT_STOP': 'mechanics::Ballistica::WONT_STOP',
+}
+
 
 SUPER_CALL_RE = re.compile(r'super\s*\.\s*([A-Za-z_$][\w$]*)\s*\(\s*\)')
 
 
-def translate_expr(text: str, parent_cpp: str | None = None) -> str:
+def translate_expr(text: str, parent_cpp: str | None = None,
+                   strict_constants: bool = False) -> str:
     """Translate a pure Java arithmetic expression, or raise ExprError.
 
     `parent_cpp` is the C++ spelling of the class's superclass; it is needed
     only for `super.<method>()` calls (Java's non-virtual parent call, which
     C++ spells `Parent::method()`).
+
+    `strict_constants` accepts only numeric literals plus the qualified
+    constants in CONSTANT_EXPRESSIONS (a field initializer is data, not a
+    formula over runtime state). CONSTANT_EXPRESSIONS are substituted through
+    placeholder identifiers, so the C++ spelling can be a scoped name.
     """
+    placeholders: dict[str, str] = {}
+    if CONSTANT_EXPRESSIONS:
+        for i, (java_name, cpp_expr) in enumerate(sorted(
+                CONSTANT_EXPRESSIONS.items(),
+                key=lambda kv: (-len(kv[0]), kv[0]))):
+            pattern = re.compile(r'(?<![\w$.])' + re.escape(java_name) +
+                                 r'(?![\w$])')
+            if pattern.search(text):
+                ph = f'__const_{i}__'
+                placeholders[ph] = cpp_expr
+                text = pattern.sub(ph, text)
     if 'super' in text:
         if parent_cpp is None:
             raise ExprError('super is not supported here')
@@ -817,11 +853,14 @@ def translate_expr(text: str, parent_cpp: str | None = None) -> str:
     # Validate: only arithmetic, parentheses and plain names survive.
     for idx, (kind, tok) in enumerate(tokens):
         if kind == 'op':
-            if tok not in ('+', '-', '*', '/', '%', '(', ')', '?', ':'):
+            if tok not in ('+', '-', '*', '/', '%', '(', ')', '?', ':', '|'):
                 raise ExprError(f'operator {tok!r} is not supported')
         elif kind == 'id':
             if tok in JAVA_KEYWORDS:
                 raise ExprError(f'Java keyword {tok!r} is not supported')
+            if strict_constants and tok not in placeholders \
+                    and tok != 'javaRound':
+                raise ExprError(f'{tok} is not a known constant')
             if idx + 1 < len(tokens) and tokens[idx + 1] == ('op', '(') \
                     and tok != 'javaRound' and tok not in EXPR_CALL_WHITELIST \
                     and not tok.startswith('__super_'):
@@ -838,7 +877,10 @@ def translate_expr(text: str, parent_cpp: str | None = None) -> str:
         if kind == 'id' and tok.startswith('__super_'):
             tok = f'{parent_cpp}::{tok[len("__super_"):]}'
         mapped.append((kind, tok))
-    return format_tokens(mapped)
+    result = format_tokens(mapped)
+    for ph, cpp_expr in placeholders.items():
+        result = result.replace(ph, cpp_expr)
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -859,6 +901,9 @@ FIELD_MAP = {
     'enchantHardened': 'enchantHardened',
     'talentFactor': 'talentFactor',
     'talentChance': 'talentChance',
+    # Food's food value (float) and Wand's collision bitmask (int).
+    'energy': 'energy',
+    'collisionProperties': 'collisionProperties_',
 }
 
 # Asset ids: real Java data, but the asset layer is not ported. The pilot
@@ -875,6 +920,9 @@ CLASS_HANDLE_FIELDS: dict[str, list[tuple[str, str]]] = {
     'seedClass': [('seedClassName', 'binary')],
     'plantClass': [('plantClassName', 'binary'),
                    ('plantMessageClass', 'message')],
+    # Ring.buffClass: a Class<? extends RingBuff>; the port keeps its JVM
+    # binary name (the registry's identity, no RTTI).
+    'buffClass': [('buffClassName', 'binary')],
 }
 
 # Identifiers that a Java formula reads as a base field but the C++ port
@@ -886,24 +934,87 @@ EXPR_IDENT_MAP = {'quantity': 'quantity()'}
 # `isKnown() ? <price> : super.value()`); anything else is unique behaviour.
 EXPR_CALL_WHITELIST = {'isKnown'}
 
+# Families whose static helpers are documented instead of refusing the class.
+# A static helper is not an instance member, so omitting it changes no virtual
+# behaviour -- but enabling that for a family changes its committed output and
+# golden, so it is opt-in per family base, exactly like INHERITED_OVERRIDES.
+# The three families converted in this batch are listed; extending the list to
+# an older family is a separate batch decision (its golden must grow too).
+STATIC_HELPER_FAMILIES: tuple[str, ...] = (
+    'com.shatteredpixel.shatteredpixeldungeon.items.food.Food',
+    'com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring',
+    'com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand',
+)
+
 # Non-mechanical overrides that are safe to leave out because the port's C++
-# base class already provides a loud stub: (method -> Java binary name that
-# must be on the superclass chain). The generated class inherits the stub and
-# documents the omission, exactly like the melee weapons inherit
-# duelistAbility(). Listed per family, never per one-off class.
-INHERITED_OVERRIDES: dict[str, str] = {
-    'activate':
+# base class already provides a loud stub (or a documented seam) for them:
+# method -> Java binary names, at least one of which must be on the
+# superclass chain. The generated class inherits the stub and documents the
+# omission, exactly like the melee weapons inherit duelistAbility(). Listed
+# per family, never per one-off class.
+INHERITED_OVERRIDES: dict[str, tuple[str, ...]] = {
+    'activate': (
         'com.shatteredpixel.shatteredpixeldungeon.plants.Plant',
+    ),
     # The consumable families: their base classes keep loud stubs for the
     # effect seam, so a subclass whose only behaviour is a bare effect body is
     # still mechanical data (colour/price/name/registry) with the effect
     # documented as inherited.
-    'apply':
+    'apply': (
         'com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion',
-    'shatter':
+    ),
+    'shatter': (
         'com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion',
-    'doRead':
+    ),
+    'doRead': (
         'com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll',
+    ),
+    # The wand family: Wand keeps the effect seams (onZap/onHit/fx/staffFx),
+    # the targeting stub and the upgrade-description hooks.
+    'onZap': (
+        'com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand',
+    ),
+    'onHit': (
+        'com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand',
+    ),
+    'fx': (
+        'com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand',
+    ),
+    'staffFx': (
+        'com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand',
+    ),
+    'targetingPos': (
+        'com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand',
+    ),
+    'statsDesc': (
+        'com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand',
+    ),
+    # The ring family: Ring keeps the glyph seam and the description hooks.
+    'buff': (
+        'com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring',
+    ),
+    'statsInfo': (
+        'com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring',
+    ),
+    'upgradeStat1': (
+        'com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand',
+        'com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring',
+    ),
+    'upgradeStat2': (
+        'com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand',
+        'com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring',
+    ),
+    'upgradeStat3': (
+        'com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand',
+        'com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring',
+    ),
+    # Food keeps a loud stub for its eating effect.
+    'satisfy': (
+        'com.shatteredpixel.shatteredpixeldungeon.items.food.Food',
+    ),
+    'eatSFX': (
+        'com.shatteredpixel.shatteredpixeldungeon.items.food.Food',
+    ),
 }
 
 
@@ -929,6 +1040,11 @@ class ClassPlan:
     asset_notes: list[str] = field(default_factory=list)
     methods: list[GenMethod] = field(default_factory=list)
     todos: list[Method] = field(default_factory=list)
+    # Static helpers and private helpers: not part of the instance contract,
+    # so their absence from the generated class changes no virtual behaviour
+    # and they are documented instead of refusing the class.
+    static_skips: list[Method] = field(default_factory=list)
+    private_skips: list[Method] = field(default_factory=list)
     nested: list['ClassPlan'] = field(default_factory=list)
     nested_skips: list[tuple[str, str]] = field(default_factory=list)
 
@@ -1137,10 +1253,22 @@ def plan_assign(plan: ClassPlan, java_name: str, expr: str) -> bool:
         return True
     if java_name in FIELD_MAP:
         cpp = FIELD_MAP[java_name]
-        if not literal_ok(expr):
-            plan.reason = f'field {java_name} initializer is not a literal'
-            return False
-        plan.ctor_assigns.append((cpp, cpp_number(expr.strip())))
+        value = expr.strip()
+        if not literal_ok(value):
+            # Not a literal: a constant expression over CONSTANT_EXPRESSIONS
+            # (e.g. Hunger.HUNGRY/2f). Only known constants are allowed --
+            # a field initializer is data, not a formula over runtime state.
+            try:
+                value = translate_expr(value, cpp_ref(plan.cls.superclass,
+                                                     plan.cls),
+                                       strict_constants=True)
+            except ExprError as exc:
+                plan.reason = (f'field {java_name} initializer not translated: '
+                               f'{exc}')
+                return False
+        else:
+            value = cpp_number(value)
+        plan.ctor_assigns.append((cpp, value))
         return True
     if java_name in ASSET_FIELDS:
         plan.asset_notes.append(f'{java_name} = {expr.strip()}')
@@ -1181,6 +1309,22 @@ def is_standard_ability_body(body: str | None) -> bool:
 
 
 def plan_method(plan: ClassPlan, m: Method) -> None:
+    # A static helper is not an instance member: omitting it changes no
+    # virtual behaviour. A private helper is not visible outside its class
+    # either. Both are documented in the generated header, never emitted as
+    # an `override` (they do not override anything). Static helpers are
+    # documented only for the families that opted in (see
+    # STATIC_HELPER_FAMILIES).
+    if 'static' in m.mods:
+        if any(c.binary_name in STATIC_HELPER_FAMILIES
+               for c in superclass_chain(plan.cls)):
+            plan.static_skips.append(m)
+        else:
+            plan.reason = f'unique override {m.name}()'
+        return
+    if 'private' in m.mods:
+        plan.private_skips.append(m)
+        return
     if m.name in MECHANICAL_STATS:
         if m.body is None or m.ret != 'int':
             plan.reason = f'{m.name}() is not an int method with a body'
@@ -1230,8 +1374,9 @@ def plan_method(plan: ClassPlan, m: Method) -> None:
         plan_bundle_method(plan, m)
         return
     if m.name in INHERITED_OVERRIDES and m.body is not None:
-        base = INHERITED_OVERRIDES[m.name]
-        if any(c.binary_name == base for c in superclass_chain(plan.cls)):
+        bases = INHERITED_OVERRIDES[m.name]
+        if any(any(c.binary_name == base for c in superclass_chain(plan.cls))
+               for base in bases):
             # The C++ base class owns a loud stub for this family method; the
             # generated class inherits it and says so in its TODO list.
             plan.todos.append(m)
@@ -1414,6 +1559,21 @@ HAND_REGISTERED_RES = (
     re.compile(r'\bregisterClass\s*\(\s*\{\s*"((?:[^"\\]|\\.)*)"'),
 )
 
+# A long Java name may be emitted as adjacent C++ string literals (wrap at
+# '.' boundaries); Java concatenates them, so the scanner must too.
+ADJACENT_LITERAL_RE = re.compile(r'\s*"((?:[^"\\]|\\.)*)"')
+
+
+def join_adjacent_literals(text: str, end: int) -> str:
+    """The literal pieces directly following text[end], whitespace-separated."""
+    out = ''
+    while True:
+        m = ADJACENT_LITERAL_RE.match(text, end)
+        if not m:
+            return out
+        out += m.group(1)
+        end = m.end()
+
 
 def strip_cxx_comments_keep_strings(text: str) -> str:
     out: list[str] = []
@@ -1491,8 +1651,39 @@ def collect_hand_registered() -> set[str]:
             continue
         for rx in HAND_REGISTERED_RES:
             for m in rx.finditer(text):
-                if m.group(1):
-                    names.add(m.group(1))
+                name = m.group(1) + join_adjacent_literals(text, m.end())
+                if name:
+                    names.add(name)
+    return names
+
+
+def collect_hand_ported_headers(index: JavaIndex) -> set[str]:
+    """Java names with a hand-written C++ declaration at the mirror path.
+
+    A registration is not the only proof a class is ported: abstract bases
+    cannot be registered (the registry constructs its entries), yet generated
+    subclasses must be able to inherit from them (DamageWand is the wand
+    family's example). The convention this repo already follows is one header
+    per hand-ported Java class at src/game/<package path>/<TopLevel>.h; a
+    nested class counts when its enclosing top-level header declares it.
+    Generated family files do not match the class name, so they never count.
+    """
+    names: set[str] = set()
+    for cls in index.by_fqcn.values():
+        top = cls.top_level
+        path = ROOT / 'src/game' / top.pkg.replace('.', '/') / f'{top.name}.h'
+        if not path.exists():
+            continue
+        if cls is top:
+            names.add(cls.binary_name)
+            continue
+        try:
+            text = strip_cxx_comments_keep_strings(
+                path.read_text(encoding='utf-8', errors='replace'))
+        except OSError:
+            continue
+        if re.search(r'\bclass\s+' + re.escape(cls.name) + r'\b', text):
+            names.add(cls.binary_name)
     return names
 
 
@@ -1662,6 +1853,23 @@ def class_header_lines(plan: ClassPlan, indent: str) -> list[str]:
             out.extend(comment_block(
                 '      non-mechanical body: needs Hero/buffs/Messages '
                 'formatting or shared ability helpers.', indent))
+    if plan.static_skips:
+        out.extend(comment_block(
+            'NOT GENERATED -- static helper(s); no C++ caller exists:', indent))
+        for m in plan.static_skips:
+            span = f'{cls.file.name}:{m.line}'
+            if m.end_line and m.end_line != m.line:
+                span += f'-{m.end_line}'
+            out.extend(comment_block(f'  {m.name}({m.params})  ({span})', indent))
+    if plan.private_skips:
+        out.extend(comment_block(
+            'NOT GENERATED -- private helper(s); not part of the instance '
+            'contract:', indent))
+        for m in plan.private_skips:
+            span = f'{cls.file.name}:{m.line}'
+            if m.end_line and m.end_line != m.line:
+                span += f'-{m.end_line}'
+            out.extend(comment_block(f'  {m.name}({m.params})  ({span})', indent))
     if plan.nested_skips:
         out.extend(comment_block(
             'NOT GENERATED -- nested type(s); each stays an unported class in '
@@ -1737,7 +1945,7 @@ def emit_class_header(plan: ClassPlan, lines: list[str],
                          f'{c.init};')
         else:
             lines.append(f'{inner}static constexpr {cpp_type(c.type)} '
-                         f'{c.name} = {c.init};')
+                         f'{c.name} = {cpp_number(c.init)};')
         lines.append('')
     if plan.ctor_assigns or plan.base_args:
         span = plan.ctor_line
@@ -1957,7 +2165,7 @@ def class_status(plan: ClassPlan, selected: set[str],
     name = plan.cls.binary_name
     if name in ported:
         if name in hand:
-            return 'hand', 'already hand-ported (registered in src/)'
+            return 'hand', 'already hand-ported (registered or declared in src/)'
         return 'hand', 'already hand-ported (base class)'
     if name in selected:
         return 'generated', ''
@@ -2081,6 +2289,7 @@ def main(argv: list[str]) -> int:
     candidates = subtree_classes(index, subtree)
 
     hand = collect_hand_registered()
+    hand |= collect_hand_ported_headers(index)
     ported = expand_ported(hand, index)
     plans = {cls.binary_name: plan_class(cls, index) for cls in candidates}
     selected = select_plans(plans, hand, ported)
@@ -2163,7 +2372,7 @@ def main(argv: list[str]) -> int:
         for name, plan in skipped:
             reason = plan.reason
             if name in hand:
-                reason = 'already hand-ported (registered in src/)'
+                reason = 'already hand-ported (registered or declared in src/)'
             elif not reason:
                 parent = plan.cls.superclass
                 reason = (f'superclass {parent.binary_name if parent else "?"}'

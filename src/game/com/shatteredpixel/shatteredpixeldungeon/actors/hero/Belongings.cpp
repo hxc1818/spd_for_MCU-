@@ -7,6 +7,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 
 namespace spd {
 namespace game {
@@ -66,9 +67,10 @@ spd::Ref<items_ns::armor::Armor> Belongings::armor() const {
 	return nullptr;
 }
 
-// Artifact/KindofMisc/Ring are unported: with no lost inventory the raw slot
-// is Java's answer; with lost inventory the keptThroughLostInventory() filter
-// cannot be evaluated on an incomplete type, so a non-null slot refuses.
+// Artifact is unported: with no lost inventory the raw slot is Java's answer;
+// with lost inventory the keptThroughLostInventory() filter cannot be
+// evaluated on an incomplete type, so a non-null slot refuses. KindofMisc and
+// Ring are ported, so their slots filter exactly like Java.
 spd::Ref<items_ns::Artifact> Belongings::artifact() const {
 	if (!lostInventory()) return artifact_;
 	if (artifact_ != nullptr) {
@@ -79,19 +81,17 @@ spd::Ref<items_ns::Artifact> Belongings::artifact() const {
 }
 
 spd::Ref<items_ns::KindofMisc> Belongings::misc() const {
-	if (!lostInventory()) return misc_;
-	if (misc_ != nullptr) {
-		items_ns::unportedMethod("Belongings::misc()",
-		                         "KindofMisc::keptThroughLostInventory()");
+	if (!lostInventory() ||
+	    (misc_ != nullptr && misc_->keptThroughLostInventory())) {
+		return misc_;
 	}
 	return nullptr;
 }
 
-spd::Ref<items_ns::Ring> Belongings::ring() const {
-	if (!lostInventory()) return ring_;
-	if (ring_ != nullptr) {
-		items_ns::unportedMethod("Belongings::ring()",
-		                         "Ring::keptThroughLostInventory()");
+spd::Ref<items_ns::rings::Ring> Belongings::ring() const {
+	if (!lostInventory() ||
+	    (ring_ != nullptr && ring_->keptThroughLostInventory())) {
+		return ring_;
 	}
 	return nullptr;
 }
@@ -109,8 +109,9 @@ spd::Ref<items_ns::KindOfWeapon> Belongings::secondWep() const {
 // ---------------------------------------------------------------------------
 
 // Java's `equipped[index]` array order: weapon, armor, artifact, misc, ring,
-// secondWep (:428). Indices 2..4 are the unported slot types; a non-null one
-// cannot be handed out as an Item (incomplete type), so it refuses.
+// secondWep (:428). Index 2 (Artifact) is the one unported slot type; a
+// non-null one cannot be handed out as an Item (incomplete type), so it
+// refuses.
 spd::Ref<items_ns::Item> Belongings::equippedAt(int32_t index) const {
 	switch (index) {
 	case 0:
@@ -124,16 +125,9 @@ spd::Ref<items_ns::Item> Belongings::equippedAt(int32_t index) const {
 		}
 		return nullptr;
 	case 3:
-		if (misc_ != nullptr) {
-			items_ns::unportedMethod("Belongings::equipped[misc]",
-			                         "KindofMisc");
-		}
-		return nullptr;
+		return misc_;
 	case 4:
-		if (ring_ != nullptr) {
-			items_ns::unportedMethod("Belongings::equipped[ring]", "Ring");
-		}
-		return nullptr;
+		return ring_;
 	case 5:
 		return secondWep_;
 	default:
@@ -322,9 +316,7 @@ void Belongings::storeInBundle(spd::Bundle& bundle) const {
 		items_ns::unportedMethod("Belongings::storeInBundle(misc)",
 		                         "KindofMisc");
 	}
-	if (ring_ != nullptr) {
-		items_ns::unportedMethod("Belongings::storeInBundle(ring)", "Ring");
-	}
+	bundle.putBundlable(RING, ring_.get());
 	bundle.putBundlable(SECOND_WEP, secondWep_.get());
 }
 
@@ -365,9 +357,9 @@ void Belongings::restoreFromBundle(spd::Bundle& bundle) {
 		items_ns::unportedMethod("Belongings::restoreFromBundle(misc)",
 		                         "KindofMisc");
 	}
-	if (bundle.contains(RING)) {
-		items_ns::unportedMethod("Belongings::restoreFromBundle(ring)", "Ring");
-	}
+	ring_ = spd::Ref<items_ns::rings::Ring>(
+		static_cast<items_ns::rings::Ring*>(bundle.get(RING)));
+	if (ring() != nullptr) ring()->activate(owner_);
 
 	secondWep_ = adoptWeapon(bundle.get(SECOND_WEP));
 	if (secondWep() != nullptr) secondWep()->activate(owner_);

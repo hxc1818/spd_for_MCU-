@@ -33,4 +33,12 @@ public class Messages {
         }
         return "!!!NO TEXT FOUND!!!";
     }
+
+    // The REAL decimal format (Messages.java uses DecimalFormat with the
+    // English locale); the harness only needs the # / #.## patterns.
+    public static String decimalFormat(String format, double number) {
+        return new java.text.DecimalFormat(format,
+                new java.text.DecimalFormatSymbols(Locale.ENGLISH))
+                .format(number);
+    }
 }
