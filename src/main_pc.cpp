@@ -11,6 +11,17 @@
 #include <cstdio>
 #include <cstring>
 
+// SDL2's headers rename main() to SDL_main() on Windows: SDL2main provides the
+// real entry point (WinMain) and calls SDL_main. Include SDL.h only when
+// SDL2main is actually linked; otherwise keep main() untouched, even if an SDL
+// header is pulled in transitively (e.g. by hal.h). Without this, linking
+// SDL2main fails with "undefined symbol: SDL_main".
+#if defined(SPD_PC_USE_SDL2MAIN)
+#include <SDL.h>
+#else
+#define SDL_MAIN_HANDLED 1
+#endif
+
 #if __has_include("hal/hal.h")
 #include "hal/hal.h"
 #define SPD_HAVE_HAL_H 1
