@@ -5,5 +5,10 @@ package com.shatteredpixel.shatteredpixeldungeon.effects;
 
 public class Speck {
     public static final Object LIGHT = new Object();
+    public static final Object NOTE = new Object();
+    public static final Object SCREAM = new Object();
+    public static final Object CHANGE = new Object();
+    public static final Object DISCOVER = new Object();
+
     public static Object factory(Object speck) { return null; }
 }

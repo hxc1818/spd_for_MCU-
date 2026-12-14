@@ -156,8 +156,14 @@ python tools/gen_items.py --src ../shattered-pixel-dungeon --check
 
 Generated families: melee weapons
 (`items/weapon/melee/generated_melee_weapons.generated.*`), armour pieces
-(`items/armor/generated_armor_pieces.generated.*`) and plants with their
-nested seeds (`plants/generated_plants.generated.*`).
+(`items/armor/generated_armor_pieces.generated.*`), plants with their
+nested seeds (`plants/generated_plants.generated.*`), and the consumable
+families potions (`items/potions/generated_potions.generated.*`) and scrolls
+(`items/scrolls/generated_scrolls.generated.*`). The potion/scroll family
+bases (`Potion`, `Scroll`) are hand-ported next to them; a generated consumable
+inherits the base's loud effect stub and documents that omission in its header.
+Stat formulas may use the family pattern `isKnown() ? <price> : super.value()`
+(the ternary and a parent call are translated only in that exact shape).
 `tests/items/java/README.md` documents the Java goldens that verify them.
 
 ## The room converter

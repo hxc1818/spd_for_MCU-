@@ -776,6 +776,8 @@ def format_tokens(tokens: list[tuple[str, str]]) -> str:
             pieces.append(', ')
         elif text == '.':
             pieces.append('.')
+        elif text in ('?', ':'):
+            pieces.append(f' {text} ')
         elif text in ('+', '-') and not operand_end(prev):
             pieces.append(text)  # unary
         else:
@@ -790,19 +792,39 @@ JAVA_KEYWORDS = {'this', 'super', 'new', 'null', 'instanceof', 'class',
                  'static', 'final', 'void'}
 
 
-def translate_expr(text: str) -> str:
-    """Translate a pure Java arithmetic expression, or raise ExprError."""
+SUPER_CALL_RE = re.compile(r'super\s*\.\s*([A-Za-z_$][\w$]*)\s*\(\s*\)')
+
+
+def translate_expr(text: str, parent_cpp: str | None = None) -> str:
+    """Translate a pure Java arithmetic expression, or raise ExprError.
+
+    `parent_cpp` is the C++ spelling of the class's superclass; it is needed
+    only for `super.<method>()` calls (Java's non-virtual parent call, which
+    C++ spells `Parent::method()`).
+    """
+    if 'super' in text:
+        if parent_cpp is None:
+            raise ExprError('super is not supported here')
+
+        def super_call(m: re.Match[str]) -> str:
+            return f'__super_{m.group(1)}()'
+
+        rewritten = SUPER_CALL_RE.sub(super_call, text)
+        if rewritten == text:
+            raise ExprError('super is only supported as super.method()')
+        text = rewritten
     tokens = rewrite_math(tokenize_expr(text))
     # Validate: only arithmetic, parentheses and plain names survive.
     for idx, (kind, tok) in enumerate(tokens):
         if kind == 'op':
-            if tok not in ('+', '-', '*', '/', '%', '(', ')'):
+            if tok not in ('+', '-', '*', '/', '%', '(', ')', '?', ':'):
                 raise ExprError(f'operator {tok!r} is not supported')
         elif kind == 'id':
             if tok in JAVA_KEYWORDS:
                 raise ExprError(f'Java keyword {tok!r} is not supported')
             if idx + 1 < len(tokens) and tokens[idx + 1] == ('op', '(') \
-                    and tok != 'javaRound':
+                    and tok != 'javaRound' and tok not in EXPR_CALL_WHITELIST \
+                    and not tok.startswith('__super_'):
                 raise ExprError(f'call to {tok}() is not supported')
             if idx > 0 and tokens[idx - 1] == ('op', '.'):
                 raise ExprError('member access is not supported')
@@ -813,6 +835,8 @@ def translate_expr(text: str) -> str:
         if kind == 'id' and tok in EXPR_IDENT_MAP and not (
                 idx + 1 < len(tokens) and tokens[idx + 1] == ('op', '(')):
             tok = EXPR_IDENT_MAP[tok]
+        if kind == 'id' and tok.startswith('__super_'):
+            tok = f'{parent_cpp}::{tok[len("__super_"):]}'
         mapped.append((kind, tok))
     return format_tokens(mapped)
 
@@ -833,6 +857,8 @@ FIELD_MAP = {
     'masteryPotionBonus': 'masteryPotionBonus',
     'curseInfusionBonus': 'curseInfusionBonus',
     'enchantHardened': 'enchantHardened',
+    'talentFactor': 'talentFactor',
+    'talentChance': 'talentChance',
 }
 
 # Asset ids: real Java data, but the asset layer is not ported. The pilot
@@ -855,6 +881,11 @@ CLASS_HANDLE_FIELDS: dict[str, list[tuple[str, str]]] = {
 # exposes through an accessor (Item's fields are private, see Item.h).
 EXPR_IDENT_MAP = {'quantity': 'quantity()'}
 
+# Methods a stat formula may call on the item itself. `isKnown()` is the
+# family bases' identification predicate (Potion/Scroll value formulas are
+# `isKnown() ? <price> : super.value()`); anything else is unique behaviour.
+EXPR_CALL_WHITELIST = {'isKnown'}
+
 # Non-mechanical overrides that are safe to leave out because the port's C++
 # base class already provides a loud stub: (method -> Java binary name that
 # must be on the superclass chain). The generated class inherits the stub and
@@ -863,6 +894,16 @@ EXPR_IDENT_MAP = {'quantity': 'quantity()'}
 INHERITED_OVERRIDES: dict[str, str] = {
     'activate':
         'com.shatteredpixel.shatteredpixeldungeon.plants.Plant',
+    # The consumable families: their base classes keep loud stubs for the
+    # effect seam, so a subclass whose only behaviour is a bare effect body is
+    # still mechanical data (colour/price/name/registry) with the effect
+    # documented as inherited.
+    'apply':
+        'com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion',
+    'shatter':
+        'com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion',
+    'doRead':
+        'com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll',
 }
 
 
@@ -1149,7 +1190,7 @@ def plan_method(plan: ClassPlan, m: Method) -> None:
             plan.reason = f'{m.name}() body is not a single return'
             return
         try:
-            cpp = translate_expr(expr)
+            cpp = translate_expr(expr, cpp_ref(plan.cls.superclass, plan.cls))
         except ExprError as exc:
             plan.reason = f'{m.name}() formula not translated: {exc}'
             return

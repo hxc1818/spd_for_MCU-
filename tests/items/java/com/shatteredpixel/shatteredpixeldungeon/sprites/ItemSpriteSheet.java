@@ -25,4 +25,27 @@ public class ItemSpriteSheet {
     public static final int SEED_SORROWMOSS = 19;
     public static final int SEED_STARFLOWER = 20;
     public static final int SEED_STORMVINE = 21;
+
+    public static final int POTION_HOLDER = 30;
+    public static final int POTION_CRIMSON = 31;
+    public static final int SCROLL_HOLDER = 40;
+    public static final int SCROLL_KAUNAN = 41;
+
+    public static class Icons {
+        public static final int POTION_EXP = 101;
+        public static final int POTION_FROST = 102;
+        public static final int POTION_HASTE = 103;
+        public static final int POTION_INVIS = 104;
+        public static final int POTION_LEVITATE = 105;
+        public static final int POTION_LIQFLAME = 106;
+        public static final int POTION_MINDVIS = 107;
+        public static final int POTION_PARAGAS = 108;
+        public static final int POTION_STRENGTH = 109;
+        public static final int POTION_TOXICGAS = 110;
+
+        public static final int SCROLL_LULLABY = 121;
+        public static final int SCROLL_RAGE = 122;
+        public static final int SCROLL_RETRIB = 123;
+        public static final int SCROLL_TERROR = 124;
+    }
 }

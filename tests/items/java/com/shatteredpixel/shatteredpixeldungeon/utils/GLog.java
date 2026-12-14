@@ -5,4 +5,7 @@ package com.shatteredpixel.shatteredpixeldungeon.utils;
 
 public class GLog {
     public static void i(String text) { }
+    public static void w(String text) { }
+    public static void p(String text) { }
+    public static void n(String text) { }
 }
