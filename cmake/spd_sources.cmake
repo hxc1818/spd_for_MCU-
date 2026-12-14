@@ -94,7 +94,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/generated_scrolls.generated.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfIdentify.cpp"
-    "src/game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfUpgrade.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRemoveCurse.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/wands/DamageWand.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/wands/generated_wands.generated.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.cpp"
