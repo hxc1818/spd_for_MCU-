@@ -3,6 +3,8 @@
 // EntranceRoom (SPN v4.0.3). See EntranceRoom.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.h"
 
+#include <cstring>
+
 #include "compat/compat.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
@@ -193,6 +195,11 @@ StandardRoom* EntranceRoom::createEntrance() {
 	(void)javaName;
 
 	return new EntranceRoom();
+}
+
+bool EntranceRoom::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, JAVA_CLASS_NAME) == 0 ||
+	       StandardRoom::isInstanceOf(javaClassName);
 }
 
 const char* EntranceRoom::javaClassName() const {

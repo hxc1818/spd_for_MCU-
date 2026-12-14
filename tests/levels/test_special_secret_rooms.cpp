@@ -861,14 +861,35 @@ void testSecretBundle() {
 		secret::SecretRoom::secretsForFloor(2);
 		secret::SecretRoom::secretsForFloor(3);
 	}
-	const int controlRemaining = secret::SecretRoom::secretsForFloor(5);
+
+	// The per-floor split draws from the generator, but a region's five floors
+	// always spend exactly its budget (each floor takes floor(budget/floorsLeft)
+	// or that plus one, and the last floor takes the remainder), so the sum is
+	// deterministic.
+	int controlRegion = 0;
+	for (int depth = 5; depth <= 9; depth++) {
+		controlRegion += secret::SecretRoom::secretsForFloor(depth);
+	}
+
+	// Replay with another seed and spend region 1, so the in-memory counters no
+	// longer match the saved ones: only a real restore brings the budget back.
+	{
+		Seeded s(seed + 1);
+		secret::SecretRoom::initForRun();
+	}
+	for (int depth = 5; depth <= 9; depth++) {
+		(void)secret::SecretRoom::secretsForFloor(depth);
+	}
 
 	secret::SecretRoom::runSecrets.clear();
 	secret::SecretRoom::restoreRoomsFromBundle(bundle);
 	check(sameNames(secret::SecretRoom::runSecrets, saved),
 	      "runSecrets bundle round-trip");
-	const int restoredRemaining = secret::SecretRoom::secretsForFloor(5);
-	checkEq(restoredRemaining, controlRemaining,
+	int restoredRegion = 0;
+	for (int depth = 5; depth <= 9; depth++) {
+		restoredRegion += secret::SecretRoom::secretsForFloor(depth);
+	}
+	checkEq(restoredRegion, controlRegion,
 	        "region counters bundle round-trip");
 
 	// Missing key: Java re-initialises the run and reports the problem.
