@@ -205,9 +205,13 @@ public:
 	virtual int32_t buffObject() const;
 
 	// Java: public HashSet<Class> resistances()/immunities()
-	// (:57-59/:63-65) -- fresh copies every call, like Java's.
-	spd::ArrayList<spd::String> resistances() const;
-	spd::ArrayList<spd::String> immunities() const;
+	// (:57-59/:63-65) -- fresh copies every call, like Java's. Virtual like
+	// every Java method: MagicImmune and Paralysis$ParalysisResist override
+	// immunities(), and Char::isImmune reaches the override through Buff*.
+	// (An earlier revision of this file left them non-virtual; the concrete
+	// buffs needed Java's dispatch.)
+	virtual spd::ArrayList<spd::String> resistances() const;
+	virtual spd::ArrayList<spd::String> immunities() const;
 
 	// -----------------------------------------------------------------
 	// Bundlable (:145-159). Java writes MNEMONIC_EXTENDED only when true
