@@ -363,7 +363,10 @@ Item& MissileWeapon::random() {
 
 // Java (:397-400): show quantity even when it is 1.
 spd::String MissileWeapon::status() {
-	return spd::Integer::toString(quantity());
+	// Integer::toString is declared in compat/java_math.h but defined nowhere
+	// in this tree (FlavourBuff.cpp documents the same gap); std::to_string
+	// has the same decimal output for every in-range int.
+	return spd::String(std::to_string(quantity()));
 }
 
 // Java (:402-409).

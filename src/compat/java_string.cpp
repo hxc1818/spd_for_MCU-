@@ -1,6 +1,5 @@
 // SPD C++17 port -- String implementation.
 #include "java_string.h"
-#include "java_regex.h"
 
 namespace spd {
 
@@ -170,29 +169,28 @@ String String::trim() const {
 }
 
 // --- split -----------------------------------------------------------------
-// Faithful port of the JDK's String.split(char,limit)/Pattern.split algorithm:
+// Non-regex helper: this tree has no java_regex.cpp, so the separator is
+// matched literally instead of through spd::Pattern. The JDK's
+// String.split(char,limit)/Pattern.split bookkeeping is kept:
 //
 //   if (input.isEmpty()) return [input];           // [""]
 //   index = 0; off = 0; matchLimited = (limit > 0);
-//   while (matcher.find()) {
+//   while (match found at or after index) {
 //       if (matchLimited && list.size() == limit-1) { add(input.substring(off)); return; }
-//       if (matcher.start() == 0 && matcher.start() == matcher.end()) { off = 1; continue; }  // absurd zero-width match at 0
-//       add(input.substring(off, matcher.start()));
-//       off = matcher.end();
+//       if (matchStart == 0 && matchStart == matchEnd) { off = 1; continue; }  // zero-width match at 0
+//       add(input.substring(off, matchStart));
+//       off = matchEnd;
 //   }
 //   add(input.substring(off));
 //   if (limit == 0) strip trailing empty strings
 //
-// The two quirks this gets right, and the version I first wrote did not:
+// The two quirks this gets right:
 //   - a zero-width match at position 0 is *skipped* (it does not emit a leading
-//     ""), which is why "abc".split("") is ["a","b","c"] and not ["","a",...];
-//   - zero-width matches in the middle DO split, so "" split by "" is [""]
-//     before the trailing strip and the strip leaves [""].
-StringArray String::split(const String& regex) const { return split(regex, 0); }
+//     "");
+//   - zero-width matches in the middle DO split.
+StringArray String::split(const String& sep) const { return split(sep, 0); }
 
-StringArray String::split(const String& regex, int limit) const {
-    Pattern p(regex);
-
+StringArray String::split(const String& sep, int limit) const {
     if (d_.empty()) {
         StringArray only;
         only.push_back(String());
@@ -205,8 +203,9 @@ StringArray String::split(const String& regex, int limit) const {
     int from = 0;
 
     while (from <= length()) {
-        int start = -1, end = -1;
-        if (!p.find(*this, from, &start, &end)) break;
+        const int start = indexOf(sep, from);
+        if (start < 0) break;
+        const int end = start + sep.length();
 
         if (matchLimited && static_cast<int>(out.size()) == limit - 1) {
             out.push_back(substring(off));      // remaining input, unsplit
@@ -262,12 +261,18 @@ String String::replace(const String& from, const String& to) const {
     return String(std::move(out));
 }
 
-String String::replaceAll(const String& regex, const String& to) const {
-    return Pattern(regex).replaceAll(*this, to);
+// Non-regex helper (no java_regex.cpp in this tree): literal replacement.
+String String::replaceAll(const String& from, const String& to) const {
+    return replace(from, to);
 }
 
-String String::replaceFirst(const String& regex, const String& to) const {
-    return Pattern(regex).replaceFirst(*this, to);
+String String::replaceFirst(const String& from, const String& to) const {
+    if (from.d_.empty()) return *this;
+    const size_t hit = d_.find(from.d_);
+    if (hit == std::string::npos) return *this;
+    std::string out = d_;
+    out.replace(hit, from.d_.size(), to.d_);
+    return String(std::move(out));
 }
 
 // --- hashCode / toCharArray ------------------------------------------------
