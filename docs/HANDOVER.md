@@ -1,21 +1,23 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`d010978` (2026-12-14), with the Playable Shell milestone landing on top.
-Read this first when resuming work.
+`467e232` (2026-12-14), after Waves 5-15. The Playable Shell, the SDL2 PC
+Desktop HAL, and the hero starting loadout are in place. Read this first when
+resuming work.
 
 ## Where things stand
 
-- **PC build and tests are green.** 81 ctest executables pass in both the
-  default build and `-fno-exceptions -fno-rtti` (`SPD_NO_EXCEPTIONS=ON`), and
-  `spd_pc` links `spd_game_main`.
+- **PC build and tests are green.** 109 ctest executables pass in both the
+  default build and `-fno-exceptions -fno-rtti` (`SPD_NO_EXCEPTIONS=ON`).
+  `spd_pc` links `spd_game_main` and runs on the `pc_sdl2` HAL
+  (SDL2 2.32.10 in `D:\temp\toolchain`).
 - **The RP2350 firmware is deliberately deprioritized.** The board has not been
   prototyped. `pico.yml` may be red; do not spend time on it unless asked.
   The C++ port is the deliverable.
 - `python tools/verify_all.py`: all 27 groups pass.
 - The generated artifacts are all up to date:
-  - class registry: 1103 restorable (939 stubs, 175 hand-registered), 1 alias
-  - explicit source list: 175 files (`cmake/spd_sources.cmake`)
+  - class registry: 1103 restorable (909 stubs, 205 hand-registered), 1 alias
+  - explicit source list: 206 files (`cmake/spd_sources.cmake`)
   - messages data: 4996 English entries
 
 ## What is ported (headless core)
@@ -26,19 +28,45 @@ Read this first when resuming work.
 | Utils | `Random`, `Graph`, `Signal`, `SparseArray`, `PathFinder`, `Rect`, `Point`, `BArray`, `Callback` |
 | Actors | `Actor` scheduler, `Char` + combat/DOT/shield, `Mob` + Gnoll/Crab, `Hero` core, `Belongings` skeleton |
 | Buffs | `Buff`/`FlavourBuff`/`CounterBuff` + ~37 concrete buffs (`docs/BUFFS.md` has the inventory) |
-| Hero | `Talent` (160 constants + 32 nested classes), `ArmorAbility` base, `HeroAction`, `HeroClass`/`HeroSubClass` |
-| Items | `Item`, `Heap`, `EquipableItem`, `KindOfWeapon`, `Weapon`, `Armor`, `Plant`, `Potion`, `Scroll`, `Wand`, `Ring`, `Food`, `Gold`, `KindofMisc` + generated families |
-| Levels | `Level`, `Dungeon`, `LevelTransition`, `Terrain`, `Challenges`, `Room` family, all painters, `Patch`, `Generator`, `RegularLevel`, builders, connection rooms |
+| Hero | `Talent` (160 constants + 32 nested classes), `ArmorAbility` base, `HeroAction`, `HeroClass`/`HeroSubClass`, `initHero()` for all six classes, `QuickSlot`, `SPDSettings` seam |
+| Items | `Item`, `Heap`, `EquipableItem`, `KindOfWeapon`, `Weapon`, `Armor`, `Plant`, `Potion`, `Scroll`, `Wand`, `Ring`, `Food`, `Gold`, `KindofMisc` + generated families, `Bag` + all four bag types, `Artifact`, `MissileWeapon`, starting gear |
+| Levels | `Level`, `Dungeon`, `LevelTransition`, `Terrain`, `Challenges`, `Room` family, all painters, `Patch`, `Generator`, `RegularLevel`, builders, connection rooms, `EntranceRoom`, `SpecialRoom`, `SecretRoom`, `ShopRoom` |
 | Text | `Messages` with baked `.properties` data and a language seam |
 | Video | noosa core (`Game`, `Scene`, `Group`, `Camera`, `Visual`, `Image`, `Texture`, `Bitmap`, `Color`, `Renderer`) and input framework |
+| PC desktop | `pc_sdl2` SDL2 HAL (`src/hal/pc_sdl2/sdl_hal.cpp`), `src/main_pc.cpp`, `cmake/spd_pc.cmake` (`spd_pc` -> `spd_game_main`) |
 | UI & Scenes (Playable Shell) | `Component`, `NinePatch`, `BitmapText` (built-in 5x7 ASCII font), `Chrome` (procedural placeholder seam), `Button`, `Window`, `StyledButton`, `RedButton`, `PixelScene` (`Fader`), `TitleScene`, `GameScene` skeleton (placeholder tilemap + hero marker + HUD + modal window lifecycle), `GameMain` (`spd_game_main`) |
+
+### Completed since the Playable Shell
+
+- **SDL2 PC Desktop HAL.** `src/hal/pc_sdl2/sdl_hal.cpp` completes the desktop
+  backend; `src/main_pc.cpp` and `cmake/spd_pc.cmake` build `spd_pc`, which
+  links `spd_game_main` and runs on `pc_sdl2` (SDL2 2.32.10 in
+  `D:\temp\toolchain`).
+- **Rooms & levelgen.** `EntranceRoom`, `SpecialRoom`, `SecretRoom` and
+  `ShopRoom` are ported and wired into `RegularLevel::initRooms()`.
+  `ExitRoom::createExit` also falls back cleanly for unported exit variants.
+- **Hero starting loadout and `HeroClass::initHero()` (all six classes).**
+  `QuickSlot` + `Dungeon::quickslot` + `SPDSettings`, `Bag` + `VelvetPouch`,
+  `ScrollHolder`, `PotionBandolier`, `MagicalHolster`, `Belongings::Backpack` +
+  `Artifact` slot, `Waterskin`, `BrokenSeal` + `Armor::affixSeal`,
+  `WornShortsword`, `Rapier`, `MagesStaff`, `WandOfMagicMissile`, `SpiritBow`,
+  `Artifact` base + `CloakOfShadows` + `HolyTome`, `MissileWeapon` base +
+  `ThrowingStone`/`ThrowingKnife`/`ThrowingSpike`,
+  `ScrollOfIdentify`/`Upgrade`/`RemoveCurse`/`MagicMapping`/`MirrorImage`,
+  `PotionOfPurity`, `PotionOfHealing` (via extended `tools/gen_items.py`), and
+  `HeroClass::initHero()` + all six class helpers
+  (`tests/hero/test_hero_class_init.cpp`, 217 checks).
+- **Tooling.** `tools/gen_items.py` was extended for `Potion` static helpers
+  (11 potions generated); `tools/gen_rooms.py` was extended
+  (`tools/test_gen_rooms.py`, 54 checks).
 
 ### Generated families (pilot-then-converter, see `docs/PORTING.md`)
 
 Converters live in `tools/` and are deterministic with `--check`:
-`gen_items.py` (melee weapons, armour, plants + nested seeds, potions,
-scrolls, wands, rings, food), `gen_rooms.py` (standard rooms),
-`gen_class_registry.py`, `gen_source_list.py`, `bake_messages.py`.
+`gen_items.py` (melee weapons, armour, plants + nested seeds, potions including
+`Potion` static helpers, scrolls, wands, rings, food), `gen_rooms.py` (standard
+rooms, extended), `gen_class_registry.py`, `gen_source_list.py`,
+`bake_messages.py`.
 Coverage report: `tools/item_conversion_report.txt`.
 
 ## What is not ported yet
@@ -50,15 +78,15 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   gameplay HUD panes, `HeroIcon`, `BuffIndicator` component (only the icon-id
   constants exist). `PixelScene`, `TitleScene`, the `GameScene` skeleton and
   basic `Window`/`Button`/`StyledButton`/`RedButton`/`Chrome` are now ported.
-- **PC SDL2 HAL backend**: `src/hal/pc_sdl2/sdl_hal.cpp` is the remaining
-  desktop windowing/input step. SDL2 is not currently installed in
-  `D:\temp\toolchain`, so `spd_pc` links the stub HAL until SDL2 is provided.
-- **Hero subclasses and abilities**: `initHero()` for the six classes,
-  19 concrete armour abilities, spells, most talents' gameplay effects.
-- **Remaining content classes**: ~939 registry stubs - most items (artifacts,
-  bags, missiles, exotic potions/scrolls/brews/elixirs), most mobs, NPCs,
-  quests, bosses, blobs, traps, both `Hero`'s and `Mob`'s full death/loot
-  paths, `Journal`/`Badges`/`Notes`/`Catalog`, `GamesInProgress`, `SPDSettings`.
+- **Hero subclasses and abilities**: 19 concrete armour abilities, spells,
+  most talents' gameplay effects. `initHero()` is ported, but the interactive
+  new-game flow is not wired.
+- **Remaining content classes**: ~909 registry stubs - most items (remaining
+  artifacts, exotic potions/scrolls/brews/elixirs, remaining missiles), most
+  mobs, NPCs, quests, bosses, blobs, traps, most standard/special/secret room
+  variants, both `Hero`'s and `Mob`'s full death/loot paths,
+  `Journal`/`Badges`/`Notes`/`Catalog`, `GamesInProgress`, and the full
+  `SPDSettings` (only its quickslot seam is ported).
 - **Audio**: stubbed behind the HAL.
 - **Assets**: no asset pipeline (`assets/generated` is ignored); image and
   sound ids are documented placeholders.
@@ -92,6 +120,7 @@ the porting policy.
 cmake --preset windows-ninja
 cmake --build build/windows-ninja --target spd_tests
 ctest --test-dir build/windows-ninja --output-on-failure
+cmake --build build/windows-ninja --target spd_pc   # SDL2 desktop binary
 ```
 
 No-exceptions configuration:
@@ -112,16 +141,13 @@ After adding sources or registering classes, regenerate (never hand-edit):
 
 ## Suggested next steps
 
-1. **Playable shell: done.** `PixelScene`, `Window`/`Button`/`Chrome`,
-   `TitleScene`, the `GameScene` skeleton and `spd_game_main` are ported.
-   Remaining desktop step: `sdl_hal.cpp` plus SDL2 in the toolchain.
-2. **Entrance/Shop/Special/Secret rooms** so `RegularLevel::initRooms()` can
-   complete and a full level golden becomes possible.
-3. **Hero start**: `HeroClass.initHero` + starting items once Generator can
-   supply them.
-4. **Finish the remaining standard rooms** (37 refused) and more connection
-   room goldens.
-5. **Item families**: artifacts, bags, missiles, exotic potions/scrolls.
-6. **Mob combat completion**: `Mob::die`/loot, `Hero::damage`, then more mobs.
+1. **Mob combat completion** (`Mob::die`/loot, `Hero::damage`) and Sewers
+   mobs (`Rat`, `Snake`, `Gnoll`, `Crab`, etc.).
+2. **Wire the interactive new-game flow**: `TitleScene` ->
+   `HeroClass::initHero()` -> `RegularLevel` -> `GameScene` loop in the SDL2
+   window.
+3. **Extend `gen_rooms.py` / `gen_items.py` or port remaining rooms/items**
+   (exotic potions/scrolls, missiles, rings/artifacts) and the remaining
+   standard/special/secret rooms.
 
 Java reference tree (read-only): `E:\整合\项目\spn\shattered-pixel-dungeon`.
