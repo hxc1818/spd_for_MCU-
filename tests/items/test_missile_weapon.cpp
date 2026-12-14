@@ -21,6 +21,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace {
 

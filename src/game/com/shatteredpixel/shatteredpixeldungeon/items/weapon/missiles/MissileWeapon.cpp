@@ -237,7 +237,7 @@ int32_t MissileWeapon::throwPos(actors::hero::Hero* user, int32_t dst) {
 	}
 	// The random draw happens in Java even with 0 talent points, so keep it.
 	if (watabou::utils::Random::Int(3) <
-	    user->pointsInTalent(Talent::SHARED_ENCHANTMENT)) {
+	    user->pointsInTalent(actors::hero::Talent::SHARED_ENCHANTMENT)) {
 		unportedMethod("MissileWeapon::throwPos", "SpiritBow");
 	}
 
@@ -281,7 +281,7 @@ float MissileWeapon::adjacentAccFactor(actors::Char* owner,
 			return 0.5f +
 			       0.25f * static_cast<float>(
 			                   static_cast<actors::hero::Hero*>(owner)
-			                       ->pointsInTalent(Talent::POINT_BLANK));
+			                       ->pointsInTalent(actors::hero::Talent::POINT_BLANK));
 		}
 		return 0.5f;
 	}
@@ -424,10 +424,10 @@ float MissileWeapon::durabilityPerUse(int32_t level) {
 
 	// +50%/75% durability
 	if (Dungeon::hero != nullptr &&
-	    Dungeon::hero->hasTalent(Talent::DURABLE_PROJECTILES)) {
+	    Dungeon::hero->hasTalent(actors::hero::Talent::DURABLE_PROJECTILES)) {
 		usages *= 1.25f +
 		          0.25f * static_cast<float>(Dungeon::hero->pointsInTalent(
-		                      Talent::DURABLE_PROJECTILES));
+		                      actors::hero::Talent::DURABLE_PROJECTILES));
 	}
 	if (holster) {
 		usages *= kHolsterDurabilityFactor;
