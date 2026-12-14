@@ -96,6 +96,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/Item.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/KindofMisc.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/ExoticPotion.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/potions/generated_potions.generated.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfPurity.cpp"
