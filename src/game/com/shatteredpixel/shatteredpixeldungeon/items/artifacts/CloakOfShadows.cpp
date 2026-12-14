@@ -264,16 +264,22 @@ void CloakOfShadows::onDetach() {
 	}
 	if (activeBuff_ != nullptr) {
 		actors::Char* const target = activeBuff_->target;
-		actors::hero::Hero* hero = nullptr;
-		if (target != nullptr) {
-			hero = target->asHero();
-			if (hero == nullptr) {
-				spd::throwJavaException(
-					"ClassCastException",
-					"CloakOfShadows::onDetach: active buff target is not a "
-					"Hero (Java cast (Hero) activeBuff.target, "
-					"CloakOfShadows.java:160)");
-			}
+		if (target == nullptr) {
+			// Java: (Hero) activeBuff.target is null, then isEquipped(null)
+			// NPEs at hero.belongings (KindofMisc.java:194).
+			spd::throwJavaException(
+				"NullPointerException",
+				"CloakOfShadows::onDetach: active buff has no target (Java "
+				"NPE'd at hero.belongings in isEquipped, "
+				"CloakOfShadows.java:160)");
+		}
+		actors::hero::Hero* const hero = target->asHero();
+		if (hero == nullptr) {
+			spd::throwJavaException(
+				"ClassCastException",
+				"CloakOfShadows::onDetach: active buff target is not a "
+				"Hero (Java cast (Hero) activeBuff.target, "
+				"CloakOfShadows.java:160)");
 		}
 		if (!isEquipped(hero)) {
 			const spd::Ref<ArtifactBuff> buff = activeBuff_;

@@ -91,8 +91,12 @@ public:
 	bool isUpgradable() override;
 
 	// Java (:130-144).
-	int visiblyUpgraded() override;
-	int buffedVisiblyUpgraded() override;
+	// C++ SHADOW, not an override: Item::visiblyUpgraded() and
+	// buffedVisiblyUpgraded() are non-virtual in the frozen Item.h, so a call
+	// through Item* binds Item's body while a call through Artifact*/a
+	// concrete artifact binds these. buffedLvl() IS virtual.
+	int visiblyUpgraded();
+	int buffedVisiblyUpgraded();
 	int buffedLvl() override;
 
 	// Java (:251-255). Base bodies return null; a concrete artifact overrides.
