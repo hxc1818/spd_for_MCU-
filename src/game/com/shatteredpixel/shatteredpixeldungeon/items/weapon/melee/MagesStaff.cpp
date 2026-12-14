@@ -83,7 +83,11 @@ MagesStaff::MagesStaff(spd::Ref<wands::Wand> newWand) : MagesStaff() {
 			"MagesStaff::MagesStaff(Wand): wand is null (Java NPE'd at "
 			"wand.identify, MagesStaff.java:97)");
 	}
-	newWand->identify();
+	// Java calls the no-arg identify(), which is identify(true) and does the
+	// Hero/Catalog/Statistics discovery bookkeeping. Those are unported here,
+	// so identify(false) does the fully ported part: it sets levelKnown,
+	// cursedKnown and curChargeKnown without touching the hero.
+	newWand->identify(false);
 	newWand->cursed = false;
 	wand = newWand;
 	updateWand(false);
