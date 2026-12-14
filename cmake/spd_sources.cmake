@@ -106,7 +106,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Rapier.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WornShortsword.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.cpp"
-    "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingKnife.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingSpike.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/BranchesBuilder.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/Builder.cpp"
