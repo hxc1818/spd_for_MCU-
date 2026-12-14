@@ -12,13 +12,17 @@
 //   * max(int) (:45-49): 6*tier + (tier == 1 ? 2*lvl : tier*lvl).
 //
 // LOUD STUB: the hero branch of damageRoll() (:51-73). Java's condition is
-// `enemy instanceof Mob && ((Mob) enemy).surprisedBy(hero)`, and this port has
-// no -fno-rtti stand-in for `instanceof Mob` on Char (only Buff/Item carry
+// `enemy instanceof Mob && ((Mob) enemy).surprisedBy(hero)`. Hero's
+// attackTarget() and Mob's surprisedBy() ARE ported, but this port has no
+// -fno-rtti stand-in for `instanceof Mob` on Char (only Buff/Item carry
 // isInstanceOf -- Talent.cpp documents the identical gap at SUCKER_PUNCH).
 // The body also needs Hero.heroDamageIntRange (Hero.java:713, not ported:
 // Hero.cpp refuses it) and the Momentum buff (actors.buffs.Momentum is not
 // ported). The branch therefore aborts naming all three; the non-hero path is
-// MissileWeapon's real damageRoll.
+// MissileWeapon's real damageRoll. A Hero owner aborts either way, since the
+// non-surprise fallback MissileWeapon::damageRoll also refuses a Hero through
+// KindOfWeapon::damageRoll (heroDamageIntRange), so nothing is silently
+// skipped.
 //
 // ASSETS: Java's `image = ItemSpriteSheet.THROWING_KNIFE` and
 // `hitSound = Assets.Sounds.HIT_SLASH` are unported asset constants. The image
