@@ -179,7 +179,7 @@ int MagesStaff::buffedVisiblyUpgraded() {
 // Java (:166-192). The MagesStaff-specific lines are real; both unported
 // effects are loud guards and super.proc() is Weapon's stub.
 int MagesStaff::proc(actors::Char* attacker, actors::Char* defender,
-                     int32_t damage) {
+                     int damage) {
 	if (attacker == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",

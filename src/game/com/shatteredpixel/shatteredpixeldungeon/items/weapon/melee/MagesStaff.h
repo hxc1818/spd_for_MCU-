@@ -135,7 +135,7 @@ public:
 
 	// Java (:166-203).
 	int proc(actors::Char* attacker, actors::Char* defender,
-	         int32_t damage) override;
+	         int damage) override;
 	int reachFactor(actors::Char* owner) override;
 
 	// Java (:205-220). The using-declaration restores Item's no-arg

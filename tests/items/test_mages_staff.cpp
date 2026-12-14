@@ -115,17 +115,27 @@ void checkStr(const spd::String& got, const char* want, const char* what) {
     }
 }
 
+// Dungeon::heroChar() reads Dungeon.hero as a Char. This Hero IS a Char, so
+// the provider hands back whatever hero the test installed; without it
+// heroChar() refuses loudly once Dungeon.hero is non-null.
+spdn::actors::Char* heroProvider() {
+    return spdn::Dungeon::hero.get();
+}
+
 // A blank world: no Dungeon.hero, an empty scheduler and an empty quickslot.
 struct World {
     spd::Ref<hero_ns::Hero> hero;
 
     World() {
+        spdn::Dungeon::setHeroCharProvider(nullptr);
         spdn::Dungeon::hero = nullptr;
         spdn::actors::Actor::clear();
         spdn::Dungeon::quickslot.reset();
         hero = spd::makeRef<hero_ns::Hero>();
+        spdn::Dungeon::setHeroCharProvider(&heroProvider);
     }
     ~World() {
+        spdn::Dungeon::setHeroCharProvider(nullptr);
         spdn::Dungeon::hero = nullptr;
         spdn::actors::Actor::clear();
     }
