@@ -4,6 +4,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <optional>
 #include <string>
@@ -138,6 +139,45 @@ constexpr const char* kMissileWeapon =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
 	"MissileWeapon";
 
+// --- the damage/death batch's class names -----------------------------------
+constexpr const char* kAnkh =
+	"com.shatteredpixel.shatteredpixeldungeon.items.Ankh";
+constexpr const char* kTimekeepersHourglassTimeStasis =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"TimekeepersHourglass$timeStasis";
+constexpr const char* kTimeStasis =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.TimeStasis";
+constexpr const char* kHunger =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger";
+constexpr const char* kViscosityDeferedDamage =
+	"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+	"Viscosity$DeferedDamage";
+constexpr const char* kDrowsy =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Drowsy";
+constexpr const char* kChallengeArena =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic."
+	"ScrollOfChallenge$ChallengeArena";
+constexpr const char* kMeditateResistance =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MonkEnergy$"
+	"MonkAbility$Meditate$MeditateResistance";
+constexpr const char* kCapeOfThornsThorns =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"CapeOfThorns$Thorns";
+constexpr const char* kWarriorFoodImmunity =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"WarriorFoodImmunity";
+constexpr const char* kDuelParticipant =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist."
+	"Challenge$DuelParticipant";
+constexpr const char* kTenacity =
+	"com.shatteredpixel.shatteredpixeldungeon.items.rings."
+	"RingOfTenacity$Tenacity";
+constexpr const char* kMagicImmune =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
+constexpr const char* kSpiritForm =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"SpiritForm$SpiritFormBuff";
+
 // --- Save keys, Java's spelling (:294-304) ----------------------------------
 constexpr const char* CLASS = "class";
 constexpr const char* SUBCLASS = "subClass";
@@ -153,6 +193,15 @@ constexpr const char* HTBOOST = "htboost";
 // Java: Hero.class.getName() -- the registry key.
 constexpr const char* kJavaClassName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
+
+// Java's `(int)Math.ceil(double)`: NaN -> 0, saturation at the int range,
+// otherwise the ceiling. C++'s double->int conversion is UB out of range.
+int32_t javaCeilToInt(double v) {
+	if (std::isnan(v)) return 0;
+	if (v >= 2147483647.0) return INT32_MAX;
+	if (v <= -2147483648.0) return INT32_MIN;
+	return static_cast<int32_t>(std::ceil(v));
+}
 
 const bool kHeroRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero", Hero);
@@ -1344,16 +1393,94 @@ bool Hero::search(bool intentional) {
 	               "and ScrollOfMagicMapping");
 }
 
+// Java: @Override public void die(Object cause) (:2183-2249).
+//
+// PORTED: curAction = null, the ankh scan over belongings, Actor.fixTime(),
+// super.die() and the call into reallyDie(). REFUSED: any ankh (Ankh itself,
+// WndResurrect and the blessed-ankh tail are unported). The cause Object is
+// gone with Char's parameterless die(); reallyDie receives nullptr.
 void Hero::die() {
-	unportedMethod("Hero::die",
-	               "Bones, Badges, Ankh, WndResurrect, the combat tail and the "
-	               "sprite");
+	curAction = nullptr;
+
+	// Java (:2187-2194): look for ankhs, blessed ones preferred. The port's
+	// bag-wide walk is Belongings::ItemIterator (getAllItems' traversal).
+	bool hasAnkh = false;
+	for (Belongings::ItemIterator it = belongings.iterator(); it.hasNext();) {
+		const spd::Ref<items::Item> item = it.next();
+		if (item->isInstanceOf(kAnkh)) {
+			hasAnkh = true;
+			break;
+		}
+	}
+
+	if (hasAnkh) {
+		// Java (:2196-2246): interrupt, then either the blessed-ankh revive
+		// (PotionOfHealing, Invulnerability, SpellSprite, GameScene, Sample,
+		// GLog, Statistics/Catalog, detach, DriedRose.GhostHero) or the
+		// WndResurrect window (+ Hero.Doom, SacrificialFire.Marked).
+		unportedMethod(
+			"Hero::die(Ankh)",
+			"Ankh, WndResurrect, PotionOfHealing, Invulnerability, "
+			"SpellSprite, GameScene, Sample, Statistics/Catalog, "
+			"DriedRose::GhostHero and SacrificialFire::Marked "
+			"(Hero.java:2196-2246)");
+	}
+
+	Actor::fixTime();
+	Char::die();
+	reallyDie(nullptr);
 }
 
+// Java: public static void reallyDie(Object cause) (:2253-2327).
+//
+// PORTED: the "reveal every discoverable cell, discover secrets" loop.
+// REFUSED: Bones.leave, Dungeon.observe, GameScene.updateFog,
+// belongings.identify, the item scatter (Heap.drop), DriedRose's GhostHero,
+// Game.runOnRenderThread (GameScene.gameOver + Sample), the Doom cause and
+// Dungeon.deleteGame (GamesInProgress/Rankings).
 void Hero::reallyDie(const char* causeClassName) {
-	(void)causeClassName;
+	(void)causeClassName;  // the cause Object is gone; Hero.Doom is refused below
+
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Hero::reallyDie(): Dungeon.level is null (Java NPEs at "
+			"Dungeon.level.length, Hero.java:2255)");
+	}
+	levels::Level& level = *Dungeon::level;
+	const int length = level.length();
+	// Java reads the three arrays unchecked: a null array is an NPE and a
+	// short one an AIOOBE. The port refuses with the Java exception name.
+	if (static_cast<int>(level.map.size()) < length ||
+	    level.visited.size() < static_cast<size_t>(length) ||
+	    level.discoverable.size() < static_cast<size_t>(length)) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"Hero::reallyDie(): Dungeon.level's map/visited/discoverable "
+			"arrays are shorter than level.length() (Hero.java:2255-2270)");
+	}
+	for (int i = 0; i < length; i++) {
+		const int32_t terr = level.map[static_cast<size_t>(i)];
+		if (!level.discoverable[static_cast<size_t>(i)]) continue;
+		level.visited[static_cast<size_t>(i)] = 1;
+		if (terr < 0 || terr >= 256) {
+			spd::throwJavaException(
+				"ArrayIndexOutOfBoundsException",
+				"Hero::reallyDie(): terrain id %d (Terrain.flags has 256 "
+				"entries, Hero.java:2267)",
+				static_cast<int>(terr));
+		}
+		if ((levels::Terrain::flags[static_cast<size_t>(terr)] &
+		     levels::Terrain::SECRET) != 0) {
+			level.discover(i);
+		}
+	}
+
 	unportedMethod("Hero::reallyDie",
-	               "Bones, Badges, GamesInProgress and the rankings");
+	               "Bones::leave, Dungeon::observe, GameScene, "
+	               "Belongings::identify, the Heap-drop item scatter, "
+	               "DriedRose::GhostHero, Hero::Doom and Dungeon::deleteGame "
+	               "(GamesInProgress/Rankings) (Hero.java:2273-2320)");
 }
 
 void Hero::resurrect() {
@@ -1383,16 +1510,117 @@ int32_t Hero::glyphLevel(const char* glyphClassName) {
 	}
 }
 
-// Java: public void damage(int dmg, Object src) (:1639-...). LOUD STUB: the
-// body unconditionally reads timeStasis/TimeStasis, Drowsy, Endure,
-// ScrollOfChallenge, CapeOfThorns, talents, RingOfTenacity, the Ankh and
-// GameScene -- none ported.
+// Java: public void damage(int dmg, Object src) (:1639-1724).
+//
+// PORTED: the interrupt gate (src instanceof Hunger/Viscosity.DeferedDamage
+// by class name), the HP/shield bookkeeping and the flash-threshold test.
+// REFUSED when an unported buff/ring would contribute (timeStasis/TimeStasis,
+// Drowsy, Endure, ScrollOfChallenge, Meditate, CapeOfThorns, WarriorFoodImmunity,
+// RingOfTenacity, DuelParticipant) or when the hit would flash the screen
+// (GameScene/Sample).
 void Hero::damage(int32_t dmg, const Char::DamageSource& src) {
-	(void)dmg;
-	(void)src;
-	unportedMethod("Hero::damage",
-	               "Char::damage, the src instanceof hierarchy, buffs, "
-	               "Ankh and GameScene");
+	if (buff(kTimekeepersHourglassTimeStasis) != nullptr ||
+	    buff(kTimeStasis) != nullptr) {
+		unportedMethod("Hero::damage(TimeStasis)",
+		               "TimekeepersHourglass$timeStasis and TimeStasis "
+		               "(Hero.java:1640-1643)");
+	}
+
+	// regular damage interrupt, triggers on any damage except specific mild
+	// DOT effects
+	const bool srcIsHunger = src.isInstanceOf(kHunger);
+	const bool srcIsDeferredDamage = src.isInstanceOf(kViscosityDeferedDamage);
+	if (!(srcIsHunger || srcIsDeferredDamage) && damageInterrupt) {
+		interrupt();
+	}
+
+	if (buff(kDrowsy) != nullptr) {
+		unportedMethod("Hero::damage(Drowsy)",
+		               "Drowsy::detach and GLog (Hero.java:1651-1654)");
+	}
+
+	// temporarily assign to a float to avoid rounding a bunch
+	float damage = static_cast<float>(dmg);
+
+	if (src.character == nullptr) {
+		// reduce damage here if it isn't coming from a character (if it is we
+		// already reduced it)
+		if (buff(kEndureTracker) != nullptr) {
+			unportedMethod("Hero::damage(Endure)",
+			               "Endure$EndureTracker::adjustDamageTaken "
+			               "(Hero.java:1659-1664)");
+		}
+		// the same also applies to challenge scroll damage reduction
+		if (buff(kChallengeArena) != nullptr) {
+			unportedMethod("Hero::damage(ScrollOfChallenge)",
+			               "ScrollOfChallenge$ChallengeArena "
+			               "(Hero.java:1666-1668)");
+		}
+		// and to monk meditate damage reduction
+		if (buff(kMeditateResistance) != nullptr) {
+			unportedMethod("Hero::damage(Meditate)",
+			               "MonkEnergy$MonkAbility$Meditate$MeditateResistance "
+			               "(Hero.java:1670-1672)");
+		}
+	}
+
+	if (buff(kCapeOfThornsThorns) != nullptr) {
+		unportedMethod("Hero::damage(CapeOfThorns)",
+		               "CapeOfThorns$Thorns::proc (Hero.java:1676-1679)");
+	}
+
+	if (buff(kWarriorFoodImmunity) != nullptr) {
+		unportedMethod("Hero::damage(WarriorFoodImmunity)",
+		               "Talent$WarriorFoodImmunity and IRON_STOMACH "
+		               "(Hero.java:1681-1684)");
+	}
+
+	dmg = spd::Math::round(damage);
+
+	// RingOfTenacity.effectiveDamageMultiplier(this) is
+	// pow(MAX_DMG_FACTOR, bonus * missingHPPercent); with no Tenacity buff
+	// (and no MagicImmune/SpiritForm, which Ring.getBuffedBonus also
+	// consults) the bonus is 0 and the multiplier is exactly 1.
+	if (!buffs(kTenacity).isEmpty() || buff(kMagicImmune) != nullptr ||
+	    buff(kSpiritForm) != nullptr) {
+		unportedMethod("Hero::damage(RingOfTenacity)",
+		               "RingOfTenacity::effectiveDamageMultiplier "
+		               "(Hero.java:1689)");
+	}
+	const float tenacityMultiplier = 1.0f;
+	dmg = javaCeilToInt(
+		static_cast<double>(static_cast<float>(dmg) * tenacityMultiplier));
+
+	int preHP = HP + shielding();
+	if (srcIsHunger) preHP -= shielding();
+	Char::damage(dmg, src);
+	int postHP = HP + shielding();
+	if (srcIsHunger) postHP -= shielding();
+	const int effectiveDamage = preHP - postHP;
+
+	if (effectiveDamage <= 0) return;
+
+	if (buff(kDuelParticipant) != nullptr) {
+		unportedMethod("Hero::damage(DuelParticipant)",
+		               "Challenge$DuelParticipant::addDamage "
+		               "(Hero.java:1700-1702)");
+	}
+
+	// flash red when hit for serious damage
+	const float percentDMG =
+		static_cast<float>(effectiveDamage) / static_cast<float>(preHP);
+	const float percentHP =
+		1.0f - (static_cast<float>(HT - postHP) / static_cast<float>(HT));
+	// The flash intensity increases primarily based on damage taken and
+	// secondarily on missing HP.
+	const float flashIntensity =
+		0.25f * (percentDMG * percentDMG) / percentHP;
+	// if the intensity is very low don't flash at all
+	if (flashIntensity >= 0.05f) {
+		unportedMethod("Hero::damage(flash)",
+		               "GameScene::flash, Assets/Sample sounds and interrupt "
+		               "(Hero.java:1710-1723)");
+	}
 }
 
 // Java: public String defenseVerb() (:617-644).

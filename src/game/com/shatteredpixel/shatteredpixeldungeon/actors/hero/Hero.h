@@ -42,13 +42,17 @@
 // silent no-op):
 //   * the combat family: attackSkill/defenseSkill/drRoll/damageRoll/
 //     defenseProc canSurpriseAttack attackDelay attackProc glyphLevel
-//     damage defenseVerb hitSound blockSound shoot onAttackComplete -- they
-//     need rings, gear, glyphs, talents, buffs and the RNG composition of
-//     Hero.java. speed() is a SEAM instead: every unported factor is guarded
-//     and with no gear/buffs it is Java's exact result. Char::attack itself
-//     is not even declared in the port, so there is no base to override; the
-//     unported family is documented in Char.h.
-//   * death/revival: die/reallyDie/resurrect/live.
+//     defenseVerb hitSound blockSound shoot onAttackComplete -- they need
+//     rings, gear, glyphs, talents, buffs and the RNG composition of
+//     Hero.java. damage() is PARTIAL: the plain-damage path is ported and
+//     every unported buff/ring/UI branch refuses (see Hero.cpp). speed() is a
+//     SEAM instead: every unported factor is guarded and with no gear/buffs
+//     it is Java's exact result. Char::attack itself is not even declared in
+//     the port, so there is no base to override; the unported family is
+//     documented in Char.h.
+//   * death/revival: die/reallyDie are PARTIAL (the ankh scan, the scheduler
+//     fix and the level secret-discovery loop are real; Ankh/WndResurrect and
+//     Bones/GamesInProgress refuse); resurrect/live are LOUD STUBS.
 //   * search() -- talents, buffs, traps, GameScene and ScrollOfMagicMapping.
 //   * onOperateComplete() -- keys, notes, level edits and GLog.
 //   * rest() -- talents, buffs and the sprite.
@@ -340,16 +344,20 @@ public:
 	void onAttackComplete() override;
 	void onOperateComplete() override;
 
-	// Java: @Override public void die(Object cause) (:2183-2249) -- LOUD
-	// STUB (Char::die is virtual and takes no cause in the port).
+	// Java: @Override public void die(Object cause) (:2183-2249). PARTIAL:
+	// the ankh scan, Actor.fixTime() and super.die() are real; an Ankh in the
+	// inventory refuses (WndResurrect is unported), and the tail reaches the
+	// reallyDie refusal. The cause is gone with Char's parameterless die().
 	void die() override;
 
 	// Java: @Override public boolean isAlive() (:2328-2338) -- now a real
 	// override (Char::isAlive is virtual in this batch).
 	bool isAlive() const override;
 
-	// Java: public static void reallyDie(Object cause) (:2253-2327) -- LOUD
-	// STUB; the cause is the dotted class name.
+	// Java: public static void reallyDie(Object cause) (:2253-2327). PARTIAL:
+	// the level secret-discovery loop is real; Bones/GamesInProgress and the
+	// rest of the tail refuse. The cause is the dotted class name (nullptr ==
+	// Java's null).
 	static void reallyDie(const char* causeClassName);
 
 	// Java: public void resurrect() (:2653-2685) -- LOUD STUB.
@@ -359,8 +367,11 @@ public:
 	void live();
 
 	// -----------------------------------------------------------------
-	// Java: public void damage(int dmg, Object src) (:1639-...). The source is
-	// Char's DamageSource token; LOUD STUB (see Hero.cpp).
+	// Java: public void damage(int dmg, Object src) (:1639-1724). The source
+	// is Char's DamageSource token. PARTIAL: the plain-damage path (interrupt,
+	// HP math, flash threshold) is ported; every unported buff/ring/UI branch
+	// refuses (see Hero.cpp).
+	// -----------------------------------------------------------------
 	void damage(int32_t dmg, const Char::DamageSource& src) override;
 	// Java: public void hitSound(float pitch) (:435-445)
 	void hitSound(float pitch);

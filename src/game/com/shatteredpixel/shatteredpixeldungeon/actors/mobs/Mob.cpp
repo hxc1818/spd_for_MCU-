@@ -102,6 +102,37 @@ const char* const kShadowAlly =
 const char* const kDirectableAlly =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.DirectableAlly";
 
+// --- the death/loot batch's class names -------------------------------------
+const char* const kWraith =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Wraith";
+const char* const kTrapHazardAssistTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap$"
+	"HazardAssistTracker";
+const char* const kMasterThievesArmbandStolenTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"MasterThievesArmband$StolenTracker";
+const char* const kLuckyLuckProc =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+	"Lucky$LuckProc";
+const char* const kLethalHasteCooldown =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"LethalHasteCooldown";
+const char* const kWealth =
+	"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth$Wealth";
+const char* const kMagicImmune =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
+const char* const kSpiritForm =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"SpiritForm$SpiritFormBuff";
+// Every ExoticPotion/ExoticScroll regToExo key is a regular potion/scroll;
+// without the unported mapping the exact members cannot be named, so any
+// class in these packages refuses (over-refusing is safe; skipping the
+// Random.Float() Java consumes would change the stream).
+const char* const kPotionPackage =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.";
+const char* const kScrollPackage =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.";
+
 // Java: Sleep.SWS = 1.5f (Sleep.java:31) -- a plain constant, so the Sleep
 // branch of add() is exact even though Sleep itself is unported.
 constexpr float kSleepSWS = 1.5f;
@@ -1266,22 +1297,47 @@ void Mob::destroy() {
 
 // Java: @Override public void die(Object cause) (:1022-1074).
 //
-// The cause parameter is gone with Char's (Char.h), so the Chasm EXP halving
-// and the cause-based talent triggers cannot be evaluated at all; they are
-// documented here and refused through the enemy-loot block below.
+// The cause parameter is gone with Char's (Char.h). The Chasm EXP halving
+// (:1025-1029) cannot be evaluated at all and is documented, not guessed; the
+// cause-based talent triggers (:1039-1050) are guarded by whether the hero
+// carries the talents they would fire, so a possible effect is refused rather
+// than silently lost.
 void Mob::die() {
 	if (alignment == Alignment::ENEMY) {
-		// Java: rollToDropLoot() runs for every enemy, plus the cause checks
-		// (Chasm, hero/Weapon) and the trap/badge/ascension bookkeeping.
-		unportedMethod(
-			"Mob::die()",
-			"rollToDropLoot (Item/Heap/Generator), the cause Object "
-			"(Chasm EXP, Hero/Weapon talents), Badges and AscensionChallenge "
-			"(Mob.java:1025-1052)");
+		// Java (:1032-1035): the hazard-assist tracker. Statistics is
+		// ported; Badges is not.
+		if (buff(kTrapHazardAssistTracker) != nullptr) {
+			Statistics::hazardAssistedKills++;
+			unportedMethod("Mob::die()",
+			               "Badges::validateHazardAssists (Mob.java:1034)");
+		}
+
+		// Java (:1037)
+		rollToDropLoot();
+
+		// Java (:1039-1050): only for a hero/Weapon/Weapon.Enchantment cause.
+		// The cause is not representable; with no hero the talents cannot
+		// exist, and a hero who has them might have been hit by such a cause.
+		if (Dungeon::hero) {
+			if (Dungeon::hero->hasTalent(hero::Talent::LETHAL_MOMENTUM)) {
+				unportedMethod(
+					"Mob::die()",
+					"the cause Object and Talent$LethalMomentumTracker "
+					"(Mob.java:1039-1043)");
+			}
+			if (Dungeon::hero->heroClass != hero::HeroClass::DUELIST &&
+			    Dungeon::hero->hasTalent(hero::Talent::LETHAL_HASTE) &&
+			    Dungeon::hero->buff(kLethalHasteCooldown) == nullptr) {
+				unportedMethod(
+					"Mob::die()",
+					"the cause Object, Talent$LethalHasteCooldown and "
+					"GreaterHaste (Mob.java:1044-1049)");
+			}
+		}
 	}
 
-	Char* const hero = Dungeon::heroChar();
-	if (hero != nullptr && hero->isAlive() &&
+	Char* const heroChar = Dungeon::heroChar();
+	if (heroChar != nullptr && heroChar->isAlive() &&
 	    !requireLevel().heroFOV[static_cast<size_t>(pos)]) {
 		unportedMethod("Mob::die()", "GLog (Mob.java:1054-1056)");
 	}
@@ -1290,11 +1346,27 @@ void Mob::die() {
 
 	Char::die();
 
-	if (soulMarked) {
-		// Java: Wraith.spawnAt + Corruption + CellEmitter/Sample (:1062-1073).
-		unportedMethod("Mob::die()",
-		               "Wraith::spawnAt, Corruption, CellEmitter and Sample "
-		               "(Mob.java:1062-1073)");
+	// Java (:1062-1073): !(this instanceof Wraith) && soulMarked &&
+	// Random.Float() < 0.4f*hero.pointsInTalent(NECROMANCERS_MINIONS)/3f.
+	// The exact-name check stands in for instanceof (Wraith is unported and
+	// has no subclasses in the port).
+	if (soulMarked && std::strcmp(javaClassName(), kWraith) != 0) {
+		if (!Dungeon::hero) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Mob::die(): Dungeon.hero is null (Java NPEs at "
+				"Dungeon.hero.pointsInTalent, Mob.java:1064)");
+		}
+		const float chance =
+			0.4f *
+			static_cast<float>(Dungeon::hero->pointsInTalent(
+				hero::Talent::NECROMANCERS_MINIONS)) /
+			3.0f;
+		if (Random::Float() < chance) {
+			unportedMethod("Mob::die()",
+			               "Wraith::spawnAt, Corruption, CellEmitter and "
+			               "Sample (Mob.java:1062-1073)");
+		}
 	}
 }
 
@@ -1317,20 +1389,121 @@ float Mob::lootChance() {
 	               "(Mob.java:1079-1094)");
 }
 
-// Java: public void rollToDropLoot() (:1097-1134) -- LOUD REFUSAL: createLoot,
-// Heap, RingOfWealth, Lucky, SoulEater and the hero.
+// Java: public void rollToDropLoot() (:1097-1134).
+//
+// PORTED: the level gate, the stolen-tracker gate (refused when the unported
+// tracker is attached), the loot-chance draw and the createLoot() call.
+// REFUSED: the heap drop, the Ring of Wealth bonus, Lucky's enchant and the
+// Soul Eater talent.
 void Mob::rollToDropLoot() {
-	unportedMethod("Mob::rollToDropLoot()",
-	               "createLoot, Dungeon.level.drop, RingOfWealth, Lucky and "
-	               "Talent::onFoodEaten (Mob.java:1097-1134)");
+	// Java (:1098): Dungeon.hero.lvl. A null hero is Java's NPE; a
+	// heroChar-only stand-in cannot answer Hero-level reads, so only the real
+	// Dungeon.hero field is used.
+	if (!Dungeon::hero) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Mob::rollToDropLoot(): Dungeon.hero is null (Java NPEs at "
+			"Dungeon.hero.lvl, Mob.java:1098)");
+	}
+	if (Dungeon::hero->lvl > maxLvl + 2) return;
+
+	// Java (:1100-1102)
+	const spd::Ref<buffs::Buff> stolen =
+		buff(kMasterThievesArmbandStolenTracker);
+	if (stolen != nullptr) {
+		unportedMethod("Mob::rollToDropLoot()",
+		               "MasterThievesArmband$StolenTracker::itemWasStolen "
+		               "(Mob.java:1100-1102)");
+	}
+
+	if (Random::Float() < lootChance()) {
+		const spd::Ref<items::Item> lootItem = createLoot();
+		if (lootItem != nullptr) {
+			// Java (:1105): Dungeon.level.drop(loot, pos).sprite.drop();
+			if (!Dungeon::level) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Mob::rollToDropLoot(): Dungeon.level is null (Java "
+					"NPEs at Dungeon.level.drop, Mob.java:1105)");
+			}
+			unportedMethod("Mob::rollToDropLoot()",
+			               "Dungeon.level.drop and Heap.sprite.drop "
+			               "(Mob.java:1105)");
+		}
+	}
+
+	// Java (:1110-1120): Ring.getBuffedBonus(hero, RingOfWealth.Wealth)
+	// > 0. With no Wealth buff the bonus is 0; MagicImmune would force 0
+	// too, but it is unported and cannot legally exist here, so its
+	// presence alongside a Wealth/SpiritForm buff refuses.
+	if (!Dungeon::hero->buffs(kWealth).isEmpty() ||
+	    buff(kMagicImmune) != nullptr || buff(kSpiritForm) != nullptr) {
+		unportedMethod("Mob::rollToDropLoot()",
+		               "RingOfWealth::tryForBonusDrop and "
+		               "showFlareForBonusDrop (Mob.java:1110-1120)");
+	}
+
+	// Java (:1122-1126)
+	if (buff(kLuckyLuckProc) != nullptr) {
+		unportedMethod("Mob::rollToDropLoot()",
+		               "Lucky$LuckProc::genLoot and Lucky::showFlare "
+		               "(Mob.java:1122-1126)");
+	}
+
+	// Java (:1128-1132): the draw happens whenever SoulMark is attached
+	// (Java's && short-circuits on the buff, not on the talent points).
+	if (buff(kSoulMark) != nullptr &&
+	    Random::Int(10) <
+		    Dungeon::hero->pointsInTalent(hero::Talent::SOUL_EATER)) {
+		unportedMethod("Mob::rollToDropLoot()",
+		               "Talent::onFoodEaten with a null food source "
+		               "(Mob.java:1128-1132)");
+	}
 }
 
-// Java: public Item createLoot() (:1140-1166) -- LOUD REFUSAL: Generator,
-// ExoticPotion/ExoticScroll, ExoticCrystals and Item.
+// Java: public Item createLoot() (:1140-1166).
+//
+// PORTED: the Generator.Category form and the Class form (with the exotic
+// guard below). REFUSED: the Item-instance form -- the port has no slot for
+// it, and Java's null case shares that else branch.
 spd::Ref<items::Item> Mob::createLoot() {
+	const int forms = (loot != nullptr ? 1 : 0) +
+	                  (lootCategory.has_value() ? 1 : 0);
+	if (forms > 1) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"Mob::createLoot(): both the Class and the Generator.Category "
+			"loot slots are set; Java's single Object holds exactly one form");
+	}
+
+	// Java (:1142-1144)
+	if (lootCategory.has_value()) {
+		return items::Generator::randomUsingDefaults(*lootCategory);
+	}
+
+	// Java (:1146-1158)
+	if (loot != nullptr) {
+		if (std::strncmp(loot, kPotionPackage,
+		                 std::strlen(kPotionPackage)) == 0 ||
+		    std::strncmp(loot, kScrollPackage,
+		                 std::strlen(kScrollPackage)) == 0) {
+			unportedMethod(
+				"Mob::createLoot()",
+				"ExoticPotion/ExoticScroll's regToExo mapping and "
+				"ExoticCrystals::consumableExoticChance (Mob.java:1148-1157)");
+		}
+		spd::Class* const cls = spd::findClass(loot);
+		if (cls == nullptr) {
+			unportedMethod("Mob::createLoot()", loot);
+		}
+		return items::Generator::random(cls);
+	}
+
+	// Java (:1160-1164): item = (Item)loot;
 	unportedMethod("Mob::createLoot()",
-	               "Generator, exotic potions/scrolls and Item "
-	               "(Mob.java:1140-1166)");
+	               "the Item-instance form of loot (Mob.java:1160-1164); the "
+	               "port has no Item slot and Java's null case shares this "
+	               "else branch");
 }
 
 // Java: public float spawningWeight() (:1169-1171) -- 1.
