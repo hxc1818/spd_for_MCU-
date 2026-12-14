@@ -145,6 +145,8 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor
+//     com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact
+//     com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows
 //     com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag
 //     com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch
 //     com.shatteredpixel.shatteredpixeldungeon.items.food.ChargrilledMeat
@@ -1946,11 +1948,6 @@ const bool kRegistered_0424 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.artifacts.AlchemistsToolkit",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.artifacts.AlchemistsToolkit"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact (Artifact.java:43)
-const bool kRegistered_0425 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CapeOfThorns (CapeOfThorns.java:34)
 const bool kRegistered_0426 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CapeOfThorns",
@@ -1960,11 +1957,6 @@ const bool kRegistered_0426 = spd::registerClassWithFactory(
 const bool kRegistered_0427 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.artifacts.ChaliceOfBlood",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.artifacts.ChaliceOfBlood"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows (CloakOfShadows.java:49)
-const bool kRegistered_0428 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose (DriedRose.java:85)
 const bool kRegistered_0429 = spd::registerClassWithFactory(
