@@ -4,5 +4,6 @@
 package com.watabou.utils;
 
 public class PathFinder {
+    public static final int[] NEIGHBOURS8 = new int[8];
     public static final int[] NEIGHBOURS9 = new int[9];
 }

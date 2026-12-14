@@ -6,4 +6,5 @@ package com.shatteredpixel.shatteredpixeldungeon.effects;
 public class FloatingText {
     public static final int EXPERIENCE = 1;
     public static final int STRENGTH = 2;
+    public static final int HEALING = 3;
 }

@@ -238,6 +238,7 @@ public class Potion extends com.shatteredpixel.shatteredpixeldungeon.items.Item 
 }
 '''
 
+
 TEST_POTION = '''\
 package com.shatteredpixel.shatteredpixeldungeon.items.potions;
 
@@ -262,6 +263,109 @@ public class TestPotion extends Potion {
 '''
 
 
+HUNGER_CONSTANTS = '''\
+package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
+
+public class Hunger {
+	public static final float HUNGRY = 300f;
+	public static final float STARVING = 450f;
+}
+'''
+
+FOOD_BASE = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.food;
+
+public class Food extends com.shatteredpixel.shatteredpixeldungeon.items.Item {
+	public static final float HUNGRY = 300f;
+	public static final float STARVING = 450f;
+	public float energy = HUNGRY;
+}
+'''
+
+TEST_SNACK = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.food;
+
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
+
+public class TestSnack extends Food {
+
+	{
+		energy = Hunger.HUNGRY/2f;
+	}
+
+	@Override
+	public int value() {
+		return 8 * quantity;
+	}
+
+	public static Food cook( int quantity ) {
+		return null;
+	}
+
+	private int helper() {
+		return 0;
+	}
+}
+'''
+
+BALLISTICA_CONSTANTS = '''\
+package com.shatteredpixel.shatteredpixeldungeon.mechanics;
+
+public class Ballistica {
+	public static final int STOP_TARGET = 1;
+	public static final int STOP_SOLID = 4;
+	public static final int MAGIC_BOLT = 6;
+}
+'''
+
+WAND_BASE = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.wands;
+
+public class Wand extends com.shatteredpixel.shatteredpixeldungeon.items.Item {
+	protected int collisionProperties =
+			com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica.MAGIC_BOLT;
+}
+'''
+
+TEST_WAND = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.wands;
+
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
+
+public class TestWand extends Wand {
+
+	{
+		collisionProperties = Ballistica.STOP_TARGET | Ballistica.STOP_SOLID;
+	}
+}
+'''
+
+RING_BASE = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.rings;
+
+public class Ring extends com.shatteredpixel.shatteredpixeldungeon.items.Item {
+	protected Class<? extends RingBuff> buffClass;
+
+	public class RingBuff {
+	}
+}
+'''
+
+TEST_RING = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.rings;
+
+public class TestRing extends Ring {
+
+	{
+		buffClass = TestBuff.class;
+	}
+
+	public class TestBuff extends RingBuff {
+	}
+}
+'''
+
+
 def make_java_tree(tmp: Path) -> Path:
     base = tmp / SUBTREE
     base.mkdir(parents=True)
@@ -281,6 +385,25 @@ def make_java_tree(tmp: Path) -> Path:
     potions.mkdir(parents=True)
     (potions / 'Potion.java').write_text(POTION_BASE, encoding='utf-8')
     (potions / 'TestPotion.java').write_text(TEST_POTION, encoding='utf-8')
+    base = tmp / f'core/src/main/java/{PKG_PATH}'
+    (base / 'actors/buffs').mkdir(parents=True)
+    (base / 'actors/buffs/Hunger.java').write_text(HUNGER_CONSTANTS,
+                                                 encoding='utf-8')
+    (base / 'mechanics').mkdir(parents=True)
+    (base / 'mechanics/Ballistica.java').write_text(BALLISTICA_CONSTANTS,
+                                                   encoding='utf-8')
+    food = base / 'items/food'
+    food.mkdir(parents=True)
+    (food / 'Food.java').write_text(FOOD_BASE, encoding='utf-8')
+    (food / 'TestSnack.java').write_text(TEST_SNACK, encoding='utf-8')
+    ring = base / 'items/rings'
+    ring.mkdir(parents=True)
+    (ring / 'Ring.java').write_text(RING_BASE, encoding='utf-8')
+    (ring / 'TestRing.java').write_text(TEST_RING, encoding='utf-8')
+    wand = base / 'items/wands'
+    wand.mkdir(parents=True)
+    (wand / 'Wand.java').write_text(WAND_BASE, encoding='utf-8')
+    (wand / 'TestWand.java').write_text(TEST_WAND, encoding='utf-8')
     return tmp
 
 
@@ -328,6 +451,22 @@ def test_expression_translation() -> None:
         'isKnown() ? 30 * quantity : super.value()', 'Potion'),
         'isKnown() ? 30 * quantity() : Potion::value()',
         'ternary with a whitelisted call and a super call')
+    check_eq(gen_items.translate_expr('1 | 4'), '1 | 4',
+             'bitwise or is kept for constant bitmasks')
+    check_eq(gen_items.translate_expr(
+        'Ballistica.STOP_TARGET | Ballistica.STOP_SOLID'),
+        'mechanics::Ballistica::STOP_TARGET | '
+        'mechanics::Ballistica::STOP_SOLID',
+        'qualified constants map to their C++ spelling')
+    check_eq(gen_items.translate_expr('Hunger.HUNGRY/2f', strict_constants=True),
+             'Food::HUNGRY / 2.0f',
+             'strict constant mode accepts a known constant')
+    try:
+        gen_items.translate_expr('runtimeField/2f', strict_constants=True)
+    except gen_items.ExprError:
+        check(True, 'strict constant mode refuses a runtime identifier')
+    else:
+        check(False, 'strict constant mode refuses a runtime identifier')
     for bad in ('augment.damageFactor(x)', 'Math.min(a, b)', 'this.tier',
                 'foo(x)', 'super.value()'):
         try:
@@ -413,6 +552,40 @@ def test_planning(tmp: Path) -> None:
              'potion value() keeps the ternary and the parent call')
     check_eq([m.name for m in pp.todos], ['apply'],
              'the effect override is an inherited stub, not a refusal')
+
+    # ---- food family: constant-table field, static/private helper skips ----
+    snack = index.by_fqcn[f'{PKG}.items.food.TestSnack']
+    sp = gen_items.plan_class(snack, index)
+    check(sp.ok, f'TestSnack is mechanical ({sp.reason})')
+    check_eq(sp.ctor_assigns, [('energy', 'Food::HUNGRY / 2.0f')],
+             'a constant expression maps onto the C++ constant table')
+    check_eq([m.java.name for m in sp.methods], ['value'],
+             'food value formula generated')
+    check_eq([m.name for m in sp.static_skips], ['cook'],
+             'a static helper is documented, not a refusal')
+    check_eq([m.name for m in sp.private_skips], ['helper'],
+             'a private helper is documented, not a refusal')
+
+    # ---- wand family: enum-valued (bitmask) field ------------------------
+    wand = index.by_fqcn[f'{PKG}.items.wands.TestWand']
+    wp = gen_items.plan_class(wand, index)
+    check(wp.ok, f'TestWand is mechanical ({wp.reason})')
+    check_eq(wp.ctor_assigns,
+             [('collisionProperties_',
+               'mechanics::Ballistica::STOP_TARGET | '
+               'mechanics::Ballistica::STOP_SOLID')],
+             'a bitmask of enum constants maps to scoped C++ constants')
+
+    # ---- ring family: Class-valued field + nested buff class ------------
+    ring = index.by_fqcn[f'{PKG}.items.rings.TestRing']
+    rp = gen_items.plan_class(ring, index)
+    check(rp.ok, f'TestRing is mechanical ({rp.reason})')
+    check_eq(rp.ctor_assigns,
+             [('buffClassName',
+               f'"{PKG}.items.rings.TestRing$TestBuff"')],
+             'a Class field becomes the JVM binary name')
+    check_eq([n.cls.name for n in rp.nested], ['TestBuff'],
+             'the empty nested buff is planned')
 
 
 def test_cli(tmp: Path) -> None:

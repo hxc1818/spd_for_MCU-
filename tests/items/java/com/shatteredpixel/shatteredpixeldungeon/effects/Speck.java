@@ -9,6 +9,9 @@ public class Speck {
     public static final Object SCREAM = new Object();
     public static final Object CHANGE = new Object();
     public static final Object DISCOVER = new Object();
+    public static final Object CORROSION = new Object();
+    public static final Object HEALING = new Object();
+    public static final Object HEART = new Object();
 
     public static Object factory(Object speck) { return null; }
 }

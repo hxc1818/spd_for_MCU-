@@ -1,0 +1,735 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand
+// (SPN v4.0.3), implementation. Wand.h owns the port's scope.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+
+#include <algorithm>
+#include <cstring>
+#include <string>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/Random.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+namespace wands {
+
+using items::unportedMethod;
+
+namespace {
+
+const char* const kName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand";
+const char* const kPlaceHolderName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand$PlaceHolder";
+const char* const kHeroName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
+const char* const kMagicImmuneName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
+const char* const kWildMagicTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mage."
+	"WildMagic$WildMagicTracker";
+const char* const kEmpoweredStrikeTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"EmpoweredStrikeTracker";
+const char* const kMagicChargeName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands."
+	"WandOfMagicMissile$MagicCharge";
+const char* const kScrollEmpowerName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ScrollEmpower";
+
+// Java (:80): private static final float TIME_TO_ZAP = 1f;
+constexpr float kTimeToZap = 1.0f;
+
+// Java (:595-601): the save keys.
+const char* const kUsesLeftToID = "uses_left_to_id";
+const char* const kAvailableUses = "available_uses";
+const char* const kCurCharges = "curCharges";
+const char* const kCurChargeKnown = "curChargeKnown";
+const char* const kPartialCharge = "partialCharge";
+const char* const kCurseInfusionBonus = "curse_infusion_bonus";
+const char* const kResinBonus = "resin_bonus";
+
+}  // namespace
+
+// Java (:99-103) and the field initializers (:82-97). maxCharges starts at the
+// base initialCharges(); see the header's virtual-in-initializer note.
+Wand::Wand() {
+	defaultAction_ = spd::String(AC_ZAP);
+	usesTargeting = true;
+	bones = true;
+}
+
+// Java (:105-113).
+spd::ArrayList<spd::String> Wand::actions(actors::hero::Hero* hero) {
+	spd::ArrayList<spd::String> actions = Item::actions(hero);
+	if (curCharges > 0 || !curChargeKnown) {
+		actions.add(spd::String(AC_ZAP));
+	}
+	return actions;
+}
+
+// Java (:115-127).
+void Wand::execute(actors::hero::Hero* hero, const spd::String& action) {
+	Item::execute(hero, action);
+	if (action.equals(AC_ZAP)) {
+		curUser = hero;
+		curItem = selfRef();
+		// Java: GameScene.selectCell(zapper); -- the CellSelector UI is
+		// unported, and with it the whole zap flow.
+		unportedMethod("Wand::execute(ZAP)", "GameScene and CellSelector");
+	}
+}
+
+// Java (:129-136). LOUD STUB: Ballistica.
+int32_t Wand::targetingPos(actors::hero::Hero* user, int32_t dst) {
+	(void)user;
+	(void)dst;
+	unportedMethod("Wand::targetingPos", "Ballistica");
+}
+
+// Java (:138). The effect seam.
+void Wand::onZap() {
+	unportedMethod("Wand::onZap", "the wand effect and Ballistica");
+}
+
+// Java (:140). The effect seam.
+void Wand::onHit(actors::Char* attacker, actors::Char* defender,
+                 int32_t damage) {
+	(void)attacker;
+	(void)defender;
+	(void)damage;
+	unportedMethod("Wand::onHit", "the wand effect, MagesStaff and Char");
+}
+
+// Java (:142-148).
+float Wand::procChanceMultiplier(actors::Char& attacker) {
+	if (attacker.buff(kEmpoweredStrikeTrackerName) != nullptr) {
+		unportedMethod("Wand::procChanceMultiplier",
+		               "Talent.EmpoweredStrikeTracker");
+	}
+	return 1.0f;
+}
+
+// Java (:150-164).
+bool Wand::tryToZap(actors::hero::Hero* owner, int32_t target) {
+	(void)target;
+	if (owner == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Wand::tryToZap: owner is null (Java NPE'd at owner.buff, "
+			"Wand.java:152)");
+	}
+	if (owner->buff(kWildMagicTrackerName) == nullptr &&
+	    owner->buff(kMagicImmuneName) != nullptr) {
+		// GLog.w(Messages.get(this, "no_magic")) -- unported message log.
+		return false;
+	}
+	if (owner->buff(kWildMagicTrackerName) != nullptr ||
+	    curCharges >= chargesPerCast()) {
+		return true;
+	}
+	// GLog.w(Messages.get(this, "fizzles")) -- unported message log.
+	return false;
+}
+
+// Java (:166-179). LOUD STUB: Bag.
+bool Wand::collect(bags::Bag* container) {
+	// Item::collect is the loud stub that names the missing Bag machinery.
+	return Item::collect(container);
+}
+
+// Java (:181-183).
+void Wand::gainCharge(float amt) {
+	gainCharge(amt, false);
+}
+
+// Java (:185-193).
+void Wand::gainCharge(float amt, bool overcharge) {
+	partialCharge += amt;
+	while (partialCharge >= 1) {
+		if (overcharge) {
+			curCharges = std::min(maxCharges + static_cast<int>(amt),
+			                      curCharges + 1);
+		} else {
+			curCharges = std::min(maxCharges, curCharges + 1);
+		}
+		partialCharge--;
+		updateQuickslot();
+	}
+}
+
+// Java (:195-198).
+void Wand::charge(actors::Char* owner) {
+	if (owner == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Wand::charge: owner is null (Java NPE'd at "
+			"charger.attachTo, Wand.java:197)");
+	}
+	if (charger == nullptr) {
+		charger = spd::makeRef<Charger>(*this);
+	}
+	charger->attachTo(*owner);
+}
+
+// Java (:200-203).
+void Wand::charge(actors::Char* owner, float chargeScaleFactor) {
+	charge(owner);
+	charger->setScaleFactor(chargeScaleFactor);
+}
+
+// Java (:205-207).
+void Wand::wandProc(actors::Char& target, int32_t chargesUsed) {
+	wandProc(target, buffedLvl(), chargesUsed);
+}
+
+// Java (:209-244).
+void Wand::wandProc(actors::Char& target, int32_t wandLevel,
+                    int32_t chargesUsed) {
+	(void)target;
+	(void)wandLevel;
+	(void)chargesUsed;
+	unportedMethod("Wand::wandProc",
+	               "the Arcane Vision talent, TalismanOfForesight, SoulMark, "
+	               "GuidingLight and Hero subclasses");
+}
+
+// Java (:246-249).
+void Wand::onDetach() {
+	stopCharging();
+}
+
+// Java (:251-256).
+void Wand::stopCharging() {
+	if (charger != nullptr) {
+		charger->detach();
+		charger = nullptr;
+	}
+}
+
+// Java (:258-262).
+Item& Wand::level(int32_t value) {
+	Item::level(value);
+	updateLevel();
+	return *this;
+}
+
+// Java (:264-273).
+Item& Wand::identify(bool byHero) {
+	curChargeKnown = true;
+	Item::identify(byHero);
+	updateQuickslot();
+	return *this;
+}
+
+// Java (:275-277).
+void Wand::setIDReady() {
+	usesLeftToID = -1;
+}
+
+// Java (:279-281).
+bool Wand::readyToIdentify() {
+	return !isIdentified() && usesLeftToID <= 0;
+}
+
+// Java (:283-289).
+void Wand::onHeroGainExp(float levelPercent, actors::hero::Hero* hero) {
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Wand::onHeroGainExp: hero is null (Java NPE'd in "
+			"Talent.itemIDSpeedFactor, Wand.java:284)");
+	}
+	levelPercent *= actors::hero::talent::itemIDSpeedFactor(*hero, *this);
+	if (!isIdentified() && availableUsesToID <= 5.0f) {
+		// Gains enough uses to ID over 1 level.
+		availableUsesToID = std::min(5.0f, availableUsesToID + levelPercent * 5.0f);
+	}
+}
+
+// Java (:291-314).
+spd::String Wand::info() {
+	spd::String desc = Item::info();
+
+	desc = desc + spd::String("\n\n") + statsDesc();
+
+	if (resinBonus == 1) {
+		desc = desc + spd::String("\n\n") +
+		       messages::Messages::get(staticMessageClass(), "resin_one");
+	} else if (resinBonus > 1) {
+		desc = desc +
+		       spd::String("\n\n") +
+		       messages::Messages::get(staticMessageClass(), "resin_many",
+		                               resinBonus);
+	}
+
+	if (cursed && cursedKnown) {
+		desc = desc + spd::String("\n\n") +
+		       messages::Messages::get(staticMessageClass(), "cursed");
+	} else if (!isIdentified() && cursedKnown) {
+		desc = desc + spd::String("\n\n") +
+		       messages::Messages::get(staticMessageClass(), "not_cursed");
+	}
+
+	if (Dungeon::hero != nullptr &&
+	    Dungeon::hero->subClass == actors::hero::HeroSubClass::BATTLEMAGE) {
+		desc = desc + spd::String("\n\n") +
+		       messages::Messages::get(messageClass(), "bmage_desc");
+	}
+	return desc;
+}
+
+// Java (:316-318).
+spd::String Wand::statsDesc() {
+	return messages::Messages::get(messageClass(), "stats_desc");
+}
+
+// Java (:320-330).
+spd::String Wand::upgradeStat1(int32_t level) {
+	(void)level;
+	return spd::String();
+}
+
+spd::String Wand::upgradeStat2(int32_t level) {
+	(void)level;
+	return spd::String();
+}
+
+spd::String Wand::upgradeStat3(int32_t level) {
+	(void)level;
+	return spd::String();
+}
+
+// Java (:332-335).
+bool Wand::isIdentified() {
+	return Item::isIdentified() && curChargeKnown;
+}
+
+// Java (:337-344).
+spd::String Wand::status() {
+	if (levelKnown) {
+		return spd::String(curChargeKnown ? std::to_string(curCharges) : "?") +
+		       "/" + spd::String(std::to_string(maxCharges));
+	}
+	return spd::String();
+}
+
+// Java (:346-356). Java's method mutates curseInfusionBonus; Item::level() is
+// const in the port, so the reset happens through a documented const_cast.
+int Wand::level() const {
+	Wand* const self = const_cast<Wand*>(this);
+	if (!cursed && curseInfusionBonus) {
+		self->curseInfusionBonus = false;
+		self->updateLevel();
+	}
+	int lvl = Item::level();
+	if (curseInfusionBonus) {
+		lvl += 1 + lvl / 6;
+	}
+	lvl += resinBonus;
+	return lvl;
+}
+
+// Java (:358-376).
+Item& Wand::upgrade() {
+	Item::upgrade();
+	if (com::watabou::utils::Random::Int(3) == 0) {
+		cursed = false;
+	}
+	if (resinBonus > 0) {
+		resinBonus--;
+	}
+	updateLevel();
+	curCharges = std::min(curCharges + 1, maxCharges);
+	updateQuickslot();
+	return *this;
+}
+
+// Java (:378-386).
+Item& Wand::degrade() {
+	Item::degrade();
+	updateLevel();
+	updateQuickslot();
+	return *this;
+}
+
+// Java (:388-426).
+int Wand::buffedLvl() {
+	int lvl = Item::buffedLvl();
+	if (charger != nullptr && charger->target != nullptr) {
+		actors::Char* const target = charger->target;
+		if (Dungeon::hero != nullptr && target == Dungeon::hero.get() &&
+		    !Dungeon::hero->belongings.contains(this) &&
+		    target->buff("com.shatteredpixel.shatteredpixeldungeon.actors."
+		                 "buffs.Degrade") != nullptr) {
+			unportedMethod("Wand::buffedLvl", "Degrade");
+		}
+		if (target->buff(kScrollEmpowerName) != nullptr) {
+			unportedMethod("Wand::buffedLvl", "ScrollEmpower");
+		}
+		if (curCharges == 1 && std::strcmp(target->javaClassName(), kHeroName) == 0 &&
+		    static_cast<actors::hero::Hero*>(target)
+		        ->hasTalent(actors::hero::Talent::DESPERATE_POWER)) {
+			lvl += static_cast<actors::hero::Hero*>(target)
+			           ->pointsInTalent(actors::hero::Talent::DESPERATE_POWER);
+		}
+		if (target->buff(kWildMagicTrackerName) != nullptr) {
+			unportedMethod("Wand::buffedLvl", "WildMagic");
+		}
+		if (target->buff(kMagicChargeName) != nullptr) {
+			unportedMethod("Wand::buffedLvl", "WandOfMagicMissile.MagicCharge");
+		}
+	}
+	return lvl;
+}
+
+// Java (:428-431).
+void Wand::updateLevel() {
+	maxCharges = std::min(initialCharges() + level(), 10);
+	curCharges = std::min(curCharges, maxCharges);
+}
+
+// Java (:433-435).
+int Wand::initialCharges() {
+	return 2;
+}
+
+// Java (:437-439).
+int Wand::chargesPerCast() {
+	return 1;
+}
+
+// Java (:441-448). The effect seam.
+void Wand::fx() {
+	unportedMethod("Wand::fx", "MagicMissile, the hero sprite and Sample");
+}
+
+// Java (:450-456). The effect seam.
+void Wand::staffFx() {
+	unportedMethod("Wand::staffFx", "MagesStaff.StaffParticle");
+}
+
+// Java (:458-544). PARTIAL -- see Wand.h.
+void Wand::wandUsed() {
+	if (curUser == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Wand::wandUsed: curUser is null (Java NPE'd at "
+			"Dungeon.hero, Wand.java:460)");
+	}
+	if (!isIdentified()) {
+		actors::hero::Hero& hero = *curUser;
+		const float uses =
+			std::min(availableUsesToID,
+			         actors::hero::talent::itemIDSpeedFactor(hero, *this));
+		availableUsesToID -= uses;
+		usesLeftToID -= uses;
+		if (usesLeftToID <= 0 ||
+		    hero.pointsInTalent(actors::hero::Talent::SCHOLARS_INTUITION) == 2) {
+			// ShardOfOblivion::passiveIDDisabled() is false with no trinket
+			// equipped (the trinket is unported).
+			identify();
+			// GLog.p(Messages.get(Wand.class, "identify")) and
+			// Badges.validateItemLevelAquired(this) are unported.
+			unportedMethod("Wand::wandUsed(identify)", "GLog and Badges");
+		}
+	}
+
+	// Java (:480-487): the staff barrier branch.
+	if (charger != nullptr && charger->target == curUser &&
+	    !curUser->belongings.contains(this) &&
+	    curUser->hasTalent(actors::hero::Talent::EXCESS_CHARGE) &&
+	    curCharges >= maxCharges) {
+		unportedMethod("Wand::wandUsed(excess charge)", "Barrier");
+	}
+
+	curCharges -= cursed ? 1 : chargesPerCast();
+
+	// Java (:491-538): the MagicCharge/ScrollEmpower/talent tail. Every
+	// branch is gated on a class this build has not ported; refuse if one
+	// could run rather than silently skipping its effect.
+	if (curUser->buff(kMagicChargeName) != nullptr ||
+	    curUser->buff(kScrollEmpowerName) != nullptr) {
+		unportedMethod("Wand::wandUsed(buff tail)",
+		               "MagicCharge and ScrollEmpower");
+	}
+	if (curUser->hasTalent(actors::hero::Talent::EMPOWERED_STRIKE) ||
+	    curUser->hasTalent(actors::hero::Talent::LINGERING_MAGIC) ||
+	    curUser->hasTalent(actors::hero::Talent::DIVINE_SENSE) ||
+	    curUser->hasTalent(actors::hero::Talent::CLEANSE)) {
+		unportedMethod("Wand::wandUsed(talent tail)",
+		               "EmpoweredStrikeTracker, LingeringMagicTracker, "
+		               "DivineSense and the Cleanse flare");
+	}
+
+	actors::buffs::Invisibility::dispel();
+	updateQuickslot();
+	curUser->spendAndNext(kTimeToZap);
+}
+
+// Java (:546-567).
+Item& Wand::random() {
+	// +0: 66.67% (2/3), +1: 26.67% (4/15), +2: 6.67% (1/15).
+	int n = 0;
+	if (com::watabou::utils::Random::Int(3) == 0) {
+		n++;
+		if (com::watabou::utils::Random::Int(5) == 0) {
+			n++;
+		}
+	}
+	level(n);
+	curCharges += n;
+
+	// 30% chance to be cursed.
+	if (com::watabou::utils::Random::Float() < 0.3f) {
+		cursed = true;
+	}
+	return *this;
+}
+
+// Java (:576-593).
+int Wand::value() {
+	int price = 75;
+	if (cursed && cursedKnown) {
+		price /= 2;
+	}
+	if (levelKnown) {
+		if (level() > 0) {
+			price *= (level() + 1);
+		} else if (level() < 0) {
+			price /= (1 - level());
+		}
+	}
+	if (price < 1) {
+		price = 1;
+	}
+	return price;
+}
+
+// Java (:603-613).
+void Wand::storeInBundle(spd::Bundle& bundle) const {
+	Item::storeInBundle(bundle);
+	bundle.putFloat(kUsesLeftToID, usesLeftToID);
+	bundle.putFloat(kAvailableUses, availableUsesToID);
+	bundle.putInt(kCurCharges, curCharges);
+	bundle.putBool(kCurChargeKnown, curChargeKnown);
+	bundle.putFloat(kPartialCharge, partialCharge);
+	bundle.putBool(kCurseInfusionBonus, curseInfusionBonus);
+	bundle.putInt(kResinBonus, resinBonus);
+}
+
+// Java (:615-628).
+void Wand::restoreFromBundle(spd::Bundle& bundle) {
+	Item::restoreFromBundle(bundle);
+	usesLeftToID = bundle.getFloat(kUsesLeftToID);
+	// Java quirk, kept: availableUsesToID is stored as a float and read back
+	// with getInt (Wand.java:618-619).
+	availableUsesToID = static_cast<float>(bundle.getInt(kAvailableUses));
+	curseInfusionBonus = bundle.getBoolean(kCurseInfusionBonus);
+	resinBonus = bundle.getInt(kResinBonus);
+
+	updateLevel();
+
+	curCharges = bundle.getInt(kCurCharges);
+	curChargeKnown = bundle.getBoolean(kCurChargeKnown);
+	partialCharge = bundle.getFloat(kPartialCharge);
+}
+
+// Java (:630-635).
+void Wand::reset() {
+	Item::reset();
+	usesLeftToID = 10.0f;
+	availableUsesToID = 5.0f;
+}
+
+// Java (:637-640).
+int Wand::collisionProperties(int32_t target) {
+	(void)target;
+	if (cursed) {
+		return mechanics::Ballistica::MAGIC_BOLT;
+	}
+	return collisionProperties_;
+}
+
+// ---------------------------------------------------------------------------
+// PlaceHolder (:642-661)
+// ---------------------------------------------------------------------------
+
+// Java (:644-646): `{ image = ItemSpriteSheet.WAND_HOLDER; }`.
+Wand::PlaceHolder::PlaceHolder() {
+	// image = ItemSpriteSheet.WAND_HOLDER -- unported asset id.
+}
+
+// Java (:648-651).
+bool Wand::PlaceHolder::isSimilar(const Item& item) const {
+	return item.isInstanceOf(kName);
+}
+
+// Java (:653-654).
+void Wand::PlaceHolder::onZap() {}
+
+void Wand::PlaceHolder::onHit(actors::Char* attacker, actors::Char* defender,
+                              int32_t damage) {
+	(void)attacker;
+	(void)defender;
+	(void)damage;
+}
+
+// Java (:656-660).
+spd::String Wand::PlaceHolder::info() {
+	return spd::String();
+}
+
+const char* Wand::PlaceHolder::javaClassName() const {
+	return kPlaceHolderName;
+}
+
+const messages::MessageClass* Wand::PlaceHolder::staticMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                  nullptr};
+	static const messages::MessageClass kItemClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.Item", &kObjectClass};
+	static const messages::MessageClass kWandClass{kName, &kItemClass};
+	static const messages::MessageClass kPlaceHolderClass{kPlaceHolderName,
+	                                                      &kWandClass};
+	return &kPlaceHolderClass;
+}
+
+const messages::MessageClass* Wand::PlaceHolder::messageClass() const {
+	return staticMessageClass();
+}
+
+bool Wand::PlaceHolder::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kPlaceHolderName) == 0 ||
+	       Wand::isInstanceOf(javaClassName);
+}
+
+// ---------------------------------------------------------------------------
+// Charger (:801-892)
+// ---------------------------------------------------------------------------
+
+// Java (:803-809): the constants and scalingFactor's default are in the header.
+Wand::Charger::Charger(Wand& wand) : wand_(&wand) {}
+
+// Java (:811-821).
+bool Wand::Charger::attachTo(actors::Char& target) {
+	if (actors::buffs::Buff::attachTo(target)) {
+		// if loading in and the hero has partially spent a turn, delay 1 turn.
+		if (std::strcmp(target.javaClassName(), kHeroName) == 0 && Dungeon::hero == nullptr &&
+		    cooldown() == 0 && target.cooldown() > 0) {
+			spend(TICK);
+		}
+		return true;
+	}
+	return false;
+}
+
+// Java (:823-841).
+bool Wand::Charger::act() {
+	Wand& w = *wand_;
+	if (w.curCharges < w.maxCharges &&
+	    target != nullptr && target->buff(kMagicImmuneName) == nullptr) {
+		recharge();
+	}
+	while (w.partialCharge >= 1 && w.curCharges < w.maxCharges) {
+		w.partialCharge--;
+		w.curCharges++;
+		Wand::updateQuickslot();
+	}
+	if (w.curCharges == w.maxCharges) {
+		w.partialCharge = 0;
+	}
+	spend(TICK);
+	return true;
+}
+
+// Java (:843-868). LOUD STUB: Regeneration, RingOfEnergy, the Light Reading
+// talent and the Recharging buff.
+void Wand::Charger::recharge() {
+	unportedMethod("Wand::Charger::recharge",
+	               "Regeneration, RingOfEnergy and the Recharging buff");
+}
+
+// Java (:870-872).
+Wand& Wand::Charger::wand() {
+	return *wand_;
+}
+
+// Java (:874-887).
+void Wand::Charger::gainCharge(float charge) {
+	Wand& w = *wand_;
+	if (w.curCharges < w.maxCharges) {
+		w.partialCharge += charge;
+		while (w.partialCharge >= 1.0f) {
+			w.curCharges++;
+			w.partialCharge--;
+		}
+		if (w.curCharges >= w.maxCharges) {
+			w.partialCharge = 0;
+			w.curCharges = w.maxCharges;
+		}
+		Wand::updateQuickslot();
+	}
+}
+
+// Java (:889-891).
+void Wand::Charger::setScaleFactor(float value) {
+	scalingFactor = value;
+}
+
+// ---------------------------------------------------------------------------
+// -fno-rtti / Messages seams.
+// ---------------------------------------------------------------------------
+
+const char* Wand::javaClassName() const {
+	return kName;
+}
+
+const messages::MessageClass* Wand::staticMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                  nullptr};
+	static const messages::MessageClass kItemClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.Item", &kObjectClass};
+	static const messages::MessageClass kWandClass{kName, &kItemClass};
+	return &kWandClass;
+}
+
+const messages::MessageClass* Wand::messageClass() const {
+	return staticMessageClass();
+}
+
+bool Wand::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kName) == 0 ||
+	       Item::isInstanceOf(javaClassName);
+}
+
+// The registry drops its unportedClass() stub for these names when these
+// registrations exist (tools/gen_class_registry.py). Charger is NOT
+// registered: it needs its enclosing Wand to construct, so the registry
+// cannot build it (a save holding one refuses, documented in Wand.h).
+namespace {
+
+const bool kRegisteredWand = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand", Wand);
+const bool kRegisteredPlaceHolder = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand$PlaceHolder",
+	Wand::PlaceHolder);
+
+}  // namespace
+
+}  // namespace wands
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

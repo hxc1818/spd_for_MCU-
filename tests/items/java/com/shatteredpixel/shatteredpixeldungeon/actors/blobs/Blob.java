@@ -4,7 +4,11 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.blobs;
 
 public class Blob {
-    public static Blob seed(int pos, int amount, Class<? extends Blob> type) {
+    public int volume;
+
+    public static <T extends Blob> T seed(int pos, int amount, Class<T> type) {
         return null;
     }
+
+    public void clear(int cell) { }
 }

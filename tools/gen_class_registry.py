@@ -89,6 +89,22 @@ HAND_REGISTERED_RES = (
     re.compile(r'\bregisterClass\s*\(\s*\{\s*"((?:[^"\\]|\\.)*)"'),
 )
 
+# A long Java name may be emitted as adjacent C++ string literals (the item
+# converter wraps at '.' boundaries). Java concatenates them; the scanners
+# must too, or a wrapped registration reads as a truncated class name.
+ADJACENT_LITERAL_RE = re.compile(r'\s*"((?:[^"\\]|\\.)*)"')
+
+
+def join_adjacent_literals(text: str, end: int) -> str:
+    """The literal pieces directly following text[end], whitespace-separated."""
+    out = ''
+    while True:
+        m = ADJACENT_LITERAL_RE.match(text, end)
+        if not m:
+            return out
+        out += m.group(1)
+        end = m.end()
+
 
 # ---------------------------------------------------------------------------
 # Lexical helpers
@@ -656,7 +672,7 @@ def collect_hand_registered() -> set[str]:
                 continue
             for rx in HAND_REGISTERED_RES:
                 for m in rx.finditer(text):
-                    name = m.group(1)
+                    name = m.group(1) + join_adjacent_literals(text, m.end())
                     if name:  # a negative-test registration of "" is noise
                         names.add(name)
     return names

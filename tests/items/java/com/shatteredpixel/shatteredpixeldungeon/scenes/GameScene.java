@@ -6,4 +6,7 @@ package com.shatteredpixel.shatteredpixeldungeon.scenes;
 public class GameScene {
     public static void add(Object actor) { }
     public static void flash(int color) { }
+    public static void updateMap(int cell) { }
+    public static void discoverTile(int cell, int terrain) { }
+    public static void updateFog() { }
 }

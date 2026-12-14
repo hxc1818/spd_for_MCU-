@@ -25,9 +25,9 @@
 //   KindOfWeapon secondWep secondWep_       KindOfWeapon secondWep()
 //
 // SLOT TYPES: weapon/armor/thrownWeapon/abilityWeapon/secondWep hold the
-// ported item bases (KindOfWeapon, Armor). Artifact/KindofMisc/Ring are
-// unported, so their slots are Refs to forward-declared classes: always empty
-// in this build. Touching one when it is non-null is a loud refusal (the
+// ported item bases (KindOfWeapon, Armor). KindofMisc and Ring are ported too;
+// Artifact is not, so its slot is a Ref to a forward-declared class: always
+// empty in this build. Touching it when non-null is a loud refusal (the
 // accessor's keptThroughLostInventory() cannot be called on an incomplete
 // type); the iterator refuses a non-null one for the same reason.
 //
@@ -70,7 +70,9 @@ namespace items {
 class Item;
 class Artifact;
 class KindofMisc;
+namespace rings {
 class Ring;
+}  // namespace rings
 }  // namespace items
 
 namespace actors {
@@ -87,7 +89,7 @@ public:
 	spd::Ref<items::armor::Armor> armor_;
 	spd::Ref<items::Artifact> artifact_;
 	spd::Ref<items::KindofMisc> misc_;
-	spd::Ref<items::Ring> ring_;
+	spd::Ref<items::rings::Ring> ring_;
 
 	// used when thrown weapons temporarily become the current weapon
 	spd::Ref<items::KindOfWeapon> thrownWeapon;
@@ -110,7 +112,7 @@ public:
 	spd::Ref<items::armor::Armor> armor() const;
 	spd::Ref<items::Artifact> artifact() const;
 	spd::Ref<items::KindofMisc> misc() const;
-	spd::Ref<items::Ring> ring() const;
+	spd::Ref<items::rings::Ring> ring() const;
 	spd::Ref<items::KindOfWeapon> secondWep() const;
 
 	// Java (:254-267). The generic <T extends Item> is the caller's

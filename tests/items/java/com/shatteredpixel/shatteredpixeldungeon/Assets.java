@@ -22,5 +22,10 @@ public class Assets {
         public static final String LULLABY = "lullaby";
         public static final String TELEPORT = "teleport";
         public static final String SECRET = "secret";
+        public static final String ZAP = "zap";
+        public static final String RAY = "ray";
+        public static final String LIGHTNING = "lightning";
+        public static final String HIT_MAGIC = "hit_magic";
+        public static final String HIT_STRONG = "hit_strong";
     }
 }

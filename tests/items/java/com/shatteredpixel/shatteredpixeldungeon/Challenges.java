@@ -5,4 +5,5 @@ package com.shatteredpixel.shatteredpixeldungeon;
 
 public class Challenges {
     public static final Object NO_ARMOR = new Object();
+    public static final int DARKNESS = 1;
 }
