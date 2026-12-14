@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -95,10 +96,6 @@ constexpr const char* LEVEL = "lvl";
 constexpr const char* EXPERIENCE = "exp";
 constexpr const char* HTBOOST = "htboost";
 
-// Talent.java:1144-1146
-constexpr const char* TALENT_TIER = "talents_tier_";
-constexpr const char* REPLACEMENTS = "replacements";
-
 // Java: Hero.class.getName() -- the registry key.
 constexpr const char* kJavaClassName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
@@ -155,11 +152,10 @@ void Hero::updateHT(bool boostHP) {
 	HP = std::min(HP, HT);
 }
 
-// Java: public int STR() (:277-292). With no gear, no buffs and no talents the
-// Java sum is exactly STR: RingOfMight's bonus needs a ring (refused when one
-// exists), AdrenalineSurge's boost is a buff (refused when attached), and the
-// STRONGMAN talent cannot exist in this build (restore refuses talent data, and
-// pointsInTalent answers the empty map's 0).
+// Java: public int STR() (:277-292). RingOfMight's bonus needs a ring
+// (refused when one exists) and AdrenalineSurge's boost is a buff (refused
+// when attached); the STRONGMAN talent is real now and adds Java's exact
+// floor(STR * (0.03 + 0.05*points)).
 int32_t Hero::STR() const {
 	int32_t strBonus = 0;
 
@@ -169,6 +165,15 @@ int32_t Hero::STR() const {
 
 	if (buff(kAdrenalineSurge) != nullptr) {
 		unportedMethod("Hero::STR(AdrenalineSurge)", "AdrenalineSurge");
+	}
+
+	if (hasTalent(Talent::STRONGMAN)) {
+		// Java: (int)Math.floor(STR * (0.03f + 0.05f*points)). The cast
+		// saturates in Java; Math::toInt is the port's saturating conversion.
+		strBonus += Math::toInt(Math::floor(
+			static_cast<float>(STR_) *
+			(0.03f +
+			 0.05f * static_cast<float>(pointsInTalent(Talent::STRONGMAN)))));
 	}
 
 	return STR_ + strBonus;
@@ -184,14 +189,17 @@ void Hero::storeInBundle(spd::Bundle& bundle) const {
 	bundle.putEnum(CLASS, HERO_CLASS_NAMES, static_cast<int>(heroClass));
 	bundle.putEnum(SUBCLASS, HERO_SUB_CLASS_NAMES, static_cast<int>(subClass));
 
+	// Java: bundle.put(ABILITY, armorAbility); -- Bundle::put writes nothing
+	// for a null Bundlable, exactly Java's org.json put(key, null).
 	if (armorAbility != nullptr) {
-		unportedMethod("Hero::storeInBundle(armorAbility)", "ArmorAbility");
+		bundle.putBundlable(ABILITY, armorAbility.get());
 	}
 
-	// Java: Talent.storeTalentsInBundle(bundle, this) (:1146-1167). Talent is
-	// unported and no talent state exists in this build, so nothing is
-	// written; restoreFromBundle() refuses a bundle that carries real talent
-	// points (an empty tier object is accepted).
+	// Java: Talent.storeTalentsInBundle(bundle, this) (:1146-1167). Java's
+	// method clamps over-max points back into the hero's map; Bundlable's
+	// store is const here, so the mutation is an explicit const_cast, not a
+	// dropped side effect (Talent.cpp).
+	talent::storeTalentsInBundle(bundle, const_cast<Hero&>(*this));
 
 	bundle.putInt(ATTACK, attackSkill_);
 	bundle.putInt(DEFENSE, defenseSkill_);
@@ -221,29 +229,16 @@ void Hero::restoreFromBundle(spd::Bundle& bundle) {
 	subClass = static_cast<HeroSubClass>(
 		bundle.getEnum(SUBCLASS, HERO_SUB_CLASS_NAMES, HERO_SUB_CLASS_COUNT));
 
+	// Java: armorAbility = (ArmorAbility)bundle.get(ABILITY); (:335). A real
+	// ability object aborts in Bundle::get (the concrete class is unported);
+	// a missing/null entry leaves the slot empty, exactly Java.
 	if (bundle.contains(ABILITY)) {
-		unportedMethod("Hero::restoreFromBundle(armorAbility)", "ArmorAbility");
+		armorAbility = spd::Ref<abilities::ArmorAbility>(
+			static_cast<abilities::ArmorAbility*>(bundle.get(ABILITY)));
 	}
 
-	// Java: Talent.restoreTalentsFromBundle(bundle, this) (:1179-1221) --
-	// refuses only when the save actually carries talent points/replacements;
-	// an empty tier bundle is Java's no-op path.
-	for (int32_t tier = 1; tier <= 4; ++tier) {
-		const std::string key = std::string(TALENT_TIER) + std::to_string(tier);
-		if (bundle.contains(key.c_str())) {
-			const spd::Bundle tierBundle = bundle.getBundle(key.c_str());
-			if (!tierBundle.getKeys().empty()) {
-				unportedMethod("Hero::restoreFromBundle(talents)", "Talent");
-			}
-		}
-	}
-	if (bundle.contains(REPLACEMENTS)) {
-		const spd::Bundle replacements = bundle.getBundle(REPLACEMENTS);
-		if (!replacements.getKeys().empty()) {
-			unportedMethod("Hero::restoreFromBundle(metamorphedTalents)",
-			               "Talent");
-		}
-	}
+	// Java: Talent.restoreTalentsFromBundle(bundle, this) (:336).
+	talent::restoreTalentsFromBundle(bundle, *this);
 
 	attackSkill_ = bundle.getInt(ATTACK);
 	defenseSkill_ = bundle.getInt(DEFENSE);
@@ -264,18 +259,77 @@ void Hero::preview(spd::Bundle& bundle) {
 }
 
 // ---------------------------------------------------------------------------
-// Talents (:367-420) -- SEAM.
+// Talents (:367-420).
 // ---------------------------------------------------------------------------
 
-bool Hero::hasTalent(const char* talentName) {
-	return pointsInTalent(talentName) > 0;
+bool Hero::hasTalent(Talent talent) const {
+	return pointsInTalent(talent) > 0;
 }
 
-// Talent is unported and no talent state can exist in this build (the save
-// layer refuses one), so Java's answer over the empty talent map -- 0 for any
-// talent -- is exact, not a guess.
-int32_t Hero::pointsInTalent(const char* talentName) {
-	(void)talentName;
+// Java (:371-379): the first tier map that lists the talent wins.
+int32_t Hero::pointsInTalent(Talent talent) const {
+	for (int32_t i = 0; i < talents.size(); ++i) {
+		const spd::LinkedHashMap<Talent, int32_t>& tier = talents.get(i);
+		for (const Talent f : tier.keySet()) {
+			if (f == talent) return tier.get(f);
+		}
+	}
+	return 0;
+}
+
+// Java (:381-389): the Java loop increments the talent in EVERY tier that
+// lists it (only one ever does), then runs the upgrade hook.
+void Hero::upgradeTalent(Talent talent) {
+	for (int32_t i = 0; i < talents.size(); ++i) {
+		spd::LinkedHashMap<Talent, int32_t>& tier = talents.get(i);
+		for (const Talent f : tier.keySet()) {
+			if (f == talent) tier.put(talent, tier.get(talent) + 1);
+		}
+	}
+	talent::onTalentUpgraded(*this, talent);
+}
+
+// Java (:391-397).
+int32_t Hero::talentPointsSpent(int32_t tier) const {
+	int32_t total = 0;
+	for (const int32_t i : talents.get(tier - 1).values()) {
+		total += i;
+	}
+	return total;
+}
+
+// Java (:399-407).
+int32_t Hero::talentPointsAvailable(int32_t tier) const {
+	const int32_t* const thresholds = talent::TALENT_TIER_LEVEL_THRESHOLDS;
+	if (lvl < (thresholds[tier] - 1) ||
+	    (tier == 3 && subClass == HeroSubClass::NONE) ||
+	    (tier == 4 && armorAbility == nullptr)) {
+		return 0;
+	} else if (lvl >= thresholds[tier + 1]) {
+		return thresholds[tier + 1] - thresholds[tier] -
+		       talentPointsSpent(tier) + bonusTalentPoints(tier);
+	} else {
+		return 1 + lvl - thresholds[tier] - talentPointsSpent(tier) +
+		       bonusTalentPoints(tier);
+	}
+}
+
+// Java (:409-419). The Divine Inspiration tracker is unported: with one
+// attached the isBoosted() read cannot be answered, so it refuses; otherwise
+// Java's answer is 0.
+int32_t Hero::bonusTalentPoints(int32_t tier) const {
+	const int32_t* const thresholds = talent::TALENT_TIER_LEVEL_THRESHOLDS;
+	if (lvl < (thresholds[tier] - 1) ||
+	    (tier == 3 && subClass == HeroSubClass::NONE) ||
+	    (tier == 4 && armorAbility == nullptr)) {
+		return 0;
+	}
+	if (buff("com.shatteredpixel.shatteredpixeldungeon.items.potions."
+	         "exotic.PotionOfDivineInspiration$DivineInspirationTracker") !=
+	    nullptr) {
+		unportedMethod("Hero::bonusTalentPoints",
+		               "PotionOfDivineInspiration$DivineInspirationTracker");
+	}
 	return 0;
 }
 
@@ -848,10 +902,20 @@ void Hero::earnExp(int32_t amount, const char* sourceClassName) {
 			it.next()->onHeroGainExp(percent, this);
 		}
 		// Java (:2049-2066): three talent furrow counters.
-		if (buff("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$RejuvenatingStepsFurrow") !=
-		    nullptr) {
-			unportedMethod("Hero::earnExp(RejuvenatingStepsFurrow)",
-			               "Talent$RejuvenatingStepsFurrow");
+		// Java (:2049-2055): the rejuvenating-steps furrow counter is ported
+		// (Talent.h), so this part is real.
+		if (buff("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+		         "RejuvenatingStepsFurrow") != nullptr) {
+			const spd::Ref<buffs::Buff> furrow = buff(
+				"com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+				"Talent$RejuvenatingStepsFurrow");
+			const spd::Ref<talent::RejuvenatingStepsFurrow> counter =
+				std::static_pointer_cast<talent::RejuvenatingStepsFurrow>(
+					furrow);
+			counter->countDown(percent * 200.0f);
+			if (counter->count() <= 0.0f) {
+				counter->detach();
+			}
 		}
 		if (buff("com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.ElementalStrike$ElementalStrikeFurrowCounter") !=
 		    nullptr) {
@@ -869,11 +933,11 @@ void Hero::earnExp(int32_t amount, const char* sourceClassName) {
 	while (exp >= maxExp()) {
 		exp -= maxExp();
 
-		if (buff(kWandPreservationCounter) != nullptr) {
-			// Java detaches it only at talent level 2; the talent state is
-			// unrepresentable, so any attached counter refuses.
-			unportedMethod("Hero::earnExp(WandPreservationCounter)",
-			               "Talent::WAND_PRESERVATION");
+		// Java (:2073-2076): the counter is detached only at WAND_PRESERVATION
+		// level 2; the talent state is real now.
+		if (buff(kWandPreservationCounter) != nullptr &&
+		    pointsInTalent(Talent::WAND_PRESERVATION) == 2) {
+			buff(kWandPreservationCounter)->detach();
 		}
 
 		if (lvl < MAX_LEVEL) {
@@ -1098,14 +1162,26 @@ bool Hero::shoot(Char* enemy, items::KindOfWeapon* wep) {
 void Hero::rest(bool fullRest) {
 	spendAndNextConstant(TIME_TO_REST);
 
-	// Java: the HOLD_FAST and PATIENT_STRIKE talent blocks. No talent state
-	// exists (pointsInTalent is always 0), so both conditions are false --
-	// exactly Java without those talents.
-	if (hasTalent("HOLD_FAST")) {
+	// Java: the HOLD_FAST and PATIENT_STRIKE talent blocks.
+	if (hasTalent(Talent::HOLD_FAST)) {
+		// Java: if (heroClass != WARRIOR || buff(WarriorShield) != null)
+		// Buff.affect(this, HoldFast.class).pos = pos;
 		unportedMethod("Hero::rest(HOLD_FAST)", "HoldFast and BrokenSeal");
 	}
-	if (hasTalent("PATIENT_STRIKE")) {
-		unportedMethod("Hero::rest(PATIENT_STRIKE)", "Talent$PatientStrikeTracker");
+	if (hasTalent(Talent::PATIENT_STRIKE)) {
+		// Java: Buff.affect(Dungeon.hero, PatientStrikeTracker.class).pos =
+		// Dungeon.hero.pos; -- the tracker is ported (Talent.h), Dungeon.hero
+		// is Java's dereference (NPE when absent).
+		if (!Dungeon::hero) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Hero::rest(): Dungeon.hero is null (Java NPEs at "
+				"Dungeon.hero.pos, Hero.java:1524)");
+		}
+		buffs::Buff::affect<talent::PatientStrikeTracker>(
+			Dungeon::hero, "com.shatteredpixel.shatteredpixeldungeon.actors."
+		                   "hero.Talent$PatientStrikeTracker")
+			->pos = Dungeon::hero->pos;
 	}
 
 	if (!fullRest) {

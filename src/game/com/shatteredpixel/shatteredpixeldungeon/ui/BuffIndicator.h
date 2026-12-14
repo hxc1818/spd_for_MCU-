@@ -22,11 +22,13 @@
 //   FORESIGHT   32  (Foresight)         VERTIGO     33  (Vertigo)
 //   RECHARGING  34  (Recharging)        LOCKED_FLOOR 35 (LockedFloor)
 //   CORRUPT     36  (Doom)              BLESS       37  (Bless)
-//   HASTE       41  (Haste/Stamina)     VULNERABLE  46  (Vulnerable)
-//   HEX         47  (Hex)               UPGRADE     50  (Adrenaline/...)
-//   ANKH        52  (Invulnerability)   TARGETED    54  (SwarmIntelTracker)
-//   INVERT_MARK 57  (SoulMark)          DAZE        70  (Daze)
-//   WAND        72  (WandEmpower)
+//   HASTE       41  (Haste/Stamina)     WEAPON      45  (Talent$ProvokedAnger
+//                                                       Tracker/...LingeringMagic)
+//   VULNERABLE  46  (Vulnerable)        HEX         47  (Hex)
+//   UPGRADE     50  (Adrenaline/...)    ANKH        52  (Invulnerability)
+//   TARGETED    54  (SwarmIntelTracker) INVERT_MARK 57  (SoulMark/...)
+//   DAZE        70  (Daze)             WAND        72  (WandEmpower)
+//   SPELL_FOOD  75  (Talent$SatiatedSpellsTracker)
 //
 // NOT PORTED (needs the noosa UI layer, which is a later batch):
 //   * the BuffIndicator noosa Component itself, its layout, and the
@@ -53,7 +55,6 @@ public:
 	// Java: public static final int NONE = 127; (:49). An icon id meaning
 	// "this buff draws nothing".
 	static constexpr int32_t NONE = 127;
-
 	// The constants with a ported reader. Values are BuffIndicator.java's.
 	static constexpr int32_t PARALYSIS = 4;
 	static constexpr int32_t TIME = 7;
@@ -71,6 +72,7 @@ public:
 	static constexpr int32_t CORRUPT = 36;
 	static constexpr int32_t BLESS = 37;
 	static constexpr int32_t HASTE = 41;
+	static constexpr int32_t WEAPON = 45;
 	static constexpr int32_t VULNERABLE = 46;
 	static constexpr int32_t HEX = 47;
 	static constexpr int32_t UPGRADE = 50;
@@ -80,6 +82,7 @@ public:
 	static constexpr int32_t INVERT_MARK = 57;
 	static constexpr int32_t DAZE = 70;
 	static constexpr int32_t WAND = 72;
+	static constexpr int32_t SPELL_FOOD = 75;
 };
 
 }  // namespace ui

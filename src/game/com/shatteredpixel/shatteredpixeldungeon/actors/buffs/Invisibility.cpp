@@ -8,6 +8,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -70,12 +71,18 @@ bool Invisibility::attachTo(Char& target) {
 				"Buff.affect(target, Preparation.class), Invisibility.java:50)",
 				kPreparation);
 		}
-		if (hero.hasTalent("PROTECTIVE_SHADOWS")) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Invisibility::attachTo(PROTECTIVE_SHADOWS): %s is not "
-				"ported (Invisibility.java:53)",
-				kProtectiveShadowsTracker);
+		if (hero.hasTalent(hero::Talent::PROTECTIVE_SHADOWS)) {
+			// Java (:52-54): Buff.affect(target, Talent.ProtectiveShadows
+			// Tracker.class). The tracker is ported (Talent.h); the Ref is
+			// Java's `target`.
+			if (target.weak_from_this().expired()) {
+				spd::throwJavaException(
+					"IllegalStateException",
+					"Invisibility::attachTo(PROTECTIVE_SHADOWS): the target "
+					"is not Ref-owned");
+			}
+			Buff::affect<hero::talent::ProtectiveShadowsTracker>(
+				target.shared_from_this(), kProtectiveShadowsTracker);
 		}
 	}
 	return true;

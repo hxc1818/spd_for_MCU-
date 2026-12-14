@@ -93,6 +93,38 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.WandEmpower
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness
 //     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$AggressiveBarrierCooldown
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$BountyHunterTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CachedRationsDropped
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CombinedEnergyAbilityTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CombinedLethalityAbilityTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CounterAbilityTacker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$DeadlyFollowupTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$EmpoweredStrikeTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$FollowupStrikeTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$ImprovisedProjectileCooldown
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LethalHasteCooldown
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LethalMomentumTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LingeringMagicTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LiquidAgilACCTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LiquidAgilEVATracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$NatureBerriesDropped
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$PatientStrikeTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$PreciseAssaultTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$ProtectiveShadowsTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$ProvokedAngerTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$RejuvenatingStepsCooldown
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$RejuvenatingStepsFurrow
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SatiatedSpellsTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SearingLightCooldown
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SeerShotCooldown
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SpiritBladesTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$StrikingWaveTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SuckerPunchTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SwiftEquipCooldown
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$VariedChargeTracker
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$WandPreservationCounter
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$WarriorFoodImmunity
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Crab
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll
 //     com.shatteredpixel.shatteredpixeldungeon.items.Heap
@@ -600,166 +632,6 @@ const bool kRegistered_0124 = spd::registerClassWithFactory(
 const bool kRegistered_0125 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$AggressiveBarrierCooldown (Talent.java:293)
-const bool kRegistered_0127 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$AggressiveBarrierCooldown",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$AggressiveBarrierCooldown"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$BountyHunterTracker (Talent.java:254)
-const bool kRegistered_0128 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$BountyHunterTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$BountyHunterTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CachedRationsDropped (Talent.java:585)
-const bool kRegistered_0129 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CachedRationsDropped",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CachedRationsDropped"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CombinedEnergyAbilityTracker (Talent.java:396)
-const bool kRegistered_0130 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CombinedEnergyAbilityTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CombinedEnergyAbilityTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CombinedLethalityAbilityTracker (Talent.java:393)
-const bool kRegistered_0131 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CombinedLethalityAbilityTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CombinedLethalityAbilityTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CounterAbilityTacker (Talent.java:415)
-const bool kRegistered_0132 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CounterAbilityTacker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$CounterAbilityTacker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$DeadlyFollowupTracker (Talent.java:354)
-const bool kRegistered_0133 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$DeadlyFollowupTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$DeadlyFollowupTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$EmpoweredStrikeTracker (Talent.java:213)
-const bool kRegistered_0134 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$EmpoweredStrikeTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$EmpoweredStrikeTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$FollowupStrikeTracker (Talent.java:942)
-const bool kRegistered_0135 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$FollowupStrikeTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$FollowupStrikeTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$ImprovisedProjectileCooldown (Talent.java:205)
-const bool kRegistered_0136 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$ImprovisedProjectileCooldown",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$ImprovisedProjectileCooldown"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LethalHasteCooldown (Talent.java:324)
-const bool kRegistered_0137 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LethalHasteCooldown",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LethalHasteCooldown"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LethalMomentumTracker (Talent.java:210)
-const bool kRegistered_0138 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LethalMomentumTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LethalMomentumTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LingeringMagicTracker (Talent.java:935)
-const bool kRegistered_0139 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LingeringMagicTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LingeringMagicTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LiquidAgilACCTracker (Talent.java:304)
-const bool kRegistered_0140 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LiquidAgilACCTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LiquidAgilACCTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LiquidAgilEVATracker (Talent.java:298)
-const bool kRegistered_0141 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LiquidAgilEVATracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$LiquidAgilEVATracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$NatureBerriesDropped (Talent.java:586)
-const bool kRegistered_0142 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$NatureBerriesDropped",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$NatureBerriesDropped"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$PatientStrikeTracker (Talent.java:267)
-const bool kRegistered_0143 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$PatientStrikeTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$PatientStrikeTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$PreciseAssaultTracker (Talent.java:372)
-const bool kRegistered_0144 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$PreciseAssaultTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$PreciseAssaultTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$ProtectiveShadowsTracker (Talent.java:217)
-const bool kRegistered_0145 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$ProtectiveShadowsTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$ProtectiveShadowsTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$ProvokedAngerTracker (Talent.java:929)
-const bool kRegistered_0146 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$ProvokedAngerTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$ProvokedAngerTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$RejuvenatingStepsCooldown (Talent.java:255)
-const bool kRegistered_0147 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$RejuvenatingStepsCooldown",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$RejuvenatingStepsCooldown"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$RejuvenatingStepsFurrow (Talent.java:260)
-const bool kRegistered_0148 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$RejuvenatingStepsFurrow",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$RejuvenatingStepsFurrow"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SatiatedSpellsTracker (Talent.java:416)
-const bool kRegistered_0149 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SatiatedSpellsTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SatiatedSpellsTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SearingLightCooldown (Talent.java:423)
-const bool kRegistered_0150 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SearingLightCooldown",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SearingLightCooldown"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SeerShotCooldown (Talent.java:261)
-const bool kRegistered_0151 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SeerShotCooldown",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SeerShotCooldown"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SpiritBladesTracker (Talent.java:266)
-const bool kRegistered_0152 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SpiritBladesTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SpiritBladesTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$StrikingWaveTracker (Talent.java:211)
-const bool kRegistered_0153 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$StrikingWaveTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$StrikingWaveTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SuckerPunchTracker (Talent.java:941)
-const bool kRegistered_0154 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SuckerPunchTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SuckerPunchTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SwiftEquipCooldown (Talent.java:329)
-const bool kRegistered_0155 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SwiftEquipCooldown",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$SwiftEquipCooldown"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$VariedChargeTracker (Talent.java:378)
-const bool kRegistered_0156 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$VariedChargeTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$VariedChargeTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$WandPreservationCounter (Talent.java:212)
-const bool kRegistered_0157 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$WandPreservationCounter",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$WandPreservationCounter"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$WarriorFoodImmunity (Talent.java:680)
-const bool kRegistered_0158 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$WarriorFoodImmunity",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$WarriorFoodImmunity"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.Ratmogrify (Ratmogrify.java:59)
 const bool kRegistered_0159 = spd::registerClassWithFactory(
