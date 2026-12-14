@@ -10,8 +10,19 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/RegularPainter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SpecialRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/generated_standard_rooms.generated.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -62,6 +73,19 @@ int64_t Dungeon::lastPlayed = 0;
 namespace {
 // SEAM: Dungeon.hero as a Char -- see Dungeon.h. Default: no hero.
 Dungeon::HeroCharProvider g_heroCharProvider = nullptr;
+
+// The RegularLevel newGame() built. Function-local so static initialisation
+// order cannot bite (the same reason LimitedDrops::values() is).
+spd::Ref<levels::RegularLevel>& starterLevelSlot() {
+	static spd::Ref<levels::RegularLevel> slot;
+	return slot;
+}
+
+// Dungeon.hero as a Char, installed by newGame(). Reads the static each call,
+// so it follows hero replacement and returns null after resetRun().
+actors::Char* currentHeroAsChar() {
+	return Dungeon::hero.get();
+}
 
 // Java: private static boolean[] passable; (:1025) -- one shared scratch
 // array, returned by findPassable and mutated by callers (Dungeon.flee).
@@ -247,9 +271,248 @@ void Dungeon::initSeed() {
 void Dungeon::init() {
 	unportedMethod(
 		"Dungeon::init",
-		"SPDSettings, Scroll/Potion/Ring init, SpecialRoom/SecretRoom, "
-		"Generator, Statistics::reset, Notes, the quickslot/toolbar UI, the "
-		"NPC quests, Hero and Badges");
+		"SPDSettings, Scroll/Potion/Ring init, Notes, the quickslot/toolbar "
+		"UI, the NPC quests, Hero::live and Badges (newGame() is the headless "
+		"subset)");
+}
+
+// ---------------------------------------------------------------------------
+// New game
+// ---------------------------------------------------------------------------
+namespace {
+
+namespace painters = levels::painters;
+namespace rooms = levels::rooms;
+namespace standard_rooms = levels::rooms::standard;
+namespace entrance_rooms = levels::rooms::standard::entrance;
+namespace exit_rooms = levels::rooms::standard::exit;
+namespace special_rooms = levels::rooms::special;
+namespace secret_rooms = levels::rooms::secret;
+
+// The starter floor's registry name. It is not a Java class: the real
+// SewerLevel is still an unported registry stub, so no real level name may be
+// claimed here. Saving a run is unported, so nothing ever restores this name.
+constexpr const char* STARTER_LEVEL_NAME =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.HeadlessStarterLevel";
+
+// RegularPainter without the optional decoration passes: their content
+// (patches, plants, traps, mobs) is unported. Water/grass keep Java's default
+// 0 fill and nTraps stays 0, so no unported pass is ever reached.
+class StarterPainter : public painters::RegularPainter {
+protected:
+	void decorate(levels::Level& level,
+	              spd::ArrayList<rooms::Room*>& roomList) override {
+		(void)level;
+		(void)roomList;
+	}
+};
+
+// A real RegularLevel for depth 1: the entrance and exit rooms are the ported
+// EntranceRoom/ExitRoom (their variant selectors fall back to the base class
+// while the concrete variants are unported), the rest are EmptyRoom, and no
+// special/secret room is created because none of the concrete ones is ported.
+class StarterLevel : public levels::RegularLevel {
+public:
+	const char* javaClassName() const override { return STARTER_LEVEL_NAME; }
+
+	// The starter floor is deliberately empty: Level::createMob() and the item
+	// tables are unported, so the base createMobs()/createItems() would abort.
+	void createMobs() override {}
+	void createItems() override {}
+
+protected:
+	RoomList initRooms() override {
+		RoomList list;
+		roomEntrance = spd::Ref<rooms::Room>(
+			entrance_rooms::EntranceRoom::createEntrance());
+		list.add(roomEntrance);
+		roomExit =
+			spd::Ref<rooms::Room>(exit_rooms::ExitRoom::createExit());
+		list.add(roomExit);
+		// Four plain rooms give the loop/figure-eight builder enough shape to
+		// place a connected floor (the stage test builds the same way).
+		for (int i = 0; i < 4; ++i) {
+			list.add(spd::makeRef<standard_rooms::EmptyRoom>());
+		}
+		return list;
+	}
+
+	spd::Ref<painters::Painter> painter() override {
+		return spd::makeRef<StarterPainter>();
+	}
+};
+
+}  // namespace
+
+// Java: the new game is HeroSelectScene -> InterlevelScene(DESCEND) ->
+// Dungeon.init() (:233-287) then newLevel() (:297-404) and
+// switchLevel(level, -1) (:464-518). The interactive screens, GamesInProgress
+// and the concrete SewerLevel are unported, so this composes the representable
+// part; every skipped system is named below.
+spd::Ref<levels::RegularLevel> Dungeon::newGame() {
+	return newGame(actors::hero::HeroClass::WARRIOR);
+}
+
+spd::Ref<levels::RegularLevel> Dungeon::newGame(
+	actors::hero::HeroClass heroClass) {
+	// initSeed() (:217-231) needs SPDSettings and DungeonSeed. A daily run or
+	// a custom seed cannot be honored, so refuse instead of silently using
+	// the wrong seed.
+	if (daily || dailyReplay) {
+		unportedMethod("Dungeon::newGame (daily run)",
+		               "SPDSettings::lastDaily and DungeonSeed");
+	}
+	if (!customSeedText.isEmpty()) {
+		unportedMethod("Dungeon::newGame (custom seed)",
+		               "DungeonSeed::convertFromText");
+	}
+
+	resetRun();
+
+	// Java (:235): initialVersion = version = Game.versionCode.
+	initialVersion = version = levels::Level::GAME_VERSION_CODE;
+	// Java (:237): mobsToChampion = 1;
+	mobsToChampion = 1.0f;
+	// Java (:236): challenges = SPDSettings.challenges(). The full SPDSettings
+	// is unported: Dungeon::challenges keeps the caller's value (0 = no
+	// challenges) and isChallenged() already reads it.
+
+	// Java (:240). clear() already ran in resetRun().
+	actors::Actor::resetNextID();
+
+	// Java (:243-254): Random.pushGenerator(seed+1) ... resetGenerators().
+	// A balanced push/pop preserves any caller generator already on the stack
+	// (seedForDepth uses the same discipline); seed+1 wraps like Java.
+	spd::game::com::watabou::utils::Random::pushGenerator(
+		static_cast<int64_t>(static_cast<uint64_t>(seed) + 1u));
+	// Java (:245-247): Scroll.initLabels(); Potion.initColors();
+	// Ring.initGems(); -- the three identification tables are unported (those
+	// classes keep Java's handler==null fallback).
+	// Java (:249-250): the room pools, both ported.
+	special_rooms::SpecialRoom::initForRun();
+	secret_rooms::SecretRoom::initForRun();
+	// Java (:252): Generator.fullReset(); ported.
+	items::Generator::fullReset();
+	spd::game::com::watabou::utils::Random::popGenerator();
+
+	// Java (:256). Statistics is ported; its GamesInProgress seam keeps the
+	// Java field default (false) while GamesInProgress is unported.
+	Statistics::reset();
+
+	// Java (:257): Notes.reset(); -- Notes is unported.
+	// Java (:259-261): quickslot.reset(); QuickSlotButton.reset();
+	// Toolbar.swappedQuickslots = false;
+	quickslot.reset();  // QuickSlotButton/Toolbar are unported UI.
+
+	// Java (:263-265). generatedLevels was cleared by resetRun().
+	depth = 1;
+	branch = 0;
+
+	// Java (:281-286): hero = new Hero(); hero.live(); Badges.reset();
+	// GamesInProgress.selectedClass.initHero(hero);
+	// Hero::live() (Regeneration/Hunger) and Badges are unported; the Hero
+	// constructor already sets HP/HT/STR and there are no buffs yet.
+	// GamesInProgress is unported, so the caller supplies the class.
+	auto createdHero = spd::makeRef<actors::hero::Hero>();
+	createdHero->heroClass = heroClass;
+	hero = createdHero;
+	setHeroCharProvider(&currentHeroAsChar);
+	actors::hero::initHero(*createdHero);
+
+	// Level generation. newLevel() still refuses every concrete Level class
+	// (registry stubs), so build the starter floor directly, under the same
+	// per-depth generator Level::create() would push (:316/:435).
+	spd::Ref<levels::RegularLevel> starter = spd::makeRef<StarterLevel>();
+	spd::game::com::watabou::utils::Random::pushGenerator(seedCurDepth());
+	while (!starter->build()) {
+		// Level::create() retries build() after resetting its containers. A
+		// failed paint has already consumed its draws; a fresh instance plus
+		// the continuing generator is the same retry without protected access.
+		starter = spd::makeRef<StarterLevel>();
+	}
+	starter->buildFlagMaps();
+	starter->cleanWalls();
+	spd::game::com::watabou::utils::Random::popGenerator();
+
+	// newLevel()'s generatedLevels/deepestFloor bookkeeping is not repeated:
+	// the starter level has no save-registry class name to restore, so it must
+	// not be recorded as a generated (save/loadable) floor.
+
+	starterLevelSlot() = starter;
+	level = starter;
+
+	// Java newLevel() bookkeeping (:388-403). The starter floor is not a dead
+	// end, so it counts as generated and updates the deepest-floor statistics
+	// exactly like the real newLevel() above would.
+	const int32_t id = levelId(depth, branch);
+	if (!generatedLevels.contains(id)) {
+		generatedLevels.add(id);
+	}
+	if (depth > Statistics::deepestFloor && branch == 0) {
+		Statistics::deepestFloor = depth;
+		Statistics::completedWithNoKilling = Statistics::qualifiedForNoKilling;
+	}
+	Statistics::qualifiedForBossRemainsBadge = false;
+	Statistics::qualifiedForNoKilling = !bossLevel();
+	Statistics::qualifiedForBossChallengeBadge = false;
+
+	// Java switchLevel (:464-518) position resolution: -1 (or an invalid
+	// cell) means the level's entrance transition. The rest of switchLevel
+	// (AscensionChallenge, Mob.restoreAllies, Actor.init, addRespawner, the
+	// mob displacement loop over an empty mob set, Light, observe and
+	// saveAll) is unported and is not run; Actor.init() is a fatal stub.
+	int pos = starter->entrance();
+	if (pos < 0 || pos >= starter->length() || starter->invalidHeroPos(pos)) {
+		spd::Ref<levels::features::LevelTransition> t =
+			starter->getTransition(std::nullopt);
+		if (!t) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Dungeon::newGame(): the starter level has no entrance "
+				"transition");
+		}
+		pos = t->cell();
+	}
+	hero->pos = pos;
+	hero->viewDistance = starter->viewDistance;
+	hero->curAction = nullptr;
+	hero->lastAction = nullptr;
+
+	return starter;
+}
+
+// Port addition, not a Java method; see Dungeon.h.
+void Dungeon::resetRun() {
+	// Scheduler first: it holds Ref<Actor>s, and docs/HANDOVER.md risk 5 warns
+	// about parked actors outliving their owner.
+	actors::Actor::clear();
+	hero = nullptr;
+	level = nullptr;
+	starterLevelSlot() = nullptr;
+	setHeroCharProvider(nullptr);
+
+	depth = 0;
+	branch = 0;
+	mobsToChampion = 0.0f;
+	initialVersion = 0;
+	version = 0;
+
+	generatedLevels.clear();
+	gold = 0;
+	energy = 0;
+	droppedItems.clear();
+	chapters.clear();
+	LimitedDrops::reset();
+	quickslot.reset();
+
+	// Deliberately kept: seed, challenges, daily/dailyReplay, customSeedText
+	// and lastPlayed are run parameters/settings (initSeed() and SPDSettings
+	// own them), not world state.
+}
+
+// Port addition, not a Java method; see Dungeon.h.
+spd::Ref<levels::RegularLevel> Dungeon::starterLevel() {
+	return starterLevelSlot();
 }
 
 // ---------------------------------------------------------------------------
@@ -337,6 +600,7 @@ const char* Dungeon::levelClassName(int depth, int branch) {
 // Java: public static Level newLevel() (:297-404)
 spd::Ref<levels::Level> Dungeon::newLevel() {
 	Dungeon::level = nullptr;
+	starterLevelSlot() = nullptr;
 	actors::Actor::clear();
 
 	const char* className = levelClassName(depth, branch);
