@@ -188,6 +188,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRage
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTerror
+//     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade
 //     com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand
 //     com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand$PlaceHolder
 //     com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorrosion
@@ -2603,11 +2604,6 @@ const bool kRegistered_0589 = spd::registerClassWithFactory(
 const bool kRegistered_0591 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTransmutation",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTransmutation"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade (ScrollOfUpgrade.java:45)
-const bool kRegistered_0592 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfAntiMagic (ScrollOfAntiMagic.java:29)
 const bool kRegistered_0593 = spd::registerClassWithFactory(
