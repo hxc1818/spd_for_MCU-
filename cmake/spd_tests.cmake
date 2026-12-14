@@ -28,7 +28,8 @@ if(_hal_stub_src)
     add_library(spd_hal_stub STATIC ${_hal_stub_src})
     spd_common_target(spd_hal_stub)
     target_include_directories(spd_hal_stub PUBLIC
-        "${CMAKE_CURRENT_SOURCE_DIR}/src")
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/hal")
     set(SPD_HAL_STUB_LIB spd_hal_stub)
 else()
     set(SPD_HAL_STUB_LIB "")
