@@ -1,0 +1,266 @@
+// SPD-MCU -- port of
+// com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion
+// (SPN v4.0.3), implementation. ExoticPotion.h owns the port's scope and the
+// shadowing note.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/ExoticPotion.h"
+
+#include <cstring>
+#include <memory>
+#include <string>
+
+#include "compat/Bundle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+namespace potions {
+namespace exotic {
+
+namespace {
+
+const char* const kName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion";
+const char* const kPotionName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion";
+
+// Regular potions (Java package ...items.potions).
+const char* const kPotionOfStrength =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfStrength";
+const char* const kPotionOfHealing =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing";
+const char* const kPotionOfMindVision =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision";
+const char* const kPotionOfFrost =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost";
+const char* const kPotionOfLiquidFlame =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame";
+const char* const kPotionOfToxicGas =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfToxicGas";
+const char* const kPotionOfHaste =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste";
+const char* const kPotionOfInvisibility =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility";
+const char* const kPotionOfLevitation =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLevitation";
+const char* const kPotionOfParalyticGas =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfParalyticGas";
+const char* const kPotionOfPurity =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity";
+const char* const kPotionOfExperience =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience";
+
+// Exotic potions (Java package ...items.potions.exotic).
+const char* const kPotionOfMastery =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfMastery";
+const char* const kPotionOfShielding =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfShielding";
+const char* const kPotionOfMagicalSight =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfMagicalSight";
+const char* const kPotionOfSnapFreeze =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfSnapFreeze";
+const char* const kPotionOfDragonsBreath =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfDragonsBreath";
+const char* const kPotionOfCorrosiveGas =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCorrosiveGas";
+const char* const kPotionOfStamina =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfStamina";
+const char* const kPotionOfShroudingFog =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfShroudingFog";
+const char* const kPotionOfStormClouds =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfStormClouds";
+const char* const kPotionOfEarthenArmor =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfEarthenArmor";
+const char* const kPotionOfCleansing =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCleansing";
+const char* const kPotionOfDivineInspiration =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfDivineInspiration";
+
+// Java's static fields + static block (:50-89). Both maps live in one object so
+// the interleaved puts reproduce Java's insertion order in each map exactly.
+struct PotionMaps {
+	spd::LinkedHashMap<std::string, std::string> regToExo;
+	spd::LinkedHashMap<std::string, std::string> exoToReg;
+};
+
+const PotionMaps& potionMaps() {
+	static const PotionMaps maps = [] {
+		PotionMaps m;
+		m.regToExo.put(kPotionOfStrength, kPotionOfMastery);
+		m.exoToReg.put(kPotionOfMastery, kPotionOfStrength);
+
+		m.regToExo.put(kPotionOfHealing, kPotionOfShielding);
+		m.exoToReg.put(kPotionOfShielding, kPotionOfHealing);
+
+		m.regToExo.put(kPotionOfMindVision, kPotionOfMagicalSight);
+		m.exoToReg.put(kPotionOfMagicalSight, kPotionOfMindVision);
+
+		m.regToExo.put(kPotionOfFrost, kPotionOfSnapFreeze);
+		m.exoToReg.put(kPotionOfSnapFreeze, kPotionOfFrost);
+
+		m.regToExo.put(kPotionOfLiquidFlame, kPotionOfDragonsBreath);
+		m.exoToReg.put(kPotionOfDragonsBreath, kPotionOfLiquidFlame);
+
+		m.regToExo.put(kPotionOfToxicGas, kPotionOfCorrosiveGas);
+		m.exoToReg.put(kPotionOfCorrosiveGas, kPotionOfToxicGas);
+
+		m.regToExo.put(kPotionOfHaste, kPotionOfStamina);
+		m.exoToReg.put(kPotionOfStamina, kPotionOfHaste);
+
+		m.regToExo.put(kPotionOfInvisibility, kPotionOfShroudingFog);
+		m.exoToReg.put(kPotionOfShroudingFog, kPotionOfInvisibility);
+
+		m.regToExo.put(kPotionOfLevitation, kPotionOfStormClouds);
+		m.exoToReg.put(kPotionOfStormClouds, kPotionOfLevitation);
+
+		m.regToExo.put(kPotionOfParalyticGas, kPotionOfEarthenArmor);
+		m.exoToReg.put(kPotionOfEarthenArmor, kPotionOfParalyticGas);
+
+		m.regToExo.put(kPotionOfPurity, kPotionOfCleansing);
+		m.exoToReg.put(kPotionOfCleansing, kPotionOfPurity);
+
+		m.regToExo.put(kPotionOfExperience, kPotionOfDivineInspiration);
+		m.exoToReg.put(kPotionOfDivineInspiration, kPotionOfExperience);
+		return m;
+	}();
+	return maps;
+}
+
+// Java: exoToReg.get(getClass()). A missing key is Java's null Class; the port
+// refuses instead of feeding null to the registry (never a silent wrong map).
+const std::string& regularNameFor(const char* exoticName, const char* method) {
+	const std::string* const found = potionMaps().exoToReg.find(exoticName);
+	if (found == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"%s: exoToReg has no entry for %s (Java NPE'd on the null Class "
+			"from exoToReg.get(getClass()), ExoticPotion.java:93)", method,
+			exoticName);
+	}
+	return *found;
+}
+
+// Java: Reflection.newInstance(exoToReg.get(getClass())). The registry owns the
+// mapping from binary name to port: an unported potion class has a stub factory
+// that aborts naming itself (tools/gen_class_registry.py), so this never
+// substitutes a different potion.
+std::unique_ptr<Item> makeRegular(const char* exoticName, const char* method) {
+	const std::string& regular = regularNameFor(exoticName, method);
+	spd::Bundlable* const raw = spd::newInstance(regular.c_str());
+	if (raw == nullptr) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"%s: %s maps to %s, which has no registered C++ port", method,
+			exoticName, regular.c_str());
+	}
+	// The maps only name potion classes, so the registry object is a Potion.
+	return std::unique_ptr<Item>(static_cast<Item*>(raw));
+}
+
+}  // namespace
+
+// Java (:46-48): the instance initializer only assigns the sprite ("equivalent
+// potion sprite but one row down"), an unported asset id. Potion's constructor
+// does the rest.
+ExoticPotion::ExoticPotion() = default;
+
+// Java (:91-94). SHADOW of Potion::isKnown (see the header note).
+bool ExoticPotion::isKnown() const {
+	if (anonymous) return true;
+	const std::unique_ptr<Item> regular =
+		makeRegular(javaClassName(), "ExoticPotion::isKnown");
+	return static_cast<Potion*>(regular.get())->Potion::isKnown();
+}
+
+// Java (:96-102). SHADOW of Potion::setKnown (see the header note).
+void ExoticPotion::setKnown() {
+	if (!isKnown()) {
+		const std::unique_ptr<Item> regular =
+			makeRegular(javaClassName(), "ExoticPotion::setKnown");
+		static_cast<Potion*>(regular.get())->Potion::setKnown();
+		updateQuickslot();
+	}
+}
+
+// Java (:104-111).
+void ExoticPotion::reset() {
+	Potion::reset();
+	// if (handler != null && handler.contains(exoToReg.get(getClass()))) {
+	//     image = handler.image(...) + 16; color = handler.label(...); }
+	// ItemStatusHandler is unported; Potion::reset already took Java's
+	// handler==null branch (Potion.h's identification seam).
+}
+
+// Java (:113-117): 20 gold more than its non-exotic equivalent.
+int ExoticPotion::value() {
+	const std::unique_ptr<Item> regular =
+		makeRegular(javaClassName(), "ExoticPotion::value");
+	return (regular->value() + 20) * quantity();
+}
+
+// Java (:119-123): 4 more energy than its non-exotic equivalent.
+int ExoticPotion::energyVal() {
+	const std::unique_ptr<Item> regular =
+		makeRegular(javaClassName(), "ExoticPotion::energyVal");
+	return (regular->energyVal() + 4) * quantity();
+}
+
+// Java (:50-51). Function-local statics instead of namespace-scope objects:
+// C++ gives no cross-TU initialisation order, and callers may ask for the maps
+// from another static initialiser.
+const spd::LinkedHashMap<std::string, std::string>& ExoticPotion::regToExo() {
+	return potionMaps().regToExo;
+}
+
+const spd::LinkedHashMap<std::string, std::string>& ExoticPotion::exoToReg() {
+	return potionMaps().exoToReg;
+}
+
+// ---------------------------------------------------------------------------
+// -fno-rtti / Messages seams.
+// ---------------------------------------------------------------------------
+
+const char* ExoticPotion::javaClassName() const {
+	return kName;
+}
+
+const messages::MessageClass* ExoticPotion::staticMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                  nullptr};
+	static const messages::MessageClass kItemClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.Item", &kObjectClass};
+	static const messages::MessageClass kPotionClass{kPotionName, &kItemClass};
+	static const messages::MessageClass kExoticPotionClass{kName, &kPotionClass};
+	return &kExoticPotionClass;
+}
+
+const messages::MessageClass* ExoticPotion::messageClass() const {
+	return staticMessageClass();
+}
+
+bool ExoticPotion::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kName) == 0 ||
+	       Potion::isInstanceOf(javaClassName);
+}
+
+// The registry drops its unportedClass() stub for this name when this
+// registration exists (tools/gen_class_registry.py).
+namespace {
+
+const bool kRegisteredExoticPotion = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion",
+	ExoticPotion);
+
+}  // namespace
+
+}  // namespace exotic
+}  // namespace potions
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
