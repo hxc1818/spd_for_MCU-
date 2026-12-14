@@ -80,6 +80,10 @@ StandardRoom::StandardRoom() {
 	setSizeCat();
 }
 
+// The DeferSizeCat form: the subclass calls setSizeCat() itself, so Java's
+// single virtual-dispatch draw happens exactly once with the override table.
+StandardRoom::StandardRoom(DeferSizeCat) {}
+
 // Java: public float[] sizeCatProbs() (:58-61) -- always normal by default.
 std::array<float, 3> StandardRoom::sizeCatProbs() const {
 	return {1.0f, 0.0f, 0.0f};
@@ -223,9 +227,9 @@ bool StandardRoom::canMerge(Level& l, Room& other, const Point& p,
 StandardRoom* StandardRoom::createRoom() {
 	unportedMethod(
 		"StandardRoom::createRoom",
-		"the concrete standard room table (SewerPipeRoom, RingRoom, "
-		"WaterBridgeRoom, ... 35 classes, all registry stubs), Dungeon.depth "
-		"and Reflection");
+		"the full concrete standard room table (only EmptyRoom, "
+		"CircleWallRoom, SkullsRoom and CirclePitRoom are ported so far), "
+		"Dungeon.depth-dependent selection and Reflection");
 }
 
 }  // namespace standard

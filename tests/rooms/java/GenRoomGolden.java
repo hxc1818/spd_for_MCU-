@@ -3,6 +3,11 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CirclePitRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CircleWallRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.EmptyRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SkullsRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StandardRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ExitRoom;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
@@ -37,6 +42,67 @@ public class GenRoomGolden {
     static class PlainRoom extends Room {
         @Override
         public void paint(Level level) {
+        }
+    }
+
+    /**
+     * Shared dump for the standard-room section: the data methods (dimensions,
+     * weights, flag arrays) and the painted map. The C++ test
+     * (tests/rooms/test_rooms_golden.cpp) replays exactly these calls.
+     *
+     * The room is forced to min+3 clamped to max so every size category is
+     * paintable, then a door is put on its right edge so the shared door-loop
+     * branch is exercised. PROBS are printed as raw float bits: Java's
+     * Float.toString and C++'s printf do not agree on float formatting, and
+     * the bit pattern is the exact value.
+     */
+    static void dumpStandardRoom(PrintStream out, StandardRoom room) {
+        out.println("ROOM " + room.getClass().getSimpleName());
+        out.println("SIZE_CAT " + room.sizeCat.name());
+        out.print("PROBS");
+        for (float p : room.sizeCatProbs()) {
+            out.print(" " + Float.floatToIntBits(p));
+        }
+        out.println();
+
+        int forceW = Math.min(room.minWidth() + 3, room.maxWidth());
+        int forceH = Math.min(room.minHeight() + 3, room.maxHeight());
+        out.println("FORCED " + (room.forceSize(forceW, forceH) ? 1 : 0));
+        out.println("RECT " + room.left + " " + room.top + " " +
+                room.right + " " + room.bottom);
+        out.println("WIDTH " + room.width());
+        out.println("HEIGHT " + room.height());
+        out.println("MINMAX " + room.minWidth() + " " + room.maxWidth() + " " +
+                room.minHeight() + " " + room.maxHeight());
+        out.println("WEIGHTS " + room.sizeFactor() + " " +
+                room.mobSpawnWeight() + " " + room.connectionWeight());
+
+        PlainRoom nb = new PlainRoom();
+        nb.set(room.right, room.top + 1, room.right + 6, room.bottom - 1);
+        room.addNeigbour(nb);
+        Room.Door door = new Room.Door(room.right, room.top + room.height() / 2);
+        room.connected.put(nb, door);
+        nb.connected.put(room, door);
+
+        // A second door on the bottom edge exercises the height() branch of
+        // the shared door loop; insertion order is the map's iteration order.
+        PlainRoom nb2 = new PlainRoom();
+        nb2.set(room.left + 1, room.bottom, room.left + 6, room.bottom + 6);
+        room.addNeigbour(nb2);
+        Room.Door door2 = new Room.Door(room.left + room.width() / 2,
+                room.bottom);
+        room.connected.put(nb2, door2);
+        nb2.connected.put(room, door2);
+
+        Level level = new Level();
+        level.map = new int[level.width() * level.height()];
+        Arrays.fill(level.map, Terrain.WALL);
+
+        room.paint(level);
+
+        out.println("DOORTYPE " + door.type + " " + door2.type);
+        for (int i = 0; i < level.map.length; i++) {
+            out.println("CELL " + i + " " + level.map[i]);
         }
     }
 
@@ -153,6 +219,14 @@ public class GenRoomGolden {
             Point wp = new Point(0, 0);
             out.println("CANPLACE " + wp.x + " " + wp.y + " " +
                     (room.canPlaceCharacter(wp, level) ? 1 : 0));
+
+            // ---- generated standard rooms + the CirclePitRoom exception ----
+            // Each construction draws its size category from the same seeded
+            // stream, then forceSize draws twice, exactly like the C++ replay.
+            dumpStandardRoom(out, new CircleWallRoom());
+            dumpStandardRoom(out, new EmptyRoom());
+            dumpStandardRoom(out, new SkullsRoom());
+            dumpStandardRoom(out, new CirclePitRoom());
         } finally {
             Random.popGenerator();
         }

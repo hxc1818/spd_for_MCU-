@@ -84,9 +84,8 @@ bool ExitRoom::canPlaceCharacter(const Point& p, Level& l) const {
 StandardRoom* ExitRoom::createExit() {
 	unportedMethod(
 		"ExitRoom::createExit",
-		"the concrete exit room table (WaterBridgeExitRoom, "
-		"RegionDecoPatchExitRoom, RingExitRoom, ... 20 classes, all registry "
-		"stubs), Dungeon.depth and Reflection");
+		"the concrete exit room table (none of the exit variants are ported "
+		"yet), Dungeon.depth-dependent selection and Reflection");
 }
 
 const char* ExitRoom::javaClassName() const {

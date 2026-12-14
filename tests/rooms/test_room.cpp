@@ -22,8 +22,11 @@
 // Fatal paths (createRoom/createExit/edges on a null door/painter bounds) are
 // covered in test_room_fatal.cpp. No gtest: plain checks, nonzero exit.
 
+#include <array>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
+#include <memory>
 
 #include "TestLevel.h"
 #include "compat/Bundle.h"
@@ -31,8 +34,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CirclePitRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/generated_standard_rooms.generated.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
 #include "game/com/watabou/utils/Rect.h"
@@ -412,6 +417,85 @@ void testPainter() {
 	checkEq(level.map[2 + 2 * 10], 8, "drawInside(-1) does not repaint");
 }
 
+void testGeneratedRooms() {
+	// Every generated room is registered under its JVM binary name and can
+	// be constructed through the save registry, with a matching identity.
+	const char* const names[] = {
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard."
+		"CircleWallRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard."
+		"EmptyRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard."
+		"SkullsRoom",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard."
+		"CirclePitRoom",
+	};
+	for (const char* name : names) {
+		spd::Bundlable* inst = spd::newInstance(name);
+		check(inst != nullptr, "generated room is registered");
+		check(inst != nullptr && std::strcmp(inst->javaClassName(), name) == 0,
+		      "javaClassName is the registry key");
+		delete inst;
+	}
+
+	// CirclePitRoom is otherwise only named as a registry string, so
+	// construct it once: the save registration lives in the same object
+	// file, and a static library drops an unreferenced translation unit.
+	watabou::Random::pushGenerator(5);
+	{
+		standard::CirclePitRoom pit;
+		check(pit.sizeCat != nullptr, "CirclePitRoom constructs");
+	}
+	watabou::Random::popGenerator();
+
+	// Bundle round-trip THROUGH the registry: putBundlable writes the binary
+	// name, get() looks it up and restores the inherited Room geometry.
+	standard::EmptyRoom room;
+	room.set(2, 3, 9, 10);
+	spd::Bundle bundle;
+	bundle.putBundlable("room", &room);
+	std::unique_ptr<spd::Bundlable> restored(bundle.get("room"));
+	check(restored != nullptr, "registry restores the generated room");
+	check(restored != nullptr &&
+	          std::strcmp(restored->javaClassName(),
+	                      "com.shatteredpixel.shatteredpixeldungeon.levels."
+	                      "rooms.standard.EmptyRoom") == 0,
+	      "restored room keeps its class");
+	if (restored != nullptr) {
+		checkRect(static_cast<standard::EmptyRoom&>(*restored), 2, 3, 9, 10,
+		          "generated room bundle round-trip");
+	}
+
+	// The deferred size-category constructor consumes EXACTLY Java's one
+	// draw: replaying the same seed by hand must pick the same category. A
+	// base-then-derived double draw would pick the second value and fail.
+	watabou::Random::pushGenerator(99);
+	standard::CircleWallRoom first;
+	watabou::Random::popGenerator();
+
+	const std::array<float, 3> probs = {0.0f, 3.0f, 1.0f};
+	watabou::Random::pushGenerator(99);
+	const int expected = watabou::Random::chances(probs.data(), 3);
+	watabou::Random::popGenerator();
+	check(expected >= 0, "manual chances replay picked a category");
+	check(first.sizeCat ==
+	          standard::StandardRoom::SizeCategory::values()
+	              [static_cast<size_t>(expected)],
+	      "sizeCat override consumes one draw, like Java");
+
+	// And the override is actually consulted: NORMAL has probability 0.
+	watabou::Random::pushGenerator(7);
+	bool sawNormal = false;
+	for (int i = 0; i < 200; i++) {
+		standard::CircleWallRoom r;
+		if (r.sizeCat == &standard::StandardRoom::SizeCategory::NORMAL) {
+			sawNormal = true;
+		}
+	}
+	watabou::Random::popGenerator();
+	check(!sawNormal, "CircleWallRoom never rolls NORMAL ({0,3,1})");
+}
+
 }  // namespace
 
 int main() {
@@ -425,6 +509,7 @@ int main() {
 	testBundle();
 	testStandardAndExitRoom();
 	testPainter();
+	testGeneratedRooms();
 
 	if (g_failures == 0) {
 		std::printf("PASS: %d checks\n", g_checks);

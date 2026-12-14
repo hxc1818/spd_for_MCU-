@@ -9,8 +9,11 @@
 //
 // No gtest: plain checks and a nonzero exit.
 
+#include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -21,7 +24,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CirclePitRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/generated_standard_rooms.generated.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -48,6 +53,71 @@ std::string optionalTypeName(
 	if (!type.has_value()) return "null";
 	return features::LevelTransition::TYPE_NAMES
 		[static_cast<size_t>(*type)];
+}
+
+// Java Float.floatToIntBits: the PROBS line is the exact float value, because
+// Java and C++ disagree on float text formatting.
+int32_t floatBits(float f) {
+	int32_t bits = 0;
+	std::memcpy(&bits, &f, sizeof bits);
+	return bits;
+}
+
+// The C++ mirror of GenRoomGolden.dumpStandardRoom (see that comment). Every
+// call must appear in the same order as the Java driver, because the seeded
+// RNG stream is shared.
+template <class RoomT>
+void dumpStandardRoom(std::ostringstream& os, const char* simpleName,
+                      RoomT& room) {
+	os << "ROOM " << simpleName << "\n";
+	os << "SIZE_CAT " << room.sizeCat->name << "\n";
+	const std::array<float, 3> probs = room.sizeCatProbs();
+	os << "PROBS";
+	for (float p : probs) os << " " << floatBits(p);
+	os << "\n";
+
+	const int forceW = std::min(room.minWidth() + 3, room.maxWidth());
+	const int forceH = std::min(room.minHeight() + 3, room.maxHeight());
+	os << "FORCED " << (room.forceSize(forceW, forceH) ? 1 : 0) << "\n";
+	os << "RECT " << room.left << " " << room.top << " " << room.right
+	   << " " << room.bottom << "\n";
+	os << "WIDTH " << room.width() << "\n";
+	os << "HEIGHT " << room.height() << "\n";
+	os << "MINMAX " << room.minWidth() << " " << room.maxWidth() << " "
+	   << room.minHeight() << " " << room.maxHeight() << "\n";
+	os << "WEIGHTS " << room.sizeFactor() << " " << room.mobSpawnWeight()
+	   << " " << room.connectionWeight() << "\n";
+
+	PlainRoom nb;
+	nb.set(room.right, room.top + 1, room.right + 6, room.bottom - 1);
+	room.addNeigbour(nb);
+	const spd::Ref<rooms::Room::Door> door = spd::makeRef<rooms::Room::Door>(
+		room.right, room.top + room.height() / 2);
+	room.connected.put(&nb, door);
+	nb.connected.put(&room, door);
+
+	// A second door on the bottom edge exercises the height() branch of the
+	// shared door loop; insertion order is the map's iteration order.
+	PlainRoom nb2;
+	nb2.set(room.left + 1, room.bottom, room.left + 6, room.bottom + 6);
+	room.addNeigbour(nb2);
+	const spd::Ref<rooms::Room::Door> door2 = spd::makeRef<rooms::Room::Door>(
+		room.left + room.width() / 2, room.bottom);
+	room.connected.put(&nb2, door2);
+	nb2.connected.put(&room, door2);
+
+	testrooms::TestLevel level;
+	level.makeLevel(20, 20);  // WALL-filled, like Level.setSize
+
+	room.paint(level);
+
+	os << "DOORTYPE "
+	   << rooms::Room::Door::TYPE_NAMES[static_cast<size_t>(door->type)] << " "
+	   << rooms::Room::Door::TYPE_NAMES[static_cast<size_t>(door2->type)]
+	   << "\n";
+	for (int i = 0; i < level.length(); i++) {
+		os << "CELL " << i << " " << level.map[static_cast<size_t>(i)] << "\n";
+	}
 }
 
 std::vector<std::string> readGolden(const char* path) {
@@ -186,6 +256,26 @@ int main() {
 		const watabou::Point wp(0, 0);
 		os << "CANPLACE " << wp.x << " " << wp.y << " "
 		   << (room.canPlaceCharacter(wp, level) ? 1 : 0) << "\n";
+
+		// ---- generated standard rooms + the CirclePitRoom exception ----
+		// Same construction order as GenRoomGolden.java: the seeded stream
+		// continues across rooms, so order is part of the contract.
+		{
+			standard::CircleWallRoom r;
+			dumpStandardRoom(os, "CircleWallRoom", r);
+		}
+		{
+			standard::EmptyRoom r;
+			dumpStandardRoom(os, "EmptyRoom", r);
+		}
+		{
+			standard::SkullsRoom r;
+			dumpStandardRoom(os, "SkullsRoom", r);
+		}
+		{
+			standard::CirclePitRoom r;
+			dumpStandardRoom(os, "CirclePitRoom", r);
+		}
 	}
 	watabou::Random::popGenerator();
 
