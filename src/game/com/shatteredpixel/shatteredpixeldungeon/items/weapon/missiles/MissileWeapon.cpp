@@ -44,8 +44,6 @@ const char* const kExplosiveName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Explosive";
 const char* const kMomentumName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Momentum";
-const char* const kPinCushionName =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PinCushion";
 const char* const kUpgradedSetTrackerName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
 	"MissileWeapon$UpgradedSetTracker";
@@ -792,24 +790,24 @@ void MissileWeapon::restoreFromBundle(spd::Bundle& bundle) {
 // PlaceHolder (:792-813).
 // ---------------------------------------------------------------------------
 
-PlaceHolder::PlaceHolder() {
+MissileWeapon::PlaceHolder::PlaceHolder() {
 	// Java: image = ItemSpriteSheet.MISSILE_HOLDER; the asset id belongs to
 	// the unported sprite layer, so image_ keeps Item's default (the Dagger
 	// policy).
 }
 
-bool PlaceHolder::isSimilar(const Item& item) const {
+bool MissileWeapon::PlaceHolder::isSimilar(const Item& item) const {
 	// yes, even though it uses a dart outline
 	return item.isInstanceOf(kName) && !item.isInstanceOf(kDartName);
 }
 
 // Java returns null; C++ has no null String, so the empty string (the
 // Buff::heroMessage convention).
-spd::String PlaceHolder::status() {
+spd::String MissileWeapon::PlaceHolder::status() {
 	return spd::String();
 }
 
-spd::String PlaceHolder::info() {
+spd::String MissileWeapon::PlaceHolder::info() {
 	return spd::String();
 }
 
@@ -821,7 +819,7 @@ const char* MissileWeapon::javaClassName() const {
 	return kName;
 }
 
-const char* PlaceHolder::javaClassName() const {
+const char* MissileWeapon::PlaceHolder::javaClassName() const {
 	return kPlaceHolderName;
 }
 
@@ -840,17 +838,17 @@ bool MissileWeapon::isInstanceOf(const char* javaClassName) const {
 	       Weapon::isInstanceOf(javaClassName);
 }
 
-const messages::MessageClass* PlaceHolder::staticMessageClass() {
+const messages::MessageClass* MissileWeapon::PlaceHolder::staticMessageClass() {
 	static const messages::MessageClass kPlaceHolderClass{
 		kPlaceHolderName, MissileWeapon::staticMessageClass()};
 	return &kPlaceHolderClass;
 }
 
-const messages::MessageClass* PlaceHolder::messageClass() const {
+const messages::MessageClass* MissileWeapon::PlaceHolder::messageClass() const {
 	return staticMessageClass();
 }
 
-bool PlaceHolder::isInstanceOf(const char* javaClassName) const {
+bool MissileWeapon::PlaceHolder::isInstanceOf(const char* javaClassName) const {
 	return std::strcmp(javaClassName, kPlaceHolderName) == 0 ||
 	       MissileWeapon::isInstanceOf(javaClassName);
 }

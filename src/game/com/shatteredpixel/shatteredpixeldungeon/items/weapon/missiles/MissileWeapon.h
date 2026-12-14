@@ -206,19 +206,7 @@ public:
 	// Java (:792-813): the stackable placeholder item. Registered with the
 	// save registry because it is concrete (MissileWeapon itself is abstract
 	// in Java and is deliberately not registered).
-	class PlaceHolder : public MissileWeapon {
-	public:
-		PlaceHolder();
-		bool isSimilar(const Item& item) const override;
-		spd::String status() override;
-		spd::String info() override;
-
-		// -fno-rtti seams (see Item.h).
-		const char* javaClassName() const override;
-		static const messages::MessageClass* staticMessageClass();
-		const messages::MessageClass* messageClass() const override;
-		bool isInstanceOf(const char* javaClassName) const override;
-	};
+	class PlaceHolder;
 
 	// -fno-rtti seams (see Item.h).
 	const char* javaClassName() const override;
@@ -245,6 +233,22 @@ protected:
 
 	// Java (:452): subclasses that add steps can turn rounding off.
 	bool useRoundingInDurabilityCalc = true;
+};
+
+// Java (:792-813). Out of line: a nested class cannot derive from its own
+// enclosing class while that class is still being defined.
+class MissileWeapon::PlaceHolder : public MissileWeapon {
+public:
+	PlaceHolder();
+	bool isSimilar(const Item& item) const override;
+	spd::String status() override;
+	spd::String info() override;
+
+	// -fno-rtti seams (see Item.h).
+	const char* javaClassName() const override;
+	static const messages::MessageClass* staticMessageClass();
+	const messages::MessageClass* messageClass() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
 };
 
 }  // namespace missiles
