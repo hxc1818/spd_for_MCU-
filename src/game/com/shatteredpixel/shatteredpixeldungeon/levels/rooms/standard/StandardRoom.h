@@ -131,9 +131,10 @@ public:
 	// concrete standard room inherits it, exactly like Java's instanceof.
 	bool isInstanceOf(const char* javaClassName) const override;
 
-	// Java: public static StandardRoom createRoom() (:190-192). LOUD STUB:
-	// the concrete standard room table is unported (every class it lists is
-	// still a registry stub), so there is no honest room to return.
+	// Java: public static StandardRoom createRoom() (:190-192). Selects from
+	// Java's full 35-entry table with the depth chance rows; a class that has
+	// no C++ port aborts loudly with its binary name when selected (the
+	// ported entries are CirclePitRoom, CircleWallRoom and SkullsRoom).
 	static StandardRoom* createRoom();
 };
 
