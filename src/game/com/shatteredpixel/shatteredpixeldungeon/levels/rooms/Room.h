@@ -11,12 +11,14 @@
 // (RegularLevel saves its rooms). It also owns the nested Door type, which is
 // the mutable edge object shared by the two rooms a door connects.
 //
-// PILOT SCOPE (docs/PORTING.md): this is the hand-ported Room foundation. The
-// only concrete room shipped with it is standard.exit.ExitRoom; StandardRoom's
-// size-category generator is ported alongside. Every other room class stays an
-// unported registry stub, and the two family entry points
-// (StandardRoom::createRoom / ExitRoom::createExit) are loud refusals naming
-// the missing concrete classes rather than silently picking a room.
+// PILOT SCOPE (docs/PORTING.md): this is the hand-ported Room foundation.
+// The concrete rooms built on it are standard.exit.ExitRoom plus the
+// generated standard rooms (EmptyRoom, CircleWallRoom, SkullsRoom) and the
+// hand-ported CirclePitRoom; StandardRoom's size-category generator is
+// ported alongside. Every other room class stays an unported registry stub,
+// and the two family entry points (StandardRoom::createRoom /
+// ExitRoom::createExit) are loud refusals naming the missing concrete
+// classes rather than silently picking a room.
 //
 // REPRESENTATION DECISIONS
 //   * Java's `ArrayList<Room> neigbours` and `LinkedHashMap<Room,Door>

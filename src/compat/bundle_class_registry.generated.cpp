@@ -79,6 +79,10 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarScythe
 //     com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room$Door
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CirclePitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CircleWallRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.EmptyRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SkullsRoom
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ExitRoom
 //     com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed
 //     com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass
@@ -4789,21 +4793,6 @@ const bool kRegistered_0961 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CircleBasinRoom",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CircleBasinRoom"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CirclePitRoom (CirclePitRoom.java:30)
-const bool kRegistered_0962 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CirclePitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CirclePitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CircleWallRoom (CircleWallRoom.java:28)
-const bool kRegistered_0963 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CircleWallRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CircleWallRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.EmptyRoom (EmptyRoom.java:28)
-const bool kRegistered_0964 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.EmptyRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.EmptyRoom"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.FissureRoom (FissureRoom.java:30)
 const bool kRegistered_0965 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.FissureRoom",
@@ -4898,11 +4887,6 @@ const bool kRegistered_0982 = spd::registerClassWithFactory(
 const bool kRegistered_0983 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SewerPipeRoom",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SewerPipeRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SkullsRoom (SkullsRoom.java:28)
-const bool kRegistered_0984 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SkullsRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SkullsRoom"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StatueLineRoom (StatueLineRoom.java:31)
 const bool kRegistered_0985 = spd::registerClassWithFactory(

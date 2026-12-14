@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -41,6 +42,11 @@ DEFAULT_JAVA = ROOT.parent / 'shattered-pixel-dungeon'
 
 GAME_PKG = 'com/shatteredpixel/shatteredpixeldungeon'
 JAVA_GAME_PKG = 'com.shatteredpixel.shatteredpixeldungeon'
+
+# Rooms compiled from their REAL sources below (and therefore not stubbed).
+# Keep in sync with the classes dumped by GenRoomGolden.java.
+REAL_ROOMS = {'EmptyRoom', 'CircleWallRoom', 'SkullsRoom', 'CirclePitRoom'}
+
 
 
 def write(path: Path, text: str) -> None:
@@ -62,12 +68,18 @@ def room_stub_names(java_file: Path) -> list[str]:
 
 def write_stubs(java_tree: Path) -> None:
     stubs = SCRATCH / 'stubs'
+    if stubs.exists():
+        # A stale stub for a room that is now compiled for real would be a
+        # duplicate class on the sourcepath.
+        shutil.rmtree(stubs)
 
     # ---- the two static room tables of the classes under test -------------
     standard_dir = (stubs / GAME_PKG / 'levels' / 'rooms' / 'standard')
     standard_java = (java_tree / 'core' / 'src' / 'main' / 'java' / GAME_PKG /
                      'levels' / 'rooms' / 'standard' / 'StandardRoom.java')
     for name in room_stub_names(standard_java):
+        if name in REAL_ROOMS:
+            continue
         write(standard_dir / f'{name}.java',
               'package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard;\n'
               'import com.shatteredpixel.shatteredpixeldungeon.levels.Level;\n'
@@ -184,12 +196,17 @@ public class Game {
 def real_sources(java_tree: Path) -> list[Path]:
     core = java_tree / 'core' / 'src' / 'main' / 'java'
     spd = java_tree / 'SPD-classes' / 'src' / 'main' / 'java'
+    standard = core / GAME_PKG / 'levels' / 'rooms' / 'standard'
     return [
         core / GAME_PKG / 'levels' / 'Terrain.java',
         core / GAME_PKG / 'levels' / 'features' / 'LevelTransition.java',
         core / GAME_PKG / 'levels' / 'painters' / 'Painter.java',
         core / GAME_PKG / 'levels' / 'rooms' / 'Room.java',
-        core / GAME_PKG / 'levels' / 'rooms' / 'standard' / 'StandardRoom.java',
+        standard / 'StandardRoom.java',
+        standard / 'EmptyRoom.java',
+        standard / 'CircleWallRoom.java',
+        standard / 'SkullsRoom.java',
+        standard / 'CirclePitRoom.java',
         core / GAME_PKG / 'levels' / 'rooms' / 'standard' / 'exit' / 'ExitRoom.java',
         spd / 'com' / 'watabou' / 'utils' / 'Graph.java',
         spd / 'com' / 'watabou' / 'utils' / 'Point.java',

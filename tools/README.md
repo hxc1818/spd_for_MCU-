@@ -12,6 +12,7 @@ are what we version.
 | `bake_messages.py` | Messages' nine `.properties` bundles -> committed C++ tables; `--check` verifies freshness |
 | `gen_class_registry.py` | Java tree → the committed Bundlable class table; `--check` verifies it is fresh. See "The class registry pipeline" below. |
 | `gen_items.py` | Java item sources → the committed mechanical C++ for an item family (fields, stat formulas, identity seams, registration); `--check` verifies freshness. See "The item converter" below. |
+| `gen_rooms.py` | Java room sources → the committed mechanical C++ for a room family (size clamps, size-category weights, flags, Painter-only paint bodies, registration) plus a committed skip report; `--check` verifies all three. See "The room converter" below. |
 
 Build checks (not bake steps — these run in CI, see below):
 
@@ -48,6 +49,7 @@ add a checker or discover a bug class.
 | `test_make_ci_report.py` | report shape, SHA provenance, staleness liveness, adaptive error budget, root-cause grouping |
 | `test_bake_messages.py` | `.properties` parser fixtures (escapes, continuations, duplicate last-wins) and I18NBundle merge order |
 | `test_gen_items.py` | `gen_items.py` parsing/emission on a synthetic Java fixture, expression translation, skip reasons, `PYTHONHASHSEED` determinism and `--check` drift |
+| `test_gen_rooms.py` | `gen_rooms.py` planning on a synthetic Java fixture (mechanical room vs. unique override/static table/nested type/bad weights/unported terrain), `PYTHONHASHSEED` determinism and `--check` drift of header, implementation and skip report |
 | `test_build_stats.py` | `.ninja_log` tab parsing, slowest-N, link detection |
 | `test_flatten_artifacts.py` | `cp glob file` loses logs (control case) |
 | `test_publish_ci_artifacts.sh` | 17 checks against a throwaway bare repo |
@@ -147,3 +149,36 @@ python tools/gen_items.py --src ../shattered-pixel-dungeon --check
 
 The first generated family is the melee weapons;
 `tests/items/java/README.md` documents the Java golden that verifies it.
+
+## The room converter
+
+`gen_rooms.py` is the room family's version of the same step. Its Java model
+and statement splitting are its own; it shares only the generic Java parser of
+`gen_items.py`. It writes three files:
+
+* the generated header/implementation
+  (`src/game/.../levels/rooms/standard/generated_standard_rooms.generated.{h,cpp}`),
+* a committed **skip report**
+  (`...generated.skip.txt`) naming every class it refused and why. Refusal is
+  a feature: a converter that emits plausible-looking wrong code is worse than
+  none (docs/PORTING.md).
+
+What it accepts is deliberately narrow: `Math.max(super.minWidth(), n)`-style
+size clamps, three-entry `sizeCatProbs()` literals, `isExit()`/`isEntrance()`
+flags, and `paint()` bodies made only of `Painter.fill`/`fillEllipse` plus the
+two shared door-loop shapes. Anything else -- a static room table, a nested
+type, a merge/resize override, a local variable in `paint` -- refuses the WHOLE
+class, so no class is ever half-generated.
+
+A class that overrides `sizeCatProbs()` also needs
+`StandardRoom`'s `DeferSizeCat` constructor: Java's instance initialiser
+dispatches virtually, while a C++ base constructor cannot, and re-rolling in
+the subclass constructor without the tag would consume an extra random draw.
+
+```bash
+python tools/gen_rooms.py --src ../shattered-pixel-dungeon
+python tools/gen_rooms.py --src ../shattered-pixel-dungeon --check
+```
+
+The Java golden that verifies the generated rooms (dimensions, weights, flag
+arrays and painted maps) is documented in `tests/rooms/README.md`.
