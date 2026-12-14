@@ -87,6 +87,9 @@ public:
 	bool build() override { return true; }
 	void createMobs() override {}
 	void createItems() override {}
+	const char* javaClassName() const override {
+		return "com.shatteredpixel.shatteredpixeldungeon.levels.TestLevel";
+	}
 };
 
 void sendKey(int code, bool pressed) {
