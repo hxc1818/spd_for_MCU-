@@ -52,6 +52,12 @@ namespace standard {
 
 class StandardRoom : public Room {
 public:
+	// Dotted Java name, shared with the save registry and the painters'
+	// -fno-rtti `instanceof StandardRoom` checks.
+	static constexpr const char* JAVA_CLASS_NAME =
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard."
+		"StandardRoom";
+
 	// Java: public enum SizeCategory { NORMAL(4,10,1), LARGE(10,14,2),
 	//                                  GIANT(14,18,3); } (:36-51)
 	class SizeCategory {
@@ -120,6 +126,10 @@ public:
 	bool canMerge(Level& l, Room& other,
 	              const spd::game::com::watabou::utils::Point& p,
 	              int mergeTerrain) override;
+
+	// -fno-rtti type test (Room.h): true for StandardRoom and Room. Every
+	// concrete standard room inherits it, exactly like Java's instanceof.
+	bool isInstanceOf(const char* javaClassName) const override;
 
 	// Java: public static StandardRoom createRoom() (:190-192). LOUD STUB:
 	// the concrete standard room table is unported (every class it lists is

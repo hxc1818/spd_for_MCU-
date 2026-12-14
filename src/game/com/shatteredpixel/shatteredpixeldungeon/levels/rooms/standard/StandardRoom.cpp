@@ -5,6 +5,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
 
 #include <cstdint>
+#include <cstring>
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -216,6 +217,13 @@ bool StandardRoom::canMerge(Level& l, Room& other, const Point& p,
 	}
 	return (Terrain::flags[static_cast<size_t>(terrain)] & Terrain::SOLID) ==
 	       0;
+}
+
+// Java's `instanceof StandardRoom`: the class-name chain test (Room.h). All
+// concrete standard rooms inherit this override.
+bool StandardRoom::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, JAVA_CLASS_NAME) == 0 ||
+	       Room::isInstanceOf(javaClassName);
 }
 
 // ---------------------------------------------------------------------------

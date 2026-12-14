@@ -3,6 +3,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 
 #include <cstdint>
+#include <cstring>
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -412,6 +413,16 @@ bool Room::isEntrance() const {
 // Java: public boolean isExit() (:296-298)
 bool Room::isExit() const {
 	return false;
+}
+
+// Java's `instanceof Room` is true for every Room object. The class-name test
+// is the -fno-rtti stand-in for instanceof; derived categories extend the
+// chain with their own names (Room.h).
+bool Room::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(
+	           javaClassName,
+	           "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room") ==
+	       0;
 }
 
 // ---------------------------------------------------------------------------
