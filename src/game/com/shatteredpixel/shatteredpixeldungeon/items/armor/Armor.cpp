@@ -3,11 +3,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 
 #include <cstring>
+#include <vector>
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -33,6 +37,8 @@ const char* const kBodyFormBuffName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.BodyForm$BodyFormBuff";
 const char* const kStoneName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Stone";
+const char* const kWarriorShieldName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal$WarriorShield";
 
 // Java (:133-140) save keys, private in Java.
 const char* const USES_LEFT_TO_ID = "uses_left_to_id";
@@ -95,12 +101,8 @@ void Armor::storeInBundle(spd::Bundle& bundle) const {
 	bundle.putBool(GLYPH_HARDENED, glyphHardened);
 	bundle.putBool(CURSE_INFUSION_BONUS, curseInfusionBonus);
 	bundle.putBool(MASTERY_POTION_BONUS, masteryPotionBonus);
-	// Java: bundle.put(SEAL, seal) -- a null seal writes nothing. BrokenSeal
-	// is unported and incomplete, so a non-null one cannot even be written.
-	if (seal != nullptr) {
-		unportedMethod("Armor::storeInBundle(seal)", "BrokenSeal");
-	}
-	bundle.putBundlable(SEAL, nullptr);
+	// Java: bundle.put(SEAL, seal) -- a null seal writes nothing.
+	bundle.putBundlable(SEAL, seal.get());
 	bundle.putEnum(AUGMENT, augment.name);
 }
 
@@ -120,9 +122,9 @@ void Armor::restoreFromBundle(spd::Bundle& bundle) {
 	masteryPotionBonus = bundle.getBoolean(MASTERY_POTION_BONUS);
 
 	spd::Bundlable* const rawSeal = bundle.get(SEAL);
-	if (rawSeal != nullptr) {
-		unportedMethod("Armor::restoreFromBundle(seal)", "BrokenSeal");
-	}
+	seal = rawSeal != nullptr
+	           ? spd::Ref<BrokenSeal>(static_cast<BrokenSeal*>(rawSeal))
+	           : nullptr;
 
 	switch (bundle.getEnum(AUGMENT, AUGMENT_NAMES, 3)) {
 	case 0:
@@ -204,9 +206,18 @@ bool Armor::doEquip(actors::hero::Hero* hero) {
 // Java (:301-304).
 void Armor::activate(actors::Char* ch) {
 	if (seal != nullptr) {
-		unportedMethod("Armor::activate", "BrokenSeal::WarriorShield");
+		// Java: Buff.affect(ch, BrokenSeal.WarriorShield.class).setArmor(this);
+		// Buff::affect needs a Ref<Char>; the only Ref<Char> this build can
+		// name is Dungeon::hero.
+		if (Dungeon::hero != nullptr && ch == Dungeon::hero.get()) {
+			actors::buffs::Buff::affect<BrokenSeal::WarriorShield>(
+				Dungeon::hero, kWarriorShieldName)->setArmor(this);
+		} else {
+			unportedMethod("Armor::activate",
+			               "BrokenSeal::WarriorShield for a non-hero Char "
+			               "(no Ref<Char> seam)");
+		}
 	}
-	(void)ch;
 }
 
 // Java (:306-320).
@@ -217,15 +228,48 @@ void Armor::affixSeal(spd::Ref<BrokenSeal> seal) {
 			"Armor::affixSeal with a null seal (Java NPE'd at seal.level(), "
 			"Armor.java:308)");
 	}
-	unportedMethod("Armor::affixSeal", "BrokenSeal, Badges and Buff");
+	this->seal = seal;
+	if (seal->level() > 0) {
+		// doesn't trigger upgrading logic such as affecting curses/glyphs
+		const int newLevel = trueLevel() + 1;
+		level(newLevel);
+		// Badges.validateItemLevelAquired(this): an achievement hook with no
+		// game state; Badges is unported, so it is skipped, not faked.
+	}
+	if (seal->getGlyph() != nullptr) {
+		inscribe(seal->getGlyph());
+	}
+	if (isEquipped(Dungeon::hero.get())) {
+		actors::buffs::Buff::affect<BrokenSeal::WarriorShield>(
+			Dungeon::hero, kWarriorShieldName)->setArmor(this);
+	}
 }
 
 // Java (:322-345).
 spd::Ref<BrokenSeal> Armor::detachSeal() {
-	if (seal != nullptr) {
-		unportedMethod("Armor::detachSeal", "BrokenSeal and Buff");
+	if (seal == nullptr) {
+		return nullptr;
 	}
-	return nullptr;
+
+	if (isEquipped(Dungeon::hero.get())) {
+		const spd::Ref<BrokenSeal::WarriorShield> sealBuff =
+			std::static_pointer_cast<BrokenSeal::WarriorShield>(
+				Dungeon::hero->buff(kWarriorShieldName));
+		if (sealBuff != nullptr) sealBuff->setArmor(nullptr);
+	}
+
+	const spd::Ref<BrokenSeal> detaching = seal;
+	seal = nullptr;
+
+	if (detaching->level() > 0) {
+		degrade();
+	}
+	if (detaching->canTransferGlyph()) {
+		inscribe(nullptr);
+	} else {
+		detaching->setGlyph(nullptr);
+	}
+	return detaching;
 }
 
 // Java (:347-349).
@@ -243,10 +287,7 @@ bool Armor::doUnequip(actors::hero::Hero* hero, bool collect, bool single) {
 
 // Java (:370-373).
 bool Armor::isEquipped(actors::hero::Hero* hero) {
-	if (hero == nullptr) {
-		return false;
-	}
-	unportedMethod("Armor::isEquipped", "Hero::belongings");
+	return hero != nullptr && hero->belongings.armor().get() == this;
 }
 
 // Java (:375-390).
@@ -325,9 +366,11 @@ Item& Armor::upgrade(bool inscribe) {
 		               "Glyph, Crystal, Random, Hero and Talent");
 	}
 	cursed = false;
-	if (seal != nullptr) {
-		unportedMethod("Armor::upgrade(seal)", "BrokenSeal");
+
+	if (seal != nullptr && seal->level() == 0) {
+		seal->upgrade();
 	}
+
 	return Item::upgrade();
 }
 
@@ -419,7 +462,9 @@ spd::String Armor::info() {
 	}
 
 	if (seal != nullptr) {
-		unportedMethod("Armor::info(seal)", "BrokenSeal");
+		info = info + "\n\n" +
+		       messages::Messages::get(staticMessageClass(), "seal_attached",
+		                               seal->maxShield(tier, level()));
 	}
 
 	return info;
@@ -478,7 +523,7 @@ Armor& Armor::inscribe(spd::Ref<Glyph> glyph) {
 	this->glyph = glyph;
 	updateQuickslot();
 	if (seal != nullptr) {
-		unportedMethod("Armor::inscribe(seal)", "BrokenSeal::setGlyph");
+		seal->setGlyph(glyph);
 	}
 	if (glyph != nullptr && isIdentified() && Dungeon::hero != nullptr) {
 		unportedMethod("Armor::inscribe", "Hero, Catalog and Statistics");
@@ -556,6 +601,65 @@ bool Armor::isInstanceOf(const char* javaClassName) const {
 // ---------------------------------------------------------------------------
 // Glyph (:792-918).
 // ---------------------------------------------------------------------------
+
+// Java (:794-813): the Class<?>[] content lists, in Java's declaration
+// order. Each entry is the JVM binary name -- the -fno-rtti form of Class[].
+const std::vector<const char*>& Armor::Glyph::common() {
+	static const std::vector<const char*> kCommon = {
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+		"Obfuscation",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+		"Swiftness",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+		"Viscosity",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+		"Potential"};
+	return kCommon;
+}
+
+const std::vector<const char*>& Armor::Glyph::uncommon() {
+	static const std::vector<const char*> kUncommon = {
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+		"Brimstone",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Stone",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+		"Entanglement",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+		"Repulsion",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+		"Camouflage",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Flow"};
+	return kUncommon;
+}
+
+const std::vector<const char*>& Armor::Glyph::rare() {
+	static const std::vector<const char*> kRare = {
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+		"Affection",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+		"AntiMagic",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Thorns"};
+	return kRare;
+}
+
+const std::vector<const char*>& Armor::Glyph::curses() {
+	static const std::vector<const char*> kCurses = {
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses."
+		"AntiEntropy",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses."
+		"Corrosion",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses."
+		"Displacement",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses."
+		"Metabolism",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses."
+		"Multiplicity",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses.Stench",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses."
+		"Overgrowth",
+		"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses.Bulk"};
+	return kCurses;
+}
 
 float Armor::Glyph::procChanceMultiplier(actors::Char& defender) {
 	return genericProcChanceMultiplier(defender);

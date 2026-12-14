@@ -92,6 +92,7 @@ public:
 	static constexpr int32_t BLEEDING = 26;  // Bleeding
 	static constexpr int32_t WELL_FED = 43;  // WellFed
 	static constexpr int32_t HEALING = 44;   // Healing
+	static constexpr int32_t SEAL_SHIELD = 84;  // BrokenSeal$WarriorShield
 };
 
 }  // namespace ui

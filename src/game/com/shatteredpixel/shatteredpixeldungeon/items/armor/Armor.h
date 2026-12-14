@@ -26,16 +26,17 @@
 //   * the nested Glyph content family: no concrete glyph is ported, so a save
 //     that carries one aborts in the registry with the glyph's Java name.
 //
-// SEAL: BrokenSeal is not ported. `seal` is a Ref<BrokenSeal> over a
-// forward-declared class, always null in this build; every operation that
-// would touch it aborts, and the save key is written as nothing (Java's
-// putBundlable(null) writes nothing) and restored only when null.
+// SEAL: `seal` is a Ref<BrokenSeal> (BrokenSeal is ported; see
+// items/BrokenSeal.h). affixSeal/detachSeal/checkSeal and the seal branches of
+// upgrade/inscribe/info/store/restore/activate are Java's; the branches that
+// need the WarriorShield HUD or the hero's sprite/Bag refuse loudly.
 //
 // AUGMENT REPRESENTATION: see Weapon.h -- static instances of a small struct,
 // because a C++ scoped enum cannot carry Java's per-constant float fields.
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
@@ -48,10 +49,12 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
-namespace armor {
 
-// Unported dependency, forward-declared in its Java package.
+// BrokenSeal lives in items (its Java package), not armor; declared here so
+// Armor::seal below names the real class.
 class BrokenSeal;
+
+namespace armor {
 
 class Armor : public EquipableItem {
 public:
@@ -98,6 +101,15 @@ public:
 		virtual spd::String name(const spd::String& armorName);
 		virtual spd::String desc();
 		virtual bool curse();
+
+		// Java (:794-813): the Class<?>[] glyph lists, as JVM binary names
+		// -- the -fno-rtti form of Java's Class[] (see the header note). No
+		// concrete glyph is ported, so these are the only representation of
+		// the content family that canTransferGlyph() asks about.
+		static const std::vector<const char*>& common();
+		static const std::vector<const char*>& uncommon();
+		static const std::vector<const char*>& rare();
+		static const std::vector<const char*>& curses();
 
 		// Java (:852-858): both empty.
 		void restoreFromBundle(spd::Bundle& bundle) override;
@@ -163,7 +175,9 @@ public:
 	// Java (:301-304).
 	void activate(actors::Char* ch) override;
 
-	// Java (:306-349). LOUD STUBS while BrokenSeal is unported.
+	// Java (:306-349). Ported: the seal moves, the armor level it carries and
+	// the glyph transfer. The WarriorShield buff update is ported too; only a
+	// non-hero Char's buff update has no Ref<Char> seam.
 	void affixSeal(spd::Ref<BrokenSeal> seal);
 	spd::Ref<BrokenSeal> detachSeal();
 	spd::Ref<BrokenSeal> checkSeal();
