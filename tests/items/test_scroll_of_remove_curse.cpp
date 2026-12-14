@@ -219,6 +219,11 @@ void testFieldsAndUnknownText() {
              "Who knows what it will do when read aloud?",
              "unknown desc (Scroll)");
     checkStr(scroll.info(), unknownDesc.c_str(), "unknown info is desc");
+
+    // Still unknown: value() takes Scroll's fallback branch.
+    scroll.quantity(2);
+    checkEq(scroll.value(), 60, "unknown value = Scroll's 30*quantity");
+    checkEq(scroll.energyVal(), 12, "energyVal = 6*quantity");
 }
 
 // ---------------------------------------------------------------------------
@@ -227,9 +232,6 @@ void testFieldsAndUnknownText() {
 void testKnownTextAndValue() {
     scrolls::ScrollOfRemoveCurse scroll;
     scroll.quantity(2);
-
-    checkEq(scroll.value(), 60, "unknown value = Scroll's 30*quantity");
-    checkEq(scroll.energyVal(), 12, "energyVal = 6*quantity");
 
     scroll.identify(true);
     check(scroll.isKnown(), "identify() makes the class known");
@@ -242,6 +244,7 @@ void testKnownTextAndValue() {
              "known desc");
     checkStr(scroll.info(), knownDesc.c_str(), "known info is desc");
     checkEq(scroll.value(), 60, "known value = 30*quantity");
+    checkEq(scroll.energyVal(), 12, "energyVal = 6*quantity");
 
     checkStr(messages::Messages::get(scroll.messageClass(), "cleansed"),
              "Your item glows with a cleansing light, and a malevolent "
@@ -453,13 +456,14 @@ void testBundle() {
 
 int main() {
     // Unknown-text checks run first: identifying the class is global state
-    // (Scroll's ItemStatusHandler seam), exactly like Java.
+    // (Scroll's ItemStatusHandler seam), exactly like Java. doRead() then runs
+    // while the class is still unknown, so its identify branch is exercised.
     testFieldsAndUnknownText();
+    testHeroAndDoRead();
     testIdentity();
     testKnownTextAndValue();
     testUncurseItems();
     testCurseEnchantmentAndGlyph();
-    testHeroAndDoRead();
     testBundle();
 
     if (g_failures == 0) {
