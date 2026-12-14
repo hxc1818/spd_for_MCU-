@@ -264,6 +264,17 @@ public:
 	virtual bool isEntrance() const;
 	virtual bool isExit() const;
 
+	// -------------------------------------------------- -fno-rtti type tests
+	// Java's level painters test the room hierarchy with `instanceof`
+	// (RegularPainter.java:127/213/236, CavesPainter.java:52,
+	// PrisonPainter.java:67-73, MiningLevelPainter.java:72). RTTI is banned, so
+	// each class answers by Java name for itself and its bases: the default
+	// here is Java's `instanceof Room`, and StandardRoom extends the chain with
+	// its own name. A future SpecialRoom/ConnectionRoom does the same when it
+	// is ported; an unported class can never be the runtime class of an
+	// object, so asking about it is correctly false.
+	virtual bool isInstanceOf(const char* javaClassName) const;
+
 	// ---------------------------------------------------- painter logic
 	// Java: public abstract void paint(Level level); (:302)
 	virtual void paint(Level& level) = 0;
