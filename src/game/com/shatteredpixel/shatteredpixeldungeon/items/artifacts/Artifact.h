@@ -32,7 +32,7 @@
 // dropped):
 //   * doEquip() (:66-96) -- CloakOfShadows inherits KindofMisc::doEquip(),
 //     whose artifact-slot branches are still loud stubs from the earlier
-//     batch (Artifact did not exist then).
+//     batch (KindofMisc was frozen before Artifact landed).
 //   * transferUpgrade() (:146-149), resetForTrinity() (:151-156),
 //     artifactProc() (:158-180), info() (:182-194), random() (:225-234),
 //     value() (:236-248);
