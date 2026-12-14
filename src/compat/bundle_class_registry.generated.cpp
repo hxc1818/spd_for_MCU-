@@ -196,6 +196,8 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorrosion
 //     com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfDisintegration
 //     com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFrost
+//     com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile
+//     com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile$MagicCharge
 //     com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfPrismaticLight
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.BattleAxe
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Cudgel
@@ -2977,16 +2979,6 @@ const bool kRegistered_0671 = spd::registerClassWithFactory(
 const bool kRegistered_0672 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth$RockArmor",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth$RockArmor"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile (WandOfMagicMissile.java:41)
-const bool kRegistered_0673 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile$MagicCharge (WandOfMagicMissile.java:95)
-const bool kRegistered_0674 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile$MagicCharge",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile$MagicCharge"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth (WandOfRegrowth.java:61)
 const bool kRegistered_0676 = spd::registerClassWithFactory(
