@@ -142,6 +142,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor
+//     com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag
 //     com.shatteredpixel.shatteredpixeldungeon.items.food.ChargrilledMeat
 //     com.shatteredpixel.shatteredpixeldungeon.items.food.Food
 //     com.shatteredpixel.shatteredpixeldungeon.items.food.FrozenCarpaccio
@@ -2066,11 +2067,6 @@ const bool kRegistered_0448 = spd::registerClassWithFactory(
 const bool kRegistered_0449 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.artifacts.UnstableSpellbook$ExploitHandler",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.artifacts.UnstableSpellbook$ExploitHandler"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag (Bag.java:38)
-const bool kRegistered_0450 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster (MagicalHolster.java:30)
 const bool kRegistered_0451 = spd::registerClassWithFactory(
