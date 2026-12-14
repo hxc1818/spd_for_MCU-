@@ -201,6 +201,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTerror
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade
+//     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll
 //     com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand
 //     com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand$PlaceHolder
 //     com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorrosion
