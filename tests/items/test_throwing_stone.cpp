@@ -19,6 +19,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_string.h"
+#include "compat/java_list.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingStone.h"
