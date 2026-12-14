@@ -1,0 +1,877 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.weapon.
+// missiles.MissileWeapon (SPN v4.0.3), implementation. MissileWeapon.h owns
+// the port's scope.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
+
+#include <cstring>
+#include <string>
+
+#include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/Random.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+namespace weapon {
+namespace missiles {
+
+namespace {
+
+const char* const kName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon";
+const char* const kPlaceHolderName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon$PlaceHolder";
+const char* const kHeroName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
+const char* const kDartName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart";
+const char* const kMagicalHolsterName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster";
+const char* const kCrystalName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Crystal";
+const char* const kExplosiveName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Explosive";
+const char* const kMomentumName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Momentum";
+const char* const kPinCushionName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PinCushion";
+const char* const kUpgradedSetTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
+	"MissileWeapon$UpgradedSetTracker";
+const char* const kProjectingName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+	"Projecting";
+
+// MagicalHolster.HOLSTER_DURABILITY_FACTOR (MagicalHolster.java:37). The bag
+// class itself is not ported, so the constant is kept here with its source.
+constexpr float kHolsterDurabilityFactor = 1.2f;
+
+// Java (:746-750) save keys, private in Java.
+const char* const SET_ID = "set_id";
+const char* const SPAWNED = "spawned";
+const char* const DURABILITY = "durability";
+const char* const EXTRA_LEFT = "extra_left";
+
+// Java (:761): private static boolean bundleRestoring = false. File-local:
+// only this translation unit reads it.
+bool gBundleRestoring = false;
+
+// Java: owner instanceof Hero. Hero has no subclasses in the Java tree, so
+// the exact-name compare is the same test (an instanceof stand-in).
+bool isHero(const actors::Char* ch) {
+	return ch != nullptr &&
+	       std::strcmp(ch->javaClassName(), kHeroName) == 0;
+}
+
+// Class.getSimpleName(): the part after the last '.' or '$'.
+const char* simpleName(const char* javaName) {
+	const char* simple = javaName;
+	for (const char* p = javaName; *p != '\0'; ++p) {
+		if (*p == '.' || *p == '$') simple = p + 1;
+	}
+	return simple;
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// Construction and stats (:65-145).
+// ---------------------------------------------------------------------------
+
+MissileWeapon::MissileWeapon() {
+	// Java's instance initialiser (:67-75).
+	stackable = true;
+	quantity(defaultQuantity());
+	bones = true;
+	defaultAction_ = AC_THROW;
+	usesTargeting = true;
+
+	// Java's Weapon field initialisers (:128-129) call usesToID(), and Java
+	// dispatches that to this class's override (10) while the superclass is
+	// still constructing. C++ cannot dispatch to a derived override from a
+	// base constructor, so Weapon's constructor stored 20/10; re-apply the
+	// values Java ends up with.
+	usesLeftToID = static_cast<float>(usesToID());
+	availableUsesToID = static_cast<float>(usesToID()) / 2.0f;
+
+	// Java (:78): new SecureRandom().nextLong(). The port's game RNG stands in
+	// for SecureRandom (the only RNG layer this build has).
+	setID = watabou::utils::Random::Long();
+}
+
+// Java (:96-98).
+int MissileWeapon::usesToID() const {
+	return 10;  // half of a melee weapon
+}
+
+// Java (:100-107).
+int MissileWeapon::min() {
+	if (Dungeon::hero != nullptr) {
+		unportedMethod("MissileWeapon::min()", "RingOfSharpshooting");
+	}
+	return spd::Math::max(0, min(buffedLvl()));
+}
+
+// Java (:109-113).
+int MissileWeapon::min(int32_t lvl) {
+	return 2 * tier +  // base
+	       lvl;        // level scaling
+}
+
+// Java (:115-122).
+int MissileWeapon::max() {
+	if (Dungeon::hero != nullptr) {
+		unportedMethod("MissileWeapon::max()", "RingOfSharpshooting");
+	}
+	return spd::Math::max(0, max(buffedLvl()));
+}
+
+// Java (:124-128).
+int MissileWeapon::max(int32_t lvl) {
+	return 5 * tier +        // base
+	       tier * lvl;       // level scaling
+}
+
+// Java (:130-136).
+int MissileWeapon::STRReq(int32_t lvl) {
+	int req = STRReq(tier, lvl) - 1;  // 1 less str than normal for their tier
+	if (masteryPotionBonus) {
+		req -= 2;
+	}
+	return req;
+}
+
+// Java (:138-145).
+int MissileWeapon::buffedLvl() {
+	if (parent != nullptr) {
+		return parent->buffedLvl();
+	}
+	return Item::buffedLvl();
+}
+
+// Java (:147-161).
+Item& MissileWeapon::upgrade(bool enchant) {
+	if (!gBundleRestoring) {
+		durability = MAX_DURABILITY;
+		extraThrownLeft = false;
+		quantity(defaultQuantity());
+		if (Dungeon::hero != nullptr) {
+			unportedMethod("MissileWeapon::upgrade", "UpgradedSetTracker");
+		}
+	}
+	// thrown weapons don't get curse weakened
+	const bool wasCursed = cursed;
+	Weapon::upgrade(enchant);
+	if (wasCursed && hasCurseEnchant()) {
+		cursed = wasCursed;
+	}
+	return *this;
+}
+
+// Java (:163-172). super.upgrade() is Weapon's, which calls back into the
+// boolean overload -- exactly as Java's virtual dispatch does.
+Item& MissileWeapon::upgrade() {
+	if (!gBundleRestoring) {
+		durability = MAX_DURABILITY;
+		extraThrownLeft = false;
+		quantity(defaultQuantity());
+		if (Dungeon::hero != nullptr) {
+			unportedMethod("MissileWeapon::upgrade", "UpgradedSetTracker");
+		}
+	}
+	return Weapon::upgrade();
+}
+
+// Java (:174-179).
+spd::ArrayList<spd::String> MissileWeapon::actions(
+	actors::hero::Hero* hero) {
+	spd::ArrayList<spd::String> actions = Weapon::actions(hero);
+	actions.remove(spd::String(EquipableItem::AC_EQUIP));
+	return actions;
+}
+
+// Java (:181-185).
+bool MissileWeapon::collect(bags::Bag* container) {
+	if (container != nullptr && container->isInstanceOf(kMagicalHolsterName)) {
+		holster = true;
+	}
+	return Weapon::collect(container);
+}
+
+// Java (:187-189).
+bool MissileWeapon::isSimilar(const Item& item) const {
+	if (trueLevel() != item.trueLevel()) {
+		return false;
+	}
+	if (std::strcmp(javaClassName(), item.javaClassName()) != 0) {
+		return false;
+	}
+	// Exact class equality above proves the cast is safe (Java's blind
+	// (MissileWeapon) cast).
+	const MissileWeapon& other = static_cast<const MissileWeapon&>(item);
+	return setID == other.setID;
+}
+
+// Java (:191-212). The Projecting bonus is real up to the ProcChanceMultiplier
+// seam; SpiritBow is unported.
+int32_t MissileWeapon::throwPos(actors::hero::Hero* user, int32_t dst) {
+	if (user == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"MissileWeapon::throwPos: user is null (Java NPE'd at user.pos, "
+			"MissileWeapon.java:207)");
+	}
+
+	int projecting = 0;
+	if (hasEnchant(kProjectingName, user)) {
+		projecting += 4;
+	}
+	// The random draw happens in Java even with 0 talent points, so keep it.
+	if (watabou::utils::Random::Int(3) <
+	    user->pointsInTalent(Talent::SHARED_ENCHANTMENT)) {
+		unportedMethod("MissileWeapon::throwPos", "SpiritBow");
+	}
+
+	if (projecting > 0 && Dungeon::level != nullptr &&
+	    (Dungeon::level->passable[dst] || Dungeon::level->avoid[dst] ||
+	     actors::Actor::findChar(dst) != nullptr) &&
+	    Dungeon::level->distance(user->pos, dst) <=
+	        spd::Math::round(
+	            static_cast<float>(projecting) *
+	            Enchantment::genericProcChanceMultiplier(*user))) {
+		return dst;
+	}
+	return Item::throwPos(user, dst);
+}
+
+// Java (:214-221).
+float MissileWeapon::accuracyFactor(actors::Char* owner,
+                                    actors::Char* target) {
+	float accFactor = Weapon::accuracyFactor(owner, target);
+	accFactor *= adjacentAccFactor(owner, target);
+	return accFactor;
+}
+
+// Java (:223-233).
+float MissileWeapon::adjacentAccFactor(actors::Char* owner,
+                                       actors::Char* target) {
+	if (owner == nullptr || target == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"MissileWeapon::adjacentAccFactor: owner/target is null (Java "
+			"NPE'd at owner.pos, MissileWeapon.java:224)");
+	}
+	if (Dungeon::level == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"MissileWeapon::adjacentAccFactor: Dungeon.level is null (Java "
+			"NPE'd at Dungeon.level.adjacent, MissileWeapon.java:224)");
+	}
+	if (Dungeon::level->adjacent(owner->pos, target->pos)) {
+		if (isHero(owner)) {
+			return 0.5f +
+			       0.25f * static_cast<float>(
+			                   static_cast<actors::hero::Hero*>(owner)
+			                       ->pointsInTalent(Talent::POINT_BLANK));
+		}
+		return 0.5f;
+	}
+	return 1.5f;
+}
+
+// Java (:235-265). LOUD STUB: the confirmation window.
+void MissileWeapon::doThrow(actors::hero::Hero* hero) {
+	parent = nullptr;  // reset parent before throwing, just in case
+	if (((levelKnown && level() > 0) || hasGoodEnchant() || masteryPotionBonus ||
+	     enchantHardened) &&
+	    !extraThrownLeft && quantity() == 1 &&
+	    durabilityLeft() <= durabilityPerUse()) {
+		unportedMethod("MissileWeapon::doThrow",
+		               "WndOptions, GameScene, QuickSlotButton and InventoryPane");
+	}
+	Item::doThrow(hero);
+}
+
+// Java (:267-295). LOUD STUB: the whole throw-resolution body (Actor,
+// RevealedArea, Talent, HeroClass, Hero::shoot, rangedHit/rangedMiss).
+void MissileWeapon::onThrow(int32_t cell) {
+	(void)cell;
+	unportedMethod("MissileWeapon::onThrow",
+	               "Actor, RevealedArea, Talent, HeroClass, Hero::shoot and "
+	               "the Level drop path");
+}
+
+// Java (:297-346). LOUD STUB.
+int MissileWeapon::proc(actors::Char* attacker, actors::Char* defender,
+                        int damage) {
+	(void)attacker;
+	(void)defender;
+	(void)damage;
+	unportedMethod("MissileWeapon::proc",
+	               "enchantment sharing, ShardOfOblivion, Talent and the "
+	               "ID-progress handoff");
+}
+
+// Java (:348-355).
+spd::Ref<Item> MissileWeapon::virtualItem() {
+	spd::Ref<Item> item = Item::virtualItem();
+	if (item == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"MissileWeapon::virtualItem: the registry could not build %s "
+			"(Java NPE'd on the cast)",
+			javaClassName());
+	}
+	static_cast<MissileWeapon*>(item.get())->setID = setID;
+	return item;
+}
+
+// Java (:357-359).
+int32_t MissileWeapon::defaultQuantity() {
+	return 3;
+}
+
+// Java (:364-395). The level roll is real; the enchant/curse roll needs
+// Enchantment and ParchmentScrap.
+Item& MissileWeapon::random() {
+	// +0: 75% (3/4), +1: 20% (4/20), +2: 5% (1/20)
+	int n = 0;
+	if (watabou::utils::Random::Int(4) == 0) {
+		n++;
+		if (watabou::utils::Random::Int(5) == 0) {
+			n++;
+		}
+	}
+	level(n);
+
+	// Java pushes a generator here so that the enchant roll cannot disturb
+	// levelgen. The roll itself is unported, so the pushed generator would
+	// never be popped: abort before pushing.
+	unportedMethod("MissileWeapon::random",
+	               "Enchantment, ParchmentScrap and the pushed Random "
+	               "generator");
+}
+
+// Java (:397-400): show quantity even when it is 1.
+spd::String MissileWeapon::status() {
+	return spd::Integer::toString(quantity());
+}
+
+// Java (:402-409).
+float MissileWeapon::castDelay(actors::Char* user, int32_t cell) {
+	if (actors::Actor::findChar(cell) != nullptr &&
+	    actors::Actor::findChar(cell) != user) {
+		return delayFactor(user);
+	}
+	return Item::castDelay(user, cell);
+}
+
+// Java (:411-431). LOUD STUB: PinCushion, VaultBossElemental, Level::drop and
+// the heap sprite.
+void MissileWeapon::rangedHit(actors::Char* enemy, int32_t cell) {
+	(void)enemy;
+	(void)cell;
+	decrementDurability();
+	unportedMethod("MissileWeapon::rangedHit",
+	               "PinCushion, VaultBossElemental, Level::drop and ItemSprite");
+}
+
+// Java (:428-431).
+void MissileWeapon::rangedMiss(int32_t cell) {
+	parent = nullptr;
+	if (!spawnedForEffect) {
+		Item::onThrow(cell);
+	}
+}
+
+// Java (:433-435).
+float MissileWeapon::durabilityLeft() {
+	return durability;
+}
+
+// Java (:437-440).
+void MissileWeapon::repair(float amount) {
+	durability += amount;
+	durability = spd::Math::min(durability, MAX_DURABILITY);
+}
+
+// Java (:442-445): cannot break from doing this.
+void MissileWeapon::damage(float amount) {
+	durability -= amount;
+	durability = spd::Math::max(durability, 1.0f);
+}
+
+// Java (:447-449): final in Java.
+float MissileWeapon::durabilityPerUse() {
+	return durabilityPerUse(level());
+}
+
+// Java (:454-487).
+float MissileWeapon::durabilityPerUse(int32_t level) {
+	// Java: baseUses * (float)(Math.pow(1.5f, level)) -- Math.pow is double.
+	float usages = baseUses *
+	               static_cast<float>(spd::Math::pow(
+	                   1.5, static_cast<double>(level)));
+
+	// +50%/75% durability
+	if (Dungeon::hero != nullptr &&
+	    Dungeon::hero->hasTalent(Talent::DURABLE_PROJECTILES)) {
+		usages *= 1.25f +
+		          0.25f * static_cast<float>(Dungeon::hero->pointsInTalent(
+		                      Talent::DURABLE_PROJECTILES));
+	}
+	if (holster) {
+		usages *= kHolsterDurabilityFactor;
+	}
+
+	// +50% durability on speed aug, -33% durability on damage aug
+	usages /= augment.delayFactor(1.0f);
+
+	if (Dungeon::hero != nullptr) {
+		unportedMethod("MissileWeapon::durabilityPerUse",
+		               "RingOfSharpshooting");
+	}
+
+	if (enchantment != nullptr &&
+	    enchantment->isInstanceOf(kCrystalName)) {
+		// Java also sets the thrown-weapon flag on the Crystal instance.
+		unportedMethod("MissileWeapon::durabilityPerUse", "Crystal");
+	}
+
+	// at 100 uses, items just last forever.
+	if (usages >= 100.0f) {
+		return 0.0f;
+	}
+
+	if (useRoundingInDurabilityCalc) {
+		usages = static_cast<float>(spd::Math::round(usages));
+		// add a tiny amount to account for rounding error (e.g. 1/3)
+		return (MAX_DURABILITY / usages) + 0.001f;
+	}
+	// rounding can be disabled for classes that override durabilityPerUse
+	return MAX_DURABILITY / usages;
+}
+
+// Java (:489-504). Weapon::enchant is not virtual in the C++ base, so this
+// hides it (the using-declaration in the header keeps enchant()).
+Weapon& MissileWeapon::enchant(spd::Ref<Enchantment> ench) {
+	if (ench != nullptr && ench->isInstanceOf(kCrystalName)) {
+		unportedMethod("MissileWeapon::enchant", "Crystal and CrystalRepair");
+	}
+	if (Dungeon::hero != nullptr) {
+		unportedMethod("MissileWeapon::enchant", "UpgradedSetTracker");
+	}
+	return Weapon::enchant(ench);
+}
+
+// Java (:506-532). The durability arithmetic is real; the GLog messages are
+// skipped because GLog is not ported (the Waterskin precedent).
+void MissileWeapon::decrementDurability() {
+	// if this weapon was thrown from a source stack, degrade that stack,
+	// unless a weapon is about to break, then break the one being thrown.
+	if (parent != nullptr) {
+		if (parent->durability <= parent->durabilityPerUse()) {
+			durability = 0;
+			parent->durability = MAX_DURABILITY;
+			parent->extraThrownLeft = false;
+			// Java: GLog.n(Messages.get(this, "has_broken"))
+		} else {
+			parent->durability -= parent->durabilityPerUse();
+			// Java: GLog.w(Messages.get(this, "about_to_break")) when the
+			// parent is about to break.
+		}
+		parent = nullptr;
+	} else {
+		durability -= durabilityPerUse();
+		// Java: GLog.w("about_to_break") / GLog.n("has_broken")
+	}
+}
+
+// Java (:534-549).
+int MissileWeapon::damageRoll(actors::Char* owner) {
+	int damage = augment.damageFactor(KindOfWeapon::damageRoll(owner));
+
+	if (isHero(owner)) {
+		actors::hero::Hero* hero = static_cast<actors::hero::Hero*>(owner);
+		const int exStr = hero->STR() - STRReq();
+		if (exStr > 0) {
+			unportedMethod("MissileWeapon::damageRoll(excess STR)",
+			               "Hero::heroDamageIntRange");
+		}
+		if (owner->buff(kMomentumName) != nullptr) {
+			unportedMethod("MissileWeapon::damageRoll(Momentum)", "Momentum");
+		}
+	}
+
+	return damage;
+}
+
+// Java (:551-555).
+void MissileWeapon::reset() {
+	Item::reset();
+	durability = MAX_DURABILITY;
+}
+
+// Java (:557-609).
+Item& MissileWeapon::merge(Item& other) {
+	Weapon::merge(other);
+	if (isSimilar(other)) {
+		MissileWeapon& mw = static_cast<MissileWeapon&>(other);
+		extraThrownLeft = false;
+
+		durability += mw.durability;
+		durability -= MAX_DURABILITY;
+		while (durability <= 0) {
+			quantity(quantity() - 1);
+			durability += MAX_DURABILITY;
+		}
+
+		// hashcode check is for pre-3.2 saves, 0 check is for darts
+		if (quantity() > defaultQuantity() && setID != 0 &&
+		    setID != spd::String(simpleName(javaClassName())).hashCode()) {
+			quantity(defaultQuantity());
+			durability = MAX_DURABILITY;
+		}
+
+		levelKnown = levelKnown || other.levelKnown;
+		cursedKnown = cursedKnown || other.cursedKnown;
+		if (static_cast<Weapon&>(other).readyToIdentify()) {
+			setIDReady();
+		}
+
+		masteryPotionBonus = masteryPotionBonus || mw.masteryPotionBonus;
+		enchantHardened = enchantHardened || mw.enchantHardened;
+
+		// if other has a curse/enchant status that's a higher priority, copy
+		// it: curse infused > enchanted > nothing > cursed.
+		if (!curseInfusionBonus && mw.curseInfusionBonus &&
+		    mw.hasCurseEnchant()) {
+			enchantment = mw.enchantment;
+			curseInfusionBonus = true;
+			cursed = cursed || other.cursed;
+		} else if (!curseInfusionBonus && !hasGoodEnchant() &&
+		           mw.hasGoodEnchant()) {
+			enchantment = mw.enchantment;
+			cursed = other.cursed;
+		} else if (!curseInfusionBonus && hasCurseEnchant() &&
+		           !mw.hasCurseEnchant()) {
+			enchantment = mw.enchantment;
+			cursed = other.cursed;
+		}
+
+		// special case for explosive, as it tracks a variable
+		if (mw.enchantment != nullptr &&
+		    mw.enchantment->isInstanceOf(kExplosiveName) &&
+		    enchantment != nullptr &&
+		    enchantment->isInstanceOf(kExplosiveName)) {
+			unportedMethod("MissileWeapon::merge", "Explosive");
+		}
+	}
+	return *this;
+}
+
+// Java (:611-632).
+spd::Ref<Item> MissileWeapon::split(int32_t amount) {
+	gBundleRestoring = true;
+	spd::Ref<Item> split = Item::split(amount);
+	gBundleRestoring = false;
+
+	// unless the thrown weapon will break, split off a max durability item
+	// and have it reduce the durability of the main stack.
+	if (split != nullptr) {
+		MissileWeapon* const m = static_cast<MissileWeapon*>(split.get());
+		m->durability = MAX_DURABILITY;
+		m->parent = std::static_pointer_cast<MissileWeapon>(selfRef());
+		extraThrownLeft = m->extraThrownLeft = true;
+
+		// explosive durability is tracked only in the parent
+		if (m->enchantment != nullptr &&
+		    m->enchantment->isInstanceOf(kExplosiveName)) {
+			unportedMethod("MissileWeapon::split", "Explosive");
+		}
+	}
+	return split;
+}
+
+// Java (:634-648). The tracker-dependent dust branch is a loud stub; the rest
+// ends in Item's own doPickUp stub.
+bool MissileWeapon::doPickUp(actors::hero::Hero* hero, int32_t pos) {
+	parent = nullptr;
+	if (hero != nullptr && hero->buff(kUpgradedSetTrackerName) != nullptr) {
+		unportedMethod("MissileWeapon::doPickUp", "UpgradedSetTracker");
+	}
+	extraThrownLeft = false;
+	return Item::doPickUp(hero, pos);
+}
+
+// Java (:650-653).
+bool MissileWeapon::isIdentified() {
+	return levelKnown && cursedKnown;
+}
+
+// Java (:655-722).
+spd::String MissileWeapon::info() {
+	spd::String info = Item::info();
+
+	if (levelKnown) {
+		info = info + "\n\n" +
+		       messages::Messages::get(staticMessageClass(), "stats_known",
+		                               tier, augment.damageFactor(min()),
+		                               augment.damageFactor(max()), STRReq());
+		if (Dungeon::hero != nullptr) {
+			if (STRReq() > Dungeon::hero->STR()) {
+				info = info + " " +
+				       messages::Messages::get(Weapon::staticMessageClass(),
+				                               "too_heavy");
+			} else if (Dungeon::hero->STR() > STRReq()) {
+				info = info + " " +
+				       messages::Messages::get(Weapon::staticMessageClass(),
+				                               "excess_str",
+				                               Dungeon::hero->STR() - STRReq());
+			}
+		}
+	} else {
+		info = info + "\n\n" +
+		       messages::Messages::get(staticMessageClass(), "stats_unknown",
+		                               tier, min(0), max(0), STRReq(0));
+		if (Dungeon::hero != nullptr && STRReq(0) > Dungeon::hero->STR()) {
+			info = info + " " +
+			       messages::Messages::get(staticMessageClass(),
+			                               "probably_too_heavy");
+		}
+	}
+
+	if (enchantment != nullptr && (cursedKnown || !enchantment->curse())) {
+		info = info + "\n\n" +
+		       messages::Messages::capitalize(
+		           messages::Messages::get(Weapon::staticMessageClass(),
+		                                   "enchanted", enchantment->name()));
+		if (enchantHardened) {
+			info = info + " " +
+			       messages::Messages::get(Weapon::staticMessageClass(),
+			                               "enchant_hardened");
+		}
+		info = info + " " + enchantment->desc();
+	} else if (enchantHardened) {
+		info = info + "\n\n" +
+		       messages::Messages::get(Weapon::staticMessageClass(),
+		                               "hardened_no_enchant");
+	}
+
+	if (cursedKnown && cursed) {
+		info = info + "\n\n" +
+		       messages::Messages::get(Weapon::staticMessageClass(), "cursed");
+	} else if (!isIdentified() && cursedKnown) {
+		info = info + "\n\n" +
+		       messages::Messages::get(Weapon::staticMessageClass(),
+		                               "not_cursed");
+	}
+
+	info = info + "\n\n";
+	const spd::String stats = statsInfo();
+	if (!stats.equals("")) {
+		info = info + stats + " ";
+	}
+	info = info + messages::Messages::get(staticMessageClass(), "distance");
+
+	if (augment == Augment::SPEED) {
+		info = info + " " +
+		       messages::Messages::get(Weapon::staticMessageClass(), "faster");
+	} else if (augment == Augment::DAMAGE) {
+		info = info + " " +
+		       messages::Messages::get(Weapon::staticMessageClass(), "stronger");
+	}
+
+	if (levelKnown) {
+		if (durabilityPerUse() > 0) {
+			info = info + "\n\n" +
+			       messages::Messages::get(
+			           messageClass(), "uses_left",
+			           spd::Math::toInt(
+			               spd::Math::ceil(durability / durabilityPerUse())),
+			           spd::Math::toInt(spd::Math::ceil(
+			               MAX_DURABILITY / durabilityPerUse())));
+		} else {
+			info = info + "\n\n" +
+			       messages::Messages::get(messageClass(), "unlimited_uses");
+		}
+	} else {
+		if (durabilityPerUse(0) > 0) {
+			info = info + "\n\n" +
+			       messages::Messages::get(
+			           messageClass(), "unknown_uses",
+			           spd::Math::toInt(spd::Math::ceil(
+			               MAX_DURABILITY / durabilityPerUse(0))));
+		} else {
+			info = info + "\n\n" +
+			       messages::Messages::get(messageClass(), "unlimited_uses");
+		}
+	}
+
+	return info;
+}
+
+// Java (:724-726).
+spd::String MissileWeapon::statsInfo() {
+	return messages::Messages::get(messageClass(), "stats_desc");
+}
+
+// Java (:728-744).
+int MissileWeapon::value() {
+	int price = 5 * tier * quantity();
+	if (hasGoodEnchant()) {
+		price = static_cast<int>(static_cast<float>(price) * 1.5f);
+	}
+	if (cursedKnown && (cursed || hasCurseEnchant())) {
+		price /= 2;
+	}
+	if (levelKnown && level() > 0) {
+		price *= (level() + 1);
+	}
+	if (price < 1) {
+		price = 1;
+	}
+	return price;
+}
+
+// ---------------------------------------------------------------------------
+// Save format (:746-790).
+// ---------------------------------------------------------------------------
+
+// Java (:752-759).
+void MissileWeapon::storeInBundle(spd::Bundle& bundle) const {
+	Weapon::storeInBundle(bundle);
+	bundle.putLong(SET_ID, setID);
+	bundle.putBool(SPAWNED, spawnedForEffect);
+	bundle.putFloat(DURABILITY, durability);
+	bundle.putBool(EXTRA_LEFT, extraThrownLeft);
+}
+
+// Java (:763-790). bundleRestoring makes Item's restore-time upgrade() skip
+// the durability/quantity reset, exactly like Java.
+void MissileWeapon::restoreFromBundle(spd::Bundle& bundle) {
+	gBundleRestoring = true;
+	Weapon::restoreFromBundle(bundle);
+	gBundleRestoring = false;
+
+	if (bundle.contains(SET_ID)) {
+		setID = bundle.getLong(SET_ID);
+		// pre v3.2.0 logic
+	} else {
+		// if we have a higher than 0 level, assume that this was a solitary
+		// thrown wep upgrade; turn it into a set of full quantity
+		if (level() > 0) {
+			// set ID will be a random long
+			quantity(defaultQuantity());
+			// otherwise treat all currently spawned thrown weapons of the
+			// same class as if they are part of the same set. Darts already
+			// do this though and need no conversion.
+		} else if (!isInstanceOf(kDartName)) {
+			levelKnown = cursedKnown = true;
+			setID = spd::String(simpleName(javaClassName())).hashCode();
+		}
+	}
+
+	spawnedForEffect = bundle.getBoolean(SPAWNED);
+	durability = bundle.getFloat(DURABILITY);
+	extraThrownLeft = bundle.getBoolean(EXTRA_LEFT);
+}
+
+// ---------------------------------------------------------------------------
+// PlaceHolder (:792-813).
+// ---------------------------------------------------------------------------
+
+PlaceHolder::PlaceHolder() {
+	// Java: image = ItemSpriteSheet.MISSILE_HOLDER; the asset id belongs to
+	// the unported sprite layer, so image_ keeps Item's default (the Dagger
+	// policy).
+}
+
+bool PlaceHolder::isSimilar(const Item& item) const {
+	// yes, even though it uses a dart outline
+	return item.isInstanceOf(kName) && !item.isInstanceOf(kDartName);
+}
+
+// Java returns null; C++ has no null String, so the empty string (the
+// Buff::heroMessage convention).
+spd::String PlaceHolder::status() {
+	return spd::String();
+}
+
+spd::String PlaceHolder::info() {
+	return spd::String();
+}
+
+// ---------------------------------------------------------------------------
+// -fno-rtti / Messages seams.
+// ---------------------------------------------------------------------------
+
+const char* MissileWeapon::javaClassName() const {
+	return kName;
+}
+
+const char* PlaceHolder::javaClassName() const {
+	return kPlaceHolderName;
+}
+
+const messages::MessageClass* MissileWeapon::staticMessageClass() {
+	static const messages::MessageClass kMissileWeaponClass{
+		kName, Weapon::staticMessageClass()};
+	return &kMissileWeaponClass;
+}
+
+const messages::MessageClass* MissileWeapon::messageClass() const {
+	return staticMessageClass();
+}
+
+bool MissileWeapon::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kName) == 0 ||
+	       Weapon::isInstanceOf(javaClassName);
+}
+
+const messages::MessageClass* PlaceHolder::staticMessageClass() {
+	static const messages::MessageClass kPlaceHolderClass{
+		kPlaceHolderName, MissileWeapon::staticMessageClass()};
+	return &kPlaceHolderClass;
+}
+
+const messages::MessageClass* PlaceHolder::messageClass() const {
+	return staticMessageClass();
+}
+
+bool PlaceHolder::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kPlaceHolderName) == 0 ||
+	       MissileWeapon::isInstanceOf(javaClassName);
+}
+
+// The registry drops its unportedClass() stub for this name when this
+// registration exists (tools/gen_class_registry.py). MissileWeapon itself is
+// abstract in Java and is deliberately not registered.
+namespace {
+
+const bool kRegisteredPlaceHolder = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
+	"MissileWeapon$PlaceHolder",
+	MissileWeapon::PlaceHolder);
+
+}  // namespace
+
+}  // namespace missiles
+}  // namespace weapon
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
