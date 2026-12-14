@@ -938,10 +938,11 @@ EXPR_CALL_WHITELIST = {'isKnown'}
 # A static helper is not an instance member, so omitting it changes no virtual
 # behaviour -- but enabling that for a family changes its committed output and
 # golden, so it is opt-in per family base, exactly like INHERITED_OVERRIDES.
-# The three families converted in this batch are listed; extending the list to
-# an older family is a separate batch decision (its golden must grow too).
+# The families converted so far are listed; extending the list to an older
+# family is a separate batch decision (its golden must grow too).
 STATIC_HELPER_FAMILIES: tuple[str, ...] = (
     'com.shatteredpixel.shatteredpixeldungeon.items.food.Food',
+    'com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion',
     'com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring',
     'com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand',
 )

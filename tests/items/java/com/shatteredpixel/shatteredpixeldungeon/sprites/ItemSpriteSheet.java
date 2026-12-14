@@ -47,6 +47,7 @@ public class ItemSpriteSheet {
         public static final int POTION_EXP = 101;
         public static final int POTION_FROST = 102;
         public static final int POTION_HASTE = 103;
+        public static final int POTION_HEALING = 111;
         public static final int POTION_INVIS = 104;
         public static final int POTION_LEVITATE = 105;
         public static final int POTION_LIQFLAME = 106;

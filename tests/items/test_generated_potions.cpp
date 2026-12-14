@@ -195,8 +195,8 @@ void testGeneratedSetMatchesGolden(const std::vector<Golden>& golden) {
     for (const std::string& name : generatedClassNames()) {
         fromHeader.insert(kPotionPackage + name);
     }
-    checkEq(static_cast<long long>(fromHeader.size()), 10,
-            "generated header declares 10 potions");
+    checkEq(static_cast<long long>(fromHeader.size()), 11,
+            "generated header declares 11 potions");
     check(fromGolden == fromHeader,
           "golden set equals the generated header's class set");
 }
@@ -272,6 +272,18 @@ void testOne(const Golden& g) {
     }
 }
 
+// PotionOfHealing specifically: its static heal()/cure() helpers are
+// documented omissions, so only the data and the price formula are generated.
+void testPotionOfHealing() {
+    const spd::Ref<potions::Potion> p =
+        spd::makeRef<potions::PotionOfHealing>();
+    check(p->bones, "healing: bones");
+    checkEq(p->value(), 30, "healing: value() while unknown");
+    p->anonymize();
+    checkEq(p->value(), 30, "healing: value() after identify");
+    checkEq(p->energyVal(), 6, "healing: energyVal()");
+}
+
 // The nested '$' class the registry must also know.
 void testPlaceHolder() {
     check(spd::findClass(kPlaceHolder) != nullptr,
@@ -333,12 +345,13 @@ int main() {
     }
 
     const std::vector<Golden> golden = loadGolden();
-    checkEq(static_cast<long long>(golden.size()), 10,
-            "golden has 10 potions");
+    checkEq(static_cast<long long>(golden.size()), 11,
+            "golden has 11 potions");
     testGeneratedSetMatchesGolden(golden);
     for (const Golden& g : golden) {
         testOne(g);
     }
+    testPotionOfHealing();
     testPlaceHolder();
     testDefaultActions();
 

@@ -8,7 +8,7 @@ from the read-only reference tree:
 | `tests/items/weapon_golden.txt` | `tests/items/test_generated_weapons.cpp` | tier, min/max, STRReq, value, name key/text of the 8 generated melee weapons |
 | `tests/items/armor_golden.txt` | `tests/items/test_generated_armor.cpp` | tier (from `super(tier)`), DRMin/DRMax, STRReq, value, name of the 4 generated armour pieces |
 | `tests/items/plant_golden.txt` | `tests/items/test_generated_plants.cpp` | outer image + seed class; seed bones/stackable/value/energyVal/name/desc of the 9 generated plants and their nested seeds |
-| `tests/items/potion_golden.txt` | `tests/items/test_generated_potions.cpp` | stackable/bones/unique/talent factors, unknown + real name, value/energyVal of the 10 generated potions |
+| `tests/items/potion_golden.txt` | `tests/items/test_generated_potions.cpp` | stackable/bones/unique/talent factors, unknown + real name, value/energyVal of the 11 generated potions |
 | `tests/items/scroll_golden.txt` | `tests/items/test_generated_scrolls.cpp` | stackable/bones/unique/talent factors, unknown + real name, value/energyVal of the 4 generated scrolls |
 | `tests/items/wand_golden.txt` | `tests/items/test_generated_wands.cpp` | max/current charges, collision bitmask, value at +0/+3/cursed, min/max of the 4 generated wands |
 | `tests/items/ring_golden.txt` | `tests/items/test_generated_rings.cpp` | nested buff class, value + solo bonus at +0/+3/cursed, name of the 8 generated rings |
@@ -41,7 +41,7 @@ Regeneration is rare -- only when the Java tree or the generator changes.
 | `com/goldenitems/GenItemGolden.java` | instantiates the 8 real weapons, writes `../weapon_golden.txt` |
 | `com/goldenitems/GenArmorGolden.java` | instantiates the 4 real armour pieces, writes `../armor_golden.txt` |
 | `com/goldenitems/GenPlantGolden.java` | instantiates the 9 real plants and their seeds, writes `../plant_golden.txt` |
-| `com/goldenitems/GenPotionGolden.java` | instantiates the 10 real potions, writes `../potion_golden.txt` |
+| `com/goldenitems/GenPotionGolden.java` | instantiates the 11 real potions, writes `../potion_golden.txt` |
 | `com/goldenitems/GenScrollGolden.java` | instantiates the 4 real scrolls, writes `../scroll_golden.txt` |
 | `com/goldenitems/GenWandGolden.java` | instantiates the 4 real wands, writes `../wand_golden.txt` |
 | `com/goldenitems/GenRingGolden.java` | instantiates the 8 real rings, writes `../ring_golden.txt` |

@@ -6,8 +6,8 @@
 //   (1096 lines)
 // for the world state this batch owns:
 //
-//   * the run statics: challenges, hero, level, depth, branch, gold, energy,
-//     generatedLevels, droppedItems, seed (:182-214);
+//   * the run statics: challenges, hero, level, quickslot, depth, branch, gold,
+//     energy, generatedLevels, droppedItems, seed (:182-214);
 //   * LimitedDrops (:104-180) -- the mutable count per limited drop, with
 //     Java's exact enum-constant names as the save keys;
 //   * isChallenged() (:289-291), levelHasBeenGenerated() (:293-295);
@@ -22,10 +22,11 @@
 // WHAT IS A STUB (loud, documented, naming the missing classes):
 //   initSeed(), init(), observe(), switchLevel(), saveGame(), saveLevel(),
 //   saveAll(), loadGame(), loadLevel(), deleteGame(), preview().
-//   Hero, items, scenes, SPDSettings, DungeonSeed, GamesInProgress, Notes,
-//   Badges and Generator are unported; a silent no-op would look like a
-//   working save/observe, which is exactly the failure mode the stubs exist
-//   to prevent. See each declaration.
+//   Hero, items, scenes, the full SPDSettings (only its quickslotWaterskin
+//   seam is ported), DungeonSeed, GamesInProgress, Notes, Badges and Generator
+//   are unported; a silent no-op would look like a working save/observe, which
+//   is exactly the failure mode the stubs exist to prevent. See each
+//   declaration.
 //
 // FIELD TYPES
 //   * hero: Ref<Hero> (actors are Ref-owned, compat.h) with Hero only
@@ -40,7 +41,7 @@
 //     null). customSeedText: spd::String (Java String).
 //
 // NOT PORTED (no ported caller and every one needs unported classes):
-//   quickslot/QuickSlotButton/Toolbar state (:188, :259-261), fail()/win()
+//   QuickSlotButton/Toolbar state (:259-261), fail()/win()
 //   (:872-888), updateLevelExplored() (:890-894).
 //   findPassable()/findPath()/findStep()/flee() (:1034-1094) ARE ported now
 //   (the Mob batch landed): they need Char.modifyPassable(), Char.hasProp(),
@@ -56,6 +57,7 @@
 #include "compat/java_list.h"
 #include "compat/java_map.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/QuickSlot.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/SparseArray.h"
@@ -156,6 +158,11 @@ public:
 	static spd::Ref<actors::hero::Hero> hero;
 	// Java: public static Level level; (:186)
 	static spd::Ref<levels::Level> level;
+
+	// Java: public static QuickSlot quickslot = new QuickSlot(); (:188)
+	// Ported: QuickSlot is a plain value type, so the Java object reference is
+	// the static object itself.
+	static QuickSlot quickslot;
 
 	// Java: public static int depth; (:190)
 	static int32_t depth;

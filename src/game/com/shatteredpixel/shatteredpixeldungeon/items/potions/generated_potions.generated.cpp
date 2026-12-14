@@ -42,6 +42,8 @@ const char* const kPotionOfFrostName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost";
 const char* const kPotionOfHasteName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste";
+const char* const kPotionOfHealingName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing";
 const char* const kPotionOfInvisibilityName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility";
 const char* const kPotionOfLevitationName =
@@ -176,6 +178,48 @@ const messages::MessageClass* PotionOfHaste::messageClass() const {
 
 bool PotionOfHaste::isInstanceOf(const char* javaClassName) const {
 	return std::strcmp(javaClassName, kPotionOfHasteName) == 0 ||
+	       Potion::isInstanceOf(javaClassName);
+}
+
+// ---------------------------------------------------------------------------
+// com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing
+// ---------------------------------------------------------------------------
+// Java PotionOfHealing.java (:45-49): the instance initializer. image/hitSound are
+// unported asset ids (see the header).
+PotionOfHealing::PotionOfHealing() {
+	bones = true;
+}
+
+// Java PotionOfHealing.java (:89-91).
+int PotionOfHealing::value() {
+	return isKnown() ? 30 * quantity() : Potion::value();
+}
+
+// -fno-rtti / Messages seams.
+
+const char* PotionOfHealing::javaClassName() const {
+	return kPotionOfHealingName;
+}
+
+const messages::MessageClass* PotionOfHealing::staticMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                 nullptr};
+	static const messages::MessageClass kItemClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.Item", &kObjectClass};
+	static const messages::MessageClass kPotionClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion",
+		&kItemClass};
+	static const messages::MessageClass kPotionOfHealingClass{
+		kPotionOfHealingName, &kPotionClass};
+	return &kPotionOfHealingClass;
+}
+
+const messages::MessageClass* PotionOfHealing::messageClass() const {
+	return staticMessageClass();
+}
+
+bool PotionOfHealing::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kPotionOfHealingName) == 0 ||
 	       Potion::isInstanceOf(javaClassName);
 }
 
@@ -458,6 +502,10 @@ const bool kRegisteredPotionOfFrost = SPD_REGISTER_CLASS(
 const bool kRegisteredPotionOfHaste = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste",
 	PotionOfHaste);
+
+const bool kRegisteredPotionOfHealing = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing",
+	PotionOfHealing);
 
 const bool kRegisteredPotionOfInvisibility = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility",
