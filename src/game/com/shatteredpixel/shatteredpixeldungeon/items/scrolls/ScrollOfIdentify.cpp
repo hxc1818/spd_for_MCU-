@@ -64,7 +64,9 @@ void ScrollOfIdentify::IDItem(Item& item) {
 // Java InventoryScroll (:38-50).
 void ScrollOfIdentify::doRead() {
 	if (!isKnown()) {
-		identify();
+		// Java's identify() is Item's final no-arg form; Scroll only overrides
+		// identify(boolean), which would otherwise hide it here.
+		Item::identify();
 		if (curUser == nullptr) {
 			spd::throwJavaException(
 				"NullPointerException",

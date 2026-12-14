@@ -207,7 +207,7 @@ void testKnownTextAndValue() {
     checkEq(scroll.value(), 60, "unknown value = Scroll's 30*quantity");
     checkEq(scroll.energyVal(), 12, "energyVal = 6*quantity");
 
-    scroll.identify();
+    scroll.identify(true);
     check(scroll.isKnown(), "identify() makes the class known");
     check(scroll.isIdentified(), "isIdentified follows isKnown");
     checkStr(scroll.name(), "scroll of identify", "known name");
