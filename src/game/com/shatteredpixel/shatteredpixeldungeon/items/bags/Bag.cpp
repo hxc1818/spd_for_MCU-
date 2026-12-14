@@ -10,6 +10,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -66,8 +67,8 @@ void Bag::execute(actors::hero::Hero* hero, const spd::String& action) {
 	}
 }
 
-// Java (:83-103). grabItems() and the quickslot pass are real; the tail is
-// Item::collect, which is the item foundation's loud stub (see Bag.h).
+// Java (:83-103). grabItems() and the quickslot pass are real; the
+// achievement hook in the Java tail needs Badges, which is unported.
 bool Bag::collect(Bag* container) {
 
 	grabItems(container);
@@ -80,7 +81,8 @@ bool Bag::collect(Bag* container) {
 
 	if (Item::collect(container)) {
 		owner = container->owner;
-		unportedMethod("Bag::collect", "Badges::validateAllBagsBought");
+		// TODO: Badges::validateAllBagsBought(this) once Badges is ported.
+		return true;
 	}
 	return false;
 }
@@ -94,16 +96,19 @@ void Bag::onDetach() {
 	updateQuickslot();
 }
 
-// Java (:114-118). A Hero owner needs Hero::belongings.backpack, which does
-// not exist yet in the ported Belongings (see Bag.h).
+// Java (:114-118). The Hero owner moves the bag's contents to the backpack.
 void Bag::grabItems() {
 	if (owner == nullptr) {
 		return;
 	}
-	if (owner->asHero() == nullptr) {
+	actors::hero::Hero* const hero = owner->asHero();
+	if (hero == nullptr) {
 		return;  // Java's `owner instanceof Hero` is false
 	}
-	unportedMethod("Bag::grabItems()", "Hero::belongings.backpack");
+	if (this == &hero->belongings.backpack) {
+		return;
+	}
+	grabItems(&hero->belongings.backpack);
 }
 
 // Java (:120-133). The Java body verbatim; detachAll()/collect() are Item's

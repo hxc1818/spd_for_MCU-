@@ -22,23 +22,20 @@
 //
 // LOUD STUBS AND REDUCTIONS (each is documented at the method)
 //  * collect(Bag): grabItems() and the quickslot placeholder pass are real;
-//    the Java tail is `super.collect(container)`, and Item::collect is the
-//    item foundation's loud stub. The owner/Badges lines after it are therefore
-//    unreachable until Item::collect lands.
-//  * grabItems(Bag): the Java body is ported; detachAll()/collect() inside it
-//    are Item's loud stubs today.
-//  * grabItems(): Hero::belongings.backpack does not exist yet in Belongings
-//    (it kept backpackItems while Bag was unported), so a Hero owner refuses.
+//    the Java tail's Badges::validateAllBagsBought() is unported and kept as a
+//    TODO at its call site.
+//  * grabItems(Bag): the Java body is ported; detachAll() inside it still
+//    refuses for an item that is in a quickslot (see Item.h).
 //  * execute(AC_OPEN): Java opens WndQuickBag. The window is UI-only and is
 //    not ported, so the headless branch does nothing (the Item::updateQuickslot
 //    rule for rendering-only state).
 //  * image = 11 is an ItemSpriteSheet asset id; image_ keeps the base default
 //    (the Dagger policy).
 //  * restoreFromBundle(): Java asks each saved item to collect(this) and only
-//    force-adds it when that fails. Item::collect is a loud stub, so this port
-//    adds the saved items directly. That is the same intent as Item's
-//    quickslot warning: keep real saves loadable, and document the divergence.
-//    The loading flag is still kept and set exactly like Java's.
+//    force-adds it when that fails. The port adds the saved items directly.
+//    That is the same intent as Item's quickslot warning: keep real saves
+//    loadable, and document the divergence. The loading flag is still kept and
+//    set exactly like Java's.
 //
 // The nested ItemIterator is Java's flattening iterator: iterating a bag also
 // yields the contents of any nested bag, in Java's exact order. Its remove()

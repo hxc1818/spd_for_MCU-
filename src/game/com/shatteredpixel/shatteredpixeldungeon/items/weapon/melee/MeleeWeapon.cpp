@@ -6,6 +6,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -33,11 +34,16 @@ bool isHero(const actors::Char* ch) {
 
 }  // namespace
 
-// Java (:68-73).
+// Java (:68-73). The Duelist branch attaches Wand.Charger, which needs a Wand
+// outer instance the port cannot synthesize (Java's reflection-based
+// Buff.affect would need one too); it is skipped with a TODO, so activating a
+// weapon for any other class is exactly Java's no-op.
 void MeleeWeapon::activate(actors::Char* ch) {
 	KindOfWeapon::activate(ch);
-	if (isHero(ch)) {
-		unportedMethod("MeleeWeapon::activate", "Hero and the Charger buff");
+	actors::hero::Hero* const hero = ch != nullptr ? ch->asHero() : nullptr;
+	if (hero != nullptr && hero->heroClass == actors::hero::HeroClass::DUELIST) {
+		// TODO: Buff::affect(ch, Wand.Charger.class) once the port has a
+		// representable Charger factory (Charger needs a Wand outer instance).
 	}
 }
 
