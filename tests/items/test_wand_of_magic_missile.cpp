@@ -270,9 +270,11 @@ void testMagicChargeBundle() {
 
     spd::Bundle saved;
     mc.storeInBundle(saved);
-    // Buff writes mnemonicExtended only when true, then MagicCharge's LEVEL.
-    const std::vector<std::string> wantKeys = {"level"};
-    check(saved.getKeys() == wantKeys, "MagicCharge saves only \"level\"");
+    // Actor writes time/id, Buff writes mnemonicExtended only when true,
+    // then MagicCharge writes its LEVEL.
+    const std::vector<std::string> wantKeys = {"time", "id", "level"};
+    check(saved.getKeys() == wantKeys,
+          "MagicCharge saves time/id/level (no wandJustApplied)");
 
     saved.putString("__className", kMagicCharge);
     spd::Bundle parent;

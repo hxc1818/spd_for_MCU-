@@ -97,6 +97,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/wands/DamageWand.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/wands/generated_wands.generated.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfMagicMissile.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/Waterskin.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/generated_melee_weapons.generated.cpp"
