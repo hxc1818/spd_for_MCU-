@@ -58,23 +58,52 @@ logic is expressible on the already-ported base (`Buff`, `FlavourBuff`,
 Every one is registered with `SPD_REGISTER_CLASS`; the generated registry no
 longer carries a stub for them.
 
+## Combat batch: 7 concrete buffs + 2 abstract bases
+
+The `Char` combat family (attack/hit/damage, shield and DOT bookkeeping)
+landed in this batch, so the buffs whose remaining dependencies were already
+ported could be completed. Two of them are abstract bases, ported because the
+combat code and `Char::add` query them by name:
+
+| Buff | Base | Ported content beyond the base |
+| --- | --- | --- |
+| `ShieldBuff` | Buff | shield pool, set/inc/dec/absorbDamage, `processDamage` priority ordering, `needsShieldUpdate` |
+| `AllyBuff` | Buff | `attachTo` alignment flip + PinCushion guard; `affectAndLoot` is a loud refusal |
+| `Bleeding` | Buff (+DOTbuff) | level/source, `set`/`extend`, `act` decay, `totalIncomingDMG`, save keys |
+| `Corrosion` | Buff (+DOTbuff) | growing damage, `set`/`extend`, `act`, `totalIncomingDMG`, source Class |
+| `Corruption` | AllyBuff (+DOTbuff) | `corruptionHeal`, HT/100 per turn, `totalIncomingDMG`, partial_damage key |
+| `Ooze` | Buff (+DOTbuff) | water wash-away, depth damage table, `set`/`extend`, `totalIncomingDMG` |
+| `Poison` | Buff (+DOTbuff) | `set`/`extend`/`delay`, `act`, null-sprite attach quirk, `totalIncomingDMG` |
+| `Barrier` | ShieldBuff | partial decay, `incShield`/`setShield` reset, save key |
+| `Healing` | Buff | per-tick gated heal, best-of `setHeal`, pre-v4.0 save key |
+
+`Buff.DOTbuff` is now a nested abstract C++ class plus the `asDOTbuff()` seam
+(-fno-rtti has no `instanceof` against an interface).
+
+Still blocked after the combat batch (8), with the first dependency that is
+not combat:
+
+* `Burning` -- `Blob`/`Fire` seeding, Hero item burning, Thief.
+* `Berserk` -- `ActionIndicator`, Hero talents, `SpellSprite`, `Dungeon.fail`.
+* `WellFed` -- `Hunger`'s constants plus `SaltCube` and the Hero resting flag.
+* `Hunger` -- `SPDSettings`, `Document`, `GameScene`, `SaltCube`, `Shadows`, GLog.
+* `Regeneration` -- Hero artifacts (`ChaliceOfBlood`), `SpiritForm`,
+  `MagicImmune`, `SaltCube`.
+* `TimeStasis` -- `Dungeon.observe()` on attach/detach and `Hunger`.
+* `PrismaticGuard` -- Hero visible-enemy list, `PrismaticImage`, `PowerOfMany`.
+* `MonkEnergy` -- `ActionIndicator`, the monk ability family and Hero talents.
+
 ## Not ported
 
-The remaining 55 Java buff files (including the abstract bases `AllyBuff` and
-`ShieldBuff`) stay unported. Grouped by the first dependency that blocks a
-faithful port:
+The remaining Java buff files stay unported. Grouped by the first dependency
+that blocks a faithful port:
 
-### Needs the unported `Char` combat family (`damage`, DOT bookkeeping, shields)
+### Needs more than the combat family (the 8 still blocked after it)
 
-`Bleeding`, `Burning`, `Corrosion`, `Corruption`, `Ooze`, `Poison`,
-`ShieldBuff`, `Barrier`, `Berserk`, `Healing`, `WellFed`, `Hunger`,
-`Regeneration`, `TimeStasis`, `PrismaticGuard`, `MonkEnergy`, `AllyBuff`
-
-`Char::damage(int, Object)`, `needsIncomingDOTUpdate`, `Buff.DOTbuff` and
-`needsShieldUpdate` are all in the documented NOT PORTED list of Char.h.
-`Hunger` additionally needs `WellFed`, `Shadows`, `SaltCube`, `SPDSettings`,
-`Document` and `GameScene`; `Regeneration` needs `Hero::isStarving`,
-`ChaliceOfBlood`, `SpiritForm`, `SaltCube`, `Artifact` and `MagicImmune`.
+`Burning`, `Berserk`, `WellFed`, `Hunger`, `Regeneration`, `TimeStasis`,
+`PrismaticGuard`, `MonkEnergy` -- see the per-buff list in the combat batch
+section above. `Char::damage`, `needsIncomingDOTUpdate`, `Buff.DOTbuff` and
+`needsShieldUpdate` are no longer blockers: all four are ported.
 
 ### Needs the wider Hero/Talent/artifact surface
 

@@ -15,9 +15,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/watabou/utils/PathFinder.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -83,6 +85,58 @@ constexpr const char* kTalismanForesight =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight$Foresight";
 constexpr const char* kWandPreservationCounter =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$WandPreservationCounter";
+
+// --- the combat batch's class names -----------------------------------------
+constexpr const char* kMonkUnarmedTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MonkEnergy$"
+	"MonkAbility$UnarmedAbilityTracker";
+constexpr const char* kMonkFocus =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MonkEnergy$"
+	"MonkAbility$Focus$FocusBuff";
+constexpr const char* kSwordDance =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar$"
+	"SwordDance";
+constexpr const char* kComboParryTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo$ParryTracker";
+constexpr const char* kRoundShieldGuardTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield$"
+	"GuardTracker";
+constexpr const char* kQuarterstaffDefensiveStance =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff$"
+	"DefensiveStance";
+constexpr const char* kLiquidAgilEVATracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"LiquidAgilEVATracker";
+constexpr const char* kLethalMomentumTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"LethalMomentumTracker";
+constexpr const char* kHoldFast =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HoldFast";
+constexpr const char* kBodyForm =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.BodyForm$"
+	"BodyFormBuff";
+constexpr const char* kHolyWep =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWeapon$"
+	"HolyWepBuff";
+constexpr const char* kSmiteTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.Smite$"
+	"SmiteTracker";
+constexpr const char* kHolyWard =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWard$"
+	"HolyArmBuff";
+constexpr const char* kRockArmor =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth$"
+	"RockArmor";
+constexpr const char* kAscendedForm =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric."
+	"AscendedForm$AscendBuff";
+constexpr const char* kFlail =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Flail";
+constexpr const char* kWeapon =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon";
+constexpr const char* kMissileWeapon =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
+	"MissileWeapon";
 
 // --- Save keys, Java's spelling (:294-304) ----------------------------------
 constexpr const char* CLASS = "class";
@@ -985,40 +1039,253 @@ int32_t Hero::maxExp(int32_t lvl) {
 // Char overrides that are LOUD STUBS (see Hero.h).
 // ---------------------------------------------------------------------------
 
-int32_t Hero::attackSkill(Char* target) {
-	(void)target;
-	unportedMethod("Hero::attackSkill",
-	               "rings, talents, MissileWeapon, Scimitar, RingOfForce and "
-	               "MonkEnergy");
+// ---------------------------------------------------------------------------
+// Char overrides (see Hero.h): the representable part of each Java body is
+// ported; the gear/talent branches refuse loudly when they would contribute.
+// ---------------------------------------------------------------------------
+
+// Java: RingOfForce.fightingUnarmed(Hero) (RingOfForce.java:285-...).
+// Exact for the no-weapon case (the port's only fully representable gear
+// state); the weapon tables are unported, so any attacking weapon that is not
+// a monk ability or a thrown/ability weapon refuses.
+bool Hero::fightingUnarmed() {
+	if (belongings.attackingWeapon() == nullptr) {
+		return true;
+	}
+	if (buff(kMonkUnarmedTracker) != nullptr) {
+		return true;
+	}
+	if (belongings.thrownWeapon != nullptr || belongings.abilityWeapon != nullptr) {
+		return false;
+	}
+	unportedMethod("Hero::fightingUnarmed()",
+	               "RingOfForce::fightingUnarmed's weapon-type table");
 }
 
+// Java: public int attackSkill(Char target) (:515-570).
+// PORTED with no ring/talent/Scimitar/buff attached: accuracy is 1 and the
+// result is max(1, round(attackSkill * accuracy [* wep.accuracyFactor])).
+int32_t Hero::attackSkill(Char* target) {
+	const spd::Ref<items::KindOfWeapon> wep = belongings.attackingWeapon();
+
+	float accuracy = 1.0f;
+	// RingOfAccuracy.accuracyMultiplier(this): no ring slot contents exist.
+	if (belongings.ring() != nullptr) {
+		unportedMethod("Hero::attackSkill(RingOfAccuracy)", "RingOfAccuracy");
+	}
+
+	if (wep == nullptr || !wep->isInstanceOf(kMissileWeapon)) {
+		// PRECISE_ASSAULT / LIQUID_AGILITY block: hasTalent is exactly false
+		// in this build, so nothing runs (and the Flail/Crossbow/tracker
+		// reads inside are never reached).
+	} else {
+		// Momentum.freerunning() needs the unported Momentum buff.
+		if (buff(kMomentum) != nullptr) {
+			unportedMethod("Hero::attackSkill(Momentum)", "Momentum");
+		}
+	}
+
+	if (buff(kSwordDance) != nullptr) {
+		unportedMethod("Hero::attackSkill(SwordDance)",
+		               "Scimitar.SwordDance");
+	}
+
+	if (!fightingUnarmed()) {
+		return spd::Math::max(
+			1, spd::Math::round(static_cast<float>(attackSkill_) * accuracy *
+			                    wep->accuracyFactor(this, target)));
+	} else {
+		return spd::Math::max(
+			1, spd::Math::round(static_cast<float>(attackSkill_) * accuracy));
+	}
+}
+
+// Java: public int defenseSkill(Char enemy) (:572-616).
+// PORTED with no Combo/RoundShield/Quarterstaff buff, no ring, no armor:
+// max(1, round(evasion)) with the paralysed halving.
 int32_t Hero::defenseSkill(Char* enemy) {
 	(void)enemy;
-	unportedMethod("Hero::defenseSkill",
-	               "Combo, RoundShield, RingOfEvasion, talents, Quarterstaff "
-	               "and Stone");
+
+	if (buff(kComboParryTracker) != nullptr) {
+		unportedMethod("Hero::defenseSkill(Combo)", "Combo$ParryTracker");
+	}
+	if (buff(kRoundShieldGuardTracker) != nullptr) {
+		unportedMethod("Hero::defenseSkill(RoundShield)",
+		               "RoundShield$GuardTracker");
+	}
+
+	float evasion = static_cast<float>(defenseSkill_);
+
+	// RingOfEvasion.evasionMultiplier(this): no ring contents exist.
+	if (belongings.ring() != nullptr) {
+		unportedMethod("Hero::defenseSkill(RingOfEvasion)", "RingOfEvasion");
+	}
+
+	if (buff(kLiquidAgilEVATracker) != nullptr) {
+		unportedMethod("Hero::defenseSkill(LiquidAgility)",
+		               "Talent$LiquidAgilEVATracker");
+	}
+
+	if (buff(kQuarterstaffDefensiveStance) != nullptr) {
+		unportedMethod("Hero::defenseSkill(Quarterstaff)",
+		               "Quarterstaff$DefensiveStance");
+	}
+
+	if (paralysed > 0) {
+		evasion /= 2.0f;
+	}
+
+	if (belongings.armor() != nullptr) {
+		evasion = belongings.armor()->evasionFactor(*this, evasion);
+		// The Stone glyph's guaranteed-hit override reads Stone's static
+		// test flag; Armor::evasionFactor already refuses for a Hero, so
+		// this point is unreachable until that is ported.
+	}
+
+	return spd::Math::max(1, spd::Math::round(evasion));
 }
 
+// Java: public int drRoll() (:647-671).
+// PORTED: super (Barkskin 0 with its two draws), the armor DR branch, with all
+// the ring/weapon/HoldFast factors guarded.
 int32_t Hero::drRoll() {
-	unportedMethod("Hero::drRoll",
-	               "Armor, Weapon, RingOfForce and HoldFast");
+	int dr = Char::drRoll();
+
+	if (belongings.armor() != nullptr) {
+		int armDr = spd::game::com::watabou::utils::Random::NormalIntRange(
+			belongings.armor()->DRMin(), belongings.armor()->DRMax());
+		if (STR() < belongings.armor()->STRReq()) {
+			armDr -= 2 * (belongings.armor()->STRReq() - STR());
+		}
+		if (armDr > 0) dr += armDr;
+	}
+	if (belongings.weapon() != nullptr) {
+		// Java: !RingOfForce.fightingUnarmed(this) then the weapon's
+		// defenseFactor and STRReq. RingOfForce is unported.
+		unportedMethod("Hero::drRoll(weapon)",
+		               "RingOfForce::fightingUnarmed and Weapon::defenseFactor");
+	}
+
+	if (buff(kHoldFast) != nullptr) {
+		unportedMethod("Hero::drRoll(HoldFast)", "HoldFast::armorBonus");
+	}
+
+	return dr;
 }
 
+// Java: public int damageRoll() (:673-717) -- LOUD STUB: every path goes
+// through RingOfForce (unarmed) or RingOfForce.armedDamageBonus + the weapon
+// augment; none of those is ported.
 int32_t Hero::damageRoll() {
 	unportedMethod("Hero::damageRoll",
 	               "KindOfWeapon, RingOfForce, MeleeWeapon, PhysicalEmpower, "
 	               "talents and Recharging");
 }
 
-int32_t Hero::defenseProc(Char* enemy, int32_t damage) {
-	(void)enemy;
-	(void)damage;
-	unportedMethod("Hero::defenseProc", "the combat family and buffs");
+// Java: public int attackProc(Char enemy, int damage) (:1534-1594).
+// PORTED for the unarmed, no-buff case: super's proc, then the (empty)
+// talent/weapon branches. A weapon refuses (RingOfForce's selection), as do
+// BodyForm/HolyWeapon/Smite trackers.
+int32_t Hero::attackProc(Char* enemy, int32_t damage) {
+	damage = Char::attackProc(enemy, damage);
+
+	if (belongings.attackingWeapon() != nullptr) {
+		unportedMethod("Hero::attackProc(weapon)",
+		               "RingOfForce::fightingUnarmed/unarmedGetsWeaponEnchantment "
+		               "and KindOfWeapon::proc");
+	}
+	// Talent.onAttackProc: no talent state exists in this build, so the
+	// damage is unchanged.
+
+	// wep is null here (unarmed, no weapon enchantment).
+	if (buff(kBodyForm) != nullptr) {
+		unportedMethod("Hero::attackProc(BodyForm)", "BodyForm$BodyFormBuff");
+	}
+	if (enemy != nullptr && enemy->isAlive() && buff(kHolyWep) != nullptr) {
+		unportedMethod("Hero::attackProc(HolyWeapon)", "HolyWeapon$HolyWepBuff");
+	}
+	if (enemy != nullptr && enemy->isAlive() && buff(kSmiteTracker) != nullptr) {
+		unportedMethod("Hero::attackProc(Smite)", "Smite$SmiteTracker");
+	}
+
+	// The SNIPER branch needs a missile weapon; wep is null here.
+
+	return damage;
 }
 
+// Java: public int defenseProc(Char enemy, int damage) (:1596-1623).
+int32_t Hero::defenseProc(Char* enemy, int32_t damage) {
+	if (damage > 0 && subClass == HeroSubClass::BERSERKER) {
+		unportedMethod("Hero::defenseProc(Berserk)", "Berserk");
+	}
+
+	if (belongings.armor() != nullptr) {
+		damage = belongings.armor()->proc(enemy, this, damage);
+	} else {
+		if (buff(kBodyForm) != nullptr) {
+			unportedMethod("Hero::defenseProc(BodyForm)",
+			               "BodyForm$BodyFormBuff");
+		}
+		if (buff(kHolyWard) != nullptr) {
+			unportedMethod("Hero::defenseProc(HolyWard)",
+			               "HolyWard$HolyArmBuff");
+		}
+	}
+
+	if (buff(kRockArmor) != nullptr) {
+		unportedMethod("Hero::defenseProc(RockArmor)",
+		               "WandOfLivingEarth$RockArmor");
+	}
+
+	return Char::defenseProc(enemy, damage);
+}
+
+// Java: public boolean canSurpriseAttack() (:752-760).
 bool Hero::canSurpriseAttack() {
-	unportedMethod("Hero::canSurpriseAttack",
-	               "KindOfWeapon, Weapon, RingOfForce and Flail");
+	const spd::Ref<items::KindOfWeapon> w = belongings.attackingWeapon();
+	if (w == nullptr) return true;
+	if (!w->isInstanceOf(kWeapon)) return true;
+	if (fightingUnarmed()) return true;
+	if (STR() < static_cast<items::weapon::Weapon*>(w.get())->STRReq()) {
+		return false;
+	}
+	if (w->isInstanceOf(kFlail)) return false;
+
+	return Char::canSurpriseAttack();
+}
+
+// Java: public boolean canAttack(Char enemy) (:751-...). Java reads
+// Dungeon.hero.belongings; this IS the hero in every representable flow (the
+// port has one Hero and no second-hero state), so belongings is read here.
+bool Hero::canAttack(Char* enemy) {
+	if (enemy == nullptr || pos == enemy->pos) {
+		return false;
+	}
+	bool inChars = false;
+	for (const spd::Ref<Actor>& a : Actor::chars()) {
+		if (a->asChar() == enemy) {
+			inChars = true;
+			break;
+		}
+	}
+	if (!inChars) {
+		return false;
+	}
+
+	levels::Level& level = requireLevel();
+	if (level.adjacent(pos, enemy->pos)) {
+		return true;
+	}
+
+	const spd::Ref<items::KindOfWeapon> wep = belongings.attackingWeapon();
+	if (wep != nullptr) {
+		return wep->canReach(this, enemy->pos);
+	} else if (buff(kAscendedForm) != nullptr) {
+		unportedMethod("Hero::canAttack(AscendedForm)",
+		               "AscendedForm$AscendBuff");
+	} else {
+		return false;
+	}
 }
 
 // Java: public float speed() (:721-749).
@@ -1104,30 +1371,43 @@ void Hero::live() {
 // declaration for -- LOUD STUBS with reduced signatures.
 // ---------------------------------------------------------------------------
 
-int32_t Hero::attackProc(Char* enemy, int32_t damage) {
-	(void)enemy;
-	(void)damage;
-	unportedMethod("Hero::attackProc",
-	               "RingOfForce, KindOfWeapon, enchantments and buffs");
-}
-
 int32_t Hero::glyphLevel(const char* glyphClassName) {
-	(void)glyphClassName;
-	unportedMethod("Hero::glyphLevel", "Armor::Glyph and talents");
+	if (belongings.armor() != nullptr &&
+	    belongings.armor()->hasGlyph(glyphClassName, this)) {
+		return spd::Math::max(Char::glyphLevel(glyphClassName),
+		                      belongings.armor()->buffedLvl());
+	} else if (buff(kBodyForm) != nullptr) {
+		unportedMethod("Hero::glyphLevel(BodyForm)", "BodyForm$BodyFormBuff");
+	} else {
+		return Char::glyphLevel(glyphClassName);
+	}
 }
 
-void Hero::damage(int32_t dmg, const char* srcClassName) {
+// Java: public void damage(int dmg, Object src) (:1639-...). LOUD STUB: the
+// body unconditionally reads timeStasis/TimeStasis, Drowsy, Endure,
+// ScrollOfChallenge, CapeOfThorns, talents, RingOfTenacity, the Ankh and
+// GameScene -- none ported.
+void Hero::damage(int32_t dmg, const Char::DamageSource& src) {
 	(void)dmg;
-	(void)srcClassName;
+	(void)src;
 	unportedMethod("Hero::damage",
 	               "Char::damage, the src instanceof hierarchy, buffs, "
 	               "Ankh and GameScene");
 }
 
+// Java: public String defenseVerb() (:617-644).
 spd::String Hero::defenseVerb() {
-	unportedMethod("Hero::defenseVerb",
-	               "Combo, Monk, RoundShield, BuffIndicator, Sample and "
-	               "Messages");
+	if (buff(kComboParryTracker) != nullptr) {
+		unportedMethod("Hero::defenseVerb(Combo)", "Combo$ParryTracker");
+	}
+	if (buff(kRoundShieldGuardTracker) != nullptr) {
+		unportedMethod("Hero::defenseVerb(RoundShield)",
+		               "RoundShield$GuardTracker");
+	}
+	if (buff(kMonkFocus) != nullptr) {
+		unportedMethod("Hero::defenseVerb(Monk)", "MonkEnergy$FocusBuff");
+	}
+	return Char::defenseVerb();
 }
 
 void Hero::hitSound(float pitch) {
@@ -1141,10 +1421,35 @@ bool Hero::blockSound(float pitch) {
 	               "Belongings weapon, Armor::defenseFactor and Sample");
 }
 
+// Java: public float attackDelay() (:790-820).
+// PORTED unarmed with no ring/buff: 1f. A weapon refuses through
+// fightingUnarmed() (RingOfForce's tables).
 float Hero::attackDelay() {
-	unportedMethod("Hero::attackDelay",
-	               "Talent, RingOfForce, RingOfFuror, Scimitar, Weapon and "
-	               "belongings");
+	if (buff(kLethalMomentumTracker) != nullptr) {
+		unportedMethod("Hero::attackDelay(LethalMomentum)",
+		               "Talent$LethalMomentumTracker");
+	}
+
+	const float delay = 1.0f;
+
+	if (!fightingUnarmed()) {
+		return delay * belongings.attackingWeapon()->delayFactor(this);
+	} else {
+		float speed = 1.0f;
+		// RingOfFuror.attackSpeedMultiplier(this): no ring contents exist.
+		if (belongings.ring() != nullptr) {
+			unportedMethod("Hero::attackDelay(RingOfFuror)", "RingOfFuror");
+		}
+
+		if (buff(kSwordDance) != nullptr) {
+			unportedMethod("Hero::attackDelay(SwordDance)",
+			               "Scimitar$SwordDance");
+		}
+
+		// RingOfForce.unarmedGetsWeaponAugment(this): no ring -> false.
+
+		return delay / speed;
+	}
 }
 
 bool Hero::shoot(Char* enemy, items::KindOfWeapon* wep) {

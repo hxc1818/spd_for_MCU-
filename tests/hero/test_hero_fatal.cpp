@@ -33,6 +33,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.h"
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -48,6 +49,7 @@ namespace game = spd::game::com::shatteredpixel::shatteredpixeldungeon;
 namespace actors = game::actors;
 namespace hero = actors::hero;
 namespace mobs = actors::mobs;
+namespace items = game::items;
 
 // A concrete Mob for the visible-enemy case (Mob's javaClassName is pure).
 class FatalMob : public mobs::Mob {
@@ -86,7 +88,11 @@ void caseLive() {
 }
 
 void caseAttackSkill() {
+	// Unarmed is now the exact Java result (10 with no ring/talent); a
+	// weapon reaches RingOfForce::fightingUnarmed's unported table.
 	hero::Hero h;
+	h.belongings.weapon_ =
+		spd::makeRef<items::weapon::melee::Dagger>();
 	h.attackSkill(nullptr);
 }
 

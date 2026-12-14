@@ -12,8 +12,11 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -985,21 +988,26 @@ float Mob::attackDelay() {
 	return delay;
 }
 
-// Java: protected boolean doAttack(Char enemy) (:796-808) -- LOUD REFUSAL.
-// Both branches are the unported combat family: sprite.attack(enemy.pos) or
-// attack(enemy) + Invisibility.dispel(this) + spend(attackDelay()).
+// Java: protected boolean doAttack(Char enemy) (:796-808).
+// The sprite-animation branch is sprite-only; with the headless null sprite
+// Java takes the else branch: attack, dispel invisibility, spend the delay.
 bool Mob::doAttack(Char* enemy) {
-	(void)enemy;
-	unportedMethod("Mob::doAttack()",
-	               "Char.attack, Invisibility.dispel and the sprite combat "
-	               "animation (Mob.java:796-808)");
+	if (spriteField() != nullptr) {
+		unportedMethod("Mob::doAttack()",
+		               "CharSprite::attack and visibility (Mob.java:798-800)");
+	}
+	attack(enemy);
+	buffs::Invisibility::dispel(*this);
+	spend(attackDelay());
+	return true;
 }
 
-// Java: @Override public void onAttackComplete() (:810-816) -- LOUD REFUSAL
-// (attack + Invisibility.dispel + spend).
+// Java: @Override public void onAttackComplete() (:810-816).
 void Mob::onAttackComplete() {
-	unportedMethod("Mob::onAttackComplete()",
-	               "Char.attack and Invisibility.dispel (Mob.java:810-816)");
+	attack(enemy);
+	buffs::Invisibility::dispel(*this);
+	spend(attackDelay());
+	Char::onAttackComplete();
 }
 
 // Java: @Override public int defenseSkill(Char enemy) (:818-840)
@@ -1018,16 +1026,70 @@ int32_t Mob::defenseSkill(Char* enemy) {
 	return 0;
 }
 
-// Java: @Override public int defenseProc(Char enemy, int damage) (:842-900)
-// -- LOUD REFUSAL. The body needs Statistics/Badges, Sample, Wound/Surprise,
-// Preparation, SoulMark, Dungeon.hero's talents and Char.defenseProc.
+// Java: @Override public int defenseProc(Char enemy, int damage) (:842-900).
+//
+// PORTED: the target-switch prelude (:869-879) and the super call.
+// Guarded refusals: a hero attacker with a missile weapon (Statistics++
+// then Badges), the surprise-attack block (Statistics++ then Badges, Sample,
+// Wound/Surprise), and the SoulMark restoration block (Hero Hunger/heal/
+// sprite). With none of those conditions the body is exactly Java's.
 int32_t Mob::defenseProc(Char* enemy, int32_t damage) {
-	(void)enemy;
-	(void)damage;
-	unportedMethod("Mob::defenseProc()",
-	               "Statistics, Badges, Sample/Sounds, Surprise, Wound, "
-	               "Preparation, SoulMark, Hero talents and Char::defenseProc "
-	               "(Mob.java:842-900)");
+	if (enemy == nullptr) {
+		spd::throwJavaException("NullPointerException",
+			"Mob::defenseProc(): enemy is null");
+	}
+
+	if (hero::Hero* const h = enemy->asHero()) {
+		if (h->belongings.attackingWeapon() != nullptr &&
+		    h->belongings.attackingWeapon()->isInstanceOf(
+			    "com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+			    "missiles.MissileWeapon")) {
+			Statistics::thrownAttacks++;
+			unportedMethod("Mob::defenseProc()",
+			               "Badges::validateHuntressUnlock (Mob.java:845-849)");
+		}
+	}
+
+	if (surprisedBy(enemy)) {
+		Statistics::sneakAttacks++;
+		unportedMethod("Mob::defenseProc()",
+		               "Badges::validateRogueUnlock, Sample, Wound and "
+		               "Surprise (Mob.java:851-867)");
+	}
+
+	// if attacked by something else than current target, and that thing is
+	// closer, switch targets -- or if attacked by target, update position
+	if (state != FLEEING) {
+		if (state != HUNTING) {
+			alerted = true;
+			aggro(enemy);
+			target = enemy->pos;
+		} else {
+			recentlyAttackedBy.add(enemy);
+		}
+	}
+
+	if (buff("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SoulMark") !=
+	    nullptr) {
+		int restoration = spd::Math::min(damage, HP + shielding());
+
+		// physical damage that doesn't come from the hero is less effective
+		if (enemy != Dungeon::heroChar()) {
+			// Java reads Dungeon.hero.pointsInTalent(SOUL_SIPHON); the talent
+			// state cannot exist in this build (pointsInTalent is 0), so the
+			// product is exactly 0 -- with no hero Java would NPE, and
+			// headless "no hero, no talent" is the same 0.
+			restoration = 0;
+		}
+		if (restoration > 0) {
+			unportedMethod(
+				"Mob::defenseProc()",
+				"SoulMark restoration: Hero's Hunger, HP and FloatingText "
+				"(Mob.java:888-896)");
+		}
+	}
+
+	return Char::defenseProc(enemy, damage);
 }
 
 // Java: @Override public float speed() (:902-905)
@@ -1115,25 +1177,50 @@ bool Mob::isTargeting(Char* ch) {
 
 // Java: @Override public void damage(int dmg, Object src) (:939-963).
 //
-// STAND-IN: Java's Object src becomes the dotted class name (-fno-rtti).
-// The portable prelude (invulnerability gate and the SLEEPING -> WANDERING
-// wake) is ported; the rest needs the class hierarchy (Corruption/Wand/
-// ClericSpell/ArmorAbility instanceof), the hero to aggro, and Char.damage.
-void Mob::damage(int32_t dmg, const char* srcClassName) {
-	if (srcClassName == nullptr) {
-		spd::throwJavaException("NullPointerException",
-			"Mob::damage(): src is null (Java NPEs at src.getClass())");
-	}
-	if (!isInvulnerable(srcClassName)) {
+// PORTED: the invulnerability gate, the SLEEPING -> WANDERING wake, the
+// target bookkeeping for ordinary sources, and the super call.
+// REFUSED: a source that is a Wand/ClericSpell/ArmorAbility needs the hero
+// (aggro / recentlyAttackedBy); those classes are unported.
+void Mob::damage(int32_t dmg, const Char::DamageSource& src) {
+	if (!isInvulnerable(src.className)) {
 		if (state == SLEEPING) {
 			state = WANDERING;
 		}
-		unportedMethod(
-			"Mob::damage()",
-			"src instanceof Corruption/Wand/ClericSpell/ArmorAbility, "
-			"Dungeon.hero aggro and Char.damage (Mob.java:946-962)");
+		if (!src.isInstanceOf(
+			    "com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+			    "Corruption") &&
+		    state != FLEEING) {
+			const bool heroSourced =
+				src.isInstanceOf(
+					"com.shatteredpixel.shatteredpixeldungeon.items.wands."
+					"Wand") ||
+				src.isInstanceOf(
+					"com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+					"ClericSpell") ||
+				src.isInstanceOf(
+					"com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+					"ArmorAbility");
+			if (state != HUNTING) {
+				alerted = true;
+				if (heroSourced) {
+					unportedMethod(
+						"Mob::damage()",
+						"Dungeon.hero aggro for a Wand/ClericSpell/"
+						"ArmorAbility source (Mob.java:946-951)");
+				}
+			} else {
+				if (heroSourced) {
+					unportedMethod(
+						"Mob::damage()",
+						"Dungeon.hero's recentlyAttackedBy entry for a "
+						"Wand/ClericSpell/ArmorAbility source "
+						"(Mob.java:952-955)");
+				}
+			}
+		}
 	}
-	unportedMethod("Mob::damage()", "Char.damage (Mob.java:962)");
+
+	Char::damage(dmg, src);
 }
 
 // ---------------------------------------------------------------------------

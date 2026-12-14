@@ -28,13 +28,17 @@
 //     a char's display name yet (Buff::name is the ported Messages user).
 //     Trivial to add with the first caller.
 //   * canInteract/interact/interactHero (:232-...) -- Dungeon.level.adjacent.
-//   * the entire combat family (:368-1092: attack/damage/HP bookkeeping,
-//     shielding, glyphLevel, elemental resist helpers) -- needs
-//     Random, items, glyphs, talents; the Hero/Mob batches own it. The
-//     virtual signatures Mob overrides (attackSkill/defenseSkill/drRoll/
-//     damageRoll/defenseProc) are declared here with the base bodies.
-//   * onMotionComplete/onAttackComplete/onOperateComplete (:1338-1350) --
-//     sprite callbacks, no ported caller.
+//   * the combat family's sprite/audio/sound tails and every branch that reads
+//     unported gear, glyphs or talents. What IS ported (this batch): attack()
+//     including hit(), attackProc(), defenseProc(), damage() with the shield
+//     and DOT bookkeeping, incomingDOT(), shielding(), defenseVerb() and
+//     glyphLevel(). Each unported branch inside them is a loud refusal that
+//     names the missing class; the guarded branches with no representable
+//     trigger (no gear, no talents, no trinkets) take Java's no-effect value
+//     and are documented inline.
+//   * onMotionComplete/onOperateComplete's sprite work: the base bodies are
+//     ported (motion does nothing, operate calls next()); onAttackComplete is
+//     ported too (next()) and Mob overrides it.
 //   * speed()'s buff/glyph factors and stealth()'s Obfuscation factor: the
 //     base values are ported; each omitted factor is documented in Char.cpp
 //     (all are 1/0 in a world with no gear, which is the only world this
@@ -107,9 +111,46 @@ class Buff;
 namespace sprites {
 class CharSprite;
 }
+namespace hero {
+class Hero;
+}
 
 class Char : public Actor, public std::enable_shared_from_this<Char> {
 public:
+	// Java: public static int INFINITE_ACCURACY = 1_000_000; (:612) /
+	// public static int INFINITE_EVASION = 1_000_000; (:613)
+	static constexpr int32_t INFINITE_ACCURACY = 1000000;
+	static constexpr int32_t INFINITE_EVASION = 1000000;
+
+	// -----------------------------------------------------------------
+	// Java's `Object src` for damage()/die(), represented without RTTI.
+	//
+	// The Java body asks exactly three questions of src: getClass(), and
+	// `src instanceof Char` / `src instanceof Buff` (LifeLink, Hunger,
+	// the weapon trackers). So the token carries:
+	//   * className -- src.getClass().getName() (never null);
+	//   * character -- src when it is a Char (the Java cast), else null;
+	//   * buff      -- src when it is a Buff (non-owning: Java's caller
+	//                  kept it alive for the duration of the call), else
+	//                  null. It lets isImmune()/resist() keep Java's
+	//                  isAssignableFrom semantics for buff sources.
+	// Constructors are implicit for Char&/Buff& (Java passes them
+	// directly) and explicit for a bare class name.
+	// -----------------------------------------------------------------
+	struct DamageSource {
+		const char* className;
+		Char* character;
+		const buffs::Buff* buff;
+
+		DamageSource(Char& src);
+		DamageSource(const buffs::Buff& src);
+		explicit DamageSource(const char* javaClassName);
+
+		// Java's `src instanceof Name`: the buff instance answers with its
+		// full isInstanceOf chain; a bare class name matches exactly.
+		bool isInstanceOf(const char* javaClassName) const;
+	};
+
 	// Java: public int pos = 0; (:168).
 	int32_t pos = 0;
 
@@ -121,8 +162,8 @@ public:
 	int32_t HT = 0;
 	int32_t HP = 0;
 
-	// Java: protected float baseSpeed = 1; (:175). Ported for the state's
-	// sake; speed(), its only reader, is not ported.
+	// Java: protected float baseSpeed = 1; (:175). speed() (ported) reads
+	// it as the base for the buff factors.
 	float baseSpeed = 1.0f;
 
 	// Java: public int paralysed = 0; (:178) / public boolean rooted
@@ -151,6 +192,13 @@ public:
 
 	// Java (:1139): public boolean deathMarked = false.
 	bool deathMarked = false;
+
+	// Java: public boolean needsShieldUpdate = true; (:792) and
+	// public boolean needsIncomingDOTUpdate = true; (:809). Set by the
+	// shield/DOT buffs whenever their contribution changes; shielding()/
+	// incomingDOT() cache while it is false.
+	bool needsShieldUpdate = true;
+	bool needsIncomingDOTUpdate = true;
 
 	// -----------------------------------------------------------------
 	// The Actor.h Char seam. asChar()/charPos() are trivial reads; both
@@ -207,7 +255,10 @@ public:
 	// -----------------------------------------------------------------
 	virtual void destroy();
 	virtual void die();
-	bool isAlive() const;
+	// Java's isAlive() is virtual and Hero overrides it (Berserk keeps a
+	// 0-HP hero alive, Hero.java:2328-2338); the port makes it virtual so
+	// Char::damage's die() decision dispatches like Java.
+	virtual bool isAlive() const;
 	bool isActive() const;
 
 	// -----------------------------------------------------------------
@@ -218,28 +269,62 @@ public:
 	// fresh instance. Sources consulted: the char's own set and every
 	// attached buff's set. NOT consulted (documented in Char.cpp): the
 	// Property tables and the gear clauses (RingOfElements/Brimstone).
+	//
+	// The DamageSource overloads are the same queries for damage()'s src
+	// token: when the token carries a Buff instance the full isInstanceOf
+	// semantics apply; a bare class name matches exactly (documented in
+	// Char.cpp).
 	// -----------------------------------------------------------------
 	float resist(const buffs::Buff& effect) const;
 	bool isImmune(const buffs::Buff& effect) const;
+	float resist(const DamageSource& effect) const;
+	bool isImmune(const DamageSource& effect) const;
 
 	// -----------------------------------------------------------------
-	// Combat surface Mob overrides (:689-723 base bodies). The full combat
-	// family is NOT PORTED (see the header list); these are the methods
-	// Mob's AI reads or calls, with Char's base bodies:
-	//   * attackSkill/defenseSkill/drRoll/damageRoll -- Java base bodies
-	//     (:689-711), each omitting only gear/buff factors documented in
-	//     Char.cpp.
-	//   * defenseProc -- Java's base body needs Earthroot, ShieldOfLight
-	//     and hero gear; it is a loud refusal here (Char.cpp), like Mob's
-	//     override.
-	// attack() itself is not declared: its body is the unported combat
-	// family, and Mob::doAttack refuses loudly instead of half-applying it.
+	// Combat (:368-1092).
+	//
+	// PORTED: hit() (:615-685), attack() (:368-610), attackProc()
+	// (:716-721), defenseProc() (:723-755), damage() (:830-1075),
+	// incomingDOT() (:811-828), shielding() (:794-805), glyphLevel()
+	// (:759-768) and defenseVerb() (:697-699), each with the unported
+	// branches made loud (see Char.cpp).
+	//
+	// The virtual signatures Mob/Hero override (:689-711) have Char's base
+	// bodies.
 	// -----------------------------------------------------------------
 	virtual int32_t attackSkill(Char* target);
 	virtual int32_t defenseSkill(Char* enemy);
+	virtual spd::String defenseVerb();
 	virtual int32_t drRoll();
 	virtual int32_t damageRoll();
+	virtual int32_t attackProc(Char* enemy, int32_t damage);
 	virtual int32_t defenseProc(Char* enemy, int32_t damage);
+
+	// Java: static boolean hit(Char, Char, boolean) (:615-617) and
+	// static boolean hit(Char, Char, float, boolean) (:619-685).
+	static bool hit(Char* attacker, Char* defender, bool magic);
+	static bool hit(Char* attacker, Char* defender, float accMulti, bool magic);
+
+	// Java: final public boolean attack(Char) (:368-370) and
+	// public boolean attack(Char, float, float, float) (:372-610).
+	bool attack(Char* enemy);
+	bool attack(Char* enemy, float dmgMulti, float dmgBonus, float accMulti);
+
+	// Java: public int glyphLevel(Class<? extends Armor.Glyph>) (:759-768).
+	// The class is the dotted name (-fno-rtti); Hero overrides it.
+	virtual int32_t glyphLevel(const char* glyphClassName);
+
+	// Java: public int shielding() (:794-805) -- the sum of the attached
+	// ShieldBuffs, cached until needsShieldUpdate.
+	int32_t shielding();
+
+	// Java: public int incomingDOT() (:811-828) -- the resisted total of the
+	// attached DOTbuffs, cached until needsIncomingDOTUpdate.
+	int32_t incomingDOT();
+
+	// Java: public void damage(int dmg, Object src) (:830-1075). Virtual:
+	// Mob overrides it (Mob.java:939) and Hero does too (:1639).
+	virtual void damage(int32_t dmg, const DamageSource& src);
 
 	// Java: public boolean canSurpriseAttack() (:786-788) -- true by default.
 	virtual bool canSurpriseAttack();
@@ -371,11 +456,26 @@ protected:
 	void spendConstant(float time);
 	void spend(float time);
 
+	// Java: protected int cachedIncomingDOT = 0; (:808) and
+	// private int cachedShield = 0; (:791). cachedShield is private in Java;
+	// both are only read by their own accessor, so the access level here is
+	// kept where C++ can (protected for the former).
+	int32_t cachedIncomingDOT = 0;
+
 	// Java: @Override protected synchronized void onRemove()
 	// (:1270-1275) -- detach every buff when the scheduler drops the char.
 	void onRemove() override;
 
+public:
+	// -fno-rtti `instanceof Hero` + `(Hero) ch` cast. Hero has no subclasses
+	// in the Java tree, so the exact class-name comparison is faithful; a
+	// non-Hero returns null. Defined in Char.cpp (Hero is incomplete here).
+	hero::Hero* asHero();
+
 private:
+	// Java: private int cachedShield = 0; (:791)
+	int32_t cachedShield = 0;
+
 	// Java: private LinkedHashSet<Buff> buffs (:195). Trailing underscore:
 	// Java also has a method named buffs(). A LinkedHashSet pins its
 	// elements in Java; a set of Refs pins them here.

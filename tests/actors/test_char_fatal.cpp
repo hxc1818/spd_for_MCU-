@@ -17,9 +17,10 @@
 //     silently diverge, so the port refuses (Char::die);
 //   * spendConstant() with timeFreeze attached -- processTime() is not
 //     ported (Char::spendConstant);
-//   * spend() with Chill attached and no Slow -- Chill::speedFactor() is not
-//     ported (Char::spend). Slow+Chill is NOT fatal: Slow's branch suppresses
-//     Chill exactly like Java's else-if, and test_char.cpp pins that.
+//   * spendConstant() with Swiftthistle.TimeBubble attached -- same, its
+//     processTime() is unported.
+// Chill no longer aborts: Chill is ported and Char::spend applies
+// Chill::speedFactor() exactly (Slow still suppresses it, test_char.cpp).
 
 #include <cstdio>
 #include <cstdlib>
@@ -76,8 +77,8 @@ const char* const kDeathMarkTrackerName =
 const char* const kTimeFreezeName =
     "com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
     "TimekeepersHourglass.timeFreeze";
-const char* const kChillName =
-    "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill";
+const char* const kTimeBubbleName =
+    "com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle.TimeBubble";
 
 class DeathMarkTrackerLikeBuff : public Buff {
 public:
@@ -91,9 +92,9 @@ public:
     const char* javaClassName() const override { return kTimeFreezeName; }
 };
 
-class ChillLikeBuff : public Buff {
+class TimeBubbleLikeBuff : public Buff {
 public:
-    const char* javaClassName() const override { return kChillName; }
+    const char* javaClassName() const override { return kTimeBubbleName; }
 };
 
 }  // namespace buffs
@@ -138,11 +139,11 @@ void caseSpendTimeFreeze() {
     ch->spendConstant(1.0f);
 }
 
-void caseSpendChill() {
+void caseSpendTimeBubble() {
     const auto ch = std::make_shared<actors::FatalCharTestChar>();
-    const auto chill = std::make_shared<buffs::ChillLikeBuff>();
-    chill->attachTo(*ch);
-    ch->spend(1.0f);
+    const auto bubble = std::make_shared<buffs::TimeBubbleLikeBuff>();
+    bubble->attachTo(*ch);
+    ch->spendConstant(1.0f);
 }
 
 struct Case {
@@ -155,7 +156,7 @@ const Case kCases[] = {
     {"destroy-unmanaged", caseDestroyUnmanaged},
     {"die-deathmark", caseDieDeathMark},
     {"spend-timefreeze", caseSpendTimeFreeze},
-    {"spend-chill", caseSpendChill},
+    {"spend-timebubble", caseSpendTimeBubble},
 };
 
 // -- re-exec plumbing --------------------------------------------------------

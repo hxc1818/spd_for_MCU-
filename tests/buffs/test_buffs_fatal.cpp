@@ -29,12 +29,15 @@
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Chill.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Foresight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Healing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invulnerability.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Poison.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Sleep.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Slow.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/SoulMark.h"
@@ -177,6 +180,45 @@ void caseChillDetachNeedsSharedChar() {
     b->attachTo(ch);
 }
 
+// The exact HoldFast name, so Barrier::act's guard sees it.
+class HoldFastLikeBuff : public buffs::Buff {
+public:
+    const char* javaClassName() const override {
+        return "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HoldFast";
+    }
+};
+
+void caseBarrierHoldFast() {
+    auto ch = std::make_shared<actors::BuffTestChar>();
+    auto b = std::make_shared<buffs::Barrier>();
+    b->attachTo(*ch);
+    auto hf = std::make_shared<HoldFastLikeBuff>();
+    hf->attachTo(*ch);
+    b->act();
+}
+
+void caseHealingVial() {
+    auto ch = std::make_shared<actors::BuffTestChar>();
+    auto b = std::make_shared<buffs::Healing>();
+    b->attachTo(*ch);
+    b->setHeal(5, 0.0f, 1, true);
+}
+
+void casePoisonAttachSprite() {
+    auto ch = std::make_shared<actors::BuffTestChar>();
+    ch->sprite = kFakeSprite;
+    auto b = std::make_shared<buffs::Poison>();
+    b->attachTo(*ch);
+}
+
+void caseBarrierFx() {
+    auto ch = std::make_shared<actors::BuffTestChar>();
+    auto b = std::make_shared<buffs::Barrier>();
+    b->attachTo(*ch);
+    ch->sprite = kFakeSprite;
+    b->fx(true);
+}
+
 struct Case {
     const char* name;
     void (*fn)();
@@ -196,6 +238,10 @@ const Case kCases[] = {
     {"paralysis-processdamage-null-level",
      caseParalysisProcessDamageNullLevel},
     {"chill-unmanaged-char", caseChillDetachNeedsSharedChar},
+    {"barrier-holdfast", caseBarrierHoldFast},
+    {"healing-vial", caseHealingVial},
+    {"poison-attach-sprite", casePoisonAttachSprite},
+    {"barrier-fx", caseBarrierFx},
 };
 
 // -- re-exec plumbing --------------------------------------------------------

@@ -314,15 +314,28 @@ public:
 	virtual bool search(bool intentional);
 
 	// -----------------------------------------------------------------
-	// Char overrides that are LOUD STUBS here (see the header list).
+	// Char overrides. The ones whose Java bodies are fully expressible in
+	// this build are ported (with guarded refusals for unported gear/
+	// talents); damageRoll and damage stay LOUD STUBS -- see Hero.cpp.
 	// -----------------------------------------------------------------
 	int32_t attackSkill(Char* target) override;
 	int32_t defenseSkill(Char* enemy) override;
 	int32_t drRoll() override;
 	int32_t damageRoll() override;
+	int32_t attackProc(Char* enemy, int32_t damage) override;
 	int32_t defenseProc(Char* enemy, int32_t damage) override;
 	bool canSurpriseAttack() override;
 	float speed() override;
+	// Java: public int glyphLevel(Class<? extends Armor.Glyph> cls)
+	// (:1626-1636). The class is the dotted name (-fno-rtti).
+	int32_t glyphLevel(const char* glyphClassName) override;
+	// Java: public String defenseVerb() (:617-644)
+	spd::String defenseVerb() override;
+
+	// Java: public boolean canAttack(Char enemy) (:751-...) -- not a Char
+	// member in Java either; Mob has its own. Ported for the representable
+	// branches, see Hero.cpp.
+	bool canAttack(Char* enemy);
 
 	void onAttackComplete() override;
 	void onOperateComplete() override;
@@ -331,9 +344,9 @@ public:
 	// STUB (Char::die is virtual and takes no cause in the port).
 	void die() override;
 
-	// Java: @Override public boolean isAlive() (:2328-2338) -- SHADOW, see
-	// the header note.
-	bool isAlive() const;
+	// Java: @Override public boolean isAlive() (:2328-2338) -- now a real
+	// override (Char::isAlive is virtual in this batch).
+	bool isAlive() const override;
 
 	// Java: public static void reallyDie(Object cause) (:2253-2327) -- LOUD
 	// STUB; the cause is the dotted class name.
@@ -346,19 +359,9 @@ public:
 	void live();
 
 	// -----------------------------------------------------------------
-	// Methods Hero.java overrides on Char members the port has no base
-	// declaration for. Each is a LOUD STUB with the reduced signature.
-	// -----------------------------------------------------------------
-	// Java: public int attackProc(Char enemy, int damage) (:1534-...)
-	int32_t attackProc(Char* enemy, int32_t damage);
-	// Java: public int glyphLevel(Class<? extends Armor.Glyph> cls)
-	// (:1626-...). The class is the dotted name (-fno-rtti).
-	int32_t glyphLevel(const char* glyphClassName);
 	// Java: public void damage(int dmg, Object src) (:1639-...). The source is
-	// the dotted class name.
-	void damage(int32_t dmg, const char* srcClassName);
-	// Java: public String defenseVerb() (:617-644)
-	spd::String defenseVerb();
+	// Char's DamageSource token; LOUD STUB (see Hero.cpp).
+	void damage(int32_t dmg, const Char::DamageSource& src) override;
 	// Java: public void hitSound(float pitch) (:435-445)
 	void hitSound(float pitch);
 	// Java: public boolean blockSound(float pitch) (:447-454)
@@ -372,6 +375,10 @@ public:
 private:
 	// Java: private boolean canSelfTrample = false; (:1014)
 	bool canSelfTrample_ = false;
+
+	// Java: RingOfForce.fightingUnarmed(this), reduced to the branches this
+	// build can represent; refuses when a weapon needs RingOfForce's tables.
+	bool fightingUnarmed();
 	// Java: private boolean walkingToVisibleTrapInFog = false; (:1817)
 	bool walkingToVisibleTrapInFog = false;
 	// Java: private Char attackTarget; (:228) -- see the FIELD NAME MAP.
