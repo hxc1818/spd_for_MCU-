@@ -77,6 +77,9 @@ public:
 	// ported, so the selection falls back to EntranceRoom.
 	static StandardRoom* createEntrance();
 
+	// -fno-rtti type test (Room.h): true for EntranceRoom, StandardRoom, Room.
+	bool isInstanceOf(const char* javaClassName) const override;
+
 	// Registry identity.
 	const char* javaClassName() const override;
 };
