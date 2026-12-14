@@ -14,4 +14,5 @@ public class Dungeon {
     public static int scalingDepth() { return depth; }
     public static boolean interfloorTeleportAllowed() { return true; }
     public static boolean isChallenged(Object challenge) { return false; }
+    public static void observe() { }
 }

@@ -3,6 +3,6 @@
 // build in any way; see tests/items/java/README.md.
 package com.shatteredpixel.shatteredpixeldungeon.actors.blobs;
 
-public class Freezing {
+public class Freezing extends Blob {
     public static void affect(int cell) { }
 }

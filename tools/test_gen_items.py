@@ -222,6 +222,45 @@ public class TestBadNested extends MeleeWeapon {
 }
 '''
 
+POTION_BASE = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.potions;
+
+public class Potion extends com.shatteredpixel.shatteredpixeldungeon.items.Item {
+	protected String color;
+	protected float talentFactor = 1f;
+	protected float talentChance = 1f;
+
+	public void apply(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero hero) { }
+	public void shatter(int cell) { }
+	public int value() { return 30 * quantity; }
+	public int energyVal() { return 6 * quantity; }
+	public boolean isKnown() { return false; }
+}
+'''
+
+TEST_POTION = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.potions;
+
+public class TestPotion extends Potion {
+
+	{
+		icon = ItemSpriteSheet.TEST_POTION;
+		bones = true;
+		talentFactor = 2f;
+	}
+
+	@Override
+	public void apply(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero hero) {
+		hero.heal(1);
+	}
+
+	@Override
+	public int value() {
+		return isKnown() ? 50 * quantity : super.value();
+	}
+}
+'''
+
 
 def make_java_tree(tmp: Path) -> Path:
     base = tmp / SUBTREE
@@ -238,6 +277,10 @@ def make_java_tree(tmp: Path) -> Path:
     (base / 'TestClassLiteral.java').write_text(TEST_CLASS_LITERAL,
                                                encoding='utf-8')
     (base / 'TestBadNested.java').write_text(TEST_BAD_NESTED, encoding='utf-8')
+    potions = tmp / f'core/src/main/java/{PKG_PATH}/items/potions'
+    potions.mkdir(parents=True)
+    (potions / 'Potion.java').write_text(POTION_BASE, encoding='utf-8')
+    (potions / 'TestPotion.java').write_text(TEST_POTION, encoding='utf-8')
     return tmp
 
 
@@ -281,8 +324,12 @@ def test_expression_translation() -> None:
         'Math.round rewritten')
     check_eq(gen_items.cpp_number('1f'), '1.0f', 'Java 1f -> C++ 1.0f')
     check_eq(gen_items.cpp_number('1.40f'), '1.40f', 'float literal kept')
+    check_eq(gen_items.translate_expr(
+        'isKnown() ? 30 * quantity : super.value()', 'Potion'),
+        'isKnown() ? 30 * quantity() : Potion::value()',
+        'ternary with a whitelisted call and a super call')
     for bad in ('augment.damageFactor(x)', 'Math.min(a, b)', 'this.tier',
-                'foo(x)'):
+                'foo(x)', 'super.value()'):
         try:
             gen_items.translate_expr(bad)
         except gen_items.ExprError:
@@ -351,6 +398,21 @@ def test_planning(tmp: Path) -> None:
              [('plantClassName', f'"{PKG}.items.weapon.melee.TestAxe"'),
               ('plantMessageClass', 'TestAxe::staticMessageClass()')],
              'class literal split into binary name + message chain')
+
+    # ---- potion family: inherited effect seam + isKnown ternary ----------
+    potion = index.by_fqcn[f'{PKG}.items.potions.TestPotion']
+    pp = gen_items.plan_class(potion, index)
+    check(pp.ok, f'TestPotion is mechanical ({pp.reason})')
+    check_eq(pp.ctor_assigns,
+             [('bones', 'true'), ('talentFactor', '2.0f')],
+             'potion field data maps onto the base fields')
+    check_eq([m.java.name for m in pp.methods], ['value'],
+             'potion stat formula generated')
+    check_eq(pp.methods[0].body,
+             ['return isKnown() ? 50 * quantity() : Potion::value();'],
+             'potion value() keeps the ternary and the parent call')
+    check_eq([m.name for m in pp.todos], ['apply'],
+             'the effect override is an inherited stub, not a refusal')
 
 
 def test_cli(tmp: Path) -> None:

@@ -3,6 +3,9 @@
 // build in any way; see tests/items/java/README.md.
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
+
 public class Mob extends com.shatteredpixel.shatteredpixeldungeon.actors.Char {
     public enum State { HUNTING, WANDERING }
 
@@ -13,5 +16,13 @@ public class Mob extends com.shatteredpixel.shatteredpixeldungeon.actors.Char {
     public static final State HUNTING = State.HUNTING;
     public static final State WANDERING = State.WANDERING;
 
+    public CharSprite sprite = new CharSprite();
+
     public void beckon(int cell) { }
+
+    public void damage(int dmg, Object src) { }
+
+    public boolean isAlive() { return true; }
+
+    public String name() { return "mob"; }
 }

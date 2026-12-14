@@ -5,4 +5,5 @@ package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
 public class GameScene {
     public static void add(Object actor) { }
+    public static void flash(int color) { }
 }
