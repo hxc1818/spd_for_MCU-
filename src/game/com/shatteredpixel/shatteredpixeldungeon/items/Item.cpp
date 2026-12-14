@@ -7,7 +7,11 @@
 #include <string>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
@@ -22,6 +26,9 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.Item";
+// Java's `item instanceof Bag` in collect().
+const char* const kBagName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag";
 
 // Java (:63-64): protected static final String TXT_TO_STRING_LVL / _X.
 // Only used by title(); file-local is enough.
@@ -165,17 +172,85 @@ Item& Item::merge(Item& other) {
 	return *this;
 }
 
-// Java (:206-280).
+// Java (:206-280). The container walk, the stacking merge and the sorted
+// insertion are real. The achievement/journal/statistics hooks need unported
+// classes and are kept as TODO comments at their Java call sites; TippedDart is
+// unported too.
 bool Item::collect(bags::Bag* container) {
-	(void)container;
-	unportedMethod("Item::collect(Bag)",
-	               "Bag, Badges, Talent, Catalog, Dungeon.hero, quickslot, "
-	               "TippedDart");
+	if (quantity_ <= 0) {
+		return true;
+	}
+	if (container == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Item::collect(null): Java NPE'd at container.items "
+			"(Item.java:212)");
+	}
+
+	spd::ArrayList<spd::Ref<Item>>& items = container->items;
+	const spd::Ref<Item> self = selfRef();
+
+	// Java: items.contains(this) -- ArrayList.contains is equals(), and Item
+	// does not override equals, so this is reference identity.
+	if (items.contains(self)) {
+		return true;
+	}
+
+	for (const spd::Ref<Item>& item : items.toArray()) {
+		if (item->isInstanceOf(kBagName)) {
+			bags::Bag* const bag = static_cast<bags::Bag*>(item.get());
+			if (bag->canHold(this)) {
+				if (collect(bag)) {
+					return true;
+				}
+			}
+		}
+	}
+
+	if (!container->canHold(this)) {
+		return false;
+	}
+
+	if (stackable) {
+		for (const spd::Ref<Item>& item : items) {
+			if (isSimilar(*item)) {
+				item->merge(*this);
+				updateQuickslot();
+				// TODO: Badges::validateItemLevelAquired,
+				// Talent::onItemCollected, Catalog::setSeen and
+				// Statistics::itemTypesDiscovered once those classes are
+				// ported.
+				// TODO: TippedDart's lost-dart return (TippedDart unported).
+				return true;
+			}
+		}
+	}
+
+	if (Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
+		// TODO: Badges::validateItemLevelAquired(this) once Badges is ported.
+		actors::hero::talent::onItemCollected(*Dungeon::hero, *this);
+		// TODO: Catalog::setSeen(getClass()) and
+		// Statistics::itemTypesDiscovered.add(getClass()).
+	}
+
+	items.add(self);
+	Dungeon::quickslot.replacePlaceholder(self);
+	items.sort([](const spd::Ref<Item>& lhs, const spd::Ref<Item>& rhs) {
+		return itemComparator(*lhs, *rhs);
+	});
+	updateQuickslot();
+	return true;
 }
 
 // Java (:282-284).
 bool Item::collect() {
-	unportedMethod("Item::collect()", "Dungeon.hero/Belongings and Bag");
+	if (Dungeon::hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Item::collect(): Dungeon.hero is null (Java NPE'd at "
+			"Dungeon.hero.belongings, Item.java:283)");
+	}
+	return collect(&Dungeon::hero->belongings.backpack);
 }
 
 // Java (:286-306). Reflection.newInstance(getClass()) is the registry lookup;
@@ -359,9 +434,11 @@ void Item::evoke(actors::hero::Hero* hero) {
 
 // Java (:103-108).
 int Item::itemComparator(const Item& lhs, const Item& rhs) {
-	(void)lhs;
-	(void)rhs;
-	unportedMethod("Item::itemComparator", "Generator.Category.order");
+	// Generator::order only reads the item (isInstanceOf/image); Java's
+	// signature takes a mutable reference because everything is a reference
+	// there.
+	return Generator::order(const_cast<Item&>(lhs)) -
+	       Generator::order(const_cast<Item&>(rhs));
 }
 
 // Java (:485-497).

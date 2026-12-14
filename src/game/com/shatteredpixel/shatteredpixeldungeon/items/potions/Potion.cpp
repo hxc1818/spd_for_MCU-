@@ -243,8 +243,9 @@ void Potion::setKnown() {
 			updateQuickslot();
 		}
 		if (Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
-			unportedMethod("Potion::setKnown",
-			               "Catalog.setSeen and Statistics.itemTypesDiscovered");
+			// TODO: Catalog::setSeen(getClass()) and
+			// Statistics::itemTypesDiscovered.add(getClass()) once those
+			// classes are ported.
 		}
 	}
 }

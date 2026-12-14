@@ -5,6 +5,37 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/QuickSlot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Waterskin.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CloakOfShadows.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/VelvetPouch.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/Food.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfPurity.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/generated_potions.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfIdentify.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMagicMapping.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMirrorImage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRemoveCurse.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfUpgrade.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/generated_scrolls.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfMagicMissile.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/SpiritBow.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Rapier.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WornShortsword.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/generated_melee_weapons.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingKnife.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingSpike.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingStone.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -87,6 +118,221 @@ spd::String heroClassShortDesc(HeroClass c) {
 	return messages::Messages::get(
 		heroClassMessageClass(),
 		spd::String(heroClassName(c)) + "_desc_short");
+}
+
+// ---------------------------------------------------------------------------
+// Starting loadout (HeroClass.java:100-261).
+// ---------------------------------------------------------------------------
+
+// Every identify() below is identify(false). Java's no-arg identify() does the
+// Hero/Catalog/Statistics discovery bookkeeping when a hero is alive, and those
+// classes are unported (Item.cpp); the item state (levelKnown/cursedKnown) and
+// the Potion/Scroll class-level tables are identical either way.
+
+namespace {
+
+// Java's `item.collect()` resolves Dungeon.hero.belongings.backpack
+// (Item.java:282-284). initHero already holds the hero being initialized, and
+// in every game flow that hero IS Dungeon.hero, so the port collects into the
+// passed hero's backpack and keeps working in a unit test that has not
+// installed Dungeon.hero.
+void collectInto(Hero& hero, const spd::Ref<items::Item>& item) {
+	item->collect(&hero.belongings.backpack);
+}
+
+}  // namespace
+
+// Java: public void initHero(Hero hero) (:100-154). The receiver is the
+// hero's own class, exactly like Java's `this`.
+void initHero(Hero& hero) {
+	initHero(hero.heroClass, hero);
+}
+
+void initHero(HeroClass c, Hero& hero) {
+	hero.heroClass = c;
+	talent::initClassTalents(hero);
+
+	const spd::Ref<items::Waterskin> waterskin = initCommon(hero);
+
+	switch (c) {
+	case HeroClass::WARRIOR:
+		initWarrior(hero);
+		break;
+	case HeroClass::MAGE:
+		initMage(hero);
+		break;
+	case HeroClass::ROGUE:
+		initRogue(hero);
+		break;
+	case HeroClass::HUNTRESS:
+		initHuntress(hero);
+		break;
+	case HeroClass::DUELIST:
+		initDuelist(hero);
+		break;
+	case HeroClass::CLERIC:
+		initCleric(hero);
+		break;
+	}
+
+	if (SPDSettings::quickslotWaterskin()) {
+		for (int32_t s = 0; s < QuickSlot::SIZE; ++s) {
+			if (Dungeon::quickslot.getItem(s) == nullptr) {
+				Dungeon::quickslot.setSlot(s, waterskin);
+				break;
+			}
+		}
+	}
+}
+
+// Java (:102-117): the block every class shares. The Java method keeps the
+// Waterskin local for initHero's quickslot step; the port returns it.
+spd::Ref<items::Waterskin> initCommon(Hero& hero) {
+	// Java: Item i = new ClothArmor().identify();
+	// identify(false): the fully ported part; the by-hero branch's
+	// Catalog/Statistics bookkeeping is unported (Item.cpp).
+	const spd::Ref<items::armor::ClothArmor> armor =
+		spd::makeRef<items::armor::ClothArmor>();
+	armor->identify(false);
+	// Java: if (!Challenges.isItemBlocked(i)) hero.belongings.armor = ...
+	// ClothArmor is not a Dewdrop, so the caller-supplied test is false.
+	if (!Challenges::isItemBlocked(false)) {
+		hero.belongings.armor_ = armor;
+	}
+
+	const spd::Ref<items::food::Food> food =
+		spd::makeRef<items::food::Food>();
+	if (!Challenges::isItemBlocked(false)) {
+		collectInto(hero, food);
+	}
+
+	collectInto(hero, spd::makeRef<items::bags::VelvetPouch>());
+	Dungeon::LimitedDrops::VELVET_POUCH.drop();
+
+	const spd::Ref<items::Waterskin> waterskin =
+		spd::makeRef<items::Waterskin>();
+	collectInto(hero, waterskin);
+
+	spd::makeRef<items::scrolls::ScrollOfIdentify>()->identify(false);
+
+	return waterskin;
+}
+
+// Java (:174-188).
+void initWarrior(Hero& hero) {
+	hero.belongings.weapon_ = spd::makeRef<items::weapon::melee::WornShortsword>();
+	hero.belongings.weapon_->identify(false);
+
+	const spd::Ref<items::weapon::missiles::ThrowingStone> stones =
+		spd::makeRef<items::weapon::missiles::ThrowingStone>();
+	stones->identify(false);
+	collectInto(hero, stones);
+
+	Dungeon::quickslot.setSlot(0, stones);
+
+	if (hero.belongings.armor_ != nullptr) {
+		hero.belongings.armor_->affixSeal(spd::makeRef<items::BrokenSeal>());
+		// TODO: Catalog::setSeen(BrokenSeal.class) once Catalog is ported --
+		// the seal is not added to the inventory.
+	}
+
+	spd::makeRef<items::potions::PotionOfHealing>()->identify(false);
+	spd::makeRef<items::scrolls::ScrollOfRage>()->identify(false);
+}
+
+// Java (:190-202).
+void initMage(Hero& hero) {
+	const spd::Ref<items::weapon::melee::MagesStaff> staff =
+		spd::makeRef<items::weapon::melee::MagesStaff>(
+			spd::makeRef<items::wands::WandOfMagicMissile>());
+
+	hero.belongings.weapon_ = staff;
+	hero.belongings.weapon_->identify(false);
+	hero.belongings.weapon_->activate(&hero);
+
+	Dungeon::quickslot.setSlot(0, staff);
+
+	spd::makeRef<items::scrolls::ScrollOfUpgrade>()->identify(false);
+	spd::makeRef<items::potions::PotionOfLiquidFlame>()->identify(false);
+}
+
+// Java (:204-219).
+void initRogue(Hero& hero) {
+	hero.belongings.weapon_ = spd::makeRef<items::weapon::melee::Dagger>();
+	hero.belongings.weapon_->identify(false);
+
+	const spd::Ref<items::artifacts::CloakOfShadows> cloak =
+		spd::makeRef<items::artifacts::CloakOfShadows>();
+	hero.belongings.artifact_ = cloak;
+	hero.belongings.artifact_->identify(false);
+	hero.belongings.artifact_->activate(&hero);
+
+	const spd::Ref<items::weapon::missiles::ThrowingKnife> knives =
+		spd::makeRef<items::weapon::missiles::ThrowingKnife>();
+	knives->identify(false);
+	collectInto(hero, knives);
+
+	Dungeon::quickslot.setSlot(0, cloak);
+	Dungeon::quickslot.setSlot(1, knives);
+
+	spd::makeRef<items::scrolls::ScrollOfMagicMapping>()->identify(false);
+	spd::makeRef<items::potions::PotionOfInvisibility>()->identify(false);
+}
+
+// Java (:221-231).
+void initHuntress(Hero& hero) {
+	hero.belongings.weapon_ = spd::makeRef<items::weapon::melee::Gloves>();
+	hero.belongings.weapon_->identify(false);
+
+	const spd::Ref<items::weapon::SpiritBow> bow =
+		spd::makeRef<items::weapon::SpiritBow>();
+	bow->identify(false);
+	collectInto(hero, bow);
+
+	Dungeon::quickslot.setSlot(0, bow);
+
+	spd::makeRef<items::potions::PotionOfMindVision>()->identify(false);
+	spd::makeRef<items::scrolls::ScrollOfLullaby>()->identify(false);
+}
+
+// Java (:233-246).
+void initDuelist(Hero& hero) {
+	hero.belongings.weapon_ = spd::makeRef<items::weapon::melee::Rapier>();
+	hero.belongings.weapon_->identify(false);
+	hero.belongings.weapon_->activate(&hero);
+
+	const spd::Ref<items::weapon::missiles::ThrowingSpike> spikes =
+		spd::makeRef<items::weapon::missiles::ThrowingSpike>();
+	// Java: spikes.quantity(2).identify().collect(); the class default is 3,
+	// but the Duelist starts with 2.
+	spikes->quantity(2);
+	spikes->identify(false);
+	collectInto(hero, spikes);
+
+	Dungeon::quickslot.setSlot(0, hero.belongings.weapon_);
+	Dungeon::quickslot.setSlot(1, spikes);
+
+	spd::makeRef<items::potions::PotionOfStrength>()->identify(false);
+	spd::makeRef<items::scrolls::ScrollOfMirrorImage>()->identify(false);
+}
+
+// Java (:248-261).
+void initCleric(Hero& hero) {
+	hero.belongings.weapon_ =
+		spd::makeRef<items::weapon::melee::Cudgel>();
+	hero.belongings.weapon_->identify(false);
+	hero.belongings.weapon_->activate(&hero);
+
+	const spd::Ref<items::artifacts::HolyTome> tome =
+		spd::makeRef<items::artifacts::HolyTome>();
+	hero.belongings.artifact_ = tome;
+	hero.belongings.artifact_->identify(false);
+	hero.belongings.artifact_->activate(&hero);
+
+	Dungeon::quickslot.setSlot(0, tome);
+
+	spd::makeRef<items::potions::PotionOfPurity>()->identify(false);
+	spd::makeRef<items::scrolls::ScrollOfRemoveCurse>()->identify(false);
 }
 
 }  // namespace hero

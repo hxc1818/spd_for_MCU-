@@ -119,10 +119,12 @@ public:
         return out;
     }
 
-    void sort() { std::sort(v_.begin(), v_.end()); }
+    // java.util.List.sort is stable (TimSort), so equal elements keep their
+    // insertion order. std::stable_sort preserves that contract.
+    void sort() { std::stable_sort(v_.begin(), v_.end()); }
 
     template <class Cmp> void sort(Cmp cmp) {
-        std::sort(v_.begin(), v_.end(), [&cmp](const T& a, const T& b) { return cmp(a, b) < 0; });
+        std::stable_sort(v_.begin(), v_.end(), [&cmp](const T& a, const T& b) { return cmp(a, b) < 0; });
     }
 
     // java.util.Iterator emulation for the few explicit .iterator() sites.

@@ -120,7 +120,11 @@ void caseRestoreAbility() {
 void caseBelongingsRestoreArtifact() {
 	hero::Hero h;
 	spd::Bundle bundle;
-	bundle.putString("artifact", "anything");
+	spd::Bundle artifact;
+	artifact.putString("__className",
+	                   "com.shatteredpixel.shatteredpixeldungeon.items."
+	                   "artifacts.AlchemistsToolkit");
+	bundle.putBundle("artifact", artifact);
 	h.belongings.restoreFromBundle(bundle);
 }
 

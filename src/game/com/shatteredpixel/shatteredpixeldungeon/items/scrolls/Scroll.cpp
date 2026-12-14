@@ -132,8 +132,9 @@ void Scroll::setKnown() {
 			updateQuickslot();
 		}
 		if (Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
-			unportedMethod("Scroll::setKnown",
-			               "Catalog.setSeen and Statistics.itemTypesDiscovered");
+			// TODO: Catalog::setSeen(getClass()) and
+			// Statistics::itemTypesDiscovered.add(getClass()) once those
+			// classes are ported.
 		}
 	}
 }

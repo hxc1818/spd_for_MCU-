@@ -5,17 +5,16 @@
 //   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/hero/
 //   HeroClass.java (354 lines)
 //
-// WHAT THIS IS: the six hero classes, their two subclasses each, and the
-// Messages-backed title/desc/shortDesc. The constant NAMES and ORDER are the
-// save format (Bundle stores enum.name()), so HERO_CLASS_NAMES is pinned by
-// tests, and subClasses() order is pinned too.
+// WHAT THIS IS: the six hero classes, their two subclasses each, the
+// Messages-backed title/desc/shortDesc, and the starting loadout
+// (initHero/initCommon plus the six class helpers).
 //
 // REPRESENTATION: scoped enum plus free functions (same decision as
-// HeroSubClass.h). Java's `heroClass.title()` is `heroClassTitle(heroClass)`.
+// HeroSubClass.h). Java's `heroClass.title()` is `heroClassTitle(heroClass)`,
+// and Java's instance method `initHero(hero)` is `initHero(heroClass, hero)`
+// (the one-argument overload reads hero.heroClass, like Java's `this`).
 //
 // NOT PORTED (each needs unported classes and has no ported caller):
-//   * initHero() (:100-154) and the six initXxx helpers (:174-261) -- items,
-//     quickslot, Dungeon.LimitedDrops, Talent, Challenges, SPDSettings.
 //   * masteryBadge() (:156-172) -- Badges.
 //   * armorAbilities() (:279-294) -- the armor-ability classes.
 //   * spritesheet()/splashArt() (:296-328) -- Assets.
@@ -27,6 +26,7 @@
 #include <array>
 #include <cstdint>
 
+#include "compat/compat.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 
@@ -35,11 +35,16 @@ namespace game {
 namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
+namespace items {
+class Waterskin;
+}  // namespace items
 namespace messages {
 struct MessageClass;
 }  // namespace messages
 namespace actors {
 namespace hero {
+
+class Hero;
 
 // Java's declaration order (HeroClass.java:87-92).
 enum class HeroClass : int32_t {
@@ -72,6 +77,26 @@ spd::String heroClassTitle(HeroClass c);
 spd::String heroClassDesc(HeroClass c);
 // Java: HeroClass.shortDesc() (:271-273).
 spd::String heroClassShortDesc(HeroClass c);
+
+// Java: public void initHero(Hero hero) (:100-154). `c` is Java's `this`;
+// the overload below uses hero.heroClass.
+void initHero(HeroClass c, Hero& hero);
+// Java's receiver-free spelling: initHero(hero) ==
+// initHero(hero.heroClass, hero).
+void initHero(Hero& hero);
+
+// The shared opening block of initHero (:102-117): Talent init, ClothArmor,
+// Food, VelvetPouch, Waterskin and ScrollOfIdentify. Java keeps the Waterskin
+// in a local for the final quickslot placement; the return value is that local.
+spd::Ref<items::Waterskin> initCommon(Hero& hero);
+
+// The six class helpers (:174-261).
+void initWarrior(Hero& hero);
+void initMage(Hero& hero);
+void initRogue(Hero& hero);
+void initHuntress(Hero& hero);
+void initDuelist(Hero& hero);
+void initCleric(Hero& hero);
 
 // -fno-rtti message seam, same shape as Item/Buff's messageClass().
 const messages::MessageClass* heroClassMessageClass();
