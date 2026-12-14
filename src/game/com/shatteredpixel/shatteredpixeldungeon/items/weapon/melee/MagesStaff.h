@@ -49,6 +49,10 @@
 //   * GLog lines and Badges.validateItemLevelAquired() are skipped with
 //     comments: a message log and an achievement, neither changes game state
 //     (the ScrollOfUpgrade policy).
+//   * info()'s Battlemage suffix and imbueWand()'s belongings branch are
+//     guarded on Dungeon.hero: the headless core usually has no hero, and both
+//     are description/ownership checks (Java dereferences Dungeon.hero
+//     unconditionally at MagesStaff.java:356 and :257).
 //   * emitter(), StaffParticle and StaffParticleFactory are NOT ported: the
 //     Emitter/PixelParticle layer does not exist in this tree, and Item has no
 //     emitter() seam to override. The anonymous WndBag.ItemSelector is not
