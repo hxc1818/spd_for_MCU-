@@ -17,6 +17,9 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace bags {
 
+using wands::Wand;
+using weapon::missiles::MissileWeapon;
+
 namespace {
 
 const char* const kName =
