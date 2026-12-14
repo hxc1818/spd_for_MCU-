@@ -176,10 +176,13 @@ public:
 	// Java (:288-304).
 	float accuracyFactor(actors::Char* owner, actors::Char* target) override;
 	float delayFactor(actors::Char* owner) override;
-	float baseDelay(actors::Char* owner);
+	// Virtual because Java overrides them in SpiritBow and delayFactor() must
+	// dispatch there (the Char::add/remove rule: restoring Java's dispatch
+	// changes no other behaviour).
+	virtual float baseDelay(actors::Char* owner);
 
 	// Java (:323-331). LOUD STUB: RingOfFuror and Scimitar's SwordDance buff.
-	float speedMultiplier(actors::Char* owner);
+	virtual float speedMultiplier(actors::Char* owner);
 
 	// Java (:333-350). Hero/RingOfForce/AscendedForm branches abort; the
 	// enchant check goes through hasEnchant().
