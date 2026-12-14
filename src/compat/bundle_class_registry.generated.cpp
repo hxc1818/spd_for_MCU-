@@ -207,6 +207,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.connection.RingTunnelRoom
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.connection.TunnelRoom
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.connection.WalkwayRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ShopRoom
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CirclePitRoom
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CircleWallRoom
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.EmptyRoom
@@ -4259,11 +4260,6 @@ const bool kRegistered_0941 = spd::registerClassWithFactory(
 const bool kRegistered_0942 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SentryRoom$Sentry",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SentryRoom$Sentry"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ShopRoom (ShopRoom.java:67)
-const bool kRegistered_0943 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ShopRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ShopRoom"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.StatueRoom (StatueRoom.java:32)
 const bool kRegistered_0944 = spd::registerClassWithFactory(

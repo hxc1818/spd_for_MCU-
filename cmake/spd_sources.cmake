@@ -126,6 +126,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/WalkwayRoom.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretRoom.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ShopRoom.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SpecialRoom.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CirclePitRoom.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.cpp"
