@@ -192,7 +192,8 @@ void ScrollOfRemoveCurse::doRead() {
 	for (int32_t offset : com::watabou::utils::PathFinder::NEIGHBOURS8) {
 		actors::Char* const ch =
 			actors::Actor::findChar(curUser->pos + offset);
-		if (ch != nullptr && ch->isInstanceOf(kTormentedSpiritName)) {
+		if (ch != nullptr &&
+		    std::strcmp(ch->javaClassName(), kTormentedSpiritName) == 0) {
 			spirit = ch;
 		}
 	}
