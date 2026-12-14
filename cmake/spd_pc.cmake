@@ -64,33 +64,30 @@ add_executable(spd_pc "${CMAKE_CURRENT_SOURCE_DIR}/src/main_pc.cpp")
 target_link_libraries(spd_pc PRIVATE spd::core)
 spd_common_target(spd_pc)
 
-# src/main_pc.cpp calls spd_game_main() through a weak symbol on GCC/Clang.
-# MSVC has no portable weak symbols, so there we supply a stub until the game
-# layer exists. The moment src/game/ provides real sources, drop the stub.
+# src/main_pc.cpp calls spd_game_main() directly so the linker pulls
+# GameMain.cpp.obj out of libspd_core.a. While src/game/ is empty that symbol
+# does not exist on any compiler, so SPD_PC_NO_GAME_MAIN selects the bootstrap
+# stub instead. Drop it the moment src/game/ provides real sources.
 file(GLOB_RECURSE _pc_game_src CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.cpp")
-if(MSVC AND NOT _pc_game_src)
+if(NOT _pc_game_src)
     target_compile_definitions(spd_pc PRIVATE SPD_PC_NO_GAME_MAIN=1)
-    message(STATUS " spd_pc: src/game/ empty - MSVC gets a stubbed game main")
+    message(STATUS " spd_pc: src/game/ empty - using the bootstrap game main")
 endif()
 
 if(_pc_hal_kind STREQUAL "sdl2")
     target_sources(spd_pc PRIVATE ${_pc_hal})
-    # The SDL2 backend is currently PARTIAL: src/hal/pc_sdl2/ implements the
-    # filesystem (hal_files_*) but not display/input/audio/time. Linking only
-    # those sources left hal_display_init, hal_backend_name, hal_time_ms and
-    # friends undefined, which surfaced as a link failure - not a compile error,
-    # so it looked like a missing library rather than an incomplete backend.
+    # sdl_hal.cpp completes the SDL2 backend (display/input/audio/time beside
+    # the filesystem in hal_files_pc.cpp). A complete backend owns every hal.h
+    # symbol, so linking the headless stub on top would only create duplicate
+    # definitions and force --allow-multiple-definition for no reason.
     #
-    # Until the backend is complete, link the headless stub as a FALLBACK so
-    # every symbol resolves. The real SDL2 implementations must win where they
-    # exist, so the stub's duplicates are tolerated and the first definition
-    # (from _pc_hal, listed first) is the one kept.
-    #
-    # This is deliberately ugly and deliberately temporary: the correct end
-    # state is a complete pc_sdl2 backend with no stub linked at all. Tracked as
-    # a TODO in docs/LAYOUT.md.
-    if(TARGET spd_hal_stub)
+    # When sdl_hal.cpp is absent the backend is still partial, so the stub is
+    # kept as a fallback to resolve the unimplemented entry points.
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/pc_sdl2/sdl_hal.cpp")
+        message(STATUS
+            " spd_pc: complete pc_sdl2 HAL - not linking the headless stub")
+    elseif(TARGET spd_hal_stub)
         target_link_libraries(spd_pc PRIVATE spd_hal_stub)
         if(NOT MSVC)
             target_link_options(spd_pc PRIVATE "-Wl,--allow-multiple-definition")

@@ -27,19 +27,15 @@
 #define SPD_HAVE_HAL_H 1
 #endif
 
-// The game layer publishes spd_game_main when it is ready. We declare it weak
-// so the link succeeds while src/game/ is still empty.
-//
-// MSVC has no portable weak symbols. There we rely on the game layer not
-// defining it yet: SPD_PC_NO_GAME_MAIN (set from CMake) supplies the stub, and
-// is switched off once src/game/ provides the real symbol.
-#if defined(_MSC_VER)
+// The game layer publishes spd_game_main from src/game/. The reference is
+// deliberately NOT weak: a linker only pulls GameMain.cpp.obj out of
+// libspd_core.a when an undefined symbol asks for it. SPD_PC_NO_GAME_MAIN is
+// set from CMake only while src/game/ has no sources, so the bootstrap still
+// links on every compiler (Clang, MinGW, MSVC) without weak-symbol tricks.
 #ifdef SPD_PC_NO_GAME_MAIN
 extern "C" int spd_game_main(int, char**) { return -1; }
-#endif
-extern "C" int spd_game_main(int argc, char** argv);
 #else
-extern "C" int spd_game_main(int argc, char** argv) __attribute__((weak));
+extern "C" int spd_game_main(int argc, char** argv);
 #endif
 
 namespace {
@@ -88,12 +84,12 @@ int main(int argc, char** argv) {
         }
     }
 
-#ifndef _MSC_VER
-    if (spd_game_main != nullptr) {
-        return spd_game_main(argc, argv);
-    }
-#endif
-
+#ifndef SPD_PC_NO_GAME_MAIN
+    // --frames N and the normal game loop are handled by spd_game_main itself;
+    // hand it the untouched argv so both keep working.
+    return spd_game_main(argc, argv);
+#else
     std::printf("[spd_pc] no game entry point linked yet (spd_game_main).\n");
     return run_hal_smoke_test();
+#endif
 }
