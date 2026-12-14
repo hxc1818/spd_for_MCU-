@@ -23,6 +23,8 @@ namespace items {
 namespace scrolls {
 
 using items::unportedMethod;
+using armor::Armor;
+using weapon::Weapon;
 
 namespace {
 
