@@ -50,11 +50,14 @@ const char* const kScrollOfIdentify =
 const char* const kDagger =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dagger";
 
+// ScrollHolder.java has no desc() override; Item.desc() is
+// Messages.get(this, "desc"), and items.properties has both paragraphs.
 const char* const kDesc =
 	"This tubular container looks like it would hold an astronomer's tools "
 	"and charts, but your scrolls will fit just as well. There's even a few "
 	"side compartments which would nicely fit spell crystals, arcane styli, "
-	"and arcane resin.";
+	"and arcane resin.\n\nThe holder doesn't look very flammable, so your "
+	"scrolls should be safe from fire inside it.";
 
 int g_failures = 0;
 int g_checks = 0;
