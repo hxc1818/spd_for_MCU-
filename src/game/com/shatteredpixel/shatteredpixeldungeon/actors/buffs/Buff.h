@@ -7,11 +7,14 @@
 // including the static factory family (:161-207) over the class-registry
 // reflection replacement (Bundle.h).
 //
+// PORTED IN THIS BATCH:
+//   * the DOTbuff interface (:211-213) -- implemented by the damage-over-time
+//     buffs (Bleeding, Corrosion, Corruption, Ooze, Poison) so Char's
+//     incomingDOT() can sum them. -fno-rtti has no `instanceof` against an
+//     interface, so Buff exposes the asDOTbuff() seam: a DOTbuff returns
+//     itself, every other buff returns null (the same pattern as asChar()).
+//
 // NOT PORTED (documented, none has a ported call site):
-//   * the DOTbuff interface (:211-213) -- implemented only by damage-over-
-//     time buffs (Poison, Burning, ...) for the health-bar's incoming-damage
-//     readout; goes with the first of those buffs, as an abstract C++ class
-//     with totalIncomingDMG().
 //   * Java's per-instance `object` int (Charm.java:31, Terror, Dread,
 //     SnipersMark, the talent trackers) -- modelled as the buffObject()
 //     virtual seam instead of a public field: five classes have it, every
@@ -88,6 +91,20 @@ class CounterBuff;
 
 class Buff : public Actor, public std::enable_shared_from_this<Buff> {
 public:
+	// Java: public interface DOTbuff { int totalIncomingDMG(); } (:211-213).
+	// Nested exactly like Java's. The virtual destructor is C++'s (Java's
+	// interface needs none).
+	class DOTbuff {
+	public:
+		virtual ~DOTbuff() = default;
+		virtual int32_t totalIncomingDMG() = 0;
+	};
+
+	// -fno-rtti seam for `b instanceof Buff.DOTbuff` (Char::incomingDOT):
+	// a DOTbuff returns itself, every other buff null. Implemented next to
+	// the concrete DOT buffs.
+	virtual DOTbuff* asDOTbuff() { return nullptr; }
+
 	// Java: public Char target (:36). See the header comment for the
 	// ownership direction; null until attachTo succeeds.
 	Char* target = nullptr;

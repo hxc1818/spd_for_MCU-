@@ -237,19 +237,19 @@ public:
 	// Java: public float attackDelay() (:790-794)
 	virtual float attackDelay();
 
-	// Java: protected boolean doAttack(Char enemy) (:796-808) -- LOUD
-	// REFUSAL: both branches need the combat family / sprite.
+	// Java: protected boolean doAttack(Char enemy) (:796-808). The sprite
+	// animation branch needs CharSprite; the headless branch is
+	// attack(enemy) + Invisibility.dispel(this) + spend(attackDelay()).
 	bool doAttack(Char* enemy);
 
-	// Java: @Override public void onAttackComplete() (:810-816) -- LOUD
-	// REFUSAL (attack + Invisibility.dispel + spend).
+	// Java: @Override public void onAttackComplete() (:810-816)
 	void onAttackComplete() override;
 
 	// Java: @Override public int defenseSkill(Char enemy) (:818-840)
 	int32_t defenseSkill(Char* enemy) override;
 
 	// Java: @Override public int defenseProc(Char enemy, int damage)
-	// (:842-900) -- LOUD REFUSAL, see Mob.cpp.
+	// (:842-900), with the unported branches made loud (see Mob.cpp).
 	int32_t defenseProc(Char* enemy, int32_t damage) override;
 
 	// Java: @Override public float speed() (:902-905)
@@ -274,11 +274,10 @@ public:
 	bool isTargeting(Char* ch);
 
 	// Java: @Override public void damage(int dmg, Object src) (:939-963).
-	//
-	// STAND-IN for Char's unported combat family: Java's Object src is the
-	// dotted class name (-fno-rtti). The portable prelude is ported; the
-	// super.damage() tail refuses loudly.
-	void damage(int32_t dmg, const char* srcClassName);
+	// The port takes Char's DamageSource token (-fno-rtti). The prelude is
+	// ported; the source-type branches that need Wand/ClericSpell/
+	// ArmorAbility refuse loudly.
+	void damage(int32_t dmg, const Char::DamageSource& src) override;
 
 	// Java: @Override public void destroy() (:966-1020). The Char part and
 	// the level.mobs removal are real; the hero tail refuses.

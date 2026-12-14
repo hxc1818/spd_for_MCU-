@@ -110,8 +110,15 @@ void caseFovHero() {
 void caseDoAttack() {
 	openLevel();
 	const auto mob = spd::makeRef<MobTestMob>();
+	const auto champ =
+		spd::makeRef<testmobs::bufftest::NamedBuff>(
+			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+			"ChampionEnemy");
+	champ->attachTo(*mob);
 	TestEnemy enemy;
 	enemy.pos = 28;
+	enemy.HT = 10;
+	enemy.HP = 10;
 	mob->doAttack(&enemy);
 }
 
@@ -120,7 +127,10 @@ void caseDamage() {
 	const auto mob = spd::makeRef<MobTestMob>();
 	mob->HP = 10;
 	mob->HT = 10;
-	mob->damage(1, "com.testmobs.SomeSource");
+	// A Wand source reaches the hero-aggro branch of Mob::damage, which is the
+	// unported part; a plain source would now run Char::damage fully.
+	mob->damage(1, actors::Char::DamageSource(
+		"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand"));
 }
 
 void caseRollToDropLoot() {

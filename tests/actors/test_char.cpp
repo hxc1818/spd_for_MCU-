@@ -555,8 +555,8 @@ void testSpendShadows() {
                   "Slow and Speed multiply: 0.5 * 2 == 1");
     }
 
-    // Slow suppresses the Chill branch -- the Java stacking comment. If the
-    // suppression were dropped, this spend would hit Chill's fatal path.
+    // Slow suppresses the Chill branch -- the Java stacking comment. Chill is
+    // ported now, so a non-suppressed branch would read the real speedFactor.
     Actor::clear();
     {
         const auto ch = std::make_shared<CharTestChar>();

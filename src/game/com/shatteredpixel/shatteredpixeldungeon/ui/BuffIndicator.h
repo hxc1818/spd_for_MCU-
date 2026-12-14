@@ -80,6 +80,15 @@ public:
 	static constexpr int32_t INVERT_MARK = 57;
 	static constexpr int32_t DAZE = 70;
 	static constexpr int32_t WAND = 72;
+
+	// The combat/DOT batch's readers.
+	static constexpr int32_t FIRE = 2;       // Burning
+	static constexpr int32_t POISON = 3;     // Poison, Corrosion
+	static constexpr int32_t OOZE = 8;       // Ooze
+	static constexpr int32_t ARMOR = 20;     // Barrier, Berserk, PrismaticGuard
+	static constexpr int32_t BLEEDING = 26;  // Bleeding
+	static constexpr int32_t WELL_FED = 43;  // WellFed
+	static constexpr int32_t HEALING = 44;   // Healing
 };
 
 }  // namespace ui
