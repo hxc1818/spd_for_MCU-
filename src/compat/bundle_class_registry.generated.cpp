@@ -134,6 +134,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$WarriorFoodImmunity
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Crab
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat
 //     com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal
 //     com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal$WarriorShield
 //     com.shatteredpixel.shatteredpixeldungeon.items.Gold
@@ -1343,11 +1344,6 @@ const bool kRegistered_0290 = spd::registerClassWithFactory(
 const bool kRegistered_0291 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Pylon",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Pylon"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat (Rat.java:31)
-const bool kRegistered_0292 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RipperDemon (RipperDemon.java:45)
 const bool kRegistered_0293 = spd::registerClassWithFactory(
