@@ -164,8 +164,12 @@ public:
 	// the real Char returns its own buffs upcast.
 	virtual std::vector<spd::Ref<Actor>> charBuffs() const;
 
-	// Java: public int actPriority() { return actPriority; } (:58)
-	int32_t actPriority() const { return actPriority_; }
+	// Java: public int actPriority() { return actPriority; } (:58). Virtual
+	// because Java subclasses override it (buffs.Paralysis$ParalysisResist
+	// derives its priority from its target's); the scheduler calls it through
+	// Actor*, so a non-virtual declaration would silently ignore the
+	// override.
+	virtual int32_t actPriority() const { return actPriority_; }
 
 	// -----------------------------------------------------------------
 	// Instance time math (:64-118). All of it is bit-exact; the bodies in
