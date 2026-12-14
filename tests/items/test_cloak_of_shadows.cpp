@@ -116,18 +116,30 @@ void checkStr(const spd::String& got, const char* want, const char* what) {
     }
 }
 
+// Dungeon::heroChar() reads Dungeon.hero as a Char. This Hero IS a Char, so
+// the provider simply hands back the one the test installed; without it
+// heroChar() refuses loudly once Dungeon::hero is non-null.
+spdn::actors::Char* heroProvider() {
+    return spdn::Dungeon::hero.get();
+}
+
 // A blank world: no hero, an empty scheduler. The Hero is Ref-owned because
 // Buff::attachTo needs a shared target.
 struct World {
     spd::Ref<hero_ns::Hero> hero;
 
     World() {
+        spdn::Dungeon::setHeroCharProvider(nullptr);
         spdn::Dungeon::hero = nullptr;
         spdn::actors::Actor::clear();
         hero = spd::makeRef<hero_ns::Hero>();
         spdn::Dungeon::hero = hero;
+        spdn::Dungeon::setHeroCharProvider(&heroProvider);
     }
-    ~World() { spdn::Dungeon::hero = nullptr; }
+    ~World() {
+        spdn::Dungeon::setHeroCharProvider(nullptr);
+        spdn::Dungeon::hero = nullptr;
+    }
 };
 
 // The protected Artifact state, exposed for assertions only.
@@ -611,6 +623,7 @@ void testBundle() {
                 "restored stealth re-attaches on activate");
         int stealthCount = 0;
         for (const spd::Ref<buffs_ns::Buff>& b : hero2->buffs(kStealth)) {
+            (void)b;
             ++stealthCount;
         }
         checkEq(stealthCount, 1, "one restored stealth buff");

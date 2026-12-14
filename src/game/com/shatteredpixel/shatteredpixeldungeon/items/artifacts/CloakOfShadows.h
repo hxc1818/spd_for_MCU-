@@ -30,6 +30,10 @@
 //   * doUnequip()/collect() reach EquipableItem::doUnequip() and
 //     Item::collect(), both loud stubs, so their success branches are not
 //     reachable in this build.
+//   * isEquipped(hero) is KindofMisc's, which still refuses when the ARTIFACT
+//     slot is non-null (that batch predates Artifact). The cloak's in-game
+//     artifact-slot path therefore stays a loud stub; the unit test places it
+//     in the misc slot to exercise the real charge/activation logic.
 //   * cloakRecharge::act() calls Regeneration.regenOn(), an unported class.
 //     Its whole body is the ported LockedFloor consult (Regeneration.java:
 //     115-121), reproduced here; nothing else of Regeneration is invented.
