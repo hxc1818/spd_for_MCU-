@@ -102,6 +102,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfPurity.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/rings/generated_rings.generated.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ExoticScroll.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/generated_scrolls.generated.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfIdentify.cpp"
