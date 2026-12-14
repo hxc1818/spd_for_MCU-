@@ -38,6 +38,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ShieldBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Terror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -298,7 +299,9 @@ bool heroHasTalent(const char* talent) {
 	if (h == nullptr) {
 		return false;
 	}
-	return h->hasTalent(talent);
+	// Java passes an enum constant; our call sites are string literals from
+	// the same table. An unknown name is a port bug, so resolve loudly.
+	return h->hasTalent(hero::talentValueOf(talent));
 }
 
 }  // namespace

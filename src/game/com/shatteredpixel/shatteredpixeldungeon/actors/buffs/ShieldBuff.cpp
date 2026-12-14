@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 
 namespace spd {
 namespace game {
@@ -147,7 +148,7 @@ int ShieldBuff::processDamage(Char& target, int damage,
 				// hasTalent is exactly false in this build (no talent state
 				// exists); a talent-capable hero would need the tracker port.
 				hero::Hero* const hero = target.asHero();
-				if (hero != nullptr && hero->hasTalent("PROVOKED_ANGER")) {
+				if (hero != nullptr && hero->hasTalent(hero::talentValueOf("PROVOKED_ANGER"))) {
 					spd::throwJavaException(
 						"UnsupportedOperationException",
 						"ShieldBuff::processDamage(): the PROVOKED_ANGER "

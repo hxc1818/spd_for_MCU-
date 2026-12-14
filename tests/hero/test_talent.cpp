@@ -169,6 +169,9 @@ spd::Ref<testhero::TestHero> makeHero() {
 	const spd::Ref<testhero::TestHero> h =
 		spd::makeRef<testhero::TestHero>();
 	game::Dungeon::hero = h;
+	// Dungeon.hero as a Char needs the provider seam; resetWorld clears both.
+	testhero::heroSlot() = h.get();
+	game::Dungeon::setHeroCharProvider(&testhero::heroProvider);
 	return h;
 }
 
