@@ -34,6 +34,8 @@ float Dungeon::mobsToChampion = 0.0f;
 spd::Ref<actors::hero::Hero> Dungeon::hero;
 spd::Ref<levels::Level> Dungeon::level;
 
+QuickSlot Dungeon::quickslot;
+
 int32_t Dungeon::depth = 0;
 int32_t Dungeon::branch = 0;
 
