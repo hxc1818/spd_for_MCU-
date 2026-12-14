@@ -19,19 +19,27 @@
 //     level class going through the save registry's unportedClass() stub;
 //   * dropToChasm() (:520-527).
 //
+// NEW GAME
+//   newGame() is the headless new-game entry: the representable subset of
+//   init() (:233-287), the hero creation (:281-286) and the depth-1 level
+//   InterlevelScene builds afterwards (newLevel() + switchLevel(level, -1)).
+//   The concrete SewerLevel is still a registry stub, so the starter floor is
+//   a RegularLevel built directly (see Dungeon.cpp). resetRun() drops the run
+//   again; it is a port addition, not a Java method.
+//
 // WHAT IS A STUB (loud, documented, naming the missing classes):
 //   initSeed(), init(), observe(), switchLevel(), saveGame(), saveLevel(),
 //   saveAll(), loadGame(), loadLevel(), deleteGame(), preview().
-//   Hero, items, scenes, the full SPDSettings (only its quickslotWaterskin
-//   seam is ported), DungeonSeed, GamesInProgress, Notes, Badges and Generator
-//   are unported; a silent no-op would look like a working save/observe, which
-//   is exactly the failure mode the stubs exist to prevent. See each
-//   declaration.
+//   Items' identification tables, the full SPDSettings (only its
+//   quickslotWaterskin seam is ported), DungeonSeed, GamesInProgress, Notes,
+//   Badges, the quest NPCs and the UI toolbar are unported; a silent no-op
+//   would look like a working save/observe, which is exactly the failure mode
+//   the stubs exist to prevent. See each declaration.
 //
 // FIELD TYPES
-//   * hero: Ref<Hero> (actors are Ref-owned, compat.h) with Hero only
-//     forward-declared. It is null in this build -- Hero is unported -- and
-//     every method that touches it aborts rather than pretending.
+//   * hero: Ref<Hero> (actors are Ref-owned, compat.h). It is installed by
+//     newGame() and null outside a run; the full Hero port lives in
+//     actors/hero/Hero.h.
 //   * level: Ref<Level>. Java's `Dungeon.level == this` comparisons become
 //     Dungeon::level.get() == this.
 //   * droppedItems: SparseArray<ArrayList<Ref<Item>>> -- Java is
@@ -58,6 +66,7 @@
 #include "compat/java_map.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/QuickSlot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/SparseArray.h"
@@ -80,6 +89,7 @@ class Item;
 }  // namespace items
 namespace levels {
 class Level;
+class RegularLevel;
 }  // namespace levels
 
 class Dungeon {
@@ -207,8 +217,37 @@ public:
 	// Java: public static void init() (:233-287). LOUD STUB: needs
 	// SPDSettings, Actor seeding, Scroll/Potion/Ring init, the room pools,
 	// Generator, Statistics::reset, Notes, the quickslot/toolbar UI, the four
-	// NPC quests, Hero and Badges.
+	// NPC quests, Hero and Badges. newGame() is the headless subset.
 	static void init();
+
+	// ------------------------------------------------------------- new game
+	// Headless new-game entry: the representable subset of init()
+	// (:233-287), the hero creation (:281-286) and the depth-1 level that
+	// InterlevelScene would build next (newLevel() :297-404 then
+	// switchLevel(level, -1) :464-518).
+	//
+	// The seed is read from Dungeon::seed (initSeed() is unported). Daily runs
+	// and non-empty custom seeds are REFUSED loudly: they need
+	// SPDSettings/DungeonSeed. The starter floor is a RegularLevel (the
+	// concrete SewerLevel is still a registry stub), so Dungeon::newLevel()
+	// keeps refusing; see Dungeon.cpp for every deviation.
+	//
+	// Returns the built starter level, the same object as Dungeon::level.
+	static spd::Ref<levels::RegularLevel> newGame(
+		actors::hero::HeroClass heroClass);
+	// Java's GamesInProgress.selectedClass is unported; this overload picks
+	// HeroClass::WARRIOR.
+	static spd::Ref<levels::RegularLevel> newGame();
+
+	// Drops the current run (hero, level, quickslot, limited drops, generated
+	// levels, dropped items, chapters) and the hero-char seam. A port
+	// addition, not a Java method: Java relies on GC and on init()
+	// overwriting the statics. Shell and tests call it to re-enter a run.
+	static void resetRun();
+
+	// The RegularLevel newGame() built (the same object as level while that
+	// run is current), or null. A -fno-rtti way to inspect the concrete type.
+	static spd::Ref<levels::RegularLevel> starterLevel();
 
 	// Java: public static boolean isChallenged(int mask) (:289-291)
 	static bool isChallenged(int32_t mask);
@@ -315,11 +354,11 @@ public:
 	// ------------------------------------------------------------------
 	// SEAM: Dungeon.hero as a Char (Dungeon.java:185).
 	//
-	// Hero is not ported, so `Ref<Hero> hero` cannot be read as a Char from
-	// a translation unit that only forward-declares Hero. Code that needs
-	// only Char-level access to the hero (Mob's AI, Level's FOV) asks
-	// heroChar() instead. Default: nullptr, matching this build's hero.
-	// The Hero port installs a provider returning its instance; tests may
+	// Hero is only forward-declared in this header, so `Ref<Hero> hero`
+	// cannot be read as a Char from a translation unit that does not include
+	// Hero.h. Code that needs only Char-level access to the hero (Mob's AI,
+	// Level's FOV) asks heroChar() instead. Default: nullptr, matching "no
+	// hero". newGame() installs a provider returning its hero; tests may
 	// install a stand-in Char. If `hero` is set while no provider is
 	// installed, heroChar() refuses loudly (an unreadable hero is a wiring
 	// bug, not "no hero").

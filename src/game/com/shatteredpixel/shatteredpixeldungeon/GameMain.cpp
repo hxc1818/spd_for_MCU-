@@ -3,16 +3,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/GameMain.h"
 
 #include <climits>
-#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 
@@ -22,86 +17,25 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 
-namespace {
-
-// A tiny hand-built dungeon: a walled 16x12 room with one of each terrain the
-// shell needs to show, and no mobs/items (the real generator needs unported
-// classes). build() is the only level hook the demo runs; create() would abort
-// on the first unported item.
-class DemoLevel : public levels::Level {
-public:
-	bool build() override {
-		setSize(16, 12);
-
-		const int w = width();
-		const int h = height();
-		for (int y = 0; y < h; ++y) {
-			for (int x = 0; x < w; ++x) {
-				const bool border = x == 0 || y == 0 || x == w - 1 || y == h - 1;
-				map[static_cast<size_t>(y * w + x)] =
-				    border ? levels::Terrain::WALL : levels::Terrain::EMPTY;
-			}
-		}
-
-		// SPD 4.0.3 has no Terrain::FLOOR: plain floor is Terrain::EMPTY.
-		const int centerX = w / 2;
-		const int centerY = h / 2;
-		map[static_cast<size_t>(1 * w + 1)] = levels::Terrain::ENTRANCE;
-		map[static_cast<size_t>((h - 2) * w + (w - 2))] = levels::Terrain::EXIT;
-		map[static_cast<size_t>((h - 2) * w + 4)] = levels::Terrain::WATER;
-		map[static_cast<size_t>((h / 3) * w + (w / 3))] =
-		    levels::Terrain::GRASS;
-		map[static_cast<size_t>((centerY + 2) * w + centerX)] =
-		    levels::Terrain::DOOR;
-
-		buildFlagMaps();
-		return true;
-	}
-
-	void createMobs() override {}
-	void createItems() override {}
-
-	const char* javaClassName() const override {
-		return "com.shatteredpixel.shatteredpixeldungeon.levels.DemoLevel";
-	}
-};
-
-}  // namespace
-
 void GameMain::wireDefaultScenes() {
 	scenes::TitleScene::setPlaySceneFactory(&GameMain::startPlayableDemoScene);
 	scenes::GameScene::setFallbackSceneFactory(&scenes::TitleScene::createScene);
 }
 
+// Java: TitleScene PLAY -> HeroSelectScene/StartScene -> InterlevelScene
+// (DESCEND) -> Dungeon.init() + Dungeon.newLevel() + Dungeon.switchLevel().
+// Every screen in that chain and GamesInProgress (save slots) are unported, so
+// PLAY goes straight to the headless composition in Dungeon::newGame().
 spd::Ref<watabou::noosa::Scene> GameMain::startPlayableDemoScene() {
-	if (Dungeon::hero == nullptr || Dungeon::level == nullptr) {
-		auto level = spd::makeRef<DemoLevel>();
-		level->build();
-
-		// entrance() is 0 when the demo level has no transition; 0 is a wall,
-		// so fall back to the middle of the room.
-		int start = level->entrance();
-		if (start < 0 || start >= level->length() ||
-		    level->invalidHeroPos(start)) {
-			start = (level->height() / 2) * level->width() + level->width() / 2;
-		}
-
-		auto hero = spd::makeRef<actors::hero::Hero>();
-		hero->heroClass = actors::hero::HeroClass::WARRIOR;
-		hero->pos = start;
-
-		Dungeon::hero = hero;
-		Dungeon::depth = 1;
-		Dungeon::level = level;
-	}
-
+	Dungeon::newGame();
 	return scenes::GameScene::createScene();
 }
 
 void GameMain::resetDemoState() {
-	Dungeon::hero = nullptr;
-	Dungeon::level = nullptr;
-	Dungeon::depth = 0;
+	// Java has no equivalent: it relies on GC and on Dungeon.init()
+	// overwriting the statics. The shell needs an explicit reset for
+	// re-entering a run deterministically.
+	Dungeon::resetRun();
 	scenes::TitleScene::setPlaySceneFactory(nullptr);
 	scenes::GameScene::setFallbackSceneFactory(nullptr);
 }
