@@ -22,6 +22,7 @@
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingKnife.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace {
 
@@ -107,6 +108,13 @@ void testMax() {
     checkEq(k.max(1), 8, "max(1)");
     checkEq(k.max(5), 16, "max(5)");
     checkEq(k.max(10), 26, "max(10)");
+
+    // The other side of `tier == 1 ? 2*lvl : tier*lvl`. Tier 2 would not
+    // distinguish the branches (tier*lvl == 2*lvl there), so use tier 3.
+    k.tier = 3;
+    checkEq(k.max(0), 18, "max(0) at tier 3");
+    checkEq(k.max(2), 24, "max(2) at tier 3 = 6*3 + 3*2");
+    k.tier = 1;
 
     // No hero in this build: min()/max() are MissileWeapon's no-ring branch.
     checkEq(k.min(), 2, "min() at level 0");

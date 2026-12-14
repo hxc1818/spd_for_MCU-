@@ -34,7 +34,7 @@ bool isHero(const actors::Char* ch) {
 
 }  // namespace
 
-// Java (:34-43). image_ and hitSound are unported asset ids (see
+// Java (:34-43). image_ and hitSound_ are unported asset ids (see
 // ThrowingKnife.h); the rest of the block is real data.
 ThrowingKnife::ThrowingKnife() {
 	hitSoundPitch = 1.2f;
@@ -55,13 +55,19 @@ int ThrowingKnife::damageRoll(actors::Char* owner) {
 		// Java: enemy = hero.attackTarget(); if (enemy instanceof Mob &&
 		// ((Mob) enemy).surprisedBy(hero)) { ... }.
 		//
+		// Hero::attackTarget() and Mob::surprisedBy() are ported, but
 		// `instanceof Mob` cannot be decided: Char carries no isInstanceOf
 		// seam in this port (the same gap Talent.cpp documents for
 		// SUCKER_PUNCH). Even past that test, the body needs
 		// Hero.heroDamageIntRange for its first term and the Momentum buff
 		// for its last, and neither is ported.
+		//
+		// A Hero owner aborts either way, so this is not a silent behaviour
+		// change: the non-surprise fallback is MissileWeapon::damageRoll,
+		// whose KindOfWeapon::damageRoll also refuses a Hero
+		// (heroDamageIntRange).
 		unportedMethod("ThrowingKnife::damageRoll(surprise)",
-		               "Mob type test (no RTTI seam on Char), "
+		               "Mob (the instanceof test has no RTTI seam on Char), "
 		               "Hero::heroDamageIntRange and Momentum");
 	}
 	return MissileWeapon::damageRoll(owner);
