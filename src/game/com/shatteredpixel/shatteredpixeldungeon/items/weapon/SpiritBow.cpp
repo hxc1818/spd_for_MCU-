@@ -1,0 +1,530 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.weapon.
+// SpiritBow (SPN v4.0.3), implementation. SpiritBow.h owns the port's scope.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/SpiritBow.h"
+
+#include <cstring>
+
+#include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/Random.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+namespace weapon {
+
+namespace {
+
+const char* const kName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow";
+const char* const kArrowName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	"SpiritBow$SpiritArrow";
+const char* const kHeroName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
+// NaturesPower and its tracker are unported; the tracker's binary name is what
+// Char::buff (an exact-class test) compares against.
+const char* const kNaturesPowerTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress."
+	"NaturesPower$naturesPowerTracker";
+// Talent.SeerShotCooldown's binary name.
+const char* const kSeerShotCooldownName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+	"Talent$SeerShotCooldown";
+
+// Java: owner instanceof Hero. Hero has no subclasses in the Java tree, so the
+// exact-name compare is the same test (an instanceof stand-in, documented).
+bool isHero(const actors::Char* ch) {
+	return ch != nullptr &&
+	       std::strcmp(ch->javaClassName(), kHeroName) == 0;
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// SpiritBow (:58-291).
+// ---------------------------------------------------------------------------
+
+// Java (:62-70). image_ is an unported asset id, so it keeps Item's default
+// (the Dagger policy).
+SpiritBow::SpiritBow() {
+	defaultAction_ = AC_SHOOT;
+	usesTargeting = true;
+	unique = true;
+	bones = false;
+}
+
+// Java (:75-81).
+spd::ArrayList<spd::String> SpiritBow::actions(actors::hero::Hero* hero) {
+	spd::ArrayList<spd::String> actions = Weapon::actions(hero);
+	actions.remove(spd::String(EquipableItem::AC_EQUIP));
+	actions.add(spd::String(AC_SHOOT));
+	return actions;
+}
+
+// Java (:83-95). The curUser/curItem assignments are Java's (Item::execute
+// already made the same ones); the cell selector is the unported part.
+void SpiritBow::execute(actors::hero::Hero* hero,
+                        const spd::String& action) {
+	KindOfWeapon::execute(hero, action);
+	if (action.equals(AC_SHOOT)) {
+		setCurrent(hero);
+		unportedMethod("SpiritBow::execute(SHOOT)",
+		               "GameScene.selectCell, CellSelector and the shooter "
+		               "listener");
+	}
+}
+
+// Java (:101-135).
+int SpiritBow::proc(actors::Char* attacker, actors::Char* defender,
+                    int damage) {
+	if (attacker == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"SpiritBow::proc: attacker is null (Java NPE'd at attacker.buff, "
+			"SpiritBow.java:104)");
+	}
+	if (attacker->buff(kNaturesPowerTrackerName) != nullptr &&
+	    !sniperSpecial) {
+		// Java schedules an Actor that, per NATURES_WRATH point, spawns one of
+		// Blindweed/Firebloom/Icecap/Sorrowmoss/Stormvine at the defender, and
+		// extends the tracker by WILD_MOMENTUM points on a kill.
+		unportedMethod("SpiritBow::proc(NaturesPower)",
+		               "NaturesPower$naturesPowerTracker, Plant, Actor and "
+		               "Talent");
+	}
+	return Weapon::proc(attacker, defender, damage);
+}
+
+// Java (:137-181).
+spd::String SpiritBow::info() {
+	spd::String info = Weapon::info();
+
+	info = info + "\n\n" +
+	       messages::Messages::get(
+	           messageClass(), "stats",
+	           spd::Math::round(
+	               static_cast<float>(augment.damageFactor(min()))),
+	           spd::Math::round(
+	               static_cast<float>(augment.damageFactor(max()))),
+	           STRReq());
+
+	// Java dereferences Dungeon.hero here; it is null in this build.
+	if (Dungeon::hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"SpiritBow::info: Dungeon.hero is null (Java NPE'd at "
+			"Dungeon.hero.STR(), SpiritBow.java:146)");
+	}
+	if (STRReq() > Dungeon::hero->STR()) {
+		info = info + " " +
+		       messages::Messages::get(Weapon::staticMessageClass(),
+		                               "too_heavy");
+	} else if (Dungeon::hero->STR() > STRReq()) {
+		info = info + " " +
+		       messages::Messages::get(Weapon::staticMessageClass(),
+		                               "excess_str",
+		                               Dungeon::hero->STR() - STRReq());
+	}
+
+	if (augment == Augment::SPEED) {
+		info = info + "\n\n" +
+		       messages::Messages::get(Weapon::staticMessageClass(),
+		                               "faster");
+	} else if (augment == Augment::DAMAGE) {
+		info = info + "\n\n" +
+		       messages::Messages::get(Weapon::staticMessageClass(),
+		                               "stronger");
+	}
+
+	if (enchantment != nullptr && (cursedKnown || !enchantment->curse())) {
+		info = info + "\n\n" +
+		       messages::Messages::capitalize(messages::Messages::get(
+		           Weapon::staticMessageClass(), "enchanted",
+		           enchantment->name()));
+		if (enchantHardened) {
+			info = info + " " +
+			       messages::Messages::get(Weapon::staticMessageClass(),
+			                               "enchant_hardened");
+		}
+		info = info + " " + enchantment->desc();
+	} else if (enchantHardened) {
+		info = info + "\n\n" +
+		       messages::Messages::get(Weapon::staticMessageClass(),
+		                               "hardened_no_enchant");
+	}
+
+	if (cursed && isEquipped(Dungeon::hero.get())) {
+		info = info + "\n\n" +
+		       messages::Messages::get(Weapon::staticMessageClass(),
+		                               "cursed_worn");
+	} else if (cursedKnown && cursed) {
+		info = info + "\n\n" +
+		       messages::Messages::get(Weapon::staticMessageClass(),
+		                               "cursed");
+	} else if (!isIdentified() && cursedKnown) {
+		info = info + "\n\n" +
+		       messages::Messages::get(Weapon::staticMessageClass(),
+		                               "not_cursed");
+	}
+
+	info = info + "\n\n" +
+	       messages::Messages::get(
+	           missiles::MissileWeapon::staticMessageClass(), "distance");
+
+	return info;
+}
+
+// Java (:183-186): tier 1, the Spirit Bow's level drives the strength
+// requirement.
+int SpiritBow::STRReq(int32_t lvl) {
+	return STRReq(1, lvl);
+}
+
+// Java (:188-194). LOUD STUB -- see SpiritBow.h.
+int SpiritBow::min(int32_t lvl) {
+	(void)lvl;
+	if (Dungeon::hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"SpiritBow::min: Dungeon.hero is null (Java NPE'd at "
+			"Dungeon.hero.lvl, SpiritBow.java:190)");
+	}
+	unportedMethod("SpiritBow::min(int)",
+	               "RingOfSharpshooting::levelDamageBonus");
+}
+
+// Java (:196-202). LOUD STUB -- see SpiritBow.h.
+int SpiritBow::max(int32_t lvl) {
+	(void)lvl;
+	if (Dungeon::hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"SpiritBow::max: Dungeon.hero is null (Java NPE'd at "
+			"Dungeon.hero.lvl, SpiritBow.java:198)");
+	}
+	unportedMethod("SpiritBow::max(int)",
+	               "RingOfSharpshooting::levelDamageBonus");
+}
+
+// Java (:204-207).
+int32_t SpiritBow::targetingPos(actors::hero::Hero* user, int32_t dst) {
+	return knockArrow().targetingPos(user, dst);
+}
+
+// Java (:211-243).
+int SpiritBow::damageRoll(actors::Char* owner) {
+	int damage = augment.damageFactor(KindOfWeapon::damageRoll(owner));
+
+	if (isHero(owner)) {
+		actors::hero::Hero* const hero =
+			static_cast<actors::hero::Hero*>(owner);
+		const int exStr = hero->STR() - STRReq();
+		if (exStr > 0) {
+			unportedMethod("SpiritBow::damageRoll(excess STR)",
+			               "Hero::heroDamageIntRange");
+		}
+	}
+
+	if (sniperSpecial) {
+		damage = spd::Math::round(
+			static_cast<float>(damage) * (1.0f + sniperSpecialBonusDamage));
+
+		if (augment == Augment::NONE) {
+			damage =
+				spd::Math::round(static_cast<float>(damage) * 0.667f);
+		} else if (augment == Augment::SPEED) {
+			damage = spd::Math::round(static_cast<float>(damage) * 0.5f);
+		} else if (augment == Augment::DAMAGE) {
+			// as distance increases so does damage, capping at 3x:
+			// 1.20x|1.35x|1.52x|1.71x|1.92x|2.16x|2.43x|2.74x|3.00x
+			if (owner == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"SpiritBow::damageRoll: owner is null (Java NPE'd at "
+					"owner.pos, SpiritBow.java:235)");
+			}
+			if (Dungeon::level == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"SpiritBow::damageRoll: Dungeon.level is null (Java NPE'd "
+					"at Dungeon.level.distance, SpiritBow.java:235)");
+			}
+			const int distance =
+				Dungeon::level->distance(owner->pos, targetPos) - 1;
+			const float multiplier = spd::Math::min(
+				3.0f, 1.2f * static_cast<float>(spd::Math::pow(
+				                 1.125, static_cast<double>(distance))));
+			damage = spd::Math::round(
+				static_cast<float>(damage) * multiplier);
+		}
+	}
+
+	return damage;
+}
+
+// Java (:245-259). Fully real: the sniper-special table is pure arithmetic.
+float SpiritBow::baseDelay(actors::Char* owner) {
+	if (sniperSpecial) {
+		if (augment == Augment::SPEED) return 1.0f;
+		if (augment == Augment::DAMAGE) return 2.0f;
+		return 0.0f;  // NONE, and Java's default
+	}
+	return Weapon::baseDelay(owner);
+}
+
+// Java (:261-269).
+float SpiritBow::speedMultiplier(actors::Char* owner) {
+	float speed = Weapon::speedMultiplier(owner);
+	if (owner == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"SpiritBow::speedMultiplier: owner is null (Java NPE'd at "
+			"owner.buff, SpiritBow.java:264)");
+	}
+	if (owner->buff(kNaturesPowerTrackerName) != nullptr) {
+		// +33% speed to +50% speed, depending on talent points.
+		if (!isHero(owner)) {
+			spd::throwJavaException(
+				"ClassCastException",
+				"SpiritBow::speedMultiplier: (Hero)owner on %s",
+				owner->javaClassName());
+		}
+		speed += static_cast<float>(
+		             8 + static_cast<actors::hero::Hero*>(owner)
+		                     ->pointsInTalent(
+		                         actors::hero::Talent::GROWING_POWER)) /
+		         24.0f;
+	}
+	return speed;
+}
+
+// Java (:271-276). Fully real: hero level / 5, plus the curse-infusion bonus.
+int SpiritBow::level() const {
+	int lvl = Dungeon::hero == nullptr ? 0 : Dungeon::hero->lvl / 5;
+	if (curseInfusionBonus) lvl += 1 + lvl / 6;
+	return lvl;
+}
+
+// Java (:278-282): level isn't affected by buffs/debuffs.
+int SpiritBow::buffedLvl() {
+	return level();
+}
+
+// Java (:284-287).
+bool SpiritBow::isUpgradable() {
+	return false;
+}
+
+// Java (:289-291).
+SpiritBow::SpiritArrow SpiritBow::knockArrow() {
+	return SpiritArrow(this);
+}
+
+// ---------------------------------------------------------------------------
+// SpiritBow.SpiritArrow (:293-491).
+// ---------------------------------------------------------------------------
+
+SpiritBow::SpiritArrow::SpiritArrow(SpiritBow* bow) : bow_(bow) {
+	// Java (:295-301): image/hitSound are unported asset ids; setID = 0.
+	setID = 0;
+	// MissileWeapon's Java initialiser calls defaultQuantity() virtually, so
+	// Java ends with quantity 1 (this class's override). A C++ base constructor
+	// cannot dispatch to a derived override and stored MissileWeapon's 3;
+	// re-apply here (the same fix MissileWeapon's constructor documents for
+	// usesToID()).
+	quantity(defaultQuantity());
+}
+
+// Java (:303-306): no actions at all.
+spd::ArrayList<spd::String> SpiritBow::SpiritArrow::actions(
+	actors::hero::Hero* hero) {
+	(void)hero;
+	return spd::ArrayList<spd::String>();
+}
+
+// Java (:308-311). Java returns null; the empty string is the port's null.
+spd::String SpiritBow::SpiritArrow::defaultAction() {
+	return spd::String();
+}
+
+// Java (:313-316).
+int32_t SpiritBow::SpiritArrow::defaultQuantity() {
+	return 1;
+}
+
+// Java (:331-334).
+int SpiritBow::SpiritArrow::damageRoll(actors::Char* owner) {
+	return bow_->damageRoll(owner);
+}
+
+// Java (:336-339). C++ SHADOW of the non-virtual Weapon::hasEnchant: calls
+// written through MissileWeapon* skip this. In this build no Enchantment
+// exists, so both spellings answer false for every reachable owner.
+bool SpiritBow::SpiritArrow::hasEnchant(const char* type,
+                                        actors::Char* owner) {
+	return bow_->hasEnchant(type, owner);
+}
+
+// Java (:341-344).
+int SpiritBow::SpiritArrow::proc(actors::Char* attacker,
+                                 actors::Char* defender, int damage) {
+	return bow_->proc(attacker, defender, damage);
+}
+
+// Java (:346-349).
+float SpiritBow::SpiritArrow::delayFactor(actors::Char* user) {
+	return bow_->delayFactor(user);
+}
+
+// Java (:351-358).
+float SpiritBow::SpiritArrow::accuracyFactor(actors::Char* owner,
+                                             actors::Char* target) {
+	if (bow_->sniperSpecial && bow_->augment == Augment::DAMAGE) {
+		return spd::Float::POSITIVE_INFINITY;
+	}
+	return MissileWeapon::accuracyFactor(owner, target);
+}
+
+// Java (:360-363).
+int SpiritBow::SpiritArrow::STRReq(int32_t lvl) {
+	(void)lvl;
+	return bow_->STRReq();
+}
+
+// Java (:365-377).
+void SpiritBow::SpiritArrow::onThrow(int32_t cell) {
+	actors::Char* const enemy = actors::Actor::findChar(cell);
+	if (enemy == nullptr || enemy == curUser) {
+		parent = nullptr;
+		unportedMethod("SpiritBow$SpiritArrow::onThrow", "Splash");
+	} else {
+		if (curUser == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"SpiritBow$SpiritArrow::onThrow: curUser is null (Java NPE'd "
+				"at curUser.shoot, SpiritBow.java:372)");
+		}
+		if (!curUser->shoot(enemy, this)) {
+			unportedMethod("SpiritBow$SpiritArrow::onThrow", "Splash");
+		}
+		if (bow_->sniperSpecial && bow_->augment != Augment::SPEED) {
+			bow_->sniperSpecial = false;
+		}
+	}
+}
+
+// Java (:379-382).
+spd::Ref<Item> SpiritBow::SpiritArrow::split(int32_t amount) {
+	(void)amount;
+	return nullptr;
+}
+
+// Java (:384-387).
+void SpiritBow::SpiritArrow::throwSound() {
+	unportedMethod("SpiritBow$SpiritArrow::throwSound",
+	               "Sample and Assets.Sounds");
+}
+
+// Java (:392-490). LOUD STUB -- see SpiritBow.h. The targetPos bookkeeping
+// happens before the branch that needs the unported classes.
+void SpiritBow::SpiritArrow::cast(actors::hero::Hero* user, int32_t dst) {
+	if (user == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"SpiritBow$SpiritArrow::cast: user is null (Java NPE'd at "
+			"user.sprite, SpiritBow.java:424)");
+	}
+	const int32_t cell = throwPos(user, dst);
+	bow_->targetPos = cell;
+
+	if (bow_->sniperSpecial && bow_->augment == Augment::SPEED) {
+		if (flurryCount == -1) flurryCount = 3;
+		// The flurry body needs the sprite, QuickSlotButton, Callback,
+		// LethalMomentumTracker and the Actor re-scheduling.
+		unportedMethod("SpiritBow$SpiritArrow::cast(flurry)",
+		               "Actor, QuickSlotButton, MissileSprite, Callback, "
+		               "Talent$LethalMomentumTracker and Hero");
+	} else {
+		if (user->hasTalent(actors::hero::Talent::SEER_SHOT) &&
+		    user->buff(kSeerShotCooldownName) == nullptr) {
+			const int32_t shotPos = throwPos(user, dst);
+			if (actors::Actor::findChar(shotPos) == nullptr) {
+				unportedMethod("SpiritBow$SpiritArrow::cast(seer shot)",
+				               "RevealedArea, Buff::affect and Dungeon");
+			}
+		}
+		MissileWeapon::cast(user, dst);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// -fno-rtti / Messages seams.
+// ---------------------------------------------------------------------------
+
+const char* SpiritBow::javaClassName() const {
+	return kName;
+}
+
+const messages::MessageClass* SpiritBow::staticMessageClass() {
+	static const messages::MessageClass kSpiritBowClass{
+		kName, Weapon::staticMessageClass()};
+	return &kSpiritBowClass;
+}
+
+const messages::MessageClass* SpiritBow::messageClass() const {
+	return staticMessageClass();
+}
+
+bool SpiritBow::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kName) == 0 ||
+	       Weapon::isInstanceOf(javaClassName);
+}
+
+const char* SpiritBow::SpiritArrow::javaClassName() const {
+	return kArrowName;
+}
+
+const messages::MessageClass* SpiritBow::SpiritArrow::staticMessageClass() {
+	static const messages::MessageClass kSpiritArrowClass{
+		kArrowName, missiles::MissileWeapon::staticMessageClass()};
+	return &kSpiritArrowClass;
+}
+
+const messages::MessageClass* SpiritBow::SpiritArrow::messageClass() const {
+	return staticMessageClass();
+}
+
+bool SpiritBow::SpiritArrow::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kArrowName) == 0 ||
+	       missiles::MissileWeapon::isInstanceOf(javaClassName);
+}
+
+// The registry drops its unportedClass() stub for this name when this
+// registration exists (tools/gen_class_registry.py). SpiritArrow is a
+// non-static inner class, which Java's own Bundle refuses to restore, so it is
+// deliberately not registered.
+namespace {
+
+const bool kRegisteredSpiritBow = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow",
+	SpiritBow);
+
+}  // namespace
+
+}  // namespace weapon
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
