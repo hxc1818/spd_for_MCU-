@@ -1,19 +1,21 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`d010978` (2026-12-14). Read this first when resuming work.
+`d010978` (2026-12-14), with the Playable Shell milestone landing on top.
+Read this first when resuming work.
 
 ## Where things stand
 
-- **PC build and tests are green.** 70 ctest executables pass in both the
-  default build and `-fno-exceptions -fno-rtti` (`SPD_NO_EXCEPTIONS=ON`).
+- **PC build and tests are green.** 81 ctest executables pass in both the
+  default build and `-fno-exceptions -fno-rtti` (`SPD_NO_EXCEPTIONS=ON`), and
+  `spd_pc` links `spd_game_main`.
 - **The RP2350 firmware is deliberately deprioritized.** The board has not been
   prototyped. `pico.yml` may be red; do not spend time on it unless asked.
   The C++ port is the deliverable.
 - `python tools/verify_all.py`: all 27 groups pass.
 - The generated artifacts are all up to date:
   - class registry: 1103 restorable (939 stubs, 175 hand-registered), 1 alias
-  - explicit source list: 163 files
+  - explicit source list: 175 files (`cmake/spd_sources.cmake`)
   - messages data: 4996 English entries
 
 ## What is ported (headless core)
@@ -29,6 +31,7 @@ State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
 | Levels | `Level`, `Dungeon`, `LevelTransition`, `Terrain`, `Challenges`, `Room` family, all painters, `Patch`, `Generator`, `RegularLevel`, builders, connection rooms |
 | Text | `Messages` with baked `.properties` data and a language seam |
 | Video | noosa core (`Game`, `Scene`, `Group`, `Camera`, `Visual`, `Image`, `Texture`, `Bitmap`, `Color`, `Renderer`) and input framework |
+| UI & Scenes (Playable Shell) | `Component`, `NinePatch`, `BitmapText` (built-in 5x7 ASCII font), `Chrome` (procedural placeholder seam), `Button`, `Window`, `StyledButton`, `RedButton`, `PixelScene` (`Fader`), `TitleScene`, `GameScene` skeleton (placeholder tilemap + hero marker + HUD + modal window lifecycle), `GameMain` (`spd_game_main`) |
 
 ### Generated families (pilot-then-converter, see `docs/PORTING.md`)
 
@@ -42,10 +45,14 @@ Coverage report: `tools/item_conversion_report.txt`.
 
 Everything below is a loud stub or a documented seam, never a silent no-op:
 
-- **Scenes / UI / windows / sprites / effects**: `GameScene`, `TitleScene`,
-  `InterlevelScene`, `PixelScene`, all `Window` subclasses, `CharSprite`,
-  `ItemSprite`, particles, `HeroIcon`, `BuffIndicator` component (only the
-  icon-id constants exist).
+- **Scenes / UI / sprites / effects**: `InterlevelScene`, concrete gameplay
+  `Window` subclasses, sprites (`CharSprite`, `ItemSprite`), particles,
+  gameplay HUD panes, `HeroIcon`, `BuffIndicator` component (only the icon-id
+  constants exist). `PixelScene`, `TitleScene`, the `GameScene` skeleton and
+  basic `Window`/`Button`/`StyledButton`/`RedButton`/`Chrome` are now ported.
+- **PC SDL2 HAL backend**: `src/hal/pc_sdl2/sdl_hal.cpp` is the remaining
+  desktop windowing/input step. SDL2 is not currently installed in
+  `D:\temp\toolchain`, so `spd_pc` links the stub HAL until SDL2 is provided.
 - **Hero subclasses and abilities**: `initHero()` for the six classes,
   19 concrete armour abilities, spells, most talents' gameplay effects.
 - **Remaining content classes**: ~939 registry stubs - most items (artifacts,
@@ -105,9 +112,9 @@ After adding sources or registering classes, regenerate (never hand-edit):
 
 ## Suggested next steps
 
-1. **Playable shell**: `PixelScene`, `GameScene` skeleton, `Window`/`Button`
-   basics on top of noosa, a stub title screen - the first path to running
-   something on PC with SDL2.
+1. **Playable shell: done.** `PixelScene`, `Window`/`Button`/`Chrome`,
+   `TitleScene`, the `GameScene` skeleton and `spd_game_main` are ported.
+   Remaining desktop step: `sdl_hal.cpp` plus SDL2 in the toolchain.
 2. **Entrance/Shop/Special/Secret rooms** so `RegularLevel::initRooms()` can
    complete and a full level golden becomes possible.
 3. **Hero start**: `HeroClass.initHero` + starting items once Generator can
