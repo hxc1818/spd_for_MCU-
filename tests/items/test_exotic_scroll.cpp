@@ -179,13 +179,14 @@ void testIdentity() {
         check(c->superclass == nullptr, "chain: Object has no superclass");
     }
 
-    // ExoticScroll has no message keys of its own: the text resolves through
-    // the Scroll superclass.
+    // ExoticScroll has its own unknown_desc in items.properties (the black
+    // parchment text); the Scroll superclass text is only the fallback.
     checkStr(
         spdn::messages::Messages::get(scroll.messageClass(), "unknown_desc"),
-        "An indecipherable magical rune is written on this parchment. Who "
-        "knows what it will do when read aloud?",
-        "Messages: unknown_desc via the Scroll superclass");
+        "A glowing indecipherable magical rune is written on this black "
+        "parchment. It seems to be foreign to this land, who knows what it "
+        "will do when read aloud?",
+        "Messages: ExoticScroll's own unknown_desc");
 
     check(spd::findClass(kExoticScroll) != nullptr,
           "registry resolves ExoticScroll");
@@ -286,13 +287,15 @@ void testKnownAndValue() {
         TestExoticScroll enchantment(kEnchantment);
         enchantment.setKnown();
         check(enchantment.isKnown(), "setKnown() marks the regular class");
-        // ScrollOfUpgrade is known: 50, +30.
+        // ScrollOfUpgrade is known: value 50, energyVal 10 (its own
+        // overrides), +30 / +6.
         checkEq(enchantment.value(), 80, "known value = (50 + 30) * 1");
-        checkEq(enchantment.energyVal(), 12, "energyVal unchanged by known");
+        checkEq(enchantment.energyVal(), 16,
+                "known energyVal = (10 + 6) * 1");
 
         enchantment.quantity(2);
         checkEq(enchantment.value(), 160, "value scales with quantity");
-        checkEq(enchantment.energyVal(), 24,
+        checkEq(enchantment.energyVal(), 32,
                 "energyVal scales with quantity");
 
         // setKnown() when already known is a no-op (no abort, same state).
