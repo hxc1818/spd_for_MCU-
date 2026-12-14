@@ -101,15 +101,24 @@ if(_pc_hal_kind STREQUAL "sdl2")
     endif()
     if(TARGET SDL2::SDL2)
         target_link_libraries(spd_pc PRIVATE SDL2::SDL2)
+        # src/main_pc.cpp includes SDL.h (which renames main() to SDL_main() on
+        # Windows) only when SDL2main is linked, because SDL2main is what
+        # provides the real entry point and calls SDL_main.
         if(TARGET SDL2::SDL2main AND NOT SPD_NO_SDL2MAIN)
             target_link_libraries(spd_pc PRIVATE SDL2::SDL2main)
+            target_compile_definitions(spd_pc PRIVATE SPD_PC_USE_SDL2MAIN=1)
         endif()
     else()
         target_link_libraries(spd_pc PRIVATE ${SDL2_LIBRARIES})
         target_include_directories(spd_pc PRIVATE ${SDL2_INCLUDE_DIRS})
     endif()
     if(WIN32)
-        set_target_properties(spd_pc PROPERTIES WIN32_EXECUTABLE ON)
+        # WIN32_EXECUTABLE selects the WinMain entry point. SDL2main provides
+        # it; without SDL2main (SPD_NO_SDL2MAIN=ON) MSVC would look for WinMain
+        # and fail to link, so keep the console entry point in that case.
+        if(TARGET SDL2::SDL2main AND NOT SPD_NO_SDL2MAIN)
+            set_target_properties(spd_pc PROPERTIES WIN32_EXECUTABLE ON)
+        endif()
     endif()
 elseif(_pc_hal_kind STREQUAL "headless-stub")
     target_link_libraries(spd_pc PRIVATE spd_hal_stub)
