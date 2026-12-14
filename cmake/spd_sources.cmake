@@ -77,6 +77,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/armor/generated_armor_pieces.generated.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/items/bags/VelvetPouch.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/food/Food.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/food/generated_food.generated.cpp"

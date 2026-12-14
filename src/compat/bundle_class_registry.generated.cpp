@@ -144,6 +144,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor
 //     com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor
 //     com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag
+//     com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch
 //     com.shatteredpixel.shatteredpixeldungeon.items.food.ChargrilledMeat
 //     com.shatteredpixel.shatteredpixeldungeon.items.food.Food
 //     com.shatteredpixel.shatteredpixeldungeon.items.food.FrozenCarpaccio
@@ -2080,11 +2081,6 @@ const bool kRegistered_0452 = spd::registerClassWithFactory(
 const bool kRegistered_0453 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.bags.ScrollHolder",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.bags.ScrollHolder"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch (VelvetPouch.java:31)
-const bool kRegistered_0454 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.items.bombs.ArcaneBomb (ArcaneBomb.java:40)
 const bool kRegistered_0455 = spd::registerClassWithFactory(
