@@ -152,6 +152,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience
 //     com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost
 //     com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste
+//     com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing
 //     com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility
 //     com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLevitation
 //     com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame
@@ -2284,11 +2285,6 @@ const bool kRegistered_0497 = spd::registerClassWithFactory(
 const bool kRegistered_0498 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.keys.WornKey",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.keys.WornKey"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing (PotionOfHealing.java:43)
-const bool kRegistered_0504 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity (PotionOfPurity.java:42)
 const bool kRegistered_0510 = spd::registerClassWithFactory(

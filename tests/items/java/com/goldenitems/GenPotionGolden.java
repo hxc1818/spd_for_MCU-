@@ -2,6 +2,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLevitation;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame;
@@ -23,7 +24,7 @@ import java.util.Properties;
 /**
  * Golden generator for tests/items/test_generated_potions.cpp.
  *
- * The ten real potion classes from the read-only reference tree; the base is
+ * The eleven real potion classes from the read-only reference tree; the base is
  * a stub (tests/items/java/.../items/potions/Potion.java) whose formulas are
  * copied verbatim from Potion.java. The protected talent factors are read
  * reflectively. Text comes from the real items.properties.
@@ -83,6 +84,7 @@ public class GenPotionGolden {
                 new PotionOfExperience(),
                 new PotionOfFrost(),
                 new PotionOfHaste(),
+                new PotionOfHealing(),
                 new PotionOfInvisibility(),
                 new PotionOfLevitation(),
                 new PotionOfLiquidFlame(),

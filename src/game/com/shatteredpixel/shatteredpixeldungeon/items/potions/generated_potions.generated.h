@@ -117,6 +117,39 @@ public:
 };
 
 // ---------------------------------------------------------------------------
+// PotionOfHealing -- Java
+// com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing
+//   extends Potion (PotionOfHealing.java:43)
+//
+// GENERATED: the instance field data, value()
+// ASSETS (not reproducible; the field keeps its base default):
+//   icon = ItemSpriteSheet.Icons.POTION_HEALING
+// NOT GENERATED -- inherited from Potion (which documents its own stubs):
+//   apply( Hero hero ) (PotionOfHealing.java:52-56)
+//       non-mechanical body: needs Hero/buffs/Messages formatting or shared
+//       ability helpers.
+// NOT GENERATED -- static helper(s); no C++ caller exists:
+//   heal( Char ch ) (PotionOfHealing.java:58-69)
+//   pharmacophobiaProc( Hero hero ) (PotionOfHealing.java:71-74)
+//   cure( Char ch ) (PotionOfHealing.java:76-86)
+//
+class PotionOfHealing : public Potion {
+public:
+	const char* javaClassName() const override;
+public:
+	// Java PotionOfHealing.java (:45-49): the instance initializer.
+	PotionOfHealing();
+
+	// Java PotionOfHealing.java (:89-91).
+	int value() override;
+
+	// -fno-rtti seams (see Item.h).
+	static const messages::MessageClass* staticMessageClass();
+	const messages::MessageClass* messageClass() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+};
+
+// ---------------------------------------------------------------------------
 // PotionOfInvisibility -- Java
 // com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility
 //   extends Potion (PotionOfInvisibility.java:33)

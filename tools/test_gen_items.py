@@ -255,6 +255,10 @@ public class TestPotion extends Potion {
 		hero.heal(1);
 	}
 
+	public static void heal(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero hero) {
+		hero.heal(1);
+	}
+
 	@Override
 	public int value() {
 		return isKnown() ? 50 * quantity : super.value();
@@ -552,6 +556,8 @@ def test_planning(tmp: Path) -> None:
              'potion value() keeps the ternary and the parent call')
     check_eq([m.name for m in pp.todos], ['apply'],
              'the effect override is an inherited stub, not a refusal')
+    check_eq([m.name for m in pp.static_skips], ['heal'],
+             'a potion static helper is documented, not a refusal')
 
     # ---- food family: constant-table field, static/private helper skips ----
     snack = index.by_fqcn[f'{PKG}.items.food.TestSnack']

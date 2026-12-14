@@ -16,6 +16,7 @@ public class Hero extends com.shatteredpixel.shatteredpixeldungeon.actors.Char {
     public Belongings belongings = new Belongings();
 
     public int STR;
+    public int lvl;
 
     public int STR() { return STR; }
     public int maxExp() { return 10; }

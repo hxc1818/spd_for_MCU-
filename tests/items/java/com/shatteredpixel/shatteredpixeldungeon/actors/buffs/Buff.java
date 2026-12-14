@@ -25,6 +25,8 @@ public class Buff {
 
     public static <T> void prolong(com.shatteredpixel.shatteredpixeldungeon.actors.Char ch, Class<T> type, float duration) { }
 
+    public static <T> void detach(com.shatteredpixel.shatteredpixeldungeon.actors.Char ch, Class<T> type) { }
+
     private static <T> T newInstance(Class<T> type) {
         try {
             return type.getDeclaredConstructor().newInstance();

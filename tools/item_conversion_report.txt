@@ -17,7 +17,7 @@
 # "skip" otherwise; the reason is the converter's own refusal text, so
 # the report and the CLI agree.
 # Regenerate: python tools/gen_items.py --src <java tree> --report
-summary	items	classes=366	generated=42	hand=17	skipped=307	nested_generated=8
+summary	items	classes=366	generated=43	hand=18	skipped=305	nested_generated=8
 reason	items	19	nested type Recipe is not mechanical: field inputs has no known C++ counterpart
 reason	items	17	abstract base class
 reason	items	17	static field BLACK is not a constant
@@ -40,7 +40,6 @@ reason	items	4	static field GREY is not a constant
 reason	items	4	unique override baseChargeUse()
 reason	items	4	unique override canHold()
 reason	items	3	static field WHITE is not a constant
-reason	items	3	superclass Object is not in the scanned Java tree
 reason	items	3	superclass com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon is not ported
 reason	items	3	unique override defenseFactor()
 reason	items	3	unique override doPickUp()
@@ -50,6 +49,7 @@ reason	items	2	static field PURPLE is not a constant
 reason	items	2	static field RED is not a constant
 reason	items	2	static field TEAL is not a constant
 reason	items	2	static field identifiedByUse is not a constant
+reason	items	2	superclass Object is not in the scanned Java tree
 reason	items	2	unique override document()
 reason	items	2	unique override explodesDestructively()
 reason	items	2	unique override usableOnItem()
@@ -149,7 +149,6 @@ reason	items	1	unique override discover()
 reason	items	1	unique override doEquip()
 reason	items	1	unique override eatingTime()
 reason	items	1	unique override harvestAbility()
-reason	items	1	unique override heal()
 reason	items	1	unique override heavyBlowAbility()
 reason	items	1	unique override onCast()
 reason	items	1	unique override onThrow()
@@ -164,7 +163,7 @@ class	items	com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal	skip	neste
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.Dewdrop	skip	unique override doPickUp()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.EnergyCrystal	skip	explicit constructor
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem	hand	already hand-ported (registered or declared in src/)
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.Generator	skip	superclass Object is not in the scanned Java tree
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.Generator	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.Gold	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.Heap	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.Honeypot	skip	nested type ShatteredPot is not mechanical: unique override doPickUp()
@@ -272,7 +271,7 @@ class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion	hand	a
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste	generated	
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing	skip	unique override heal()
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLevitation	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame	generated	
