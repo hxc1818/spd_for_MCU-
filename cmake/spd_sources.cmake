@@ -109,6 +109,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/Waterskin.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/generated_melee_weapons.generated.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Rapier.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WornShortsword.cpp"

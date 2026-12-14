@@ -1,0 +1,182 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.weapon.
+// melee.MagesStaff (SPN v4.0.3), HEADLESS CORE.
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/
+//   melee/MagesStaff.java (561 lines)
+// on the ported MeleeWeapon -> Weapon -> KindOfWeapon -> EquipableItem -> Item
+// chain and the ported Wand base (WandOfMagicMissile is the only concrete wand
+// registered in this build).
+//
+// PORTED:
+//   * the instance initializer (:71-83): tier 1, hitSoundPitch 1.1f, ZAP as
+//     the default action, targeting, unique, not a bones item;
+//   * both constructors (:85-102), including the wand/staff level sync
+//     (updateWand) and the final curCharges = maxCharges;
+//   * max(int) (:89-93): round(3*(tier+1)) + lvl*(tier+1);
+//   * actions()/defaultAction() (:104-117), activate() (:119-123) and
+//     targetingPos() (:125-132);
+//   * execute() (:134-155): the IMBUE and ZAP branches, the curse hand-off to
+//     the wand and the real Wand::execute(ZAP) call. The two UI calls are
+//     guarded (below);
+//   * buffedVisiblyUpgraded() (:157-164) -- see the non-virtual note;
+//   * proc() (:166-192): the EmpoweredStrike damage multiplier, the
+//     Battlemage wand charging and Wand::onHit call, and the tracker detach.
+//     The Mystical Charge / ArtifactRecharge and ScrollOfRecharging effects
+//     are loud guards, and super.proc() is Weapon's stub (below);
+//   * reachFactor() (:194-203): the Battlemage/WandOfDisintegration bonus
+//     over Wand::procChanceMultiplier;
+//   * collect() (:205-215) and onDetach() (:217-220);
+//   * imbueWand() (:222-280): the wand-level sync, the old staff charges
+//     carried into the new wand, the wand charge buff, the cursed-wand
+//     hand-off and the quickslot re-registration. GLog/Badges are skipped and
+//     the Wand Preservation drop is guarded (below);
+//   * gainCharge() (:282-290), applyWandChargeBuff() (:292-296) and
+//     wandClass() (:298-300, see the return-type note);
+//   * upgrade(boolean)/degrade() (:302-318) and updateWand() (:320-329);
+//   * status() (:331-335), name() (:337-345) and info() (:347-362);
+//   * storeInBundle()/restoreFromBundle() (:374-389) with Java's "wand" key;
+//   * value() (:391-394) = 0 and enchant() (:396-403).
+//
+// WHAT IS A LOUD STUB / GUARD (never a silent no-op):
+//   * execute(IMBUE) needs GameScene.selectItem and the anonymous
+//     WndBag.ItemSelector; execute(ZAP) with no wand needs WndUseItem. Both
+//     abort; IMBUE sets curUser first, exactly like Java.
+//   * proc()'s ArtifactRecharge.chargeArtifacts() and
+//     ScrollOfRecharging.charge() are unported gameplay effects: they abort
+//     when their branch is reached. Sample/Assets audio is skipped with a
+//     comment (audio only).
+//   * GLog lines and Badges.validateItemLevelAquired() are skipped with
+//     comments: a message log and an achievement, neither changes game state
+//     (the ScrollOfUpgrade policy).
+//   * emitter(), StaffParticle and StaffParticleFactory are NOT ported: the
+//     Emitter/PixelParticle layer does not exist in this tree, and Item has no
+//     emitter() seam to override. The anonymous WndBag.ItemSelector is not
+//     ported either.
+//   * super.reachFactor(), super.proc() and super.collect() reach ported base
+//     stubs for a real Hero/scheduler, so those whole methods still refuse
+//     once they get past the MagesStaff-specific prefix.
+//
+// BASE-CLASS GAPS (documented, not worked around):
+//   * Item::buffedVisiblyUpgraded() is non-virtual in this port, so the
+//     override HIDES the base method instead of overriding it: a call through
+//     Item& sees Item's body. Weapon::enchant(Enchantment) is non-virtual too,
+//     so MagesStaff::enchant hides it (the using-declaration keeps the no-arg
+//     overload visible).
+//
+// FIELD/RETURN MAP:
+//   * Java's private Wand wand stays `wand` (there is no same-named method).
+//   * wandClass() returns Class<? extends Wand> in Java. There is no
+//     reflection here, so the port returns the wand's MessageClass -- the
+//     {binary name, superclass} identity Messages and the registry both use --
+//     or nullptr when no wand is imbued.
+#pragma once
+
+#include <cstdint>
+
+#include "compat/Bundle.h"
+#include "compat/compat.h"
+#include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+
+namespace wands {
+class Wand;
+}  // namespace wands
+
+namespace weapon {
+namespace melee {
+
+class MagesStaff : public MeleeWeapon {
+public:
+	// Java (:66-67).
+	static constexpr const char* AC_IMBUE = "IMBUE";
+	static constexpr const char* AC_ZAP = "ZAP";
+
+	// Java (:69): private static final float STAFF_SCALE_FACTOR = 0.75f;
+	static constexpr float STAFF_SCALE_FACTOR = 0.75f;
+
+	// Java's instance initializer (:71-83), then the no-arg constructor
+	// (:85-87).
+	MagesStaff();
+	// Java (:95-102): the Wand parameter is a Ref because a wand is an owned
+	// item (compat.h's item-identity rule).
+	explicit MagesStaff(spd::Ref<wands::Wand> wand);
+	~MagesStaff() override = default;
+
+	// Java (:89-93). The using-declaration keeps max() visible next to the
+	// override (C++ hides base overloads by name).
+	using MeleeWeapon::max;
+	int max(int32_t lvl) override;
+
+	// Java (:104-155).
+	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
+	spd::String defaultAction() override;
+	void activate(actors::Char* ch) override;
+	int32_t targetingPos(actors::hero::Hero* user, int32_t dst) override;
+	void execute(actors::hero::Hero* hero, const spd::String& action) override;
+
+	// Java (:157-164). NOT an override: Item's method is non-virtual in this
+	// port, so this hides it (see the header note).
+	int buffedVisiblyUpgraded();
+
+	// Java (:166-203).
+	int proc(actors::Char* attacker, actors::Char* defender,
+	         int32_t damage) override;
+	int reachFactor(actors::Char* owner) override;
+
+	// Java (:205-220).
+	bool collect(bags::Bag* container) override;
+	void onDetach() override;
+
+	// Java (:222-296).
+	Item& imbueWand(spd::Ref<wands::Wand> wand, actors::Char* owner);
+	void gainCharge(float amt);
+	void gainCharge(float amt, bool overcharge);
+	void applyWandChargeBuff(actors::Char* owner);
+	const messages::MessageClass* wandClass() const;
+
+	// Java (:302-329).
+	Item& upgrade(bool enchant) override;
+	Item& degrade() override;
+	void updateWand(bool levelled);
+
+	// Java (:331-362).
+	spd::String status() override;
+	spd::String name() override;
+	spd::String info() override;
+
+	// Java (:396-403). Hides Weapon's non-virtual overload set.
+	using Weapon::enchant;
+	Weapon& enchant(spd::Ref<Enchantment> ench);
+
+	// Java (:374-394).
+	void storeInBundle(spd::Bundle& bundle) const override;
+	void restoreFromBundle(spd::Bundle& bundle) override;
+	int value() override;
+
+	// -fno-rtti seams (see Item.h).
+	const char* javaClassName() const override;
+	static const messages::MessageClass* staticMessageClass();
+	const messages::MessageClass* messageClass() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+
+private:
+	// Java (:64): private Wand wand;
+	spd::Ref<wands::Wand> wand;
+};
+
+}  // namespace melee
+}  // namespace weapon
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
