@@ -11,7 +11,7 @@ SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CavesFissure
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CellBlockRoom: paint() statement not supported: Rect internal = new EmptyRoom();
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.ChasmBridgeRoom: unique override maxBridgeWidth()
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.ChasmRoom: unique override fill()
-SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CircleBasinRoom: minWidth() is not Math.max(...)
+SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CircleBasinRoom: minWidth() is not Math.max/Math.min(...)
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CirclePitRoom: already hand-ported (a C++ header exists)
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.FissureRoom: paint() statement not supported: if (square() <= 25){ Point p = center(); Painter.set( level, p.x, p.y,
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.GrassyGraveRoom: unique override merge()
@@ -30,14 +30,14 @@ SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RegionDecoPa
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RingRoom: paint() statement not supported: int minDim = Math.min(width(), height());
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RitualRoom: unique override fill()
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RuinsRoom: unique override canMerge()
-SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SegmentedLibraryRoom: paint() door loop statement not supported: Painter.drawInside(level, this, door, 2, Terrain.EMPTY_SP);
-SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SegmentedRoom: paint() door loop statement not supported: Painter.set(level, door, Terrain.EMPTY);
+SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SegmentedLibraryRoom: paint() statement not supported: createWalls( level, new Rect(left+2, top+2, right-2, bottom-2));
+SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SegmentedRoom: paint() statement not supported: createWalls( level, new Rect(left+1, top+1, right-1, bottom-1));
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SewerPipeRoom: unique override canMerge()
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StandardBridgeRoom: abstract base class
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StandardRoom: already hand-ported (a C++ header exists)
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StatueLineRoom: static field N (a room table)
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StatuesRoom: paint() statement not supported: int rows = (width() + 1)/6;
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StripedRoom: unique override merge()
-SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StudyRoom: paint() door loop statement not supported: Painter.drawInside(level, this, door, 2, Terrain.EMPTY_SP);
+SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StudyRoom: paint() statement not supported: if (sizeCat == SizeCategory.LARGE){ int pillarW = (width()-7)/2; int p
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SuspiciousChestRoom: paint() statement not supported: Item i = level.findPrizeItem();
 SKIP com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.WaterBridgeRoom: unique override maxBridgeWidth()
