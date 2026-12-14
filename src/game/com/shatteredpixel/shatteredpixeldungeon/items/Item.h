@@ -88,9 +88,6 @@ namespace hero {
 class Hero;
 }
 }  // namespace actors
-namespace bags {
-class Bag;
-}
 namespace sprites {
 class ItemSprite;
 }
@@ -98,6 +95,13 @@ namespace messages {
 struct MessageClass;
 }
 namespace items {
+
+// Bag lives in items::bags (its Java package is
+// com.shatteredpixel.shatteredpixeldungeon.items.bags), so the forward
+// declaration must be inside items for `bags::Bag` to name the real class.
+namespace bags {
+class Bag;
+}
 
 // Loud refusal for a dependency that has no port yet. Same policy as
 // Level.cpp's file-local unportedMethod() and the registry's

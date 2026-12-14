@@ -89,9 +89,16 @@ spd::Ref<items::Item> makeItem() {
 	return spd::makeRef<items::Item>();
 }
 
-spd::Ref<items::Bag> makeBag() {
-	return spd::makeRef<items::Bag>();
+spd::Ref<bags::Bag> makeBag() {
+	return spd::makeRef<bags::Bag>();
 }
+
+// Char is abstract (javaClassName() stays pure, like Actor's), so the owner
+// tests use this minimal concrete stand-in.
+class TestChar : public actors::Char {
+public:
+	const char* javaClassName() const override { return "com.test.TestChar"; }
+};
 
 // A concrete bag with a one-item capacity, exercising the virtual hook the
 // real bags override.
@@ -140,14 +147,17 @@ void testMessages() {
 
 	const spdn::messages::MessageClass* c = bag.messageClass();
 	check(c != nullptr, "messageClass non-null");
-	check(c->name != nullptr && std::string(c->name) == kBag,
+	check(c != nullptr && c->name != nullptr &&
+	          std::string(c->name) == kBag,
 	      "messageClass name is Bag");
-	check(c->superclass != nullptr &&
-	          std::string(c->superclass->name) == kItem,
+	const spdn::messages::MessageClass* const itemClass =
+		c != nullptr ? c->superclass : nullptr;
+	check(itemClass != nullptr && std::string(itemClass->name) == kItem,
 	      "Bag message superclass is Item");
-	check(c->superclass->superclass != nullptr &&
-	          std::string(c->superclass->superclass->name) ==
-	              "java.lang.Object",
+	const spdn::messages::MessageClass* const objectClass =
+		itemClass != nullptr ? itemClass->superclass : nullptr;
+	check(objectClass != nullptr &&
+	          std::string(objectClass->name) == "java.lang.Object",
 	      "Item message superclass is Object");
 }
 
@@ -174,7 +184,7 @@ void testCanHold() {
 	check(!bag.canHold(gold.get()), "stackable dissimilar is refused when full");
 
 	// A Bag always fits (Java's `item instanceof Bag`).
-	const spd::Ref<items::Bag> nested = makeBag();
+	const spd::Ref<bags::Bag> nested = makeBag();
 	check(bag.canHold(nested.get()), "a Bag fits even when full");
 
 	TinyBag tiny;
@@ -188,7 +198,7 @@ void testCanHold() {
 
 	// LostInventory: with the debuff on the owner, only kept items fit.
 	{
-		const spd::Ref<actors::Char> ch = spd::makeRef<actors::Char>();
+		const spd::Ref<TestChar> ch = spd::makeRef<TestChar>();
 		const spd::Ref<buffs::LostInventory> lost =
 			spd::makeRef<buffs::LostInventory>();
 		check(lost->attachTo(*ch), "LostInventory attaches");
@@ -208,7 +218,7 @@ void testCanHold() {
 void testContains() {
 	bags::Bag outer;
 	const spd::Ref<items::Item> direct = makeItem();
-	const spd::Ref<items::Bag> inner = makeBag();
+	const spd::Ref<bags::Bag> inner = makeBag();
 	const spd::Ref<items::Item> nested = makeItem();
 	inner->items.add(nested);
 	outer.items.add(direct);
@@ -226,7 +236,7 @@ void testContains() {
 
 void testIterator() {
 	const spd::Ref<items::Item> a = makeItem();
-	const spd::Ref<items::Bag> inner = makeBag();
+	const spd::Ref<bags::Bag> inner = makeBag();
 	const spd::Ref<items::Item> b = makeItem();
 	const spd::Ref<items::Item> c = makeItem();
 	inner->items.add(b);
@@ -244,7 +254,7 @@ void testIterator() {
 	// Java order: a, the nested bag itself, its content b, then c.
 	checkEq(static_cast<long long>(seen.size()), 4, "iterator yields four items");
 	check(seen[0] == a, "iterator item 0 is a");
-	check(seen[1] == inner, "iterator item 1 is the nested bag");
+	check(seen[1].get() == inner.get(), "iterator item 1 is the nested bag");
 	check(seen[2] == b, "iterator item 2 is the nested bag's item");
 	check(seen[3] == c, "iterator item 3 is c");
 
@@ -258,7 +268,7 @@ void testClearAndResurrect() {
 	const spd::Ref<items::Item> plain = makeItem();
 	const spd::Ref<items::Item> uniqueItem = makeItem();
 	uniqueItem->unique = true;
-	const spd::Ref<items::Bag> nested = makeBag();  // bags are unique
+	const spd::Ref<bags::Bag> nested = makeBag();  // bags are unique
 	bag.items.add(plain);
 	bag.items.add(uniqueItem);
 	bag.items.add(nested);
@@ -266,7 +276,7 @@ void testClearAndResurrect() {
 	bag.resurrect();
 	checkEq(bag.items.size(), 2, "resurrect keeps unique items");
 	check(bag.items.get(0) == uniqueItem, "unique item order preserved");
-	check(bag.items.get(1) == nested, "nested bag survives");
+	check(bag.items.get(1).get() == nested.get(), "nested bag survives");
 
 	bag.clear();
 	check(bag.items.isEmpty(), "clear empties the bag");
@@ -274,7 +284,7 @@ void testClearAndResurrect() {
 
 void testOnDetach() {
 	spdn::Dungeon::quickslot.reset();
-	const spd::Ref<actors::Char> ch = spd::makeRef<actors::Char>();
+	const spd::Ref<TestChar> ch = spd::makeRef<TestChar>();
 	bags::Bag bag;
 	const spd::Ref<items::Item> item = makeItem();
 	bag.items.add(item);
@@ -295,7 +305,7 @@ void testGrabItemsRepresentable() {
 	bag.grabItems(&emptySource);
 	checkEq(bag.items.size(), 0, "grabItems on an empty bag is a no-op");
 
-	const spd::Ref<actors::Char> ch = spd::makeRef<actors::Char>();
+	const spd::Ref<TestChar> ch = spd::makeRef<TestChar>();
 	bag.owner = ch.get();
 	bag.grabItems();  // non-Hero owner: Java's condition is false
 	checkEq(bag.items.size(), 0, "grabItems with a non-Hero owner is a no-op");
@@ -320,8 +330,7 @@ void testExecuteAndTargeting() {
 	bag->execute(nullptr, bags::Bag::AC_OPEN);
 	checkEq(bag->items.size(), 1, "open leaves the contents alone");
 
-	const spd::Ref<items::TargetingItem> target =
-		spd::makeRef<items::TargetingItem>();
+	const spd::Ref<TargetingItem> target = spd::makeRef<TargetingItem>();
 	bag->quickUseItem = target;
 	checkEq(bag->targetingPos(nullptr, 0), 7,
 	        "targetingPos delegates to quickUseItem");
@@ -333,7 +342,7 @@ void testBundle() {
 	a->level(2);
 	a->levelKnown = true;
 
-	const spd::Ref<items::Bag> inner = makeBag();
+	const spd::Ref<bags::Bag> inner = makeBag();
 	const spd::Ref<items::Item> b = makeItem();
 	b->quantity(5);
 	inner->items.add(b);
