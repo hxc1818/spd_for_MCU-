@@ -107,7 +107,7 @@ public:
 	MagesStaff();
 	// Java (:95-102): the Wand parameter is a Ref because a wand is an owned
 	// item (compat.h's item-identity rule).
-	explicit MagesStaff(spd::Ref<wands::Wand> wand);
+	explicit MagesStaff(spd::Ref<wands::Wand> newWand);
 	~MagesStaff() override = default;
 
 	// Java (:89-93). The using-declaration keeps max() visible next to the
@@ -115,11 +115,14 @@ public:
 	using MeleeWeapon::max;
 	int max(int32_t lvl) override;
 
-	// Java (:104-155).
+	// Java (:104-155). The using-declaration restores the one-argument
+	// execute() the two-argument override would hide (C++ hides base
+	// overloads by name).
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 	spd::String defaultAction() override;
 	void activate(actors::Char* ch) override;
 	int32_t targetingPos(actors::hero::Hero* user, int32_t dst) override;
+	using Item::execute;
 	void execute(actors::hero::Hero* hero, const spd::String& action) override;
 
 	// Java (:157-164). NOT an override: Item's method is non-virtual in this
@@ -131,19 +134,24 @@ public:
 	         int32_t damage) override;
 	int reachFactor(actors::Char* owner) override;
 
-	// Java (:205-220).
+	// Java (:205-220). The using-declaration restores Item's no-arg
+	// collect() next to the Bag overload.
+	using Item::collect;
 	bool collect(bags::Bag* container) override;
 	void onDetach() override;
 
 	// Java (:222-296).
-	Item& imbueWand(spd::Ref<wands::Wand> wand, actors::Char* owner);
+	Item& imbueWand(spd::Ref<wands::Wand> newWand, actors::Char* owner);
 	void gainCharge(float amt);
 	void gainCharge(float amt, bool overcharge);
 	void applyWandChargeBuff(actors::Char* owner);
 	const messages::MessageClass* wandClass() const;
 
-	// Java (:302-329).
+	// Java (:302-329). The using-declarations keep the inherited overloads
+	// visible next to the overrides.
+	using Weapon::upgrade;
 	Item& upgrade(bool enchant) override;
+	using Item::degrade;
 	Item& degrade() override;
 	void updateWand(bool levelled);
 

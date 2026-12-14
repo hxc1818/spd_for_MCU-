@@ -232,6 +232,7 @@ void testConstructor() {
 }
 
 void testMax() {
+    World world;
     melee::MagesStaff staff;
 
     // max(int) is MagesStaff's 6 + 2*lvl; min(int) stays MeleeWeapon's 1+lvl.

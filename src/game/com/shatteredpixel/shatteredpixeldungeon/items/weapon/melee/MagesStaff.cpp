@@ -75,19 +75,19 @@ MagesStaff::MagesStaff() {
 	bones = false;
 }
 
-// Java (:95-102). Java's parameter shadows the field; so does this one.
-MagesStaff::MagesStaff(spd::Ref<wands::Wand> wand) : MagesStaff() {
-	if (wand == nullptr) {
+// Java (:95-102).
+MagesStaff::MagesStaff(spd::Ref<wands::Wand> newWand) : MagesStaff() {
+	if (newWand == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",
 			"MagesStaff::MagesStaff(Wand): wand is null (Java NPE'd at "
 			"wand.identify, MagesStaff.java:97)");
 	}
-	wand->identify();
-	wand->cursed = false;
-	this->wand = wand;
+	newWand->identify();
+	newWand->cursed = false;
+	wand = newWand;
 	updateWand(false);
-	wand->curCharges = wand->maxCharges;
+	newWand->curCharges = newWand->maxCharges;
 }
 
 // Java (:89-93): 6 base damage (down from 10), scaling unaffected.
@@ -266,12 +266,11 @@ void MagesStaff::onDetach() {
 // ---------------------------------------------------------------------------
 
 // Java (:222-280).
-Item& MagesStaff::imbueWand(spd::Ref<wands::Wand> wand,
+Item& MagesStaff::imbueWand(spd::Ref<wands::Wand> newWand,
                             actors::Char* owner) {
-	const int oldStaffcharges =
-		this->wand != nullptr ? this->wand->curCharges : 0;
+	const int oldStaffcharges = wand != nullptr ? wand->curCharges : 0;
 
-	if (owner == Dungeon::hero.get() && this->wand != nullptr) {
+	if (owner == Dungeon::hero.get() && wand != nullptr) {
 		if (Dungeon::hero == nullptr) {
 			spd::throwJavaException(
 				"NullPointerException",
@@ -287,8 +286,10 @@ Item& MagesStaff::imbueWand(spd::Ref<wands::Wand> wand,
 						Dungeon::hero, kWandPreservationCounterName);
 			if (counter->count() == 0) {
 				counter->countUp(1);
-				this->wand->level(0);
-				if (!this->wand->collect()) {
+				wand->level(0);
+				// Wand::collect(Bag) hides Item's no-arg collect(); the
+				// base-typed call names the Java overload MagesStaff uses.
+				if (!static_cast<Item*>(wand.get())->collect()) {
 					if (Dungeon::level == nullptr) {
 						spd::throwJavaException(
 							"NullPointerException",
@@ -296,7 +297,7 @@ Item& MagesStaff::imbueWand(spd::Ref<wands::Wand> wand,
 							"(Java NPE'd at Dungeon.level.drop, "
 							"MagesStaff.java:232)");
 					}
-					Dungeon::level->drop(this->wand, owner->pos);
+					Dungeon::level->drop(wand, owner->pos);
 				}
 				// GLog.newLine(); GLog.p(Messages.get(this, "preserved"));
 				// -- the message log is unported.
@@ -304,25 +305,25 @@ Item& MagesStaff::imbueWand(spd::Ref<wands::Wand> wand,
 		}
 	}
 
-	this->wand = nullptr;
+	wand = nullptr;
 
-	wand->resinBonus = 0;
-	wand->updateLevel();
+	newWand->resinBonus = 0;
+	newWand->updateLevel();
 
 	// syncs the level of the two items.
-	int targetLevel = std::max(this->trueLevel(), wand->trueLevel());
+	int targetLevel = std::max(trueLevel(), newWand->trueLevel());
 
 	// if the staff's level is being overridden by the wand, preserve 1 upgrade
-	if (wand->trueLevel() >= this->trueLevel() && this->trueLevel() > 0) {
+	if (newWand->trueLevel() >= trueLevel() && trueLevel() > 0) {
 		targetLevel++;
 	}
 
 	level(targetLevel);
-	this->wand = wand;
-	wand->levelKnown = wand->curChargeKnown = true;
+	wand = newWand;
+	newWand->levelKnown = newWand->curChargeKnown = true;
 	updateWand(false);
-	wand->curCharges =
-		std::min(wand->maxCharges, wand->curCharges + oldStaffcharges);
+	newWand->curCharges =
+		std::min(newWand->maxCharges, newWand->curCharges + oldStaffcharges);
 	if (owner != nullptr) {
 		applyWandChargeBuff(owner);
 	} else if (Dungeon::hero != nullptr &&
@@ -330,7 +331,7 @@ Item& MagesStaff::imbueWand(spd::Ref<wands::Wand> wand,
 		applyWandChargeBuff(Dungeon::hero.get());
 	}
 
-	if (wand->cursed && (!cursed || !hasCurseEnchant())) {
+	if (newWand->cursed && (!cursed || !hasCurseEnchant())) {
 		EquipableItem::equipCursed(Dungeon::hero.get());
 		cursed = cursedKnown = true;
 		enchant(Enchantment::randomCurse());
