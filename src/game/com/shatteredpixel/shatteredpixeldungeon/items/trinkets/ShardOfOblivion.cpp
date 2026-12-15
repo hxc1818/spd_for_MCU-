@@ -11,7 +11,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+// Ring.h re-declares Ring::RingBuff (a pre-existing warning: Ring.cpp itself
+// emits it). The header belongs to another batch, so this TU suppresses that
+// one warning instead of editing it.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wredeclared-class-member"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
+#pragma clang diagnostic pop
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
