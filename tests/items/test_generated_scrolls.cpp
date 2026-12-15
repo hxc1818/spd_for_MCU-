@@ -1,7 +1,8 @@
-// Golden test for the generated scrolls
-// (src/game/.../items/scrolls/generated_scrolls.generated.h).
+// Golden test for the scroll family (src/game/.../items/scrolls/ScrollOf*.h).
+// The family is fully hand-ported now, so generated_scrolls.generated.{h,cpp}
+// no longer exists; the class list below is the hand-ported set.
 //
-// WHAT THIS PINS, for every generated scroll:
+// WHAT THIS PINS, for every scroll in the golden:
 //   * registry resolution by JVM BINARY name -- the exact string a save file
 //     stores.
 //   * stackable, bones, unique and the talent factors from the Java
@@ -15,7 +16,7 @@
 //     the registry restores the class from __className.
 //   * '$' registry resolution through the nested Scroll$PlaceHolder.
 //   - the READ action and default action.
-//   * the generated header's class list equals the golden's.
+//   * the hand-ported class list equals the golden's.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -32,7 +33,10 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/generated_scrolls.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfLullaby.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRetribution.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTerror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace {
@@ -181,23 +185,17 @@ std::vector<Golden> loadGolden() {
     return out;
 }
 
-// The class list straight from the generated header.
-std::vector<std::string> generatedClassNames() {
-    const std::string path = std::string(SPD_SOURCE_DIR) +
-        "/src/game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/"
-        "generated_scrolls.generated.h";
-    std::istringstream in(readFile(path));
-    std::vector<std::string> out;
-    std::string line;
-    const std::string prefix = "class ";
-    const std::string marker = " : public Scroll {";
-    while (std::getline(in, line)) {
-        if (line.rfind(prefix, 0) != 0) continue;
-        const std::size_t pos = line.find(marker);
-        if (pos == std::string::npos) continue;
-        out.push_back(line.substr(prefix.size(), pos - prefix.size()));
-    }
-    return out;
+// The hand-ported class list: every concrete scroll the golden covers is a
+// hand-written class now, so "every generated scroll" is this list, not a
+// generated file's contents. It is kept next to the golden on purpose: a
+// scroll that disappears from either side fails the set comparison below.
+std::vector<std::string> familyClassNames() {
+    return {
+        "ScrollOfLullaby",
+        "ScrollOfRage",
+        "ScrollOfRetribution",
+        "ScrollOfTerror",
+    };
 }
 
 const char* const kScrollPackage =
@@ -208,13 +206,13 @@ void testGeneratedSetMatchesGolden(const std::vector<Golden>& golden) {
     for (const Golden& g : golden) fromGolden.insert(g.binary);
 
     std::set<std::string> fromHeader;
-    for (const std::string& name : generatedClassNames()) {
+    for (const std::string& name : familyClassNames()) {
         fromHeader.insert(kScrollPackage + name);
     }
     checkEq(static_cast<long long>(fromHeader.size()), 4,
-            "generated header declares 4 scrolls");
+            "the scroll family declares 4 scrolls");
     check(fromGolden == fromHeader,
-          "golden set equals the generated header's class set");
+          "golden set equals the hand-ported family's class set");
 }
 
 void testOne(const Golden& g) {
@@ -322,12 +320,18 @@ void testPlaceHolder() {
 
 int main() {
     // spd_core is a STATIC library: an object file with no referenced symbol
-    // is never linked, and the generated TU holds only static registration
-    // objects. Constructing one generated class pulls the TU into the link so
-    // every SPD_REGISTER_CLASS in it runs.
+    // is never linked, and each scroll's TU holds only static registration
+    // objects. Constructing one of each pulls every scroll TU into the link
+    // so every SPD_REGISTER_CLASS runs.
     {
-        scrolls::ScrollOfLullaby linkAnchor;
-        (void)linkAnchor;
+        scrolls::ScrollOfLullaby lullaby;
+        scrolls::ScrollOfRage rage;
+        scrolls::ScrollOfRetribution retribution;
+        scrolls::ScrollOfTerror terror;
+        (void)lullaby;
+        (void)rage;
+        (void)retribution;
+        (void)terror;
     }
 
     const std::vector<Golden> golden = loadGolden();

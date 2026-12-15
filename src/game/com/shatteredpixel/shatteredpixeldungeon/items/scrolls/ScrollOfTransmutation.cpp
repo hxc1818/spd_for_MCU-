@@ -1,0 +1,570 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.scrolls.
+// ScrollOfTransmutation (SPN v4.0.3), implementation. ScrollOfTransmutation.h
+// owns the port's scope.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.h"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <string>
+
+#include "compat/Bundle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/ExoticPotion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ExoticScroll.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/Runestone.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+namespace scrolls {
+
+using items::unportedMethod;
+
+namespace {
+
+const char* const kName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTransmutation";
+
+// Item family names. -fno-rtti: Java's `instanceof` is
+// isInstanceOf(JVM binary name).
+const char* const kMeleeWeaponName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon";
+const char* const kMissileWeaponName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
+	"MissileWeapon";
+const char* const kMagesStaffName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff";
+const char* const kScrollName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll";
+const char* const kExoticScrollName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll";
+const char* const kPotionName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion";
+const char* const kExoticPotionName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion";
+const char* const kRingName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring";
+const char* const kWandName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand";
+const char* const kArtifactName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact";
+const char* const kSeedName =
+	"com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed";
+const char* const kRunestoneName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone";
+
+// Families named only by dotted string in usableOnItem()/changeItem(); none
+// has a C++ class in this build, so isInstanceOf can only answer false for
+// them (an unported class can never be an object's runtime class). The guards
+// stay so a future port cannot silently change the branch.
+const char* const kDartName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart";
+const char* const kTippedDartName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts."
+	"TippedDart";
+const char* const kPickaxeName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe";
+const char* const kMiningLevelName =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel";
+const char* const kBrewName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.Brew";
+const char* const kElixirName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.Elixir";
+const char* const kTrinketName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket";
+const char* const kDriedRoseName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose";
+const char* const kDewdropName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.Dewdrop";
+
+// Java: Challenges.isItemBlocked(item) -- the port's predicate takes the
+// Dewdrop test as a bool (Challenges.h).
+bool itemBlocked(const Item& item) {
+	return Challenges::isItemBlocked(item.isInstanceOf(kDewdropName));
+}
+
+// Java: Reflection.newInstance(cls). A null class is Java's
+// newInstance(null) NPE; a name with no registry entry is refused instead of
+// returning a silent null (the ExoticScroll convention).
+spd::Ref<Item> instantiate(const char* javaName, const char* method) {
+	if (javaName == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"ScrollOfTransmutation::%s: the class map has no entry (Java: "
+			"Reflection.newInstance(null))",
+			method);
+	}
+	spd::Bundlable* const raw = spd::newInstance(javaName);
+	if (raw == nullptr) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"ScrollOfTransmutation::%s: %s has no entry in the class "
+			"registry",
+			method, javaName);
+	}
+	return spd::Ref<Item>(static_cast<Item*>(raw));
+}
+
+// Java array index `Generator.wepTiers[tier - 1]`: report the exception
+// instead of reading out of bounds.
+Generator::Category tierCategory(const std::array<Generator::Category, 5>& tiers,
+                                 int32_t tier, const char* method) {
+	if (tier < 1 || tier > 5) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"ScrollOfTransmutation::%s: tier %d is outside the 5-entry tier "
+			"table",
+			method, tier);
+	}
+	return tiers[static_cast<size_t>(tier - 1)];
+}
+
+// Java (:203-220).
+spd::Ref<Item> changeStaff(
+	const spd::Ref<weapon::melee::MagesStaff>& staff) {
+	const messages::MessageClass* const wandClass = staff->wandClass();
+
+	if (wandClass == nullptr) {
+		return nullptr;
+	}
+	spd::Ref<wands::Wand> replacement;
+	do {
+		replacement = std::static_pointer_cast<wands::Wand>(
+			Generator::randomUsingDefaults(Generator::Category::WAND));
+	} while (itemBlocked(*replacement) ||
+	         std::strcmp(replacement->javaClassName(), wandClass->name) == 0);
+	replacement->cursed = false;
+	replacement->level(0);
+	replacement->identify();
+	staff->imbueWand(replacement, nullptr);
+	return staff;
+}
+
+// Java (:231-271).
+spd::Ref<Item> changeWeapon(const spd::Ref<weapon::Weapon>& w) {
+	Generator::Category category;
+	if (w->isInstanceOf(kMeleeWeaponName)) {
+		category = tierCategory(Generator::wepTiers(),
+		                        static_cast<weapon::melee::MeleeWeapon&>(*w).tier,
+		                        "changeWeapon");
+	} else {
+		category = tierCategory(
+			Generator::misTiers(),
+			static_cast<weapon::missiles::MissileWeapon&>(*w).tier,
+			"changeWeapon");
+	}
+
+	spd::Ref<weapon::Weapon> replacement;
+	do {
+		replacement = std::static_pointer_cast<weapon::Weapon>(
+			Generator::randomUsingDefaults(category));
+	} while (itemBlocked(*replacement) ||
+	         std::strcmp(replacement->javaClassName(), w->javaClassName()) ==
+	             0);
+
+	replacement->level(0);
+	replacement->quantity(w->quantity());
+	const int wLevel = w->trueLevel();
+	if (wLevel > 0) {
+		// Wand/Ring/Weapon override upgrade() (no-arg) and hide Item's
+		// upgrade(int)/degrade(int); Java resolves them on Item.
+		replacement->Item::upgrade(wLevel);
+	} else if (wLevel < 0) {
+		replacement->Item::degrade(-wLevel);
+	}
+
+	replacement->enchantment = w->enchantment;
+	replacement->curseInfusionBonus = w->curseInfusionBonus;
+	replacement->masteryPotionBonus = w->masteryPotionBonus;
+	replacement->levelKnown = w->levelKnown;
+	replacement->cursedKnown = w->cursedKnown;
+	replacement->cursed = w->cursed;
+	replacement->augment = w->augment;
+	replacement->enchantHardened = w->enchantHardened;
+
+	// Technically a new set, ensure the old one is destroyed (except darts).
+	if (w->isInstanceOf(kMissileWeaponName) && w->isUpgradable()) {
+		// Buff.affect(Dungeon.hero, MissileWeapon.UpgradedSetTracker.class)
+		//   .levelThresholds.put(((MissileWeapon) w).setID, MAX_VALUE);
+		// and ((MissileWeapon) n).damage(100 - w.durabilityLeft()).
+		// UpgradedSetTracker is unported (MissileWeapon.h documents it).
+		unportedMethod("ScrollOfTransmutation::changeWeapon",
+		               "MissileWeapon$UpgradedSetTracker and Dungeon.hero");
+	}
+
+	return replacement;
+}
+
+// Java (:273-293).
+spd::Ref<Item> changeRing(const spd::Ref<rings::Ring>& r) {
+	spd::Ref<rings::Ring> replacement;
+	do {
+		replacement = std::static_pointer_cast<rings::Ring>(
+			Generator::randomUsingDefaults(Generator::Category::RING));
+	} while (itemBlocked(*replacement) ||
+	         std::strcmp(replacement->javaClassName(), r->javaClassName()) ==
+	             0);
+
+	replacement->level(0);
+
+	const int rLevel = r->level();
+	if (rLevel > 0) {
+		replacement->Item::upgrade(rLevel);
+	} else if (rLevel < 0) {
+		replacement->Item::degrade(-rLevel);
+	}
+
+	replacement->levelKnown = r->levelKnown;
+	replacement->cursedKnown = r->cursedKnown;
+	replacement->cursed = r->cursed;
+
+	return replacement;
+}
+
+// Java (:295-320).
+spd::Ref<Item> changeArtifact(const spd::Ref<artifacts::Artifact>& a) {
+	spd::Ref<artifacts::Artifact> replacement;
+	do {
+		replacement = std::static_pointer_cast<artifacts::Artifact>(
+			Generator::randomArtifact());
+	} while (replacement != nullptr &&
+	         (itemBlocked(*replacement) ||
+	          std::strcmp(replacement->javaClassName(), a->javaClassName()) ==
+	              0));
+
+	if (replacement != nullptr) {
+		if (a->isInstanceOf(kDriedRoseName)) {
+			// ghostWeapon()/ghostArmor() drops belong to DriedRose, which has
+			// no C++ port; the guard refuses if one ever exists.
+			unportedMethod("ScrollOfTransmutation::changeArtifact", "DriedRose");
+		}
+		replacement->cursedKnown = a->cursedKnown;
+		replacement->cursed = a->cursed;
+		replacement->levelKnown = a->levelKnown;
+		// n.transferUpgrade(a.visiblyUpgraded()) -- Artifact::transferUpgrade is
+		// not ported (Artifact.h lists it as deliberately not ported).
+		unportedMethod("ScrollOfTransmutation::changeArtifact",
+		               "Artifact::transferUpgrade");
+	}
+	return nullptr;
+}
+
+// Java (:322-334). Trinket is unported: no object can reach this branch.
+spd::Ref<Item> changeTrinket(const spd::Ref<Item>& t) {
+	(void)t;
+	unportedMethod("ScrollOfTransmutation::changeTrinket", "Trinket");
+	return nullptr;  // unreachable: unportedMethod never returns
+}
+
+// Java (:336-357).
+spd::Ref<Item> changeWand(const spd::Ref<wands::Wand>& w) {
+	spd::Ref<wands::Wand> replacement;
+	do {
+		replacement = std::static_pointer_cast<wands::Wand>(
+			Generator::randomUsingDefaults(Generator::Category::WAND));
+	} while (itemBlocked(*replacement) ||
+	         std::strcmp(replacement->javaClassName(), w->javaClassName()) ==
+	             0);
+
+	replacement->level(0);
+	const int wLevel = w->trueLevel();
+	replacement->Item::upgrade(wLevel);
+
+	replacement->levelKnown = w->levelKnown;
+	replacement->curChargeKnown = w->curChargeKnown;
+	replacement->cursedKnown = w->cursedKnown;
+	replacement->cursed = w->cursed;
+	replacement->curseInfusionBonus = w->curseInfusionBonus;
+	replacement->resinBonus = w->resinBonus;
+
+	replacement->curCharges = w->curCharges;
+	replacement->updateLevel();
+
+	return replacement;
+}
+
+// Java (:359-367).
+spd::Ref<Item> changeSeed(const spd::Ref<plants::Plant::Seed>& s) {
+	spd::Ref<plants::Plant::Seed> replacement;
+	do {
+		replacement = std::static_pointer_cast<plants::Plant::Seed>(
+			Generator::randomUsingDefaults(Generator::Category::SEED));
+	} while (std::strcmp(replacement->javaClassName(), s->javaClassName()) ==
+	         0);
+	return replacement;
+}
+
+// Java (:369-377).
+spd::Ref<Item> changeStone(const spd::Ref<stones::Runestone>& r) {
+	spd::Ref<stones::Runestone> replacement;
+	do {
+		replacement = std::static_pointer_cast<stones::Runestone>(
+			Generator::randomUsingDefaults(Generator::Category::STONE));
+	} while (std::strcmp(replacement->javaClassName(), r->javaClassName()) ==
+	         0);
+	return replacement;
+}
+
+// Java (:379-385).
+spd::Ref<Item> changeScroll(const spd::Ref<Scroll>& s) {
+	const char* target;
+	if (s->isInstanceOf(kExoticScrollName)) {
+		target = exotic::ExoticScroll::regularFor(s->javaClassName());
+	} else {
+		target = exotic::ExoticScroll::exoticFor(s->javaClassName());
+	}
+	return instantiate(target, "changeScroll");
+}
+
+// Java (:387-393).
+spd::Ref<Item> changePotion(const spd::Ref<potions::Potion>& p) {
+	const char* target = nullptr;
+	if (p->isInstanceOf(kExoticPotionName)) {
+		const std::string* const regular =
+			potions::exotic::ExoticPotion::exoToReg().find(p->javaClassName());
+		if (regular != nullptr) {
+			target = regular->c_str();
+		}
+	} else {
+		const std::string* const exotic =
+			potions::exotic::ExoticPotion::regToExo().find(p->javaClassName());
+		if (exotic != nullptr) {
+			target = exotic->c_str();
+		}
+	}
+	return instantiate(target, "changePotion");
+}
+
+}  // namespace
+
+// Java (:62-68).
+ScrollOfTransmutation::ScrollOfTransmutation() {
+	// icon = ItemSpriteSheet.Icons.SCROLL_TRANSMUTE -- unported asset id.
+	bones = true;
+	talentFactor = 2.0f;
+}
+
+// Java (:71-97).
+bool ScrollOfTransmutation::usableOnItem(Item& item) {
+	// All melee weapons, except a pickaxe when in a mining level.
+	if (item.isInstanceOf(kMeleeWeaponName)) {
+		return !(item.isInstanceOf(kPickaxeName) &&
+		         Dungeon::level != nullptr &&
+		         std::strcmp(Dungeon::level->javaClassName(),
+		                     kMiningLevelName) == 0);
+
+		// All missile weapons except untipped darts.
+	} else if (item.isInstanceOf(kMissileWeaponName)) {
+		return !item.isInstanceOf(kDartName);
+
+		// All regular or exotic potions. No brews or elixirs.
+	} else if (item.isInstanceOf(kPotionName)) {
+		return !(item.isInstanceOf(kElixirName) ||
+		         item.isInstanceOf(kBrewName));
+
+		// All regular or exotic scrolls, except itself (unless un-ided, in
+		// which case it was already consumed).
+	} else if (item.isInstanceOf(kScrollName)) {
+		return &item != static_cast<const Item*>(this) || item.quantity() > 1 ||
+		       identifiedByUse;
+
+		// All non-unique artifacts (no holy tome or cloak of shadows).
+	} else if (item.isInstanceOf(kArtifactName)) {
+		return !item.unique;
+
+		// All rings, wands, trinkets, seeds, and runestones.
+	} else {
+		return item.isInstanceOf(kRingName) ||
+		       item.isInstanceOf(kWandName) ||
+		       item.isInstanceOf(kTrinketName) ||
+		       item.isInstanceOf(kSeedName) ||
+		       item.isInstanceOf(kRunestoneName);
+	}
+}
+
+// Java (:100-155).
+void ScrollOfTransmutation::onItemSelected(Item& item) {
+	// The Ref the caller already owns: Item::execute's curItem is this scroll,
+	// and the selector handed us an inventory reference. `item` arrives as a
+	// reference, so the result's identity is compared against its address.
+	if (item.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"ScrollOfTransmutation::onItemSelected: unmanaged Item (%s); "
+			"changeItem needs the shared reference Java's GC always had",
+			item.javaClassName());
+	}
+	const spd::Ref<Item> result = changeItem(item.shared_from_this());
+
+	if (result == nullptr) {
+		// This shouldn't ever trigger (Java comment).
+		// GLog.n(Messages.get(this, "nothing")) -- the message log.
+		if (curItem == nullptr || curUser == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"ScrollOfTransmutation::onItemSelected: curItem/curUser is "
+				"null (Java NPE'd at curItem.collect, "
+				"ScrollOfTransmutation.java:107)");
+		}
+		curItem->collect(&curUser->belongings.backpack);
+	} else {
+		if (result.get() != &item) {
+			// slot = Dungeon.quickslot.getSlot(item); item.isEquipped(...);
+			// doUnequip()/doEquip(); item.detach(backpack); result.collect();
+			// Dungeon.level.drop(...); Dungeon.quickslot.setSlot(...) --
+			// the inventory reshuffle needs EquipableItem's stubs, Item's
+			// detach stub and Level::drop, all unported.
+			unportedMethod("ScrollOfTransmutation::onItemSelected",
+			               "Dungeon::quickslot inventory reshuffle, "
+			               "EquipableItem::doUnequip/doEquip, Item::detach and "
+			               "Level::drop");
+		}
+		if (result->isIdentified()) {
+			// Catalog.setSeen(result.getClass()) -- Catalog is unported.
+			const spd::Class* const cls = spd::findClass(result->javaClassName());
+			if (cls != nullptr) {
+				Statistics::itemTypesDiscovered.insert(cls);
+			}
+		}
+		// Transmuting.show(), the Speck CHANGE particles and GLog.p() --
+		// VFX and the message log.
+	}
+}
+
+// Java (:157-201).
+spd::Ref<Item> ScrollOfTransmutation::changeItem(const spd::Ref<Item>& item) {
+	// Java's `null instanceof X` is false for every branch, so the else's
+	// `return null` is the whole body for a null item.
+	if (item == nullptr) {
+		return nullptr;
+	}
+
+	if (item->isInstanceOf(kMagesStaffName)) {
+		return changeStaff(std::static_pointer_cast<weapon::melee::MagesStaff>(
+			item));
+	} else if (item->isInstanceOf(kTippedDartName)) {
+		// TippedDart has no C++ port: its randomTipped() table cannot be
+		// reproduced. Unreachable today, refuses if the class ever lands.
+		unportedMethod("ScrollOfTransmutation::changeItem", "TippedDart");
+	} else if (item->isInstanceOf(kMeleeWeaponName) ||
+	           item->isInstanceOf(kMissileWeaponName)) {
+		return changeWeapon(
+			std::static_pointer_cast<weapon::Weapon>(item));
+	} else if (item->isInstanceOf(kScrollName)) {
+		return changeScroll(std::static_pointer_cast<Scroll>(item));
+	} else if (item->isInstanceOf(kPotionName)) {
+		return changePotion(std::static_pointer_cast<potions::Potion>(item));
+	} else if (item->isInstanceOf(kRingName)) {
+		return changeRing(std::static_pointer_cast<rings::Ring>(item));
+	} else if (item->isInstanceOf(kWandName)) {
+		return changeWand(std::static_pointer_cast<wands::Wand>(item));
+	} else if (item->isInstanceOf(kSeedName)) {
+		return changeSeed(
+			std::static_pointer_cast<plants::Plant::Seed>(item));
+	} else if (item->isInstanceOf(kRunestoneName)) {
+		return changeStone(std::static_pointer_cast<stones::Runestone>(item));
+	} else if (item->isInstanceOf(kArtifactName)) {
+		const spd::Ref<Item> artifact =
+			changeArtifact(std::static_pointer_cast<artifacts::Artifact>(item));
+		if (artifact == nullptr) {
+			// If no artifacts are left, generate a random ring with shared
+			// ID/curse state. Artifact and ring levels are not exactly
+			// equivalent, give the ring up to +2.
+			spd::Ref<Item> const ring =
+				Generator::randomUsingDefaults(Generator::Category::RING);
+			ring->levelKnown = item->levelKnown;
+			ring->cursed = item->cursed;
+			ring->cursedKnown = item->cursedKnown;
+			// Artifact::visiblyUpgraded() SHADOWS Item's non-virtual one, so
+			// the cast reproduces Java's dynamic dispatch.
+			const int artifactLevel =
+				static_cast<artifacts::Artifact&>(*item).visiblyUpgraded();
+			if (artifactLevel == 10) {
+				ring->level(2);
+			} else if (artifactLevel >= 5) {
+				ring->level(1);
+			} else {
+				ring->level(0);
+			}
+			return ring;
+		}
+		return artifact;
+	} else if (item->isInstanceOf(kTrinketName)) {
+		return changeTrinket(item);
+	} else {
+		return nullptr;
+	}
+}
+
+// Java (:395-398).
+int ScrollOfTransmutation::value() {
+	return isKnown() ? 50 * quantity() : Scroll::value();
+}
+
+// Java (:400-403).
+int ScrollOfTransmutation::energyVal() {
+	return isKnown() ? 10 * quantity() : Scroll::energyVal();
+}
+
+// ---------------------------------------------------------------------------
+// -fno-rtti / Messages seams.
+// ---------------------------------------------------------------------------
+
+const char* ScrollOfTransmutation::javaClassName() const {
+	return kName;
+}
+
+// Java chain: ScrollOfTransmutation -> InventoryScroll -> Scroll -> Item ->
+// java.lang.Object.
+const messages::MessageClass* ScrollOfTransmutation::staticMessageClass() {
+	static const messages::MessageClass kScrollOfTransmutationClass{
+		kName, InventoryScroll::staticMessageClass()};
+	return &kScrollOfTransmutationClass;
+}
+
+const messages::MessageClass* ScrollOfTransmutation::messageClass() const {
+	return staticMessageClass();
+}
+
+bool ScrollOfTransmutation::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kName) == 0 ||
+	       InventoryScroll::isInstanceOf(javaClassName);
+}
+
+// The registry drops its unportedClass() stub for this name when this
+// registration exists (tools/gen_class_registry.py).
+namespace {
+
+const bool kRegisteredScrollOfTransmutation = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTransmutation",
+	ScrollOfTransmutation);
+
+}  // namespace
+
+}  // namespace scrolls
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
