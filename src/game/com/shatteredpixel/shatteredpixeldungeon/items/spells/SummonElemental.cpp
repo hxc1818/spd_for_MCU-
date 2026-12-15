@@ -1,0 +1,435 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.spells.
+// SummonElemental (SPN v4.0.3), implementation. SummonElemental.h owns the
+// port's scope.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/spells/SummonElemental.h"
+
+#include <cstring>
+#include <vector>
+
+#include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AllyBuff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Elemental.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfFrost.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLiquidFlame.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/PathFinder.h"
+#include "game/com/watabou/utils/Random.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+namespace spells {
+
+using items::unportedMethod;
+using spd::game::com::watabou::utils::Random;
+
+namespace {
+
+const char* const kName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.spells.SummonElemental";
+const char* const kInvisAllyName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.spells."
+	"SummonElemental$InvisAlly";
+
+const char* const kAllyNewBornElemental =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	"Elemental$AllyNewBornElemental";
+const char* const kFireElemental =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	"Elemental$FireElemental";
+const char* const kFrostElemental =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	"Elemental$FrostElemental";
+const char* const kShockElemental =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	"Elemental$ShockElemental";
+const char* const kChaosElemental =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	"Elemental$ChaosElemental";
+
+const char* const kPotionOfLiquidFlame =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions."
+	"PotionOfLiquidFlame";
+const char* const kPotionOfFrost =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost";
+const char* const kScrollOfRecharging =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+	"ScrollOfRecharging";
+const char* const kScrollOfTransmutation =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+	"ScrollOfTransmutation";
+
+const char* const kSummonClass = "summon_class";
+
+// Linker anchors: the Elemental subclasses are named only through dotted
+// strings + the registry, so a static archive could drop their TUs and
+// registrations. The never-invoked thunks keep them; the volatile reads in
+// onCast() keep the thunks.
+spd::Ref<actors::mobs::Elemental::AllyNewBornElemental>
+	(*volatile const kLinkAllyNewBornElemental)() =
+		[]() { return spd::makeRef<actors::mobs::Elemental::AllyNewBornElemental>(); };
+spd::Ref<actors::mobs::Elemental::FireElemental>
+	(*volatile const kLinkFireElemental)() =
+		[]() { return spd::makeRef<actors::mobs::Elemental::FireElemental>(); };
+spd::Ref<actors::mobs::Elemental::FrostElemental>
+	(*volatile const kLinkFrostElemental)() =
+		[]() { return spd::makeRef<actors::mobs::Elemental::FrostElemental>(); };
+spd::Ref<actors::mobs::Elemental::ShockElemental>
+	(*volatile const kLinkShockElemental)() =
+		[]() { return spd::makeRef<actors::mobs::Elemental::ShockElemental>(); };
+spd::Ref<actors::mobs::Elemental::ChaosElemental>
+	(*volatile const kLinkChaosElemental)() =
+		[]() { return spd::makeRef<actors::mobs::Elemental::ChaosElemental>(); };
+
+// -fno-rtti `ch instanceof Elemental`: Char has no Mob/Elemental seam. Every
+// Elemental subclass's binary name starts with the Elemental class name,
+// followed by end-of-name or '$'.
+bool isElemental(const actors::Char& ch) {
+	const char* const prefix =
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental";
+	const size_t len = std::strlen(prefix);
+	if (std::strncmp(ch.javaClassName(), prefix, len) != 0) {
+		return false;
+	}
+	const char next = ch.javaClassName()[len];
+	return next == '\0' || next == '$';
+}
+
+SummonElemental::SelectItemHook selectItemHook = nullptr;
+
+// Java's `this` for a Char is a GC reference; the port passes the shared
+// reference (Drowsy.cpp's requireCharRef, same shape).
+spd::Ref<actors::Char> requireCharRef(actors::Char& ch, const char* where) {
+	spd::Ref<actors::Char> ref = ch.weak_from_this().lock();
+	if (!ref) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"%s: unmanaged Char (%s); Buff::affect needs the shared reference "
+			"Java's GC always had",
+			where, ch.javaClassName());
+	}
+	return ref;
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// SummonElemental$InvisAlly (Java :209-...). The class is declared in the
+// header; its methods live here.
+// ---------------------------------------------------------------------------
+
+// Java (:211-216).
+void SummonElemental::InvisAlly::fx(bool on) {
+	// target.sprite.add/remove(CharSprite.State.HEARTS) -- the sprite layer.
+	// A headless char has no sprite; a real one refuses loudly.
+	if (target != nullptr && target->sprite != nullptr) {
+		unportedMethod("SummonElemental::InvisAlly::fx", "CharSprite");
+	}
+	(void)on;
+}
+
+const char* SummonElemental::InvisAlly::javaClassName() const {
+	return kInvisAllyName;
+}
+
+bool SummonElemental::InvisAlly::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kInvisAllyName) == 0 ||
+	       actors::buffs::AllyBuff::isInstanceOf(javaClassName);
+}
+
+const messages::MessageClass* SummonElemental::InvisAlly::messageClass() const {
+	static const messages::MessageClass kChain{
+		kInvisAllyName, actors::buffs::AllyBuff::messageClass()};
+	return &kChain;
+}
+
+// ---------------------------------------------------------------------------
+// SummonElemental.
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:39-44).
+SummonElemental::SummonElemental() {
+	summonClass_ = kAllyNewBornElemental;
+	// Recipe.OUT_QUANTITY -- the nested Recipe is unported; its constant is 6.
+	talentChance = 1.0f / 6.0f;
+}
+
+// Test seam (see SummonElemental.h).
+void SummonElemental::setSelectItemHookForTest(SelectItemHook hook) {
+	selectItemHook = hook;
+}
+
+// Java (:46-51).
+spd::ArrayList<spd::String> SummonElemental::actions(
+	actors::hero::Hero* hero) {
+	spd::ArrayList<spd::String> actions = Spell::actions(hero);
+	actions.add(spd::String(AC_IMBUE));
+	return actions;
+}
+
+// Java (:53-61).
+void SummonElemental::execute(actors::hero::Hero* hero,
+                              const spd::String& action) {
+	Item::execute(hero, action);
+	if (action.equals(AC_IMBUE)) {
+		selectItem();
+	}
+}
+
+// Java (:63-113).
+void SummonElemental::onCast(actors::hero::Hero& hero) {
+	if (curUser == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"SummonElemental::onCast: curUser is null (Java NPE'd at "
+			"curUser.pos, SummonElemental.java:65)");
+	}
+	if (Dungeon::level == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"SummonElemental::onCast: Dungeon.level is null (Java NPE'd at "
+			"Dungeon.level.passable, SummonElemental.java:68)");
+	}
+
+	(void)kLinkAllyNewBornElemental;
+	(void)kLinkFireElemental;
+	(void)kLinkFrostElemental;
+	(void)kLinkShockElemental;
+	(void)kLinkChaosElemental;
+
+	std::vector<int32_t> spawnPoints;
+	for (const int32_t offset :
+	     com::watabou::utils::PathFinder::NEIGHBOURS8) {
+		const int32_t p = hero.pos + offset;
+		if (actors::Actor::findChar(p) == nullptr &&
+		    Dungeon::level->passable[static_cast<size_t>(p)]) {
+			spawnPoints.push_back(p);
+		}
+	}
+
+	if (!spawnPoints.empty()) {
+		for (const spd::Ref<actors::Actor>& actor :
+		     actors::Actor::chars()) {
+			actors::Char* const ch = actor->asChar();
+			if (ch != nullptr && isElemental(*ch) &&
+			    ch->buff(kInvisAllyName) != nullptr) {
+				scrolls::ScrollOfTeleportation::appear(
+					*ch, *Random::element(spawnPoints));
+				actors::mobs::Elemental* const elemental =
+					static_cast<actors::mobs::Elemental*>(ch);
+				elemental->state = elemental->HUNTING;
+				curUser->spendAndNext(actors::Actor::TICK);
+				return;
+			}
+		}
+
+		// Reflection.newInstance(summonClass).
+		spd::Bundlable* const raw = spd::newInstance(summonClass_);
+		if (raw == nullptr) {
+			spd::throwJavaException(
+				"ClassNotFoundException",
+				"SummonElemental::onCast: no C++ class is registered under "
+				"the Java name \"%s\"", summonClass_);
+		}
+		const spd::Ref<actors::mobs::Elemental> elemental(
+			static_cast<actors::mobs::Elemental*>(raw));
+		// GameScene.add(elemental): the scene's sprite add is rendering; the
+		// state change is Actor.add (GameScene has no add() in this build).
+		actors::Actor::add(elemental);
+		actors::buffs::Buff::affect<SummonElemental::InvisAlly>(
+			requireCharRef(*elemental, "SummonElemental::onCast"),
+			kInvisAllyName);
+		elemental->setSummonedALly();
+		elemental->HP = elemental->HT;
+		scrolls::ScrollOfTeleportation::appear(
+			*elemental, *Random::element(spawnPoints));
+		actors::buffs::Invisibility::dispel(*curUser);
+		// curUser.sprite.operate(curUser.pos) -- sprite layer.
+		if (curUser->sprite != nullptr) {
+			unportedMethod("SummonElemental::onCast(sprite.operate)",
+			               "HeroSprite");
+		}
+		curUser->spendAndNext(actors::Actor::TICK);
+
+		// detach(Dungeon.hero.belongings.backpack) -- Item::detach ends in the
+		// loud detachAll() stub at quantity 1, so the spell is not consumed.
+		// Catalog.countUse(getClass()) -- Catalog is unported.
+		if (Random::Float() < talentChance) {
+			const spd::Class* const cls = spd::findClass(kName);
+			if (cls != nullptr) {
+				actors::hero::talent::onScrollUsed(
+					*curUser, curUser->pos, talentFactor, cls);
+			}
+		}
+
+	} else {
+		// GLog.w(Messages.get(SpiritHawk.class, "no_space")) -- the message
+		// log.
+	}
+}
+
+// Java (:115-145).
+spd::String SummonElemental::desc() {
+	spd::String desc = Item::desc();
+	desc = desc + "\n\n";
+
+	if (std::strcmp(summonClass_, kAllyNewBornElemental) == 0) {
+		desc = desc + messages::Messages::get(messageClass(), "desc_newborn");
+	}
+	if (std::strcmp(summonClass_, kFireElemental) == 0) {
+		desc = desc + messages::Messages::get(messageClass(), "desc_fire");
+	}
+	if (std::strcmp(summonClass_, kFrostElemental) == 0) {
+		desc = desc + messages::Messages::get(messageClass(), "desc_frost");
+	}
+	if (std::strcmp(summonClass_, kShockElemental) == 0) {
+		desc = desc + messages::Messages::get(messageClass(), "desc_shock");
+	}
+	if (std::strcmp(summonClass_, kChaosElemental) == 0) {
+		desc = desc + messages::Messages::get(messageClass(), "desc_chaos");
+	}
+
+	return desc;
+}
+
+const char* SummonElemental::summonClassName() const {
+	return summonClass_;
+}
+
+// Java (:147-152).
+void SummonElemental::storeInBundle(spd::Bundle& bundle) const {
+	Spell::storeInBundle(bundle);
+	// Java writes the Class object; putClass writes Java's "class <name>"
+	// spelling. The local entry is only a name carrier (no factory).
+	const spd::Class summonClassEntry{summonClass_, nullptr};
+	bundle.putClass(kSummonClass, &summonClassEntry);
+}
+
+// Java (:154-170).
+void SummonElemental::restoreFromBundle(spd::Bundle& bundle) {
+	Spell::restoreFromBundle(bundle);
+	if (bundle.contains(kSummonClass)) {
+		const spd::Class* const cls = bundle.getClass(kSummonClass);
+		if (cls == nullptr) {
+			spd::throwJavaException(
+				"ClassNotFoundException",
+				"SummonElemental::restoreFromBundle: the saved summon class "
+				"is not registered in this build");
+		}
+		summonClass_ = cls->name;
+	}
+	// The image assignment per summon class is an unported asset id.
+}
+
+// Java (:172-174).
+spd::String SummonElemental::textPrompt() {
+	return messages::Messages::get(messageClass(), "imbue_prompt");
+}
+
+// Java (:176-181).
+bool SummonElemental::itemSelectable(Item& item) {
+	return item.isIdentified() &&
+	       (item.isInstanceOf(kPotionOfLiquidFlame) ||
+	        item.isInstanceOf(kPotionOfFrost) ||
+	        item.isInstanceOf(kScrollOfRecharging) ||
+	        item.isInstanceOf(kScrollOfTransmutation));
+}
+
+// Java (:183-207).
+void SummonElemental::onSelect(Item* item) {
+	if (item == nullptr) {
+		return;
+	}
+	// item.detach(Dungeon.hero.belongings.backpack) -- Item::detach ends in
+	// the loud detachAll() stub at quantity 1, so the item is not consumed.
+
+	if (item->isInstanceOf(kPotionOfLiquidFlame)) {
+		// Sample BURNING and the FlameParticle burst -- audio/VFX.
+		summonClass_ = kFireElemental;
+	} else if (item->isInstanceOf(kPotionOfFrost)) {
+		// Sample SHATTER and the magic-particle burst -- audio/VFX.
+		summonClass_ = kFrostElemental;
+	} else if (item->isInstanceOf(kScrollOfRecharging)) {
+		// Sample ZAP and the shaft-particle burst -- audio/VFX.
+		summonClass_ = kShockElemental;
+	} else if (item->isInstanceOf(kScrollOfTransmutation)) {
+		// Sample READ and the rainbow burst -- audio/VFX.
+		summonClass_ = kChaosElemental;
+	}
+	// The image assignment per family is an unported asset id.
+
+	// curUser.sprite.operate(curUser.pos) -- sprite layer.
+	if (curUser != nullptr && curUser->sprite != nullptr) {
+		unportedMethod("SummonElemental::onSelect(sprite.operate)",
+		               "HeroSprite");
+	}
+
+	updateQuickslot();
+}
+
+// Java: GameScene.selectItem(selector). The hook replaces the UI.
+void SummonElemental::selectItem() {
+	if (selectItemHook != nullptr) {
+		selectItemHook(*this);
+		return;
+	}
+	unportedMethod("SummonElemental::selectItem",
+	               "GameScene::selectItem and WndBag::ItemSelector");
+}
+
+// ---------------------------------------------------------------------------
+// -fno-rtti / Messages seams.
+// ---------------------------------------------------------------------------
+
+const char* SummonElemental::javaClassName() const {
+	return kName;
+}
+
+const messages::MessageClass* SummonElemental::staticMessageClass() {
+	static const messages::MessageClass kSummonElementalClass{
+		kName, Spell::staticMessageClass()};
+	return &kSummonElementalClass;
+}
+
+const messages::MessageClass* SummonElemental::messageClass() const {
+	return staticMessageClass();
+}
+
+bool SummonElemental::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kName) == 0 ||
+	       Spell::isInstanceOf(javaClassName);
+}
+
+namespace {
+
+const bool kRegisteredSummonElemental = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.spells.SummonElemental",
+	SummonElemental);
+const bool kRegisteredInvisAlly = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.spells."
+	"SummonElemental$InvisAlly",
+	SummonElemental::InvisAlly);
+
+}  // namespace
+
+}  // namespace spells
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
