@@ -229,6 +229,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPassage
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPrismaticImage
 //     com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPsionicBlast
+//     com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone$PlaceHolder
 //     com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand
 //     com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand$PlaceHolder
 //     com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorrosion
@@ -2605,11 +2606,6 @@ const bool kRegistered_0619 = spd::registerClassWithFactory(
 const bool kRegistered_0620 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.spells.WildEnergy",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.spells.WildEnergy"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone$PlaceHolder (Runestone.java:88)
-const bool kRegistered_0621 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone$PlaceHolder",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone$PlaceHolder"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfAggression (StoneOfAggression.java:37)
 const bool kRegistered_0622 = spd::registerClassWithFactory(
