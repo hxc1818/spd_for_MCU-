@@ -65,6 +65,8 @@ public:
 
 	// Java (:52-69): final in Java.
 	bool doPickUp(actors::hero::Hero* hero, int32_t pos) override final;
+	// C++ hides the one-argument base overload; Java keeps both.
+	using Item::doPickUp;
 
 	// Java (:71-74).
 	bool isUpgradable() override;

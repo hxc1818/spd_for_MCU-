@@ -55,6 +55,8 @@ public:
 	// Java (:49-62). The USE branch runs the real effect and turn cost, then
 	// stops at the unported sprite/Catalog/detach pieces (see the header).
 	void execute(actors::hero::Hero* hero, const spd::String& action) override;
+	// C++ hides the one-argument base overload; Java keeps both.
+	using Item::execute;
 
 	// Java (:64): protected abstract void doEffect(Hero hero);
 	virtual void doEffect(actors::hero::Hero* hero) = 0;
