@@ -76,8 +76,9 @@
 //   * plant()/setTrap() (:1057-1109) -- Plant.Seed and Trap's members are
 //     unported; uproot()/disarmTrap()/discover() ARE ported (the visual
 //     GameScene.updateMap calls are omitted with a comment).
-//   * occupyCell()/pressCell() (:1169-1315) -- Blob/Web/SacrificialFire/
-//     Burning/Ooze/Chasm/Door/Piranha/Hero, all unported.
+//   * occupyCell()/pressCell() (:1169-1315) -- the SacrificialFire block,
+//     Burning/Ooze on water, the Hero talent branch, traps and plants. The
+//     Web, Chasm, Door and Piranha paths ARE ported.
 //   * updateFieldOfView() (:1321-1535) -- ShadowCaster and the Hero sight
 //     family; the heroFOV array itself is ported.
 //   * activateTransition()/beforeTransition() (:596-649) -- Hero and the
@@ -303,8 +304,9 @@ public:
 	// exactly like Char::asHero(). nullptr is "not a RegularLevel".
 	virtual RegularLevel* asRegularLevel() { return nullptr; }
 
-	// Java: public Mob createMob() (:537-543). Aborts: MobSpawner and Mob are
-	// unported.
+	// Java: public Mob createMob() (:537-543). Fills mobsToSpawn from
+	// MobSpawner::getMobRotation(Dungeon.depth) when empty, then builds the
+	// first entry through the class registry (Java's Reflection.newInstance).
 	spd::Ref<actors::mobs::Mob> createMob();
 
 	// Java: public void rollForChampion(Mob m) (:545-547). Aborts:
@@ -437,13 +439,15 @@ public:
 	virtual int fallCell(bool fallIntoPit);
 
 	// Java: public void occupyCell(Char ch) (:1169-1230). PARTIAL: the plain-
-	// floor path is complete; every branch that would touch an unported
-	// object (blobs, traps, plants, doors, chasm, hero talents, Piranha)
+	// floor path, Web, Chasm (hero/mob fall), Door and the Piranha dry-land
+	// death are complete; every branch that would touch an unported object
+	// (SacrificialFire, Burning/Ooze on water, hero talents, traps, plants)
 	// refuses loudly. See Level.cpp.
 	void occupyCell(actors::Char& ch);
 
 	// Java: public void pressCell(int cell) (:1233-1235) -> the private
-	// pressCell(cell, hard). Same partial policy as occupyCell.
+	// pressCell(cell, hard). Same partial policy as occupyCell; the DOOR case
+	// opens the door through Door::enter.
 	void pressCell(int cell);
 
 	// Java: public void updateFieldOfView(Char c, boolean[] fieldOfView)

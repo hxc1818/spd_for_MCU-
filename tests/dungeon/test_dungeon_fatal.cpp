@@ -17,9 +17,11 @@
 //     class the depth/branch table picked.
 //   * Dungeon::init/saveGame/loadGame/deleteGame/preview/observe/switchLevel:
 //     loud stubs naming Hero, items, scenes and the save stack.
-//   * Level::drop/createMob/activateTransition: loud stubs naming
-//     Item/Heap/Mob/Hero/Trap/...; pressCell is a partial port that still
-//     refuses on unported terrain/traps/plants (the case steps on a trap).
+//   * Level::drop/activateTransition: loud stubs naming Item/Heap/Hero/Trap;
+//     pressCell is a partial port that still refuses on unported
+//     terrain/traps/plants (the case steps on a trap). createMob is ported,
+//     so its case empties the class registry to reach MobSpawner's loud
+//     missing-registration abort.
 //   * Level::restoreFromBundle(): an old save version is Java's
 //     RuntimeException("old save"); a heap element goes through the registry
 //     and aborts naming com...items.Heap.
@@ -118,6 +120,10 @@ void caseLevelDrop() {
 }
 
 void caseLevelCreateMob() {
+    // createMob() is ported. With the registry emptied, MobSpawner's rotation
+    // lookup is the loud IllegalStateException: a dropped registration is
+    // never a game state (MobSpawner.cpp's classNamed policy).
+    spd::clearClassRegistryForTest();
     spd::Ref<testdungeon::TestLevel> level =
         spd::makeRef<testdungeon::TestLevel>();
     level->createMob();
