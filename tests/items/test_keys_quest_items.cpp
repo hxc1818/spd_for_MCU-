@@ -167,6 +167,18 @@ void resetWorld() {
 // Keys
 // ---------------------------------------------------------------------------
 
+// isSimilar() gates on the exact class (Java: getClass() == item.getClass()),
+// so the "different class" check must pair each key with another concrete key
+// class: GoldenKey, except for GoldenKey itself, which pairs with IronKey.
+template <class T>
+struct OtherKeyClass {
+	using type = keys::GoldenKey;
+};
+template <>
+struct OtherKeyClass<keys::GoldenKey> {
+	using type = keys::IronKey;
+};
+
 template <class T>
 void checkKey(const char* name) {
 	const spd::Ref<T> key = spd::makeRef<T>();
@@ -189,8 +201,9 @@ void checkKey(const char* name) {
 	checkEq(deep->depth, 3, "int constructor sets depth");
 	check(key->isSimilar(*key), "a key is similar to itself");
 	check(!key->isSimilar(*deep), "different depth is not similar");
-	const spd::Ref<keys::GoldenKey> golden = spd::makeRef<keys::GoldenKey>();
-	check(!key->isSimilar(*golden), "different key class is not similar");
+	using Other = typename OtherKeyClass<T>::type;
+	const spd::Ref<Other> other = spd::makeRef<Other>();
+	check(!key->isSimilar(*other), "different key class is not similar");
 
 	check(key->messageClass() != nullptr &&
 	          std::strcmp(key->messageClass()->name, name) == 0,

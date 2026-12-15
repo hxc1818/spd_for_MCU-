@@ -102,11 +102,13 @@ void CapeOfThorns::charge(actors::hero::Hero* target, float amount) {
 spd::String CapeOfThorns::desc() {
 	spd::String result = messages::Messages::get(messageClass(), "desc");
 	if (isEquipped(Dungeon::hero.get())) {
-		result += "\n\n";
+		result = result + "\n\n";
 		if (cooldown == 0) {
-			result += messages::Messages::get(messageClass(), "desc_inactive");
+			result = result +
+			         messages::Messages::get(messageClass(), "desc_inactive");
 		} else {
-			result += messages::Messages::get(messageClass(), "desc_active");
+			result = result +
+			         messages::Messages::get(messageClass(), "desc_active");
 		}
 	}
 	return result;

@@ -89,7 +89,7 @@ void PotionOfLevitation::shatter(int32_t cell) {
 
 	if (heroFovAt(level, cell, "PotionOfLevitation::shatter")) {
 		// Java (:48): identify() is real.
-		identify();
+		identify(true);
 		// Java (:50-51): Sample.INSTANCE.play(SHATTER/GAS) -- audio only.
 	}
 
@@ -125,7 +125,7 @@ void PotionOfLevitation::apply(actors::hero::Hero* hero) {
 	}
 
 	// Java (:59).
-	identify();
+	identify(true);
 
 	// Java (:60): Buff.prolong( hero, Levitation.class, Levitation.DURATION ).
 	(void)kLinkLevitation;

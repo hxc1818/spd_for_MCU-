@@ -109,12 +109,16 @@ void caseRemoveNullBundle() {
 }
 
 void caseUnportedStubFactory() {
-    // A real class from the generated table, with no C++ port yet: the stub
-    // factory aborts naming the class, so a save referencing it cannot load
-    // with the object silently missing. Also proves the generated table is
-    // linked into this test binary.
+    // A real class from the generated table that is STILL mapped to
+    // unportedClass(): the stub factory aborts naming the class, so a save
+    // referencing it cannot load with the object silently missing. Also
+    // proves the generated table is linked into this test binary.
+    //
+    // Keep this name in sync with src/compat/bundle_class_registry.generated.cpp:
+    // when the class gets a C++ port, pick another entry still wrapped in
+    // unportedClass(...) -- otherwise this case silently stops being fatal.
     spd::Bundlable* obj = spd::newInstance(
-        "com.shatteredpixel.shatteredpixeldungeon.items.keys.WornKey");
+        "com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose");
     (void)obj;
 }
 

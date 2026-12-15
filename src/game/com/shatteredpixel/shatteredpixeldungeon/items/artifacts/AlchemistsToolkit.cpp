@@ -192,14 +192,17 @@ spd::String AlchemistsToolkit::desc() {
 
 	if (isEquipped(Dungeon::hero.get())) {
 		if (cursed) {
-			result += "\n\n";
-			result += messages::Messages::get(messageClass(), "desc_cursed");
+			result = result + "\n\n";
+			result = result +
+			         messages::Messages::get(messageClass(), "desc_cursed");
 		} else if (warmUpDelay > 0) {
-			result += "\n\n";
-			result += messages::Messages::get(messageClass(), "desc_warming");
+			result = result + "\n\n";
+			result = result +
+			         messages::Messages::get(messageClass(), "desc_warming");
 		} else {
-			result += "\n\n";
-			result += messages::Messages::get(messageClass(), "desc_hint");
+			result = result + "\n\n";
+			result = result +
+			         messages::Messages::get(messageClass(), "desc_hint");
 		}
 	}
 

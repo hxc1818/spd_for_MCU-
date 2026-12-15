@@ -411,12 +411,19 @@ void testCapeChargeAndThorns() {
 	checkEq(cape->cooldownNow(), 2, "act ticks the cooldown down");
 	checkNear(t->cooldown(), 1.0f, "act spends one TICK");
 
-	// proc while radiating: the damage is deflected and charged to exp.
-	cape->setCooldown(5);
-	cape->setExp(0);
-	const int32_t returned = t->proc(20, nullptr, nullptr);
+	// proc while radiating: the damage is deflected and charged to exp. A cape
+	// at the level cap never levels up, so exp is exactly the deflected amount
+	// (CapeOfThorns.java:111-118 subtracts the threshold on level-up).
+	const spd::Ref<TestCape> expCape = spd::makeRef<TestCape>();
+	for (int i = 0; i < 10; ++i) expCape->upgrade();
+	expCape->setCooldown(5);
+	expCape->setExp(0);
+	const spd::Ref<artifacts::CapeOfThorns::Thorns> expThorns =
+		spd::makeRef<artifacts::CapeOfThorns::Thorns>();
+	expThorns->cape_ = expCape.get();
+	const int32_t returned = expThorns->proc(20, nullptr, nullptr);
 	check(returned >= 0 && returned <= 20, "proc returns at most the damage");
-	checkEq(cape->expNow(), 20 - returned, "exp gains the deflected amount");
+	checkEq(expCape->expNow(), 20 - returned, "exp gains the deflected amount");
 
 	// An adjacent attacker takes the deflected damage. The huge HP pool keeps
 	// the attacker alive however the RNG lands.
@@ -432,13 +439,17 @@ void testCapeChargeAndThorns() {
 	checkEq(attacker->HP, 100000 - totalDeflected,
 	        "the attacker takes exactly the deflected damage");
 
-	// Enough deflected damage levels the cape up.
-	cape->setCooldown(5);
-	cape->setExp(4);
-	for (int i = 0; i < 40 && cape->level() == 0; ++i) {
-		t->proc(10, nullptr, nullptr);
-	}
-	checkEq(cape->level(), 1, "exp threshold upgrades the cape");
+	// Enough deflected damage levels the cape up. A fresh cape starts one point
+	// below the level-1 threshold ((0+1)*5), so one proc crosses it and stops at
+	// level 1 -- the shared cape above is already at the cap from the loop.
+	const spd::Ref<TestCape> lvlCape = spd::makeRef<TestCape>();
+	const spd::Ref<artifacts::CapeOfThorns::Thorns> lvlThorns =
+		spd::makeRef<artifacts::CapeOfThorns::Thorns>();
+	lvlThorns->cape_ = lvlCape.get();
+	lvlCape->setCooldown(5);
+	lvlCape->setExp(5);
+	lvlThorns->proc(10, nullptr, nullptr);
+	checkEq(lvlCape->level(), 1, "exp threshold upgrades the cape");
 
 	// detach goes inert and clears the charge.
 	cape->setCooldown(4);
@@ -572,17 +583,22 @@ void testChaliceCharge() {
 
 	// Starving: no heal. Hunger is ported, so the real Hunger.isStarving()
 	// gate runs (Hero.isStarving's exact body is
-	// Buff.affect(this, Hunger.class).isStarving()).
+	// Buff.affect(this, Hunger.class).isStarving()). Use that same instance:
+	// earlier charge() calls already created the hero's Hunger, and a second
+	// attached Hunger would be shadowed by the first in Char.buff(Class),
+	// exactly as in Java's HashSet. affectHunger() does `level -= energy`, so
+	// NEGATIVE energy raises the hunger meter.
 	const spd::Ref<buffs_ns::Hunger> hunger =
-		spd::makeRef<buffs_ns::Hunger>();
-	hunger->attachTo(*world.hero);
-	hunger->affectHunger(449.0f, true);
+		buffs_ns::Buff::affect<buffs_ns::Hunger>(
+			world.hero->shared_from_this(),
+			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger");
+	hunger->affectHunger(-449.0f, true);
 	world.hero->HP = 10;
 	chalice->charge(world.hero.get(), exactAmount);
 	checkEq(world.hero->HP, 15,
 	        "not starving yet (level 449 < 450) still heals");
 
-	hunger->affectHunger(1.0f, true);  // crosses STARVING, deals 1 damage
+	hunger->affectHunger(-1.0f, true);  // crosses STARVING (450)
 	world.hero->HP = 90;
 	chalice->charge(world.hero.get(), exactAmount);
 	checkEq(world.hero->HP, 90, "starving hero gains no heal");

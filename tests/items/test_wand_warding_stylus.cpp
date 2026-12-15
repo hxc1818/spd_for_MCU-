@@ -144,6 +144,14 @@ public:
 	bool act() override { return false; }
 };
 
+// Item::curUser/curItem are protected statics (Item.h); this local subclass
+// exposes setters for test setup without touching Item.h.
+class ItemAccess : public items::Item {
+public:
+	static void setCurUser(hero_ns::Hero* hero) { curUser = hero; }
+	static void setCurItem(const spd::Ref<items::Item>& item) { curItem = item; }
+};
+
 int g_observeCalls = 0;
 void observeHook() { ++g_observeCalls; }
 
@@ -166,8 +174,8 @@ void resetWorld() {
 	spdn::Dungeon::depth = 1;
 	spdn::Dungeon::setHeroCharProvider(nullptr);
 	spdn::Dungeon::setObserveHookForTest(nullptr);
-	items::Item::curUser = nullptr;
-	items::Item::curItem = nullptr;
+	ItemAccess::setCurUser(nullptr);
+	ItemAccess::setCurItem(nullptr);
 	g_heroChar = nullptr;
 	g_observeCalls = 0;
 	g_level = nullptr;
@@ -312,7 +320,7 @@ void testTryToZap() {
 	resetWorld();
 	makeOpenLevel(9, 9);
 	const spd::Ref<hero_ns::Hero> hero = installHero(1);
-	items::Item::curUser = hero.get();
+	ItemAccess::setCurUser(hero.get());
 
 	const spd::Ref<WardingProbe> w = spd::makeRef<WardingProbe>();
 	w->curCharges = 5;
@@ -758,7 +766,7 @@ void testStylusInscribe() {
 	resetWorld();
 	makeOpenLevel(9, 9);
 	const spd::Ref<hero_ns::Hero> hero = installHero(1);
-	items::Item::curUser = hero.get();
+	ItemAccess::setCurUser(hero.get());
 
 	const spd::Ref<armor_ns::Armor> armor =
 		spd::makeRef<armor_ns::Armor>(1);

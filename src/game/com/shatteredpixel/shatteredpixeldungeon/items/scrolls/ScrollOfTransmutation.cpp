@@ -443,7 +443,7 @@ void ScrollOfTransmutation::onItemSelected(Item& item) {
 			// Catalog.setSeen(result.getClass()) -- Catalog is unported.
 			const spd::Class* const cls = spd::findClass(result->javaClassName());
 			if (cls != nullptr) {
-				Statistics::itemTypesDiscovered.insert(cls);
+				Statistics::itemTypesDiscovered.add(cls);
 			}
 		}
 		// Transmuting.show(), the Speck CHANGE particles and GLog.p() --

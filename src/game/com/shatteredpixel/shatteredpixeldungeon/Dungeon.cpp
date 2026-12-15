@@ -139,6 +139,11 @@ const char* const VAULT_LEVEL =
 const char* const DEAD_END_LEVEL =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.DeadEndLevel";
 
+// Java: Dungeon.hero.belongings.getItem(Amulet.class) != null. The port's
+// Belongings::getItem takes the dotted class name (Amulet is ported).
+const char* const AMULET =
+	"com.shatteredpixel.shatteredpixeldungeon.items.Amulet";
+
 // Java int arithmetic wraps; C++ signed overflow is UB.
 int32_t wrapAdd(int32_t a, int32_t b) {
 	return static_cast<int32_t>(static_cast<uint32_t>(a) +
@@ -735,10 +740,9 @@ bool Dungeon::interfloorTeleportAllowed() {
 	    std::strcmp(name, VAULT_LEVEL) == 0) {
 		return false;
 	}
-	if (hero != nullptr) {
-		// Java: Dungeon.hero.belongings.getItem(Amulet.class) != null
-		unportedMethod("Dungeon::interfloorTeleportAllowed",
-		               "Hero, belongings and Amulet");
+	if (hero != nullptr &&
+	    hero->belongings.getItem(AMULET) != nullptr) {
+		return false;
 	}
 	return true;
 }

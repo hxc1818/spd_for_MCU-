@@ -68,7 +68,7 @@ void PotionOfParalyticGas::shatter(int32_t cell) {
 
 	if (heroFovAt(level, cell, "PotionOfParalyticGas::shatter")) {
 		// Java (:43): identify() is real.
-		identify();
+		identify(true);
 		// Java (:45-46): Sample.INSTANCE.play(SHATTER/GAS) -- audio only.
 	}
 

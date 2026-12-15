@@ -61,7 +61,7 @@ void PotionOfMindVision::apply(actors::hero::Hero* hero) {
 	}
 
 	// Java (:41).
-	identify();
+	identify(true);
 
 	// Java (:42): Buff.prolong( hero, MindVision.class, MindVision.DURATION ).
 	(void)kLinkMindVision;

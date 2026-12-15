@@ -41,7 +41,7 @@ void PotionOfStrength::apply(actors::hero::Hero* hero) {
 	}
 
 	// Java (:44).
-	identify();
+	identify(true);
 
 	// Java (:46): hero.STR++. The port's field is STR_ (Java's name STR is
 	// also an accessor, Hero.h).

@@ -102,8 +102,6 @@ const char* const kFire =
 
 const char* const kOoze =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Ooze";
-const char* const kChill =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill";
 const char* const kFrost =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost";
 const char* const kBlindness =

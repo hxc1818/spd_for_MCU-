@@ -60,7 +60,7 @@ void PotionOfHaste::apply(actors::hero::Hero* hero) {
 	}
 
 	// Java (:40).
-	identify();
+	identify(true);
 
 	// Java (:42): GLog.w( Messages.get(this, "energetic") ) -- GLog unported.
 	// Java (:43): Buff.prolong( hero, Haste.class, Haste.DURATION ).

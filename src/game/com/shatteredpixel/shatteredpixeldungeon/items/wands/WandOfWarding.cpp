@@ -656,6 +656,12 @@ void WandOfWarding::Ward::move(int step, bool travelling) {
 	(void)travelling;
 }
 
+// Java's Char.throwItems() drops an IMMOVABLE char's belongings. A Ward never
+// owns an item, so the loop is empty; the base port's stub refuses for every
+// immovable char, and this override restores Java's no-op (the
+// WandOfRegrowth::Lotus::throwItems precedent).
+void WandOfWarding::Ward::throwItems() {}
+
 // Java (:433-438).
 void WandOfWarding::Ward::updateSpriteState() {
 	NPC::updateSpriteState();

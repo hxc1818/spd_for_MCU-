@@ -6,7 +6,18 @@
 #include <cstring>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfIdentify.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfLullaby.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMagicMapping.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMirrorImage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRemoveCurse.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRetribution.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTerror.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfUpgrade.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -59,16 +70,37 @@ const Pair kPairs[] = {
 	 "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfMetamorphosis"},
 };
 
-// Static-archive linkage anchor: ScrollOfTeleportation is named in the pair
-// table only by its dotted string, so a static library would drop
-// ScrollOfTeleportation.cpp.obj and with it the SPD_REGISTER_CLASS
-// initializer, making spd::newInstance() return null for a class that IS
-// ported. This never-called thunk supplies the missing reference:
-// constructing a ScrollOfTeleportation names its constructor. The volatile
-// read in newRegularCounterpart() keeps the optimiser from discarding it
-// (see Warlock.cpp's kLinkDegrade).
+// Static-archive linkage anchors: the regular scrolls are named in the pair
+// table only by their dotted strings, so a static library would drop each
+// ScrollOf*.cpp.obj and with it the SPD_REGISTER_CLASS initializer, making
+// spd::newInstance() return null for a class that IS ported. Each never-called
+// thunk supplies the missing reference: constructing the scroll names its
+// constructor (and its vtable). The volatile reads in newRegularCounterpart()
+// keep the optimiser from discarding them (see Warlock.cpp's kLinkDegrade).
+spd::Ref<ScrollOfIdentify> (*volatile const kLinkScrollOfIdentify)() =
+	[]() { return spd::makeRef<ScrollOfIdentify>(); };
+spd::Ref<ScrollOfLullaby> (*volatile const kLinkScrollOfLullaby)() =
+	[]() { return spd::makeRef<ScrollOfLullaby>(); };
+spd::Ref<ScrollOfMagicMapping> (*volatile const kLinkScrollOfMagicMapping)() =
+	[]() { return spd::makeRef<ScrollOfMagicMapping>(); };
+spd::Ref<ScrollOfMirrorImage> (*volatile const kLinkScrollOfMirrorImage)() =
+	[]() { return spd::makeRef<ScrollOfMirrorImage>(); };
+spd::Ref<ScrollOfRage> (*volatile const kLinkScrollOfRage)() =
+	[]() { return spd::makeRef<ScrollOfRage>(); };
+spd::Ref<ScrollOfRecharging> (*volatile const kLinkScrollOfRecharging)() =
+	[]() { return spd::makeRef<ScrollOfRecharging>(); };
+spd::Ref<ScrollOfRemoveCurse> (*volatile const kLinkScrollOfRemoveCurse)() =
+	[]() { return spd::makeRef<ScrollOfRemoveCurse>(); };
+spd::Ref<ScrollOfRetribution> (*volatile const kLinkScrollOfRetribution)() =
+	[]() { return spd::makeRef<ScrollOfRetribution>(); };
 spd::Ref<ScrollOfTeleportation> (*volatile const kLinkScrollOfTeleportation)() =
 	[]() { return spd::makeRef<ScrollOfTeleportation>(); };
+spd::Ref<ScrollOfTerror> (*volatile const kLinkScrollOfTerror)() =
+	[]() { return spd::makeRef<ScrollOfTerror>(); };
+spd::Ref<ScrollOfTransmutation> (*volatile const kLinkScrollOfTransmutation)() =
+	[]() { return spd::makeRef<ScrollOfTransmutation>(); };
+spd::Ref<ScrollOfUpgrade> (*volatile const kLinkScrollOfUpgrade)() =
+	[]() { return spd::makeRef<ScrollOfUpgrade>(); };
 
 // Java: Reflection.newInstance(exoToReg.get(getClass())). The mapping itself is
 // always representable; constructing the counterpart is not when it is
@@ -84,10 +116,21 @@ spd::Ref<Scroll> newRegularCounterpart(const ExoticScroll& exotic,
 			"Reflection.newInstance(null))",
 			method, exotic.javaClassName());
 	}
-	// Linker anchor, not a call: see kLinkScrollOfTeleportation. The volatile
-	// load is what keeps ScrollOfTeleportation.cpp.obj (and its registration)
-	// in the link.
+	// Linker anchors, not calls: see kLinkScrollOfIdentify. The volatile
+	// loads are what keep the ScrollOf*.cpp.obj files (and their
+	// registrations) in the link.
+	(void)kLinkScrollOfIdentify;
+	(void)kLinkScrollOfLullaby;
+	(void)kLinkScrollOfMagicMapping;
+	(void)kLinkScrollOfMirrorImage;
+	(void)kLinkScrollOfRage;
+	(void)kLinkScrollOfRecharging;
+	(void)kLinkScrollOfRemoveCurse;
+	(void)kLinkScrollOfRetribution;
 	(void)kLinkScrollOfTeleportation;
+	(void)kLinkScrollOfTerror;
+	(void)kLinkScrollOfTransmutation;
+	(void)kLinkScrollOfUpgrade;
 	spd::Bundlable* const raw = spd::newInstance(regular);
 	if (raw == nullptr) {
 		spd::throwJavaException(

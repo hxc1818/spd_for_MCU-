@@ -69,7 +69,7 @@ void PotionOfLiquidFlame::shatter(int32_t cell) {
 
 	if (heroFovAt(level, cell, "PotionOfLiquidFlame::shatter")) {
 		// Java (:44): identify() is real.
-		identify();
+		identify(true);
 		// Java (:46-47): Sample.INSTANCE.play(SHATTER/BURNING) -- audio only.
 	}
 

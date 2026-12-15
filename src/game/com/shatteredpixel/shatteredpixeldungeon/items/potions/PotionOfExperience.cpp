@@ -39,7 +39,7 @@ void PotionOfExperience::apply(actors::hero::Hero* hero) {
 			"hero.sprite, PotionOfExperience.java:43)");
 	}
 	// Java (:42): the only statement this build can run.
-	identify();
+	identify(true);
 	// Java (:43): hero.sprite.showStatusWithIcon(...) -- CharSprite and
 	// FloatingText are unported, and the sprite is a VFX-only channel.
 	// Java (:44): hero.earnExp( hero.maxExp(), getClass() ). The amount is

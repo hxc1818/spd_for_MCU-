@@ -120,7 +120,7 @@ void PotionOfHealing::apply(actors::hero::Hero* hero) {
 			"PotionOfHealing::apply: hero is null (Java NPE'd at hero.HT, "
 			"PotionOfHealing.java:64)");
 	}
-	identify();
+	identify(true);
 	cure(*hero);
 	heal(*hero);
 }

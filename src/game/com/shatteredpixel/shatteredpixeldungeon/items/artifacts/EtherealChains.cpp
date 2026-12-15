@@ -229,11 +229,13 @@ spd::String EtherealChains::desc() {
 	spd::String result = Item::desc();
 
 	if (isEquipped(Dungeon::hero.get())) {
-		result += "\n\n";
+		result = result + "\n\n";
 		if (cursed) {
-			result += messages::Messages::get(messageClass(), "desc_cursed");
+			result = result +
+			         messages::Messages::get(messageClass(), "desc_cursed");
 		} else {
-			result += messages::Messages::get(messageClass(), "desc_equipped");
+			result = result +
+			         messages::Messages::get(messageClass(), "desc_equipped");
 		}
 	}
 	return result;

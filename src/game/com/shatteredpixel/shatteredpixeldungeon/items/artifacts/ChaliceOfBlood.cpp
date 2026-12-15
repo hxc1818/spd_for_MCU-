@@ -279,15 +279,19 @@ spd::String ChaliceOfBlood::desc() {
 	spd::String result = Item::desc();
 
 	if (isEquipped(Dungeon::hero.get())) {
-		result += "\n\n";
+		result = result + "\n\n";
 		if (cursed) {
-			result += messages::Messages::get(messageClass(), "desc_cursed");
+			result = result +
+			         messages::Messages::get(messageClass(), "desc_cursed");
 		} else if (level() == 0) {
-			result += messages::Messages::get(messageClass(), "desc_1");
+			result = result +
+			         messages::Messages::get(messageClass(), "desc_1");
 		} else if (level() < levelCap) {
-			result += messages::Messages::get(messageClass(), "desc_2");
+			result = result +
+			         messages::Messages::get(messageClass(), "desc_2");
 		} else {
-			result += messages::Messages::get(messageClass(), "desc_3");
+			result = result +
+			         messages::Messages::get(messageClass(), "desc_3");
 		}
 	}
 

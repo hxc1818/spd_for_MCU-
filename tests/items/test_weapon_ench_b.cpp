@@ -669,8 +669,9 @@ void testKinetic() {
 	checkNear(conserved->cooldown(), beforeDelay + 2.0f,
 	          "ConservedDamage::delay postpones it");
 
-	// act() decays by max(2.5%, 0.1) and detaches at zero.
-	conserved->setBonus(0.05f);
+	// act() decays by max(2.5%, 0.1) and detaches at zero. setBonus takes an
+	// int, so 0 is the smallest bonus -- below the 0.1 decay floor.
+	conserved->setBonus(0);
 	check(conserved->act(), "ConservedDamage::act returns true");
 	check(attacker->buff(kConservedDamage) == nullptr,
 	      "ConservedDamage detaches at zero");
@@ -759,7 +760,14 @@ void testBundleRoundTrips() {
 
 	const spd::Ref<enchantments::Kinetic::ConservedDamage> conserved =
 		spd::makeRef<enchantments::Kinetic::ConservedDamage>();
-	conserved->setBonus(4.2f);
+	// setBonus takes an int; seed the fractional preserved damage through the
+	// save format (the only public float entry point) so the ceil below is
+	// actually exercised.
+	spd::Bundle seed;
+	conserved->storeInBundle(seed);
+	seed.putFloat(enchantments::Kinetic::ConservedDamage::PRESERVED_DAMAGE,
+	              4.2f);
+	conserved->restoreFromBundle(seed);
 	const spd::Ref<enchantments::Kinetic::ConservedDamage> conservedBack =
 		roundTripBuff(conserved);
 	if (conservedBack != nullptr) {

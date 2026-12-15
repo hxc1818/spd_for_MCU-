@@ -71,7 +71,7 @@ void PotionOfFrost::shatter(int32_t cell) {
 
 	if (heroFovAt(level, cell, "PotionOfFrost::shatter")) {
 		// Java (:44): identify() is real.
-		identify();
+		identify(true);
 		// Java (:46): Sample.INSTANCE.play( Assets.Sounds.SHATTER ) -- audio
 		// only, and Sample is unported.
 	}

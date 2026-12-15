@@ -272,8 +272,6 @@ public:
     int expNow() const { return exp; }
     void setExp(int v) { exp = v; }
     int levelCapNow() const { return levelCap; }
-    int storedNow() const { return storedFoodEnergy; }
-    void setStored(int v) { storedFoodEnergy = v; }
     int cooldownNow() const { return cooldown; }
     spd::Ref<artifacts::Artifact::ArtifactBuff> passiveNow() const {
         return passiveBuff_;
@@ -312,6 +310,25 @@ public:
         return passiveBuff_;
     }
 };
+
+// storedFoodEnergy is private in HornOfPlenty; the Bundle pair is its public
+// seam, so these read and write it the same way a save does.
+int storedFoodEnergyNow(const artifacts::HornOfPlenty& horn) {
+    spd::Bundle bundle;
+    horn.storeInBundle(bundle);
+    return bundle.getInt("stored");
+}
+
+void setStoredFoodEnergy(artifacts::HornOfPlenty& horn, int value) {
+    spd::Bundle bundle;
+    horn.storeInBundle(bundle);
+    bundle.putInt("stored", value);
+    // Item.restoreFromBundle applies the saved level as an upgrade on top of
+    // the current one (it assumes a freshly constructed object), so reset the
+    // level first or the horn would gain a level on every write.
+    horn.level(0);
+    horn.restoreFromBundle(bundle);
+}
 
 // ---------------------------------------------------------------------------
 // HornOfPlenty
@@ -418,7 +435,7 @@ void testHornRecharge() {
     const spd::Ref<artifacts::HornOfPlenty::hornRecharge> recharge =
         std::static_pointer_cast<artifacts::HornOfPlenty::hornRecharge>(passive);
     check(recharge != nullptr, "passive is hornRecharge");
-    check(recharge->horn_.get() == horn.get(), "buff points at its horn");
+    check(recharge->horn_ == horn.get(), "buff points at its horn");
     checkStr(spd::String(recharge->javaClassName()), kHornRecharge,
              "hornRecharge name through the instance");
     recharge->attachTo(*env.hero);
@@ -462,16 +479,16 @@ void testHornFoodValue() {
     const spd::Ref<food_ns::Food> ration = spd::makeRef<food_ns::Food>();
     horn->gainFoodValue(*ration);
     checkEq(horn->level(), 1, "300 energy upgrades once");
-    checkEq(horn->storedNow(), 0, "stored energy consumed");
+    checkEq(storedFoodEnergyNow(*horn), 0, "stored energy consumed");
 
     // 150 energy stays stored (no upgrade yet).
-    horn->setStored(0);
+    setStoredFoodEnergy(*horn, 0);
     horn->setPartial(0.0f);
     spd::Ref<food_ns::Food> half = spd::makeRef<food_ns::Food>();
     half->energy = 150.0f;
     horn->gainFoodValue(*half);
     checkEq(horn->level(), 1, "150 energy does not upgrade");
-    checkEq(horn->storedNow(), 150, "150 energy stored");
+    checkEq(storedFoodEnergyNow(*horn), 150, "150 energy stored");
 
     // PhantomMeat is a Food: energy 450 + HUNGRY/2 = 600 total added to the
     // 150 already stored (750) -> two upgrades and 150 left.
@@ -479,13 +496,13 @@ void testHornFoodValue() {
         spd::makeRef<food_ns::PhantomMeat>();
     horn->gainFoodValue(*meat);
     checkEq(horn->level(), 3, "PhantomMeat upgrades twice");
-    checkEq(horn->storedNow(), 150, "PhantomMeat leaves 150 stored");
+    checkEq(storedFoodEnergyNow(*horn), 150, "PhantomMeat leaves 150 stored");
 
     // At max level nothing is stored.
     horn->level(10);
-    horn->setStored(0);
+    setStoredFoodEnergy(*horn, 0);
     horn->gainFoodValue(*ration);
-    checkEq(horn->storedNow(), 0, "max-level horn ignores food");
+    checkEq(storedFoodEnergyNow(*horn), 0, "max-level horn ignores food");
 }
 
 void testHornEat() {
@@ -533,14 +550,18 @@ void testHornActionsAndDesc() {
     env.hero->belongings.misc_ = horn;
     horn->setCharge(1);
     actions = horn->actions(env.hero.get());
-    checkEq(actions.size(), 6, "equipped charged horn: +UNEQUIP+SNACK+EAT");
-    checkEq(actions.get(3).equals("UNEQUIP") ? 1 : 0, 1, "action UNEQUIP");
-    checkEq(actions.get(4).equals("SNACK") ? 1 : 0, 1, "action SNACK");
-    checkEq(actions.get(5).equals("EAT") ? 1 : 0, 1, "action EAT");
+    checkEq(actions.size(), 6,
+            "equipped charged horn: +UNEQUIP+SNACK+EAT+STORE");
+    checkEq(actions.get(2).equals("UNEQUIP") ? 1 : 0, 1, "action UNEQUIP");
+    checkEq(actions.get(3).equals("SNACK") ? 1 : 0, 1, "action SNACK");
+    checkEq(actions.get(4).equals("EAT") ? 1 : 0, 1, "action EAT");
+    checkEq(actions.get(5).equals("STORE") ? 1 : 0, 1, "action STORE");
 
     horn->setCharge(0);
     actions = horn->actions(env.hero.get());
-    checkEq(actions.size(), 5, "no SNACK/EAT without charge, STORE remains");
+    checkEq(actions.size(), 4, "no SNACK/EAT without charge, STORE remains");
+    checkEq(actions.get(3).equals("STORE") ? 1 : 0, 1,
+            "STORE is the remaining extra");
 
     horn->cursed = true;
     actions = horn->actions(env.hero.get());
@@ -584,7 +605,7 @@ void testHornBundle() {
     horn->setCharge(4);
     horn->setPartial(0.5f);
     horn->setExp(7);
-    horn->setStored(150);
+    setStoredFoodEnergy(*horn, 150);
 
     spd::Bundle saved;
     horn->storeInBundle(saved);
@@ -606,7 +627,7 @@ void testHornBundle() {
     checkEq(restored->chargeCapNow(), 5, "horn restored cap");
     checkEq(restored->chargeNow(), 4, "horn restored charge");
     checkNear(restored->partialNow(), 0.5f, "horn restored partial");
-    checkEq(restored->storedNow(), 150, "horn restored stored energy");
+    checkEq(storedFoodEnergyNow(*restored), 150, "horn restored stored energy");
 }
 
 // ---------------------------------------------------------------------------
@@ -697,7 +718,7 @@ void testThievery() {
     const spd::Ref<artifacts::MasterThievesArmband::Thievery> thievery =
         std::static_pointer_cast<artifacts::MasterThievesArmband::Thievery>(
             armband->passiveBuff());
-    check(thievery->armband_.get() == armband.get(), "Thievery owner");
+    check(thievery->armband_ == armband.get(), "Thievery owner");
     thievery->attachTo(*env.hero);
 
     // gainCharge: (3 + 0.15*level) * levelPortion, strict `>` rollover.
@@ -987,7 +1008,7 @@ void testBeaconRecharge() {
     const spd::Ref<artifacts::LloydsBeacon::beaconRecharge> recharge =
         std::static_pointer_cast<artifacts::LloydsBeacon::beaconRecharge>(
             beacon->passiveBuff());
-    check(recharge->beacon_.get() == beacon.get(), "recharge owner");
+    check(recharge->beacon_ == beacon.get(), "recharge owner");
     recharge->attachTo(*env.hero);
 
     // charge 0 / cap 3: partial += 1/(100 - 3*10) = 1/70.

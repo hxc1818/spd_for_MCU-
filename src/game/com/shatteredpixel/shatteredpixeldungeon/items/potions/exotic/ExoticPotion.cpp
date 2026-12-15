@@ -9,6 +9,18 @@
 #include <string>
 
 #include "compat/Bundle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfExperience.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfFrost.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHaste.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfInvisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLevitation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLiquidFlame.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfMindVision.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfParalyticGas.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfPurity.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfStrength.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfToxicGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -129,6 +141,38 @@ const PotionMaps& potionMaps() {
 	return maps;
 }
 
+// Static-archive linkage anchors: the regular potions appear in the maps only
+// as dotted strings, so a static library would drop each PotionOf*.cpp.obj and
+// with it the SPD_REGISTER_CLASS initialiser, making spd::newInstance() return
+// null for a class that IS ported. Each never-called thunk supplies the missing
+// reference: constructing the potion names its constructor (and its vtable).
+// The volatile reads in makeRegular() keep the optimiser from discarding them
+// (see Warlock.cpp's kLinkDegrade).
+spd::Ref<PotionOfExperience> (*volatile const kLinkPotionOfExperience)() =
+	[]() { return spd::makeRef<PotionOfExperience>(); };
+spd::Ref<PotionOfFrost> (*volatile const kLinkPotionOfFrost)() =
+	[]() { return spd::makeRef<PotionOfFrost>(); };
+spd::Ref<PotionOfHaste> (*volatile const kLinkPotionOfHaste)() =
+	[]() { return spd::makeRef<PotionOfHaste>(); };
+spd::Ref<PotionOfHealing> (*volatile const kLinkPotionOfHealing)() =
+	[]() { return spd::makeRef<PotionOfHealing>(); };
+spd::Ref<PotionOfInvisibility> (*volatile const kLinkPotionOfInvisibility)() =
+	[]() { return spd::makeRef<PotionOfInvisibility>(); };
+spd::Ref<PotionOfLevitation> (*volatile const kLinkPotionOfLevitation)() =
+	[]() { return spd::makeRef<PotionOfLevitation>(); };
+spd::Ref<PotionOfLiquidFlame> (*volatile const kLinkPotionOfLiquidFlame)() =
+	[]() { return spd::makeRef<PotionOfLiquidFlame>(); };
+spd::Ref<PotionOfMindVision> (*volatile const kLinkPotionOfMindVision)() =
+	[]() { return spd::makeRef<PotionOfMindVision>(); };
+spd::Ref<PotionOfParalyticGas> (*volatile const kLinkPotionOfParalyticGas)() =
+	[]() { return spd::makeRef<PotionOfParalyticGas>(); };
+spd::Ref<PotionOfPurity> (*volatile const kLinkPotionOfPurity)() =
+	[]() { return spd::makeRef<PotionOfPurity>(); };
+spd::Ref<PotionOfStrength> (*volatile const kLinkPotionOfStrength)() =
+	[]() { return spd::makeRef<PotionOfStrength>(); };
+spd::Ref<PotionOfToxicGas> (*volatile const kLinkPotionOfToxicGas)() =
+	[]() { return spd::makeRef<PotionOfToxicGas>(); };
+
 // Java: exoToReg.get(getClass()). A missing key is Java's null Class; the port
 // refuses instead of feeding null to the registry (never a silent wrong map).
 const std::string& regularNameFor(const char* exoticName, const char* method) {
@@ -149,6 +193,19 @@ const std::string& regularNameFor(const char* exoticName, const char* method) {
 // substitutes a different potion.
 std::unique_ptr<Item> makeRegular(const char* exoticName, const char* method) {
 	const std::string& regular = regularNameFor(exoticName, method);
+	// Linker anchors, not calls: see kLinkPotionOfExperience.
+	(void)kLinkPotionOfExperience;
+	(void)kLinkPotionOfFrost;
+	(void)kLinkPotionOfHaste;
+	(void)kLinkPotionOfHealing;
+	(void)kLinkPotionOfInvisibility;
+	(void)kLinkPotionOfLevitation;
+	(void)kLinkPotionOfLiquidFlame;
+	(void)kLinkPotionOfMindVision;
+	(void)kLinkPotionOfParalyticGas;
+	(void)kLinkPotionOfPurity;
+	(void)kLinkPotionOfStrength;
+	(void)kLinkPotionOfToxicGas;
 	spd::Bundlable* const raw = spd::newInstance(regular.c_str());
 	if (raw == nullptr) {
 		spd::throwJavaException(

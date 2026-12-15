@@ -60,7 +60,7 @@ void PotionOfInvisibility::apply(actors::hero::Hero* hero) {
 	}
 
 	// Java (:41).
-	identify();
+	identify(true);
 
 	// Java (:42): Buff.prolong( hero, Invisibility.class, Invisibility.DURATION ).
 	(void)kLinkInvisibility;
