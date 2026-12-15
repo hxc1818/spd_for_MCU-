@@ -82,6 +82,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Guard.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Shaman.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Skeleton.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Slime.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Snake.cpp"

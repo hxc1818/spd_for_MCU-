@@ -149,6 +149,9 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Guard
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman$BlueShaman
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman$PurpleShaman
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman$RedShaman
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Skeleton
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Slime
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Snake
@@ -1350,21 +1353,6 @@ const bool kRegistered_0296 = spd::registerClassWithFactory(
 const bool kRegistered_0297 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Senior",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Senior"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman$BlueShaman (Shaman.java:162)
-const bool kRegistered_0298 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman$BlueShaman",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman$BlueShaman"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman$PurpleShaman (Shaman.java:173)
-const bool kRegistered_0299 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman$PurpleShaman",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman$PurpleShaman"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman$RedShaman (Shaman.java:151)
-const bool kRegistered_0300 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman$RedShaman",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman$RedShaman"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.SpectralNecromancer (SpectralNecromancer.java:40)
 const bool kRegistered_0304 = spd::registerClassWithFactory(
