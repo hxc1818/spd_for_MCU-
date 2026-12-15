@@ -75,12 +75,15 @@ public:
 
 	const char* javaClassName() const override;
 
+protected:
+	// Java: protected void zap() (:105-130). Protected and virtual so
+	// DwarfKing$DKWarlock can override it (DwarfKing.java:630-636), exactly
+	// like Java; the port originally had it private.
+	virtual void zap();
+
 private:
 	// Java: private static final float TIME_TO_ZAP = 1f; (:45)
 	static constexpr float TIME_TO_ZAP = 1.0f;
-
-	// Java: private void zap() (:105-130)
-	void zap();
 };
 
 }  // namespace mobs

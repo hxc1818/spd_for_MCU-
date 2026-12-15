@@ -276,9 +276,13 @@ public:
 	// Char.cpp).
 	// -----------------------------------------------------------------
 	float resist(const buffs::Buff& effect) const;
-	bool isImmune(const buffs::Buff& effect) const;
+	// Both isImmune overloads are virtual because Java subclasses override
+	// isImmune(Class) and Char itself calls it with a Buff (Doom's damage
+	// amplification) and with a DamageSource: DwarfKing makes itself immune
+	// to Doom's amplification in phase 2+ (DwarfKing.java:595-602).
+	virtual bool isImmune(const buffs::Buff& effect) const;
 	float resist(const DamageSource& effect) const;
-	bool isImmune(const DamageSource& effect) const;
+	virtual bool isImmune(const DamageSource& effect) const;
 
 	// -----------------------------------------------------------------
 	// Combat (:368-1092).
