@@ -232,8 +232,10 @@ bool DM100::doAttack(Char* enemy) {
 	// Java: if (sprite != null && (sprite.visible || enemy.sprite.visible)) {
 	// sprite.zap(enemy.pos); return false; } else return true;
 	// The headless sprite is null, so Java returns true. A sprite build would
-	// need CharSprite::zap and the visibility reads.
-	if (sprite != nullptr) {
+	// need CharSprite::zap and the visibility reads. Mob::sprite() (Java's
+	// method) hides Char's `sprite` field, so read the field through a
+	// base-qualified cast; calling sprite() would refuse.
+	if (static_cast<Char&>(*this).sprite != nullptr) {
 		spd::throwJavaException(
 			"UnsupportedOperationException",
 			"DM100::doAttack(): CharSprite::zap and visibility "

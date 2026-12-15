@@ -140,7 +140,10 @@ bool Guard::chain(int target) {
 
 	// Java: if (sprite.visible || enemy.sprite.visible) { ... Chains/Pushing
 	// ... } else { pullEnemy(enemy, newPos); } (:97-116)
-	if (sprite != nullptr || enemy->sprite != nullptr) {
+	// Mob::sprite() (Java's method) hides Char's `sprite` field, so the field
+	// is read through a base-qualified cast; calling sprite() would refuse.
+	if (static_cast<Char&>(*this).sprite != nullptr ||
+	    enemy->sprite != nullptr) {
 		spd::throwJavaException(
 			"UnsupportedOperationException",
 			"Guard::chain(): the visible chain animation needs Chains, "
