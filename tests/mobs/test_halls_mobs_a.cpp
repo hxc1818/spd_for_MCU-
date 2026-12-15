@@ -91,7 +91,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfParalyticGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfStrength.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfToxicGas.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/generated_scrolls.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfLullaby.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRetribution.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTerror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -133,9 +136,9 @@ const char* const kScrollOfIdentify =
 const char* const kScrollOfUpgrade =
 	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade";
 
-// The generated item classes whose TUs are in this link. The loot tests below
-// construct ScrollOfLullaby / every potion probe, which pulls in the
-// generated_scrolls TU and each hand-ported potion TU, so every class listed
+// The item classes whose TUs are in this link. The loot tests below construct
+// every scroll and potion probe, which pulls in the hand-ported scroll TUs and
+// each hand-ported potion TU, so every class listed
 // here has a real factory. findClass() alone is NOT a portedness check: the
 // generated registry also lists unported classes, with a stub factory that
 // aborts ("... is in the Java save registry but has no C++ port yet").
@@ -634,11 +637,18 @@ void testSuccubusBlink() {
 
 // 5. createLoot and the bundle.
 void testSuccubusLootAndBundle() {
-	// Force the generated scrolls TU into this link: createLoot resolves
-	// scroll classes through the registry by name.
+	// Force every scroll TU into this link: createLoot resolves scroll
+	// classes through the registry by name.
 	resetWorld();
-	const auto scrollProbe = spd::makeRef<items::scrolls::ScrollOfLullaby>();
-	(void)scrollProbe;
+	const auto lullabyProbe = spd::makeRef<items::scrolls::ScrollOfLullaby>();
+	const auto rageProbe = spd::makeRef<items::scrolls::ScrollOfRage>();
+	const auto retributionProbe =
+		spd::makeRef<items::scrolls::ScrollOfRetribution>();
+	const auto terrorProbe = spd::makeRef<items::scrolls::ScrollOfTerror>();
+	(void)lullabyProbe;
+	(void)rageProbe;
+	(void)retributionProbe;
+	(void)terrorProbe;
 
 	const auto succubus = spd::makeRef<mobs::Succubus>();
 	const std::vector<const char*>& classes =

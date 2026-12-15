@@ -32,13 +32,13 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfIdentify.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfLullaby.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMagicMapping.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMirrorImage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRemoveCurse.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfUpgrade.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ExoticScroll.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/generated_exotic_scrolls.generated.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/generated_scrolls.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 #if defined(_WIN32)
@@ -329,8 +329,8 @@ void testKnownAndValue() {
 // anonymous
 // ---------------------------------------------------------------------------
 void testAnonymous() {
-    // ScrollOfMysticalEnergy's regular counterpart (ScrollOfRecharging) is
-    // unported, but an anonymous scroll is known without consulting it.
+    // An anonymous scroll is known without consulting its regular
+    // counterpart.
     TestExoticScroll mysticalEnergy(kMysticalEnergy);
     mysticalEnergy.anonymize();
     check(mysticalEnergy.isKnown(),
@@ -368,20 +368,17 @@ void testBundle() {
 // ---------------------------------------------------------------------------
 // Fatal paths: a subprocess must abort, like the levelgen fatal cases.
 // ---------------------------------------------------------------------------
-void caseUnportedCounterpartValue() {
-    // ScrollOfMysticalEnergy -> ScrollOfRecharging, which has no C++ port.
-    TestExoticScroll mysticalEnergy(kMysticalEnergy);
-    (void)mysticalEnergy.value();
-}
-
-void caseUnportedCounterpartKnown() {
-    TestExoticScroll mysticalEnergy(kMysticalEnergy);
-    (void)mysticalEnergy.isKnown();
-}
-
+// Every regular scroll now has a C++ port, so the old "unported counterpart"
+// cases are gone; an exotic class with no mapping still aborts (Java NPEs on
+// Reflection.newInstance(null)).
 void caseUnmappedExoticKnown() {
     TestExoticScroll base(kExoticScroll);
     (void)base.isKnown();
+}
+
+void caseUnmappedExoticValue() {
+    TestExoticScroll base(kExoticScroll);
+    (void)base.value();
 }
 
 struct Case {
@@ -390,9 +387,8 @@ struct Case {
 };
 
 const Case kCases[] = {
-    {"unported-counterpart-value", caseUnportedCounterpartValue},
-    {"unported-counterpart-known", caseUnportedCounterpartKnown},
     {"unmapped-exotic-known", caseUnmappedExoticKnown},
+    {"unmapped-exotic-value", caseUnmappedExoticValue},
 };
 
 const int kSurvived = 42;  // child walked into the case and lived: a BUG
