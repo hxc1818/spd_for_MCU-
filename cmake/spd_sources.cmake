@@ -71,6 +71,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Gnoll.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Slime.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Snake.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/Challenges.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/Chrome.cpp"

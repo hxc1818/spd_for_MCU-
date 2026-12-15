@@ -136,6 +136,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Crab
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Slime
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Snake
 //     com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal
 //     com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal$WarriorShield
@@ -1388,11 +1389,6 @@ const bool kRegistered_0300 = spd::registerClassWithFactory(
 const bool kRegistered_0301 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Skeleton",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Skeleton"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Slime (Slime.java:33)
-const bool kRegistered_0302 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Slime",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Slime"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.SpectralNecromancer (SpectralNecromancer.java:40)
 const bool kRegistered_0304 = spd::registerClassWithFactory(
