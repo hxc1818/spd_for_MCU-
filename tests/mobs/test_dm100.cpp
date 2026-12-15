@@ -9,29 +9,33 @@
 //  3. attackSkill(nullptr) == 11 (:65-68).
 //  4. drRoll(): Char::drRoll() FIRST, then NormalIntRange(0,4), with the
 //     following draw pinned so nothing else is consumed (:70-73).
-//  5. canAttack(): the melee answer only. An adjacent enemy is attackable; a
-//     non-adjacent one is not (no melee reach, no ChampionEnemy buff).
-//     LIMITATION: Java's second disjunct -- a MAGIC_BOLT whose collisionPos is
-//     the enemy (:78) -- needs the Ballistica trajectory, which is NOT ported
-//     (Ballistica.h has only the collision constants). A non-adjacent enemy
-//     the bolt would reach therefore also returns false here; that is pinned,
-//     not hidden.
+//  5. canAttack(): super.canAttack(enemy) OR the MAGIC_BOLT trajectory
+//     reaching enemy.pos (:75-79). An adjacent enemy is attackable; a
+//     non-adjacent one the bolt reaches is attackable even though
+//     Mob::canAttack is false; a wall between them blocks it again.
 //  6. doAttack() on an adjacent enemy delegates to Mob::doAttack: the enemy
 //     takes melee damage, stays alive, and the mob spends attackDelay()
 //     (:87-90).
-//  7. doAttack() on a non-adjacent enemy REFUSES (fatal): the missing
-//     trajectory cannot decide between melee and zap (:87-128). Covered by
-//     re-exec, never in process, exactly like tests/mobs/test_mob_fatal.cpp.
-//  8. The dotted class name is registered, so Bundle can rebuild a DM100
+//  7. doAttack() on a non-adjacent enemy the bolt reaches ZAPS (:92-127):
+//     TIME_TO_ZAP is spent, NormalIntRange(3,10) is applied (hit is certain
+//     against a zero-defense stand-in), and the LightningBolt source does not
+//     change the plain HP subtraction. The exact damage is replayed from the
+//     RNG stream.
+//  8. doAttack() on a non-adjacent enemy the bolt CANNOT reach falls back to
+//     Mob::doAttack's melee path (:87-90): melee damage still lands.
+//  9. The dotted class name is registered, so Bundle can rebuild a DM100
 //     through spd::newInstance.
+//
+// GUARDED TAILS (documented, not exercised): the SparkParticle/flash and miss
+// status lines need CharSprite, the hero-killed tail needs Badges/Dungeon.fail/
+// GLog, and the final sprite.zap branch needs CharSprite -- all unreachable
+// with the headless null sprite / a surviving stand-in.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
 #include <cstdint>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <string>
 #include <vector>
 
 #include "MobFixture.h"
@@ -45,14 +49,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/watabou/utils/Random.h"
-
-#if defined(_WIN32)
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
-#else
-#include <unistd.h>
-#endif
 
 namespace {
 
@@ -211,29 +207,46 @@ void testAttackSkillAndDrRoll() {
 }
 
 // ---------------------------------------------------------------------------
-// 5. canAttack: the melee answer (the bolt-reach disjunct is unported)
+// 5. canAttack: melee OR the MAGIC_BOLT reaching the enemy
 // ---------------------------------------------------------------------------
 
 void testCanAttack() {
-	openLevel();
+	const auto level = openLevel();
 	const auto dm = spd::makeRef<mobs::DM100>();
-	dm->pos = 27;
+	dm->pos = 27;  // (3,3) on the 8x8 floor
 	const auto enemy = spd::makeRef<TestEnemy>();
 	enemy->pos = 28;
+	actors::Actor::add(enemy);
 
 	check(dm->canAttack(enemy.get()), "adjacent enemy is attackable");
 	check(dm->canAttack(enemy.get()) == dm->Mob::canAttack(enemy.get()),
 	      "adjacent canAttack agrees with Mob::canAttack");
 
 	// Non-adjacent: no melee reach and no ChampionEnemy extra reach, so
-	// Mob::canAttack is false. The MAGIC_BOLT disjunct is unported (see the
-	// file header), so DM100 returns the melee answer.
-	enemy->pos = 0;
+	// Mob::canAttack is false -- but the bolt reaches (STOP_CHARS collides on
+	// the enemy itself).
+	enemy->pos = 30;  // (6,3), three cells away on the same row
 	check(!dm->Mob::canAttack(enemy.get()),
 	      "Mob::canAttack is false for a plain non-adjacent enemy");
+	check(dm->canAttack(enemy.get()),
+	      "non-adjacent enemy the MAGIC_BOLT reaches is attackable");
+
+	// A wall short of the enemy collides with the previous cell, so the bolt
+	// no longer reaches enemy.pos.
+	level->map[static_cast<size_t>(28)] = game::levels::Terrain::WALL;
+	level->buildFlagMaps();
 	check(!dm->canAttack(enemy.get()),
-	      "non-adjacent canAttack returns the melee answer (Ballistica "
-	      "bolt-reach is not represented)");
+	      "a wall between DM100 and the enemy blocks the bolt");
+
+	// Restore the floor and put another char in the way: STOP_CHARS collides
+	// on it first.
+	level->map[static_cast<size_t>(28)] = game::levels::Terrain::EMPTY;
+	level->buildFlagMaps();
+	const auto blocker = spd::makeRef<TestEnemy>();
+	blocker->pos = 29;
+	actors::Actor::add(blocker);
+	check(!dm->canAttack(enemy.get()),
+	      "a char in the way blocks the bolt");
 }
 
 // ---------------------------------------------------------------------------
@@ -264,76 +277,76 @@ void testDoAttackAdjacent() {
 }
 
 // ---------------------------------------------------------------------------
-// 7. doAttack on a non-adjacent enemy: fatal refusal, covered by re-exec
+// 7. doAttack on a non-adjacent enemy the bolt reaches: the zap branch
 // ---------------------------------------------------------------------------
 
-void caseDoAttackNonAdjacent() {
+void testDoAttackZap() {
 	openLevel();
 	const auto dm = spd::makeRef<mobs::DM100>();
-	dm->pos = 0;
+	dm->pos = 27;
 	const auto enemy = spd::makeRef<TestEnemy>();
-	enemy->pos = 7;  // six cells away: not adjacent
-	dm->doAttack(enemy.get());
-}
+	enemy->pos = 30;  // three cells away, same row: the bolt reaches
+	enemy->HP = 100;
+	enemy->HT = 100;
+	actors::Actor::add(enemy);
 
-struct Case {
-	const char* name;
-	void (*fn)();
-};
+	// Replay the zap's RNG consumption exactly: hit() (accuracy and evasion
+	// rolls; a zero-defense stand-in is always hit) then NormalIntRange(3,10).
+	const int64_t seed = 0x5eed2a9b;
+	watabou::Random::pushGenerator(seed);
+	const bool expectedHit = actors::Char::hit(dm.get(), enemy.get(), true);
+	const int32_t expectedDmg = watabou::Random::NormalIntRange(3, 10);
+	watabou::Random::popGenerator();
 
-const Case kCases[] = {
-	{"do-attack-non-adjacent", caseDoAttackNonAdjacent},
-};
+	check(expectedHit, "the zero-defense stand-in is always hit");
 
-// -- re-exec plumbing (same shape as tests/mobs/test_mob_fatal.cpp) ----------
+	watabou::Random::pushGenerator(seed);
+	const bool returned = dm->doAttack(enemy.get());
+	watabou::Random::popGenerator();
 
-std::string selfExePath() {
-#if defined(_WIN32)
-	char buf[MAX_PATH];
-	DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
-	if (n == 0 || n >= MAX_PATH) return std::string();
-	return std::string(buf, n);
-#else
-	char buf[4096];
-	ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-	if (n <= 0) return std::string();
-	buf[n] = '\0';
-	return std::string(buf, static_cast<size_t>(n));
-#endif
-}
-
-const int kSurvived = 42;  // child walked into the case and lived: a BUG
-const int kBadCase = 43;   // parent handed the child an unknown case
-
-int runChild(const char* name) {
-	for (const Case& c : kCases) {
-		if (std::string(c.name) == name) {
-			std::fprintf(stderr, "fatal-case %s: entering\n", name);
-			c.fn();
-			std::fprintf(stderr, "fatal-case %s: SURVIVED, expected abort\n",
-			             name);
-			return kSurvived;
-		}
-	}
-	std::fprintf(stderr, "fatal-case: no such case '%s'\n", name);
-	return kBadCase;
-}
-
-int runParent(const std::string& exe) {
-	int failures = 0;
-	for (const Case& c : kCases) {
-		const std::string cmd = "\"" + exe + "\" " + c.name;
-		const int rc = std::system(cmd.c_str());
-		const bool died = rc != 0 && rc != kSurvived && rc != kBadCase;
-		std::printf("  %-24s -> child exit %d (%s)\n", c.name, rc,
-		            died ? "aborted as expected" : "DID NOT ABORT");
-		if (!died) ++failures;
-	}
-	return failures == 0 ? 0 : 1;
+	check(returned, "zap doAttack returns true (headless final branch)");
+	check(expectedDmg >= 3 && expectedDmg <= 10,
+	      "the zap damage draw is in [3,10]");
+	checkEq(100 - enemy->HP, expectedDmg,
+	        "zap applies exactly the NormalIntRange(3,10) draw");
+	check(enemy->isAlive(), "high-HP enemy survives the zap");
+	check(dm->cooldown() == 1.0f, "zap spends TIME_TO_ZAP (1f)");
 }
 
 // ---------------------------------------------------------------------------
-// 8. Registry round-trip
+// 8. doAttack on a non-adjacent enemy the bolt cannot reach: melee fallback
+// ---------------------------------------------------------------------------
+
+void testDoAttackBlockedBolt() {
+	const auto level = openLevel();
+	const auto dm = spd::makeRef<mobs::DM100>();
+	dm->pos = 27;
+	const auto enemy = spd::makeRef<TestEnemy>();
+	enemy->pos = 30;
+	enemy->HP = 100;
+	enemy->HT = 100;
+	actors::Actor::add(enemy);
+
+	level->map[static_cast<size_t>(28)] = game::levels::Terrain::WALL;
+	level->buildFlagMaps();
+	check(!dm->canAttack(enemy.get()), "the wall blocks the bolt");
+
+	watabou::Random::pushGenerator(0x5eedb10c);
+	const bool returned = dm->doAttack(enemy.get());
+	watabou::Random::popGenerator();
+
+	check(returned, "blocked bolt falls back to Mob::doAttack (true)");
+	check(enemy->isAlive(), "melee hit leaves the high-HP enemy alive");
+	// TestEnemy's drRoll is Char's NormalIntRange(0,0) == 0, so the melee loss
+	// is exactly NormalIntRange(2,8).
+	check(enemy->HP >= 92 && enemy->HP <= 98,
+	      "melee fallback deals NormalIntRange(2,8)");
+	check(dm->cooldown() == 1.0f,
+	      "melee fallback spends attackDelay() (1f with no Adrenaline)");
+}
+
+// ---------------------------------------------------------------------------
+// 9. Registry round-trip
 // ---------------------------------------------------------------------------
 
 void testRegistryRoundTrip() {
@@ -370,22 +383,14 @@ void testRegistryRoundTrip() {
 
 }  // namespace
 
-int main(int argc, char** argv) {
-	if (argc > 1) return runChild(argv[1]);
-
+int main() {
 	testDefaults();
 	testDamageRoll();
 	testAttackSkillAndDrRoll();
 	testCanAttack();
 	testDoAttackAdjacent();
-
-	const std::string exe = selfExePath();
-	if (exe.empty()) {
-		std::fprintf(stderr, "FAIL: cannot locate this binary for re-exec\n");
-		return 1;
-	}
-	g_failures += runParent(exe);
-
+	testDoAttackZap();
+	testDoAttackBlockedBolt();
 	testRegistryRoundTrip();
 
 	std::printf("%d checks, %d failure(s)\n", g_checks, g_failures);
