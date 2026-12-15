@@ -138,6 +138,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Slime
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Snake
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Swarm
 //     com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal
 //     com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal$WarriorShield
 //     com.shatteredpixel.shatteredpixeldungeon.items.Gold
@@ -1409,11 +1410,6 @@ const bool kRegistered_0306 = spd::registerClassWithFactory(
 const bool kRegistered_0307 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Succubus",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Succubus"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Swarm (Swarm.java:40)
-const bool kRegistered_0308 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Swarm",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Swarm"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu (Tengu.java:85)
 const bool kRegistered_0309 = spd::registerClassWithFactory(
