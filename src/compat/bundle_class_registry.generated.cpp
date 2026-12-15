@@ -77,6 +77,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CounterBuff
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Daze
+//     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Doom
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Foresight
@@ -164,6 +165,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Spinner
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Swarm
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Thief
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Warlock
 //     com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal
 //     com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal$WarriorShield
 //     com.shatteredpixel.shatteredpixeldungeon.items.Gold
@@ -530,11 +532,6 @@ const bool kRegistered_0050 = spd::registerClassWithFactory(
 const bool kRegistered_0051 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo$RiposteTracker",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo$RiposteTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade (Degrade.java:30)
-const bool kRegistered_0057 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread (Dread.java:32)
 const bool kRegistered_0059 = spd::registerClassWithFactory(
@@ -1405,11 +1402,6 @@ const bool kRegistered_0316 = spd::registerClassWithFactory(
 const bool kRegistered_0318 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.TormentedSpirit",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.TormentedSpirit"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Warlock (Warlock.java:43)
-const bool kRegistered_0319 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Warlock",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Warlock"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Wraith (Wraith.java:40)
 const bool kRegistered_0320 = spd::registerClassWithFactory(
