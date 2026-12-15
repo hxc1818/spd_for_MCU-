@@ -32,6 +32,19 @@ const char* const kName =
 const char* const kRootsName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots";
 
+// Roots is named here only as a string (Buff::prolong takes the dotted name)
+// and through the compile-time Roots::DURATION, so this TU would otherwise
+// reference no out-of-line Roots symbol. A static library then drops
+// Roots.cpp.obj and its SPD_REGISTER_CLASS initializer never runs, which is
+// exactly the ClassNotFoundException the registry lookup throws. This
+// never-called thunk supplies the missing reference: constructing a Roots
+// names Roots::Roots(). The volatile read in affectChar() stops the optimiser
+// from discarding it -- [[maybe_unused]] alone, or even `(void)kLinkRoots`,
+// is dropped at -O2 (verified with clang -O2).
+spd::Ref<actors::buffs::Roots> (*volatile const kLinkRoots)() = []() {
+	return spd::makeRef<actors::buffs::Roots>();
+};
+
 // Java dereferences Dungeon.level directly (NPE when null). The port keeps
 // that failure loud instead of dereferencing a null Ref -- the same helper
 // Blob.cpp uses.
@@ -179,6 +192,10 @@ void Web::affectChar(Char& ch) {
 	}
 	buffs::Buff::prolong<buffs::Roots>(ch.shared_from_this(), kRootsName,
 	                                  buffs::Roots::DURATION);
+
+	// Linker anchor, not a call: see kLinkRoots. The volatile load is what
+	// keeps Roots.cpp.obj (and its registration) in the link.
+	(void)kLinkRoots;
 }
 
 // Java: @Override public void use( BlobEmitter emitter ) (:72-77).

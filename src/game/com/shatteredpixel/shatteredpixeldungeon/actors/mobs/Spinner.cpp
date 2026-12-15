@@ -260,11 +260,18 @@ int32_t Spinner::webPos() {
 		return -1;
 	}
 
+	// Java:
+	//   if (lastEnemyPos == enemy.pos)
+	//       b = new Ballistica( enemy.pos, pos, Ballistica.WONT_STOP );
+	//   else
+	//       b = new Ballistica( lastEnemyPos, enemy.pos, Ballistica.WONT_STOP );
+	// i.e. aim back at self when the enemy has not moved, otherwise in the
+	// direction the enemy is moving.
+	const bool enemyStatic = lastEnemyPos == enemy->pos;
 	mechanics::Ballistica b(
-		lastEnemyPos == enemy->pos ? enemy->pos : lastEnemyPos, enemy->pos,
+		enemyStatic ? enemy->pos : lastEnemyPos,
+		enemyStatic ? pos : enemy->pos,
 		mechanics::Ballistica::WONT_STOP);
-	// That ternary is Java's if/else: aim in the direction the enemy is
-	// moving, or between self and enemy if they aren't moving.
 
 	int32_t collisionIndex = 0;
 	for (int32_t i = 0; i < b.path.size(); i++) {
