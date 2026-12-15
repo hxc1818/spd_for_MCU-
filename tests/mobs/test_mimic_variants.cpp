@@ -310,9 +310,15 @@ void testCrystalStopHiding() {
 	}
 }
 
+// generatePrize() is protected (Java's override is protected too), so the
+// test drives it through a probe that re-exposes it publicly.
+struct ProbeCrystalMimic : mobs::CrystalMimic {
+	using mobs::CrystalMimic::generatePrize;
+};
+
 void testCrystalGeneratePrize() {
 	resetWorld();
-	const auto crystal = spd::makeRef<mobs::CrystalMimic>();
+	const auto crystal = spd::makeRef<ProbeCrystalMimic>();
 	crystal->items_.emplace();
 	const auto first = spd::makeRef<items::Gold>();
 	const auto second = spd::makeRef<items::Gold>();

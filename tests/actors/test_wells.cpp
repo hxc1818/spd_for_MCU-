@@ -195,12 +195,14 @@ class ProbeWaterOfHealth : public blobs::WaterOfHealth {
 public:
 	using blobs::WaterOfHealth::affectHero;
 	using blobs::WaterOfHealth::affectItem;
+	using blobs::Blob::off;
 };
 
 class ProbeWaterOfAwareness : public blobs::WaterOfAwareness {
 public:
 	using blobs::WaterOfAwareness::affectHero;
 	using blobs::WaterOfAwareness::affectItem;
+	using blobs::Blob::off;
 };
 
 // Dungeon.hero as a Char: HeroFixture's provider pattern.
@@ -430,8 +432,10 @@ void testWaterOfHealthAffectHero() {
 	check(!probe.affectHero(h), "a dead hero is not affected");
 
 	h->HP = 5;
-	const auto poison = std::make_shared<buffs::Poison>();
-	check(poison->attachTo(*h), "Poison attaches");
+	// Poison::attachTo keeps Java's quirk: without a sprite it returns false
+	// even though the buff attached (Poison.java:92-100). Use the factory the
+	// game code uses, then give the buff a duration.
+	buffs::Buff::affect<buffs::Poison>(h, kPoisonName)->set(5.0f);
 	check(h->buff(kPoisonName) != nullptr, "Poison is attached by name");
 
 	check(probe.affectHero(h), "a live hero is affected");
@@ -566,9 +570,9 @@ void checkBundleRoundTrip(const char* what) {
 }
 
 void testBundleRoundTrips() {
-	checkBundleRoundTrip<blobs::WaterOfHealth>(
+	checkBundleRoundTrip<ProbeWaterOfHealth>(
 		"WaterOfHealth round-trips through the Bundle");
-	checkBundleRoundTrip<blobs::WaterOfAwareness>(
+	checkBundleRoundTrip<ProbeWaterOfAwareness>(
 		"WaterOfAwareness round-trips through the Bundle");
 }
 

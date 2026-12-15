@@ -140,7 +140,7 @@ bool WaterOfHealth::affectHero(const spd::Ref<hero::Hero>& hero) {
 	// Java: hero.belongings.uncurseEquipped();
 	// Belongings::uncurseEquipped is not ported; its whole body is this
 	// delegation to the ported ScrollOfRemoveCurse::uncurse (Belongings.java).
-	scrolls::ScrollOfRemoveCurse::uncurse(
+	items::scrolls::ScrollOfRemoveCurse::uncurse(
 		hero.get(),
 		{hero->belongings.armor().get(), hero->belongings.weapon().get(),
 		 hero->belongings.artifact().get(), hero->belongings.misc().get(),
@@ -200,8 +200,8 @@ spd::Ref<items::Item> WaterOfHealth::affectItem(spd::Ref<items::Item> item,
 			"WaterOfHealth::affectItem: item is null (WaterOfHealth.java:91)");
 	}
 
-	if (scrolls::ScrollOfRemoveCurse::uncursable(*item)) {
-		if (scrolls::ScrollOfRemoveCurse::uncurse(nullptr, *item)) {
+	if (items::scrolls::ScrollOfRemoveCurse::uncursable(*item)) {
+		if (items::scrolls::ScrollOfRemoveCurse::uncurse(nullptr, *item)) {
 			// CellEmitter.get( pos ).start( ShadowParticle.UP, ... ) -- VFX.
 		}
 		// Sample.INSTANCE.play( Assets.Sounds.DRINK ) -- audio unported.

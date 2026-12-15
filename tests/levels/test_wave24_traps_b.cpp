@@ -84,6 +84,7 @@ namespace traps = levels::traps;
 namespace actors = spdn::actors;
 namespace mobs = actors::mobs;
 namespace blobs = actors::blobs;
+namespace items = spdn::items;
 
 const char* const kTrapName =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap";

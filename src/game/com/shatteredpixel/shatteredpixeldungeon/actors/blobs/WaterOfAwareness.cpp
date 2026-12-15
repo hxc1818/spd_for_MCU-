@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfIdentify.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -86,7 +87,10 @@ void observeBelongings(hero::Hero& h) {
 		b.secondWep()->identify();
 	}
 	if (b.armor() != nullptr) {
-		b.armor()->identify();
+		// Java: armor.identify() -- Item's final no-arg form. In C++
+		// Armor::identify(boolean) hides that overload, so call through the
+		// Item interface exactly like ScrollOfIdentify::IDItem.
+		static_cast<items::Item&>(*b.armor()).identify();
 	}
 	if (b.artifact() != nullptr) {
 		b.artifact()->identify();
@@ -188,7 +192,7 @@ spd::Ref<items::Item> WaterOfAwareness::affectItem(spd::Ref<items::Item> item,
 		return spd::Ref<items::Item>();
 	}
 
-	scrolls::ScrollOfIdentify::IDItem(*item);
+	items::scrolls::ScrollOfIdentify::IDItem(*item);
 
 	// Sample.INSTANCE.play( Assets.Sounds.DRINK ) -- audio is unported.
 	// emitter.parent.add( new Identification( tileCenterToWorld( pos ) ) ) --

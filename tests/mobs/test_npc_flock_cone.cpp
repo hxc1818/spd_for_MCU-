@@ -219,6 +219,9 @@ void testSheepInitializeAndSave() {
 
 	const int64_t seed = 0x5eed1234;
 	watabou::Random::pushGenerator(seed);
+	// Replay the single draw initialize() consumes, then take the draw after
+	// it: that is the value the replayed generator must produce next.
+	watabou::Random::Float();
 	const float nextExpected = watabou::Random::Float();
 	watabou::Random::popGenerator();
 
@@ -339,7 +342,8 @@ void testFlockTrapSkipsPitAndAssistsMob() {
 	trap->set(ratCell);
 	trap->activate();
 
-	checkEq(countSheep(level), 24, "pit and mob cells spawn no sheep");
+	// 25 cells in the radius-2 disc, minus the chasm and the rat's cell.
+	checkEq(countSheep(level), 23, "pit and mob cells spawn no sheep");
 	check(rat->buff("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
 	                "Trap$HazardAssistTracker") != nullptr,
 	      "a mob in the disc gets HazardAssistTracker");

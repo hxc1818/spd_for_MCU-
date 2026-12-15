@@ -215,7 +215,11 @@ void testPinCushion() {
 	checkInt(pin->getStuckItems().size(), 1, "the first missile sticks");
 
 	// A similar missile merges into the existing entry (same list size).
+	// MissileWeapon::isSimilar() also requires the same setID (Java
+	// MissileWeapon.java:188): missiles from one source stack share a set, so
+	// the second stone joins stone1's set instead of getting a fresh random id.
 	const auto stone2 = spd::makeRef<missiles::ThrowingStone>();
+	stone2->setID = stone1->setID;
 	pin->stick(stone2);
 	checkInt(pin->getStuckItems().size(), 1,
 	         "a similar missile merges in place");

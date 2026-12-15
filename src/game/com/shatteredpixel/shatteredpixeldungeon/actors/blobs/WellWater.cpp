@@ -214,7 +214,7 @@ void WellWater::affectCell(int32_t cell) {
 		// Java: (WellWater) Dungeon.level.blobs.get( waterClass ) -- a
 		// ClassCastException for a mismatched entry, kept loud instead of
 		// the UB a blind pointer cast would be.
-		if (!stored->isInstanceOf(kWellWaterName)) {
+		if (!stored->isInstanceOf(kName)) {
 			spd::throwJavaException(
 				"ClassCastException",
 				"WellWater::affectCell: %s is not a WellWater", waterName);
