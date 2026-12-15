@@ -49,8 +49,11 @@
 //     because a member named `items` would hide the `items` namespace.
 //   * Java's `Class mimicType` parameter becomes the dotted Java class name
 //     (nullptr = Java's null), exactly like Mob::loot and Wraith::spawnAt.
-//     Only Mimic itself is ported: GoldenMimic/CrystalMimic/EbonyMimic remain
-//     unported registry stubs and refuse here.
+//     Mimic, GoldenMimic and CrystalMimic are ported; EbonyMimic and any other
+//     Mimic subclass remain unported and refuse here.
+//   * stopHiding()/setLevel()/generatePrize() stay virtual so the subclasses'
+//     Java overrides dispatch, as they do in Java -- spawnAt() constructs a
+//     GoldenMimic and calls setLevel()/generatePrize() on the Mimic-typed Ref.
 //   * Java's private `level`/`stealthy` are exposed (level, stealthy_) for the
 //     unit test, like Wraith::level and Guard::chainsUsed. `stealthy` gets the
 //     trailing underscore because Java also has a method stealthy().
@@ -145,8 +148,9 @@ public:
 	// has no cause parameter in the port (Char.h documents the drop).
 	void die() override;
 
-	// Java: public void stopHiding() (:212-222)
-	void stopHiding();
+	// Java: public void stopHiding() (:212-222). Virtual: GoldenMimic and
+	// CrystalMimic override it and Mimic's own wakeups dispatch through it.
+	virtual void stopHiding();
 
 	// Java: public boolean stealthy() (:224-227)
 	bool stealthy();
@@ -166,8 +170,9 @@ public:
 	int32_t attackSkill(Char* target) override;
 
 	// Java: public void setLevel(int level) (:259-262). The parameter is
-	// renamed lvl so it cannot shadow the `level` field.
-	void setLevel(int32_t lvl);
+	// renamed lvl so it cannot shadow the `level` field. Virtual: GoldenMimic
+	// scales the level by 1.33 and spawnAt() dispatches on a Mimic Ref.
+	virtual void setLevel(int32_t lvl);
 
 	// Java: public void adjustStats(int level) (:264-269), same rename.
 	void adjustStats(int32_t lvl);
@@ -199,8 +204,9 @@ public:
 		std::initializer_list<spd::Ref<items::Item>> items);
 
 protected:
-	// Java: protected void generatePrize(boolean useDecks) (:332-359)
-	void generatePrize(bool useDecks);
+	// Java: protected void generatePrize(boolean useDecks) (:332-359).
+	// Virtual: GoldenMimic and CrystalMimic override it.
+	virtual void generatePrize(bool useDecks);
 
 private:
 	// Java: public static Mimic spawnAt(int pos, Class mimicType,
