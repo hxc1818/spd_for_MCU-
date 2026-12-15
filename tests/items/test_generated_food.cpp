@@ -1,7 +1,11 @@
-// Golden test for the generated food items
+// Golden test for the food items reached through the compatibility umbrella
 // (src/game/.../items/food/generated_food.generated.h).
 //
-// WHAT THIS PINS, for every generated food item:
+// The food family is fully hand-ported; the umbrella now forwards to the 11
+// hand-written headers and declares no classes itself. This test keeps the
+// Java golden valid:
+//
+// WHAT THIS PINS, for every golden food item:
 //   * registry resolution by JVM BINARY name -- the exact string a save file
 //     stores.
 //   * stackable/bones/unique from the Java initializer, the food value
@@ -13,7 +17,8 @@
 //     registry restores the class from __className.
 //   * the Food base's own data: stackable, bones, the Hunger magnitudes and
 //     value = 10 * quantity.
-//   * the generated header's class list equals the golden's.
+//   * the umbrella includes all 11 hand-ported food headers, and every class
+//     in the golden is among them.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -157,41 +162,41 @@ std::vector<Golden> loadGolden() {
     return out;
 }
 
-// The class list straight from the generated header, so "every generated
-// food" is the file's own definition, not a second hand-kept list.
-std::vector<std::string> generatedClassNames() {
+// The header list straight from the umbrella, so "every hand-ported food" is
+// the file's own definition, not a second hand-kept list.
+std::vector<std::string> umbrellaHeaderNames() {
     const std::string path = std::string(SPD_SOURCE_DIR) +
         "/src/game/com/shatteredpixel/shatteredpixeldungeon/items/food/"
         "generated_food.generated.h";
     std::istringstream in(readFile(path));
     std::vector<std::string> out;
     std::string line;
-    const std::string prefix = "class ";
-    const std::string marker = " : public Food {";
+    const std::string prefix = "#include \"";
+    const std::string suffix = ".h\"";
     while (std::getline(in, line)) {
         if (line.rfind(prefix, 0) != 0) continue;
-        const std::size_t pos = line.find(marker);
-        if (pos == std::string::npos) continue;
-        out.push_back(line.substr(prefix.size(), pos - prefix.size()));
+        const std::size_t end = line.rfind(suffix);
+        if (end == std::string::npos) continue;
+        const std::string inc = line.substr(prefix.size(), end - prefix.size());
+        const std::size_t slash = inc.rfind('/');
+        out.push_back(inc.substr(slash == std::string::npos ? 0 : slash + 1));
     }
     return out;
 }
 
-const char* const kFoodPackage =
-    "com.shatteredpixel.shatteredpixeldungeon.items.food.";
-
 void testGeneratedSetMatchesGolden(const std::vector<Golden>& golden) {
-    std::set<std::string> fromGolden;
-    for (const Golden& g : golden) fromGolden.insert(g.binary);
-
     std::set<std::string> fromHeader;
-    for (const std::string& name : generatedClassNames()) {
-        fromHeader.insert(kFoodPackage + name);
+    for (const std::string& name : umbrellaHeaderNames()) {
+        fromHeader.insert(name);
     }
-    checkEq(static_cast<long long>(fromHeader.size()), 4,
-            "generated header declares 4 food items");
-    check(fromGolden == fromHeader,
-          "golden set equals the generated header's class set");
+    checkEq(static_cast<long long>(fromHeader.size()), 11,
+            "umbrella includes 11 hand-ported food headers");
+    for (const Golden& g : golden) {
+        const std::size_t dot = g.binary.rfind('.');
+        const std::string simple = g.binary.substr(dot + 1);
+        check(fromHeader.count(simple) == 1,
+              simple + " from the golden is included by the umbrella");
+    }
 }
 
 void testFoodBase() {
