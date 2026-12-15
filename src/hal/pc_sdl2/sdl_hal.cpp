@@ -8,9 +8,11 @@
  * instead of crashing.
  */
 #include "hal/hal.h"
+#include "hal/pc_sdl2/audio_mix.h"
 
 #include <SDL.h>
 
+#include <mutex>
 #include <stdlib.h>
 #include <string.h>
 
@@ -252,10 +254,171 @@ void pump_events(void) {
  * Audio
  * ====================================================================== */
 
+// SEAM - sample ids. hal.h has no sample-loading entry point (nothing like
+// "load this wav under id N"), and this backend ships no sample bank: assets/
+// is empty and there is no PCM reachable from pc_sdl2. A sample id therefore
+// cannot be resolved to real audio, so every id is synthesised as a
+// deterministic 220 ms triangle-wave "blip": the pitch class is
+// kToneHz[id % kToneCount] and the HAL `pitch` argument scales it. The voice
+// pool, envelope, mixing, saturation and device path below are all real and
+// testable; when the asset pipeline grows a sample bank, replace only
+// start_voice()'s tone lookup (and add the loading call to hal.h) - the mixer
+// stays untouched.
+const int kToneCount = 16;
+const uint16_t kToneHz[kToneCount] = {
+	220, 247, 262, 294, 330, 349, 392, 440,
+	494, 523, 587, 659, 698, 784, 880, 988
+};
+
+// One-shot voice. `phase` is a 32-bit fixed-point accumulator; `remaining`
+// counts down to 0 over `length` frames, which is also the linear envelope.
+struct Voice {
+	int      active;
+	uint32_t serial;     // monotonically increasing; oldest voice is stolen
+	uint32_t phase;
+	uint32_t step;
+	int32_t  remaining;
+	int32_t  length;
+	float    gain;       // per-sample volume, 0..1
+};
+
+Voice g_voices[HAL_AUDIO_MAX_VOICES];
+uint32_t g_voice_serial = 0;
+
+// Guards every mixer field above plus the music stream, master state and the
+// device id. The SDL device is opened in QUEUE mode (no callback), so no SDL
+// audio thread ever touches this state; the lock exists only so two game-side
+// callers cannot race, and pump's hold time is one chunk mix + queue copy.
+std::mutex g_audio_lock;
+spd::hal::pc_audio::WavStream g_music;
+SDL_AudioDeviceID g_audio_dev = 0;
+int g_audio_dev_tried = 0;
 int g_audio_enabled = 1;
 float g_audio_volume = 1.0f;
-int g_audio_voices = 0;
-char g_music_path[512];
+
+// Stack-bounded mixing chunk: hal_audio_pump() may be asked for any frame
+// count, but it always mixes in pieces this large.
+const int kPumpChunkFrames = 512;
+// Backlog cap for the SDL queue, in bytes (~186 ms). Without it an uncapped
+// game loop feeds the queue faster than the device drains it and audio drifts
+// seconds behind the action. When the cap is hit the new chunk is dropped;
+// the device keeps playing what it already has.
+const Uint32 kMaxQueuedBytes = 4096 * (Uint32)sizeof(int16_t);
+
+// Open the SDL audio device on first use. Failure is not fatal: the mixer
+// still runs and hal_audio_pump() still returns real PCM, it just goes
+// nowhere (headless CI, no sound card).
+void ensure_audio_device(void) {
+	if (g_audio_dev || g_audio_dev_tried) return;
+	g_audio_dev_tried = 1;
+	if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
+		SDL_ClearError();
+		return;
+	}
+	SDL_AudioSpec want;
+	SDL_zero(want);
+	want.freq = HAL_AUDIO_RATE;
+	want.format = AUDIO_S16SYS;
+	want.channels = 1;
+	want.samples = 1024;
+	want.callback = nullptr;
+	want.userdata = nullptr;
+
+	SDL_AudioSpec have;
+	SDL_zero(have);
+	g_audio_dev = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
+	if (!g_audio_dev) return;
+	// The queued PCM is in the requested format, so an inexact device would
+	// play it at the wrong speed/pitch. Refuse it and stay silent instead.
+	if (have.freq != want.freq || have.format != want.format ||
+	    have.channels != 1) {
+		SDL_CloseAudioDevice(g_audio_dev);
+		g_audio_dev = 0;
+		return;
+	}
+	SDL_PauseAudioDevice(g_audio_dev, 0);
+}
+
+void stop_all_voices(void) {
+	memset(g_voices, 0, sizeof(g_voices));
+}
+
+int32_t start_voice(int32_t id, float vol, float pitch) {
+	if (!g_audio_enabled || !(g_audio_volume > 0.0f)) return HAL_ERR_UNSUPPORTED;
+	if (id < 0) return HAL_ERR_INVAL;
+	if (!(vol > 0.0f)) return HAL_ERR_INVAL;  // also rejects NaN
+	if (!(pitch > 0.0f)) pitch = 1.0f;         // also rejects NaN
+	if (pitch < 0.5f) pitch = 0.5f;
+	if (pitch > 2.0f) pitch = 2.0f;
+	if (vol > 1.0f) vol = 1.0f;
+
+	int slot = -1;
+	int oldest_slot = 0;
+	uint32_t oldest = 0xffffffffu;
+	for (int i = 0; i < HAL_AUDIO_MAX_VOICES; ++i) {
+		if (!g_voices[i].active) {
+			slot = i;
+			break;
+		}
+		if (g_voices[i].serial < oldest) {
+			oldest = g_voices[i].serial;
+			oldest_slot = i;
+		}
+	}
+	if (slot < 0) slot = oldest_slot;  // out of voices: steal the oldest
+
+	Voice& voice = g_voices[slot];
+	voice.active = 1;
+	voice.serial = ++g_voice_serial;
+	voice.phase = 0x40000000u;  // zero crossing: no click at the attack
+	voice.step = spd::hal::pc_audio::phase_increment(kToneHz[id % kToneCount],
+	                                                 pitch);
+	int32_t len = (int32_t)(0.22f * (float)HAL_AUDIO_RATE / pitch);
+	if (len < 256) len = 256;
+	if (len > HAL_AUDIO_RATE) len = HAL_AUDIO_RATE;
+	voice.length = len;
+	voice.remaining = len;
+	voice.gain = vol;
+	return slot;
+}
+
+void mix_voices(int32_t* acc, int frames) {
+	for (int vi = 0; vi < HAL_AUDIO_MAX_VOICES; ++vi) {
+		Voice& voice = g_voices[vi];
+		if (!voice.active) continue;
+		for (int f = 0; f < frames; ++f) {
+			const float env = (float)voice.remaining / (float)voice.length;
+			acc[f] += (int32_t)(
+			    (float)spd::hal::pc_audio::triangle_wave(voice.phase) *
+			    voice.gain * env);
+			voice.phase += voice.step;
+			if (--voice.remaining <= 0) {
+				voice.active = 0;
+				break;
+			}
+		}
+	}
+}
+
+// Mix one chunk at unity gain, then apply the master volume and saturate.
+// `frames` is at most kPumpChunkFrames.
+void render_chunk(int16_t* out, int frames) {
+	int32_t acc[kPumpChunkFrames];
+	memset(acc, 0, (size_t)frames * sizeof(int32_t));
+	mix_voices(acc, frames);
+	g_music.mix_into(acc, frames, 1.0f);
+	for (int i = 0; i < frames; ++i) {
+		out[i] = spd::hal::pc_audio::clamp16(
+		    (int32_t)((float)acc[i] * g_audio_volume));
+	}
+}
+
+void queue_chunk(const int16_t* pcm, int frames) {
+	if (!g_audio_dev) return;
+	const Uint32 bytes = (Uint32)((size_t)frames * sizeof(int16_t));
+	if (SDL_GetQueuedAudioSize(g_audio_dev) + bytes > kMaxQueuedBytes) return;
+	SDL_QueueAudio(g_audio_dev, pcm, bytes);
+}
 
 /* ======================================================================
  * Action names
@@ -539,49 +702,91 @@ uint64_t hal_time_ms(void) {
  * ====================================================================== */
 
 int32_t hal_audio_play_sample(int32_t id, float vol, float pitch) {
-	if (!g_audio_enabled || !(g_audio_volume > 0.0f)) return HAL_ERR_UNSUPPORTED;
-	if (id < 0) return HAL_ERR_INVAL;
-	if (!(vol > 0.0f)) return HAL_ERR_INVAL; /* also rejects NaN */
-	(void)pitch;
-	const int32_t handle = (int32_t)(g_audio_voices % HAL_AUDIO_MAX_VOICES);
-	g_audio_voices++;
-	return handle;
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	return start_voice(id, vol, pitch);
 }
 
+// Music formats: this decodes RIFF/WAVE only (PCM 8/16/24/32-bit or IEEE
+// float32, mono/stereo, any rate). The Java game ships OGG music, which this
+// backend cannot decode without SDL2_mixer / a codec -
+// hal_audio_music_stream_open() returns HAL_ERR_UNSUPPORTED for it, and the
+// noosa facade treats that as "not playing". Converting assets to WAV is the
+// supported path for now.
 int hal_audio_music_stream_open(const char* path) {
 	if (!path) return hal_audio_music_stop();
-	const size_t n = strlen(path);
-	if (n >= sizeof(g_music_path)) return HAL_ERR_INVAL;
-	memcpy(g_music_path, path, n + 1);
-	return HAL_OK;
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	return g_music.open(path);
 }
 
 int hal_audio_music_stop(void) {
-	g_music_path[0] = 0;
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	g_music.close();
 	return HAL_OK;
 }
 
 int hal_audio_pump(int16_t* out, int frames) {
 	if (!out || frames < 0) return HAL_ERR_INVAL;
-	/* No decoded sample data exists yet: always silence, never block. */
-	memset(out, 0, (size_t)frames * sizeof(int16_t));
+	if (frames == 0) return 0;
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	if (!g_audio_enabled) {
+		// Disabled = silent but still pumping (hal.h).
+		memset(out, 0, (size_t)frames * sizeof(int16_t));
+		return frames;
+	}
+	ensure_audio_device();
+
+	int16_t chunk[kPumpChunkFrames];
+	int done = 0;
+	while (done < frames) {
+		int n = frames - done;
+		if (n > kPumpChunkFrames) n = kPumpChunkFrames;
+		render_chunk(chunk, n);
+		queue_chunk(chunk, n);
+		memcpy(out + done, chunk, (size_t)n * sizeof(int16_t));
+		done += n;
+	}
 	return frames;
 }
 
-void hal_audio_set_enabled(int enabled) { g_audio_enabled = enabled ? 1 : 0; }
-int  hal_audio_enabled(void) { return g_audio_enabled; }
+void hal_audio_set_enabled(int enabled) {
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	g_audio_enabled = enabled ? 1 : 0;
+	if (!g_audio_enabled) {
+		stop_all_voices();
+		if (g_audio_dev) SDL_ClearQueuedAudio(g_audio_dev);
+	}
+}
+
+int hal_audio_enabled(void) {
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	return g_audio_enabled;
+}
 
 void hal_audio_set_volume(float vol) {
 	if (!(vol >= 0.0f)) vol = 0.0f; /* also clamps NaN */
 	if (vol > 1.0f) vol = 1.0f;
+	std::lock_guard<std::mutex> guard(g_audio_lock);
 	g_audio_volume = vol;
 }
-float hal_audio_volume(void) { return g_audio_volume; }
 
+float hal_audio_volume(void) {
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	return g_audio_volume;
+}
+
+// Idempotent: closes the device and stream, silences voices and leaves the
+// master switch off (hal_init_all() turns it back on).
 void hal_audio_shutdown(void) {
-	g_music_path[0] = 0;
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	g_music.close();
+	stop_all_voices();
+	g_voice_serial = 0;
 	g_audio_enabled = 0;
-	g_audio_voices = 0;
+	if (g_audio_dev) {
+		SDL_CloseAudioDevice(g_audio_dev);
+		g_audio_dev = 0;
+	}
+	g_audio_dev_tried = 0;
 }
 
 /* ======================================================================
