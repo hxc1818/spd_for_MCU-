@@ -47,7 +47,7 @@ bool Degrade::attachTo(Char& target) {
 	if (FlavourBuff::attachTo(target)) {
 		// The quickslot UI is unported; Item's ported body is a no-op.
 		items::Item::updateQuickslot();
-		if (target == Dungeon::hero.get()) {
+		if (&target == Dungeon::hero.get()) {
 			static_cast<hero::Hero&>(target).updateHT(false);
 		}
 		return true;
