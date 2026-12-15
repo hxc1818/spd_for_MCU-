@@ -1,13 +1,14 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`467e232` (2026-12-14), after Waves 5-15. The Playable Shell, the SDL2 PC
-Desktop HAL, and the hero starting loadout are in place. Read this first when
-resuming work.
+`9ff6ef9` (2026-12-14), after Waves 5-18. The Playable Shell, the SDL2 PC
+Desktop HAL, the hero starting loadout, the headless new-game flow, and the
+first Sewers/Prison mobs and level infrastructure are in place. Read this
+first when resuming work.
 
 ## Where things stand
 
-- **PC build and tests are green.** 109 ctest executables pass in both the
+- **PC build and tests are green.** 132 ctest executables pass in both the
   default build and `-fno-exceptions -fno-rtti` (`SPD_NO_EXCEPTIONS=ON`).
   `spd_pc` links `spd_game_main` and runs on the `pc_sdl2` HAL
   (SDL2 2.32.10 in `D:\temp\toolchain`).
@@ -16,9 +17,12 @@ resuming work.
   The C++ port is the deliverable.
 - `python tools/verify_all.py`: all 27 groups pass.
 - The generated artifacts are all up to date:
-  - class registry: 1103 restorable (909 stubs, 205 hand-registered), 1 alias
-  - explicit source list: 206 files (`cmake/spd_sources.cmake`)
+  - class registry: 1103 restorable (873 stubs, 242 hand-registered), 1 alias
+  - explicit source list: 225 files (`cmake/spd_sources.cmake`)
   - messages data: 4996 English entries
+- The six source-scanning static checks pass over 608 C/C++ files
+  (`check_includes`, `check_shadowing`, `check_alias_collision`,
+  `check_no_rtti`, `check_unconstrained_ctor`, `check_hash_comments`).
 
 ## What is ported (headless core)
 
@@ -26,11 +30,11 @@ resuming work.
 | --- | --- |
 | Compat | `Bundle` (save layer), `json`, `gzip`, `java_*` shims, `java_format` |
 | Utils | `Random`, `Graph`, `Signal`, `SparseArray`, `PathFinder`, `Rect`, `Point`, `BArray`, `Callback` |
-| Actors | `Actor` scheduler, `Char` + combat/DOT/shield, `Mob` + Gnoll/Crab, `Hero` core, `Belongings` skeleton |
+| Actors | `Actor` scheduler, `Char` + combat/DOT/shield, `Mob` + Rat/Gnoll/Crab/Snake/Albino/Slime/Swarm/CausticSlime/Skeleton/DM100/Thief/Guard, `Blob` base, `Hero` core, `Belongings` skeleton |
 | Buffs | `Buff`/`FlavourBuff`/`CounterBuff` + ~37 concrete buffs (`docs/BUFFS.md` has the inventory) |
 | Hero | `Talent` (160 constants + 32 nested classes), `ArmorAbility` base, `HeroAction`, `HeroClass`/`HeroSubClass`, `initHero()` for all six classes, `QuickSlot`, `SPDSettings` seam |
 | Items | `Item`, `Heap`, `EquipableItem`, `KindOfWeapon`, `Weapon`, `Armor`, `Plant`, `Potion`, `Scroll`, `Wand`, `Ring`, `Food`, `Gold`, `KindofMisc` + generated families, `Bag` + all four bag types, `Artifact`, `MissileWeapon`, starting gear |
-| Levels | `Level`, `Dungeon`, `LevelTransition`, `Terrain`, `Challenges`, `Room` family, all painters, `Patch`, `Generator`, `RegularLevel`, builders, connection rooms, `EntranceRoom`, `SpecialRoom`, `SecretRoom`, `ShopRoom` |
+| Levels | `Level`, `Dungeon`, `LevelTransition`, `Terrain`, `Challenges`, `Room` family, all painters, `Patch`, `Generator`, `RegularLevel`, builders, connection rooms, `EntranceRoom`, `SpecialRoom`, `SecretRoom`, `ShopRoom`, `SewerLevel`, `PrisonLevel`, `Trap` base |
 | Text | `Messages` with baked `.properties` data and a language seam |
 | Video | noosa core (`Game`, `Scene`, `Group`, `Camera`, `Visual`, `Image`, `Texture`, `Bitmap`, `Color`, `Renderer`) and input framework |
 | PC desktop | `pc_sdl2` SDL2 HAL (`src/hal/pc_sdl2/sdl_hal.cpp`), `src/main_pc.cpp`, `cmake/spd_pc.cmake` (`spd_pc` -> `spd_game_main`) |
@@ -59,14 +63,36 @@ resuming work.
 - **Tooling.** `tools/gen_items.py` was extended for `Potion` static helpers
   (11 potions generated); `tools/gen_rooms.py` was extended
   (`tools/test_gen_rooms.py`, 54 checks).
+- **Wave 16 - playable new game, mob death, Sewers mobs.** `Dungeon::newGame()`
+  installs a hero (through `HeroClass::initHero()`) and a depth-1
+  `RegularLevel`; `GameMain::wireDefaultScenes()` wires `TitleScene` PLAY to a
+  `GameScene` (`tests/scenes/test_new_game_flow.cpp`). On `pc_sdl2`,
+  `spd_pc.exe --selftest` exercises the HAL smoke path and
+  `spd_pc.exe --frames 2` runs two headless frames through `GameMain`.
+  `Mob::die`/loot and `Hero::damage` advanced (`tests/mobs/test_mob_die.cpp`),
+  and the Sewers roster covered `Rat`, `Gnoll`, `Crab`, `Snake`.
+- **Wave 17 - Sewers content and batch item generation.** `SewerLevel` landed
+  with the `Level.h` hooks virtualized for level subclasses, alongside the mobs
+  `Albino`, `Slime`, `Swarm`, and the `gen_items.py` batch expansion below.
+- **Wave 18 - Prison content and Trap/Blob bases.** `PrisonLevel`,
+  `CausticSlime` + the `Blob` base (`actors/blobs/Blob.{h,cpp}`), `Skeleton`,
+  the `Trap` base (`levels/traps/Trap.{h,cpp}`), `DM100`, `Thief`, and `Guard`.
+  `Mob::rollToDropLoot()` is now virtual so subclasses can override the loot
+  roll.
+- **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
+  `--all` over 11 committed families. The batch generated 22 classes - 7
+  missiles, 8 exotic potions, 7 exotic scrolls - with 3 new test suites
+  (`test_generated_missiles`, `test_generated_exotic_potions`,
+  `test_generated_exotic_scrolls`) and `tools/test_gen_items.py` (160 checks).
 
 ### Generated families (pilot-then-converter, see `docs/PORTING.md`)
 
 Converters live in `tools/` and are deterministic with `--check`:
-`gen_items.py` (melee weapons, armour, plants + nested seeds, potions including
-`Potion` static helpers, scrolls, wands, rings, food), `gen_rooms.py` (standard
-rooms, extended), `gen_class_registry.py`, `gen_source_list.py`,
-`bake_messages.py`.
+`gen_items.py` (11 families: melee weapons, armour, plants + nested seeds,
+potions including `Potion` static helpers, scrolls, wands, rings, food,
+missiles, exotic potions, exotic scrolls; pick one with `--family NAME` or
+check them all with `--all`), `gen_rooms.py` (standard rooms, extended),
+`gen_class_registry.py`, `gen_source_list.py`, `bake_messages.py`.
 Coverage report: `tools/item_conversion_report.txt`.
 
 ## What is not ported yet
@@ -79,14 +105,16 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   constants exist). `PixelScene`, `TitleScene`, the `GameScene` skeleton and
   basic `Window`/`Button`/`StyledButton`/`RedButton`/`Chrome` are now ported.
 - **Hero subclasses and abilities**: 19 concrete armour abilities, spells,
-  most talents' gameplay effects. `initHero()` is ported, but the interactive
-  new-game flow is not wired.
-- **Remaining content classes**: ~909 registry stubs - most items (remaining
-  artifacts, exotic potions/scrolls/brews/elixirs, remaining missiles), most
-  mobs, NPCs, quests, bosses, blobs, traps, most standard/special/secret room
-  variants, both `Hero`'s and `Mob`'s full death/loot paths,
-  `Journal`/`Badges`/`Notes`/`Catalog`, `GamesInProgress`, and the full
-  `SPDSettings` (only its quickslot seam is ported).
+  most talents' gameplay effects. `initHero()` and the new-game flow are
+  ported (`Dungeon::newGame()` + `TitleScene` PLAY), but the in-game loop is
+  still the `GameScene` skeleton.
+- **Remaining content classes**: ~873 registry stubs - most items (remaining
+  artifacts, brews/elixirs, remaining missiles, runestones, most wands/rings),
+  most mobs (Caves and later), NPCs, quests, bosses, every concrete `Blob` and
+  `Trap` subclass (only the bases are ported), most standard/special/secret room
+  variants, both `Hero`'s and `Mob`'s full death/loot paths, `Ballistica` full
+  trajectory, `Journal`/`Badges`/`Notes`/`Catalog`, `GamesInProgress`, and the
+  full `SPDSettings` (only its quickslot seam is ported).
 - **Audio**: stubbed behind the HAL.
 - **Assets**: no asset pipeline (`assets/generated` is ignored); image and
   sound ids are documented placeholders.
@@ -121,6 +149,8 @@ cmake --preset windows-ninja
 cmake --build build/windows-ninja --target spd_tests
 ctest --test-dir build/windows-ninja --output-on-failure
 cmake --build build/windows-ninja --target spd_pc   # SDL2 desktop binary
+build\windows-ninja\spd_pc.exe --selftest           # HAL smoke test
+build\windows-ninja\spd_pc.exe --frames 2           # two headless frames
 ```
 
 No-exceptions configuration:
@@ -141,13 +171,10 @@ After adding sources or registering classes, regenerate (never hand-edit):
 
 ## Suggested next steps
 
-1. **Mob combat completion** (`Mob::die`/loot, `Hero::damage`) and Sewers
-   mobs (`Rat`, `Snake`, `Gnoll`, `Crab`, etc.).
-2. **Wire the interactive new-game flow**: `TitleScene` ->
-   `HeroClass::initHero()` -> `RegularLevel` -> `GameScene` loop in the SDL2
-   window.
-3. **Extend `gen_rooms.py` / `gen_items.py` or port remaining rooms/items**
-   (exotic potions/scrolls, missiles, rings/artifacts) and the remaining
-   standard/special/secret rooms.
+1. **Concrete `Trap` / `Blob` subclasses** - batch/generator-friendly ones or
+   the core Sewer/Prison traps and blobs.
+2. **Caves and later mobs**, plus **Runestones**, **Wands**, and **Rings**.
+3. **`Ballistica` full trajectory** (only its collision constants exist
+   today), which also unblocks `Guard::chain()` and other projectile paths.
 
 Java reference tree (read-only): `E:\整合\项目\spn\shattered-pixel-dungeon`.
