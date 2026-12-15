@@ -1,0 +1,145 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown
+// (SPN v4.0.3), implementation. KingsCrown.h owns the port's scope and the
+// stub policy; the bodies cite the Java lines that could drift.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/KingsCrown.h"
+
+#include <cstring>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+
+namespace {
+
+const char* const kName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown";
+
+}  // namespace
+
+// Java's instance initializer (:48-54). `image = ItemSpriteSheet.CROWN` is an
+// unported asset id (the Dagger policy).
+KingsCrown::KingsCrown() {
+	defaultAction_ = spd::String(AC_WEAR);
+	unique = true;
+}
+
+// Java (:56-61).
+spd::ArrayList<spd::String> KingsCrown::actions(actors::hero::Hero* hero) {
+	spd::ArrayList<spd::String> actions = Item::actions(hero);
+	actions.add(spd::String(AC_WEAR));
+	return actions;
+}
+
+// Java (:63-78).
+void KingsCrown::execute(actors::hero::Hero* hero, const spd::String& action) {
+	Item::execute(hero, action);
+	if (action.equals(AC_WEAR)) {
+		curUser = hero;
+		if (hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"KingsCrown::execute(WEAR): hero is null (Java NPE'd at "
+				"hero.belongings, KingsCrown.java:71)");
+		}
+		if (hero->belongings.armor() != nullptr) {
+			// Java: GameScene.show(new WndChooseAbility(this,
+			// hero.belongings.armor(), hero)); -- the window drives
+			// upgradeArmor(); unported UI, refuses.
+			unportedMethod("KingsCrown::execute(WEAR)", "WndChooseAbility");
+		}
+		// Java: else GLog.w(Messages.get(this, "naked")); -- log only.
+	}
+}
+
+// Java (:80-83).
+bool KingsCrown::isUpgradable() {
+	return false;
+}
+
+// Java (:85-88).
+bool KingsCrown::isIdentified() {
+	return true;
+}
+
+// Java (:90-127).
+void KingsCrown::upgradeArmor(
+	actors::hero::Hero* hero, armor::Armor* armor,
+	const spd::Ref<actors::hero::abilities::ArmorAbility>& ability) {
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"KingsCrown::upgradeArmor: hero is null (Java NPE'd at "
+			"hero.belongings, KingsCrown.java:92)");
+	}
+
+	detach(&hero->belongings.backpack);
+	// Java: Catalog.countUse(getClass()); -- journal state, Catalog unported.
+
+	// Java: hero.sprite.emitter().burst( Speck.factory( Speck.CROWN), 12 );
+	// Particle VFX only.
+
+	hero->spend(actors::Actor::TICK);
+	hero->busy();
+
+	if (armor != nullptr) {
+		// Java: GLog.p(Messages.get(this, ability instanceof Ratmogrify ?
+		// "ratgraded" : "upgraded")); -- log only.
+		// Java: ClassArmor classArmor = ClassArmor.upgrade(hero, armor);
+		unportedMethod("KingsCrown::upgradeArmor", "ClassArmor");
+	}
+
+	hero->armorAbility = ability;
+	actors::hero::talent::initArmorTalents(*hero);
+
+	// Java: hero.sprite.operate(hero.pos); -- sprite.
+	//       Sample.INSTANCE.play(Assets.Sounds.MASTERY); -- audio.
+}
+
+// ---------------------------------------------------------------------------
+// -fno-rtti / Messages seams.
+// ---------------------------------------------------------------------------
+
+const char* KingsCrown::javaClassName() const {
+	return kName;
+}
+
+const messages::MessageClass* KingsCrown::staticMessageClass() {
+	static const messages::MessageClass kKingsCrownClass{
+		kName, Item::staticMessageClass()};
+	return &kKingsCrownClass;
+}
+
+const messages::MessageClass* KingsCrown::messageClass() const {
+	return staticMessageClass();
+}
+
+bool KingsCrown::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kName) == 0 ||
+	       Item::isInstanceOf(javaClassName);
+}
+
+// The registry drops its unportedClass() stub for this name when this
+// registration exists (tools/gen_class_registry.py).
+namespace {
+
+const bool kRegisteredKingsCrown = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown", KingsCrown);
+
+}  // namespace
+
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
