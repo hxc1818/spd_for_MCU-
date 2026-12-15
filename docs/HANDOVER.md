@@ -1,14 +1,15 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`9ff6ef9` (2026-12-14), after Waves 5-18. The Playable Shell, the SDL2 PC
-Desktop HAL, the hero starting loadout, the headless new-game flow, and the
-first Sewers/Prison mobs and level infrastructure are in place. Read this
-first when resuming work.
+`1a285b7` (2026-12-14), after Waves 5-20. The Playable Shell, the SDL2 PC
+Desktop HAL, the hero starting loadout, the headless new-game flow, the first
+Sewers/Prison/Caves mobs and level infrastructure, all five main dungeon
+region levels, and a full `Ballistica` raycast are in place. Read this first
+when resuming work.
 
 ## Where things stand
 
-- **PC build and tests are green.** 132 ctest executables pass in both the
+- **PC build and tests are green.** 147 ctest executables pass in both the
   default build and `-fno-exceptions -fno-rtti` (`SPD_NO_EXCEPTIONS=ON`).
   `spd_pc` links `spd_game_main` and runs on the `pc_sdl2` HAL
   (SDL2 2.32.10 in `D:\temp\toolchain`).
@@ -17,10 +18,10 @@ first when resuming work.
   The C++ port is the deliverable.
 - `python tools/verify_all.py`: all 27 groups pass.
 - The generated artifacts are all up to date:
-  - class registry: 1103 restorable (873 stubs, 242 hand-registered), 1 alias
-  - explicit source list: 225 files (`cmake/spd_sources.cmake`)
+  - class registry: 1103 restorable (833 stubs, 282 hand-registered), 1 alias
+  - explicit source list: 255 files (`cmake/spd_sources.cmake`)
   - messages data: 4996 English entries
-- The six source-scanning static checks pass over 608 C/C++ files
+- The six source-scanning static checks pass over 682 C/C++ files
   (`check_includes`, `check_shadowing`, `check_alias_collision`,
   `check_no_rtti`, `check_unconstrained_ctor`, `check_hash_comments`).
 
@@ -30,11 +31,12 @@ first when resuming work.
 | --- | --- |
 | Compat | `Bundle` (save layer), `json`, `gzip`, `java_*` shims, `java_format` |
 | Utils | `Random`, `Graph`, `Signal`, `SparseArray`, `PathFinder`, `Rect`, `Point`, `BArray`, `Callback` |
-| Actors | `Actor` scheduler, `Char` + combat/DOT/shield, `Mob` + Rat/Gnoll/Crab/Snake/Albino/Slime/Swarm/CausticSlime/Skeleton/DM100/Thief/Guard, `Blob` base, `Hero` core, `Belongings` skeleton |
-| Buffs | `Buff`/`FlavourBuff`/`CounterBuff` + ~37 concrete buffs (`docs/BUFFS.md` has the inventory) |
+| Mechanics | `Ballistica` (Bresenham raycast), `ShadowCaster` |
+| Actors | `Actor` scheduler, `Char` + combat/DOT/shield, `Mob` + Rat/Gnoll/Crab/Snake/Albino/Slime/Swarm/CausticSlime/Skeleton/DM100/DM200/DM201/Thief/Guard/Shaman (+`RedShaman`/`BlueShaman`/`PurpleShaman`)/Spinner/Bandit/Bat/Brute/ArmoredBrute, `Blob` base + `Fire`/`ToxicGas`/`ParalyticGas`/`Web`, `Hero` core, `Belongings` skeleton |
+| Buffs | `Buff`/`FlavourBuff`/`CounterBuff` + ~40 concrete buffs (`docs/BUFFS.md` has the inventory) |
 | Hero | `Talent` (160 constants + 32 nested classes), `ArmorAbility` base, `HeroAction`, `HeroClass`/`HeroSubClass`, `initHero()` for all six classes, `QuickSlot`, `SPDSettings` seam |
-| Items | `Item`, `Heap`, `EquipableItem`, `KindOfWeapon`, `Weapon`, `Armor`, `Plant`, `Potion`, `Scroll`, `Wand`, `Ring`, `Food`, `Gold`, `KindofMisc` + generated families, `Bag` + all four bag types, `Artifact`, `MissileWeapon`, starting gear |
-| Levels | `Level`, `Dungeon`, `LevelTransition`, `Terrain`, `Challenges`, `Room` family, all painters, `Patch`, `Generator`, `RegularLevel`, builders, connection rooms, `EntranceRoom`, `SpecialRoom`, `SecretRoom`, `ShopRoom`, `SewerLevel`, `PrisonLevel`, `Trap` base |
+| Items | `Item`, `Heap`, `EquipableItem`, `KindOfWeapon`, `Weapon`, `Armor`, `Plant`, `Potion`, `Scroll`, `Wand`, `Ring`, `Food`, `Gold`, `KindofMisc`, `Runestone`, `InventoryStone` + generated families, `Bag` + all four bag types, `Artifact`, `MissileWeapon`, starting gear |
+| Levels | `Level`, `Dungeon`, `LevelTransition`, `Terrain`, `Challenges`, `Room` family, all painters, `Patch`, `Generator`, `RegularLevel`, builders, connection rooms, `EntranceRoom`, `SpecialRoom`, `SecretRoom`, `ShopRoom`, `SewerLevel`, `PrisonLevel`, `CavesLevel`, `CityLevel`, `HallsLevel`, `Trap` base + 8 concrete traps (`AlarmTrap`, `GrippingTrap`, `OozeTrap`, `TeleportationTrap`, `WornDartTrap`, `PoisonDartTrap`, `ToxicTrap`, `BurningTrap`) |
 | Text | `Messages` with baked `.properties` data and a language seam |
 | Video | noosa core (`Game`, `Scene`, `Group`, `Camera`, `Visual`, `Image`, `Texture`, `Bitmap`, `Color`, `Renderer`) and input framework |
 | PC desktop | `pc_sdl2` SDL2 HAL (`src/hal/pc_sdl2/sdl_hal.cpp`), `src/main_pc.cpp`, `cmake/spd_pc.cmake` (`spd_pc` -> `spd_game_main`) |
@@ -79,19 +81,37 @@ first when resuming work.
   the `Trap` base (`levels/traps/Trap.{h,cpp}`), `DM100`, `Thief`, and `Guard`.
   `Mob::rollToDropLoot()` is now virtual so subclasses can override the loot
   roll.
+- **Wave 19 - `Ballistica`, blobs, traps, Caves.** Full `Ballistica`
+  Bresenham raycast (`mechanics/Ballistica.{h,cpp}`,
+  `tests/mechanics/test_ballistica.cpp`), the `Runestone` and
+  `InventoryStone` bases, core blobs (`Fire`, `ToxicGas`, `ParalyticGas`),
+  4 core traps (`AlarmTrap`, `GrippingTrap`, `OozeTrap`, `TeleportationTrap`),
+  Caves mobs (`Bandit`, `Bat`, `Brute`, `ArmoredBrute`), and `CavesLevel`.
+- **Wave 20 - stones family, City/Halls, full Caves roster.** `tools/gen_items.py`
+  grew `--family stones`, emitting 9 concrete `Runestone`/`InventoryStone`
+  subclasses (`items/stones/generated_stones.generated.{h,cpp}`,
+  `test_generated_stones.cpp`; `test_gen_items.py` is now 176 checks), plus the
+  elemental/status buffs `Blindness`, `Burning`, `Frost`, 4 more traps
+  (`WornDartTrap`, `PoisonDartTrap`, `ToxicTrap`, `BurningTrap`), `DM100` and
+  `Guard` wired to live `Ballistica` trajectories, the complete Caves mob
+  roster (`DM200`, `DM201`, `Shaman` with `RedShaman`/`BlueShaman`/
+  `PurpleShaman`, `Web` blob + `Spinner`), and `CityLevel` + `HallsLevel` -
+  completing all 5 main dungeon region levels (`SewerLevel`, `PrisonLevel`,
+  `CavesLevel`, `CityLevel`, `HallsLevel`).
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
-  `--all` over 11 committed families. The batch generated 22 classes - 7
-  missiles, 8 exotic potions, 7 exotic scrolls - with 3 new test suites
-  (`test_generated_missiles`, `test_generated_exotic_potions`,
-  `test_generated_exotic_scrolls`) and `tools/test_gen_items.py` (160 checks).
+  `--all` over the committed families (12 today). The Wave 18 batch generated
+  22 classes - 7 missiles, 8 exotic potions, 7 exotic scrolls - with 3 new
+  test suites (`test_generated_missiles`, `test_generated_exotic_potions`,
+  `test_generated_exotic_scrolls`) and `tools/test_gen_items.py` (160 checks
+  then; 176 after the Wave 20 stones family).
 
 ### Generated families (pilot-then-converter, see `docs/PORTING.md`)
 
 Converters live in `tools/` and are deterministic with `--check`:
-`gen_items.py` (11 families: melee weapons, armour, plants + nested seeds,
+`gen_items.py` (12 families: melee weapons, armour, plants + nested seeds,
 potions including `Potion` static helpers, scrolls, wands, rings, food,
-missiles, exotic potions, exotic scrolls; pick one with `--family NAME` or
-check them all with `--all`), `gen_rooms.py` (standard rooms, extended),
+missiles, exotic potions, exotic scrolls, stones; pick one with `--family NAME`
+or check them all with `--all`), `gen_rooms.py` (standard rooms, extended),
 `gen_class_registry.py`, `gen_source_list.py`, `bake_messages.py`.
 Coverage report: `tools/item_conversion_report.txt`.
 
@@ -108,13 +128,16 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   most talents' gameplay effects. `initHero()` and the new-game flow are
   ported (`Dungeon::newGame()` + `TitleScene` PLAY), but the in-game loop is
   still the `GameScene` skeleton.
-- **Remaining content classes**: ~873 registry stubs - most items (remaining
-  artifacts, brews/elixirs, remaining missiles, runestones, most wands/rings),
-  most mobs (Caves and later), NPCs, quests, bosses, every concrete `Blob` and
-  `Trap` subclass (only the bases are ported), most standard/special/secret room
-  variants, both `Hero`'s and `Mob`'s full death/loot paths, `Ballistica` full
-  trajectory, `Journal`/`Badges`/`Notes`/`Catalog`, `GamesInProgress`, and the
-  full `SPDSettings` (only its quickslot seam is ported).
+- **Remaining content classes**: ~833 registry stubs - most items (remaining
+  artifacts, brews/elixirs, remaining missiles, remaining runestones, most
+  wands/rings), most mobs (City/Halls and later), NPCs, quests, bosses,
+  remaining concrete `Blob` (`CorrosiveGas`) and `Trap` subclasses, most
+  standard/special/secret room variants, both `Hero`'s and `Mob`'s full
+  death/loot paths, `Journal`/`Badges`/`Notes`/`Catalog`, `GamesInProgress`,
+  and the full `SPDSettings` (only its quickslot seam is ported).
+- **Blob persistence and cell flags**: `Level::storeInBundle(blobs)` and
+  `restoreFromBundle(blobs)` are loud stubs, and `Level::buildFlagMaps()`
+  still calls `unportedMethod("Blob::onBuildFlagMaps()")` for blobs.
 - **Audio**: stubbed behind the HAL.
 - **Assets**: no asset pipeline (`assets/generated` is ignored); image and
   sound ids are documented placeholders.
@@ -171,10 +194,13 @@ After adding sources or registering classes, regenerate (never hand-edit):
 
 ## Suggested next steps
 
-1. **Concrete `Trap` / `Blob` subclasses** - batch/generator-friendly ones or
-   the core Sewer/Prison traps and blobs.
-2. **Caves and later mobs**, plus **Runestones**, **Wands**, and **Rings**.
-3. **`Ballistica` full trajectory** (only its collision constants exist
-   today), which also unblocks `Guard::chain()` and other projectile paths.
+1. **Remaining Buffs/Blobs** - the rest of the concrete buffs and blobs
+   (`CorrosiveGas`), then `Level.cpp` blob cell-flag wiring
+   (`Blob::onBuildFlagMaps`) once the flags are ready.
+2. **City/Halls mobs** - `Elemental`, `Monk`, `Warlock`, `Ghoul`, `Golem`,
+   `Succubus`, `EvilEye`, `Scorpio`, `RipperDemon`.
+3. **Bosses**, then **concrete Wands/Rings/Artifacts/Quests**.
+4. **Full HUD/sprite rendering layer** - sprites, particles, and gameplay HUD
+   panes (see the not-ported list above).
 
 Java reference tree (read-only): `E:\整合\项目\spn\shattered-pixel-dungeon`.
