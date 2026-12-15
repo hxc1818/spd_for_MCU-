@@ -163,6 +163,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul$GhoulLifeLink
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Golem
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Guard
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Monk
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Monk$Focus
@@ -1228,11 +1229,6 @@ const bool kRegistered_0276 = spd::registerClassWithFactory(
 const bool kRegistered_0277 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GoldenMimic",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GoldenMimic"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Golem (Golem.java:41)
-const bool kRegistered_0278 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Golem",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Golem"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo (Goo.java:51)
 const bool kRegistered_0279 = spd::registerClassWithFactory(
