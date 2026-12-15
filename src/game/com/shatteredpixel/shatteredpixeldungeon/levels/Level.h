@@ -152,6 +152,8 @@ class Trap;
 
 namespace levels {
 
+class RegularLevel;
+
 class Level : public spd::Bundlable {
 public:
 	// Java: public static enum Feeling { NONE, CHASM, WATER, GRASS, DARK,
@@ -295,6 +297,11 @@ public:
 	// ------------------------------------------------------ subclass hooks
 	// Java: abstract protected boolean build(); (:533)
 	virtual bool build() = 0;
+
+	// SEAM for `Dungeon.level instanceof RegularLevel` (RockfallTrap.java:65).
+	// -fno-rtti has no downcast; RegularLevel overrides this to return itself,
+	// exactly like Char::asHero(). nullptr is "not a RegularLevel".
+	virtual RegularLevel* asRegularLevel() { return nullptr; }
 
 	// Java: public Mob createMob() (:537-543). Aborts: MobSpawner and Mob are
 	// unported.
