@@ -82,11 +82,14 @@ protected:
 	// The registry entry is the port's Class (compat/Bundle.h).
 	const spd::Class* preferredBag = nullptr;
 
+	// Java: GameScene.selectItem(itemSelector). The hook replaces the UI.
+	// Protected because Java's itemSelector field is protected: a sibling
+	// spell (Recycle) reopens another instance's selector.
+	void selectItem();
+
+private:
 	// Java (:30-32): private String inventoryTitle().
 	spd::String inventoryTitle();
-
-	// Java: GameScene.selectItem(itemSelector). The hook replaces the UI.
-	void selectItem();
 };
 
 }  // namespace spells
