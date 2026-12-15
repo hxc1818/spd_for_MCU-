@@ -110,8 +110,8 @@ int main() {
 
 	checkEq(film.texWidth(), 70, "film keeps the texture width");
 	checkEq(film.texHeight(), 14, "film keeps the texture height");
-	checkNear(film.width(0), 7.0f / 70.0f, "frame width is 7 texels");
-	checkNear(film.height(0), 7.0f / 14.0f, "frame height is 7 texels");
+	checkNear(film.width(0), 7.0f, "frame width is 7 texels");
+	checkNear(film.height(0), 7.0f, "frame height is 7 texels");
 
 	checkNear(speck.origin.x, 3.5f, "origin x = SIZE / 2");
 	checkNear(speck.origin.y, 3.5f, "origin y = SIZE / 2");

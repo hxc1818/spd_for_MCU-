@@ -4,11 +4,14 @@
 //  1. Every BannerSprites::Type returns a non-null Image over the supplied
 //     banners texture.
 //  2. The Image frame is exactly Java's uvRect for that Type (normalised by
-//     the texture size), and the derived width/height are the texel sizes.
+//     the texture size), and the derived width/height are the texel sizes to
+//     within the float32 round-trip error.
 //  3. The UV rects are texture-size independent: a twice-as-large texture
 //     produces half-sized normalised UVs but the same texel rectangle.
 
+#include <cmath>
 #include <cstdio>
+#include <limits>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BannerSprites.h"
 #include "game/com/watabou/noosa/Bitmap.h"
@@ -35,11 +38,26 @@ void check(bool ok, const char* what) {
 	}
 }
 
+// The frame is stored as normalised UVs (texel / texture size) and the image
+// width/height are derived back from it by multiplying by the texture size
+// (Image::frame), so the round trip is only exact to a few float32 ULPs --
+// Java's SmartTexture.uvRect + Image.frame( RectF ) has the identical error.
+// An absolute epsilon is the wrong tolerance: GAME_OVER's 35 texels on the
+// 225px atlas lands ~3 ULPs above 35.0f. Allow a small ULP window instead.
+bool withinUlps(float got, float want, int ulps) {
+	if (got == want) return true;
+	float lo = want;
+	float hi = want;
+	for (int i = 0; i < ulps; ++i) {
+		lo = std::nextafter(lo, -std::numeric_limits<float>::infinity());
+		hi = std::nextafter(hi, std::numeric_limits<float>::infinity());
+	}
+	return got >= lo && got <= hi;
+}
+
 void checkNear(float got, float want, const char* what) {
 	++g_checks;
-	const float diff = got - want;
-	const float dist = diff < 0.0f ? -diff : diff;
-	if (dist > 1e-5f) {
+	if (!withinUlps(got, want, 8)) {
 		std::fprintf(stderr, "FAIL: %s (got %f, want %f)\n", what,
 		             static_cast<double>(got), static_cast<double>(want));
 		++g_failures;

@@ -291,11 +291,13 @@ int main() {
 		remap(terrain, *level);
 		checkEqInt(terrain.dataAt(24), DungeonTileSheet::RAISED_DOOR,
 		           "door: raised");
-		level->map[31] = Terrain::WALL;
+		// Java passes map[pos - mapWidth], the cell ABOVE, as
+		// getRaisedDoorTile's `below`, so a wall above makes the door sideways.
+		level->map[17] = Terrain::WALL;
 		remap(terrain, *level);
 		checkEqInt(terrain.dataAt(24), DungeonTileSheet::RAISED_DOOR_SIDEWAYS,
-		           "door: a wall below is sideways");
-		level->map[31] = Terrain::EMPTY;
+		           "door: a wall above is sideways");
+		level->map[17] = Terrain::EMPTY;
 		level->map[24] = Terrain::OPEN_DOOR;
 		remap(terrain, *level);
 		checkEqInt(terrain.dataAt(24), DungeonTileSheet::RAISED_DOOR_OPEN,
