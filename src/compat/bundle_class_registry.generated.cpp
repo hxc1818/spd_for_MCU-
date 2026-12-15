@@ -273,6 +273,8 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingStone
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident
 //     com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel
+//     com.shatteredpixel.shatteredpixeldungeon.levels.CityLevel
+//     com.shatteredpixel.shatteredpixeldungeon.levels.HallsLevel
 //     com.shatteredpixel.shatteredpixeldungeon.levels.PrisonLevel
 //     com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room$Door
@@ -3376,11 +3378,6 @@ const bool kRegistered_0814 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel$CustomWallVisuals",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel$CustomWallVisuals"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.CityLevel (CityLevel.java:71)
-const bool kRegistered_0815 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.CityLevel",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.CityLevel"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.DeadEndLevel (DeadEndLevel.java:37)
 const bool kRegistered_0816 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.DeadEndLevel",
@@ -3400,11 +3397,6 @@ const bool kRegistered_0818 = spd::registerClassWithFactory(
 const bool kRegistered_0819 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel$CenterPieceWalls",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel$CenterPieceWalls"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.HallsLevel (HallsLevel.java:62)
-const bool kRegistered_0820 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.HallsLevel",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.HallsLevel"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.LastLevel (LastLevel.java:45)
 const bool kRegistered_0821 = spd::registerClassWithFactory(
