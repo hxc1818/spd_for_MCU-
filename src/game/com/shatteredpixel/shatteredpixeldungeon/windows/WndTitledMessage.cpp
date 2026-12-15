@@ -76,7 +76,10 @@ WndTitledMessage::WndTitledMessage(
 		textBlock->maxWidth(wrapWidth(*textBlock, widthPx));
 	}
 
-	bringToFront(titlebar.get());
+	// Java calls bringToFront(titlebar) so the title draws over the message.
+	// Here they never overlap (the message starts below the title bar), and
+	// reordering would move the title bar after the message block, so the
+	// add() order is kept.
 
 	resize(widthPx,
 	       static_cast<int>(textBlock->y + textBlock->heightScaled()) + 2);
