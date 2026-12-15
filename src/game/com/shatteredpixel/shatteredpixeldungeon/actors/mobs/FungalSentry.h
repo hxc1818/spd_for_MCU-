@@ -23,7 +23,9 @@
 //
 // SEAMS / LIMITATIONS:
 //   * getCloser()/getFurther() are C++ SHADOWS, not overrides: frozen Mob.h
-//     declares both non-virtual (the same divergence as Mob::fixTime).
+//     declares both non-virtual (the same divergence as Mob::fixTime). The
+//     Waiting state therefore inlines Java's continueWandering() with
+//     getCloser() == false instead of reaching the shadow through the AI.
 //   * attackProc needs a Ref<Char> for Buff::affect. A null enemy is Java's
 //     NPE; an enemy with no shared owner is outside the port's ownership
 //     contract and refuses loudly (Spinner::attackProc's rule).

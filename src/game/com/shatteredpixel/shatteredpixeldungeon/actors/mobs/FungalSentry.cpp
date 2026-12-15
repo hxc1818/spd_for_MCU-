@@ -166,7 +166,15 @@ bool FungalSentry::Waiting::act(bool enemyInFOV, bool justAlerted) {
 	if (enemyInFOV) {
 		return noticeEnemy();
 	}
-	return continueWandering();
+	// Java: return continueWandering(); -- with getCloser() overridden to
+	// false (this mob never moves). Frozen Mob.h declares getCloser()
+	// non-virtual, so Mob::Wandering would call the base and move the
+	// sentry; the exact consequence of Java's override is inlined here:
+	// continueWandering() with getCloser() == false.
+	sentry_.enemySeen = false;
+	sentry_.target = randomDestination();
+	sentry_.spend(Actor::TICK);
+	return true;
 }
 
 bool FungalSentry::Waiting::noticeEnemy() {

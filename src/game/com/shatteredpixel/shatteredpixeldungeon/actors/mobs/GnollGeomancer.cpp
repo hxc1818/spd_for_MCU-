@@ -229,6 +229,15 @@ bool GnollGeomancer::act() {
 		int i = 0;
 		for (const spd::Ref<Mob>& m : level.mobs) {
 			if (isA(m.get(), kGnollSapper)) {
+				if (static_cast<std::size_t>(i) >= sapperSpawns->size()) {
+					// Java's int[3] would throw AIOOBE for a shorter
+					// restored array.
+					spd::throwJavaException(
+						"ArrayIndexOutOfBoundsException",
+						"GnollGeomancer::act(): sapper slot %d outside the "
+						"%d-entry array (GnollGeomancer.java:106)",
+						i, static_cast<int>(sapperSpawns->size()));
+				}
 				(*sapperSpawns)[static_cast<std::size_t>(i)] =
 					static_cast<GnollSapper&>(*m).spawnPos;
 				i++;
@@ -833,6 +842,16 @@ bool GnollGeomancer::Hunting::act(bool enemyInFOV, bool justAlerted) {
 						"NullPointerException",
 						"GnollGeomancer$Hunting::act(): sourcePos is null "
 						"(GnollGeomancer.java:624)");
+				}
+				if (static_cast<std::size_t>(i) >=
+				    self.throwingRocksFromPos->size()) {
+					// Java's int[3] would throw AIOOBE for a negative
+					// curbracket (i reaches 3).
+					spd::throwJavaException(
+						"ArrayIndexOutOfBoundsException",
+						"GnollGeomancer$Hunting::act(): rock slot %d outside "
+						"the 3-entry array (GnollGeomancer.java:624)",
+						i);
 				}
 				(*self.throwingRocksFromPos)[static_cast<std::size_t>(i)] =
 					*aim->sourcePos;

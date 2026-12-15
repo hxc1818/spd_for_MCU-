@@ -22,6 +22,9 @@
 // SEAMS / LIMITATIONS:
 //   * stealthy() is a C++ SHADOW, not an override: frozen Mimic.h declares it
 //     non-virtual (Mimic::stealthy()).
+//   * Mimic::spawnAt(int, const char*, ...) still refuses this type: it was
+//     written before EbonyMimic was ported and Mimic.cpp is not owned by this
+//     batch. Direct construction and the class registry work.
 //   * generatePrize() runs the real Generator draw; the final item effects go
 //     through the ported Item/Weapon/Armor APIs.
 #pragma once
