@@ -171,6 +171,37 @@ void checkRegistered(const char* name) {
 	      std::string(name) + ": factory builds the class");
 }
 
+// Bundle round trip for a Room: geometry (and SpecialRoom's entrance key,
+// when present) survives store -> restore into a fresh object.
+template <class T>
+void checkRoomBundleRoundTrip(const char* what) {
+	T room;
+	room.set(1, 2, 6, 7);
+	spd::Bundle bundle;
+	room.storeInBundle(bundle);
+	T restored;
+	restored.restoreFromBundle(bundle);
+	checkEq(restored.left, 1, std::string(what) + ": left round-trip");
+	checkEq(restored.top, 2, std::string(what) + ": top round-trip");
+	checkEq(restored.right, 6, std::string(what) + ": right round-trip");
+	checkEq(restored.bottom, 7, std::string(what) + ": bottom round-trip");
+}
+
+// Same for a CustomTilemap (the nested RatKingRoom classes).
+template <class T>
+void checkTilemapBundleRoundTrip(const char* what) {
+	T tilemap;
+	tilemap.setRect(3, 4, 5, 6);
+	spd::Bundle bundle;
+	tilemap.storeInBundle(bundle);
+	T restored;
+	restored.restoreFromBundle(bundle);
+	checkEq(restored.tileX, 3, std::string(what) + ": tileX round-trip");
+	checkEq(restored.tileY, 4, std::string(what) + ": tileY round-trip");
+	checkEq(restored.tileW, 5, std::string(what) + ": tileW round-trip");
+	checkEq(restored.tileH, 6, std::string(what) + ": tileH round-trip");
+}
+
 // -------------------------------------------------------------- the tests
 
 void testIdentities() {
@@ -226,6 +257,32 @@ void testSizes() {
 	checkSize<secret::SecretRunestoneRoom>(5, 10, 5, 10, "SecretRunestoneRoom");
 	checkSize<secret::SecretSummoningRoom>(5, 8, 5, 8, "SecretSummoningRoom");
 	checkSize<secret::SecretWellRoom>(5, 10, 5, 10, "SecretWellRoom");
+}
+
+void testBundleRoundTrips() {
+	checkRoomBundleRoundTrip<secret::RatKingRoom>("RatKingRoom");
+	checkRoomBundleRoundTrip<secret::SecretArtilleryRoom>("SecretArtilleryRoom");
+	checkRoomBundleRoundTrip<secret::SecretChestChasmRoom>(
+		"SecretChestChasmRoom");
+	checkRoomBundleRoundTrip<secret::SecretGardenRoom>("SecretGardenRoom");
+	checkRoomBundleRoundTrip<secret::SecretHoardRoom>("SecretHoardRoom");
+	checkRoomBundleRoundTrip<secret::SecretHoneypotRoom>("SecretHoneypotRoom");
+	checkRoomBundleRoundTrip<secret::SecretLaboratoryRoom>(
+		"SecretLaboratoryRoom");
+	checkRoomBundleRoundTrip<secret::SecretLarderRoom>("SecretLarderRoom");
+	checkRoomBundleRoundTrip<secret::SecretLibraryRoom>("SecretLibraryRoom");
+	checkRoomBundleRoundTrip<secret::SecretMazeRoom>("SecretMazeRoom");
+	checkRoomBundleRoundTrip<secret::SecretRunestoneRoom>("SecretRunestoneRoom");
+	checkRoomBundleRoundTrip<secret::SecretSummoningRoom>(
+		"SecretSummoningRoom");
+	checkRoomBundleRoundTrip<secret::SecretWellRoom>("SecretWellRoom");
+
+	checkTilemapBundleRoundTrip<secret::RatKingRoom::RatKingRoomDeco>(
+		"RatKingRoomDeco");
+	checkTilemapBundleRoundTrip<secret::RatKingRoom::RatKingStatues>(
+		"RatKingStatues");
+	checkTilemapBundleRoundTrip<secret::RatKingRoom::StatueOverhang>(
+		"StatueOverhang");
 }
 
 void testCanPlaceOverrides() {
@@ -306,15 +363,6 @@ void testNestedRatKingTilemaps() {
 	check(std::strcmp(deco.javaClassName(), kNestedDecoName) == 0,
 	      "deco javaClassName");
 
-	spd::Bundle bundle;
-	deco.storeInBundle(bundle);
-	secret::RatKingRoom::RatKingRoomDeco restored;
-	restored.restoreFromBundle(bundle);
-	checkEq(restored.tileX, 3, "deco tileX round-trip");
-	checkEq(restored.tileY, 4, "deco tileY round-trip");
-	checkEq(restored.tileW, 5, "deco tileW round-trip");
-	checkEq(restored.tileH, 6, "deco tileH round-trip");
-
 	secret::RatKingRoom::RatKingStatues statues;
 	check(std::strcmp(statues.javaClassName(), kNestedStatuesName) == 0,
 	      "statues javaClassName");
@@ -348,6 +396,71 @@ void testNestedRatKingTilemaps() {
 	spdn::Dungeon::level = oldLevel;
 }
 
+// ---------------------------------------------------------------------------
+// Exact registry literals.
+//
+// Both the generated table and the SPD_REGISTER_CLASS entries run at
+// static-init time, and registration order between translation units is
+// unspecified, so the shared registry cannot pin a literal deterministically.
+// Clearing it first and re-registering from the literals below does: each
+// literal must be unique and its factory must build a class that reports the
+// same name.
+// ---------------------------------------------------------------------------
+
+template <class T>
+void registerLiteral(const char* name) {
+	check(spd::registerClassWithFactory(
+	          name, []() -> spd::Bundlable* { return new T(); }),
+	      std::string(name) + ": literal registers");
+}
+
+void checkLiteralFactory(const char* name) {
+	const spd::Class* const cls = spd::findClass(name);
+	check(cls != nullptr, std::string(name) + ": literal resolves");
+	if (cls == nullptr) return;
+	const spd::Ref<spd::Bundlable> built(cls->factory());
+	check(built != nullptr && std::strcmp(built->javaClassName(), name) == 0,
+	      std::string(name) + ": literal factory builds the class");
+}
+
+void testRegistryLiterals() {
+	spd::clearClassRegistryForTest();
+
+	registerLiteral<secret::RatKingRoom>(kRatKingName);
+	registerLiteral<secret::SecretArtilleryRoom>(kArtilleryName);
+	registerLiteral<secret::SecretChestChasmRoom>(kChestChasmName);
+	registerLiteral<secret::SecretGardenRoom>(kGardenName);
+	registerLiteral<secret::SecretHoardRoom>(kHoardName);
+	registerLiteral<secret::SecretHoneypotRoom>(kHoneypotName);
+	registerLiteral<secret::SecretLaboratoryRoom>(kLaboratoryName);
+	registerLiteral<secret::SecretLarderRoom>(kLarderName);
+	registerLiteral<secret::SecretLibraryRoom>(kLibraryName);
+	registerLiteral<secret::SecretMazeRoom>(kMazeName);
+	registerLiteral<secret::SecretRunestoneRoom>(kRunestoneName);
+	registerLiteral<secret::SecretSummoningRoom>(kSummoningName);
+	registerLiteral<secret::SecretWellRoom>(kWellName);
+	registerLiteral<secret::RatKingRoom::RatKingRoomDeco>(kNestedDecoName);
+	registerLiteral<secret::RatKingRoom::RatKingStatues>(kNestedStatuesName);
+	registerLiteral<secret::RatKingRoom::StatueOverhang>(kNestedOverhangName);
+
+	checkLiteralFactory(kRatKingName);
+	checkLiteralFactory(kArtilleryName);
+	checkLiteralFactory(kChestChasmName);
+	checkLiteralFactory(kGardenName);
+	checkLiteralFactory(kHoardName);
+	checkLiteralFactory(kHoneypotName);
+	checkLiteralFactory(kLaboratoryName);
+	checkLiteralFactory(kLarderName);
+	checkLiteralFactory(kLibraryName);
+	checkLiteralFactory(kMazeName);
+	checkLiteralFactory(kRunestoneName);
+	checkLiteralFactory(kSummoningName);
+	checkLiteralFactory(kWellName);
+	checkLiteralFactory(kNestedDecoName);
+	checkLiteralFactory(kNestedStatuesName);
+	checkLiteralFactory(kNestedOverhangName);
+}
+
 }  // namespace
 
 int main() {
@@ -359,10 +472,13 @@ int main() {
 	testIdentities();
 	testRegistration();
 	testSizes();
+	testBundleRoundTrips();
 	testCanPlaceOverrides();
 	testCanConnect();
 	testRunestoneCanPlaceCharacter();
 	testNestedRatKingTilemaps();
+	// Last: it clears the shared class registry on purpose.
+	testRegistryLiterals();
 
 	if (g_failures == 0) {
 		std::printf("PASS: %d checks\n", g_checks);

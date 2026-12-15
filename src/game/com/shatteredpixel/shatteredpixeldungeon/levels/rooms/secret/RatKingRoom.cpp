@@ -315,6 +315,24 @@ const bool kRegisteredRatKingRoom = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.RatKingRoom",
 	RatKingRoom);
 
+// The nested CustomTilemaps are concrete Bundlables too (CustomTilemap
+// implements restoreFromBundle/storeInBundle), so the save registry needs
+// them under their exact JVM binary names.
+const bool kRegisteredRatKingRoomDeco = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret."
+	"RatKingRoom$RatKingRoomDeco",
+	RatKingRoom::RatKingRoomDeco);
+
+const bool kRegisteredRatKingStatues = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret."
+	"RatKingRoom$RatKingStatues",
+	RatKingRoom::RatKingStatues);
+
+const bool kRegisteredStatueOverhang = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret."
+	"RatKingRoom$StatueOverhang",
+	RatKingRoom::StatueOverhang);
+
 }  // namespace
 
 }  // namespace secret
