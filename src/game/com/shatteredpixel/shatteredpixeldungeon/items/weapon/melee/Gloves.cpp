@@ -94,10 +94,15 @@ bool Gloves::isInstanceOf(const char* javaClassName) const {
 	       MeleeWeapon::isInstanceOf(javaClassName);
 }
 
-// SPD_REGISTER_CLASS for this class is intentionally absent: the temporary
-// generated registry file (generated_melee_weapons.generated.cpp) owns the
-// registration until this wave merges, and the global registry is
-// first-wins. Integration moves the registration here afterwards.
+// The registry drops its unportedClass() stub for this name when this
+// registration exists (tools/gen_class_registry.py).
+namespace {
+
+const bool kRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Gloves",
+	Gloves);
+
+}  // namespace
 
 }  // namespace melee
 }  // namespace weapon

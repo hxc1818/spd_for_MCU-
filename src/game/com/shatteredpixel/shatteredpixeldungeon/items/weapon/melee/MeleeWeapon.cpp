@@ -7,6 +7,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/generated_melee_weapons.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -32,7 +33,149 @@ bool isHero(const actors::Char* ch) {
 	       std::strcmp(ch->javaClassName(), kHeroName) == 0;
 }
 
+// Static-archive linkage anchors (Armor.cpp/Food.cpp kLink* pattern): every
+// melee weapon lives in its own TU whose only global effect is its
+// SPD_REGISTER_CLASS initializer. A static library drops an archive member
+// that no one references, and the registry then refuses the class by name.
+// These never-called thunks supply the missing constructor references; the
+// volatile reads in the MeleeWeapon constructor stop the optimiser from
+// discarding them ([[maybe_unused]] or a plain (void) is dropped at -O2).
+spd::Ref<AssassinsBlade> (*volatile const kLinkAssassinsBlade)() = []() {
+	return spd::makeRef<AssassinsBlade>();
+};
+spd::Ref<BattleAxe> (*volatile const kLinkBattleAxe)() = []() {
+	return spd::makeRef<BattleAxe>();
+};
+spd::Ref<Crossbow> (*volatile const kLinkCrossbow)() = []() {
+	return spd::makeRef<Crossbow>();
+};
+spd::Ref<Cudgel> (*volatile const kLinkCudgel)() = []() {
+	return spd::makeRef<Cudgel>();
+};
+spd::Ref<Dagger> (*volatile const kLinkDagger)() = []() {
+	return spd::makeRef<Dagger>();
+};
+spd::Ref<Dirk> (*volatile const kLinkDirk)() = []() {
+	return spd::makeRef<Dirk>();
+};
+spd::Ref<Flail> (*volatile const kLinkFlail)() = []() {
+	return spd::makeRef<Flail>();
+};
+spd::Ref<Gauntlet> (*volatile const kLinkGauntlet)() = []() {
+	return spd::makeRef<Gauntlet>();
+};
+spd::Ref<Glaive> (*volatile const kLinkGlaive)() = []() {
+	return spd::makeRef<Glaive>();
+};
+spd::Ref<Gloves> (*volatile const kLinkGloves)() = []() {
+	return spd::makeRef<Gloves>();
+};
+spd::Ref<Greataxe> (*volatile const kLinkGreataxe)() = []() {
+	return spd::makeRef<Greataxe>();
+};
+spd::Ref<Greatshield> (*volatile const kLinkGreatshield)() = []() {
+	return spd::makeRef<Greatshield>();
+};
+spd::Ref<Greatsword> (*volatile const kLinkGreatsword)() = []() {
+	return spd::makeRef<Greatsword>();
+};
+spd::Ref<HandAxe> (*volatile const kLinkHandAxe)() = []() {
+	return spd::makeRef<HandAxe>();
+};
+spd::Ref<Katana> (*volatile const kLinkKatana)() = []() {
+	return spd::makeRef<Katana>();
+};
+spd::Ref<Longsword> (*volatile const kLinkLongsword)() = []() {
+	return spd::makeRef<Longsword>();
+};
+spd::Ref<Mace> (*volatile const kLinkMace)() = []() {
+	return spd::makeRef<Mace>();
+};
+spd::Ref<MagesStaff> (*volatile const kLinkMagesStaff)() = []() {
+	return spd::makeRef<MagesStaff>();
+};
+spd::Ref<Quarterstaff> (*volatile const kLinkQuarterstaff)() = []() {
+	return spd::makeRef<Quarterstaff>();
+};
+spd::Ref<Rapier> (*volatile const kLinkRapier)() = []() {
+	return spd::makeRef<Rapier>();
+};
+spd::Ref<RoundShield> (*volatile const kLinkRoundShield)() = []() {
+	return spd::makeRef<RoundShield>();
+};
+spd::Ref<RunicBlade> (*volatile const kLinkRunicBlade)() = []() {
+	return spd::makeRef<RunicBlade>();
+};
+spd::Ref<Sai> (*volatile const kLinkSai)() = []() {
+	return spd::makeRef<Sai>();
+};
+spd::Ref<Scimitar> (*volatile const kLinkScimitar)() = []() {
+	return spd::makeRef<Scimitar>();
+};
+spd::Ref<Shortsword> (*volatile const kLinkShortsword)() = []() {
+	return spd::makeRef<Shortsword>();
+};
+spd::Ref<Sickle> (*volatile const kLinkSickle)() = []() {
+	return spd::makeRef<Sickle>();
+};
+spd::Ref<Spear> (*volatile const kLinkSpear)() = []() {
+	return spd::makeRef<Spear>();
+};
+spd::Ref<Sword> (*volatile const kLinkSword)() = []() {
+	return spd::makeRef<Sword>();
+};
+spd::Ref<WarHammer> (*volatile const kLinkWarHammer)() = []() {
+	return spd::makeRef<WarHammer>();
+};
+spd::Ref<WarScythe> (*volatile const kLinkWarScythe)() = []() {
+	return spd::makeRef<WarScythe>();
+};
+spd::Ref<Whip> (*volatile const kLinkWhip)() = []() {
+	return spd::makeRef<Whip>();
+};
+spd::Ref<WornShortsword> (*volatile const kLinkWornShortsword)() = []() {
+	return spd::makeRef<WornShortsword>();
+};
+
 }  // namespace
+
+// C++-only: Java's implicit default constructor has no body to mirror. It
+// exists to read the kLink* anchors above.
+MeleeWeapon::MeleeWeapon() {
+	// Linker anchors, not calls: see kLinkAssassinsBlade.
+	(void)kLinkAssassinsBlade;
+	(void)kLinkBattleAxe;
+	(void)kLinkCrossbow;
+	(void)kLinkCudgel;
+	(void)kLinkDagger;
+	(void)kLinkDirk;
+	(void)kLinkFlail;
+	(void)kLinkGauntlet;
+	(void)kLinkGlaive;
+	(void)kLinkGloves;
+	(void)kLinkGreataxe;
+	(void)kLinkGreatshield;
+	(void)kLinkGreatsword;
+	(void)kLinkHandAxe;
+	(void)kLinkKatana;
+	(void)kLinkLongsword;
+	(void)kLinkMace;
+	(void)kLinkMagesStaff;
+	(void)kLinkQuarterstaff;
+	(void)kLinkRapier;
+	(void)kLinkRoundShield;
+	(void)kLinkRunicBlade;
+	(void)kLinkSai;
+	(void)kLinkScimitar;
+	(void)kLinkShortsword;
+	(void)kLinkSickle;
+	(void)kLinkSpear;
+	(void)kLinkSword;
+	(void)kLinkWarHammer;
+	(void)kLinkWarScythe;
+	(void)kLinkWhip;
+	(void)kLinkWornShortsword;
+}
 
 // Java (:68-73). The Duelist branch attaches Wand.Charger, which needs a Wand
 // outer instance the port cannot synthesize (Java's reflection-based

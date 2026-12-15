@@ -12,6 +12,27 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ArmoryRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/CryptRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/CrystalChoiceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/CrystalPathRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/CrystalVaultRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/GardenRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/LaboratoryRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/LibraryRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/MagicalFireRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/MagicWellRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/PitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/PoolRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/RunestoneRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SacrificeRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SentryRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/StatueRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/StorageRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ToxicGasRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/TrapsRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/TreasuryRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/WeakFloorRoom.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -115,6 +136,71 @@ constexpr const char* kWeakFloorRoom =
 constexpr const char* kDoorClassName =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room$Door";
 
+// See the kLink* reads in roomClass().
+spd::Ref<ArmoryRoom> (*volatile const kLinkArmoryRoom)() = []() {
+	return spd::makeRef<ArmoryRoom>();
+};
+spd::Ref<CryptRoom> (*volatile const kLinkCryptRoom)() = []() {
+	return spd::makeRef<CryptRoom>();
+};
+spd::Ref<CrystalChoiceRoom> (*volatile const kLinkCrystalChoiceRoom)() = []() {
+	return spd::makeRef<CrystalChoiceRoom>();
+};
+spd::Ref<CrystalPathRoom> (*volatile const kLinkCrystalPathRoom)() = []() {
+	return spd::makeRef<CrystalPathRoom>();
+};
+spd::Ref<CrystalVaultRoom> (*volatile const kLinkCrystalVaultRoom)() = []() {
+	return spd::makeRef<CrystalVaultRoom>();
+};
+spd::Ref<GardenRoom> (*volatile const kLinkGardenRoom)() = []() {
+	return spd::makeRef<GardenRoom>();
+};
+spd::Ref<LaboratoryRoom> (*volatile const kLinkLaboratoryRoom)() = []() {
+	return spd::makeRef<LaboratoryRoom>();
+};
+spd::Ref<LibraryRoom> (*volatile const kLinkLibraryRoom)() = []() {
+	return spd::makeRef<LibraryRoom>();
+};
+spd::Ref<MagicalFireRoom> (*volatile const kLinkMagicalFireRoom)() = []() {
+	return spd::makeRef<MagicalFireRoom>();
+};
+spd::Ref<MagicWellRoom> (*volatile const kLinkMagicWellRoom)() = []() {
+	return spd::makeRef<MagicWellRoom>();
+};
+spd::Ref<PitRoom> (*volatile const kLinkPitRoom)() = []() {
+	return spd::makeRef<PitRoom>();
+};
+spd::Ref<PoolRoom> (*volatile const kLinkPoolRoom)() = []() {
+	return spd::makeRef<PoolRoom>();
+};
+spd::Ref<RunestoneRoom> (*volatile const kLinkRunestoneRoom)() = []() {
+	return spd::makeRef<RunestoneRoom>();
+};
+spd::Ref<SacrificeRoom> (*volatile const kLinkSacrificeRoom)() = []() {
+	return spd::makeRef<SacrificeRoom>();
+};
+spd::Ref<SentryRoom> (*volatile const kLinkSentryRoom)() = []() {
+	return spd::makeRef<SentryRoom>();
+};
+spd::Ref<StatueRoom> (*volatile const kLinkStatueRoom)() = []() {
+	return spd::makeRef<StatueRoom>();
+};
+spd::Ref<StorageRoom> (*volatile const kLinkStorageRoom)() = []() {
+	return spd::makeRef<StorageRoom>();
+};
+spd::Ref<ToxicGasRoom> (*volatile const kLinkToxicGasRoom)() = []() {
+	return spd::makeRef<ToxicGasRoom>();
+};
+spd::Ref<TrapsRoom> (*volatile const kLinkTrapsRoom)() = []() {
+	return spd::makeRef<TrapsRoom>();
+};
+spd::Ref<TreasuryRoom> (*volatile const kLinkTreasuryRoom)() = []() {
+	return spd::makeRef<TreasuryRoom>();
+};
+spd::Ref<WeakFloorRoom> (*volatile const kLinkWeakFloorRoom)() = []() {
+	return spd::makeRef<WeakFloorRoom>();
+};
+
 // Java's bundle keys (:64, :192-193).
 constexpr const char* ENTRANCE = "entrance";
 constexpr const char* ROOMS = "special_rooms";
@@ -123,6 +209,33 @@ constexpr const char* PIT = "pit_needed";
 // Java: Class literals always resolve; a missing registry entry is a port
 // wiring bug, not game data, so it is loud (Java would NPE on the class).
 const spd::Class* roomClass(const char* javaName) {
+	// Static-archive linkage anchors (Armor.cpp/Food.cpp kLink* pattern):
+	// every concrete special room is named here only as a string, so a static
+	// library drops its TU (and SPD_REGISTER_CLASS initializer) unless some
+	// linked TU references a symbol from it. These never-called thunks supply
+	// the constructor references; the volatile reads keep them alive.
+	(void)kLinkArmoryRoom;
+	(void)kLinkCryptRoom;
+	(void)kLinkCrystalChoiceRoom;
+	(void)kLinkCrystalPathRoom;
+	(void)kLinkCrystalVaultRoom;
+	(void)kLinkGardenRoom;
+	(void)kLinkLaboratoryRoom;
+	(void)kLinkLibraryRoom;
+	(void)kLinkMagicalFireRoom;
+	(void)kLinkMagicWellRoom;
+	(void)kLinkPitRoom;
+	(void)kLinkPoolRoom;
+	(void)kLinkRunestoneRoom;
+	(void)kLinkSacrificeRoom;
+	(void)kLinkSentryRoom;
+	(void)kLinkStatueRoom;
+	(void)kLinkStorageRoom;
+	(void)kLinkToxicGasRoom;
+	(void)kLinkTrapsRoom;
+	(void)kLinkTreasuryRoom;
+	(void)kLinkWeakFloorRoom;
+
 	const spd::Class* cls = spd::findClass(javaName);
 	if (cls == nullptr) {
 		spd::throwJavaException(

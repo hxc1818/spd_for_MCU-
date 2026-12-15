@@ -405,12 +405,14 @@ void testAbilityText() {
     }
     {
         melee::Greataxe w;
-        checkContains(w.abilityInfo(), "_20-45 damage_",
+        // Java: min(0)+15 - max(0)+15 with tier 5 (max(0)=5*(tier+4)=45),
+        // and items.properties emphasizes the trailing comma.
+        checkContains(w.abilityInfo(), "_20-60 damage,_",
                       "greataxe typical ability");
         checkStr(w.upgradeAbilityStat(2), "26-76", "greataxe upgrade stat(2)");
         w.level(2);
         w.levelKnown = true;
-        checkContains(w.abilityInfo(), "_26-76 damage_",
+        checkContains(w.abilityInfo(), "_26-76 damage,_",
                       "greataxe ability at +2");
     }
     {
@@ -438,7 +440,8 @@ void testAbilityText() {
         melee::HandAxe w;
         checkContains(w.abilityInfo(), "_6-16 damage_",
                       "handaxe typical ability");
-        checkStr(w.upgradeAbilityStat(2), "10-25", "handaxe upgrade stat(2)");
+        // Same formula as abilityInfo at +2: min(2)+7 - max(2)+7 = 11-25.
+        checkStr(w.upgradeAbilityStat(2), "11-25", "handaxe upgrade stat(2)");
         w.level(2);
         w.levelKnown = true;
         checkContains(w.abilityInfo(), "_11-25 damage_",

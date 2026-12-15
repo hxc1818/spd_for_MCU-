@@ -3,6 +3,9 @@
 // (SPN v4.0.3). See CircleBasinRoom.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CircleBasinRoom.h"
 
+#include <cstddef>
+#include <cstdint>
+
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -25,20 +28,22 @@ using painters::Painter;
 
 namespace {
 
-[[noreturn]] void unportedPatch(const char* method) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s needs the unported PatchRoom base class (patch generation, "
-		"PathFinder validation, edge cleanup); PatchRoom.java is not ported at "
-		"this commit", method);
+// Java indexes level.map unchecked; a bad cell is an
+// ArrayIndexOutOfBoundsException there, never undefined behaviour.
+int32_t& mapAt(Level& level, int cell) {
+	if (cell < 0 || static_cast<size_t>(cell) >= level.map.size()) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "CircleBasinRoom: map index %d, map %d", cell,
+		                        static_cast<int>(level.map.size()));
+	}
+	return level.map[static_cast<size_t>(cell)];
 }
 
 }  // namespace
 
 // Java: { setSizeCat(); } reached through the virtual sizeCatProbs() override;
-// see the header.
-CircleBasinRoom::CircleBasinRoom()
-	: StandardRoom(StandardRoom::DeferSizeCat{}) {
+// PatchRoom forwards StandardRoom's DeferSizeCat tag. See the header.
+CircleBasinRoom::CircleBasinRoom() : PatchRoom(PatchRoom::DeferSizeCat{}) {
 	setSizeCat();
 }
 
@@ -78,29 +83,23 @@ Rect& CircleBasinRoom::resize(int w, int h) {
 }
 
 // Java: @Override protected float fill() (:52-55)
-float CircleBasinRoom::fill() {
+float CircleBasinRoom::fill() const {
 	return 0.5f;
 }
 
 // Java: @Override protected int clustering() (:57-60)
-int CircleBasinRoom::clustering() {
+int CircleBasinRoom::clustering() const {
 	return 5;
 }
 
 // Java: @Override protected boolean ensurePath() (:62-65)
-bool CircleBasinRoom::ensurePath() {
+bool CircleBasinRoom::ensurePath() const {
 	return false;
 }
 
 // Java: @Override protected boolean cleanEdges() (:67-70)
-bool CircleBasinRoom::cleanEdges() {
+bool CircleBasinRoom::cleanEdges() const {
 	return false;
-}
-
-// Java's PatchRoom.setupPatch(Level) (:40-92) -- loud fallback, see the header.
-void CircleBasinRoom::setupPatch(Level& level) {
-	(void)level;
-	unportedPatch("CircleBasinRoom::setupPatch()");
 }
 
 // Java: @Override public void paint(Level level) (:72-116)
@@ -145,9 +144,20 @@ void CircleBasinRoom::paint(Level& level) {
 
 	setupPatch(level);
 
-	// Java then paints every EMPTY tile whose patch bit is set as WATER (and
-	// its wall neighbour as WALL_DECO). Without PatchRoom there is no patch
-	// array; setupPatch() above refuses loudly first.
+	// Java (:104-114): the water patch is clipped to floor tiles; a wall tile
+	// directly above a newly flooded cell becomes WALL_DECO.
+	for (int i = top + 1; i < bottom; i++) {
+		for (int j = left + 1; j < right; j++) {
+			const int cell = i * level.width() + j;
+			if (mapAt(level, cell) == Terrain::EMPTY &&
+			    patch[static_cast<size_t>(xyToPatchCoords(j, i))]) {
+				mapAt(level, cell) = Terrain::WATER;
+				if (mapAt(level, cell - level.width()) == Terrain::WALL) {
+					mapAt(level, cell - level.width()) = Terrain::WALL_DECO;
+				}
+			}
+		}
+	}
 }
 
 const char* CircleBasinRoom::javaClassName() const {

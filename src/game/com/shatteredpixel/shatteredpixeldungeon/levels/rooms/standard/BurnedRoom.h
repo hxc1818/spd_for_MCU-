@@ -4,30 +4,27 @@
 //
 // Faithful port of
 //   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/
-//   standard/BurnedRoom.java (135 lines)
+//   standard/BurnedRoom.java (135 lines) on PatchRoom.
 //
 // WHAT THIS IS: a scorched patch room. Its fill shrinks as the room grows, and
 // every patch tile becomes plain floor, embers, a hidden/revealed burning trap
 // or an inactive trap.
 //
-// GUARDED (unported dependency, loud fallback):
-//   * Java extends PatchRoom, whose patch generation, PathFinder validation,
-//     edge cleanup and `patch` array are not ported at 552dd2c. This class
-//     therefore derives directly from StandardRoom, keeps the PatchRoom hooks
-//     and geometry overrides that do not need the array, and refuses loudly in
-//     setupPatch()/canPlace*() instead of guessing at a patch. The trap loop
-//     also needs Level::setTrap(), which this build does not have.
-//   * Once PatchRoom is ported, this class should extend it again and the
-//     fallbacks become the real overrides.
+// PatchRoom supplies the patch generation (fill/clustering/ensurePath/
+// cleanEdges are the four template hooks this class fills in), the diagonal
+// edge cleanup and xyToPatchCoords. paint() then walks the patch exactly like
+// Java and writes Terrain.EMPTY/EMBERS/TRAP/SECRET_TRAP/INACTIVE_TRAP, placing
+// BurningTrap through an inlined Level::setTrap (see BurnedRoom.cpp).
 //
 // CONSTRUCTOR: sizeCatProbs() is overridden, so the constructor uses
-// StandardRoom's DeferSizeCat tag and calls setSizeCat() once -- Java's
-// virtual instance initialiser consumes exactly one draw (StandardRoom.h).
+// PatchRoom's forwarded DeferSizeCat tag and calls setSizeCat() once --
+// Java's virtual instance initialiser consumes exactly one draw
+// (StandardRoom.h).
 #pragma once
 
 #include <array>
 
-#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/PatchRoom.h"
 
 namespace spd {
 namespace game {
@@ -38,7 +35,7 @@ namespace levels {
 namespace rooms {
 namespace standard {
 
-class BurnedRoom : public StandardRoom {
+class BurnedRoom : public PatchRoom {
 public:
 	// Dotted Java name, shared with the save registry.
 	static constexpr const char* JAVA_CLASS_NAME =
@@ -57,7 +54,7 @@ public:
 	              int mergeTerrain) override;
 
 	// Java: @Override public boolean canPlaceWater/Grass/Trap(Point p)
-	// (:120-133) -- need PatchRoom's patch array, see the header note.
+	// (:120-133) -- true outside the room, else the patch bit.
 	bool canPlaceWater(const spd::game::com::watabou::utils::Point& p) const override;
 	bool canPlaceGrass(const spd::game::com::watabou::utils::Point& p) const override;
 	bool canPlaceTrap(const spd::game::com::watabou::utils::Point& p) const override;
@@ -69,19 +66,17 @@ public:
 	const char* javaClassName() const override;
 
 protected:
-	// Java's PatchRoom template hooks (:46-66). They are plain methods here
-	// because PatchRoom is not ported yet; they keep Java's bodies so the
-	// eventual PatchRoom base can adopt them unchanged.
-	float fill();
-	int clustering();
-	bool ensurePath();
-	bool cleanEdges();
+	// Java's PatchRoom template hooks (:46-66).
+	float fill() const override;
+	int clustering() const override;
+	bool ensurePath() const override;
+	bool cleanEdges() const override;
 
-	// Java's PatchRoom.setupPatch(Level) (:40-92) -- loud fallback.
-	void setupPatch(Level& level);
-
-	// Java's PatchRoom.xyToPatchCoords(int, int) (:136-138).
-	int xyToPatchCoords(int x, int y) const;
+private:
+	// PatchRoom::xyToPatchCoords is non-const while the canPlace* overrides are
+	// const (Room.h); this forwarder keeps the one piece of index arithmetic in
+	// PatchRoom. The cast only computes an index, so it cannot mutate.
+	int patchIndex(const spd::game::com::watabou::utils::Point& p) const;
 };
 
 }  // namespace standard

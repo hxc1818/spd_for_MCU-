@@ -22,21 +22,9 @@ namespace standard {
 
 using painters::Painter;
 
-namespace {
-
-[[noreturn]] void unportedPatch(const char* method) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s needs the unported PatchRoom base class (patch generation, "
-		"PathFinder validation, edge cleanup); PatchRoom.java is not ported at "
-		"this commit", method);
-}
-
-}  // namespace
-
 // Java: { setSizeCat(); } reached through the virtual sizeCatProbs() override;
-// see the header.
-ChasmRoom::ChasmRoom() : StandardRoom(StandardRoom::DeferSizeCat{}) {
+// PatchRoom forwards StandardRoom's DeferSizeCat tag. See the header.
+ChasmRoom::ChasmRoom() : PatchRoom(PatchRoom::DeferSizeCat{}) {
 	setSizeCat();
 }
 
@@ -59,37 +47,24 @@ int ChasmRoom::minWidth() const {
 
 // Java: @Override protected float fill() (:47-55)
 // fill scales from ~30% at 4x4, to ~60% at 18x18.
-float ChasmRoom::fill() {
+float ChasmRoom::fill() const {
 	const int scale = spd::Math::min(width() * height(), 18 * 18);
 	return 0.30f + scale / 1024.0f;
 }
 
 // Java: @Override protected int clustering() (:57-60)
-int ChasmRoom::clustering() {
+int ChasmRoom::clustering() const {
 	return 1;
 }
 
 // Java: @Override protected boolean ensurePath() (:62-65)
-bool ChasmRoom::ensurePath() {
+bool ChasmRoom::ensurePath() const {
 	return connected.size() > 0;
 }
 
 // Java: @Override protected boolean cleanEdges() (:67-70)
-bool ChasmRoom::cleanEdges() {
+bool ChasmRoom::cleanEdges() const {
 	return true;
-}
-
-// Java's PatchRoom.setupPatch(Level) (:40-92) -- loud fallback, see the header.
-void ChasmRoom::setupPatch(Level& level) {
-	(void)level;
-	unportedPatch("ChasmRoom::setupPatch()");
-}
-
-// Java's PatchRoom.fillPatch(Level, int) (:94-104) -- loud fallback.
-void ChasmRoom::fillPatch(Level& level, int terrain) {
-	(void)level;
-	(void)terrain;
-	unportedPatch("ChasmRoom::fillPatch()");
 }
 
 // Java: @Override public void merge(Level l, Room other, Rect merge,

@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Frost.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/MagicalFireRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -108,6 +109,12 @@ spd::Ref<buffs::Chill> (*volatile const kLinkChill)() = []() {
 };
 spd::Ref<buffs::Frost> (*volatile const kLinkFrost)() = []() {
 	return spd::makeRef<buffs::Frost>();
+};
+// MagicalFireRoom$EternalFire is looked up by name in affect() below; its
+// registration lives in MagicalFireRoom.cpp, which no test links otherwise.
+spd::Ref<levels::rooms::special::MagicalFireRoom::EternalFire> (
+	*volatile const kLinkEternalFire)() = []() {
+	return spd::makeRef<levels::rooms::special::MagicalFireRoom::EternalFire>();
 };
 
 // Messages class chain: Freezing -> Blob -> Actor -> java.lang.Object.
@@ -242,6 +249,7 @@ bool Freezing::affect(int32_t cell) {
 
 	// Linker anchor, not a call: see kLinkFire.
 	(void)kLinkFire;
+	(void)kLinkEternalFire;
 
 	if (const spd::Class* const eternalFireClass =
 	        spd::findClass(kEternalFireName)) {

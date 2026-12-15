@@ -110,10 +110,15 @@ bool WarScythe::isInstanceOf(const char* javaClassName) const {
 	       MeleeWeapon::isInstanceOf(javaClassName);
 }
 
-// NO SPD_REGISTER_CLASS HERE: the temporary generated file
-// generated_melee_weapons.generated.cpp already registers
-// "...melee.WarScythe". Integration moves that registration here after this
-// wave merges (never edit the generated file).
+// The registry drops its unportedClass() stub for this name when this
+// registration exists (tools/gen_class_registry.py).
+namespace {
+
+const bool kRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarScythe",
+	WarScythe);
+
+}  // namespace
 
 }  // namespace melee
 }  // namespace weapon

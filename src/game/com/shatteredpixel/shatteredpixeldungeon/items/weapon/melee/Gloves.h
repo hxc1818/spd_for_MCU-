@@ -17,9 +17,9 @@
 // stays 0 and the sound id stays empty; hitSoundPitch (1.3f) is real data and
 // is kept.
 //
-// REGISTRATION: owned by the temporary generated registry file
-// (generated_melee_weapons.generated.cpp) until this wave merges; the
-// integration step moves it into this class's .cpp.
+// REGISTRATION: SPD_REGISTER_CLASS lives in this class's .cpp (moved out of
+// the retired generated registry file); MeleeWeapon.cpp keeps the translation
+// unit in the static-library link with its kLink anchors.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"

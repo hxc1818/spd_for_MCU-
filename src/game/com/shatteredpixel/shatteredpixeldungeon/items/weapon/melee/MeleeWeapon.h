@@ -36,6 +36,11 @@ class MeleeWeapon : public Weapon {
 public:
 	const char* javaClassName() const override;
 public:
+	// C++-only: Java's implicit default constructor is trivial, but the port
+	// reads the kLink* anchors here so the concrete melee-weapon translation
+	// units stay in the static-library link (see MeleeWeapon.cpp).
+	MeleeWeapon();
+
 	// Java (:65): public static String AC_ABILITY = "ABILITY";
 	static constexpr const char* AC_ABILITY = "ABILITY";
 

@@ -4,17 +4,13 @@
 //
 // Faithful port of
 //   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/
-//   standard/CircleBasinRoom.java (118 lines)
+//   standard/CircleBasinRoom.java (118 lines) on PatchRoom.
 //
 // WHAT THIS IS: a circular water basin. Wall ring, ellipse floor, doors cut
 // inward, an inner chasm ellipse, a cross of EMPTY_SP walkways, an optional
-// centre plinth, and finally a water patch clipped to the floor.
-//
-// GUARDED (unported dependency, loud fallback):
-//   * Java extends PatchRoom, which is not ported at 552dd2c. This class
-//     derives directly from StandardRoom, ports everything up to the patch
-//     (including resize), and refuses loudly in setupPatch() instead of
-//     guessing at the water patch.
+// centre plinth, and finally a water patch clipped to the floor. PatchRoom owns
+// the patch generation; paint() walks the patch and turns EMPTY floor into
+// WATER, decorating a wall neighbour above it.
 //
 // RESIZE: Java's Room.resize override is virtual; C++ Rect::resize is NOT
 // virtual, so this member SHADOWS it only for calls on a CircleBasinRoom
@@ -23,13 +19,14 @@
 // introduced.
 //
 // CONSTRUCTOR: sizeCatProbs() is overridden, so the constructor uses
-// StandardRoom's DeferSizeCat tag and calls setSizeCat() once -- Java's
-// virtual instance initialiser consumes exactly one draw (StandardRoom.h).
+// PatchRoom's forwarded DeferSizeCat tag and calls setSizeCat() once --
+// Java's virtual instance initialiser consumes exactly one draw
+// (StandardRoom.h).
 #pragma once
 
 #include <array>
 
-#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/PatchRoom.h"
 #include "game/com/watabou/utils/Rect.h"
 
 namespace spd {
@@ -41,7 +38,7 @@ namespace levels {
 namespace rooms {
 namespace standard {
 
-class CircleBasinRoom : public StandardRoom {
+class CircleBasinRoom : public PatchRoom {
 public:
 	// Dotted Java name, shared with the save registry.
 	static constexpr const char* JAVA_CLASS_NAME =
@@ -69,16 +66,11 @@ public:
 	const char* javaClassName() const override;
 
 protected:
-	// Java's PatchRoom template hooks (:52-70). Plain methods here because
-	// PatchRoom is not ported yet; bodies are Java's so the eventual base can
-	// adopt them unchanged.
-	float fill();
-	int clustering();
-	bool ensurePath();
-	bool cleanEdges();
-
-	// Java's PatchRoom.setupPatch(Level) -- loud fallback.
-	void setupPatch(Level& level);
+	// Java's PatchRoom template hooks (:52-70).
+	float fill() const override;
+	int clustering() const override;
+	bool ensurePath() const override;
+	bool cleanEdges() const override;
 };
 
 }  // namespace standard

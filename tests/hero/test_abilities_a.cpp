@@ -455,9 +455,11 @@ void testTargetedPos() {
 	checkEq(spd::makeRef<rogue::DeathMark>()->targetedPos(*h, 42), 42,
 	        "DeathMark targetedPos is the target");
 
-	// Shockwave: Ballistica STOP_SOLID|STOP_TARGET on an open 10x10 map
-	// collides at the target cell.
-	checkEq(spd::makeRef<warrior::Shockwave>()->targetedPos(*h, 99), 99,
+	// Shockwave: Ballistica STOP_SOLID|STOP_TARGET on a 10x10 level. Note that
+	// Level::buildFlagMaps makes the last row/column solid (Java does the same),
+	// so the ray from 55 towards 99 collides with the cell before the border:
+	// Java returns 88 here, not the (solid) target 99.
+	checkEq(spd::makeRef<warrior::Shockwave>()->targetedPos(*h, 99), 88,
 	        "Shockwave targetedPos is the Ballistica collision");
 }
 
@@ -716,7 +718,12 @@ void testTransmogRat() {
 	      "an allied TransmogRat restores as ALLY");
 	checkEq(restored->defenseSkill_, original->defenseSkill_,
 	        "TransmogRat restores defense skill from the original");
-	checkEq(restored->EXP, original->EXP,
+	// The port's Bundle deep-copies a Bundlable (Java's in-memory Bundle keeps
+	// the object reference), and Mob does not save EXP -- so the restored
+	// original is a fresh Rat with the class default. Compare against that
+	// object, which is exactly what Java's `EXP = original.EXP` reads after a
+	// real save/load.
+	checkEq(restored->EXP, restored->original->EXP,
 	        "TransmogRat restores EXP from the original");
 
 	// makeAlly() is not tested: it calls AllyBuff.affectAndLoot, which is a

@@ -92,6 +92,9 @@ VaultShaman::VaultShaman() {
 
 	maxLvl = 30;
 	EXP = 0;
+	// Java's single Object loot is overwritten by this assignment; the
+	// port's two typed slots must not both stay set (Mob::createLoot).
+	lootCategory.reset();
 	loot = "com.shatteredpixel.shatteredpixeldungeon.items.quest.DwarfToken";
 	lootChance_ = 1.0f;
 

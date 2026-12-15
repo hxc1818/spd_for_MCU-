@@ -81,13 +81,24 @@ IMPORT_RE = re.compile(r'^\s*import\s+(?:static\s+)?([\w.]+(?:\.\*)?)\s*;', re.M
 ALIAS_CALL_RE = re.compile(r'\bBundle\s*\.\s*addAlias\s*\(')
 
 # Registration calls that prove a name is already registered by hand in C++.
-# The captured group is the Java class name string literal.
+# The name argument is either the Java class name string literal (group 1) or
+# a file-local constant (group 2) such as `SPD_REGISTER_CLASS(kName, Foo)`;
+# collect_hand_registered() resolves the latter against CONST_NAME_RE.
 HAND_REGISTERED_RES = (
-    re.compile(r'\bSPD_REGISTER_CLASS\s*\(\s*"((?:[^"\\]|\\.)*)"'),
-    re.compile(r'\bregisterClassWithFactory\s*\(\s*"((?:[^"\\]|\\.)*)"'),
-    re.compile(r'\bregisterClassOf\s*<[^>]*>\s*\(\s*"((?:[^"\\]|\\.)*)"'),
-    re.compile(r'\bregisterClass\s*\(\s*\{\s*"((?:[^"\\]|\\.)*)"'),
+    re.compile(r'\bSPD_REGISTER_CLASS\s*\(\s*(?:"((?:[^"\\]|\\.)*)"|([A-Za-z_]\w*))'),
+    re.compile(r'\bregisterClassWithFactory\s*\(\s*(?:"((?:[^"\\]|\\.)*)"|([A-Za-z_]\w*))'),
+    re.compile(r'\bregisterClassOf\s*<[^>]*>\s*\(\s*(?:"((?:[^"\\]|\\.)*)"|([A-Za-z_]\w*))'),
+    re.compile(r'\bregisterClass\s*\(\s*\{\s*(?:"((?:[^"\\]|\\.)*)"|([A-Za-z_]\w*))'),
 )
+
+# A file-local `const char* const kName = "com.foo.Bar";` (also constexpr or
+# `static const char kName[] = ...`). Registrations written with such a
+# constant are still hand registrations; without resolving them the generator
+# emits a stub too and the class is registered twice.
+CONST_NAME_RE = re.compile(
+    r'\b(?:static\s+|inline\s+)?(?:constexpr\s+|const\s+)*char\s*'
+    r'(?:\*\s*(?:const\s*)?|(?:const\s*)?\[[^\]]*\]\s*)'
+    r'([A-Za-z_]\w*)\s*=\s*"((?:[^"\\]|\\.)*)"')
 
 # A long Java name may be emitted as adjacent C++ string literals (the item
 # converter wraps at '.' boundaries). Java concatenates them; the scanners
@@ -320,13 +331,17 @@ class JavaIndex:
         self.by_pkg_simple.setdefault((d.package, d.name), []).append(d.fqcn)
         self.by_file.setdefault(d.file, []).append(d)
 
-    def resolve(self, token: str, ctx: Decl) -> str | None:
+    def resolve(self, token: str, ctx: Decl,
+                _seen: set[tuple[str, str]] | None = None) -> str | None:
         """Resolve a type reference as written in ctx's file.
 
         Scoping order mirrors Java: enclosing classes (innermost first), the
         same file, the same package, single-type imports, then wildcard
         imports. Dotted references resolve as (resolved first segment) +
         rest, or as fully qualified, or as package-relative.
+
+        `_seen` is the cycle guard threaded through inherited-member lookup
+        (see _member_in_hierarchy); callers outside this module never pass it.
         """
         token = base_name(token)
         if not token:
@@ -336,14 +351,15 @@ class JavaIndex:
 
         if '.' not in token:
             return self._resolve_simple(token, ctx, imports_exact,
-                                        imports_wild)
+                                        imports_wild, _seen)
 
         # Dotted: fully qualified, then first-segment-relative, then
         # package-relative.
         if token in self.decls:
             return token
         first, _, rest = token.partition('.')
-        head = self._resolve_simple(first, ctx, imports_exact, imports_wild)
+        head = self._resolve_simple(first, ctx, imports_exact, imports_wild,
+                                    _seen)
         if head:
             cand = head + '.' + rest
             if cand in self.decls:
@@ -354,15 +370,59 @@ class JavaIndex:
                 return cand
         return None
 
+    def _member_in_hierarchy(self, owner: Decl, name: str,
+                             seen: set[tuple[str, str]]) -> str | None:
+        """Member type `name` in owner or its supertypes (JLS 8.5 / 6.5.5.1).
+
+        A nested type is inherited by every subclass, so `Fire extends
+        FireElemental` inside `VaultElemental extends Elemental` resolves
+        FireElemental as a member of Elemental even though it is written
+        without qualification. Direct and transitive supertypes are walked
+        through the already-parsed extends/implements lists; `seen` holds
+        the (class, name) pairs currently being searched, which guards
+        against cyclic inheritance (which javac would reject, but a broken
+        tree must not hang the generator) without pruning a different
+        lookup or a legitimate re-entry.
+        """
+        cand = f'{owner.fqcn}.{name}'
+        if cand in self.decls:
+            return cand
+        key = (owner.fqcn, name)
+        if key in seen:
+            return None
+        seen.add(key)
+        for token in owner.extends + owner.implements:
+            sup_fq = self.resolve(token, owner, seen)
+            if not sup_fq:
+                continue
+            sup = self.decls.get(sup_fq)
+            if sup is None:
+                continue
+            hit = self._member_in_hierarchy(sup, name, seen)
+            if hit:
+                return hit
+        return None
+
     def _resolve_simple(self, name: str, ctx: Decl,
                         imports_exact: dict[str, str],
-                        imports_wild: list[str]) -> str | None:
+                        imports_wild: list[str],
+                        seen: set[tuple[str, str]] | None = None
+                        ) -> str | None:
+        if seen is None:
+            seen = set()
         # 1. Enclosing classes, innermost first. A declaration's own name is
-        #    in scope for its body, so include ctx itself first.
+        #    in scope for its body, so include ctx itself first. For each
+        #    enclosing declaration, its inherited member types are in scope
+        #    too (JLS 6.5.5.1), which is what makes a nested class of a
+        #    superclass -- VaultElemental.Fire extending Elemental's
+        #    FireElemental -- resolve unqualified.
         walk: Decl | None = ctx
         while walk is not None:
             if walk.name == name:
                 return walk.fqcn
+            hit = self._member_in_hierarchy(walk, name, seen)
+            if hit:
+                return hit
             walk = walk.parent
         # 2. Same file: other declarations could be enclosing classes of a
         #    sibling context; match by simple name at any nesting.
@@ -670,9 +730,17 @@ def collect_hand_registered() -> set[str]:
                     p.read_text(encoding='utf-8', errors='replace'))
             except OSError:
                 continue
+            consts: dict[str, str] = {}
+            for cm in CONST_NAME_RE.finditer(text):
+                consts[cm.group(1)] = cm.group(2) + join_adjacent_literals(
+                    text, cm.end())
             for rx in HAND_REGISTERED_RES:
                 for m in rx.finditer(text):
-                    name = m.group(1) + join_adjacent_literals(text, m.end())
+                    if m.group(1) is not None:
+                        name = m.group(1) + join_adjacent_literals(
+                            text, m.end())
+                    else:
+                        name = consts.get(m.group(2), '')
                     if name:  # a negative-test registration of "" is noise
                         names.add(name)
     return names

@@ -4,27 +4,22 @@
 //
 // Faithful port of
 //   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/
-//   standard/CaveRoom.java (81 lines)
+//   standard/CaveRoom.java (81 lines) on PatchRoom.
 //
 // WHAT THIS IS: a cave patch room. The wall patch scales with the room area
 // (~30% at 4x4 up to ~60% at 18x18), clusters in 3x3 blobs, guarantees a path
-// only when the room has doors, and cleans diagonal edges.
-//
-// GUARDED (unported dependency, loud fallback):
-//   * Java extends PatchRoom, which is not ported at 552dd2c. This class
-//     derives directly from StandardRoom and keeps every override that does
-//     not need PatchRoom's `patch` array; setupPatch()/fillPatch() refuse
-//     loudly instead of guessing. Once PatchRoom is ported this class should
-//     extend it again and the fallbacks become the real overrides.
+// only when the room has doors, and cleans diagonal edges. PatchRoom owns the
+// patch generation and the paint loop is Java's setupPatch + fillPatch(WALL).
 //
 // CONSTRUCTOR: sizeCatProbs() is overridden, so the constructor uses
-// StandardRoom's DeferSizeCat tag and calls setSizeCat() once -- Java's
-// virtual instance initialiser consumes exactly one draw (StandardRoom.h).
+// PatchRoom's forwarded DeferSizeCat tag and calls setSizeCat() once --
+// Java's virtual instance initialiser consumes exactly one draw
+// (StandardRoom.h).
 #pragma once
 
 #include <array>
 
-#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/PatchRoom.h"
 
 namespace spd {
 namespace game {
@@ -35,7 +30,7 @@ namespace levels {
 namespace rooms {
 namespace standard {
 
-class CaveRoom : public StandardRoom {
+class CaveRoom : public PatchRoom {
 public:
 	// Dotted Java name, shared with the save registry.
 	static constexpr const char* JAVA_CLASS_NAME =
@@ -58,18 +53,11 @@ public:
 	const char* javaClassName() const override;
 
 protected:
-	// Java's PatchRoom template hooks (:45-68). Plain methods here because
-	// PatchRoom is not ported yet; bodies are Java's so the eventual base can
-	// adopt them unchanged.
-	float fill();
-	int clustering();
-	bool ensurePath();
-	bool cleanEdges();
-
-	// Java's PatchRoom.setupPatch(Level) / fillPatch(Level, int) -- loud
-	// fallbacks while the `patch` array does not exist.
-	void setupPatch(Level& level);
-	void fillPatch(Level& level, int terrain);
+	// Java's PatchRoom template hooks (:45-68).
+	float fill() const override;
+	int clustering() const override;
+	bool ensurePath() const override;
+	bool cleanEdges() const override;
 };
 
 }  // namespace standard

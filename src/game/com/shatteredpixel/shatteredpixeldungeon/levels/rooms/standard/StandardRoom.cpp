@@ -50,6 +50,23 @@ int32_t javaMul(int32_t a, int32_t b) {
 		dependency);
 }
 
+// Static-archive linkage anchors (Armor.cpp/Food.cpp kLink* pattern): the
+// rooms retired from generated_standard_rooms.generated.cpp live in their own
+// TUs whose only global effect is their SPD_REGISTER_CLASS initializer. A
+// static library drops an archive member that no one references, and the
+// registry then refuses the room by name. These never-called thunks supply
+// the missing constructor references; the volatile reads in the StandardRoom
+// constructor stop the optimiser from discarding them.
+spd::Ref<CircleWallRoom> (*volatile const kLinkCircleWallRoom)() = []() {
+	return spd::makeRef<CircleWallRoom>();
+};
+spd::Ref<EmptyRoom> (*volatile const kLinkEmptyRoom)() = []() {
+	return spd::makeRef<EmptyRoom>();
+};
+spd::Ref<SkullsRoom> (*volatile const kLinkSkullsRoom)() = []() {
+	return spd::makeRef<SkullsRoom>();
+};
+
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -81,6 +98,10 @@ StandardRoom::SizeCategory::values() {
 // Java: { setSizeCat(); } -- the instance initialiser (:54). See the header's
 // constructor-order caveat.
 StandardRoom::StandardRoom() {
+	// Linker anchors, not calls: see kLinkCircleWallRoom.
+	(void)kLinkCircleWallRoom;
+	(void)kLinkEmptyRoom;
+	(void)kLinkSkullsRoom;
 	setSizeCat();
 }
 

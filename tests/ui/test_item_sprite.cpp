@@ -385,6 +385,10 @@ int main() {
 	heap->type = Heap::Type::CHEST;
 	heap->pos = 42;
 	heap->seen = true;
+	// Java's view(Heap) only reaches the container switch for a non-empty
+	// heap (heap.size() <= 0 shows SOMETHING early); a real chest heap holds
+	// its chest item, so give this fixture one.
+	heap->items.add(item);
 
 	ItemSprite fromHeap(heap.get());
 	checkNear(fromHeap.width, 16.0f, "chest sprite width");
@@ -402,6 +406,7 @@ int main() {
 	checkNear(fromHeap.height, 11.0f, "remains sprite height");
 
 	// --------------------------------------------- 6: link / revive
+	heap->items.clear();
 	heap->type = Heap::Type::HEAP;
 	heap->items.add(item);
 	heap->seen = false;
@@ -508,7 +513,10 @@ int main() {
 
 		ItemSprite positioned(ItemSpriteSheet::SOMETHING);  // 8x13
 		const PointF p0 = positioned.worldToCamera(0);
-		checkNear(p0.x, 8.0f, "cell 0 world x");
+		// Java: ((cell % width) + 0.5f) * csize - width() * 0.5f -- the same
+		// half-sprite offset as cell 17 below (20 = 24 - 4), so cell 0 is
+		// 8 - 4 = 4, not the tile centre.
+		checkNear(p0.x, 4.0f, "cell 0 world x");
 		checkNear(p0.y, -2.0f, "cell 0 world y");
 
 		const PointF p17 = positioned.worldToCamera(17);
@@ -517,7 +525,7 @@ int main() {
 
 		ProbeItemSprite placed(ItemSpriteSheet::SOMETHING);
 		placed.place(0);
-		checkNear(placed.x, 8.0f, "place sets x");
+		checkNear(placed.x, 4.0f, "place sets x");
 		checkNear(placed.y, -2.0f, "place sets y");
 		checkNear(placed.shadowOffsetValue(), 0.5f, "place resets the shadow");
 

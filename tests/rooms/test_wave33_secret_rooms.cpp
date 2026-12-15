@@ -312,7 +312,9 @@ void testCanConnect() {
 	well.set(0, 0, 6, 6);
 	const Point corner(0, 0);
 	const Point edgeMiddle(0, 3);
-	check(well.Room::canConnect(corner), "corner is on an edge");
+	// Java's Room.canConnect(Point) is "(on a vertical edge) != (on a
+	// horizontal edge)", so a corner -- on two edges at once -- is refused.
+	check(!well.Room::canConnect(corner), "a corner is not on one edge");
 	check(!well.canConnect(corner), "well refuses a corner connection");
 	check(well.canConnect(edgeMiddle), "well accepts a middle connection");
 

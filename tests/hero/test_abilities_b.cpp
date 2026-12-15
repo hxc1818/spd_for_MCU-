@@ -46,6 +46,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/Challenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/ElementalStrike.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/Feint.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
@@ -59,6 +60,7 @@ namespace huntress = abilities::huntress;
 namespace cleric = abilities::cleric;
 namespace duelist = abilities::duelist;
 namespace buffs = actors::buffs;
+namespace mobs = actors::mobs;
 namespace messages = game::messages;
 
 using hero::Hero;
@@ -642,6 +644,10 @@ void testTrinity() {
 	// conditional write stores it back. (A plain Hero: registered by the
 	// main registry, unlike the test-only classes.)
 	const spd::Ref<Hero> plain = spd::makeRef<Hero>();
+	// A saved Hero always has the four talent tiers (HeroClass::initHero calls
+	// this before any save); a bare Hero does not, and storeTalentsInBundle
+	// indexes all four exactly like Java.
+	hero::talent::initClassTalents(*plain);
 	spd::Bundle src;
 	src.putBundlable("body_form", plain.get());
 	const spd::Ref<cleric::Trinity> copy = spd::makeRef<cleric::Trinity>();
@@ -709,8 +715,9 @@ void testDuelParticipant() {
 	h->HT = 20;
 	actors::Actor::add(h);
 
-	const spd::Ref<duelist::AfterImage> foe =
-		spd::makeRef<duelist::AfterImage>();
+	// AfterImage refuses every buff (Java: add() returns false), so it cannot
+	// stand in for a foe that receives a DuelParticipant; a Rat accepts buffs.
+	const spd::Ref<mobs::Rat> foe = spd::makeRef<mobs::Rat>();
 	foe->alignment = actors::Char::Alignment::ENEMY;
 	actors::Actor::add(foe);
 
@@ -920,8 +927,9 @@ void testFeint() {
 
 	// An enemy attacking the afterimage gets confused and the image takes
 	// no damage.
-	const spd::Ref<duelist::AfterImage> attacker =
-		spd::makeRef<duelist::AfterImage>();
+	// Same reason as the foe above: AfterImage refuses buffs, so the
+	// confused attacker must be a char that accepts them.
+	const spd::Ref<mobs::Rat> attacker = spd::makeRef<mobs::Rat>();
 	attacker->alignment = actors::Char::Alignment::ENEMY;
 	checkEq(image->defenseSkill(attacker.get()), 0,
 	        "AfterImage defenseSkill returns 0");

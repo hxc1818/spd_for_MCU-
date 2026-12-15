@@ -15,8 +15,9 @@
 //     generated classes add no save state), the registry restores the same
 //     class from the saved __className, and the restored object keeps its
 //     stats.
-//   * the generated header's class list equals the golden's: a newly
-//     generated weapon that is not in the golden fails the test.
+//   * the umbrella header forwards to every generated weapon's header, and
+//     that class set equals the golden's: a newly generated weapon that is
+//     not in the golden fails the test.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -148,41 +149,39 @@ std::vector<Golden> loadGolden() {
     return out;
 }
 
-// The class list straight from the generated header, so "every generated
-// weapon" is the file's own definition, not a second hand-kept list.
-std::vector<std::string> generatedClassNames() {
-    const std::string path = std::string(SPD_SOURCE_DIR) +
-        "/src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/"
-        "melee/generated_melee_weapons.generated.h";
-    std::istringstream in(readFile(path));
-    std::vector<std::string> out;
-    std::string line;
-    const std::string prefix = "class ";
-    const std::string marker = " : public MeleeWeapon {";
-    while (std::getline(in, line)) {
-        if (line.rfind(prefix, 0) != 0) continue;
-        const std::size_t pos = line.find(marker);
-        if (pos == std::string::npos) continue;
-        out.push_back(line.substr(prefix.size(), pos - prefix.size()));
-    }
-    return out;
-}
+// The eight melee weapons that used to be declared in
+// generated_melee_weapons.generated.h. That header is an umbrella now, so the
+// list is explicit here and weapon_golden.txt stays the numeric oracle.
+const char* const kGeneratedWeaponNames[] = {
+    "BattleAxe", "Cudgel", "Gauntlet", "Glaive",
+    "Gloves", "HandAxe", "WarHammer", "WarScythe"};
 
 const char* const kMeleePackage =
     "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.";
+
+std::string umbrellaText() {
+    const std::string path = std::string(SPD_SOURCE_DIR) +
+        "/src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/"
+        "melee/generated_melee_weapons.generated.h";
+    return readFile(path);
+}
 
 void testGeneratedSetMatchesGolden(const std::vector<Golden>& golden) {
     std::set<std::string> fromGolden;
     for (const Golden& g : golden) fromGolden.insert(g.binary);
 
-    std::set<std::string> fromHeader;
-    for (const std::string& name : generatedClassNames()) {
-        fromHeader.insert(kMeleePackage + name);
+    const std::string umbrella = umbrellaText();
+    std::set<std::string> fromHeaders;
+    for (const char* name : kGeneratedWeaponNames) {
+        check(umbrella.find(std::string("items/weapon/melee/") + name + ".h") !=
+                  std::string::npos,
+              std::string("umbrella forwards to ") + name + ".h");
+        fromHeaders.insert(std::string(kMeleePackage) + name);
     }
-    checkEq(static_cast<long long>(fromHeader.size()), 8,
-            "generated header declares 8 melee weapons");
-    check(fromGolden == fromHeader,
-          "golden set equals the generated header's class set");
+    checkEq(static_cast<long long>(fromHeaders.size()), 8,
+            "eight melee weapons are hand-ported");
+    check(fromGolden == fromHeaders,
+          "golden set equals the hand-ported melee weapon class set");
 }
 
 void testOne(const Golden& g) {

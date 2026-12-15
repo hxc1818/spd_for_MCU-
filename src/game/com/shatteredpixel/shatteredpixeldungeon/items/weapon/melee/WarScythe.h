@@ -12,10 +12,9 @@
 // LOUD STUB: duelistAbility() computes Java's bleed amount and delegates to
 // Sickle::harvestAbility, which is a loud stub in this wave.
 //
-// REGISTRATION: the temporary generated file
-// (generated_melee_weapons.generated.cpp) already registers this class.
-// Integration moves that registration here after this wave merges, so this
-// port deliberately has no SPD_REGISTER_CLASS.
+// REGISTRATION: SPD_REGISTER_CLASS lives in this class's .cpp (moved out of
+// the retired generated registry file); MeleeWeapon.cpp keeps the translation
+// unit in the static-library link with its kLink anchors.
 
 #pragma once
 

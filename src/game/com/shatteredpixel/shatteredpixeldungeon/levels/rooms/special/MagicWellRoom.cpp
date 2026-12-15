@@ -8,6 +8,8 @@
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/WaterOfAwareness.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/WaterOfHealth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/IronKey.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -39,6 +41,18 @@ const char* const kWaters[] = {
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.WaterOfHealth",
 };
 
+// Static-archive linkage anchors (Armor.cpp/Food.cpp kLink* pattern): the two
+// well waters are named only through kWaters, so a static library drops their
+// TUs (and SPD_REGISTER_CLASS initializers) unless something references a
+// symbol from them. These never-called thunks supply the constructor
+// references; the volatile reads in paint() keep them.
+spd::Ref<actors::blobs::WaterOfAwareness> (
+	*volatile const kLinkWaterOfAwareness)() = []() {
+	return spd::makeRef<actors::blobs::WaterOfAwareness>();
+};
+spd::Ref<actors::blobs::WaterOfHealth> (*volatile const kLinkWaterOfHealth)() =
+	[]() { return spd::makeRef<actors::blobs::WaterOfHealth>(); };
+
 // Java dereferences entrance() directly (a null Door is an NPE there, and an
 // empty connection map is a NoSuchElementException before that).
 spd::Ref<Room::Door> entranceOrThrow(const SpecialRoom& room,
@@ -66,6 +80,9 @@ void MagicWellRoom::paint(Level& level) {
 	//       overrideWater : (Class<? extends WellWater>)Random.element(WATERS);
 	const spd::Class* waterClass = overrideWater;
 	if (waterClass == nullptr) {
+		// Linker anchors, not calls: see kLinkWaterOfAwareness.
+		(void)kLinkWaterOfAwareness;
+		(void)kLinkWaterOfHealth;
 		// Java's WATERS array, resolved through the registry.
 		const spd::Class* waters[2];
 		for (size_t i = 0; i < 2; i++) {
