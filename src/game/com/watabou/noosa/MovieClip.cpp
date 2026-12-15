@@ -20,6 +20,25 @@ MovieClip::Animation& MovieClip::Animation::setFrames(
 	return *this;
 }
 
+MovieClip::Animation& MovieClip::Animation::setFrames(
+    const TextureFilm& film, std::initializer_list<int> frameIds) {
+	// Java:
+	//   this.frames = new RectF[frames.length];
+	//   for (int i=0; i < frames.length; i++) this.frames[i] = film.get(frames[i]);
+	frames.clear();
+	frames.reserve(frameIds.size());
+	for (const int id : frameIds) {
+		const utils::RectF* frameRect = film.get(id);
+		// Java stores null and NPEs on the next play(); assert at the source.
+		SPD_ASSERT(frameRect != nullptr,
+		           "Animation::setFrames: film has no such frame id");
+		if (frameRect != nullptr) {
+			frames.push_back(*frameRect);
+		}
+	}
+	return *this;
+}
+
 MovieClip::Animation MovieClip::Animation::clone() const {
 	// Java: new Animation( Math.round( 1 / delay ), looped ).frames( frames )
 	const int fps = static_cast<int>(std::lround(1.0f / delay));
