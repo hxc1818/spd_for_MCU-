@@ -361,7 +361,9 @@ void testBundle() {
 // ---------------------------------------------------------------------------
 void testConeFireSeeding() {
 	const int chargeCases[] = {1, 4, 7};  // tiers 1, 2, 3
-	const int wantAmount[] = {1, 2, 3};
+	// Java seeds 1 + chargesPerCast() (WandOfFireblast.java:111,132), so the
+	// three tiers seed 2/3/4.
+	const int wantAmount[] = {2, 3, 4};
 
 	for (int i = 0; i < 3; ++i) {
 		resetWorld();

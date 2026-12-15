@@ -242,8 +242,10 @@ const messages::MessageClass* Chasm::Falling::messageClass() const {
 // registration exists (tools/gen_class_registry.py).
 namespace {
 
-const bool kFallingRegistered = SPD_REGISTER_CLASS(kFallingName,
-                                                   Chasm::Falling);
+const bool kFallingRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm$"
+	"Falling",
+	Chasm::Falling);
 
 }  // namespace
 

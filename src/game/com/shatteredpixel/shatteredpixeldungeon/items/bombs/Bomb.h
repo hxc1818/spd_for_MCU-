@@ -174,25 +174,11 @@ public:
 	const messages::MessageClass* messageClass() const override;
 	bool isInstanceOf(const char* javaClassName) const override;
 
-	// Java: public static class ConjuredBomb extends Bomb (:275).
-	class ConjuredBomb : public Bomb {
-	public:
-		const char* javaClassName() const override;
-		static const messages::MessageClass* staticMessageClass();
-		const messages::MessageClass* messageClass() const override;
-		bool isInstanceOf(const char* javaClassName) const override;
-	};
-
-	// Java: public static class DoubleBomb extends Bomb (:333-352).
-	class DoubleBomb : public Bomb {
-	public:
-		DoubleBomb();
-		bool doPickUp(actors::hero::Hero* hero, int32_t pos) override;
-		const char* javaClassName() const override;
-		static const messages::MessageClass* staticMessageClass();
-		const messages::MessageClass* messageClass() const override;
-		bool isInstanceOf(const char* javaClassName) const override;
-	};
+	// Java's nested subclasses (:275, :333-352), declared here and defined
+	// after Bomb's closing brace -- a nested class cannot derive from its
+	// still-incomplete enclosing class (see Elemental.h for the same shape).
+	class ConjuredBomb;
+	class DoubleBomb;
 
 protected:
 	// Java: @Override protected void onThrow(int cell) (:120-126).
@@ -211,6 +197,30 @@ private:
 	// Java: private static final String AC_LIGHTTHROW = "LIGHTTHROW"
 	// (:82). Private in Java; only Bomb.cpp uses it.
 	static constexpr const char* AC_LIGHTTHROW = "LIGHTTHROW";
+};
+
+// ---------------------------------------------------------------------------
+// Java's static nested classes, in declaration order.
+// ---------------------------------------------------------------------------
+
+// Java: public static class ConjuredBomb extends Bomb (:275).
+class Bomb::ConjuredBomb : public Bomb {
+public:
+	const char* javaClassName() const override;
+	static const messages::MessageClass* staticMessageClass();
+	const messages::MessageClass* messageClass() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+};
+
+// Java: public static class DoubleBomb extends Bomb (:333-352).
+class Bomb::DoubleBomb : public Bomb {
+public:
+	DoubleBomb();
+	bool doPickUp(actors::hero::Hero* hero, int32_t pos) override;
+	const char* javaClassName() const override;
+	static const messages::MessageClass* staticMessageClass();
+	const messages::MessageClass* messageClass() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
 };
 
 }  // namespace bombs

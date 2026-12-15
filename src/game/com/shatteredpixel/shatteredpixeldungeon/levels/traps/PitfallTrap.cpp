@@ -294,10 +294,13 @@ const messages::MessageClass* PitfallTrap::DelayedPit::messageClass() const {
 // registrations exist (tools/gen_class_registry.py).
 namespace {
 
-const bool kRegistered =
-	SPD_REGISTER_CLASS(kName, PitfallTrap);
-const bool kDelayedPitRegistered =
-	SPD_REGISTER_CLASS(kDelayedPitName, PitfallTrap::DelayedPit);
+const bool kRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.PitfallTrap",
+	PitfallTrap);
+const bool kDelayedPitRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.PitfallTrap$"
+	"DelayedPit",
+	PitfallTrap::DelayedPit);
 
 }  // namespace
 

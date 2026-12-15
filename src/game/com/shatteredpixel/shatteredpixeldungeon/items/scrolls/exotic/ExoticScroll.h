@@ -22,9 +22,9 @@
 // WHAT IS A LOUD REFUSAL (never a silent wrong mapping):
 //   * isKnown()/setKnown()/value()/energyVal() must instantiate the regular
 //     counterpart through the class registry. A regular scroll with no C++
-//     port yet (ScrollOfRecharging, ScrollOfTeleportation, ScrollOfTransmutation
-//     today) aborts inside the registry's unportedClass() stub, which names the
-//     Java class. An exotic scroll that is not a key of exoToReg aborts here.
+//     port yet (ScrollOfRecharging and ScrollOfTransmutation today) aborts
+//     inside the registry's unportedClass() stub, which names the Java class.
+//     An exotic scroll that is not a key of exoToReg aborts here.
 //   * reset()'s handler branch: ItemStatusHandler's random rune labels are
 //     unported (see Scroll.h), so rune keeps Scroll's "KAUNAN".
 //   * the nested ScrollToExotic (:121-150): it extends Recipe, and Recipe/the

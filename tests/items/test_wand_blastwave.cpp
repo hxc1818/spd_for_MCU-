@@ -145,7 +145,14 @@ void resetWorld() {
 }
 
 // A w x h open floor level installed as Dungeon.level.
-spd::Ref<TestLevel> openLevel(int w = 9, int h = 9) {
+//
+// The default width is 13 on purpose: the fixtures below use the rows
+// 40..45 and 31..36 (each a straight five-step line). On a 9-wide map 45
+// wraps to the next row's left edge (x=0), which buildFlagMaps() marks
+// solid, so Ballistica would collide at 46 and bend the path. Width 13 is
+// the smallest width that keeps both pairs on one row and every cell the
+// fixtures touch (20..59) off the solid perimeter.
+spd::Ref<TestLevel> openLevel(int w = 13, int h = 9) {
 	resetWorld();
 	const spd::Ref<TestLevel> level = spd::makeRef<TestLevel>();
 	level->setSize(w, h);
@@ -278,8 +285,11 @@ void testThrowCharKnockback() {
 	openLevel();
 
 	const spd::Ref<TestChar> ch = makeChar(40);
+	// PROJECTILE is WandOfBlastWave's collision property and stops at the
+	// target. MAGIC_BOLT has no STOP_TARGET: on an open map it would run on
+	// to the map edge, so dist would not be the target's index.
 	const mechanics::Ballistica traj(40, 45,
-	                                 mechanics::Ballistica::MAGIC_BOLT);
+	                                 mechanics::Ballistica::PROJECTILE);
 	checkEq(traj.dist, 5, "open trajectory runs to the target");
 
 	wands::WandOfBlastWave::throwChar(*ch, traj, 2, false, false, nullptr);
@@ -406,8 +416,10 @@ void testOnZapArea() {
 	const spd::Ref<TestChar> distant = makeChar(20);
 
 	wands::WandOfBlastWave w;
+	// PROJECTILE, like the wand's own collision property: MAGIC_BOLT would
+	// not stop at the target and collisionPos would be the map edge.
 	const mechanics::Ballistica bolt(40, 45,
-	                                 mechanics::Ballistica::MAGIC_BOLT);
+	                                 mechanics::Ballistica::PROJECTILE);
 	check(bolt.collisionPos.has_value(), "bolt has a collision cell");
 	checkEq(*bolt.collisionPos, 45, "open bolt collides with the target");
 
@@ -430,8 +442,10 @@ void fatalOnZapChar() {
 	const spd::Ref<TestChar> ch = makeChar(44);
 	(void)ch;
 	wands::WandOfBlastWave w;
+	// PROJECTILE stops at the target, so the blast centre is 45 and the char
+	// at 44 is inside its eight-cell ring.
 	const mechanics::Ballistica bolt(40, 45,
-	                                 mechanics::Ballistica::MAGIC_BOLT);
+	                                 mechanics::Ballistica::PROJECTILE);
 	w.onZap(bolt);
 }
 

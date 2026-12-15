@@ -74,6 +74,8 @@ const char* const kTeleportation =
     "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation";
 const char* const kPassage =
     "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPassage";
+const char* const kMysticalEnergy =
+    "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfMysticalEnergy";
 
 int g_failures = 0;
 int g_checks = 0;
@@ -327,11 +329,11 @@ void testKnownAndValue() {
 // anonymous
 // ---------------------------------------------------------------------------
 void testAnonymous() {
-    // ScrollOfPassage's regular counterpart (ScrollOfTeleportation) is
+    // ScrollOfMysticalEnergy's regular counterpart (ScrollOfRecharging) is
     // unported, but an anonymous scroll is known without consulting it.
-    TestExoticScroll passage(kPassage);
-    passage.anonymize();
-    check(passage.isKnown(),
+    TestExoticScroll mysticalEnergy(kMysticalEnergy);
+    mysticalEnergy.anonymize();
+    check(mysticalEnergy.isKnown(),
           "anonymous is known before the counterpart is needed");
 }
 
@@ -367,13 +369,14 @@ void testBundle() {
 // Fatal paths: a subprocess must abort, like the levelgen fatal cases.
 // ---------------------------------------------------------------------------
 void caseUnportedCounterpartValue() {
-    TestExoticScroll passage(kPassage);
-    (void)passage.value();
+    // ScrollOfMysticalEnergy -> ScrollOfRecharging, which has no C++ port.
+    TestExoticScroll mysticalEnergy(kMysticalEnergy);
+    (void)mysticalEnergy.value();
 }
 
 void caseUnportedCounterpartKnown() {
-    TestExoticScroll passage(kPassage);
-    (void)passage.isKnown();
+    TestExoticScroll mysticalEnergy(kMysticalEnergy);
+    (void)mysticalEnergy.isKnown();
 }
 
 void caseUnmappedExoticKnown() {
@@ -447,7 +450,8 @@ int main(int argc, char** argv) {
     // anchors pull in every ported regular scroll the maps name (the
     // generated TU registers Lullaby/Rage/Retribution/Terror together), plus
     // the generated exotic TU (its 7 mechanical exotics register together);
-    // the rest are stubs in the always-linked generated registry.
+    // ScrollOfTeleportation is anchored by ExoticScroll.cpp itself, and the
+    // rest are stubs in the always-linked generated registry.
     {
         scrolls::ScrollOfUpgrade upgradeAnchor;
         scrolls::ScrollOfIdentify identifyAnchor;

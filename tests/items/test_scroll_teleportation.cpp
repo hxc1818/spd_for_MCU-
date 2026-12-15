@@ -98,6 +98,13 @@ protected:
 int g_observed = 0;
 void countObserve() { ++g_observed; }
 
+// The Char-level hero stand-in Dungeon.heroChar() returns. Dungeon.hero itself
+// stays null: Item::identify(true) refuses loudly once a Hero exists (Hero,
+// Catalog and Statistics are unported), so doRead must stay on the ported
+// identify path.
+actors::Char* g_heroChar = nullptr;
+actors::Char* heroCharProvider() { return g_heroChar; }
+
 // A square level of EMPTY terrain with every flag map built. Border cells stay
 // solid (Level::buildFlagMaps), so tests use interior cells only.
 class TestEnv {
@@ -105,6 +112,7 @@ public:
     explicit TestEnv(int size = 8) : size_(size) {
         spdn::Dungeon::hero = nullptr;
         spdn::Dungeon::setHeroCharProvider(nullptr);
+        g_heroChar = nullptr;
         spdn::Dungeon::setObserveHookForTest(nullptr);
         actors::Actor::clear();
 
@@ -123,6 +131,7 @@ public:
         spdn::Dungeon::level = nullptr;
         spdn::Dungeon::hero = nullptr;
         spdn::Dungeon::setHeroCharProvider(nullptr);
+        g_heroChar = nullptr;
         spdn::Dungeon::setObserveHookForTest(nullptr);
     }
 
@@ -164,35 +173,40 @@ void checkRootsGone(const spd::Ref<hero_ns::Hero>& hero,
     check(hero->buff(kRoots) == nullptr, ctx + ": Roots detached");
 }
 
+// Java always has the acting char in the scheduler, so Actor.findChar(pos)
+// answers for it, and Dungeon.heroChar() is the Char-level seam isHero() uses.
+// Dungeon.hero stays null: Item::identify(true) refuses loudly once a Hero
+// exists (Hero, Catalog and Statistics are unported), so doRead must stay on
+// the ported identify path.
 void useHero(const spd::Ref<hero_ns::Hero>& hero) {
-    spdn::Dungeon::hero = hero;
-    spdn::Dungeon::setHeroCharProvider([]() -> actors::Char* {
-        return spdn::Dungeon::hero.get();
-    });
+    spdn::Dungeon::hero = nullptr;
+    g_heroChar = hero.get();
+    spdn::Dungeon::setHeroCharProvider(&heroCharProvider);
 }
 
 // ---------------------------------------------------------------------------
 // Identity, fields, price
 // ---------------------------------------------------------------------------
 void testIdentityAndFields() {
-    scrolls::ScrollOfTeleportation scroll;
-    check(scroll.stackable, "stackable (Scroll)");
-    check(!scroll.isUpgradable(), "not upgradable (Scroll)");
-    check(!scroll.isKnown(), "starts unknown");
-    checkEq(scroll.value(), 30, "unknown value = Scroll's 30 * 1");
-    scroll.quantity(2);
-    checkEq(scroll.value(), 60, "unknown value scales with quantity");
-    scroll.setKnown();
-    check(scroll.isKnown(), "setKnown marks the class");
-    checkEq(scroll.value(), 60, "known value = 30 * quantity");
+    const spd::Ref<scrolls::ScrollOfTeleportation> scroll =
+        spd::makeRef<scrolls::ScrollOfTeleportation>();
+    check(scroll->stackable, "stackable (Scroll)");
+    check(!scroll->isUpgradable(), "not upgradable (Scroll)");
+    check(!scroll->isKnown(), "starts unknown");
+    checkEq(scroll->value(), 30, "unknown value = Scroll's 30 * 1");
+    scroll->quantity(2);
+    checkEq(scroll->value(), 60, "unknown value scales with quantity");
+    scroll->setKnown();
+    check(scroll->isKnown(), "setKnown marks the class");
+    checkEq(scroll->value(), 60, "known value = 30 * quantity");
 
-    check(std::string(scroll.javaClassName()) == kName, "javaClassName");
-    check(scroll.isInstanceOf(kName), "isInstanceOf itself");
-    check(scroll.isInstanceOf(kScroll), "isInstanceOf Scroll");
-    check(scroll.isInstanceOf(kItem), "isInstanceOf Item");
-    check(!scroll.isInstanceOf(kRoots), "not a Roots");
+    check(std::string(scroll->javaClassName()) == kName, "javaClassName");
+    check(scroll->isInstanceOf(kName), "isInstanceOf itself");
+    check(scroll->isInstanceOf(kScroll), "isInstanceOf Scroll");
+    check(scroll->isInstanceOf(kItem), "isInstanceOf Item");
+    check(!scroll->isInstanceOf(kRoots), "not a Roots");
 
-    const spdn::messages::MessageClass* c = scroll.messageClass();
+    const spdn::messages::MessageClass* c = scroll->messageClass();
     check(c != nullptr, "messageClass non-null");
     if (c != nullptr) {
         check(std::string(c->name) == kName, "chain: ScrollOfTeleportation");
@@ -349,18 +363,19 @@ void testDoRead() {
     g_observed = 0;
     attachRoots(hero);
 
-    scrolls::ScrollOfTeleportation scroll;
-    scroll.setCurrent(hero.get());
-    scroll.doRead();
+    const spd::Ref<scrolls::ScrollOfTeleportation> scroll =
+        spd::makeRef<scrolls::ScrollOfTeleportation>();
+    scroll->setCurrent(hero.get());
+    scroll->doRead();
 
-    check(scroll.isKnown(), "doRead identifies the scroll");
-    check(scroll.isIdentified(), "isIdentified follows isKnown");
+    check(scroll->isKnown(), "doRead identifies the scroll");
+    check(scroll->isIdentified(), "isIdentified follows isKnown");
     checkEq(g_observed, 1, "doRead observes exactly once on success");
     checkRootsGone(hero, "doRead");
     check(env.level->passable[static_cast<size_t>(hero->pos)] != 0,
           "doRead lands on a passable cell");
 
-    scroll.setCurrent(nullptr);
+    scroll->setCurrent(nullptr);
 
     // A failed teleport still identifies, and does not observe.
     {
@@ -373,13 +388,14 @@ void testDoRead() {
         spdn::Dungeon::setObserveHookForTest(&countObserve);
         g_observed = 0;
 
-        scrolls::ScrollOfTeleportation failed;
-        failed.setCurrent(stuck.get());
-        failed.doRead();
+        const spd::Ref<scrolls::ScrollOfTeleportation> failed =
+            spd::makeRef<scrolls::ScrollOfTeleportation>();
+        failed->setCurrent(stuck.get());
+        failed->doRead();
 
-        check(failed.isKnown(), "failed doRead still identifies");
+        check(failed->isKnown(), "failed doRead still identifies");
         checkEq(g_observed, 0, "failed doRead does not observe");
-        failed.setCurrent(nullptr);
+        failed->setCurrent(nullptr);
     }
 }
 
@@ -387,15 +403,16 @@ void testDoRead() {
 // Save format
 // ---------------------------------------------------------------------------
 void testBundle() {
-    scrolls::ScrollOfTeleportation scroll;
-    scroll.quantity(3);
-    scroll.level(2);
-    scroll.levelKnown = true;
-    scroll.cursed = true;
-    scroll.cursedKnown = true;
+    const spd::Ref<scrolls::ScrollOfTeleportation> scroll =
+        spd::makeRef<scrolls::ScrollOfTeleportation>();
+    scroll->quantity(3);
+    scroll->level(2);
+    scroll->levelKnown = true;
+    scroll->cursed = true;
+    scroll->cursedKnown = true;
 
     spd::Bundle b;
-    scroll.storeInBundle(b);
+    scroll->storeInBundle(b);
 
     const std::vector<std::string> want = {
         "quantity", "level", "levelKnown", "cursed", "cursedKnown",

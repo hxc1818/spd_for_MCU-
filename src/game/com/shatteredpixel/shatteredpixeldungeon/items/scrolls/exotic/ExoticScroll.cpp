@@ -6,6 +6,7 @@
 #include <cstring>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -58,6 +59,17 @@ const Pair kPairs[] = {
 	 "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfMetamorphosis"},
 };
 
+// Static-archive linkage anchor: ScrollOfTeleportation is named in the pair
+// table only by its dotted string, so a static library would drop
+// ScrollOfTeleportation.cpp.obj and with it the SPD_REGISTER_CLASS
+// initializer, making spd::newInstance() return null for a class that IS
+// ported. This never-called thunk supplies the missing reference:
+// constructing a ScrollOfTeleportation names its constructor. The volatile
+// read in newRegularCounterpart() keeps the optimiser from discarding it
+// (see Warlock.cpp's kLinkDegrade).
+spd::Ref<ScrollOfTeleportation> (*volatile const kLinkScrollOfTeleportation)() =
+	[]() { return spd::makeRef<ScrollOfTeleportation>(); };
+
 // Java: Reflection.newInstance(exoToReg.get(getClass())). The mapping itself is
 // always representable; constructing the counterpart is not when it is
 // unported, and the registry's stub then aborts naming the Java class. A class
@@ -72,6 +84,10 @@ spd::Ref<Scroll> newRegularCounterpart(const ExoticScroll& exotic,
 			"Reflection.newInstance(null))",
 			method, exotic.javaClassName());
 	}
+	// Linker anchor, not a call: see kLinkScrollOfTeleportation. The volatile
+	// load is what keeps ScrollOfTeleportation.cpp.obj (and its registration)
+	// in the link.
+	(void)kLinkScrollOfTeleportation;
 	spd::Bundlable* const raw = spd::newInstance(regular);
 	if (raw == nullptr) {
 		spd::throwJavaException(

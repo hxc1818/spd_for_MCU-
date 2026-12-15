@@ -259,7 +259,7 @@ void WandOfLightning::fx(const mechanics::Ballistica& bolt) {
 		// DwarfKing is not ported, so no instance can exist, and Statistics
 		// does not carry qualifiedForBossChallengeBadge. Keep the exact
 		// -fno-rtti identity check so the branch is right once they land.
-		if (ch->isInstanceOf(kDwarfKingName)) {
+		if (std::strcmp(ch->javaClassName(), kDwarfKingName) == 0) {
 			unportedMethod("WandOfLightning::fx",
 			               "DwarfKing and "
 			               "Statistics.qualifiedForBossChallengeBadge");

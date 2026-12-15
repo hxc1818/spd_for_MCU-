@@ -189,9 +189,14 @@ spd::Ref<TestChar> addCharAt(int pos) {
     return ch;
 }
 
-// A bolt that walks from `at` to itself: path [at], collisionPos = at.
+// A bolt aimed at `at` from its left neighbour, stopping at the target:
+// collisionPos is exactly `at`. Note that Ballistica(at, at, ...) is NOT a
+// self-bolt: with a zero delta Bresenham keeps stepping (-width, then -1)
+// until it leaves the map, exactly as in Java, so its collisionPos is some
+// unrelated cell near the map edge.
 mechanics::Ballistica boltAt(int at) {
-    return mechanics::Ballistica(at, at, mechanics::Ballistica::WONT_STOP);
+    return mechanics::Ballistica(at - 1, at,
+                                 mechanics::Ballistica::STOP_TARGET);
 }
 
 // ---------------------------------------------------------------------------
