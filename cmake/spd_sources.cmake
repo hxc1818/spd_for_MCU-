@@ -178,6 +178,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/SewerLevel.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/messages/messages_data.generated.cpp"
