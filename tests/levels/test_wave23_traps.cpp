@@ -31,8 +31,9 @@
 //     hero-specific 90%-of-HT cap;
 //   * WarpingTrap::activate(): the hero-adjacent branch wipes visited and
 //     mapped, the far branch leaves them, and Dungeon::observe() is called
-//     (through its test hook) -- while TeleportationTrap's guarded body runs
-//     with no char on the nine cells.
+//     (through its test hook) -- the adjacent case also runs
+//     TeleportationTrap's live teleportChar on the hero, which observes once
+//     more.
 //
 // Every map is 7x7 and every actor/target sits on an interior cell
 // (1 <= x,y <= 5): Level::buildFlagMaps() makes the border solid and
@@ -198,6 +199,7 @@ struct WorldScope {
 		actors::Actor::clear();
 		spdn::Dungeon::level = nullptr;
 		spdn::Dungeon::hero = nullptr;
+		spdn::Dungeon::setHeroCharProvider(nullptr);
 		spdn::Dungeon::depth = 1;
 	}
 
@@ -205,6 +207,7 @@ struct WorldScope {
 		actors::Actor::clear();
 		spdn::Dungeon::level = oldLevel;
 		spdn::Dungeon::hero = oldHero;
+		spdn::Dungeon::setHeroCharProvider(nullptr);
 		spdn::Dungeon::depth = oldDepth;
 	}
 };
@@ -670,9 +673,12 @@ void testWarpingTrapAdjacent() {
 			spd::makeRef<actors::hero::Hero>();
 		hero->pos = 25;  // (4,3), adjacent to the trap at (3,3)
 		spdn::Dungeon::hero = hero;
-		// Deliberately NOT added to Actor: TeleportationTrap::activate refuses
-		// any char on the nine cells, and this case is about the visited/
-		// mapped wipe that runs before it.
+		// TeleportationTrap's live teleportChar() asks Dungeon.heroChar():
+		// with Dungeon.hero set, the provider must be installed.
+		spdn::Dungeon::setHeroCharProvider([]() -> actors::Char* {
+			return spdn::Dungeon::hero.get();
+		});
+		actors::Actor::add(hero);
 
 		const spd::Ref<traps::WarpingTrap> trap =
 			spd::makeRef<traps::WarpingTrap>();
@@ -688,7 +694,9 @@ void testWarpingTrapAdjacent() {
 	      "visited is wiped when the hero is adjacent");
 	check(level->mapped[24] == 0,
 	      "mapped is wiped when the hero is adjacent");
-	check(g_observeCalls == 1, "Dungeon::observe() is called once");
+	// TeleportationTrap's teleportChar observes once for the teleported hero,
+	// then WarpingTrap's own Dungeon.observe() runs.
+	check(g_observeCalls == 2, "Dungeon::observe() is called twice");
 }
 
 void testWarpingTrapFar() {
@@ -705,6 +713,9 @@ void testWarpingTrapFar() {
 			spd::makeRef<actors::hero::Hero>();
 		hero->pos = 40;  // (5,5), distance 2 from the trap
 		spdn::Dungeon::hero = hero;
+		spdn::Dungeon::setHeroCharProvider([]() -> actors::Char* {
+			return spdn::Dungeon::hero.get();
+		});
 		actors::Actor::add(hero);
 
 		const spd::Ref<traps::WarpingTrap> trap =

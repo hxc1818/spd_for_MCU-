@@ -91,14 +91,14 @@ void DisarmingTrap::activate() {
 		//           GameScene.updateFog(); Sample...; CellEmitter...; }
 		// (:60-71)
 		if (cell != -1) {
-			// Heap::pickUp() is ported, but its result has nowhere to go:
-			// Level::drop is a loud stub, and Honeypot.ShatteredPot,
+			// Heap::pickUp() and Honeypot.ShatteredPot are ported, but the
+			// result has nowhere to go: Level::drop is a loud stub, and
 			// GameScene.updateFog, Sample and CellEmitter are unported.
 			// Refuse BEFORE mutating the heap (TeleportationTrap convention).
 			unportedMethod(
 				"DisarmingTrap::activate(heap)",
-				"Level::drop, Honeypot.ShatteredPot, GameScene::updateFog, "
-				"Sample and CellEmitter (Heap::pickUp is ported but its "
+				"Level::drop, GameScene::updateFog, Sample and CellEmitter "
+				"(Heap::pickUp and Honeypot.ShatteredPot are ported but the "
 				"result has nowhere to go)");
 		}
 	}

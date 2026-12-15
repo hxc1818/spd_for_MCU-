@@ -19,9 +19,10 @@
 //
 // GUARDED (unported dependencies; the Java lines are named in the .cpp):
 //   * the heap teleport itself (:61-71): Level::drop is a loud stub, and
-//     Honeypot.ShatteredPot, GameScene.updateFog, Sample and CellEmitter are
-//     unported. The refusal happens BEFORE Heap::pickUp(), so no item is
-//     lost silently (the TeleportationTrap convention).
+//     GameScene.updateFog, Sample and CellEmitter are unported. Heap::pickUp
+//     and Honeypot.ShatteredPot ARE ported, but the refusal happens BEFORE
+//     Heap::pickUp(), so no item is lost silently (the TeleportationTrap
+//     convention).
 //   * the weapon teleport (:99-112): the unequip/quickslot steps are ported,
 //     but Dungeon.level.drop is a loud stub and GameScene.updateFog, GLog,
 //     Sample and CellEmitter are unported. The refusal happens before the

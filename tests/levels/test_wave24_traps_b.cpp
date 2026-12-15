@@ -19,6 +19,16 @@
 //   * GeyserTrap's water flood and fire dousing: the distance < 2 core is
 //     always converted to water and its Fire blob cleared, while the solid
 //     border is untouched;
+//   * GeyserTrap's centre knock-back now runs the live
+//     WandOfBlastWave::throwChar: with a forced knock-back direction a Mob on
+//     the trap cell is pushed along the MAGIC_BOLT trajectory;
+//   * GatewayTrap's first half now runs the live
+//     ScrollOfTeleportation::teleportChar: a HUNTING Mob next to the trap is
+//     moved, reset to WANDERING with the hazard tracker, and telePos records
+//     its new cell;
+//   * GatewayTrap's second half now runs the live teleportToLocation: with a
+//     restored telePos, a HUNTING Mob on the trap's ring is moved to a free
+//     neighbour of telePos and reset to WANDERING;
 //   * ExplosiveTrap's Bomb-equivalent blast: a Mob within range is damaged and
 //     gets the hazard tracker, and a flamable cell is destroyed (EMBERS) with
 //     Dungeon::observe() called through its test hook.
@@ -29,10 +39,9 @@
 //
 // FATAL PATHS (run as re-executed subprocesses, because spd::throwJavaException
 // aborts and this build is -fno-exceptions):
-//   * GatewayTrap with a char on a neighbouring cell (ScrollOfTeleportation);
 //   * GatewayTrap with a plain heap on a neighbouring cell (Level::drop);
-//   * GeyserTrap with a char on a neighbouring cell (WandOfBlastWave);
-//   * ExplosiveTrap with Dungeon.level == null (Java's NPE).
+//   * ExplosiveTrap with Dungeon.level == null (Java's NPE, raised inside the
+//     live Bomb::explode).
 //   A child that walks into a "fatal" case and survives returns the sentinel
 //   42, so "the fatal call is missing" is distinguishable from "the child
 //   crashed as expected". The parent accepts any nonzero code except -1 and
@@ -338,6 +347,59 @@ void testGatewayRestoredTelePos() {
 	      "the restored telePos survives activation");
 }
 
+// The first half now runs the live ScrollOfTeleportation::teleportChar: a
+// HUNTING Mob on a neighbouring cell is moved away, reset to WANDERING and
+// given the hazard tracker, and telePos records its new cell.
+void testGatewayCharTeleport() {
+	WorldScope world;
+	installLevel();
+
+	const spd::Ref<mobs::Rat> rat = addRat(25);
+	rat->state = rat->HUNTING;
+
+	const spd::Ref<traps::GatewayTrap> trap =
+		spd::makeRef<traps::GatewayTrap>();
+	trap->set(24);
+	trap->activate();
+
+	check(rat->state == rat->WANDERING,
+	      "a HUNTING Mob is reset to WANDERING after the teleport");
+	check(rat->buff(kHazard) != nullptr,
+	      "the teleported Mob gets the hazard tracker");
+
+	spd::Bundle after;
+	trap->storeInBundle(after);
+	check(after.getInt("tele_pos") != -1,
+	      "telePos records where the char landed");
+}
+
+// The second half now runs the live teleportToLocation: with a restored
+// telePos and a char on the trap's ring, the char is moved to one of telePos's
+// free neighbours and a HUNTING state is reset.
+void testGatewayTeleportToLocation() {
+	WorldScope world;
+	installLevel();
+
+	spd::Bundle saved;
+	saved.putInt("pos", 24);
+	saved.putBool("visible", false);
+	saved.putBool("active", true);
+	saved.putInt("tele_pos", 24);
+
+	const spd::Ref<traps::GatewayTrap> trap =
+		spd::makeRef<traps::GatewayTrap>();
+	trap->restoreFromBundle(saved);
+
+	const spd::Ref<mobs::Rat> rat = addRat(25);
+	rat->state = rat->HUNTING;
+
+	trap->activate();
+
+	check(rat->pos != 25, "the char is moved by teleportToLocation");
+	check(rat->state == rat->WANDERING,
+	      "a HUNTING Mob is reset after teleportToLocation");
+}
+
 // ---------------------------------------------------------------------------
 // GeyserTrap
 // ---------------------------------------------------------------------------
@@ -386,6 +448,25 @@ void testGeyserWaterAndFire() {
 	      "the Fire blob is doused on the trap cell");
 	check(fire != nullptr && fire->cur[25] == 0,
 	      "the Fire blob is doused on a neighbour");
+}
+
+// The centre knock-back now runs the live WandOfBlastWave::throwChar: with a
+// forced knock-back direction the rat on the trap cell is pushed along the
+// MAGIC_BOLT trajectory instead of hitting the old unported refusal.
+void testGeyserCenterKnockback() {
+	WorldScope world;
+	installLevel();
+
+	const spd::Ref<mobs::Rat> rat = addRat(24);
+
+	const spd::Ref<traps::GeyserTrap> trap =
+		spd::makeRef<traps::GeyserTrap>();
+	trap->set(24);
+	trap->centerKnockBackDirection = 25;
+	trap->activate();
+
+	check(rat->pos != 24,
+	      "the centre char is knocked back along the trajectory");
 }
 
 // ---------------------------------------------------------------------------
@@ -460,16 +541,6 @@ void testExplosiveTerrainDestruction() {
 // Fatal cases: re-exec the binary as a child, only "the child died" passes.
 // ---------------------------------------------------------------------------
 
-void fatalGatewayChar() {
-	WorldScope world;
-	installLevel();
-	addRat(25);
-	const spd::Ref<traps::GatewayTrap> trap =
-		spd::makeRef<traps::GatewayTrap>();
-	trap->set(24);
-	trap->activate();  // ScrollOfTeleportation::teleportChar is unported
-}
-
 void fatalGatewayHeap() {
 	WorldScope world;
 	const spd::Ref<TestLevel> level = installLevel();
@@ -479,16 +550,6 @@ void fatalGatewayHeap() {
 		spd::makeRef<traps::GatewayTrap>();
 	trap->set(24);
 	trap->activate();  // Level::drop is a loud stub
-}
-
-void fatalGeyserChar() {
-	WorldScope world;
-	installLevel();
-	addRat(25);
-	const spd::Ref<traps::GeyserTrap> trap =
-		spd::makeRef<traps::GeyserTrap>();
-	trap->set(24);
-	trap->activate();  // WandOfBlastWave::throwChar is unported
 }
 
 void fatalExplosiveNullLevel() {
@@ -504,9 +565,7 @@ struct Case {
 };
 
 const Case kFatalCases[] = {
-	{"gateway-char", fatalGatewayChar},
 	{"gateway-heap", fatalGatewayHeap},
-	{"geyser-char", fatalGeyserChar},
 	{"explosive-null-level", fatalExplosiveNullLevel},
 };
 
@@ -569,8 +628,11 @@ int main(int argc, char** argv) {
 	testGatewayFields();
 	testGatewayEmptyNoOp();
 	testGatewayRestoredTelePos();
+	testGatewayCharTeleport();
+	testGatewayTeleportToLocation();
 	testGeyserFields();
 	testGeyserWaterAndFire();
+	testGeyserCenterKnockback();
 	testExplosiveFields();
 	testExplosiveEmptyLevel();
 	testExplosiveBlastDamage();

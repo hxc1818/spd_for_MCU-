@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Fire.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfBlastWave.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/watabou/utils/BArray.h"
@@ -52,14 +53,6 @@ spd::Ref<actors::blobs::Fire> (*volatile const kLinkFire)() = []() {
 spd::Ref<actors::buffs::Burning> (*volatile const kLinkBurning)() = []() {
 	return spd::makeRef<actors::buffs::Burning>();
 };
-
-// Loud refusal for a dependency that has no port yet (the Trap.cpp policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Java dereferences Dungeon.level directly (solid, avoid, blobs).
 Level& requireLevel(const char* where) {
@@ -229,9 +222,10 @@ void GeyserTrap::activate() {
 				*trajectory.collisionPos,
 				trajectory.path.get(trajectory.path.size() - 1),
 				mechanics::Ballistica::PROJECTILE);
-			(void)past;
-			unportedMethod("GeyserTrap::activate(knockback)",
-			               "WandOfBlastWave::throwChar");
+			// Java: WandOfBlastWave.throwChar(ch, trajectory, 2, true, true,
+			//                                 source);
+			items::wands::WandOfBlastWave::throwChar(*ch, past, 2, true, true,
+			                                         source);
 		}
 	}
 
@@ -311,9 +305,8 @@ void GeyserTrap::activate() {
 			//                                 source); (:145-147)
 			const mechanics::Ballistica trajectory(
 				pos, targetpos, mechanics::Ballistica::MAGIC_BOLT);
-			(void)trajectory;
-			unportedMethod("GeyserTrap::activate(centre knockback)",
-			               "WandOfBlastWave::throwChar");
+			items::wands::WandOfBlastWave::throwChar(*center, trajectory, 2,
+			                                         true, true, source);
 		}
 	}
 }

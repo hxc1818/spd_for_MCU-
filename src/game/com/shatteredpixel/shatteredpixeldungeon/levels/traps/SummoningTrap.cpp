@@ -134,8 +134,11 @@ void SummoningTrap::activate() {
 	// Java's post-spawn loop (:91-104) re-triggers the trap under each new mob
 	// (disarm/reveal/Bestiary/activate), then calls
 	// ScrollOfTeleportation.appear(mob, mob.pos) and Dungeon.level.occupyCell.
-	// Bestiary and ScrollOfTeleportation are unported, and the loop only runs
-	// when mobs were spawned -- which is the refusal above.
+	// ScrollOfTeleportation.appear and occupyCell ARE ported now, and
+	// Trap::disarm/reveal/activate are too; Bestiary is not. The loop still
+	// iterates the mobs from the spawn loop above, which refuses before any
+	// mob exists (Level::createMob), so it stays unreachable until spawning
+	// lands.
 }
 
 const char* SummoningTrap::javaClassName() const {

@@ -10,7 +10,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -26,6 +29,9 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.TeleportationTrap";
+const char* const kHazardAssistTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap$"
+	"HazardAssistTracker";
 
 // Loud refusal for a dependency that has no port yet (the Trap.cpp policy):
 // a silent skip would act on missing state.
@@ -34,6 +40,24 @@ const char* const kName =
 		"UnsupportedOperationException",
 		"%s is not implemented yet: it needs %s, which is not ported", method,
 		dependency);
+}
+
+// Java: `ch instanceof Mob` (Hero has no subclasses in the Java tree).
+bool isMob(actors::Char& ch) {
+	return ch.asHero() == nullptr;
+}
+
+// Buff::prolong takes a Ref<Char>; refuse a Char without a shared owner first
+// (the GeyserTrap convention).
+spd::Ref<actors::Char> refOf(actors::Char& ch) {
+	if (ch.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"TeleportationTrap::activate: %s has no shared owner, so "
+			"Buff::prolong cannot take a Ref<Char>",
+			ch.javaClassName());
+	}
+	return ch.shared_from_this();
 }
 
 }  // namespace
@@ -55,14 +79,24 @@ void TeleportationTrap::activate() {
 		actors::Char* const ch = actors::Actor::findChar(cell);
 		if (ch != nullptr) {
 			// Java: if (ScrollOfTeleportation.teleportChar(ch)) {
-			//           if (ch instanceof Mob && ...state == HUNTING) {
-			//               state = WANDERING;
+			//           if (ch instanceof Mob &&
+			//               ((Mob) ch).state == ((Mob) ch).HUNTING) {
+			//               ((Mob) ch).state = ((Mob) ch).WANDERING;
 			//               Buff.prolong(ch, HazardAssistTracker...); } }
 			// (:52-57)
-			unportedMethod(
-				"TeleportationTrap::activate(char)",
-				"ScrollOfTeleportation::teleportChar (and the Mob "
-				"HUNTING->WANDERING reset with HazardAssistTracker)");
+			if (items::scrolls::ScrollOfTeleportation::teleportChar(*ch)) {
+				if (isMob(*ch)) {
+					actors::mobs::Mob& mob =
+						static_cast<actors::mobs::Mob&>(*ch);
+					if (mob.state == mob.HUNTING) {
+						mob.state = mob.WANDERING;
+						actors::buffs::Buff::prolong<
+							Trap::HazardAssistTracker>(
+							refOf(*ch), kHazardAssistTracker,
+							Trap::HazardAssistTracker::DURATION);
+					}
+				}
+			}
 		}
 
 		// Java: Heap heap = Dungeon.level.heaps.get(pos + i); (:59)
@@ -83,15 +117,15 @@ void TeleportationTrap::activate() {
 			//           Dungeon.level.drop(item, cell);
 			//           if (item instanceof Honeypot.ShatteredPot) ...
 			//           Sample...; CellEmitter...; } (:61-73)
-			// randomRespawnCell() and Heap::pickUp() are ported, but the
-			// picked-up item has nowhere to go: Level::drop is a loud stub,
-			// and Honeypot.ShatteredPot, Sample and CellEmitter/Speck are
-			// unported. Refuse BEFORE mutating the heap, so no item is lost
-			// silently (the Thief::rollToDropLoot convention).
+			// randomRespawnCell(), Heap::pickUp and Honeypot.ShatteredPot
+			// are ported, but the picked-up item has nowhere to go:
+			// Level::drop is a loud stub, and Sample and CellEmitter/Speck
+			// are unported. Refuse BEFORE mutating the heap, so no item is
+			// lost silently (the Thief::rollToDropLoot convention).
 			unportedMethod(
 				"TeleportationTrap::activate(heap)",
-				"Level::drop, Honeypot.ShatteredPot, Sample and "
-				"CellEmitter/Speck (Heap::pickUp is ported but its result has "
+				"Level::drop, Sample and CellEmitter/Speck (Heap::pickUp and "
+				"Honeypot.ShatteredPot are ported but the picked-up item has "
 				"nowhere to go)");
 		}
 	}

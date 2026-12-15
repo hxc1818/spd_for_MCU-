@@ -9,20 +9,20 @@
 //   * the instance initializer (:41-44): color = TEAL, shape = DOTS;
 //   * activate()'s NEIGHBOURS9 walk and its per-cell structure: the Char
 //     lookup, the Heap lookup and the Heap.Type.HEAP gate (:49-60);
+//   * the char half (:50-58): ScrollOfTeleportation.teleportChar(ch), and on
+//     success the Mob HUNTING -> WANDERING reset with the
+//     Trap.HazardAssistTracker prolong (:52-57);
 //   * a Heap that is NOT a plain HEAP (a shop, chest, tomb, ...) is left
 //     alone, exactly like Java;
 //   * name()/desc() through Trap's Messages lookup.
 //
 // GUARDED (unported dependencies; the Java lines are named in the .cpp):
-//   * any Char on one of the nine cells (:50-58): ScrollOfTeleportation and
-//     its teleportChar() are unported, and so is the HUNTING -> WANDERING
-//     reset plus the HazardAssistTracker prolong that follow a successful
-//     teleport.
-//   * a plain HEAP (:59-73): Level::drop is still a loud stub in this tree.
-//     Honeypot.ShatteredPot, Sample and CellEmitter/Speck are unported too.
-//     Heap::pickUp() IS ported, but its result would have nowhere to go, so
-//     the refusal happens BEFORE the heap is mutated -- a picked-up item is
-//     never lost silently (the Thief::rollToDropLoot convention).
+//   * a plain HEAP (:59-73): Level::drop is still a loud stub in this tree,
+//     and Sample/CellEmitter/Speck are unported. Heap::pickUp() and
+//     Honeypot.ShatteredPot ARE ported, but the picked-up item would have
+//     nowhere to go, so the refusal happens BEFORE the heap is mutated -- a
+//     picked-up item is never lost silently (the Thief::rollToDropLoot
+//     convention).
 //
 // A null Dungeon.level is Java's NPE at Dungeon.level.heaps and is raised as
 // NullPointerException.

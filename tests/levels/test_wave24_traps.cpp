@@ -27,7 +27,9 @@
 // FATAL PATHS (run as re-executed subprocesses, because spd::throwJavaException
 // aborts and this build is -fno-exceptions):
 //   * activate() with Dungeon.level == null for all three traps (Java NPE);
-//   * SummoningTrap with a free neighbour (Level::createMob is a loud stub);
+//   * SummoningTrap with a free neighbour (Level::createMob is a loud stub;
+//     ScrollOfTeleportation.appear is ported but the spawn loop cannot reach
+//     it);
 //   * CursingTrap with Dungeon.hero == null (Java NPE), with the hero on the
 //     trap (EquipableItem::equipCursed is a loud stub), and with a weapon in
 //     the heap (Weapon.Enchantment.randomCurse is a loud stub);
