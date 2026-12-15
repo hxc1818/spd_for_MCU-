@@ -21,6 +21,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfPurity.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfStrength.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfToxicGas.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfCleansing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfCorrosiveGas.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfDivineInspiration.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfDragonsBreath.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfEarthenArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfMagicalSight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfMastery.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfShielding.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfShroudingFog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfSnapFreeze.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfStamina.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfStormClouds.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -173,6 +185,40 @@ spd::Ref<PotionOfStrength> (*volatile const kLinkPotionOfStrength)() =
 spd::Ref<PotionOfToxicGas> (*volatile const kLinkPotionOfToxicGas)() =
 	[]() { return spd::makeRef<PotionOfToxicGas>(); };
 
+// The twelve exotic potions have the same problem in the other direction:
+// ExoticPotion's maps name them only as dotted strings, so a static library
+// would drop each PotionOf*.cpp.obj and with it the SPD_REGISTER_CLASS
+// initializer -- spd::newInstance() would then return null for a class that IS
+// ported (and ScrollOfTransmutation's PotionOfHealing <-> PotionOfShielding
+// round trip would break). Each never-called thunk supplies the missing
+// reference; the volatile reads in reset() keep the optimiser from discarding
+// them (see Acidic.cpp's kLinkOoze).
+spd::Ref<PotionOfCleansing> (*volatile const kLinkPotionOfCleansing)() =
+	[]() { return spd::makeRef<PotionOfCleansing>(); };
+spd::Ref<PotionOfCorrosiveGas> (*volatile const kLinkPotionOfCorrosiveGas)() =
+	[]() { return spd::makeRef<PotionOfCorrosiveGas>(); };
+spd::Ref<PotionOfDivineInspiration> (*volatile const
+	                                        kLinkPotionOfDivineInspiration)() =
+	[]() { return spd::makeRef<PotionOfDivineInspiration>(); };
+spd::Ref<PotionOfDragonsBreath> (*volatile const kLinkPotionOfDragonsBreath)() =
+	[]() { return spd::makeRef<PotionOfDragonsBreath>(); };
+spd::Ref<PotionOfEarthenArmor> (*volatile const kLinkPotionOfEarthenArmor)() =
+	[]() { return spd::makeRef<PotionOfEarthenArmor>(); };
+spd::Ref<PotionOfMagicalSight> (*volatile const kLinkPotionOfMagicalSight)() =
+	[]() { return spd::makeRef<PotionOfMagicalSight>(); };
+spd::Ref<PotionOfMastery> (*volatile const kLinkPotionOfMastery)() =
+	[]() { return spd::makeRef<PotionOfMastery>(); };
+spd::Ref<PotionOfShielding> (*volatile const kLinkPotionOfShielding)() =
+	[]() { return spd::makeRef<PotionOfShielding>(); };
+spd::Ref<PotionOfShroudingFog> (*volatile const kLinkPotionOfShroudingFog)() =
+	[]() { return spd::makeRef<PotionOfShroudingFog>(); };
+spd::Ref<PotionOfSnapFreeze> (*volatile const kLinkPotionOfSnapFreeze)() =
+	[]() { return spd::makeRef<PotionOfSnapFreeze>(); };
+spd::Ref<PotionOfStamina> (*volatile const kLinkPotionOfStamina)() =
+	[]() { return spd::makeRef<PotionOfStamina>(); };
+spd::Ref<PotionOfStormClouds> (*volatile const kLinkPotionOfStormClouds)() =
+	[]() { return spd::makeRef<PotionOfStormClouds>(); };
+
 // Java: exoToReg.get(getClass()). A missing key is Java's null Class; the port
 // refuses instead of feeding null to the registry (never a silent wrong map).
 const std::string& regularNameFor(const char* exoticName, const char* method) {
@@ -249,6 +295,21 @@ void ExoticPotion::reset() {
 	//     image = handler.image(...) + 16; color = handler.label(...); }
 	// ItemStatusHandler is unported; Potion::reset already took Java's
 	// handler==null branch (Potion.h's identification seam).
+
+	// Linker anchors, not calls: see kLinkPotionOfCleansing. A volatile read is
+	// never optimised away, so each PotionOf*.cpp.obj stays in a static link.
+	(void)kLinkPotionOfCleansing;
+	(void)kLinkPotionOfCorrosiveGas;
+	(void)kLinkPotionOfDivineInspiration;
+	(void)kLinkPotionOfDragonsBreath;
+	(void)kLinkPotionOfEarthenArmor;
+	(void)kLinkPotionOfMagicalSight;
+	(void)kLinkPotionOfMastery;
+	(void)kLinkPotionOfShielding;
+	(void)kLinkPotionOfShroudingFog;
+	(void)kLinkPotionOfSnapFreeze;
+	(void)kLinkPotionOfStamina;
+	(void)kLinkPotionOfStormClouds;
 }
 
 // Java (:113-117): 20 gold more than its non-exotic equivalent.
