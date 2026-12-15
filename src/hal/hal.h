@@ -202,6 +202,13 @@ typedef struct HalInputState {
 	 * Esc-long-press, power button). The game decides what to do. */
 	uint8_t     quit_requested;
 	uint8_t     _pad2[3];
+
+	/* Wheel/trackpad scroll accumulated since the previous poll, in wheel
+	 * clicks. Latched and reported exactly once, like the pressed edges:
+	 * the next poll reports 0. Positive scroll_y is wheel away from the
+	 * user ("up"), matching SDL's e.wheel.y; positive scroll_x is right. */
+	float       scroll_x;
+	float       scroll_y;
 } HalInputState;
 
 /* Fill *out with this frame's input and return the number of pressed actions
@@ -214,6 +221,8 @@ int hal_input_poll(HalInputState* out);
 int hal_input_push_action(int action);
 /* Same for pointer: (x,y) in framebuffer pixels; pressed/released are edges. */
 int hal_input_push_pointer(int x, int y, int down, int pressed, int released);
+/* Same for scroll: (x,y) in wheel clicks, accumulated until the next poll. */
+int hal_input_push_scroll(float x, float y);
 
 /* Human-readable name of an action ("n", "quickslot_1", ...). Never NULL. */
 const char* hal_action_name(int action);

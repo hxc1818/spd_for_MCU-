@@ -70,6 +70,9 @@ uint32_t g_release_pending = 0;
 uint8_t  g_action_refs[HAL_ACT_COUNT];
 uint8_t  g_key_action[SDL_NUM_SCANCODES];
 HalPointer g_ptr = { -1, -1, 0, 0, 0, 0 };
+/* Wheel delta accumulated since the last poll (HalInputState.scroll_*). */
+float g_scroll_x = 0.0f;
+float g_scroll_y = 0.0f;
 int g_quit = 0;
 
 void queue_action(int action) {
@@ -238,6 +241,20 @@ void handle_event(const SDL_Event& e) {
 		case SDL_MOUSEMOTION:
 			on_mouse_motion(e.motion);
 			break;
+		case SDL_MOUSEWHEEL: {
+			/* Not an action press: the wheel only feeds scroll_x/scroll_y. */
+			float sx = (float)e.wheel.x;
+			float sy = (float)e.wheel.y;
+#if SDL_VERSION_ATLEAST(2, 0, 4)
+			if (e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED) {
+				sx = -sx;
+				sy = -sy;
+			}
+#endif
+			g_scroll_x += sx;
+			g_scroll_y += sy;
+			break;
+		}
 		default:
 			break;
 	}
@@ -447,6 +464,8 @@ void reset_input_state(void) {
 	g_ptr.pressed = 0;
 	g_ptr.released = 0;
 	g_ptr.down = 0;
+	g_scroll_x = 0.0f;
+	g_scroll_y = 0.0f;
 	g_quit = 0;
 }
 
@@ -640,6 +659,12 @@ int hal_input_poll(HalInputState* out) {
 	g_ptr.pressed = 0;
 	g_ptr.released = 0;
 
+	/* Wheel deltas are one-shot too: report and clear. */
+	out->scroll_x = g_scroll_x;
+	out->scroll_y = g_scroll_y;
+	g_scroll_x = 0.0f;
+	g_scroll_y = 0.0f;
+
 	int dx = 0;
 	int dy = 0;
 	if (held & (1u << HAL_ACT_N)) dy -= 1;
@@ -677,6 +702,12 @@ int hal_input_push_pointer(int x, int y, int down, int pressed, int released) {
 	g_ptr.down = (uint8_t)(down ? 1 : 0);
 	if (pressed) g_ptr.pressed = 1;
 	if (released) g_ptr.released = 1;
+	return HAL_OK;
+}
+
+int hal_input_push_scroll(float x, float y) {
+	g_scroll_x += x;
+	g_scroll_y += y;
 	return HAL_OK;
 }
 
