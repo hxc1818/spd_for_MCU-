@@ -69,6 +69,10 @@ void check(bool ok, const char* what) {
 // createItems), exactly like Java.
 class TestLevel : public levels::Level {
 public:
+	const char* javaClassName() const override {
+		return "com.shatteredpixel.shatteredpixeldungeon.levels.TestTrapLevel";
+	}
+
 	bool build() override { return true; }
 	void createMobs() override {}
 	void createItems() override {}
@@ -80,6 +84,9 @@ public:
 	int activations = 0;
 
 	void activate() override { ++activations; }
+
+	// scalingDepth() is protected, like Java.
+	int exposeScalingDepth() { return scalingDepth(); }
 };
 
 // Saves/restores the Dungeon statics every case touches.

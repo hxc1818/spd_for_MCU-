@@ -135,14 +135,19 @@ void Trap::disarm() {
 
 // Java: protected int scalingDepth() (:114-119)
 int Trap::scalingDepth() {
+	// Java: (reclaimed || Dungeon.level.traps.get(pos) != this) ? ...
+	// The || SHORT-CIRCUITS: a reclaimed trap never dereferences
+	// Dungeon.level. Keeping that exact order matters -- an unconditional null
+	// guard would NPE where Java returns Dungeon.scalingDepth().
+	if (reclaimed) {
+		return Dungeon::scalingDepth();
+	}
 	if (Dungeon::level == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",
 			"Trap::scalingDepth: Dungeon.level is null");
 	}
-	// Java: (reclaimed || Dungeon.level.traps.get(pos) != this)
-	const spd::Ref<Trap> trapAtPos = Dungeon::level->traps.get(pos);
-	if (reclaimed || trapAtPos.get() != this) {
+	if (Dungeon::level->traps.get(pos).get() != this) {
 		return Dungeon::scalingDepth();
 	}
 	return Dungeon::depth;

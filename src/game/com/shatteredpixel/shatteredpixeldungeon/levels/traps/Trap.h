@@ -129,7 +129,7 @@ public:
 	// construct from this file.
 	class HazardAssistTracker : public actors::buffs::FlavourBuff {
 	public:
-		static constexpr float DURATION = 50f;
+		static constexpr float DURATION = 50.0f;
 
 		const char* javaClassName() const override;
 		bool isInstanceOf(const char* javaClassName) const override;
