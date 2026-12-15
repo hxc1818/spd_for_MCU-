@@ -276,17 +276,19 @@ void testCanAttack() {
 	check(shaman->canAttack(adjacent.get()),
 	      "adjacent enemy is attackable via Mob::canAttack");
 
-	const auto far = spd::makeRef<TestEnemy>();
-	far->pos = 7;
-	actors::Actor::add(far);
-	check(shaman->canAttack(far.get()),
+	// `far` is an empty macro in the Win32 headers, so the variable is
+	// farEnemy (same for `near`, which this file does not use).
+	const auto farEnemy = spd::makeRef<TestEnemy>();
+	farEnemy->pos = 7;
+	actors::Actor::add(farEnemy);
+	check(shaman->canAttack(farEnemy.get()),
 	      "non-adjacent enemy on a clear MAGIC_BOLT line is attackable");
 
 	// A char on the line stops the bolt before the target.
 	const auto blocker = spd::makeRef<TestEnemy>();
 	blocker->pos = 3;
 	actors::Actor::add(blocker);
-	check(!shaman->canAttack(far.get()),
+	check(!shaman->canAttack(farEnemy.get()),
 	      "a char between shaman and enemy blocks the bolt, so canAttack "
 	      "is false");
 }
