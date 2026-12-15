@@ -30,6 +30,7 @@
 //   TARGETED    54  (SwarmIntelTracker) INVERT_MARK 57  (SoulMark/...)
 //   DAZE        70  (Daze)             WAND        72  (WandEmpower)
 //   SPELL_FOOD  75  (Talent$SatiatedSpellsTracker)
+//   MIND_VISION 0   (Monk$Focus)
 //
 // NOT PORTED (needs the noosa UI layer, which is a later batch):
 //   * the BuffIndicator noosa Component itself, its layout, and the
@@ -85,6 +86,10 @@ public:
 	static constexpr int32_t DAZE = 70;
 	static constexpr int32_t WAND = 72;
 	static constexpr int32_t SPELL_FOOD = 75;
+
+	// Java: public static final int MIND_VISION = 0; (BuffIndicator.java:53),
+	// read by Monk$Focus::icon().
+	static constexpr int32_t MIND_VISION = 0;
 
 	// The combat/DOT batch's readers.
 	static constexpr int32_t FIRE = 2;       // Burning
