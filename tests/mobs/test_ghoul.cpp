@@ -295,7 +295,10 @@ void testActSpawnsChild() {
 	checkEq(static_cast<long long>(level->mobs.size()), 2,
 	        "act registered a child on the level");
 
-	mobs::Mob* const child = findMobExcept(level, parent);
+	// act() spawns the child with spd::makeRef<Ghoul>(), so the found Mob is a
+	// Ghoul: keep the Ghoul type to read partnerID (a Ghoul member, not Mob's).
+	mobs::Ghoul* const child =
+		static_cast<mobs::Ghoul*>(findMobExcept(level, parent));
 	check(child != nullptr, "the child is on the level");
 	if (child != nullptr) {
 		// Java's neighbours order: pos+1, pos-1, pos+width, pos-width.
@@ -482,7 +485,9 @@ void testDieLifeLinks() {
 	check(link->act(), "the frozen link's act returns true");
 	checkEq(link->turnsToRevive, frozen,
 	        "a duel-frozen host does not count down");
-	host->remove(kDuelParticipant);
+	// Mob::remove overrides Char::remove and takes the Buff Ref, hiding the
+	// const char* overload: pass the attached buff itself.
+	host->remove(host->buff(kDuelParticipant));
 
 	// One turn left: the ghoul revives at HT/10.
 	link->set(1, downed);
