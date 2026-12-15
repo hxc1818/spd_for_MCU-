@@ -1,0 +1,255 @@
+// SPD-MCU -- port of
+// com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel (SPN v4.0.3).
+// See VaultLevel.h.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/VaultLevel.h"
+
+#include <cstddef>
+
+#include "compat/compat.h"
+#include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/GridBuilder.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/CityPainter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultFinalRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultSimpleEnemyTreasureRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultTokensRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultTreasureRoom.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace levels {
+
+using rooms::Room;
+using rooms::quest::vault::VaultEntranceRoom;
+using rooms::quest::vault::VaultFinalRoom;
+using rooms::quest::vault::VaultRoom;
+using rooms::quest::vault::VaultSimpleEnemyTreasureRoom;
+using rooms::quest::vault::VaultTokensRoom;
+using rooms::quest::vault::treasure::VaultTreasureRoom;
+
+namespace {
+
+// The registration string must be spelled here (not through a constant):
+// tools/gen_class_registry.py recognises registrations by their string
+// literal.
+const bool kRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel", VaultLevel);
+
+}  // namespace
+
+const char* VaultLevel::javaClassName() const { return JAVA_CLASS_NAME; }
+
+// Java: @Override public void playLevelMusic() { Music.INSTANCE.play(
+// Assets.Music.CITY_TENSE, true); } -- GUARDED (Music/Assets unported).
+void VaultLevel::playLevelMusic() {}
+
+// Java: @Override protected boolean build() (:130-146)
+bool VaultLevel::build() {
+	itemsToSpawn.clear();
+
+	// UNPORTED preamble (:134-143):
+	//   4x addItemToSpawn(createEquipment(0));
+	//   addItemToSpawn(new Dart());
+	//   5x addItemToSpawn(createConsumabe(0));
+	//   3x addItemToSpawn(Generator.randomUsingDefaults(Category.FOOD));
+	// createEquipment/createConsumabe are guarded below; the preamble's RNG
+	// draws are skipped with it.
+	spd::javaLog(
+		"VaultLevel::build(): UNPORTED loot preamble "
+		"(createEquipment/createConsumabe/Dart/Generator food)");
+
+	return RegularLevel::build();
+}
+
+// Java: @Override public float levelExplorePercent(int depth) (:173-182)
+float VaultLevel::levelExplorePercent(int depth) {
+	(void)depth;
+	// Java indexes discoverable/visited directly; they are null until
+	// cleanWalls() runs, so the port reports the NPE instead of reading UB.
+	if (discoverable.size() != static_cast<size_t>(length()) ||
+	    visited.size() != static_cast<size_t>(length())) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"VaultLevel::levelExplorePercent(): discoverable/visited is null "
+			"or stale (cleanWalls() has not run)");
+	}
+	// Each 1% of tiles seen = 1.25% explored. 80% seen = 100% explored.
+	int seen = 0;
+	int total = 0;
+	for (int i = 0; i < length(); i++) {
+		if (discoverable[static_cast<size_t>(i)] != 0) total++;
+		if (visited[static_cast<size_t>(i)] != 0) seen++;
+	}
+	return spd::Math::min(
+		1.0f,
+		(static_cast<float>(seen) * 1.25f) / static_cast<float>(total));
+}
+
+// Java: @Override public boolean activateTransition(Hero hero,
+// LevelTransition transition) { return false; } (:205-209)
+bool VaultLevel::activateTransition(
+	spd::Ref<actors::hero::Hero> hero,
+	spd::Ref<features::LevelTransition> transition) {
+	(void)hero;
+	(void)transition;
+	// walking onto transitions does nothing, need to use crystal
+	return false;
+}
+
+// Java: @Override protected void createMobs() -- mob creation handled by
+// individual rooms.
+void VaultLevel::createMobs() {}
+
+// Java: @Override protected void createItems() (:606-647). GUARDED.
+void VaultLevel::createItems() {
+	spd::javaLog(
+		"VaultLevel::createItems(): UNPORTED "
+		"(Level::drop/Heap, Challenges.DARKNESS, Torch, PotionOfHealing, "
+		"randomDropCell adjacency loop)");
+}
+
+// Java: @Override public void seal() (:649-656). SHADOW -- see the header.
+void VaultLevel::seal() {
+	if (!locked) {
+		locked = true;
+		// don't apply locked floor buff here
+		// no need to restrict regen and the player IS able to leave
+	}
+}
+
+// Java: @Override public void unseal() (:658-677). SHADOW -- see the header.
+void VaultLevel::unseal() {
+	Level::unseal();
+	for (const RoomRef& room : rooms_.vec()) {
+		if (room != nullptr &&
+		    room->isInstanceOf(VaultFinalRoom::JAVA_CLASS_NAME)) {
+			static_cast<VaultFinalRoom*>(room.get())->unlock();
+		}
+	}
+	// UNPORTED: Game.runOnRenderThread(...) fading out and ending the music
+	// (:666-676) -- Music/noosa.
+	spd::javaLog(
+		"VaultLevel::unseal(): UNPORTED music fade-out (Music/noosa)");
+}
+
+// Java: @Override public void occupyCell(Char ch) (:580-600). SHADOW.
+void VaultLevel::occupyCell(actors::Char& ch) {
+	Level::occupyCell(ch);
+	// UNPORTED: the Imp quest branch (:584-593) and the VaultFinalRoom
+	// processHeroStep branch (:594-599) -- Imp.Quest, InterlevelScene and the
+	// concrete hero are not available here.
+	spd::javaLog(
+		"VaultLevel::occupyCell(): UNPORTED Imp quest transition and "
+		"VaultFinalRoom step handling");
+}
+
+// Java: @Override public Actor addRespawner() { return null; } (:602-604)
+spd::Ref<actors::Actor> VaultLevel::addRespawner() { return nullptr; }
+
+// Java: @Override public Mob createMob() (:547-563). GUARDED.
+spd::Ref<actors::mobs::Mob> VaultLevel::createMob() {
+	spd::throwJavaException(
+		"UnsupportedOperationException",
+		"VaultLevel::createMob() is not implemented yet: it needs the Wave "
+		"33A vault mobs (VaultSkeleton/VaultDM100/VaultShaman/VaultDM200/"
+		"VaultGhoul/VaultElemental/VaultGolem), which are not ported");
+}
+
+// Java: @Override public void rollForChampion(Mob m) -- no champions here.
+void VaultLevel::rollForChampion(spd::Ref<actors::mobs::Mob> m) { (void)m; }
+
+// Java: public Item createEquipment(int lootTier) (:381-426). GUARDED.
+spd::Ref<items::Item> VaultLevel::createEquipment(int lootTier) {
+	(void)lootTier;
+	spd::throwJavaException(
+		"UnsupportedOperationException",
+		"VaultLevel::createEquipment() is not implemented yet: it needs "
+		"Generator's WEP/MIS/WAND/RING categories, item enchant/inscribe/"
+		"level mutation and instanceof chains that are not ported");
+}
+
+// Java: public Item createConsumabe(int tier) (:485-491). GUARDED.
+spd::Ref<items::Item> VaultLevel::createConsumabe(int tier) {
+	(void)tier;
+	spd::throwJavaException(
+		"UnsupportedOperationException",
+		"VaultLevel::createConsumabe() is not implemented yet: it needs the "
+		"consumable tables and Reflection over potion/plant/scroll/stone "
+		"classes");
+}
+
+// Java: public Item findT2SolveItem() (:515-526). GUARDED.
+spd::Ref<items::Item> VaultLevel::findT2SolveItem() {
+	spd::throwJavaException(
+		"UnsupportedOperationException",
+		"VaultLevel::findT2SolveItem() is not implemented yet: it needs "
+		"findPrizeItem(Class), StoneOfBlink/PotionOfInvisibility identity and "
+		"the prize item list");
+}
+
+// Java: public Item findT3SolveItem() (:498-508). GUARDED.
+spd::Ref<items::Item> VaultLevel::findT3SolveItem() {
+	spd::throwJavaException(
+		"UnsupportedOperationException",
+		"VaultLevel::findT3SolveItem() is not implemented yet: it needs "
+		"findPrizeItem(Class), StoneOfBlink/PotionOfInvisibility identity and "
+		"the prize item list");
+}
+
+// Java: @Override protected ArrayList<Room> initRooms() (:148-171)
+VaultLevel::RoomList VaultLevel::initRooms() {
+	RoomList initRooms;
+
+	roomEntrance = spd::makeRef<VaultEntranceRoom>();
+	initRooms.add(roomEntrance);
+	VaultRoom::setupChances();
+
+	int i = 0;
+	while (i < 9) {
+		VaultRoom* const r = VaultRoom::createRoom();
+		i += r->sizeFactor();
+		initRooms.add(spd::Ref<Room>(r));
+	}
+	initRooms.add(spd::makeRef<VaultTokensRoom>());
+	initRooms.add(spd::makeRef<VaultSimpleEnemyTreasureRoom>());
+
+	VaultTreasureRoom::generateRoomList();
+	for (i = 0; i < 7; i++) {
+		initRooms.add(spd::Ref<Room>(VaultTreasureRoom::nextRoom()));
+	}
+
+	initRooms.add(spd::makeRef<VaultFinalRoom>());
+	return initRooms;
+}
+
+// Java: @Override protected Builder builder() { return new GridBuilder(); }
+spd::Ref<builders::Builder> VaultLevel::builder() {
+	return spd::makeRef<builders::GridBuilder>();
+}
+
+// Java: @Override protected Painter painter() (:189-198)
+spd::Ref<painters::Painter> VaultLevel::painter() {
+	spd::Ref<painters::CityPainter> p = spd::makeRef<painters::CityPainter>();
+	// water is less common and more clustered (a few leaks with lack of
+	// maintenance); grass is a little more common (overgrowth over time)
+	p->setWater(0.15f, 12);
+	p->setGrass(0.30f, 3);
+	p->setTraps(nTraps(), trapClasses(), trapChances());
+	return p;
+}
+
+// Java: @Override protected int nTraps() { return 0; }
+int VaultLevel::nTraps() { return 0; }
+
+}  // namespace levels
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
