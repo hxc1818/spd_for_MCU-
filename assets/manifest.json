@@ -1,0 +1,1893 @@
+{
+  "files": [
+    {
+      "path": "effects/effects.png",
+      "size": 365
+    },
+    {
+      "path": "effects/fireball-short.png",
+      "size": 49725
+    },
+    {
+      "path": "effects/fireball-tall.png",
+      "size": 88688
+    },
+    {
+      "path": "effects/specks.png",
+      "size": 513
+    },
+    {
+      "path": "effects/spell_icons.png",
+      "size": 488
+    },
+    {
+      "path": "effects/text_icons.png",
+      "size": 931
+    },
+    {
+      "path": "environment/custom_tiles/carpet.png",
+      "size": 3994
+    },
+    {
+      "path": "environment/custom_tiles/caves_boss.png",
+      "size": 5277
+    },
+    {
+      "path": "environment/custom_tiles/caves_quest.png",
+      "size": 2575
+    },
+    {
+      "path": "environment/custom_tiles/city_boss.png",
+      "size": 7653
+    },
+    {
+      "path": "environment/custom_tiles/city_quest.png",
+      "size": 17881
+    },
+    {
+      "path": "environment/custom_tiles/halls_special.png",
+      "size": 4856
+    },
+    {
+      "path": "environment/custom_tiles/prison_exit.png",
+      "size": 10761
+    },
+    {
+      "path": "environment/custom_tiles/prison_quest.png",
+      "size": 6411
+    },
+    {
+      "path": "environment/custom_tiles/rat_king_room.png",
+      "size": 608
+    },
+    {
+      "path": "environment/custom_tiles/sewer_boss.png",
+      "size": 1656
+    },
+    {
+      "path": "environment/custom_tiles/weak_floor.png",
+      "size": 1235
+    },
+    {
+      "path": "environment/occlusion_shadows.png",
+      "size": 833
+    },
+    {
+      "path": "environment/raised_terrain.png",
+      "size": 4165
+    },
+    {
+      "path": "environment/terrain_features.png",
+      "size": 24827
+    },
+    {
+      "path": "environment/tiles_caves.png",
+      "size": 18247
+    },
+    {
+      "path": "environment/tiles_caves_crystal.png",
+      "size": 19578
+    },
+    {
+      "path": "environment/tiles_caves_gnoll.png",
+      "size": 19631
+    },
+    {
+      "path": "environment/tiles_city.png",
+      "size": 18715
+    },
+    {
+      "path": "environment/tiles_halls.png",
+      "size": 16011
+    },
+    {
+      "path": "environment/tiles_prison.png",
+      "size": 24187
+    },
+    {
+      "path": "environment/tiles_sewers.png",
+      "size": 20866
+    },
+    {
+      "path": "environment/visual_grid.png",
+      "size": 158
+    },
+    {
+      "path": "environment/wall_blocking.png",
+      "size": 90
+    },
+    {
+      "path": "environment/water0.png",
+      "size": 328
+    },
+    {
+      "path": "environment/water1.png",
+      "size": 283
+    },
+    {
+      "path": "environment/water2.png",
+      "size": 315
+    },
+    {
+      "path": "environment/water3.png",
+      "size": 329
+    },
+    {
+      "path": "environment/water4.png",
+      "size": 354
+    },
+    {
+      "path": "fonts/pixel_font.png",
+      "size": 797
+    },
+    {
+      "path": "fonts/pixel_font.ttf",
+      "size": 67260
+    },
+    {
+      "path": "gdx/cursor_controller.png",
+      "size": 128
+    },
+    {
+      "path": "gdx/cursor_mouse.png",
+      "size": 127
+    },
+    {
+      "path": "gdx/textfield.atlas",
+      "size": 295
+    },
+    {
+      "path": "gdx/textfield.json",
+      "size": 149
+    },
+    {
+      "path": "gdx/textfield.png",
+      "size": 81
+    },
+    {
+      "path": "interfaces/arcs1.png",
+      "size": 121
+    },
+    {
+      "path": "interfaces/arcs2.png",
+      "size": 180
+    },
+    {
+      "path": "interfaces/badges.png",
+      "size": 6273
+    },
+    {
+      "path": "interfaces/banners.png",
+      "size": 29452
+    },
+    {
+      "path": "interfaces/boss_hp.png",
+      "size": 871
+    },
+    {
+      "path": "interfaces/buffs.png",
+      "size": 1879
+    },
+    {
+      "path": "interfaces/change_icons.png",
+      "size": 31886
+    },
+    {
+      "path": "interfaces/chrome.png",
+      "size": 1186
+    },
+    {
+      "path": "interfaces/hero_icons.png",
+      "size": 3925
+    },
+    {
+      "path": "interfaces/icons.png",
+      "size": 20684
+    },
+    {
+      "path": "interfaces/large_buffs.png",
+      "size": 4285
+    },
+    {
+      "path": "interfaces/locked_badge.png",
+      "size": 146
+    },
+    {
+      "path": "interfaces/menu_button.png",
+      "size": 406
+    },
+    {
+      "path": "interfaces/menu_pane.png",
+      "size": 247
+    },
+    {
+      "path": "interfaces/radial_menu.png",
+      "size": 2336
+    },
+    {
+      "path": "interfaces/shadow.png",
+      "size": 74
+    },
+    {
+      "path": "interfaces/status_pane.png",
+      "size": 1101
+    },
+    {
+      "path": "interfaces/surface.png",
+      "size": 1599
+    },
+    {
+      "path": "interfaces/talent_button.png",
+      "size": 324
+    },
+    {
+      "path": "interfaces/talent_icons.png",
+      "size": 7636
+    },
+    {
+      "path": "interfaces/toolbar.png",
+      "size": 1792
+    },
+    {
+      "path": "messages/actors/actors.properties",
+      "size": 272679
+    },
+    {
+      "path": "messages/actors/actors_ar.properties",
+      "size": 376814
+    },
+    {
+      "path": "messages/actors/actors_be.properties",
+      "size": 379795
+    },
+    {
+      "path": "messages/actors/actors_cs.properties",
+      "size": 291706
+    },
+    {
+      "path": "messages/actors/actors_de.properties",
+      "size": 317158
+    },
+    {
+      "path": "messages/actors/actors_el.properties",
+      "size": 469681
+    },
+    {
+      "path": "messages/actors/actors_eo.properties",
+      "size": 283583
+    },
+    {
+      "path": "messages/actors/actors_es.properties",
+      "size": 298739
+    },
+    {
+      "path": "messages/actors/actors_fr.properties",
+      "size": 308357
+    },
+    {
+      "path": "messages/actors/actors_hu.properties",
+      "size": 315299
+    },
+    {
+      "path": "messages/actors/actors_in.properties",
+      "size": 297963
+    },
+    {
+      "path": "messages/actors/actors_it.properties",
+      "size": 302689
+    },
+    {
+      "path": "messages/actors/actors_ja.properties",
+      "size": 318045
+    },
+    {
+      "path": "messages/actors/actors_ko.properties",
+      "size": 322034
+    },
+    {
+      "path": "messages/actors/actors_nl.properties",
+      "size": 301725
+    },
+    {
+      "path": "messages/actors/actors_pl.properties",
+      "size": 299454
+    },
+    {
+      "path": "messages/actors/actors_pt.properties",
+      "size": 298148
+    },
+    {
+      "path": "messages/actors/actors_ru.properties",
+      "size": 448831
+    },
+    {
+      "path": "messages/actors/actors_sv.properties",
+      "size": 282916
+    },
+    {
+      "path": "messages/actors/actors_tr.properties",
+      "size": 294314
+    },
+    {
+      "path": "messages/actors/actors_uk.properties",
+      "size": 439765
+    },
+    {
+      "path": "messages/actors/actors_vi.properties",
+      "size": 369846
+    },
+    {
+      "path": "messages/actors/actors_zh-hant.properties",
+      "size": 246860
+    },
+    {
+      "path": "messages/actors/actors_zh.properties",
+      "size": 258303
+    },
+    {
+      "path": "messages/items/items.properties",
+      "size": 246846
+    },
+    {
+      "path": "messages/items/items_ar.properties",
+      "size": 328290
+    },
+    {
+      "path": "messages/items/items_be.properties",
+      "size": 353193
+    },
+    {
+      "path": "messages/items/items_cs.properties",
+      "size": 262119
+    },
+    {
+      "path": "messages/items/items_de.properties",
+      "size": 284425
+    },
+    {
+      "path": "messages/items/items_el.properties",
+      "size": 410593
+    },
+    {
+      "path": "messages/items/items_eo.properties",
+      "size": 253478
+    },
+    {
+      "path": "messages/items/items_es.properties",
+      "size": 267379
+    },
+    {
+      "path": "messages/items/items_fr.properties",
+      "size": 274041
+    },
+    {
+      "path": "messages/items/items_hu.properties",
+      "size": 272403
+    },
+    {
+      "path": "messages/items/items_in.properties",
+      "size": 263673
+    },
+    {
+      "path": "messages/items/items_it.properties",
+      "size": 269657
+    },
+    {
+      "path": "messages/items/items_ja.properties",
+      "size": 289163
+    },
+    {
+      "path": "messages/items/items_ko.properties",
+      "size": 293613
+    },
+    {
+      "path": "messages/items/items_nl.properties",
+      "size": 269047
+    },
+    {
+      "path": "messages/items/items_pl.properties",
+      "size": 268635
+    },
+    {
+      "path": "messages/items/items_pt.properties",
+      "size": 267409
+    },
+    {
+      "path": "messages/items/items_ru.properties",
+      "size": 388460
+    },
+    {
+      "path": "messages/items/items_sv.properties",
+      "size": 262477
+    },
+    {
+      "path": "messages/items/items_tr.properties",
+      "size": 263161
+    },
+    {
+      "path": "messages/items/items_uk.properties",
+      "size": 377133
+    },
+    {
+      "path": "messages/items/items_vi.properties",
+      "size": 326725
+    },
+    {
+      "path": "messages/items/items_zh-hant.properties",
+      "size": 230877
+    },
+    {
+      "path": "messages/items/items_zh.properties",
+      "size": 237608
+    },
+    {
+      "path": "messages/journal/journal.properties",
+      "size": 37302
+    },
+    {
+      "path": "messages/journal/journal_ar.properties",
+      "size": 51829
+    },
+    {
+      "path": "messages/journal/journal_be.properties",
+      "size": 60689
+    },
+    {
+      "path": "messages/journal/journal_cs.properties",
+      "size": 40342
+    },
+    {
+      "path": "messages/journal/journal_de.properties",
+      "size": 45389
+    },
+    {
+      "path": "messages/journal/journal_el.properties",
+      "size": 67666
+    },
+    {
+      "path": "messages/journal/journal_eo.properties",
+      "size": 37823
+    },
+    {
+      "path": "messages/journal/journal_es.properties",
+      "size": 41138
+    },
+    {
+      "path": "messages/journal/journal_fr.properties",
+      "size": 42809
+    },
+    {
+      "path": "messages/journal/journal_hu.properties",
+      "size": 42177
+    },
+    {
+      "path": "messages/journal/journal_in.properties",
+      "size": 41079
+    },
+    {
+      "path": "messages/journal/journal_it.properties",
+      "size": 40409
+    },
+    {
+      "path": "messages/journal/journal_ja.properties",
+      "size": 44620
+    },
+    {
+      "path": "messages/journal/journal_ko.properties",
+      "size": 46357
+    },
+    {
+      "path": "messages/journal/journal_nl.properties",
+      "size": 41575
+    },
+    {
+      "path": "messages/journal/journal_pl.properties",
+      "size": 41936
+    },
+    {
+      "path": "messages/journal/journal_pt.properties",
+      "size": 40568
+    },
+    {
+      "path": "messages/journal/journal_ru.properties",
+      "size": 66523
+    },
+    {
+      "path": "messages/journal/journal_sv.properties",
+      "size": 40544
+    },
+    {
+      "path": "messages/journal/journal_tr.properties",
+      "size": 40133
+    },
+    {
+      "path": "messages/journal/journal_uk.properties",
+      "size": 61448
+    },
+    {
+      "path": "messages/journal/journal_vi.properties",
+      "size": 52008
+    },
+    {
+      "path": "messages/journal/journal_zh-hant.properties",
+      "size": 35343
+    },
+    {
+      "path": "messages/journal/journal_zh.properties",
+      "size": 37411
+    },
+    {
+      "path": "messages/levels/levels.properties",
+      "size": 25202
+    },
+    {
+      "path": "messages/levels/levels_ar.properties",
+      "size": 31704
+    },
+    {
+      "path": "messages/levels/levels_be.properties",
+      "size": 35353
+    },
+    {
+      "path": "messages/levels/levels_cs.properties",
+      "size": 26644
+    },
+    {
+      "path": "messages/levels/levels_de.properties",
+      "size": 28213
+    },
+    {
+      "path": "messages/levels/levels_el.properties",
+      "size": 40601
+    },
+    {
+      "path": "messages/levels/levels_eo.properties",
+      "size": 25697
+    },
+    {
+      "path": "messages/levels/levels_es.properties",
+      "size": 27105
+    },
+    {
+      "path": "messages/levels/levels_fr.properties",
+      "size": 27521
+    },
+    {
+      "path": "messages/levels/levels_hu.properties",
+      "size": 26970
+    },
+    {
+      "path": "messages/levels/levels_in.properties",
+      "size": 26719
+    },
+    {
+      "path": "messages/levels/levels_it.properties",
+      "size": 27651
+    },
+    {
+      "path": "messages/levels/levels_ja.properties",
+      "size": 28954
+    },
+    {
+      "path": "messages/levels/levels_ko.properties",
+      "size": 28629
+    },
+    {
+      "path": "messages/levels/levels_nl.properties",
+      "size": 26884
+    },
+    {
+      "path": "messages/levels/levels_pl.properties",
+      "size": 27021
+    },
+    {
+      "path": "messages/levels/levels_pt.properties",
+      "size": 27221
+    },
+    {
+      "path": "messages/levels/levels_ru.properties",
+      "size": 39156
+    },
+    {
+      "path": "messages/levels/levels_sv.properties",
+      "size": 26341
+    },
+    {
+      "path": "messages/levels/levels_tr.properties",
+      "size": 26436
+    },
+    {
+      "path": "messages/levels/levels_uk.properties",
+      "size": 36398
+    },
+    {
+      "path": "messages/levels/levels_vi.properties",
+      "size": 32236
+    },
+    {
+      "path": "messages/levels/levels_zh-hant.properties",
+      "size": 23267
+    },
+    {
+      "path": "messages/levels/levels_zh.properties",
+      "size": 24031
+    },
+    {
+      "path": "messages/misc/misc.properties",
+      "size": 17719
+    },
+    {
+      "path": "messages/misc/misc_ar.properties",
+      "size": 22570
+    },
+    {
+      "path": "messages/misc/misc_be.properties",
+      "size": 24781
+    },
+    {
+      "path": "messages/misc/misc_cs.properties",
+      "size": 19359
+    },
+    {
+      "path": "messages/misc/misc_de.properties",
+      "size": 19635
+    },
+    {
+      "path": "messages/misc/misc_el.properties",
+      "size": 28208
+    },
+    {
+      "path": "messages/misc/misc_eo.properties",
+      "size": 19034
+    },
+    {
+      "path": "messages/misc/misc_es.properties",
+      "size": 19175
+    },
+    {
+      "path": "messages/misc/misc_fr.properties",
+      "size": 19591
+    },
+    {
+      "path": "messages/misc/misc_hu.properties",
+      "size": 19870
+    },
+    {
+      "path": "messages/misc/misc_in.properties",
+      "size": 18703
+    },
+    {
+      "path": "messages/misc/misc_it.properties",
+      "size": 19322
+    },
+    {
+      "path": "messages/misc/misc_ja.properties",
+      "size": 20752
+    },
+    {
+      "path": "messages/misc/misc_ko.properties",
+      "size": 19983
+    },
+    {
+      "path": "messages/misc/misc_nl.properties",
+      "size": 19030
+    },
+    {
+      "path": "messages/misc/misc_pl.properties",
+      "size": 19529
+    },
+    {
+      "path": "messages/misc/misc_pt.properties",
+      "size": 19209
+    },
+    {
+      "path": "messages/misc/misc_ru.properties",
+      "size": 27393
+    },
+    {
+      "path": "messages/misc/misc_sv.properties",
+      "size": 18338
+    },
+    {
+      "path": "messages/misc/misc_tr.properties",
+      "size": 18816
+    },
+    {
+      "path": "messages/misc/misc_uk.properties",
+      "size": 25652
+    },
+    {
+      "path": "messages/misc/misc_vi.properties",
+      "size": 22887
+    },
+    {
+      "path": "messages/misc/misc_zh-hant.properties",
+      "size": 16365
+    },
+    {
+      "path": "messages/misc/misc_zh.properties",
+      "size": 17215
+    },
+    {
+      "path": "messages/plants/plants.properties",
+      "size": 6365
+    },
+    {
+      "path": "messages/plants/plants_ar.properties",
+      "size": 8427
+    },
+    {
+      "path": "messages/plants/plants_be.properties",
+      "size": 10508
+    },
+    {
+      "path": "messages/plants/plants_cs.properties",
+      "size": 6692
+    },
+    {
+      "path": "messages/plants/plants_de.properties",
+      "size": 7294
+    },
+    {
+      "path": "messages/plants/plants_el.properties",
+      "size": 10893
+    },
+    {
+      "path": "messages/plants/plants_eo.properties",
+      "size": 6385
+    },
+    {
+      "path": "messages/plants/plants_es.properties",
+      "size": 7004
+    },
+    {
+      "path": "messages/plants/plants_fr.properties",
+      "size": 7257
+    },
+    {
+      "path": "messages/plants/plants_hu.properties",
+      "size": 6744
+    },
+    {
+      "path": "messages/plants/plants_in.properties",
+      "size": 6519
+    },
+    {
+      "path": "messages/plants/plants_it.properties",
+      "size": 6962
+    },
+    {
+      "path": "messages/plants/plants_ja.properties",
+      "size": 7125
+    },
+    {
+      "path": "messages/plants/plants_ko.properties",
+      "size": 7213
+    },
+    {
+      "path": "messages/plants/plants_nl.properties",
+      "size": 6819
+    },
+    {
+      "path": "messages/plants/plants_pl.properties",
+      "size": 7095
+    },
+    {
+      "path": "messages/plants/plants_pt.properties",
+      "size": 6893
+    },
+    {
+      "path": "messages/plants/plants_ru.properties",
+      "size": 11032
+    },
+    {
+      "path": "messages/plants/plants_sv.properties",
+      "size": 6618
+    },
+    {
+      "path": "messages/plants/plants_tr.properties",
+      "size": 6852
+    },
+    {
+      "path": "messages/plants/plants_uk.properties",
+      "size": 10170
+    },
+    {
+      "path": "messages/plants/plants_vi.properties",
+      "size": 8279
+    },
+    {
+      "path": "messages/plants/plants_zh-hant.properties",
+      "size": 5973
+    },
+    {
+      "path": "messages/plants/plants_zh.properties",
+      "size": 5903
+    },
+    {
+      "path": "messages/scenes/scenes.properties",
+      "size": 13591
+    },
+    {
+      "path": "messages/scenes/scenes_ar.properties",
+      "size": 18645
+    },
+    {
+      "path": "messages/scenes/scenes_be.properties",
+      "size": 20843
+    },
+    {
+      "path": "messages/scenes/scenes_cs.properties",
+      "size": 14414
+    },
+    {
+      "path": "messages/scenes/scenes_de.properties",
+      "size": 15650
+    },
+    {
+      "path": "messages/scenes/scenes_el.properties",
+      "size": 23475
+    },
+    {
+      "path": "messages/scenes/scenes_eo.properties",
+      "size": 14175
+    },
+    {
+      "path": "messages/scenes/scenes_es.properties",
+      "size": 14931
+    },
+    {
+      "path": "messages/scenes/scenes_fr.properties",
+      "size": 15733
+    },
+    {
+      "path": "messages/scenes/scenes_hu.properties",
+      "size": 15259
+    },
+    {
+      "path": "messages/scenes/scenes_in.properties",
+      "size": 14519
+    },
+    {
+      "path": "messages/scenes/scenes_it.properties",
+      "size": 14806
+    },
+    {
+      "path": "messages/scenes/scenes_ja.properties",
+      "size": 17275
+    },
+    {
+      "path": "messages/scenes/scenes_ko.properties",
+      "size": 15937
+    },
+    {
+      "path": "messages/scenes/scenes_nl.properties",
+      "size": 14790
+    },
+    {
+      "path": "messages/scenes/scenes_pl.properties",
+      "size": 14795
+    },
+    {
+      "path": "messages/scenes/scenes_pt.properties",
+      "size": 14910
+    },
+    {
+      "path": "messages/scenes/scenes_ru.properties",
+      "size": 22042
+    },
+    {
+      "path": "messages/scenes/scenes_sv.properties",
+      "size": 14479
+    },
+    {
+      "path": "messages/scenes/scenes_tr.properties",
+      "size": 14629
+    },
+    {
+      "path": "messages/scenes/scenes_uk.properties",
+      "size": 21188
+    },
+    {
+      "path": "messages/scenes/scenes_vi.properties",
+      "size": 17769
+    },
+    {
+      "path": "messages/scenes/scenes_zh-hant.properties",
+      "size": 12736
+    },
+    {
+      "path": "messages/scenes/scenes_zh.properties",
+      "size": 13486
+    },
+    {
+      "path": "messages/ui/ui.properties",
+      "size": 3424
+    },
+    {
+      "path": "messages/ui/ui_ar.properties",
+      "size": 4631
+    },
+    {
+      "path": "messages/ui/ui_be.properties",
+      "size": 5239
+    },
+    {
+      "path": "messages/ui/ui_cs.properties",
+      "size": 3625
+    },
+    {
+      "path": "messages/ui/ui_de.properties",
+      "size": 3985
+    },
+    {
+      "path": "messages/ui/ui_el.properties",
+      "size": 5454
+    },
+    {
+      "path": "messages/ui/ui_eo.properties",
+      "size": 3563
+    },
+    {
+      "path": "messages/ui/ui_es.properties",
+      "size": 3722
+    },
+    {
+      "path": "messages/ui/ui_fr.properties",
+      "size": 3957
+    },
+    {
+      "path": "messages/ui/ui_hu.properties",
+      "size": 4019
+    },
+    {
+      "path": "messages/ui/ui_in.properties",
+      "size": 3611
+    },
+    {
+      "path": "messages/ui/ui_it.properties",
+      "size": 3855
+    },
+    {
+      "path": "messages/ui/ui_ja.properties",
+      "size": 4378
+    },
+    {
+      "path": "messages/ui/ui_ko.properties",
+      "size": 3993
+    },
+    {
+      "path": "messages/ui/ui_nl.properties",
+      "size": 3708
+    },
+    {
+      "path": "messages/ui/ui_pl.properties",
+      "size": 3685
+    },
+    {
+      "path": "messages/ui/ui_pt.properties",
+      "size": 3876
+    },
+    {
+      "path": "messages/ui/ui_ru.properties",
+      "size": 5505
+    },
+    {
+      "path": "messages/ui/ui_sv.properties",
+      "size": 3823
+    },
+    {
+      "path": "messages/ui/ui_tr.properties",
+      "size": 3678
+    },
+    {
+      "path": "messages/ui/ui_uk.properties",
+      "size": 5297
+    },
+    {
+      "path": "messages/ui/ui_vi.properties",
+      "size": 4353
+    },
+    {
+      "path": "messages/ui/ui_zh-hant.properties",
+      "size": 3196
+    },
+    {
+      "path": "messages/ui/ui_zh.properties",
+      "size": 3291
+    },
+    {
+      "path": "messages/windows/windows.properties",
+      "size": 28035
+    },
+    {
+      "path": "messages/windows/windows_ar.properties",
+      "size": 36184
+    },
+    {
+      "path": "messages/windows/windows_be.properties",
+      "size": 34653
+    },
+    {
+      "path": "messages/windows/windows_cs.properties",
+      "size": 29672
+    },
+    {
+      "path": "messages/windows/windows_de.properties",
+      "size": 29391
+    },
+    {
+      "path": "messages/windows/windows_el.properties",
+      "size": 38979
+    },
+    {
+      "path": "messages/windows/windows_eo.properties",
+      "size": 29161
+    },
+    {
+      "path": "messages/windows/windows_es.properties",
+      "size": 29691
+    },
+    {
+      "path": "messages/windows/windows_fr.properties",
+      "size": 31226
+    },
+    {
+      "path": "messages/windows/windows_hu.properties",
+      "size": 31880
+    },
+    {
+      "path": "messages/windows/windows_in.properties",
+      "size": 29911
+    },
+    {
+      "path": "messages/windows/windows_it.properties",
+      "size": 30100
+    },
+    {
+      "path": "messages/windows/windows_ja.properties",
+      "size": 33580
+    },
+    {
+      "path": "messages/windows/windows_ko.properties",
+      "size": 29026
+    },
+    {
+      "path": "messages/windows/windows_nl.properties",
+      "size": 30347
+    },
+    {
+      "path": "messages/windows/windows_pl.properties",
+      "size": 28069
+    },
+    {
+      "path": "messages/windows/windows_pt.properties",
+      "size": 30271
+    },
+    {
+      "path": "messages/windows/windows_ru.properties",
+      "size": 40814
+    },
+    {
+      "path": "messages/windows/windows_sv.properties",
+      "size": 27525
+    },
+    {
+      "path": "messages/windows/windows_tr.properties",
+      "size": 29897
+    },
+    {
+      "path": "messages/windows/windows_uk.properties",
+      "size": 37185
+    },
+    {
+      "path": "messages/windows/windows_vi.properties",
+      "size": 34880
+    },
+    {
+      "path": "messages/windows/windows_zh-hant.properties",
+      "size": 27177
+    },
+    {
+      "path": "messages/windows/windows_zh.properties",
+      "size": 28243
+    },
+    {
+      "path": "music/caves_1.ogg",
+      "size": 288835
+    },
+    {
+      "path": "music/caves_2.ogg",
+      "size": 520347
+    },
+    {
+      "path": "music/caves_3.ogg",
+      "size": 409797
+    },
+    {
+      "path": "music/caves_boss.ogg",
+      "size": 791684
+    },
+    {
+      "path": "music/caves_boss_finale.ogg",
+      "size": 799517
+    },
+    {
+      "path": "music/caves_tense.ogg",
+      "size": 812660
+    },
+    {
+      "path": "music/city_1.ogg",
+      "size": 221914
+    },
+    {
+      "path": "music/city_2.ogg",
+      "size": 446524
+    },
+    {
+      "path": "music/city_3.ogg",
+      "size": 464064
+    },
+    {
+      "path": "music/city_boss.ogg",
+      "size": 803165
+    },
+    {
+      "path": "music/city_boss_finale.ogg",
+      "size": 723583
+    },
+    {
+      "path": "music/city_tense.ogg",
+      "size": 937141
+    },
+    {
+      "path": "music/halls_1.ogg",
+      "size": 483192
+    },
+    {
+      "path": "music/halls_2.ogg",
+      "size": 676008
+    },
+    {
+      "path": "music/halls_3.ogg",
+      "size": 554503
+    },
+    {
+      "path": "music/halls_boss.ogg",
+      "size": 1071184
+    },
+    {
+      "path": "music/halls_boss_finale.ogg",
+      "size": 867350
+    },
+    {
+      "path": "music/halls_tense.ogg",
+      "size": 1040996
+    },
+    {
+      "path": "music/prison_1.ogg",
+      "size": 341702
+    },
+    {
+      "path": "music/prison_2.ogg",
+      "size": 451453
+    },
+    {
+      "path": "music/prison_3.ogg",
+      "size": 500639
+    },
+    {
+      "path": "music/prison_boss.ogg",
+      "size": 380055
+    },
+    {
+      "path": "music/prison_tense.ogg",
+      "size": 906890
+    },
+    {
+      "path": "music/sewers_1.ogg",
+      "size": 174614
+    },
+    {
+      "path": "music/sewers_2.ogg",
+      "size": 413297
+    },
+    {
+      "path": "music/sewers_3.ogg",
+      "size": 358992
+    },
+    {
+      "path": "music/sewers_boss.ogg",
+      "size": 635993
+    },
+    {
+      "path": "music/sewers_tense.ogg",
+      "size": 891633
+    },
+    {
+      "path": "music/theme_1.ogg",
+      "size": 403310
+    },
+    {
+      "path": "music/theme_2.ogg",
+      "size": 374767
+    },
+    {
+      "path": "music/theme_finale.ogg",
+      "size": 749594
+    },
+    {
+      "path": "sounds/alert.mp3",
+      "size": 9927
+    },
+    {
+      "path": "sounds/atk_crossbow.mp3",
+      "size": 4656
+    },
+    {
+      "path": "sounds/atk_spiritbow.mp3",
+      "size": 4248
+    },
+    {
+      "path": "sounds/badge.mp3",
+      "size": 5956
+    },
+    {
+      "path": "sounds/beacon.mp3",
+      "size": 5329
+    },
+    {
+      "path": "sounds/bee.mp3",
+      "size": 13008
+    },
+    {
+      "path": "sounds/blast.mp3",
+      "size": 4221
+    },
+    {
+      "path": "sounds/bones.mp3",
+      "size": 5172
+    },
+    {
+      "path": "sounds/boss.mp3",
+      "size": 13375
+    },
+    {
+      "path": "sounds/burning.mp3",
+      "size": 4702
+    },
+    {
+      "path": "sounds/chains.mp3",
+      "size": 3356
+    },
+    {
+      "path": "sounds/challenge.mp3",
+      "size": 10800
+    },
+    {
+      "path": "sounds/chargeup.mp3",
+      "size": 7848
+    },
+    {
+      "path": "sounds/charms.mp3",
+      "size": 4232
+    },
+    {
+      "path": "sounds/click.mp3",
+      "size": 418
+    },
+    {
+      "path": "sounds/cursed.mp3",
+      "size": 1656
+    },
+    {
+      "path": "sounds/death.mp3",
+      "size": 10972
+    },
+    {
+      "path": "sounds/debuff.mp3",
+      "size": 9120
+    },
+    {
+      "path": "sounds/degrade.mp3",
+      "size": 8352
+    },
+    {
+      "path": "sounds/descend.mp3",
+      "size": 19506
+    },
+    {
+      "path": "sounds/dewdrop.mp3",
+      "size": 3696
+    },
+    {
+      "path": "sounds/door_open.mp3",
+      "size": 8161
+    },
+    {
+      "path": "sounds/drink.mp3",
+      "size": 7433
+    },
+    {
+      "path": "sounds/eat.mp3",
+      "size": 12113
+    },
+    {
+      "path": "sounds/evoke.mp3",
+      "size": 2736
+    },
+    {
+      "path": "sounds/falling.mp3",
+      "size": 8463
+    },
+    {
+      "path": "sounds/gas.mp3",
+      "size": 10728
+    },
+    {
+      "path": "sounds/ghost.mp3",
+      "size": 12384
+    },
+    {
+      "path": "sounds/gold.mp3",
+      "size": 9099
+    },
+    {
+      "path": "sounds/grass.mp3",
+      "size": 1536
+    },
+    {
+      "path": "sounds/health_critical.mp3",
+      "size": 9648
+    },
+    {
+      "path": "sounds/health_warn.mp3",
+      "size": 8424
+    },
+    {
+      "path": "sounds/hit.mp3",
+      "size": 3072
+    },
+    {
+      "path": "sounds/hit_arrow.mp3",
+      "size": 4152
+    },
+    {
+      "path": "sounds/hit_crush.mp3",
+      "size": 3864
+    },
+    {
+      "path": "sounds/hit_magic.mp3",
+      "size": 4824
+    },
+    {
+      "path": "sounds/hit_parry.mp3",
+      "size": 3600
+    },
+    {
+      "path": "sounds/hit_slash.mp3",
+      "size": 3192
+    },
+    {
+      "path": "sounds/hit_stab.mp3",
+      "size": 3168
+    },
+    {
+      "path": "sounds/hit_strong.mp3",
+      "size": 6744
+    },
+    {
+      "path": "sounds/item.mp3",
+      "size": 3552
+    },
+    {
+      "path": "sounds/levelup.mp3",
+      "size": 17130
+    },
+    {
+      "path": "sounds/lightning.mp3",
+      "size": 10427
+    },
+    {
+      "path": "sounds/lullaby.mp3",
+      "size": 5760
+    },
+    {
+      "path": "sounds/mastery.mp3",
+      "size": 4232
+    },
+    {
+      "path": "sounds/meld.mp3",
+      "size": 2090
+    },
+    {
+      "path": "sounds/mimic.mp3",
+      "size": 5360
+    },
+    {
+      "path": "sounds/mine.mp3",
+      "size": 4896
+    },
+    {
+      "path": "sounds/miss.mp3",
+      "size": 8414
+    },
+    {
+      "path": "sounds/plant.mp3",
+      "size": 1045
+    },
+    {
+      "path": "sounds/puff.mp3",
+      "size": 2664
+    },
+    {
+      "path": "sounds/ray.mp3",
+      "size": 6583
+    },
+    {
+      "path": "sounds/read.mp3",
+      "size": 6176
+    },
+    {
+      "path": "sounds/rocks.mp3",
+      "size": 7776
+    },
+    {
+      "path": "sounds/scan.mp3",
+      "size": 11256
+    },
+    {
+      "path": "sounds/secret.mp3",
+      "size": 10656
+    },
+    {
+      "path": "sounds/shatter.mp3",
+      "size": 7218
+    },
+    {
+      "path": "sounds/sheep.mp3",
+      "size": 5640
+    },
+    {
+      "path": "sounds/step.mp3",
+      "size": 3807
+    },
+    {
+      "path": "sounds/sturdy.mp3",
+      "size": 1704
+    },
+    {
+      "path": "sounds/teleport.mp3",
+      "size": 5224
+    },
+    {
+      "path": "sounds/tomb.mp3",
+      "size": 1149
+    },
+    {
+      "path": "sounds/trample.mp3",
+      "size": 3072
+    },
+    {
+      "path": "sounds/trap.mp3",
+      "size": 783
+    },
+    {
+      "path": "sounds/unlock.mp3",
+      "size": 8616
+    },
+    {
+      "path": "sounds/water.mp3",
+      "size": 6176
+    },
+    {
+      "path": "sounds/zap.mp3",
+      "size": 7842
+    },
+    {
+      "path": "splashes/caves.jpg",
+      "size": 193438
+    },
+    {
+      "path": "splashes/city.jpg",
+      "size": 286910
+    },
+    {
+      "path": "splashes/cleric.jpg",
+      "size": 245302
+    },
+    {
+      "path": "splashes/duelist.jpg",
+      "size": 223447
+    },
+    {
+      "path": "splashes/halls.jpg",
+      "size": 172282
+    },
+    {
+      "path": "splashes/huntress.jpg",
+      "size": 209130
+    },
+    {
+      "path": "splashes/mage.jpg",
+      "size": 190989
+    },
+    {
+      "path": "splashes/prison.jpg",
+      "size": 219784
+    },
+    {
+      "path": "splashes/rogue.jpg",
+      "size": 152491
+    },
+    {
+      "path": "splashes/sewers.jpg",
+      "size": 190104
+    },
+    {
+      "path": "splashes/title/archs.png",
+      "size": 74297
+    },
+    {
+      "path": "splashes/title/back_clusters.png",
+      "size": 6025
+    },
+    {
+      "path": "splashes/title/front_small.png",
+      "size": 24401
+    },
+    {
+      "path": "splashes/title/mid_mixed.png",
+      "size": 213587
+    },
+    {
+      "path": "splashes/warrior.jpg",
+      "size": 197751
+    },
+    {
+      "path": "sprites/amulet.png",
+      "size": 423
+    },
+    {
+      "path": "sprites/avatars.png",
+      "size": 2224
+    },
+    {
+      "path": "sprites/bat.png",
+      "size": 351
+    },
+    {
+      "path": "sprites/bee.png",
+      "size": 598
+    },
+    {
+      "path": "sprites/blacksmith.png",
+      "size": 350
+    },
+    {
+      "path": "sprites/brute.png",
+      "size": 781
+    },
+    {
+      "path": "sprites/cleric.png",
+      "size": 3512
+    },
+    {
+      "path": "sprites/crab.png",
+      "size": 2000
+    },
+    {
+      "path": "sprites/crystal_guardian.png",
+      "size": 2734
+    },
+    {
+      "path": "sprites/crystal_spire.png",
+      "size": 2084
+    },
+    {
+      "path": "sprites/crystal_wisp.png",
+      "size": 872
+    },
+    {
+      "path": "sprites/dm100.png",
+      "size": 736
+    },
+    {
+      "path": "sprites/dm200.png",
+      "size": 1192
+    },
+    {
+      "path": "sprites/dm300.png",
+      "size": 843
+    },
+    {
+      "path": "sprites/duelist.png",
+      "size": 3592
+    },
+    {
+      "path": "sprites/elemental.png",
+      "size": 1708
+    },
+    {
+      "path": "sprites/eye.png",
+      "size": 712
+    },
+    {
+      "path": "sprites/fungal_core.png",
+      "size": 221
+    },
+    {
+      "path": "sprites/fungal_sentry.png",
+      "size": 199
+    },
+    {
+      "path": "sprites/fungal_spinner.png",
+      "size": 698
+    },
+    {
+      "path": "sprites/ghost.png",
+      "size": 299
+    },
+    {
+      "path": "sprites/ghoul.png",
+      "size": 553
+    },
+    {
+      "path": "sprites/gnoll.png",
+      "size": 1516
+    },
+    {
+      "path": "sprites/gnoll_geomancer.png",
+      "size": 1190
+    },
+    {
+      "path": "sprites/gnoll_guard.png",
+      "size": 664
+    },
+    {
+      "path": "sprites/gnoll_sapper.png",
+      "size": 559
+    },
+    {
+      "path": "sprites/golem.png",
+      "size": 522
+    },
+    {
+      "path": "sprites/goo.png",
+      "size": 491
+    },
+    {
+      "path": "sprites/guard.png",
+      "size": 702
+    },
+    {
+      "path": "sprites/guardian.png",
+      "size": 1023
+    },
+    {
+      "path": "sprites/huntress.png",
+      "size": 3680
+    },
+    {
+      "path": "sprites/imp.png",
+      "size": 289
+    },
+    {
+      "path": "sprites/item_icons.png",
+      "size": 1614
+    },
+    {
+      "path": "sprites/items.png",
+      "size": 27186
+    },
+    {
+      "path": "sprites/king.png",
+      "size": 1306
+    },
+    {
+      "path": "sprites/larva.png",
+      "size": 276
+    },
+    {
+      "path": "sprites/lotus.png",
+      "size": 258
+    },
+    {
+      "path": "sprites/mage.png",
+      "size": 3611
+    },
+    {
+      "path": "sprites/mimic.png",
+      "size": 3139
+    },
+    {
+      "path": "sprites/monk.png",
+      "size": 1385
+    },
+    {
+      "path": "sprites/necromancer.png",
+      "size": 712
+    },
+    {
+      "path": "sprites/ninja_log.png",
+      "size": 452
+    },
+    {
+      "path": "sprites/pet.png",
+      "size": 416
+    },
+    {
+      "path": "sprites/piranha.png",
+      "size": 9583
+    },
+    {
+      "path": "sprites/pylon.png",
+      "size": 254
+    },
+    {
+      "path": "sprites/rat.png",
+      "size": 1690
+    },
+    {
+      "path": "sprites/ratking.png",
+      "size": 678
+    },
+    {
+      "path": "sprites/ripper.png",
+      "size": 727
+    },
+    {
+      "path": "sprites/rogue.png",
+      "size": 3479
+    },
+    {
+      "path": "sprites/rot_heart.png",
+      "size": 865
+    },
+    {
+      "path": "sprites/rot_lasher.png",
+      "size": 382
+    },
+    {
+      "path": "sprites/scorpio.png",
+      "size": 1296
+    },
+    {
+      "path": "sprites/sentry.png",
+      "size": 216
+    },
+    {
+      "path": "sprites/shaman.png",
+      "size": 1235
+    },
+    {
+      "path": "sprites/sheep.png",
+      "size": 280
+    },
+    {
+      "path": "sprites/shopkeeper.png",
+      "size": 279
+    },
+    {
+      "path": "sprites/skeleton.png",
+      "size": 827
+    },
+    {
+      "path": "sprites/slime.png",
+      "size": 367
+    },
+    {
+      "path": "sprites/snake.png",
+      "size": 390
+    },
+    {
+      "path": "sprites/spawner.png",
+      "size": 2735
+    },
+    {
+      "path": "sprites/spinner.png",
+      "size": 716
+    },
+    {
+      "path": "sprites/spirit_hawk.png",
+      "size": 350
+    },
+    {
+      "path": "sprites/statue.png",
+      "size": 2817
+    },
+    {
+      "path": "sprites/succubus.png",
+      "size": 576
+    },
+    {
+      "path": "sprites/swarm.png",
+      "size": 2105
+    },
+    {
+      "path": "sprites/tengu.png",
+      "size": 783
+    },
+    {
+      "path": "sprites/thief.png",
+      "size": 1010
+    },
+    {
+      "path": "sprites/undead.png",
+      "size": 606
+    },
+    {
+      "path": "sprites/vault_boss_elemental.png",
+      "size": 2735
+    },
+    {
+      "path": "sprites/vault_mirror.png",
+      "size": 517
+    },
+    {
+      "path": "sprites/vault_tokens_door.png",
+      "size": 369
+    },
+    {
+      "path": "sprites/wandmaker.png",
+      "size": 364
+    },
+    {
+      "path": "sprites/wards.png",
+      "size": 283
+    },
+    {
+      "path": "sprites/warlock.png",
+      "size": 536
+    },
+    {
+      "path": "sprites/warrior.png",
+      "size": 3517
+    },
+    {
+      "path": "sprites/wraith.png",
+      "size": 491
+    },
+    {
+      "path": "sprites/yog.png",
+      "size": 941
+    },
+    {
+      "path": "sprites/yog_fists.png",
+      "size": 3976
+    }
+  ],
+  "counts": {
+    "effects": 6,
+    "environment": 28,
+    "fonts": 2,
+    "gdx": 5,
+    "interfaces": 21,
+    "messages": 216,
+    "music": 31,
+    "sounds": 67,
+    "splashes": 15,
+    "sprites": 78
+  },
+  "total_bytes": 40678083
+}
