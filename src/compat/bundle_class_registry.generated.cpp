@@ -143,6 +143,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Slime
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Snake
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Swarm
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Thief
 //     com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal
 //     com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal$WarriorShield
 //     com.shatteredpixel.shatteredpixeldungeon.items.Gold
@@ -1458,11 +1459,6 @@ const bool kRegistered_0315 = spd::registerClassWithFactory(
 const bool kRegistered_0316 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu$ShockerAbility$ShockerItem",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu$ShockerAbility$ShockerItem"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Thief (Thief.java:39)
-const bool kRegistered_0317 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Thief",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Thief"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.TormentedSpirit (TormentedSpirit.java:38)
 const bool kRegistered_0318 = spd::registerClassWithFactory(
