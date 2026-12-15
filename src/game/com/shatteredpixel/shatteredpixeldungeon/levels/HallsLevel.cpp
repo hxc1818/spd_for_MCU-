@@ -1,0 +1,206 @@
+// SPD-MCU -- port of
+// com.shatteredpixel.shatteredpixeldungeon.levels.HallsLevel (SPN v4.0.3).
+// See HallsLevel.h for what is ported and what is guarded.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/HallsLevel.h"
+
+#include <cstdint>
+#include <vector>
+
+#include "compat/Bundle.h"
+#include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/HallsPainter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/Random.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace levels {
+
+using spd::game::com::watabou::utils::Random;
+
+namespace {
+
+// Messages.get(HallsLevel.class, key): the class chain Java would walk on a
+// miss (HallsLevel -> RegularLevel -> Level -> Object), as MessageClass links.
+const messages::MessageClass* hallsLevelMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                 nullptr};
+	static const messages::MessageClass kLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.Level", &kObjectClass};
+	static const messages::MessageClass kRegularLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel",
+		&kLevelClass};
+	static const messages::MessageClass kHallsLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.HallsLevel",
+		&kRegularLevelClass};
+	return &kHallsLevelClass;
+}
+
+// Registered by hand, so the generated registry drops its stub. The literal
+// must be spelled here (not through a constant): tools/gen_class_registry.py
+// recognises registrations by their string literal.
+const bool kRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.HallsLevel", HallsLevel);
+
+}  // namespace
+
+// Java: the instance initializer (:64-70)
+HallsLevel::HallsLevel() {
+	// Java: viewDistance = Math.min( 26 - Dungeon.depth, viewDistance );
+	// spd::Math::min is java.lang.Math.min (same overload set, no UB).
+	viewDistance = spd::Math::min(26 - Dungeon::depth, viewDistance);
+	color1 = 0x801500;
+	color2 = 0xa68521;
+}
+
+const char* HallsLevel::javaClassName() const {
+	return "com.shatteredpixel.shatteredpixeldungeon.levels.HallsLevel";
+}
+
+// Java: @Override public void playLevelMusic() (:78-85)
+void HallsLevel::playLevelMusic() {
+	// unported: Music, Assets (HALLS_TRACK_LIST/HALLS_TRACK_CHANCES,
+	// HALLS_TENSE) and Statistics.amuletObtained. Java's tables (:72-75) are
+	//   HALLS_TRACK_LIST = { HALLS_1, HALLS_2, HALLS_2, HALLS_1,
+	//                        HALLS_3, HALLS_3 }
+	//   HALLS_TRACK_CHANCES = { 1, 1, 0.5, 0.25, 1, 0.5 }
+	// There is no audio layer in the port; Level::playLevelMusic() is a no-op
+	// too.
+}
+
+// Java: @Override protected ArrayList<Room> initRooms() (:87-94)
+RegularLevel::RoomList HallsLevel::initRooms() {
+	// unported: rooms.add(new DemonSpawnerRoom()) -- the spawner room is not
+	// ported, so it cannot be appended. The base room list is returned
+	// unchanged.
+	return RegularLevel::initRooms();
+}
+
+// Java: @Override protected int standardRooms(boolean forceMax) (:96-101)
+int HallsLevel::standardRooms(bool forceMax) {
+	if (forceMax) return 9;
+	// 8 to 9, average 8.33. Same single Random.chances draw as Java.
+	return 8 + Random::chances(std::vector<float>{2.0f, 1.0f});
+}
+
+// Java: @Override protected int specialRooms(boolean forceMax) (:103-108)
+int HallsLevel::specialRooms(bool forceMax) {
+	if (forceMax) return 3;
+	// 2 to 3, average 2.5.
+	return 2 + Random::chances(std::vector<float>{1.0f, 1.0f});
+}
+
+// Java: @Override protected Painter painter() (:110-116)
+spd::Ref<painters::Painter> HallsLevel::painter() {
+	spd::Ref<painters::HallsPainter> p =
+		spd::makeRef<painters::HallsPainter>();
+	p->setWater(feeling == Feeling::WATER ? 0.70f : 0.15f, 6);
+	p->setGrass(feeling == Feeling::GRASS ? 0.65f : 0.10f, 3);
+	// nTraps() draws RNG exactly once here, like Java (RegularLevel::nTraps()).
+	p->setTraps(nTraps(), trapClasses(), trapChances());
+	return p;
+}
+
+// Java: @Override public void create() (:118-123)
+void HallsLevel::create() {
+	// unported: Java first runs
+	//   addItemToSpawn( new Torch() );
+	//   addItemToSpawn( new Torch() );
+	// Torch has no C++ port in this worktree, so nothing can be added to
+	// itemsToSpawn. Level::create() is the same super.create() Java reaches
+	// afterwards (RegularLevel does not override create()).
+	Level::create();
+}
+
+// Java: @Override public String tilesTex() (:125-128)
+const char* HallsLevel::tilesTex() const {
+	// unported: Assets.Environment.TILES_HALLS. nullptr is the base class's
+	// safe value (Level::tilesTex()).
+	return nullptr;
+}
+
+// Java: @Override public String waterTex() (:130-133)
+const char* HallsLevel::waterTex() const {
+	// unported: Assets.Environment.WATER_HALLS.
+	return nullptr;
+}
+
+// Java: @Override protected Class<?>[] trapClasses() (:135-141)
+std::vector<const spd::Class*> HallsLevel::trapClasses() {
+	// unported: every Trap subclass. Java:
+	//   { FrostTrap, StormTrap, CorrosionTrap, BlazingTrap,
+	//     DisintegrationTrap, RockfallTrap, FlashingTrap, GuardianTrap,
+	//     WeakeningTrap, DisarmingTrap, SummoningTrap, WarpingTrap,
+	//     CursingTrap, GrimTrap, PitfallTrap, DistortionTrap, GatewayTrap,
+	//     GeyserTrap }
+	// Returning empty keeps setTraps(..., {}, {}) safe: no trap is placed.
+	return {};
+}
+
+// Java: @Override protected float[] trapChances() (:143-149)
+std::vector<float> HallsLevel::trapChances() {
+	// unported: matched to the empty trapClasses(). Java:
+	//   { 4, 4, 4, 4, 4, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1 }
+	return {};
+}
+
+// Java: @Override public String tileName(int tile) (:151-169)
+spd::String HallsLevel::tileName(int tile) {
+	switch (tile) {
+	case Terrain::WATER:
+		return messages::Messages::get(hallsLevelMessageClass(), "water_name");
+	case Terrain::GRASS:
+		return messages::Messages::get(hallsLevelMessageClass(), "grass_name");
+	case Terrain::HIGH_GRASS:
+		return messages::Messages::get(hallsLevelMessageClass(),
+		                               "high_grass_name");
+	case Terrain::STATUE:
+	case Terrain::STATUE_SP:
+		return messages::Messages::get(hallsLevelMessageClass(),
+		                               "statue_name");
+	case Terrain::REGION_DECO:
+	case Terrain::REGION_DECO_ALT:
+		return messages::Messages::get(hallsLevelMessageClass(),
+		                               "region_deco_name");
+	default:
+		return Level::tileName(tile);
+	}
+}
+
+// Java: @Override public String tileDesc(int tile) (:171-187)
+spd::String HallsLevel::tileDesc(int tile) {
+	switch (tile) {
+	case Terrain::WATER:
+		return messages::Messages::get(hallsLevelMessageClass(), "water_desc");
+	case Terrain::STATUE:
+	case Terrain::STATUE_SP:
+		return messages::Messages::get(hallsLevelMessageClass(),
+		                               "statue_desc");
+	case Terrain::BOOKSHELF:
+		return messages::Messages::get(hallsLevelMessageClass(),
+		                               "bookshelf_desc");
+	case Terrain::REGION_DECO:
+	case Terrain::REGION_DECO_ALT:
+		return messages::Messages::get(hallsLevelMessageClass(),
+		                               "region_deco_desc");
+	default:
+		return Level::tileDesc(tile);
+	}
+}
+
+// addVisuals() (:189-194), addHallsVisuals() (:196-202), Stream (:204-248) and
+// FireParticle (:250-279) are not ported: VFX need the noosa emitter/particle
+// layer (Group, PixelParticle, Blending, DungeonTilemap), and Level has no
+// `visuals` Group yet (Level.h lists it as unported).
+
+}  // namespace levels
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

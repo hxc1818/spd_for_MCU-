@@ -1,0 +1,215 @@
+// SPD-MCU -- port of
+// com.shatteredpixel.shatteredpixeldungeon.levels.CityLevel (SPN v4.0.3).
+// See CityLevel.h for what is ported and what is guarded.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CityLevel.h"
+
+#include <cstdint>
+#include <vector>
+
+#include "compat/Bundle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/CityPainter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/Random.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace levels {
+
+using spd::game::com::watabou::utils::Random;
+
+namespace {
+
+// Messages.get(CityLevel.class, key): the class chain Java would walk on a
+// miss (CityLevel -> RegularLevel -> Level -> Object), as MessageClass links.
+const messages::MessageClass* cityLevelMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                 nullptr};
+	static const messages::MessageClass kLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.Level", &kObjectClass};
+	static const messages::MessageClass kRegularLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel",
+		&kLevelClass};
+	static const messages::MessageClass kCityLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.CityLevel",
+		&kRegularLevelClass};
+	return &kCityLevelClass;
+}
+
+// Registered by hand, so the generated registry drops its stub. The literal
+// must be spelled here (not through a constant): tools/gen_class_registry.py
+// recognises registrations by their string literal.
+const bool kRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CityLevel", CityLevel);
+
+}  // namespace
+
+// Java: the instance initializer (:73-76)
+CityLevel::CityLevel() {
+	color1 = 0x4b6636;
+	color2 = 0xf2f2f2;
+}
+
+const char* CityLevel::javaClassName() const {
+	return "com.shatteredpixel.shatteredpixeldungeon.levels.CityLevel";
+}
+
+// Java: @Override public void playLevelMusic() (:83-90)
+void CityLevel::playLevelMusic() {
+	// unported: Music, Assets (CITY_TRACK_LIST/CITY_TRACK_CHANCES, CITY_TENSE)
+	// and Statistics.amuletObtained. Java's tables (:78-81) are
+	//   CITY_TRACK_LIST = { CITY_1, CITY_2, CITY_2, CITY_1, CITY_3, CITY_3 }
+	//   CITY_TRACK_CHANCES = { 1, 1, 0.5, 0.25, 1, 0.5 }
+	// There is no audio layer in the port; Level::playLevelMusic() is a no-op
+	// too.
+}
+
+// Java: @Override protected ArrayList<Room> initRooms() (:191-194)
+RegularLevel::RoomList CityLevel::initRooms() {
+	// unported: Imp.Quest.spawn(super.initRooms()) -- the Imp NPC and its
+	// quest are not ported, so the extra quest room cannot be spawned. The
+	// base room list is returned unchanged.
+	return RegularLevel::initRooms();
+}
+
+// Java: @Override protected int standardRooms(boolean forceMax) (:92-97)
+int CityLevel::standardRooms(bool forceMax) {
+	if (forceMax) return 8;
+	// 6 to 8, average 7. Same single Random.chances draw as Java.
+	return 6 + Random::chances(std::vector<float>{1.0f, 3.0f, 1.0f});
+}
+
+// Java: @Override protected int specialRooms(boolean forceMax) (:99-104)
+int CityLevel::specialRooms(bool forceMax) {
+	if (forceMax) return 3;
+	// 2 to 3, average 2.33.
+	return 2 + Random::chances(std::vector<float>{2.0f, 1.0f});
+}
+
+// Java: @Override public String tilesTex() (:106-109)
+const char* CityLevel::tilesTex() const {
+	// unported: Assets.Environment.TILES_CITY. nullptr is the base class's
+	// safe value (Level::tilesTex()).
+	return nullptr;
+}
+
+// Java: @Override public String waterTex() (:111-114)
+const char* CityLevel::waterTex() const {
+	// unported: Assets.Environment.WATER_CITY.
+	return nullptr;
+}
+
+// Java: @Override protected Painter painter() (:116-122)
+spd::Ref<painters::Painter> CityLevel::painter() {
+	spd::Ref<painters::CityPainter> p = spd::makeRef<painters::CityPainter>();
+	p->setWater(feeling == Feeling::WATER ? 0.90f : 0.30f, 4);
+	p->setGrass(feeling == Feeling::GRASS ? 0.80f : 0.20f, 3);
+	// nTraps() draws RNG exactly once here, like Java (RegularLevel::nTraps()).
+	p->setTraps(nTraps(), trapClasses(), trapChances());
+	return p;
+}
+
+// Java: @Override protected Class<?>[] trapClasses() (:124-130)
+std::vector<const spd::Class*> CityLevel::trapClasses() {
+	// unported: every Trap subclass. Java:
+	//   { FrostTrap, StormTrap, CorrosionTrap, BlazingTrap,
+	//     DisintegrationTrap, RockfallTrap, FlashingTrap, GuardianTrap,
+	//     WeakeningTrap, DisarmingTrap, SummoningTrap, WarpingTrap,
+	//     CursingTrap, PitfallTrap, DistortionTrap, GatewayTrap, GeyserTrap }
+	// Returning empty keeps setTraps(..., {}, {}) safe: no trap is placed.
+	return {};
+}
+
+// Java: @Override protected float[] trapChances() (:132-138)
+std::vector<float> CityLevel::trapChances() {
+	// unported: matched to the empty trapClasses(). Java:
+	//   { 4, 4, 4, 4, 4, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1 }
+	return {};
+}
+
+// Java: @Override public boolean activateTransition(Hero,
+// LevelTransition transition) (:140-189)
+bool CityLevel::activateTransition(
+	spd::Ref<actors::hero::Hero> hero,
+	spd::Ref<features::LevelTransition> transition) {
+	if (transition->type == features::LevelTransition::Type::BRANCH_EXIT) {
+		// unported: Java returns false here, but only after
+		//   * reading Imp.Quest.isOld()/isCompleted()/given();
+		//   * reading the hero's AscensionChallenge/LostInventory buffs;
+		//   * scheduling a GameScene WndOptions (ImpSprite, Imp name and
+		//     enter_text/enter_yes/enter_no) whose onSelect resets the hero
+		//     (Dungeon.hero.live(), HP = HT), stores the belongings in an
+		//     EscapeCrystal and equips an identified ClothArmor.
+		// Imp.Quest, those buffs, EscapeCrystal and the window UI are not
+		// ported, so the branch cannot be represented faithfully; refusing is
+		// the documented policy, never a silent false.
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"CityLevel::activateTransition(BRANCH_EXIT) is not implemented "
+			"yet: it needs Imp.Quest, AscensionChallenge, LostInventory, "
+			"EscapeCrystal and the GameScene Imp window, which are not "
+			"ported");
+	}
+	return Level::activateTransition(hero, transition);
+}
+
+// Java: @Override public String tileName(int tile) (:196-209)
+spd::String CityLevel::tileName(int tile) {
+	switch (tile) {
+	case Terrain::WATER:
+		return messages::Messages::get(cityLevelMessageClass(), "water_name");
+	case Terrain::HIGH_GRASS:
+		return messages::Messages::get(cityLevelMessageClass(),
+		                               "high_grass_name");
+	case Terrain::REGION_DECO:
+	case Terrain::REGION_DECO_ALT:
+		return messages::Messages::get(cityLevelMessageClass(),
+		                               "region_deco_name");
+	default:
+		return Level::tileName(tile);
+	}
+}
+
+// Java: @Override public String tileDesc(int tile) (:211-233)
+spd::String CityLevel::tileDesc(int tile) {
+	switch (tile) {
+	case Terrain::ENTRANCE:
+	case Terrain::ENTRANCE_SP:
+		return messages::Messages::get(cityLevelMessageClass(),
+		                               "entrance_desc");
+	case Terrain::EXIT:
+		return messages::Messages::get(cityLevelMessageClass(), "exit_desc");
+	case Terrain::WALL_DECO:
+	case Terrain::EMPTY_DECO:
+		return messages::Messages::get(cityLevelMessageClass(), "deco_desc");
+	case Terrain::STATUE:
+	case Terrain::STATUE_SP:
+		return messages::Messages::get(cityLevelMessageClass(), "statue_desc");
+	case Terrain::BOOKSHELF:
+		return messages::Messages::get(cityLevelMessageClass(),
+		                               "bookshelf_desc");
+	case Terrain::REGION_DECO:
+	case Terrain::REGION_DECO_ALT:
+		return messages::Messages::get(cityLevelMessageClass(),
+		                               "region_deco_desc");
+	default:
+		return Level::tileDesc(tile);
+	}
+}
+
+// addVisuals() (:235-240), addCityVisuals() (:242-248), addWallVisuals()
+// (:250-255), addCityWallVisuals() (:257-263), GreenFlame (:265-299),
+// GreenFlameParticle (:301-308), Smoke (:311-341) and SmokeParticle (:343-368)
+// are not ported: VFX need the noosa emitter/particle layer (Emitter,
+// PixelParticle, Group, DungeonTilemap, ElmoParticle), and Level has no
+// `visuals` Group yet (Level.h lists it as unported).
+
+}  // namespace levels
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
