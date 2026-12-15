@@ -1,29 +1,36 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`1a285b7` (2026-12-14), after Waves 5-20. The Playable Shell, the SDL2 PC
-Desktop HAL, the hero starting loadout, the headless new-game flow, the first
-Sewers/Prison/Caves mobs and level infrastructure, all five main dungeon
-region levels, and a full `Ballistica` raycast are in place. Read this first
-when resuming work.
+`3d76fbe` (2026-12-15), after Waves 5-22. The Playable Shell, the SDL2 PC
+Desktop HAL, the hero starting loadout, the headless new-game flow, all five
+main dungeon region levels with their complete regular mob rosters, and a full
+`Ballistica` raycast are in place. Read this first when resuming work.
 
 ## Where things stand
 
-- **PC build and tests are green.** 147 ctest executables pass in both the
-  default build and `-fno-exceptions -fno-rtti` (`SPD_NO_EXCEPTIONS=ON`).
-  `spd_pc` links `spd_game_main` and runs on the `pc_sdl2` HAL
-  (SDL2 2.32.10 in `D:\temp\toolchain`).
+- **PC build and tests are green.** 163/163 ctest executables pass in
+  `windows-ninja` (`Debug`, ASan+UBSan). The `SPD_NO_EXCEPTIONS=ON` build
+  (`-fno-exceptions -fno-rtti`) passes the verified subsets: Wave 21 10/10 at
+  `6ac125d` and Wave 22 9/9 at `3d76fbe` (`actors.wave22_blobs`,
+  `levels.wave22_traps`, `buffs.utility_buffs`, `mobs.dm200`,
+  `mobs.necromancer`, `mobs.elemental`, `mobs.halls_mobs_a`, `mobs.eye`,
+  `mobs.ripper_spawner`). `spd_pc` links `spd_game_main` and runs on the
+  `pc_sdl2` HAL (SDL2 2.32.10 in `D:\temp\toolchain`).
+- **PC runtime smoke test passes.** `spd_pc.exe --selftest` exits 0
+  (`backend=pc_sdl2 display=480x320 band=320 fps=60 t=255ms`) and
+  `spd_pc.exe --frames 2` exits 0.
 - **The RP2350 firmware is deliberately deprioritized.** The board has not been
   prototyped. `pico.yml` may be red; do not spend time on it unless asked.
   The C++ port is the deliverable.
-- `python tools/verify_all.py`: all 27 groups pass.
-- The generated artifacts are all up to date:
-  - class registry: 1103 restorable (833 stubs, 282 hand-registered), 1 alias
-  - explicit source list: 255 files (`cmake/spd_sources.cmake`)
+- The generated artifacts are all up to date (`--check` clean):
+  - class registry: 1103 restorable bundlable classes (315 by hand, 51
+    abstract skipped), 1 alias
+  - explicit source list: 292 core source files (`cmake/spd_sources.cmake`)
   - messages data: 4996 English entries
-- The six source-scanning static checks pass over 682 C/C++ files
-  (`check_includes`, `check_shadowing`, `check_alias_collision`,
-  `check_no_rtti`, `check_unconstrained_ctor`, `check_hash_comments`).
+- The source-scanning static checks pass: `check_includes` (3933 quoted
+  includes, 16 allowlisted), `check_shadowing` (596 files),
+  `check_alias_collision`, `check_no_rtti`, `check_unconstrained_ctor`, and
+  `check_hash_comments` across 772 C/C++ files.
 
 ## What is ported (headless core)
 
@@ -32,11 +39,11 @@ when resuming work.
 | Compat | `Bundle` (save layer), `json`, `gzip`, `java_*` shims, `java_format` |
 | Utils | `Random`, `Graph`, `Signal`, `SparseArray`, `PathFinder`, `Rect`, `Point`, `BArray`, `Callback` |
 | Mechanics | `Ballistica` (Bresenham raycast), `ShadowCaster` |
-| Actors | `Actor` scheduler, `Char` + combat/DOT/shield, `Mob` + Rat/Gnoll/Crab/Snake/Albino/Slime/Swarm/CausticSlime/Skeleton/DM100/DM200/DM201/Thief/Guard/Shaman (+`RedShaman`/`BlueShaman`/`PurpleShaman`)/Spinner/Bandit/Bat/Brute/ArmoredBrute, `Blob` base + `Fire`/`ToxicGas`/`ParalyticGas`/`Web`, `Hero` core, `Belongings` skeleton |
-| Buffs | `Buff`/`FlavourBuff`/`CounterBuff` + ~40 concrete buffs (`docs/BUFFS.md` has the inventory) |
+| Actors | `Actor` scheduler, `Char` + combat/DOT/shield, `Mob` + Rat/Gnoll/Crab/Snake/Albino/Slime/Swarm/CausticSlime/Skeleton/DM100/DM200/DM201/Thief/Guard/Shaman (+`RedShaman`/`BlueShaman`/`PurpleShaman`)/Spinner/Bandit/Bat/Brute/ArmoredBrute/Monk (+`Senior`)/Warlock (+`Degrade`)/Ghoul/Golem/`Elemental` (`FireElemental`, `NewbornFireElemental`, `FrostElemental`, `ShockElemental`, `ChaosElemental`)/Wraith/Necromancer/SpectralNecromancer/Succubus/Scorpio (+`Acidic`)/Eye/RipperDemon/DemonSpawner, `Blob` base + 12 concrete blobs (`Fire`, `ToxicGas`, `ParalyticGas`, `Web`, `CorrosiveGas`, `ConfusionGas`, `Freezing`, `SmokeScreen`, `Electricity`, `StormCloud`, `StenchGas`, `Regrowth`), `Hero` core, `Belongings` skeleton |
+| Buffs | `Buff`/`FlavourBuff`/`CounterBuff` + ~45 concrete buffs (`docs/BUFFS.md` has the inventory) |
 | Hero | `Talent` (160 constants + 32 nested classes), `ArmorAbility` base, `HeroAction`, `HeroClass`/`HeroSubClass`, `initHero()` for all six classes, `QuickSlot`, `SPDSettings` seam |
 | Items | `Item`, `Heap`, `EquipableItem`, `KindOfWeapon`, `Weapon`, `Armor`, `Plant`, `Potion`, `Scroll`, `Wand`, `Ring`, `Food`, `Gold`, `KindofMisc`, `Runestone`, `InventoryStone` + generated families, `Bag` + all four bag types, `Artifact`, `MissileWeapon`, starting gear |
-| Levels | `Level`, `Dungeon`, `LevelTransition`, `Terrain`, `Challenges`, `Room` family, all painters, `Patch`, `Generator`, `RegularLevel`, builders, connection rooms, `EntranceRoom`, `SpecialRoom`, `SecretRoom`, `ShopRoom`, `SewerLevel`, `PrisonLevel`, `CavesLevel`, `CityLevel`, `HallsLevel`, `Trap` base + 8 concrete traps (`AlarmTrap`, `GrippingTrap`, `OozeTrap`, `TeleportationTrap`, `WornDartTrap`, `PoisonDartTrap`, `ToxicTrap`, `BurningTrap`) |
+| Levels | `Level`, `Dungeon`, `LevelTransition`, `Terrain`, `Challenges`, `Room` family, all painters, `Patch`, `Generator`, `RegularLevel`, builders, connection rooms, `EntranceRoom`, `SpecialRoom`, `SecretRoom`, `ShopRoom`, `SewerLevel`, `PrisonLevel`, `CavesLevel`, `CityLevel`, `HallsLevel`, `Trap` base + 16 concrete traps (`AlarmTrap`, `GrippingTrap`, `OozeTrap`, `TeleportationTrap`, `WornDartTrap`, `PoisonDartTrap`, `ToxicTrap`, `BurningTrap`, `FlashingTrap`, `DisintegrationTrap`, `WeakeningTrap`, `BlazingTrap`, `ChillingTrap`, `FrostTrap`, `CorrosionTrap`, `ConfusionTrap`) |
 | Text | `Messages` with baked `.properties` data and a language seam |
 | Video | noosa core (`Game`, `Scene`, `Group`, `Camera`, `Visual`, `Image`, `Texture`, `Bitmap`, `Color`, `Renderer`) and input framework |
 | PC desktop | `pc_sdl2` SDL2 HAL (`src/hal/pc_sdl2/sdl_hal.cpp`), `src/main_pc.cpp`, `cmake/spd_pc.cmake` (`spd_pc` -> `spd_game_main`) |
@@ -98,6 +105,38 @@ when resuming work.
   `PurpleShaman`, `Web` blob + `Spinner`), and `CityLevel` + `HallsLevel` -
   completing all 5 main dungeon region levels (`SewerLevel`, `PrisonLevel`,
   `CavesLevel`, `CityLevel`, `HallsLevel`).
+- **Wave 21 - blob seams, blobs #2, traps #3, status buffs, City mobs.**
+  All six real `Blob` seams are wired in `levels/Level.cpp`
+  (`restoreFromBundle`, `storeInBundle`, `buildFlagMaps`, `updateCellFlags`,
+  `destroy` -> `Web::clear`, `occupyCell` -> `Web::affectChar`;
+  `tests/levels/test_level_blobs.cpp`). Blobs #2: `CorrosiveGas`,
+  `ConfusionGas`, `Freezing`, `SmokeScreen`
+  (`tests/actors/test_wave21_blobs.cpp`). Traps #3: `FlashingTrap`,
+  `DisintegrationTrap`, `WeakeningTrap`, `BlazingTrap`
+  (`tests/levels/test_wave21_traps.cpp`). Status buffs: `Charm`,
+  `MagicalSleep`, `Dread` (`BuffIndicator::HEART=21`, `MAGIC_SLEEP=30`;
+  `tests/buffs/test_status_buffs.cpp`). Dwarven Metropolis mobs: `Monk`
+  (`Monk::Focus`) + `Senior`, `Degrade` (`DEGRADE=48`) + `Warlock`, `Ghoul`
+  (`Ghoul::GhoulLifeLink`), `Golem`
+  (`tests/mobs/test_{monk,warlock,ghoul,golem}.cpp`).
+- **Wave 22 - blobs #3, traps #4, utility buffs, complete region rosters.**
+  Blobs #3: `Electricity`, `StormCloud`, `StenchGas`, `Regrowth`
+  (`tests/actors/test_wave22_blobs.cpp`). Traps #4: `ChillingTrap`,
+  `FrostTrap`, `CorrosionTrap`, `ConfusionTrap`
+  (`tests/levels/test_wave22_traps.cpp`). Utility buffs and `DM201` wiring:
+  `Light` (`DISTANCE=6`, `BuffIndicator::LIGHT=22`), `Levitation`
+  (`BuffIndicator::LEVITATION=1`), `DM201::zap()` live `CorrosiveGas` blob
+  seeding, and the `Dungeon::setObserveHookForTest()` seam
+  (`tests/buffs/test_utility_buffs.cpp`, `tests/mobs/test_dm200.cpp`).
+  **Milestone: all five main dungeon region regular mob rosters are
+  complete** (Sewers, Prison, Caves, Dwarven Metropolis, Demon Halls) -
+  Prison completed with `Wraith`, `Necromancer` (`NecroSkeleton`) and
+  `SpectralNecromancer` (`tests/mobs/test_necromancer.cpp`); Dwarven
+  Metropolis completed with the `Elemental` family (`FireElemental`,
+  `NewbornFireElemental`, `FrostElemental`, `ShockElemental`,
+  `ChaosElemental`; `tests/mobs/test_elemental.cpp`); Demon Halls completed
+  with `Succubus`, `Scorpio`, `Acidic`, `Eye`, `RipperDemon` and
+  `DemonSpawner` (`tests/mobs/test_{halls_mobs_a,eye,ripper_spawner}.cpp`).
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 today). The Wave 18 batch generated
   22 classes - 7 missiles, 8 exotic potions, 7 exotic scrolls - with 3 new
@@ -128,19 +167,21 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   most talents' gameplay effects. `initHero()` and the new-game flow are
   ported (`Dungeon::newGame()` + `TitleScene` PLAY), but the in-game loop is
   still the `GameScene` skeleton.
-- **Remaining content classes**: ~833 registry stubs - most items (remaining
-  artifacts, brews/elixirs, remaining missiles, remaining runestones, most
-  wands/rings), most mobs (City/Halls and later), NPCs, quests, bosses,
-  remaining concrete `Blob` (`CorrosiveGas`) and `Trap` subclasses, most
+- **Remaining content classes**: registry stubs among the 1103 restorable
+  classes (315 are hand-registered) - most items (remaining artifacts,
+  brews/elixirs, remaining missiles, remaining runestones, most wands/rings),
+  bosses, quest minibosses, special mobs, NPCs, the remaining concrete
+  `Blob`s (`Blizzard`, `Inferno`, `GooWarn`) and `Trap` subclasses, most
   standard/special/secret room variants, both `Hero`'s and `Mob`'s full
   death/loot paths, `Journal`/`Badges`/`Notes`/`Catalog`, `GamesInProgress`,
   and the full `SPDSettings` (only its quickslot seam is ported).
-- **Blob persistence and cell flags**: wired. `Level::storeInBundle(blobs)`/
-  `restoreFromBundle(blobs)` round-trip the blob map, and
-  `buildFlagMaps()`/`updateCellFlags()` dispatch to `Blob::onBuildFlagMaps()`/
-  `onUpdateCellFlags()` for active blobs. `occupyCell()`/`pressCell()` handle
-  the Web blob; the SacrificialFire block stays a loud refusal until it is
-  ported.
+- **Blob persistence and cell flags**: all six real seams are wired.
+  `Level::storeInBundle(blobs)`/`restoreFromBundle(blobs)` round-trip the blob
+  map, `buildFlagMaps()`/`updateCellFlags()` dispatch to
+  `Blob::onBuildFlagMaps()`/`onUpdateCellFlags()` for active blobs, and
+  `destroy()` -> `Web::clear` / `occupyCell()` -> `Web::affectChar` handle the
+  Web blob (as does `pressCell()`); the SacrificialFire block stays a loud
+  refusal until it is ported.
 - **Audio**: stubbed behind the HAL.
 - **Assets**: no asset pipeline (`assets/generated` is ignored); image and
   sound ids are documented placeholders.
@@ -167,16 +208,27 @@ the porting policy.
 6. A transient single ctest failure was seen once during a full run at
    `5f55962` and never reproduced (two full green runs after). Watch for flakes.
 
+### C++17 conventions / pitfalls
+
+- Inside `Mob` subclasses, never name file-local helpers `fovAt` or
+  `requireLevel`: `Mob::fovAt(int)` and `Mob::requireLevel()` are private
+  members that hide namespace helpers. Use `fieldOfViewAt` and
+  `levelOrThrow` instead.
+- Always include `compat/java_string.h` and `compat/java_list.h` before
+  `compat/java_math.h`.
+- Never treat `spd::findClass(name) != nullptr` as "ported":
+  `bundle_class_registry.generated.cpp` installs aborting stubs for unported
+  Java classes.
+
 ## How to work
 
 ```powershell
 . D:\temp\toolchain\env.ps1      # portable llvm-mingw + CMake + Ninja
 cmake --preset windows-ninja
-cmake --build build/windows-ninja --target spd_tests
-ctest --test-dir build/windows-ninja --output-on-failure
-cmake --build build/windows-ninja --target spd_pc   # SDL2 desktop binary
-build\windows-ninja\spd_pc.exe --selftest           # HAL smoke test
-build\windows-ninja\spd_pc.exe --frames 2           # two headless frames
+cmake --build build/windows-ninja --target spd_core spd_pc spd_tests -j8
+ctest --test-dir build/windows-ninja -j8 --output-on-failure
+build\windows-ninja\bin\spd_pc.exe --selftest   # HAL smoke test
+build\windows-ninja\bin\spd_pc.exe --frames 2   # two headless frames
 ```
 
 No-exceptions configuration:
@@ -197,13 +249,17 @@ After adding sources or registering classes, regenerate (never hand-edit):
 
 ## Suggested next steps
 
-1. **Remaining Buffs/Blobs** - the rest of the concrete buffs and blobs
-   (`CorrosiveGas`), plus the remaining blob-aware Level branches
-   (`SacrificialFire`, SmokeScreen fog).
-2. **City/Halls mobs** - `Elemental`, `Monk`, `Warlock`, `Ghoul`, `Golem`,
-   `Succubus`, `EvilEye`, `Scorpio`, `RipperDemon`.
-3. **Bosses**, then **concrete Wands/Rings/Artifacts/Quests**.
-4. **Full HUD/sprite rendering layer** - sprites, particles, and gameplay HUD
+1. **Wave 23** - Blobs #4 (`Blizzard`, `Inferno`, `GooWarn`),
+   `Amok`/`Shadows`/`Foliage`, Traps #5 (`ShockingTrap`, `StormTrap`,
+   `RockfallTrap`, `GrimTrap`, `WarpingTrap`), the Sewers quest minibosses
+   (`FetidRat`, `GnollTrickster`, `GreatCrab`), special mobs (`RotLasher`,
+   `RotHeart`, `Statue`, `ArmoredStatue`, `Mimic`), and the first dungeon boss
+   `Goo`.
+2. **Wave 24+** - the remaining bosses (`Tengu`, `DM300`, `DwarfKing`,
+   `YogDzewa`), boss levels (`SewerBossLevel`, ...), and the remaining
+   traps/specials/wands/artifacts/potions/scrolls plus the interactive game
+   loop.
+3. **Full HUD/sprite rendering layer** - sprites, particles, and gameplay HUD
    panes (see the not-ported list above).
 
 Java reference tree (read-only): `E:\整合\项目\spn\shattered-pixel-dungeon`.
