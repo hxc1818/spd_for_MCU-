@@ -265,6 +265,10 @@ void testRipperActBookkeeping() {
 		checkEq(ripper->leapPos, 33,
 		        "a non-wandering state keeps leapPos");
 
+		// A pending leap runs first on the next Hunting turn (Java :143-217:
+		// it redraws leapCooldown and returns false after next()), so clear it
+		// to exercise the plain bookkeeping tick.
+		ripper->leapPos = -1;
 		ripper->paralysed = 0;
 		check(ripper->act(), "the unparalysed act returns true");
 		checkBits(ripper->leapCooldown, bits(1.0f),

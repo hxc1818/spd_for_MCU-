@@ -21,14 +21,13 @@
 //     gets Roots from off > 1, and an immune char gets no Roots.
 //  6. Bundle round-trips for all four blobs.
 //
-// REGROWTH AND DUNGEON.OBSERVE: Regrowth.java calls Dungeon.observe() whenever
-// the evolved volume is positive, and the port's observe() is a loud stub.
-// The in-process growth tests therefore pre-set volume to a large NEGATIVE
-// value: Blob::evolve() only ADDS the new field to volume, so the growth loop
-// still sees the positive per-cell off[] while the final `volume > 0` guard is
-// false. No real game state has a negative volume; this isolates the loop
-// exactly. The unmodified positive-volume path is covered as a fatal child
-// case ("regrowth-observe").
+// REGROWTH AND DUNGEON.OBSERVE: Regrowth.java wraps its whole growth loop in
+// `if (volume > 0)` AND calls Dungeon.observe() at its end, and the port's
+// observe() is a loud stub. The in-process growth tests therefore install the
+// no-op Dungeon::setObserveHookForTest() seam (documented in Dungeon.h), so
+// the real volume guard and growth loop run exactly as in the game. The stub
+// itself is still covered as a fatal child case ("regrowth-observe"), which
+// re-execs the binary and thus starts without the hook.
 //
 // FATAL PATHS (run as re-executed subprocesses, because spd::throwJavaException
 // aborts and this build is -fno-exceptions):
@@ -50,6 +49,8 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "compat/java_string.h"
+#include "compat/java_list.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -191,6 +192,16 @@ struct WorldScope {
 	}
 };
 
+// Dungeon::observe() is a loud stub in this build; Regrowth's growth tests
+// install this no-op through the documented test seam so the real
+// `if (volume > 0)` path can run to completion.
+void ignoreObserve() {}
+
+struct ObserveScope {
+	ObserveScope() { spdn::Dungeon::setObserveHookForTest(&ignoreObserve); }
+	~ObserveScope() { spdn::Dungeon::setObserveHookForTest(nullptr); }
+};
+
 // An open 9x9 level installed as Dungeon.level. Actor::clear() also makes
 // findChar() deterministic per case (and resets the scheduler clock).
 spd::Ref<TestLevel> makeLevel() {
@@ -282,13 +293,13 @@ void checkBundleRoundTrip(const char* what) {
 }
 
 void testBundleRoundTrips() {
-	checkBundleRoundTrip<blobs::Electricity>(
+	checkBundleRoundTrip<ProbeElectricity>(
 		"Electricity round-trips through the Bundle");
-	checkBundleRoundTrip<blobs::StormCloud>(
+	checkBundleRoundTrip<ProbeStormCloud>(
 		"StormCloud round-trips through the Bundle");
-	checkBundleRoundTrip<blobs::StenchGas>(
+	checkBundleRoundTrip<ProbeStenchGas>(
 		"StenchGas round-trips through the Bundle");
-	checkBundleRoundTrip<blobs::Regrowth>(
+	checkBundleRoundTrip<ProbeRegrowth>(
 		"Regrowth round-trips through the Bundle");
 }
 
@@ -486,10 +497,11 @@ void testStenchGasParalysisAndDispersion() {
 // Regrowth
 // ---------------------------------------------------------------------------
 
-// Pre-setting volume negative keeps Blob::evolve's positive per-cell off[]
-// while skipping the trailing Dungeon.observe() (a loud stub). See the file
-// comment.
+// Dungeon.observe() is a loud stub in this build; the no-op hook lets
+// Regrowth::evolve's real `if (volume > 0)` path run to completion. See the
+// file comment.
 void testRegrowthGrowth() {
+	const ObserveScope observe;
 	{
 		WorldScope world;
 		const spd::Ref<TestLevel> level = makeLevel();
@@ -498,7 +510,6 @@ void testRegrowthGrowth() {
 
 		ProbeRegrowth growth;
 		growth.seed(*level, kCell, 6);  // off = 5, cur <= 9
-		growth.volume = -1000;
 		growth.evolve();
 
 		check(growth.off[static_cast<size_t>(kCell)] == 5,
@@ -514,7 +525,6 @@ void testRegrowthGrowth() {
 
 		ProbeRegrowth growth;
 		growth.seed(*level, kCell, 10);  // cur > 9 and off = 9
-		growth.volume = -1000;
 		growth.evolve();
 
 		check(level->map[static_cast<size_t>(kCell)] ==
@@ -530,7 +540,6 @@ void testRegrowthGrowth() {
 
 		ProbeRegrowth growth;
 		growth.seed(*level, kCell, 10);
-		growth.volume = -1000;
 		growth.evolve();
 
 		check(level->map[static_cast<size_t>(kCell)] ==
@@ -540,6 +549,7 @@ void testRegrowthGrowth() {
 }
 
 void testRegrowthRoots() {
+	const ObserveScope observe;
 	{
 		WorldScope world;
 		const spd::Ref<TestLevel> level = makeLevel();
@@ -549,7 +559,6 @@ void testRegrowthRoots() {
 
 		ProbeRegrowth growth;
 		growth.seed(*level, kCell, 10);  // off = 9 > 1
-		growth.volume = -1000;
 		growth.evolve();
 
 		check(level->map[static_cast<size_t>(kCell)] == levels::Terrain::GRASS,
@@ -567,7 +576,6 @@ void testRegrowthRoots() {
 
 		ProbeRegrowth growth;
 		growth.seed(*level, kCell, 10);
-		growth.volume = -1000;
 		growth.evolve();
 
 		check(ch->buff(kRootsName) == nullptr,

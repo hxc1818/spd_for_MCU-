@@ -123,6 +123,41 @@ const char* const kScrollOfIdentify =
 const char* const kScrollOfUpgrade =
 	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade";
 
+// The generated item classes whose TUs are in this link. The loot tests below
+// construct ScrollOfLullaby / PotionOfExperience probes, which pulls in the
+// whole generated_scrolls / generated_potions translation unit, so every class
+// listed here has a real factory. findClass() alone is NOT a portedness check:
+// the generated registry also lists unported classes, with a stub factory that
+// aborts ("... is in the Java save registry but has no C++ port yet").
+const char* const kPortedScrolls[] = {
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby",
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRage",
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution",
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTerror",
+};
+const char* const kPortedPotions[] = {
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience",
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost",
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste",
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing",
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility",
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLevitation",
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame",
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision",
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfParalyticGas",
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfStrength",
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfToxicGas",
+};
+
+bool isPorted(const char* javaClassName, const char* const* ported,
+              size_t portedCount) {
+	if (spd::findClass(javaClassName) == nullptr) return false;
+	for (size_t i = 0; i < portedCount; i++) {
+		if (std::strcmp(javaClassName, ported[i]) == 0) return true;
+	}
+	return false;
+}
+
 int g_failures = 0;
 int g_checks = 0;
 
@@ -609,7 +644,8 @@ void testSuccubusLootAndBundle() {
 		} while (std::strcmp(pick, kScrollOfIdentify) == 0 ||
 		         std::strcmp(pick, kScrollOfUpgrade) == 0);
 		watabou::Random::popGenerator();
-		if (spd::findClass(pick) != nullptr) {
+		if (isPorted(pick, kPortedScrolls,
+		             sizeof(kPortedScrolls) / sizeof(kPortedScrolls[0]))) {
 			seed = s;
 			expected = pick;
 			break;
@@ -741,10 +777,13 @@ void testScorpioCanAttack() {
 	openLevel();
 
 	const auto scorpio = spd::makeRef<mobs::Scorpio>();
-	scorpio->pos = 9;  // (1,1)
+	// Interior cells: the 9x9 level's outer ring is outside Level::insideMap,
+	// so a Ballistica starting there has an empty path and collides with its
+	// source. Cell 10 is (1,1) on a 9-wide map.
+	scorpio->pos = 10;  // (1,1)
 
 	const auto adjacent = spd::makeRef<TestEnemy>();
-	adjacent->pos = 10;
+	adjacent->pos = 11;  // (2,1): adjacent
 	check(!scorpio->canAttack(adjacent.get()),
 	      "an adjacent enemy is not attackable (Scorpio keeps distance)");
 
@@ -755,7 +794,7 @@ void testScorpioCanAttack() {
 	      "a non-adjacent enemy on a clear PROJECTILE line is attackable");
 
 	const auto blocker = spd::makeRef<TestEnemy>();
-	blocker->pos = 11;  // (3,1), between
+	blocker->pos = 12;  // (3,1), between
 	actors::Actor::add(blocker);
 	check(!scorpio->canAttack(farEnemy.get()),
 	      "a char between blocks the projectile, so canAttack is false");
@@ -781,10 +820,12 @@ void testScorpioCrippleProc() {
 		watabou::Random::popGenerator();
 
 		watabou::Random::pushGenerator(zeroSeed);
+		const int32_t roll = watabou::Random::Int(2);
 		const int32_t nextExpected =
 			watabou::Random::NormalIntRange(0, 1000);
 		watabou::Random::popGenerator();
 
+		checkEq(roll, 0, "the cripple seed really rolls 0");
 		checkEq(got, 5, "cripple proc returns the incoming damage");
 		checkEq(nextGot, nextExpected,
 		        "cripple proc consumes exactly one Int(2) draw");
@@ -926,7 +967,8 @@ void testScorpioLootAndRegistry() {
 		} while (std::strcmp(pick, kPotionOfHealing) == 0 ||
 		         std::strcmp(pick, kPotionOfStrength) == 0);
 		watabou::Random::popGenerator();
-		if (spd::findClass(pick) != nullptr) {
+		if (isPorted(pick, kPortedPotions,
+		             sizeof(kPortedPotions) / sizeof(kPortedPotions[0]))) {
 			seed = s;
 			expected = pick;
 			break;

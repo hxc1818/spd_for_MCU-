@@ -52,6 +52,8 @@
 #include <vector>
 
 #include "compat/compat.h"
+#include "compat/java_string.h"
+#include "compat/java_list.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"

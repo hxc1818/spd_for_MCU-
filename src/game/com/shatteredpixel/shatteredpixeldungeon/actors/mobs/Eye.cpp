@@ -62,7 +62,9 @@ const bool kRegistered = SPD_REGISTER_CLASS(
 
 // Java: fieldOfView[enemy.pos] (Eye.java:96). Java NPEs/AIOOBEs on a null or
 // stale array; the port refuses loudly (same policy as Mob::fovAt).
-bool fovAt(const Char& ch, int32_t cell) {
+// Deliberately not named fovAt: Eye is a Mob subclass, so unqualified lookup
+// would find Mob's private fovAt(int) and hide this helper (Mob.h is frozen).
+bool fieldOfViewAt(const Char& ch, int32_t cell) {
 	if (!Dungeon::level ||
 	    ch.fieldOfView.size() !=
 	        static_cast<size_t>(Dungeon::level->length())) {
@@ -194,7 +196,7 @@ bool Eye::canAttack(Char* enemy) {
 
 		// Java's && short-circuits left to right; each term is the same test.
 		if (enemy->invisible == 0 && !isCharmedBy(*enemy) &&
-		    fovAt(*this, enemy->pos) &&
+		    fieldOfViewAt(*this, enemy->pos) &&
 		    (Mob::canAttack(enemy) ||
 		     aim.subPath(1, aim.dist).contains(enemy->pos))) {
 			beam = aim;

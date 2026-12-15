@@ -189,7 +189,7 @@ spd::Ref<Char> refOf(Char* ch) {
 
 // Java dereferences Dungeon.level directly; the port refuses loudly when it
 // is null instead of dereferencing a null Ref.
-levels::Level& requireLevel(const char* what) {
+levels::Level& levelOrThrow(const char* what) {
 	if (!Dungeon::level) {
 		spd::throwJavaException("NullPointerException",
 		                        "%s: Dungeon.level is null", what);
@@ -235,7 +235,7 @@ const spd::Class* classNamed(const char* name, const char* what) {
 // non-flying chars.
 void shockingArc(Char* attacker, Char* defender, int32_t dist,
                  std::vector<Char*>& affected) {
-	levels::Level& level = requireLevel("ShockElemental::meleeProc");
+	levels::Level& level = levelOrThrow("ShockElemental::meleeProc");
 
 	// Java: BArray.not( Dungeon.level.solid, null ) -- the passable mask.
 	std::vector<uint8_t> passable(level.solid.size());
@@ -361,7 +361,7 @@ bool Elemental::doAttack(Char* enemy) {
 		spd::throwJavaException("NullPointerException",
 		                        "Elemental::doAttack(): enemy is null");
 	}
-	levels::Level& level = requireLevel("Elemental::doAttack");
+	levels::Level& level = levelOrThrow("Elemental::doAttack");
 
 	// Java's || short-circuits: no trajectory is built for an adjacent
 	// target or while the cooldown is still positive.
@@ -535,7 +535,7 @@ void Elemental::FireElemental::meleeProc(Char* enemy, int32_t damage) {
 	}
 	// Java's && short-circuits: the level is only read when Int(2) is 0.
 	if (Random::Int(2) == 0) {
-		levels::Level& level = requireLevel("FireElemental::meleeProc");
+		levels::Level& level = levelOrThrow("FireElemental::meleeProc");
 		if (!waterAt(level, enemy->pos, "FireElemental::meleeProc")) {
 			buffs::Buff::affect<buffs::Burning>(refOf(enemy), kBurningName)
 				->reignite(*enemy);
@@ -556,7 +556,7 @@ void Elemental::FireElemental::rangedProc(Char* enemy) {
 		spd::throwJavaException("NullPointerException",
 		                        "FireElemental::rangedProc(): enemy is null");
 	}
-	levels::Level& level = requireLevel("FireElemental::rangedProc");
+	levels::Level& level = levelOrThrow("FireElemental::rangedProc");
 	if (!waterAt(level, enemy->pos, "FireElemental::rangedProc")) {
 		buffs::Buff::affect<buffs::Burning>(refOf(enemy), kBurningName)
 			->reignite(*enemy, 4.0f);
@@ -656,7 +656,7 @@ bool Elemental::NewbornFireElemental::doAttack(Char* enemy) {
 			"NewbornFireElemental::doAttack(): enemy is null");
 	}
 	levels::Level& level =
-		requireLevel("NewbornFireElemental::doAttack");
+		levelOrThrow("NewbornFireElemental::doAttack");
 
 	if (rangedCooldown > 0) {
 		return Elemental::doAttack(enemy);
@@ -765,7 +765,7 @@ void Elemental::NewbornFireElemental::zap() {
 		(void)kLinkInvisibility;
 
 		levels::Level& level =
-			requireLevel("NewbornFireElemental::zap");
+			levelOrThrow("NewbornFireElemental::zap");
 		const spd::Class* const fireClass =
 			classNamed(kFireBlobName, "NewbornFireElemental::zap");
 
@@ -936,7 +936,7 @@ void Elemental::FrostElemental::meleeProc(Char* enemy, int32_t damage) {
 	// Java's || short-circuits: the level is only read when Int(3) != 0.
 	bool shouldFreeze = Random::Int(3) == 0;
 	if (!shouldFreeze) {
-		levels::Level& level = requireLevel("FrostElemental::meleeProc");
+		levels::Level& level = levelOrThrow("FrostElemental::meleeProc");
 		shouldFreeze =
 			waterAt(level, enemy->pos, "FrostElemental::meleeProc");
 	}
@@ -1001,7 +1001,7 @@ void Elemental::ShockElemental::meleeProc(Char* enemy, int32_t damage) {
 	std::vector<Char*> affected;
 	shockingArc(this, enemy, 2, affected);
 
-	levels::Level& level = requireLevel("ShockElemental::meleeProc");
+	levels::Level& level = levelOrThrow("ShockElemental::meleeProc");
 	if (!waterAt(level, enemy->pos, "ShockElemental::meleeProc")) {
 		affected.erase(std::remove(affected.begin(), affected.end(), enemy),
 		               affected.end());
@@ -1079,7 +1079,7 @@ void Elemental::ChaosElemental::meleeProc(Char* enemy, int32_t damage) {
 		spd::throwJavaException("NullPointerException",
 		                        "ChaosElemental::meleeProc(): enemy is null");
 	}
-	levels::Level& level = requireLevel("ChaosElemental::meleeProc");
+	levels::Level& level = levelOrThrow("ChaosElemental::meleeProc");
 	(void)level;
 	// Java builds the aim first, then asks CursedWand for a random valid
 	// effect and runs it synchronously.
@@ -1119,7 +1119,7 @@ void Elemental::ChaosElemental::rangedProc(Char* enemy) {
 		spd::throwJavaException("NullPointerException",
 		                        "ChaosElemental::rangedProc(): enemy is null");
 	}
-	levels::Level& level = requireLevel("ChaosElemental::rangedProc");
+	levels::Level& level = levelOrThrow("ChaosElemental::rangedProc");
 	(void)level;
 	const mechanics::Ballistica aim(pos, enemy->pos,
 	                                mechanics::Ballistica::STOP_TARGET);
