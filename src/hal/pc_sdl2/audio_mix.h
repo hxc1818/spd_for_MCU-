@@ -114,6 +114,12 @@ inline int wav_parse_header(const uint8_t* buf, size_t len, WavInfo* out) {
 			}
 			if (info.format_tag == 3 && info.bits != 32) return 0;
 			if (info.block_align == 0 || info.block_align > 8) return 0;
+			// A frame must hold every sample of every channel; a smaller
+			// stride would make the decoder read past the frame's bytes.
+			if (info.block_align <
+			    (uint16_t)(info.channels * ((info.bits + 7) / 8))) {
+				return 0;
+			}
 			have_fmt = 1;
 		} else if (memcmp(id, "data", 4) == 0) {
 			if (!have_fmt) return 0;  // data before fmt: unusable

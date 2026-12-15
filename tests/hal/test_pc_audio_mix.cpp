@@ -163,6 +163,10 @@ int main() {
 	check(wav_parse_header(bad, hlen, &info) == 0, "3 channels is rejected");
 	make_wav_header(bad, 1, 0, 16, 1000);
 	check(wav_parse_header(bad, hlen, &info) == 0, "zero rate is rejected");
+	make_wav_header(bad, 2, 44100, 16, 1000);
+	put_le16(bad + 32, 1);  // frame stride smaller than 2ch * 16-bit
+	check(wav_parse_header(bad, hlen, &info) == 0,
+	      "undersized frame stride is rejected");
 
 	// A data chunk before fmt is unusable.
 	uint8_t order[64];
