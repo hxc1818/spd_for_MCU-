@@ -124,10 +124,6 @@ const char* const kDarkFistName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist$"
 	"DarkFist";
 
-const char* const kSleepName =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep";
-const char* const kFrostName =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost";
 const char* const kBurningName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning";
 const char* const kBleedingName =

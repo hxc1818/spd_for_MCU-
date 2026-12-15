@@ -630,7 +630,7 @@ bool DwarfKing::teleportSubject() {
 		}
 
 		if (bestPos != enemy->pos) {
-			ScrollOfTeleportation::appear(*furthest, bestPos);
+			items::scrolls::ScrollOfTeleportation::appear(*furthest, bestPos);
 		}
 		// yell("teleport_...") is GLog (unported UI).
 		return true;
@@ -756,7 +756,7 @@ void DwarfKing::damage(int32_t dmg, const Char::DamageSource& src) {
 			// sprite.showStatus(POSITIVE, "invulnerable") is VFX.
 			const int32_t throne = thronePos();
 			if (throne >= 0) {
-				ScrollOfTeleportation::appear(*this, throne);
+				items::scrolls::ScrollOfTeleportation::appear(*this, throne);
 			}
 			// Without an arena there is no throne to jump to; the phase
 			// still changes (documented in DwarfKing.h).
