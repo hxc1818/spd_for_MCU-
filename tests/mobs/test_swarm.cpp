@@ -14,7 +14,8 @@
 //     damage + 2, no candidate cell) split nothing and draw no RNG.
 //  6. split() carries Poison to the clone (Burning is guarded, see Swarm.h).
 //  7. lootChance()'s 1/(6*(generation+1)) field and the SWARM_HP multiplier.
-//  8. Registry round-trip of the dotted Java name.
+//  8. die() clears flying before delegating to Mob::die().
+//  9. Registry round-trip of the dotted Java name.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
@@ -246,6 +247,9 @@ void testDefenseProcSplits() {
 	swarm->pos = 4 + 4 * 9;  // 40, the centre of the 9x9 floor
 	swarm->HP = 50;
 	swarm->HT = 50;
+	// A mob is on the level when defenseProc() runs; the split count below
+	// counts the parent plus the clone.
+	level->mobs.add(swarm);
 	const auto enemy = spd::makeRef<TestEnemy>();
 	enemy->pos = 0;
 
@@ -284,6 +288,7 @@ void testDefenseProcGuards() {
 		const auto swarm = spd::makeRef<mobs::Swarm>();
 		swarm->pos = 40;
 		swarm->HP = 11;  // 11 >= 10 + 2 is false
+		level->mobs.add(swarm);
 		const auto enemy = spd::makeRef<TestEnemy>();
 		enemy->pos = 0;
 
@@ -311,6 +316,7 @@ void testDefenseProcGuards() {
 		const auto swarm = spd::makeRef<mobs::Swarm>();
 		swarm->pos = 40;
 		swarm->HP = 50;
+		level->mobs.add(swarm);
 		const auto enemy = spd::makeRef<TestEnemy>();
 		enemy->pos = 0;
 
@@ -381,10 +387,13 @@ void testLootChance() {
 	          "lootChance() writes the field");
 
 	swarm->generation = 2;
-	checkBits(swarm->lootChance_, bits(1.0f / 18.0f),
+	// The field is only written when lootChance() runs (Java has no setter on
+	// generation). Java then computes 1/18f * 5f / 5f left to right, which
+	// rounds one ulp above 1/18f: 0x3d638e3a, not 0x3d638e39. No reassociation.
+	checkBits(swarm->lootChance(), 0x3d638e3a,
+	          "no SWARM_HP drops keeps Java's left-to-right multiplier");
+	checkBits(swarm->lootChance_, 0x3d638e39,
 	          "generation 2 field = 1/(6*3)");
-	checkBits(swarm->lootChance(), bits(1.0f / 18.0f),
-	          "no SWARM_HP drops leaves the multiplier at 1");
 
 	swarm->generation = 0;
 	game::Dungeon::LimitedDrops::SWARM_HP.count = 5;
@@ -394,7 +403,21 @@ void testLootChance() {
 }
 
 // ---------------------------------------------------------------------------
-// 8. Registry round-trip
+// 8. die() clears flying (Swarm.java:76-80)
+// ---------------------------------------------------------------------------
+
+void testDieClearsFlying() {
+	resetWorld();
+	const auto swarm = spd::makeRef<mobs::Swarm>();
+	// NEUTRAL skips Mob::die()'s ENEMY loot roll (which needs a hero).
+	swarm->alignment = actors::Char::Alignment::NEUTRAL;
+	check(swarm->flying, "Swarm starts flying");
+	swarm->die();
+	check(!swarm->flying, "die() clears flying before Mob::die()");
+}
+
+// ---------------------------------------------------------------------------
+// 9. Registry round-trip
 // ---------------------------------------------------------------------------
 
 void testRegistryRoundTrip() {
@@ -442,6 +465,7 @@ int main() {
 	testDefenseProcGuards();
 	testSplitCarriesPoison();
 	testLootChance();
+	testDieClearsFlying();
 	testRegistryRoundTrip();
 
 	std::printf("%d checks, %d failure(s)\n", g_checks, g_failures);
