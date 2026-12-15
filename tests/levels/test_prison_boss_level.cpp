@@ -109,8 +109,6 @@ void check(bool ok, const char* what) {
 	}
 }
 
-void check(bool ok, const std::string& what) { check(ok, what.c_str()); }
-
 void checkEq(long long got, long long want, const char* what) {
 	++g_checks;
 	if (got != want) {
@@ -766,7 +764,10 @@ void testBundleRoundTripPause() {
 	      "the paused Tengu restores from the bundle");
 	check(restored.mobs.isEmpty(), "the paused mobs set stays empty");
 	checkEq(restored.transitions.size(), 0, "the pause has no transitions");
-	check(!restored.locked, "a fresh level is not locked");
+	// The pause level was sealed when the fight started (Level.seal is only
+	// undone in FIGHT_ARENA), and Java's Level stores `locked` in the bundle,
+	// so the restored level is still locked.
+	check(restored.locked, "the sealed pause level round-trips locked");
 }
 
 }  // namespace

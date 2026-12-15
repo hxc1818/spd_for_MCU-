@@ -379,14 +379,16 @@ void testRegeneration() {
 	check(hero->HP >= 12, "30 more turns heal at least twice");
 	check(hero->HP <= 13, "and at most three times");
 
-	// LockedFloor turns regen off while it has time left.
+	// LockedFloor.regenOn() is left >= 1, and Regeneration.regenOn() only
+	// turns regen off once the lock's time has run out (Regeneration.java:
+	// 115-121).
 	const auto lock = std::make_shared<buffs::LockedFloor>();
 	check(lock->attachTo(*hero), "LockedFloor attaches");
-	check(!buffs::Regeneration::regenOn(),
-	      "a LockedFloor with time left turns regen off");
-	lock->removeTime(100.0f);
 	check(buffs::Regeneration::regenOn(),
-	      "an expired LockedFloor lets regen on again");
+	      "a LockedFloor with time left keeps regen on");
+	lock->removeTime(100.0f);
+	check(!buffs::Regeneration::regenOn(),
+	      "an expired LockedFloor turns regen off");
 	lock->detach();
 
 	// A starving hero does not regenerate.
@@ -673,6 +675,10 @@ void testTimeStasis() {
 	hero->HP = 20;
 	hero->HT = 20;
 	Dungeon::hero = hero;
+	// Char::isImmune asks glyphLevel(), which goes through Dungeon::heroChar();
+	// with Dungeon.hero set, the provider must be installed too.
+	g_heroStandIn = hero.get();
+	Dungeon::setHeroCharProvider(&heroStandIn);
 
 	const auto ts = std::make_shared<buffs::TimeStasis>();
 	ObserveScope scope;

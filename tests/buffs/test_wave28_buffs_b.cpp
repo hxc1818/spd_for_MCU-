@@ -136,6 +136,19 @@ void resetWorld() {
 	Dungeon::depth = 0;
 }
 
+// Dungeon.hero is a Ref<Hero>, but some Char code (isImmune -> glyphLevel)
+// only sees the hero through Dungeon::heroChar(). Whenever a test installs a
+// hero it must also install the Char-level provider, and resetWorld() above
+// clears both again.
+actors::Char* providedHeroChar() {
+	return Dungeon::hero.get();
+}
+
+void setDungeonHero(const spd::Ref<hero::Hero>& h) {
+	Dungeon::hero = h;
+	Dungeon::setHeroCharProvider(&providedHeroChar);
+}
+
 // A 10x10 open floor with the flag maps built: interior cells are x,y in
 // [1..8].
 std::shared_ptr<levels::BuffTestLevel> makeOpenLevel() {
@@ -333,7 +346,7 @@ void testHoldFast() {
 	check(h->buff(b->javaClassName()) == nullptr,
 	      "the pos-mismatched HoldFast is detached");
 
-	Dungeon::hero = h;
+	setDungeonHero(h);
 	check(!b->desc().isEmpty(), "desc resolves through Messages");
 }
 
@@ -581,7 +594,7 @@ void testGreaterHaste() {
 
 	// The fade is talent-scaled: 1 + 2*points turns.
 	const auto h = spd::makeRef<hero::Hero>();
-	Dungeon::hero = h;
+	setDungeonHero(h);
 	spd::LinkedHashMap<hero::Talent, int32_t> tier;
 	tier.put(hero::Talent::LETHAL_HASTE, 1);
 	h->talents.add(tier);
@@ -603,7 +616,7 @@ void testEnhancedRings() {
 	Dungeon::level = level;
 	const auto h = spd::makeRef<hero::Hero>();
 	h->pos = cell10(4, 4);
-	Dungeon::hero = h;
+	setDungeonHero(h);
 
 	const auto b = std::make_shared<buffs::EnhancedRings>();
 	check(b->type == buffs::Buff::buffType::POSITIVE,

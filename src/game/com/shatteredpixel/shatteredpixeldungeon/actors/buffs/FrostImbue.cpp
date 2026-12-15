@@ -60,6 +60,8 @@ spd::Ref<Char> requireCharRef(Char& ch, const char* where) {
 FrostImbue::FrostImbue() {
 	type = buffType::POSITIVE;
 	announced = true;
+	immunities_.add(spd::String(kChill));
+	immunities_.add(spd::String(kFrost));
 }
 
 // Java (:38-41).

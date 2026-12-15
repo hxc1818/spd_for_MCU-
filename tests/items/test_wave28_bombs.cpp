@@ -183,6 +183,7 @@ struct WorldScope {
 		spdn::Dungeon::level = nullptr;
 		spdn::Dungeon::hero = nullptr;
 		spdn::Dungeon::depth = 1;
+		spdn::Dungeon::setHeroCharProvider(nullptr);
 	}
 
 	~WorldScope() {
@@ -190,6 +191,7 @@ struct WorldScope {
 		spdn::Dungeon::level = oldLevel;
 		spdn::Dungeon::hero = oldHero;
 		spdn::Dungeon::depth = oldDepth;
+		spdn::Dungeon::setHeroCharProvider(nullptr);
 	}
 };
 
@@ -222,6 +224,18 @@ spd::Ref<T> addMob(int pos, int hp) {
 	mob->HT = hp;
 	actors::Actor::add(mob);
 	return mob;
+}
+
+// Installs Dungeon.hero together with the heroChar() provider: Mob::onAdd()
+// asks Dungeon::heroChar(), and a set hero with no provider is refused.
+spd::Ref<spdn::actors::hero::Hero> installHero() {
+	const spd::Ref<spdn::actors::hero::Hero> hero =
+		spd::makeRef<spdn::actors::hero::Hero>();
+	spdn::Dungeon::hero = hero;
+	spdn::Dungeon::setHeroCharProvider([]() -> actors::Char* {
+		return spdn::Dungeon::hero.get();
+	});
+	return hero;
 }
 
 // A mob that ignores armor: proves ArcaneBomb does not subtract drRoll.
@@ -497,7 +511,7 @@ void testRegrowthBomb() {
 		WorldScope world;
 		const spd::Ref<TestLevel> level = installLevel();
 		fillInterior(*level, levels::Terrain::WATER);
-		spdn::Dungeon::hero = spd::makeRef<spdn::actors::hero::Hero>();
+		installHero();
 
 		const spd::Ref<mobs::Rat> rat = addMob<mobs::Rat>(40, 20);
 		rat->alignment = actors::Char::Alignment::ALLY;
