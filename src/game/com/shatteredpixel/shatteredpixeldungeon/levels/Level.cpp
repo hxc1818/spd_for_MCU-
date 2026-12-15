@@ -20,8 +20,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Web.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/MobSpawner.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/PhantomPiranha.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Piranha.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Sheep.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Chasm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Door.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -109,9 +115,11 @@ const char* const TIME_BUBBLE =
 const char* const HERO_CLASS =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
 const char* const SHEEP =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Sheep";
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Sheep";
 const char* const PIRANHA =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha";
+const char* const PHANTOM_PIRANHA =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.PhantomPiranha";
 const char* const WEB =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Web";
 const char* const SACRIFICIAL_FIRE =
@@ -121,6 +129,20 @@ const char* const SACRIFICIAL_FIRE =
 bool isNamed(const actors::Char* ch, const char* javaName) {
 	return ch != nullptr && std::strcmp(ch->javaClassName(), javaName) == 0;
 }
+
+// Static-archive linkage: occupyCell()/pressCell() name these mobs only by
+// dotted string (Piranha also through a cast), so a static library would drop
+// their translation units and SPD_REGISTER_CLASS initialisers. These
+// never-invoked thunks supply the missing references; the volatile reads in
+// occupyCell() stop the optimiser discarding them (MobSpawner.cpp pattern).
+spd::Ref<actors::mobs::Piranha> (*volatile const kLinkPiranha)() = []() {
+	return spd::makeRef<actors::mobs::Piranha>();
+};
+spd::Ref<actors::mobs::PhantomPiranha> (*volatile const kLinkPhantomPiranha)() =
+	[]() { return spd::makeRef<actors::mobs::PhantomPiranha>(); };
+spd::Ref<actors::mobs::npcs::Sheep> (*volatile const kLinkSheep)() = []() {
+	return spd::makeRef<actors::mobs::npcs::Sheep>();
+};
 
 // ---------------------------------------------------------------------------
 // Loud refusal for a dependency that has no port yet. Same policy as the
@@ -726,8 +748,39 @@ const char* Level::waterTex() const { return nullptr; }
 // Subclass hooks (:537-551)
 // ---------------------------------------------------------------------------
 
+// Java: public Mob createMob() (:537-543)
+//   if (mobsToSpawn == null || mobsToSpawn.isEmpty())
+//       mobsToSpawn = MobSpawner.getMobRotation(Dungeon.depth);
+//   return Reflection.newInstance(mobsToSpawn.remove(0));
 spd::Ref<actors::mobs::Mob> Level::createMob() {
-	unportedMethod("Level::createMob", "MobSpawner::getMobRotation() and Mob");
+	if (mobsToSpawn.isEmpty()) {
+		mobsToSpawn = actors::mobs::MobSpawner::getMobRotation(Dungeon::depth);
+	}
+
+	const spd::Class* const cls = mobsToSpawn.remove(0);
+	if (cls == nullptr) {
+		// Java: Reflection.newInstance(null) -> NullPointerException.
+		spd::throwJavaException(
+			"NullPointerException",
+			"Level::createMob(): mobsToSpawn holds a null class");
+	}
+
+	spd::Bundlable* const raw = cls->factory();
+	if (raw == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Level::createMob(): registry factory for %s returned null",
+			cls->name);
+	}
+	if (std::strcmp(raw->javaClassName(), cls->name) != 0) {
+		// Java's `(Mob) Reflection.newInstance(...)` is a ClassCastException
+		// when the entry constructs something else.
+		spd::throwJavaException(
+			"ClassCastException",
+			"Level::createMob(): registry entry %s constructed %s", cls->name,
+			raw->javaClassName());
+	}
+	return spd::Ref<actors::mobs::Mob>(static_cast<actors::mobs::Mob*>(raw));
 }
 
 void Level::rollForChampion(spd::Ref<actors::mobs::Mob> m) {
@@ -1285,11 +1338,12 @@ int Level::fallCell(bool fallIntoPit) {
 
 // Java: public void occupyCell(Char ch) (:1169-1230).
 //
-// PORTED: the Web block, the plain-floor control flow, the Piranha name check
-// and the hero/sprite-free branches.
+// PORTED: the Web block, the plain-floor control flow, Chasm on pits
+// (heroFall/mobFall), Door on doors (flying and through pressCell), the
+// Piranha/PhantomPiranha dry-land death, and the hero/sprite-free branches.
 // LOUD REFUSAL whenever an unported object would actually be touched: the
 // SacrificialFire block, Burning/Ooze on water, the hero talent furrow branch,
-// Chasm on pits, Door on doors, traps, plants, and Piranha::dieOnLand.
+// traps and plants.
 void Level::occupyCell(actors::Char& ch) {
 	if (ch.pos < 0 || ch.pos >= length_) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
@@ -1343,9 +1397,24 @@ void Level::occupyCell(actors::Char& ch) {
 			               "GameScene::updateMap");
 		}
 
-		// Java: if (pit[ch.pos]) { heroFall / Chasm.mobFall; return; }
+		// Java: if (pit[ch.pos]) {
+		//           if (ch == Dungeon.hero) Chasm.heroFall(ch.pos);
+		//           else if (ch instanceof Mob) Chasm.mobFall((Mob)ch);
+		//           return;
+		//       }
 		if (pit[static_cast<size_t>(ch.pos)]) {
-			unportedMethod("Level::occupyCell", "Chasm::heroFall/mobFall");
+			if (&ch == Dungeon::heroChar()) {
+				features::Chasm::heroFall(ch.pos);
+			} else if (ch.asHero() == nullptr) {
+				// `ch instanceof Mob`: Hero and Mob are the only direct Char
+				// subclasses (the CorrosionTrap convention). The downcast is
+				// Java's `(Mob) ch` and is safe once the hierarchy check
+				// passed.
+				features::Chasm::mobFall(
+					std::static_pointer_cast<actors::mobs::Mob>(
+						ch.shared_from_this()));
+			}
+			return;
 		}
 
 		// Java: pressCell(ch.pos, ch instanceof Hero || ch instanceof Sheep)
@@ -1354,14 +1423,24 @@ void Level::occupyCell(actors::Char& ch) {
 		pressCell(ch.pos, hard);
 	} else {
 		if (map[static_cast<size_t>(ch.pos)] == Terrain::DOOR) {
-			unportedMethod("Level::occupyCell", "Door::enter");
+			features::Door::enter(ch.pos);
 		}
 	}
 
+	// Keep the hand-registered mob TUs linked (see the thunks above).
+	(void)kLinkPiranha;
+	(void)kLinkPhantomPiranha;
+	(void)kLinkSheep;
+
 	// Java: if (ch.isAlive() && ch instanceof Piranha && !water[ch.pos])
-	if (ch.isAlive() && isNamed(&ch, PIRANHA) &&
-	    !water[static_cast<size_t>(ch.pos)]) {
-		unportedMethod("Level::occupyCell", "Piranha::dieOnLand");
+	//           ((Piranha) ch).dieOnLand();
+	// Piranha has no subclasses beyond PhantomPiranha, so the exact dotted
+	// name is the full instanceof answer without RTTI.
+	const char* const chName = ch.javaClassName();
+	const bool isPiranha = std::strcmp(chName, PIRANHA) == 0 ||
+	                       std::strcmp(chName, PHANTOM_PIRANHA) == 0;
+	if (ch.isAlive() && isPiranha && !water[static_cast<size_t>(ch.pos)]) {
+		static_cast<actors::mobs::Piranha&>(ch).dieOnLand();
 	}
 }
 
@@ -1372,11 +1451,11 @@ void Level::pressCell(int cell) {
 
 // Java: private void pressCell(int cell, boolean hard) (:1239-1315).
 //
-// PORTED: the map switch's "nothing here" path, the hero-buff reads (which are
-// exact when the hero exists and has neither buff), the empty trap/plant
-// containers, and the hard-press Web clearing.
-// LOUD REFUSAL otherwise: trap/plant/door/high-grass/well terrain, a trap or
-// plant on the cell, or a frozen/bubbled hero.
+// PORTED: the map switch's "nothing here" and DOOR paths, the hero-buff reads
+// (which are exact when the hero exists and has neither buff), the empty
+// trap/plant containers, and the hard-press Web clearing.
+// LOUD REFUSAL otherwise: trap/plant/high-grass/well terrain, a trap or plant
+// on the cell, or a frozen/bubbled hero.
 void Level::pressCell(int cell, bool hard) {
 	if (cell < 0 || cell >= length_) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
@@ -1402,7 +1481,8 @@ void Level::pressCell(int cell, bool hard) {
 		unportedMethod("Level::pressCell", "WellWater::affectCell");
 
 	case Terrain::DOOR:
-		unportedMethod("Level::pressCell", "Door::enter");
+		features::Door::enter(cell);
+		break;
 	}
 
 	// Java: Trap trap = null; switch(map[cell]) { case SECRET_TRAP:

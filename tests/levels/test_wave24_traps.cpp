@@ -406,7 +406,9 @@ void fatalSummoningSpawn() {
 	installLevel();
 	const spd::Ref<traps::SummoningTrap> trap =
 		spd::makeRef<traps::SummoningTrap>();
-	trap->set(24);  // every neighbour free -> Level::createMob refuses
+	// every neighbour free -> the spawn block refuses (GameScene::add is
+	// unported); Level::createMob itself is ported.
+	trap->set(24);
 	trap->activate();
 }
 
