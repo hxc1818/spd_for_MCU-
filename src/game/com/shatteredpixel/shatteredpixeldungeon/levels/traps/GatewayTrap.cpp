@@ -3,6 +3,7 @@
 // the guard notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GatewayTrap.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -12,7 +13,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -29,6 +33,9 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.GatewayTrap";
+const char* const kHazardAssistTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap$"
+	"HazardAssistTracker";
 
 // Java: private static final String TELE_POS = "tele_pos"; (:151) -- the save
 // spelling.
@@ -41,6 +48,34 @@ const char* const kTelePos = "tele_pos";
 		"UnsupportedOperationException",
 		"%s is not implemented yet: it needs %s, which is not ported", method,
 		dependency);
+}
+
+// Java: `ch instanceof Mob` (Hero has no subclasses in the Java tree).
+bool isMob(actors::Char& ch) {
+	return ch.asHero() == nullptr;
+}
+
+// Buff::prolong takes a Ref<Char>; refuse a Char without a shared owner first
+// (the GeyserTrap convention).
+spd::Ref<actors::Char> refOf(actors::Char& ch) {
+	if (ch.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"GatewayTrap::activate: %s has no shared owner, so Buff::prolong "
+			"cannot take a Ref<Char>",
+			ch.javaClassName());
+	}
+	return ch.shared_from_this();
+}
+
+// Java's `telePositions.remove((Integer)newPos)`: List.remove(Object) removes
+// the FIRST occurrence of the value (not the index).
+void removeValue(std::vector<int32_t>& list, int32_t value) {
+	const std::vector<int32_t>::iterator it =
+		std::find(list.begin(), list.end(), value);
+	if (it != list.end()) {
+		list.erase(it);
+	}
 }
 
 // Java dereferences Dungeon.level directly (heaps, passable, openSpace): a null
@@ -95,10 +130,21 @@ void GatewayTrap::activate() {
 				//               state = WANDERING;
 				//               Buff.prolong(ch, HazardAssistTracker...); }
 				//           telePos = ch.pos; break; } (:62-69)
-				unportedMethod(
-					"GatewayTrap::activate(char)",
-					"ScrollOfTeleportation::teleportChar (and the Mob "
-					"HUNTING->WANDERING reset with HazardAssistTracker)");
+				if (items::scrolls::ScrollOfTeleportation::teleportChar(*ch)) {
+					if (isMob(*ch)) {
+						actors::mobs::Mob& mob =
+							static_cast<actors::mobs::Mob&>(*ch);
+						if (mob.state == mob.HUNTING) {
+							mob.state = mob.WANDERING;
+							actors::buffs::Buff::prolong<
+								Trap::HazardAssistTracker>(
+								refOf(*ch), kHazardAssistTracker,
+								Trap::HazardAssistTracker::DURATION);
+						}
+					}
+					telePos = ch->pos;
+					break;
+				}
 			}
 
 			// Java: Heap heap = Dungeon.level.heaps.get(pos + i); (:71)
@@ -110,15 +156,15 @@ void GatewayTrap::activate() {
 				//       Item item = heap.pickUp();
 				//       if (cell != -1) { Dungeon.level.drop(item, cell);
 				//                        telePos = cell; break; } (:73-81)
-				// randomRespawnCell() and Heap::pickUp() are ported, but the
-				// picked-up item has nowhere to go: Level::drop is a loud stub
-				// and Honeypot.ShatteredPot is unported. Refuse BEFORE mutating
-				// the heap, so no item is lost silently (the
+				// randomRespawnCell(), Heap::pickUp and Honeypot.ShatteredPot
+				// are ported, but the picked-up item has nowhere to go:
+				// Level::drop is a loud stub. Refuse BEFORE mutating the
+				// heap, so no item is lost silently (the
 				// TeleportationTrap/Thief convention).
 				unportedMethod(
 					"GatewayTrap::activate(heap)",
-					"Level::drop and Honeypot.ShatteredPot (Heap::pickUp is "
-					"ported but its result has nowhere to go)");
+					"Level::drop (Heap::pickUp and Honeypot.ShatteredPot are "
+					"ported but the picked-up item has nowhere to go)");
 			}
 		}
 	}
@@ -193,10 +239,18 @@ void GatewayTrap::activate() {
 					//       if (ScrollOfTeleportation.teleportToLocation(ch, newPos)) {
 					//           if (ch instanceof Mob && state == HUNTING)
 					//               state = WANDERING; } (:124-133)
-					unportedMethod(
-						"GatewayTrap::activate(teleportToLocation)",
-						"ScrollOfTeleportation::teleportToLocation (and the "
-						"Mob HUNTING->WANDERING reset)");
+					removeValue(telePositions, newPos);
+					removeValue(largeCharPositions, newPos);
+					if (items::scrolls::ScrollOfTeleportation::
+						    teleportToLocation(*ch, newPos)) {
+						if (isMob(*ch)) {
+							actors::mobs::Mob& mob =
+								static_cast<actors::mobs::Mob&>(*ch);
+							if (mob.state == mob.HUNTING) {
+								mob.state = mob.WANDERING;
+							}
+						}
+					}
 				}
 			}
 
@@ -211,8 +265,9 @@ void GatewayTrap::activate() {
 			if (heap != nullptr && heap->type == items::Heap::Type::HEAP) {
 				unportedMethod(
 					"GatewayTrap::activate(heap drop)",
-					"Level::drop and Honeypot.ShatteredPot (Heap::pickUp is "
-					"ported but its result has nowhere to go)");
+					"Level::drop (Heap::pickUp and Honeypot.ShatteredPot are "
+					"ported but the picked-up item has nowhere to go, and "
+					"Sample/CellEmitter are unported)");
 			}
 		}
 	}

@@ -13,30 +13,26 @@
 //     non-solid cells, the `distance == 2 && Random.Int(3) > 0` random ring,
 //     the always-flooded `distance < 2` core, Level::setCellToWater(true, i)
 //     and Fire.clear(i);
-//   * the NEIGHBOURS8 char scan (:75-105) up to the knock-back: the Mob hazard
-//     tracker, the FIERY damage with its 0.67 factor and immunity check, and
-//     the Burning buff detach;
-//   * the centre char branch (:107-149) up to the same point: the hazard
-//     tracker, the hero's hazard-avoiding candidate directions, the non-hero
-//     random NEIGHBOURS8 direction, and the FIERY damage;
+//   * the NEIGHBOURS8 char scan (:75-105): the Mob hazard tracker, the FIERY
+//     damage with its 0.67 factor and immunity check, the Burning buff detach,
+//     and the knock-back WandOfBlastWave.throwChar(ch, trajectory, 2, true,
+//     true, source) over the "extend past the target" Ballistica;
+//   * the centre char branch (:107-149): the hazard tracker, the hero's
+//     hazard-avoiding candidate directions, the non-hero random NEIGHBOURS8
+//     direction, the FIERY damage, the Burning detach, and the MAGIC_BOLT
+//     knock-back through the same throwChar;
 //   * the class identity and Messages chain;
 //   * SPD_REGISTER_CLASS for the registry.
-//
-// GUARDED (unported dependencies; each site in the .cpp names its Java lines):
-//   * WandOfBlastWave.throwChar(), the actual knock-back, is unported. The
-//     Ballistica trajectories that feed it ARE built (both the "extend past the
-//     target" one and the centre MAGIC_BOLT one), so the refusal happens at the
-//     throw itself.
 //
 // SKIPPED:
 //   * Splash.at(...) and Sample.INSTANCE.play(Assets.Sounds.GAS) (:56-57) --
 //     VFX/audio only, no headless state.
 //
 // REPRESENTATION
-//   * Java's `Object source` only ever holds `this` here and is used for an
+//   * Java's `Object source` only ever holds `this` here; it is used for an
 //     identity test (`source == this`) plus the throwChar argument. The port
-//     has no common Object root, so it is a const void* initialised to `this`;
-//     throwChar (which consumes it) is unported.
+//     has no common Object root, so it is a const void*, initialised to
+//     `this` and passed straight to throwChar (which also takes const void*).
 //
 // Java indexes Dungeon.level.solid/avoid and PathFinder.distance unchecked; the
 // port reproduces the exceptions explicitly where a std::vector index would be

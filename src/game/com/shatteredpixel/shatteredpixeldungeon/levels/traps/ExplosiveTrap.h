@@ -9,32 +9,17 @@
 //   * the instance initializer (:34-37): color = ORANGE, shape = DIAMOND;
 //   * activate()'s NEIGHBOURS9 scan (:42-46): every Mob on a neighbouring cell
 //     (or the trap cell) gets Trap.HazardAssistTracker;
-//   * the destructive body of `new Bomb().explode(pos)` (:48): see the BOMB
-//     note below;
+//   * `new Bomb().explode(pos)` (:48) through the live Bomb::explode (the
+//     destructive blast, char damage and Dungeon.observe() tail all live in
+//     Bomb.cpp now; the local copy of that body is gone);
 //   * the class identity and Messages chain;
 //   * SPD_REGISTER_CLASS for the registry.
-//
-// BOMB: Bomb is NOT ported, so ExplosiveTrap.cpp reproduces the destructive
-// half of Bomb.explode() for a plain Bomb (explodesDestructively() == true,
-// explosionRange() == 1) with the ported world:
-//   * explodable = not(solid) or flamable, then the limit-1 distance map;
-//   * affected cells and chars collected from that map;
-//   * flamable terrain is destroyed (Level::destroy + GameScene.updateMap);
-//   * heaps on affected cells explode (Heap::explode);
-//   * affected chars take NormalIntRange(4 + scalingDepth,
-//     12 + 3*scalingDepth) minus drRoll(), as a Bomb-sourced hit;
-//   * Dungeon.observe() when terrain changed.
-// The VFX/audio (blast and smoke particles, the sound) are skipped, and the
-// hero-death tail (Badges, GLog, Dungeon.fail) is a loud refusal exactly where
-// Java would run it.
 //
 // GUARDED (unported dependencies; the .cpp names the Java lines):
 //   * `reclaimed && !Dungeon.hero.isAlive()` -> Badges.validateDeathFrom
 //     FriendlyMagic() (:49-51);
-//   * the explosion's hero-death tail -> Badges/GLog/Dungeon.fail.
-//
-// Java indexes Dungeon.level.heroFOV/flamable unchecked; the port only reads
-// the arrays through indices the distance map guarantees are in range.
+//   * the explosion's hero-death tail -> Badges/GLog/Dungeon.fail (inside
+//     Bomb::explode).
 //
 // The class registers itself by hand in ExplosiveTrap.cpp, so the generated
 // save registry drops its stub.

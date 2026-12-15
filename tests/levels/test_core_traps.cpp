@@ -16,19 +16,19 @@
 //   * OozeTrap::activate(): Ooze + the Mob tracker on a non-solid neighbour,
 //     and the solid gate (a char on a solid cell is skipped) plus the flying
 //     gate;
-//   * TeleportationTrap::activate() in its one non-fatal shape: an empty
-//     neighbourhood, and a Heap that is NOT Heap.Type.HEAP (a shop heap is
-//     left untouched).
+//   * TeleportationTrap::activate() on an empty neighbourhood, and with a Heap
+//     that is NOT Heap.Type.HEAP (a shop heap is left untouched);
+//   * TeleportationTrap::activate() with a HUNTING Mob on a neighbouring
+//     cell: the live ScrollOfTeleportation::teleportChar moves it, resets the
+//     state to WANDERING and attaches the hazard tracker.
 //
 // FATAL PATHS (documented here, not run in-process -- they abort through
 // spd::throwJavaException and this build is -fno-exceptions):
 //   * AlarmTrap::activate() when heroFOV[pos] is set: GLog and
 //     CellEmitter/Speck are unported.
-//   * TeleportationTrap::activate() when a Char sits on one of the nine
-//     cells: ScrollOfTeleportation::teleportChar is unported.
 //   * TeleportationTrap::activate() when a Heap of type HEAP sits on one of
-//     the nine cells: Level::drop, Honeypot.ShatteredPot, Sample and
-//     CellEmitter/Speck are unported.
+//     the nine cells: Level::drop is a loud stub, and Sample and
+//     CellEmitter/Speck are unported (Honeypot.ShatteredPot is ported).
 //
 // No gtest: plain checks and a nonzero exit.
 
@@ -132,9 +132,11 @@ struct WorldScope {
 	}
 };
 
+// An all-floor 7x7 level installed as Dungeon.level (w >= 7 keeps every
+// position used below interior once the flag maps are built).
 spd::Ref<TestLevel> installLevel() {
 	const spd::Ref<TestLevel> level = spd::makeRef<TestLevel>();
-	level->setSize(5, 5);
+	level->setSize(7, 7);
 	for (int32_t& tile : level->map) {
 		tile = levels::Terrain::EMPTY;
 	}
@@ -298,7 +300,7 @@ void testOozeTrap() {
 
 	// A flying char is not oozed.
 	const spd::Ref<mobs::Rat> flyer = spd::makeRef<mobs::Rat>();
-	flyer->pos = 7;
+	flyer->pos = 18;  // a NEIGHBOURS8 cell of 12 on a 7-wide map
 	flyer->flying = true;
 	actors::Actor::add(flyer);
 
@@ -336,6 +338,30 @@ void testTeleportationTrap() {
 	      "TeleportationTrap leaves a non-HEAP heap alone");
 }
 
+// teleportChar is live now: a HUNTING Mob next to the trap is teleported,
+// reset to WANDERING and given the hazard tracker.
+void testTeleportationTrapChar() {
+	WorldScope world;
+	const spd::Ref<TestLevel> level = installLevel();
+	level->buildFlagMaps();  // passable interior for the teleport search
+
+	const spd::Ref<mobs::Rat> rat = spd::makeRef<mobs::Rat>();
+	rat->pos = 25;  // (4,3), interior and adjacent to the trap at 24
+	rat->state = rat->HUNTING;
+	actors::Actor::add(rat);
+
+	const spd::Ref<traps::TeleportationTrap> trap =
+		spd::makeRef<traps::TeleportationTrap>();
+	trap->set(24);
+	trap->activate();
+
+	check(rat->pos != 25, "the trap teleports the neighbouring char");
+	check(rat->state == rat->WANDERING,
+	      "a HUNTING Mob is reset to WANDERING");
+	check(rat->buff(kHazard) != nullptr,
+	      "the teleported Mob gets the hazard tracker");
+}
+
 }  // namespace
 
 int main() {
@@ -344,6 +370,7 @@ int main() {
 	testGrippingTrap();
 	testOozeTrap();
 	testTeleportationTrap();
+	testTeleportationTrapChar();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "%d of %d checks FAILED\n", g_failures, g_checks);

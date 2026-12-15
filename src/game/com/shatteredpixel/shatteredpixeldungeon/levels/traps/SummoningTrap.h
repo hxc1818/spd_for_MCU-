@@ -18,8 +18,9 @@
 //     rotation needs MobSpawner) and GameScene::add needs the scenes layer;
 //   * the post-spawn loop (:91-104): it re-triggers traps under the new mobs
 //     and calls ScrollOfTeleportation.appear + Dungeon.level.occupyCell.
-//     ScrollOfTeleportation is unported, and the loop iterates the mobs that
-//     could not be spawned.
+//     appear() and occupyCell() ARE ported now (and so are Trap's
+//     disarm/reveal/activate), but Bestiary is not, and the loop iterates
+//     the mobs the spawn loop could not create.
 //
 // A null Dungeon.level is Java's NPE at Dungeon.level.passable and is raised
 // as NullPointerException.

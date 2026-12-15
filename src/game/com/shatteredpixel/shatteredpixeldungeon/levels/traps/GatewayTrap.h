@@ -11,21 +11,24 @@
 //   * the persistent private telePos field (:53) and its save keys:
 //     storeInBundle()/restoreFromBundle() write/read "tele_pos" over the base
 //     Trap keys (:151-163);
+//   * the first half of activate() (:58-84) over the ported world: the
+//     NEIGHBOURS9 scan, ScrollOfTeleportation.teleportChar(ch) and, on
+//     success, the Mob HUNTING -> WANDERING reset with HazardAssistTracker,
+//     then telePos = ch.pos and the break (:62-69);
 //   * the second half of activate() (:86-147) as far as the ported world goes:
 //     the NEIGHBOURS8 passable/no-char collection, Random.shuffle, the
-//     telePos prepend, the openSpace large-char collection and the
-//     NEIGHBOURS9 scan for IMMOVABLE/LARGE chars;
+//     telePos prepend, the openSpace large-char collection, the NEIGHBOURS9
+//     scan for IMMOVABLE/LARGE chars, the remove-by-value of the chosen cell
+//     and ScrollOfTeleportation.teleportToLocation(ch, newPos) with its Mob
+//     HUNTING -> WANDERING reset;
 //   * the class identity and Messages chain;
 //   * SPD_REGISTER_CLASS for the registry.
 //
 // GUARDED (unported dependencies; each site in the .cpp names its Java lines):
-//   * ScrollOfTeleportation.teleportChar()/teleportToLocation(): the teleport
-//     itself, plus the Mob HUNTING -> WANDERING reset and HazardAssistTracker
-//     prolong that follow a successful teleport;
-//   * the plain-HEAP branches: Heap::pickUp() IS ported, but Level::drop is a
-//     loud stub and Honeypot.ShatteredPot, Sample and CellEmitter/Speck are
-//     unported. The refusal happens BEFORE pickUp() mutates the heap, so an
-//     item is never lost silently.
+//   * the plain-HEAP branches (:71-81, :136-145): Heap::pickUp() and
+//     Honeypot.ShatteredPot ARE ported, but Level::drop is a loud stub and
+//     Sample/CellEmitter/Speck are unported. The refusal happens BEFORE
+//     pickUp() mutates the heap, so an item is never lost silently.
 //
 // When telePos == -1 and the nine cells hold no char and no plain heap,
 // activate() is a clean no-op -- exactly Java's behaviour, and the state the
