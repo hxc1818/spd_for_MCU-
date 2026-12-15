@@ -117,6 +117,12 @@ public:
 	// The stealth/amok batch's readers.
 	static constexpr int32_t AMOK = 9;     // Amok
 	static constexpr int32_t SHADOWS = 13;  // Shadows
+
+	// The Wave 24A buffs' readers. Values are BuffIndicator.java's:
+	// HERB_HEALING 19 (:72), IMMUNITY 25 (:78), PINCUSHION 49 (:102).
+	static constexpr int32_t HERB_HEALING = 19;  // LifeLink
+	static constexpr int32_t IMMUNITY = 25;      // BlobImmunity
+	static constexpr int32_t PINCUSHION = 49;    // PinCushion
 };
 
 }  // namespace ui
