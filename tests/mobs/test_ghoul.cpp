@@ -390,6 +390,9 @@ void testWanderingPartnerChase() {
 	walker->fieldOfView.assign(static_cast<std::size_t>(level->length()), 0);
 	partner->fieldOfView.assign(static_cast<std::size_t>(level->length()), 0);
 
+	// addGhoul() does not link partners the way Ghoul::act() does, so the
+	// chase branch's Actor.findById(partnerID) needs the id set explicitly.
+	walker->partnerID = partner->id();
 	walker->state = walker->WANDERING;
 	partner->state = partner->WANDERING;
 	partner->target = 38;  // two cells from the walker
@@ -412,6 +415,7 @@ void testWanderingPartnerChase() {
 	const auto partner2 = addGhoul(level2, 34);
 	walker2->fieldOfView.assign(static_cast<std::size_t>(level2->length()), 0);
 	partner2->fieldOfView.assign(static_cast<std::size_t>(level2->length()), 0);
+	walker2->partnerID = partner2->id();
 	walker2->state = walker2->WANDERING;
 	partner2->state = partner2->HUNTING;
 	partner2->target = 41;
@@ -428,6 +432,7 @@ void testWanderingPartnerChase() {
 	const auto partner3 = addGhoul(level3, 30);
 	walker3->fieldOfView.assign(static_cast<std::size_t>(level3->length()), 0);
 	partner3->fieldOfView.assign(static_cast<std::size_t>(level3->length()), 0);
+	walker3->partnerID = partner3->id();
 	walker3->state = walker3->WANDERING;
 	walker3->target = 41;
 	partner3->state = partner3->WANDERING;
