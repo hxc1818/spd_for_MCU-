@@ -122,10 +122,10 @@ const char* Statue::javaClassName() const {
 //   weapon.enchant( Enchantment.random() );
 void Statue::createWeapon(bool useDecks) {
 	if (useDecks) {
-		weapon_ = std::static_pointer_cast<items::weapon::MeleeWeapon>(
+		weapon_ = std::static_pointer_cast<items::weapon::melee::MeleeWeapon>(
 			items::Generator::random(items::Generator::Category::WEAPON));
 	} else {
-		weapon_ = std::static_pointer_cast<items::weapon::MeleeWeapon>(
+		weapon_ = std::static_pointer_cast<items::weapon::melee::MeleeWeapon>(
 			items::Generator::randomUsingDefaults(
 				items::Generator::Category::WEAPON));
 	}
@@ -341,9 +341,9 @@ bool Statue::reset() {
 spd::String Statue::description() {
 	spd::String desc = messages::Messages::get(messageClass(), "desc");
 	if (weapon_ != nullptr) {
-		desc += "\n\n";
-		desc += messages::Messages::get(messageClass(), "desc_weapon",
-		                                weapon_->name());
+		desc = desc + "\n\n";
+		desc = desc + messages::Messages::get(messageClass(), "desc_weapon",
+		                                     weapon_->name());
 	}
 	return desc;
 }

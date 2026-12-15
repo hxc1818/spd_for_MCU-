@@ -224,9 +224,9 @@ void ArmoredStatue::die() {
 spd::String ArmoredStatue::description() {
 	spd::String desc = messages::Messages::get(messageClass(), "desc");
 	if (weapon_ != nullptr && armor_ != nullptr) {
-		desc += "\n\n";
-		desc += messages::Messages::get(messageClass(), "desc_arm_wep",
-		                                weapon_->name(), armor_->name());
+		desc = desc + "\n\n";
+		desc = desc + messages::Messages::get(messageClass(), "desc_arm_wep",
+		                                     weapon_->name(), armor_->name());
 	}
 	return desc;
 }

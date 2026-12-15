@@ -32,6 +32,7 @@
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -314,7 +315,9 @@ void testDamageRoll() {
 // ---------------------------------------------------------------------------
 
 void testAttackAndDefenseSkill() {
-	resetWorld();
+	// Mob::defenseSkill() asks surprisedBy(), which needs Dungeon.level even
+	// when the answer short-circuits (Mob.cpp refuses instead of NPEing).
+	openLevel();
 	const auto goo = spd::makeRef<mobs::Goo>();
 	goo->HP = 100;
 	goo->HT = 100;
@@ -538,7 +541,7 @@ void testAttackProcOoze() {
 	const spd::Ref<buffs::Buff> ooze = enemy->buff(kOozeName);
 	check(ooze != nullptr, "Int(3)==0 applies Ooze");
 	if (ooze != nullptr) {
-		const auto* const real = static_cast<buffs::Ooze*>(ooze.get());
+		auto* const real = static_cast<buffs::Ooze*>(ooze.get());
 		checkBits(real->iconFadePercent(), 0.0f,
 		          "Ooze is set to its full DURATION");
 		ooze->detach();
@@ -619,10 +622,14 @@ void testDamageLockedFloor() {
 // ---------------------------------------------------------------------------
 
 void testPumpCancellation() {
-	openLevel();
+	const auto level = openLevel();
 	const auto goo = spd::makeRef<mobs::Goo>();
 	goo->pos = 9;
 	goo->HP = goo->HT = 100;
+	// getCloser()/getFurther() hand fieldOfView to Dungeon.findPath()/flee(),
+	// which index it as a level-sized array. Char::act() would size it, but
+	// these are direct calls that skip the turn.
+	goo->fieldOfView.assign(static_cast<std::size_t>(level->length()), 1);
 
 	goo->pumpedUp = 2;
 	(void)goo->getCloser(11);

@@ -588,7 +588,9 @@ void testGnollTricksterAggro() {
 		trickster->aggro(foe.get());
 		check(trickster->enemy == nullptr,
 		      "an unseen enemy is not aggroed");
-		check(trickster->state == trickster->SLEEPING,
+		// The constructor put the trickster in its own WANDERING state;
+		// a rejected aggro must not move it to HUNTING.
+		check(trickster->state == trickster->WANDERING,
 		      "a rejected aggro leaves the state alone");
 	}
 
@@ -610,11 +612,15 @@ void testGnollTricksterAggro() {
 
 void testGnollTricksterGetCloser() {
 	resetWorld();
-	openLevel();
+	const auto level = openLevel();
 	const auto trickster = spd::makeRef<mobs::GnollTrickster>();
 	trickster->pos = 40;
 	trickster->combo = 5;
 	trickster->state = trickster->WANDERING;
+	// getCloser() hands fieldOfView to Dungeon.findPath(), which indexes it as
+	// a level-sized array. Char::act() would size it, but this is a direct call
+	// that skips the turn.
+	trickster->fieldOfView.assign(static_cast<size_t>(level->length()), 1);
 
 	const bool moved = trickster->getCloser(42);
 	check(moved, "wandering getCloser finds a step");

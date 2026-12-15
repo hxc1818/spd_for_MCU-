@@ -133,6 +133,18 @@ void resetWorld() {
 	Dungeon::depth = 0;
 }
 
+// Dungeon::heroChar() needs a provider whenever Dungeon::hero is set (Hero is
+// not fully ported). The hero in the Foliage tests is a real Hero, so resolve
+// the seam to Dungeon.hero itself (same helper as test_warlock.cpp).
+actors::Char* dungeonHeroAsChar() {
+	return Dungeon::hero.get();
+}
+
+void installHero(const spd::Ref<actors::hero::Hero>& hero) {
+	Dungeon::hero = hero;
+	Dungeon::setHeroCharProvider(&dungeonHeroAsChar);
+}
+
 std::shared_ptr<levels::BuffTestLevel> makeLevel() {
 	const auto level = spd::makeRef<levels::BuffTestLevel>();
 	level->setSize(9, 9);
@@ -345,7 +357,7 @@ void testFoliageEmbersToGrass() {
 		const auto hero = spd::makeRef<actors::hero::Hero>();
 		hero->pos = cell9(1, 1);
 		hero->HP = hero->HT = 100;
-		Dungeon::hero = hero;
+		installHero(hero);
 
 		level->map[static_cast<size_t>(cell)] = levels::Terrain::EMBERS;
 
@@ -369,7 +381,7 @@ void testFoliageEmbersToGrass() {
 		const auto hero = spd::makeRef<actors::hero::Hero>();
 		hero->pos = cell9(1, 1);
 		hero->HP = hero->HT = 100;
-		Dungeon::hero = hero;
+		installHero(hero);
 
 		level->map[static_cast<size_t>(cell)] = levels::Terrain::EMBERS;
 
@@ -401,7 +413,7 @@ void testFoliageShadows() {
 	const auto hero = spd::makeRef<actors::hero::Hero>();
 	hero->pos = cell;
 	hero->HP = hero->HT = 100;
-	Dungeon::hero = hero;
+	installHero(hero);
 
 	ProbeFoliage foliage;
 	foliage.seed(*level, cell, 3);

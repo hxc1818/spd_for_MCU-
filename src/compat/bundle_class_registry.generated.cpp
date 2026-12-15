@@ -58,12 +58,16 @@ const bool kAliasRegistered = []() {
 
 // Registered by hand in C++ (SPD_REGISTER_CLASS /
 // registerClassWithFactory), so no stub is emitted here:
+//     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blizzard
 //     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob
 //     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ConfusionGas
 //     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.CorrosiveGas
 //     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity
 //     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire
+//     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Foliage
 //     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Freezing
+//     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.GooWarn
+//     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Inferno
 //     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ParalyticGas
 //     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Regrowth
 //     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SmokeScreen
@@ -73,6 +77,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Web
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Adrenaline
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AdrenalineSurge
+//     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless
@@ -110,6 +115,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Recharging
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots
+//     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Shadows
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Slow
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SoulMark
@@ -158,6 +164,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Albino
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ArmoredBrute
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ArmoredBrute$ArmoredRage
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ArmoredStatue
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bandit
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bat
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Brute
@@ -175,17 +182,24 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental$NewbornFireElemental
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental$ShockElemental
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Eye
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.FetidRat
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul$GhoulLifeLink
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollTrickster
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Golem
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GreatCrab
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Guard
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Monk
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Monk$Focus
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Necromancer
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Necromancer$NecroSkeleton
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RipperDemon
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RotHeart
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RotLasher
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Scorpio
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Senior
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman$BlueShaman
@@ -196,6 +210,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Snake
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.SpectralNecromancer
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Spinner
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Succubus
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Swarm
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Thief
@@ -356,12 +371,17 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.levels.traps.DisintegrationTrap
 //     com.shatteredpixel.shatteredpixeldungeon.levels.traps.FlashingTrap
 //     com.shatteredpixel.shatteredpixeldungeon.levels.traps.FrostTrap
+//     com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrimTrap
 //     com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrippingTrap
 //     com.shatteredpixel.shatteredpixeldungeon.levels.traps.OozeTrap
 //     com.shatteredpixel.shatteredpixeldungeon.levels.traps.PoisonDartTrap
+//     com.shatteredpixel.shatteredpixeldungeon.levels.traps.RockfallTrap
+//     com.shatteredpixel.shatteredpixeldungeon.levels.traps.ShockingTrap
+//     com.shatteredpixel.shatteredpixeldungeon.levels.traps.StormTrap
 //     com.shatteredpixel.shatteredpixeldungeon.levels.traps.TeleportationTrap
 //     com.shatteredpixel.shatteredpixeldungeon.levels.traps.ToxicTrap
 //     com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap$HazardAssistTracker
+//     com.shatteredpixel.shatteredpixeldungeon.levels.traps.WarpingTrap
 //     com.shatteredpixel.shatteredpixeldungeon.levels.traps.WeakeningTrap
 //     com.shatteredpixel.shatteredpixeldungeon.levels.traps.WornDartTrap
 //     com.shatteredpixel.shatteredpixeldungeon.plants.BlandfruitBush
@@ -396,26 +416,6 @@ const bool kRegistered_0001 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Alchemy",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Alchemy"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blizzard (Blizzard.java:29)
-const bool kRegistered_0002 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blizzard",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blizzard"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Foliage (Foliage.java:37)
-const bool kRegistered_0008 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Foliage",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Foliage"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.blobs.GooWarn (GooWarn.java:30)
-const bool kRegistered_0010 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.GooWarn",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.blobs.GooWarn"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Inferno (Inferno.java:30)
-const bool kRegistered_0011 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Inferno",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Inferno"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SacrificialFire (SacrificialFire.java:52)
 const bool kRegistered_0014 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SacrificialFire",
@@ -440,11 +440,6 @@ const bool kRegistered_0021 = spd::registerClassWithFactory(
 const bool kRegistered_0022 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.WaterOfHealth",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.blobs.WaterOfHealth"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok (Amok.java:29)
-const bool kRegistered_0026 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ArcaneArmor (ArcaneArmor.java:31)
 const bool kRegistered_0027 = spd::registerClassWithFactory(
@@ -660,11 +655,6 @@ const bool kRegistered_0104 = spd::registerClassWithFactory(
 const bool kRegistered_0106 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ScrollEmpower",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ScrollEmpower"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Shadows (Shadows.java:33)
-const bool kRegistered_0107 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Shadows",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Shadows"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SnipersMark (SnipersMark.java:36)
 const bool kRegistered_0110 = spd::registerClassWithFactory(
@@ -1021,11 +1011,6 @@ const bool kRegistered_0222 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.WallOfLight$LightWall",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.WallOfLight$LightWall"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ArmoredStatue (ArmoredStatue.java:35)
-const bool kRegistered_0227 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ArmoredStatue",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ArmoredStatue"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bee (Bee.java:37)
 const bool kRegistered_0230 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bee",
@@ -1111,11 +1096,6 @@ const bool kRegistered_0254 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.EbonyMimic",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.EbonyMimic"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.FetidRat (FetidRat.java:37)
-const bool kRegistered_0262 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.FetidRat",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.FetidRat"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.FungalCore (FungalCore.java:27)
 const bool kRegistered_0263 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.FungalCore",
@@ -1166,35 +1146,15 @@ const bool kRegistered_0275 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollSapper",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollSapper"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollTrickster (GnollTrickster.java:43)
-const bool kRegistered_0276 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollTrickster",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollTrickster"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GoldenMimic (GoldenMimic.java:44)
 const bool kRegistered_0277 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GoldenMimic",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GoldenMimic"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo (Goo.java:51)
-const bool kRegistered_0279 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GreatCrab (GreatCrab.java:40)
-const bool kRegistered_0280 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GreatCrab",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GreatCrab"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.HermitCrab (HermitCrab.java:28)
 const bool kRegistered_0282 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.HermitCrab",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.HermitCrab"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic (Mimic.java:51)
-const bool kRegistered_0283 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.MobSpawner (MobSpawner.java:34)
 const bool kRegistered_0284 = spd::registerClassWithFactory(
@@ -1215,21 +1175,6 @@ const bool kRegistered_0290 = spd::registerClassWithFactory(
 const bool kRegistered_0291 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Pylon",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Pylon"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RotHeart (RotHeart.java:37)
-const bool kRegistered_0294 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RotHeart",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RotHeart"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RotLasher (RotLasher.java:37)
-const bool kRegistered_0295 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RotLasher",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RotLasher"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue (Statue.java:41)
-const bool kRegistered_0306 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu (Tengu.java:85)
 const bool kRegistered_0309 = spd::registerClassWithFactory(
@@ -4206,11 +4151,6 @@ const bool kRegistered_1049 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.traps.GnollRockfallTrap",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.GnollRockfallTrap"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrimTrap (GrimTrap.java:42)
-const bool kRegistered_1050 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrimTrap",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrimTrap"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.traps.GuardianTrap (GuardianTrap.java:38)
 const bool kRegistered_1052 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.traps.GuardianTrap",
@@ -4231,21 +4171,6 @@ const bool kRegistered_1056 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.traps.PitfallTrap$DelayedPit",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.PitfallTrap$DelayedPit"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.traps.RockfallTrap (RockfallTrap.java:47)
-const bool kRegistered_1058 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.traps.RockfallTrap",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.RockfallTrap"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.traps.ShockingTrap (ShockingTrap.java:35)
-const bool kRegistered_1059 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.traps.ShockingTrap",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.ShockingTrap"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.traps.StormTrap (StormTrap.java:36)
-const bool kRegistered_1060 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.traps.StormTrap",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.StormTrap"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.traps.SummoningTrap (SummoningTrap.java:36)
 const bool kRegistered_1061 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.traps.SummoningTrap",
@@ -4255,11 +4180,6 @@ const bool kRegistered_1061 = spd::registerClassWithFactory(
 const bool kRegistered_1063 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.traps.TenguDartTrap",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.TenguDartTrap"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.traps.WarpingTrap (WarpingTrap.java:28)
-const bool kRegistered_1066 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.traps.WarpingTrap",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.WarpingTrap"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.plants.Earthroot (Earthroot.java:38)
 const bool kRegistered_1073 = spd::registerClassWithFactory(

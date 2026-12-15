@@ -388,6 +388,7 @@ bool Goo::doAttack(Char* enemy) {
 	if (pumpedUp >= 2 || Random::Int((HP * 2 <= HT) ? 2 : 5) > 0) {
 		levels::Level& level = levelOrThrow("Goo::doAttack()");
 		const bool visible = heroFovAt(level, pos, "Goo::doAttack()");
+		(void)visible;
 
 		// Java's visible branch starts a GooSprite animation and lets
 		// onAttackComplete() apply the hit; the invisible branch attacks

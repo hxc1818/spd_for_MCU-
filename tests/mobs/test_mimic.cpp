@@ -165,6 +165,14 @@ public:
 	void rollToDropLoot() override { ++lootCalls; }
 };
 
+// Mob::lootChance() refuses whenever a hero is representable. This probe pins
+// the chance at 0 so die() can run Mob's loot roll headless (the same pattern
+// as test_mob_die.cpp's LootStub).
+class NoLootMimic : public mobs::Mimic {
+public:
+	float lootChance() override { return 0.0f; }
+};
+
 // ---------------------------------------------------------------------------
 // 1. Constructor defaults
 // ---------------------------------------------------------------------------
@@ -256,6 +264,9 @@ void testDisguiseAndWakeups() {
 	// defenseProc() wakes a passive mimic.
 	{
 		resetWorld();
+		// Mob::defenseProc() calls surprisedBy(), which reads Dungeon.level.
+		const auto level = openLevel();
+		(void)level;
 		const auto mimic = spd::makeRef<mobs::Mimic>();
 		TestEnemy enemy;
 		enemy.pos = 41;
@@ -628,7 +639,7 @@ void testDieClearsEmptyItems() {
 	game::Dungeon::hero->HP = 0;
 	game::Dungeon::setHeroCharProvider(&heroProvider);
 
-	const auto mimic = spd::makeRef<mobs::Mimic>();
+	const auto mimic = spd::makeRef<NoLootMimic>();
 	mimic->pos = 40;
 	mimic->setLevel(1);
 	mimic->items_.emplace();  // an empty stored list
