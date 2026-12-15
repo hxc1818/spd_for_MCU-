@@ -824,13 +824,15 @@ void testSoiledFist() {
 	{
 		const auto level = openLevel();  // exit 0 -> yogPos 27 (0,3)
 		const auto fist = spd::makeRef<ExposedSoiledFist>();
-		fist->pos = 58;  // (4,6): every neighbour is interior and > 4 from Yog
+		// (6,6): every neighbour is interior and more than Chebyshev
+		// distance 4 from Yog (Level.distance is max(|dx|,|dy|)).
+		fist->pos = 60;
 		fist->paralysed = 1;
 		(void)fist->act();
 		checkEq(g_observes, 1, "SoiledFist act calls Dungeon.observe once");
 		int grass = 0;
 		for (const int32_t i : watabou::PathFinder::NEIGHBOURS9) {
-			if (level->map[static_cast<std::size_t>(58 + i)] ==
+			if (level->map[static_cast<std::size_t>(60 + i)] ==
 			    levels::Terrain::GRASS) {
 				++grass;
 			}
@@ -862,19 +864,19 @@ void testSoiledFist() {
 	{
 		const auto level = openLevel(40);  // yogPos = 67 (4,7)
 		const auto fist = spd::makeRef<ExposedSoiledFist>();
-		fist->pos = 38;  // (2,4)
+		fist->pos = 31;  // (4,3)
 		fist->paralysed = 1;
 		(void)fist->act();
-		checkEq(level->map[30], levels::Terrain::GRASS,
-		        "a cell 5 away from Yog is spread");
-		checkEq(level->map[39], levels::Terrain::EMPTY,
-		        "a cell 4 away from Yog is left alone");
+		checkEq(level->map[22], levels::Terrain::GRASS,
+		        "a cell 5 away from Yog is spread");  // (4,2)
+		checkEq(level->map[32], levels::Terrain::EMPTY,
+		        "a cell 4 away from Yog is left alone");  // (4,3)
 	}
 	// damage(): six grass neighbours null the damage.
 	{
 		openLevel();
 		const auto fist = spd::makeRef<ExposedSoiledFist>();
-		fist->pos = 40;
+		fist->pos = 60;  // far enough from Yog not to be invulnerable
 		fist->HP = fist->HT = 300;
 		fist->damage(12, actors::Char::DamageSource("com.test.YogHit"));
 		checkEq(fist->HP, 288, "with no grass the full damage lands");
@@ -882,12 +884,12 @@ void testSoiledFist() {
 	{
 		const auto level = openLevel();
 		const auto fist = spd::makeRef<ExposedSoiledFist>();
-		fist->pos = 40;
+		fist->pos = 60;
 		fist->HP = fist->HT = 300;
 		int placed = 0;
 		for (const int32_t i : watabou::PathFinder::NEIGHBOURS9) {
 			if (placed == 6) break;
-			level->map[static_cast<std::size_t>(40 + i)] =
+			level->map[static_cast<std::size_t>(60 + i)] =
 				levels::Terrain::FURROWED_GRASS;
 			++placed;
 		}
@@ -899,7 +901,7 @@ void testSoiledFist() {
 	{
 		openLevel();
 		const auto fist = spd::makeRef<ExposedSoiledFist>();
-		fist->pos = 40;
+		fist->pos = 60;
 		fist->HP = fist->HT = 300;
 		const auto burning = spd::makeRef<buffs::Burning>();
 		fist->damage(12, actors::Char::DamageSource(*burning));
@@ -910,7 +912,11 @@ void testSoiledFist() {
 	{
 		openLevel(40);
 		const auto fist = spd::makeRef<ExposedSoiledFist>();
-		(void)buffs::Buff::affect<buffs::Burning>(fist, kBurningName);
+		const spd::Ref<buffs::Burning> burning =
+			buffs::Buff::affect<buffs::Burning>(fist, kBurningName);
+		// A fresh Burning has left == 0; reigniting gives it its 8-turn
+		// duration so totalIncomingDMG is positive, as in real play.
+		burning->reignite(*fist);
 		check(fist->buff(kBurningName) != nullptr,
 		      "Burning attached to the SoiledFist");
 		fist->needsIncomingDOTUpdate = true;
@@ -927,7 +933,7 @@ void testSoiledFist() {
 		fist->pos = 10;
 		fist->invisible = 1;  // guaranteed hit
 		const auto foe = spd::makeRef<TestEnemy>();
-		foe->pos = 40;
+		foe->pos = 12;  // (3,1): every neighbour is > 4 from Yog
 		foe->HP = foe->HT = 1000;
 		fist->enemy = foe.get();
 		const int observesBefore = g_observes;
@@ -939,7 +945,7 @@ void testSoiledFist() {
 		int grass = 0;
 		for (const int32_t i : watabou::PathFinder::NEIGHBOURS9) {
 			const int32_t terrain =
-				level->map[static_cast<std::size_t>(40 + i)];
+				level->map[static_cast<std::size_t>(12 + i)];
 			if (terrain == levels::Terrain::GRASS ||
 			    terrain == levels::Terrain::FURROWED_GRASS) {
 				++grass;
@@ -975,7 +981,7 @@ void testRottingFist() {
 	{
 		openLevel();
 		const auto fist = spd::makeRef<ExposedRottingFist>();
-		fist->pos = 40;
+		fist->pos = 60;  // far enough from Yog not to be invulnerable
 		fist->HP = fist->HT = 300;
 		fist->damage(10, actors::Char::DamageSource("com.test.YogHit"));
 		checkEq(fist->HP, 300, "the converted hit costs no HP");
@@ -986,12 +992,12 @@ void testRottingFist() {
 			                        ->level();
 			check(level >= 3.0f && level <= 6.0f,
 			      "Bleeding level is the NormalFloat(3,6) of set(6)");
-		}
 
-		// A Bleeding source bypasses the conversion.
-		fist->HP = 300;
-		fist->damage(10, actors::Char::DamageSource(*bleeding));
-		checkEq(fist->HP, 290, "a Bleeding source damages normally");
+			// A Bleeding source bypasses the conversion.
+			fist->HP = 300;
+			fist->damage(10, actors::Char::DamageSource(*bleeding));
+			checkEq(fist->HP, 290, "a Bleeding source damages normally");
+		}
 
 		// A Sickle HarvestBleedTracker bypasses it too.
 		const auto tracker =
@@ -1053,7 +1059,7 @@ void testRustedFist() {
 	{
 		openLevel();
 		const auto fist = spd::makeRef<ExposedRustedFist>();
-		fist->pos = 40;
+		fist->pos = 60;  // far enough from Yog not to be invulnerable
 		fist->HP = fist->HT = 300;
 		fist->damage(10, actors::Char::DamageSource(kDeferredDamageName));
 		checkEq(fist->HP, 290,

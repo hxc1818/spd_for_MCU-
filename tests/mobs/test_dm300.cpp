@@ -199,6 +199,21 @@ int64_t findSeed(int64_t limit, Pred pred) {
 	return -1;
 }
 
+// processOne() returns Java's doNext, and Actor.process() forces that to false
+// when Dungeon.hero is null or dead (Actor.java:315-318). Actors that return
+// true from act() -- like the delayed vent actor -- therefore report false from
+// processOne() in the default test world, even though they did run. A living
+// hero seam keeps doNext observable; the gas assertions that follow prove the
+// actor really ran.
+bool heroAliveForProcess() { return true; }
+
+bool runOneActor() {
+	actors::Actor::setHeroAliveCheck(&heroAliveForProcess);
+	const bool doNext = actors::Actor::processOne();
+	actors::Actor::setHeroAliveCheck(nullptr);
+	return doNext;
+}
+
 // ---------------------------------------------------------------------------
 // 1. Constructor defaults and the ability-field draws
 // ---------------------------------------------------------------------------
@@ -502,7 +517,7 @@ void testActNormalPhaseGas() {
 	      "the ability redraws its cooldown in range");
 
 	// The delayed vent actor is the only scheduled actor; drive it.
-	check(actors::Actor::processOne(), "the delayed vent actor runs");
+	check(runOneActor(), "the delayed vent actor runs");
 	spd::Class* const gasType = spd::findClass(kToxicGasName);
 	check(gasType != nullptr, "ToxicGas is registered");
 	if (gasType == nullptr) return;
@@ -527,7 +542,7 @@ void testVentGas() {
 	target->pos = 15 + 1 * 17;
 
 	dm->ventGas(target.get());
-	check(actors::Actor::processOne(), "the delayed vent actor runs");
+	check(runOneActor(), "the delayed vent actor runs");
 
 	spd::Class* const gasType = spd::findClass(kToxicGasName);
 	check(gasType != nullptr, "ToxicGas is registered");
@@ -554,7 +569,7 @@ void testVentGas() {
 	const auto closeFoe = spd::makeRef<TestEnemy>();
 	closeFoe->pos = dm2->pos + 1;
 	dm2->ventGas(closeFoe.get());
-	check(actors::Actor::processOne(), "the short-path vent actor runs");
+	check(runOneActor(), "the short-path vent actor runs");
 	const spd::Ref<blobs::Blob> gas2 = shortLevel->blobs.get(gasType);
 	check(gas2 != nullptr, "the short path seeded ToxicGas");
 	if (gas2 == nullptr) return;
@@ -576,7 +591,7 @@ void testVentGas() {
 	const auto farFoe = spd::makeRef<TestEnemy>();
 	farFoe->pos = 15 + 1 * 17;
 	dm3->ventGas(farFoe.get());
-	check(actors::Actor::processOne(), "the challenge vent actor runs");
+	check(runOneActor(), "the challenge vent actor runs");
 	const spd::Ref<blobs::Blob> gas3 = strongLevel->blobs.get(gasType);
 	check(gas3 != nullptr, "the challenge path seeded ToxicGas");
 	if (gas3 == nullptr) return;
@@ -604,8 +619,12 @@ void testDropRocks() {
 
 	dm->dropRocks(target.get());
 
-	checkEq(target->pos, dm->pos + 2,
-	        "adjacent target is knocked one tile along the opposite "
+	// dropRocks() calls throwChar with power 2 for an adjacent target, and
+	// MAGIC_BOLT does not stop at the opposite-adjacent cell, so the target
+	// travels the full two cells (the same power-2 push pinned by
+	// test_wand_blastwave.cpp).
+	checkEq(target->pos, dm->pos + 3,
+	        "adjacent target is knocked two tiles along the opposite "
 	        "trajectory");
 
 	const spd::Ref<buffs::Buff> rockRaw = dm->buff(kFallingRockName);

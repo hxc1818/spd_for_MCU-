@@ -4,6 +4,8 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+
 namespace spd {
 namespace game {
 namespace com {

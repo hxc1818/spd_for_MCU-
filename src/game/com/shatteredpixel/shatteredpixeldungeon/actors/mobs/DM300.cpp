@@ -1062,7 +1062,9 @@ bool DM300::getCloser(int target) {
 		}
 
 		if (bestpos != pos) {
-			move(bestpos);
+			// Java: move(bestpos) -- the final one-arg Char.move delegates
+			// to move(step, true); DM300 overrides the two-arg form.
+			move(bestpos, true);
 		}
 		scenes::PixelScene::shake(5.0f, 1.0f);
 

@@ -16,9 +16,11 @@
 //     summon wave list whose thresholds depend on the remaining shield (and on
 //     STRONGER_BOSSES). When the shield reaches 0, the king becomes mobile
 //     again and enters phase 3;
-//   * phase 3 -- isAlive() stays true (deferred damage was Java's kill
-//     mechanism), summons whenever fewer than four Summoning buffs exist, and
-//     its damage is routed through Viscosity.DeferedDamage in Java.
+//   * phase 3 -- isAlive() is Char's again (Java's `|| phase != 3` only keeps
+//     phases 1-2 alive while damage() runs the phase transition; deferred
+//     damage was Java's kill mechanism), summons whenever fewer than four
+//     Summoning buffs exist, and its damage is routed through
+//     Viscosity.DeferedDamage in Java.
 //
 // PORTED (logic identical):
 //   * the instance initializer (:82-91), damageRoll (:93-96), attackSkill

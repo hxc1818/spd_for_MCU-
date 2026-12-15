@@ -12,8 +12,8 @@
 //     buffs are detached, summonsMade resets and the cooldowns lose dmg/8.
 //  4. Phase 2 invulnerability (:446-453): every source is blocked except
 //     KingDamager; a KingDamager hit with a depleted shield flips to phase 3
-//     (:518-536), which removes IMMOVABLE, sets summonsMade = 1 and keeps
-//     isAlive() true at 0 HP (:542-545).
+//     (:518-536), which removes IMMOVABLE, sets summonsMade = 1 and lets
+//     isAlive() follow Char again at 0 HP (:542-545).
 //  5. DKBarrior (:797-809): +1 shield then Barrier's decay, icon NONE.
 //  6. KingDamager (:770-795): revivePersists, detach damages the king by
 //     HT/12 (HT/18 under the challenge), act detaches off-ENEMY targets.
@@ -410,7 +410,9 @@ void testPhase2ToPhase3() {
 
 	check(king->isAlive(), "phase 3 is alive at positive HP");
 	king->HP = 0;
-	check(king->isAlive(), "phase 3 isAlive stays true at 0 HP");
+	// Java: super.isAlive() || phase != 3 -- the extra clause is exactly what
+	// stops applying in phase 3, so 0 HP is dead there.
+	check(!king->isAlive(), "phase 3 isAlive follows Char at 0 HP");
 	check(!king->Mob::isAlive(), "Mob::isAlive is false at 0 HP");
 	check(king->isInvulnerable("com.test.DwarfKingHit") == false,
 	      "phase 3 loses the blanket invulnerability");
@@ -709,11 +711,28 @@ void testSummonOccupied() {
 	const int32_t lost = 1000 - occupant->HP;
 	check(lost >= 20 && lost <= 40,
 	      "an occupied pedestal takes NormalIntRange(20,40)");
-	checkEq(king->HP, 300 - 300 / 12,
-	        "the king takes HT/12 when the summon is blocked");
+	// The attached barrier is a ShieldBuff, so Char::damage routes the king's
+	// HT/12 hit through ShieldBuff.processDamage first (Char.java:986-989):
+	// the shield takes it and HP is untouched, exactly like Java.
+	checkEq(king->HP, 300, "the king's HP is untouched while shielded");
+	checkEq(barrier->shielding(), 1000 - 300 / 12,
+	        "the king's barrier takes HT/12 when the summon is blocked");
 	checkEq(king->phase, 2, "the barrier keeps the king in phase 2");
 	check(king->buff(kSummoningName) == nullptr,
 	      "the blocked Summoning detaches");
+
+	// Without the barrier the same hit lands on HP, and the now-empty shield
+	// ends phase 2 inside DwarfKing::damage (:518-536).
+	barrier->detach();
+	const auto summoning2 = spd::makeRef<mobs::DwarfKing::Summoning>();
+	summoning2->pos = pedestal;
+	summoning2->delay = 1;
+	summoning2->summon = kDKGhoulName;
+	check(summoning2->attachTo(*king), "a second Summoning attaches");
+	check(summoning2->act(), "the second occupied summon act returns true");
+	checkEq(king->HP, 300 - 300 / 12,
+	        "the unshielded king takes HT/12 when the summon is blocked");
+	checkEq(king->phase, 3, "an unshielded HT/12 hit ends phase 2");
 }
 
 void testSummonKillsSheep() {

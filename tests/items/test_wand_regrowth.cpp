@@ -59,6 +59,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/generated_plants.generated.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace {
@@ -104,6 +105,14 @@ const char* const kRoots =
 const char* const kWildMagicTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mage."
 	"WildMagic$WildMagicTracker";
+
+// Linkage anchor: Generator's SEED table instantiates plant seeds by dotted
+// name, so the generated plants' SPD_REGISTER_CLASS initializers must survive
+// static linking. Naming one constructor keeps that archive member (the
+// WandOfRegrowth kLinkRoots convention); one TU holds every generated plant.
+spd::Ref<plants::Blindweed> (*volatile const kLinkGeneratedPlants)() = []() {
+	return spd::makeRef<plants::Blindweed>();
+};
 
 int g_failures = 0;
 int g_checks = 0;
@@ -195,6 +204,7 @@ actors::Char* heroCharProvider() { return g_heroChar; }
 spd::Ref<RegrowthTestLevel> g_level;
 
 void resetWorld() {
+	(void)kLinkGeneratedPlants;
 	actors::Actor::clear();
 	spdn::Dungeon::level = nullptr;
 	spdn::Dungeon::hero = nullptr;
@@ -236,6 +246,13 @@ public:
 	using wands::WandOfRegrowth::applyRoots;
 	using wands::WandOfRegrowth::chargeLimit;
 	using wands::WandOfRegrowth::plantSeed;
+
+	// onZap() needs Dungeon.hero for chargeLimit(), but Item::buffedLvl()
+	// refuses loudly once a hero exists (it needs Hero, Belongings and the
+	// unported Degrade buff, Item.cpp). With no charger attached, level() is
+	// exactly Item::buffedLvl()'s no-hero branch, so the probe supplies it --
+	// the WandOfTransfusion test's damageRoll() convention for a base stub.
+	int buffedLvl() override { return level(); }
 };
 
 // ---------------------------------------------------------------------------

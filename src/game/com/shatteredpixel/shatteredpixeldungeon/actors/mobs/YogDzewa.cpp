@@ -1018,9 +1018,12 @@ void YogDzewa::restoreFromBundle(spd::Bundle& bundle) {
 	readClassNames(bundle, CHALLENGE_SUMMONS, challengeSummons);
 	readClassNames(bundle, REGULAR_SUMMONS, regularSummons);
 
-	for (const int32_t i : bundle.getIntArray(TARGETED_CELLS)) {
-		targetedCells.push_back(i);
-	}
+	// Java adds each saved cell to the list (the field is fresh because
+	// Bundle.get() constructs the object first). The port restores into an
+	// existing instance -- tests restore twice on purpose -- so replace the
+	// list instead of appending, exactly like readClassNames() above.
+	const std::vector<int> cells = bundle.getIntArray(TARGETED_CELLS);
+	targetedCells.assign(cells.begin(), cells.end());
 }
 
 // Java: Char.throwItems() (:211-226), called explicitly from YogDzewa::act().
