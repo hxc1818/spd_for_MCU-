@@ -128,6 +128,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMirrorImage.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRemoveCurse.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfUpgrade.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/items/stones/generated_stones.generated.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/stones/InventoryStone.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/stones/Runestone.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/items/wands/DamageWand.cpp"

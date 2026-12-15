@@ -160,6 +160,10 @@ FAMILIES: dict[str, Family] = {
         'exotic_scrolls', ITEMS_JAVA + '/scrolls/exotic',
         ITEMS_CPP / 'scrolls/exotic/generated_exotic_scrolls.generated.h',
         ITEMS_CPP / 'scrolls/exotic/generated_exotic_scrolls.generated.cpp'),
+    'stones': Family(
+        'stones', ITEMS_JAVA + '/stones',
+        ITEMS_CPP / 'stones/generated_stones.generated.h',
+        ITEMS_CPP / 'stones/generated_stones.generated.cpp'),
 }
 
 # ---------------------------------------------------------------------------
@@ -1029,6 +1033,11 @@ CLASS_HANDLE_FIELDS: dict[str, list[tuple[str, str]]] = {
     # Ring.buffClass: a Class<? extends RingBuff>; the port keeps its JVM
     # binary name (the registry's identity, no RTTI).
     'buffClass': [('buffClassName', 'binary')],
+    # InventoryStone.preferredBag: a Class<? extends Bag>. The port's field is
+    # the registry entry itself (const spd::Class*), so the initializer becomes
+    # a lookup of the exact JVM binary name -- the identity a future selector
+    # compares, exactly like Java's Class object.
+    'preferredBag': [('preferredBag', 'class')],
 }
 
 # Identifiers that a Java formula reads as a base field but the C++ port
@@ -1131,14 +1140,66 @@ INHERITED_OVERRIDES: dict[str, tuple[str, ...]] = {
 }
 
 
+@dataclass(frozen=True)
+class GuardSpec:
+    """C++ signature and reason for a loud generated override.
+
+    A guard is emitted when a Java override cannot be translated but the C++
+    base method it overrides must still be implemented: either the base method
+    is pure virtual (Runestone::activate, InventoryStone::onItemSelected) or
+    inheriting the base's real behaviour would silently change the stone's
+    effect (StoneOfBlink's onThrow). The generated body calls
+    items::unportedMethod(), the port's loud abort, so the missing dependency is
+    named at runtime instead of being dropped.
+    """
+    ret: str
+    params: str
+    args: tuple[str, ...]
+    dependency: str
+    const: bool = False
+
+
+# Method overrides generated as a loud guard, keyed by (family base binary
+# name, Java method name). Only a family whose C++ base cannot own the method
+# as a stub needs this; the plant family keeps INHERITED_OVERRIDES instead.
+GUARDED_OVERRIDES: dict[tuple[str, str], GuardSpec] = {
+    ('com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone',
+     'activate'): GuardSpec(
+         'void', 'int32_t cell', ('cell',),
+         'the Runestone effect (bombs, actors, buffs and effects helpers)'),
+    ('com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone',
+     'onThrow'): GuardSpec(
+         'void', 'int32_t cell', ('cell',),
+         'the throw-position adjustment (Ballistica and Actor helpers)'),
+    ('com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone',
+     'throwPos'): GuardSpec(
+         'int32_t', 'actors::hero::Hero* user, int32_t dst', ('user', 'dst'),
+         'the projectile path (Ballistica)'),
+    ('com.shatteredpixel.shatteredpixeldungeon.items.stones.InventoryStone',
+     'onItemSelected'): GuardSpec(
+         'void', 'Item& item', ('item',),
+         'the item-selection effect (weapons, armor, wands and Hero helpers)'),
+    ('com.shatteredpixel.shatteredpixeldungeon.items.stones.InventoryStone',
+     'usableOnItem'): GuardSpec(
+         'bool', 'Item& item', ('item',),
+         'the item usability predicate (EquipableItem, Wand, Weapon, Armor)',
+         const=True),
+}
+
+
 @dataclass
 class GenMethod:
     java: Method
-    kind: str               # stat | prompt | store | restore
+    kind: str               # stat | prompt | store | restore | guard
     ret: str
     params: str
     body: list[str]
     using_parent: bool = False
+    # const on the generated definition (Java's Bundle overrides and the
+    # InventoryStone::usableOnItem guard, whose C++ base is const).
+    const: bool = False
+    # GUARDED_OVERRIDES reason, for the header's loud-guard note.
+    dependency: str = ''
 
 
 @dataclass
@@ -1324,8 +1385,8 @@ def plan_bundle_method(plan: ClassPlan, m: Method) -> None:
                 value = f'spd::String({value})'
             body.append(f'{field_info[0]} = {value};')
     plan.methods.append(GenMethod(
-        java=m, kind='store' if store else 'restore', ret='void', params='spd::Bundle& bundle',
-        body=body))
+        java=m, kind='store' if store else 'restore', ret='void',
+        params='spd::Bundle& bundle', body=body, const=store))
 
 
 def is_plant(cls: JClass) -> bool:
@@ -1359,6 +1420,9 @@ def plan_assign(plan: ClassPlan, java_name: str, expr: str) -> bool:
         for cpp_field, kind in CLASS_HANDLE_FIELDS[java_name]:
             if kind == 'binary':
                 plan.ctor_assigns.append((cpp_field, f'"{target.binary_name}"'))
+            elif kind == 'class':
+                plan.ctor_assigns.append(
+                    (cpp_field, f'spd::findClass("{target.binary_name}")'))
             else:
                 plan.ctor_assigns.append(
                     (cpp_field,
@@ -1438,6 +1502,19 @@ def plan_method(plan: ClassPlan, m: Method) -> None:
     if 'private' in m.mods:
         plan.private_skips.append(m)
         return
+    # A loud guard: the Java override cannot be translated, but the C++ base
+    # method must still be implemented (pure virtual) or its real behaviour
+    # must not be silently dropped. GUARDED_OVERRIDES is keyed by family base.
+    for ancestor in superclass_chain(plan.cls):
+        spec = GUARDED_OVERRIDES.get((ancestor.binary_name, m.name))
+        if spec is not None:
+            body = [f'(void){arg};' for arg in spec.args]
+            body.append(f'unportedMethod("{plan.cls.name}::{m.name}", '
+                        f'"{spec.dependency}");')
+            plan.methods.append(GenMethod(
+                java=m, kind='guard', ret=spec.ret, params=spec.params,
+                body=body, const=spec.const, dependency=spec.dependency))
+            return
     if m.name in MECHANICAL_STATS:
         if m.body is None or m.ret != 'int':
             plan.reason = f'{m.name}() is not an int method with a body'
@@ -1980,6 +2057,18 @@ def class_header_lines(plan: ClassPlan, indent: str) -> list[str]:
             out.extend(comment_block(
                 '      non-mechanical body: needs Hero/buffs/Messages '
                 'formatting or shared ability helpers.', indent))
+    guards = [m for m in plan.methods if m.kind == 'guard']
+    if guards:
+        out.extend(comment_block(
+            'GUARDED -- the Java effect is not ported, so the generated '
+            'override calls unportedMethod() and aborts loudly:', indent))
+        for m in guards:
+            span = f'{cls.file.name}:{m.java.line}'
+            if m.java.end_line and m.java.end_line != m.java.line:
+                span += f'-{m.java.end_line}'
+            out.extend(comment_block(
+                f'  {m.java.name}({m.java.params})  ({span})', indent))
+            out.extend(comment_block(f'      needs {m.dependency}.', indent))
     if plan.static_skips:
         out.extend(comment_block(
             'NOT GENERATED -- static helper(s); no C++ caller exists:', indent))
@@ -2091,12 +2180,15 @@ def emit_class_header(plan: ClassPlan, lines: list[str],
         if m.kind == 'prompt':
             lines.append(f'{inner}// The key resolves to '
                          f'meleeweapon.prompt through the chain.')
+        if m.kind == 'guard':
+            lines.append(f'{inner}// GUARDED: the Java body is not ported; this '
+                         f'override aborts loudly.')
         if m.using_parent:
             lines.append(f'{inner}// C++ hides base overloads by name; Java '
                          f'does not, so restore them.')
             lines.append(f'{inner}using {parent}::{java.name};')
-        const = ' const' if m.kind == 'store' else ''
-        lines.append(f'{inner}{m.ret} {java.name}({m.params}) override{const};')
+        const = ' const' if m.const else ''
+        lines.append(f'{inner}{m.ret} {java.name}({m.params}){const} override;')
         lines.append('')
     for nested in plan.nested:
         emit_class_header(nested, lines, inner)
@@ -2138,7 +2230,7 @@ def emit_class_cpp(plan: ClassPlan, lines: list[str]) -> None:
 
     for m in plan.methods:
         lines.append(f'// Java {sub} (:{m.java.line}-{m.java.end_line}).')
-        const = ' const' if m.kind == 'store' else ''
+        const = ' const' if m.const else ''
         lines.append(f'{m.ret} {local}::{m.java.name}({m.params}){const} {{')
         for body_line in m.body:
             lines.append(f'\t{body_line}')
@@ -2214,7 +2306,9 @@ def render(subtree_display: str, plans: list[ClassPlan],
            for line in m.body):
         c.append('#include <cmath>')
     if any(m.kind in ('store', 'restore') for plan in flat
-           for m in plan.methods):
+           for m in plan.methods) or any(
+               'spd::findClass' in value for plan in flat
+               for _, value in plan.ctor_assigns):
         c.append('')
         c.append('#include "compat/Bundle.h"')
     # Every generated class spells a MessageClass chain.
@@ -2225,6 +2319,9 @@ def render(subtree_display: str, plans: list[ClassPlan],
     for part in namespace_parts(pkg):
         c.append(f'namespace {part} {{')
     c.append('')
+    if any(m.kind == 'guard' for plan in flat for m in plan.methods):
+        c.append('using items::unportedMethod;')
+        c.append('')
     c.append('namespace {')
     c.append('')
     for plan in flat:

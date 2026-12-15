@@ -420,6 +420,78 @@ public class TestRing extends Ring {
 }
 '''
 
+STONE_BASE = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.stones;
+
+public abstract class Runestone
+		extends com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Item {
+	protected boolean anonymous = false;
+	protected abstract void activate(int cell);
+}
+'''
+
+INVENTORY_STONE_BASE = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.stones;
+
+public abstract class InventoryStone extends Runestone {
+	protected Class<?> preferredBag = null;
+
+	protected boolean usableOnItem(
+			com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Item item) {
+		return true;
+	}
+
+	protected abstract void onItemSelected(
+			com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Item item);
+}
+'''
+
+TEST_STONE = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.stones;
+
+public class TestStone extends Runestone {
+
+	{
+		image = ItemSpriteSheet.TEST_STONE;
+	}
+
+	@Override
+	protected void activate(int cell) {
+		// effect
+	}
+}
+'''
+
+TEST_BAG = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.stones;
+
+public class TestBag {
+}
+'''
+
+TEST_INVENTORY_STONE = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.stones;
+
+public class TestInventoryStone extends InventoryStone {
+
+	{
+		preferredBag = TestBag.class;
+		unique = true;
+	}
+
+	@Override
+	protected boolean usableOnItem(
+			com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Item item) {
+		return item != null;
+	}
+
+	@Override
+	protected void onItemSelected(
+			com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Item item) {
+	}
+}
+'''
+
 
 def make_java_tree(tmp: Path) -> Path:
     base = tmp / SUBTREE
@@ -463,6 +535,15 @@ def make_java_tree(tmp: Path) -> Path:
     missiles.mkdir(parents=True)
     (missiles / 'MissileWeapon.java').write_text(MISSILE_BASE, encoding='utf-8')
     (missiles / 'TestMissile.java').write_text(TEST_MISSILE, encoding='utf-8')
+    stone = base / 'items/stones'
+    stone.mkdir(parents=True)
+    (stone / 'Runestone.java').write_text(STONE_BASE, encoding='utf-8')
+    (stone / 'InventoryStone.java').write_text(INVENTORY_STONE_BASE,
+                                               encoding='utf-8')
+    (stone / 'TestStone.java').write_text(TEST_STONE, encoding='utf-8')
+    (stone / 'TestBag.java').write_text(TEST_BAG, encoding='utf-8')
+    (stone / 'TestInventoryStone.java').write_text(TEST_INVENTORY_STONE,
+                                                  encoding='utf-8')
     return tmp
 
 
@@ -663,6 +744,40 @@ def test_planning(tmp: Path) -> None:
     check_eq([m.name for m in mp.todos], ['proc'],
              'the missile proc override is an inherited stub, not a refusal')
 
+    # ---- stones family: guarded overrides + Class-valued preferredBag ------
+    stone = index.by_fqcn[f'{PKG}.items.stones.TestStone']
+    stp = gen_items.plan_class(stone, index)
+    check(stp.ok, f'TestStone is mechanical ({stp.reason})')
+    check_eq([(m.java.name, m.kind) for m in stp.methods],
+             [('activate', 'guard')], 'activate becomes a loud guard')
+    check_eq(stp.methods[0].params, 'int32_t cell',
+             'the guard keeps the C++ base signature')
+
+    inv = index.by_fqcn[f'{PKG}.items.stones.TestInventoryStone']
+    ip = gen_items.plan_class(inv, index)
+    check(ip.ok, f'TestInventoryStone is mechanical ({ip.reason})')
+    check_eq(ip.ctor_assigns,
+             [('preferredBag',
+               f'spd::findClass("{PKG}.items.stones.TestBag")'),
+              ('unique', 'true')],
+             'preferredBag becomes a registry lookup')
+    check_eq([(m.java.name, m.kind, m.const) for m in ip.methods],
+             [('usableOnItem', 'guard', True),
+              ('onItemSelected', 'guard', False)],
+             'the selector seams are guarded; usableOnItem is const')
+
+    text_h, text_cpp = gen_items.render('probe', [stp, ip], 'gen.h')
+    check('void activate(int32_t cell) override;' in text_h,
+          'a guard is declared as an override')
+    check('bool usableOnItem(Item& item) const override;' in text_h,
+          'const comes before override in the guard declaration')
+    check('using items::unportedMethod;' in text_cpp,
+          'guard emission imports unportedMethod')
+    check('preferredBag = spd::findClass(' in text_cpp,
+          'preferredBag assignment is emitted')
+    check('#include "compat/Bundle.h"' in text_cpp,
+          'Bundle.h is included for findClass')
+
 
 def test_family_selection(tmp: Path) -> None:
     java_root = make_java_tree(tmp / 'family')
@@ -693,7 +808,7 @@ def test_family_selection(tmp: Path) -> None:
 def test_families() -> None:
     expected = {'melee_weapons', 'armor', 'potions', 'scrolls', 'rings',
                 'wands', 'food', 'plants', 'missiles', 'exotic_potions',
-                'exotic_scrolls'}
+                'exotic_scrolls', 'stones'}
     check_eq(set(gen_items.FAMILIES), expected, 'the family table entries')
     for fam in gen_items.FAMILIES.values():
         check(fam.java_subtree.startswith(gen_items.JAVA_MAIN + '/'),
