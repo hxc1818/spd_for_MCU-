@@ -111,6 +111,12 @@ public:
 	// source. Not a Bundlable, so no registry entry.
 	class SpireSpike {};
 
+protected:
+	// Java: Char.throwItems() (Char.java:211-226), called from act() because
+	// this mob is IMMOVABLE. Reproduced for the representable state (no heap
+	// on the cell); a HEAP-typed heap refuses at the unported drop.
+	void throwItems() override;
+
 private:
 	// Java: private void diamondAOEAttack() (:216-232)
 	void diamondAOEAttack();

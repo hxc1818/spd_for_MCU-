@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Doom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PinCushion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -482,6 +483,31 @@ void CrystalGuardian::restoreFromBundle(spd::Bundle& bundle) {
 	// Unknown sprite names are ignored: the sprite package is unported.
 
 	recovering_ = bundle.getBoolean(RECOVERING);
+}
+
+// Java: Char.throwItems() (Char.java:211-226), called directly from act()'s
+// recovering branch. The representable state is "no heap on the cell" (Java
+// does nothing) and it is passed through; a HEAP-typed heap refuses at the
+// unported drop. Same seam as RotHeart::throwItems().
+void CrystalGuardian::throwItems() {
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"CrystalGuardian::throwItems(): Dungeon.level is null (Java "
+			"NPEs at Dungeon.level.heaps, Char.java:212)");
+	}
+	const spd::Ref<items::Heap>* const found =
+		Dungeon::level->heaps.find(pos);
+	if (found == nullptr || *found == nullptr) {
+		return;  // Java: heap == null
+	}
+	if ((*found)->type != items::Heap::Type::HEAP) {
+		return;  // Java: heap.type == Heap.Type.HEAP is false
+	}
+	unportedMethod(
+		"CrystalGuardian::throwItems()",
+		"Dungeon.level.drop and Heap.sprite.drop (Char.java:219-224); "
+		"Tengu's BombItem/ShockerItem exclusions are unported too");
 }
 
 }  // namespace mobs

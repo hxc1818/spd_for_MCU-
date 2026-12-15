@@ -3,6 +3,9 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 
 namespace spd {
 namespace game {
@@ -64,6 +67,32 @@ void FungalCore::die() {
 		"FungalCore::die() is not implemented yet: it needs "
 		"Blacksmith.Quest.beatBoss (FungalCore.java:54), and Blacksmith is "
 		"not ported");
+}
+
+// Java: Char.throwItems() (Char.java:211-226), called from Char::act()
+// because this mob is IMMOVABLE. The representable state is "no heap on the
+// cell" (Java does nothing) and it is passed through; a HEAP-typed heap
+// refuses at the unported drop. Same seam as RotHeart::throwItems().
+void FungalCore::throwItems() {
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"FungalCore::throwItems(): Dungeon.level is null (Java NPEs at "
+			"Dungeon.level.heaps, Char.java:212)");
+	}
+	const spd::Ref<items::Heap>* const found =
+		Dungeon::level->heaps.find(pos);
+	if (found == nullptr || *found == nullptr) {
+		return;  // Java: heap == null
+	}
+	if ((*found)->type != items::Heap::Type::HEAP) {
+		return;  // Java: heap.type == Heap.Type.HEAP is false
+	}
+	spd::throwJavaException(
+		"UnsupportedOperationException",
+		"FungalCore::throwItems() is not implemented yet: it needs "
+		"Dungeon.level.drop and Heap.sprite.drop (Char.java:219-224); "
+		"Tengu's BombItem/ShockerItem exclusions are unported too");
 }
 
 }  // namespace mobs

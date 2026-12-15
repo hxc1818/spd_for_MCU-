@@ -5,11 +5,14 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ToxicGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Poison.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -169,6 +172,32 @@ bool FungalSentry::Waiting::act(bool enemyInFOV, bool justAlerted) {
 bool FungalSentry::Waiting::noticeEnemy() {
 	sentry_.spend(Actor::TICK);
 	return Mob::Wandering::noticeEnemy();
+}
+
+// Java: Char.throwItems() (Char.java:211-226), called from Char::act()
+// because this mob is IMMOVABLE. The representable state is "no heap on the
+// cell" (Java does nothing) and it is passed through; a HEAP-typed heap
+// refuses at the unported drop. Same seam as RotHeart::throwItems().
+void FungalSentry::throwItems() {
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"FungalSentry::throwItems(): Dungeon.level is null (Java NPEs "
+			"at Dungeon.level.heaps, Char.java:212)");
+	}
+	const spd::Ref<items::Heap>* const found =
+		Dungeon::level->heaps.find(pos);
+	if (found == nullptr || *found == nullptr) {
+		return;  // Java: heap == null
+	}
+	if ((*found)->type != items::Heap::Type::HEAP) {
+		return;  // Java: heap.type == Heap.Type.HEAP is false
+	}
+	spd::throwJavaException(
+		"UnsupportedOperationException",
+		"FungalSentry::throwItems() is not implemented yet: it needs "
+		"Dungeon.level.drop and Heap.sprite.drop (Char.java:219-224); "
+		"Tengu's BombItem/ShockerItem exclusions are unported too");
 }
 
 }  // namespace mobs

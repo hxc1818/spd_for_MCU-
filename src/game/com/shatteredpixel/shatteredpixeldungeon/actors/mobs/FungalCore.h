@@ -44,6 +44,12 @@ public:
 	// Java: @Override public void die(Object cause) (:51-55). The cause is
 	// gone with Char's parameterless die() (Char.h).
 	void die() override;
+
+protected:
+	// Java: Char.throwItems() (Char.java:211-226), called from Char::act()
+	// because this mob is IMMOVABLE. Reproduced for the representable state
+	// (no heap on the cell); a HEAP-typed heap refuses at the unported drop.
+	void throwItems() override;
 };
 
 }  // namespace mobs

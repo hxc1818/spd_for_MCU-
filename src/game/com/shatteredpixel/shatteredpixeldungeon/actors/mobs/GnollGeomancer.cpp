@@ -1109,6 +1109,31 @@ bool GnollGeomancer::prepRockFallAttack(Char* target, Char* source,
 	return true;
 }
 
+// Java: Char.throwItems() (Char.java:211-226), called from Char::act()
+// because this mob is IMMOVABLE. The representable state is "no heap on the
+// cell" (Java does nothing) and it is passed through; a HEAP-typed heap
+// refuses at the unported drop. Same seam as RotHeart::throwItems().
+void GnollGeomancer::throwItems() {
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"GnollGeomancer::throwItems(): Dungeon.level is null (Java NPEs "
+			"at Dungeon.level.heaps, Char.java:212)");
+	}
+	const spd::Ref<items::Heap>* const found =
+		Dungeon::level->heaps.find(pos);
+	if (found == nullptr || *found == nullptr) {
+		return;  // Java: heap == null
+	}
+	if ((*found)->type != items::Heap::Type::HEAP) {
+		return;  // Java: heap.type == Heap.Type.HEAP is false
+	}
+	unportedMethod(
+		"GnollGeomancer::throwItems()",
+		"Dungeon.level.drop and Heap.sprite.drop (Char.java:219-224); "
+		"Tengu's BombItem/ShockerItem exclusions are unported too");
+}
+
 // ---------------------------------------------------------------------------
 // Save (:877-916).
 // ---------------------------------------------------------------------------

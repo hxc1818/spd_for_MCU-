@@ -235,6 +235,12 @@ public:
 	// Java: @Override public void restoreFromBundle(Bundle bundle) (:896-916)
 	void restoreFromBundle(spd::Bundle& bundle) override;
 
+protected:
+	// Java: Char.throwItems() (Char.java:211-226), called from Char::act()
+	// because this mob is IMMOVABLE. Reproduced for the representable state
+	// (no heap on the cell); a HEAP-typed heap refuses at the unported drop.
+	void throwItems() override;
+
 private:
 	// Java: private void carveRockAndDash() (:327-485)
 	void carveRockAndDash();

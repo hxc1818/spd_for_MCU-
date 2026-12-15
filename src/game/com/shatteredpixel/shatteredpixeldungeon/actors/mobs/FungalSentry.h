@@ -74,6 +74,11 @@ public:
 	// Java: @Override public int attackSkill( Char target ) (:89-92)
 	int32_t attackSkill(Char* target) override;
 
+	// Java: Char.throwItems() (Char.java:211-226), called from Char::act()
+	// because this mob is IMMOVABLE. Reproduced for the representable state
+	// (no heap on the cell); a HEAP-typed heap refuses at the unported drop.
+	void throwItems() override;
+
 	// Java: private class Waiting extends Mob.Wandering (:99-120)
 	class Waiting : public Mob::Wandering {
 	public:

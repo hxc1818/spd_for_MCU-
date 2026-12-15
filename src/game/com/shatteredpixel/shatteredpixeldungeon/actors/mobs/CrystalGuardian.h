@@ -155,6 +155,13 @@ public:
 	// (:277-282)
 	void restoreFromBundle(spd::Bundle& bundle) override;
 
+protected:
+	// Java: Char.throwItems() (Char.java:211-226), called directly from the
+	// recovering branch of act(). Reproduced for the representable state (no
+	// heap on the cell); a HEAP-typed heap refuses at the unported drop
+	// (RotHeart's precedent).
+	void throwItems() override;
+
 private:
 	// Java: the DamageSource currently being applied through damage(), or
 	// null outside one. Port-only: isInvulnerable only receives a class name,
