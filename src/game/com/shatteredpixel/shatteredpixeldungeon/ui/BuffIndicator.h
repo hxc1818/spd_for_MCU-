@@ -28,6 +28,7 @@
 //   HASTE       41  (Haste/Stamina)     WEAPON      45  (Talent$ProvokedAnger
 //                                                       Tracker/...LingeringMagic)
 //   VULNERABLE  46  (Vulnerable)        HEX         47  (Hex)
+//   DEGRADE     48  (Degrade)
 //   UPGRADE     50  (Adrenaline/...)    ANKH        52  (Invulnerability)
 //   TARGETED    54  (SwarmIntelTracker) INVERT_MARK 57  (SoulMark/...)
 //   DAZE        70  (Daze)             WAND        72  (WandEmpower)
@@ -80,6 +81,7 @@ public:
 	static constexpr int32_t WEAPON = 45;
 	static constexpr int32_t VULNERABLE = 46;
 	static constexpr int32_t HEX = 47;
+	static constexpr int32_t DEGRADE = 48;
 	static constexpr int32_t UPGRADE = 50;
 	static constexpr int32_t ANKH = 52;
 	static constexpr int32_t NOINV = 53;
