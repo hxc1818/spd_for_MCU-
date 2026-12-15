@@ -1,0 +1,49 @@
+// SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.MonkSprite
+// (SPN v4.0.3)
+//
+// Faithful port of sprites/MonkSprite.java (69 lines): the monk's animation
+// set, its random kick variant and the kick-to-attack completion remap.
+//
+// PORTED: the constructor's animation table (including the private kick
+// animation), attack()'s 50% kick and onComplete()'s kick remap.
+// REPRESENTATION: texture( Assets.Sprites.MONK ) is omitted (Assets
+// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
+// and the 15x14 frame size are exact and only the UVs are placeholders.
+//   * attack(int) SHADOWS CharSprite::attack (non-virtual here).
+// UNPORTED DEPENDENCIES: Assets (texture).
+#pragma once
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace actors {
+namespace sprites {
+
+class MonkSprite : public MobSprite {
+public:
+	// Java: public MonkSprite() (:32-55).
+	MonkSprite();
+
+	// Java: @Override public void attack( int cell ) (:57-63). SHADOW.
+	using CharSprite::attack;
+	void attack(int cell);
+
+	// Java: @Override public void onComplete( Animation anim ) (:65-68).
+	void onComplete(Animation& anim) override;
+
+private:
+	// Java: private Animation kick; (:30)
+	spd::Ref<Animation> kick;
+};
+
+}  // namespace sprites
+}  // namespace actors
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
