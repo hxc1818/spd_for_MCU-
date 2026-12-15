@@ -16,19 +16,23 @@
 //  7. HUNTING is Guard's own Hunting state: with chainsUsed = true (set
 //     directly) its act() falls through to Mob::Hunting::act(), and an
 //     adjacent enemy drives the attack path -- the actCalls marker proves the
-//     Guard override ran, enemySeen/target prove the base ran. The
-//     complementary proof (chainsUsed false, chain conditions satisfied)
-//     refuses at Ballistica and therefore runs in a re-exec'd child, never
-//     in-process.
+//     Guard override ran, enemySeen/target prove the base ran.
+//  8. chain() is live: on a clear straight line it builds the PROJECTILE
+//     trajectory, picks the nearest open cell, pulls the enemy there and
+//     applies Cripple. It rejects an already-used chain, an IMMOVABLE enemy,
+//     a pit at path[1], and a LARGE enemy with no open cell in a one-wide
+//     corridor. HUNTING drives the successful chain too.
+//
+// GUARDED TAILS (documented, not exercised): the visible Chains/Pushing
+// animation branch (sprite-only) and pullEnemy's hero FOV refresh
+// (Dungeon.observe/GameScene.updateFog) refuse loudly.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <string>
 #include <vector>
 
 #include "MobFixture.h"
@@ -43,14 +47,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/watabou/utils/Random.h"
 
-#if defined(_WIN32)
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
-#else
-#include <unistd.h>
-#endif
-
 namespace {
 
 namespace game = spd::game::com::shatteredpixel::shatteredpixeldungeon;
@@ -63,6 +59,26 @@ using testmobs::TestLevel;
 
 const char* const kGuardName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Guard";
+const char* const kCrippleName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple";
+
+// TestEnemy with one Java Property set. properties_ is protected in Char, so
+// a subclass reaches it exactly like a Java subclass would.
+class ImmovableEnemy : public TestEnemy {
+public:
+	ImmovableEnemy() { properties_.add(actors::Char::Property::IMMOVABLE); }
+	const char* javaClassName() const override {
+		return "com.testmobs.ImmovableEnemy";
+	}
+};
+
+class LargeEnemy : public TestEnemy {
+public:
+	LargeEnemy() { properties_.add(actors::Char::Property::LARGE); }
+	const char* javaClassName() const override {
+		return "com.testmobs.LargeEnemy";
+	}
+};
 
 int g_failures = 0;
 int g_checks = 0;
@@ -154,8 +170,8 @@ void testDefaults() {
 	      "Guard javaClassName");
 
 	// HUNTING was replaced by Guard's own state in the constructor. The state
-	// identity is proven behaviourally below (the chain refusal needs
-	// Guard::Hunting::act, the base one would not refuse).
+	// identity is proven behaviourally below (the chain pull runs through
+	// Guard::Hunting::act, which the base state does not do).
 	check(guard->HUNTING != nullptr, "Guard has a HUNTING state");
 }
 
@@ -372,64 +388,133 @@ void testHuntingDelegation() {
 }
 
 // ---------------------------------------------------------------------------
-// 9. Chain refusal -- fatal path, re-exec'd child only
+// 9. chain(): live Ballistica trajectory -> pullEnemy
 // ---------------------------------------------------------------------------
 
-// Why a subprocess: spd::throwJavaException() logs and aborts, there is no
-// catching it. The parent re-executes this binary with "chain" as argv[1] and
-// only accepts "the child died" as a pass. Never call caseChain() in-process.
-void caseChain() {
+void testChainPull() {
+	resetWorld();
+	openLevel();
+
+	const auto guard = spd::makeRef<mobs::Guard>();
+	guard->pos = 40;  // (4,4)
+	const auto enemy = spd::makeRef<TestEnemy>();
+	enemy->pos = 42;  // (6,4): straight line, distance 2
+	actors::Actor::add(enemy);
+	guard->enemy = enemy.get();
+
+	check(guard->chain(enemy->pos), "chain succeeds on a clear line");
+	check(guard->chainsUsed, "a successful chain sets chainsUsed");
+	checkEq(guard->target, 41, "chain targets the nearest open cell");
+	checkEq(enemy->pos, 41, "pullEnemy moved the enemy to that cell");
+	check(enemy->buff(kCrippleName) != nullptr,
+	      "pullEnemy prolonged Cripple on the enemy");
+	check(actors::Actor::findChar(41) == enemy.get(),
+	      "the pulled enemy occupies the target cell");
+}
+
+void testChainRejections() {
+	// The chain is single-use.
+	{
+		resetWorld();
+		openLevel();
+		const auto guard = spd::makeRef<mobs::Guard>();
+		guard->pos = 40;
+		guard->chainsUsed = true;
+		const auto enemy = spd::makeRef<TestEnemy>();
+		enemy->pos = 42;
+		guard->enemy = enemy.get();
+		check(!guard->chain(enemy->pos), "chainsUsed rejects a second chain");
+	}
+
+	// IMMOVABLE enemies are never pulled.
+	{
+		resetWorld();
+		openLevel();
+		const auto guard = spd::makeRef<mobs::Guard>();
+		guard->pos = 40;
+		const auto enemy = spd::makeRef<ImmovableEnemy>();
+		enemy->pos = 42;
+		actors::Actor::add(enemy);
+		guard->enemy = enemy.get();
+		check(!guard->chain(enemy->pos), "an IMMOVABLE enemy is rejected");
+		check(!guard->chainsUsed, "a rejected chain leaves chainsUsed false");
+		checkEq(enemy->pos, 42, "a rejected chain leaves the enemy in place");
+	}
+
+	// A pit on the second path cell rejects the chain.
+	{
+		resetWorld();
+		const auto level = openLevel();
+		const auto guard = spd::makeRef<mobs::Guard>();
+		guard->pos = 40;
+		const auto enemy = spd::makeRef<TestEnemy>();
+		enemy->pos = 42;
+		actors::Actor::add(enemy);
+		guard->enemy = enemy.get();
+
+		level->map[static_cast<size_t>(41)] = game::levels::Terrain::CHASM;
+		level->buildFlagMaps();
+		check(!guard->chain(enemy->pos), "a pit at path[1] is rejected");
+		checkEq(enemy->pos, 42, "the pit case leaves the enemy in place");
+	}
+
+	// A LARGE enemy needs an open-space cell; a one-wide corridor has none.
+	{
+		resetWorld();
+		const auto level = spd::makeRef<TestLevel>();
+		testmobs::makeOpen(*level, 9, 9);
+		for (int y = 0; y < 9; y++) {
+			if (y == 4) continue;
+			for (int x = 0; x < 9; x++) {
+				level->map[static_cast<size_t>(x + y * 9)] =
+					game::levels::Terrain::WALL;
+			}
+		}
+		level->buildFlagMaps();
+		game::Dungeon::level = level;
+
+		const auto guard = spd::makeRef<mobs::Guard>();
+		guard->pos = 37;  // (1,4)
+		const auto enemy = spd::makeRef<LargeEnemy>();
+		enemy->pos = 40;  // (4,4)
+		actors::Actor::add(enemy);
+		guard->enemy = enemy.get();
+
+		check(!guard->chain(enemy->pos),
+		      "a LARGE enemy with no open cell is rejected");
+		checkEq(enemy->pos, 40, "the no-open-cell case leaves it in place");
+	}
+}
+
+// The HUNTING state itself drives the successful chain (not just chain()).
+void testHuntingChainPull() {
 	resetWorld();
 	openLevel();
 
 	const auto guard = spd::makeRef<mobs::Guard>();
 	guard->pos = 40;
 	guard->state = guard->HUNTING;
-	guard->chainsUsed = false;
-
 	const auto enemy = spd::makeRef<TestEnemy>();
 	enemy->pos = 42;
+	actors::Actor::add(enemy);
 	guard->enemy = enemy.get();
 
-	// Conditions all satisfied: enemy in FOV, not charmed, not attackable,
-	// distance < 5, chains unused -> Guard::chain() refuses at Ballistica.
-	static_cast<mobs::Guard::Hunting*>(guard->HUNTING.get())->act(true, false);
-}
+	mobs::Guard::Hunting::actCalls = 0;
+	const bool result =
+		static_cast<mobs::Guard::Hunting*>(guard->HUNTING.get())
+			->act(true, false);
 
-const int kSurvived = 42;  // child walked into the case and lived: a BUG
-const int kBadCase = 43;   // parent handed the child an unknown case
-
-int runChild(const char* name) {
-	if (std::string(name) == "chain") {
-		std::fprintf(stderr, "fatal-case chain: entering\n");
-		caseChain();
-		std::fprintf(stderr, "fatal-case chain: SURVIVED, expected abort\n");
-		return kSurvived;
-	}
-	std::fprintf(stderr, "fatal-case: no such case '%s'\n", name);
-	return kBadCase;
-}
-
-std::string selfExePath() {
-#if defined(_WIN32)
-	char buf[MAX_PATH];
-	DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
-	if (n == 0 || n >= MAX_PATH) return std::string();
-	return std::string(buf, n);
-#else
-	char buf[4096];
-	ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-	if (n <= 0) return std::string();
-	buf[n] = '\0';
-	return std::string(buf, static_cast<size_t>(n));
-#endif
+	check(result, "Hunting::act returns true after a successful chain");
+	checkEq(mobs::Guard::Hunting::actCalls, 1,
+	        "HUNTING is Guard::Hunting (marker incremented once)");
+	check(guard->chainsUsed, "Hunting::act marked the chain used");
+	checkEq(guard->target, 41, "Hunting::act kept the chain target");
+	checkEq(enemy->pos, 41, "Hunting::act pulled the enemy");
 }
 
 }  // namespace
 
-int main(int argc, char** argv) {
-	if (argc > 1) return runChild(argv[1]);
-
+int main() {
 	testDefaults();
 	testDamageRoll();
 	testAttackSkill();
@@ -438,20 +523,9 @@ int main(int argc, char** argv) {
 	testChainsUsedSave();
 	testRegistryRoundTrip();
 	testHuntingDelegation();
-
-	// The chain refusal in a child process.
-	const std::string exe = selfExePath();
-	if (exe.empty()) {
-		std::fprintf(stderr, "FAIL: cannot locate this binary for re-exec\n");
-		++g_failures;
-	} else {
-		const std::string cmd = "\"" + exe + "\" chain";
-		const int rc = std::system(cmd.c_str());
-		const bool died = rc != 0 && rc != kSurvived && rc != kBadCase;
-		std::printf("  %-20s -> child exit %d (%s)\n", "chain", rc,
-		            died ? "aborted as expected" : "DID NOT ABORT");
-		check(died, "chain refuses at Ballistica");
-	}
+	testChainPull();
+	testChainRejections();
+	testHuntingChainPull();
 
 	std::printf("%d checks, %d failure(s)\n", g_checks, g_failures);
 	return g_failures == 0 ? 0 : 1;

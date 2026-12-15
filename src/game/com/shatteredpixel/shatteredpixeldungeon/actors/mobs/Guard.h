@@ -7,10 +7,11 @@
 //
 // A prison guard that can yank a nearby enemy toward it with its chains, once.
 // The melee numbers, the limited ARMOR drop and the save key are ported in
-// full. The chain itself needs the Ballistica trajectory, which is not ported
-// (mechanics/Ballistica.h holds only its collision constants), so chain()
-// refuses loudly there and documents the rest of the Java body; pullEnemy()
-// is ported faithfully but is unreachable until that lands.
+// full. WIRED IN WAVE 20: Ballistica is ported (mechanics/Ballistica), so
+// chain() now builds the real PROJECTILE trajectory, rejects a blocked/too-near
+// target or a pit in the way, finds the nearest open pull cell and calls
+// pullEnemy(). The sprite-visible Chains/Pushing animation branch and the
+// hero FOV refresh inside pullEnemy remain unported and are loudly guarded.
 #pragma once
 
 #include <cstdint>
@@ -76,10 +77,13 @@ public:
 	// Java: @Override public void restoreFromBundle(Bundle bundle) (:168-172)
 	void restoreFromBundle(spd::Bundle& bundle) override;
 
-private:
-	// Java: private boolean chain(int target) (:70-121)
+	// Java: private boolean chain(int target) (:70-121).
+	// Public here because the unit test drives it directly -- the port
+	// exposes Java-private members when a test needs them (compare
+	// chainsUsed above, Swarm::generation).
 	bool chain(int target);
 
+private:
 	// Java: private void pullEnemy(Char enemy, int pullPos) (:123-135)
 	void pullEnemy(Char* enemy, int pullPos);
 };

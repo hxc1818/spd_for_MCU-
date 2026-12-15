@@ -5,6 +5,7 @@
 
 #include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
@@ -12,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -75,6 +77,14 @@ int32_t Guard::damageRoll() {
 }
 
 // Java: private boolean chain(int target) (:70-121)
+//
+// PORTED: the PROJECTILE trajectory, the collision/path/pit rejection, the
+// nearest-open-cell search and the direct pullEnemy() call.
+//
+// GUARDED: the `sprite.visible || enemy.sprite.visible` branch (:97-114) needs
+// Chains/Pushing/yell/Sample and the sprite parent -- sprite-only, so a
+// non-null sprite refuses. The headless port takes Java's else branch
+// (pullEnemy directly). pullEnemy's own hero-FOV tail is guarded there.
 bool Guard::chain(int target) {
 	// Java: if (chainsUsed || enemy.properties().contains(
 	//           Property.IMMOVABLE)) return false; (:71-72)
@@ -89,56 +99,64 @@ bool Guard::chain(int target) {
 
 	// Java: Ballistica chain = new Ballistica(pos, target,
 	//                                        Ballistica.PROJECTILE); (:74)
-	//
-	// The trajectory is not ported (only the constants exist, see
-	// mechanics/Ballistica.h). Everything after it is documented here so the
-	// port can be finished without re-reading the Java:
-	//   if (chain.collisionPos != enemy.pos || chain.path.size() < 2
+	const mechanics::Ballistica chainPath(
+		pos, target, mechanics::Ballistica::PROJECTILE);
+
+	// Java: if (chain.collisionPos != enemy.pos || chain.path.size() < 2
 	//           || Dungeon.level.pit[chain.path.get(1)]) return false; (:76-79)
-	//   int newPos = -1;
-	//   for (int i : chain.subPath(1, chain.dist)) { (:82)
-	//       // the closest cell to the guard that is open for the target
-	//       if (!Dungeon.level.solid[i] && Actor.findChar(i) == null
-	//               && (Dungeon.level.openSpace[i]
-	//                   || !Char.hasProp(enemy, Property.LARGE))) {
-	//           newPos = i;
-	//           break;
-	//       }
-	//   }
-	//   if (newPos == -1) return false; (:91-92)
-	//   else {
-	//       final int newPosFinal = newPos;
-	//       this.target = newPos; (:95)
-	//       if (sprite.visible || enemy.sprite.visible) { (:97)
-	//           yell(Messages.get(this, "scorpion"));
-	//           new Item().throwSound();
-	//           Sample.INSTANCE.play(Assets.Sounds.CHAINS);
-	//           sprite.parent.add(new Chains(sprite.center(),
-	//               enemy.sprite.destinationCenter(), Effects.Type.CHAIN,
-	//               new Callback() { public void call() {
-	//                   Actor.add(new Pushing(enemy, enemy.pos, newPosFinal,
-	//                       new Callback() { public void call() {
-	//                           pullEnemy(enemy, newPosFinal);
-	//                       }}));
-	//                   next();
-	//               }}));
-	//       } else {
-	//           pullEnemy(enemy, newPos); (:115)
-	//       }
-	//   }
-	//   chainsUsed = true;
-	//   return true; (:119-120)
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Guard::chain() is not implemented yet: it needs the Ballistica "
-		"trajectory (Guard.java:74-120), which is not ported (only the "
-		"collision constants exist, mechanics/Ballistica.h; target %d)",
-		target);
+	if (!Dungeon::level) {
+		// Java NPEs at Dungeon.level.pit; refuse instead.
+		spd::throwJavaException(
+			"NullPointerException",
+			"Guard::chain(): Dungeon.level is null (Guard.java:78)");
+	}
+	if (!chainPath.collisionPos.has_value() ||
+	    *chainPath.collisionPos != enemy->pos ||
+	    chainPath.path.size() < 2 ||
+	    Dungeon::level->pit[static_cast<size_t>(chainPath.path.get(1))]) {
+		return false;
+	}
+
+	// Java (:81-90): find the closest cell to the guard that is open for the
+	// target.
+	int newPos = -1;
+	for (const int32_t i : chainPath.subPath(1, chainPath.dist)) {
+		const size_t at = static_cast<size_t>(i);
+		if (!Dungeon::level->solid[at] &&
+		    actors::Actor::findChar(i) == nullptr &&
+		    (Dungeon::level->openSpace[at] ||
+		     !Char::hasProp(enemy, Char::Property::LARGE))) {
+			newPos = i;
+			break;
+		}
+	}
+
+	if (newPos == -1) {
+		return false;  // Java (:91-92)
+	}
+
+	// Java: final int newPosFinal = newPos; this.target = newPos; (:94-95)
+	this->target = newPos;
+
+	// Java: if (sprite.visible || enemy.sprite.visible) { ... Chains/Pushing
+	// ... } else { pullEnemy(enemy, newPos); } (:97-116)
+	if (sprite != nullptr || enemy->sprite != nullptr) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"Guard::chain(): the visible chain animation needs Chains, "
+			"Pushing, yell, Sample and CharSprite (Guard.java:97-114), which "
+			"the headless port does not have");
+	}
+	pullEnemy(enemy, newPos);
+
+	chainsUsed = true;
+	return true;  // Java (:119-120)
 }
 
 // Java: private void pullEnemy(Char enemy, int pullPos) (:123-135)
-// Only reachable from chain(), which refuses at Ballistica until that is
-// ported; the body is still kept faithful for when it lands.
+// Live from chain() now. The non-hero path is complete; the hero path is
+// guarded after interrupt() because Dungeon.observe()/GameScene.updateFog()
+// are unported.
 void Guard::pullEnemy(Char* enemy, int pullPos) {
 	if (enemy == nullptr) {
 		// Java NPEs at enemy.pos; refuse instead of dereferencing.

@@ -11,11 +11,11 @@
 // PORTED IN FULL: the instance initializer (:44-58), damageRoll (:60-63),
 // attackSkill (:65-68), drRoll (:70-73).
 //
-// GUARDED (unported dependencies, documented at each site in DM100.cpp):
-//   * the Ballistica trajectory -- Ballistica.h ports only the collision
-//     constants -- so canAttack's bolt-reach disjunct (:78) cannot be
-//     evaluated and doAttack's zap branch (:87-127) refuses instead of
-//     guessing whether the bolt reaches.
+// WIRED IN WAVE 20: Ballistica is ported (mechanics/Ballistica), so
+// canAttack's bolt-reach disjunct (:78) and doAttack's MAGIC_BOLT collision
+// test (:87-88) are evaluated exactly. The zap branch (:92-127) is ported up
+// to its unported sprite/VFX and hero-death tails, each documented and loudly
+// guarded in DM100.cpp.
 #pragma once
 
 #include <cstdint>
@@ -46,8 +46,7 @@ public:
 	int32_t drRoll() override;
 
 	// Java: @Override protected boolean canAttack(Char enemy) (:75-79).
-	// The bolt-reach disjunct needs the unported Ballistica trajectory; the
-	// port returns the melee answer (see DM100.cpp).
+	// super.canAttack(enemy) || the MAGIC_BOLT trajectory reaching enemy.pos.
 	bool canAttack(Char* enemy) override;
 
 	// Java: @Override protected boolean doAttack(Char enemy) (:84-128).
@@ -56,8 +55,9 @@ public:
 	// frozen base (Mob.h), so Mob::Hunting's static Mob::doAttack call cannot
 	// dispatch here; this hides it. Direct calls on a DM100 (and tests) bind
 	// here, exactly like Mob::fixTime's documented shadow of Actor::fixTime.
-	// Adjacent targets delegate to Mob::doAttack; the bolt branch refuses
-	// until Ballistica is ported.
+	// Adjacent targets and targets the bolt cannot reach delegate to
+	// Mob::doAttack; a reached target is zapped (see DM100.cpp for the
+	// unported sprite/VFX and hero-death tails).
 	bool doAttack(Char* enemy);
 
 private:
