@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`2ade69f` (2026-12-15), after Waves 5-27. The Playable Shell, the SDL2 PC
+`c833d02` (2026-12-15), after Waves 5-28. The Playable Shell, the SDL2 PC
 Desktop HAL, the hero starting loadout, the headless new-game flow, all five
 main dungeon region levels with their complete regular mob rosters, all five
 main dungeon bosses (`Goo`, `Tengu`, `DM300`, `DwarfKing`, `YogDzewa`), a full
@@ -11,17 +11,19 @@ miniboss units that unlock the next bosses, (Wave 25) the region
 `MobSpawner`, `Chasm`/`PitfallTrap`, and the
 `ScrollOfTeleportation`/`Bomb`/`Honeypot`/combat-wand batch, (Wave 26) the
 live level/trap wiring with bosses #3-#5 (`DM300`, `DwarfKing`, `YogDzewa`,
-`YogFist`) and their items, and (Wave 27) boss #2 `Tengu`, the final traps
+`YogFist`) and their items, (Wave 27) boss #2 `Tengu`, the final traps
 (completing `levels/traps/`), boss rewards and unique wands, and four more
 boss levels (`SewerBossLevel`, `CavesBossLevel`, `CityBossLevel`,
-`HallsBossLevel`) with the last levels are in place. Read this first when
-resuming work.
+`HallsBossLevel`), and (Wave 28) `PrisonBossLevel` (completing all five Boss
+Levels), 18 core buffs, all 10 specialized bombs, all 13 armor glyphs, all 8
+armor curses, all 10 weapon curses, and weapon enchantments batch A. Read
+this first when resuming work.
 
 ## Where things stand
 
-- **PC build and tests are green.** 202/202 ctest executables pass in
+- **PC build and tests are green.** 210/210 ctest executables pass in
   `windows-ninja` (`Debug`, ASan+UBSan, `--target spd_core spd_pc spd_tests -j8`
-  + `ctest -j8`, 54.34s). The `SPD_NO_EXCEPTIONS=ON` build (`-fno-exceptions
+  + `ctest -j8`, 81.80s). The `SPD_NO_EXCEPTIONS=ON` build (`-fno-exceptions
   -fno-rtti`) passes the verified subsets: Wave 21 10/10 at `6ac125d`, Wave 22
   9/9 at `3d76fbe` (`actors.wave22_blobs`, `levels.wave22_traps`,
   `buffs.utility_buffs`, `mobs.dm200`, `mobs.necromancer`, `mobs.elemental`,
@@ -43,24 +45,28 @@ resuming work.
   `mobs.yog_dzewa`, `mobs.yog_fist`), and Wave 27 8/8 at `2ade69f` (16.31s:
   `items.wave27_items`, `items.wave27_wands`, `levels.caves_boss_level`,
   `levels.city_boss_level`, `levels.halls_last_levels`,
-  `levels.sewer_boss_level`, `levels.wave27_traps`, `mobs.tengu`). `spd_pc`
+  `levels.sewer_boss_level`, `levels.wave27_traps`, `mobs.tengu`), and Wave 28
+  9/9 at `c833d02` (18.57s: `buffs.buff_classes`, `buffs.wave28_buffs_a`,
+  `buffs.wave28_buffs_b`, `items.armor_curses`, `items.armor_glyphs`,
+  `items.wave28_bombs`, `items.weapon_curses`, `items.weapon_ench_a`,
+  `levels.prison_boss_level`). `spd_pc`
   links `spd_game_main` and runs
   on the `pc_sdl2` HAL (SDL2 2.32.10 in `D:\temp\toolchain`).
 - **PC runtime smoke test passes.** `spd_pc.exe --selftest` exits 0
-  (`backend=pc_sdl2 display=480x320 band=320 fps=60 t=389ms`) and
+  (`backend=pc_sdl2 display=480x320 band=320 fps=60 t=1857ms`) and
   `spd_pc.exe --frames 2` exits 0.
 - **The RP2350 firmware is deliberately deprioritized.** The board has not been
   prototyped. `pico.yml` may be red; do not spend time on it unless asked.
   The C++ port is the deliverable.
 - The generated artifacts are all up to date (`--check` clean):
-  - class registry: 1103 restorable bundlable classes (438 by hand, 450 hand
+  - class registry: 1103 restorable bundlable classes (519 by hand, 531 hand
     names seen, 51 abstract skipped), 1 alias
-  - explicit source list: 380 core source files (`cmake/spd_sources.cmake`)
+  - explicit source list: 452 core source files (`cmake/spd_sources.cmake`)
   - messages data: 4996 English entries
-- The source-scanning static checks pass: `check_includes` (6082 quoted
-  includes, 16 allowlisted), `check_shadowing` (772 files),
+- The source-scanning static checks pass: `check_includes` (7056 quoted
+  includes, 16 allowlisted), `check_shadowing` (917 files),
   `check_alias_collision`, `check_no_rtti`, `check_unconstrained_ctor`, and
-  `check_hash_comments` across 987 C/C++ files.
+  `check_hash_comments` across 1140 C/C++ files.
 
 ## What is ported (headless core)
 
@@ -70,10 +76,10 @@ resuming work.
 | Utils | `Random`, `Graph`, `Signal`, `SparseArray`, `PathFinder`, `Rect`, `Point`, `BArray`, `Callback` |
 | Mechanics | `Ballistica` (Bresenham raycast), `ShadowCaster`, `ConeAOE` |
 | Actors | `Actor` scheduler, `Char` + combat/DOT/shield, `Mob` + Rat/Gnoll/Crab/Snake/Albino/Slime/Swarm/CausticSlime/Skeleton/DM100/DM200/DM201/Thief/Guard/Shaman (+`RedShaman`/`BlueShaman`/`PurpleShaman`)/Spinner/Bandit/Bat/Brute/ArmoredBrute/Monk (+`Senior`)/Warlock (+`Degrade`)/Ghoul/Golem/`Elemental` (`FireElemental`, `NewbornFireElemental`, `FrostElemental`, `ShockElemental`, `ChaosElemental`)/Wraith/Necromancer/SpectralNecromancer/Succubus/Scorpio (+`Acidic`)/Eye/RipperDemon/DemonSpawner/Goo/FetidRat/GnollTrickster/GreatCrab/RotLasher/RotHeart/`Statue` (+`ArmoredStatue`)/Mimic (+`GoldenMimic`/`CrystalMimic`)/`TormentedSpirit`/`Piranha` (+`PhantomPiranha`)/`Bee`/`Pylon`/`NPC` (+`Sheep`)/`MobSpawner`/`DM300` (+`DM300$FallingRockBuff`)/`DwarfKing` (+`DKBarrior`/`DKGhoul`/`DKGolem`/`DKMonk`/`DKWarlock`/`KingDamager`/`Summoning`)/`YogFist` (+`BurningFist`/`SoiledFist`/`RottingFist`/`RustedFist`/`BrightFist`/`DarkFist`)/`YogDzewa` (+`YogEye`/`YogRipper`/`YogScorpio`/`Larva`)/`Tengu` (+`BombAbility`/`BombItem`/`FireAbility`/`FireBlob`/`ShockerAbility`/`ShockerBlob`/`ShockerItem`), `Blob` base + 16 concrete blobs (`Fire`, `ToxicGas`, `ParalyticGas`, `Web`, `CorrosiveGas`, `ConfusionGas`, `Freezing`, `SmokeScreen`, `Electricity`, `StormCloud`, `StenchGas`, `Regrowth`, `Blizzard`, `Inferno`, `GooWarn`, `Foliage`), `Hero` core, `Belongings` skeleton |
-| Buffs | `Buff`/`FlavourBuff`/`CounterBuff` + ~52 concrete buffs (`docs/BUFFS.md` has the inventory) |
+| Buffs | `Buff`/`FlavourBuff`/`CounterBuff` + ~70 concrete buffs (`docs/BUFFS.md` has the inventory) |
 | Hero | `Talent` (160 constants + 32 nested classes), `ArmorAbility` base, `HeroAction`, `HeroClass`/`HeroSubClass`, `initHero()` for all six classes, `QuickSlot`, `SPDSettings` seam |
-| Items | `Item`, `Heap`, `EquipableItem`, `KindOfWeapon`, `Weapon`, `Armor`, `Plant`, `Potion`, `Scroll`, `Wand`, `Ring`, `Food`, `Gold`, `KindofMisc`, `Runestone`, `InventoryStone` + generated families, `Bag` + all four bag types, `Artifact`, `MissileWeapon`, wells (`WellWater`, `WaterOfHealth`, `WaterOfAwareness`), `ScrollOfTeleportation`, `Bomb` (+`Fuse`/`ConjuredBomb`/`DoubleBomb`), `Honeypot` (+`ShatteredPot`), combat wands (`WandOfBlastWave`, `WandOfLightning`, `WandOfFireblast`), `WandOfTransfusion`, `WandOfRegrowth` (+`Dewcatcher`/`Seedpod`/`Lotus`), `WandOfCorruption`, `WandOfLivingEarth` (+`RockArmor`/`EarthGuardian`), boss rewards/survival items `TengusMask`/`KingsCrown`/`Amulet`/`Ankh`/`Dewdrop`, quest items `GooBlob`/`MetalShard`, starting gear |
-| Levels | `Level`, `Dungeon`, `LevelTransition`, `Terrain`, `Challenges`, `Room` family, all painters, `Patch`, `Generator`, `RegularLevel`, builders, connection rooms, `EntranceRoom`, `SpecialRoom`, `SecretRoom`, `ShopRoom`, `SewerLevel`, `PrisonLevel`, `CavesLevel`, `CityLevel`, `HallsLevel`, `SewerBossLevel` (+`GooBossRoom`/`DiamondGooRoom`/`ThickPillarsGooRoom`/`ThinPillarsGooRoom`/`WalledGooRoom`/`SewerBossEntranceRoom`/`SewerBossExitRoom`), `CavesBossLevel` (+`PylonEnergy`), `CityBossLevel`, `HallsBossLevel`, `LastLevel`, `DeadEndLevel`, `LastShopLevel`, `Chasm` (+`Chasm::Falling`), `Door`, `Trap` base + 33 concrete traps (`AlarmTrap`, `GrippingTrap`, `OozeTrap`, `TeleportationTrap`, `WornDartTrap`, `PoisonDartTrap`, `ToxicTrap`, `BurningTrap`, `FlashingTrap`, `DisintegrationTrap`, `WeakeningTrap`, `BlazingTrap`, `ChillingTrap`, `FrostTrap`, `CorrosionTrap`, `ConfusionTrap`, `ShockingTrap`, `StormTrap`, `RockfallTrap`, `GrimTrap`, `WarpingTrap`, `SummoningTrap`, `CursingTrap`, `DisarmingTrap`, `GatewayTrap`, `GeyserTrap`, `ExplosiveTrap`, `FlockTrap`, `PitfallTrap`, `TenguDartTrap`, `DistortionTrap`, `GnollRockfallTrap`, `GuardianTrap`) |
+| Items | `Item`, `Heap`, `EquipableItem`, `KindOfWeapon`, `Weapon`, `Armor`, `Plant`, `Potion`, `Scroll`, `Wand`, `Ring`, `Food`, `Gold`, `KindofMisc`, `Runestone`, `InventoryStone` + generated families, `Bag` + all four bag types, `Artifact`, `MissileWeapon`, wells (`WellWater`, `WaterOfHealth`, `WaterOfAwareness`), `ScrollOfTeleportation`, `Bomb` (+`Fuse`/`ConjuredBomb`/`DoubleBomb`), `Honeypot` (+`ShatteredPot`), combat wands (`WandOfBlastWave`, `WandOfLightning`, `WandOfFireblast`), `WandOfTransfusion`, `WandOfRegrowth` (+`Dewcatcher`/`Seedpod`/`Lotus`), `WandOfCorruption`, `WandOfLivingEarth` (+`RockArmor`/`EarthGuardian`), boss rewards/survival items `TengusMask`/`KingsCrown`/`Amulet`/`Ankh`/`Dewdrop`, quest items `GooBlob`/`MetalShard`, starting gear, all 10 specialized bombs (`items/bombs/`), all 13 armor glyphs, all 8 armor curses, all 10 weapon curses, and weapon enchantments batch A |
+| Levels | `Level`, `Dungeon`, `LevelTransition`, `Terrain`, `Challenges`, `Room` family, all painters, `Patch`, `Generator`, `RegularLevel`, builders, connection rooms, `EntranceRoom`, `SpecialRoom`, `SecretRoom`, `ShopRoom`, `SewerLevel`, `PrisonLevel`, `CavesLevel`, `CityLevel`, `HallsLevel`, `SewerBossLevel` (+`GooBossRoom`/`DiamondGooRoom`/`ThickPillarsGooRoom`/`ThinPillarsGooRoom`/`WalledGooRoom`/`SewerBossEntranceRoom`/`SewerBossExitRoom`), `PrisonBossLevel`, `CavesBossLevel` (+`PylonEnergy`), `CityBossLevel`, `HallsBossLevel`, `LastLevel`, `DeadEndLevel`, `LastShopLevel`, `Chasm` (+`Chasm::Falling`), `Door`, `Trap` base + 33 concrete traps (`AlarmTrap`, `GrippingTrap`, `OozeTrap`, `TeleportationTrap`, `WornDartTrap`, `PoisonDartTrap`, `ToxicTrap`, `BurningTrap`, `FlashingTrap`, `DisintegrationTrap`, `WeakeningTrap`, `BlazingTrap`, `ChillingTrap`, `FrostTrap`, `CorrosionTrap`, `ConfusionTrap`, `ShockingTrap`, `StormTrap`, `RockfallTrap`, `GrimTrap`, `WarpingTrap`, `SummoningTrap`, `CursingTrap`, `DisarmingTrap`, `GatewayTrap`, `GeyserTrap`, `ExplosiveTrap`, `FlockTrap`, `PitfallTrap`, `TenguDartTrap`, `DistortionTrap`, `GnollRockfallTrap`, `GuardianTrap`) |
 | Text | `Messages` with baked `.properties` data and a language seam |
 | Video | noosa core (`Game`, `Scene`, `Group`, `Camera`, `Visual`, `Image`, `Texture`, `Bitmap`, `Color`, `Renderer`) and input framework |
 | PC desktop | `pc_sdl2` SDL2 HAL (`src/hal/pc_sdl2/sdl_hal.cpp`), `src/main_pc.cpp`, `cmake/spd_pc.cmake` (`spd_pc` -> `spd_game_main`) |
@@ -278,6 +284,45 @@ resuming work.
   `tests/levels/test_caves_boss_level.cpp`). Follow-up seams:
   `PrisonBossLevel`'s dotted lookup and `TengusMask`'s drop wiring wait on
   `PrisonBossLevel` / boss drops wiring.
+- **Wave 28 - all five Boss Levels, 18 core buffs, all bombs, all armor
+  glyphs/curses, all weapon curses, weapon enchantments A.**
+  **Integration:** `c833d02` finishes the Wave 28A/B integration (156 files
+  changed, 153 created, +23041/-405 lines across `73dd843..c833d02`).
+  **Wave 28A - `PrisonBossLevel`, core buffs and all bombs:**
+  `PrisonBossLevel` (`tests/levels/test_prison_boss_level.cpp`), completing
+  **all 5 Boss Levels** (`SewerBossLevel`, `PrisonBossLevel`, `CavesBossLevel`,
+  `CityBossLevel`, `HallsBossLevel`). Core Buffs Batch A (`actors/buffs/`):
+  `Hunger`, `Regeneration`, `WellFed`, `MindVision`, `MagicalSight`, `Drowsy`,
+  `MagicImmune`, `ScrollEmpower`, `TimeStasis` (+ `ui/BuffIndicator.h`
+  verbatim constants `HUNGER=5`, `STARVATION=6`, `COMBO=17`, `DROWSY=29`;
+  `tests/buffs/test_wave28_buffs_a.cpp`). Core Buffs Batch B:
+  `ArcaneArmor`, `Barkskin`, `HoldFast`, `FireImbue`, `FrostImbue`,
+  `ToxicImbue`, `ArtifactRecharge`, `GreaterHaste`, `EnhancedRings`
+  (`tests/buffs/test_wave28_buffs_b.cpp`). All 10 specialized bombs
+  (`items/bombs/`): `ArcaneBomb` (`$ArcaneBombFuse`), `Firebomb`,
+  `FlashBangBomb`, `FrostBomb`, `HolyBomb`, `Noisemaker` (`$NoisemakerFuse`),
+  `RegrowthBomb`, `ShrapnelBomb`, `SmokeBomb`, `WoollyBomb`
+  (`tests/items/test_wave28_bombs.cpp`), completing **100% of
+  `items/bombs/`**.
+  **Wave 28B - armor glyphs/curses and weapon curses/enchantments A:** all 13
+  armor glyphs (`items/armor/glyphs/`): `Affection`, `AntiMagic`, `Brimstone`,
+  `Camouflage`, `Entanglement`, `Flow` (`$FlowTracker`), `Obfuscation`,
+  `Potential`, `Repulsion`, `Stone`, `Swiftness`, `Thorns`, `Viscosity`
+  (`$DeferedDamage`, `$ViscosityTracker`; `tests/items/test_armor_glyphs.cpp`),
+  completing **100% of `items/armor/glyphs/`**; all 8 armor curses
+  (`items/armor/curses/`): `AntiEntropy`, `Bulk`, `Corrosion`, `Displacement`,
+  `Metabolism`, `Multiplicity`, `Overgrowth`, `Stench` (+
+  `GlyphCurseSupport.h`; `tests/items/test_armor_curses.cpp`), completing
+  **100% of `items/armor/curses/`**; all 10 weapon curses
+  (`items/weapon/curses/`): `Annoying`, `Dazzling`, `Displacing`, `Explosive`
+  (`$ExplosiveCurseBomb`), `Friendly`, `Polarized`, `Pressurized`,
+  `Sacrificial`, `Wayward` (`$WaywardBuff`), `Wondrous`
+  (`tests/items/test_weapon_curses.cpp`), completing **100% of
+  `items/weapon/curses/`**; and Weapon Enchantments Batch A
+  (`items/weapon/enchantments/`): `Blazing`, `Chilling`, `Elastic`,
+  `Eldritch`, `Grim` (`$GrimTracker`), `Lucky` (`$LuckProc`), `Projecting`,
+  `Shocking`, `Vampiric`, `Venomous`, `Vorpal` (`$VorpalTracker`) (+
+  `EnchantmentProc.{h,cpp}`; `tests/items/test_weapon_ench_a.cpp`).
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 today). The Wave 18 batch generated
   22 classes - 7 missiles, 8 exotic potions, 7 exotic scrolls - with 3 new
@@ -309,9 +354,9 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   ported (`Dungeon::newGame()` + `TitleScene` PLAY), but the in-game loop is
   still the `GameScene` skeleton.
 - **Remaining content classes**: registry stubs among the 1103 restorable
-  classes (438 are hand-registered) - most items (remaining artifacts,
-  brews/elixirs, remaining missiles, remaining runestones, most
-  wands/rings/trinkets), the remaining boss level (`PrisonBossLevel`), the
+  classes (519 are hand-registered) - most items (remaining artifacts,
+  brews/elixirs, potions/scrolls, remaining missiles, remaining runestones,
+  most wands/rings/trinkets, the remaining 6 weapon enchantments), the
   remaining quest minibosses/special mobs, blobs and level features
   (`SacrificialFire`, `VaultFlameTraps`, `Alchemy`), most
   standard/special/secret room variants, both `Hero`'s and `Mob`'s full
@@ -411,15 +456,15 @@ After adding sources or registering classes, regenerate (never hand-edit):
 
 ## Suggested next steps
 
-1. **Wave 28** - `PrisonBossLevel` (completing all five Boss Levels), 18 core
-   buffs (`Hunger`/`Regeneration`/`WellFed`/`MindVision`/imbues/defense), all
-   10 remaining `items/bombs/*`, all 13 `armor/glyphs/*`, all 8
-   `armor/curses/*`, all 10 `weapon/curses/*`, and `weapon/enchantments/*`
-   batch A.
-2. **Beyond Wave 28** - remaining weapon enchantments + generated wands
-   (`Corrosion`/`Disintegration`/`Frost`/`PrismaticLight`/`Warding`/
-   `CursedWand`), potions & scrolls (`InventoryScroll`), quest/artifacts/NPCs,
-   and boss drop / game-loop wiring.
+1. **Wave 29** - the remaining 6 weapon enchantments (`Blocking`, `Blooming`,
+   `Corrupting`, `Crystal`, `Kinetic`, `Unstable`), the remaining 5 wands
+   (`Corrosion`, `Disintegration`, `Frost`, `PrismaticLight`, `Warding` +
+   `CursedWand`), and all 11 `items/potions/*` + the remaining
+   `items/scrolls/*` (`InventoryScroll`, `ScrollOfLullaby`, `Rage`,
+   `Recharging`, `Retribution`, `Terror`, `Transmutation`).
+2. **Beyond Wave 29** - remaining buffs, artifacts, NPCs, quest/mining levels
+   (`MiningLevel`/`VaultLevel`), boss drops and weapon/armor enchantment
+   runtime wiring, and the playable UI/game loop.
 3. **Full HUD/sprite rendering layer** - sprites, particles, and gameplay HUD
    panes (see the not-ported list above).
 
