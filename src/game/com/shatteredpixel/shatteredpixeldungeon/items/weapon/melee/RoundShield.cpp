@@ -1,0 +1,153 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.weapon.
+// melee.RoundShield (SPN v4.0.3), implementation. RoundShield.h owns the
+// scope.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/RoundShield.h"
+
+#include <cstring>
+#include <string>
+
+#include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+namespace weapon {
+namespace melee {
+
+namespace {
+
+const char* const kName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield";
+
+}  // namespace
+
+// Java (:38-44). image_ and hitSound are unported asset ids (see
+// RoundShield.h).
+RoundShield::RoundShield() {
+	hitSoundPitch = 1.0f;
+	tier = 3;
+}
+
+// Java (:46-50): 12 base, down from 20; +2 per level, down from +4.
+int RoundShield::max(int32_t lvl) {
+	return spd::Math::round(3.0f * (tier + 1)) + lvl * (tier - 1);
+}
+
+// Java (:52-55).
+int RoundShield::defenseFactor(actors::Char* owner) {
+	(void)owner;
+	return DRMax();
+}
+
+// Java (:57-59).
+int RoundShield::DRMax() {
+	return DRMax(buffedLvl());
+}
+
+// Java (:61-64): 4 extra defence, plus 1 per level.
+int RoundShield::DRMax(int32_t lvl) {
+	return 4 + lvl;
+}
+
+// Java (:66-72).
+spd::String RoundShield::statsInfo() {
+	if (isIdentified()) {
+		return messages::Messages::get(messageClass(), "stats_desc",
+		                               4 + buffedLvl());
+	}
+	return messages::Messages::get(messageClass(), "typical_stats_desc", 4);
+}
+
+// Java (:74-77).
+void RoundShield::duelistAbility(actors::hero::Hero* hero, int32_t target) {
+	(void)target;
+	RoundShield::guardAbility(hero, 5 + buffedLvl(), *this);
+}
+
+// Java (:79-86).
+spd::String RoundShield::abilityInfo() {
+	if (levelKnown) {
+		return messages::Messages::get(messageClass(), "ability_desc",
+		                               5 + buffedLvl());
+	}
+	return messages::Messages::get(messageClass(), "typical_ability_desc", 5);
+}
+
+// Java (:88-91): Integer.toString(5 + level).
+spd::String RoundShield::upgradeAbilityStat(int32_t level) {
+	return spd::String(std::to_string(5 + level));
+}
+
+// Java (:93-99).
+void RoundShield::guardAbility(actors::hero::Hero* hero, int32_t duration,
+                               MeleeWeapon& wep) {
+	(void)hero;
+	(void)duration;
+	(void)wep;
+	unportedMethod("RoundShield::guardAbility",
+	               "GuardTracker buff, Hero sprite and MeleeWeapon::"
+	               "beforeAbilityUsed/afterAbilityUsed");
+}
+
+// ---------------------------------------------------------------------------
+// -fno-rtti / Messages seams.
+// ---------------------------------------------------------------------------
+
+const char* RoundShield::javaClassName() const {
+	return kName;
+}
+
+const messages::MessageClass* RoundShield::staticMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                  nullptr};
+	static const messages::MessageClass kItemClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.Item", &kObjectClass};
+	static const messages::MessageClass kEquipableClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem",
+		&kItemClass};
+	static const messages::MessageClass kKindOfWeaponClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon",
+		&kEquipableClass};
+	static const messages::MessageClass kWeaponClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon",
+		&kKindOfWeaponClass};
+	static const messages::MessageClass kMeleeWeaponClass{
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+		"MeleeWeapon",
+		&kWeaponClass};
+	static const messages::MessageClass kRoundShieldClass{
+		kName, &kMeleeWeaponClass};
+	return &kRoundShieldClass;
+}
+
+const messages::MessageClass* RoundShield::messageClass() const {
+	return staticMessageClass();
+}
+
+bool RoundShield::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kName) == 0 ||
+	       MeleeWeapon::isInstanceOf(javaClassName);
+}
+
+// The registry drops its unportedClass() stub for this name when this
+// registration exists (tools/gen_class_registry.py).
+namespace {
+
+const bool kRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield",
+	RoundShield);
+
+}  // namespace
+
+}  // namespace melee
+}  // namespace weapon
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
