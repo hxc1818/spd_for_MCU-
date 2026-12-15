@@ -1,0 +1,109 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.weapon.
+// missiles.darts.ShockingDart (SPN v4.0.3), implementation. ShockingDart.h
+// owns the port's scope.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/ShockingDart.h"
+
+#include <cstring>
+
+#include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/Random.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+namespace weapon {
+namespace missiles {
+namespace darts {
+
+namespace {
+
+const char* const kName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts."
+	"ShockingDart";
+const char* const kElectricity =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity";
+
+}  // namespace
+
+// Java (:43-61).
+int ShockingDart::proc(actors::Char* attacker, actors::Char* defender,
+                       int damage) {
+	if (attacker == nullptr || defender == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"ShockingDart::proc: attacker/defender is null (Java NPE'd at "
+			"ShockingDart.java:47)");
+	}
+
+	// when processing charged shot, only shock enemies
+	if (!processingChargedShot ||
+	    attacker->alignment != defender->alignment) {
+		defender->damage(
+			watabou::utils::Random::NormalIntRange(
+				5 + Dungeon::scalingDepth() / 4,
+				10 + Dungeon::scalingDepth() / 4),
+			actors::Char::DamageSource(kElectricity));
+
+		// Java draws a Lightning arc over the defender's sprite and plays
+		// the LIGHTNING sound. Both are unported; the sprite is null in
+		// the headless port, which is exactly Java's `s != null` guard.
+		if (defender->sprite != nullptr) {
+			spd::throwJavaException(
+				"UnsupportedOperationException",
+				"ShockingDart::proc: the lightning VFX needs CharSprite, "
+				"Lightning and Sample, which are not ported");
+		}
+	}
+
+	return TippedDart::proc(attacker, defender, damage);
+}
+
+// ---------------------------------------------------------------------------
+// -fno-rtti / Messages seams.
+// ---------------------------------------------------------------------------
+
+const char* ShockingDart::javaClassName() const {
+	return kName;
+}
+
+const messages::MessageClass* ShockingDart::staticMessageClass() {
+	static const messages::MessageClass kShockingDartClass{
+		kName, TippedDart::staticMessageClass()};
+	return &kShockingDartClass;
+}
+
+const messages::MessageClass* ShockingDart::messageClass() const {
+	return staticMessageClass();
+}
+
+bool ShockingDart::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kName) == 0 ||
+	       TippedDart::isInstanceOf(javaClassName);
+}
+
+// The registry drops its unportedClass() stub for this name when this
+// registration exists (tools/gen_class_registry.py).
+namespace {
+
+const bool kRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts."
+	"ShockingDart",
+	ShockingDart);
+
+}  // namespace
+
+}  // namespace darts
+}  // namespace missiles
+}  // namespace weapon
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
