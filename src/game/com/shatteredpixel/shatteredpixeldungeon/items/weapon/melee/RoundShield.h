@@ -1,0 +1,83 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.weapon.
+// melee.RoundShield (SPN v4.0.3), HEADLESS CORE.
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/
+//   melee/RoundShield.java (143 lines)
+//
+// PORTED: the tier-3 instance data, max(int), defenseFactor()/DRMax(),
+// statsInfo() over the real Messages data, abilityInfo()/
+// upgradeAbilityStat(), and the class identity.
+//
+// LOUD STUB: duelistAbility() delegates to guardAbility(), whose body needs
+// the nested GuardTracker FlavourBuff, the Hero sprite and
+// MeleeWeapon::beforeAbilityUsed/afterAbilityUsed. The nested GuardTracker buff
+// is NOT ported (its BuffIndicator icon/tint are UI constants); the registry
+// keeps its stub.
+
+#pragma once
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace items {
+namespace weapon {
+namespace melee {
+
+class RoundShield : public MeleeWeapon {
+public:
+	const char* javaClassName() const override;
+public:
+	// Java (:38-44): the instance initializer.
+	RoundShield();
+
+	// Java (:46-50). The using-declaration restores MeleeWeapon::max() next
+	// to this max(int) (C++ hides base overloads by name).
+	using MeleeWeapon::max;
+	int max(int32_t lvl) override;
+
+	// Java (:52-55).
+	int defenseFactor(actors::Char* owner) override;
+
+	// Java (:57-59).
+	int DRMax();
+	// Java (:61-64): 4 extra defence, plus 1 per level.
+	int DRMax(int32_t lvl);
+
+	// Java (:66-72).
+	spd::String statsInfo() override;
+
+	// Java (:79-86).
+	spd::String abilityInfo() override;
+
+	// Java (:88-91).
+	spd::String upgradeAbilityStat(int32_t level) override;
+
+	// Java (:93-99). LOUD STUB: GuardTracker, Hero sprite and the ability
+	// hooks are unported.
+	static void guardAbility(actors::hero::Hero* hero, int32_t duration,
+	                         MeleeWeapon& wep);
+
+protected:
+	// Java (:74-77).
+	void duelistAbility(actors::hero::Hero* hero, int32_t target) override;
+
+public:
+	// -fno-rtti seams (see Item.h).
+	static const messages::MessageClass* staticMessageClass();
+	const messages::MessageClass* messageClass() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+};
+
+}  // namespace melee
+}  // namespace weapon
+}  // namespace items
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
