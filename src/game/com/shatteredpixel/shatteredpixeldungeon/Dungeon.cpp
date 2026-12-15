@@ -1125,7 +1125,22 @@ void Dungeon::preview() {
 // observe (:897-1022) -- LOUD STUBS
 // ---------------------------------------------------------------------------
 
+namespace {
+
+// TEST SEAM: see Dungeon.h. nullptr keeps the loud stub below.
+Dungeon::ObserveHook g_observeHook = nullptr;
+
+}  // namespace
+
+void Dungeon::setObserveHookForTest(ObserveHook hook) {
+	g_observeHook = hook;
+}
+
 void Dungeon::observe() {
+	if (g_observeHook != nullptr) {
+		g_observeHook();
+		return;
+	}
 	unportedMethod("Dungeon::observe", "Hero and Talent::FARSIGHT");
 }
 

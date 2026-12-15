@@ -421,6 +421,13 @@ public:
 	// GameScene and the mob/effect sight family.
 	static void observe();
 	static void observe(int dist);
+
+	// TEST SEAM: observe() is a loud stub in this build, so a caller that
+	// must run it (Light::attachTo/detach) cannot be exercised end to end.
+	// Tests install a recording no-op here; nullptr (the default) restores
+	// the stub. The same pattern as setHeroCharProvider().
+	typedef void (*ObserveHook)();
+	static void setObserveHookForTest(ObserveHook hook);
 };
 
 }  // namespace shatteredpixeldungeon

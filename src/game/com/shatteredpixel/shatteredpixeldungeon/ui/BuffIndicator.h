@@ -109,6 +109,10 @@ public:
 	static constexpr int32_t HEART = 21;        // Charm
 	static constexpr int32_t MAGIC_SLEEP = 30;  // MagicalSleep
 	// Dread draws TERROR (10), Java's own icon choice (Dread.java:104).
+
+	// The sight/movement batch's readers.
+	static constexpr int32_t LEVITATION = 1;  // Levitation
+	static constexpr int32_t LIGHT = 22;      // Light
 };
 
 }  // namespace ui
