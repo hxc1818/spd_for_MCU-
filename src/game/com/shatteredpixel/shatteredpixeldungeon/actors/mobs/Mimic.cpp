@@ -13,6 +13,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalMimic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GoldenMimic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
@@ -533,16 +535,27 @@ spd::Ref<Mimic> Mimic::spawnAt(
 	int pos, const char* mimicType, bool useDecks,
 	std::initializer_list<spd::Ref<items::Item>> spawnItems) {
 	spd::Ref<Mimic> m;
-	if (mimicType != nullptr && std::strcmp(mimicType, kName) != 0) {
-		// Java (:307-316) picks GoldenMimic/CrystalMimic/EbonyMimic, or
-		// Reflection.newInstance for any other Mimic subclass. None of the
-		// subclasses is ported.
+	if (mimicType == nullptr ||
+	    std::strcmp(mimicType, kName) == 0) {
+		m = spd::makeRef<Mimic>();
+	} else if (std::strcmp(
+	               mimicType,
+	               "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	               "GoldenMimic") == 0) {
+		m = spd::makeRef<GoldenMimic>();
+	} else if (std::strcmp(
+	               mimicType,
+	               "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	               "CrystalMimic") == 0) {
+		m = spd::makeRef<CrystalMimic>();
+	} else {
+		// Java (:311-316): EbonyMimic, or Reflection.newInstance for any
+		// other Mimic subclass. Neither is ported.
 		unportedMethod(
 			"Mimic::spawnAt()",
-			"a Mimic subclass other than Mimic (GoldenMimic, CrystalMimic, "
-			"EbonyMimic or Reflection.newInstance, Mimic.java:307-316)");
+			"a Mimic subclass other than Mimic, GoldenMimic or CrystalMimic "
+			"(EbonyMimic or Reflection.newInstance, Mimic.java:311-316)");
 	}
-	m = spd::makeRef<Mimic>();
 
 	// Java: m.items = new ArrayList<>(Arrays.asList(items));
 	m->items_.emplace();

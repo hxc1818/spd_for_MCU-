@@ -38,7 +38,8 @@
 //   * die-with-items   -- the stored items reach Dungeon.level.drop(), a loud
 //                         stub in this build;
 //   * reveal-in-fov    -- stopHiding()'s GLog/Speck/Sample announcement;
-//   * spawn-golden     -- GoldenMimic/CrystalMimic/EbonyMimic are unported;
+//   * spawn-ebony     -- EbonyMimic is still unported (GoldenMimic and
+//                         CrystalMimic are ported now);
 //   * interact-non-hero-- Char::interact is unported.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
@@ -93,8 +94,6 @@ using testmobs::TestLevel;
 
 const char* const kMimicName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic";
-const char* const kGoldenMimicName =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GoldenMimic";
 const char* const kGoldName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.Gold";
 
@@ -688,9 +687,14 @@ void caseRevealInFov() {
 	mimic->stopHiding();  // GLog/Speck/Sample announcement
 }
 
-void caseSpawnGolden() {
+void caseSpawnEbony() {
 	resetWorld();
-	mobs::Mimic::spawnAt(40, kGoldenMimicName, {});
+	// EbonyMimic is the remaining unported Mimic subclass (GoldenMimic and
+	// CrystalMimic are ported in this wave).
+	mobs::Mimic::spawnAt(
+		40,
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.EbonyMimic",
+		{});
 }
 
 void caseInteractNonHero() {
@@ -709,7 +713,7 @@ struct Case {
 const Case kCases[] = {
 	{"die-with-items", caseDieWithItems},
 	{"reveal-in-fov", caseRevealInFov},
-	{"spawn-golden", caseSpawnGolden},
+	{"spawn-ebony", caseSpawnEbony},
 	{"interact-non-hero", caseInteractNonHero},
 };
 
