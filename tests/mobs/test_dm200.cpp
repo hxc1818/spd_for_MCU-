@@ -18,11 +18,12 @@
 //  7. The vent_cooldown save key round-trips and act() decrements it.
 //  8. canVent(): false while venting cools down, true across an open floor,
 //     false when the target is sealed off.
-//  9. The vent itself: on a 101x1 open floor the Int(100/distance) roll is
-//     Int(1) == 0, so DM200::Hunting zaps deterministically. The ToxicGas blob
-//     is seeded along the whole Ballistica path (20 per cell) plus 100 at the
-//     collision cell, and ventCooldown becomes 30. onZapComplete() does the
-//     same and calls next().
+//  9. The vent itself: on a 103x3 open floor with both ends on the interior
+//     row, distance == 100 and the Int(100/distance) roll is Int(1) == 0, so
+//     DM200::Hunting zaps deterministically. The ToxicGas blob is seeded along
+//     the whole Ballistica path (20 per cell) plus 100 at the collision cell,
+//     and ventCooldown becomes 30. onZapComplete() does the same and calls
+//     next().
 // 10. DM201's initializer (:37-45): HP = HT = 120, IMMOVABLE inherited on top
 //     of DM200's INORGANIC + LARGE, DM201Sprite, its own HUNTING, and the
 //     inherited DM200 stats it does not touch.
@@ -387,8 +388,12 @@ void testDM200VentCooldownSaveAndAct() {
 	}
 
 	{
-		const auto level = openLevel();
+		// A 21x21 floor keeps an interior source's 8-cell field of view inside
+		// the map. On a smaller map ShadowCaster scans past the edge and clears
+		// the field of view (Java catches the exception and does the same).
+		const auto level = openLevel(21, 21);
 		const auto dm = spd::makeRef<mobs::DM200>();
+		dm->pos = 10 + 10 * 21;
 		dm->fieldOfView.assign(static_cast<size_t>(level->length()), 0);
 		dm->ventCooldown = 5;
 		dm->act();
@@ -403,7 +408,9 @@ void testDM200VentCooldownSaveAndAct() {
 void testDM200CanVent() {
 	const auto level = openLevel();
 	const auto dm = spd::makeRef<mobs::DM200>();
-	dm->pos = 0;
+	// (1,1) is interior. buildFlagMaps() makes the perimeter solid, so a
+	// border source is unreachable by the distance flood and canVent is false.
+	dm->pos = 1 + 1 * 8;
 
 	dm->ventCooldown = 0;
 	check(dm->canVent(27), "canVent true across an open floor");
@@ -435,10 +442,18 @@ void testDM200CanVent() {
 // 9. DM200 vent through Hunting + onZapComplete
 // ---------------------------------------------------------------------------
 
-// A 101x1 open floor makes distance == 100 and Int(100/100) == Int(1) == 0,
-// so the vent branch is deterministic without a luck-based seed.
+// A 103x3 open floor with the source and target on the interior row (y = 1),
+// 100 cells apart. distance == 100, so Int(100/100) == Int(1) == 0 and the vent
+// branch is deterministic without a luck-based seed. The source and target must
+// be interior: Level::insideMap() excludes the top/bottom rows and the left and
+// right columns, and Ballistica's walk stops at the first cell outside it (a
+// 1-row map has no interior at all, so the walk never starts).
+constexpr int kVentWidth = 103;
+constexpr int kVentSource = 1 * kVentWidth + 1;    // (1,1)
+constexpr int kVentTarget = 1 * kVentWidth + 101;  // (101,1), 100 cells away
+
 spd::Ref<TestLevel> ventWorld() {
-	const auto level = openLevel(101, 1);
+	const auto level = openLevel(kVentWidth, 3);
 	return level;
 }
 
@@ -453,19 +468,19 @@ void checkVentGas(const spd::Ref<TestLevel>& level) {
 
 	// 101 path cells * 20 + 100 at the collision cell (the target).
 	checkEq(gas->volume, 2120, "the gas volume is the full path + target");
-	checkEq(gas->cur[0], 20, "the source cell holds 20");
-	checkEq(gas->cur[50], 20, "a mid-path cell holds 20");
-	checkEq(gas->cur[100], 120, "the collision cell holds 20 + 100");
+	checkEq(gas->cur[kVentSource], 20, "the source cell holds 20");
+	checkEq(gas->cur[kVentSource + 50], 20, "a mid-path cell holds 20");
+	checkEq(gas->cur[kVentTarget], 120, "the collision cell holds 20 + 100");
 }
 
 void testDM200Vent() {
 	{
 		const auto level = ventWorld();
 		const auto dm = spd::makeRef<mobs::DM200>();
-		dm->pos = 0;
+		dm->pos = kVentSource;
 		dm->ventCooldown = 0;
 		const auto enemy = spd::makeRef<TestEnemy>();
-		enemy->pos = 100;
+		enemy->pos = kVentTarget;
 		dm->enemy = enemy.get();
 
 		auto* const hunting =
@@ -474,7 +489,7 @@ void testDM200Vent() {
 
 		check(result, "the vent turn returns true");
 		checkEq(dm->ventCooldown, 30, "zap sets ventCooldown to 30");
-		checkEq(dm->target, 100, "Hunting recorded the target");
+		checkEq(dm->target, kVentTarget, "Hunting recorded the target");
 		check(dm->enemySeen, "Hunting marked the enemy as seen");
 		checkVentGas(level);
 	}
@@ -482,10 +497,10 @@ void testDM200Vent() {
 	{
 		const auto level = ventWorld();
 		const auto dm = spd::makeRef<mobs::DM200>();
-		dm->pos = 0;
+		dm->pos = kVentSource;
 		dm->ventCooldown = 0;
 		const auto enemy = spd::makeRef<TestEnemy>();
-		enemy->pos = 100;
+		enemy->pos = kVentTarget;
 		dm->enemy = enemy.get();
 
 		dm->onZapComplete();
