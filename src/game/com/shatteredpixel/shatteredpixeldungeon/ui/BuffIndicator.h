@@ -113,6 +113,10 @@ public:
 	// The sight/movement batch's readers.
 	static constexpr int32_t LEVITATION = 1;  // Levitation
 	static constexpr int32_t LIGHT = 22;      // Light
+
+	// The stealth/amok batch's readers.
+	static constexpr int32_t AMOK = 9;     // Amok
+	static constexpr int32_t SHADOWS = 13;  // Shadows
 };
 
 }  // namespace ui
