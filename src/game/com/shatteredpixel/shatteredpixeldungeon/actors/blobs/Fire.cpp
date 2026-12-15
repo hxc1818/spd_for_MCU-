@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Freezing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -28,10 +29,21 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire";
-// Freezing is unported, but evolve() only needs the Blob surface from it, so
+// Freezing IS ported, but evolve() only needs the Blob surface from it, so
 // the interaction is looked up by this exact registry name (see Fire.h).
 const char* const kFreezingName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Freezing";
+
+// Freezing is named here only as a string, so this TU would otherwise
+// reference no out-of-line Freezing symbol. A static library then drops
+// Freezing.cpp.obj and its SPD_REGISTER_CLASS initializer never runs, which is
+// exactly the ClassNotFoundException the registry lookup throws. This
+// never-called thunk supplies the missing reference: constructing a Freezing
+// names Freezing::Freezing(). The volatile read in evolve() stops the
+// optimiser from discarding it -- GrippingTrap's kLinkCripple pattern.
+spd::Ref<Freezing> (*volatile const kLinkFreezing)() = []() {
+	return spd::makeRef<Freezing>();
+};
 
 // Java dereferences Dungeon.level directly (NPE when null). The port keeps
 // that failure loud instead of dereferencing a null Ref -- the same helper
@@ -103,12 +115,14 @@ void Fire::evolve() {
 	// Java: Freezing freeze = (Freezing)Dungeon.level.blobs.get(
 	// Freezing.class); -- the cast is unnecessary in the port: every entry
 	// of level.blobs is a Blob, and the base surface (volume/cur/clear) is
-	// all evolve() uses. Freezing being unported only means no instance can
-	// exist yet; a registered one is handled exactly like Java's.
+	// all evolve() uses.
 	spd::Ref<Blob> freeze;
 	if (const spd::Class* const freezingClass = spd::findClass(kFreezingName)) {
 		freeze = level.blobs.get(freezingClass);
 	}
+
+	// Linker anchor, not a call: see kLinkFreezing.
+	(void)kLinkFreezing;
 
 	bool observe = false;
 

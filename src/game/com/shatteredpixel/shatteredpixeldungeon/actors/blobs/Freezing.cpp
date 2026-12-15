@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Fire.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Chill.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Frost.h"
@@ -91,14 +92,17 @@ bool boolAt(const watabou::utils::BoolArray& a, int32_t i, const char* where) {
 	return a[static_cast<size_t>(i)] != 0;
 }
 
-// Chill and Frost are reached through Buff::affect/prolong templates and the
-// registry, and named here only as strings plus compile-time constants. A
-// static library would drop Chill.cpp.obj / Frost.cpp.obj (and their
-// SPD_REGISTER_CLASS initializers) unless some TU references one of their
-// symbols; these never-called thunks supply the missing references:
-// constructing one names its constructor. The volatile reads in freeze()
-// stop the optimiser from discarding them -- GrippingTrap's kLinkCripple
-// pattern.
+// Fire, Chill and Frost are reached through the registry and Buff::affect/
+// prolong templates, and named here only as strings plus compile-time
+// constants. A static library would drop Fire.cpp.obj / Chill.cpp.obj /
+// Frost.cpp.obj (and their SPD_REGISTER_CLASS initializers) unless some TU
+// references one of their symbols; these never-called thunks supply the
+// missing references: constructing one names its constructor. The volatile
+// reads below stop the optimiser from discarding them -- GrippingTrap's
+// kLinkCripple pattern.
+spd::Ref<Fire> (*volatile const kLinkFire)() = []() {
+	return spd::makeRef<Fire>();
+};
 spd::Ref<buffs::Chill> (*volatile const kLinkChill)() = []() {
 	return spd::makeRef<buffs::Chill>();
 };
@@ -133,6 +137,9 @@ void Freezing::evolve() {
 	if (const spd::Class* const fireClass = spd::findClass(kFireName)) {
 		fire = level.blobs.get(fireClass);
 	}
+
+	// Linker anchor, not a call: see kLinkFire.
+	(void)kLinkFire;
 
 	for (int32_t i = area.left - 1; i <= area.right; i++) {
 		for (int32_t j = area.top - 1; j <= area.bottom; j++) {
@@ -232,6 +239,9 @@ bool Freezing::affect(int32_t cell) {
 			fire->clear(cell);
 		}
 	}
+
+	// Linker anchor, not a call: see kLinkFire.
+	(void)kLinkFire;
 
 	if (const spd::Class* const eternalFireClass =
 	        spd::findClass(kEternalFireName)) {
