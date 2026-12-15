@@ -59,8 +59,12 @@ const bool kAliasRegistered = []() {
 // Registered by hand in C++ (SPD_REGISTER_CLASS /
 // registerClassWithFactory), so no stub is emitted here:
 //     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob
+//     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ConfusionGas
+//     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.CorrosiveGas
 //     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire
+//     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Freezing
 //     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ParalyticGas
+//     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SmokeScreen
 //     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas
 //     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Web
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Adrenaline
@@ -356,16 +360,6 @@ const bool kRegistered_0002 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blizzard",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blizzard"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ConfusionGas (ConfusionGas.java:33)
-const bool kRegistered_0004 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ConfusionGas",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ConfusionGas"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.blobs.CorrosiveGas (CorrosiveGas.java:34)
-const bool kRegistered_0005 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.CorrosiveGas",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.blobs.CorrosiveGas"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity (Electricity.java:40)
 const bool kRegistered_0006 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity",
@@ -375,11 +369,6 @@ const bool kRegistered_0006 = spd::registerClassWithFactory(
 const bool kRegistered_0008 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Foliage",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Foliage"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Freezing (Freezing.java:37)
-const bool kRegistered_0009 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Freezing",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Freezing"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.blobs.GooWarn (GooWarn.java:30)
 const bool kRegistered_0010 = spd::registerClassWithFactory(
@@ -405,11 +394,6 @@ const bool kRegistered_0014 = spd::registerClassWithFactory(
 const bool kRegistered_0015 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SacrificialFire$Marked",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SacrificialFire$Marked"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SmokeScreen (SmokeScreen.java:28)
-const bool kRegistered_0016 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SmokeScreen",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SmokeScreen"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.blobs.StenchGas (StenchGas.java:36)
 const bool kRegistered_0017 = spd::registerClassWithFactory(
