@@ -18,6 +18,7 @@
 //   ROOTS       11  (Roots)
 //   TERROR      10  (Terror)            INVISIBLE   12  (Invisibility)
 //   WEAKNESS    14  (Weakness)          FROST       15  (Chill)
+//   BLINDNESS   16  (Blindness)
 //   FURY        18  (Fury)              CRIPPLE     23  (Cripple)
 //   FORESIGHT   32  (Foresight)         VERTIGO     33  (Vertigo)
 //   RECHARGING  34  (Recharging)        LOCKED_FLOOR 35 (LockedFloor)
@@ -63,6 +64,7 @@ public:
 	static constexpr int32_t INVISIBLE = 12;
 	static constexpr int32_t WEAKNESS = 14;
 	static constexpr int32_t FROST = 15;
+	static constexpr int32_t BLINDNESS = 16;
 	static constexpr int32_t FURY = 18;
 	static constexpr int32_t CRIPPLE = 23;
 	static constexpr int32_t FORESIGHT = 32;
