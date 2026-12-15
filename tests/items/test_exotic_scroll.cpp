@@ -37,6 +37,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRemoveCurse.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfUpgrade.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ExoticScroll.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/generated_exotic_scrolls.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/generated_scrolls.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
@@ -444,8 +445,9 @@ int main(int argc, char** argv) {
     // spd_core is a STATIC library: a TU that only registers classes at
     // static-init time is dropped unless something references it. These
     // anchors pull in every ported regular scroll the maps name (the
-    // generated TU registers Lullaby/Rage/Retribution/Terror together); the
-    // unported regulars are stubs in the always-linked generated registry.
+    // generated TU registers Lullaby/Rage/Retribution/Terror together), plus
+    // the generated exotic TU (its 7 mechanical exotics register together);
+    // the rest are stubs in the always-linked generated registry.
     {
         scrolls::ScrollOfUpgrade upgradeAnchor;
         scrolls::ScrollOfIdentify identifyAnchor;
@@ -453,12 +455,14 @@ int main(int argc, char** argv) {
         scrolls::ScrollOfMirrorImage mirrorImageAnchor;
         scrolls::ScrollOfRemoveCurse removeCurseAnchor;
         scrolls::ScrollOfLullaby lullabyAnchor;
+        exotic::ScrollOfAntiMagic exoticAnchor;
         (void)upgradeAnchor;
         (void)identifyAnchor;
         (void)magicMappingAnchor;
         (void)mirrorImageAnchor;
         (void)removeCurseAnchor;
         (void)lullabyAnchor;
+        (void)exoticAnchor;
     }
 
     testIdentity();

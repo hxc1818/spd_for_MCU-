@@ -17,32 +17,26 @@
 # "skip" otherwise; the reason is the converter's own refusal text, so
 # the report and the CLI agree.
 # Regenerate: python tools/gen_items.py --src <java tree> --report
-summary	items	classes=366	generated=43	hand=24	skipped=299	nested_generated=8
+summary	items	classes=366	generated=65	hand=46	skipped=255	nested_generated=8
 reason	items	19	nested type Recipe is not mechanical: field inputs has no known C++ counterpart
 reason	items	17	static field BLACK is not a constant
-reason	items	16	abstract base class
 reason	items	15	unique override upgradeEnergyCost()
-reason	items	10	field baseUses has no known C++ counterpart
-reason	items	8	superclass com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion is not ported
-reason	items	8	unique override proc()
+reason	items	14	abstract base class
 reason	items	7	nested type Recipe is not mechanical: unique override testIngredients()
-reason	items	7	superclass com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll is not ported
 reason	items	6	field defaultAction has no known C++ counterpart
 reason	items	6	superclass com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor is not ported
+reason	items	6	superclass com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart is not ported
 reason	items	6	unique override activate()
+reason	items	6	unique override damageRoll()
 reason	items	6	unique override doEffect()
 reason	items	6	unique override isUpgradable()
 reason	items	5	explicit constructor
-reason	items	5	unique override damageRoll()
 reason	items	5	unique override explosionRange()
 reason	items	4	static field GREY is not a constant
-reason	items	4	unique override canHold()
-reason	items	3	field preferredBag has no known C++ counterpart
 reason	items	3	static field WHITE is not a constant
-reason	items	3	superclass com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon is not ported
 reason	items	3	unique override baseChargeUse()
-reason	items	3	unique override defenseFactor()
 reason	items	3	unique override doPickUp()
+reason	items	2	field preferredBag has no known C++ counterpart
 reason	items	2	static field ORANGE is not a constant
 reason	items	2	static field PINK is not a constant
 reason	items	2	static field PURPLE is not a constant
@@ -50,22 +44,22 @@ reason	items	2	static field RED is not a constant
 reason	items	2	static field TEAL is not a constant
 reason	items	2	static field identifiedByUse is not a constant
 reason	items	2	superclass Object is not in the scanned Java tree
+reason	items	2	unique override defenseFactor()
 reason	items	2	unique override document()
 reason	items	2	unique override explodesDestructively()
 reason	items	1	STRReq() body is not a single return
 reason	items	1	STRReq() formula not translated: super is only supported as super.method()
 reason	items	1	duelistAbility() has unique behaviour
-reason	items	1	field affectedBlobs has no known C++ counterpart
 reason	items	1	field blessed has no known C++ counterpart
 reason	items	1	field freeCharge has no known C++ counterpart
 reason	items	1	field levelCap has no known C++ counterpart
+reason	items	1	field setID has no known C++ counterpart
 reason	items	1	field usesTargeting has no known C++ counterpart
 reason	items	1	instance initializer is not plain assignments
 reason	items	1	min() formula not translated: call to chargesPerCast() is not supported
 reason	items	1	nested type Aggression is not mechanical: field type has no known C++ counterpart
 reason	items	1	nested type AquaHealing is not mechanical: field type has no known C++ counterpart
 reason	items	1	nested type ArcaneBombFuse is not mechanical: field gooWarnEmitters has no known C++ counterpart
-reason	items	1	nested type ArtifactBuff is not mechanical: unique override attachTo()
 reason	items	1	nested type BlockBuff is not mechanical: field type has no known C++ counterpart
 reason	items	1	nested type BrawlersStance is not mechanical: field announced has no known C++ counterpart
 reason	items	1	nested type CenserGasTracker is not mechanical: field left has no known C++ counterpart
@@ -96,29 +90,23 @@ reason	items	1	nested type Knockback is not mechanical: superclass Object is not
 reason	items	1	nested type LightningCharge is not mechanical: field type has no known C++ counterpart
 reason	items	1	nested type Lotus is not mechanical: instance initializer is not plain assignments
 reason	items	1	nested type LuckProc is not mechanical: field ringLevel has no known C++ counterpart
-reason	items	1	nested type MagicCharge is not mechanical: field type has no known C++ counterpart
 reason	items	1	nested type Naturalism is not mechanical: unique override charge()
 reason	items	1	nested type NoisemakerFuse is not mechanical: field triggered has no known C++ counterpart
 reason	items	1	nested type PlaceHolder is not mechanical: unique override isSimilar()
-reason	items	1	nested type PotionToExotic is not mechanical: unique override testIngredients()
 reason	items	1	nested type RockArmor is not mechanical: field type has no known C++ counterpart
 reason	items	1	nested type RunicSlashTracker is not mechanical: field boost has no known C++ counterpart
 reason	items	1	nested type SeedCounter is not mechanical: field revivePersists has no known C++ counterpart
 reason	items	1	nested type ShatteredPot is not mechanical: unique override doPickUp()
 reason	items	1	nested type ShurikenInstantTracker is not mechanical: static field DURATION is not a constant
 reason	items	1	nested type SpinAbilityTracker is not mechanical: field type has no known C++ counterpart
-reason	items	1	nested type SpiritArrow is not mechanical: field setID has no known C++ counterpart
-reason	items	1	nested type StaffParticle is not mechanical: superclass PixelParticle is not in the scanned Java tree
 reason	items	1	nested type StolenTracker is not mechanical: field revivePersists has no known C++ counterpart
 reason	items	1	nested type SwordDance is not mechanical: field announced has no known C++ counterpart
 reason	items	1	nested type Thorns is not mechanical: unique override act()
-reason	items	1	nested type TomeRecharge is not mechanical: unique override attachTo()
 reason	items	1	nested type TriesToDropTracker is not mechanical: field revivePersists has no known C++ counterpart
 reason	items	1	nested type ViscosityTracker is not mechanical: field actPriority has no known C++ counterpart
 reason	items	1	nested type VorpalTracker is not mechanical: field actPriority has no known C++ counterpart
 reason	items	1	nested type WandUseTracker is not mechanical: field type has no known C++ counterpart
 reason	items	1	nested type Ward is not mechanical: field wandLevel has no known C++ counterpart
-reason	items	1	nested type WarriorShield is not mechanical: field type has no known C++ counterpart
 reason	items	1	nested type WaywardBuff is not mechanical: field type has no known C++ counterpart
 reason	items	1	nested type WndAugment is not mechanical: static field BUTTON_WIDTH is not a constant
 reason	items	1	nested type WndDivination is not mechanical: explicit constructor
@@ -126,7 +114,6 @@ reason	items	1	nested type WndEnchantSelect is not mechanical: explicit construc
 reason	items	1	nested type WndMetamorphChoose is not mechanical: field pane has no initializer
 reason	items	1	nested type beaconRecharge is not mechanical: unique override act()
 reason	items	1	nested type chainsRecharge is not mechanical: unique override act()
-reason	items	1	nested type cloakRecharge is not mechanical: unique override act()
 reason	items	1	nested type hornRecharge is not mechanical: unique override gainCharge()
 reason	items	1	nested type hourglassRecharge is not mechanical: unique override act()
 reason	items	1	nested type keyRecharge is not mechanical: unique override act()
@@ -143,14 +130,15 @@ reason	items	1	static field YELLOW is not a constant
 reason	items	1	superclass Item> is not in the scanned Java tree
 reason	items	1	unique override actions()
 reason	items	1	unique override charge()
-reason	items	1	unique override discover()
 reason	items	1	unique override doEquip()
+reason	items	1	unique override durabilityPerUse()
 reason	items	1	unique override eatingTime()
 reason	items	1	unique override harvestAbility()
 reason	items	1	unique override heavyBlowAbility()
+reason	items	1	unique override hitSound()
+reason	items	1	unique override minBleed()
 reason	items	1	unique override onCast()
 reason	items	1	unique override onThrow()
-reason	items	1	unique override spawnImages()
 reason	items	1	unique override spikeAbility()
 reason	items	1	unique override teleportToLocation()
 reason	items	1	unique override throwPos()
@@ -158,7 +146,7 @@ reason	items	1	unique override usableOnItem()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.Amulet	skip	unique override actions()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.Ankh	skip	field blessed has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.ArcaneResin	skip	nested type Recipe is not mechanical: unique override testIngredients()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal	skip	nested type WarriorShield is not mechanical: field type has no known C++ counterpart
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.Dewdrop	skip	unique override doPickUp()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.EnergyCrystal	skip	explicit constructor
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem	hand	already hand-ported (registered or declared in src/)
@@ -213,13 +201,13 @@ class	items	com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Swiftnes
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Thorns	skip	static field RED is not a constant
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Viscosity	skip	nested type ViscosityTracker is not mechanical: field actPriority has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.AlchemistsToolkit	skip	nested type kitEnergy is not mechanical: unique override act()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact	skip	nested type ArtifactBuff is not mechanical: unique override attachTo()
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CapeOfThorns	skip	nested type Thorns is not mechanical: unique override act()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.ChaliceOfBlood	skip	field levelCap has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows	skip	nested type cloakRecharge is not mechanical: unique override act()
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose	skip	nested type roseRecharge is not mechanical: unique override act()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.EtherealChains	skip	nested type chainsRecharge is not mechanical: unique override act()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome	skip	nested type TomeRecharge is not mechanical: unique override attachTo()
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HornOfPlenty	skip	nested type hornRecharge is not mechanical: unique override gainCharge()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.LloydsBeacon	skip	nested type beaconRecharge is not mechanical: unique override act()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MasterThievesArmband	skip	nested type StolenTracker is not mechanical: field revivePersists has no known C++ counterpart
@@ -229,10 +217,10 @@ class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfF
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass	skip	nested type hourglassRecharge is not mechanical: unique override act()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.artifacts.UnstableSpellbook	skip	nested type ExploitHandler is not mechanical: field actPriority has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag	hand	already hand-ported (registered or declared in src/)
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster	skip	unique override canHold()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier	skip	unique override canHold()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.bags.ScrollHolder	skip	unique override canHold()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch	skip	unique override canHold()
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster	hand	already hand-ported (registered or declared in src/)
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier	hand	already hand-ported (registered or declared in src/)
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.bags.ScrollHolder	hand	already hand-ported (registered or declared in src/)
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.bombs.ArcaneBomb	skip	nested type ArcaneBombFuse is not mechanical: field gooWarnEmitters has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb	skip	nested type Fuse is not mechanical: field actPriority has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.bombs.Firebomb	skip	unique override explosionRange()
@@ -276,7 +264,7 @@ class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLevit
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfParalyticGas	generated	
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity	skip	field affectedBlobs has no known C++ counterpart
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfStrength	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfToxicGas	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.AquaBrew	skip	nested type Recipe is not mechanical: field inputs has no known C++ counterpart
@@ -295,19 +283,19 @@ class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.Elixi
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfIcyTouch	skip	nested type Recipe is not mechanical: field inputs has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfMight	skip	nested type Recipe is not mechanical: field inputs has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfToxicEssence	skip	nested type Recipe is not mechanical: field inputs has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion	skip	nested type PotionToExotic is not mechanical: unique override testIngredients()
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCleansing	skip	nested type Cleanse is not mechanical: field type has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCorrosiveGas	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion is not ported
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCorrosiveGas	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfDivineInspiration	skip	nested type DivineInspirationTracker is not mechanical: field type has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfDragonsBreath	skip	static field identifiedByUse is not a constant
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfEarthenArmor	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion is not ported
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfMagicalSight	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion is not ported
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfEarthenArmor	generated	
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfMagicalSight	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfMastery	skip	static field identifiedByUse is not a constant
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfShielding	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion is not ported
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfShroudingFog	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion is not ported
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfSnapFreeze	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion is not ported
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfStamina	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion is not ported
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfStormClouds	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion is not ported
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfShielding	generated	
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfShroudingFog	generated	
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfSnapFreeze	generated	
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfStamina	generated	
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfStormClouds	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.quest.CeremonialCandle	skip	field defaultAction has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.quest.CorpseDust	skip	nested type DustGhostSpawner is not mechanical: field spawnPower has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold	skip	unique override isUpgradable()
@@ -343,28 +331,28 @@ class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.InventoryScro
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby	generated	
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping	skip	unique override discover()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMirrorImage	skip	unique override spawnImages()
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping	hand	already hand-ported (registered or declared in src/)
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMirrorImage	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRage	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging	skip	unique override charge()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse	skip	field preferredBag has no known C++ counterpart
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation	skip	unique override teleportToLocation()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTerror	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTransmutation	skip	unique override usableOnItem()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade	hand	already hand-ported (registered or declared in src/)
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll	skip	abstract base class
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfAntiMagic	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll is not ported
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll	hand	already hand-ported (registered or declared in src/)
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfAntiMagic	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfChallenge	skip	nested type ChallengeArena is not mechanical: field arenaPositions has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfDivination	skip	nested type WndDivination is not mechanical: explicit constructor
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfDread	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll is not ported
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfDread	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfEnchantment	skip	nested type WndEnchantSelect is not mechanical: explicit constructor
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfForesight	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll is not ported
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfForesight	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfMetamorphosis	skip	nested type WndMetamorphChoose is not mechanical: field pane has no initializer
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfMysticalEnergy	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll is not ported
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPassage	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll is not ported
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPrismaticImage	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll is not ported
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPsionicBlast	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll is not ported
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfMysticalEnergy	generated	
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPassage	generated	
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPrismaticImage	generated	
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPsionicBlast	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfSirensSong	skip	nested type Enthralled is not mechanical: field type has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.spells.Alchemize	skip	nested type Recipe is not mechanical: unique override testIngredients()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.spells.BeaconOfReturning	skip	nested type Recipe is not mechanical: field inputs has no known C++ counterpart
@@ -424,12 +412,12 @@ class	items	com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFireblast
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFrost	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLightning	skip	nested type LightningCharge is not mechanical: field type has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth	skip	nested type RockArmor is not mechanical: field type has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile	skip	nested type MagicCharge is not mechanical: field type has no known C++ counterpart
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfPrismaticLight	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth	skip	nested type Lotus is not mechanical: instance initializer is not plain assignments
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfTransfusion	skip	field freeCharge has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding	skip	nested type Ward is not mechanical: field wandLevel has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow	skip	nested type SpiritArrow is not mechanical: field setID has no known C++ counterpart
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Annoying	skip	static field BLACK is not a constant
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Dazzling	skip	static field BLACK is not a constant
@@ -475,10 +463,10 @@ class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.HandAxe	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Katana	skip	unique override defenseFactor()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Longsword	skip	unique override baseChargeUse()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Mace	skip	unique override heavyBlowAbility()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff	skip	nested type StaffParticle is not mechanical: superclass PixelParticle is not in the scanned Java tree
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff	skip	nested type DefensiveStance is not mechanical: field announced has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Rapier	skip	unique override defenseFactor()
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Rapier	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield	skip	nested type GuardTracker is not mechanical: field announced has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RunicBlade	skip	nested type RunicSlashTracker is not mechanical: field boost has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sai	skip	nested type ComboStrikeTracker is not mechanical: field type has no known C++ counterpart
@@ -491,35 +479,35 @@ class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarHamme
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarScythe	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Whip	skip	duelistAbility() has unique behaviour
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WornShortsword	hand	already hand-ported (registered or declared in src/)
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Bolas	skip	field baseUses has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.FishingSpear	skip	unique override proc()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ForceCube	skip	field baseUses has no known C++ counterpart
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Bolas	generated	
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.FishingSpear	generated	
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ForceCube	skip	unique override hitSound()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.HeavyBoomerang	skip	nested type CircleBack is not mechanical: field revivePersists has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Javelin	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon is not ported
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Kunai	skip	field baseUses has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon	skip	abstract base class
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Javelin	generated	
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Kunai	skip	unique override damageRoll()
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon	hand	already hand-ported (registered or declared in src/)
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Shuriken	skip	nested type ShurikenInstantTracker is not mechanical: static field DURATION is not a constant
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingClub	skip	field baseUses has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingHammer	skip	field baseUses has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingKnife	skip	field baseUses has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpear	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon is not ported
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpike	skip	field baseUses has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingStone	skip	field baseUses has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Tomahawk	skip	field baseUses has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon is not ported
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingClub	generated	
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingHammer	generated	
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingKnife	hand	already hand-ported (registered or declared in src/)
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpear	generated	
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpike	hand	already hand-ported (registered or declared in src/)
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingStone	hand	already hand-ported (registered or declared in src/)
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Tomahawk	skip	unique override minBleed()
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident	generated	
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.AdrenalineDart	skip	unique override damageRoll()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.BlindingDart	skip	unique override proc()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.ChillingDart	skip	unique override proc()
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.BlindingDart	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart is not ported
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.ChillingDart	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart is not ported
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.CleansingDart	skip	unique override damageRoll()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart	skip	field baseUses has no known C++ counterpart
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.DisplacingDart	skip	unique override proc()
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart	skip	field setID has no known C++ counterpart
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.DisplacingDart	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart is not ported
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.HealingDart	skip	field usesTargeting has no known C++ counterpart
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.HolyDart	skip	unique override damageRoll()
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.IncendiaryDart	skip	unique override onThrow()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.ParalyticDart	skip	unique override proc()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.PoisonDart	skip	unique override proc()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.RotDart	skip	unique override proc()
-class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.ShockingDart	skip	unique override proc()
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.ParalyticDart	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart is not ported
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.PoisonDart	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart is not ported
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.RotDart	skip	unique override durabilityPerUse()
+class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.ShockingDart	skip	superclass com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart is not ported
 class	items	com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart	skip	abstract base class
 summary	plants	classes=14	generated=9	hand=2	skipped=3	nested_generated=9
 reason	plants	1	nested type Armor is not mechanical: field pos has no initializer
