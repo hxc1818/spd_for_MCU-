@@ -16,7 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/generated_potions.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/BArray.h"

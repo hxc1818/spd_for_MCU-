@@ -7,7 +7,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Ooze.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/generated_potions.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfExperience.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 
 namespace spd {

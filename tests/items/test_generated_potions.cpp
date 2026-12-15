@@ -1,7 +1,8 @@
-// Golden test for the generated potions
-// (src/game/.../items/potions/generated_potions.generated.h).
+// Golden test for the potion family (src/game/.../items/potions/PotionOf*.h).
+// The family is fully hand-ported now, so generated_potions.generated.{h,cpp}
+// no longer exists; the class list below is the hand-ported set.
 //
-// WHAT THIS PINS, for every generated potion:
+// WHAT THIS PINS, for every potion:
 //   * registry resolution by JVM BINARY name -- the exact string a save file
 //     stores.
 //   * stackable, bones and unique from the Java initializer, and
@@ -17,7 +18,7 @@
 //     the registry restores the class from __className.
 //   * '$' registry resolution through the nested Potion$PlaceHolder.
 //   * the must-throw/can-throw default actions after identify().
-//   * the generated header's class list equals the golden's.
+//   * the hand-ported class list equals the golden's.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -33,7 +34,17 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/generated_potions.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfExperience.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfFrost.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHaste.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfInvisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLevitation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLiquidFlame.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfMindVision.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfParalyticGas.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfStrength.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfToxicGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace {
@@ -164,24 +175,24 @@ std::vector<Golden> loadGolden() {
     return out;
 }
 
-// The class list straight from the generated header, so "every generated
-// potion" is the file's own definition, not a second hand-kept list.
-std::vector<std::string> generatedClassNames() {
-    const std::string path = std::string(SPD_SOURCE_DIR) +
-        "/src/game/com/shatteredpixel/shatteredpixeldungeon/items/potions/"
-        "generated_potions.generated.h";
-    std::istringstream in(readFile(path));
-    std::vector<std::string> out;
-    std::string line;
-    const std::string prefix = "class ";
-    const std::string marker = " : public Potion {";
-    while (std::getline(in, line)) {
-        if (line.rfind(prefix, 0) != 0) continue;
-        const std::size_t pos = line.find(marker);
-        if (pos == std::string::npos) continue;
-        out.push_back(line.substr(prefix.size(), pos - prefix.size()));
-    }
-    return out;
+// The hand-ported class list: every concrete potion of items/potions is a
+// hand-written class now, so "every potion" is this list, not a generated
+// file's contents. It is kept next to the golden on purpose: a potion that
+// disappears from either side fails the set comparison below.
+std::vector<std::string> familyClassNames() {
+    return {
+        "PotionOfExperience",
+        "PotionOfFrost",
+        "PotionOfHaste",
+        "PotionOfHealing",
+        "PotionOfInvisibility",
+        "PotionOfLevitation",
+        "PotionOfLiquidFlame",
+        "PotionOfMindVision",
+        "PotionOfParalyticGas",
+        "PotionOfStrength",
+        "PotionOfToxicGas",
+    };
 }
 
 const char* const kPotionPackage =
@@ -192,13 +203,13 @@ void testGeneratedSetMatchesGolden(const std::vector<Golden>& golden) {
     for (const Golden& g : golden) fromGolden.insert(g.binary);
 
     std::set<std::string> fromHeader;
-    for (const std::string& name : generatedClassNames()) {
+    for (const std::string& name : familyClassNames()) {
         fromHeader.insert(kPotionPackage + name);
     }
     checkEq(static_cast<long long>(fromHeader.size()), 11,
-            "generated header declares 11 potions");
+            "the potion family declares 11 potions");
     check(fromGolden == fromHeader,
-          "golden set equals the generated header's class set");
+          "golden set equals the hand-ported family's class set");
 }
 
 void testOne(const Golden& g) {
@@ -272,8 +283,9 @@ void testOne(const Golden& g) {
     }
 }
 
-// PotionOfHealing specifically: its static heal()/cure() helpers are
-// documented omissions, so only the data and the price formula are generated.
+// PotionOfHealing specifically: its static heal()/cure() helpers are tested
+// in test_wave29_potions.cpp, so this file pins only the data and the price
+// formula.
 void testPotionOfHealing() {
     const spd::Ref<potions::Potion> p =
         spd::makeRef<potions::PotionOfHealing>();
@@ -336,12 +348,32 @@ void testDefaultActions() {
 
 int main() {
     // spd_core is a STATIC library: an object file with no referenced symbol
-    // is never linked, and the generated TU holds only static registration
-    // objects. Constructing one generated class pulls the TU into the link so
-    // every SPD_REGISTER_CLASS in it runs.
+    // is never linked, and each potion's TU holds only static registration
+    // objects. Constructing one of each pulls every potion TU into the link
+    // so every SPD_REGISTER_CLASS runs.
     {
-        potions::PotionOfExperience linkAnchor;
-        (void)linkAnchor;
+        potions::PotionOfExperience experience;
+        potions::PotionOfFrost frost;
+        potions::PotionOfHaste haste;
+        potions::PotionOfHealing healing;
+        potions::PotionOfInvisibility invisibility;
+        potions::PotionOfLevitation levitation;
+        potions::PotionOfLiquidFlame liquidFlame;
+        potions::PotionOfMindVision mindVision;
+        potions::PotionOfParalyticGas paralyticGas;
+        potions::PotionOfStrength strength;
+        potions::PotionOfToxicGas toxicGas;
+        (void)experience;
+        (void)frost;
+        (void)haste;
+        (void)healing;
+        (void)invisibility;
+        (void)levitation;
+        (void)liquidFlame;
+        (void)mindVision;
+        (void)paralyticGas;
+        (void)strength;
+        (void)toxicGas;
     }
 
     const std::vector<Golden> golden = loadGolden();

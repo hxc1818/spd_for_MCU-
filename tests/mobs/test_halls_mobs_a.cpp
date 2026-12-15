@@ -80,7 +80,17 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Succubus.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/generated_potions.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfExperience.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfFrost.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHaste.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfInvisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLevitation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLiquidFlame.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfMindVision.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfParalyticGas.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfStrength.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfToxicGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/generated_scrolls.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -124,10 +134,10 @@ const char* const kScrollOfUpgrade =
 	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade";
 
 // The generated item classes whose TUs are in this link. The loot tests below
-// construct ScrollOfLullaby / PotionOfExperience probes, which pulls in the
-// whole generated_scrolls / generated_potions translation unit, so every class
-// listed here has a real factory. findClass() alone is NOT a portedness check:
-// the generated registry also lists unported classes, with a stub factory that
+// construct ScrollOfLullaby / every potion probe, which pulls in the
+// generated_scrolls TU and each hand-ported potion TU, so every class listed
+// here has a real factory. findClass() alone is NOT a portedness check: the
+// generated registry also lists unported classes, with a stub factory that
 // aborts ("... is in the Java save registry but has no C++ port yet").
 const char* const kPortedScrolls[] = {
 	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby",
@@ -947,11 +957,36 @@ void testScorpioRetreatAndAggro() {
 // 11. createLoot and the registry.
 void testScorpioLootAndRegistry() {
 	resetWorld();
-	// Force the generated potions TU into this link: createLoot resolves
-	// potion classes through the registry by name.
-	const auto potionProbe =
+	// Force every potion TU into this link: createLoot resolves potion
+	// classes through the registry by name.
+	const auto experienceProbe =
 		spd::makeRef<items::potions::PotionOfExperience>();
-	(void)potionProbe;
+	const auto frostProbe = spd::makeRef<items::potions::PotionOfFrost>();
+	const auto hasteProbe = spd::makeRef<items::potions::PotionOfHaste>();
+	const auto healingProbe = spd::makeRef<items::potions::PotionOfHealing>();
+	const auto invisibilityProbe =
+		spd::makeRef<items::potions::PotionOfInvisibility>();
+	const auto levitationProbe =
+		spd::makeRef<items::potions::PotionOfLevitation>();
+	const auto liquidFlameProbe =
+		spd::makeRef<items::potions::PotionOfLiquidFlame>();
+	const auto mindVisionProbe =
+		spd::makeRef<items::potions::PotionOfMindVision>();
+	const auto paralyticGasProbe =
+		spd::makeRef<items::potions::PotionOfParalyticGas>();
+	const auto strengthProbe = spd::makeRef<items::potions::PotionOfStrength>();
+	const auto toxicGasProbe = spd::makeRef<items::potions::PotionOfToxicGas>();
+	(void)experienceProbe;
+	(void)frostProbe;
+	(void)hasteProbe;
+	(void)healingProbe;
+	(void)invisibilityProbe;
+	(void)levitationProbe;
+	(void)liquidFlameProbe;
+	(void)mindVisionProbe;
+	(void)paralyticGasProbe;
+	(void)strengthProbe;
+	(void)toxicGasProbe;
 
 	const auto scorpio = spd::makeRef<mobs::Scorpio>();
 	const std::vector<const char*>& classes =

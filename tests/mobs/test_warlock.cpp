@@ -54,6 +54,17 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Warlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfExperience.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfFrost.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHaste.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfInvisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLevitation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLiquidFlame.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfMindVision.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfParalyticGas.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfStrength.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfToxicGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -499,9 +510,38 @@ void testCreateLootCeiling() {
 	const int saved = count;
 	count = 8;  // Int(8) is in [0,7], so the healing branch can never run
 
-	// The generated potion classes whose TU is linked through Warlock's own
-	// PotionOfHealing reference. A selection observer reports the class
+	// Every concrete potion has its own hand-ported TU now; construct one of
+	// each so all 11 are in this link. A selection observer reports the class
 	// without constructing it, so the scan never aborts on an unported pick.
+	const auto experienceProbe =
+		spd::makeRef<items::potions::PotionOfExperience>();
+	const auto frostProbe = spd::makeRef<items::potions::PotionOfFrost>();
+	const auto hasteProbe = spd::makeRef<items::potions::PotionOfHaste>();
+	const auto healingProbe = spd::makeRef<items::potions::PotionOfHealing>();
+	const auto invisibilityProbe =
+		spd::makeRef<items::potions::PotionOfInvisibility>();
+	const auto levitationProbe =
+		spd::makeRef<items::potions::PotionOfLevitation>();
+	const auto liquidFlameProbe =
+		spd::makeRef<items::potions::PotionOfLiquidFlame>();
+	const auto mindVisionProbe =
+		spd::makeRef<items::potions::PotionOfMindVision>();
+	const auto paralyticGasProbe =
+		spd::makeRef<items::potions::PotionOfParalyticGas>();
+	const auto strengthProbe = spd::makeRef<items::potions::PotionOfStrength>();
+	const auto toxicGasProbe = spd::makeRef<items::potions::PotionOfToxicGas>();
+	(void)experienceProbe;
+	(void)frostProbe;
+	(void)hasteProbe;
+	(void)healingProbe;
+	(void)invisibilityProbe;
+	(void)levitationProbe;
+	(void)liquidFlameProbe;
+	(void)mindVisionProbe;
+	(void)paralyticGasProbe;
+	(void)strengthProbe;
+	(void)toxicGasProbe;
+
 	const char* const kLinkedPotions[] = {
 		"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience",
 		"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost",
