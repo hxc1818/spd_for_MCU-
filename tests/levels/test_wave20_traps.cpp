@@ -302,13 +302,13 @@ void testWornDartNearestTarget() {
 
 	// Two chars: (1,1) is sqrt(2) away, (3,2) is 1 away. The nearer one
 	// must be selected.
-	const spd::Ref<mobs::Rat> far = addRat(6);
-	const spd::Ref<mobs::Rat> near = addRat(13);
+	const spd::Ref<mobs::Rat> farRat = addRat(6);
+	const spd::Ref<mobs::Rat> nearRat = addRat(13);
 
 	trap->activate();
 
-	check(near->HP < 100, "WornDartTrap hits the nearest char");
-	check(far->HP == 100, "the farther char is not hit");
+	check(nearRat->HP < 100, "WornDartTrap hits the nearest char");
+	check(farRat->HP == 100, "the farther char is not hit");
 }
 
 void testWornDartRangeGate() {
@@ -321,15 +321,15 @@ void testWornDartRangeGate() {
 	trap->set(12);
 
 	// (8,8) is ~9.2 away from (2,1): beyond the cap.
-	const spd::Ref<mobs::Rat> far = addRat(88);
+	const spd::Ref<mobs::Rat> farTarget = addRat(88);
 	trap->activate();
-	check(far->HP == 100,
+	check(farTarget->HP == 100,
 	      "a char beyond the view-distance cap is not targeted");
 
 	// (3,1) is 1 away: inside the cap.
-	const spd::Ref<mobs::Rat> near = addRat(13);
+	const spd::Ref<mobs::Rat> nearTarget = addRat(13);
 	trap->activate();
-	check(near->HP < 100, "a char inside the cap is targeted");
+	check(nearTarget->HP < 100, "a char inside the cap is targeted");
 }
 
 void testWornDartWallBlocks() {
@@ -385,8 +385,8 @@ void testPoisonDartCanTargetGate() {
 	WorldScope world;
 	installLevel();
 
-	const spd::Ref<traps::NoTargetPoisonDartTrap> trap =
-		spd::makeRef<traps::NoTargetPoisonDartTrap>();
+	const spd::Ref<NoTargetPoisonDartTrap> trap =
+		spd::makeRef<NoTargetPoisonDartTrap>();
 	trap->set(12);
 
 	const spd::Ref<mobs::Rat> rat = addRat(12);
@@ -402,8 +402,8 @@ void testPoisonDartPoisonAmount() {
 	WorldScope world;
 	installLevel();
 
-	const spd::Ref<traps::ProbePoisonDartTrap> trap =
-		spd::makeRef<traps::ProbePoisonDartTrap>();
+	const spd::Ref<ProbePoisonDartTrap> trap =
+		spd::makeRef<ProbePoisonDartTrap>();
 	trap->set(12);
 
 	spdn::Dungeon::depth = 1;
