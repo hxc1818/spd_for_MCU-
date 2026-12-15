@@ -58,6 +58,7 @@ const bool kAliasRegistered = []() {
 
 // Registered by hand in C++ (SPD_REGISTER_CLASS /
 // registerClassWithFactory), so no stub is emitted here:
+//     com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Adrenaline
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AdrenalineSurge
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier
@@ -307,11 +308,6 @@ const bool kRegistered_0001 = spd::registerClassWithFactory(
 const bool kRegistered_0002 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blizzard",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blizzard"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob (Blob.java:35)
-const bool kRegistered_0003 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ConfusionGas (ConfusionGas.java:33)
 const bool kRegistered_0004 = spd::registerClassWithFactory(

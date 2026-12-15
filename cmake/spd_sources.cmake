@@ -16,6 +16,7 @@ set(SPD_CORE_SOURCES
     "src/compat/java_string.cpp"
     "src/compat/json.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Adrenaline.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AdrenalineSurge.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AllyBuff.cpp"
