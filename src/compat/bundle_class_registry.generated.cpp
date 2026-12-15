@@ -278,6 +278,10 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SkullsRoom
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.EntranceRoom
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap
+//     com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrippingTrap
+//     com.shatteredpixel.shatteredpixeldungeon.levels.traps.OozeTrap
+//     com.shatteredpixel.shatteredpixeldungeon.levels.traps.TeleportationTrap
 //     com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap$HazardAssistTracker
 //     com.shatteredpixel.shatteredpixeldungeon.plants.BlandfruitBush
 //     com.shatteredpixel.shatteredpixeldungeon.plants.BlandfruitBush$Seed
@@ -4426,11 +4430,6 @@ const bool kRegistered_1032 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.WaterBridgeExitRoom",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.WaterBridgeExitRoom"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap (AlarmTrap.java:33)
-const bool kRegistered_1033 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.traps.BlazingTrap (BlazingTrap.java:38)
 const bool kRegistered_1034 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.traps.BlazingTrap",
@@ -4516,11 +4515,6 @@ const bool kRegistered_1050 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrimTrap",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrimTrap"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrippingTrap (GrippingTrap.java:32)
-const bool kRegistered_1051 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrippingTrap",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrippingTrap"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.traps.GuardianTrap (GuardianTrap.java:38)
 const bool kRegistered_1052 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.traps.GuardianTrap",
@@ -4530,11 +4524,6 @@ const bool kRegistered_1052 = spd::registerClassWithFactory(
 const bool kRegistered_1053 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.traps.GuardianTrap$Guardian",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.GuardianTrap$Guardian"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.traps.OozeTrap (OozeTrap.java:33)
-const bool kRegistered_1054 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.traps.OozeTrap",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.OozeTrap"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.traps.PitfallTrap (PitfallTrap.java:43)
 const bool kRegistered_1055 = spd::registerClassWithFactory(
@@ -4570,11 +4559,6 @@ const bool kRegistered_1060 = spd::registerClassWithFactory(
 const bool kRegistered_1061 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.traps.SummoningTrap",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.SummoningTrap"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.traps.TeleportationTrap (TeleportationTrap.java:39)
-const bool kRegistered_1062 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.traps.TeleportationTrap",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps.TeleportationTrap"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.traps.TenguDartTrap (TenguDartTrap.java:29)
 const bool kRegistered_1063 = spd::registerClassWithFactory(
