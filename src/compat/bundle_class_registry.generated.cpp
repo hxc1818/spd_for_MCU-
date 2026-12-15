@@ -262,6 +262,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpike
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingStone
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident
+//     com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel
 //     com.shatteredpixel.shatteredpixeldungeon.levels.PrisonLevel
 //     com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room$Door
@@ -3390,11 +3391,6 @@ const bool kRegistered_0808 = spd::registerClassWithFactory(
 const bool kRegistered_0809 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel$PylonEnergy",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel$PylonEnergy"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel (CavesLevel.java:68)
-const bool kRegistered_0810 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel (CityBossLevel.java:59)
 const bool kRegistered_0811 = spd::registerClassWithFactory(

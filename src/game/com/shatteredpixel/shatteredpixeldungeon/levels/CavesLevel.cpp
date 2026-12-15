@@ -1,0 +1,213 @@
+// SPD-MCU -- port of
+// com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel (SPN v4.0.3).
+// See CavesLevel.h for what is ported and what is guarded.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CavesLevel.h"
+
+#include <cstdint>
+#include <vector>
+
+#include "compat/Bundle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/CavesPainter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/Random.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace levels {
+
+using spd::game::com::watabou::utils::Random;
+
+namespace {
+
+// Messages.get(CavesLevel.class, key): the class chain Java would walk on a
+// miss (CavesLevel -> RegularLevel -> Level -> Object), as MessageClass links.
+const messages::MessageClass* cavesLevelMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                 nullptr};
+	static const messages::MessageClass kLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.Level", &kObjectClass};
+	static const messages::MessageClass kRegularLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel",
+		&kLevelClass};
+	static const messages::MessageClass kCavesLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel",
+		&kRegularLevelClass};
+	return &kCavesLevelClass;
+}
+
+// Registered by hand, so the generated registry drops its stub. The literal
+// must be spelled here (not through a constant): tools/gen_class_registry.py
+// recognises registrations by their string literal.
+const bool kRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel", CavesLevel);
+
+}  // namespace
+
+// Java: the instance initializer (:70-73)
+CavesLevel::CavesLevel() {
+	color1 = 0x534f3e;
+	color2 = 0xb9d661;
+}
+
+const char* CavesLevel::javaClassName() const {
+	return "com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel";
+}
+
+// Java: @Override public void playLevelMusic() (:80-87)
+void CavesLevel::playLevelMusic() {
+	// unported: Music, Assets (CAVES_TRACK_LIST/CAVES_TRACK_CHANCES,
+	// CAVES_TENSE) and Statistics.amuletObtained. Java's tables (:75-78) are
+	//   CAVES_TRACK_LIST = { CAVES_1, CAVES_2, CAVES_2, CAVES_1,
+	//                        CAVES_3, CAVES_3 }
+	//   CAVES_TRACK_CHANCES = { 1, 1, 0.5, 0.25, 1, 0.5 }
+	// There is no audio layer in the port; Level::playLevelMusic() is a no-op
+	// too.
+}
+
+// Java: @Override protected ArrayList<Room> initRooms() (:89-92)
+RegularLevel::RoomList CavesLevel::initRooms() {
+	// unported: Blacksmith.Quest.spawn(super.initRooms()) -- the Blacksmith NPC
+	// and its quest are not ported, so the extra quest room cannot be spawned.
+	// The base room list is returned unchanged.
+	return RegularLevel::initRooms();
+}
+
+// Java: @Override protected int standardRooms(boolean forceMax) (:94-99)
+int CavesLevel::standardRooms(bool forceMax) {
+	if (forceMax) return 7;
+	// 6 to 7, average 6.333. Same single Random.chances draw as Java.
+	return 6 + Random::chances(std::vector<float>{2.0f, 1.0f});
+}
+
+// Java: @Override protected int specialRooms(boolean forceMax) (:101-106)
+int CavesLevel::specialRooms(bool forceMax) {
+	if (forceMax) return 3;
+	// 2 to 3, average 2.2.
+	return 2 + Random::chances(std::vector<float>{4.0f, 1.0f});
+}
+
+// Java: @Override protected Painter painter() (:108-114)
+spd::Ref<painters::Painter> CavesLevel::painter() {
+	spd::Ref<painters::CavesPainter> p =
+		spd::makeRef<painters::CavesPainter>();
+	p->setWater(feeling == Feeling::WATER ? 0.85f : 0.30f, 6);
+	p->setGrass(feeling == Feeling::GRASS ? 0.65f : 0.15f, 3);
+	// nTraps() draws RNG exactly once here, like Java (RegularLevel::nTraps()).
+	p->setTraps(nTraps(), trapClasses(), trapChances());
+	return p;
+}
+
+// Java: @Override public boolean activateTransition(Hero,
+// LevelTransition transition) (:116-165)
+bool CavesLevel::activateTransition(
+	spd::Ref<actors::hero::Hero> hero,
+	spd::Ref<features::LevelTransition> transition) {
+	if (transition->type == features::LevelTransition::Type::BRANCH_EXIT) {
+		// unported: the Java branch is
+		//   if (BRANCH_EXIT && (!given || completed || !started))
+		// and then reads Blacksmith.Quest, the Blacksmith NPC in Actor.chars(),
+		// the hero's Pickaxe, GLog, GameScene windows (WndTitledMessage /
+		// WndOptions with BlacksmithSprite) and Blacksmith.Quest.start().
+		// The quest state cannot be observed in this port, so the Java
+		// condition cannot be evaluated either way; refuse instead of guessing.
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"CavesLevel::activateTransition(BRANCH_EXIT) is not implemented "
+			"yet: it needs Blacksmith.Quest, the Blacksmith NPC, Pickaxe and "
+			"the GameScene window UI, which are not ported");
+	}
+	return Level::activateTransition(hero, transition);
+}
+
+// Java: @Override public String tilesTex() (:167-170)
+const char* CavesLevel::tilesTex() const {
+	// unported: Assets.Environment.TILES_CAVES. nullptr is the base class's
+	// safe value (Level::tilesTex()).
+	return nullptr;
+}
+
+// Java: @Override public String waterTex() (:172-175)
+const char* CavesLevel::waterTex() const {
+	// unported: Assets.Environment.WATER_CAVES.
+	return nullptr;
+}
+
+// Java: @Override protected Class<?>[] trapClasses() (:177-183)
+std::vector<const spd::Class*> CavesLevel::trapClasses() {
+	// unported: every Trap subclass. Java:
+	//   { BurningTrap, PoisonDartTrap, FrostTrap, StormTrap, CorrosionTrap,
+	//     GrippingTrap, RockfallTrap, GuardianTrap,
+	//     ConfusionTrap, SummoningTrap, WarpingTrap, PitfallTrap,
+	//     GatewayTrap, GeyserTrap }
+	// Returning empty keeps setTraps(..., {}, {}) safe: no trap is placed.
+	return {};
+}
+
+// Java: @Override protected float[] trapChances() (:185-191)
+std::vector<float> CavesLevel::trapChances() {
+	// unported: matched to the empty trapClasses(). Java:
+	//   { 4, 4, 4, 4, 4, 2, 2, 2, 1, 1, 1, 1, 1, 1 }
+	return {};
+}
+
+// Java: @Override public String tileName(int tile) (:193-208)
+spd::String CavesLevel::tileName(int tile) {
+	switch (tile) {
+	case Terrain::GRASS:
+		return messages::Messages::get(cavesLevelMessageClass(), "grass_name");
+	case Terrain::HIGH_GRASS:
+		return messages::Messages::get(cavesLevelMessageClass(),
+		                               "high_grass_name");
+	case Terrain::WATER:
+		return messages::Messages::get(cavesLevelMessageClass(), "water_name");
+	case Terrain::REGION_DECO:
+	case Terrain::REGION_DECO_ALT:
+		return messages::Messages::get(cavesLevelMessageClass(),
+		                               "region_deco_name");
+	default:
+		return Level::tileName(tile);
+	}
+}
+
+// Java: @Override public String tileDesc(int tile) (:210-230)
+spd::String CavesLevel::tileDesc(int tile) {
+	switch (tile) {
+	case Terrain::ENTRANCE:
+	case Terrain::ENTRANCE_SP:
+		return messages::Messages::get(cavesLevelMessageClass(),
+		                               "entrance_desc");
+	case Terrain::EXIT:
+		return messages::Messages::get(cavesLevelMessageClass(), "exit_desc");
+	case Terrain::HIGH_GRASS:
+		return messages::Messages::get(cavesLevelMessageClass(),
+		                               "high_grass_desc");
+	case Terrain::WALL_DECO:
+		return messages::Messages::get(cavesLevelMessageClass(),
+		                               "wall_deco_desc");
+	case Terrain::BOOKSHELF:
+		return messages::Messages::get(cavesLevelMessageClass(),
+		                               "bookshelf_desc");
+	case Terrain::REGION_DECO:
+	case Terrain::REGION_DECO_ALT:
+		return messages::Messages::get(cavesLevelMessageClass(),
+		                               "region_deco_desc");
+	default:
+		return Level::tileDesc(tile);
+	}
+}
+
+// addVisuals() (:232-237), addCavesVisuals() (:239-249), Vein (:251-305) and
+// Sparkle (:307-325) are not ported: VFX need the noosa emitter/particle layer
+// (PixelParticle, Group, DungeonTilemap), and Level has no `visuals` Group yet
+// (Level.h lists it as unported).
+
+}  // namespace levels
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

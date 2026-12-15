@@ -146,6 +146,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/LineBuilder.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/LoopBuilder.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/RegularBuilder.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/CavesLevel.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/CavesPainter.cpp"
