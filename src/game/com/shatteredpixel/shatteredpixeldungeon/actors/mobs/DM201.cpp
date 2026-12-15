@@ -4,10 +4,13 @@
 
 #include <cstring>
 
+#include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/CorrosiveGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -39,16 +42,43 @@ const char* const kCorruption =
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM201", DM201);
 
-// Java: GameScene.add(Blob.seed(enemy.pos, 15, CorrosiveGas.class)
-//                        .setStrength(8)); (:74)
-// CorrosiveGas is NOT ported. Refuse at the boundary instead of silently
-// skipping the gas (DM201.java:74-79).
-[[noreturn]] void corrosiveGasUnported() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"DM201::zap() is not implemented yet: it needs "
-		"actors.blobs.CorrosiveGas and Blob.setStrength (DM201.java:74-79), "
-		"which are not ported");
+// Java: CorrosiveGas.class (:74, :77).
+const char* const kCorrosiveGas =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.CorrosiveGas";
+
+// CorrosiveGas is reached by NAME through the registry (Blob::seed) and by the
+// unchecked cast in seedGas(), so a static library could drop CorrosiveGas.cpp
+// and its SPD_REGISTER_CLASS initializer. This never-called thunk supplies the
+// missing reference; the volatile read in zap() stops the optimiser from
+// discarding it (DM200.cpp's toxicGasClass pattern).
+spd::Ref<blobs::CorrosiveGas> (*volatile const kLinkCorrosiveGas)() = []() {
+	return spd::makeRef<blobs::CorrosiveGas>();
+};
+
+// Java: GameScene.add(gas) (GameScene.java:1147-1152) is
+//   Actor.add(gas);
+//   if (scene != null) scene.addBlobSprite(gas);
+// The sprite half is rendering-only; Actor.add is the scheduler half, exactly
+// like DM200.cpp's addGas().
+void addGas(const spd::Ref<blobs::Blob>& gas) {
+	Actor::add(gas);
+}
+
+// Java: Blob.seed(cell, amount, CorrosiveGas.class).setStrength(8) -- the
+// seed's generic T is CorrosiveGas, so the Java code needs no cast; the port's
+// seed returns Blob and performs the same unchecked downcast Java's generics
+// erased to.
+void seedGas(int32_t cell, int32_t amount, const spd::Class* type) {
+	const spd::Ref<blobs::Blob> gas = blobs::Blob::seed(cell, amount, type);
+	if (!gas) {
+		// Blob.seed only returns null for an unregistered class, checked by
+		// the caller; GameScene.add(null) would NPE at Actor.add.
+		spd::throwJavaException(
+			"NullPointerException",
+			"DM201::zap(): Blob.seed returned null");
+	}
+	static_cast<blobs::CorrosiveGas&>(*gas).setStrength(8);
+	addGas(gas);
 }
 
 // Java: Dungeon.level.drop( new MetalShard(), pos + ofs ).sprite.drop( pos );
@@ -158,7 +188,43 @@ void DM201::zap() {
 		spd::throwJavaException("NullPointerException",
 		                        "DM201::zap(): enemy is null");
 	}
-	corrosiveGasUnported();
+
+	// Linker anchor, not a call: see kLinkCorrosiveGas.
+	(void)kLinkCorrosiveGas;
+
+	const spd::Class* const gasType = spd::findClass(kCorrosiveGas);
+	if (gasType == nullptr) {
+		// Java: Blob.seed -> Reflection.newInstance(null) NPEs when the class
+		// is not registered.
+		spd::throwJavaException(
+			"NullPointerException",
+			"DM201::zap(): CorrosiveGas is not registered");
+	}
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"DM201::zap(): Dungeon.level is null (Java NPEs at "
+			"Dungeon.level.solid, DM201.java:76)");
+	}
+	levels::Level& level = *Dungeon::level;
+
+	// Java: GameScene.add(Blob.seed(enemy.pos, 15, CorrosiveGas.class)
+	//                        .setStrength(8));
+	seedGas(enemy->pos, 15, gasType);
+	for (const int32_t i : PathFinder::NEIGHBOURS8) {
+		const int32_t cell = enemy->pos + i;
+		// Java indexes solid[] unchecked and throws at the map edge.
+		if (cell < 0 || static_cast<size_t>(cell) >= level.solid.size()) {
+			spd::throwJavaException(
+				"ArrayIndexOutOfBoundsException",
+				"DM201::zap(): neighbour cell %d is outside the level", cell);
+		}
+		if (!level.solid[static_cast<size_t>(cell)]) {
+			// Java: GameScene.add(Blob.seed(enemy.pos + i, 5,
+			//         CorrosiveGas.class).setStrength(8));
+			seedGas(cell, 5, gasType);
+		}
+	}
 }
 
 // Java: @Override protected boolean canVent(int target) (:83-86) -- false.

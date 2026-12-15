@@ -38,9 +38,12 @@
 // 14. DM201 rollToDropLoot()'s hero guard: an over-levelled hero returns
 //     before any RNG draw. Past it the MetalShard drop is a loud refusal.
 // 15. The vent_cooldown key round-trips through DM201 too (inherited).
-// 16. Both dotted names are registered, so Bundle can rebuild either mob.
-// 17. Fatal paths, covered by re-exec only: DM201's CorrosiveGas vent, DM200's
-//     null-enemy zap and DM201's null-hero loot roll.
+// 16. DM201::zap() seeds CorrosiveGas exactly like Java: 15 on the enemy cell,
+//     5 on every non-solid neighbour (all eight on an open interior cell),
+//     each blob set to strength 8, and `threatened` is cleared.
+// 17. Both dotted names are registered, so Bundle can rebuild either mob.
+// 18. Fatal paths, covered by re-exec only: DM200's null-enemy zap and
+//     DM201's null-hero loot roll.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
@@ -60,12 +63,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/CorrosiveGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ToxicGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM200.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM201.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
 #if defined(_WIN32)
@@ -95,6 +100,8 @@ const char* const kDM201Name =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM201";
 const char* const kToxicGasName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas";
+const char* const kCorrosiveGasName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.CorrosiveGas";
 const char* const kCorruptionName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption";
 
@@ -701,7 +708,49 @@ void testDM201InheritedSave() {
 }
 
 // ---------------------------------------------------------------------------
-// 16. Registry round-trip for both classes
+// 16. DM201 zap seeds CorrosiveGas
+// ---------------------------------------------------------------------------
+
+void testDM201ZapSeedsCorrosiveGas() {
+	// A 9x9 open floor: the enemy stands on an interior cell, so its eight
+	// neighbours are interior too and every one is non-solid.
+	const auto level = openLevel(9, 9);
+	const auto dm = spd::makeRef<mobs::DM201>();
+	dm->pos = 4 + 4 * 9;
+	const auto enemy = spd::makeRef<TestEnemy>();
+	enemy->pos = 5 + 4 * 9;
+	dm->enemy = enemy.get();
+	dm->threatened = true;
+
+	dm->onZapComplete();
+
+	check(!dm->threatened, "DM201::zap clears threatened");
+
+	spd::Class* const gasType = spd::findClass(kCorrosiveGasName);
+	check(gasType != nullptr, "CorrosiveGas is registered");
+	if (gasType == nullptr) return;
+
+	const spd::Ref<blobs::Blob> gas = level->blobs.get(gasType);
+	check(gas != nullptr, "DM201::zap seeded a CorrosiveGas blob");
+	if (gas == nullptr) return;
+
+	checkEq(gas->cur[enemy->pos], 15, "the target cell holds 15");
+	int32_t expectedVolume = 15;
+	for (const int32_t i : watabou::PathFinder::NEIGHBOURS8) {
+		checkEq(gas->cur[enemy->pos + i], 5, "a neighbour cell holds 5");
+		expectedVolume += 5;
+	}
+	checkEq(gas->volume, expectedVolume,
+	        "volume is 15 + 5 per non-solid neighbour");
+
+	spd::Bundle saved;
+	gas->storeInBundle(saved);
+	checkEq(saved.getInt("strength"), 8,
+	        "setStrength(8) reached the blob");
+}
+
+// ---------------------------------------------------------------------------
+// 17. Registry round-trip for both classes
 // ---------------------------------------------------------------------------
 
 void registryRoundTrip(const char* name, int32_t wantHT) {
@@ -736,28 +785,20 @@ void testRegistryRoundTrip() {
 	const auto probe201 = spd::makeRef<mobs::DM201>();
 	(void)probe200;
 	(void)probe201;
-	// And the ToxicGas registration DM200::zap resolves by name.
+	// And the ToxicGas/CorrosiveGas registrations the zap paths resolve by
+	// name.
 	const auto gasProbe = spd::makeRef<blobs::ToxicGas>();
 	(void)gasProbe;
+	const auto corrosiveProbe = spd::makeRef<blobs::CorrosiveGas>();
+	(void)corrosiveProbe;
 
 	registryRoundTrip(kDM200Name, 80);
 	registryRoundTrip(kDM201Name, 120);
 }
 
 // ---------------------------------------------------------------------------
-// 17. Fatal paths -- re-exec'd child only
+// 18. Fatal paths -- re-exec'd child only
 // ---------------------------------------------------------------------------
-
-void caseDM201Zap() {
-	openLevel();
-	const auto dm = spd::makeRef<mobs::DM201>();
-	dm->pos = 27;
-	const auto enemy = spd::makeRef<TestEnemy>();
-	enemy->pos = 0;
-	dm->enemy = enemy.get();
-	dm->threatened = true;
-	static_cast<mobs::DM201::Hunting*>(dm->HUNTING.get())->act(true, false);
-}
 
 void caseDM200ZapNullEnemy() {
 	openLevel();
@@ -779,7 +820,6 @@ struct Case {
 };
 
 const Case kCases[] = {
-	{"dm201-zap", caseDM201Zap},
 	{"dm200-zap-null-enemy", caseDM200ZapNullEnemy},
 	{"dm201-loot-null-hero", caseDM201LootNullHero},
 };
@@ -852,6 +892,7 @@ int main(int argc, char** argv) {
 	testDM201MovementOverrides();
 	testDM201LootGuard();
 	testDM201InheritedSave();
+	testDM201ZapSeedsCorrosiveGas();
 
 	testRegistryRoundTrip();
 

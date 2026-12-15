@@ -9,15 +9,13 @@
 // whatever threatens it, and it always drops a MetalShard.
 //
 // PORTED IN FULL: the instance initializer (:37-45), damageRoll (:47-50), the
-// threatened bookkeeping in damage (:54-63), canVent (:83-86) and the Hunting
-// state's decision (:111-130). getCloser/getFurther return false (:88-96) and
-// are ported as documented SHADOWS (see below).
+// threatened bookkeeping in damage (:54-63), zap (:70-81 -- seeds CorrosiveGas
+// at the target for 15 and on each non-solid neighbour for 5, each with
+// setStrength(8)), canVent (:83-86) and the Hunting state's decision
+// (:111-130). getCloser/getFurther return false (:88-96) and are ported as
+// documented SHADOWS (see below).
 //
 // GUARDED (unported dependencies, loudly refused at the site in DM201.cpp):
-//   * CorrosiveGas -- NOT ported (actors/blobs/CorrosiveGas.java). zap()
-//     performs Java's decidable prelude (threatened = false; spend(TICK)) and
-//     then refuses at Blob.seed(...).setStrength(8); the named guard is
-//     corrosiveGasUnported() in DM201.cpp.
 //   * MetalShard -- NOT ported (items/quest/MetalShard.java). rollToDropLoot()
 //     performs Java's hero guard, super call and neighbour draw, then refuses
 //     at `new MetalShard()`; the named guard is metalShardUnported().
