@@ -1,45 +1,51 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`a59fb59` (2026-12-15), after Waves 5-24. The Playable Shell, the SDL2 PC
+`853a491` (2026-12-15), after Waves 5-25. The Playable Shell, the SDL2 PC
 Desktop HAL, the hero starting loadout, the headless new-game flow, all five
 main dungeon region levels with their complete regular mob rosters, the first
-dungeon boss (`Goo`), a full `Ballistica` raycast, and (Wave 24) the wells,
+dungeon boss (`Goo`), a full `Ballistica` raycast, (Wave 24) the wells,
 NPC/flock mechanics, boss/trap prerequisite buffs, and the special mobs and
-miniboss units that unlock the next bosses are in place. Read this first when
-resuming work.
+miniboss units that unlock the next bosses, and (Wave 25) the region
+`MobSpawner`, `Chasm`/`PitfallTrap`, and the
+`ScrollOfTeleportation`/`Bomb`/`Honeypot`/combat-wand batch are in place. Read
+this first when resuming work.
 
 ## Where things stand
 
-- **PC build and tests are green.** 179/179 ctest executables pass in
+- **PC build and tests are green.** 187/187 ctest executables pass in
   `windows-ninja` (`Debug`, ASan+UBSan, `--target spd_core spd_pc spd_tests -j8`
-  + `ctest -j8`, 62.85s). The `SPD_NO_EXCEPTIONS=ON` build (`-fno-exceptions
+  + `ctest -j8`, 85.74s). The `SPD_NO_EXCEPTIONS=ON` build (`-fno-exceptions
   -fno-rtti`) passes the verified subsets: Wave 21 10/10 at `6ac125d`, Wave 22
   9/9 at `3d76fbe` (`actors.wave22_blobs`, `levels.wave22_traps`,
   `buffs.utility_buffs`, `mobs.dm200`, `mobs.necromancer`, `mobs.elemental`,
   `mobs.halls_mobs_a`, `mobs.eye`, `mobs.ripper_spawner`), Wave 23 8/8 at
   `fa000fd` (24.00s: `actors.wave23_blobs`, `buffs.stealth_amok`,
   `levels.wave23_traps`, `mobs.sewer_minibosses`, `mobs.goo`, `mobs.rot_plants`,
-  `mobs.statue`, `mobs.mimic`), and Wave 24 9/9 at `a59fb59` (37.41s:
+  `mobs.statue`, `mobs.mimic`), Wave 24 9/9 at `a59fb59` (37.41s:
   `buffs.wave24_buffs`, `mobs.npc_flock_cone`, `levels.wave24_traps`,
   `actors.wells`, `mobs.mimic_variants`, `mobs.mimic`, `mobs.piranhas`,
-  `mobs.bee_pylon`, `levels.wave24_traps_b`). `spd_pc` links `spd_game_main`
-  and runs on the `pc_sdl2` HAL (SDL2 2.32.10 in `D:\temp\toolchain`).
+  `mobs.bee_pylon`, `levels.wave24_traps_b`), and Wave 25 9/9 at `853a491`
+  (10.68s: `items.exotic_scroll`, `items.bomb`, `items.honeypot`,
+  `items.scroll_teleportation`, `items.wand_blastwave`,
+  `items.wand_fireblast`, `items.wand_lightning`, `levels.chasm_pitfall`,
+  `mobs.mob_spawner`). `spd_pc` links `spd_game_main` and runs on the
+  `pc_sdl2` HAL (SDL2 2.32.10 in `D:\temp\toolchain`).
 - **PC runtime smoke test passes.** `spd_pc.exe --selftest` exits 0
-  (`backend=pc_sdl2 display=480x320 band=320 fps=60 t=160ms`) and
+  (`backend=pc_sdl2 display=480x320 band=320 fps=60 t=223ms`) and
   `spd_pc.exe --frames 2` exits 0.
 - **The RP2350 firmware is deliberately deprioritized.** The board has not been
   prototyped. `pico.yml` may be red; do not spend time on it unless asked.
   The C++ port is the deliverable.
 - The generated artifacts are all up to date (`--check` clean):
-  - class registry: 1103 restorable bundlable classes (356 by hand, 368 hand
+  - class registry: 1103 restorable bundlable classes (372 by hand, 384 hand
     names seen, 51 abstract skipped), 1 alias
-  - explicit source list: 336 core source files (`cmake/spd_sources.cmake`)
+  - explicit source list: 345 core source files (`cmake/spd_sources.cmake`)
   - messages data: 4996 English entries
-- The source-scanning static checks pass: `check_includes` (4821 quoted
-  includes, 16 allowlisted), `check_shadowing` (684 files),
+- The source-scanning static checks pass: `check_includes` (5142 quoted
+  includes, 16 allowlisted), `check_shadowing` (702 files),
   `check_alias_collision`, `check_no_rtti`, `check_unconstrained_ctor`, and
-  `check_hash_comments` across 876 C/C++ files.
+  `check_hash_comments` across 902 C/C++ files.
 
 ## What is ported (headless core)
 
@@ -48,11 +54,11 @@ resuming work.
 | Compat | `Bundle` (save layer), `json`, `gzip`, `java_*` shims, `java_format` |
 | Utils | `Random`, `Graph`, `Signal`, `SparseArray`, `PathFinder`, `Rect`, `Point`, `BArray`, `Callback` |
 | Mechanics | `Ballistica` (Bresenham raycast), `ShadowCaster`, `ConeAOE` |
-| Actors | `Actor` scheduler, `Char` + combat/DOT/shield, `Mob` + Rat/Gnoll/Crab/Snake/Albino/Slime/Swarm/CausticSlime/Skeleton/DM100/DM200/DM201/Thief/Guard/Shaman (+`RedShaman`/`BlueShaman`/`PurpleShaman`)/Spinner/Bandit/Bat/Brute/ArmoredBrute/Monk (+`Senior`)/Warlock (+`Degrade`)/Ghoul/Golem/`Elemental` (`FireElemental`, `NewbornFireElemental`, `FrostElemental`, `ShockElemental`, `ChaosElemental`)/Wraith/Necromancer/SpectralNecromancer/Succubus/Scorpio (+`Acidic`)/Eye/RipperDemon/DemonSpawner/Goo/FetidRat/GnollTrickster/GreatCrab/RotLasher/RotHeart/`Statue` (+`ArmoredStatue`)/Mimic (+`GoldenMimic`/`CrystalMimic`)/`TormentedSpirit`/`Piranha` (+`PhantomPiranha`)/`Bee`/`Pylon`/`NPC` (+`Sheep`), `Blob` base + 16 concrete blobs (`Fire`, `ToxicGas`, `ParalyticGas`, `Web`, `CorrosiveGas`, `ConfusionGas`, `Freezing`, `SmokeScreen`, `Electricity`, `StormCloud`, `StenchGas`, `Regrowth`, `Blizzard`, `Inferno`, `GooWarn`, `Foliage`), `Hero` core, `Belongings` skeleton |
+| Actors | `Actor` scheduler, `Char` + combat/DOT/shield, `Mob` + Rat/Gnoll/Crab/Snake/Albino/Slime/Swarm/CausticSlime/Skeleton/DM100/DM200/DM201/Thief/Guard/Shaman (+`RedShaman`/`BlueShaman`/`PurpleShaman`)/Spinner/Bandit/Bat/Brute/ArmoredBrute/Monk (+`Senior`)/Warlock (+`Degrade`)/Ghoul/Golem/`Elemental` (`FireElemental`, `NewbornFireElemental`, `FrostElemental`, `ShockElemental`, `ChaosElemental`)/Wraith/Necromancer/SpectralNecromancer/Succubus/Scorpio (+`Acidic`)/Eye/RipperDemon/DemonSpawner/Goo/FetidRat/GnollTrickster/GreatCrab/RotLasher/RotHeart/`Statue` (+`ArmoredStatue`)/Mimic (+`GoldenMimic`/`CrystalMimic`)/`TormentedSpirit`/`Piranha` (+`PhantomPiranha`)/`Bee`/`Pylon`/`NPC` (+`Sheep`)/`MobSpawner`, `Blob` base + 16 concrete blobs (`Fire`, `ToxicGas`, `ParalyticGas`, `Web`, `CorrosiveGas`, `ConfusionGas`, `Freezing`, `SmokeScreen`, `Electricity`, `StormCloud`, `StenchGas`, `Regrowth`, `Blizzard`, `Inferno`, `GooWarn`, `Foliage`), `Hero` core, `Belongings` skeleton |
 | Buffs | `Buff`/`FlavourBuff`/`CounterBuff` + ~52 concrete buffs (`docs/BUFFS.md` has the inventory) |
 | Hero | `Talent` (160 constants + 32 nested classes), `ArmorAbility` base, `HeroAction`, `HeroClass`/`HeroSubClass`, `initHero()` for all six classes, `QuickSlot`, `SPDSettings` seam |
-| Items | `Item`, `Heap`, `EquipableItem`, `KindOfWeapon`, `Weapon`, `Armor`, `Plant`, `Potion`, `Scroll`, `Wand`, `Ring`, `Food`, `Gold`, `KindofMisc`, `Runestone`, `InventoryStone` + generated families, `Bag` + all four bag types, `Artifact`, `MissileWeapon`, wells (`WellWater`, `WaterOfHealth`, `WaterOfAwareness`), starting gear |
-| Levels | `Level`, `Dungeon`, `LevelTransition`, `Terrain`, `Challenges`, `Room` family, all painters, `Patch`, `Generator`, `RegularLevel`, builders, connection rooms, `EntranceRoom`, `SpecialRoom`, `SecretRoom`, `ShopRoom`, `SewerLevel`, `PrisonLevel`, `CavesLevel`, `CityLevel`, `HallsLevel`, `Trap` base + 28 concrete traps (`AlarmTrap`, `GrippingTrap`, `OozeTrap`, `TeleportationTrap`, `WornDartTrap`, `PoisonDartTrap`, `ToxicTrap`, `BurningTrap`, `FlashingTrap`, `DisintegrationTrap`, `WeakeningTrap`, `BlazingTrap`, `ChillingTrap`, `FrostTrap`, `CorrosionTrap`, `ConfusionTrap`, `ShockingTrap`, `StormTrap`, `RockfallTrap`, `GrimTrap`, `WarpingTrap`, `SummoningTrap`, `CursingTrap`, `DisarmingTrap`, `GatewayTrap`, `GeyserTrap`, `ExplosiveTrap`, `FlockTrap`) |
+| Items | `Item`, `Heap`, `EquipableItem`, `KindOfWeapon`, `Weapon`, `Armor`, `Plant`, `Potion`, `Scroll`, `Wand`, `Ring`, `Food`, `Gold`, `KindofMisc`, `Runestone`, `InventoryStone` + generated families, `Bag` + all four bag types, `Artifact`, `MissileWeapon`, wells (`WellWater`, `WaterOfHealth`, `WaterOfAwareness`), `ScrollOfTeleportation`, `Bomb` (+`Fuse`/`ConjuredBomb`/`DoubleBomb`), `Honeypot` (+`ShatteredPot`), combat wands (`WandOfBlastWave`, `WandOfLightning`, `WandOfFireblast`), starting gear |
+| Levels | `Level`, `Dungeon`, `LevelTransition`, `Terrain`, `Challenges`, `Room` family, all painters, `Patch`, `Generator`, `RegularLevel`, builders, connection rooms, `EntranceRoom`, `SpecialRoom`, `SecretRoom`, `ShopRoom`, `SewerLevel`, `PrisonLevel`, `CavesLevel`, `CityLevel`, `HallsLevel`, `Chasm` (+`Chasm::Falling`), `Trap` base + 29 concrete traps (`AlarmTrap`, `GrippingTrap`, `OozeTrap`, `TeleportationTrap`, `WornDartTrap`, `PoisonDartTrap`, `ToxicTrap`, `BurningTrap`, `FlashingTrap`, `DisintegrationTrap`, `WeakeningTrap`, `BlazingTrap`, `ChillingTrap`, `FrostTrap`, `CorrosionTrap`, `ConfusionTrap`, `ShockingTrap`, `StormTrap`, `RockfallTrap`, `GrimTrap`, `WarpingTrap`, `SummoningTrap`, `CursingTrap`, `DisarmingTrap`, `GatewayTrap`, `GeyserTrap`, `ExplosiveTrap`, `FlockTrap`, `PitfallTrap`) |
 | Text | `Messages` with baked `.properties` data and a language seam |
 | Video | noosa core (`Game`, `Scene`, `Group`, `Camera`, `Visual`, `Image`, `Texture`, `Bitmap`, `Color`, `Renderer`) and input framework |
 | PC desktop | `pc_sdl2` SDL2 HAL (`src/hal/pc_sdl2/sdl_hal.cpp`), `src/main_pc.cpp`, `cmake/spd_pc.cmake` (`spd_pc` -> `spd_game_main`) |
@@ -180,11 +186,29 @@ resuming work.
   (`tests/mobs/test_bee_pylon.cpp`).
 - **Wave 24 integration notes / follow-up seams.** `Level::occupyCell`'s
   Piranha `dieOnLand` tail and `Level.cpp`'s `SHEEP` dotted name wait for core
-  wiring alongside `MobSpawner`, `Chasm` and `ScrollOfTeleportation`. Pitfalls
+  wiring alongside `MobSpawner`, `Chasm` and `ScrollOfTeleportation` (all three
+  are now ported as of Wave 25; the wiring itself is still pending). Pitfalls
   found this wave: `Armor::identify(bool)` hides `Item::identify()`, so call
   `static_cast<Item&>(armor).identify()`; `Poison::attachTo` returns `false` on
   spriteless test chars even while attaching; `MissileWeapon` constructors
   draw unique random `setID` values.
+- **Wave 25 - region mob spawner, chasm/pitfall, combat items and wands.**
+  **Engine & level features:** `MobSpawner` with the full depth 1-25 region
+  rotation tables (`tests/mobs/test_mob_spawner.cpp`; its
+  `Level::spawnMob`/`respawnCooldown` seams stay loud stubs until the Wave 26
+  core wiring), `Chasm` + `Chasm::Falling` (`levels/features/Chasm.{h,cpp}`;
+  the fall-bleed buff, whose alive-hero fall branch still refuses until
+  `InterlevelScene` lands), and `PitfallTrap` + `PitfallTrap::DelayedPit`
+  (`tests/levels/test_chasm_pitfall.cpp`; 29 traps total). **Utility & combat
+  items:** `ScrollOfTeleportation` (plus the `ExoticScroll.cpp`
+  `kLinkScrollOfTeleportation` static-archive linkage anchor;
+  `tests/items/test_scroll_teleportation.cpp`), `Bomb` +
+  `Fuse`/`ConjuredBomb`/`DoubleBomb` (`tests/items/test_bomb.cpp`), and
+  `Honeypot` + `ShatteredPot` (`tests/items/test_honeypot.cpp`). **Combat
+  wands:** `WandOfBlastWave` (`throwChar`;
+  `tests/items/test_wand_blastwave.cpp`), `WandOfLightning` (`arc` chain and
+  water bonus; `tests/items/test_wand_lightning.cpp`), and `WandOfFireblast`
+  (`ConeAOE` fire tiers; `tests/items/test_wand_fireblast.cpp`).
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 today). The Wave 18 batch generated
   22 classes - 7 missiles, 8 exotic potions, 7 exotic scrolls - with 3 new
@@ -216,15 +240,16 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   ported (`Dungeon::newGame()` + `TitleScene` PLAY), but the in-game loop is
   still the `GameScene` skeleton.
 - **Remaining content classes**: registry stubs among the 1103 restorable
-  classes (356 are hand-registered) - most items (remaining artifacts,
+  classes (372 are hand-registered) - most items (remaining artifacts,
   brews/elixirs, remaining missiles, remaining runestones, most
   wands/rings/trinkets), the remaining bosses (`Tengu`, `DM300`, `DwarfKing`,
   `YogDzewa`, `YogFist`), the remaining quest minibosses/special mobs, the
-  remaining concrete `Trap`s, blobs and level features (`SacrificialFire`,
-  `VaultFlameTraps`, `Alchemy`), most standard/special/secret room variants,
-  both `Hero`'s and `Mob`'s full death/loot paths,
-  `Journal`/`Badges`/`Notes`/`Catalog`, `GamesInProgress`, and the full
-  `SPDSettings` (only its quickslot seam is ported).
+  remaining concrete `Trap`s (`DistortionTrap`, `GnollRockfallTrap`,
+  `GuardianTrap`, `TenguDartTrap`), blobs and level features
+  (`SacrificialFire`, `VaultFlameTraps`, `Alchemy`), most
+  standard/special/secret room variants, both `Hero`'s and `Mob`'s full
+  death/loot paths, `Journal`/`Badges`/`Notes`/`Catalog`, `GamesInProgress`,
+  and the full `SPDSettings` (only its quickslot seam is ported).
 - **Blob persistence and cell flags**: all six real seams are wired.
   `Level::storeInBundle(blobs)`/`restoreFromBundle(blobs)` round-trip the blob
   map, `buildFlagMaps()`/`updateCellFlags()` dispatch to
@@ -276,6 +301,19 @@ the porting policy.
   open `Dungeon::level`, and direct calls to
   `getCloser`/`getFurther`/`findPath` require
   `mob->fieldOfView.assign(level->length(), ...)` beforehand.
+- Out-of-class nested subclasses: forward-declare `class Sub;` inside
+  `class Base { ... };`, then define
+  `class Base::Sub : public Base { ... };` after `class Base`'s closing
+  `};` (never inside `class Base`).
+- `Item` ref ownership in tests: construct `Item` instances via
+  `spd::makeRef<T>()` rather than stack allocation whenever
+  `Item::selfRef()` (`setCurrent`, etc.) may run.
+- `SPD_REGISTER_CLASS` literal syntax: always pass a literal string
+  `"com.shatteredpixel..."` directly as the first arg so
+  `tools/gen_class_registry.py` recognizes it and omits the unported stub.
+- `Char::javaClassName()` vs `isInstanceOf`: `Bundlable`/`Char` exposes
+  `javaClassName()`; check runtime Java type names with
+  `std::strcmp(ch->javaClassName(), ...) == 0`.
 
 ## How to work
 
@@ -306,15 +344,15 @@ After adding sources or registering classes, regenerate (never hand-edit):
 
 ## Suggested next steps
 
-1. **Wave 25** - engine blockers and high-impact combat items unlocking Bosses
-   #2-#5: `MobSpawner`, `ScrollOfTeleportation`,
-   `Chasm` + `PitfallTrap`, `Bomb`, `Honeypot`, `WandOfBlastWave`,
-   `WandOfLightning`, `WandOfFireblast`.
-2. **Wave 26+** - the remaining Dungeon Bosses (`Tengu`, `DM300`,
-   `DwarfKing`, `YogDzewa`, `YogFist`), Boss Levels (`SewerBossLevel`,
-   `PrisonBossLevel`, `CavesBossLevel`, `CityBossLevel`, `HallsBossLevel`),
-   core wiring (`Level::createMob`/`occupyCell`, trap tails), and the
-   interactive playable loop.
+1. **Wave 26** - core live wiring (`Door`, `Level::createMob`/`occupyCell`,
+   trap tails for `ScrollOfTeleportation`/`WandOfBlastWave`/`Bomb`), Boss
+   items & wands (`GooBlob`, `MetalShard`, `WandOfTransfusion`,
+   `WandOfRegrowth`), and Bosses #3-#5 (`DM300`, `DwarfKing`, `YogFist` 6
+   concrete fists, `YogDzewa` + `Larva`).
+2. **Wave 27+** - `Tengu` + Boss Levels (`SewerBossLevel`, `PrisonBossLevel`,
+   `CavesBossLevel`, `CityBossLevel`, `HallsBossLevel`), remaining wands/items
+   (`WandOfCorruption`, `WandOfLivingEarth`, `ScrollOfRecharging`,
+   `ScrollOfTransmutation`), and full playable run integration.
 3. **Full HUD/sprite rendering layer** - sprites, particles, and gameplay HUD
    panes (see the not-ported list above).
 
