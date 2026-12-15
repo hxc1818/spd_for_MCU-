@@ -925,7 +925,8 @@ void testBeaconTrackerBundle() {
 
 	spd::Bundle bundle;
 	tracker->storeInBundle(bundle);
-	const std::vector<std::string> want = {"depth", "branch", "pos"};
+	const std::vector<std::string> want = {"time", "id", "depth", "branch",
+	                                       "pos"};
 	check(bundle.getKeys() == want,
 	      "BeaconTracker: Java's save keys and order");
 
@@ -948,7 +949,7 @@ void testReclaimedTrapBundle() {
 
 	spd::Bundle bundle;
 	buff->storeInBundle(bundle);
-	const std::vector<std::string> want = {"trap"};
+	const std::vector<std::string> want = {"time", "id", "trap"};
 	check(bundle.getKeys() == want,
 	      "ReclaimedTrap: Java's save keys and order");
 	checkStr(spd::String(bundle.getString("trap")),
