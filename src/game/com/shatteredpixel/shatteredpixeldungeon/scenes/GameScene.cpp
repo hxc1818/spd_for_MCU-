@@ -55,6 +55,28 @@ uint32_t terrainColor(int tile) {
 // Bright yellow, fully opaque: the hero placeholder marker.
 constexpr int kHeroMarkerColor = static_cast<int>(0xFFFFFF00u);
 
+// Java's Group.recycle(Emitter.class) + revive(). The port's Group.recycle()
+// cannot filter by type without RTTI, so each emitter kind keeps its own pool:
+// revive the first dead one, or create a fresh emitter and attach it to the
+// group in Java's order (the pool only holds an extra reference).
+watabou::noosa::particles::Emitter* acquireEmitter(
+    std::vector<spd::Ref<watabou::noosa::particles::Emitter>>& pool,
+    const spd::Ref<watabou::noosa::Group>& group) {
+	if (group == nullptr) {
+		return nullptr;
+	}
+	for (auto& candidate : pool) {
+		if (candidate != nullptr && !candidate->exists) {
+			candidate->revive();
+			return candidate.get();
+		}
+	}
+	auto emitter = spd::makeRef<watabou::noosa::particles::Emitter>();
+	group->add(emitter);
+	pool.push_back(emitter);
+	return emitter.get();
+}
+
 }  // namespace
 
 spd::Ref<watabou::noosa::Scene> GameScene::createScene() {
@@ -119,6 +141,20 @@ void GameScene::updateMap(int cell) {
 		(void)cell;
 		scene->mapDirty_ = true;
 	}
+}
+
+watabou::noosa::particles::Emitter* GameScene::emitter() {
+	if (scene == nullptr) {
+		return nullptr;
+	}
+	return acquireEmitter(scene->emitterPool_, scene->effects);
+}
+
+watabou::noosa::particles::Emitter* GameScene::floorEmitter() {
+	if (scene == nullptr) {
+		return nullptr;
+	}
+	return acquireEmitter(scene->floorEmitterPool_, scene->effects);
 }
 
 int GameScene::flashCount() const {
@@ -221,6 +257,11 @@ void GameScene::destroy() {
 	}
 	inGameScene = false;
 	ready_ = false;
+
+	// Release the recycling pools before the effects group destroys its
+	// children, so no emitter outlives the scene that owned it.
+	emitterPool_.clear();
+	floorEmitterPool_.clear();
 
 	terrain = nullptr;
 	heaps = nullptr;
