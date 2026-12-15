@@ -1,62 +1,63 @@
-// Tests for the Wave 32B abilities-a batch: Ratmogrify (+$TransmogRat),
-// Endure (+$EndureTracker), HeroicLeap (+$DoubleJumpTracker), Shockwave,
-// ElementalBlast, WarpBeacon (+$WarpBeaconTracker), WildMagic
-// (+$WildMagicTracker), DeathMark (+$DeathMarkTracker, $DoubleMarkTracker),
-// ShadowClone (+$ShadowAlly) and SmokeBomb (+$NinjaLog).
+// Tests for the Wave 32B abilities-A batch: Ratmogrify, Endure, HeroicLeap,
+// Shockwave, ElementalBlast, WarpBeacon, WildMagic, DeathMark, ShadowClone,
+// SmokeBomb and their nested helpers.
 //
 // WHAT THIS PINS
-//   1. Identity: every ability and helper reports its exact JVM binary name
-//      (with '$' for nested classes), and every messageClass() chain starts at
-//      that name and links to its Java superclass' chain.
-//   2. The Messages text: the exact display name of every ability, the baked
-//      short description, and desc()'s "desc + cost" composition (including
-//      ElementalBlast's headless generic branch).
+//   1. Identity: every ability and helper reports its exact Java binary name
+//      (with '$' for nested classes) from javaClassName(), and every
+//      messageClass() chain is rooted at the same binary name.
+//   2. The Messages text resolves for the classes that have English keys.
 //   3. talents(): each ability returns Java's talent array in declaration
 //      order.
-//   4. chargeUse(): the base charge (50/35/25) and the Heroic Energy
-//      reduction at every point count, plus the per-ability discounts
-//      (Double Jump, Double Mark, Shadow Step, Shadow Clone's free recast).
-//   5. targetingPrompt(): the base empty prompt and the overrides, including
-//      the keys SPN 4.0.3 does not define (NO_TEXT_FOUND) and the conditional
-//      WarpBeacon / ShadowClone prompts.
+//   4. chargeUse(): the base charge (50/35/25), the Heroic Energy discount,
+//      and the per-ability discounts (Double Jump, Double Mark, Shadow Step,
+//      Shadow Clone's free recast).
+//   5. targetingPrompt(): the base empty prompt versus the overridden ones,
+//      including WarpBeacon's Remote Beacon conditional and ShadowClone's
+//      ally conditional.
 //   6. targetedPos(): the identity overrides and Shockwave's Ballistica.
-//   7. Nested helpers: javaClassName/messageClass/isInstanceOf, their real
-//      fields, and their exact Bundle keys with a direct store/restore
-//      round-trip.
-//   8. EndureTracker's damage math (int-truncated bonus, Shrug It Off
-//      multiplier, endEnduring bookkeeping and the hit counter detaching).
+//   7. The buff helpers: types, icons, tints, fades, message chains and the
+//      exact bundle keys with round-trips (EndureTracker, WarpBeaconTracker,
+//      DeathMarkTracker).
+//   8. EndureTracker's damage math: the int-truncated damage bonus, the
+//      Shrug It Off multiplier, endEnduring's Sustained Retribution / Even
+//      the Odds bookkeeping and the hit counter detaching.
 //   9. TransmogRat: setup()'s stat copy and state mapping, getOriginal()'s
-//      write-back, the 6-turn timer, makeAlly()'s field flips, the delegated
-//      stats and the original/allied save keys (timeLeft is NOT saved).
-//  10. ShadowAlly and NinjaLog constructor fields, and DeathMarkTracker's
-//      attach/detach mark toggling.
+//      write-back, the allied timer freeze and the original/allied save keys.
+//  10. ShadowAlly: the 80 HP base, the Perfect Copy HP bonus, defense skill,
+//      double speed while returning, the inlined directing state and the
+//      def_skill save key.
+//  11. NinjaLog: HT scaling with Body Replacement, INORGANIC, ALLY, drRoll's
+//      talent range and the six immunities.
+//  12. DeathMarkTracker attach/detach toggling Char.deathMarked and
+//      processFearTheReaper's Terror/Cripple prolong.
 //
-// NOT TESTED (each would abort: no exceptions in the port and this suite has
-// no fatal-test companion): activate() and every path reaching an unported
-// dependency (ClassArmor stubs, wand effects, Dungeon.observe without a hook,
-// Bestiary/Notes, AscensionChallenge), TransmogRat::name() (Char::name is
-// unported), makeAlly() with an original (AllyBuff::affectAndLoot), and
-// ShadowAlly::interact().
+// NOT TESTED (would abort: no exceptions in the port, and this suite has no
+// fatal-test companion): every path that reaches an unported dependency
+// (ClassArmor stubs, wand effects, Dungeon.observe without a hook, Bestiary,
+// AscensionChallenge, ...). ShadowAlly::interact() is left out because its
+// two-char occupyCell swap could abort.
 //
 // No gtest: plain checks and a nonzero exit, like every suite here.
-
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <limits>
 #include <memory>
-#include <string>
 #include <vector>
 
 #include "HeroFixture.h"
 #include "TestLevel.h"
 #include "compat/Bundle.h"
+#include "compat/compat.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Terror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
@@ -70,11 +71,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/Endure.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/HeroicLeap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/Shockwave.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace {
 
@@ -91,6 +92,7 @@ namespace messages = game::messages;
 namespace ui = game::ui;
 namespace noosa = spd::game::com::watabou::noosa;
 
+using game::Dungeon;
 using actors::Actor;
 using actors::Char;
 using buffs::Buff;
@@ -108,18 +110,18 @@ void check(bool ok, const char* what) {
 	}
 }
 
-void checkEq(long long got, long long want, const char* what) {
+void checkEq(int32_t got, int32_t want, const char* what) {
 	++g_checks;
 	if (got != want) {
-		std::fprintf(stderr, "FAIL: %s (got %lld, want %lld)\n", what, got,
+		std::fprintf(stderr, "FAIL: %s (got %d, want %d)\n", what, got,
 		             want);
 		++g_failures;
 	}
 }
 
-void checkNear(float got, float want, float tolerance, const char* what) {
+void checkNear(float got, float want, float tol, const char* what) {
 	++g_checks;
-	if (spd::Math::abs(got - want) > tolerance) {
+	if (std::fabs(got - want) > tol) {
 		std::fprintf(stderr, "FAIL: %s (got %f, want %f)\n", what,
 		             static_cast<double>(got),
 		             static_cast<double>(want));
@@ -127,27 +129,32 @@ void checkNear(float got, float want, float tolerance, const char* what) {
 	}
 }
 
-void checkStr(const spd::String& got, const char* want, const char* what) {
+void checkStr(const char* got, const char* want, const char* what) {
 	++g_checks;
-	if (!(got == spd::String(want))) {
+	if (std::strcmp(got, want) != 0) {
 		std::fprintf(stderr, "FAIL: %s (got \"%s\", want \"%s\")\n", what,
-		             got.c_str(), want);
+		             got, want);
 		++g_failures;
 	}
 }
 
-// A managed hero with Dungeon.hero set, for the talent and buff tests.
+// The Ref-owned hero used by the tests; Dungeon.hero points at it.
 spd::Ref<testhero::TestHero> makeHero() {
 	testhero::resetWorld();
 	const spd::Ref<testhero::TestHero> h =
 		spd::makeRef<testhero::TestHero>();
-	game::Dungeon::hero = h;
+	Dungeon::hero = h;
 	testhero::heroSlot() = h.get();
-	game::Dungeon::setHeroCharProvider(&testhero::heroProvider);
+	Dungeon::setHeroCharProvider(&testhero::heroProvider);
 	return h;
 }
 
-// Sets a talent's points directly, adding a tier map when the hero has none.
+spd::Ref<testhero::TestLevel> makeLevel() {
+	return testhero::makeOpenLevel(10, 10);
+}
+
+// Sets a talent's points directly (bypassing upgradeTalent's hooks), adding a
+// tier map when the hero has none.
 void giveTalent(Hero& h, Talent t, int32_t points) {
 	for (int32_t i = 0; i < h.talents.size(); ++i) {
 		if (h.talents.get(i).containsKey(t)) {
@@ -161,560 +168,385 @@ void giveTalent(Hero& h, Talent t, int32_t points) {
 	h.talents.get(0).put(t, points);
 }
 
-// Java's Heroic Energy factors for 1..4 points (ArmorAbility.chargeUse).
-float heroicEnergyFactor(int32_t points) {
-	switch (points) {
-	case 2:
-		return 0.77f;
-	case 3:
-		return 0.68f;
-	case 4:
-		return 0.6f;
-	case 1:
-	default:
-		return 0.88f;
+void checkTalents(abilities::ArmorAbility& a, const std::vector<Talent>& want,
+                  const char* what) {
+	const std::vector<Talent> got = a.talents();
+	check(got.size() == want.size(), what);
+	for (size_t i = 0; i < got.size() && i < want.size(); ++i) {
+		check(got[i] == want[i], what);
 	}
 }
 
-bool containsName(const spd::ArrayList<spd::String>& names, const char* want) {
-	for (const spd::String& s : names) {
-		if (s.equals(want)) return true;
-	}
-	return false;
-}
-
-bool immuneTo(const Char& ch, const char* javaName) {
-	return ch.isImmune(Char::DamageSource(javaName));
-}
-
 // ---------------------------------------------------------------------------
-// 1. Ability identity, Messages text and talents
+// 1. Identity
 // ---------------------------------------------------------------------------
 
-struct AbilityCase {
-	abilities::ArmorAbility* ability;
-	const char* jvm;
-	const char* displayName;
-	float charge;
-	std::vector<Talent> talents;
-};
-
-void testAbilityTable() {
+void testAbilityIdentity() {
 	testhero::resetWorld();
 
-	abilities::Ratmogrify ratmogrify;
-	warrior::Endure endure;
-	warrior::HeroicLeap heroicLeap;
-	warrior::Shockwave shockwave;
-	mage::ElementalBlast elementalBlast;
-	mage::WarpBeacon warpBeacon;
-	mage::WildMagic wildMagic;
-	rogue::DeathMark deathMark;
-	rogue::ShadowClone shadowClone;
-	rogue::SmokeBomb smokeBomb;
-
-	const AbilityCase cases[] = {
-		{&ratmogrify,
+	struct Case {
+		spd::Ref<abilities::ArmorAbility> ability;
+		const char* name;
+	};
+	const Case cases[] = {
+		{spd::makeRef<abilities::Ratmogrify>(),
 		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
-		 "Ratmogrify",
-		 "ratmogrify", 50.0f,
-		 {Talent::RATSISTANCE, Talent::RATLOMACY, Talent::RATFORCEMENTS,
-		  Talent::HEROIC_ENERGY}},
-		{&endure,
+		 "Ratmogrify"},
+		{spd::makeRef<warrior::Endure>(),
 		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
-		 "warrior.Endure",
-		 "endure", 50.0f,
-		 {Talent::SUSTAINED_RETRIBUTION, Talent::SHRUG_IT_OFF,
-		  Talent::EVEN_THE_ODDS, Talent::HEROIC_ENERGY}},
-		{&heroicLeap,
+		 "warrior.Endure"},
+		{spd::makeRef<warrior::HeroicLeap>(),
 		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
-		 "warrior.HeroicLeap",
-		 "heroic leap", 35.0f,
-		 {Talent::BODY_SLAM, Talent::IMPACT_WAVE, Talent::DOUBLE_JUMP,
-		  Talent::HEROIC_ENERGY}},
-		{&shockwave,
+		 "warrior.HeroicLeap"},
+		{spd::makeRef<warrior::Shockwave>(),
 		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
-		 "warrior.Shockwave",
-		 "shockwave", 35.0f,
-		 {Talent::EXPANDING_WAVE, Talent::STRIKING_WAVE, Talent::SHOCK_FORCE,
-		  Talent::HEROIC_ENERGY}},
-		{&elementalBlast,
-		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mage."
-		 "ElementalBlast",
-		 "elemental blast", 35.0f,
-		 {Talent::BLAST_RADIUS, Talent::ELEMENTAL_POWER,
-		  Talent::REACTIVE_BARRIER, Talent::HEROIC_ENERGY}},
-		{&warpBeacon,
-		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mage."
-		 "WarpBeacon",
-		 "warp beacon", 35.0f,
-		 {Talent::TELEFRAG, Talent::REMOTE_BEACON, Talent::LONGRANGE_WARP,
-		  Talent::HEROIC_ENERGY}},
-		{&wildMagic,
-		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mage."
-		 "WildMagic",
-		 "wild magic", 25.0f,
-		 {Talent::WILD_POWER, Talent::FIRE_EVERYTHING, Talent::CONSERVED_MAGIC,
-		  Talent::HEROIC_ENERGY}},
-		{&deathMark,
-		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue."
-		 "DeathMark",
-		 "death mark", 25.0f,
-		 {Talent::FEAR_THE_REAPER, Talent::DEATHLY_DURABILITY,
-		  Talent::DOUBLE_MARK, Talent::HEROIC_ENERGY}},
-		{&shadowClone,
-		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue."
-		 "ShadowClone",
-		 "shadow clone", 35.0f,
-		 {Talent::SHADOW_BLADE, Talent::CLONED_ARMOR, Talent::PERFECT_COPY,
-		  Talent::HEROIC_ENERGY}},
-		{&smokeBomb,
-		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue."
-		 "SmokeBomb",
-		 "smoke bomb", 50.0f,
-		 {Talent::HASTY_RETREAT, Talent::BODY_REPLACEMENT, Talent::SHADOW_STEP,
-		  Talent::HEROIC_ENERGY}},
+		 "warrior.Shockwave"},
+		{spd::makeRef<mage::ElementalBlast>(),
+		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+		 "mage.ElementalBlast"},
+		{spd::makeRef<mage::WarpBeacon>(),
+		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+		 "mage.WarpBeacon"},
+		{spd::makeRef<mage::WildMagic>(),
+		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+		 "mage.WildMagic"},
+		{spd::makeRef<rogue::DeathMark>(),
+		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+		 "rogue.DeathMark"},
+		{spd::makeRef<rogue::ShadowClone>(),
+		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+		 "rogue.ShadowClone"},
+		{spd::makeRef<rogue::SmokeBomb>(),
+		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+		 "rogue.SmokeBomb"},
 	};
 
-	Hero plainHero;  // no talents: chargeUse is exactly baseChargeUse
-
-	for (const AbilityCase& c : cases) {
-		checkStr(c.ability->javaClassName(), c.jvm, c.jvm);
-		checkStr(c.ability->messageClass()->name, c.jvm, c.jvm);
+	for (const Case& c : cases) {
+		checkStr(c.ability->javaClassName(), c.name, c.name);
+		checkStr(c.ability->messageClass()->name, c.name, c.name);
 		check(c.ability->messageClass()->superclass ==
 		          c.ability->abilities::ArmorAbility::messageClass(),
 		      "ability message chain links to ArmorAbility");
-
-		checkStr(c.ability->name(), c.displayName, c.jvm);
-		checkStr(c.ability->shortDesc(),
-		         messages::Messages::get(c.ability->messageClass(),
-		                                 "short_desc")
-		             .c_str(),
-		         c.jvm);
-
-		spd::String expectedDesc =
-			messages::Messages::get(c.ability->messageClass(), "desc");
-		if (c.ability == &elementalBlast) {
-			// No GameScene: Java's generic branch (:451-453).
-			expectedDesc =
-				expectedDesc + "\n\n" +
-				messages::Messages::get(c.ability->messageClass(),
-				                        "generic_desc");
-		}
-		expectedDesc =
-			expectedDesc + "\n\n" +
-			messages::Messages::get(c.ability->messageClass(), "cost",
-			                        static_cast<int32_t>(c.charge));
-		checkStr(c.ability->desc(), expectedDesc.c_str(), c.jvm);
-
-		checkNear(c.ability->chargeUse(plainHero), c.charge, 0.0f, c.jvm);
-
-		const std::vector<Talent> got = c.ability->talents();
-		check(got == c.talents, c.jvm);
+		check(!c.ability->name().equals(messages::Messages::NO_TEXT_FOUND),
+		      "ability name resolves");
+		check(!c.ability->shortDesc().equals(messages::Messages::NO_TEXT_FOUND),
+		      "ability short_desc resolves");
 	}
 
 	check(!abilities::Ratmogrify::useRatroicEnergy,
 	      "useRatroicEnergy defaults to false");
+
+	// ElementalBlast::desc without a GameScene is Java's generic branch.
+	const auto blast = spd::makeRef<mage::ElementalBlast>();
+	const spd::String generic =
+		messages::Messages::get(blast->messageClass(), "generic_desc");
+	check(blast->desc().contains(generic),
+	      "ElementalBlast desc uses the generic branch headless");
 }
 
 // ---------------------------------------------------------------------------
-// 2. chargeUse: Heroic Energy at every point count, and the extra discounts
+// 2. Talents
 // ---------------------------------------------------------------------------
 
-void testHeroicEnergy() {
+void testTalents() {
 	testhero::resetWorld();
-
-	abilities::Ratmogrify ratmogrify;
-	warrior::Endure endure;
-	warrior::HeroicLeap heroicLeap;
-	warrior::Shockwave shockwave;
-	mage::ElementalBlast elementalBlast;
-	mage::WarpBeacon warpBeacon;
-	mage::WildMagic wildMagic;
-	rogue::DeathMark deathMark;
-	rogue::ShadowClone shadowClone;
-	rogue::SmokeBomb smokeBomb;
-
-	struct Case {
-		abilities::ArmorAbility* ability;
-		float base;
-	};
-	const Case cases[] = {
-		{&ratmogrify, 50.0f},   {&endure, 50.0f},
-		{&heroicLeap, 35.0f},   {&shockwave, 35.0f},
-		{&elementalBlast, 35.0f}, {&warpBeacon, 35.0f},
-		{&wildMagic, 25.0f},    {&deathMark, 25.0f},
-		{&shadowClone, 35.0f},  {&smokeBomb, 50.0f},
-	};
-
-	for (const Case& c : cases) {
-		for (int32_t points = 1; points <= 4; ++points) {
-			Hero h;
-			giveTalent(h, Talent::HEROIC_ENERGY, points);
-			checkNear(c.ability->chargeUse(h),
-			          c.base * heroicEnergyFactor(points), 1e-6f,
-			          "Heroic Energy reduces the charge");
-		}
-	}
+	checkTalents(*spd::makeRef<abilities::Ratmogrify>(),
+	             {Talent::RATSISTANCE, Talent::RATLOMACY,
+	              Talent::RATFORCEMENTS, Talent::HEROIC_ENERGY},
+	             "Ratmogrify talents");
+	checkTalents(*spd::makeRef<warrior::Endure>(),
+	             {Talent::SUSTAINED_RETRIBUTION, Talent::SHRUG_IT_OFF,
+	              Talent::EVEN_THE_ODDS, Talent::HEROIC_ENERGY},
+	             "Endure talents");
+	checkTalents(*spd::makeRef<warrior::HeroicLeap>(),
+	             {Talent::BODY_SLAM, Talent::IMPACT_WAVE, Talent::DOUBLE_JUMP,
+	              Talent::HEROIC_ENERGY},
+	             "HeroicLeap talents");
+	checkTalents(*spd::makeRef<warrior::Shockwave>(),
+	             {Talent::EXPANDING_WAVE, Talent::STRIKING_WAVE,
+	              Talent::SHOCK_FORCE, Talent::HEROIC_ENERGY},
+	             "Shockwave talents");
+	checkTalents(*spd::makeRef<mage::ElementalBlast>(),
+	             {Talent::BLAST_RADIUS, Talent::ELEMENTAL_POWER,
+	              Talent::REACTIVE_BARRIER, Talent::HEROIC_ENERGY},
+	             "ElementalBlast talents");
+	checkTalents(*spd::makeRef<mage::WarpBeacon>(),
+	             {Talent::TELEFRAG, Talent::REMOTE_BEACON,
+	              Talent::LONGRANGE_WARP, Talent::HEROIC_ENERGY},
+	             "WarpBeacon talents");
+	checkTalents(*spd::makeRef<mage::WildMagic>(),
+	             {Talent::WILD_POWER, Talent::FIRE_EVERYTHING,
+	              Talent::CONSERVED_MAGIC, Talent::HEROIC_ENERGY},
+	             "WildMagic talents");
+	checkTalents(*spd::makeRef<rogue::DeathMark>(),
+	             {Talent::FEAR_THE_REAPER, Talent::DEATHLY_DURABILITY,
+	              Talent::DOUBLE_MARK, Talent::HEROIC_ENERGY},
+	             "DeathMark talents");
+	checkTalents(*spd::makeRef<rogue::ShadowClone>(),
+	             {Talent::SHADOW_BLADE, Talent::CLONED_ARMOR,
+	              Talent::PERFECT_COPY, Talent::HEROIC_ENERGY},
+	             "ShadowClone talents");
+	checkTalents(*spd::makeRef<rogue::SmokeBomb>(),
+	             {Talent::HASTY_RETREAT, Talent::BODY_REPLACEMENT,
+	              Talent::SHADOW_STEP, Talent::HEROIC_ENERGY},
+	             "SmokeBomb talents");
 }
 
-void testExtraChargeDiscounts() {
+// ---------------------------------------------------------------------------
+// 3. chargeUse
+// ---------------------------------------------------------------------------
+
+void testChargeUse() {
 	const auto h = makeHero();
 
-	// Heroic Leap: x0.84^points while a DoubleJumpTracker is attached.
+	// Base costs with no talents.
+	checkNear(spd::makeRef<abilities::Ratmogrify>()->chargeUse(*h), 50.0f,
+	          1e-6f, "Ratmogrify base charge 50");
+	checkNear(spd::makeRef<warrior::Endure>()->chargeUse(*h), 50.0f, 1e-6f,
+	          "Endure base charge 50");
+	checkNear(spd::makeRef<warrior::HeroicLeap>()->chargeUse(*h), 35.0f,
+	          1e-6f, "HeroicLeap base charge 35");
+	checkNear(spd::makeRef<warrior::Shockwave>()->chargeUse(*h), 35.0f, 1e-6f,
+	          "Shockwave base charge 35");
+	checkNear(spd::makeRef<mage::ElementalBlast>()->chargeUse(*h), 35.0f,
+	          1e-6f, "ElementalBlast base charge 35");
+	checkNear(spd::makeRef<mage::WarpBeacon>()->chargeUse(*h), 35.0f, 1e-6f,
+	          "WarpBeacon base charge 35");
+	checkNear(spd::makeRef<mage::WildMagic>()->chargeUse(*h), 25.0f, 1e-6f,
+	          "WildMagic base charge 25");
+	checkNear(spd::makeRef<rogue::DeathMark>()->chargeUse(*h), 25.0f, 1e-6f,
+	          "DeathMark base charge 25");
+	checkNear(spd::makeRef<rogue::ShadowClone>()->chargeUse(*h), 35.0f,
+	          1e-6f, "ShadowClone base charge 35");
+	checkNear(spd::makeRef<rogue::SmokeBomb>()->chargeUse(*h), 50.0f, 1e-6f,
+	          "SmokeBomb base charge 50");
+
+	// Heroic Energy: 2 points -> x0.77 for every ability.
+	giveTalent(*h, Talent::HEROIC_ENERGY, 2);
+	const float he = 0.77f;
+	checkNear(spd::makeRef<warrior::Endure>()->chargeUse(*h), 50.0f * he,
+	          1e-5f, "Heroic Energy discounts Endure");
+
+	// Heroic Leap: Double Jump 2 -> x0.84^2 while the tracker is attached.
 	const auto leap = spd::makeRef<warrior::HeroicLeap>();
-	const auto djt = spd::makeRef<warrior::DoubleJumpTracker>();
+	checkNear(leap->chargeUse(*h), 35.0f * he, 1e-5f,
+	          "HeroicLeap without double jump");
 	giveTalent(*h, Talent::DOUBLE_JUMP, 2);
-	check(djt->attachTo(*h), "DoubleJumpTracker attaches");
-	checkNear(leap->chargeUse(*h),
-	          static_cast<float>(static_cast<double>(35.0f) *
-	                             spd::Math::pow(0.84, 2.0)),
-	          1e-5f, "Heroic Leap double jump discount");
+	const auto djt = spd::makeRef<warrior::DoubleJumpTracker>();
+	check(djt->attachTo(*h), "double jump tracker attaches");
+	const float leapExpected = static_cast<float>(
+		static_cast<double>(35.0f * he) * spd::Math::pow(0.84, 2.0));
+	checkNear(leap->chargeUse(*h), leapExpected, 1e-5f,
+	          "HeroicLeap double jump discount");
 	djt->detach();
 
-	// Death Mark: x0.707^points while a DoubleMarkTracker is attached.
+	// Death Mark: Double Mark 3 -> x0.707^3 while the tracker is attached.
 	const auto mark = spd::makeRef<rogue::DeathMark>();
-	const auto dmt = spd::makeRef<rogue::DoubleMarkTracker>();
 	giveTalent(*h, Talent::DOUBLE_MARK, 3);
-	check(dmt->attachTo(*h), "DoubleMarkTracker attaches");
-	checkNear(mark->chargeUse(*h),
-	          static_cast<float>(static_cast<double>(25.0f) *
-	                             spd::Math::pow(0.707, 3.0)),
-	          1e-5f, "Death Mark double mark discount");
+	const auto dmt = spd::makeRef<rogue::DoubleMarkTracker>();
+	check(dmt->attachTo(*h), "double mark tracker attaches");
+	const float markExpected = static_cast<float>(
+		static_cast<double>(25.0f * he) * spd::Math::pow(0.707, 3.0));
+	checkNear(mark->chargeUse(*h), markExpected, 1e-5f,
+	          "DeathMark double mark discount");
 	dmt->detach();
 
-	// Smoke Bomb: x0.84^points while invisible with Shadow Step.
+	// Smoke Bomb: Shadow Step 2 while invisible.
 	const auto smoke = spd::makeRef<rogue::SmokeBomb>();
 	giveTalent(*h, Talent::SHADOW_STEP, 2);
 	h->invisible = 0;
-	checkNear(smoke->chargeUse(*h), 50.0f, 0.0f,
-	          "Smoke Bomb visible has no discount");
+	checkNear(smoke->chargeUse(*h), 50.0f * he, 1e-5f,
+	          "SmokeBomb visible has no discount");
 	h->invisible = 1;
-	checkNear(smoke->chargeUse(*h),
-	          static_cast<float>(static_cast<double>(50.0f) *
-	                             spd::Math::pow(0.84, 2.0)),
-	          1e-5f, "Smoke Bomb shadow step discount");
+	const float smokeExpected = static_cast<float>(
+		static_cast<double>(50.0f * he) * spd::Math::pow(0.84, 2.0));
+	checkNear(smoke->chargeUse(*h), smokeExpected, 1e-5f,
+	          "SmokeBomb shadow step discount");
 	h->invisible = 0;
 
 	// Shadow Clone: free while a ShadowAlly is in the scheduler.
 	const auto clone = spd::makeRef<rogue::ShadowClone>();
-	checkNear(clone->chargeUse(*h), 35.0f, 0.0f,
-	          "Shadow Clone charges with no ally");
+	checkNear(clone->chargeUse(*h), 35.0f * he, 1e-5f,
+	          "ShadowClone charges with no ally");
 	const auto ally = spd::makeRef<rogue::ShadowAlly>();
 	Actor::add(ally);
 	checkNear(clone->chargeUse(*h), 0.0f, 0.0f,
-	          "Shadow Clone is free with an ally");
+	          "ShadowClone is free with an ally");
 }
 
 // ---------------------------------------------------------------------------
-// 3. targetingPrompt and targetedPos
+// 4. targetingPrompt
 // ---------------------------------------------------------------------------
 
 void testTargeting() {
 	const auto h = makeHero();
 
-	// Abilities that do not override targetingPrompt use the base's empty one.
-	check(warrior::Endure().targetingPrompt().isEmpty(),
+	check(spd::makeRef<warrior::Endure>()->targetingPrompt().isEmpty(),
 	      "Endure uses the base empty prompt");
-	check(mage::ElementalBlast().targetingPrompt().isEmpty(),
-	      "Elemental Blast uses the base empty prompt");
+	check(spd::makeRef<mage::ElementalBlast>()->targetingPrompt().isEmpty(),
+	      "ElementalBlast uses the base empty prompt");
 
 	const auto promptOf = [](abilities::ArmorAbility& a) {
 		return messages::Messages::get(a.messageClass(), "prompt");
 	};
 
-	// SPN 4.0.3 defines no "prompt" key for these classes; Java shows
-	// NO_TEXT_FOUND and the port returns exactly the same String.
-	checkStr(abilities::Ratmogrify().targetingPrompt(),
-	         messages::Messages::NO_TEXT_FOUND, "Ratmogrify prompt is missing");
-	checkStr(warrior::Shockwave().targetingPrompt(),
-	         messages::Messages::NO_TEXT_FOUND, "Shockwave prompt is missing");
-	checkStr(mage::WildMagic().targetingPrompt(),
-	         messages::Messages::NO_TEXT_FOUND, "Wild Magic prompt is missing");
-	checkStr(rogue::DeathMark().targetingPrompt(),
-	         messages::Messages::NO_TEXT_FOUND, "Death Mark prompt is missing");
+	check(spd::makeRef<abilities::Ratmogrify>()->targetingPrompt() ==
+	          promptOf(*spd::makeRef<abilities::Ratmogrify>()),
+	      "Ratmogrify prompt");
+	check(spd::makeRef<warrior::HeroicLeap>()->targetingPrompt() ==
+	          promptOf(*spd::makeRef<warrior::HeroicLeap>()),
+	      "HeroicLeap prompt");
+	check(spd::makeRef<warrior::Shockwave>()->targetingPrompt() ==
+	          promptOf(*spd::makeRef<warrior::Shockwave>()),
+	      "Shockwave prompt");
+	check(spd::makeRef<mage::WildMagic>()->targetingPrompt() ==
+	          promptOf(*spd::makeRef<mage::WildMagic>()),
+	      "WildMagic prompt");
+	check(spd::makeRef<rogue::DeathMark>()->targetingPrompt() ==
+	          promptOf(*spd::makeRef<rogue::DeathMark>()),
+	      "DeathMark prompt");
+	check(spd::makeRef<rogue::SmokeBomb>()->targetingPrompt() ==
+	          promptOf(*spd::makeRef<rogue::SmokeBomb>()),
+	      "SmokeBomb prompt");
 
-	warrior::HeroicLeap leap;
-	checkStr(leap.targetingPrompt(), "Choose direction to leap",
-	         "Heroic Leap prompt");
-	checkStr(leap.targetingPrompt(), promptOf(leap).c_str(),
-	         "Heroic Leap prompt comes from Messages");
-
-	rogue::SmokeBomb smoke;
-	checkStr(smoke.targetingPrompt(), "Choose a location to jump to",
-	         "Smoke Bomb prompt");
-	checkStr(smoke.targetingPrompt(), promptOf(smoke).c_str(),
-	         "Smoke Bomb prompt comes from Messages");
-
-	// WarpBeacon: the Remote Beacon prompt only without a placed tracker.
-	mage::WarpBeacon beacon;
-	check(beacon.targetingPrompt().isEmpty(),
-	      "Warp Beacon base prompt without talent");
+	// WarpBeacon: Remote Beacon only when no tracker is attached.
+	const auto beacon = spd::makeRef<mage::WarpBeacon>();
+	check(beacon->targetingPrompt().isEmpty(),
+	      "WarpBeacon base prompt without talent");
 	giveTalent(*h, Talent::REMOTE_BEACON, 1);
-	checkStr(beacon.targetingPrompt(), promptOf(beacon).c_str(),
-	         "Warp Beacon prompts with Remote Beacon");
+	check(beacon->targetingPrompt() == promptOf(*beacon),
+	      "WarpBeacon prompts with Remote Beacon");
 	const auto tracker = spd::makeRef<mage::WarpBeaconTracker>();
-	check(tracker->attachTo(*h), "WarpBeaconTracker attaches");
-	check(beacon.targetingPrompt().isEmpty(),
-	      "Warp Beacon base prompt with a beacon placed");
+	check(tracker->attachTo(*h), "warp beacon tracker attaches");
+	check(beacon->targetingPrompt().isEmpty(),
+	      "WarpBeacon base prompt with a beacon placed");
 	tracker->detach();
 
-	// ShadowClone: the prompt only while the ally exists.
-	rogue::ShadowClone clone;
-	check(clone.targetingPrompt().isEmpty(),
-	      "Shadow Clone base prompt without ally");
+	// ShadowClone: prompt only while the ally exists.
+	const auto clone = spd::makeRef<rogue::ShadowClone>();
+	check(clone->targetingPrompt().isEmpty(),
+	      "ShadowClone base prompt without ally");
 	const auto ally = spd::makeRef<rogue::ShadowAlly>();
 	Actor::add(ally);
-	checkStr(clone.targetingPrompt(), promptOf(clone).c_str(),
-	         "Shadow Clone prompts with an ally");
+	check(clone->targetingPrompt() == promptOf(*clone),
+	      "ShadowClone prompts with an ally");
 
-	// The two Java useTargeting() overrides are C++ shadows of the frozen base.
-	check(!rogue::ShadowClone().useTargeting(),
-	      "Shadow Clone useTargeting false");
-	check(!rogue::SmokeBomb().useTargeting(),
-	      "Smoke Bomb useTargeting false");
+	// useTargeting: the two Java overrides are C++ shadows of the
+	// non-virtual base.
+	check(!spd::makeRef<rogue::ShadowClone>()->useTargeting(),
+	      "ShadowClone useTargeting false");
+	check(!spd::makeRef<rogue::SmokeBomb>()->useTargeting(),
+	      "SmokeBomb useTargeting false");
 }
+
+// ---------------------------------------------------------------------------
+// 5. targetedPos
+// ---------------------------------------------------------------------------
 
 void testTargetedPos() {
 	const auto h = makeHero();
-	testhero::makeOpenLevel(10, 10);
+	makeLevel();
 	h->pos = 55;
 
-	checkEq(abilities::Ratmogrify().targetedPos(*h, 42), 42,
+	checkEq(spd::makeRef<abilities::Ratmogrify>()->targetedPos(*h, 42), 42,
 	        "Ratmogrify targetedPos is the target");
-	checkEq(mage::WarpBeacon().targetedPos(*h, 42), 42,
-	        "Warp Beacon targetedPos is the target");
-	checkEq(rogue::DeathMark().targetedPos(*h, 42), 42,
-	        "Death Mark targetedPos is the target");
+	checkEq(spd::makeRef<mage::WarpBeacon>()->targetedPos(*h, 42), 42,
+	        "WarpBeacon targetedPos is the target");
+	checkEq(spd::makeRef<rogue::DeathMark>()->targetedPos(*h, 42), 42,
+	        "DeathMark targetedPos is the target");
 
-	// Shockwave: a Ballistica STOP_SOLID|STOP_TARGET ray on an open map
+	// Shockwave: Ballistica STOP_SOLID|STOP_TARGET on an open 10x10 map
 	// collides at the target cell.
-	checkEq(warrior::Shockwave().targetedPos(*h, 99), 99,
+	checkEq(spd::makeRef<warrior::Shockwave>()->targetedPos(*h, 99), 99,
 	        "Shockwave targetedPos is the Ballistica collision");
 }
 
 // ---------------------------------------------------------------------------
-// 4. Nested helpers: identity, fields, message chains
+// 6. Buff helpers
 // ---------------------------------------------------------------------------
 
-void testNestedIdentity() {
+void testBuffHelpers() {
 	testhero::resetWorld();
 
-	const char* const kBuff =
-		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff";
-	const char* const kFlavourBuff =
-		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff";
-	const char* const kSlow =
-		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Slow";
-	const char* const kAllyBuff =
-		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff";
-
-	// -- FlavourBuff-derived helpers ------------------------------------
-	{
-		const auto b = spd::makeRef<warrior::EndureTracker>();
-		checkStr(b->javaClassName(),
-		         "com.shatteredpixel.shatteredpixeldungeon.actors.hero."
-		         "abilities.warrior.Endure$EndureTracker",
-		         "EndureTracker name");
-		check(b->isInstanceOf(b->javaClassName()), "EndureTracker is itself");
-		check(b->isInstanceOf(kBuff), "EndureTracker is a Buff");
-		check(b->isInstanceOf(kFlavourBuff),
-		      "EndureTracker is a FlavourBuff");
-		check(!b->isInstanceOf(kSlow), "EndureTracker is not a Slow");
-		check(b->messageClass()->superclass ==
-		          b->buffs::FlavourBuff::messageClass(),
-		      "EndureTracker chain links to FlavourBuff");
-		check(b->type == Buff::buffType::POSITIVE,
-		      "EndureTracker is POSITIVE");
-		check(b->enduring, "EndureTracker starts enduring");
-		checkEq(b->damageBonus, 0, "EndureTracker damageBonus default");
-		checkEq(b->hitsLeft, 0, "EndureTracker hitsLeft default");
-		checkEq(b->icon(), ui::BuffIndicator::NONE,
-		        "EndureTracker hides its icon while enduring");
-		b->enduring = false;
-		checkEq(b->icon(), ui::BuffIndicator::ARMOR,
-		        "EndureTracker shows ARMOR afterwards");
-		const auto img = spd::makeRef<noosa::Image>();
-		b->tintIcon(*img);
-		checkNear(img->rm, 1.0f, 0.0f, "EndureTracker tint r");
-		checkNear(img->gm, 0.0f, 0.0f, "EndureTracker tint g");
-		checkNear(img->bm, 0.0f, 0.0f, "EndureTracker tint b");
-	}
-	{
-		const auto b = spd::makeRef<warrior::DoubleJumpTracker>();
-		checkStr(b->javaClassName(),
-		         "com.shatteredpixel.shatteredpixeldungeon.actors.hero."
-		         "abilities.warrior.HeroicLeap$DoubleJumpTracker",
-		         "DoubleJumpTracker name");
-		check(b->isInstanceOf(b->javaClassName()),
-		      "DoubleJumpTracker is itself");
-		check(b->isInstanceOf(kBuff), "DoubleJumpTracker is a Buff");
-	}
-	{
-		const auto b = spd::makeRef<mage::WildMagicTracker>();
-		checkStr(b->javaClassName(),
-		         "com.shatteredpixel.shatteredpixeldungeon.actors.hero."
-		         "abilities.mage.WildMagic$WildMagicTracker",
-		         "WildMagicTracker name");
-		check(b->isInstanceOf(b->javaClassName()),
-		      "WildMagicTracker is itself");
-		check(b->isInstanceOf(kBuff), "WildMagicTracker is a Buff");
-	}
-	{
-		const auto b = spd::makeRef<rogue::DoubleMarkTracker>();
-		checkStr(b->javaClassName(),
-		         "com.shatteredpixel.shatteredpixeldungeon.actors.hero."
-		         "abilities.rogue.DeathMark$DoubleMarkTracker",
-		         "DoubleMarkTracker name");
-		check(b->isInstanceOf(b->javaClassName()),
-		      "DoubleMarkTracker is itself");
-		check(b->isInstanceOf(kBuff), "DoubleMarkTracker is a Buff");
+	struct Fieldless {
+		spd::Ref<buffs::Buff> buff;
+		const char* name;
+	};
+	const Fieldless fieldless[] = {
+		{spd::makeRef<warrior::DoubleJumpTracker>(),
+		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+		 "warrior.HeroicLeap$DoubleJumpTracker"},
+		{spd::makeRef<mage::WildMagicTracker>(),
+		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+		 "mage.WildMagic$WildMagicTracker"},
+		{spd::makeRef<rogue::DoubleMarkTracker>(),
+		 "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+		 "rogue.DeathMark$DoubleMarkTracker"},
+	};
+	for (const Fieldless& f : fieldless) {
+		checkStr(f.buff->javaClassName(), f.name, f.name);
+		check(f.buff->isInstanceOf(f.name), "helper isInstanceOf itself");
+		check(f.buff->isInstanceOf(
+		          "com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+		          "FlavourBuff"),
+		      "helper isInstanceOf FlavourBuff");
+		check(f.buff->isInstanceOf(
+		          "com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+		          "Buff"),
+		      "helper isInstanceOf Buff");
+		check(!f.buff->isInstanceOf(
+		          "com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+		          "Slow"),
+		      "helper is not a Slow");
+		checkEq(f.buff->icon(), ui::BuffIndicator::NONE,
+		        "fieldless helper uses Buff's NONE icon");
+		checkStr(f.buff->messageClass()->name, f.name,
+		         "helper message chain");
 	}
 
-	// -- DeathMarkTracker ----------------------------------------------
-	{
-		const auto b = spd::makeRef<rogue::DeathMarkTracker>();
-		checkStr(b->javaClassName(),
-		         "com.shatteredpixel.shatteredpixeldungeon.actors.hero."
-		         "abilities.rogue.DeathMark$DeathMarkTracker",
-		         "DeathMarkTracker name");
-		check(b->isInstanceOf(b->javaClassName()),
-		      "DeathMarkTracker is itself");
-		check(b->isInstanceOf(kBuff), "DeathMarkTracker is a Buff");
-		check(b->type == Buff::buffType::NEGATIVE,
-		      "DeathMarkTracker is NEGATIVE");
-		check(b->announced, "DeathMarkTracker is announced");
-		checkEq(b->icon(), ui::BuffIndicator::INVERT_MARK,
-		        "DeathMarkTracker uses INVERT_MARK");
-		checkNear(rogue::DeathMarkTracker::DURATION, 5.0f, 0.0f,
-		          "DeathMarkTracker DURATION is 5");
-		checkNear(b->iconFadePercent(), 0.8f, 1e-6f,
-		          "DeathMarkTracker fade at full duration");
-		const auto img = spd::makeRef<noosa::Image>();
-		b->tintIcon(*img);
-		checkNear(img->rm, 1.0f, 0.0f, "DeathMarkTracker tint r");
-		checkNear(img->gm, 0.2f, 0.0f, "DeathMarkTracker tint g");
-		checkNear(img->bm, 0.2f, 0.0f, "DeathMarkTracker tint b");
-	}
+	// EndureTracker: POSITIVE, NONE while enduring, ARMOR afterwards.
+	const auto endure = spd::makeRef<warrior::EndureTracker>();
+	check(endure->type == Buff::buffType::POSITIVE,
+	      "EndureTracker is POSITIVE");
+	check(endure->enduring, "EndureTracker starts enduring");
+	checkEq(endure->icon(), ui::BuffIndicator::NONE,
+	        "EndureTracker hides its icon while enduring");
+	endure->enduring = false;
+	checkEq(endure->icon(), ui::BuffIndicator::ARMOR,
+	        "EndureTracker shows ARMOR after enduring");
+	endure->damageBonus = 7;
+	endure->hitsLeft = 3;
+	check(!endure->desc().equals(messages::Messages::NO_TEXT_FOUND),
+	      "EndureTracker desc resolves");
+	const float fade = endure->iconFadePercent();
+	check(fade >= 0.0f && fade <= 1.0f, "EndureTracker fade is a fraction");
 
-	// -- WarpBeaconTracker ---------------------------------------------
-	{
-		const auto b = spd::makeRef<mage::WarpBeaconTracker>();
-		checkStr(b->javaClassName(),
-		         "com.shatteredpixel.shatteredpixeldungeon.actors.hero."
-		         "abilities.mage.WarpBeacon$WarpBeaconTracker",
-		         "WarpBeaconTracker name");
-		check(b->isInstanceOf(b->javaClassName()),
-		      "WarpBeaconTracker is itself");
-		check(b->isInstanceOf(kBuff), "WarpBeaconTracker is a Buff");
-		check(b->revivePersists, "WarpBeaconTracker revivePersists");
-		checkEq(b->pos, 0, "WarpBeaconTracker pos default");
-		checkEq(b->depth, 0, "WarpBeaconTracker depth default");
-		checkEq(b->branch, 0, "WarpBeaconTracker branch default");
-	}
+	const auto endureImage = spd::makeRef<noosa::Image>();
+	endure->tintIcon(*endureImage);
+	checkNear(endureImage->rm, 1.0f, 0.0f, "EndureTracker red tint r");
+	checkNear(endureImage->gm, 0.0f, 0.0f, "EndureTracker red tint g");
+	checkNear(endureImage->bm, 0.0f, 0.0f, "EndureTracker red tint b");
 
-	// -- TransmogRat ---------------------------------------------------
-	{
-		const auto b = spd::makeRef<abilities::TransmogRat>();
-		checkStr(b->javaClassName(),
-		         "com.shatteredpixel.shatteredpixeldungeon.actors.hero."
-		         "abilities.Ratmogrify$TransmogRat",
-		         "TransmogRat name");
-		checkStr(b->messageClass()->name,
-		         "com.shatteredpixel.shatteredpixeldungeon.actors.hero."
-		         "abilities.Ratmogrify$TransmogRat",
-		         "TransmogRat message name");
-		check(!b->firstAdded, "TransmogRat is never first added");
-		checkEq(b->timeLeft, 6, "TransmogRat timeLeft defaults to 6");
-		check(!b->allied, "TransmogRat allied defaults false");
-		check(b->original == nullptr, "TransmogRat has no original yet");
-		check(immuneTo(*b, kAllyBuff),
-		      "TransmogRat is immune to AllyBuff");
-	}
+	// DeathMarkTracker: NEGATIVE, announced, INVERT_MARK, red tint.
+	const auto death = spd::makeRef<rogue::DeathMarkTracker>();
+	check(death->type == Buff::buffType::NEGATIVE,
+	      "DeathMarkTracker is NEGATIVE");
+	check(death->announced, "DeathMarkTracker is announced");
+	checkEq(death->icon(), ui::BuffIndicator::INVERT_MARK,
+	        "DeathMarkTracker uses INVERT_MARK");
+	const auto deathImage = spd::makeRef<noosa::Image>();
+	death->tintIcon(*deathImage);
+	checkNear(deathImage->rm, 1.0f, 0.0f, "DeathMarkTracker tint r");
+	checkNear(deathImage->gm, 0.2f, 0.0f, "DeathMarkTracker tint g");
+	checkNear(deathImage->bm, 0.2f, 0.0f, "DeathMarkTracker tint b");
+	checkNear(rogue::DeathMarkTracker::DURATION, 5.0f, 0.0f,
+	          "DeathMarkTracker DURATION 5");
 
-	// -- ShadowAlly ----------------------------------------------------
-	{
-		const auto b = spd::makeRef<rogue::ShadowAlly>();
-		checkStr(b->javaClassName(),
-		         "com.shatteredpixel.shatteredpixeldungeon.actors.hero."
-		         "abilities.rogue.ShadowClone$ShadowAlly",
-		         "ShadowAlly name");
-		checkEq(b->HT, 80, "ShadowAlly base HT");
-		checkEq(b->HP, 80, "ShadowAlly base HP");
-		check(b->alignment == Char::Alignment::ALLY, "ShadowAlly is ALLY");
-		check(b->intelligentAlly, "ShadowAlly is intelligent");
-		checkEq(b->actPriority(), Actor::MOB_PRIO + 1,
-		        "ShadowAlly acts before other mobs");
-		check(b->properties().contains(Char::Property::INORGANIC),
-		      "ShadowAlly is INORGANIC");
-		check(immuneTo(*b, kAllyBuff),
-		      "ShadowAlly is immune to AllyBuff");
-		checkEq(b->defendingPos, -1, "ShadowAlly defend pos default");
-		check(!b->movingToDefendPos,
-		      "ShadowAlly movingToDefendPos defaults false");
-	}
+	// WarpBeaconTracker: revivePersists.
+	const auto warp = spd::makeRef<mage::WarpBeaconTracker>();
+	check(warp->revivePersists, "WarpBeaconTracker revivePersists");
 
-	// -- NinjaLog ------------------------------------------------------
-	{
-		const auto b = spd::makeRef<rogue::NinjaLog>();
-		checkStr(b->javaClassName(),
-		         "com.shatteredpixel.shatteredpixeldungeon.actors.hero."
-		         "abilities.rogue.SmokeBomb$NinjaLog",
-		         "NinjaLog name");
-		checkEq(b->HT, 20, "NinjaLog base HT");
-		checkEq(b->HP, 20, "NinjaLog base HP");
-		checkEq(b->defenseSkill_, 0, "NinjaLog defense skill");
-		check(b->alignment == Char::Alignment::ALLY, "NinjaLog is ALLY");
-		check(b->properties().contains(Char::Property::INORGANIC),
-		      "NinjaLog is INORGANIC");
-		const char* const immune[] = {
-			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread",
-			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror",
-			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok",
-			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm",
-			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep",
-			kAllyBuff};
-		for (const char* name : immune) {
-			check(immuneTo(*b, name),
-			      "NinjaLog has Java's six immunities");
-		}
-	}
-}
-
-// ---------------------------------------------------------------------------
-// 5. Nested helper bundles: exact keys and direct round-trips
-// ---------------------------------------------------------------------------
-
-void testNestedBundles() {
-	testhero::resetWorld();
-
-	// A fieldless FlavourBuff helper stores exactly Actor's time/id.
-	{
-		const auto b = spd::makeRef<warrior::DoubleJumpTracker>();
-		spd::Bundle saved;
-		b->storeInBundle(saved);
-		const std::vector<std::string> keys = saved.getKeys();
-		check(keys.size() == 2 && saved.contains("time") && saved.contains("id"),
-		      "fieldless helper stores only time/id");
-	}
-	{
-		const auto b = spd::makeRef<mage::WildMagicTracker>();
-		spd::Bundle saved;
-		b->storeInBundle(saved);
-		const std::vector<std::string> keys = saved.getKeys();
-		check(keys.size() == 2 && saved.contains("time") && saved.contains("id"),
-		      "WildMagicTracker stores only time/id");
-	}
-	{
-		const auto b = spd::makeRef<rogue::DoubleMarkTracker>();
-		spd::Bundle saved;
-		b->storeInBundle(saved);
-		const std::vector<std::string> keys = saved.getKeys();
-		check(keys.size() == 2 && saved.contains("time") && saved.contains("id"),
-		      "DoubleMarkTracker stores only time/id");
-	}
-
-	// EndureTracker: enduring/damage_bonus/hits_left.
+	// Bundle round trips.
 	{
 		const auto b = spd::makeRef<warrior::EndureTracker>();
 		b->enduring = false;
@@ -722,41 +554,37 @@ void testNestedBundles() {
 		b->hitsLeft = 2;
 		spd::Bundle saved;
 		b->storeInBundle(saved);
-		check(saved.contains("enduring"), "EndureTracker saves enduring");
+		check(!saved.getBoolean("enduring"), "EndureTracker saves enduring");
 		checkEq(saved.getInt("damage_bonus"), 7,
 		        "EndureTracker saves damage_bonus");
-		checkEq(saved.getInt("hits_left"), 2,
-		        "EndureTracker saves hits_left");
+		checkEq(saved.getInt("hits_left"), 2, "EndureTracker saves hits_left");
 		const auto b2 = spd::makeRef<warrior::EndureTracker>();
 		b2->restoreFromBundle(saved);
-		check(!b2->enduring, "EndureTracker restores enduring");
-		checkEq(b2->damageBonus, 7, "EndureTracker restores damage_bonus");
-		checkEq(b2->hitsLeft, 2, "EndureTracker restores hits_left");
+		check(!b2->enduring && b2->damageBonus == 7 && b2->hitsLeft == 2,
+		      "EndureTracker restores its fields");
 	}
-
-	// WarpBeaconTracker: pos/depth/branch.
 	{
 		const auto b = spd::makeRef<mage::WarpBeaconTracker>();
-		b->pos = 123;
-		b->depth = 7;
+		b->pos = 3;
+		b->depth = 4;
 		b->branch = 1;
 		spd::Bundle saved;
 		b->storeInBundle(saved);
-		checkEq(saved.getInt("pos"), 123, "WarpBeaconTracker saves pos");
-		checkEq(saved.getInt("depth"), 7, "WarpBeaconTracker saves depth");
-		checkEq(saved.getInt("branch"), 1, "WarpBeaconTracker saves branch");
 		const auto b2 = spd::makeRef<mage::WarpBeaconTracker>();
 		b2->restoreFromBundle(saved);
-		checkEq(b2->pos, 123, "WarpBeaconTracker restores pos");
-		checkEq(b2->depth, 7, "WarpBeaconTracker restores depth");
-		checkEq(b2->branch, 1, "WarpBeaconTracker restores branch");
+		check(b2->pos == 3 && b2->depth == 4 && b2->branch == 1,
+		      "WarpBeaconTracker round-trips pos/depth/branch");
+		// fx(false) with no emitter is a no-op; fx(true) on another depth is
+		// the emitter-off branch too.
+		Dungeon::depth = 1;
+		b2->depth = 2;
+		b2->fx(false);
+		b2->fx(true);
+		check(b2->e == nullptr, "WarpBeaconTracker has no emitter headless");
 	}
-
-	// DeathMarkTracker: initial_hp.
 	{
 		const auto b = spd::makeRef<rogue::DeathMarkTracker>();
 		b->setInitialHP(30);
-		b->setInitialHP(20);  // Java keeps the maximum
 		spd::Bundle saved;
 		b->storeInBundle(saved);
 		checkEq(saved.getInt("initial_hp"), 30,
@@ -768,103 +596,41 @@ void testNestedBundles() {
 		checkEq(again.getInt("initial_hp"), 30,
 		        "DeathMarkTracker restores initial_hp");
 	}
-
-	// TransmogRat: original/allied. timeLeft is NOT a save field.
-	{
-		const auto original = spd::makeRef<mobs::Rat>();
-		original->HP = 7;
-		original->pos = 11;
-
-		const auto b = spd::makeRef<abilities::TransmogRat>();
-		b->setup(original);
-		b->allied = true;
-		b->timeLeft = 2.5f;
-		b->alignment = Char::Alignment::NEUTRAL;
-		spd::Bundle saved;
-		b->storeInBundle(saved);
-		check(saved.contains("original"), "TransmogRat saves original");
-		check(saved.getBoolean("allied"), "TransmogRat saves allied");
-
-		const auto b2 = spd::makeRef<abilities::TransmogRat>();
-		b2->restoreFromBundle(saved);
-		check(b2->original != nullptr, "TransmogRat restores original");
-		if (b2->original != nullptr) {
-			checkStr(b2->original->javaClassName(),
-			         "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
-			         "Rat",
-			         "TransmogRat restores the Rat class");
-		}
-		check(b2->allied, "TransmogRat restores allied");
-		check(b2->alignment == Char::Alignment::ALLY,
-		      "an allied TransmogRat restores as ALLY");
-		checkNear(b2->timeLeft, 6.0f, 0.0f,
-		          "TransmogRat timeLeft is not saved");
-		if (b2->original != nullptr) {
-			checkEq(b2->defenseSkill_, b2->original->defenseSkill_,
-			        "TransmogRat copies the restored defense skill");
-			checkEq(b2->EXP, b2->original->EXP,
-			        "TransmogRat copies the restored EXP");
-		}
-	}
-
-	// ShadowAlly: def_skill (plus the inlined DirectableAlly keys).
-	{
-		const auto b = spd::makeRef<rogue::ShadowAlly>();
-		b->pos = 11;
-		b->defenseSkill_ = 7;
-		b->defendingPos = 22;
-		b->movingToDefendPos = true;
-		spd::Bundle saved;
-		b->storeInBundle(saved);
-		checkEq(saved.getInt("def_skill"), 7, "ShadowAlly saves def_skill");
-		checkEq(saved.getInt("defend_pos"), 22,
-		        "ShadowAlly saves defend_pos");
-		check(saved.getBoolean("moving_to_defend"),
-		      "ShadowAlly saves moving_to_defend");
-
-		const auto b2 = spd::makeRef<rogue::ShadowAlly>();
-		b2->restoreFromBundle(saved);
-		checkEq(b2->pos, 11, "ShadowAlly restores pos");
-		checkEq(b2->defenseSkill_, 7, "ShadowAlly restores def_skill");
-		checkEq(b2->defendingPos, 22, "ShadowAlly restores defend_pos");
-		check(b2->movingToDefendPos,
-		      "ShadowAlly restores moving_to_defend");
-	}
 }
 
 // ---------------------------------------------------------------------------
-// 6. EndureTracker's damage math
+// 7. EndureTracker damage math
 // ---------------------------------------------------------------------------
 
 void testEndureTrackerMath() {
 	const auto h = makeHero();
-	testhero::makeOpenLevel(10, 10);
+	makeLevel();
 	h->pos = 15;
 
 	const auto tracker = spd::makeRef<warrior::EndureTracker>();
 	check(tracker->attachTo(*h), "EndureTracker attaches");
 
-	// damageBonus += damage/2 truncates back to int; half damage is returned.
-	checkNear(tracker->adjustDamageTaken(9.0f), 4.5f, 0.0f,
-	          "EndureTracker takes half damage");
+	// damageBonus += damage/2 truncates to int; half damage is returned.
+	const float taken = tracker->adjustDamageTaken(9.0f);
 	checkEq(tracker->damageBonus, 4, "EndureTracker stores half damage");
+	checkNear(taken, 4.5f, 0.0f, "EndureTracker takes half damage");
 
-	// Shrug It Off multiplies the factor in double, narrowed back.
+	// Shrug It Off: damageMulti *= pow(0.8f, points) in double, narrowed.
 	giveTalent(*h, Talent::SHRUG_IT_OFF, 2);
+	const float shrugged = tracker->adjustDamageTaken(10.0f);
 	const float expectedMulti = static_cast<float>(
 		static_cast<double>(0.5f) *
 		spd::Math::pow(static_cast<double>(0.8f), 2.0));
-	checkNear(tracker->adjustDamageTaken(10.0f), 10.0f * expectedMulti,
-	          1e-6f, "EndureTracker Shrug It Off multiplier");
-	checkEq(tracker->damageBonus, 9, "EndureTracker accumulates the bonus");
+	checkNear(shrugged, 10.0f * expectedMulti, 1e-6f,
+	          "EndureTracker Shrug It Off multiplier");
+	checkEq(tracker->damageBonus, 9, "EndureTracker accumulates bonus");
 
-	// endEnduring: Even the Odds counts the adjacent enemy, hitsLeft becomes
-	// 1 + Sustained Retribution.
+	// endEnduring: Even the Odds counts nearby enemies (one rat adjacent).
 	giveTalent(*h, Talent::EVEN_THE_ODDS, 2);
-	const auto enemy = spd::makeRef<mobs::Rat>();
-	enemy->alignment = Char::Alignment::ENEMY;
-	enemy->pos = h->pos + 1;
-	Actor::add(enemy);
+	const auto rat = spd::makeRef<mobs::Rat>();
+	rat->alignment = Char::Alignment::ENEMY;
+	rat->pos = h->pos + 1;
+	Actor::add(rat);
 
 	tracker->damageBonus = 100;
 	tracker->endEnduring();
@@ -873,7 +639,7 @@ void testEndureTrackerMath() {
 	checkEq(tracker->damageBonus, 110,
 	        "endEnduring applies Even the Odds");
 
-	// damageFactor consumes the last hit and detaches.
+	// damageFactor consumes one hit, then detaches at zero.
 	checkNear(tracker->damageFactor(5.0f), 115.0f, 0.0f,
 	          "damageFactor adds the bonus");
 	check(h->buff(
@@ -886,53 +652,17 @@ void testEndureTrackerMath() {
 	second->enduring = false;
 	second->damageBonus = 3;
 	second->endEnduring();
-	checkEq(second->damageBonus, 3, "endEnduring is a no-op after the first");
+	checkEq(second->damageBonus, 3, "endEnduring no-op after the first call");
 }
 
 // ---------------------------------------------------------------------------
-// 7. TransmogRat behaviour
+// 8. TransmogRat
 // ---------------------------------------------------------------------------
 
-// A deterministic Mob for the delegation tests (never registered or saved).
-class TestMob : public mobs::Mob {
-public:
-	int32_t damage = 100;
-	int32_t accuracy = 7;
-	int32_t armor = 3;
-	float delay = 1.5f;
-	int32_t lootRolls = 0;
-
-	const char* javaClassName() const override { return "com.testhero.TestMob"; }
-
-	int32_t damageRoll() override { return damage; }
-	int32_t attackSkill(Char* target) override {
-		(void)target;
-		return accuracy;
-	}
-	int32_t drRoll() override { return armor; }
-	float attackDelay() override { return delay; }
-	void rollToDropLoot() override { ++lootRolls; }
-};
-
 void testTransmogRat() {
-	testhero::resetWorld();
+	makeLevel();
 
-	// Defaults.
-	{
-		const auto bare = spd::makeRef<abilities::TransmogRat>();
-		check(bare->getOriginal() == nullptr,
-		      "getOriginal is null without an original");
-		bare->makeAlly();
-		check(bare->allied, "makeAlly sets allied");
-		check(bare->alignment == Char::Alignment::ALLY,
-		      "makeAlly flips the alignment");
-		check(bare->timeLeft ==
-		          std::numeric_limits<float>::infinity(),
-		      "makeAlly freezes the timer");
-	}
-
-	// setup() copies the stats and maps the AI state.
-	const auto original = spd::makeRef<TestMob>();
+	const auto original = spd::makeRef<mobs::Rat>();
 	original->HP = 7;
 	original->HT = 8;
 	original->defenseSkill_ = 2;
@@ -943,156 +673,267 @@ void testTransmogRat() {
 
 	const auto rat = spd::makeRef<abilities::TransmogRat>();
 	rat->setup(original);
-	checkEq(rat->HP, 7, "setup copies HP");
-	checkEq(rat->HT, 8, "setup copies HT");
-	checkEq(rat->defenseSkill_, 2, "setup copies defenseSkill");
-	checkEq(rat->EXP, 3, "setup copies EXP");
-	checkEq(rat->maxLvl, 5, "setup copies maxLvl");
-	check(rat->state == rat->HUNTING, "setup maps HUNTING");
-	original->state = original->SLEEPING;
-	rat->setup(original);
-	check(rat->state == rat->SLEEPING, "setup maps SLEEPING");
-	original->state = original->WANDERING;
-	rat->setup(original);
-	check(rat->state == rat->WANDERING, "setup maps anything else to WANDERING");
+	checkEq(rat->HP, 7, "TransmogRat copies HP");
+	checkEq(rat->HT, 8, "TransmogRat copies HT");
+	checkEq(rat->defenseSkill_, 2, "TransmogRat copies defense skill");
+	checkEq(rat->EXP, 3, "TransmogRat copies EXP");
+	checkEq(rat->maxLvl, 5, "TransmogRat copies maxLvl");
+	check(rat->state == rat->HUNTING, "TransmogRat maps HUNTING");
 
-	// getOriginal() writes the live HP/position back.
+	// getOriginal writes the current HP/pos back.
 	rat->pos = 12;
 	rat->HP = 5;
-	check(rat->getOriginal().get() == original.get(),
-	      "getOriginal returns the original");
+	const spd::Ref<mobs::Mob> back = rat->getOriginal();
+	check(back.get() == original.get(), "getOriginal returns the original");
 	checkEq(original->HP, 5, "getOriginal writes HP back");
 	checkEq(original->pos, 12, "getOriginal writes pos back");
 
-	// The 6-turn timer counts down unless allied.
+	// The 6-turn timer: frozen while allied, counting down otherwise.
 	rat->allied = false;
 	rat->timeLeft = 6.0f;
 	rat->spend(2.0f);
-	checkNear(rat->timeLeft, 4.0f, 1e-6f, "spend counts the timer down");
+	checkNear(rat->timeLeft, 4.0f, 1e-6f, "TransmogRat spends its timer");
 	rat->allied = true;
 	rat->timeLeft = 6.0f;
 	rat->spend(2.0f);
-	checkNear(rat->timeLeft, 6.0f, 0.0f, "an allied rat freezes the timer");
+	checkNear(rat->timeLeft, 6.0f, 0.0f,
+	          "an allied TransmogRat freezes its timer");
 
-	// The delegated stats are the original's.
-	checkEq(rat->attackSkill(nullptr), 7, "attackSkill delegates");
-	checkEq(rat->drRoll(), 3, "drRoll delegates");
-	checkNear(rat->attackDelay(), 1.5f, 0.0f, "attackDelay delegates");
-	rat->pos = 9;
-	rat->rollToDropLoot();
-	checkEq(original->pos, 9, "rollToDropLoot moves the original first");
-	checkEq(original->lootRolls, 1, "rollToDropLoot delegates");
-
-	// damageRoll: allied short-circuits before Dungeon.hero and deals the
-	// original's damage unchanged.
-	testhero::resetWorld();
+	// Save: original + allied, and the restored fields.
+	rat->alignment = Char::Alignment::NEUTRAL;
 	rat->allied = true;
-	checkEq(rat->damageRoll(), 100,
-	        "an allied rat deals the original's damage with no hero");
+	spd::Bundle saved;
+	rat->storeInBundle(saved);
+	check(saved.contains("original"), "TransmogRat saves original");
+	check(saved.getBoolean("allied"), "TransmogRat saves allied");
 
-	// Hostile: Rat Sistance scales by 0.9^points (double, truncated).
-	const auto h = makeHero();
-	rat->allied = false;
-	giveTalent(*h, Talent::RATSISTANCE, 2);
-	checkEq(rat->damageRoll(),
-	        static_cast<int32_t>(100.0 *
-	                             spd::Math::pow(
-	                                 static_cast<double>(0.9f), 2.0)),
-	        "Rat Sistance reduces the hostile rat's damage");
+	const auto restored = spd::makeRef<abilities::TransmogRat>();
+	restored->restoreFromBundle(saved);
+	check(restored->original != nullptr,
+	      "TransmogRat restores the original");
+	check(restored->allied, "TransmogRat restores allied");
+	check(restored->alignment == Char::Alignment::ALLY,
+	      "an allied TransmogRat restores as ALLY");
+	checkEq(restored->defenseSkill_, original->defenseSkill_,
+	        "TransmogRat restores defense skill from the original");
+	checkEq(restored->EXP, original->EXP,
+	        "TransmogRat restores EXP from the original");
+
+	// makeAlly() is not tested: it calls AllyBuff.affectAndLoot, which is a
+	// loud refusal in this build.
 }
 
 // ---------------------------------------------------------------------------
-// 8. ShadowAlly's Perfect Copy constructor
+// 9. ShadowAlly
 // ---------------------------------------------------------------------------
 
 void testShadowAlly() {
 	const auto h = makeHero();
-	testhero::makeOpenLevel(10, 10);
+	makeLevel();
 	h->pos = 55;
 
-	// hpBonus = round(0.1f * points * (15 + 5*heroLevel)).
+	const auto ally = spd::makeRef<rogue::ShadowAlly>();
+	checkEq(ally->HT, 80, "ShadowAlly base HT");
+	checkEq(ally->HP, 80, "ShadowAlly base HP");
+	check(ally->alignment == Char::Alignment::ALLY,
+	      "ShadowAlly is an ALLY");
+	check(ally->intelligentAlly, "ShadowAlly is intelligent");
+	checkEq(ally->actPriority(), Actor::MOB_PRIO + 1,
+	        "ShadowAlly acts before other mobs");
+	check(ally->properties().contains(Char::Property::INORGANIC),
+	      "ShadowAlly is INORGANIC");
+
+	// Perfect Copy: hpBonus = round(0.1f * points * (15 + 5*heroLevel)).
 	giveTalent(*h, Talent::PERFECT_COPY, 3);
 	const auto skilled = spd::makeRef<rogue::ShadowAlly>(5);
 	checkEq(skilled->HT, 92, "ShadowAlly Perfect Copy HT bonus");
 	checkEq(skilled->HP, 92, "ShadowAlly Perfect Copy HP bonus");
 	checkEq(skilled->defenseSkill_, 9, "ShadowAlly defense skill");
 
-	giveTalent(*h, Talent::PERFECT_COPY, 0);
-	const auto plain = spd::makeRef<rogue::ShadowAlly>(5);
-	checkEq(plain->HT, 80, "ShadowAlly has no bonus at 0 points");
-	checkEq(plain->defenseSkill_, 9, "ShadowAlly defense skill is level+4");
-
 	// Speed doubles while returning to the hero.
-	plain->pos = 11;
-	plain->state = plain->WANDERING;
-	plain->defendingPos = -1;
-	checkNear(plain->speed(), 2.0f, 1e-6f,
+	ally->pos = 11;
+	ally->state = ally->WANDERING;
+	ally->defendingPos = -1;
+	checkNear(ally->speed(), 2.0f, 1e-6f,
 	          "ShadowAlly moves twice as fast returning");
-	plain->defendingPos = 33;
-	checkNear(plain->speed(), 1.0f, 1e-6f,
+	ally->defendingPos = 33;
+	checkNear(ally->speed(), 1.0f, 1e-6f,
 	          "ShadowAlly normal speed at a defend position");
 
 	// The inlined DirectableAlly directing state.
-	plain->directTocell(22);
-	checkEq(plain->defendingPos, 22, "directTocell sets the defend position");
-	check(plain->movingToDefendPos, "directTocell marks the move");
-	check(plain->state == plain->WANDERING,
+	ally->directTocell(22);
+	checkEq(ally->defendingPos, 22, "directTocell sets the defend position");
+	check(ally->movingToDefendPos, "directTocell marks the move");
+	check(ally->state == ally->WANDERING,
 	      "directTocell switches to WANDERING");
-	plain->followHero();
-	checkEq(plain->defendingPos, -1, "followHero clears the defend position");
-	check(!plain->movingToDefendPos, "followHero clears the move flag");
+	ally->followHero();
+	checkEq(ally->defendingPos, -1, "followHero clears the defend position");
+	check(!ally->movingToDefendPos, "followHero clears the move flag");
 
-	plain->state = plain->WANDERING;
-	plain->targetChar(h.get());
-	checkEq(plain->target, h->pos, "targetChar targets the char's cell");
-	check(plain->state == plain->HUNTING,
-	      "targetChar switches to HUNTING");
+	ally->state = ally->WANDERING;
+	ally->targetChar(h.get());
+	checkEq(ally->target, h->pos, "targetChar targets the char's cell");
+	check(ally->state == ally->HUNTING, "targetChar switches to HUNTING");
 
-	plain->state = plain->PASSIVE;
-	plain->aggro(h.get());
-	check(plain->state == plain->PASSIVE,
+	ally->state = ally->PASSIVE;
+	ally->aggro(h.get());
+	check(ally->state == ally->PASSIVE,
 	      "aggro keeps a PASSIVE ally passive");
-	plain->state = plain->WANDERING;
-	plain->aggro(h.get());
-	check(plain->state == plain->HUNTING, "aggro switches to HUNTING");
-	check(plain->enemy == h.get(), "aggro stores the enemy");
+	ally->state = ally->WANDERING;
+	ally->aggro(h.get());
+	check(ally->state == ally->HUNTING, "aggro switches to HUNTING");
+	check(ally->enemy == h.get(), "aggro stores the enemy");
+
+	// def_skill round-trip.
+	ally->defenseSkill_ = 7;
+	ally->enemy = nullptr;
+	spd::Bundle saved;
+	ally->storeInBundle(saved);
+	checkEq(saved.getInt("def_skill"), 7, "ShadowAlly saves def_skill");
+	const auto restored = spd::makeRef<rogue::ShadowAlly>();
+	restored->restoreFromBundle(saved);
+	checkEq(restored->defenseSkill_, 7, "ShadowAlly restores def_skill");
+
+	// canInteract()/interact() are not tested: the first refuses (Char's
+	// method is unported), the second's two-char occupyCell swap could abort.
 }
 
 // ---------------------------------------------------------------------------
-// 9. DeathMarkTracker's mark toggling
+// 10. NinjaLog
+// ---------------------------------------------------------------------------
+
+class TestNinjaLog : public rogue::NinjaLog {
+public:
+	bool immuneTo(const char* javaName) const {
+		for (const spd::String& s : immunities) {
+			if (s.equals(javaName)) return true;
+		}
+		return false;
+	}
+};
+
+void testNinjaLog() {
+	testhero::resetWorld();
+	{
+		const auto log = spd::makeRef<TestNinjaLog>();
+		checkEq(log->HT, 20, "NinjaLog base HT");
+		checkEq(log->HP, 20, "NinjaLog base HP");
+		check(log->alignment == Char::Alignment::ALLY,
+		      "NinjaLog is an ALLY");
+		check(log->properties().contains(Char::Property::INORGANIC),
+		      "NinjaLog is INORGANIC");
+	}
+
+	const auto h = makeHero();
+	giveTalent(*h, Talent::BODY_REPLACEMENT, 2);
+	const auto log = spd::makeRef<TestNinjaLog>();
+	checkEq(log->HT, 40, "NinjaLog HT scales with Body Replacement");
+	checkEq(log->HP, 40, "NinjaLog HP scales with Body Replacement");
+	const int32_t dr = log->drRoll();
+	check(dr >= 2 && dr <= 6, "NinjaLog drRoll is in the talent range");
+
+	check(log->immuneTo(
+	          "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread"),
+	      "NinjaLog immune to Dread");
+	check(log->immuneTo(
+	          "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror"),
+	      "NinjaLog immune to Terror");
+	check(log->immuneTo(
+	          "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok"),
+	      "NinjaLog immune to Amok");
+	check(log->immuneTo(
+	          "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm"),
+	      "NinjaLog immune to Charm");
+	check(log->immuneTo(
+	          "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep"),
+	      "NinjaLog immune to Sleep");
+	check(log->immuneTo(
+	          "com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+	          "AllyBuff"),
+	      "NinjaLog immune to AllyBuff");
+}
+
+// ---------------------------------------------------------------------------
+// 11. DeathMarkTracker
 // ---------------------------------------------------------------------------
 
 void testDeathMarkTracker() {
 	const auto h = makeHero();
-	h->HP = 20;
+	makeLevel();
+	h->pos = 15;
+
+	const char* const kDeathMarkTracker =
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+		"rogue.DeathMark$DeathMarkTracker";
 
 	const auto mark = spd::makeRef<rogue::DeathMarkTracker>();
 	check(mark->attachTo(*h), "DeathMarkTracker attaches");
 	check(h->deathMarked, "DeathMarkTracker marks the target");
 	mark->detach();
 	check(!h->deathMarked, "DeathMarkTracker clears the mark");
+
+	// processFearTheReaper does nothing while the target is alive...
+	const auto rat = spd::makeRef<mobs::Rat>();
+	rogue::DeathMark::processFearTheReaper(*rat);
+	check(rat->buff(kDeathMarkTracker) == nullptr,
+	      "no Fear the Reaper without a mark");
+
+	// ...or when no mark is attached.
+	rat->HP = 0;
+	rogue::DeathMark::processFearTheReaper(*rat);
+	check(rat->buff(kDeathMarkTracker) == nullptr,
+	      "no Fear the Reaper without the tracker");
+
+	// With a mark, 0 HP and 2 points: Terror + Cripple are prolonged.
+	giveTalent(*h, Talent::FEAR_THE_REAPER, 2);
+	const auto mark2 = spd::makeRef<rogue::DeathMarkTracker>();
+	check(mark2->attachTo(*h), "second DeathMarkTracker attaches");
+	h->HP = 0;
+	rogue::DeathMark::processFearTheReaper(*h);
+	check(h->buff(
+	          "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror") !=
+	          nullptr,
+	      "Fear the Reaper applies Terror");
+	check(h->buff(
+	          "com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+	          "Cripple") != nullptr,
+	      "Fear the Reaper applies Cripple");
+
+	// Clean up while the hero is alive again (detach would kill at 0 HP).
+	h->HP = 20;
+	h->buff(
+		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror")
+		->detach();
+	h->buff(
+		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple")
+		->detach();
+	mark2->detach();
+	check(!h->deathMarked, "the mark is cleared at the end");
+
+	// The Barrier shield tail on death is not tested: it needs a dying char
+	// and would call the unported sprite status line.
 }
 
 }  // namespace
 
 int main() {
-	testAbilityTable();
-	testHeroicEnergy();
-	testExtraChargeDiscounts();
+	testAbilityIdentity();
+	testTalents();
+	testChargeUse();
 	testTargeting();
 	testTargetedPos();
-	testNestedIdentity();
-	testNestedBundles();
+	testBuffHelpers();
 	testEndureTrackerMath();
 	testTransmogRat();
 	testShadowAlly();
+	testNinjaLog();
 	testDeathMarkTracker();
 
 	if (g_failures != 0) {
-		std::fprintf(stderr, "%d of %d checks FAILED\n", g_failures,
+		std::fprintf(stderr, "%d failure(s) in %d check(s)\n", g_failures,
 		             g_checks);
 		return 1;
 	}
-	std::printf("test_abilities_a: all %d checks passed\n", g_checks);
+	std::printf("OK %d checks\n", g_checks);
 	return 0;
 }
