@@ -30,7 +30,6 @@ namespace {
 uint16_t g_fb[HAL_DISPLAY_W * HAL_DISPLAY_H];
 int      g_disp_w = HAL_DISPLAY_W;
 int      g_disp_h = HAL_DISPLAY_H;
-int      g_disp_init = 0;
 int      g_commits = 0;
 int      g_last_y0 = -1, g_last_y1 = -1;
 
@@ -40,6 +39,8 @@ uint32_t g_held = 0;                     /* bitmask over HalAction */
 int      g_queued[32];                   /* FIFO of one-frame actions */
 int      g_qhead = 0, g_qtail = 0;
 HalPointer g_ptr = { -1, -1, 0, 0, 0, 0 };
+float    g_scroll_x = 0.0f;              /* wheel delta, latched one frame */
+float    g_scroll_y = 0.0f;
 int      g_quit = 0;
 
 /* ---- files ------------------------------------------------------------ */
@@ -81,11 +82,10 @@ int hal_display_init(int w, int h) {
 	if (w > HAL_DISPLAY_W || h > HAL_DISPLAY_H) return HAL_ERR_INVAL;
 	g_disp_w = w;
 	g_disp_h = h;
-	g_disp_init = 1;
 	return HAL_OK;
 }
 
-void hal_display_shutdown(void) { g_disp_init = 0; }
+void hal_display_shutdown(void) { /* nothing to release: g_fb is static */ }
 
 void hal_display_caps(HalDisplayCaps* out) {
 	if (!out) return;
@@ -145,6 +145,12 @@ int hal_input_poll(HalInputState* out) {
 	g_ptr.pressed = 0;
 	g_ptr.released = 0;
 
+	/* Wheel deltas are one-shot too: report and clear. */
+	out->scroll_x = g_scroll_x;
+	out->scroll_y = g_scroll_y;
+	g_scroll_x = 0.0f;
+	g_scroll_y = 0.0f;
+
 	/* direction: derived from the held movement bits */
 	int dx = 0, dy = 0;
 	if (g_held & (1u << HAL_ACT_N))  dy -= 1;
@@ -182,6 +188,12 @@ int hal_input_push_pointer(int x, int y, int down, int pressed, int released) {
 	g_ptr.down = (uint8_t)(down ? 1 : 0);
 	if (pressed) g_ptr.pressed = 1;
 	if (released) g_ptr.released = 1;
+	return HAL_OK;
+}
+
+int hal_input_push_scroll(float x, float y) {
+	g_scroll_x += x;
+	g_scroll_y += y;
 	return HAL_OK;
 }
 
@@ -423,7 +435,6 @@ int hal_files_list(const char* dir, HalDirVisitor visit, void* user) {
 
 	char prefix[1100];
 	snprintf(prefix, sizeof(prefix), "%s/", hp);
-	size_t plen = strlen(prefix);
 
 #ifdef _WIN32
 	WIN32_FIND_DATAA fd;
@@ -559,6 +570,8 @@ void hal_stub_reset_input(void) {
 	memset(&g_ptr, 0, sizeof(g_ptr));
 	g_ptr.x = -1;
 	g_ptr.y = -1;
+	g_scroll_x = 0.0f;
+	g_scroll_y = 0.0f;
 	g_quit = 0;
 }
 
@@ -577,6 +590,8 @@ void hal_stub_set_pointer(int x, int y, int down) {
 	g_ptr.y = (int16_t)y;
 	g_ptr.down = (uint8_t)(down ? 1 : 0);
 }
+
+void hal_stub_scroll(float x, float y) { hal_input_push_scroll(x, y); }
 
 void hal_stub_request_quit(void) { g_quit = 1; }
 

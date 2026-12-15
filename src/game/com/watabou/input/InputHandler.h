@@ -34,8 +34,8 @@ public:
 	void processAllEvents();
 
 	// Port-only bridge: read one HAL input snapshot and queue the equivalent
-	// KeyEvent/PointerEvent objects. Called once per frame from Game.update()
-	// before processAllEvents(), standing in for the OS callbacks.
+	// KeyEvent/PointerEvent/ScrollEvent objects. Called once per frame from
+	// Game.update() before processAllEvents(), standing in for the OS callbacks.
 	void pollHal();
 
 	// Java: public void emulateTouch(int id, int button, boolean down)
