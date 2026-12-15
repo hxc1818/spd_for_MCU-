@@ -112,6 +112,29 @@ public:
 	using Char::immunities;
 };
 
+namespace blobs {
+
+// Test-only subclasses exposing the protected surface a Java test subclass
+// could reach with reflection, exactly like test_blob.cpp's TestBlob. The
+// production classes keep evolve()/off protected.
+class BlobTestFire : public Fire {
+public:
+	using Fire::evolve;
+	using Blob::off;
+};
+
+class BlobTestToxicGas : public ToxicGas {
+public:
+	using ToxicGas::evolve;
+};
+
+class BlobTestParalyticGas : public ParalyticGas {
+public:
+	using ParalyticGas::evolve;
+};
+
+}  // namespace blobs
+
 }  // namespace actors
 
 namespace levels {
@@ -150,6 +173,12 @@ using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::buffs::
 	Paralysis;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::blobs::
 	Blob;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::blobs::
+	BlobTestFire;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::blobs::
+	BlobTestParalyticGas;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::blobs::
+	BlobTestToxicGas;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::blobs::
 	Fire;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::blobs::
@@ -268,7 +297,7 @@ void testFireEvolve() {
 
 	// Decay by one: cur 5 -> off 4. volume is zeroed first, exactly what
 	// Blob::act() does before evolve().
-	Fire fire;
+	BlobTestFire fire;
 	fire.seed(*level, 12, 5);
 	fire.volume = 0;
 	fire.evolve();
@@ -282,7 +311,7 @@ void testFireEvolve() {
 	// Re-ignition: a flammable neighbour of a burning cell gets the flat 4
 	// and grows the area. The cell's cur is 0, so this is the spread branch.
 	level->flamable[11] = 1;
-	Fire spread;
+	BlobTestFire spread;
 	spread.seed(*level, 12, 5);
 	spread.volume = 0;
 	spread.evolve();
@@ -307,7 +336,7 @@ void testFireFreezing() {
 		freeze->seed(*level, 12, 3);
 		level->blobs.put(freezingType, freeze);
 
-		Fire fire;
+		BlobTestFire fire;
 		fire.seed(*level, 12, 5);
 		fire.volume = 0;
 		fire.evolve();
@@ -327,7 +356,7 @@ void testToxicGasEvolve() {
 	Dungeon::depth = 5;  // damage = 1 + 5/5 = 2 (no hero: scalingDepth == depth)
 	const spd::Ref<BlobTestChar> ch = makeChar(12, 100);
 
-	ToxicGas gas;
+	BlobTestToxicGas gas;
 	gas.seed(*level, 12, 10);
 	gas.volume = 0;
 	gas.evolve();
@@ -339,7 +368,7 @@ void testToxicGasEvolve() {
 	// isImmune(this.getClass()): an immunity named exactly after the blob
 	// stops the damage.
 	ch->immunities.add(spd::String(kToxicGasName));
-	ToxicGas immune;
+	BlobTestToxicGas immune;
 	immune.seed(*level, 12, 10);
 	immune.volume = 0;
 	immune.evolve();
@@ -358,7 +387,7 @@ void testParalyticGasEvolve() {
 	const spd::Ref<Paralysis> paralysisAnchor = spd::makeRef<Paralysis>();
 	(void)paralysisAnchor;
 
-	ParalyticGas gas;
+	BlobTestParalyticGas gas;
 	gas.seed(*level, 12, 10);
 	gas.volume = 0;
 	gas.evolve();
@@ -371,7 +400,7 @@ void testParalyticGasEvolve() {
 
 	// isImmune(this.getClass()): no second attach.
 	ch->immunities.add(spd::String(kParalyticGasName));
-	ParalyticGas immune;
+	BlobTestParalyticGas immune;
 	immune.seed(*level, 12, 10);
 	immune.volume = 0;
 	immune.evolve();
