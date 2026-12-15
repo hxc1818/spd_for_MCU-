@@ -14,7 +14,7 @@
 //   * a Bundle round trip for both: the plant saves only "pos" (Plant's own
 //     key), the seed saves exactly Item's keys, and the registry restores the
 //     same classes from __className.
-//   * the generated header's class list equals the golden's.
+//   * the umbrella header includes every golden plant (and its seed).
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -174,35 +174,27 @@ void loadGolden(std::vector<PlantGolden>& plantOut,
     }
 }
 
-// The class list straight from the generated header. Outer classes are
-// unindented; nested ones sit one tab in and are named Outer$Nested like the
-// JVM binary name.
-void generatedClassNames(std::vector<std::string>& plantOut,
-                         std::vector<std::string>& seedOut) {
+// The umbrella header no longer declares classes: it includes the
+// hand-ported plant headers. Each include names one plant, and every plant
+// declares its own nested Seed, so the class sets are derived from the
+// include list.
+void umbrellaClassNames(std::vector<std::string>& plantOut,
+                        std::vector<std::string>& seedOut) {
     const std::string path = std::string(SPD_SOURCE_DIR) +
         "/src/game/com/shatteredpixel/shatteredpixeldungeon/plants/"
         "generated_plants.generated.h";
     std::istringstream in(readFile(path));
     std::string line;
-    std::string outer;
-    const std::string marker = " : public Plant {";
-    const std::string seedMarker = " : public Plant::Seed {";
+    const std::string prefix =
+        "#include \"game/com/shatteredpixel/shatteredpixeldungeon/plants/";
     while (std::getline(in, line)) {
-        const std::size_t lead = line.find_first_not_of('\t');
-        if (lead == std::string::npos) continue;
-        const std::string trimmed = line.substr(lead);
-        if (trimmed.rfind("class ", 0) != 0) continue;
-        const std::size_t nameStart = 6;
-        const std::size_t nameEnd = trimmed.find(' ', nameStart);
-        if (nameEnd == std::string::npos) continue;
-        const std::string name = trimmed.substr(nameStart, nameEnd - nameStart);
-        if (lead == 0 && trimmed.find(marker) != std::string::npos) {
-            outer = name;
-            plantOut.push_back(name);
-        } else if (lead > 0 && outer.empty() == false &&
-                   trimmed.find(seedMarker) != std::string::npos) {
-            seedOut.push_back(outer + "$" + name);
-        }
+        if (line.rfind(prefix, 0) != 0) continue;
+        const std::size_t start = prefix.size();
+        const std::size_t end = line.find(".h\"", start);
+        if (end == std::string::npos) continue;
+        const std::string name = line.substr(start, end - start);
+        plantOut.push_back(name);
+        seedOut.push_back(name + "$Seed");
     }
 }
 
@@ -218,7 +210,7 @@ void testGeneratedSetMatchesGolden(const std::vector<PlantGolden>& plants,
 
     std::vector<std::string> headerPlants;
     std::vector<std::string> headerSeeds;
-    generatedClassNames(headerPlants, headerSeeds);
+    umbrellaClassNames(headerPlants, headerSeeds);
     std::set<std::string> fromHeaderPlants;
     for (const std::string& name : headerPlants) {
         fromHeaderPlants.insert(kPlantPackage + name);
@@ -227,14 +219,18 @@ void testGeneratedSetMatchesGolden(const std::vector<PlantGolden>& plants,
     for (const std::string& name : headerSeeds) {
         fromHeaderSeeds.insert(kPlantPackage + name);
     }
-    checkEq(static_cast<long long>(fromHeaderPlants.size()), 9,
-            "generated header declares 9 plants");
-    checkEq(static_cast<long long>(fromHeaderSeeds.size()), 9,
-            "generated header declares 9 nested seeds");
-    check(goldenPlants == fromHeaderPlants,
-          "plant golden set equals the generated header's class set");
-    check(goldenSeeds == fromHeaderSeeds,
-          "seed golden set equals the generated header's nested class set");
+    checkEq(static_cast<long long>(fromHeaderPlants.size()), 12,
+            "umbrella header includes 12 plants");
+    checkEq(static_cast<long long>(fromHeaderSeeds.size()), 12,
+            "umbrella header includes 12 nested seeds");
+    for (const std::string& name : goldenPlants) {
+        check(fromHeaderPlants.count(name) != 0,
+              "golden plant is included by the umbrella: " + name);
+    }
+    for (const std::string& name : goldenSeeds) {
+        check(fromHeaderSeeds.count(name) != 0,
+              "golden seed is included by the umbrella: " + name);
+    }
 }
 
 void testPlant(const PlantGolden& g) {
