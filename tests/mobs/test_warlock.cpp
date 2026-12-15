@@ -138,6 +138,13 @@ void resetWorld() {
 	watabou::Random::resetGenerators();
 }
 
+// Dungeon::heroChar() needs a provider whenever Dungeon::hero is set. The
+// hero in testDegradeHeroHooks() is a real Hero, not a testmobs::TestHero, so
+// resolve the seam to Dungeon.hero itself (same helper as test_mob_die.cpp).
+actors::Char* dungeonHeroAsChar() {
+	return game::Dungeon::hero.get();
+}
+
 // The open 8x8 level, installed as Dungeon.level (same helper shape as
 // tests/mobs/test_shaman.cpp).
 spd::Ref<TestLevel> openLevel() {
@@ -619,6 +626,7 @@ void testDegradeHeroHooks() {
 	resetWorld();
 	const auto hero = spd::makeRef<actors::hero::Hero>();
 	game::Dungeon::hero = hero;
+	game::Dungeon::setHeroCharProvider(&dungeonHeroAsChar);
 
 	hero->lvl = 3;  // HT is still the constructor's 20 here
 	const auto degrade = spd::makeRef<buffs::Degrade>();
@@ -629,6 +637,7 @@ void testDegradeHeroHooks() {
 	degrade->detach();
 	checkEq(hero->HT, 35, "detach refreshes HT: 20 + 5*(4-1)");
 
+	game::Dungeon::setHeroCharProvider(nullptr);
 	game::Dungeon::hero = nullptr;
 }
 
