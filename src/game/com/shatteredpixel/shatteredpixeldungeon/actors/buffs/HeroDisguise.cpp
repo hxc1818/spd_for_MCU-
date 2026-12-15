@@ -5,7 +5,6 @@
 #include <cstring>
 
 #include "compat/java_math.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {

@@ -103,6 +103,17 @@ int32_t distanceAt(int32_t pos) {
 	return PathFinder::distance[static_cast<size_t>(pos)];
 }
 
+// Java's Ballistica.collisionPos unboxing: nullable Integer, NPE on null.
+int32_t requireCollisionPos(const mechanics::Ballistica& path) {
+	if (!path.collisionPos.has_value()) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Combo: Ballistica.collisionPos is null (Java unboxed it, "
+			"Combo.java:387)");
+	}
+	return *path.collisionPos;
+}
+
 // Java: Integer.MAX_VALUE as the unreachable sentinel.
 constexpr int32_t kMaxDistance = 2147483647;
 
@@ -356,7 +367,7 @@ void Combo::doAttack(Char& enemy) {
 				mechanics::Ballistica trajectory(target->pos, enemy.pos,
 				                                 mechanics::Ballistica::STOP_TARGET);
 				trajectory = mechanics::Ballistica(
-					*trajectory.collisionPos,
+					requireCollisionPos(trajectory),
 					trajectory.path.get(trajectory.path.size() - 1),
 					mechanics::Ballistica::PROJECTILE);
 				int32_t dist = 2;

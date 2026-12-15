@@ -9,7 +9,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Fire.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
@@ -424,7 +423,6 @@ bool ChampionEnemy::Projecting::canAttackWithExtraReach(Char& enemy) {
 		return false;
 	} else {
 		BoolArray passable = passableIgnoringChars(level, target);
-		passable[static_cast<size_t>(target->pos)] = 1;  // our own tile
 		PathFinder::buildDistanceMap(enemy.pos, passable, 4);
 		return distanceAt(target->pos) <= 4;
 	}
@@ -523,7 +521,6 @@ bool ChampionEnemy::Giant::canAttackWithExtraReach(Char& enemy) {
 		return false;
 	} else {
 		BoolArray passable = passableIgnoringChars(level, target);
-		passable[static_cast<size_t>(target->pos)] = 1;  // our own tile
 		PathFinder::buildDistanceMap(enemy.pos, passable, 2);
 		return distanceAt(target->pos) <= 2;
 	}
