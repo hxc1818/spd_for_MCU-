@@ -7,16 +7,20 @@
 // nested seed item type:
 //
 //   * the instance initializer (:43-46): image = 2 and seedClass = Seed.class;
-//   * activate() (:49-56): the TimeBubble call (loud stub, see below) and the
-//     Warden Haste branch;
-//   * Seed (:58-65): plantClass, plus image (an unported asset id).
+//   * activate() (:49-56): the TimeBubble reset and the Warden Haste branch;
+//   * Seed (:58-65): plantClass, plus image (an unported asset id);
+//   * TimeBubble (:70-219): the nested time-stop buff -- processTime(),
+//     reset(), the delayed plant/trap presses, the detach/fx hooks and the
+//     save format.
 //
-// WHAT IS A LOUD STUB: Buff.affect(ch, TimeBubble.class).reset() (:51) --
-// Swiftthistle.TimeBubble (:70-219) is a Buff with a real act()/processTime/
-// save body and belongs to the Buff content family, so it is not
-// half-ported here (the same policy Sungrass.Health follows).
+// WHAT IS A LOUD STUB: TimeBubble::fx()'s CharSprite changes (the particle
+// layer is unported), and tintIcon()'s Image tint.
 #pragma once
 
+#include <cstdint>
+
+#include "compat/java_list.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 
 namespace spd {
@@ -53,8 +57,61 @@ public:
 		bool isInstanceOf(const char* javaClassName) const override;
 	};
 
-	// Java (:70-219): public static class TimeBubble extends Buff -- NOT
-	// PORTED (see the header note).
+	// Java (:70-219): public static class TimeBubble extends Buff.
+	class TimeBubble : public actors::buffs::Buff {
+	public:
+		// Java's instance initializer (:72-75).
+		TimeBubble();
+
+		// Java (:77-78): private float left; ArrayList<Integer> presses.
+		// Public here so a test can read the countdown and the queued cells
+		// (the same testability policy TimekeepersHourglass::timeFreeze uses).
+		float left = 0.0f;
+		spd::ArrayList<int32_t> presses;
+
+		// Java (:80-83).
+		int32_t icon() override;
+
+		// Java (:85-88): tintIcon -- Image is unported, so Buff's no-op stays
+		// (documented in the .cpp).
+
+		// Java (:90-98).
+		float iconFadePercent() override;
+		spd::String iconTextDisplay() override;
+
+		// Java (:100-106).
+		void reset();
+		void reset(int32_t turns);
+
+		// Java (:108-111).
+		spd::String desc() override;
+
+		// Java (:113-121).
+		void processTime(float time);
+
+		// Java (:123-127).
+		void setDelayedPress(int32_t cell);
+
+		// Java (:129-153).
+		void triggerPresses();
+
+		// Java (:155-168).
+		void disarmPresses();
+
+		// Java (:170-175).
+		void detach() override;
+
+		// Java (:177-190).
+		void fx(bool on) override;
+
+		// Java (:192-216).
+		void storeInBundle(spd::Bundle& bundle) const override;
+		void restoreFromBundle(spd::Bundle& bundle) override;
+
+		const char* javaClassName() const override;
+		bool isInstanceOf(const char* javaClassName) const override;
+		const messages::MessageClass* messageClass() const override;
+	};
 };
 
 }  // namespace plants

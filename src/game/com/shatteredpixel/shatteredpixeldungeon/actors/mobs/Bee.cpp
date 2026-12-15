@@ -40,7 +40,7 @@ const char* const kAllyBuff =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff";
 const char* const kAggression =
 	"com.shatteredpixel.shatteredpixeldungeon.items.stones."
-	"StoneOfAggression.Aggression";
+	"StoneOfAggression$Aggression";
 
 // Java: private static final String LEVEL = "level"; POTPOS = "potpos";
 // POTHOLDER = "potholder"; ALIGMNENT = "alignment"; (:60-63). The constant is

@@ -1251,7 +1251,10 @@ void testSpellbookSelectorAndDesc() {
 	if (raw == nullptr) return;
 	const spd::Ref<items_ns::Item> scrollItem(static_cast<items_ns::Item*>(raw));
 	scrollItem->quantity(2);  // detach splits instead of detachAll()
-	scrollItem->identify();
+	// A Hero is installed here, and identify()'s by-hero branch (Catalog and
+	// Statistics.itemTypesDiscovered) is unported; identify(false) is the
+	// ported effect the selector needs.
+	scrollItem->identify(false);
 
 	check(book->itemSelectable(*scrollItem), "stored scroll is selectable");
 	check(!book->itemSelectable(*spd::makeRef<items_ns::Item>()),

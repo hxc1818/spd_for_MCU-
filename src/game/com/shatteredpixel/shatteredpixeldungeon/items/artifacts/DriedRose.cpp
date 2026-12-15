@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Wraith.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -673,9 +674,572 @@ bool DriedRose::isInstanceOf(const char* javaClassName) const {
 	       Artifact::isInstanceOf(javaClassName);
 }
 
-// Every concrete Bundlable is registered (wave-29 policy): the artifact, the
-// non-static roseRecharge (registry-built instances have rose_ == null and
-// refuse loudly) and the static nested Petal.
+// ---------------------------------------------------------------------------
+// GhostHero (:541-872)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+const char* const kGhostHeroName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"DriedRose$GhostHero";
+const char* const kNoRoseDamageName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"DriedRose$GhostHero$NoRoseDamage";
+
+const char* const kGhostSprite =
+	"com.shatteredpixel.shatteredpixeldungeon.sprites.GhostSprite";
+
+// The buffs GhostHero is immune to (:864-870). Only names are needed.
+const char* const kCorrosiveGas =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.CorrosiveGas";
+const char* const kBurning =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning";
+const char* const kScrollOfRetribution =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+	"ScrollOfRetribution";
+const char* const kScrollOfPsionicBlast =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+	"ScrollOfPsionicBlast";
+const char* const kAllyBuff =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff";
+
+// DirectableAlly's save keys (DirectableAlly.java).
+const char* const DEFEND_POS = "defend_pos";
+const char* const MOVING_TO_DEFEND = "moving_to_defend";
+
+// Java indexes boolean[] heroFOV unchecked; out of range is
+// ArrayIndexOutOfBoundsException, never undefined behaviour.
+bool heroFovAt(int32_t cell) {
+	if (Dungeon::level == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"GhostHero: Dungeon.level is null (Java NPE'd at Dungeon.level."
+			"heroFOV)");
+	}
+	const auto& fov = Dungeon::level->heroFOV;
+	if (cell < 0 || static_cast<size_t>(cell) >= fov.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"GhostHero: heroFOV[%d], length %d", cell,
+			static_cast<int>(fov.size()));
+	}
+	return fov[static_cast<size_t>(cell)] != 0;
+}
+
+// KindofMisc.isEquipped() is Java's artifact/misc/ring identity test, but the
+// port's body refuses whenever ANY artifact is in the slot. The rose is a
+// complete type here, so the identity test is reproduced exactly instead.
+bool roseEquipped(DriedRose& rose, actors::hero::Hero& hero) {
+	items::KindofMisc* const asMisc = &rose;
+	return hero.belongings.artifact_.get() == asMisc ||
+	       hero.belongings.misc_.get() == asMisc ||
+	       static_cast<items::KindofMisc*>(hero.belongings.ring_.get()) ==
+	           asMisc;
+}
+
+}  // namespace
+
+// GhostHero's initializer (:543-552), preceded by DirectableAlly's.
+void DriedRose::GhostHero::init() {
+	// DirectableAlly's initializer.
+	alignment = Alignment::ALLY;
+	intelligentAlly = true;
+	WANDERING = spd::makeRef<Wandering>(*this);
+	HUNTING = spd::makeRef<Hunting>(*this);
+	state = WANDERING;
+	// before other mobs
+	actPriority_ = MOB_PRIO + 1;
+
+	// GhostHero's own initializer.
+	spriteClass = kGhostSprite;
+	flying = true;
+	state = HUNTING;
+
+	properties_.add(Char::Property::UNDEAD);
+	properties_.add(Char::Property::INORGANIC);
+
+	// Java (:864-870): the immunity set.
+	immunities.add(spd::String(kCorrosiveGas));
+	immunities.add(spd::String(kBurning));
+	immunities.add(spd::String(kScrollOfRetribution));
+	immunities.add(spd::String(kScrollOfPsionicBlast));
+	immunities.add(spd::String(kAllyBuff));
+}
+
+// Java (:556-558).
+DriedRose::GhostHero::GhostHero() : NPC() {
+	init();
+}
+
+// Java (:560-565).
+DriedRose::GhostHero::GhostHero(DriedRose& rose) : NPC() {
+	init();
+	if (rose.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"GhostHero: the DriedRose has no shared owner");
+	}
+	rose_ = std::static_pointer_cast<DriedRose>(rose.shared_from_this());
+	updateRose();
+	HP = HT;
+}
+
+// DirectableAlly's direction API. The yell() lines are GLog + audio in Java;
+// both are unported UI, so they are skipped (the same reduction the outer
+// DriedRose port applies to its GLog lines).
+void DriedRose::GhostHero::defendPos(int32_t cell) {
+	defendingPos = cell;
+	movingToDefendPos = true;
+	aggro(nullptr);
+	state = WANDERING;
+}
+
+void DriedRose::GhostHero::clearDefensingPos() {
+	defendingPos = -1;
+	movingToDefendPos = false;
+}
+
+void DriedRose::GhostHero::followHero() {
+	defendingPos = -1;
+	movingToDefendPos = false;
+	aggro(nullptr);
+	state = WANDERING;
+}
+
+void DriedRose::GhostHero::targetChar(actors::Char* ch) {
+	if (ch == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"GhostHero::targetChar: ch is null (Java NPE'd at ch.pos, "
+			"DirectableAlly.java)");
+	}
+	defendingPos = -1;
+	movingToDefendPos = false;
+	aggro(ch);
+	target = ch->pos;
+}
+
+// Java overrides Mob.aggro; the port's Mob::aggro is non-virtual, so this is a
+// C++ SHADOW used by GhostHero's own code (documented in the header).
+void DriedRose::GhostHero::aggro(actors::Char* ch) {
+	enemy = ch;
+	if (!movingToDefendPos && state != PASSIVE) {
+		state = HUNTING;
+	}
+}
+
+void DriedRose::GhostHero::directTocell(int32_t cell) {
+	actors::Char* const occupant = actors::Actor::findChar(cell);
+	if (!heroFovAt(cell) || occupant == nullptr ||
+	    (occupant != Dungeon::hero.get() &&
+	     occupant->alignment != Alignment::ENEMY)) {
+		defendPos(cell);
+		return;
+	}
+
+	if (occupant == Dungeon::hero.get()) {
+		followHero();
+	} else if (occupant->alignment == Alignment::ENEMY) {
+		targetChar(occupant);
+	}
+}
+
+// Java (:585-598).
+void DriedRose::GhostHero::updateRose() {
+	if (rose_ == nullptr) {
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"GhostHero::updateRose: Dungeon.hero is null (Java NPE'd at "
+				"Dungeon.hero.belongings, DriedRose.java:587)");
+		}
+		const spd::Ref<items::Item> roseItem =
+			Dungeon::hero->belongings.getItem(kDriedRose);
+		if (roseItem != nullptr) {
+			rose_ = std::static_pointer_cast<DriedRose>(roseItem);
+			rose_->ghostID = id();
+		}
+	}
+
+	if (Dungeon::hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"GhostHero::updateRose: Dungeon.hero is null (Java NPE'd at "
+			"Dungeon.hero.lvl, DriedRose.java:595)");
+	}
+	// same dodge as the hero
+	defenseSkill_ = Dungeon::hero->lvl + 4;
+	if (rose_ == nullptr) return;
+	HT = 40 + 10 * rose_->level();
+}
+
+// Java (:600-608).
+spd::Ref<weapon::Weapon> DriedRose::GhostHero::weapon() {
+	if (rose_ != nullptr) return rose_->weapon;
+	return nullptr;
+}
+
+spd::Ref<armor::Armor> DriedRose::GhostHero::armor() {
+	if (rose_ != nullptr) return rose_->armor;
+	return nullptr;
+}
+
+// Java (:610-623).
+bool DriedRose::GhostHero::act() {
+	updateRose();
+
+	bool shouldDamage = rose_ == nullptr;
+	if (!shouldDamage) {
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"GhostHero::act: Dungeon.hero is null (Java NPE'd at "
+				"Dungeon.hero, DriedRose.java:614)");
+		}
+		shouldDamage = !roseEquipped(*rose_, *Dungeon::hero) ||
+		               Dungeon::hero->buff(kMagicImmune) != nullptr;
+	}
+	if (shouldDamage) {
+		// Java: damage(1, new NoRoseDamage());
+		damage(1, Char::DamageSource(kNoRoseDamageName));
+	}
+
+	if (!isAlive()) {
+		return true;
+	}
+	return NPC::act();
+}
+
+// Java (:627-638).
+int32_t DriedRose::GhostHero::attackSkill(actors::Char* target) {
+	// same accuracy as the hero.
+	if (Dungeon::hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"GhostHero::attackSkill: Dungeon.hero is null (Java NPE'd at "
+			"Dungeon.hero.lvl, DriedRose.java:631)");
+	}
+	int32_t acc = Dungeon::hero->lvl + 9;
+	if (weapon() != nullptr) {
+		acc = spd::Math::toInt(
+			static_cast<float>(acc) *
+			weapon()->accuracyFactor(this, target));
+	}
+	return acc;
+}
+
+// Java (:640-647).
+float DriedRose::GhostHero::attackDelay() {
+	float delay = Mob::attackDelay();
+	if (weapon() != nullptr) {
+		delay *= weapon()->delayFactor(this);
+	}
+	return delay;
+}
+
+// Java (:649-652).
+bool DriedRose::GhostHero::canAttack(actors::Char* enemy) {
+	return Mob::canAttack(enemy) ||
+	       (weapon() != nullptr && enemy != nullptr &&
+	        weapon()->canReach(this, enemy->pos));
+}
+
+// Java (:654-671).
+int32_t DriedRose::GhostHero::damageRoll() {
+	int32_t dmg = 0;
+	if (weapon() != nullptr) {
+		dmg += weapon()->damageRoll(this);
+		if (rose_ != nullptr) {
+			const int32_t excessStr =
+				rose_->ghostStrength() - weapon()->STRReq();
+			if (excessStr > 0) {
+				dmg += com::watabou::utils::Random::NormalIntRange(
+					0, excessStr);
+			}
+		}
+	} else if (rose_ != nullptr) {
+		// 1-5 to 1-10
+		dmg += com::watabou::utils::Random::NormalIntRange(
+			1, rose_->ghostStrength() - 8);
+	}
+	return dmg;
+}
+
+// Java (:673-686).
+int32_t DriedRose::GhostHero::attackProc(actors::Char* enemy,
+                                         int32_t damage) {
+	int32_t dmg = Mob::attackProc(enemy, damage);
+
+	if (weapon() != nullptr) {
+		dmg = weapon()->proc(this, enemy, dmg);
+		if (enemy != nullptr && !enemy->isAlive() &&
+		    enemy == Dungeon::hero.get()) {
+			// Java: Dungeon.fail(this); GLog.n(...) -- both unported (the
+			// failure screen and the message log).
+		}
+	}
+
+	return dmg;
+}
+
+// Java (:688-694).
+int32_t DriedRose::GhostHero::defenseProc(actors::Char* enemy,
+                                          int32_t damage) {
+	int32_t dmg = damage;
+	if (armor() != nullptr && enemy != nullptr) {
+		dmg = armor()->proc(enemy, this, dmg);
+	}
+	return Mob::defenseProc(enemy, dmg);
+}
+
+// Java (:696-702).
+void DriedRose::GhostHero::damage(int32_t dmg,
+                                  const Char::DamageSource& src) {
+	Mob::damage(dmg, src);
+
+	// for the rose status indicator
+	Item::updateQuickslot();
+}
+
+// Java (:704-716).
+float DriedRose::GhostHero::speed() {
+	float speed = Mob::speed();
+
+	// moves 2 tiles at a time when returning to the hero
+	if (state == WANDERING && defendingPos == -1) {
+		if (Dungeon::level == nullptr || Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"GhostHero::speed: Dungeon.level or Dungeon.hero is null "
+				"(Java NPE'd at Dungeon.level.distance, DriedRose.java:711)");
+		}
+		if (Dungeon::level->distance(pos, Dungeon::hero->pos) > 1) {
+			speed *= 2;
+		}
+	}
+
+	return speed;
+}
+
+// Java (:718-727).
+int32_t DriedRose::GhostHero::defenseSkill(actors::Char* enemy) {
+	int32_t defense = Mob::defenseSkill(enemy);
+
+	if (defense != 0 && armor() != nullptr) {
+		defense = spd::Math::round(
+			armor()->evasionFactor(*this, static_cast<float>(defense)));
+	}
+
+	return defense;
+}
+
+// Java (:729-739).
+int32_t DriedRose::GhostHero::drRoll() {
+	int32_t dr = Mob::drRoll();
+	if (armor() != nullptr) {
+		dr += com::watabou::utils::Random::NormalIntRange(armor()->DRMin(),
+		                                                  armor()->DRMax());
+	}
+	if (weapon() != nullptr) {
+		dr += com::watabou::utils::Random::NormalIntRange(
+			0, weapon()->defenseFactor(this));
+	}
+	return dr;
+}
+
+// Java (:741-748).
+int32_t DriedRose::GhostHero::glyphLevel(const char* glyphClassName) {
+	if (armor() != nullptr && armor()->hasGlyph(glyphClassName, this)) {
+		return spd::Math::max(Mob::glyphLevel(glyphClassName),
+		                      armor()->buffedLvl());
+	}
+	return Mob::glyphLevel(glyphClassName);
+}
+
+// Java (:750-765).
+bool DriedRose::GhostHero::interact(actors::Char* c) {
+	updateRose();
+	if (c == Dungeon::hero.get() && rose_ != nullptr && !rose_->talkedTo) {
+		rose_->talkedTo = true;
+		// Java: Game.runOnRenderThread(... GameScene.show(new
+		// WndQuest(...))); -- UI. Skipped headless, refused if a scene exists.
+		if (scenes::GameScene::scene != nullptr) {
+			unportedMethod("GhostHero::interact", "WndQuest");
+		}
+		return true;
+	}
+	return NPC::interact(c);
+}
+
+// Java (:767-771).
+void DriedRose::GhostHero::die() {
+	sayDefeated();
+	Mob::die();
+}
+
+// Java (:773-784).
+void DriedRose::GhostHero::destroy() {
+	updateRose();
+	// Java: TODO stasis?
+	if (rose_ != nullptr) {
+		rose_->charge_ = 0;
+		rose_->partialCharge = 0.0f;
+		rose_->ghostID = -1;
+	}
+	Mob::destroy();
+}
+
+// Java (:786-819). The lines are GLog + audio, both unported UI: the bodies
+// pick nothing rather than abort a working ghost.
+void DriedRose::GhostHero::sayAppeared() {}
+
+// Java (:821-842).
+void DriedRose::GhostHero::sayBoss() {}
+
+// Java (:844-851).
+void DriedRose::GhostHero::sayDefeated() {}
+
+// Java (:853-857).
+void DriedRose::GhostHero::sayHeroKilled() {}
+
+// Java (:859-862).
+void DriedRose::GhostHero::sayAnhk() {}
+
+// DirectableAlly's save keys, on top of Mob's.
+void DriedRose::GhostHero::storeInBundle(spd::Bundle& bundle) const {
+	Mob::storeInBundle(bundle);
+	bundle.putInt(DEFEND_POS, defendingPos);
+	bundle.putBool(MOVING_TO_DEFEND, movingToDefendPos);
+}
+
+void DriedRose::GhostHero::restoreFromBundle(spd::Bundle& bundle) {
+	Mob::restoreFromBundle(bundle);
+	if (bundle.contains(DEFEND_POS)) {
+		defendingPos = bundle.getInt(DEFEND_POS);
+	}
+	movingToDefendPos = bundle.getBoolean(MOVING_TO_DEFEND);
+}
+
+// ---------------------------------------------------------------------------
+// GhostHero's AI states (DirectableAlly$Wandering/Hunting).
+// ---------------------------------------------------------------------------
+
+bool DriedRose::GhostHero::Wandering::act(bool enemyInFOV,
+                                          bool justAlerted) {
+	(void)justAlerted;
+	GhostHero& ghost = ghost_;
+
+	if (enemyInFOV && ghost.attacksAutomatically &&
+	    !ghost.movingToDefendPos &&
+	    (ghost.defendingPos == -1 || !heroFovAt(ghost.defendingPos) ||
+	     ghost.canAttack(ghost.enemy))) {
+		ghost.enemySeen = true;
+		ghost.notice();
+		ghost.alerted = true;
+		ghost.state = ghost.HUNTING;
+		if (ghost.enemy == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"GhostHero$Wandering::act: enemy is null (Java NPE'd at "
+				"enemy.pos, DirectableAlly.java)");
+		}
+		ghost.target = ghost.enemy->pos;
+	} else {
+		ghost.enemySeen = false;
+
+		const int32_t oldPos = ghost.pos;
+		if (ghost.defendingPos != -1) {
+			ghost.target = ghost.defendingPos;
+		} else {
+			if (Dungeon::hero == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"GhostHero$Wandering::act: Dungeon.hero is null (Java "
+					"NPE'd at Dungeon.hero.pos, DirectableAlly.java)");
+			}
+			ghost.target = Dungeon::hero->pos;
+		}
+		// always move towards the hero when wandering
+		if (ghost.getCloser(ghost.target)) {
+			ghost.spend(1.0f / ghost.speed());
+			if (ghost.pos == ghost.defendingPos) {
+				ghost.movingToDefendPos = false;
+			}
+			return ghost.moveSprite(oldPos, ghost.pos);
+		} else {
+			// if it can't move closer to defending pos, then give up and
+			// defend current position
+			if (ghost.movingToDefendPos) {
+				ghost.defendingPos = ghost.pos;
+				ghost.movingToDefendPos = false;
+			}
+			ghost.spend(actors::Actor::TICK);
+		}
+	}
+	return true;
+}
+
+bool DriedRose::GhostHero::Hunting::act(bool enemyInFOV,
+                                        bool justAlerted) {
+	GhostHero& ghost = ghost_;
+	if (enemyInFOV && ghost.defendingPos != -1 &&
+	    heroFovAt(ghost.defendingPos) && !ghost.canAttack(ghost.enemy)) {
+		ghost.target = ghost.defendingPos;
+		ghost.state = ghost.WANDERING;
+		return true;
+	}
+	return actors::mobs::Mob::Hunting::act(enemyInFOV, justAlerted);
+}
+
+// ---------------------------------------------------------------------------
+// GhostHero's Messages / -fno-rtti seams.
+// ---------------------------------------------------------------------------
+
+const char* DriedRose::GhostHero::javaClassName() const {
+	return kGhostHeroName;
+}
+
+const messages::MessageClass* DriedRose::GhostHero::staticMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                  nullptr};
+	static const messages::MessageClass kActorClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor",
+		&kObjectClass};
+	static const messages::MessageClass kCharClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
+	static const messages::MessageClass kMobClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob",
+		&kCharClass};
+	static const messages::MessageClass kNPCClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC",
+		&kMobClass};
+	static const messages::MessageClass kGhostClass{kGhostHeroName,
+	                                                 &kNPCClass};
+	return &kGhostClass;
+}
+
+const messages::MessageClass* DriedRose::GhostHero::messageClass() const {
+	return staticMessageClass();
+}
+
+bool DriedRose::GhostHero::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kGhostHeroName) == 0 ||
+	       std::strcmp(
+		       javaClassName,
+		       "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC") ==
+	           0 ||
+	       std::strcmp(
+		       javaClassName,
+		       "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob") == 0 ||
+	       std::strcmp(
+		       javaClassName,
+		       "com.shatteredpixel.shatteredpixeldungeon.actors.Char") == 0 ||
+	       std::strcmp(
+		       javaClassName,
+		       "com.shatteredpixel.shatteredpixeldungeon.actors.Actor") == 0;
+}
+
 namespace {
 
 const bool kRegistered = SPD_REGISTER_CLASS(
@@ -689,6 +1253,10 @@ const bool kRegisteredPetal = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 	"DriedRose$Petal",
 	DriedRose::Petal);
+const bool kRegisteredGhostHero = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"DriedRose$GhostHero",
+	DriedRose::GhostHero);
 
 }  // namespace
 

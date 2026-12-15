@@ -122,9 +122,15 @@ const char* const kFirebloomSeed =
 
 // Locally registered probe classes: the nested-object halves of the save round
 // trips need a registry entry that no generated unportedClass() stub shadows.
+// ProbeWeapon/ProbeArmor live under the game's items package because
+// DriedRose's -fno-rtti Bundlable downcast does the port's package sanity
+// check (the Thief::restoreFromBundle rule) before isInstanceOf, exactly as a
+// real saved Item would.
 const char* const kProbeSeed = "com.testartifactsc.ProbeSeed";
-const char* const kProbeWeapon = "com.testartifactsc.ProbeWeapon";
-const char* const kProbeArmor = "com.testartifactsc.ProbeArmor";
+const char* const kProbeWeapon =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.ProbeWeapon";
+const char* const kProbeArmor =
+	"com.shatteredpixel.shatteredpixeldungeon.items.armor.ProbeArmor";
 
 class ProbeSeed : public plants::Plant::Seed {
 public:

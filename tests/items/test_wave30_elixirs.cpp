@@ -586,7 +586,11 @@ void testApplyBuffs() {
 		h->HT = 100;
 		h->HP = 50;
 		const spd::Ref<buffs::Poison> poison = spd::makeRef<buffs::Poison>();
-		check(poison->attachTo(*h), "seed Poison");
+		// Poison::attachTo keeps Java's null-sprite quirk: the buff attaches,
+		// but the method returns false because only the particle burst is
+		// skipped (Poison.java:94-100). Check the attached buff, not the bool.
+		poison->attachTo(*h);
+		check(h->buff(kPoison) != nullptr, "seed Poison");
 		const spd::Ref<elixirs::ElixirOfHoneyedHealing> e =
 			spd::makeRef<elixirs::ElixirOfHoneyedHealing>();
 		e->apply(h.get());
@@ -773,7 +777,9 @@ void testHoneyedShatter() {
 		h->HP = 50;
 		actors::Actor::add(h);
 		const spd::Ref<buffs::Poison> poison = spd::makeRef<buffs::Poison>();
-		check(poison->attachTo(*h), "seed Poison for shatter");
+		// Same null-sprite quirk as above: attached despite the false return.
+		poison->attachTo(*h);
+		check(h->buff(kPoison) != nullptr, "seed Poison for shatter");
 
 		const spd::Ref<elixirs::ElixirOfHoneyedHealing> e =
 			spd::makeRef<elixirs::ElixirOfHoneyedHealing>();

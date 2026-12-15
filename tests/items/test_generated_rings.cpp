@@ -185,7 +185,9 @@ std::vector<Golden> loadGolden() {
 // The ring list from the umbrella header: each hand-ported ring is one quoted
 // include of the form
 //   #include "game/.../items/rings/RingOf<Name>.h"
-// (nested buff classes are checked through the golden's buffclass field).
+// and the simple class name returned is the full "RingOf<Name>", matching the
+// golden's binary names (nested buff classes are checked through the golden's
+// buffclass field).
 std::vector<std::string> umbrellaRingNames() {
     const std::string path = std::string(SPD_SOURCE_DIR) +
         "/src/game/com/shatteredpixel/shatteredpixeldungeon/items/rings/"
@@ -200,7 +202,8 @@ std::vector<std::string> umbrellaRingNames() {
         if (line.rfind(prefix, 0) != 0) continue;
         const std::size_t end = line.find(".h\"", prefix.size());
         if (end == std::string::npos) continue;
-        out.push_back(line.substr(prefix.size(), end - prefix.size()));
+        out.push_back("RingOf" +
+                      line.substr(prefix.size(), end - prefix.size()));
     }
     return out;
 }

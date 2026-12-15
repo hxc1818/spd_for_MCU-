@@ -386,7 +386,11 @@ void testBlast() {
 
 void testBlink() {
     WorldScope world;
-    installLevel();
+    // Level.insideMap() excludes the border row/column (Java :1570-1576) and
+    // buildFlagMaps() forces that border solid, so a thrown-at char must sit
+    // on an interior cell to be seen by Ballistica. 13 wide keeps cells 30-35
+    // in one interior row (x 4..9), pinning the straight-line path below.
+    installLevel(13, 9);
     const spd::Ref<hero::Hero> h = installHero(30);
     g_observeCalls = 0;
     spdn::Dungeon::setObserveHookForTest(&countObserve);

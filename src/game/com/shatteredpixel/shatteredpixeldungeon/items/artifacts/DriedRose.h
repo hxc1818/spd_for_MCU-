@@ -46,14 +46,17 @@
 //   Armor armor                        spd::Ref<items::armor::Armor> armor
 //   int droppedPetals                  int32_t droppedPetals
 //
-// GHOST HERO: Java's GhostHero extends DirectableAlly (itself Ally/NPC/Mob),
-// and DirectableAlly is NOT ported -- only NPC and Sheep exist under
-// actors/mobs/npcs. Porting GhostHero onto a different base would change its
-// type identity and its AI, so it is refused instead: there is no `ghost`
-// field, and every place Java dereferences a resolved ghost either stays on
-// Java's null branch (charge/upgrade/defaultAction) or refuses loudly
-// (findGhost, status, roseRecharge, DIRECT). The nested WndGhostHero window is
-// UI and is skipped with a comment.
+// GHOST HERO: Java's GhostHero extends DirectableAlly (itself NPC/Mob).
+// DirectableAlly has no ported class of its own, so GhostHero below folds its
+// fields and its two AI states (Wandering/Hunting) in and extends the ported
+// NPC -- the closest available base. GhostHero itself is complete: the rose
+// reference, stat updates, equipment hooks, combat overrides, ally direction,
+// save keys and the say* lines. The outer artifact still has no `ghost`
+// field: Java's DriedRose <-> GhostHero references form a cycle, which a
+// shared_ptr field would leak, so every place Java dereferences a resolved
+// ghost either stays on Java's null branch (charge/upgrade/defaultAction) or
+// refuses loudly (findGhost, status, roseRecharge, DIRECT). The nested
+// WndGhostHero window is UI and is skipped with a comment.
 //
 // GHOST QUEST SEAM: Ghost and its Quest are unported. The three Java gates
 // (actions/execute/desc) read a pluggable provider, default "not completed"
@@ -85,6 +88,7 @@
 #include "compat/compat.h"
 #include "compat/java_list.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/NPC.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.h"
 
 namespace spd {
@@ -116,10 +120,11 @@ public:
 	DriedRose();
 	~DriedRose() override = default;
 
-	// Java (:397-470), (:490-539). Declared first so the Refs below name the
-	// nested types; defined after the class.
+	// Java (:397-470), (:490-539), (:541-872). Declared first so the Refs
+	// below name the nested types; defined after the class.
 	class roseRecharge;
 	class Petal;
+	class GhostHero;
 
 	// The Ghost.Quest.completed() seam (see the header note). nullptr restores
 	// the default, which reports "not completed".
@@ -228,6 +233,123 @@ public:
 	static const messages::MessageClass* staticMessageClass();
 	const messages::MessageClass* messageClass() const override;
 	bool isInstanceOf(const char* javaClassName) const override;
+};
+
+// Java (:541-872): public static class GhostHero extends DirectableAlly.
+// DirectableAlly is not a ported class (see the header note), so its fields
+// and its Wandering/Hunting states are folded in here. The class extends NPC,
+// which supplies the Mob AI, the scheduler identity and the interaction seam.
+class DriedRose::GhostHero : public actors::mobs::npcs::NPC {
+public:
+	// Java's instance initializer (:543-552) plus DirectableAlly's.
+	GhostHero();
+	explicit GhostHero(DriedRose& rose);
+
+	// Java (:554): private DriedRose rose = null. A Ref, not a raw pointer:
+	// Java's reference keeps the artifact alive, and the port's ownership is
+	// shared like every actor's.
+	spd::Ref<DriedRose> rose_;
+
+	// DirectableAlly's direction state (DirectableAlly.java).
+	bool attacksAutomatically = true;
+	int32_t defendingPos = -1;
+	bool movingToDefendPos = false;
+
+	// DirectableAlly's inner AI states, re-based on Mob's.
+	class Wandering;
+	class Hunting;
+
+	// DirectableAlly's direction API.
+	void defendPos(int32_t cell);
+	void clearDefensingPos();
+	void followHero();
+	void targetChar(actors::Char* ch);
+	// Java overrides the (non-virtual in C++) Mob::aggro: this SHADOW is used
+	// by GhostHero's own code; Mob-internal calls still bind Mob::aggro.
+	void aggro(actors::Char* ch);
+	void directTocell(int32_t cell);
+
+	// Java (:585-598).
+	void updateRose();
+
+	// Java (:600-608).
+	spd::Ref<weapon::Weapon> weapon();
+	spd::Ref<armor::Armor> armor();
+
+	// Java (:610-623).
+	bool act() override;
+
+	// Java (:625): public static class NoRoseDamage{} -- the damage source.
+	class NoRoseDamage {};
+
+	// Java (:627-748).
+	int32_t attackSkill(actors::Char* target) override;
+	float attackDelay() override;
+	bool canAttack(actors::Char* enemy) override;
+	int32_t damageRoll() override;
+	int32_t attackProc(actors::Char* enemy, int32_t damage) override;
+	int32_t defenseProc(actors::Char* enemy, int32_t damage) override;
+	void damage(int32_t dmg, const Char::DamageSource& src) override;
+	float speed() override;
+	int32_t defenseSkill(actors::Char* enemy) override;
+	int32_t drRoll() override;
+	int32_t glyphLevel(const char* glyphClassName) override;
+
+	// Java (:750-765).
+	bool interact(actors::Char* c) override;
+
+	// Java (:767-784).
+	void die() override;
+	void destroy() override;
+
+	// DirectableAlly's save keys ("defend_pos", "moving_to_defend").
+	void storeInBundle(spd::Bundle& bundle) const override;
+	void restoreFromBundle(spd::Bundle& bundle) override;
+
+	// Java (:786-862): the dialogue lines. GLog and audio are unported, so
+	// the bodies pick nothing (documented in the .cpp).
+	void sayAppeared();
+	void sayBoss();
+	void sayDefeated();
+	void sayHeroKilled();
+	void sayAnhk();
+
+	const char* javaClassName() const override;
+	static const messages::MessageClass* staticMessageClass();
+	const messages::MessageClass* messageClass() const;
+	// Char has no isInstanceOf virtual (only Item/Buff do), so this is a
+	// GhostHero query, not an override.
+	bool isInstanceOf(const char* javaClassName) const;
+
+private:
+	void init();
+};
+
+// Java: DirectableAlly$Wandering -- always moves toward the hero/defend cell.
+class DriedRose::GhostHero::Wandering
+	: public actors::mobs::Mob::Wandering {
+public:
+	explicit Wandering(GhostHero& ghost)
+		: actors::mobs::Mob::Wandering(ghost), ghost_(ghost) {}
+
+	bool act(bool enemyInFOV, bool justAlerted) override;
+
+private:
+	GhostHero& ghost_;
+};
+
+// Java: DirectableAlly$Hunting -- gives up the chase when the defend cell is
+// in the hero's FOV and the enemy cannot be attacked.
+class DriedRose::GhostHero::Hunting
+	: public actors::mobs::Mob::Hunting {
+public:
+	explicit Hunting(GhostHero& ghost)
+		: actors::mobs::Mob::Hunting(ghost), ghost_(ghost) {}
+
+	bool act(bool enemyInFOV, bool justAlerted) override;
+
+private:
+	GhostHero& ghost_;
 };
 
 }  // namespace artifacts

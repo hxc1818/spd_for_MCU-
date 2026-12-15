@@ -22,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Sorrowmoss.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Starflower.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Stormvine.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Sungrass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -43,6 +44,8 @@ const char* const kName =
 // the Messages properties keys use (plants.plant$seed.*).
 const char* const kSeedName =
 	"com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed";
+const char* const kPlaceHolderName =
+	"com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed$PlaceHolder";
 const char* const kHeroName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
 const char* const kLotusName =
@@ -154,6 +157,20 @@ spd::Ref<Swiftthistle::Seed> (*volatile const kLinkSwiftthistleSeed)() = []() {
 	return spd::Ref<Swiftthistle::Seed>(new Swiftthistle::Seed());
 };
 
+// The nested types each plant TU also registers: the anchor keeps the TU (and
+// with it those static registrations) in the link even when only the plant or
+// seed constructor is referenced.
+spd::Ref<Plant::Seed::PlaceHolder> (*volatile const kLinkPlantSeedPlaceHolder)() =
+	[]() { return spd::Ref<Plant::Seed::PlaceHolder>(new Plant::Seed::PlaceHolder()); };
+spd::Ref<Earthroot::Armor> (*volatile const kLinkEarthrootArmor)() = []() {
+	return spd::Ref<Earthroot::Armor>(new Earthroot::Armor());
+};
+spd::Ref<Sungrass::Health> (*volatile const kLinkSungrassHealth)() = []() {
+	return spd::Ref<Sungrass::Health>(new Sungrass::Health());
+};
+spd::Ref<Swiftthistle::TimeBubble> (*volatile const kLinkSwiftthistleTimeBubble)() =
+	[]() { return spd::Ref<Swiftthistle::TimeBubble>(new Swiftthistle::TimeBubble()); };
+
 void linkConcretePlants() {
 	(void)kLinkBlandfruitBush;
 	(void)kLinkBlandfruitBushSeed;
@@ -179,6 +196,10 @@ void linkConcretePlants() {
 	(void)kLinkStormvineSeed;
 	(void)kLinkSwiftthistle;
 	(void)kLinkSwiftthistleSeed;
+	(void)kLinkPlantSeedPlaceHolder;
+	(void)kLinkEarthrootArmor;
+	(void)kLinkSungrassHealth;
+	(void)kLinkSwiftthistleTimeBubble;
 }
 
 }  // namespace
@@ -433,13 +454,56 @@ bool Plant::Seed::isInstanceOf(const char* javaClassName) const {
 	       Item::isInstanceOf(javaClassName);
 }
 
-// The registry drops its unportedClass() stub for this name when this
+// ---------------------------------------------------------------------------
+// Plant::Seed::PlaceHolder (:236-251)
+// ---------------------------------------------------------------------------
+
+// Java (:238-240): `{ image = ItemSpriteSheet.SEED_HOLDER; }`.
+Plant::Seed::PlaceHolder::PlaceHolder() {
+	// image = ItemSpriteSheet.SEED_HOLDER -- unported asset id.
+}
+
+// Java (:242-245).
+bool Plant::Seed::PlaceHolder::isSimilar(const Item& item) const {
+	return item.isInstanceOf(kSeedName);
+}
+
+// Java (:247-250).
+spd::String Plant::Seed::PlaceHolder::info() {
+	return spd::String();
+}
+
+const char* Plant::Seed::PlaceHolder::javaClassName() const {
+	return kPlaceHolderName;
+}
+
+const messages::MessageClass*
+Plant::Seed::PlaceHolder::staticMessageClass() {
+	static const messages::MessageClass kChain{
+		kPlaceHolderName, Plant::Seed::staticMessageClass()};
+	return &kChain;
+}
+
+const messages::MessageClass* Plant::Seed::PlaceHolder::messageClass() const {
+	return staticMessageClass();
+}
+
+bool Plant::Seed::PlaceHolder::isInstanceOf(
+	const char* javaClassName) const {
+	return std::strcmp(javaClassName, kPlaceHolderName) == 0 ||
+	       Seed::isInstanceOf(javaClassName);
+}
+
+// The registry drops its unportedClass() stub for each name when a
 // registration exists (tools/gen_class_registry.py).
 namespace {
 
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed",
 	Plant::Seed);
+const bool kRegisteredPlaceHolder = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed$PlaceHolder",
+	Plant::Seed::PlaceHolder);
 
 }  // namespace
 

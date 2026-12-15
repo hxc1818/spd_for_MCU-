@@ -32,8 +32,8 @@
 // the MessageClass chain (for Messages). This mirrors the port's general
 // -fno-rtti split and is set once by each concrete seed's initializer.
 //
-// NOT PORTED: Plant.Seed.PlaceHolder (a UI-only nested subclass; its image id
-// and info() override belong to the item window batch).
+// Seed::PlaceHolder (:236-251) is ported: the UI placeholder that matches any
+// seed and renders no info text. Its image id is an unported asset.
 #pragma once
 
 #include <cstdint>
@@ -129,6 +129,12 @@ public:
 		const messages::MessageClass* messageClass() const override;
 		bool isInstanceOf(const char* javaClassName) const override;
 
+		// Java (:236-251): public static class PlaceHolder extends Seed. The
+		// item-window stand-in: it merges with any seed and has no info text.
+		// Declared here and defined after Plant: a nested class cannot derive
+		// from its still-incomplete enclosing class.
+		class PlaceHolder;
+
 	protected:
 		// Java (:144): protected Class<? extends Plant> plantClass; -- split
 		// into its two uses, see the header note.
@@ -140,6 +146,23 @@ protected:
 	// Java (:58): protected Class<? extends Plant.Seed> seedClass; -- used by
 	// wither() only to re-drop a seed; the binary name is enough.
 	const char* seedClassName = nullptr;
+};
+
+// Java (:236-251): public static class PlaceHolder extends Seed.
+class Plant::Seed::PlaceHolder : public Plant::Seed {
+public:
+	PlaceHolder();
+
+	// Java (:242-245): item instanceof Plant.Seed.
+	bool isSimilar(const Item& item) const override;
+
+	// Java (:247-250).
+	spd::String info() override;
+
+	const char* javaClassName() const override;
+	static const messages::MessageClass* staticMessageClass();
+	const messages::MessageClass* messageClass() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
 };
 
 }  // namespace plants

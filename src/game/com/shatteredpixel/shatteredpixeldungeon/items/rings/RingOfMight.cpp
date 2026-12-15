@@ -4,6 +4,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfMight.h"
 
 #include <cstring>
+#include <string>
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
@@ -113,7 +114,7 @@ spd::String RingOfMight::statsInfo() {
 // Java (:88-92). A cursed ring lowers the shown level by 3 (floor -1).
 spd::String RingOfMight::upgradeStat1(int32_t level) {
 	if (cursed && cursedKnown) level = spd::Math::min(-1, level - 3);
-	return spd::Integer::toString(strengthBonus(level + 1));
+	return spd::String(std::to_string(strengthBonus(level + 1)));
 }
 
 // Java (:94-98).

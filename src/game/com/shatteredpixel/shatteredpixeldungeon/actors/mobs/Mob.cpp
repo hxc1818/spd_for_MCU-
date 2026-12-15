@@ -77,7 +77,7 @@ const char* const kAdrenaline =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Adrenaline";
 const char* const kAggression =
 	"com.shatteredpixel.shatteredpixeldungeon.items.stones."
-	"StoneOfAggression.Aggression";
+	"StoneOfAggression$Aggression";
 const char* const kFeintConfusion =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist."
 	"Feint.AfterImage.FeintConfusion";

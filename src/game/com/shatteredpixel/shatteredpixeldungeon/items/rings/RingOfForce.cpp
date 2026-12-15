@@ -4,6 +4,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfForce.h"
 
 #include <cstring>
+#include <string>
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
@@ -253,19 +254,19 @@ spd::String RingOfForce::upgradeStat1(int32_t level) {
 	if (cursed && cursedKnown) level = spd::Math::min(-1, level - 3);
 	const float tier =
 		forceTier(Dungeon::hero != nullptr ? Dungeon::hero->STR() : 10);
-	return spd::Integer::toString(forceMin(level + 1, tier)) +
+	return spd::String(std::to_string(forceMin(level + 1, tier))) +
 	       spd::String("-") +
-	       spd::Integer::toString(forceMax(level + 1, tier));
+	       spd::String(std::to_string(forceMax(level + 1, tier)));
 }
 
 // Java (:183-187).
 spd::String RingOfForce::upgradeStat2(int32_t level) {
 	if (cursed && cursedKnown) level = spd::Math::min(-1, level - 3);
-	return spd::Integer::toString(level + 1) + spd::String("-") +
-	       spd::Integer::toString(spd::Math::abs(level + 1)) +
-	       spd::String("/") + spd::Integer::toString(level + 1) +
+	return spd::String(std::to_string(level + 1)) + spd::String("-") +
+	       spd::String(std::to_string(spd::Math::abs(level + 1))) +
+	       spd::String("/") + spd::String(std::to_string(level + 1)) +
 	       spd::String("-") +
-	       spd::Integer::toString(3 * spd::Math::abs(level + 1));
+	       spd::String(std::to_string(3 * spd::Math::abs(level + 1)));
 }
 
 // Java (:189-199): the Duelist-only ability damage line; null (the empty
@@ -279,9 +280,9 @@ spd::String RingOfForce::upgradeStat3(int32_t level) {
 		const int32_t bonus = spd::Math::round(
 			3.0f + tier +
 			(static_cast<float>(level) * ((4.0f + 2.0f * tier) / 8.0f)));
-		return spd::Integer::toString(forceMin(level + 1, tier) + bonus) +
+		return spd::String(std::to_string(forceMin(level + 1, tier) + bonus)) +
 		       spd::String("-") +
-		       spd::Integer::toString(forceMax(level + 1, tier) + bonus);
+		       spd::String(std::to_string(forceMax(level + 1, tier) + bonus));
 	}
 	return spd::String();
 }

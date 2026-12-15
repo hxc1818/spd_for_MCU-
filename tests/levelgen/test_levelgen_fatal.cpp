@@ -139,11 +139,21 @@ void caseRegularLevelInitRooms() {
 void caseLevelCreatePrelude() {
 	watabou::Random::resetGenerators();
 	watabou::Random::pushGenerator(0x5EED);
-	spdn::Dungeon::depth = 1;
+	// Level::create()'s prelude still aborts on the first item it asks for
+	// whose class has no C++ port. Depth 4 makes that deterministic:
+	//   * FOOD's only nonzero-weight entry is Food, which is now ported;
+	//   * posNeeded()/souNeeded() ask for the strength potion and the upgrade
+	//     scroll, both ported;
+	//   * asNeeded() has one arcane stylus left this set and draws
+	//     Random.Int(5 - 4) = Int(1) == 0, which is < 1, so it always asks
+	//     for Stylus; Stylus has no C++ port, so the prelude aborts at that
+	//     `new`, after exactly the draws Java makes before it.
+	// (The old case used depth 1 and expected Generator.random(FOOD) to
+	// abort; every FOOD entry used to be unported, but Food is ported now,
+	// so the prelude completed.)
+	spdn::Dungeon::depth = 4;
 	spdn::Dungeon::branch = 0;
 	PreludeLevel level;
-	// Java: Generator.random(FOOD) is the first prelude item; every FOOD
-	// entry (Food, Pasty, MysteryMeat) is unported, so this always aborts.
 	level.create();
 }
 

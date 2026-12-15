@@ -7,19 +7,19 @@
 // nested seed item type:
 //
 //   * the instance initializer (:40-43): image = 8 and seedClass = Seed.class;
-//   * activate() (:46-60): the Warden Barkskin branch; the else branch's
-//     Earthroot.Armor buff is a loud stub (see below);
+//   * activate() (:46-60): the Warden Barkskin branch and the Armor buff;
 //   * Seed (:62-70): plantClass and bones = true, plus image (an unported
-//     asset id).
+//     asset id);
+//   * Armor (:72-158): the nested damage-absorbing buff -- act()/absorb(),
+//     blocking(), level(), the icon surface, desc() and its save keys.
 //
-// WHAT IS A LOUD STUB:
-//   * activate()'s Earthroot.Armor branch (:52-54) -- the Armor buff is a Buff
-//     with a real act()/absorb() body and belongs to the Buff content family,
-//     so it is not half-ported here.
-//   * activate()'s heroFOV effect (:57-60) -- CellEmitter, EarthParticle and
-//     PixelScene.shake.
+// WHAT IS A LOUD STUB: activate()'s heroFOV effect (:57-60) -- CellEmitter,
+// EarthParticle and PixelScene.shake.
 #pragma once
 
+#include <cstdint>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 
 namespace spd {
@@ -56,9 +56,43 @@ public:
 		bool isInstanceOf(const char* javaClassName) const override;
 	};
 
-	// Java (:72-158): public static class Armor extends Buff -- NOT PORTED.
-	// It is a Buff with a real act()/absorb()/save body and belongs to the
-	// Buff content family (the same policy Sungrass.Health follows).
+	// Java (:72-158): public static class Armor extends Buff.
+	class Armor : public actors::buffs::Buff {
+	public:
+		// Java's instance initializer (:79-82).
+		Armor();
+
+		// Java (:84-91).
+		bool act() override;
+
+		// Java (:93-95).
+		int32_t blocking();
+
+		// Java (:97-110).
+		int32_t absorb(int32_t damage);
+
+		// Java (:112-119).
+		void level(int32_t value);
+
+		// Java (:121-124), (:126-129), (:131-134), (:136-139).
+		int32_t icon() override;
+		float iconFadePercent() override;
+		spd::String iconTextDisplay() override;
+		spd::String desc() override;
+
+		// Java (:144-149), (:151-156): the "pos"/"level" save keys.
+		void storeInBundle(spd::Bundle& bundle) const override;
+		void restoreFromBundle(spd::Bundle& bundle) override;
+
+		const char* javaClassName() const override;
+		bool isInstanceOf(const char* javaClassName) const override;
+		const messages::MessageClass* messageClass() const override;
+
+	private:
+		// Java (:141-142): private int pos; private int level.
+		int32_t pos_ = 0;
+		int32_t level_ = 0;
+	};
 };
 
 }  // namespace plants

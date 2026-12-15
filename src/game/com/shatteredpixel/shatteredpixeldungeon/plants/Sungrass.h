@@ -9,13 +9,17 @@
 //   * the instance initializer (:41-44): image = 3 (a literal in Java) and
 //     seedClass = Seed.class (the binary name here);
 //   * Seed (:62-70): image (unported asset id), plantClass, bones = true;
-//   * activate() (:46-60) as far as the headless build can go.
+//   * activate() (:46-60): the Warden Healing branch and the Health buff;
+//   * Health (:72-170): the nested regeneration buff -- act()'s heal-per-turn
+//     accounting, boost(), the icon surface, desc() and its save keys.
 //
-// WHAT IS A LOUD STUB: activate() -- Hero/Warden/Healing, the Health buff,
-// CellEmitter/ShaftParticle. The nested Health buff (:72-170) is NOT ported:
-// it is a Buff with a real act() body and belongs to the Buff content family.
+// WHAT IS A LOUD STUB: activate()'s heroFOV particle effect
+// (CellEmitter/ShaftParticle), and Health::act()'s sprite status line.
 #pragma once
 
+#include <cstdint>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 
 namespace spd {
@@ -50,6 +54,40 @@ public:
 		static const messages::MessageClass* staticMessageClass();
 		const messages::MessageClass* messageClass() const override;
 		bool isInstanceOf(const char* javaClassName) const override;
+	};
+
+	// Java (:72-170): public static class Health extends Buff.
+	class Health : public actors::buffs::Buff {
+	public:
+		// Java's instance initializer (:80-83).
+		Health();
+
+		// Java (:85-121).
+		bool act() override;
+
+		// Java (:123-128).
+		void boost(int32_t amount);
+
+		// Java (:130-148).
+		int32_t icon() override;
+		float iconFadePercent() override;
+		spd::String iconTextDisplay() override;
+		spd::String desc() override;
+
+		// Java (:150-169).
+		void storeInBundle(spd::Bundle& bundle) const override;
+		void restoreFromBundle(spd::Bundle& bundle) override;
+
+		const char* javaClassName() const override;
+		bool isInstanceOf(const char* javaClassName) const override;
+		const messages::MessageClass* messageClass() const override;
+
+	private:
+		// Java (:76-78): private int pos; private float partialHeal;
+		// private int level;
+		int32_t pos_ = 0;
+		float partialHeal_ = 0.0f;
+		int32_t level_ = 0;
 	};
 };
 

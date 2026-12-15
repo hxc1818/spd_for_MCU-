@@ -695,7 +695,7 @@ void testChooseEnemy() {
 		actors::Actor::add(other);
 		const auto aggr = spd::makeRef<testmobs::bufftest::NamedBuff>(
 			"com.shatteredpixel.shatteredpixeldungeon.items.stones."
-			"StoneOfAggression.Aggression");
+			"StoneOfAggression$Aggression");
 		aggr->attachTo(*other);
 
 		check(mob->chooseEnemy() == other.get(),
