@@ -152,9 +152,6 @@ public:
 	int combinedBonus(actors::hero::Hero& hero);
 	int combinedBuffedBonus(actors::hero::Hero& hero);
 
-	// Java (:430-458).
-	class RingBuff;
-
 	// -fno-rtti seams (see Item.h).
 	static const messages::MessageClass* staticMessageClass();
 	const messages::MessageClass* messageClass() const override;
