@@ -151,6 +151,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/RegularPainter.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/SewerPainter.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/Patch.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/PrisonLevel.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/BridgeRoom.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/ConnectionRoom.cpp"
