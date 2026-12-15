@@ -288,8 +288,9 @@ public:
 	int length() const;
 
 	// Java: public String tilesTex()/waterTex() (:525-531) -- null by default.
-	const char* tilesTex() const;
-	const char* waterTex() const;
+	// Virtual: concrete levels (SewerLevel) override them in Java.
+	virtual const char* tilesTex() const;
+	virtual const char* waterTex() const;
 
 	// ------------------------------------------------------ subclass hooks
 	// Java: abstract protected boolean build(); (:533)
@@ -321,9 +322,11 @@ public:
 	spd::Ref<features::LevelTransition> getTransition(int cell);
 
 	// Java: public boolean activateTransition(Hero, LevelTransition)
-	// (:596-612). LOUD STUB: needs Hero and InterlevelScene.
-	bool activateTransition(spd::Ref<actors::hero::Hero> hero,
-	                        spd::Ref<features::LevelTransition> transition);
+	// (:596-612). LOUD STUB: needs Hero and InterlevelScene. Virtual: SewerLevel
+	// overrides it for the SURFACE transition.
+	virtual bool activateTransition(
+		spd::Ref<actors::hero::Hero> hero,
+		spd::Ref<features::LevelTransition> transition);
 
 	// Java: public static void beforeTransition() (:614-649). LOUD STUB:
 	// needs Hero, the buffs and the Actor loop.
@@ -380,14 +383,16 @@ public:
 	spd::Ref<items::Item> findPrizeItem(const spd::Class* match);
 
 	// ------------------------------------------------------ map / flags
-	// Java: public void buildFlagMaps() (:865-913)
-	void buildFlagMaps();
+	// Java: public void buildFlagMaps() (:865-913). Virtual: SewerLevel marks
+	// its region decorations flamable afterwards.
+	virtual void buildFlagMaps();
 
 	// Java: public void updateOpenSpace(int cell) (:916-934)
 	void updateOpenSpace(int cell);
 
-	// Java: public void destroy(int pos) (:936-947)
-	void destroy(int pos);
+	// Java: public void destroy(int pos) (:936-947). Virtual: SewerLevel burns
+	// its region decorations into water/floor first.
+	virtual void destroy(int pos);
 
 	// Java: public void cleanWalls() (:949-968)
 	void cleanWalls();
@@ -464,10 +469,11 @@ public:
 	int pointToCell(const spd::game::com::watabou::utils::Point& p) const;
 
 	// -------------------------------------------------------- descriptive
-	// Java: public String tileName(int tile) (:1586-1649)
-	spd::String tileName(int tile);
+	// Java: public String tileName(int tile) (:1586-1649). Virtual: SewerLevel
+	// names its own region decoration.
+	virtual spd::String tileName(int tile);
 	// Java: public String tileDesc(int tile) (:1651-1690)
-	spd::String tileDesc(int tile);
+	virtual spd::String tileDesc(int tile);
 
 	// ------------------------------------------------------------------
 	// SEAM: Char.hasProp(ch, Char.Property.LARGE) (Char.java:1459).

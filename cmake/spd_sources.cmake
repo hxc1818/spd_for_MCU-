@@ -165,6 +165,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/generated_standard_rooms.generated.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/SewerLevel.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.cpp"

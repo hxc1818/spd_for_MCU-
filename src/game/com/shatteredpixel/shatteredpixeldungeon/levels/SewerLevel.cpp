@@ -1,0 +1,214 @@
+// SPD-MCU -- port of
+// com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel (SPN v4.0.3).
+// See SewerLevel.h for what is ported and what is guarded.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/SewerLevel.h"
+
+#include <cstdint>
+#include <vector>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/SewerPainter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/Random.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace levels {
+
+using spd::game::com::watabou::utils::Random;
+
+namespace {
+
+// Messages.get(SewerLevel.class, key): the class chain Java would walk on a
+// miss (SewerLevel -> RegularLevel -> Level -> Object), as MessageClass links.
+const messages::MessageClass* sewerLevelMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                 nullptr};
+	static const messages::MessageClass kLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.Level", &kObjectClass};
+	static const messages::MessageClass kRegularLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel",
+		&kLevelClass};
+	static const messages::MessageClass kSewerLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel",
+		&kRegularLevelClass};
+	return &kSewerLevelClass;
+}
+
+}  // namespace
+
+// Java: the instance initializer (:65-68)
+SewerLevel::SewerLevel() {
+	color1 = 0x48763c;
+	color2 = 0x59994a;
+}
+
+const char* SewerLevel::javaClassName() const {
+	return "com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel";
+}
+
+// Java: @Override public void playLevelMusic() (:75-85)
+void SewerLevel::playLevelMusic() {
+	// unported: Music, Assets (SEWER_TRACK_LIST/SEWER_TRACK_CHANCES),
+	// Ghost.Quest.active(), Statistics.amuletObtained and Dungeon.depth. There
+	// is no audio layer in the port; Level::playLevelMusic() is a no-op too.
+}
+
+// Java: @Override public String tilesTex() (:109-112)
+const char* SewerLevel::tilesTex() const {
+	// unported: Assets.Environment.TILES_SEWERS. nullptr is the base class's
+	// safe value (Level::tilesTex()).
+	return nullptr;
+}
+
+// Java: @Override public String waterTex() (:114-117)
+const char* SewerLevel::waterTex() const {
+	// unported: Assets.Environment.WATER_SEWERS.
+	return nullptr;
+}
+
+// Java: @Override protected int standardRooms(boolean forceMax) (:87-92)
+int SewerLevel::standardRooms(bool forceMax) {
+	if (forceMax) return 6;
+	// 4 to 6, average 5. Same single Random.chances draw as Java.
+	return 4 + Random::chances(std::vector<float>{1.0f, 3.0f, 1.0f});
+}
+
+// Java: @Override protected int specialRooms(boolean forceMax) (:94-99)
+int SewerLevel::specialRooms(bool forceMax) {
+	if (forceMax) return 2;
+	// 1 to 2, average 1.8.
+	return 1 + Random::chances(std::vector<float>{1.0f, 4.0f});
+}
+
+// Java: @Override protected Painter painter() (:101-107)
+spd::Ref<painters::Painter> SewerLevel::painter() {
+	spd::Ref<painters::SewerPainter> p =
+		spd::makeRef<painters::SewerPainter>();
+	p->setWater(feeling == Feeling::WATER ? 0.85f : 0.30f, 5);
+	p->setGrass(feeling == Feeling::GRASS ? 0.80f : 0.20f, 4);
+	p->setTraps(nTraps(), trapClasses(), trapChances());
+	return p;
+}
+
+// Java: @Override protected Class<?>[] trapClasses() (:119-127)
+std::vector<const spd::Class*> SewerLevel::trapClasses() {
+	// unported: every Trap subclass. Java has two branches:
+	//   depth == 1 -> { WornDartTrap }
+	//   otherwise  -> { ChillingTrap, ShockingTrap, ToxicTrap, WornDartTrap,
+	//                   AlarmTrap, OozeTrap, ConfusionTrap, FlockTrap,
+	//                   SummoningTrap, TeleportationTrap, GatewayTrap }
+	// Returning empty keeps setTraps(0, {}, {}) safe: no trap is placed.
+	return {};
+}
+
+// Java: @Override protected float[] trapChances() (:129-137)
+std::vector<float> SewerLevel::trapChances() {
+	// unported: matched to the empty trapClasses(). Java:
+	//   depth == 1 -> { 1 }
+	//   otherwise  -> { 4, 4, 4, 4, 2, 2, 1, 1, 1, 1, 1 }
+	return {};
+}
+
+// Java: @Override protected void createMobs() (:139-143)
+void SewerLevel::createMobs() {
+	// unported: Ghost.Quest.spawn(this, roomExit) -- Ghost and its quest are
+	// not ported. The base pass still runs (it stops at Level::createMob(),
+	// whose stub names MobSpawner).
+	RegularLevel::createMobs();
+}
+
+// Java: @Override public boolean activateTransition(Hero hero,
+// LevelTransition transition) (:145-177)
+bool SewerLevel::activateTransition(
+	spd::Ref<actors::hero::Hero> hero,
+	spd::Ref<features::LevelTransition> transition) {
+	if (transition->type == features::LevelTransition::Type::SURFACE) {
+		// unported: the SURFACE branch needs Hero.belongings/Amulet, the
+		// WndMessage UI, SurfaceScene, Badges, Statistics.ascended and
+		// Dungeon.win/deleteGame. It cannot be represented faithfully.
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"SewerLevel::activateTransition(SURFACE) is not implemented yet: "
+			"it needs Hero belongings, Amulet, WndMessage, SurfaceScene and "
+			"Badges, which are not ported");
+	}
+	return Level::activateTransition(hero, transition);
+}
+
+// Java: @Override public void buildFlagMaps() (:186-194)
+void SewerLevel::buildFlagMaps() {
+	Level::buildFlagMaps();
+	for (int i = 0; i < length(); i++) {
+		const int32_t tile = map[static_cast<size_t>(i)];
+		if (tile == Terrain::REGION_DECO || tile == Terrain::REGION_DECO_ALT) {
+			flamable[static_cast<size_t>(i)] = 1;
+		}
+	}
+}
+
+// Java: @Override public void destroy(int pos) (:196-208)
+void SewerLevel::destroy(int pos) {
+	if (pos < 0 || pos >= length()) {
+		// Java reads map[pos] first and would throw AIOOBE.
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "SewerLevel::destroy(%d): length %d", pos,
+		                        length());
+	}
+	// if we're burning sewer barrels
+	const int32_t terr = map[static_cast<size_t>(pos)];
+	if (terr == Terrain::REGION_DECO) {
+		Level::set(pos, Terrain::WATER);
+		// unported: Splash.at(pos, 0xFF507B5D, 10) -- effects are not ported.
+	} else if (terr == Terrain::REGION_DECO_ALT) {
+		Level::set(pos, Terrain::EMPTY_SP);
+		// unported: Splash.at(pos, 0xFF507B5D, 10) -- effects are not ported.
+	}
+	Level::destroy(pos);
+}
+
+// Java: @Override public String tileName(int tile) (:218-229)
+spd::String SewerLevel::tileName(int tile) {
+	switch (tile) {
+	case Terrain::WATER:
+		return messages::Messages::get(sewerLevelMessageClass(), "water_name");
+	case Terrain::REGION_DECO:
+	case Terrain::REGION_DECO_ALT:
+		return messages::Messages::get(sewerLevelMessageClass(),
+		                               "region_deco_name");
+	default:
+		return Level::tileName(tile);
+	}
+}
+
+// Java: @Override public String tileDesc(int tile) (:231-244)
+spd::String SewerLevel::tileDesc(int tile) {
+	switch (tile) {
+	case Terrain::EMPTY_DECO:
+		return messages::Messages::get(sewerLevelMessageClass(),
+		                               "empty_deco_desc");
+	case Terrain::BOOKSHELF:
+		return messages::Messages::get(sewerLevelMessageClass(),
+		                               "bookshelf_desc");
+	case Terrain::REGION_DECO:
+	case Terrain::REGION_DECO_ALT:
+		return messages::Messages::get(sewerLevelMessageClass(),
+		                               "region_deco_desc");
+	default:
+		return Level::tileDesc(tile);
+	}
+}
+
+// addVisuals() (:179-184), addSewerVisuals() (:210-216), Sink (:246-286) and
+// WaterParticle (:288-310) are not ported: VFX need the noosa emitter/particle
+// layer, and Level has no `visuals` Group yet (Level.h lists it as unported).
+
+}  // namespace levels
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

@@ -1,0 +1,114 @@
+// SPD-MCU -- port of
+// com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel (SPN v4.0.3)
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/
+//   SewerLevel.java (311 lines)
+//
+// WHAT THIS IS: the first-region level. It is RegularLevel with the sewers'
+// palette, room counts, painter settings and descriptive text, plus a handful
+// of region-decoration behaviours (barrels burn into water/floor, decorations
+// are flamable).
+//
+// WHAT IS PORTED
+//   * the constructor colours (:65-68);
+//   * standardRooms()/specialRooms() with Java's exact Random.chances draws
+//     (:87-99);
+//   * painter(): SewerPainter configured for the WATER/GRASS feeling, exactly
+//     the Java call chain (:101-107);
+//   * buildFlagMaps()'s REGION_DECO/REGION_DECO_ALT -> flamable loop
+//     (:186-194);
+//   * destroy()'s REGION_DECO -> WATER and REGION_DECO_ALT -> EMPTY_SP
+//     remapping, then the base behaviour (:196-208);
+//   * tileName()/tileDesc() via the class's message bundle entries
+//     (:218-244).
+//
+// GUARDED (unported dependency, no silent skip)
+//   * trapClasses()/trapChances() (:119-137): the Trap subclasses are not
+//     ported, so both return empty. painter() then calls setTraps(0, {}, {}),
+//     which RegularPainter accepts without placing anything.
+//   * tilesTex()/waterTex() (:109-117): Assets is not ported; both return
+//     nullptr, the base class's safe value.
+//   * playLevelMusic() (:75-85): Music/Assets are not ported.
+//   * createMobs() (:139-143): Ghost.Quest.spawn() is not ported; the base
+//     pass (which itself stops at Level::createMob, still a loud stub) runs.
+//   * activateTransition() (:145-177): the SURFACE branch needs Hero
+//     belongings/Amulet, UI and endgame state; the other types delegate to
+//     Level::activateTransition().
+//   * addVisuals()/Sink/WaterParticle (:179-216, :246-310): VFX are not
+//     ported, and Level has no visuals Group yet, so there is nothing to
+//     override here (see Level.h "visuals ... unported").
+#pragma once
+
+#include <vector>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace levels {
+
+class SewerLevel : public RegularLevel {
+public:
+	// Java: the instance initializer (:65-68) sets color1/color2.
+	SewerLevel();
+	~SewerLevel() override = default;
+
+	// The dotted Java name (Level::updateCellFlags() tests for it when burning
+	// region decorations, mirroring Java's `this instanceof SewerLevel`).
+	const char* javaClassName() const override;
+
+	// Java: @Override public void playLevelMusic() (:75-85). GUARDED.
+	void playLevelMusic() override;
+
+	// Java: @Override public String tilesTex() (:109-112) /
+	// public String waterTex() (:114-117). GUARDED (Assets unported).
+	const char* tilesTex() const override;
+	const char* waterTex() const override;
+
+	// Java: @Override public boolean activateTransition(Hero,
+	// LevelTransition) (:145-177).
+	bool activateTransition(
+		spd::Ref<actors::hero::Hero> hero,
+		spd::Ref<features::LevelTransition> transition) override;
+
+	// Java: @Override public void buildFlagMaps() (:186-194)
+	void buildFlagMaps() override;
+
+	// Java: @Override public void destroy(int pos) (:196-208)
+	void destroy(int pos) override;
+
+	// Java: @Override public String tileName(int tile) (:218-229)
+	spd::String tileName(int tile) override;
+	// Java: @Override public String tileDesc(int tile) (:231-244)
+	spd::String tileDesc(int tile) override;
+
+protected:
+	// Java: @Override protected int standardRooms(boolean forceMax) (:87-92)
+	int standardRooms(bool forceMax) override;
+	// Java: @Override protected int specialRooms(boolean forceMax) (:94-99)
+	int specialRooms(bool forceMax) override;
+
+	// Java: @Override protected Painter painter() (:101-107)
+	spd::Ref<painters::Painter> painter() override;
+
+	// Java: @Override protected Class<?>[] trapClasses() (:119-127).
+	// GUARDED: the Trap subclasses are unported -> empty.
+	std::vector<const spd::Class*> trapClasses() override;
+	// Java: @Override protected float[] trapChances() (:129-137).
+	// GUARDED: matched to the empty trapClasses() -> empty.
+	std::vector<float> trapChances() override;
+
+	// Java: @Override protected void createMobs() (:139-143)
+	void createMobs() override;
+};
+
+}  // namespace levels
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
