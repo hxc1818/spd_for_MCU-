@@ -5,6 +5,7 @@
 #include "hal/hal.h"
 #include "game/com/watabou/input/KeyEvent.h"
 #include "game/com/watabou/input/PointerEvent.h"
+#include "game/com/watabou/input/ScrollEvent.h"
 
 namespace spd {
 namespace game {
@@ -14,10 +15,10 @@ namespace input {
 
 void InputHandler::processAllEvents() {
 	// Java: PointerEvent.processPointerEvents(); KeyEvent.processKeyEvents();
-	//       ScrollEvent.processScrollEvents();
-	// ScrollEvent is not ported yet (no scroll primitive in hal.h).
+	//       ScrollEvent.processScrollEvents(); -- pointer, key, scroll order.
 	PointerEvent::processPointerEvents();
 	KeyEvent::processKeyEvents();
+	ScrollEvent::processScrollEvents();
 }
 
 void InputHandler::pollHal() {
@@ -70,6 +71,13 @@ void InputHandler::pollHal() {
 
 	lastPointerX_ = p.x;
 	lastPointerY_ = p.y;
+
+	// Wheel: the HAL latches a one-frame delta. Java's scrolled() callback
+	// wraps it in a ScrollEvent at the current hover position.
+	if (state.scroll_y != 0.0f) {
+		ScrollEvent::addScrollEvent(spd::makeRef<ScrollEvent>(
+		    PointerEvent::currentHoverPos(), state.scroll_y));
+	}
 }
 
 void InputHandler::emulateTouch(int id, int button, bool down) {

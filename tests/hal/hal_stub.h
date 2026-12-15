@@ -32,6 +32,8 @@ void hal_stub_set_held(int action, int held);
 void hal_stub_tap(int action);
 /* Set pointer state directly (framebuffer px). */
 void hal_stub_set_pointer(int x, int y, int down);
+/* Accumulate a wheel delta for the next poll (positive y = wheel up). */
+void hal_stub_scroll(float x, float y);
 /* Pretend the user closed the window. */
 void hal_stub_request_quit(void);
 
