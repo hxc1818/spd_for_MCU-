@@ -269,24 +269,27 @@ void testAttackSkillAndDrRoll() {
 void testCanAttack() {
 	openLevel();
 	const auto shaman = spd::makeRef<mobs::Shaman::RedShaman>();
-	shaman->pos = 0;
+	// Interior cells: Level::buildFlagMaps marks the outer ring solid and
+	// Level::insideMap excludes it, so a bolt starting on cell 0 (the top-left
+	// corner of an 8x8 level) has an empty path and collides with its source.
+	shaman->pos = 9;  // (1,1)
 
 	const auto adjacent = spd::makeRef<TestEnemy>();
-	adjacent->pos = 1;
+	adjacent->pos = 10;
 	check(shaman->canAttack(adjacent.get()),
 	      "adjacent enemy is attackable via Mob::canAttack");
 
 	// `far` is an empty macro in the Win32 headers, so the variable is
 	// farEnemy (same for `near`, which this file does not use).
 	const auto farEnemy = spd::makeRef<TestEnemy>();
-	farEnemy->pos = 7;
+	farEnemy->pos = 14;  // (6,1): five cells away, clear line
 	actors::Actor::add(farEnemy);
 	check(shaman->canAttack(farEnemy.get()),
 	      "non-adjacent enemy on a clear MAGIC_BOLT line is attackable");
 
 	// A char on the line stops the bolt before the target.
 	const auto blocker = spd::makeRef<TestEnemy>();
-	blocker->pos = 3;
+	blocker->pos = 11;  // (3,1), between the shaman and farEnemy
 	actors::Actor::add(blocker);
 	check(!shaman->canAttack(farEnemy.get()),
 	      "a char between shaman and enemy blocks the bolt, so canAttack "
@@ -394,12 +397,17 @@ void testDoAttackMelee() {
 void testDoAttackZap() {
 	openLevel();
 	const auto shaman = spd::makeRef<mobs::Shaman::RedShaman>();
-	shaman->pos = 0;
+	// Interior cells, same reason as testCanAttack: the outer ring of a level
+	// is solid and outside Level::insideMap, so a bolt cannot start or end there.
+	shaman->pos = 9;  // (1,1)
 	const auto enemy = spd::makeRef<TestEnemy>();
-	enemy->pos = 7;
+	enemy->pos = 14;  // (6,1): five cells away, clear line
 	enemy->HP = 100;
 	enemy->HT = 100;
 	actors::Actor::add(enemy);
+	// zap() reads this.enemy (Shaman.java:117), which the AI normally sets
+	// before doAttack; aggro() is the public setter (Mob.java:922-927).
+	shaman->aggro(enemy.get());
 
 	// Find a seed whose bolt damage differs from the melee damageRoll, so the
 	// HP loss proves which branch ran. Deterministic: both sequences are the
