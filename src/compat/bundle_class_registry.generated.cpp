@@ -525,11 +525,6 @@ const bool kRegistered_0051 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo$RiposteTracker",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo$RiposteTracker"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread (Dread.java:32)
-const bool kRegistered_0059 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Drowsy (Drowsy.java:27)
 const bool kRegistered_0060 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Drowsy",
