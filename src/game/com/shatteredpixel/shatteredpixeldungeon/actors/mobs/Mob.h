@@ -28,11 +28,13 @@
 //
 // SEAMS (function pointers / reduced signatures, in the port's established
 // style -- see Actor.h, Char.h, Level.h):
-//   * Dungeon.hero -- Hero is unported. Dungeon::heroChar() (see Dungeon.h)
-//     is the readable Char view; a test may install a stand-in. Where Java
-//     would dereference a null hero, the headless policy is documented at
-//     each site: a *query* that only gates a hero-owned effect takes Java's
-//     "hero has nothing" value, while an *effect on the hero* refuses loudly.
+//   * Dungeon.hero -- Hero is only partially ported. Dungeon::heroChar() (see
+//     Dungeon.h) is the readable Char view; a test may install a stand-in.
+//     Where Java would dereference a null hero, the headless policy is
+//     documented at each site: a *query* that only gates a hero-owned effect
+//     takes Java's "hero has nothing" value, while an *effect on the hero*
+//     refuses loudly. Hero-only reads (lvl, talents) go through the real
+//     Dungeon::hero field instead.
 //   * Buff classes -- the exact dotted Java names via Char::buff(name)
 //     (Buff.h's -fno-rtti rule). Unported buffs can only be attached by test
 //     doubles; branches that need their unported members refuse loudly.
