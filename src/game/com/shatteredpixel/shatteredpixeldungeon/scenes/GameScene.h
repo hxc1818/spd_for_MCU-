@@ -26,6 +26,8 @@
 //     that flag.
 #pragma once
 
+#include <vector>
+
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
@@ -33,6 +35,7 @@
 #include "game/com/watabou/noosa/ColorBlock.h"
 #include "game/com/watabou/noosa/Group.h"
 #include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -51,6 +54,10 @@ public:
 	// Java: static GameScene scene; (:159). The single active instance, the
 	// same "one scene" assumption PixelScene::uiCamera makes.
 	inline static GameScene* scene = nullptr;
+
+	// Java: public static boolean tagDisappeared = false; (:845). Tag clears
+	// it on click; the Java update() sets it back when tags stop appearing.
+	inline static bool tagDisappeared = false;
 
 	// Java selects the scene with TitleScene.class. C++ has no reflection:
 	// this factory builds a fresh GameScene for Game::SceneFactory.
@@ -93,6 +100,19 @@ public:
 	static void updateMap();
 	static void updateMap(int cell);
 
+	// Java: public static synchronized Emitter emitter() (:1258-1266) and
+	// floorEmitter() (:1268-1276). Each recycles a dead Emitter of its own
+	// kind or creates one, revives it and returns it.
+	//
+	// Java keeps two pooled Groups (emitters, floorEmitters). This port has
+	// no separate groups: every emitter is a child of `effects`, the group
+	// the M1 scene already owns. Recycling is a typed per-kind pool because
+	// C++ has no RTTI for Group.recycle(Class); the semantics match -- a
+	// dead emitter is revived in place, a fresh one is added to the group.
+	// Returns nullptr when no GameScene is active, exactly like Java.
+	static watabou::noosa::particles::Emitter* emitter();
+	static watabou::noosa::particles::Emitter* floorEmitter();
+
 	int flashCount() const;
 	int lastFlashColor() const;
 
@@ -119,6 +139,12 @@ private:
 	spd::Ref<watabou::noosa::Image> tilemap_;
 	spd::Ref<watabou::noosa::ColorBlock> heroMarker_;
 	spd::Ref<watabou::noosa::BitmapText> hudText_;
+
+	// Per-scene recycling pools for emitter()/floorEmitter(). The effects
+	// Group owns the emitters; these refs keep dead ones alive for reuse,
+	// mirroring Java's two emitter Groups. Cleared with the scene.
+	std::vector<spd::Ref<watabou::noosa::particles::Emitter>> emitterPool_;
+	std::vector<spd::Ref<watabou::noosa::particles::Emitter>> floorEmitterPool_;
 
 	bool mapDirty_ = true;
 	int flashCount_ = 0;
