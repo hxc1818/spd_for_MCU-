@@ -1175,6 +1175,12 @@ bool GnollGeomancer::Boulder::isInstanceOf(const char* javaClassName) const {
 	       items::Item::isInstanceOf(javaClassName);
 }
 
+const messages::MessageClass* GnollGeomancer::Boulder::messageClass() const {
+	static const messages::MessageClass kChain{
+		kBoulderName, items::Item::messageClass()};
+	return &kChain;
+}
+
 // Java: public static class GnollRockFall extends DelayedRockFall (:836-862)
 void GnollGeomancer::GnollRockFall::affectChar(Char* ch) {
 	if (ch == nullptr) {
@@ -1215,6 +1221,23 @@ void GnollGeomancer::GnollRockFall::affectCell(int32_t cell) {
 		levels::Level::set(cell, levels::Terrain::MINE_BOULDER);
 		scenes::GameScene::updateMap(cell);
 	}
+}
+
+const char* GnollGeomancer::GnollRockFall::javaClassName() const {
+	return kRockFallName;
+}
+
+bool GnollGeomancer::GnollRockFall::isInstanceOf(
+	const char* javaClassName) const {
+	return std::strcmp(javaClassName, kRockFallName) == 0 ||
+	       DelayedRockFall::isInstanceOf(javaClassName);
+}
+
+const messages::MessageClass*
+GnollGeomancer::GnollRockFall::messageClass() const {
+	static const messages::MessageClass kChain{
+		kRockFallName, DelayedRockFall::messageClass()};
+	return &kChain;
 }
 
 // Java: public static class RockArmor extends ShieldBuff (:864)

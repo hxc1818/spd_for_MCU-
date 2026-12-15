@@ -192,6 +192,7 @@ public:
 	public:
 		const char* javaClassName() const override;
 		bool isInstanceOf(const char* javaClassName) const override;
+		const messages::MessageClass* messageClass() const override;
 	};
 
 	// Java: public static class GnollRockFall extends DelayedRockFall
@@ -200,6 +201,9 @@ public:
 	public:
 		void affectChar(Char* ch) override;
 		void affectCell(int32_t cell) override;
+		const char* javaClassName() const override;
+		bool isInstanceOf(const char* javaClassName) const override;
+		const messages::MessageClass* messageClass() const override;
 	};
 
 	// Java: public static class RockArmor extends ShieldBuff (:864),
