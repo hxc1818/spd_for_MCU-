@@ -1,0 +1,263 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.levels.traps.
+// GatewayTrap (SPN v4.0.3), implementation. GatewayTrap.h owns the scope and
+// the guard notes.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GatewayTrap.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <vector>
+
+#include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/watabou/utils/PathFinder.h"
+#include "game/com/watabou/utils/Random.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace levels {
+namespace traps {
+
+namespace {
+
+const char* const kName =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.GatewayTrap";
+
+// Java: private static final String TELE_POS = "tele_pos"; (:151) -- the save
+// spelling.
+const char* const kTelePos = "tele_pos";
+
+// Loud refusal for a dependency that has no port yet (the Trap.cpp policy): a
+// silent skip would act on missing state.
+[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
+	spd::throwJavaException(
+		"UnsupportedOperationException",
+		"%s is not implemented yet: it needs %s, which is not ported", method,
+		dependency);
+}
+
+// Java dereferences Dungeon.level directly (heaps, passable, openSpace): a null
+// level is its NullPointerException.
+Level& requireLevel(const char* where) {
+	if (Dungeon::level == nullptr) {
+		spd::throwJavaException("NullPointerException",
+		                        "%s: Dungeon.level is null", where);
+	}
+	return *Dungeon::level;
+}
+
+// Java indexes boolean[] unchecked; out of range is
+// ArrayIndexOutOfBoundsException, never undefined behaviour.
+bool boolAt(const spd::game::com::watabou::utils::BoolArray& array, int cell,
+            const char* where) {
+	if (cell < 0 || static_cast<size_t>(cell) >= array.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException", "%s: cell %d, length %d", where,
+			cell, static_cast<int>(array.size()));
+	}
+	return array[static_cast<size_t>(cell)] != 0;
+}
+
+}  // namespace
+
+// Java's instance initializer (:45-51).
+GatewayTrap::GatewayTrap() {
+	color = TEAL;
+	shape = CROSSHAIR;
+
+	disarmedByActivation = false;
+	avoidsClosedSpaces = true;
+}
+
+// Java: @Override public void activate() (:55-149)
+void GatewayTrap::activate() {
+	Level& level = requireLevel("GatewayTrap::activate");
+
+	// Java: if (telePos == -1) { ... } (:58-84)
+	if (telePos == -1) {
+		// Java: for (int i : PathFinder.NEIGHBOURS9) (:59)
+		for (const int32_t offset :
+		     spd::game::com::watabou::utils::PathFinder::NEIGHBOURS9) {
+			const int cell = pos + offset;
+
+			// Java: Char ch = Actor.findChar(pos + i); (:60)
+			actors::Char* const ch = actors::Actor::findChar(cell);
+			if (ch != nullptr) {
+				// Java: if (ScrollOfTeleportation.teleportChar(ch)) {
+				//           if (ch instanceof Mob && state == HUNTING) {
+				//               state = WANDERING;
+				//               Buff.prolong(ch, HazardAssistTracker...); }
+				//           telePos = ch.pos; break; } (:62-69)
+				unportedMethod(
+					"GatewayTrap::activate(char)",
+					"ScrollOfTeleportation::teleportChar (and the Mob "
+					"HUNTING->WANDERING reset with HazardAssistTracker)");
+			}
+
+			// Java: Heap heap = Dungeon.level.heaps.get(pos + i); (:71)
+			const spd::Ref<items::Heap> heap = level.heaps.get(cell);
+
+			// Java: if (heap != null && heap.type == Heap.Type.HEAP) (:72)
+			if (heap != nullptr && heap->type == items::Heap::Type::HEAP) {
+				// Java: int cell = Dungeon.level.randomRespawnCell(null);
+				//       Item item = heap.pickUp();
+				//       if (cell != -1) { Dungeon.level.drop(item, cell);
+				//                        telePos = cell; break; } (:73-81)
+				// randomRespawnCell() and Heap::pickUp() are ported, but the
+				// picked-up item has nowhere to go: Level::drop is a loud stub
+				// and Honeypot.ShatteredPot is unported. Refuse BEFORE mutating
+				// the heap, so no item is lost silently (the
+				// TeleportationTrap/Thief convention).
+				unportedMethod(
+					"GatewayTrap::activate(heap)",
+					"Level::drop and Honeypot.ShatteredPot (Heap::pickUp is "
+					"ported but its result has nowhere to go)");
+			}
+		}
+	}
+
+	// Java: if (telePos != -1) { ... } (:86-147)
+	if (telePos != -1) {
+		// Java: ArrayList<Integer> telePositions = new ArrayList<>(); (:88)
+		std::vector<int32_t> telePositions;
+
+		// Java: for (int i : PathFinder.NEIGHBOURS8)
+		//   if (Dungeon.level.passable[telePos+i]
+		//       && Actor.findChar(telePos+i) == null)
+		//       telePositions.add(telePos+i); (:89-94)
+		for (const int32_t offset :
+		     spd::game::com::watabou::utils::PathFinder::NEIGHBOURS8) {
+			const int cell = telePos + offset;
+			if (boolAt(level.passable, cell, "GatewayTrap::activate") &&
+			    actors::Actor::findChar(cell) == nullptr) {
+				telePositions.push_back(cell);
+			}
+		}
+
+		// Java: Random.shuffle(telePositions); (:95)
+		spd::game::com::watabou::utils::Random::shuffle(telePositions);
+
+		// Java: if (Dungeon.level.passable[telePos]
+		//           && Actor.findChar(telePos) == null)
+		//           telePositions.add(0, telePos); (:97-100)
+		if (boolAt(level.passable, telePos, "GatewayTrap::activate") &&
+		    actors::Actor::findChar(telePos) == nullptr) {
+			telePositions.insert(telePositions.begin(), telePos);
+		}
+
+		// Java: ArrayList<Integer> largeCharPositions = new ArrayList<>();
+		//       for (int pos : telePositions)
+		//           if (Dungeon.level.openSpace[pos])
+		//               largeCharPositions.add(pos); (:102-107)
+		std::vector<int32_t> largeCharPositions;
+		for (const int32_t candidate : telePositions) {
+			if (boolAt(level.openSpace, candidate, "GatewayTrap::activate")) {
+				largeCharPositions.push_back(candidate);
+			}
+		}
+
+		// Java: for (int i : PathFinder.NEIGHBOURS9) (:109)
+		for (const int32_t offset :
+		     spd::game::com::watabou::utils::PathFinder::NEIGHBOURS9) {
+			const int cell = pos + offset;
+
+			// Java: Char ch = Actor.findChar(pos + i); (:111)
+			actors::Char* const ch = actors::Actor::findChar(cell);
+			if (ch != nullptr &&
+			    !actors::Char::hasProp(ch, actors::Char::Property::IMMOVABLE)) {
+				// Java: int newPos = -1;
+				//       if (hasProp(ch, LARGE)) {
+				//           if (!largeCharPositions.isEmpty())
+				//               newPos = largeCharPositions.get(0);
+				//       } else if (!telePositions.isEmpty())
+				//           newPos = telePositions.get(0); (:113-123)
+				int newPos = -1;
+				if (actors::Char::hasProp(ch, actors::Char::Property::LARGE)) {
+					if (!largeCharPositions.empty()) {
+						newPos = largeCharPositions.front();
+					}
+				} else if (!telePositions.empty()) {
+					newPos = telePositions.front();
+				}
+
+				if (newPos != -1) {
+					// Java: telePositions.remove((Integer)newPos);
+					//       largeCharPositions.remove((Integer)newPos);
+					//       if (ScrollOfTeleportation.teleportToLocation(ch, newPos)) {
+					//           if (ch instanceof Mob && state == HUNTING)
+					//               state = WANDERING; } (:124-133)
+					unportedMethod(
+						"GatewayTrap::activate(teleportToLocation)",
+						"ScrollOfTeleportation::teleportToLocation (and the "
+						"Mob HUNTING->WANDERING reset)");
+				}
+			}
+
+			// Java: Heap heap = Dungeon.level.heaps.get(pos + i); (:136)
+			const spd::Ref<items::Heap> heap = level.heaps.get(cell);
+
+			// Java: if (heap != null && heap.type == Heap.Type.HEAP) {
+			//           Item item = heap.pickUp();
+			//           Dungeon.level.drop(item, telePos);
+			//           if (item instanceof Honeypot.ShatteredPot) ...
+			//           Sample...; CellEmitter...; } (:137-145)
+			if (heap != nullptr && heap->type == items::Heap::Type::HEAP) {
+				unportedMethod(
+					"GatewayTrap::activate(heap drop)",
+					"Level::drop and Honeypot.ShatteredPot (Heap::pickUp is "
+					"ported but its result has nowhere to go)");
+			}
+		}
+	}
+}
+
+// Java: storeInBundle(Bundle) (:153-157)
+void GatewayTrap::storeInBundle(spd::Bundle& bundle) const {
+	Trap::storeInBundle(bundle);
+	bundle.putInt(kTelePos, telePos);
+}
+
+// Java: restoreFromBundle(Bundle) (:159-163)
+void GatewayTrap::restoreFromBundle(spd::Bundle& bundle) {
+	Trap::restoreFromBundle(bundle);
+	telePos = bundle.getInt(kTelePos);
+}
+
+const char* GatewayTrap::javaClassName() const {
+	return kName;
+}
+
+bool GatewayTrap::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kName) == 0 ||
+	       Trap::isInstanceOf(javaClassName);
+}
+
+const messages::MessageClass* GatewayTrap::messageClass() const {
+	static const messages::MessageClass kChain{kName, Trap::messageClass()};
+	return &kChain;
+}
+
+// The registry drops its unportedClass() stub for this name when this
+// registration exists (tools/gen_class_registry.py).
+namespace {
+
+const bool kRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.GatewayTrap",
+	GatewayTrap);
+
+}  // namespace
+
+}  // namespace traps
+}  // namespace levels
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
