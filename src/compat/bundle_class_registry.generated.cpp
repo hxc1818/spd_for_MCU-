@@ -160,6 +160,8 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM100
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM200
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM201
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul$GhoulLifeLink
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Guard
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Monk
@@ -1181,16 +1183,6 @@ const bool kRegistered_0264 = spd::registerClassWithFactory(
 const bool kRegistered_0265 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.FungalSpinner",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.FungalSpinner"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul (Ghoul.java:43)
-const bool kRegistered_0266 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul$GhoulLifeLink (Ghoul.java:235)
-const bool kRegistered_0267 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul$GhoulLifeLink",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul$GhoulLifeLink"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollExile (GnollExile.java:41)
 const bool kRegistered_0269 = spd::registerClassWithFactory(
