@@ -123,6 +123,13 @@ public:
 	static constexpr int32_t HERB_HEALING = 19;  // LifeLink
 	static constexpr int32_t IMMUNITY = 25;      // BlobImmunity
 	static constexpr int32_t PINCUSHION = 49;    // PinCushion
+
+	// The Wave 28A buffs' readers. Values are BuffIndicator.java's:
+	// HUNGER 5 (:54), STARVATION 6 (:55), COMBO 17 (:66), DROWSY 29 (:78).
+	static constexpr int32_t HUNGER = 5;      // Hunger (below STARVING)
+	static constexpr int32_t STARVATION = 6;  // Hunger (starving)
+	static constexpr int32_t COMBO = 17;      // MagicImmune
+	static constexpr int32_t DROWSY = 29;     // Drowsy
 };
 
 }  // namespace ui
