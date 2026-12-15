@@ -408,9 +408,11 @@ void testLootChance() {
 
 void testDieClearsFlying() {
 	resetWorld();
+	const auto level = openLevel();
 	const auto swarm = spd::makeRef<mobs::Swarm>();
 	// NEUTRAL skips Mob::die()'s ENEMY loot roll (which needs a hero).
 	swarm->alignment = actors::Char::Alignment::NEUTRAL;
+	level->mobs.add(swarm);  // destroy() removes it from Dungeon.level.mobs
 	check(swarm->flying, "Swarm starts flying");
 	swarm->die();
 	check(!swarm->flying, "die() clears flying before Mob::die()");
