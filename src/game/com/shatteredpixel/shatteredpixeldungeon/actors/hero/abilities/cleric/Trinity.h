@@ -1,0 +1,100 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.actors.hero.
+// abilities.cleric.Trinity (SPN v4.0.3).
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/hero/
+//   abilities/cleric/Trinity.java (562 lines).
+//
+// WHAT THIS IS: the Cleric armor ability that holds three imbued effects
+// (body/mind/spirit form) and, when used, opens a window to apply one of them.
+//
+// PORTED IN FULL (headless):
+//   * baseChargeUse = 25 (the instance initializer);
+//   * the three form fields and the save format: "body_form"/"mind_form"/
+//     "spirit_form", written only when non-null and restored only when the
+//     key is present (Java's exact conditionals);
+//   * talents() (BODY_FORM, MIND_FORM, SPIRIT_FORM, HEROIC_ENERGY),
+//     messageClass(), and activate()'s "no imbue" branch;
+//   * targetedPos()'s mind-form branch: the checked Item downcast, then
+//     Item::targetingPos (itself a loud stub in this build).
+//
+// LOUD, DOCUMENTED STUBS:
+//   * activate()'s else branch -- GameScene.show(new WndUseTrinity(armor)) is
+//     the unported UI. The nested windows WndUseTrinity, WndItemtypeSelect and
+//     WndItemConfirm are not ported at all (they need noosa Window/RedButton,
+//     the Catalog, Statistics, ItemSprite and the item class hierarchy); the
+//     assignment says Trinity has no nested helpers, and these are UI.
+//   * targetedPos() -- the base ArmorAbility::targetedPos and Item::
+//     targetingPos are both loud stubs (Ballistica/cell selector); nothing
+//     here can return a real cell.
+//   * trinityItemUseText()/trinityChargeUsePerEffect() are NOT ported: they
+//     ask `X.class.isAssignableFrom(cls)` over the unported item/enchantment/
+//     glyph/artifact families and read Dungeon.hero.armorAbility -- -fno-rtti
+//     has no class hierarchy metadata for a bare spd::Class.
+//   * icon() is NOT declared: Java returns the unported HeroIcon.TRINITY
+//     constant, so the inherited ArmorAbility::icon() loud stub is the port's
+//     answer (ArmorAbility.h's own policy).
+//
+// SHADOW NOTES (frozen bases): ArmorAbility::targetedPos is non-virtual in the
+// port, so Trinity::targetedPos is a C++ SHADOW, not an override -- a
+// Trinity-typed call runs it, an ArmorAbility-typed call binds the base.
+#pragma once
+
+#include <cstdint>
+#include <vector>
+
+#include "compat/Bundle.h"
+#include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace actors {
+namespace hero {
+namespace abilities {
+namespace cleric {
+
+// Java: public class Trinity extends ArmorAbility (Trinity.java:80).
+class Trinity : public ArmorAbility {
+public:
+	// Java's instance initializer (:82-84): baseChargeUse = 25f.
+	Trinity();
+
+	// Java (:90-99). PARTIAL, see the header note.
+	void activate(items::armor::ClassArmor& armor, Hero& hero,
+	              int32_t target) override;
+
+	// Java (:101-107). C++ SHADOW of the non-virtual ArmorAbility::targetedPos
+	// -- see the header note.
+	int32_t targetedPos(Char& user, int32_t dst);
+
+	// Java (:312-315), declaration order.
+	std::vector<Talent> talents() override;
+
+	// Java (:291-305).
+	void storeInBundle(spd::Bundle& bundle) const override;
+	void restoreFromBundle(spd::Bundle& bundle) override;
+
+	const char* javaClassName() const override;
+	const messages::MessageClass* messageClass() const override;
+
+private:
+	// Java (:86-88): private Bundlable bodyForm/mindForm/spiritForm = null.
+	// Ref-owned after a restore, exactly like Armor::glyph (Armor.cpp).
+	spd::Ref<spd::Bundlable> bodyForm;
+	spd::Ref<spd::Bundlable> mindForm;
+	spd::Ref<spd::Bundlable> spiritForm;
+};
+
+}  // namespace cleric
+}  // namespace abilities
+}  // namespace hero
+}  // namespace actors
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
