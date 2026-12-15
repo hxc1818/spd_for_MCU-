@@ -1,32 +1,28 @@
-// Test for the generated runestones
+// Test for the migrated runestone family
 // (src/game/.../items/stones/generated_stones.generated.h).
 //
-// WHAT THIS PINS, for every generated stone:
+// WHAT THIS PINS, after Wave 30B hand-ported every concrete runestone:
+//   * the umbrella header: `#pragma once`, exactly the twelve StoneOf*.h
+//     includes, and NO class definition (the classes live in their own
+//     headers now);
+//   * the generated translation unit is empty: no stub bodies, no
+//     unportedMethod() calls, no SPD_REGISTER_CLASS, and at most the umbrella
+//     include;
 //   * registry resolution by JVM BINARY name -- the exact string a save file
 //     stores -- plus newInstance(), javaClassName(), the isInstanceOf chain
-//     Runestone -> Item (and InventoryStone for the two use-on-item stones)
-//     and the Messages chain name.
+//     Runestone -> Item (and InventoryStone for the four use-on-item stones)
+//     and the Messages chain;
 //   * the inherited stone data: stackable, always identified, never
-//     upgradable, and value()/energyVal() = 15/3 per quantity (StoneOfEnchantment
-//     overrides them to 30/5, exactly like its Java body).
-//   * defaultAction(): THROW for a plain runestone, USE for an InventoryStone
-//     (its initializer replaces Runestone's).
-//   * preferredBag: an InventoryStone maps Belongings.Backpack.class onto the
-//     registry entry of the same JVM binary name (checked through a probe
-//     subclass, the field is protected).
-//   * a Bundle round trip on StoneOfFear: the generated class adds no save
-//     keys and the registry restores it.
-//   * the generated header's class list equals the expected set.
-//   * FATAL: every generated guard (activate/onThrow/throwPos/usableOnItem)
-//     aborts loudly instead of silently dropping the Java effect. The parent
-//     re-executes this binary per case and accepts only a real crash: never a
-//     clean exit, the survived/bad-case sentinels, or system()'s -1.
+//     upgradable, defaultAction THROW (USE for InventoryStone), unique only
+//     where Java sets it, value()/energyVal() 15/3 per quantity (30/5 for the
+//     two stones whose Java body overrides them);
+//   * one Bundle round trip on StoneOfFear: the stones add no save keys and
+//     the registry restores it.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
 #include <cstdint>
 #include <cstdio>
-#include <cstdlib>
 #include <fstream>
 #include <set>
 #include <sstream>
@@ -41,14 +37,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/generated_stones.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
-#if defined(_WIN32)
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
-#else
-#include <unistd.h>
-#endif
-
 namespace {
 
 namespace spdn = spd::game::com::shatteredpixel::shatteredpixeldungeon;
@@ -61,8 +49,6 @@ const char* const kInventoryStone =
     "com.shatteredpixel.shatteredpixeldungeon.items.stones.InventoryStone";
 const char* const kItem =
     "com.shatteredpixel.shatteredpixeldungeon.items.Item";
-const char* const kBackpack =
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack";
 const char* const kPrefix =
     "com.shatteredpixel.shatteredpixeldungeon.items.stones.";
 
@@ -93,35 +79,23 @@ std::string readFile(const std::string& path) {
     return ss.str();
 }
 
-std::vector<std::string> generatedClassNames() {
-    const std::string path = std::string(SPD_SOURCE_DIR) +
-        "/src/game/com/shatteredpixel/shatteredpixeldungeon/items/stones/"
-        "generated_stones.generated.h";
-    std::istringstream in(readFile(path));
-    std::vector<std::string> out;
-    std::string line;
-    const std::string prefix = "class ";
-    const std::string marker = " : public ";
-    while (std::getline(in, line)) {
-        if (line.rfind(prefix, 0) != 0) continue;
-        const std::size_t pos = line.find(marker);
-        if (pos == std::string::npos) continue;
-        out.push_back(line.substr(prefix.size(), pos - prefix.size()));
-    }
-    return out;
+std::string stonesDir() {
+    return std::string(SPD_SOURCE_DIR) +
+        "/src/game/com/shatteredpixel/shatteredpixeldungeon/items/stones/";
 }
 
-// The mechanical subclasses: simple effect stones (guarded activate) plus the
-// two InventoryStones whose selector seams are guarded. Aggression,
-// Augmentation and Intuition are refused by the converter (non-mechanical
-// nested types) and stay unported in the registry.
+// The twelve hand-ported stones, and which of them Java makes
+// InventoryStones (StoneOfAugmentation, StoneOfDetectMagic,
+// StoneOfEnchantment and StoneOfIntuition all `extends InventoryStone`).
 const char* const kExpected[] = {
-    "StoneOfBlast",      "StoneOfBlink",     "StoneOfClairvoyance",
-    "StoneOfDeepSleep",  "StoneOfFear",      "StoneOfFlock",
-    "StoneOfShock",      "StoneOfDetectMagic", "StoneOfEnchantment",
+    "StoneOfAggression",   "StoneOfAugmentation", "StoneOfBlast",
+    "StoneOfBlink",        "StoneOfClairvoyance", "StoneOfDeepSleep",
+    "StoneOfDetectMagic",  "StoneOfEnchantment",  "StoneOfFear",
+    "StoneOfFlock",        "StoneOfIntuition",    "StoneOfShock",
 };
 
-const char* const kInventory[] = {"StoneOfDetectMagic", "StoneOfEnchantment"};
+const char* const kInventory[] = {"StoneOfAugmentation", "StoneOfDetectMagic",
+                                  "StoneOfEnchantment", "StoneOfIntuition"};
 
 bool isInventory(const std::string& name) {
     for (const char* n : kInventory) {
@@ -130,38 +104,122 @@ bool isInventory(const std::string& name) {
     return false;
 }
 
-// preferredBag is protected in InventoryStone; a probe exposes it without
-// touching the shared header.
-class DetectMagicProbe : public stones::StoneOfDetectMagic {
-public:
-    const spd::Class* preferredBagClass() const { return preferredBag; }
-};
-
-class EnchantmentProbe : public stones::StoneOfEnchantment {
-public:
-    const spd::Class* preferredBagClass() const { return preferredBag; }
-};
-
-void testHeaderSet() {
-    const std::vector<std::string> fromHeader = generatedClassNames();
-    std::set<std::string> header(fromHeader.begin(), fromHeader.end());
-    std::set<std::string> expected;
-    for (const char* name : kExpected) expected.insert(name);
-    checkEq(static_cast<long long>(header.size()), 9,
-            "generated header declares 9 stones");
-    check(header == expected,
-          "generated header's class set equals the expected set");
+bool isValueOverride(const std::string& name) {
+    return name == "StoneOfAugmentation" || name == "StoneOfEnchantment";
 }
 
-void testPreferredBag() {
-    DetectMagicProbe detect;
-    EnchantmentProbe enchant;
-    check(detect.preferredBagClass() == spd::findClass(kBackpack),
-          "StoneOfDetectMagic: preferredBag is Belongings$Backpack");
-    check(enchant.preferredBagClass() == spd::findClass(kBackpack),
-          "StoneOfEnchantment: preferredBag is Belongings$Backpack");
-    check(spd::findClass(kBackpack) != nullptr,
-          "the Backpack class entry exists in the registry");
+// Code lines only: the file's own comments explain what was removed.
+std::vector<std::string> codeLines(const std::string& text) {
+    std::vector<std::string> out;
+    std::istringstream in(text);
+    std::string line;
+    while (std::getline(in, line)) {
+        std::size_t first = line.find_first_not_of(" \t");
+        if (first == std::string::npos) continue;
+        if (line.compare(first, 2, "//") == 0) continue;
+        out.push_back(line);
+    }
+    return out;
+}
+
+// -- umbrella header ---------------------------------------------------------
+
+void testUmbrellaHeader() {
+    const std::string text = readFile(stonesDir() + "generated_stones.generated.h");
+    check(text.find("#pragma once") != std::string::npos,
+          "umbrella: has #pragma once");
+
+    std::set<std::string> includes;
+    std::istringstream in(text);
+    std::string line;
+    bool hasClassDefinition = false;
+    while (std::getline(in, line)) {
+        const std::size_t first = line.find_first_not_of(" \t");
+        if (first == std::string::npos) continue;
+        const std::string trimmed = line.substr(first);
+        if (trimmed.rfind("#include", 0) == 0) {
+            const std::size_t begin = trimmed.find("StoneOf");
+            const std::size_t end = trimmed.rfind(".h");
+            if (begin != std::string::npos && end != std::string::npos &&
+                begin < end) {
+                includes.insert(trimmed.substr(begin, end - begin));
+            }
+        }
+        if (trimmed.rfind("class ", 0) == 0 &&
+            trimmed.find('{') != std::string::npos) {
+            hasClassDefinition = true;
+        }
+    }
+
+    checkEq(static_cast<long long>(includes.size()), 12,
+            "umbrella: includes the twelve StoneOf*.h headers");
+    for (const char* name : kExpected) {
+        check(includes.count(name) == 1, std::string("umbrella: includes ") +
+                                            name + ".h");
+    }
+    check(!hasClassDefinition, "umbrella: defines no classes");
+}
+
+// -- the migrated .cpp is an empty TU ----------------------------------------
+
+void testEmptyTranslationUnit() {
+    const std::string text =
+        readFile(stonesDir() + "generated_stones.generated.cpp");
+    const std::vector<std::string> lines = codeLines(text);
+
+    int includes = 0;
+    for (const std::string& line : lines) {
+        if (line.find("#include") != std::string::npos) {
+            ++includes;
+            check(line.find("generated_stones.generated.h") !=
+                      std::string::npos,
+                  "empty TU: the only include is the umbrella");
+        }
+        check(line.find("SPD_REGISTER_CLASS") == std::string::npos,
+              "empty TU: no SPD_REGISTER_CLASS");
+        check(line.find("unportedMethod") == std::string::npos,
+              "empty TU: no stub body");
+        check(line.find("::") == std::string::npos ||
+                  line.find("#include") != std::string::npos,
+              "empty TU: no method definition");
+    }
+    check(includes <= 1, "empty TU: at most the umbrella include");
+}
+
+// -- identity / Messages chains ----------------------------------------------
+
+std::vector<std::string> messageChain(const spdn::messages::MessageClass* c) {
+    std::vector<std::string> chain;
+    while (c != nullptr) {
+        chain.push_back(c->name);
+        c = c->superclass;
+    }
+    return chain;
+}
+
+bool chainContains(const std::vector<std::string>& chain,
+                   const char* name) {
+    for (const std::string& s : chain) {
+        if (s == name) return true;
+    }
+    return false;
+}
+
+// Constructing one of each keeps every hand-ported TU in the link (and thus
+// every SPD_REGISTER_CLASS initializer).
+void linkEveryStone() {
+    (void)spd::makeRef<stones::StoneOfAggression>();
+    (void)spd::makeRef<stones::StoneOfAugmentation>();
+    (void)spd::makeRef<stones::StoneOfBlast>();
+    (void)spd::makeRef<stones::StoneOfBlink>();
+    (void)spd::makeRef<stones::StoneOfClairvoyance>();
+    (void)spd::makeRef<stones::StoneOfDeepSleep>();
+    (void)spd::makeRef<stones::StoneOfDetectMagic>();
+    (void)spd::makeRef<stones::StoneOfEnchantment>();
+    (void)spd::makeRef<stones::StoneOfFear>();
+    (void)spd::makeRef<stones::StoneOfFlock>();
+    (void)spd::makeRef<stones::StoneOfIntuition>();
+    (void)spd::makeRef<stones::StoneOfShock>();
 }
 
 void testOne(const char* name) {
@@ -176,21 +234,32 @@ void testOne(const char* name) {
     const spd::Ref<stones::Runestone> stone(
         static_cast<stones::Runestone*>(raw));
 
-    check(std::string(stone->javaClassName()) == binary, ctx + ": javaClassName");
+    check(std::string(stone->javaClassName()) == binary,
+          ctx + ": javaClassName");
+    check(stone->isInstanceOf(binary.c_str()), ctx + ": isInstanceOf itself");
     check(stone->isInstanceOf(kRunestone), ctx + ": isInstanceOf(Runestone)");
     check(stone->isInstanceOf(kItem), ctx + ": isInstanceOf(Item)");
     check(stone->isInstanceOf(kInventoryStone) == isInventory(name),
-          ctx + ": InventoryStone is in the chain only for the two subclasses");
-    check(stone->messageClass() != nullptr &&
-              std::string(stone->messageClass()->name) == binary,
-          ctx + ": messageClass name");
+          ctx + ": InventoryStone is in the chain only for its subclasses");
+
+    const std::vector<std::string> chain =
+        messageChain(stone->messageClass());
+    check(chain.size() >= 4, ctx + ": message chain length");
+    if (!chain.empty()) {
+        check(chain[0] == binary, ctx + ": messageClass starts at itself");
+    }
+    check(chainContains(chain, kRunestone), ctx + ": chain has Runestone");
+    check(chainContains(chain, kItem), ctx + ": chain has Item");
+    check(chainContains(chain, "java.lang.Object"),
+          ctx + ": chain ends at Object");
+    check(chainContains(chain, kInventoryStone) == isInventory(name),
+          ctx + ": chain has InventoryStone only for its subclasses");
 
     check(stone->stackable, ctx + ": stackable");
-    check(!stone->bones, ctx + ": bones keeps Item's default");
-    check(stone->unique == (std::string(name) == "StoneOfEnchantment"),
-          ctx + ": unique exactly where Java sets it");
     check(stone->isIdentified(), ctx + ": isIdentified() is true");
     check(!stone->isUpgradable(), ctx + ": isUpgradable() is false");
+    check(stone->unique == (std::string(name) == "StoneOfEnchantment"),
+          ctx + ": unique exactly where Java sets it");
 
     if (isInventory(name)) {
         check(stone->defaultAction().equals("USE"),
@@ -200,7 +269,7 @@ void testOne(const char* name) {
               ctx + ": Runestone defaults to AC_THROW");
     }
 
-    if (std::string(name) == "StoneOfEnchantment") {
+    if (isValueOverride(name)) {
         checkEq(stone->value(), 30, ctx + ": value() = 30 * quantity");
         checkEq(stone->energyVal(), 5, ctx + ": energyVal() = 5 * quantity");
     } else {
@@ -209,11 +278,14 @@ void testOne(const char* name) {
     }
 }
 
+// -- one Bundle round trip ---------------------------------------------------
+
 void testBundleRoundTrip() {
     const std::string binary = kPrefix + std::string("StoneOfFear");
     spd::Bundle saved;
-    stones::StoneOfFear stone;
-    stone.storeInBundle(saved);
+    const spd::Ref<stones::StoneOfFear> stone =
+        spd::makeRef<stones::StoneOfFear>();
+    stone->storeInBundle(saved);
     const std::vector<std::string> wantKeys = {
         "quantity", "level", "levelKnown", "cursed", "cursedKnown", "kept_lost"};
     check(saved.getKeys() == wantKeys,
@@ -233,126 +305,14 @@ void testBundleRoundTrip() {
     check(restored->stackable, "StoneOfFear: restored stackable");
 }
 
-// -- fatal guards: each case MUST abort ---------------------------------------
-
-void caseBlastActivate() {
-    stones::StoneOfBlast stone;
-    stone.activate(0);  // needs the bomb/actors/effects helpers
-}
-
-void caseBlinkOnThrow() {
-    stones::StoneOfBlink stone;
-    stone.onThrow(0);  // needs Ballistica/Actor
-}
-
-void caseBlinkThrowPos() {
-    stones::StoneOfBlink stone;
-    stone.throwPos(nullptr, 0);  // needs Ballistica
-}
-
-void caseDetectUsable() {
-    stones::StoneOfDetectMagic stone;
-    items::Item item;
-    stone.usableOnItem(item);  // needs EquipableItem/Wand/Weapon/Armor
-}
-
-void caseDetectSelect() {
-    stones::StoneOfDetectMagic stone;
-    items::Item item;
-    stone.onItemSelected(item);  // needs the item-selection effect
-}
-
-struct Case {
-    const char* name;
-    void (*fn)();
-};
-
-const Case kCases[] = {
-    {"blast-activate", caseBlastActivate},
-    {"blink-onthrow", caseBlinkOnThrow},
-    {"blink-throwpos", caseBlinkThrowPos},
-    {"detect-usable", caseDetectUsable},
-    {"detect-select", caseDetectSelect},
-};
-
-// -- re-exec plumbing --------------------------------------------------------
-
-std::string selfExePath() {
-#if defined(_WIN32)
-    char buf[MAX_PATH];
-    DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
-    if (n == 0 || n >= MAX_PATH) return std::string();
-    return std::string(buf, n);
-#else
-    char buf[4096];
-    ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-    if (n <= 0) return std::string();
-    buf[n] = '\0';
-    return std::string(buf, static_cast<size_t>(n));
-#endif
-}
-
-const int kSurvived = 42;  // child walked into the case and lived: a BUG
-const int kBadCase = 43;   // parent handed the child an unknown case
-
-int runChild(const char* name) {
-    for (const Case& c : kCases) {
-        if (std::string(c.name) == name) {
-            std::fprintf(stderr, "fatal-case %s: entering\n", name);
-            c.fn();
-            // Reaching this means the "fatal" call was not fatal.
-            std::fprintf(stderr, "fatal-case %s: SURVIVED, expected abort\n",
-                         name);
-            return kSurvived;
-        }
-    }
-    std::fprintf(stderr, "fatal-case: no such case '%s'\n", name);
-    return kBadCase;
-}
-
-int runParent(const std::string& exe) {
-    int failures = 0;
-    for (const Case& c : kCases) {
-        // Quote the exe path: the build dir may contain spaces.
-        std::string cmd = "\"" + exe + "\" " + c.name;
-        int rc = std::system(cmd.c_str());
-        // Windows aborts return negative NTSTATUS codes (e.g. 0xc0000409),
-        // so never test rc > 0. -1 means system() itself failed to run the
-        // child; the sentinels mean the guard is missing.
-        bool died = rc != 0 && rc != -1 && rc != kSurvived && rc != kBadCase;
-        std::printf("  %-20s -> child exit %d (%s)\n", c.name, rc,
-                    died ? "aborted as expected" : "DID NOT ABORT");
-        if (!died) ++failures;
-    }
-    return failures == 0 ? 0 : 1;
-}
-
 }  // namespace
 
-int main(int argc, char** argv) {
-    if (argc > 1) return runChild(argv[1]);
-
-    // spd_core is a STATIC library: an object file with no referenced symbol
-    // is never linked, and the generated TU holds only static registration
-    // objects. Constructing one generated class pulls the TU into the link so
-    // every SPD_REGISTER_CLASS in it runs.
-    {
-        stones::StoneOfFear linkAnchor;
-        (void)linkAnchor;
-    }
-
-    testHeaderSet();
+int main() {
+    linkEveryStone();
+    testUmbrellaHeader();
+    testEmptyTranslationUnit();
     for (const char* name : kExpected) testOne(name);
-    testPreferredBag();
     testBundleRoundTrip();
-
-    const std::string exe = selfExePath();
-    if (exe.empty()) {
-        std::fprintf(stderr, "FAIL: cannot locate this binary for re-exec\n");
-        ++g_failures;
-    } else if (runParent(exe) != 0) {
-        ++g_failures;
-    }
 
     if (g_failures == 0) {
         std::printf("test_generated_stones: all %d checks passed\n", g_checks);

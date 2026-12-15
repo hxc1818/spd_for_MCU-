@@ -10,6 +10,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfAggression.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfAugmentation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfBlast.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfBlink.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfClairvoyance.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfDeepSleep.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfDetectMagic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfEnchantment.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfFear.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfFlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfIntuition.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfShock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
@@ -42,6 +54,51 @@ const char* const kInventoryStoneName =
 const char* const kMagicImmuneName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
 
+// Static-archive linkage anchors, one per concrete runestone.
+//
+// spd_core is a STATIC library: a translation unit nobody references is
+// dropped, and each StoneOf*.cpp carries its SPD_REGISTER_CLASS initializer
+// (and the nested buff registrations) at static-init time. Nothing else in the
+// library constructs a stone by type -- callers reach them through the class
+// registry by dotted name -- so without a real symbol reference their objects
+// would vanish and the registry would keep the generated unportedClass() stubs.
+// These never-called thunks supply the missing references (constructing a
+// stone names its vtable), and the volatile reads in onThrow() stop the
+// optimiser from discarding them: a plain `(void)` is dropped at -O2
+// (GrippingTrap.cpp's kLinkCripple, verified with clang -O2).
+spd::Ref<StoneOfAggression> (*volatile const kLinkStoneOfAggression)() = []() {
+	return spd::makeRef<StoneOfAggression>();
+};
+spd::Ref<StoneOfAugmentation> (*volatile const kLinkStoneOfAugmentation)() =
+	[]() { return spd::makeRef<StoneOfAugmentation>(); };
+spd::Ref<StoneOfBlast> (*volatile const kLinkStoneOfBlast)() = []() {
+	return spd::makeRef<StoneOfBlast>();
+};
+spd::Ref<StoneOfBlink> (*volatile const kLinkStoneOfBlink)() = []() {
+	return spd::makeRef<StoneOfBlink>();
+};
+spd::Ref<StoneOfClairvoyance> (*volatile const kLinkStoneOfClairvoyance)() =
+	[]() { return spd::makeRef<StoneOfClairvoyance>(); };
+spd::Ref<StoneOfDeepSleep> (*volatile const kLinkStoneOfDeepSleep)() = []() {
+	return spd::makeRef<StoneOfDeepSleep>();
+};
+spd::Ref<StoneOfDetectMagic> (*volatile const kLinkStoneOfDetectMagic)() =
+	[]() { return spd::makeRef<StoneOfDetectMagic>(); };
+spd::Ref<StoneOfEnchantment> (*volatile const kLinkStoneOfEnchantment)() =
+	[]() { return spd::makeRef<StoneOfEnchantment>(); };
+spd::Ref<StoneOfFear> (*volatile const kLinkStoneOfFear)() = []() {
+	return spd::makeRef<StoneOfFear>();
+};
+spd::Ref<StoneOfFlock> (*volatile const kLinkStoneOfFlock)() = []() {
+	return spd::makeRef<StoneOfFlock>();
+};
+spd::Ref<StoneOfIntuition> (*volatile const kLinkStoneOfIntuition)() = []() {
+	return spd::makeRef<StoneOfIntuition>();
+};
+spd::Ref<StoneOfShock> (*volatile const kLinkStoneOfShock)() = []() {
+	return spd::makeRef<StoneOfShock>();
+};
+
 }  // namespace
 
 // Java (:35-38).
@@ -62,6 +119,22 @@ void Runestone::anonymize() {
 //   (Dungeon.level.pit[cell] && Actor.findChar(cell) == null)
 // evaluated left to right with short-circuiting, so `drop` is exactly Java's.
 void Runestone::onThrow(int32_t cell) {
+	// Linker anchors, not calls: keep every concrete runestone's translation
+	// unit (and its registry initializers) in the static archive. See the
+	// kLinkStoneOf* comment above.
+	(void)kLinkStoneOfAggression;
+	(void)kLinkStoneOfAugmentation;
+	(void)kLinkStoneOfBlast;
+	(void)kLinkStoneOfBlink;
+	(void)kLinkStoneOfClairvoyance;
+	(void)kLinkStoneOfDeepSleep;
+	(void)kLinkStoneOfDetectMagic;
+	(void)kLinkStoneOfEnchantment;
+	(void)kLinkStoneOfFear;
+	(void)kLinkStoneOfFlock;
+	(void)kLinkStoneOfIntuition;
+	(void)kLinkStoneOfShock;
+
 	bool drop = isInstanceOf(kInventoryStoneName);
 
 	if (!drop) {
