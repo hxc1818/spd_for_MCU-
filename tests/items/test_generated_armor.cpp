@@ -1,19 +1,21 @@
-// Golden test for the generated armour pieces
-// (src/game/.../items/armor/generated_armor_pieces.generated.h).
+// Golden test for the four tier armour pieces
+// (Leather/Mail/Scale/Plate, now hand-ported in their own headers; the
+// generated umbrella forwards to them).
 //
-// WHAT THIS PINS, for every generated armour piece:
+// WHAT THIS PINS, for every tier armour piece:
 //   * registry resolution by JVM BINARY name -- the exact string a save file
 //     stores.
 //   * tier, DRMin/DRMax at two levels, STRReq and value against
 //     tests/items/armor_golden.txt, produced by the REAL Java armour classes
 //     (tests/items/java/com/goldenitems/GenArmorGolden.java). tier is the whole
-//     point of the generated constructor: `public LeatherArmor() { super(2); }`
-//     must land in Armor's tier field.
+//     point of the constructor: `public LeatherArmor() { super(2); }` must land
+//     in Armor's tier field.
 //   * the Messages name key: name() equals the text stored under the Java key.
 //   * a Bundle round trip: the save key order is Item+Armor's, the registry
 //     restores the class from __className, and the restored object keeps its
 //     tier.
-//   * the generated header's class list equals the golden's.
+//   * the umbrella header still forwards to each of the four headers, and the
+//     golden's class set equals the four hand-ported classes.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -29,6 +31,10 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/LeatherArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/MailArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/PlateArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ScaleArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/generated_armor_pieces.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
@@ -144,41 +150,38 @@ std::vector<Golden> loadGolden() {
     return out;
 }
 
-// The class list straight from the generated header, so "every generated
-// armour piece" is the file's own definition, not a second hand-kept list.
-std::vector<std::string> generatedClassNames() {
-    const std::string path = std::string(SPD_SOURCE_DIR) +
-        "/src/game/com/shatteredpixel/shatteredpixeldungeon/items/armor/"
-        "generated_armor_pieces.generated.h";
-    std::istringstream in(readFile(path));
-    std::vector<std::string> out;
-    std::string line;
-    const std::string prefix = "class ";
-    const std::string marker = " : public Armor {";
-    while (std::getline(in, line)) {
-        if (line.rfind(prefix, 0) != 0) continue;
-        const std::size_t pos = line.find(marker);
-        if (pos == std::string::npos) continue;
-        out.push_back(line.substr(prefix.size(), pos - prefix.size()));
-    }
-    return out;
-}
+// The four hand-ported tier armours. They used to be declared in
+// generated_armor_pieces.generated.h; that header is an umbrella now, so the
+// list is explicit here and armor_golden.txt stays the numeric oracle.
+const char* const kTierArmorNames[] = {"LeatherArmor", "MailArmor",
+                                      "ScaleArmor", "PlateArmor"};
 
 const char* const kArmorPackage =
     "com.shatteredpixel.shatteredpixeldungeon.items.armor.";
+
+std::string umbrellaText() {
+    const std::string path = std::string(SPD_SOURCE_DIR) +
+        "/src/game/com/shatteredpixel/shatteredpixeldungeon/items/armor/"
+        "generated_armor_pieces.generated.h";
+    return readFile(path);
+}
 
 void testGeneratedSetMatchesGolden(const std::vector<Golden>& golden) {
     std::set<std::string> fromGolden;
     for (const Golden& g : golden) fromGolden.insert(g.binary);
 
-    std::set<std::string> fromHeader;
-    for (const std::string& name : generatedClassNames()) {
-        fromHeader.insert(kArmorPackage + name);
+    const std::string umbrella = umbrellaText();
+    std::set<std::string> fromHeaders;
+    for (const char* name : kTierArmorNames) {
+        check(umbrella.find(std::string("items/armor/") + name + ".h") !=
+                  std::string::npos,
+              std::string("umbrella forwards to ") + name + ".h");
+        fromHeaders.insert(std::string(kArmorPackage) + name);
     }
-    checkEq(static_cast<long long>(fromHeader.size()), 4,
-            "generated header declares 4 armour pieces");
-    check(fromGolden == fromHeader,
-          "golden set equals the generated header's class set");
+    checkEq(static_cast<long long>(fromHeaders.size()), 4,
+            "four tier armour pieces are hand-ported");
+    check(fromGolden == fromHeaders,
+          "golden set equals the tier armour class set");
 }
 
 void testOne(const Golden& g) {
@@ -250,12 +253,18 @@ void testOne(const Golden& g) {
 
 int main() {
     // spd_core is a STATIC library: an object file with no referenced symbol
-    // is never linked, and the generated TU holds only static registration
-    // objects. Constructing one generated class pulls the TU into the link so
-    // every SPD_REGISTER_CLASS in it runs.
+    // is never linked, and each armour TU holds only static registration
+    // objects. Constructing one of each pulls every tier armour TU into the
+    // link so every SPD_REGISTER_CLASS in it runs.
     {
-        armor::PlateArmor linkAnchor;
-        (void)linkAnchor;
+        armor::LeatherArmor leather;
+        armor::MailArmor mail;
+        armor::ScaleArmor scale;
+        armor::PlateArmor plate;
+        (void)leather;
+        (void)mail;
+        (void)scale;
+        (void)plate;
     }
 
     const std::vector<Golden> golden = loadGolden();

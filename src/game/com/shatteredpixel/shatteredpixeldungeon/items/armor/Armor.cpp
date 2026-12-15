@@ -12,6 +12,17 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClericArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/DuelistArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/HuntressArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/LeatherArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/MageArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/MailArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/PlateArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/RogueArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ScaleArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/WarriorArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -60,6 +71,44 @@ bool isHero(const actors::Char* ch) {
 	       std::strcmp(ch->javaClassName(), kHeroName) == 0;
 }
 
+// Static-archive linkage anchors (GrippingTrap.cpp's kLinkCripple pattern):
+// every armour piece lives in its own TU whose only global effect is its
+// SPD_REGISTER_CLASS initializer. A static library drops an archive member
+// that no one references, and the registry then refuses the class by name.
+// These never-called thunks supply the missing constructor references; the
+// volatile reads in the Armor constructor stop the optimiser from discarding
+// them ([[maybe_unused]] or a plain (void) is dropped at -O2).
+spd::Ref<LeatherArmor> (*volatile const kLinkLeatherArmor)() = []() {
+	return spd::makeRef<LeatherArmor>();
+};
+spd::Ref<MailArmor> (*volatile const kLinkMailArmor)() = []() {
+	return spd::makeRef<MailArmor>();
+};
+spd::Ref<ScaleArmor> (*volatile const kLinkScaleArmor)() = []() {
+	return spd::makeRef<ScaleArmor>();
+};
+spd::Ref<PlateArmor> (*volatile const kLinkPlateArmor)() = []() {
+	return spd::makeRef<PlateArmor>();
+};
+spd::Ref<WarriorArmor> (*volatile const kLinkWarriorArmor)() = []() {
+	return spd::makeRef<WarriorArmor>();
+};
+spd::Ref<MageArmor> (*volatile const kLinkMageArmor)() = []() {
+	return spd::makeRef<MageArmor>();
+};
+spd::Ref<RogueArmor> (*volatile const kLinkRogueArmor)() = []() {
+	return spd::makeRef<RogueArmor>();
+};
+spd::Ref<HuntressArmor> (*volatile const kLinkHuntressArmor)() = []() {
+	return spd::makeRef<HuntressArmor>();
+};
+spd::Ref<DuelistArmor> (*volatile const kLinkDuelistArmor)() = []() {
+	return spd::makeRef<DuelistArmor>();
+};
+spd::Ref<ClericArmor> (*volatile const kLinkClericArmor)() = []() {
+	return spd::makeRef<ClericArmor>();
+};
+
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -89,6 +138,17 @@ bool Armor::Augment::operator==(const Augment& o) const {
 bool Armor::testingNoArmDefSkill = false;
 
 Armor::Armor(int32_t tier) {
+	// Linker anchors, not calls: see kLinkLeatherArmor.
+	(void)kLinkLeatherArmor;
+	(void)kLinkMailArmor;
+	(void)kLinkScaleArmor;
+	(void)kLinkPlateArmor;
+	(void)kLinkWarriorArmor;
+	(void)kLinkMageArmor;
+	(void)kLinkRogueArmor;
+	(void)kLinkHuntressArmor;
+	(void)kLinkDuelistArmor;
+	(void)kLinkClericArmor;
 	this->tier = tier;
 }
 
