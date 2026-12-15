@@ -18,6 +18,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTerror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfUpgrade.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfAntiMagic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfChallenge.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfDivination.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfDread.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfEnchantment.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfForesight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfMetamorphosis.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfMysticalEnergy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfPassage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfPrismaticImage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfPsionicBlast.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfSirensSong.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -101,6 +113,35 @@ spd::Ref<ScrollOfTransmutation> (*volatile const kLinkScrollOfTransmutation)() =
 	[]() { return spd::makeRef<ScrollOfTransmutation>(); };
 spd::Ref<ScrollOfUpgrade> (*volatile const kLinkScrollOfUpgrade)() =
 	[]() { return spd::makeRef<ScrollOfUpgrade>(); };
+
+// The same anchor for the twelve hand-ported exotic scrolls: nothing in this
+// TU constructs them, yet their SPD_REGISTER_CLASS initializers must run for
+// the save registry (and ExoticScroll's own map-driven lookups) to know them.
+// The volatile reads in reset() keep the thunks.
+spd::Ref<ScrollOfAntiMagic> (*volatile const kLinkScrollOfAntiMagic)() =
+	[]() { return spd::makeRef<ScrollOfAntiMagic>(); };
+spd::Ref<ScrollOfChallenge> (*volatile const kLinkScrollOfChallenge)() =
+	[]() { return spd::makeRef<ScrollOfChallenge>(); };
+spd::Ref<ScrollOfDivination> (*volatile const kLinkScrollOfDivination)() =
+	[]() { return spd::makeRef<ScrollOfDivination>(); };
+spd::Ref<ScrollOfDread> (*volatile const kLinkScrollOfDread)() =
+	[]() { return spd::makeRef<ScrollOfDread>(); };
+spd::Ref<ScrollOfEnchantment> (*volatile const kLinkScrollOfEnchantment)() =
+	[]() { return spd::makeRef<ScrollOfEnchantment>(); };
+spd::Ref<ScrollOfForesight> (*volatile const kLinkScrollOfForesight)() =
+	[]() { return spd::makeRef<ScrollOfForesight>(); };
+spd::Ref<ScrollOfMetamorphosis> (*volatile const kLinkScrollOfMetamorphosis)() =
+	[]() { return spd::makeRef<ScrollOfMetamorphosis>(); };
+spd::Ref<ScrollOfMysticalEnergy> (*volatile const kLinkScrollOfMysticalEnergy)() =
+	[]() { return spd::makeRef<ScrollOfMysticalEnergy>(); };
+spd::Ref<ScrollOfPassage> (*volatile const kLinkScrollOfPassage)() =
+	[]() { return spd::makeRef<ScrollOfPassage>(); };
+spd::Ref<ScrollOfPrismaticImage> (*volatile const kLinkScrollOfPrismaticImage)() =
+	[]() { return spd::makeRef<ScrollOfPrismaticImage>(); };
+spd::Ref<ScrollOfPsionicBlast> (*volatile const kLinkScrollOfPsionicBlast)() =
+	[]() { return spd::makeRef<ScrollOfPsionicBlast>(); };
+spd::Ref<ScrollOfSirensSong> (*volatile const kLinkScrollOfSirensSong)() =
+	[]() { return spd::makeRef<ScrollOfSirensSong>(); };
 
 // Java: Reflection.newInstance(exoToReg.get(getClass())). The mapping itself is
 // always representable; constructing the counterpart is not when it is
@@ -205,6 +246,22 @@ void ExoticScroll::reset() {
 	// The random label/sprite assignment is the unported ItemStatusHandler
 	// seam (see Scroll.h), so rune keeps Scroll's "KAUNAN" and image_ its
 	// base default.
+
+	// Linker anchors, not calls: see kLinkScrollOfAntiMagic. reset() actually
+	// runs (tests call it; every concrete scroll's own reset chain reaches
+	// it), so the volatile reads keep the thunks from being optimised away.
+	(void)kLinkScrollOfAntiMagic;
+	(void)kLinkScrollOfChallenge;
+	(void)kLinkScrollOfDivination;
+	(void)kLinkScrollOfDread;
+	(void)kLinkScrollOfEnchantment;
+	(void)kLinkScrollOfForesight;
+	(void)kLinkScrollOfMetamorphosis;
+	(void)kLinkScrollOfMysticalEnergy;
+	(void)kLinkScrollOfPassage;
+	(void)kLinkScrollOfPrismaticImage;
+	(void)kLinkScrollOfPsionicBlast;
+	(void)kLinkScrollOfSirensSong;
 }
 
 // Java (:109-113).
