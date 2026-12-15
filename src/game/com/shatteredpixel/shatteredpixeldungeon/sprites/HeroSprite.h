@@ -1,0 +1,116 @@
+// SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite
+// (SPN v4.0.3)
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/sprites/
+//   HeroSprite.java (179 lines)
+//
+// WHAT THIS IS: the hero's sprite. It builds the six animation slots plus
+// fly/read from the tier film, links itself to Dungeon.hero, and adds the
+// hero-only behaviour: resting drives `sleeping`, flying swaps in the fly
+// animation on move/idle/jump, read() plays the book animation and reports
+// onOperateComplete, and sprint() rescales the run delay.
+//
+// PORTED: the animation table in updateArmor() (fps, loop flags and frame ids
+// exactly), place()/move()/idle()/jump() delegation, read()'s callback,
+// bloodBurstA() (a no-op by design: content rating), update()'s resting state,
+// sprint(), and the avatar() helpers' frame lookup.
+//
+// REPRESENTATION DECISIONS:
+//   * texture( HeroClass.spritesheet() ) is skipped: Assets/TextureCache are
+//     unported. updateArmor() slices the headless film from
+//     SpritesAMFrames.h, so frame ids and geometry are exact.
+//   * Java's `tiers` static field is a function-local static in tiers(): the
+//     class has a method of the same name and C++ cannot have both.
+//   * NAME DEVIATION: the `read` Animation field is `read_` because Java also
+//     has a read() method.
+//   * Camera.main.panFollow(this, ...) is omitted in place/move/jump: the port
+//     takes a spd::Ref<Visual>, and a sprite has no owning Ref to itself.
+//   * Hero::tier() (armor tier) is unported, so updateArmor() uses tier 0.
+//     HeroDisguise is unported, so avatar(Hero&) cannot read a disguise.
+//   * place()/move()/idle()/jump()/bloodBurstA() SHADOW CharSprite members (in
+//     Java everything is virtual); calls through HeroSprite* behave like
+//     Java, calls through CharSprite* bind the base version.
+//
+// UNPORTED DEPENDENCIES: Assets/TextureCache (textures), HeroDisguise,
+// Camera panning, GameScene check.
+#pragma once
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/TextureFilm.h"
+#include "game/com/watabou/utils/Callback.h"
+#include "game/com/watabou/utils/PointF.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace actors {
+namespace sprites {
+
+class HeroSprite : public CharSprite {
+public:
+	// Java (:38-42).
+	static constexpr int FRAME_WIDTH = 12;
+	static constexpr int FRAME_HEIGHT = 15;
+	static constexpr int RUN_FRAMERATE = 20;
+
+	// Java: public HeroSprite() (:46-58).
+	HeroSprite();
+
+	// Java: public void disguise(HeroClass cls) (:60-63).
+	void disguise(hero::HeroClass cls);
+	// Java: public void updateArmor() (:65-98).
+	void updateArmor();
+
+	// Java: @Override public void place(int p) (:100-104).
+	void place(int p);
+	// Java: @Override public void move(int from, int to) (:106-113).
+	void move(int from, int to);
+	// Java: @Override public void idle() (:115-120).
+	void idle();
+	// Java: @Override public void jump(int, int, float, float, Callback)
+	// (:122-126). The using keeps the 3-arg CharSprite overload visible.
+	using CharSprite::jump;
+	void jump(int from, int to, float height, float duration,
+	          const spd::Ref<watabou::utils::Callback>& callback);
+
+	// Java: public synchronized void read() (:128-138). No locks in the
+	// single-threaded port.
+	void read();
+
+	// Java: @Override public void bloodBurstA(PointF from, int damage)
+	// (:140-149). Intentionally empty: content rating. SHADOW, see the header.
+	void bloodBurstA(const watabou::utils::PointF& from, int damage);
+
+	// Java: @Override public void update() (:151-156).
+	void update() override;
+
+	// Java: public void sprint(float speed) (:158-160).
+	void sprint(float speed);
+
+	// Java: public static TextureFilm tiers() (:162-171).
+	static watabou::noosa::TextureFilm tiers();
+
+	// Java: public static Image avatar(Hero hero) (:173-179) and
+	// avatar(HeroClass cl, int armorTier) (:181-193).
+	static spd::Ref<watabou::noosa::Image> avatar(hero::Hero& hero);
+	static spd::Ref<watabou::noosa::Image> avatar(hero::HeroClass cl, int armorTier);
+
+private:
+	// Java: private Animation fly/read (:44-45). NAME DEVIATION: read_.
+	spd::Ref<Animation> fly;
+	spd::Ref<Animation> read_;
+};
+
+}  // namespace sprites
+}  // namespace actors
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
