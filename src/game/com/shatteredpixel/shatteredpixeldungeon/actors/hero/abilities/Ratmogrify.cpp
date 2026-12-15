@@ -162,6 +162,13 @@ bool TransmogRat::act() {
 	if (timeLeft <= 0) {
 		const spd::Ref<mobs::Mob> orig = getOriginal();
 		original = nullptr;
+		if (orig == nullptr) {
+			// Java NPEs inside GameScene.add(null); refuse explicitly.
+			spd::throwJavaException(
+				"NullPointerException",
+				"TransmogRat::act: original is null (Java NPEs in "
+				"GameScene.add)");
+		}
 		addMob(orig);
 
 		EXP = 0;
