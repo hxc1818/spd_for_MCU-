@@ -78,6 +78,8 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CausticSlime.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Crab.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM100.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM200.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM201.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Gnoll.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Guard.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.cpp"
