@@ -8,6 +8,17 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/Berry.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/Blandfruit.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/ChargrilledMeat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/FrozenCarpaccio.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/MeatPie.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/MysteryMeat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/Pasty.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/PhantomMeat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/SmallRation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/StewedMeat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/SupplyRation.h"
 
 namespace spd {
 namespace game {
@@ -24,10 +35,63 @@ namespace {
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.food.Food";
 
+// Linker anchors for the concrete food classes. spd_core is a STATIC library:
+// a translation unit holding only static registration objects is dropped
+// unless something references it. Each thunk is never called; constructing
+// the class names its constructor (and its vtable), and the volatile reads in
+// Food::Food() stop the optimiser from discarding the reference. Same pattern
+// as ExoticPotion.cpp's kLink* thunks.
+spd::Ref<Berry> (*volatile const kLinkBerry)() = []() {
+	return spd::Ref<Berry>(new Berry());
+};
+spd::Ref<Blandfruit> (*volatile const kLinkBlandfruit)() = []() {
+	return spd::Ref<Blandfruit>(new Blandfruit());
+};
+spd::Ref<ChargrilledMeat> (*volatile const kLinkChargrilledMeat)() = []() {
+	return spd::Ref<ChargrilledMeat>(new ChargrilledMeat());
+};
+spd::Ref<FrozenCarpaccio> (*volatile const kLinkFrozenCarpaccio)() = []() {
+	return spd::Ref<FrozenCarpaccio>(new FrozenCarpaccio());
+};
+spd::Ref<MeatPie> (*volatile const kLinkMeatPie)() = []() {
+	return spd::Ref<MeatPie>(new MeatPie());
+};
+spd::Ref<MysteryMeat> (*volatile const kLinkMysteryMeat)() = []() {
+	return spd::Ref<MysteryMeat>(new MysteryMeat());
+};
+spd::Ref<Pasty> (*volatile const kLinkPasty)() = []() {
+	return spd::Ref<Pasty>(new Pasty());
+};
+spd::Ref<PhantomMeat> (*volatile const kLinkPhantomMeat)() = []() {
+	return spd::Ref<PhantomMeat>(new PhantomMeat());
+};
+spd::Ref<SmallRation> (*volatile const kLinkSmallRation)() = []() {
+	return spd::Ref<SmallRation>(new SmallRation());
+};
+spd::Ref<StewedMeat> (*volatile const kLinkStewedMeat)() = []() {
+	return spd::Ref<StewedMeat>(new StewedMeat());
+};
+spd::Ref<SupplyRation> (*volatile const kLinkSupplyRation)() = []() {
+	return spd::Ref<SupplyRation>(new SupplyRation());
+};
+
 }  // namespace
 
 // Java (:53-60). image is an unported asset id (the Dagger policy).
 Food::Food() {
+	// Keep the concrete food translation units in the link (see kLinkBerry).
+	(void)kLinkBerry;
+	(void)kLinkBlandfruit;
+	(void)kLinkChargrilledMeat;
+	(void)kLinkFrozenCarpaccio;
+	(void)kLinkMeatPie;
+	(void)kLinkMysteryMeat;
+	(void)kLinkPasty;
+	(void)kLinkPhantomMeat;
+	(void)kLinkSmallRation;
+	(void)kLinkStewedMeat;
+	(void)kLinkSupplyRation;
+
 	stackable = true;
 	defaultAction_ = spd::String(AC_EAT);
 	bones = true;
