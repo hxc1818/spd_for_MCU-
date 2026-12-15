@@ -36,6 +36,15 @@ namespace game {
 namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
+
+// duplicate() only names Mob by reference, so forward-declare it in its
+// Java package instead of pulling in actors/mobs/Mob.h.
+namespace actors {
+namespace mobs {
+class Mob;
+}  // namespace mobs
+}  // namespace actors
+
 namespace items {
 namespace armor {
 namespace curses {

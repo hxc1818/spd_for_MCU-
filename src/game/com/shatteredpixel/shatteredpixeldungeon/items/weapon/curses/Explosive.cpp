@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstring>
 
+#include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
@@ -29,6 +30,8 @@ namespace curses {
 
 namespace {
 
+namespace wutils = spd::game::com::watabou::utils;
+
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Explosive";
 const char* const kExplosiveBombName =
@@ -42,7 +45,7 @@ const char* const kMissileWeaponName =
 const char* const DURABILITY = "durability";
 
 // Java dereferences Dungeon.level directly (solid, trueDistance).
-Level& requireLevel(const char* where) {
+levels::Level& requireLevel(const char* where) {
 	if (Dungeon::level == nullptr) {
 		spd::throwJavaException("NullPointerException",
 		                        "%s: Dungeon.level is null", where);
@@ -77,8 +80,6 @@ public:
 // Java (:56-95).
 int Explosive::proc(Weapon& weapon, actors::Char& attacker,
                     actors::Char& defender, int damage) {
-	using wutils = spd::game::com::watabou::utils;
-
 	// Java: if (weapon instanceof MissileWeapon && ...parent != null &&
 	//           parent.enchantment instanceof Explosive)
 	//           durability = ((Explosive) parent.enchantment).durability;
@@ -122,7 +123,7 @@ int Explosive::proc(Weapon& weapon, actors::Char& attacker,
 		(void)messages::Messages::get(messageClass(), "desc_hot");
 		Item::updateQuickslot();
 	} else if (durability <= 0) {
-		Level& level = requireLevel("Explosive::proc");
+		levels::Level& level = requireLevel("Explosive::proc");
 
 		// Java: the explosion position is the closest adjacent free cell to
 		// the defender, which is the attacker's cell when they are adjacent.

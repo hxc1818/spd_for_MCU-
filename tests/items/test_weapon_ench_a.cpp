@@ -94,8 +94,6 @@ const char* const kPoison =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison";
 const char* const kTerror =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror";
-const char* const kVertigo =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo";
 const char* const kBleeding =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding";
 const char* const kGrim =
@@ -457,8 +455,10 @@ void testElastic() {
 	const spd::Ref<EnchTestChar> attacker = spd::makeRef<EnchTestChar>();
 	const spd::Ref<EnchTestChar> defender = spd::makeRef<EnchTestChar>();
 	defender->HP = defender->HT = 100;
-	place(attacker, 1);
-	place(defender, 4);
+	// Row 1, not row 0: Java's Level.insideMap (:1570-1576) excludes the
+	// border rows, so Ballistica cannot path along the top row.
+	place(attacker, 13);
+	place(defender, 16);
 
 	const spd::Ref<weapon::Weapon> w = meleeWeapon(0);
 	const spd::Ref<enchantments::Elastic> elastic =
@@ -469,7 +469,7 @@ void testElastic() {
 	seedRandom(seed);
 	checkInt(elastic->proc(*w, *attacker, *defender, 6), 6,
 	         "elastic returns the damage");
-	checkInt(defender->pos, 6, "elastic knocks the defender back 2 cells");
+	checkInt(defender->pos, 18, "elastic knocks the defender back 2 cells");
 	checkInt(defender->HP, 100, "elastic's open-floor knockback deals no damage");
 
 	// Missile weapons (and SpiritBow) pass closeDoors = false; the predicate
@@ -704,10 +704,12 @@ void testShocking() {
 	     {attacker, defender, neighbour, sameSide}) {
 		ch->HP = ch->HT = 100;
 	}
-	place(attacker, 1);
-	place(defender, 5);
-	place(neighbour, 6);
-	place(sameSide, 7);
+	// Row 1, not row 0: the border row is not passable, so PathFinder's
+	// distance flood from a border cell reaches no neighbour.
+	place(attacker, 13);
+	place(defender, 17);
+	place(neighbour, 18);
+	place(sameSide, 19);
 
 	const spd::Ref<weapon::Weapon> w = meleeWeapon(0);
 	const spd::Ref<enchantments::Shocking> shocking =

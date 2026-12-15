@@ -45,7 +45,7 @@ spd::Ref<actors::buffs::Blindness> (*volatile const kLinkBlindness)() = []() {
 };
 
 // Java dereferences Dungeon.level directly.
-Level& requireLevel(const char* where) {
+levels::Level& requireLevel(const char* where) {
 	if (Dungeon::level == nullptr) {
 		spd::throwJavaException("NullPointerException",
 		                        "%s: Dungeon.level is null", where);
@@ -128,7 +128,7 @@ int Dazzling::proc(Weapon& weapon, actors::Char& attacker,
 		// Java: if (Dungeon.level.heroFOV[attacker.pos] ||
 		//           Dungeon.level.heroFOV[defender.pos])
 		//           Sample.INSTANCE.play(Assets.Sounds.BLAST);
-		Level& level = requireLevel("Dazzling::proc");
+		levels::Level& level = requireLevel("Dazzling::proc");
 		if (boolAt(level.heroFOV, attacker.pos, "Dazzling::proc") ||
 		    boolAt(level.heroFOV, defender.pos, "Dazzling::proc")) {
 			// Audio only: no headless state.

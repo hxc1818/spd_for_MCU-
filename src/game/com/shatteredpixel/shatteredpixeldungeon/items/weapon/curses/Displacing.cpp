@@ -27,7 +27,7 @@ const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Displacing";
 
 // Java dereferences Dungeon.level directly (heroFOV).
-Level& requireLevel(const char* where) {
+levels::Level& requireLevel(const char* where) {
 	if (Dungeon::level == nullptr) {
 		spd::throwJavaException("NullPointerException",
 		                        "%s: Dungeon.level is null", where);
@@ -62,7 +62,7 @@ int Displacing::proc(Weapon& weapon, actors::Char& attacker,
 		if (items::scrolls::ScrollOfTeleportation::teleportChar(defender)) {
 			// Java: if (Dungeon.level.heroFOV[oldpos])
 			//           CellEmitter.get(oldpos).start(Speck..., 0.2f, 3);
-			Level& level = requireLevel("Displacing::proc");
+			levels::Level& level = requireLevel("Displacing::proc");
 			if (boolAt(level.heroFOV, oldpos, "Displacing::proc")) {
 				// Particle VFX only: no headless state.
 			}

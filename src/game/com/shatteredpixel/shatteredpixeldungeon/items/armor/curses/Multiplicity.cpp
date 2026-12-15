@@ -253,9 +253,12 @@ spd::Ref<actors::mobs::Mob> Multiplicity::duplicate(
 	m->HP = m->HT;
 
 	// don't duplicate stuck projectiles / pending damage / downed ghouls
-	m->remove(kPinCushion);
-	m->remove(kKingDamager);
-	m->remove(kGhoulLifeLink);
+	// Mob::remove(Ref<Buff>) hides Char::remove(const char*), so go through
+	// the Char base to keep the name-based (instanceof) overload.
+	actors::Char& clone = *m;
+	clone.remove(kPinCushion);
+	clone.remove(kKingDamager);
+	clone.remove(kGhoulLifeLink);
 
 	// Java: if (m instanceof Thief) ((Thief) m).item = null;
 	// Thief's only subclass is Bandit -- the exact-name rule the other ports

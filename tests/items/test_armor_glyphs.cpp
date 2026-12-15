@@ -525,8 +525,10 @@ void testSwiftnessEnemyNear() {
 	openLevel();
 	const auto owner = spd::makeRef<GlyphTestChar>();
 	const auto enemy = spd::makeRef<GlyphTestChar>();
-	owner->pos = 0;
-	enemy->pos = 1;
+	// Level::buildFlagMaps makes the outer ring impassable, so stay inside it:
+	// on the border the distance flood never leaves the owner's tile.
+	owner->pos = 9;
+	enemy->pos = 10;
 	enemy->alignment = actors::Char::Alignment::ENEMY;
 	actors::Actor::add(enemy);
 
@@ -573,7 +575,7 @@ void testViscosityProc() {
 	const spd::Ref<buffs::Buff> tracker = defender->buff(kTracker);
 	check(tracker != nullptr, "Viscosity attaches its tracker");
 	if (tracker != nullptr) {
-		const auto* const visc =
+		auto* const visc =
 			static_cast<glyphs::Viscosity::ViscosityTracker*>(tracker.get());
 		checkInt(visc->level, 3, "the tracker stores the armor level");
 		check(visc->act(), "the tracker's act returns true");

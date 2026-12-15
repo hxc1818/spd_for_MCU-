@@ -400,14 +400,15 @@ void testExplosiveTrackerAndBomb() {
 	      "Explosive spends at most 10 durability per proc");
 
 	// The bundle is the tracker's public window; desc() reports each
-	// threshold band.
+	// threshold band. Java's bands are > 50 (cool), > 10 (warm), else hot,
+	// so 50 is the warm band's upper edge.
 	{
 		spd::Bundle warm;
-		warm.putInt("durability", 60);
+		warm.putInt("durability", 50);
 		curse->restoreFromBundle(warm);
 		check(curse->desc().contains("warm"),
 		      "desc() reports the warm threshold");
-		checkEq(durabilityOf(*curse), 60, "the tracker round-trips");
+		checkEq(durabilityOf(*curse), 50, "the tracker round-trips");
 	}
 	{
 		spd::Bundle hot;
@@ -436,6 +437,9 @@ void testExplosiveTrackerAndBomb() {
 		spd::Bundle primed;
 		primed.putInt("durability", 0);
 		curse->restoreFromBundle(primed);
+		// Java does `durability += 100` after subtracting the wear, so pin
+		// the wear to 0 to make the re-armed value exactly 100.
+		curse->multiplier = 0.0f;
 
 		const int32_t attackerHp = attacker->HP;
 		const int32_t defenderHp = defender->HP;
