@@ -94,7 +94,7 @@ int32_t CausticSlime::attackProc(Char* enemy, int32_t damage) {
 //   } while (Dungeon.level.solid[pos + ofs] && !Dungeon.level.passable[pos + ofs]);
 //   Dungeon.level.drop( new GooBlob(), pos + ofs ).sprite.drop( pos );
 //
-// C++ SHADOW of the non-virtual Mob::rollToDropLoot() (see the header).
+// C++ override of the virtual Mob::rollToDropLoot() (see the header).
 void CausticSlime::rollToDropLoot() {
 	// Java (:53): Dungeon.hero.lvl. A null hero is Java's NPE; a
 	// heroChar-only stand-in cannot answer Hero-level reads, so only the real

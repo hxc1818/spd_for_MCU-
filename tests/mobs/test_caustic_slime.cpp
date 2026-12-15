@@ -255,12 +255,13 @@ void testLootGuard() {
 	resetWorld();
 	const auto slime = spd::makeRef<mobs::CausticSlime>();
 
-	// The shadow really is CausticSlime's: a pointer-to-member of the
+	// The override really is CausticSlime's: a pointer-to-member of the
 	// inherited Mob::rollToDropLoot would not convert to this type (C++
 	// converts derived-to-base, never base-to-derived), so this line only
-	// compiles when CausticSlime declares the shadow.
-	void (mobs::CausticSlime::*shadow)() = &mobs::CausticSlime::rollToDropLoot;
-	check(shadow != nullptr, "rollToDropLoot is CausticSlime's shadow");
+	// compiles when CausticSlime declares the override.
+	void (mobs::CausticSlime::*overridePtr)() =
+	        &mobs::CausticSlime::rollToDropLoot;
+	check(overridePtr != nullptr, "rollToDropLoot is CausticSlime's override");
 
 	game::Dungeon::hero = spd::makeRef<hero::Hero>();
 	// Java: if (Dungeon.hero.lvl > maxLvl + 2) return;

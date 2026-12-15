@@ -16,10 +16,9 @@
 // exact guard, super call and neighbour draw, then refuses loudly at
 // `new GooBlob()` instead of silently skipping the drop (see the .cpp).
 //
-// DISPATCH NOTE: Mob::rollToDropLoot() is non-virtual in the frozen Mob.h, so
-// the override below is a C++ SHADOW: direct calls on a CausticSlime reach it,
-// but Mob::die()'s internal call cannot. Making Mob::rollToDropLoot virtual is
-// the one shared-header change this port needs; it is reported, not made here.
+// DISPATCH NOTE: Mob::rollToDropLoot() is virtual, so the override below is a
+// real C++ override: both direct calls on a CausticSlime and Mob::die()'s
+// internal call dispatch here.
 #pragma once
 
 #include <cstdint>
@@ -44,10 +43,7 @@ public:
 	int32_t attackProc(Char* enemy, int32_t damage) override;
 
 	// Java: @Override public void rollToDropLoot() (:51-62)
-	//
-	// C++ SHADOW, NOT AN OVERRIDE (Mob.h's rollToDropLoot() is non-virtual);
-	// see the header note.
-	void rollToDropLoot();
+	void rollToDropLoot() override;
 };
 
 }  // namespace mobs

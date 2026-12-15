@@ -308,8 +308,10 @@ public:
 
 	// Java: public void rollToDropLoot() (:1097-1134). The level gate and
 	// the RNG draw are real; the drop, ring, lucky and soul-eater tails
-	// refuse (see Mob.cpp).
-	void rollToDropLoot();
+	// refuse (see Mob.cpp). Virtual like lootChance() and createLoot(): a
+	// subclass (CausticSlime, Thief, ...) overrides it and die() dispatches
+	// polymorphically.
+	virtual void rollToDropLoot();
 
 	// Java: protected Object loot = null; (:1136). One Java slot holding one
 	// of three runtime forms; -fno-rtti cannot inspect an Object, so the port
