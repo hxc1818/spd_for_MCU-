@@ -47,6 +47,18 @@ const char* const kMysteryMeat =
 const char* const kVaultLevel =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel";
 
+// Chill is named here only as a string (Buff::prolong takes the dotted name)
+// and through the compile-time Chill::DURATION, so this TU would otherwise
+// reference no out-of-line Chill symbol. A static library then drops
+// Chill.cpp.obj and its SPD_REGISTER_CLASS initializer never runs, which is
+// the ClassNotFoundException the prolong in detach() would throw. This
+// never-called thunk supplies the missing reference: constructing a Chill
+// names Chill::Chill(). The volatile read in detach() stops the optimiser
+// from discarding it -- GrippingTrap's kLinkCripple pattern.
+spd::Ref<Chill> (*volatile const kLinkChill)() = []() {
+	return spd::makeRef<Chill>();
+};
+
 // Java dereferences Dungeon.level directly (NPE when null). Keep that loud.
 levels::Level& requireLevel(const char* where) {
 	if (!Dungeon::level) {
@@ -188,6 +200,9 @@ void Frost::detach() {
 	if (flagAt(level.water, target->pos, "Frost::detach(water)")) {
 		Buff::prolong<Chill>(requireCharRef(*target, "Frost::detach"),
 		                     kChill, Chill::DURATION / 2.0f);
+		// Linker anchor, not a call: see kLinkChill. The volatile load is
+		// what keeps Chill.cpp.obj (and its registration) in the link.
+		(void)kLinkChill;
 	}
 }
 

@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Fire.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Chill.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -128,6 +129,26 @@ const spd::Class* fireClass() {
 	}
 	return cls;
 }
+
+// Fire is named here only as a string (findClass) and through the Class* that
+// Blob::seed/volumeAt take, so this TU would otherwise reference no
+// out-of-line Fire symbol. A static library then drops Fire.cpp.obj and its
+// SPD_REGISTER_CLASS initializer never runs, which is exactly the
+// IllegalStateException fireClass() throws ("Fire is not registered"). This
+// never-called thunk supplies the missing reference: constructing a Fire
+// names Fire::Fire() and its vtable. The volatile read in act() stops the
+// optimiser from discarding it -- GrippingTrap's kLinkCripple pattern.
+spd::Ref<actors::blobs::Fire> (*volatile const kLinkFire)() = []() {
+	return spd::makeRef<actors::blobs::Fire>();
+};
+
+// Barrier has the same shape below: Buff::affect takes its dotted name and
+// the result is only used through virtual calls (shielding/incShield), so no
+// out-of-line Barrier symbol would be referenced and Barrier.cpp.obj could be
+// dropped. Constructing one in a never-called thunk keeps its registration.
+spd::Ref<Barrier> (*volatile const kLinkBarrier)() = []() {
+	return spd::makeRef<Barrier>();
+};
 
 // Java (:125-146): the hero-inventory burn. The scan is ported; the burn
 // itself is the guarded tail below.
@@ -276,6 +297,9 @@ bool Burning::act() {
 		const spd::Ref<blobs::Blob> gas =
 			blobs::Blob::seed(target->pos, 4, fireClass());
 		Actor::add(gas);
+		// Linker anchor, not a call: see kLinkFire. The volatile load is
+		// what keeps Fire.cpp.obj (and its registration) in the link.
+		(void)kLinkFire;
 		if (scenes::GameScene::scene != nullptr) {
 			spd::throwJavaException(
 				"UnsupportedOperationException",
@@ -337,6 +361,8 @@ void Burning::reignite(Char& ch, float duration) {
 						shieldGain,
 						shieldCap - barrier->shielding()));
 				}
+				// Linker anchor, not a call: see kLinkBarrier.
+				(void)kLinkBarrier;
 			}
 		}
 	}
