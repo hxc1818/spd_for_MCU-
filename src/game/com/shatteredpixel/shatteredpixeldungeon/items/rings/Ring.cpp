@@ -11,6 +11,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfAccuracy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfArcana.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfElements.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfEnergy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfEvasion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfForce.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfFuror.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfHaste.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfMight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfSharpshooting.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfTenacity.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfWealth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -23,6 +35,25 @@ namespace items {
 namespace rings {
 
 using items::unportedMethod;
+
+// Static-archive linkage anchors defined by the twelve hand-ported ring
+// translation units (one per ring). Ring::Ring() references each of them, so
+// the linker cannot drop a ring's object file -- and with it that ring's
+// SPD_REGISTER_CLASS initialisers -- from the static library. Each anchor is a
+// never-called thunk whose lambda constructs the ring, so the ring's
+// constructor (and vtable) is named in the same TU.
+extern spd::Ref<RingOfAccuracy> (*volatile const kLinkRingOfAccuracy)();
+extern spd::Ref<RingOfArcana> (*volatile const kLinkRingOfArcana)();
+extern spd::Ref<RingOfElements> (*volatile const kLinkRingOfElements)();
+extern spd::Ref<RingOfEnergy> (*volatile const kLinkRingOfEnergy)();
+extern spd::Ref<RingOfEvasion> (*volatile const kLinkRingOfEvasion)();
+extern spd::Ref<RingOfForce> (*volatile const kLinkRingOfForce)();
+extern spd::Ref<RingOfFuror> (*volatile const kLinkRingOfFuror)();
+extern spd::Ref<RingOfHaste> (*volatile const kLinkRingOfHaste)();
+extern spd::Ref<RingOfMight> (*volatile const kLinkRingOfMight)();
+extern spd::Ref<RingOfSharpshooting> (*volatile const kLinkRingOfSharpshooting)();
+extern spd::Ref<RingOfTenacity> (*volatile const kLinkRingOfTenacity)();
+extern spd::Ref<RingOfWealth> (*volatile const kLinkRingOfWealth)();
 
 namespace {
 
@@ -52,6 +83,22 @@ std::set<std::string>& knownClasses() {
 }  // namespace
 
 Ring::Ring() {
+	// Static-archive linkage anchors (see the extern block above): a read of
+	// each volatile pointer keeps the optimiser from discarding the reference,
+	// so every RingOf*.cpp object file is linked in.
+	(void)kLinkRingOfAccuracy;
+	(void)kLinkRingOfArcana;
+	(void)kLinkRingOfElements;
+	(void)kLinkRingOfEnergy;
+	(void)kLinkRingOfEvasion;
+	(void)kLinkRingOfForce;
+	(void)kLinkRingOfFuror;
+	(void)kLinkRingOfHaste;
+	(void)kLinkRingOfMight;
+	(void)kLinkRingOfSharpshooting;
+	(void)kLinkRingOfTenacity;
+	(void)kLinkRingOfWealth;
+
 	// Java (:101-104): super(); reset();
 	reset();
 }

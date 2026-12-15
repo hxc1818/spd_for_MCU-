@@ -18,7 +18,9 @@
 //   * a Bundle round trip: Item's keys plus Ring's `levels_to_ID`, in order,
 //     and the registry restores the class from __className.
 //   * the Ring base's own arithmetic (value, soloBonus, the buff() seam).
-//   * the generated header's top-level class list equals the golden's.
+//   * every ring in the golden is declared by the umbrella header (all
+//     twelve rings are hand-ported now, the golden pins the eight that were
+//     generated when it was produced).
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -180,23 +182,25 @@ std::vector<Golden> loadGolden() {
     return out;
 }
 
-// The top-level class list straight from the generated header (nested buff
-// classes derive from Ring::RingBuff and are checked through the golden's
-// buffclass field instead).
-std::vector<std::string> generatedClassNames() {
+// The ring list from the umbrella header: each hand-ported ring is one quoted
+// include of the form
+//   #include "game/.../items/rings/RingOf<Name>.h"
+// (nested buff classes are checked through the golden's buffclass field).
+std::vector<std::string> umbrellaRingNames() {
     const std::string path = std::string(SPD_SOURCE_DIR) +
         "/src/game/com/shatteredpixel/shatteredpixeldungeon/items/rings/"
         "generated_rings.generated.h";
     std::istringstream in(readFile(path));
     std::vector<std::string> out;
     std::string line;
-    const std::string prefix = "class ";
-    const std::string marker = " : public Ring {";
+    const std::string prefix =
+        "#include \"game/com/shatteredpixel/shatteredpixeldungeon/items/rings/"
+        "RingOf";
     while (std::getline(in, line)) {
         if (line.rfind(prefix, 0) != 0) continue;
-        const std::size_t pos = line.find(marker);
-        if (pos == std::string::npos) continue;
-        out.push_back(line.substr(prefix.size(), pos - prefix.size()));
+        const std::size_t end = line.find(".h\"", prefix.size());
+        if (end == std::string::npos) continue;
+        out.push_back(line.substr(prefix.size(), end - prefix.size()));
     }
     return out;
 }
@@ -209,13 +213,17 @@ void testGeneratedSetMatchesGolden(const std::vector<Golden>& golden) {
     for (const Golden& g : golden) fromGolden.insert(g.binary);
 
     std::set<std::string> fromHeader;
-    for (const std::string& name : generatedClassNames()) {
+    for (const std::string& name : umbrellaRingNames()) {
         fromHeader.insert(kRingPackage + name);
     }
-    checkEq(static_cast<long long>(fromHeader.size()), 8,
-            "generated header declares 8 rings");
-    check(fromGolden == fromHeader,
-          "golden set equals the generated header's class set");
+    checkEq(static_cast<long long>(fromHeader.size()), 12,
+            "umbrella header includes 12 rings");
+    bool goldenCovered = true;
+    for (const std::string& name : fromGolden) {
+        if (fromHeader.count(name) == 0) goldenCovered = false;
+    }
+    check(goldenCovered,
+          "every golden ring is declared by the umbrella header");
 }
 
 void testRingBase() {
