@@ -807,7 +807,10 @@ void CavesBossLevel::eliminatePylon() {
 	for (const spd::Ref<actors::mobs::Mob>& m : mobs) {
 		if (isNamed(m.get(), kDM300Name)) {
 			static_cast<actors::mobs::DM300&>(*m).loseSupercharge();
-			PylonEnergy::energySourceSprite = m->sprite;
+			// Java reads the sprite FIELD; Mob::sprite() hides it, so the
+			// field is read base-qualified (the DM300.cpp pattern).
+			PylonEnergy::energySourceSprite =
+				static_cast<actors::Char&>(*m).sprite;
 		} else if (isNamed(m.get(), kPylonName)) {
 			pylonsRemaining++;
 		}

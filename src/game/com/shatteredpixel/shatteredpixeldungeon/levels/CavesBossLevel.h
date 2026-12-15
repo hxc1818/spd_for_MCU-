@@ -151,7 +151,8 @@ public:
 	void restoreFromBundle(spd::Bundle& bundle) override;
 
 	// Java: @Override public Actor addRespawner() (:216-219) -- returns null.
-	spd::Ref<actors::Actor> addRespawner() override;
+	// C++ SHADOW of Level::addRespawner() (non-virtual).
+	spd::Ref<actors::Actor> addRespawner();
 
 	// Java: @Override public int randomRespawnCell(Char ch) (:237-254).
 	int randomRespawnCell(actors::Char* ch) override;

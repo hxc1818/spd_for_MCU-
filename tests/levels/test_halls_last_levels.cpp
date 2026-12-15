@@ -256,9 +256,13 @@ void testLastBuild() {
 
 	check(level->map[0] == levels::Terrain::CHASM,
 	      "LastLevel starts as CHASM (Arrays.fill)");
-	check(level->map[static_cast<size_t>((64 - 1) * 16 + 8)] ==
-	          levels::Terrain::WALL,
-	      "LastLevel bottom row is WALL");
+	// Java paints the bottom row WALL first (LastLevel.java build :127), then
+	// fills the entrance room over it (:152, rows height-ROOM_TOP+2..height),
+	// so the bottom row ends up floor (decorated or not).
+	const int32_t bottom = level->map[static_cast<size_t>((64 - 1) * 16 + 8)];
+	check(bottom == levels::Terrain::EMPTY ||
+	          bottom == levels::Terrain::EMPTY_DECO,
+	      "LastLevel bottom row is entrance-room floor");
 	check(level->map[static_cast<size_t>(10 * 16 + 8)] ==
 	          levels::Terrain::EMPTY,
 	      "LastLevel central corridor is EMPTY");

@@ -143,7 +143,7 @@ public:
 
 TestHeroChar* g_hero = nullptr;
 
-TestHeroChar* heroProvider() { return g_hero; }
+actors::Char* heroProvider() { return g_hero; }
 
 int g_observes = 0;
 
@@ -509,7 +509,16 @@ void testSummoningPositions() {
 	const spd::Ref<mobs::Mob> king = level->getKing();
 	check(king != nullptr, "seal produced a king for the summoning test");
 
-	if (king != nullptr) {
+	// -fno-rtti: the dotted Java name is the port's class identity, so check
+	// it before downcasting the Mob to DwarfKing.
+	mobs::DwarfKing* dk = nullptr;
+	if (king != nullptr &&
+	    std::strcmp(king->javaClassName(), kDwarfKingName) == 0) {
+		dk = static_cast<mobs::DwarfKing*>(king.get());
+	}
+	check(dk != nullptr, "the king is a DwarfKing");
+
+	if (dk != nullptr) {
 		// Three pedestals are busy, so the fourth is the only choice.
 		for (int i = 0; i < 3; i++) {
 			const spd::Ref<mobs::DwarfKing::Summoning> s =
@@ -523,7 +532,7 @@ void testSummoningPositions() {
 		checkEq(level->getSummoningPos(),
 		        levels::CityBossLevel::pedestals[3],
 		        "getSummoningPos skips busy pedestals");
-		checkEq(king->summoningPos(), levels::CityBossLevel::pedestals[3],
+		checkEq(dk->summoningPos(), levels::CityBossLevel::pedestals[3],
 		        "DwarfKing's arena seam agrees with the level");
 
 		const spd::Ref<mobs::DwarfKing::Summoning> last =
@@ -535,7 +544,7 @@ void testSummoningPositions() {
 
 		checkEq(level->getSummoningPos(), -1,
 		        "no pedestal left -> getSummoningPos is -1");
-		checkEq(king->summoningPos(), -1,
+		checkEq(dk->summoningPos(), -1,
 		        "DwarfKing's seam also reports -1");
 
 		// buffs(kSummoning) is what both implementations iterate.

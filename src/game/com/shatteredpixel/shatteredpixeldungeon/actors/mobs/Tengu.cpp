@@ -732,7 +732,9 @@ void Tengu::jump() {
 
 		// Java: if (level.heroFOV[pos]) CellEmitter...; sprite.move(pos,
 		// newPos); -- VFX only.
-		if (sprite != nullptr) {
+		// Mob::sprite() (Java's method) hides Char's `sprite` field, so the
+		// field is read through a base-qualified name, like Mob::spriteField.
+		if (Char::sprite != nullptr) {
 			unportedMethod("Tengu::jump()",
 			               "TenguSprite::move and CellEmitter "
 			               "(Tengu.java:318-324)");

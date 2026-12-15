@@ -40,8 +40,8 @@ const char* const kBarrier =
 spd::Ref<Waterskin> (*volatile const kLinkWaterskin)() = []() {
 	return spd::makeRef<Waterskin>();
 };
-spd::Ref<buffs::Barrier> (*volatile const kLinkBarrier)() = []() {
-	return spd::makeRef<buffs::Barrier>();
+spd::Ref<actors::buffs::Barrier> (*volatile const kLinkBarrier)() = []() {
+	return spd::makeRef<actors::buffs::Barrier>();
 };
 
 // Dungeon.level for direct dereferences: Java NPEs on null, the port refuses
@@ -146,9 +146,9 @@ bool Dewdrop::consumeDew(int32_t quantity, actors::hero::Hero* hero,
 			hero->HT * 0.2f *
 			hero->pointsInTalent(actors::hero::Talent::SHIELDING_DEW));
 		int curShield = 0;
-		const spd::Ref<buffs::Buff> barrier = hero->buff(kBarrier);
+		const spd::Ref<actors::buffs::Buff> barrier = hero->buff(kBarrier);
 		if (barrier != nullptr) {
-			curShield = static_cast<buffs::Barrier*>(barrier.get())
+			curShield = static_cast<actors::buffs::Barrier*>(barrier.get())
 			                ->shielding();
 		}
 		shield = spd::Math::min(shield, maxShield - curShield);
@@ -162,8 +162,8 @@ bool Dewdrop::consumeDew(int32_t quantity, actors::hero::Hero* hero,
 		// hero.sprite.showStatusWithIcon(...) -- sprite layer.
 
 		if (shield > 0) {
-			buffs::Buff::affect<buffs::Barrier>(hero->shared_from_this(),
-			                                   kBarrier)
+			actors::buffs::Buff::affect<actors::buffs::Barrier>(
+				hero->shared_from_this(), kBarrier)
 				->incShield(shield);
 			// hero.sprite.showStatusWithIcon(...) -- sprite layer.
 		}

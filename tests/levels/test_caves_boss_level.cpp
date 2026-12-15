@@ -332,11 +332,18 @@ void testCreateAndGeometry() {
 	          levels::features::LevelTransition::Type::REGULAR_EXIT) !=
 	          nullptr,
 	      "the exit transition exists");
-	check(level->transitions.get(0)->width() == 5 &&
-	          level->transitions.get(0)->height() == 3,
+	// Java adds the entrance transition in buildEntrance() before the exit, so
+	// the exit is looked up by type rather than by list position.
+	const spd::Ref<levels::features::LevelTransition> exitTransition =
+		level->getTransition(
+			levels::features::LevelTransition::Type::REGULAR_EXIT);
+	check(exitTransition != nullptr && exitTransition->left == 14 &&
+	          exitTransition->top == 0 && exitTransition->right == 18 &&
+	          exitTransition->bottom == 2 && exitTransition->width() == 5 &&
+	          exitTransition->height() == 3,
 	      "the exit transition covers (14,0)-(18,2)");
 
-	checkEq(level->map[0], levels->Terrain::WALL,
+	checkEq(level->map[0], levels::Terrain::WALL,
 	        "the outer border stays a wall");
 
 	// The build returns true only when every socket is reachable from the

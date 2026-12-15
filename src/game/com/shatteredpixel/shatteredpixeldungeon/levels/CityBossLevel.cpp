@@ -39,6 +39,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using painters::Painter;
 using spd::game::com::watabou::utils::Point;
 using spd::game::com::watabou::utils::Random;
 using spd::game::com::watabou::utils::Rect;
@@ -294,20 +295,23 @@ bool CityBossLevel::build() {
 	Painter::fill(*this, arena, 5, Terrain::CUSTOM_DECO_EMPTY);
 	Painter::fill(*this, arena, 6, Terrain::CUSTOM_DECO);
 
-	c = arena.center();
-	Painter::set(*this, c.x - 3, c.y, Terrain::STATUE);
-	Painter::set(*this, c.x - 4, c.y, Terrain::STATUE);
-	Painter::set(*this, c.x + 3, c.y, Terrain::STATUE);
-	Painter::set(*this, c.x + 4, c.y, Terrain::STATUE);
+	// A fresh const instead of `c = arena.center()`: Point's user-declared copy
+	// constructor makes the implicit copy assignment deprecated.
+	const Point arenaCenter = arena.center();
+	Painter::set(*this, arenaCenter.x - 3, arenaCenter.y, Terrain::STATUE);
+	Painter::set(*this, arenaCenter.x - 4, arenaCenter.y, Terrain::STATUE);
+	Painter::set(*this, arenaCenter.x + 3, arenaCenter.y, Terrain::STATUE);
+	Painter::set(*this, arenaCenter.x + 4, arenaCenter.y, Terrain::STATUE);
 
 	Painter::set(*this, pedestals[0], Terrain::PEDESTAL);
 	Painter::set(*this, pedestals[1], Terrain::PEDESTAL);
 	Painter::set(*this, pedestals[2], Terrain::PEDESTAL);
 	Painter::set(*this, pedestals[3], Terrain::PEDESTAL);
 
-	Painter::fill(*this, c.x, c.y + 2, 1, 4, Terrain::CUSTOM_DECO_EMPTY);
+	Painter::fill(*this, arenaCenter.x, arenaCenter.y + 2, 1, 4,
+	              Terrain::CUSTOM_DECO_EMPTY);
 
-	Painter::set(*this, c.x, arena.top, Terrain::LOCKED_DOOR);
+	Painter::set(*this, arenaCenter.x, arena.top, Terrain::LOCKED_DOOR);
 
 	// exit hallway
 	const Rect& end = endRect();

@@ -220,6 +220,11 @@ rooms::Room::Door& addDoor(rooms::Room& room,
 	return *door;
 }
 
+// Dungeon::heroChar() refuses when Dungeon.hero is set but no provider is
+// installed. seal()/unseal() reach the hero through Buff::affect/detach, so the
+// save/restore test installs this for the duration of the hero fixture.
+actors::Char* dungeonHeroChar() { return spdn::Dungeon::hero.get(); }
+
 // ---------------------------------------------------------------------------
 // 1. Level identity and inherited text
 // ---------------------------------------------------------------------------
@@ -303,6 +308,13 @@ void testRoomCountsAndBuilder() {
 // ---------------------------------------------------------------------------
 
 void testInitRoomsAndLayout() {
+	// The FigureEightBuilder creates its connecting rooms through
+	// ConnectionRoom::createRoom(), whose chance table is indexed by
+	// Dungeon.depth (and has no row 0, exactly like Java). This is the Goo
+	// boss floor, depth 5, so pin it for the duration of the test.
+	const int32_t oldDepth = spdn::Dungeon::depth;
+	spdn::Dungeon::depth = 5;
+
 	Random::resetGenerators();
 	Random::pushGenerator(0x1005);
 
@@ -347,6 +359,8 @@ void testInitRoomsAndLayout() {
 	      "the Goo arena is the landmark and ends up connected");
 
 	Random::popGenerator();
+
+	spdn::Dungeon::depth = oldDepth;
 }
 
 // ---------------------------------------------------------------------------
@@ -397,10 +411,16 @@ template <class Arena>
 void testGooArena(const char* javaName, bool canPlaceWaterExpected) {
 	const spd::Ref<PaintLevel> level = makeLevel(24, 24);
 	const spd::Ref<PlainRoom> neighbour = spd::makeRef<PlainRoom>();
+	const spd::Ref<PlainRoom> neighbour2 = spd::makeRef<PlainRoom>();
 
 	Arena room;
 	room.set(2, 2, 14, 14);
 	addDoor(room, neighbour, 2, 8);
+	// A second door gives PerimeterRoom::fillPerimiterPaths() two points to
+	// connect. With a single door it draws nothing (exactly like Java), which
+	// would make the EMPTY_SP check below fail for the two arenas whose only
+	// EMPTY_SP comes from the perimeter path.
+	addDoor(room, neighbour2, 14, 8);
 
 	check(std::strcmp(room.javaClassName(), javaName) == 0,
 	      std::string("arena identity: ") + javaName);
@@ -588,6 +608,7 @@ void testSealUnseal() {
 	const bool oldQualified = spdn::Statistics::qualifiedForBossChallengeBadge;
 	spdn::Dungeon::level = level;
 	spdn::Dungeon::hero = spd::makeRef<hero::Hero>();
+	spdn::Dungeon::setHeroCharProvider(&dungeonHeroChar);
 	spdn::Statistics::qualifiedForBossChallengeBadge = false;
 	level->map[static_cast<size_t>(entranceCell)] =
 		levels::Terrain::ENTRANCE;
@@ -620,6 +641,7 @@ void testSealUnseal() {
 
 	spdn::Dungeon::level = oldLevel;
 	spdn::Dungeon::hero = oldHero;
+	spdn::Dungeon::setHeroCharProvider(nullptr);
 	spdn::Statistics::qualifiedForBossChallengeBadge = oldQualified;
 }
 

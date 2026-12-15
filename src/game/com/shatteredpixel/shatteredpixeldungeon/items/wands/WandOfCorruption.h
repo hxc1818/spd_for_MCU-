@@ -122,6 +122,7 @@ public:
 	void staffFx() override;
 
 	// -fno-rtti seams (see Item.h).
+	const char* javaClassName() const override;
 	static const messages::MessageClass* staticMessageClass();
 	const messages::MessageClass* messageClass() const override;
 	bool isInstanceOf(const char* javaClassName) const override;

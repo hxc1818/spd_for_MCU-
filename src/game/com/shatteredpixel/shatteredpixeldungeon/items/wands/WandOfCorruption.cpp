@@ -40,6 +40,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Vulnerable.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Weakness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Random.h"
 
