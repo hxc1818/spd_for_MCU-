@@ -1,7 +1,8 @@
-// Golden test for the generated wands
-// (src/game/.../items/wands/generated_wands.generated.h).
+// Golden test for the wand family
+// (src/game/.../items/wands/generated_wands.generated.h is now an umbrella
+// over the hand-ported headers; the four wands below were the generated set).
 //
-// WHAT THIS PINS, for every generated wand:
+// WHAT THIS PINS, for every wand:
 //   * registry resolution by JVM BINARY name -- the exact string a save file
 //     stores.
 //   * max/current charges and the collision-properties bitmask from the Java
@@ -15,7 +16,7 @@
 //   * the Wand base's charge arithmetic (gainCharge, updateLevel), value(),
 //     the ZAP default action and the nested Wand$PlaceHolder ('$' name,
 //     isSimilar against a Wand but not another Item).
-//   * the generated header's class list equals the golden's.
+//   * the hand-ported class list equals the golden's.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -174,24 +175,12 @@ std::vector<Golden> loadGolden() {
     return out;
 }
 
-// The class list straight from the generated header, so "every generated
-// wand" is the file's own definition, not a second hand-kept list.
-std::vector<std::string> generatedClassNames() {
-    const std::string path = std::string(SPD_SOURCE_DIR) +
-        "/src/game/com/shatteredpixel/shatteredpixeldungeon/items/wands/"
-        "generated_wands.generated.h";
-    std::istringstream in(readFile(path));
-    std::vector<std::string> out;
-    std::string line;
-    const std::string prefix = "class ";
-    while (std::getline(in, line)) {
-        if (line.rfind(prefix, 0) != 0) continue;
-        std::size_t pos = line.find(" : public Wand {");
-        if (pos == std::string::npos) pos = line.find(" : public DamageWand {");
-        if (pos == std::string::npos) continue;
-        out.push_back(line.substr(prefix.size(), pos - prefix.size()));
-    }
-    return out;
+// The four wands that made up the generated family before this wave. They are
+// hand-ported now (the generated header is an umbrella), so the list is kept
+// here and must equal the golden's exactly.
+std::vector<std::string> portedClassNames() {
+    return {"WandOfCorrosion", "WandOfDisintegration", "WandOfFrost",
+            "WandOfPrismaticLight"};
 }
 
 const char* const kWandPackage =
@@ -202,13 +191,13 @@ void testGeneratedSetMatchesGolden(const std::vector<Golden>& golden) {
     for (const Golden& g : golden) fromGolden.insert(g.binary);
 
     std::set<std::string> fromHeader;
-    for (const std::string& name : generatedClassNames()) {
+    for (const std::string& name : portedClassNames()) {
         fromHeader.insert(kWandPackage + name);
     }
     checkEq(static_cast<long long>(fromHeader.size()), 4,
-            "generated header declares 4 wands");
+            "the ported wand list declares 4 wands");
     check(fromGolden == fromHeader,
-          "golden set equals the generated header's class set");
+          "golden set equals the ported wand class set");
 }
 
 void testWandBase() {
@@ -352,12 +341,18 @@ void testOne(const Golden& g) {
 
 int main() {
     // spd_core is a STATIC library: an object file with no referenced symbol
-    // is never linked, and the generated TU holds only static registration
-    // objects. Constructing one generated class pulls the TU into the link so
-    // every SPD_REGISTER_CLASS in it runs.
+    // is never linked, and each wand TU holds only static registration
+    // objects. Constructing every wand pulls each TU into the link so every
+    // SPD_REGISTER_CLASS runs (newInstance below would otherwise return null).
     {
-        wands::WandOfFrost linkAnchor;
-        (void)linkAnchor;
+        wands::WandOfCorrosion corrosionAnchor;
+        wands::WandOfDisintegration disintegrationAnchor;
+        wands::WandOfFrost frostAnchor;
+        wands::WandOfPrismaticLight prismaticAnchor;
+        (void)corrosionAnchor;
+        (void)disintegrationAnchor;
+        (void)frostAnchor;
+        (void)prismaticAnchor;
     }
 
     testWandBase();
