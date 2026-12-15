@@ -150,6 +150,8 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CausticSlime
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Crab
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM100
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM200
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM201
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Guard
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat
@@ -1078,16 +1080,6 @@ const bool kRegistered_0237 = spd::registerClassWithFactory(
 const bool kRegistered_0238 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalWisp",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalWisp"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM200 (DM200.java:38)
-const bool kRegistered_0240 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM200",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM200"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM201 (DM201.java:35)
-const bool kRegistered_0241 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM201",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM201"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM300 (DM300.java:79)
 const bool kRegistered_0242 = spd::registerClassWithFactory(
