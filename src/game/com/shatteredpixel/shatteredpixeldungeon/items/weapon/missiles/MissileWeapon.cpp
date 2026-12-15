@@ -13,6 +13,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Bolas.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/FishingSpear.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ForceCube.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/HeavyBoomerang.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Javelin.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Kunai.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Shuriken.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingClub.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingHammer.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingSpear.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Tomahawk.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Trident.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Random.h"
@@ -81,6 +93,51 @@ const char* simpleName(const char* javaName) {
 	return simple;
 }
 
+// Static-archive linkage anchors for the hand-ported missile weapons. The
+// game references them only by their dotted registry names (Generator.cpp's
+// item tables, saves), so without a real symbol reference the linker drops
+// their translation units and SPD_REGISTER_CLASS never runs -- the
+// ClassNotFoundException the registry lookup throws. The volatile read in the
+// constructor below keeps these thunks (GrippingTrap.cpp's kLinkCripple
+// pattern). The nested CircleBack/ShurikenInstantTracker registrations live
+// in the same TUs as their outer classes, so they are covered too.
+spd::Ref<Bolas> (*volatile const kLinkBolas)() = []() {
+	return spd::makeRef<Bolas>();
+};
+spd::Ref<FishingSpear> (*volatile const kLinkFishingSpear)() = []() {
+	return spd::makeRef<FishingSpear>();
+};
+spd::Ref<ForceCube> (*volatile const kLinkForceCube)() = []() {
+	return spd::makeRef<ForceCube>();
+};
+spd::Ref<HeavyBoomerang> (*volatile const kLinkHeavyBoomerang)() = []() {
+	return spd::makeRef<HeavyBoomerang>();
+};
+spd::Ref<Javelin> (*volatile const kLinkJavelin)() = []() {
+	return spd::makeRef<Javelin>();
+};
+spd::Ref<Kunai> (*volatile const kLinkKunai)() = []() {
+	return spd::makeRef<Kunai>();
+};
+spd::Ref<Shuriken> (*volatile const kLinkShuriken)() = []() {
+	return spd::makeRef<Shuriken>();
+};
+spd::Ref<ThrowingClub> (*volatile const kLinkThrowingClub)() = []() {
+	return spd::makeRef<ThrowingClub>();
+};
+spd::Ref<ThrowingHammer> (*volatile const kLinkThrowingHammer)() = []() {
+	return spd::makeRef<ThrowingHammer>();
+};
+spd::Ref<ThrowingSpear> (*volatile const kLinkThrowingSpear)() = []() {
+	return spd::makeRef<ThrowingSpear>();
+};
+spd::Ref<Tomahawk> (*volatile const kLinkTomahawk)() = []() {
+	return spd::makeRef<Tomahawk>();
+};
+spd::Ref<Trident> (*volatile const kLinkTrident)() = []() {
+	return spd::makeRef<Trident>();
+};
+
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -106,6 +163,22 @@ MissileWeapon::MissileWeapon() {
 	// Java (:78): new SecureRandom().nextLong(). The port's game RNG stands in
 	// for SecureRandom (the only RNG layer this build has).
 	setID = watabou::utils::Random::Long();
+
+	// Linker anchors, not calls: see the kLink* thunks above. The volatile
+	// loads are what keep each missile TU (and its registrations) in a static
+	// archive link.
+	(void)kLinkBolas;
+	(void)kLinkFishingSpear;
+	(void)kLinkForceCube;
+	(void)kLinkHeavyBoomerang;
+	(void)kLinkJavelin;
+	(void)kLinkKunai;
+	(void)kLinkShuriken;
+	(void)kLinkThrowingClub;
+	(void)kLinkThrowingHammer;
+	(void)kLinkThrowingSpear;
+	(void)kLinkTomahawk;
+	(void)kLinkTrident;
 }
 
 // Java (:96-98).

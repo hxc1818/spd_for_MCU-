@@ -1,19 +1,22 @@
-// Test for the generated missiles
+// Test for the missile umbrella header
 // (src/game/.../items/weapon/missiles/generated_missiles.generated.h).
 //
-// WHAT THIS PINS, for every generated missile:
+// The header used to declare generated stub classes. All missile weapons are
+// now hand-ported, so it is a clean umbrella that forwards to the real
+// headers. WHAT THIS PINS:
+//   * the umbrella's include list equals the full hand-ported missile set (a
+//     newly ported missile that is not listed here fails the test);
 //   * registry resolution by JVM BINARY name -- the exact string a save file
 //     stores -- plus newInstance(), javaClassName(), the isInstanceOf chain
-//     MissileWeapon -> Weapon -> Item and the Messages chain name.
-//   * the instance data the generator maps: tier and hitSoundPitch (public in
-//     the ported bases) against the Java sources' initializer blocks.
-//   * the generated formulas: Bolas's min(int)/max(int), ThrowingClub's and
+//     MissileWeapon -> Weapon -> Item and the Messages chain name, for every
+//     missile;
+//   * the instance data: tier and hitSoundPitch (public in the ported bases)
+//     against the Java sources' initializer blocks;
+//   * the formulas: Bolas's min(int)/max(int), ThrowingClub's and
 //     ThrowingHammer's max(int), and the literal pickupDelay() override
-//     (0 for the two clubs, Item's default otherwise).
+//     (0 for the two clubs, Item's default otherwise);
 //   * a Bundle round trip on Javelin: MissileWeapon's key order is unchanged
-//     by the generated classes and the registry restores the class.
-//   * the generated header's class list equals the expected set: a newly
-//     generated missile that is not listed here fails the test.
+//     and the registry restores the class.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -79,21 +82,29 @@ std::string readFile(const std::string& path) {
     return ss.str();
 }
 
-// The class list straight from the generated header.
-std::vector<std::string> generatedClassNames() {
+// The missile include list straight from the umbrella header: every
+// `#include ".../missiles/X.h"` except MissileWeapon itself.
+std::vector<std::string> umbrellaMissileNames() {
     const std::string path = std::string(SPD_SOURCE_DIR) +
         "/src/game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/"
         "missiles/generated_missiles.generated.h";
     std::istringstream in(readFile(path));
     std::vector<std::string> out;
     std::string line;
-    const std::string prefix = "class ";
-    const std::string marker = " : public MissileWeapon {";
+    const std::string marker = "/missiles/";
     while (std::getline(in, line)) {
-        if (line.rfind(prefix, 0) != 0) continue;
-        const std::size_t pos = line.find(marker);
-        if (pos == std::string::npos) continue;
-        out.push_back(line.substr(prefix.size(), pos - prefix.size()));
+        if (line.rfind("#include \"", 0) != 0) continue;
+        const std::size_t at = line.find(marker);
+        if (at == std::string::npos) continue;
+        const std::size_t begin = at + marker.size();
+        const std::size_t end = line.find('"', begin);
+        if (end == std::string::npos) continue;
+        std::string name = line.substr(begin, end - begin);
+        if (name.size() > 2 && name.compare(name.size() - 2, 2, ".h") == 0) {
+            name.resize(name.size() - 2);
+        }
+        if (name == "MissileWeapon") continue;
+        out.push_back(name);
     }
     return out;
 }
@@ -104,28 +115,34 @@ struct Expected {
     float pitch;
 };
 
-// Java sources: Bolas (:32-39), FishingSpear (:31-37), Javelin (:29-35),
+// Java sources: Bolas (:32-39), FishingSpear (:31-37), ForceCube (:45-52),
+// HeavyBoomerang (:38-46), Javelin (:29-35), Kunai (:34-41), Shuriken (:33-40),
 // ThrowingClub (:29-37), ThrowingHammer (:29-37), ThrowingSpear (:29-35),
-// Trident (:29-35).
+// Tomahawk (:36-43), Trident (:29-35).
 const Expected kExpected[] = {
     {"Bolas", 3, 1.0f},
     {"FishingSpear", 2, 1.1f},
+    {"ForceCube", 5, 1.0f},
+    {"HeavyBoomerang", 4, 1.0f},
     {"Javelin", 4, 1.0f},
+    {"Kunai", 3, 1.1f},
+    {"Shuriken", 2, 1.2f},
     {"ThrowingClub", 2, 1.1f},
     {"ThrowingHammer", 5, 0.8f},
     {"ThrowingSpear", 3, 1.0f},
+    {"Tomahawk", 4, 0.9f},
     {"Trident", 5, 0.9f},
 };
 
 void testHeaderSet() {
-    const std::vector<std::string> fromHeader = generatedClassNames();
+    const std::vector<std::string> fromHeader = umbrellaMissileNames();
     std::set<std::string> header(fromHeader.begin(), fromHeader.end());
     std::set<std::string> expected;
     for (const Expected& e : kExpected) expected.insert(e.name);
-    checkEq(static_cast<long long>(header.size()), 7,
-            "generated header declares 7 missiles");
+    checkEq(static_cast<long long>(header.size()), 12,
+            "umbrella header forwards to 12 missiles");
     check(header == expected,
-          "generated header's class set equals the expected set");
+          "umbrella header's missile set equals the expected set");
 }
 
 void testOne(const Expected& e) {
@@ -161,6 +178,7 @@ void testFormulas() {
             spd::makeRef<missiles::Bolas>();
         checkEq(p->min(0), 4, "Bolas: min(0) = 2*(tier-1)");
         checkEq(p->max(0), 9, "Bolas: max(0) = 3*tier");
+        checkEq(p->max(3), 15, "Bolas: max(3) = 3*tier + (tier-1)*lvl");
     }
     {
         const spd::Ref<missiles::MissileWeapon> p =
@@ -173,6 +191,7 @@ void testFormulas() {
         const spd::Ref<missiles::MissileWeapon> p =
             spd::makeRef<missiles::ThrowingHammer>();
         checkEq(p->max(0), 20, "ThrowingHammer: max(0) = 4*tier");
+        checkEq(p->max(2), 30, "ThrowingHammer: max(2) = 4*tier + tier*lvl");
         checkFloat(p->pickupDelay(), 0.0f, "ThrowingHammer: instant pickup");
     }
     {
@@ -207,9 +226,9 @@ void testBundleRoundTrip() {
 
 int main() {
     // spd_core is a STATIC library: an object file with no referenced symbol
-    // is never linked, and the generated TU holds only static registration
-    // objects. Constructing one generated class pulls the TU into the link so
-    // every SPD_REGISTER_CLASS in it runs.
+    // is never linked. MissileWeapon's constructor carries the kLink* anchors
+    // that pull every missile TU in, so constructing one missile is enough to
+    // run every SPD_REGISTER_CLASS in this family.
     {
         missiles::Javelin linkAnchor;
         (void)linkAnchor;
