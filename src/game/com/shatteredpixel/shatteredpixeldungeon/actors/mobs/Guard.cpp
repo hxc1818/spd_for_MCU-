@@ -37,6 +37,17 @@ const char* const CHAINSUSED = "chainsused";
 const char* const kCripple =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple";
 
+// Cripple is named here only as a string (Buff::prolong takes the dotted
+// name), so this TU would otherwise reference no out-of-line Cripple symbol.
+// A static library then drops Cripple.cpp.obj and its SPD_REGISTER_CLASS
+// initializer never runs, which is exactly the ClassNotFoundException the
+// registry lookup throws. This never-called thunk supplies the missing
+// reference: constructing a Cripple names Cripple::Cripple(). The volatile
+// read in pullEnemy() stops the optimiser from discarding it.
+spd::Ref<buffs::Cripple> (*volatile const kLinkCripple)() = []() {
+	return spd::makeRef<buffs::Cripple>();
+};
+
 // Registered by hand, so the generated registry drops its stub. The literal
 // must be spelled here (not through kName): tools/gen_class_registry.py
 // recognises registrations by their string literal.
@@ -195,6 +206,10 @@ void Guard::pullEnemy(Char* enemy, int pullPos) {
 	}
 	const spd::Ref<Char> enemyRef = enemy->shared_from_this();
 	buffs::Buff::prolong<buffs::Cripple>(enemyRef, kCripple, 4.0f);
+
+	// Linker anchor, not a call: see kLinkCripple. The volatile load is what
+	// keeps Cripple.cpp.obj (and its registration) in the link.
+	(void)kLinkCripple;
 
 	// Java: if (enemy == Dungeon.hero) { (:128)
 	//           Dungeon.hero.interrupt();
