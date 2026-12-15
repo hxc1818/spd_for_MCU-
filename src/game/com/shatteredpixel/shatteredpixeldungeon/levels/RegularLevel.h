@@ -57,6 +57,10 @@ public:
 	// Java: @Override protected boolean build() (:105-123)
 	bool build() override;
 
+	// SEAM: `level instanceof RegularLevel` (RockfallTrap.java:65). See
+	// Level::asRegularLevel().
+	RegularLevel* asRegularLevel() override { return this; }
+
 	// Java: public ArrayList<Room> rooms() (:721-723)
 	RoomList rooms() const;
 
