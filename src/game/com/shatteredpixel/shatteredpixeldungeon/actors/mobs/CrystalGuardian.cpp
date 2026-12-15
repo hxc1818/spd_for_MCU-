@@ -7,7 +7,6 @@
 #include <cstring>
 #include <limits>
 #include <string>
-#include <vector>
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"

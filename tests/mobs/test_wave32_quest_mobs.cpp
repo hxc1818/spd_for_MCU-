@@ -535,8 +535,10 @@ void testCrystalWisp() {
 	checkEq(gotDmg, expectedDmg, "CrystalWisp damageRoll is 5-10");
 
 	watabou::Random::pushGenerator(seed);
-	const int32_t expectedDr =
-		wisp->Char::drRoll() + watabou::Random::NormalIntRange(0, 5);
+	// Sequence the two draws explicitly: C++ does not order the operands of
+	// `+`, while the port (like Java) rolls the base DR first.
+	const int32_t baseDr = wisp->Char::drRoll();
+	const int32_t expectedDr = baseDr + watabou::Random::NormalIntRange(0, 5);
 	watabou::Random::popGenerator();
 	watabou::Random::pushGenerator(seed);
 	const int32_t gotDr = wisp->drRoll();
@@ -766,6 +768,18 @@ void testGnollExile() {
 	exile->state = exile->WANDERING;
 	exile->beckon(57);
 	checkEq(exile->target, 57, "an aggroed exile is beckoned normally");
+
+	// The +1 reach: two tiles away through open space, but not through a wall.
+	const auto level = openLevel();
+	exile->pos = 40;
+	const auto foe = spd::makeRef<TestEnemy>();
+	foe->pos = 42;
+	check(exile->canAttack(foe.get()),
+	      "GnollExile reaches two tiles through open space");
+	level->map[41] = levels::Terrain::WALL;
+	level->buildFlagMaps();
+	check(!exile->canAttack(foe.get()),
+	      "a wall blocks the exile's extended reach");
 }
 
 void testGnollGuard() {
@@ -785,7 +799,6 @@ void testGnollGuard() {
 	checkEq(guard->attackSkill(nullptr), 20, "GnollGuard attackSkill");
 
 	const auto level = openLevel();
-	(void)level;
 	guard->pos = 40;
 	const auto enemy = spd::makeRef<TestEnemy>();
 	enemy->pos = 60;
@@ -807,6 +820,16 @@ void testGnollGuard() {
 	const int32_t gotMelee = guard->damageRoll();
 	watabou::Random::popGenerator();
 	checkEq(gotMelee, expectedMelee, "GnollGuard melee damage is 6-12");
+
+	// The spear reaches two tiles in a straight open line only.
+	guard->pos = 40;
+	enemy->pos = 42;
+	check(guard->canAttack(enemy.get()),
+	      "GnollGuard spears two tiles through open space");
+	level->map[41] = levels::Terrain::WALL;
+	level->buildFlagMaps();
+	check(!guard->canAttack(enemy.get()),
+	      "a wall blocks the guard's spear");
 }
 
 void testGnollSapper() {

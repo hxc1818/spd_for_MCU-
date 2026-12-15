@@ -259,6 +259,11 @@ bool GnollSapper::Hunting::act(bool enemyInFOV, bool justAlerted) {
 			"(GnollSapper.java:169)");
 	}
 
+	// Java: getPartner() instanceof Mob && ((Mob) getPartner()).alignment
+	//         != alignment.
+	// -fno-rtti cannot test `instanceof Mob`; asChar() rejects the non-Char
+	// actors (buffs), and every linkPartner() caller in the tree links a Mob,
+	// so reading Char::alignment is exact for every representable partner.
 	const spd::Ref<Actor> partnerActor = self.getPartner();
 	if (partnerActor && partnerActor->asChar() != nullptr &&
 	    partnerActor->asChar()->alignment != self.alignment) {

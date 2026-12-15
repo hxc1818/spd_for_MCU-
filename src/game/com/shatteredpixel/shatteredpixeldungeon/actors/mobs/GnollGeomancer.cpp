@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <limits>
 #include <vector>
 
 #include "compat/Bundle.h"
@@ -16,7 +15,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollGuard.h"
@@ -518,8 +516,10 @@ void GnollGeomancer::carveRockAndDash() {
 	                             mechanics::Ballistica::STOP_TARGET);
 
 	std::vector<int32_t> cells;
-	for (int32_t i = 0; i < path.dist; i++) {
-		cells.push_back(path.path.get(i));
+	// Java: new ArrayList<>(path.subPath(0, path.dist)) -- subPath's end is
+	// inclusive, so the collision cell itself is part of the carve.
+	for (const int32_t cell : path.subPath(0, path.dist)) {
+		cells.push_back(cell);
 	}
 	const std::vector<int32_t> spread1 = spreadDiamondAOE(cells);
 	cells.insert(cells.end(), spread1.begin(), spread1.end());
