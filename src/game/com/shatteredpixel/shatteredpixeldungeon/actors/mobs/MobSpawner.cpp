@@ -25,8 +25,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Eye.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Ghoul.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Gnoll.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollExile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Golem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Guard.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/HermitCrab.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Monk.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Necromancer.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.h"
@@ -137,11 +139,17 @@ spd::Ref<Ghoul> (*volatile const kLinkGhoul)() = []() {
 spd::Ref<Gnoll> (*volatile const kLinkGnoll)() = []() {
 	return spd::makeRef<Gnoll>();
 };
+spd::Ref<GnollExile> (*volatile const kLinkGnollExile)() = []() {
+	return spd::makeRef<GnollExile>();
+};
 spd::Ref<Golem> (*volatile const kLinkGolem)() = []() {
 	return spd::makeRef<Golem>();
 };
 spd::Ref<Guard> (*volatile const kLinkGuard)() = []() {
 	return spd::makeRef<Guard>();
+};
+spd::Ref<HermitCrab> (*volatile const kLinkHermitCrab)() = []() {
+	return spd::makeRef<HermitCrab>();
 };
 spd::Ref<Monk> (*volatile const kLinkMonk)() = []() {
 	return spd::makeRef<Monk>();
@@ -284,8 +292,10 @@ spd::ArrayList<const spd::Class*> MobSpawner::getMobRotation(int depth) {
 	(void)kLinkEye;
 	(void)kLinkGhoul;
 	(void)kLinkGnoll;
+	(void)kLinkGnollExile;
 	(void)kLinkGolem;
 	(void)kLinkGuard;
+	(void)kLinkHermitCrab;
 	(void)kLinkMonk;
 	(void)kLinkNecromancer;
 	(void)kLinkRat;

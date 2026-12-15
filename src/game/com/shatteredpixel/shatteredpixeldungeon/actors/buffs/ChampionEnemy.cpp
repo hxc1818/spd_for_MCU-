@@ -664,6 +664,9 @@ const messages::MessageClass* ChampionEnemy::Growing::messageClass() const {
 
 namespace {
 
+const bool kRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy",
+	ChampionEnemy);
 const bool kBlazingRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
 	"ChampionEnemy$Blazing",

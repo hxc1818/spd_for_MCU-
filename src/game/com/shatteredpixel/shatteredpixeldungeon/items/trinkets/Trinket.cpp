@@ -65,6 +65,14 @@ int Trinket::energyVal() {
 	return 5;
 }
 
+// Java keeps Item's buffedLvl() (:383-393): it only differs from level()
+// when the hero has the Degrade debuff. Degrade is not ported, so the
+// reachable branch is exactly level(); calling Item::buffedLvl() would abort
+// loudly as soon as a Hero exists.
+int Trinket::buffedLvl() {
+	return level();
+}
+
 // Java (:75-79).
 void Trinket::restoreFromBundle(spd::Bundle& bundle) {
 	Item::restoreFromBundle(bundle);

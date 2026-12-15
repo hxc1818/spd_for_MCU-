@@ -98,7 +98,14 @@ const char* MirrorImage::MirrorInvis::javaClassName() const {
 }
 
 bool MirrorImage::MirrorInvis::isInstanceOf(const char* javaClassName) const {
+	// Own name first, then the base chain. Buff::isInstanceOf deliberately
+	// stops at Buff (Buff.cpp: no ported query asks above it); MirrorInvis's
+	// Java ancestry is MirrorInvis -> Invisibility -> FlavourBuff -> Buff ->
+	// Actor -> Object, so the two root links are answered here too, with the
+	// names the message chain already pins.
 	return std::strcmp(javaClassName, kMirrorInvis) == 0 ||
+	       std::strcmp(javaClassName, kActorClass.name) == 0 ||
+	       std::strcmp(javaClassName, kObjectClass.name) == 0 ||
 	       buffs::Invisibility::isInstanceOf(javaClassName);
 }
 

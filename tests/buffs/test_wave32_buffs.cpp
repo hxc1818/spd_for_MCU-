@@ -238,6 +238,7 @@ void resetWorld() {
 	actors::Actor::clear();
 	Dungeon::level = nullptr;
 	Dungeon::hero = nullptr;
+	Dungeon::setHeroCharProvider(nullptr);
 	Dungeon::depth = 0;
 	Dungeon::branch = 0;
 	Dungeon::challenges = 0;
@@ -274,6 +275,28 @@ std::shared_ptr<hero_ns::Hero> makeHero(int x, int y) {
 	hero->pos = cell10(x, y);
 	return hero;
 }
+
+// Dungeon.hero is a Ref<Hero>, but some Char code (isImmune -> glyphLevel)
+// only sees the hero through Dungeon::heroChar(). Installing a hero therefore
+// also installs the Char-level provider, and HeroScope clears BOTH on exit so
+// a later test never sees a stale hero (resetWorld() clears them too).
+actors::Char* providedHeroChar() {
+	return Dungeon::hero.get();
+}
+
+class HeroScope {
+public:
+	explicit HeroScope(const std::shared_ptr<hero_ns::Hero>& hero) {
+		Dungeon::hero = hero;
+		Dungeon::setHeroCharProvider(&providedHeroChar);
+	}
+	~HeroScope() {
+		Dungeon::setHeroCharProvider(nullptr);
+		Dungeon::hero = nullptr;
+	}
+	HeroScope(const HeroScope&) = delete;
+	HeroScope& operator=(const HeroScope&) = delete;
+};
 
 // A Char whose JVM name the test chooses: the AscensionChallenge modifier
 // table is keyed on exact names, so this pins its entries without needing the
@@ -400,7 +423,7 @@ void testAscensionChallenge() {
 	checkNear(buffs::AscensionChallenge::statModifier(*named), 1.0f,
 	          "without a hero the stat modifier is 1");
 
-	Dungeon::hero = makeHero(4, 4);
+	HeroScope heroScope(makeHero(4, 4));
 	checkNear(buffs::AscensionChallenge::statModifier(*named), 1.0f,
 	          "a hero without the challenge gives 1");
 
@@ -500,7 +523,7 @@ void testAscensionChallenge() {
 void testBerserk() {
 	resetWorld();
 	Dungeon::level = makeOpenLevel();
-	Dungeon::hero = makeHero(5, 5);
+	HeroScope heroScope(makeHero(5, 5));
 	Dungeon::hero->HP = 100;
 	Dungeon::hero->HT = 100;
 
@@ -627,7 +650,7 @@ void testChampionEnemy() {
 
 	// rollForChampion: with the challenge on and no champions left to place,
 	// exactly one champion is attached.
-	Dungeon::hero = makeHero(4, 4);
+	HeroScope heroScope(makeHero(4, 4));
 	Dungeon::depth = 10;
 	Dungeon::challenges = game::Challenges::CHAMPION_ENEMIES;
 	Dungeon::mobsToChampion = 0.0f;
@@ -650,13 +673,14 @@ void testChampionEnemy() {
 void testCombo() {
 	resetWorld();
 	Dungeon::level = makeOpenLevel();
-	Dungeon::hero = makeHero(5, 5);
+	HeroScope heroScope(makeHero(5, 5));
 
 	const auto c = std::make_shared<buffs::Combo>();
 	check(c->attachTo(*Dungeon::hero), "Combo attaches");
 	check(c->type == buffs::Buff::buffType::POSITIVE, "Combo is POSITIVE");
 	checkInt(c->icon(), ui::BuffIndicator::COMBO, "Combo uses the COMBO icon");
-	checkInt(c->indicatorColor(), 0x444444, "the action tint is 0x444444");
+	checkInt(c->indicatorColor(), 0xDFDFDF,
+	         "with no move yet the action tint is Java's 0xDFDFDF");
 	check(!c->actionName().isEmpty(), "actionName has text");
 
 	checkInt(buffs::Combo::comboReq(buffs::Combo::ComboMove::CLOBBER), 2,
@@ -791,10 +815,14 @@ void testHeroDisguise() {
 void testMomentum() {
 	resetWorld();
 	Dungeon::level = makeOpenLevel();
-	Dungeon::hero = makeHero(5, 5);
+	HeroScope heroScope(makeHero(5, 5));
 
+	// The buff rides a plain Char: Hero::speed() refuses while a Momentum is
+	// attached (Momentum and HeroSprite are not ported), and gainStack() asks
+	// the target for its speed. Dungeon.hero stays installed for heroTalent().
+	const auto ch = makeChar(5, 5, 100, 100);
 	const auto m = std::make_shared<buffs::Momentum>();
-	check(m->attachTo(*Dungeon::hero), "Momentum attaches");
+	check(m->attachTo(*ch), "Momentum attaches");
 	check(m->type == buffs::Buff::buffType::POSITIVE,
 	      "Momentum is POSITIVE");
 	checkInt(m->actPriority(), actors::Actor::HERO_PRIO + 1,
@@ -836,7 +864,7 @@ void testMomentum() {
 void testMonkEnergy() {
 	resetWorld();
 	Dungeon::level = makeOpenLevel();
-	Dungeon::hero = makeHero(5, 5);
+	HeroScope heroScope(makeHero(5, 5));
 
 	const auto me = std::make_shared<buffs::MonkEnergy>();
 	check(me->attachTo(*Dungeon::hero), "MonkEnergy attaches");
@@ -961,7 +989,7 @@ void testMonkEnergy() {
 void testPreparation() {
 	resetWorld();
 	Dungeon::level = makeOpenLevel();
-	Dungeon::hero = makeHero(5, 5);
+	HeroScope heroScope(makeHero(5, 5));
 
 	const auto p = std::make_shared<buffs::Preparation>();
 	check(p->attachTo(*Dungeon::hero), "Preparation attaches");
@@ -1007,7 +1035,7 @@ void testPreparation() {
 void testPrismaticGuard() {
 	resetWorld();
 	Dungeon::level = makeOpenLevel();
-	Dungeon::hero = makeHero(5, 5);
+	HeroScope heroScope(makeHero(5, 5));
 	Dungeon::hero->lvl = 1;
 
 	const auto g = std::make_shared<buffs::PrismaticGuard>();
@@ -1045,7 +1073,7 @@ void testPrismaticGuard() {
 void testRevealedArea() {
 	resetWorld();
 	Dungeon::level = makeOpenLevel();
-	Dungeon::hero = makeHero(5, 5);
+	HeroScope heroScope(makeHero(5, 5));
 
 	const auto r = std::make_shared<buffs::RevealedArea>();
 	check(r->attachTo(*Dungeon::hero), "RevealedArea attaches");
@@ -1086,7 +1114,7 @@ void testRevealedArea() {
 void testSnipersMark() {
 	resetWorld();
 	Dungeon::level = makeOpenLevel();
-	Dungeon::hero = makeHero(5, 5);
+	HeroScope heroScope(makeHero(5, 5));
 
 	const auto s = std::make_shared<buffs::SnipersMark>();
 	check(s->attachTo(*Dungeon::hero), "SnipersMark attaches");
@@ -1114,7 +1142,7 @@ void testSuperNovaTracker() {
 	Dungeon::level = makeOpenLevel();
 	Dungeon::depth = 5;
 	Dungeon::branch = 2;
-	Dungeon::hero = makeHero(5, 5);
+	HeroScope heroScope(makeHero(5, 5));
 
 	const auto n = std::make_shared<buffs::SuperNovaTracker>();
 	check(n->attachTo(*Dungeon::hero), "SuperNovaTracker attaches");

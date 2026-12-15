@@ -555,7 +555,10 @@ void testCrystalWisp() {
 	check(passable[49] == 0, "CrystalWisp leaves empty tiles unpassable");
 
 	const auto enemy = spd::makeRef<TestEnemy>();
-	enemy->pos = 44;
+	// 43 is (7,4): still inside the map. insideMap() excludes the border row
+	// and column, so a target on 44 (the right border of a 9-wide level) would
+	// stop Ballistica early.
+	enemy->pos = 43;
 	actors::Actor::add(enemy);
 	check(wisp->canAttack(enemy.get()),
 	      "CrystalWisp can magic-bolt along an open line");
@@ -651,6 +654,9 @@ void testEbonyMimic() {
 	mimic->alignment = actors::Char::Alignment::ENEMY;
 	check(mimic->stealthy(), "EbonyMimic stays stealthy when hostile");
 
+	// A hostile Mimic rolls the random 1+level .. 2+2*level range; a disguised
+	// one rolls the deterministic 2+2*level. Compare like with like.
+	plain->alignment = actors::Char::Alignment::ENEMY;
 	const int64_t seed = 0x1b0b;
 	watabou::Random::pushGenerator(seed);
 	const int32_t expected = plain->damageRoll();
@@ -712,7 +718,10 @@ void testFungalSentry() {
 	(void)level;
 	sentry->pos = 40;
 	const auto enemy = spd::makeRef<TestEnemy>();
-	enemy->pos = 44;
+	// 43 is (7,4): still inside the map. insideMap() excludes the border row
+	// and column, so a target on 44 (the right border of a 9-wide level) would
+	// stop Ballistica early.
+	enemy->pos = 43;
 	actors::Actor::add(enemy);
 	check(sentry->canAttack(enemy.get()),
 	      "FungalSentry can magic-bolt along an open line");
@@ -776,7 +785,11 @@ void testGnollExile() {
 	foe->pos = 42;
 	check(exile->canAttack(foe.get()),
 	      "GnollExile reaches two tiles through open space");
+	// The distance map is 8-connected, so all three two-step intermediates
+	// between 42 and 40 (32, 41 and 50) must be walls to block the reach.
+	level->map[32] = levels::Terrain::WALL;
 	level->map[41] = levels::Terrain::WALL;
+	level->map[50] = levels::Terrain::WALL;
 	level->buildFlagMaps();
 	check(!exile->canAttack(foe.get()),
 	      "a wall blocks the exile's extended reach");

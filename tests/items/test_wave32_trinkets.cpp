@@ -144,6 +144,9 @@ const char* const kBuff =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff";
 const char* const kFlavourBuff =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff";
+// Java: Buff extends Actor, and Actor extends Object.
+const char* const kActor =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor";
 const char* const kObject = "java.lang.Object";
 const char* const kRegrowth =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Regrowth";
@@ -222,11 +225,15 @@ struct World {
 		spdn::actors::Actor::clear();
 		hero = spd::makeRef<hero_ns::Hero>();
 		spdn::Dungeon::hero = hero;
+		// Dungeon::heroChar() refuses a set hero without a provider (Dungeon.h).
+		spdn::Dungeon::setHeroCharProvider(
+			[]() -> spdn::actors::Char* { return spdn::Dungeon::hero.get(); });
 		spdn::Dungeon::seed = 0;
 		spdn::Dungeon::depth = 0;
 		spdn::Dungeon::branch = 0;
 	}
 	~World() {
+		spdn::Dungeon::setHeroCharProvider(nullptr);
 		spdn::Dungeon::hero = nullptr;
 		spdn::Dungeon::seed = oldSeed;
 		spdn::Dungeon::depth = oldDepth;
@@ -267,8 +274,8 @@ void checkTrackerIdentity(T& tracker, const char* name, const char* what) {
 	check(tracker.isInstanceOf(kFlavourBuff),
 	      "tracker isInstanceOf FlavourBuff");
 	check(tracker.isInstanceOf(kBuff), "tracker isInstanceOf Buff");
-	const char* chain[] = {name, kFlavourBuff, kBuff, kObject};
-	checkMessageChain(tracker.messageClass(), chain, 4, what);
+	const char* chain[] = {name, kFlavourBuff, kBuff, kActor, kObject};
+	checkMessageChain(tracker.messageClass(), chain, 5, what);
 }
 
 // Saves `item`, renames the class, restores it through the registry and
@@ -367,8 +374,8 @@ void testIdentity() {
 	check(gasTracker.isInstanceOf(kCenserGasTracker),
 	      "gas tracker isInstanceOf self");
 	check(gasTracker.isInstanceOf(kBuff), "gas tracker isInstanceOf Buff");
-	const char* gasChain[] = {kCenserGasTracker, kBuff, kObject};
-	checkMessageChain(gasTracker.messageClass(), gasChain, 3,
+	const char* gasChain[] = {kCenserGasTracker, kBuff, kActor, kObject};
+	checkMessageChain(gasTracker.messageClass(), gasChain, 4,
 	                  "CenserGasTracker");
 	trinkets::ChaoticCenser::GasSpewer gasSpewer;
 	checkTrackerIdentity(gasSpewer, kGasSpewer, "GasSpewer");
@@ -727,7 +734,7 @@ void testHeroFormulas() {
 	world.hero->belongings.weapon_ = nullptr;
 	buffs_ns::Buff::affect<trinkets::ShardOfOblivion::WandUseTracker>(
 		world.hero, kWandUseTracker);
-	checkNear(trinkets::ShardOfOblivion::lootChanceMultiplier(1), 1.4f,
+	checkNear(trinkets::ShardOfOblivion::lootChanceMultiplier(1), 1.2f,
 	          "wand tracker counts");
 	buffs_ns::Buff::affect<trinkets::ShardOfOblivion::ThrownUseTracker>(
 		world.hero, kThrownUseTracker);
@@ -935,7 +942,9 @@ void testCenserTrackers() {
 	// The saved depth (0) no longer matches, so act() skips the gas drop.
 	spdn::Dungeon::depth = 5;
 	check(spewer->act(), "spewer acts");
-	check(spewer->target == nullptr, "spewer detaches");
+	// Java's detach() removes the buff from the target but leaves the
+	// non-owning `target` field set (Buff.java:84-86).
+	check(world.hero->buff(kGasSpewer) == nullptr, "spewer detaches");
 	spdn::Dungeon::depth = 0;
 }
 

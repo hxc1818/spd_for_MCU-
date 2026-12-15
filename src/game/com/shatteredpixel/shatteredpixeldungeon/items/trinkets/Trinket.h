@@ -70,6 +70,12 @@ public:
 	// Java (:71-73).
 	int energyVal() override;
 
+	// Java keeps Item's buffedLvl() (:383-393), whose only difference from
+	// level() is the Degrade reduction. Degrade is not ported, so the
+	// reachable branch is level(); Item::buffedLvl() is a loud stub for the
+	// unported branch and would abort once a Hero exists.
+	int buffedLvl() override;
+
 	// Java (:75-79).
 	void restoreFromBundle(spd::Bundle& bundle) override;
 

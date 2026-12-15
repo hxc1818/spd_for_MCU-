@@ -415,7 +415,14 @@ const char* SacrificialFire::Marked::javaClassName() const {
 }
 
 bool SacrificialFire::Marked::isInstanceOf(const char* javaClassName) const {
+	// Own name first, then the base chain. Buff::isInstanceOf deliberately
+	// stops at Buff (Buff.cpp: no ported query asks above it); Marked's Java
+	// ancestry is Marked -> FlavourBuff -> Buff -> Actor -> Object, so the
+	// two root links are answered here too, with the names the message chain
+	// already pins.
 	return std::strcmp(javaClassName, kMarkedName) == 0 ||
+	       std::strcmp(javaClassName, kActorClass.name) == 0 ||
+	       std::strcmp(javaClassName, kObjectClass.name) == 0 ||
 	       buffs::FlavourBuff::isInstanceOf(javaClassName);
 }
 
