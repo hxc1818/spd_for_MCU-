@@ -93,6 +93,18 @@ void checkStr(const char* got, const char* want, const char* what) {
 	}
 }
 
+// Store/restore one nested Bundlable directly (no registry needed) and check
+// that the restored object still names its own class.
+template <class T>
+void checkBundleRoundTrip(const char* name, const char* what) {
+	T original;
+	spd::Bundle bundle;
+	original.storeInBundle(bundle);
+	T restored;
+	restored.restoreFromBundle(bundle);
+	checkStr(restored.javaClassName(), name, what);
+}
+
 // ---------------------------------------------------------------------------
 // 1. Construction and identity.
 // ---------------------------------------------------------------------------
@@ -401,6 +413,52 @@ void testNestedBuffBehaviour() {
 	spells::HolyLance::LanceCooldown lanceCd;
 	checkEq(lanceCd.icon(), 7, "LanceCooldown icon is TIME");
 
+	// Every nested Bundlable survives a direct store/restore of its own keys.
+	checkBundleRoundTrip<spells::AuraOfProtection::AuraBuff>(
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		"AuraOfProtection$AuraBuff",
+		"AuraBuff Bundle round trip");
+	checkBundleRoundTrip<spells::DivineIntervention::DivineShield>(
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		"DivineIntervention$DivineShield",
+		"DivineShield Bundle round trip");
+	checkBundleRoundTrip<spells::DivineSense::DivineSenseTracker>(
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		"DivineSense$DivineSenseTracker",
+		"DivineSenseTracker Bundle round trip");
+	checkBundleRoundTrip<spells::GuidingLight::GuidingLightPriestCooldown>(
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		"GuidingLight$GuidingLightPriestCooldown",
+		"GuidingLightPriestCooldown Bundle round trip");
+	checkBundleRoundTrip<spells::GuidingLight::Illuminated>(
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		"GuidingLight$Illuminated",
+		"Illuminated Bundle round trip");
+	checkBundleRoundTrip<spells::GuidingLight::WasIlluminatedTracker>(
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		"GuidingLight$WasIlluminatedTracker",
+		"WasIlluminatedTracker Bundle round trip");
+	checkBundleRoundTrip<spells::HallowedGround::HallowedFurrowTracker>(
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		"HallowedGround$HallowedFurrowTracker",
+		"HallowedFurrowTracker Bundle round trip");
+	checkBundleRoundTrip<spells::HolyLance::HolyLanceVFX>(
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		"HolyLance$HolyLanceVFX",
+		"HolyLanceVFX Bundle round trip");
+	checkBundleRoundTrip<spells::HolyLance::LanceCooldown>(
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		"HolyLance$LanceCooldown",
+		"LanceCooldown Bundle round trip");
+	checkBundleRoundTrip<spells::HolyWard::HolyArmBuff>(
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		"HolyWard$HolyArmBuff",
+		"HolyArmBuff Bundle round trip");
+	checkBundleRoundTrip<spells::HolyWeapon::HolyWepBuff>(
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		"HolyWeapon$HolyWepBuff",
+		"HolyWepBuff Bundle round trip");
+
 	// BeamingRayBoost's saved "object" field round-trips.
 	spells::BeamingRay::BeamingRayBoost boost;
 	boost.object = 42;
@@ -511,6 +569,86 @@ void testMessages() {
 	        "BodyForm duration at 0 talent points is round(13.33)");
 }
 
+// ---------------------------------------------------------------------------
+// 7. The exact registry literals. LAST: it clears the global registry.
+// ---------------------------------------------------------------------------
+
+template <class T>
+spd::Bundlable* makeBundlable() {
+	return new T();
+}
+
+// A worker worktree's generated table still carries an unportedClass() stub
+// for each new nested class, and registerClassWithFactory keeps the first
+// registration, so which factory wins is link-order dependent. Rebuild a
+// registry with exactly the literals this batch registers and pin them.
+void testRegistryLiterals() {
+	spd::clearClassRegistryForTest();
+
+	struct Entry {
+		const char* name;
+		spd::Bundlable* (*factory)();
+	};
+	const Entry entries[] = {
+		{"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		 "AuraOfProtection$AuraBuff",
+		 &makeBundlable<spells::AuraOfProtection::AuraBuff>},
+		{"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		 "BeamingRay$BeamingRayBoost",
+		 &makeBundlable<spells::BeamingRay::BeamingRayBoost>},
+		{"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		 "BodyForm$BodyFormBuff",
+		 &makeBundlable<spells::BodyForm::BodyFormBuff>},
+		{"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		 "DivineIntervention$DivineShield",
+		 &makeBundlable<spells::DivineIntervention::DivineShield>},
+		{"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		 "DivineSense$DivineSenseTracker",
+		 &makeBundlable<spells::DivineSense::DivineSenseTracker>},
+		{"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		 "GuidingLight$GuidingLightPriestCooldown",
+		 &makeBundlable<spells::GuidingLight::GuidingLightPriestCooldown>},
+		{"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		 "GuidingLight$Illuminated",
+		 &makeBundlable<spells::GuidingLight::Illuminated>},
+		{"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		 "GuidingLight$WasIlluminatedTracker",
+		 &makeBundlable<spells::GuidingLight::WasIlluminatedTracker>},
+		{"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		 "HallowedGround$HallowedFurrowTracker",
+		 &makeBundlable<spells::HallowedGround::HallowedFurrowTracker>},
+		{"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		 "HallowedGround$HallowedTerrain",
+		 &makeBundlable<spells::HallowedGround::HallowedTerrain>},
+		{"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		 "HolyLance$HolyLanceVFX",
+		 &makeBundlable<spells::HolyLance::HolyLanceVFX>},
+		{"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		 "HolyLance$LanceCooldown",
+		 &makeBundlable<spells::HolyLance::LanceCooldown>},
+		{"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		 "HolyWard$HolyArmBuff",
+		 &makeBundlable<spells::HolyWard::HolyArmBuff>},
+		{"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		 "HolyWeapon$HolyWepBuff",
+		 &makeBundlable<spells::HolyWeapon::HolyWepBuff>},
+	};
+
+	for (const Entry& e : entries) {
+		check(spd::registerClassWithFactory(e.name, e.factory),
+		      "the registry accepts the literal");
+	}
+	for (const Entry& e : entries) {
+		check(spd::findClass(e.name) != nullptr, "the literal resolves");
+		const spd::Ref<spd::Bundlable> instance(spd::newInstance(e.name));
+		check(instance != nullptr, "the literal instantiates");
+		if (instance != nullptr) {
+			checkStr(instance->javaClassName(), e.name,
+			         "the registry literal is javaClassName()");
+		}
+	}
+}
+
 }  // namespace
 
 int main() {
@@ -521,6 +659,7 @@ int main() {
 	testHallowedTerrainEvolves();
 	testSpellLists();
 	testMessages();
+	testRegistryLiterals();  // last: it clears the global registry
 
 	std::printf("%d checks, %d failures\n", g_checks, g_failures);
 	return g_failures == 0 ? 0 : 1;
