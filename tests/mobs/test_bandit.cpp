@@ -376,7 +376,9 @@ void testStealRefusal() {
 	const std::string cmd = "\"" + exe + "\" steal";
 	const int rc = std::system(cmd.c_str());
 	// -1 means the child could not even be launched, which is not an abort.
-	const bool died = rc > 0 && rc != kSurvived && rc != kBadCase;
+	// On Windows an aborted child yields a negative NTSTATUS exit code
+	// (0xc0000409 as a signed int), so compare against 0 instead of rc > 0.
+	const bool died = rc != 0 && rc != -1 && rc != kSurvived && rc != kBadCase;
 	check(died, "Bandit::steal aborts in the child (Thief::steal refuses)");
 }
 
