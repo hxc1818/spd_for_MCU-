@@ -36,6 +36,19 @@ const char* const kHazardAssistTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap$"
 	"HazardAssistTracker";
 
+// Cripple is named here only as a string (Buff::prolong takes the dotted
+// name) and through the compile-time Cripple::DURATION, so this TU would
+// otherwise reference no out-of-line Cripple symbol. A static library then
+// drops Cripple.cpp.obj and its SPD_REGISTER_CLASS initializer never runs,
+// which is exactly the ClassNotFoundException the registry lookup throws.
+// This never-called thunk supplies the missing reference: constructing a
+// Cripple names Cripple::Cripple(). The volatile read in activate() stops
+// the optimiser from discarding it -- [[maybe_unused]] alone, or even
+// `(void)kLinkCripple`, is dropped at -O2 (verified with clang -O2).
+spd::Ref<actors::buffs::Cripple> (*volatile const kLinkCripple)() = []() {
+	return spd::makeRef<actors::buffs::Cripple>();
+};
+
 // Java: `c instanceof Mob`. Hero and Mob are the only direct Char
 // subclasses in the Java tree and Hero has none, so on a non-null Char this
 // is exactly "not a Hero" -- Char::asHero() is the port's hierarchy seam.
@@ -99,6 +112,10 @@ void GrippingTrap::activate() {
 		// Java: Buff.prolong(c, Cripple.class, Cripple.DURATION); (:53)
 		actors::buffs::Buff::prolong<actors::buffs::Cripple>(
 			target, kCripple, actors::buffs::Cripple::DURATION);
+
+		// Linker anchor, not a call: see kLinkCripple. The volatile load is
+		// what keeps Cripple.cpp.obj (and its registration) in the link.
+		(void)kLinkCripple;
 
 		// Java: Wound.hit(c); (:54) -- pure VFX, no headless state; the
 		// effects package is unported, so it is skipped (CausticSlime's
