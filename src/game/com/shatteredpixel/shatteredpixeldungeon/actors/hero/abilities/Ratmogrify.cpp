@@ -221,13 +221,18 @@ int32_t TransmogRat::damageRoll() {
 		                        "TransmogRat::damageRoll: original is null");
 	}
 	int32_t damage = original->damageRoll();
-	Hero& hero = requireHero("TransmogRat::damageRoll");
-	if (!allied && hero.hasTalent(Talent::RATSISTANCE)) {
-		damage = static_cast<int32_t>(
-			static_cast<double>(damage) *
-			spd::Math::pow(static_cast<double>(0.9f),
-			               static_cast<double>(
-				               hero.pointsInTalent(Talent::RATSISTANCE))));
+	// Java short-circuits on !allied before reading Dungeon.hero; keep that
+	// order so an allied rat never needs a hero.
+	if (!allied) {
+		Hero& hero = requireHero("TransmogRat::damageRoll");
+		if (hero.hasTalent(Talent::RATSISTANCE)) {
+			damage = static_cast<int32_t>(
+				static_cast<double>(damage) *
+				spd::Math::pow(
+					static_cast<double>(0.9f),
+					static_cast<double>(
+						hero.pointsInTalent(Talent::RATSISTANCE))));
+		}
 	}
 	return damage;
 }
@@ -263,6 +268,19 @@ void TransmogRat::destroy() {
 		// Java: Notes.remove(original.landmark());
 		items::unportedMethod("TransmogRat::destroy", "Notes::remove");
 	}
+}
+
+// Java (:311-313): Messages.get(this, "name", original.name()). Char::name()
+// is not ported, so the format argument cannot be produced.
+spd::String TransmogRat::name() {
+	items::unportedMethod("TransmogRat::name", "Char::name");
+}
+
+const messages::MessageClass* TransmogRat::messageClass() const {
+	// Mob/Char/Actor carry no message properties; Java's superclass walk ends
+	// at Object, so the chain ends here.
+	static const messages::MessageClass kChain{kTransmogRat, nullptr};
+	return &kChain;
 }
 
 // Java (:322-339).

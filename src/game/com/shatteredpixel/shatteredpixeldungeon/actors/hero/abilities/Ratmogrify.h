@@ -41,8 +41,9 @@
 //     (documented limitation, not a silent behaviour change).
 //   * targetedPos() is a SHADOW, not an override: ArmorAbility.h declares it
 //     non-virtual (frozen base).
-//   * TransmogRat::name() is not declared: Char::name() has no C++ member
-//     (Char.h documents the omission).
+//   * TransmogRat::name() is a loud refusal: it formats the helper's "name"
+//     message with original.name(), and Char::name() has no C++ member
+//     (Char.h documents the omission). messageClass() is still exact.
 #pragma once
 
 #include <cstdint>
@@ -101,6 +102,12 @@ public:
 
 	// Java (:298-308).
 	void destroy() override;
+
+	// Java (:311-313): Messages.get(this, "name", original.name()).
+	// Char::name() is not ported (Char.h), so the method is a loud refusal;
+	// messageClass() still exposes the exact binary name.
+	spd::String name();
+	const messages::MessageClass* messageClass() const;
 
 	// Java (:319-339).
 	void storeInBundle(spd::Bundle& bundle) const override;
