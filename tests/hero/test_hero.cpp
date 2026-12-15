@@ -573,6 +573,44 @@ void testActMoveDispatch() {
 }
 
 // ---------------------------------------------------------------------------
+// 7b. Hero::damage -- the plain-damage path (no unported buffs/rings)
+// ---------------------------------------------------------------------------
+
+void testDamage() {
+	testhero::resetWorld();
+	testhero::makeOpenLevel(8, 8);
+	testhero::TestHero h;
+	h.pos = 27;
+	h.HP = 20;
+	h.HT = 20;
+
+	// A plain source interrupts the current action; interrupt() parks a
+	// pending Move in lastAction.
+	h.curAction = spd::makeRef<HeroAction::Move>(28);
+	h.damage(5, actors::Char::DamageSource("com.testhero.TestDamage"));
+	checkEq(h.HP, 15, "damage subtracts HP");
+	check(h.curAction == nullptr, "damage interrupts the current action");
+	check(h.lastAction != nullptr &&
+	          h.lastAction->type() == HeroAction::Type::MOVE,
+	      "the interrupted action becomes lastAction");
+
+	// damageInterrupt false keeps the action.
+	h.damageInterrupt = false;
+	h.curAction = spd::makeRef<HeroAction::Move>(29);
+	h.damage(3, actors::Char::DamageSource("com.testhero.TestDamage"));
+	checkEq(h.HP, 12, "damage subtracts HP without an interrupt");
+	check(h.curAction != nullptr, "damageInterrupt false keeps the action");
+	h.damageInterrupt = true;
+
+	// A fully absorbed (zero effective) hit returns after the HP math.
+	h.curAction = nullptr;
+	h.lastAction = nullptr;
+	h.damage(0, actors::Char::DamageSource("com.testhero.TestDamage"));
+	checkEq(h.HP, 12, "zero damage leaves HP");
+	check(h.lastAction == nullptr, "zero damage does not set lastAction");
+}
+
+// ---------------------------------------------------------------------------
 // 8. getCloser (driven through act())
 // ---------------------------------------------------------------------------
 
@@ -772,6 +810,7 @@ int main() {
 	testActParalysed();
 	testActResting();
 	testActMoveDispatch();
+	testDamage();
 	testGetCloserBlocked();
 	testGetCloserAroundWalls();
 	testDungeonHeroSeam();

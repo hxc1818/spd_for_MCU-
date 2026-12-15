@@ -1437,7 +1437,8 @@ void Mob::rollToDropLoot() {
 	// too, but it is unported and cannot legally exist here, so its
 	// presence alongside a Wealth/SpiritForm buff refuses.
 	if (!Dungeon::hero->buffs(kWealth).isEmpty() ||
-	    buff(kMagicImmune) != nullptr || buff(kSpiritForm) != nullptr) {
+	    Dungeon::hero->buff(kMagicImmune) != nullptr ||
+	    Dungeon::hero->buff(kSpiritForm) != nullptr) {
 		unportedMethod("Mob::rollToDropLoot()",
 		               "RingOfWealth::tryForBonusDrop and "
 		               "showFlareForBonusDrop (Mob.java:1110-1120)");

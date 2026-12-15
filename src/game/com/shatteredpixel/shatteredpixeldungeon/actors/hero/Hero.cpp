@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <optional>
 #include <string>
 #include <vector>
@@ -1454,6 +1455,12 @@ void Hero::reallyDie(const char* causeClassName) {
 	if (static_cast<int>(level.map.size()) < length ||
 	    level.visited.size() < static_cast<size_t>(length) ||
 	    level.discoverable.size() < static_cast<size_t>(length)) {
+		if (level.discoverable.empty()) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Hero::reallyDie(): Dungeon.level.discoverable is null (it "
+				"is allocated by cleanWalls; Hero.java:2258)");
+		}
 		spd::throwJavaException(
 			"ArrayIndexOutOfBoundsException",
 			"Hero::reallyDie(): Dungeon.level's map/visited/discoverable "
@@ -1578,16 +1585,24 @@ void Hero::damage(int32_t dmg, const Char::DamageSource& src) {
 	dmg = spd::Math::round(damage);
 
 	// RingOfTenacity.effectiveDamageMultiplier(this) is
-	// pow(MAX_DMG_FACTOR, bonus * missingHPPercent); with no Tenacity buff
-	// (and no MagicImmune/SpiritForm, which Ring.getBuffedBonus also
-	// consults) the bonus is 0 and the multiplier is exactly 1.
+	// Math.pow(MAX_DMG_FACTOR, bonus * missingHPPercent); with no Tenacity
+	// buff (and no MagicImmune/SpiritForm, which Ring.getBuffedBonus also
+	// consults) the bonus is 0, so the exponent is 0*missingHPPercent: exactly
+	// 1 for an ordinary HP fraction, and NaN when HT is 0 (0*NaN), which
+	// Java's (int)Math.ceil turns into 0.
 	if (!buffs(kTenacity).isEmpty() || buff(kMagicImmune) != nullptr ||
 	    buff(kSpiritForm) != nullptr) {
 		unportedMethod("Hero::damage(RingOfTenacity)",
 		               "RingOfTenacity::effectiveDamageMultiplier "
 		               "(Hero.java:1689)");
 	}
-	const float tenacityMultiplier = 1.0f;
+	const float missingHPPercent =
+		static_cast<float>(HT - HP) / static_cast<float>(HT);
+	const float tenacityExponent = 0.0f * missingHPPercent;
+	const float tenacityMultiplier =
+		std::isnan(tenacityExponent)
+			? std::numeric_limits<float>::quiet_NaN()
+			: 1.0f;
 	dmg = javaCeilToInt(
 		static_cast<double>(static_cast<float>(dmg) * tenacityMultiplier));
 
