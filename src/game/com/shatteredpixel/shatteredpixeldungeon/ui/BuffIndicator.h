@@ -16,11 +16,13 @@
 //
 //   PARALYSIS   4   (Paralysis)          TIME        7   (Slow)
 //   ROOTS       11  (Roots)
-//   TERROR      10  (Terror)            INVISIBLE   12  (Invisibility)
+//   TERROR      10  (Terror/Dread)      INVISIBLE   12  (Invisibility)
 //   WEAKNESS    14  (Weakness)          FROST       15  (Chill)
 //   BLINDNESS   16  (Blindness)
-//   FURY        18  (Fury)              CRIPPLE     23  (Cripple)
-//   FORESIGHT   32  (Foresight)         VERTIGO     33  (Vertigo)
+//   FURY        18  (Fury)              HEART       21  (Charm)
+//   CRIPPLE     23  (Cripple)
+//   MAGIC_SLEEP 30  (MagicalSleep)      FORESIGHT   32  (Foresight)
+//   VERTIGO     33  (Vertigo)
 //   RECHARGING  34  (Recharging)        LOCKED_FLOOR 35 (LockedFloor)
 //   CORRUPT     36  (Doom)              BLESS       37  (Bless)
 //   HASTE       41  (Haste/Stamina)     WEAPON      45  (Talent$ProvokedAnger
@@ -95,6 +97,11 @@ public:
 	static constexpr int32_t WELL_FED = 43;  // WellFed
 	static constexpr int32_t HEALING = 44;   // Healing
 	static constexpr int32_t SEAL_SHIELD = 84;  // BrokenSeal$WarriorShield
+
+	// The status/control batch's readers.
+	static constexpr int32_t HEART = 21;        // Charm
+	static constexpr int32_t MAGIC_SLEEP = 30;  // MagicalSleep
+	// Dread draws TERROR (10), Java's own icon choice (Dread.java:104).
 };
 
 }  // namespace ui

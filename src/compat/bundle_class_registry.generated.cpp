@@ -71,6 +71,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning
+//     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corrosion
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption
@@ -78,6 +79,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Daze
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Doom
+//     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Foresight
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost
@@ -89,6 +91,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invulnerability
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory
+//     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSleep
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Ooze
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis$ParalysisResist
@@ -511,11 +514,6 @@ const bool kRegistered_0046 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy$Projecting",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy$Projecting"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm (Charm.java:29)
-const bool kRegistered_0047 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo (Combo.java:55)
 const bool kRegistered_0049 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo",
@@ -535,11 +533,6 @@ const bool kRegistered_0051 = spd::registerClassWithFactory(
 const bool kRegistered_0057 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread (Dread.java:32)
-const bool kRegistered_0059 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Drowsy (Drowsy.java:27)
 const bool kRegistered_0060 = spd::registerClassWithFactory(
@@ -610,11 +603,6 @@ const bool kRegistered_0083 = spd::registerClassWithFactory(
 const bool kRegistered_0084 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSight",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSight"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSleep (MagicalSleep.java:32)
-const bool kRegistered_0085 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSleep",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSleep"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision (MindVision.java:28)
 const bool kRegistered_0086 = spd::registerClassWithFactory(
