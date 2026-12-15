@@ -72,6 +72,8 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Albino.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/ArmoredBrute.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Bandit.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Bat.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Brute.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CausticSlime.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Crab.cpp"
