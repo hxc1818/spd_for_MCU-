@@ -132,6 +132,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$VariedChargeTracker
 //     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$WandPreservationCounter
 //     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$WarriorFoodImmunity
+//     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Albino
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Crab
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll
 //     com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat
@@ -1017,11 +1018,6 @@ const bool kRegistered_0222 = spd::registerClassWithFactory(
 const bool kRegistered_0223 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Acidic",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Acidic"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Albino (Albino.java:31)
-const bool kRegistered_0224 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Albino",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Albino"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ArmoredBrute (ArmoredBrute.java:37)
 const bool kRegistered_0225 = spd::registerClassWithFactory(
