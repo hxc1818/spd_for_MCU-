@@ -102,7 +102,11 @@ void requireLevelCell(const levels::Level& level, int32_t cell,
 
 // Java's fieldOfView[cell] read. A null array is Java's NPE, an out-of-range
 // cell its ArrayIndexOutOfBoundsException.
-bool fovAt(const Char& ch, int32_t cell, const char* where) {
+//
+// Deliberately not named fovAt: GhoulLifeLink is nested in Ghoul, so unqualified
+// lookup inside it also searches Ghoul's bases and would find Mob's private
+// fovAt(int), hiding this helper (Mob.h is frozen).
+bool fieldOfViewAt(const Char& ch, int32_t cell, const char* where) {
 	if (ch.fieldOfView.empty()) {
 		spd::throwJavaException(
 			"NullPointerException",
@@ -498,7 +502,7 @@ bool Ghoul::GhoulLifeLink::act() {
 	// Java: if (!target.fieldOfView[ghoul.pos]
 	//           && Dungeon.level.distance(ghoul.pos, target.pos) >= 4)
 	//           { detach(); return true; } (:252-255)
-	if (!fovAt(*target, ghoul->pos, "GhoulLifeLink::act()") &&
+	if (!fieldOfViewAt(*target, ghoul->pos, "GhoulLifeLink::act()") &&
 	    level.distance(ghoul->pos, target->pos) >= 4) {
 		detach();
 		return true;
@@ -596,7 +600,7 @@ bool Ghoul::GhoulLifeLink::act() {
 }
 
 // Java: public void updateVisibility() (:308-312)
-void GhoulLifeLink::updateVisibility() {
+void Ghoul::GhoulLifeLink::updateVisibility() {
 	if (ghoul == nullptr) return;
 	// Java: ghoul.sprite != null
 	if (static_cast<Char&>(*ghoul).sprite == nullptr) return;
@@ -611,7 +615,7 @@ void GhoulLifeLink::updateVisibility() {
 }
 
 // Java: public void set(int turns, Ghoul ghoul) (:314-317)
-void GhoulLifeLink::set(int32_t turns, spd::Ref<Ghoul> ghoul) {
+void Ghoul::GhoulLifeLink::set(int32_t turns, spd::Ref<Ghoul> ghoul) {
 	this->ghoul = ghoul;
 	turnsToRevive = turns;
 }
@@ -621,7 +625,7 @@ void GhoulLifeLink::set(int32_t turns, spd::Ref<Ghoul> ghoul) {
 //       GameScene.addSprite(ghoul);
 //       ((GhoulSprite)ghoul.sprite).crumple();
 //   }
-void GhoulLifeLink::fx(bool on) {
+void Ghoul::GhoulLifeLink::fx(bool on) {
 	if (on && ghoul != nullptr &&
 	    static_cast<Char&>(*ghoul).sprite == nullptr) {
 		unportedMethod("GhoulLifeLink::fx()",
@@ -635,7 +639,7 @@ void GhoulLifeLink::fx(bool on) {
 //   Ghoul newHost = searchForHost(ghoul);
 //   if (newHost != null) { attachTo(newHost); timeToNow(); }
 //   else { ghoul.beingLifeLinked = false; ghoul.die(this); }
-void GhoulLifeLink::detach() {
+void Ghoul::GhoulLifeLink::detach() {
 	Buff::detach();
 
 	if (ghoul == nullptr) {
@@ -655,7 +659,7 @@ void GhoulLifeLink::detach() {
 }
 
 // Java: @Override public void storeInBundle(Bundle bundle) (:343-348)
-void GhoulLifeLink::storeInBundle(spd::Bundle& bundle) const {
+void Ghoul::GhoulLifeLink::storeInBundle(spd::Bundle& bundle) const {
 	Buff::storeInBundle(bundle);
 	// Java: bundle.put(GHOUL, ghoul); bundle.put(LEFT, turnsToRevive);
 	// A null ghoul writes nothing, exactly like Java's put(key, null).
@@ -664,7 +668,7 @@ void GhoulLifeLink::storeInBundle(spd::Bundle& bundle) const {
 }
 
 // Java: @Override public void restoreFromBundle(Bundle bundle) (:350-356)
-void GhoulLifeLink::restoreFromBundle(spd::Bundle& bundle) {
+void Ghoul::GhoulLifeLink::restoreFromBundle(spd::Bundle& bundle) {
 	Buff::restoreFromBundle(bundle);
 
 	spd::Bundlable* const raw = bundle.get(GHOUL);
@@ -692,7 +696,7 @@ void GhoulLifeLink::restoreFromBundle(spd::Bundle& bundle) {
 }
 
 // Java: public static Ghoul searchForHost(Ghoul dieing) (:358-375)
-spd::Ref<Ghoul> GhoulLifeLink::searchForHost(Ghoul& dieing) {
+spd::Ref<Ghoul> Ghoul::GhoulLifeLink::searchForHost(Ghoul& dieing) {
 	if (!Dungeon::level) {
 		spd::throwJavaException(
 			"NullPointerException",
@@ -748,7 +752,8 @@ spd::Ref<Ghoul> GhoulLifeLink::searchForHost(Ghoul& dieing) {
 		// Java: if (ch.fieldOfView[dieing.pos]
 		//           || Dungeon.level.distance(ch.pos, dieing.pos) < 4)
 		//           return (Ghoul) ch; (:369-371)
-		if (fovAt(*ch, dieing.pos, "GhoulLifeLink::searchForHost()") ||
+		if (fieldOfViewAt(*ch, dieing.pos,
+		                  "GhoulLifeLink::searchForHost()") ||
 		    level.distance(ch->pos, dieing.pos) < 4) {
 			return std::static_pointer_cast<Ghoul>(a);
 		}
@@ -756,16 +761,16 @@ spd::Ref<Ghoul> GhoulLifeLink::searchForHost(Ghoul& dieing) {
 	return nullptr;
 }
 
-const char* GhoulLifeLink::javaClassName() const {
+const char* Ghoul::GhoulLifeLink::javaClassName() const {
 	return kLifeLinkName;
 }
 
-bool GhoulLifeLink::isInstanceOf(const char* javaClassName) const {
+bool Ghoul::GhoulLifeLink::isInstanceOf(const char* javaClassName) const {
 	return std::strcmp(javaClassName, kLifeLinkName) == 0 ||
 	       Buff::isInstanceOf(javaClassName);
 }
 
-const messages::MessageClass* GhoulLifeLink::messageClass() const {
+const messages::MessageClass* Ghoul::GhoulLifeLink::messageClass() const {
 	static const messages::MessageClass kChain{
 		kLifeLinkName, Buff::messageClass()};
 	return &kChain;
