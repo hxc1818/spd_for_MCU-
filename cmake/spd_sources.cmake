@@ -74,6 +74,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Slime.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Snake.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Swarm.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Thief.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/Challenges.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/Chrome.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.cpp"
