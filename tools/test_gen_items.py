@@ -17,6 +17,7 @@ checkout is never needed. No external deps, plain checks, nonzero exit.
 """
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
@@ -355,6 +356,56 @@ public class Ring extends com.shatteredpixel.shatteredpixeldungeon.items.Item {
 }
 '''
 
+# The missile family base lives in its real package: INHERITED_OVERRIDES keys
+# on the Java binary name of the family base.
+MISSILE_BASE = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
+
+public class MissileWeapon extends com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Weapon {
+	public int tier = 0;
+	public float baseUses = 8f;
+	public boolean sticky = true;
+	public float hitSoundPitch = 1f;
+
+	public int proc(com.shatteredpixel.shatteredpixeldungeon.actors.Char attacker,
+	                com.shatteredpixel.shatteredpixeldungeon.actors.Char defender,
+	                int damage) {
+		return damage;
+	}
+}
+'''
+
+TEST_MISSILE = '''\
+package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
+
+public class TestMissile extends MissileWeapon {
+
+	{
+		hitSoundPitch = 1.2f;
+		baseUses = 12;
+		sticky = false;
+		tier = 2;
+	}
+
+	@Override
+	public float pickupDelay() {
+		return 0;
+	}
+
+	@Override
+	public int max(int lvl) {
+		return 4 * tier + tier * lvl;
+	}
+
+	@Override
+	public int proc(com.shatteredpixel.shatteredpixeldungeon.actors.Char attacker,
+	                com.shatteredpixel.shatteredpixeldungeon.actors.Char defender,
+	                int damage) {
+		return super.proc(attacker, defender, damage);
+	}
+}
+'''
+
 TEST_RING = '''\
 package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
@@ -408,6 +459,10 @@ def make_java_tree(tmp: Path) -> Path:
     wand.mkdir(parents=True)
     (wand / 'Wand.java').write_text(WAND_BASE, encoding='utf-8')
     (wand / 'TestWand.java').write_text(TEST_WAND, encoding='utf-8')
+    missiles = base / 'items/weapon/missiles'
+    missiles.mkdir(parents=True)
+    (missiles / 'MissileWeapon.java').write_text(MISSILE_BASE, encoding='utf-8')
+    (missiles / 'TestMissile.java').write_text(TEST_MISSILE, encoding='utf-8')
     return tmp
 
 
@@ -593,6 +648,78 @@ def test_planning(tmp: Path) -> None:
     check_eq([n.cls.name for n in rp.nested], ['TestBuff'],
              'the empty nested buff is planned')
 
+    # ---- missile family: protected base fields, literal method, proc ------
+    missile = index.by_fqcn[f'{PKG}.items.weapon.missiles.TestMissile']
+    mp = gen_items.plan_class(missile, index)
+    check(mp.ok, f'TestMissile is mechanical ({mp.reason})')
+    check_eq(mp.ctor_assigns,
+             [('hitSoundPitch', '1.2f'), ('baseUses', '12'),
+              ('sticky', 'false'), ('tier', '2')],
+             'missile field data maps onto MissileWeapon fields')
+    check_eq([m.java.name for m in mp.methods], ['pickupDelay', 'max'],
+             'the literal method and the stat formula are generated')
+    check_eq(mp.methods[0].body, ['return 0;'],
+             'pickupDelay keeps the Java numeric literal')
+    check_eq([m.name for m in mp.todos], ['proc'],
+             'the missile proc override is an inherited stub, not a refusal')
+
+
+def test_family_selection(tmp: Path) -> None:
+    java_root = make_java_tree(tmp / 'family')
+    base = java_root / SUBTREE
+    sub = base / 'sub'
+    sub.mkdir()
+    (sub / 'SubAxe.java').write_text(
+        f'package {PKG}.items.weapon.melee.sub;\n\n'
+        'public class SubAxe extends '
+        f'{PKG}.items.weapon.melee.MeleeWeapon {{\n}}\n', encoding='utf-8')
+    index = gen_items.scan_java_tree(java_root)
+
+    recursive = {c.name for c in gen_items.subtree_classes(index, base)}
+    one_package = {c.name for c in gen_items.subtree_classes(
+        index, base, f'{PKG}.items.weapon.melee')}
+    check('SubAxe' in recursive, 'recursive selection keeps subpackages')
+    check('SubAxe' not in one_package,
+          'package-only selection drops subpackages')
+    check('TestAxe' in one_package,
+          'package-only selection keeps the subtree package')
+
+    check_eq(gen_items.subtree_package(java_root, base),
+             f'{PKG}.items.weapon.melee', 'the subtree package is derived')
+    check_eq(gen_items.subtree_package(java_root, tmp), None,
+             'a subtree outside the Java main root has no package')
+
+
+def test_families() -> None:
+    expected = {'melee_weapons', 'armor', 'potions', 'scrolls', 'rings',
+                'wands', 'food', 'plants', 'missiles', 'exotic_potions',
+                'exotic_scrolls'}
+    check_eq(set(gen_items.FAMILIES), expected, 'the family table entries')
+    for fam in gen_items.FAMILIES.values():
+        check(fam.java_subtree.startswith(gen_items.JAVA_MAIN + '/'),
+              f'{fam.name}: subtree is under the Java main root')
+        check(fam.out_h.parent == fam.out_cpp.parent,
+              f'{fam.name}: header and source share a directory')
+        check(fam.out_h.name.endswith('.generated.h'),
+              f'{fam.name}: header is a generated file')
+        check(fam.out_cpp.name.endswith('.generated.cpp'),
+              f'{fam.name}: source is a generated file')
+        check((ROOT / 'src') in fam.out_h.parents,
+              f'{fam.name}: output lives under src/')
+
+    # --family resolves to the table; the legacy invocation keeps its defaults.
+    args = argparse.Namespace(family='missiles', all=False, java_subtree=None,
+                             out_h=None, out_cpp=None)
+    jobs = gen_items.resolve_jobs(args, None)
+    check_eq(jobs[0], gen_items.FAMILIES['missiles'],
+             '--family selects the table entry')
+    args = argparse.Namespace(family=None, all=False, java_subtree=None,
+                             out_h=None, out_cpp=None)
+    jobs = gen_items.resolve_jobs(args, None)
+    check_eq(jobs[0].java_subtree, gen_items.DEFAULT_SUBTREE,
+             'the legacy invocation defaults to the melee weapons')
+    check(not jobs[0].package_only, 'the legacy invocation stays recursive')
+
 
 def test_cli(tmp: Path) -> None:
     java_root = make_java_tree(tmp / 'cli')
@@ -704,6 +831,8 @@ def main() -> int:
         test_parsing(tmp)
         test_expression_translation()
         test_planning(tmp)
+        test_family_selection(tmp)
+        test_families()
         test_cli(tmp)
         test_report(tmp)
     if failures:

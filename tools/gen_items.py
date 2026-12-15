@@ -57,9 +57,14 @@ Determinism
     --report).
 
 Usage
-    python tools/gen_items.py [--src JAVA_TREE] [--java-subtree RELPATH]
+    python tools/gen_items.py [--src JAVA_TREE] [--family NAME | --all]
+                              [--java-subtree RELPATH]
                               [--out-h PATH] [--out-cpp PATH] [--check]
                               [--report] [--report-path PATH] [--quiet]
+
+    --family NAME picks one committed family from FAMILIES (its subtree and
+    output paths), --all runs every family. Without either, the historical
+    single-subtree invocation applies, defaulting to the melee weapons.
 
     JAVA_TREE defaults to ../shattered-pixel-dungeon, the sibling checkout the
     repo documents (tools/README.md). The Java tree is read only. Defaults
@@ -79,12 +84,83 @@ DEFAULT_JAVA = ROOT.parent / 'shattered-pixel-dungeon'
 JAVA_MAIN = 'core/src/main/java'
 GAME_PACKAGE = 'com.shatteredpixel.shatteredpixeldungeon'
 
-MELEE_DIR = (ROOT / 'src/game/com/shatteredpixel/shatteredpixeldungeon/'
-             'items/weapon/melee')
-DEFAULT_SUBTREE = (JAVA_MAIN + '/' + GAME_PACKAGE.replace('.', '/') +
-                   '/items/weapon/melee')
+GAME_PATH = GAME_PACKAGE.replace('.', '/')
+GAME_JAVA = JAVA_MAIN + '/' + GAME_PATH
+ITEMS_JAVA = GAME_JAVA + '/items'
+GAME_CPP = ROOT / 'src/game' / GAME_PATH
+ITEMS_CPP = GAME_CPP / 'items'
+
+MELEE_DIR = ITEMS_CPP / 'weapon/melee'
+DEFAULT_SUBTREE = ITEMS_JAVA + '/weapon/melee'
 DEFAULT_OUT_H = MELEE_DIR / 'generated_melee_weapons.generated.h'
 DEFAULT_OUT_CPP = MELEE_DIR / 'generated_melee_weapons.generated.cpp'
+
+
+@dataclass(frozen=True)
+class Family:
+    """One generated item family: its Java subtree and committed C++ files.
+
+    `package_only` keeps the selection to the subtree's own Java package. A
+    generated file holds exactly one package (render() enforces it), so a
+    family rooted at a package with subpackages (potions/exotic, missiles/
+    darts, ...) must not pull the subpackage in -- those are their own family.
+    """
+    name: str
+    java_subtree: str
+    out_h: Path
+    out_cpp: Path
+    package_only: bool = True
+
+
+# The committed families, in regeneration order. Each entry is one
+# generated_<family>.generated.{h,cpp} pair; a family whose subtree produces no
+# mechanical class is skipped without writing an empty file.
+FAMILIES: dict[str, Family] = {
+    'melee_weapons': Family(
+        'melee_weapons', ITEMS_JAVA + '/weapon/melee',
+        MELEE_DIR / 'generated_melee_weapons.generated.h',
+        MELEE_DIR / 'generated_melee_weapons.generated.cpp'),
+    'armor': Family(
+        'armor', ITEMS_JAVA + '/armor',
+        ITEMS_CPP / 'armor/generated_armor_pieces.generated.h',
+        ITEMS_CPP / 'armor/generated_armor_pieces.generated.cpp'),
+    'potions': Family(
+        'potions', ITEMS_JAVA + '/potions',
+        ITEMS_CPP / 'potions/generated_potions.generated.h',
+        ITEMS_CPP / 'potions/generated_potions.generated.cpp'),
+    'scrolls': Family(
+        'scrolls', ITEMS_JAVA + '/scrolls',
+        ITEMS_CPP / 'scrolls/generated_scrolls.generated.h',
+        ITEMS_CPP / 'scrolls/generated_scrolls.generated.cpp'),
+    'rings': Family(
+        'rings', ITEMS_JAVA + '/rings',
+        ITEMS_CPP / 'rings/generated_rings.generated.h',
+        ITEMS_CPP / 'rings/generated_rings.generated.cpp'),
+    'wands': Family(
+        'wands', ITEMS_JAVA + '/wands',
+        ITEMS_CPP / 'wands/generated_wands.generated.h',
+        ITEMS_CPP / 'wands/generated_wands.generated.cpp'),
+    'food': Family(
+        'food', ITEMS_JAVA + '/food',
+        ITEMS_CPP / 'food/generated_food.generated.h',
+        ITEMS_CPP / 'food/generated_food.generated.cpp'),
+    'plants': Family(
+        'plants', GAME_JAVA + '/plants',
+        GAME_CPP / 'plants/generated_plants.generated.h',
+        GAME_CPP / 'plants/generated_plants.generated.cpp'),
+    'missiles': Family(
+        'missiles', ITEMS_JAVA + '/weapon/missiles',
+        ITEMS_CPP / 'weapon/missiles/generated_missiles.generated.h',
+        ITEMS_CPP / 'weapon/missiles/generated_missiles.generated.cpp'),
+    'exotic_potions': Family(
+        'exotic_potions', ITEMS_JAVA + '/potions/exotic',
+        ITEMS_CPP / 'potions/exotic/generated_exotic_potions.generated.h',
+        ITEMS_CPP / 'potions/exotic/generated_exotic_potions.generated.cpp'),
+    'exotic_scrolls': Family(
+        'exotic_scrolls', ITEMS_JAVA + '/scrolls/exotic',
+        ITEMS_CPP / 'scrolls/exotic/generated_exotic_scrolls.generated.h',
+        ITEMS_CPP / 'scrolls/exotic/generated_exotic_scrolls.generated.cpp'),
+}
 
 # ---------------------------------------------------------------------------
 # Java lexing helpers
@@ -676,12 +752,31 @@ def scan_java_tree(java_root: Path) -> JavaIndex:
     return index
 
 
-def subtree_classes(index: JavaIndex, subtree: Path) -> list[JClass]:
+def subtree_classes(index: JavaIndex, subtree: Path,
+                    package: str | None = None) -> list[JClass]:
+    """Top-level classes under `subtree`; `package` keeps only that package.
+
+    A family is one Java package because its generated file is one namespace
+    block, so family jobs pass the subtree's package and a subpackage
+    (potions/exotic under potions, darts under missiles) stays a separate
+    family. The coverage report keeps the recursive form.
+    """
     out: list[JClass] = []
     for cls in index.by_fqcn.values():
         if cls.enclosing is None and subtree in cls.file.parents:
+            if package is not None and cls.pkg != package:
+                continue
             out.append(cls)
     return sorted(out, key=lambda c: c.binary_name)
+
+
+def subtree_package(java_root: Path, subtree: Path) -> str | None:
+    """Java package of `subtree` when it lives under --src's main source root."""
+    try:
+        rel = subtree.relative_to(java_root / JAVA_MAIN)
+    except ValueError:
+        return None
+    return '.'.join(rel.parts)
 
 
 def resolve_supers(index: JavaIndex, classes: list[JClass]) -> None:
@@ -890,6 +985,13 @@ def translate_expr(text: str, parent_cpp: str | None = None,
 MECHANICAL_STATS = {'min', 'max', 'STRReq', 'value', 'DRMin', 'DRMax',
                     'energyVal'}
 
+# Overrides whose whole body is `return <numeric literal>;`: pure data, emitted
+# like a stat formula. name -> C++ return type. `pickupDelay` is Item's fully
+# ported virtual (Item.h); ThrowingClub/ThrowingHammer only shorten it to 0.
+LITERAL_METHODS: dict[str, str] = {
+    'pickupDelay': 'float',
+}
+
 FIELD_MAP = {
     'tier': 'tier', 'ACC': 'ACC', 'DLY': 'DLY', 'RCH': 'RCH',
     'hitSoundPitch': 'hitSoundPitch', 'bones': 'bones',
@@ -904,6 +1006,10 @@ FIELD_MAP = {
     # Food's food value (float) and Wand's collision bitmask (int).
     'energy': 'energy',
     'collisionProperties': 'collisionProperties_',
+    # MissileWeapon's protected state (MissileWeapon.h): the throw count and
+    # whether the weapon sticks after a hit.
+    'baseUses': 'baseUses',
+    'sticky': 'sticky',
 }
 
 # Asset ids: real Java data, but the asset layer is not ported. The pilot
@@ -966,6 +1072,12 @@ INHERITED_OVERRIDES: dict[str, tuple[str, ...]] = {
     ),
     'shatter': (
         'com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion',
+    ),
+    # The missile family: MissileWeapon's proc() is a loud stub (the
+    # enchant-sharing / ShardOfOblivion / ID-progress handoff).
+    'proc': (
+        'com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.'
+        'MissileWeapon',
     ),
     'doRead': (
         'com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll',
@@ -1350,6 +1462,20 @@ def plan_method(plan: ClassPlan, m: Method) -> None:
         plan.methods.append(GenMethod(
             java=m, kind='stat', ret='int', params=cpp_params,
             body=[f'return {cpp};'],
+            using_parent=needs_using(plan.cls, m.name)))
+        return
+    if m.name in LITERAL_METHODS:
+        ret = LITERAL_METHODS[m.name]
+        if m.body is None or m.ret not in ('int', 'float') or m.params.strip():
+            plan.reason = f'{m.name}() is not a no-arg numeric method with a body'
+            return
+        expr = extract_return(m.body)
+        if expr is None or not re.fullmatch(r'-?\d+(?:\.\d+)?[fF]?', expr.strip()):
+            plan.reason = f'{m.name}() body is not a numeric literal'
+            return
+        plan.methods.append(GenMethod(
+            java=m, kind='stat', ret=ret, params='',
+            body=[f'return {cpp_number(expr.strip())};'],
             using_parent=needs_using(plan.cls, m.name)))
         return
     if m.name == 'targetingPrompt':
@@ -2248,18 +2374,70 @@ def build_report(index: JavaIndex, java_root: Path, hand: set[str],
 # CLI
 # ---------------------------------------------------------------------------
 
+def resolve_jobs(args: argparse.Namespace,
+                 ap: argparse.ArgumentParser) -> list[Family]:
+    """The jobs this invocation covers: one family, all, or a custom subtree."""
+    overrides = (args.java_subtree is not None or args.out_h is not None
+                 or args.out_cpp is not None)
+    if args.all:
+        if args.family or overrides:
+            ap.error('--all cannot be combined with --family, --java-subtree, '
+                     '--out-h or --out-cpp')
+        return [FAMILIES[name] for name in FAMILIES]
+    if args.family:
+        job = FAMILIES[args.family]
+        return [Family(job.name,
+                       args.java_subtree or job.java_subtree,
+                       Path(args.out_h) if args.out_h else job.out_h,
+                       Path(args.out_cpp) if args.out_cpp else job.out_cpp)]
+    # The historical single-subtree invocation (melee weapons by default).
+    # It stays recursive, exactly as --java-subtree always has been.
+    return [Family('melee_weapons',
+                   args.java_subtree or DEFAULT_SUBTREE,
+                   Path(args.out_h) if args.out_h else DEFAULT_OUT_H,
+                   Path(args.out_cpp) if args.out_cpp else DEFAULT_OUT_CPP,
+                   package_only=False)]
+
+
+def print_skip_report(plans: dict[str, ClassPlan], selected: set[str],
+                      hand: set[str]) -> None:
+    print('skip report:')
+    skipped = [(n, plans[n]) for n in sorted(plans) if n not in selected]
+    if not skipped:
+        print('  (none)')
+    for name, plan in skipped:
+        reason = plan.reason
+        if name in hand:
+            reason = 'already hand-ported (registered or declared in src/)'
+        elif not reason:
+            parent = plan.cls.superclass
+            reason = (f'superclass {parent.binary_name if parent else "?"}'
+                      f' is not ported')
+        print(f'  {name}: {reason}')
+    for name in sorted(plans):
+        for binary, reason in plans[name].nested_skips:
+            print(f'  {binary}: {reason}')
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(
         description='Generate the mechanical part of C++ item classes')
     ap.add_argument('--src', default=str(DEFAULT_JAVA),
                     help='shattered-pixel-dungeon checkout to scan '
                          '(default: ../shattered-pixel-dungeon)')
-    ap.add_argument('--java-subtree', default=DEFAULT_SUBTREE,
-                    help='Java subtree to convert, relative to --src')
-    ap.add_argument('--out-h', default=str(DEFAULT_OUT_H),
-                    help='generated header path')
-    ap.add_argument('--out-cpp', default=str(DEFAULT_OUT_CPP),
-                    help='generated implementation path')
+    ap.add_argument('--family', choices=sorted(FAMILIES),
+                    help='a committed family from FAMILIES; its Java subtree '
+                         'and output paths become the defaults')
+    ap.add_argument('--all', action='store_true',
+                    help='every committed family (regenerate or --check all)')
+    ap.add_argument('--java-subtree', default=None,
+                    help='Java subtree to convert, relative to --src '
+                         '(default: the melee weapons)')
+    ap.add_argument('--out-h', default=None,
+                    help='generated header path (default: the family\'s)')
+    ap.add_argument('--out-cpp', default=None,
+                    help='generated implementation path (default: the '
+                         'family\'s)')
     ap.add_argument('--check', action='store_true',
                     help='fail if the generated files are out of date')
     ap.add_argument('--report', action='store_true',
@@ -2276,113 +2454,115 @@ def main(argv: list[str]) -> int:
               f'pointing at a shattered-pixel-dungeon checkout.',
               file=sys.stderr)
         return 2
-    subtree = java_root / args.java_subtree
-    if not subtree.exists():
-        print(f'error: Java subtree {subtree} does not exist.',
-              file=sys.stderr)
-        return 2
+    jobs = resolve_jobs(args, ap)
+    for job in jobs:
+        subtree = java_root / job.java_subtree
+        if not subtree.exists():
+            print(f'error: Java subtree {subtree} does not exist.',
+                  file=sys.stderr)
+            return 2
 
     index = scan_java_tree(java_root)
     # Resolve the superclass of every indexed class, not only the candidates:
     # the MessageClass chain walks through non-candidate bases (Weapon's
     # parent KindOfWeapon, ...), which must therefore be linked too.
     resolve_supers(index, list(index.by_fqcn.values()))
-    candidates = subtree_classes(index, subtree)
 
     hand = collect_hand_registered()
     hand |= collect_hand_ported_headers(index)
     ported = expand_ported(hand, index)
-    plans = {cls.binary_name: plan_class(cls, index) for cls in candidates}
-    selected = select_plans(plans, hand, ported)
-
-    chosen = [plans[n] for n in selected]
-    chosen.sort(key=lambda p: (message_depth(p.cls), p.cls.binary_name))
-    for plan in chosen:
-        prune_unported_nested(plan, ported)
-
-    if not chosen:
-        print('error: no class is mechanical enough to generate; see the '
-              'skip report', file=sys.stderr)
-        for name in sorted(plans):
-            print(f'  skip {name}: {plans[name].reason}', file=sys.stderr)
-        return 1
-
-    out_h = Path(args.out_h)
-    out_cpp = Path(args.out_cpp)
-
-    # Include-rooted header path for the .cpp. If the header is outside the
-    # repo (a scratch run), keep only its name: the generated text must not
-    # embed an absolute path, or two runs in different directories would
-    # differ and --check could never be stable.
-    try:
-        header_include = out_h.resolve().relative_to(
-            (ROOT / 'src').resolve()).as_posix()
-    except ValueError:
-        header_include = out_h.name
-
-    text_h, text_cpp = render(args.java_subtree.replace('\\', '/'), chosen,
-                             header_include)
 
     report_path = Path(args.report_path)
     report_text = build_report(index, java_root, hand, ported) \
         if args.report else None
 
-    if args.check:
-        for path, text in ((out_h, text_h), (out_cpp, text_cpp)):
-            if not path.exists():
-                print(f'{path} does not exist; regenerate with '
-                      f'`python tools/gen_items.py`', file=sys.stderr)
-                return 1
-            if path.read_text(encoding='utf-8') != text:
-                print(f'{path} is out of date; regenerate with '
-                      f'`python tools/gen_items.py`', file=sys.stderr)
-                return 1
-        if report_text is not None:
+    failed = False
+    for job in jobs:
+        subtree = java_root / job.java_subtree
+        package = subtree_package(java_root, subtree) \
+            if job.package_only else None
+        candidates = subtree_classes(index, subtree, package)
+        plans = {cls.binary_name: plan_class(cls, index) for cls in candidates}
+        selected = select_plans(plans, hand, ported)
+
+        chosen = [plans[n] for n in selected]
+        chosen.sort(key=lambda p: (message_depth(p.cls), p.cls.binary_name))
+        for plan in chosen:
+            prune_unported_nested(plan, ported)
+
+        out_h, out_cpp = job.out_h, job.out_cpp
+        if not chosen:
+            # Never write an empty generated file. In --check mode an existing
+            # file that can no longer be produced is drift, not a clean skip.
+            if args.check and (out_h.exists() or out_cpp.exists()):
+                print(f'{job.name}: no class is mechanical anymore, but '
+                      f'{out_h} exists; regenerate or remove it',
+                      file=sys.stderr)
+                failed = True
+            elif not args.quiet:
+                print(f'{job.name}: no mechanical class; skipped')
+            continue
+
+        # Include-rooted header path for the .cpp. If the header is outside
+        # the repo (a scratch run), keep only its name: the generated text
+        # must not embed an absolute path, or two runs in different
+        # directories would differ and --check could never be stable.
+        try:
+            header_include = out_h.resolve().relative_to(
+                (ROOT / 'src').resolve()).as_posix()
+        except ValueError:
+            header_include = out_h.name
+
+        text_h, text_cpp = render(job.java_subtree.replace('\\', '/'), chosen,
+                                 header_include)
+
+        if args.check:
+            stale = False
+            for path, text in ((out_h, text_h), (out_cpp, text_cpp)):
+                if not path.exists():
+                    print(f'{path} does not exist; regenerate with '
+                          f'`python tools/gen_items.py`', file=sys.stderr)
+                    stale = True
+                elif path.read_text(encoding='utf-8') != text:
+                    print(f'{path} is out of date; regenerate with '
+                          f'`python tools/gen_items.py`', file=sys.stderr)
+                    stale = True
+            failed = failed or stale
+            if not stale and not args.quiet:
+                print(f'gen_items up to date [{job.name}]: '
+                      f'{len(chosen)} class(es)')
+            continue
+
+        out_h.parent.mkdir(parents=True, exist_ok=True)
+        out_cpp.parent.mkdir(parents=True, exist_ok=True)
+        out_h.write_text(text_h, encoding='utf-8', newline='\n')
+        out_cpp.write_text(text_cpp, encoding='utf-8', newline='\n')
+
+        if not args.quiet:
+            print(f'wrote {out_h}')
+            print(f'wrote {out_cpp}')
+            print('')
+            print(f'generated {len(chosen)} class(es) [{job.name}]:')
+            for plan in every_plan(chosen):
+                print(f'  {plan.cls.binary_name}')
+            print('')
+            print_skip_report(plans, selected, hand)
+
+    if report_text is not None:
+        if args.check:
             if not report_path.exists():
                 print(f'{report_path} does not exist; regenerate with '
                       f'`python tools/gen_items.py --report`', file=sys.stderr)
-                return 1
-            if report_path.read_text(encoding='utf-8') != report_text:
+                failed = True
+            elif report_path.read_text(encoding='utf-8') != report_text:
                 print(f'{report_path} is out of date; regenerate with '
                       f'`python tools/gen_items.py --report`', file=sys.stderr)
-                return 1
-        if not args.quiet:
-            print(f'gen_items up to date: {len(chosen)} class(es)')
-        return 0
+                failed = True
+        else:
+            report_path.parent.mkdir(parents=True, exist_ok=True)
+            report_path.write_text(report_text, encoding='utf-8', newline='\n')
 
-    out_h.parent.mkdir(parents=True, exist_ok=True)
-    out_cpp.parent.mkdir(parents=True, exist_ok=True)
-    out_h.write_text(text_h, encoding='utf-8', newline='\n')
-    out_cpp.write_text(text_cpp, encoding='utf-8', newline='\n')
-    if report_text is not None:
-        report_path.parent.mkdir(parents=True, exist_ok=True)
-        report_path.write_text(report_text, encoding='utf-8', newline='\n')
-
-    if not args.quiet:
-        print(f'wrote {out_h}')
-        print(f'wrote {out_cpp}')
-        print('')
-        print(f'generated {len(chosen)} class(es):')
-        for plan in every_plan(chosen):
-            print(f'  {plan.cls.binary_name}')
-        print('')
-        print('skip report:')
-        skipped = [(n, plans[n]) for n in sorted(plans) if n not in selected]
-        if not skipped:
-            print('  (none)')
-        for name, plan in skipped:
-            reason = plan.reason
-            if name in hand:
-                reason = 'already hand-ported (registered or declared in src/)'
-            elif not reason:
-                parent = plan.cls.superclass
-                reason = (f'superclass {parent.binary_name if parent else "?"}'
-                          f' is not ported')
-            print(f'  {name}: {reason}')
-        for name in sorted(plans):
-            for binary, reason in plans[name].nested_skips:
-                print(f'  {binary}: {reason}')
-    return 0
+    return 1 if failed else 0
 
 
 def message_depth(cls: JClass) -> int:
