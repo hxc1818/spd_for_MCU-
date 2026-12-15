@@ -1023,6 +1023,7 @@ void testPrismaticGuard() {
 	         "level 10 max HP is 10+25");
 	checkInt(g->maxHP(), 35, "the instance forwards to Dungeon.hero");
 
+	Dungeon::hero->lvl = 1;
 	g->set(6);
 	check(!g->isEmpowered(), "set() clears the Power of Many turns");
 	checkNear(g->iconFadePercent(), 0.5f, "6 of 12 HP is half faded");
@@ -1125,7 +1126,9 @@ void testSuperNovaTracker() {
 	checkInt(saved.getInt("pos"), 44, "pos is saved");
 	checkInt(saved.getInt("depth"), 5, "depth is captured at construction");
 	checkInt(saved.getInt("branch"), 2, "branch is captured at construction");
+	Dungeon::depth = 6;
 	check(n->act(), "a tracker on another floor just spends a tick");
+	Dungeon::depth = 5;
 
 	spd::Bundle restored;
 	restored.putInt("pos", 12);
