@@ -135,9 +135,12 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   standard/special/secret room variants, both `Hero`'s and `Mob`'s full
   death/loot paths, `Journal`/`Badges`/`Notes`/`Catalog`, `GamesInProgress`,
   and the full `SPDSettings` (only its quickslot seam is ported).
-- **Blob persistence and cell flags**: `Level::storeInBundle(blobs)` and
-  `restoreFromBundle(blobs)` are loud stubs, and `Level::buildFlagMaps()`
-  still calls `unportedMethod("Blob::onBuildFlagMaps()")` for blobs.
+- **Blob persistence and cell flags**: wired. `Level::storeInBundle(blobs)`/
+  `restoreFromBundle(blobs)` round-trip the blob map, and
+  `buildFlagMaps()`/`updateCellFlags()` dispatch to `Blob::onBuildFlagMaps()`/
+  `onUpdateCellFlags()` for active blobs. `occupyCell()`/`pressCell()` handle
+  the Web blob; the SacrificialFire block stays a loud refusal until it is
+  ported.
 - **Audio**: stubbed behind the HAL.
 - **Assets**: no asset pipeline (`assets/generated` is ignored); image and
   sound ids are documented placeholders.
@@ -195,8 +198,8 @@ After adding sources or registering classes, regenerate (never hand-edit):
 ## Suggested next steps
 
 1. **Remaining Buffs/Blobs** - the rest of the concrete buffs and blobs
-   (`CorrosiveGas`), then `Level.cpp` blob cell-flag wiring
-   (`Blob::onBuildFlagMaps`) once the flags are ready.
+   (`CorrosiveGas`), plus the remaining blob-aware Level branches
+   (`SacrificialFire`, SmokeScreen fog).
 2. **City/Halls mobs** - `Elemental`, `Monk`, `Warlock`, `Ghoul`, `Golem`,
    `Succubus`, `EvilEye`, `Scorpio`, `RipperDemon`.
 3. **Bosses**, then **concrete Wands/Rings/Artifacts/Quests**.

@@ -20,12 +20,9 @@
 //     effects.particles.WebParticle are NOT ported. The emitter pointer is
 //     still stored by Blob::use; a null emitter keeps Java's NPE, a non-null
 //     one refuses the pour (the same policy Fire.h documents).
-//   * The LEVEL integration is frozen in this batch: Level.cpp's
-//     updateCellFlags()/buildFlagMaps() refuse while any blob is installed
-//     (their Blob::onUpdateCellFlags()/onBuildFlagMaps() dispatch is
-//     unported), so seed()/clear()/fullyClear() refuse there exactly as
-//     Level.cpp documents. The Web methods themselves are faithful for when
-//     that dispatch lands.
+//   * The LEVEL integration is wired: Level::updateCellFlags()/
+//     buildFlagMaps() dispatch to Blob::onUpdateCellFlags()/onBuildFlagMaps(),
+//     so seed()/clear()/fullyClear() reach the real flag updates.
 //
 // The Blob.h seam note: Blob has no messageClass() virtual, so the message
 // chain Web -> Blob -> Actor -> Object lives file-locally in Web.cpp and

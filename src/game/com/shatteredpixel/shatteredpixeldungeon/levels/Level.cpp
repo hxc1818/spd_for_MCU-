@@ -17,6 +17,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Web.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -112,6 +114,8 @@ const char* const PIRANHA =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha";
 const char* const WEB =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Web";
+const char* const SACRIFICIAL_FIRE =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SacrificialFire";
 
 // Exact dotted-name test, the -fno-rtti stand-in for instanceof.
 bool isNamed(const actors::Char* ch, const char* javaName) {
@@ -259,6 +263,16 @@ spd::String levelMessage(const char* key) {
 	const std::string full = std::string("levels.level.") + key;
 	return messages::Messages::get(full.c_str());
 }
+
+// Linker anchor for the Blob classes Level restores by registry NAME: a
+// restore-only binary has no direct Web symbol, and --gc-sections could drop
+// occupyCell() together with its Web::affectChar reference. Constructing a Web
+// also references Blob::Blob, so this one anchor keeps Web.cpp, Blob.cpp and
+// both SPD_REGISTER_CLASS initializers in the link. Never called: the volatile
+// read in restoreFromBundle() is what matters (GrippingTrap.cpp kLinkCripple).
+spd::Ref<actors::blobs::Web> (*volatile const kLinkWeb)() = []() {
+	return spd::makeRef<actors::blobs::Web>();
+};
 
 }  // namespace
 
@@ -566,8 +580,27 @@ void Level::restoreFromBundle(spd::Bundle& bundle) {
 		if (m != nullptr) unportedMethod("Level::restoreFromBundle(mobs)", "Mob");
 	}
 
+	// The Web class is restored by registry name; keep its TU (and Blob's)
+	// linked even if occupyCell() is garbage-collected. See kLinkWeb.
+	(void)kLinkWeb;
 	for (spd::Bundlable* b : bundle.getCollection(BLOBS)) {
-		if (b != nullptr) unportedMethod("Level::restoreFromBundle(blobs)", "Blob");
+		if (b == nullptr) continue;
+		// Java's blind cast `(Blob) b`: the registry only builds the classes
+		// the Java save tree declared, so the cast is as safe as Java's
+		// (Char::restoreFromBundle documents the same contract).
+		const spd::Ref<actors::blobs::Blob> blob(
+			static_cast<actors::blobs::Blob*>(b));
+		// Java: blobs.put( blob.getClass(), blob ). -fno-rtti has no
+		// getClass(); the registered Class for the object's Java name is the
+		// port's class identity.
+		const spd::Class* const type = spd::findClass(blob->javaClassName());
+		if (type == nullptr) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"Level::restoreFromBundle(blobs): %s is not registered",
+				blob->javaClassName());
+		}
+		blobs.put(type, blob);
 	}
 
 	feeling = static_cast<Feeling>(bundle.getEnum(
@@ -645,8 +678,17 @@ void Level::storeInBundle(spd::Bundle& bundle) const {
 	if (!mobs.isEmpty()) unportedMethod("Level::storeInBundle(mobs)", "Mob");
 	bundle.putCollection(MOBS, std::vector<spd::Bundlable*>());
 
-	if (!blobs.isEmpty()) unportedMethod("Level::storeInBundle(blobs)", "Blob");
-	bundle.putCollection(BLOBS, std::vector<spd::Bundlable*>());
+	// Java: bundle.put( BLOBS, blobs.values() ). Blob is ported, so the real
+	// values are written; putCollection writes each one's __className and its
+	// Blob::storeInBundle payload.
+	std::vector<spd::Bundlable*> blobOut;
+	const spd::ArrayList<spd::Ref<actors::blobs::Blob>> blobValues =
+		blobs.values();
+	blobOut.reserve(blobValues.vec().size());
+	for (const spd::Ref<actors::blobs::Blob>& b : blobValues.vec()) {
+		blobOut.push_back(b.get());
+	}
+	bundle.putCollection(BLOBS, blobOut);
 
 	bundle.putEnum(FEELING, FEELING_NAMES[static_cast<size_t>(feeling)]);
 
@@ -943,9 +985,15 @@ void Level::buildFlagMaps() {
 		pit[static_cast<size_t>(i)] = (flags & Terrain::PIT) != 0;
 	}
 
-	for (const auto& blob : blobs) {
-		(void)blob;
-		unportedMethod("Level::buildFlagMaps", "Blob::onBuildFlagMaps()");
+	// Java calls onBuildFlagMaps() on EVERY blob; the port only calls the
+	// active ones (volume > 0). Every ported override (Web) guards on volume
+	// itself, so the result is identical. A future blob that must run at
+	// volume 0 would have to revisit this condition.
+	for (const auto& entry : blobs) {
+		const spd::Ref<actors::blobs::Blob>& blob = entry.value;
+		if (blob != nullptr && blob->volume > 0) {
+			blob->onBuildFlagMaps(*this);
+		}
 	}
 
 	const int lastRow = length() - width();
@@ -1039,9 +1087,10 @@ void Level::destroy(int pos) {
 	    (terrainFlags(map[static_cast<size_t>(pos)]) & Terrain::FLAMABLE) != 0) {
 		set(pos, Terrain::EMBERS);
 	}
-	if (!blobs.isEmpty()) {
-		// Java: Blob web = blobs.get(Web.class); if (web != null) web.clear(pos);
-		unportedMethod("Level::destroy", "Blob and Web");
+	// Java: Blob web = blobs.get(Web.class); if (web != null) web.clear(pos);
+	const spd::Ref<actors::blobs::Blob> web = blobs.get(spd::findClass(WEB));
+	if (web != nullptr) {
+		web->clear(pos);
 	}
 }
 
@@ -1137,9 +1186,13 @@ void Level::updateCellFlags(int cell) {
 		}
 	}
 
-	for (const auto& blob : blobs) {
-		(void)blob;
-		unportedMethod("Level::updateCellFlags", "Blob::onUpdateCellFlags()");
+	// Same volume gate as buildFlagMaps(): Java calls every blob, the port
+	// calls the active ones, and Web guards on volume anyway.
+	for (const auto& entry : blobs) {
+		const spd::Ref<actors::blobs::Blob>& blob = entry.value;
+		if (blob != nullptr && blob->volume > 0) {
+			blob->onUpdateCellFlags(*this, cell);
+		}
 	}
 
 	updateOpenSpace(cell);
@@ -1232,10 +1285,10 @@ int Level::fallCell(bool fallIntoPit) {
 
 // Java: public void occupyCell(Char ch) (:1169-1230).
 //
-// PORTED: the plain-floor control flow, including the Piranha name check and
-// the hero/sprite-free branches.
-// LOUD REFUSAL whenever an unported object would actually be touched: blobs
-// (Web/SacrificialFire), Burning/Ooze on water, the hero talent furrow branch,
+// PORTED: the Web block, the plain-floor control flow, the Piranha name check
+// and the hero/sprite-free branches.
+// LOUD REFUSAL whenever an unported object would actually be touched: the
+// SacrificialFire block, Burning/Ooze on water, the hero talent furrow branch,
 // Chasm on pits, Door on doors, traps, plants, and Piranha::dieOnLand.
 void Level::occupyCell(actors::Char& ch) {
 	if (ch.pos < 0 || ch.pos >= length_) {
@@ -1244,11 +1297,33 @@ void Level::occupyCell(actors::Char& ch) {
 		                        ch.pos);
 	}
 
-	// Java: if (!ch.isImmune(Web.class) && Blob.volumeAt(ch.pos, Web.class) > 0)
-	// and the SacrificialFire block. blobs is always empty in this build; a
-	// non-empty one needs Blob's volume/cur.
-	if (!blobs.isEmpty()) {
-		unportedMethod("Level::occupyCell", "Blob (Web/SacrificialFire)");
+	// Java: if (!ch.isImmune(Web.class) && Blob.volumeAt(ch.pos, Web.class) > 0){
+	//             blobs.get(Web.class).clear(ch.pos);
+	//             Web.affectChar( ch );
+	//         }
+	// isImmune takes the effect's Class in Java; the port's class token is
+	// Char::DamageSource from a bare dotted name (Char.h documents why).
+	const spd::Class* const webClass = spd::findClass(WEB);
+	if (!ch.isImmune(actors::Char::DamageSource(WEB)) &&
+	    actors::blobs::Blob::volumeAt(ch.pos, webClass) > 0) {
+		const spd::Ref<actors::blobs::Blob> web = blobs.get(webClass);
+		if (web == nullptr) {
+			// Java: blobs.get(Web.class).clear(...) -- NPE when absent. It
+			// cannot be absent after volumeAt > 0, but keep Java's failure.
+			spd::throwJavaException(
+				"NullPointerException",
+				"Level::occupyCell(): Web volume at %d without a Web blob",
+				ch.pos);
+		}
+		web->clear(ch.pos);
+		actors::blobs::Web::affectChar(ch);
+	}
+
+	// Java: the SacrificialFire block. SacrificialFire is not ported; its
+	// volume can only be nonzero with a future port, so refuse when it is.
+	if (actors::blobs::Blob::volumeAt(
+			ch.pos, spd::findClass(SACRIFICIAL_FIRE)) > 0) {
+		unportedMethod("Level::occupyCell", "SacrificialFire::Marked");
 	}
 
 	if (!ch.flying) {
@@ -1298,10 +1373,10 @@ void Level::pressCell(int cell) {
 // Java: private void pressCell(int cell, boolean hard) (:1239-1315).
 //
 // PORTED: the map switch's "nothing here" path, the hero-buff reads (which are
-// exact when the hero exists and has neither buff), and the empty trap/plant
-// containers.
+// exact when the hero exists and has neither buff), the empty trap/plant
+// containers, and the hard-press Web clearing.
 // LOUD REFUSAL otherwise: trap/plant/door/high-grass/well terrain, a trap or
-// plant on the cell, a Web blob, or a frozen/bubbled hero.
+// plant on the cell, or a frozen/bubbled hero.
 void Level::pressCell(int cell, bool hard) {
 	if (cell < 0 || cell >= length_) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
@@ -1351,12 +1426,20 @@ void Level::pressCell(int cell, bool hard) {
 		unportedMethod("Level::pressCell", "Plant::trigger");
 	}
 
-	// Java: if (hard && Blob.volumeAt(cell, Web.class) > 0) ...
-	if (hard) {
-		const spd::Class* const web = spd::findClass(WEB);
-		if (web != nullptr && blobs.get(web) != nullptr) {
-			unportedMethod("Level::pressCell", "Blob (Web)");
+	// Java: if (hard && Blob.volumeAt(cell, Web.class) > 0)
+	//             blobs.get(Web.class).clear(cell);
+	if (hard &&
+	    actors::blobs::Blob::volumeAt(cell, spd::findClass(WEB)) > 0) {
+		const spd::Ref<actors::blobs::Blob> web =
+			blobs.get(spd::findClass(WEB));
+		if (web == nullptr) {
+			// Java's blobs.get(Web.class).clear(cell) NPEs when absent; it
+			// cannot be absent after volumeAt > 0, but keep the failure.
+			spd::throwJavaException(
+				"NullPointerException",
+				"Level::pressCell(%d): Web volume without a Web blob", cell);
 		}
+		web->clear(cell);
 	}
 }
 

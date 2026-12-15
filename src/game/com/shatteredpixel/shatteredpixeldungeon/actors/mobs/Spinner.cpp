@@ -364,9 +364,8 @@ void Spinner::applyWebToCell(int cell) {
 			"Spinner::applyWebToCell(): Web is not registered");
 	}
 
-	// Blob.seed() then Web::seed() -> Level::updateCellFlags(), which is the
-	// frozen Level.cpp seam documented in Spinner.h: it refuses while any
-	// blob is installed. The call is kept faithful rather than skipped.
+	// Blob.seed() then Web::seed() -> Level::updateCellFlags(), which
+	// dispatches to the installed blobs (Blob::onUpdateCellFlags).
 	const spd::Ref<blobs::Blob> web = blobs::Blob::seed(cell, 20, webType);
 	if (!web) {
 		// Java's GameScene.add(null) would NPE at Actor.add; Blob.seed only

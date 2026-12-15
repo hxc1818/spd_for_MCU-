@@ -33,8 +33,9 @@
 //     NPE; a non-null one refuses).
 //   * ToxicGas::onDeath(): Hero.Doom, Badges, Dungeon.fail and GLog are
 //     unported.
-//   * Fire::evolve() destroying a flammable tile: Level::destroy may refuse
-//     and Dungeon::observe() is a loud stub.
+//   * Fire::evolve() destroying a flammable tile: Level::destroy is wired
+//     (it clears the Web blob when present) and Dungeon::observe() is a loud
+//     stub.
 //   * Any cur/off/flamable access outside the level array:
 //     ArrayIndexOutOfBoundsException (Java's exception).
 // test_core_blobs_fatal-style subprocess coverage belongs to a later batch;

@@ -34,11 +34,12 @@
 //   * Hunting/Fleeing sprite.zap with a non-null sprite (the sprite package is
 //     unported; the null-sprite branch is the tested one).
 //   * attackProc with an AscensionChallenge-carrying hero.
-//   * shootWeb()/applyWebToCell(): Blob.seed installs the Web in level.blobs,
-//     then Web::seed() -> Level::updateCellFlags() refuses while any blob is
-//     installed (Level.cpp is frozen in this batch).
 //   * Web::use(): BlobEmitter/WebParticle are unported.
 //   * createLoot(): MysteryMeat is unported, so the registry refuses.
+//
+// shootWeb()/applyWebToCell() are no longer fatal: Level::updateCellFlags()
+// dispatches to the installed blobs (Blob::onUpdateCellFlags) now that the
+// Level blob seams are wired.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 

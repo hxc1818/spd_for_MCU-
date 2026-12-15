@@ -33,9 +33,9 @@
 //   * GameScene.add(Blob)'s addBlobSprite tail in applyWebToCell -- rendering
 //     only (the sprite/emitter are unported); the Actor.add half is ported.
 //   * Level::updateCellFlags(), reached from Web.seed() inside Blob::seed(),
-//     refuses while any blob is installed (Level.cpp is frozen in this batch),
-//     so actually shooting a web aborts there. This is the same documented
-//     Level.cpp seam as Web.h; nothing is dropped silently.
+//     is wired: it dispatches to each active blob's onUpdateCellFlags (the
+//     Level.cpp blob seams). Shooting a web is therefore gameplay-complete
+//     apart from the sprite tail above.
 //
 // loot = MysteryMeat.class: MysteryMeat is not ported in this tree, so the
 // dotted Java class name is stored (Crab does the same) and createLoot()
