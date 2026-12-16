@@ -11,6 +11,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
@@ -31,6 +32,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndJournalItem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndStory.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/watabou/input/KeyBindings.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/ColorBlock.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -57,6 +59,9 @@ const messages::MessageClass GUIDE_TAB = {
 const messages::MessageClass NOTES_TAB = {
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal$NotesTab",
     &WND_JOURNAL};
+const messages::MessageClass ALCHEMY_TAB = {
+    "com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal$AlchemyTab",
+    &WND_JOURNAL};
 const messages::MessageClass CATALOG_TAB = {
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal$CatalogTab",
     &WND_JOURNAL};
@@ -73,26 +78,58 @@ void addToWindow(const spd::Ref<ui::Window>& w) {
 class LambdaIconTab : public WndTabbed::IconTab {
 public:
 	LambdaIconTab(WndTabbed* owner, spd::Ref<watabou::noosa::Image> icon,
-	              std::function<void(bool)> callback)
-	    : IconTab(owner, std::move(icon)), callback_(std::move(callback)) {}
+	              std::function<void(bool)> callback,
+	              std::string hoverText = std::string())
+	    : IconTab(owner, std::move(icon)),
+	      callback_(std::move(callback)),
+	      hoverText_(std::move(hoverText)) {}
 
 	void select(bool value) override {
 		IconTab::select(value);
 		if (callback_) callback_(value);
 	}
 
+	std::string hoverText() override { return hoverText_; }
+
 private:
 	std::function<void(bool)> callback_;
+	std::string hoverText_;
 };
 
-spd::Ref<WndTabbed::Tab> lambdaTab(WndTabbed* owner,
-                                 spd::Ref<watabou::noosa::Image> icon,
-                                 std::function<void(bool)> callback) {
+spd::Ref<WndTabbed::Tab> lambdaTab(
+    WndTabbed* owner, spd::Ref<watabou::noosa::Image> icon,
+    std::function<void(bool)> callback,
+    std::string hoverText = std::string()) {
 	return spd::makeRef<LambdaIconTab>(owner, std::move(icon),
-	                                  std::move(callback));
+	                                  std::move(callback),
+	                                  std::move(hoverText));
 }
 
 }  // namespace
+
+// Java: @Override public boolean onSignal(KeyEvent event) -- the JOURNAL key
+// closes the window. Window has no virtual onSignal in the port, so this is a
+// separate key listener (the WndTabbed::TabKeyListener pattern).
+class WndJournal::JournalKeyListener
+    : public watabou::input::KeyEvent::Listener {
+public:
+	explicit JournalKeyListener(WndJournal* owner) : owner_(owner) {}
+
+	bool onSignal(
+	    const spd::Ref<watabou::input::KeyEvent>& event) override {
+		if (owner_ == nullptr || !event) return false;
+		if (event->pressed &&
+		    watabou::input::KeyBindings::getActionForKey(*event) ==
+		        SPDAction::JOURNAL()) {
+			owner_->onBackPressed();
+			return true;
+		}
+		return false;
+	}
+
+private:
+	WndJournal* owner_;
+};
 
 // -------------------------------------------------------------- GuideTab
 
@@ -410,9 +447,9 @@ public:
 		grid->addHeader(
 		    messages::Messages::get(&NOTES_TAB, "desc").str(), 6, true);
 
-		// TODO: custom notes and per-floor records. Notes::Record::icon() and
-		// secondIcon() are loud stubs (they need Icons/ItemSprite/BitmapText),
-		// so no record grid items can be added yet.
+		// TODO: custom notes and per-floor records. Notes::Record::icon()/
+		// secondIcon() are not ported, so record grid items cannot be built
+		// yet; the headers and the custom-note button are.
 
 		custom = spd::makeRef<ui::CustomNoteButton>();
 		grid->content()->add(custom);
@@ -494,9 +531,10 @@ public:
 				        std::to_string(
 				            journal::Catalog::totalItems(catalog)) +
 				        "):");
-				// TODO: addGridItems -- Catalog is ported, but building
-				// each entry needs Reflection.newInstance (no C++
-				// equivalent) plus ItemSprite creation.
+				// TODO: addGridItems -- entries are instantiated through
+				// the registry (spd::newInstance exists), but many item
+				// classes are unported loud stubs and Item::glowing() is
+				// missing, so the grid stays out.
 			}
 		} else if (currentItemIdx == CONSUM_IDX) {
 			int totalItems = 0;
@@ -531,10 +569,10 @@ public:
 				// TODO: addGridItems (see above).
 			}
 		} else {
-			// TODO: Bestiary / lore entries. Both Bestiary and Document are
-			// ported, but entries need Reflection.newInstance for the entity
-			// classes and Document::pageSprite() is not declared, so no grid
-			// item can be built.
+			// TODO: Bestiary / lore entries. Bestiary and Document are
+			// ported, but bestiary entity items need Mob::sprite() (a loud
+			// refusal) and Document::pageSprite() is not declared; lore page
+			// sprites would be built locally from ItemSpriteSheet.
 			grid->addHeader(
 			    "_" +
 			        messages::Messages::get(
@@ -717,6 +755,11 @@ WndJournal::WndJournal() : WndTabbed() {
 		INSTANCE->hide();
 	}
 
+	// Java's onSignal override: JOURNAL closes the window. Added after
+	// WndTabbed's tab listener, so (stack mode) it runs first.
+	journalListener_ = spd::makeRef<JournalKeyListener>(this);
+	watabou::input::KeyEvent::addKeyListener(journalListener_);
+
 	const int width =
 	    scenes::PixelScene::landscape() ? WIDTH_L : WIDTH_P;
 	const int height =
@@ -758,28 +801,43 @@ WndJournal::WndJournal() : WndTabbed() {
 	                   static_cast<float>(height));
 	badgesTab->updateList();
 
-	add(lambdaTab(this, ui::get(ui::Icons::JOURNAL), [this](bool value) {
-		notesTab->active = notesTab->visible = value;
-		if (value) last_index = 0;
-	}));
-	add(lambdaTab(this, spd::makeRef<sprites::ItemSprite>(
-	                        sprites::ItemSpriteSheet::MASTERY, nullptr),
-	              [this](bool value) {
-		              guideTab->active = guideTab->visible = value;
-		              if (value) last_index = 1;
-	              }));
-	add(lambdaTab(this, ui::get(ui::Icons::ALCHEMY), [this](bool value) {
-		alchemyTab->active = alchemyTab->visible = value;
-		if (value) last_index = 2;
-	}));
-	add(lambdaTab(this, ui::get(ui::Icons::CATALOG), [this](bool value) {
-		catalogTab->active = catalogTab->visible = value;
-		if (value) last_index = 3;
-	}));
-	add(lambdaTab(this, ui::get(ui::Icons::BADGES), [this](bool value) {
-		badgesTab->active = badgesTab->visible = value;
-		if (value) last_index = 4;
-	}));
+	// Java's IconTab.hoverText() returns Messages.get(<tab>, "title").
+	add(lambdaTab(
+	    this, ui::get(ui::Icons::JOURNAL),
+	    [this](bool value) {
+		    notesTab->active = notesTab->visible = value;
+		    if (value) last_index = 0;
+	    },
+	    messages::Messages::get(&NOTES_TAB, "title").str()));
+	add(lambdaTab(
+	    this, spd::makeRef<sprites::ItemSprite>(
+	              sprites::ItemSpriteSheet::MASTERY, nullptr),
+	    [this](bool value) {
+		    guideTab->active = guideTab->visible = value;
+		    if (value) last_index = 1;
+	    },
+	    messages::Messages::get(&GUIDE_TAB, "title").str()));
+	add(lambdaTab(
+	    this, ui::get(ui::Icons::ALCHEMY),
+	    [this](bool value) {
+		    alchemyTab->active = alchemyTab->visible = value;
+		    if (value) last_index = 2;
+	    },
+	    messages::Messages::get(&ALCHEMY_TAB, "title").str()));
+	add(lambdaTab(
+	    this, ui::get(ui::Icons::CATALOG),
+	    [this](bool value) {
+		    catalogTab->active = catalogTab->visible = value;
+		    if (value) last_index = 3;
+	    },
+	    messages::Messages::get(&CATALOG_TAB, "title").str()));
+	add(lambdaTab(
+	    this, ui::get(ui::Icons::BADGES),
+	    [this](bool value) {
+		    badgesTab->active = badgesTab->visible = value;
+		    if (value) last_index = 4;
+	    },
+	    messages::Messages::get(&BADGES_TAB, "title").str()));
 
 	layoutTabs();
 
@@ -794,6 +852,22 @@ void WndJournal::offset(int xOffset, int yOffset) {
 	if (alchemyTab) alchemyTab->relayout();
 	if (notesTab) notesTab->relayout();
 	if (catalogTab) catalogTab->relayout();
+}
+
+WndJournal::~WndJournal() {
+	if (journalListener_) {
+		watabou::input::KeyEvent::removeKeyListener(journalListener_);
+		journalListener_ = nullptr;
+	}
+	if (INSTANCE == this) INSTANCE = nullptr;
+}
+
+void WndJournal::destroy() {
+	if (journalListener_) {
+		watabou::input::KeyEvent::removeKeyListener(journalListener_);
+		journalListener_ = nullptr;
+	}
+	WndTabbed::destroy();
 }
 
 void WndJournal::hide() {

@@ -11,16 +11,18 @@
 //
 // PORT NOTES / SEAMS
 //   * Rankings::loadGameData() is a loud stub in this tree (it needs the
-//     quickslot/toolbar/handlers), so the constructor takes Java's catch path:
-//     Dungeon.hero is cleared and the error StatsTab is shown (TODO at the
-//     load). Badges::loadGlobal() is a file stub and is not called.
+//     Scroll/Potion/Ring restore handlers and calculateScore()), so the
+//     constructor takes Java's catch path: Dungeon.hero is cleared and the
+//     error StatsTab is shown (TODO at the load). Badges::loadGlobal() is a
+//     loud stub (Badges.cpp) and is not called.
 //   * StatsTab, TalentsTab (TalentsPane), BadgesTab (BadgesList/BadgesGrid) and
 //     the item-slot info window (WndInfoItem) are wired. The ItemsTab quickslot
 //     row and the EscapeCrystal vault button stay TODOs: Java's row uses its
 //     OWN inner QuickSlotButton (an ItemSlot subclass), not ui::QuickSlotButton,
 //     and it also needs Dungeon.quickslot data that only loadGameData()
 //     restores -- that load is the loud stub above, so the tab is never built.
-//   * StatsTab uses IconTitle; RenderedTextBlock is replaced by BitmapText.
+//   * StatsTab uses IconTitle; PixelScene::renderTextBlock returns BitmapText
+//     in this tree.
 //   * java.text.NumberFormat is replaced by an English-grouped integer helper.
 #pragma once
 
@@ -51,8 +53,6 @@ private:
 	class ItemsTab;
 	class BadgesTab;
 	class ChallengesTab;
-	class WndVaultItems;
-	class ItemButton;
 
 	static constexpr int WIDTH = 115;
 	static constexpr int HEIGHT = 144;

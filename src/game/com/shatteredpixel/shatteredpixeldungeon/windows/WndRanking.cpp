@@ -555,7 +555,7 @@ WndRanking::WndRanking(const Rankings::Record& rec)
 
 	gameID = rec.gameID;
 
-	// TODO: Badges::loadGlobal() is a file stub and
+	// TODO: Badges::loadGlobal() is a loud stub (Badges.cpp) and
 	// Rankings::INSTANCE.loadGameData(record) is a loud stub in this tree.
 	// Java's catch path is taken instead: clear the hero and show the error
 	// stats tab.

@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -29,6 +30,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndHeroInfo.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoBuff.h"
+#include "game/com/watabou/input/KeyBindings.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -108,6 +110,30 @@ private:
 
 }  // namespace
 
+// Java: @Override public boolean onSignal(KeyEvent event) -- the HERO_INFO key
+// closes the window. Window has no virtual onSignal in the port, so this is a
+// separate key listener (the WndTabbed::TabKeyListener pattern).
+class WndHero::InfoKeyListener
+    : public watabou::input::KeyEvent::Listener {
+public:
+	explicit InfoKeyListener(WndHero* owner) : owner_(owner) {}
+
+	bool onSignal(
+	    const spd::Ref<watabou::input::KeyEvent>& event) override {
+		if (owner_ == nullptr || !event) return false;
+		if (event->pressed &&
+		    watabou::input::KeyBindings::getActionForKey(*event) ==
+		        SPDAction::HERO_INFO()) {
+			owner_->onBackPressed();
+			return true;
+		}
+		return false;
+	}
+
+private:
+	WndHero* owner_;
+};
+
 class WndHero::StatsTab : public watabou::noosa::Group {
 public:
 	StatsTab() { initialize(); }
@@ -124,7 +150,8 @@ public:
 		spd::Ref<actors::hero::Hero> hero = Dungeon::hero;
 		if (!hero) return;
 
-		// TODO: Hero::name() is not ported, so this always takes Java's
+		// TODO: Hero::name() is not ported (Char::name() exists but walks
+		// the base Object->Actor->Char chain), so this always takes Java's
 		// first branch (name equals class name).
 		const spd::String titleText = messages::Messages::upperCase(
 		    messages::Messages::get(&WND_HERO_STATS_TAB, "title", hero->lvl,
@@ -393,6 +420,11 @@ private:
 };
 
 WndHero::WndHero() : WndTabbed() {
+	// Java's onSignal override: HERO_INFO closes the window. Added after
+	// WndTabbed's tab listener, so (stack mode) it runs first.
+	infoListener_ = spd::makeRef<InfoKeyListener>(this);
+	watabou::input::KeyEvent::addKeyListener(infoListener_);
+
 	resize(WIDTH, HEIGHT);
 
 	stats = spd::makeRef<StatsTab>();
@@ -444,6 +476,21 @@ WndHero::WndHero() : WndTabbed() {
 	talents->relayout();
 
 	select(lastIdx);
+}
+
+WndHero::~WndHero() {
+	if (infoListener_) {
+		watabou::input::KeyEvent::removeKeyListener(infoListener_);
+		infoListener_ = nullptr;
+	}
+}
+
+void WndHero::destroy() {
+	if (infoListener_) {
+		watabou::input::KeyEvent::removeKeyListener(infoListener_);
+		infoListener_ = nullptr;
+	}
+	WndTabbed::destroy();
 }
 
 void WndHero::offset(int xOffset, int yOffset) {

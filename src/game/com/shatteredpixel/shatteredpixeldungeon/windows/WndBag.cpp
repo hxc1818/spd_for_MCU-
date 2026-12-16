@@ -27,6 +27,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoItem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
 #include "game/com/watabou/input/GameAction.h"
+#include "game/com/watabou/input/KeyBindings.h"
 #include "game/com/watabou/input/PointerEvent.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -50,6 +51,8 @@ namespace {
 
 const char* const BAG_CLASS =
     "com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag";
+const char* const BACKPACK_CLASS =
+    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack";
 
 // Java: Dungeon.hero.belongings.getBags(): the backpack first, then every bag
 // reached through the belongings iterator (which flattens nested bags).
@@ -91,6 +94,30 @@ private:
 };
 
 }  // namespace
+
+// Java: @Override public boolean onSignal(KeyEvent event) -- the INVENTORY key
+// closes the bag. Window has no virtual onSignal in the port, so this is a
+// separate key listener, the WndTabbed::TabKeyListener pattern.
+class WndBag::InventoryKeyListener
+    : public watabou::input::KeyEvent::Listener {
+public:
+	explicit InventoryKeyListener(WndBag* owner) : owner_(owner) {}
+
+	bool onSignal(
+	    const spd::Ref<watabou::input::KeyEvent>& event) override {
+		if (owner_ == nullptr || !event) return false;
+		if (event->pressed &&
+		    watabou::input::KeyBindings::getActionForKey(*event) ==
+		        SPDAction::INVENTORY()) {
+			owner_->onBackPressed();
+			return true;
+		}
+		return false;
+	}
+
+private:
+	WndBag* owner_;
+};
 
 // Java's anonymous InventorySlot inside placeItem().
 class WndBag::BagSlot : public ui::InventorySlot {
@@ -251,6 +278,11 @@ WndBag::WndBag(items::bags::Bag* bag, spd::Ref<ItemSelector> selector)
 	}
 	INSTANCE = this;
 
+	// Java's onSignal override: INVENTORY closes the bag. Added after
+	// WndTabbed's tab listener, so (stack mode) it runs first.
+	inventoryListener_ = spd::makeRef<InventoryKeyListener>(this);
+	watabou::input::KeyEvent::addKeyListener(inventoryListener_);
+
 	lastBag_ = bag;
 
 	slotWidth = scenes::PixelScene::landscape() ? SLOT_WIDTH_L
@@ -327,6 +359,17 @@ spd::Ref<WndBag> WndBag::lastBag(spd::Ref<ItemSelector> selector) {
 spd::Ref<WndBag> WndBag::getBag(spd::Ref<ItemSelector> selector) {
 	if (selector && selector->preferredBag() != nullptr &&
 	    Dungeon::hero) {
+		// Java: if (preferredBag() == Belongings.Backpack.class) -- the
+		// backpack is not reachable through the belongings iterator, so
+		// this branch is explicit (Class identity via the registry).
+		const spd::Class* backpackClass = spd::findClass(BACKPACK_CLASS);
+		if (backpackClass != nullptr &&
+		    selector->preferredBag() == backpackClass) {
+			return spd::makeRef<WndBag>(
+			    static_cast<items::bags::Bag*>(
+			        &Dungeon::hero->belongings.backpack),
+			    selector);
+		}
 		const char* preferredName = selector->preferredBag()->name;
 		spd::Ref<items::Item> found =
 		    Dungeon::hero->belongings.getItem(preferredName);
@@ -529,6 +572,24 @@ void WndBag::onClick(Tab* tab) {
 
 int WndBag::tabHeight() {
 	return 20;
+}
+
+WndBag::~WndBag() {
+	if (inventoryListener_) {
+		watabou::input::KeyEvent::removeKeyListener(inventoryListener_);
+		inventoryListener_ = nullptr;
+	}
+	if (INSTANCE == this) {
+		INSTANCE = nullptr;
+	}
+}
+
+void WndBag::destroy() {
+	if (inventoryListener_) {
+		watabou::input::KeyEvent::removeKeyListener(inventoryListener_);
+		inventoryListener_ = nullptr;
+	}
+	WndTabbed::destroy();
 }
 
 void WndBag::hide() {

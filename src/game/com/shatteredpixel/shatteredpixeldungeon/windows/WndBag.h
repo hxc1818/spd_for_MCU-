@@ -21,12 +21,14 @@
 //   * BagSlot/BagTab are nested classes defined in the .cpp so they can reach
 //     WndBag's private state (Java's inner classes do this implicitly).
 //   * WndBag::INSTANCE is a raw Window* (Java keeps a plain reference). It is
-//     cleared by hide(); a window destroyed without hide() would leave it
-//     dangling -- every caller in the tree goes through hide().
-//   * Window::onSignal does not exist in the C++ port (Window owns a private
-//     key listener), so the INVENTORY-key shortcut cannot be overridden here.
-//   * RenderedTextBlock is replaced by BitmapText; PixelScene.pixelFont is
-//     replaced by the port's embedded bitmap font.
+//     cleared by hide() and by the destructor, so a window destroyed without
+//     hide() cannot leave it dangling.
+//   * Window has no virtual onSignal in the C++ port (it owns a private key
+//     listener), so Java's INVENTORY-key shortcut is a separate key listener,
+//     the same pattern as WndTabbed's tab listener.
+//   * PixelScene::renderTextBlock returns BitmapText (the embedded bitmap font
+//     replaces PixelScene.pixelFont); ui::RenderedTextBlock is available where
+//     token/highlighting layout is needed.
 #pragma once
 
 #include <string>
@@ -66,6 +68,9 @@ public:
 	explicit WndBag(items::bags::Bag* bag);
 	WndBag(items::bags::Bag* bag,
 	       spd::Ref<ItemSelector> selector);
+	~WndBag() override;
+
+	void destroy() override;
 
 	spd::Ref<ItemSelector> getSelector();
 
@@ -113,8 +118,10 @@ protected:
 private:
 	class BagSlot;
 	class BagTab;
+	class InventoryKeyListener;
 
 	spd::Ref<ItemSelector> selector_;
+	spd::Ref<watabou::input::KeyEvent::Listener> inventoryListener_;
 	int nCols = 0;
 	int nRows = 0;
 	int slotWidth = 0;

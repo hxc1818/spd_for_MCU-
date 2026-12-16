@@ -18,16 +18,20 @@
 //     selectItem() itself is not ported, so the WndBag fallback path
 //     (WndBag::getBag + GameScene::show) is inlined.
 //   * ui::GameLog, Sample and Item::evoke() ARE ported: the pickaxe message and
-//     the EVOKE sound are wired (the sound asset table is not, so the
-//     placeholder sample id is played).
+//     the EVOKE call are wired. Assets::Sounds declares the paths, but the HAL
+//     has no sample-loading entry point and Sample::play() takes a numeric id,
+//     so a placeholder id is played.
 //   * WndReforge applies Java's good-enchant/glyph upgrade, the Armor
 //     BrokenSeal drop and the badge validation; the MissileWeapon
-//     UpgradedSetTracker branch stays a documented TODO (its tracker is an
-//     unported stub in MissileWeapon.h).
-//   * CharSprite for troll.sprite() is still a loud refusal in the port; the
-//     IconTitle keeps the text half.
+//     UpgradedSetTracker branch refuses loudly because its tracker is an
+//     unported stub in MissileWeapon.h.
+//   * CharSprite/BlacksmithSprite ARE ported, but Mob::sprite() is still a loud
+//     refusal (no sprite factory) and Char::sprite is a raw pointer while
+//     IconTitle::icon takes an owning Ref<Image>; the IconTitle keeps the text
+//     half.
 //   * The troll's name comes through the Messages class chain built from
-//     troll.javaClassName(): Char::name() is not declared in the port.
+//     troll.javaClassName(): Char::name() exists but walks the base
+//     Object->Actor->Char chain, which cannot resolve Blacksmith's name.
 //   * Java's anonymous WndOptions bodies become the file-local
 //     LambdaOptions helper (a port-only convenience).
 #pragma once

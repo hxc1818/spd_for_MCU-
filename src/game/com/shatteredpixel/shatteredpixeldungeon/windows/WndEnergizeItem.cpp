@@ -68,8 +68,10 @@ protected:
 		if (index == 0) {
 			WndEnergizeItem::energizeAll(*item_);
 		}
-		// TODO(WndBag): Java calls openItemSelector() here; WndBag is not
-		// ported yet.
+		// TODO(WndBag): Java calls openItemSelector() here. WndBag IS ported,
+		// but GameScene::selectItem() is not declared and WndEnergizeItem's
+		// item selector is not ported either, so openItemSelector() still
+		// refuses loudly.
 	}
 
 	void hide() override {
@@ -177,8 +179,8 @@ void WndEnergizeItem::hide() {
 
 	if (owner_ != nullptr) {
 		// TODO(WndBag): owner_->hide(); openItemSelector();
-		// WndBag is owned by the other windows batch and is only
-		// forward-declared here, so neither call can be spelled yet.
+		// WndBag is ported, but openItemSelector() still refuses loudly
+		// (GameScene::selectItem and the item selector are not ported).
 	}
 }
 

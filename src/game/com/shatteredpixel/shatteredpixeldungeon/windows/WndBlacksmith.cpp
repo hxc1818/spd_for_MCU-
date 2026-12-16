@@ -75,6 +75,10 @@ const messages::MessageClass kCharClass{
 const messages::MessageClass kHeroClass{
     "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero", &kCharClass};
 
+// Belongings.Backpack's registry key (hand-registered in Belongings.cpp).
+const char* const kBackpackClass =
+    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack";
+
 // Port-only helper replacing Java's anonymous WndOptions subclasses.
 class LambdaOptions : public WndOptions {
 public:
@@ -95,7 +99,8 @@ private:
 	std::function<void(int)> onSelect_;
 };
 
-// Char::name() is not declared in the port; the Messages class chain from the
+// Char::name() exists but walks the base Object->Actor->Char chain (no RTTI),
+// so it cannot resolve Blacksmith's name; the Messages class chain from the
 // exact class name is the no-RTTI replacement (the Mob family convention).
 std::string blacksmithName(actors::mobs::npcs::Blacksmith& troll) {
 	messages::MessageClass blacksmithClass{troll.javaClassName(), nullptr};
@@ -156,9 +161,11 @@ public:
 	std::string textPrompt() override {
 		return messages::Messages::get(&kWndReforgeClass, "prompt").str();
 	}
-	// Java overrides preferredBag() with Belongings.Backpack.class. The
-	// registry has no Belongings$Backpack entry, so nullptr keeps Java's
-	// default (the last bag opened, which is the backpack with no bag tabs).
+	// Java: @Override public Class<? extends Bag> preferredBag() {
+	//   return Belongings.Backpack.class; }
+	const spd::Class* preferredBag() override {
+		return spd::findClass(kBackpackClass);
+	}
 	bool itemSelectable(spd::Ref<items::Item> item) override {
 		return item && item->isIdentified() && !item->cursed &&
 		       item->isUpgradable();
@@ -179,6 +186,11 @@ public:
 	std::string textPrompt() override {
 		return messages::Messages::get(&kWndHardenSelectorClass, "prompt")
 		    .str();
+	}
+	// Java: @Override public Class<? extends Bag> preferredBag() {
+	//   return Belongings.Backpack.class; }
+	const spd::Class* preferredBag() override {
+		return spd::findClass(kBackpackClass);
 	}
 	bool itemSelectable(spd::Ref<items::Item> item) override {
 		if (!item || !item->isUpgradable() || !item->isIdentified() ||
@@ -219,7 +231,8 @@ public:
 
 		if (owner_ != nullptr) owner_->hide();
 
-		// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE); placeholder id.
+		// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE). No sample bank or
+		// path->id mapping; placeholder id 0.
 		watabou::noosa::Sample::instance().play(0);
 		items::Item::evoke(Dungeon::hero.get());
 
@@ -241,6 +254,11 @@ public:
 		return messages::Messages::get(&kWndUpgradeSelectorClass, "prompt")
 		    .str();
 	}
+	// Java: @Override public Class<? extends Bag> preferredBag() {
+	//   return Belongings.Backpack.class; }
+	const spd::Class* preferredBag() override {
+		return spd::findClass(kBackpackClass);
+	}
 	bool itemSelectable(spd::Ref<items::Item> item) override {
 		return item && item->isUpgradable() && item->isIdentified() &&
 		       !item->cursed && item->level() < 2;
@@ -256,7 +274,8 @@ public:
 
 		if (owner_ != nullptr) owner_->hide();
 
-		// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE); placeholder id.
+		// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE). No sample bank or
+		// path->id mapping; placeholder id 0.
 		watabou::noosa::Sample::instance().play(0);
 		actors::hero::Hero* hero = Dungeon::hero.get();
 		if (hero != nullptr) {
@@ -316,8 +335,8 @@ public:
 					        actors::mobs::npcs::Blacksmith::Quest::smithGlyph);
 				}
 				item_->identify(false);
-				// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE). The asset
-				// table is not ported; placeholder sample id 0.
+				// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE). No sample
+				// bank or path->id mapping; placeholder sample id 0.
 				watabou::noosa::Sample::instance().play(0);
 				if (hero_ != nullptr) items::Item::evoke(hero_);
 				if (hero_ != nullptr && item_->doPickUp(hero_)) {
@@ -376,8 +395,10 @@ WndBlacksmith::WndBlacksmith(actors::mobs::npcs::Blacksmith& troll,
 	//       titlebar.label( Messages.titleCase( troll.name() ) );
 	//       titlebar.setRect( 0, 0, width, 0 );
 	//       add( titlebar );
-	// TODO(CharSprite): troll.sprite() is a loud refusal until the concrete
-	// mob sprites land; the title keeps the text half.
+	// TODO(Mob::sprite): CharSprite/BlacksmithSprite are ported, but
+	// troll.sprite() is still a loud refusal (no sprite factory), and
+	// IconTitle::icon takes an owning Ref<Image> while Char::sprite is a raw
+	// pointer; the title keeps the text half.
 	spd::Ref<IconTitle> titlebar = spd::makeRef<IconTitle>();
 	titlebar->label(blacksmithName(*trollPtr));
 	titlebar->setRect(0.0f, 0.0f, static_cast<float>(width), 0.0f);
@@ -622,7 +643,8 @@ WndBlacksmith::WndReforge::WndReforge(
 	};
 	spd::Ref<ReforgeSelector> selector = spd::makeRef<ReforgeSelector>(
 	    [this, updateReforge](spd::Ref<items::Item> item) {
-		    if (item && btnPressed) {
+		    // Java: if (item != null && btnPressed.parent != null).
+		    if (item && btnPressed && btnPressed->parent != nullptr) {
 			    btnPressed->item(item);
 			    updateReforge();
 		    }
@@ -667,8 +689,9 @@ WndBlacksmith::WndReforge::WndReforge(
 		    item1->trueLevel() >= item2->trueLevel() ? item1 : item2;
 		spd::Ref<items::Item> second = first == item1 ? item2 : item1;
 
-		// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE). The asset table
-		// is not ported; placeholder sample id 0.
+		// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE). The asset path is
+		// declared, but there is no sample bank or path->id mapping, so the
+		// placeholder sample id 0 (a synthesised tone) is played.
 		watabou::noosa::Sample::instance().play(0);
 
 		actors::hero::Hero* hero = Dungeon::hero.get();
@@ -695,8 +718,17 @@ WndBlacksmith::WndReforge::WndReforge(
 				Dungeon::level->drop(seal, hero->pos);
 			}
 		}
-		// TODO: Java's MissileWeapon UpgradedSetTracker branch. The tracker
-		// is itself an unported stub (MissileWeapon.h).
+		// Java: else if (second instanceof MissileWeapon) Buff.affect(hero,
+		//   MissileWeapon.UpgradedSetTracker.class).levelThresholds.put(...).
+		// The tracker is an unported stub in MissileWeapon.h, so refuse loudly
+		// instead of silently skipping the branch.
+		if (second->isInstanceOf(
+		        "com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+		        "missiles.MissileWeapon")) {
+			items::unportedMethod(
+			    "WndReforge::btnReforge",
+			    "MissileWeapon$UpgradedSetTracker (WndBlacksmith.java:282-284)");
+		}
 
 		// Java: preserves enchant/glyphs if present.
 		if (first->isInstanceOf(
