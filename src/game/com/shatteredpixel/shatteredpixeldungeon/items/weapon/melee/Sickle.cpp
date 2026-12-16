@@ -6,6 +6,7 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -21,6 +22,10 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sickle";
+// Java's Sickle.HarvestBleedTracker.class lookup name.
+const char* const kHarvestBleedTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+	"Sickle$HarvestBleedTracker";
 
 }  // namespace
 
@@ -123,6 +128,34 @@ bool Sickle::isInstanceOf(const char* javaClassName) const {
 	       MeleeWeapon::isInstanceOf(javaClassName);
 }
 
+// ---------------------------------------------------------------------------
+// Sickle$HarvestBleedTracker (:125).
+// ---------------------------------------------------------------------------
+
+class Sickle::HarvestBleedTracker : public actors::buffs::FlavourBuff {
+public:
+	const char* javaClassName() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+	const messages::MessageClass* messageClass() const override;
+};
+
+const char* Sickle::HarvestBleedTracker::javaClassName() const {
+	return kHarvestBleedTrackerName;
+}
+
+bool Sickle::HarvestBleedTracker::isInstanceOf(
+	const char* javaClassName) const {
+	return std::strcmp(javaClassName, kHarvestBleedTrackerName) == 0 ||
+	       actors::buffs::FlavourBuff::isInstanceOf(javaClassName);
+}
+
+const messages::MessageClass* Sickle::HarvestBleedTracker::messageClass()
+	const {
+	static const messages::MessageClass kChain{
+		kHarvestBleedTrackerName, actors::buffs::FlavourBuff::messageClass()};
+	return &kChain;
+}
+
 // The registry drops its unportedClass() stub for this name when this
 // registration exists (tools/gen_class_registry.py).
 namespace {
@@ -130,6 +163,8 @@ namespace {
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sickle",
 	Sickle);
+const bool kHarvestBleedTrackerRegistered = SPD_REGISTER_CLASS(
+	kHarvestBleedTrackerName, Sickle::HarvestBleedTracker);
 
 }  // namespace
 

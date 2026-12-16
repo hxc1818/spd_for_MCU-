@@ -36,6 +36,13 @@ public:
 
 	PillarsRoom();
 
+protected:
+	// Forwards StandardRoom's deferred size-category tag so a subclass
+	// that overrides sizeCatProbs() gets Java's single draw with its own
+	// table instead of this class's.
+	using DeferSizeCat = StandardRoom::DeferSizeCat;
+	explicit PillarsRoom(DeferSizeCat tag) : StandardRoom(tag) {}
+
 	// Java: @Override public int minWidth()/minHeight() (:31-39)
 	int minWidth() const override;
 	int minHeight() const override;

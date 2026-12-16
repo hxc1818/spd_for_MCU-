@@ -9,11 +9,12 @@
 // statsInfo() over the real Messages data, abilityInfo()/
 // upgradeAbilityStat(), and the class identity.
 //
+// PORTED: the nested GuardTracker FlavourBuff (its "blocked" save key
+// included), so the registry no longer needs a stub for it. tintIcon() stays
+// unported: watabou::noosa::Image has no tint()/resetColor() in this port.
+//
 // LOUD STUB: duelistAbility() delegates to guardAbility(), whose body needs
-// the nested GuardTracker FlavourBuff, the Hero sprite and
-// MeleeWeapon::beforeAbilityUsed/afterAbilityUsed. The nested GuardTracker buff
-// is NOT ported (its BuffIndicator icon/tint are UI constants); the registry
-// keeps its stub.
+// the Hero sprite and MeleeWeapon::beforeAbilityUsed/afterAbilityUsed.
 
 #pragma once
 
@@ -57,10 +58,14 @@ public:
 	// Java (:88-91).
 	spd::String upgradeAbilityStat(int32_t level) override;
 
-	// Java (:93-99). LOUD STUB: GuardTracker, Hero sprite and the ability
-	// hooks are unported.
+	// Java (:93-99). LOUD STUB: the Hero sprite and the ability hooks are
+	// unported.
 	static void guardAbility(actors::hero::Hero* hero, int32_t duration,
 	                         MeleeWeapon& wep);
+
+	// Java (:101-143): public static class GuardTracker extends FlavourBuff.
+	// Defined out of line in RoundShield.cpp.
+	class GuardTracker;
 
 protected:
 	// Java (:74-77).

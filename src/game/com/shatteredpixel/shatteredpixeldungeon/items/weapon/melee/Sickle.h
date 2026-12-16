@@ -9,11 +9,13 @@
 // max(int), targetingPrompt(), abilityInfo()/upgradeAbilityStat() over the
 // real Messages data, and the class identity.
 //
+// PORTED: the nested HarvestBleedTracker FlavourBuff, so the registry no
+// longer needs a stub for it.
+//
 // LOUD STUB: duelistAbility() computes Java's bleed amount and delegates to
 // harvestAbility(), whose body needs Hero, Actor, Dungeon, GLog,
-// AttackIndicator, Callback, Sample, Invisibility, the nested
-// HarvestBleedTracker FlavourBuff and the MeleeWeapon ability hooks. The
-// nested HarvestBleedTracker is NOT ported; the registry keeps its stub.
+// AttackIndicator, Callback, Sample, Invisibility and the MeleeWeapon ability
+// hooks.
 
 #pragma once
 
@@ -48,6 +50,10 @@ public:
 
 	// Java (:78-81).
 	spd::String upgradeAbilityStat(int32_t level) override;
+
+	// Java (:125): public static class HarvestBleedTracker extends
+	// FlavourBuff. Defined out of line in Sickle.cpp.
+	class HarvestBleedTracker;
 
 	// Java (:83-123). LOUD STUB. Java's `Integer target` is nullable;
 	// passing a value here means "target selected" (the stub aborts anyway).

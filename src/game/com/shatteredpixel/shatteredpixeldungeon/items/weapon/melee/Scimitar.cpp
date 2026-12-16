@@ -2,10 +2,13 @@
 // melee.Scimitar (SPN v4.0.3), implementation. Scimitar.h owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Scimitar.h"
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
 namespace game {
@@ -20,6 +23,10 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar";
+// Java's Scimitar.SwordDance.class lookup name.
+const char* const kSwordDanceName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+	"Scimitar$SwordDance";
 
 }  // namespace
 
@@ -102,6 +109,52 @@ bool Scimitar::isInstanceOf(const char* javaClassName) const {
 	       MeleeWeapon::isInstanceOf(javaClassName);
 }
 
+// ---------------------------------------------------------------------------
+// Scimitar$SwordDance (:73-89).
+// ---------------------------------------------------------------------------
+
+class Scimitar::SwordDance : public actors::buffs::FlavourBuff {
+public:
+	SwordDance();
+
+	int32_t icon() override;
+	float iconFadePercent() override;
+
+	const char* javaClassName() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+	const messages::MessageClass* messageClass() const override;
+};
+
+Scimitar::SwordDance::SwordDance() {
+	announced = true;
+	type = buffType::POSITIVE;
+}
+
+// Java: @Override public int icon() -- BuffIndicator.DUEL_DANCE.
+int32_t Scimitar::SwordDance::icon() {
+	return ui::BuffIndicator::DUEL_DANCE;
+}
+
+// Java: @Override public float iconFadePercent().
+float Scimitar::SwordDance::iconFadePercent() {
+	return std::max(0.0f, (4.0f - visualcooldown()) / 4.0f);
+}
+
+const char* Scimitar::SwordDance::javaClassName() const {
+	return kSwordDanceName;
+}
+
+bool Scimitar::SwordDance::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kSwordDanceName) == 0 ||
+	       actors::buffs::FlavourBuff::isInstanceOf(javaClassName);
+}
+
+const messages::MessageClass* Scimitar::SwordDance::messageClass() const {
+	static const messages::MessageClass kChain{
+		kSwordDanceName, actors::buffs::FlavourBuff::messageClass()};
+	return &kChain;
+}
+
 // The registry drops its unportedClass() stub for this name when this
 // registration exists (tools/gen_class_registry.py).
 namespace {
@@ -109,6 +162,8 @@ namespace {
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar",
 	Scimitar);
+const bool kSwordDanceRegistered = SPD_REGISTER_CLASS(
+	kSwordDanceName, Scimitar::SwordDance);
 
 }  // namespace
 

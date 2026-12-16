@@ -13,11 +13,10 @@
 // records the REGULAR_EXIT transition; canPlaceCharacter() additionally
 // excludes the exit cell.
 //
-// NOT PORTED: createExit()'s table of 20 concrete exit room variants. Every
-// one is still an unported registry stub, so createExit() makes Java's weighted
-// draw and returns the base ExitRoom (like EntranceRoom::createEntrance()). The
-// variant classes are the next generation step (docs/PORTING.md: pilot, then
-// generate).
+// createExit() selects one of Java's 20-entry weighted table; all 21 concrete
+// variants in this package are ported (the 20 table entries plus
+// StatueLineExitRoom and the entrance-package oddity CircleWallEntranceRoom),
+// so the drawn index maps straight to its class.
 #pragma once
 
 #include <cstdint>
@@ -60,8 +59,8 @@ public:
 	                       Level& l) const override;
 
 	// Java: public static StandardRoom createExit() (:121-123). Selects from
-	// Java's full 20-entry table with the depth chance rows; every exit
-	// variant is unported, so a selection falls back to the base ExitRoom.
+	// Java's full 20-entry table with the depth chance rows and returns the
+	// matching ported variant.
 	static StandardRoom* createExit();
 
 	// Registry identity.

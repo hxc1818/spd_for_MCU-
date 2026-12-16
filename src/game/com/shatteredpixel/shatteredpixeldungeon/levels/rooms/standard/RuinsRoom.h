@@ -45,6 +45,13 @@ public:
 
 	RuinsRoom();
 
+protected:
+	// Forwards StandardRoom's deferred size-category tag so a subclass
+	// that overrides sizeCatProbs() gets Java's single draw with its own
+	// table instead of this class's.
+	using DeferSizeCat = StandardRoom::DeferSizeCat;
+	explicit RuinsRoom(DeferSizeCat tag) : StandardRoom(tag) {}
+
 	// Java: @Override public float[] sizeCatProbs() (:33-36)
 	std::array<float, 3> sizeCatProbs() const override;
 

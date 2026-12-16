@@ -3,11 +3,14 @@
 // scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/RoundShield.h"
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
 namespace game {
@@ -22,6 +25,10 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield";
+// Java's RoundShield.GuardTracker.class lookup name.
+const char* const kGuardTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+	"RoundShield$GuardTracker";
 
 }  // namespace
 
@@ -133,6 +140,69 @@ bool RoundShield::isInstanceOf(const char* javaClassName) const {
 	       MeleeWeapon::isInstanceOf(javaClassName);
 }
 
+// ---------------------------------------------------------------------------
+// RoundShield$GuardTracker (:101-143).
+// ---------------------------------------------------------------------------
+
+class RoundShield::GuardTracker : public actors::buffs::FlavourBuff {
+public:
+	GuardTracker();
+
+	int32_t icon() override;
+	float iconFadePercent() override;
+
+	void storeInBundle(Bundle& bundle) const override;
+	void restoreFromBundle(Bundle& bundle) override;
+
+	const char* javaClassName() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+	const messages::MessageClass* messageClass() const override;
+
+	// Java: public boolean hasBlocked = false; (:109)
+	bool hasBlocked = false;
+};
+
+RoundShield::GuardTracker::GuardTracker() {
+	announced = true;
+	type = buffType::POSITIVE;
+}
+
+// Java: @Override public int icon() -- BuffIndicator.DUEL_GUARD.
+int32_t RoundShield::GuardTracker::icon() {
+	return ui::BuffIndicator::DUEL_GUARD;
+}
+
+// Java: @Override public float iconFadePercent().
+float RoundShield::GuardTracker::iconFadePercent() {
+	return std::max(0.0f, (5.0f - visualcooldown()) / 5.0f);
+}
+
+// Java: private static final String BLOCKED = "blocked";
+void RoundShield::GuardTracker::storeInBundle(Bundle& bundle) const {
+	FlavourBuff::storeInBundle(bundle);
+	bundle.putBool("blocked", hasBlocked);
+}
+
+void RoundShield::GuardTracker::restoreFromBundle(Bundle& bundle) {
+	FlavourBuff::restoreFromBundle(bundle);
+	hasBlocked = bundle.getBoolean("blocked");
+}
+
+const char* RoundShield::GuardTracker::javaClassName() const {
+	return kGuardTrackerName;
+}
+
+bool RoundShield::GuardTracker::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kGuardTrackerName) == 0 ||
+	       actors::buffs::FlavourBuff::isInstanceOf(javaClassName);
+}
+
+const messages::MessageClass* RoundShield::GuardTracker::messageClass() const {
+	static const messages::MessageClass kChain{
+		kGuardTrackerName, actors::buffs::FlavourBuff::messageClass()};
+	return &kChain;
+}
+
 // The registry drops its unportedClass() stub for this name when this
 // registration exists (tools/gen_class_registry.py).
 namespace {
@@ -140,6 +210,8 @@ namespace {
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield",
 	RoundShield);
+const bool kGuardTrackerRegistered = SPD_REGISTER_CLASS(
+	kGuardTrackerName, RoundShield::GuardTracker);
 
 }  // namespace
 

@@ -9,10 +9,11 @@
 // defence), abilityInfo()/upgradeAbilityStat() over the real Messages data,
 // and the class identity.
 //
-// LOUD STUB: duelistAbility(), whose body needs the nested DefensiveStance
-// FlavourBuff, the Hero sprite and MeleeWeapon::beforeAbilityUsed/
-// afterAbilityUsed. The nested DefensiveStance buff is NOT ported (its
-// BuffIndicator icon is a UI constant); the registry keeps its stub.
+// PORTED: the nested DefensiveStance FlavourBuff, so the registry no longer
+// needs a stub for it.
+//
+// LOUD STUB: duelistAbility(), whose body needs the Hero sprite and
+// MeleeWeapon::beforeAbilityUsed/afterAbilityUsed.
 
 #pragma once
 
@@ -47,6 +48,10 @@ public:
 
 	// Java (:73-76).
 	spd::String upgradeAbilityStat(int32_t level) override;
+
+	// Java (:78-94): public static class DefensiveStance extends
+	// FlavourBuff. Defined out of line in Quarterstaff.cpp.
+	class DefensiveStance;
 
 protected:
 	// Java (:54-62). LOUD STUB: DefensiveStance, Hero sprite and the ability

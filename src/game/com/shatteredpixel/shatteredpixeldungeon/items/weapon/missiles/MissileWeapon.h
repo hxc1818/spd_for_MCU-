@@ -40,6 +40,13 @@
 // stack (the hero's inventory does), but shared_ptr keeps it alive for as long
 // as a thrown copy exists; there is no cycle because the stack never points
 // back at the copy.
+//
+// REGISTRY: the generated table keeps an unportedClass() stub for this name.
+// It is abstract in Java; the generator only reads the modifier run directly
+// before `class`, so it misses `abstract` in `abstract public class`, and
+// Java's Bundle.newInstance() could not construct an abstract class either.
+// The stub is a generator artifact, not a porting gap. The nested
+// UpgradedSetTracker's stub is a real porting gap (see above).
 #pragma once
 
 #include <cstdint>

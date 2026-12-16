@@ -16,6 +16,9 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
+#include <string>
+#include <system_error>
 #include <vector>
 
 #include "compat/Bundle.h"
@@ -41,13 +44,22 @@ void check(bool ok, const char* what) {
 
 // FileUtils resolves names against its own base path and the HAL resolves
 // relative paths against its writable root, so the two layers must not both
-// include the sandbox directory. The HAL root is the working directory and
-// FileUtils owns w35_fileutils/.
+// include the sandbox directory. The sandbox lives under the system temp
+// directory (never the repository), and FileUtils owns its subdirectory.
 spd::String dir() {
-	hal_stub_files_reset(".");
-	const spd::String root("w35_fileutils/");
-	hal_files_mkdirs(root.c_str());
-	return root;
+	std::error_code ec;
+	std::filesystem::path base = std::filesystem::temp_directory_path(ec);
+	if (ec) {
+		ec.clear();
+		base = std::filesystem::current_path(ec);
+	}
+	base /= "spd_wave35_hal_platform";
+	std::filesystem::create_directories(base, ec);
+	std::string path = base.generic_string();
+	if (!path.empty() && path.back() != '/') path += '/';
+	hal_stub_files_reset(path.c_str());
+	hal_files_mkdirs(path.c_str());
+	return spd::String(path);
 }
 
 bool hasFile(const spd::ArrayList<spd::String>& list, const char* name) {
@@ -200,6 +212,10 @@ int main() {
 	}
 
 	hal_files_shutdown();
+	{
+		std::error_code ec;
+		std::filesystem::remove_all(std::filesystem::path(root.c_str()), ec);
+	}
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "%d of %d checks FAILED\n", g_failures, g_checks);

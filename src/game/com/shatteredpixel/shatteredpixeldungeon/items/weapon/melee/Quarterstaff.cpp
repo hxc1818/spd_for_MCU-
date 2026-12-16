@@ -3,10 +3,13 @@
 // scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Quarterstaff.h"
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
 namespace game {
@@ -21,6 +24,10 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff";
+// Java's Quarterstaff.DefensiveStance.class lookup name.
+const char* const kDefensiveStanceName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+	"Quarterstaff$DefensiveStance";
 
 }  // namespace
 
@@ -108,6 +115,54 @@ bool Quarterstaff::isInstanceOf(const char* javaClassName) const {
 	       MeleeWeapon::isInstanceOf(javaClassName);
 }
 
+// ---------------------------------------------------------------------------
+// Quarterstaff$DefensiveStance (:78-94).
+// ---------------------------------------------------------------------------
+
+class Quarterstaff::DefensiveStance : public actors::buffs::FlavourBuff {
+public:
+	DefensiveStance();
+
+	int32_t icon() override;
+	float iconFadePercent() override;
+
+	const char* javaClassName() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+	const messages::MessageClass* messageClass() const override;
+};
+
+Quarterstaff::DefensiveStance::DefensiveStance() {
+	announced = true;
+	type = buffType::POSITIVE;
+}
+
+// Java: @Override public int icon() -- BuffIndicator.DUEL_EVASIVE.
+int32_t Quarterstaff::DefensiveStance::icon() {
+	return ui::BuffIndicator::DUEL_EVASIVE;
+}
+
+// Java: @Override public float iconFadePercent().
+float Quarterstaff::DefensiveStance::iconFadePercent() {
+	return std::max(0.0f, (4.0f - visualcooldown()) / 4.0f);
+}
+
+const char* Quarterstaff::DefensiveStance::javaClassName() const {
+	return kDefensiveStanceName;
+}
+
+bool Quarterstaff::DefensiveStance::isInstanceOf(
+	const char* javaClassName) const {
+	return std::strcmp(javaClassName, kDefensiveStanceName) == 0 ||
+	       actors::buffs::FlavourBuff::isInstanceOf(javaClassName);
+}
+
+const messages::MessageClass* Quarterstaff::DefensiveStance::messageClass()
+	const {
+	static const messages::MessageClass kChain{
+		kDefensiveStanceName, actors::buffs::FlavourBuff::messageClass()};
+	return &kChain;
+}
+
 // The registry drops its unportedClass() stub for this name when this
 // registration exists (tools/gen_class_registry.py).
 namespace {
@@ -115,6 +170,8 @@ namespace {
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff",
 	Quarterstaff);
+const bool kDefensiveStanceRegistered = SPD_REGISTER_CLASS(
+	kDefensiveStanceName, Quarterstaff::DefensiveStance);
 
 }  // namespace
 

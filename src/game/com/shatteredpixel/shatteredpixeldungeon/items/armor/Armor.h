@@ -33,6 +33,11 @@
 //
 // AUGMENT REPRESENTATION: see Weapon.h -- static instances of a small struct,
 // because a C++ scoped enum cannot carry Java's per-constant float fields.
+//
+// REGISTRY: the generated table keeps an unportedClass() stub for this name.
+// Java's Armor declares only Armor(int tier), so Bundle.newInstance() has no
+// no-arg constructor to call there either, and EquipableItem::doEquip() is
+// pure here. The stub is a generator artifact, not a porting gap.
 #pragma once
 
 #include <cstdint>

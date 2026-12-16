@@ -12,6 +12,29 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
+// The concrete variants the factory at the bottom constructs. Constructed
+// DIRECTLY, not through the registry: a registry lookup is not a symbol
+// reference, so the static library would prune their registration TUs.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/CaveEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/CavesFissureEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/CellBlockEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/ChasmBridgeEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/ChasmEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/CircleBasinEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/HallwayEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/LibraryHallEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/LibraryRingEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/PillarsEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RegionDecoBridgeEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RegionDecoLineEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RegionDecoPatchEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RingEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RitualEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RuinsEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/StatueLineEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/StatuesEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/WaterBridgeEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CircleWallEntranceRoom.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -113,17 +136,12 @@ void EntranceRoom::placeEarlyGuidePages(Level& level, Room& r) {
 
 // Java: public static StandardRoom createEntrance() (:184-186)
 //
-// The 20-entry table and every per-depth chance row are Java's, verbatim. No
-// concrete entrance variant is ported yet, so after making Java's single
-// weighted draw the port returns the base EntranceRoom instead of aborting
-// the whole level: the base paint() is the variant paint minus its decoration.
-// TODO: when a variant lands, add its index to a switch here and return it
-// directly (the StandardRoom::createRoom pattern) -- the indices are:
-//   0 WaterBridge, 1 RegionDecoPatch, 2 Ring, 3 CircleBasin,
-//   4 RegionDecoLine, 5 ChasmBridge, 6 Pillars, 7 CellBlock,
-//   8 Cave, 9 RegionDecoBridge, 10 CavesFissure, 11 CircleWall (exit pkg),
-//   12 Hallway, 13 Statues, 14 LibraryHall, 15 LibraryRing,
-//   16 RegionDecoPatch (again), 17 Ruins, 18 Chasm, 19 Ritual.
+// The 20-entry table and every per-depth chance row are Java's, verbatim. The
+// ported variants are constructed DIRECTLY, not through the registry: a
+// registry lookup is not a symbol reference, so the static library would prune
+// their registration TUs (the StandardRoom::createRoom pattern). Index 11 is
+// CircleWallEntranceRoom, which lives in the standard.exit package but is
+// returned from here exactly like Java.
 StandardRoom* EntranceRoom::createEntrance() {
 	static const char* const kRoomNames[] = {
 		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.WaterBridgeEntranceRoom",
@@ -190,11 +208,91 @@ StandardRoom* EntranceRoom::createEntrance() {
 			"EntranceRoom::createEntrance(): chances() = %d", index);
 	}
 
-	// The selected Java class (kept so the table cannot drift unnoticed).
+	// The selected Java class, checked against the constructed object so the
+	// table cannot drift unnoticed.
 	const char* const javaName = kRoomNames[index];
-	(void)javaName;
 
-	return new EntranceRoom();
+	// Ported entries are constructed DIRECTLY (not through the registry): a
+	// registry lookup is not a symbol reference, so the static library would
+	// prune their registration TUs.
+	StandardRoom* room = nullptr;
+	switch (index) {
+	case 0:
+		room = new WaterBridgeEntranceRoom();
+		break;
+	case 1:
+		room = new RegionDecoPatchEntranceRoom();
+		break;
+	case 2:
+		room = new RingEntranceRoom();
+		break;
+	case 3:
+		room = new CircleBasinEntranceRoom();
+		break;
+	case 4:
+		room = new RegionDecoLineEntranceRoom();
+		break;
+	case 5:
+		room = new ChasmBridgeEntranceRoom();
+		break;
+	case 6:
+		room = new PillarsEntranceRoom();
+		break;
+	case 7:
+		room = new CellBlockEntranceRoom();
+		break;
+	case 8:
+		room = new CaveEntranceRoom();
+		break;
+	case 9:
+		room = new RegionDecoBridgeEntranceRoom();
+		break;
+	case 10:
+		room = new CavesFissureEntranceRoom();
+		break;
+	case 11:
+		room = new exit::CircleWallEntranceRoom();
+		break;
+	case 12:
+		room = new HallwayEntranceRoom();
+		break;
+	case 13:
+		room = new StatuesEntranceRoom();
+		break;
+	case 14:
+		room = new LibraryHallEntranceRoom();
+		break;
+	case 15:
+		room = new LibraryRingEntranceRoom();
+		break;
+	case 16:
+		room = new RegionDecoPatchEntranceRoom();
+		break;
+	case 17:
+		room = new RuinsEntranceRoom();
+		break;
+	case 18:
+		room = new ChasmEntranceRoom();
+		break;
+	case 19:
+		room = new RitualEntranceRoom();
+		break;
+	default:
+		break;
+	}
+	if (room == nullptr) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"EntranceRoom::createEntrance() selected unported room class %s "
+			"(depth %d, index %d)", javaName, depth, index);
+	}
+	if (std::strcmp(room->javaClassName(), javaName) != 0) {
+		spd::throwJavaException(
+			"ClassCastException",
+			"EntranceRoom::createEntrance(): entry %s built %s", javaName,
+			room->javaClassName());
+	}
+	return room;
 }
 
 bool EntranceRoom::isInstanceOf(const char* javaClassName) const {

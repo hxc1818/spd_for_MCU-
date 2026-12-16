@@ -47,6 +47,13 @@ public:
 
 	CircleBasinRoom();
 
+protected:
+	// Forwards StandardRoom's deferred size-category tag so a subclass
+	// that overrides sizeCatProbs() gets Java's single draw with its own
+	// table instead of this class's.
+	using DeferSizeCat = PatchRoom::DeferSizeCat;
+	explicit CircleBasinRoom(DeferSizeCat tag) : PatchRoom(tag) {}
+
 	// Java: @Override public int minWidth() { return sizeCat.minDim+1; }
 	// (:32-37)
 	int minWidth() const override;

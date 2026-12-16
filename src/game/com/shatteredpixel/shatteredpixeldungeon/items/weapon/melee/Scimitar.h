@@ -9,10 +9,11 @@
 // abilityInfo()/upgradeAbilityStat() over the real Messages data, and the
 // class identity.
 //
-// LOUD STUB: duelistAbility(), whose body needs the nested SwordDance
-// FlavourBuff, the Hero sprite and MeleeWeapon::beforeAbilityUsed/
-// afterAbilityUsed. The nested SwordDance buff is NOT ported (its
-// BuffIndicator icon is a UI constant); the registry keeps its stub.
+// PORTED: the nested SwordDance FlavourBuff, so the registry no longer needs a
+// stub for it.
+//
+// LOUD STUB: duelistAbility(), whose body needs the Hero sprite and
+// MeleeWeapon::beforeAbilityUsed/afterAbilityUsed.
 
 #pragma once
 
@@ -44,6 +45,10 @@ public:
 
 	// Java (:68-71).
 	spd::String upgradeAbilityStat(int32_t level) override;
+
+	// Java (:73-89): public static class SwordDance extends FlavourBuff.
+	// Defined out of line in Scimitar.cpp.
+	class SwordDance;
 
 protected:
 	// Java (:49-57). LOUD STUB: SwordDance, Hero sprite and the ability
