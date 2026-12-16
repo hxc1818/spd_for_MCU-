@@ -22,10 +22,11 @@
 //     position/flow with a documented TODO: WndHeroInfo is replaced by a
 //     WndTitledMessage with the class text, WndChallenges and WndTextInput are
 //     TODO, and the daily dialog uses the ported WndOptions.
-//   * Dungeon.initSeed(), ActionIndicator and InterlevelScene are not ported.
-//     The start/daily buttons perform every representable state change and
-//     switch scenes only through the startSceneFactory() seam (nullptr by
-//     default); Dungeon.h documents initSeed() as a loud stub.
+//   * Dungeon.initSeed() and ActionIndicator are not ported. The start/daily
+//     buttons perform every representable state change and switch scenes
+//     through the startSceneFactory() seam when a host installs one (Java goes
+//     to InterlevelScene); otherwise they continue through Dungeon::newGame()
+//     + GameScene. Dungeon.h documents initSeed() as a loud stub.
 //   * GamesInProgress.checkAll() is a loud stub; the daily duplicate check is
 //     skipped with a documented seam.
 //   * TextureCache.createGradient()/createSolid() are not ported:
@@ -69,15 +70,21 @@ public:
 	static spd::Ref<watabou::noosa::Scene> createScene();
 
 	// Port seam: what the start button switches to once the run is set up.
-	// Java goes to InterlevelScene, which is not ported; nullptr means the
-	// representable state changes still run and the switch is a documented
-	// no-op. The host installs a factory to continue the flow.
+	// Java goes to InterlevelScene; this factory is the host override (nullptr
+	// means the scene continues through Dungeon::newGame() + GameScene).
 	static void setStartSceneFactory(watabou::noosa::Game::SceneFactory factory);
 	static watabou::noosa::Game::SceneFactory startSceneFactory();
 
 	// Java: public void create() / public void update()
 	void create() override;
 	void update() override;
+
+	// Headless test accessors: the start button is only visible/active once a
+	// hero class is selected (Java's startBtn field), and the hero buttons in
+	// heroClassValues() order (WARRIOR first).
+	spd::Ref<ui::StyledButton> startButton() const;
+	int heroButtonCount() const;
+	spd::Ref<ui::StyledButton> heroButton(int index) const;
 
 protected:
 	// Java: protected void onBackPressed()

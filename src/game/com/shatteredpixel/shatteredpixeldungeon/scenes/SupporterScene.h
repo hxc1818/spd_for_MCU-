@@ -13,10 +13,12 @@
 //   * PixelScene::getCommonInsets() is not declared in the ported PixelScene;
 //     commonInsets() in the .cpp returns an empty rect (the HAL has no system
 //     bars, cutouts or safe insets).
-//   * ui.ExitButton and windows.IconTitle are not ported. The exit control is a
-//     StyledButton (ChangesScene convention) and IconTitle is a file-local
-//     icon+label Component keeping the API used here (icon, label, reqWidth,
-//     layout).
+//   * windows.IconTitle is the real port now and is used directly. ui.ExitButton
+//     is not swapped in: its port decides "quit vs return to title" from
+//     !PixelScene::inGameScene, which is false in every menu scene, so it would
+//     quit instead of returning to the title. The exit control stays a
+//     StyledButton (ChangesScene convention) until ExitButton carries a
+//     scene-kind check.
 //   * ShatteredPixelDungeon.platform.openURI() is not ported; openURI() in the
 //     .cpp logs the exact Patreon URL (with its tracking query) as a
 //     documented TODO.

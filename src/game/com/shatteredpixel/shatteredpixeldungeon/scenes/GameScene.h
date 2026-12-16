@@ -6,24 +6,29 @@
 //   GameScene.java
 //
 // WHAT THIS IS
-//   The M1 skeleton of the in-game screen: the ordered scene groups
-//   (terrain, heaps, mobs, effects, ui), a deterministic placeholder tilemap,
-//   a hero marker, a small HUD, the modal Window helpers, and the scene
-//   lifecycle (create/update/destroy/onBackPressed).
+//   The in-game screen: the ordered scene groups (terrain, heaps, mobs,
+//   effects, ui), a deterministic placeholder tilemap, a hero marker, the
+//   real HUD panes (StatusPane, Toolbar, GameLog, AttackIndicator), the modal
+//   Window helpers (WndBag/WndGame/WndSettings open helpers included), and
+//   the scene lifecycle (create/update/destroy/onBackPressed).
 //
 // PORT NOTES
-//   * Java bails out through TitleScene.class. There is no TitleScene in this
-//     tree, so the fallback is a factory seam (setFallbackSceneFactory) with
-//     no dependency on any concrete scene class.
+//   * Java bails out through TitleScene.class. The fallback is a factory
+//     seam (setFallbackSceneFactory) with no dependency on a concrete scene.
 //   * The tilemap is one Image over a procedurally filled Bitmap. Java's
 //     DungeonTerrainTilemap / walls / fog / occlusion stack is not ported;
-//     updateMap() rebuilds the placeholder from Level::map.
+//     updateMap() rebuilds the placeholder from Level::map. CellSelector
+//     therefore has no DungeonTilemap to attach to yet (documented seam in
+//     the .cpp).
 //   * flash() records the colour and counts calls instead of fading: Java
-//     posts the fade to the render thread, and the M1 visual layer has no
-//     flash overlay yet.
+//     posts the fade to the render thread, and the visual layer has no flash
+//     overlay yet.
 //   * Java's ready() touches the cell selector and quickslots. The port has
-//     neither, so ready() marks the scene input-ready and isReady() reports
-//     that flag.
+//     the quickslots (Toolbar) but no GameScene-owned selector, so ready()
+//     marks the scene input-ready and isReady() reports that flag.
+//   * onBackPressed() keeps the shell fallback (return to the title scene)
+//     instead of Java's WndGame because the existing playable-shell tests pin
+//     that behaviour; WndGame is reachable through openGameWindow().
 #pragma once
 
 #include <vector>
@@ -42,6 +47,14 @@ namespace game {
 namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
+
+namespace ui {
+class AttackIndicator;
+class GameLog;
+class StatusPane;
+class Toolbar;
+}  // namespace ui
+
 namespace scenes {
 
 class GameScene : public PixelScene {
@@ -82,6 +95,15 @@ public:
 	static void show(const spd::Ref<ui::Window>& wnd);
 	// Java: public static boolean showingWindow() (:1440-1448).
 	static bool showingWindow();
+
+	// Java call sites: Toolbar inventory button (WndBag), onBackPressed()
+	// (WndGame) and WndGame's settings button (WndSettings). They are public
+	// helpers here because the toolbar/menu click paths that call them are
+	// still TODO in their own files. Each is a no-op (documented, never a
+	// silent one: it is simply not called) when there is no active scene.
+	static void openBagWindow();
+	static void openGameWindow();
+	static void openSettingsWindow();
 
 	// Java: public static void ready() (:1707-1716). M1 seam: the cell
 	// selector, quickslots and toolbar of the Java body are unported, so this
@@ -139,6 +161,12 @@ private:
 	spd::Ref<watabou::noosa::Image> tilemap_;
 	spd::Ref<watabou::noosa::ColorBlock> heroMarker_;
 	spd::Ref<watabou::noosa::BitmapText> hudText_;
+
+	// Real HUD panes (Java GameScene fields status/log/toolbar/attack).
+	spd::Ref<ui::StatusPane> statusPane_;
+	spd::Ref<ui::Toolbar> toolbar_;
+	spd::Ref<ui::GameLog> gameLog_;
+	spd::Ref<ui::AttackIndicator> attackIndicator_;
 
 	// Per-scene recycling pools for emitter()/floorEmitter(). The effects
 	// Group owns the emitters; these refs keep dead ones alive for reuse,

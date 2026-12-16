@@ -33,6 +33,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/changelist/v2_X_Changes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/changelist/v3_X_Changes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/changelist/v4_X_Changes.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/ColorBlock.h"
@@ -84,9 +85,8 @@ spd::Ref<RenderedTextBlock> renderText(const std::string& str, int pxSize) {
 	return result;
 }
 
-// Local stand-in for windows.IconTitle (not ported): an icon followed by a
-// wrapping label, with the icon(Image)/label(String) mutators ChangesScene uses.
-// Defined out of line below because it is a private nested class.
+// windows::IconTitle (the real port) is the change-title widget; its
+// icon(Image)/label(String) mutators are Java's.
 
 // Java's anonymous `new ScrollPane(...) { onClick -> ChangeInfo.onClick }`.
 class ChangesScrollPane : public ScrollPane {
@@ -114,56 +114,7 @@ const messages::MessageClass CHANGES_SCENE = {
 
 }  // namespace
 
-// Local stand-in for windows.IconTitle (not ported): an icon followed by a
-// wrapping label, with the icon(Image)/label(String) mutators ChangesScene uses.
-class ChangesScene::ChangeTitle : public Component {
-public:
-	ChangeTitle(spd::Ref<Image> icon, const std::string& label) {
-		icon_ = icon;
-		label_ = spd::makeRef<BitmapText>(label);
-		if (icon_ != nullptr) add(icon_);
-		add(label_);
-	}
-
-	void icon(spd::Ref<Image> value) {
-		if (icon_ != nullptr) remove(icon_);
-		icon_ = value;
-		if (icon_ != nullptr) add(icon_);
-		layout();
-	}
-
-	void label(const std::string& value) {
-		label_->text(value);
-		layout();
-	}
-
-	// Java IconTitle.reqWidth(): the natural width, not the assigned size.
-	float reqWidth() const {
-		const float icon = icon_ != nullptr ? icon_->width + 1 : 0;
-		return icon + label_->width;
-	}
-
-protected:
-	void layout() override {
-		float pos = 0;
-		if (icon_ != nullptr) {
-			icon_->x = x_;
-			icon_->y = y_ + (height_ - icon_->height) / 2.0f;
-			PixelScene::align(icon_.get());
-			pos = icon_->width + 1;
-		}
-		label_->setPixelSize(9);
-		label_->maxWidth(static_cast<int>(width_ - pos));
-		label_->measure();
-		label_->x = x_ + pos;
-		label_->y = y_ + (height_ - label_->height) / 2.0f;
-		PixelScene::align(label_.get());
-	}
-
-private:
-	spd::Ref<Image> icon_;
-	spd::Ref<BitmapText> label_;
-};
+// windows::IconTitle (the real port of Java's title bar) is used below.
 
 // Java: public static int changesSelected -- port-only out-of-line storage.
 ChangesScene* ChangesScene::activeScene_ = nullptr;
@@ -190,7 +141,7 @@ void ChangesScene::create() {
 	w = static_cast<int>(w - (insets.left + insets.right));
 	h = static_cast<int>(h - (insets.top + insets.bottom));
 
-	auto title = spd::makeRef<ChangeTitle>(
+	auto title = spd::makeRef<windows::IconTitle>(
 	    ui::get(Icons::CHANGES),
 	    messages::Messages::get(&CHANGES_SCENE, "title").str());
 	title->setSize(200, 0);
@@ -232,7 +183,7 @@ void ChangesScene::create() {
 		    rightPanel_->innerWidth() + 2, rightPanel_->innerHeight() + 2);
 		rightScroll_->scrollTo(0, 0);
 
-		changeTitle_ = spd::makeRef<ChangeTitle>(
+		changeTitle_ = spd::makeRef<windows::IconTitle>(
 		    ui::get(Icons::CHANGES),
 		    messages::Messages::get(&CHANGES_SCENE, "right_title").str());
 		changeTitle_->setPos(0, 1);

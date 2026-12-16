@@ -17,9 +17,12 @@
 //   * ExitButton is not ported. ExitButton below is the local equivalent: an
 //     IconButton with the EXIT icon, Java's desktop size (20x20) and the BACK
 //     key action, switching no-fade to TitleScene.
-//   * windows.IconTitle is not ported. IconTitle below keeps the API this
-//     scene uses (icon + label, reqWidth(), layout driven height) without the
-//     health bar.
+//   * windows.IconTitle is the real port now; the scene uses it directly.
+//   * ui.ExitButton is not swapped in: its port decides "quit vs return to
+//     title" from !PixelScene::inGameScene, which is false in every menu scene,
+//     so it would quit instead of returning to the title. The local EXIT
+//     control keeps Java's JournalScene behaviour until ExitButton carries a
+//     scene-kind check.
 //   * PixelScene.getCommonInsets() is not declared in the ported PixelScene.
 //     commonInsets() returns an empty rect: the HAL has no system bars or
 //     cutouts. Same rectangle, same layout arithmetic.

@@ -17,8 +17,10 @@
 //     the first slot explicitly cached as empty.
 //   * Badges.loadGlobal()/Journal.loadGlobal() reach the unported file layer
 //     (loud stubs), so the host restores those profiles instead.
-//   * ExitButton and IconTitle are not ported; local equivalents below keep
-//     Java's geometry (EXIT IconButton 20x20 on desktop, icon+label title).
+//   * windows.IconTitle is the real port now (used directly). ui.ExitButton is
+//     not swapped in: its port would quit from a menu scene (see
+//     JournalScene.h). The local EXIT IconButton keeps Java's geometry (20x20
+//     desktop) and returns to the title.
 //   * PixelScene.getCommonInsets() is not declared in the ported PixelScene;
 //     commonInsets() is an empty rect (the HAL has no system bars/cutouts).
 //   * HeroClass.spritesheet() is not ported. The slot's hero portrait uses the
