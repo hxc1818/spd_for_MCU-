@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 
 namespace spd {
 namespace game {
@@ -92,11 +93,8 @@ WndTitledMessage::WndTitledMessage(const std::string& title,
 WndTitledMessage::WndTitledMessage(spd::Ref<watabou::noosa::Image> icon,
                                    const std::string& title,
                                    const std::string& message)
-    : WndTitledMessage(spd::makeRef<TextTitleBar>(title), message) {
-	// SEAM: Java wraps the icon in IconTitle(icon, title). IconTitle is not
-	// ported, so the title is rendered as text and the icon is dropped.
-	(void)icon;
-}
+    : WndTitledMessage(spd::makeRef<IconTitle>(std::move(icon), title),
+                       message) {}
 
 bool WndTitledMessage::useHighlighting() {
 	return true;

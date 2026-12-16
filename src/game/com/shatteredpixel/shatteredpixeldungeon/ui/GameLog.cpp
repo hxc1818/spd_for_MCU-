@@ -7,6 +7,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -17,15 +18,26 @@ namespace ui {
 
 namespace {
 
-// GLog's line prefixes. GLog is not ported, so the exact Java values are
-// mirrored here (GLog.java: POSITIVE = "++ ", NEGATIVE = "-- ",
-// WARNING = "** ", HIGHLIGHT = "@@ ", NEW_LINE = "\n"). Delete this block and
-// include GLog.h when it lands.
-constexpr const char* GLOG_POSITIVE = "++ ";
-constexpr const char* GLOG_NEGATIVE = "-- ";
-constexpr const char* GLOG_WARNING = "** ";
-constexpr const char* GLOG_HIGHLIGHT = "@@ ";
-constexpr const char* GLOG_NEW_LINE = "\n";
+// Java's `GLog.update.replace(this)` needs a Listener Ref, and a constructor
+// cannot produce one for `this`. This forwarder is that Ref: it converts the
+// signal's spd::String to the std::string the log buffers, and forwards to the
+// owning GameLog.
+class GLogForwarder : public watabou::utils::Signal<spd::String>::Listener {
+public:
+	explicit GLogForwarder(GameLog* owner) : owner_(owner) {}
+
+	bool onSignal(const spd::String& text) override {
+		return owner_ != nullptr && owner_->onSignal(text);
+	}
+
+	GameLog* owner_;
+
+private:
+};
+
+// The installed forwarder. replace() drops the previous one, exactly like
+// Java's Signal.replace (removeAll + add), so one log is registered at a time.
+spd::Ref<GLogForwarder> glogForwarder;
 
 bool startsWith(const std::string& text, const char* prefix) {
 	return text.rfind(prefix, 0) == 0;
@@ -41,8 +53,18 @@ GameLog::Entry::Entry(std::string entryText, int entryColor)
 
 // Java: public GameLog() (:45-50)
 GameLog::GameLog() {
-	// TODO: GLog.update.replace(this) -- GLog is not ported.
+	// Java: GLog.update.replace(this). GLog is ported; the forwarder stands in
+	// for the self reference (a constructor has no Ref to itself).
+	glogForwarder = spd::makeRef<GLogForwarder>(this);
+	utils::GLog::update.replace(glogForwarder);
 	recreateLines();
+}
+
+GameLog::~GameLog() {
+	if (glogForwarder != nullptr && glogForwarder->owner_ == this) {
+		utils::GLog::update.remove(glogForwarder);
+		glogForwarder.reset();
+	}
 }
 
 // Java: @Override public synchronized void update() (:54-134)
@@ -57,23 +79,23 @@ void GameLog::update() {
 				recreateLines();
 			}
 
-			if (text == GLOG_NEW_LINE) {
+			if (text == utils::GLog::NEW_LINE) {
 				lastEntry = nullptr;
 				continue;
 			}
 
 			int color = actors::sprites::CharSprite::DEFAULT;
-			if (startsWith(text, GLOG_POSITIVE)) {
-				text = text.substr(std::string(GLOG_POSITIVE).size());
+			if (startsWith(text, utils::GLog::POSITIVE)) {
+				text = text.substr(std::string(utils::GLog::POSITIVE).size());
 				color = actors::sprites::CharSprite::POSITIVE;
-			} else if (startsWith(text, GLOG_NEGATIVE)) {
-				text = text.substr(std::string(GLOG_NEGATIVE).size());
+			} else if (startsWith(text, utils::GLog::NEGATIVE)) {
+				text = text.substr(std::string(utils::GLog::NEGATIVE).size());
 				color = actors::sprites::CharSprite::NEGATIVE;
-			} else if (startsWith(text, GLOG_WARNING)) {
-				text = text.substr(std::string(GLOG_WARNING).size());
+			} else if (startsWith(text, utils::GLog::WARNING)) {
+				text = text.substr(std::string(utils::GLog::WARNING).size());
 				color = actors::sprites::CharSprite::WARNING;
-			} else if (startsWith(text, GLOG_HIGHLIGHT)) {
-				text = text.substr(std::string(GLOG_HIGHLIGHT).size());
+			} else if (startsWith(text, utils::GLog::HIGHLIGHT)) {
+				text = text.substr(std::string(utils::GLog::HIGHLIGHT).size());
 				color = actors::sprites::CharSprite::NEUTRAL;
 			}
 
@@ -142,8 +164,8 @@ void GameLog::recreateLines() {
 void GameLog::newLine() { lastEntry = nullptr; }
 
 // Java: @Override public boolean onSignal( String text ) (:148-154)
-bool GameLog::onSignal(const std::string& text) {
-	textsToAdd.push_back(text);
+bool GameLog::onSignal(const spd::String& text) {
+	textsToAdd.push_back(text.str());
 	return false;
 }
 

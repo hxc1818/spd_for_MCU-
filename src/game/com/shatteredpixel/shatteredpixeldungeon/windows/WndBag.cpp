@@ -7,6 +7,7 @@
 #include <cmath>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
@@ -21,7 +22,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventorySlot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RightClickMenu.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoItem.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
 #include "game/com/watabou/input/GameAction.h"
+#include "game/com/watabou/input/KeyBindings.h"
+#include "game/com/watabou/input/PointerEvent.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Game.h"
 
@@ -44,8 +51,73 @@ namespace {
 
 const char* const BAG_CLASS =
     "com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag";
+const char* const BACKPACK_CLASS =
+    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack";
+
+// Java: Dungeon.hero.belongings.getBags(): the backpack first, then every bag
+// reached through the belongings iterator (which flattens nested bags).
+// Belongings::getBags() itself is not ported; its two steps are.
+std::vector<items::bags::Bag*> bagsOf(actors::hero::Hero& hero) {
+	std::vector<items::bags::Bag*> bags;
+	bags.push_back(&hero.belongings.backpack);
+	actors::hero::Belongings::ItemIterator it = hero.belongings.iterator();
+	while (it.hasNext()) {
+		spd::Ref<items::Item> item = it.next();
+		if (item && item->isInstanceOf(BAG_CLASS)) {
+			bags.push_back(static_cast<items::bags::Bag*>(item.get()));
+		}
+	}
+	return bags;
+}
+
+// Java: Game.scene().addToFront(...). The scene owns the window.
+void showWindow(const spd::Ref<ui::Window>& w) {
+	if (watabou::noosa::Game::scene() != nullptr) {
+		watabou::noosa::Game::scene()->addToFront(w);
+	}
+}
+
+// Java's anonymous RightClickMenu subclass in BagSlot::onRightClick():
+// selecting an action closes the bag window too.
+class BagRightClickMenu : public ui::RightClickMenu {
+public:
+	BagRightClickMenu(WndBag* owner, spd::Ref<items::Item> item)
+	    : RightClickMenu(std::move(item)), owner_(owner) {}
+
+	void onSelect(int index) override {
+		ui::RightClickMenu::onSelect(index);
+		if (owner_ != nullptr) owner_->hide();
+	}
+
+private:
+	WndBag* owner_;
+};
 
 }  // namespace
+
+// Java: @Override public boolean onSignal(KeyEvent event) -- the INVENTORY key
+// closes the bag. Window has no virtual onSignal in the port, so this is a
+// separate key listener, the WndTabbed::TabKeyListener pattern.
+class WndBag::InventoryKeyListener
+    : public watabou::input::KeyEvent::Listener {
+public:
+	explicit InventoryKeyListener(WndBag* owner) : owner_(owner) {}
+
+	bool onSignal(
+	    const spd::Ref<watabou::input::KeyEvent>& event) override {
+		if (owner_ == nullptr || !event) return false;
+		if (event->pressed &&
+		    watabou::input::KeyBindings::getActionForKey(*event) ==
+		        SPDAction::INVENTORY()) {
+			owner_->onBackPressed();
+			return true;
+		}
+		return false;
+	}
+
+private:
+	WndBag* owner_;
+};
 
 // Java's anonymous InventorySlot inside placeItem().
 class WndBag::BagSlot : public ui::InventorySlot {
@@ -57,61 +129,86 @@ protected:
 	void onClick() override {
 		if (owner_ == nullptr) return;
 
-		const bool isLastBag = owner_->lastBag_ == item_.get();
+		// Copy everything the branches need: hiding the WndBag destroys its
+		// children (this slot included) right away, so the members must not
+		// be read after hide().
+		WndBag* owner = owner_;
+		spd::Ref<items::Item> item = item_;
+		spd::Ref<WndBag::ItemSelector> selector = owner->selector_;
+
+		const bool isLastBag = owner->lastBag_ == item.get();
 		const bool contained =
-		    item_ && owner_->lastBag_ &&
-		    owner_->lastBag_->contains(item_.get());
+		    item && owner->lastBag_ &&
+		    owner->lastBag_->contains(item.get());
 		const bool equipped =
-		    item_ && Dungeon::hero && item_->isEquipped(Dungeon::hero.get());
+		    item && Dungeon::hero && item->isEquipped(Dungeon::hero.get());
 
 		if (!isLastBag && !contained && !equipped) {
-			owner_->hide();
-		} else if (owner_->selector_) {
-			if (owner_->selector_->hideAfterSelecting()) {
-				owner_->hide();
+			owner->hide();
+		} else if (selector) {
+			if (selector->hideAfterSelecting()) {
+				owner->hide();
 			}
-			owner_->selector_->onSelect(item_);
-		} else {
-			// TODO: Game.scene().addToFront(new WndUseItem(WndBag.this,
-			// item)) -- WndUseItem is not ported.
+			selector->onSelect(item);
+		} else if (item) {
+			showWindow(spd::makeRef<WndUseItem>(owner, item));
 		}
 	}
 
 	void onRightClick() override {
 		if (owner_ == nullptr) return;
 
-		const bool isLastBag = owner_->lastBag_ == item_.get();
+		WndBag* owner = owner_;
+		spd::Ref<items::Item> item = item_;
+		spd::Ref<WndBag::ItemSelector> selector = owner->selector_;
+
+		const bool isLastBag = owner->lastBag_ == item.get();
 		const bool contained =
-		    item_ && owner_->lastBag_ &&
-		    owner_->lastBag_->contains(item_.get());
+		    item && owner->lastBag_ &&
+		    owner->lastBag_->contains(item.get());
 		const bool equipped =
-		    item_ && Dungeon::hero && item_->isEquipped(Dungeon::hero.get());
+		    item && Dungeon::hero && item->isEquipped(Dungeon::hero.get());
 
 		if (!isLastBag && !contained && !equipped) {
-			owner_->hide();
-		} else if (owner_->selector_) {
-			if (owner_->selector_->hideAfterSelecting()) {
-				owner_->hide();
+			owner->hide();
+		} else if (selector) {
+			if (selector->hideAfterSelecting()) {
+				owner->hide();
 			}
-			owner_->selector_->onSelect(item_);
-		} else {
-			// TODO: RightClickMenu is not ported. Java builds
-			// new RightClickMenu(item), adds it to the parent and positions
-			// it at the pointer.
+			selector->onSelect(item);
+		} else if (item) {
+			spd::Ref<BagRightClickMenu> menu =
+			    spd::makeRef<BagRightClickMenu>(owner, item);
+			if (owner->parent != nullptr) {
+				owner->parent->addToFront(menu);
+			}
+			menu->camera_ = owner->camera();
+			watabou::utils::PointF mousePos =
+			    watabou::input::PointerEvent::currentHoverPos();
+			if (menu->camera_ != nullptr) {
+				mousePos = menu->camera_->screenToCamera(
+				    static_cast<int>(mousePos.x),
+				    static_cast<int>(mousePos.y));
+			}
+			menu->setPos(mousePos.x - 3.0f, mousePos.y - 3.0f);
 		}
 	}
 
 	bool onLongClick() override {
 		if (owner_ == nullptr) return false;
 
-		if (!owner_->selector_ && item_ &&
-		    !item_->defaultAction().empty()) {
-			owner_->hide();
-			// TODO: QuickSlotButton::set(item) is not ported.
+		WndBag* owner = owner_;
+		spd::Ref<items::Item> item = item_;
+		spd::Ref<WndBag::ItemSelector> selector = owner->selector_;
+
+		if (!selector && item && !item->defaultAction().empty()) {
+			// State first, hide last (the WndOptions rule): hide() destroys
+			// this slot while its callback is still running.
+			ui::QuickSlotButton::set(item);
+			owner->hide();
 			return true;
-		} else if (owner_->selector_) {
-			// TODO: WndInfoItem is not ported (the other windows worker owns
-			// it), so the item info window cannot be shown.
+		} else if (selector) {
+			showWindow(spd::makeRef<WndInfoItem>(item));
 			return true;
 		}
 		return false;
@@ -181,6 +278,11 @@ WndBag::WndBag(items::bags::Bag* bag, spd::Ref<ItemSelector> selector)
 	}
 	INSTANCE = this;
 
+	// Java's onSignal override: INVENTORY closes the bag. Added after
+	// WndTabbed's tab listener, so (stack mode) it runs first.
+	inventoryListener_ = spd::makeRef<InventoryKeyListener>(this);
+	watabou::input::KeyEvent::addKeyListener(inventoryListener_);
+
 	lastBag_ = bag;
 
 	slotWidth = scenes::PixelScene::landscape() ? SLOT_WIDTH_L
@@ -223,17 +325,19 @@ WndBag::WndBag(items::bags::Bag* bag, spd::Ref<ItemSelector> selector)
 
 	resize(windowWidth, windowHeight);
 
-	// TODO: Dungeon.hero.belongings.getBags() is not ported, so no bag tabs
-	// can be added yet. Java creates one BagTab per bag and selects the
-	// current one:
-	//   int i = 1;
-	//   for (Bag b : Dungeon.hero.belongings.getBags()) {
-	//     if (b != null) {
-	//       BagTab tab = new BagTab(b, i++);
-	//       add(tab); tab.select(b == bag);
-	//       if (b == bag) selected = tab;
-	//     }
-	//   }
+	// Java: for (Bag b : Dungeon.hero.belongings.getBags()) { if (b != null) {
+	//   BagTab tab = new BagTab(b, i++); add(tab); tab.select(b == bag);
+	//   if (b == bag) selected = tab; } }
+	if (Dungeon::hero) {
+		int i = 1;
+		for (items::bags::Bag* b : bagsOf(*Dungeon::hero)) {
+			if (b == nullptr) continue;
+			spd::Ref<BagTab> tab = spd::makeRef<BagTab>(this, b, i++);
+			add(spd::Ref<WndTabbed::Tab>(tab));
+			tab->select(b == bag);
+			if (b == bag) selected = tab.get();
+		}
+	}
 
 	layoutTabs();
 }
@@ -255,6 +359,17 @@ spd::Ref<WndBag> WndBag::lastBag(spd::Ref<ItemSelector> selector) {
 spd::Ref<WndBag> WndBag::getBag(spd::Ref<ItemSelector> selector) {
 	if (selector && selector->preferredBag() != nullptr &&
 	    Dungeon::hero) {
+		// Java: if (preferredBag() == Belongings.Backpack.class) -- the
+		// backpack is not reachable through the belongings iterator, so
+		// this branch is explicit (Class identity via the registry).
+		const spd::Class* backpackClass = spd::findClass(BACKPACK_CLASS);
+		if (backpackClass != nullptr &&
+		    selector->preferredBag() == backpackClass) {
+			return spd::makeRef<WndBag>(
+			    static_cast<items::bags::Bag*>(
+			        &Dungeon::hero->belongings.backpack),
+			    selector);
+		}
 		const char* preferredName = selector->preferredBag()->name;
 		spd::Ref<items::Item> found =
 		    Dungeon::hero->belongings.getItem(preferredName);
@@ -459,11 +574,37 @@ int WndBag::tabHeight() {
 	return 20;
 }
 
+WndBag::~WndBag() {
+	if (inventoryListener_) {
+		watabou::input::KeyEvent::removeKeyListener(inventoryListener_);
+		inventoryListener_ = nullptr;
+	}
+	if (INSTANCE == this) {
+		INSTANCE = nullptr;
+	}
+}
+
+void WndBag::destroy() {
+	if (inventoryListener_) {
+		watabou::input::KeyEvent::removeKeyListener(inventoryListener_);
+		inventoryListener_ = nullptr;
+	}
+	WndTabbed::destroy();
+}
+
 void WndBag::hide() {
 	WndTabbed::hide();
 	if (INSTANCE == this) {
 		INSTANCE = nullptr;
 	}
+}
+
+void WndBag::onBackPressed() {
+	// Java: if (selector != null) selector.onSelect( null );
+	//       super.onBackPressed();
+	spd::Ref<ItemSelector> selector = selector_;
+	if (selector) selector->onSelect(nullptr);
+	ui::Window::onBackPressed();
 }
 
 spd::Ref<watabou::noosa::Image> WndBag::icon(items::bags::Bag* bag) {

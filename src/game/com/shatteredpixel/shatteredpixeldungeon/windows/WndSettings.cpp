@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/services/news/News.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/services/updates/Updates.h"
@@ -19,12 +20,16 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/OptionSlider.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Toolbar.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndAndroidLocalBackupRestore.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndError.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndKeyBindings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
 #include "game/com/watabou/input/ControllerHandler.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/ColorBlock.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/NoosaScript.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/DeviceCompat.h"
 
@@ -143,6 +148,172 @@ int wrapWidth(const watabou::noosa::BitmapText& text, int screenWidth) {
 	    std::lround(static_cast<float>(screenWidth) / sx));
 }
 
+// Java: the anonymous Window opened by the UI tab's toolbar-settings button
+// (WndSettings.java:430-551). Window is a Group, not a Component, so there is
+// no layout() hook: the Java instance initializer's layout block runs at the
+// end of the constructor, exactly like this layoutChildren().
+class ToolbarSettingsWindow : public ui::Window {
+public:
+	ToolbarSettingsWindow(int width, int btnHeight, float gap)
+	    : width_(static_cast<float>(width)),
+	      btnHeight_(static_cast<float>(btnHeight)),
+	      gap_(gap) {
+		barDesc_ =
+		    textBlock(messages::Messages::get(&UI_TAB, "mode").str(), 9);
+		add(barDesc_);
+
+		btnSplit_ = modeButton("split", ui::Toolbar::Mode::SPLIT);
+		add(btnSplit_);
+		btnGrouped_ = modeButton("group", ui::Toolbar::Mode::GROUP);
+		add(btnGrouped_);
+		btnCentered_ = modeButton("center", ui::Toolbar::Mode::CENTER);
+		add(btnCentered_);
+
+		chkQuickSwapper_ = spd::makeRef<LambdaCheckBox>(
+		    messages::Messages::get(&UI_TAB, "quickslot_swapper").str());
+		chkQuickSwapper_->setOnChange(
+		    [chkPtr = chkQuickSwapper_.get()]() {
+			    SPDSettings::quickSwapper(chkPtr->checked());
+			    ui::Toolbar::updateLayout();
+		    });
+		chkQuickSwapper_->init();
+		chkQuickSwapper_->checked(SPDSettings::quickSwapper());
+		add(chkQuickSwapper_);
+
+		swapperDesc_ = textBlock(
+		    messages::Messages::get(&UI_TAB, "swapper_desc").str(), 5);
+		swapperDesc_->hardlight(0x888888);
+		add(swapperDesc_);
+
+		chkFlipToolbar_ = spd::makeRef<LambdaCheckBox>(
+		    messages::Messages::get(&UI_TAB, "flip_toolbar").str());
+		chkFlipToolbar_->setOnChange(
+		    [chkPtr = chkFlipToolbar_.get()]() {
+			    SPDSettings::flipToolbar(chkPtr->checked());
+			    ui::Toolbar::updateLayout();
+		    });
+		chkFlipToolbar_->init();
+		chkFlipToolbar_->checked(SPDSettings::flipToolbar());
+		add(chkFlipToolbar_);
+
+		chkFlipTags_ = spd::makeRef<LambdaCheckBox>(
+		    messages::Messages::get(&UI_TAB, "flip_indicators").str());
+		chkFlipTags_->setOnChange([chkPtr = chkFlipTags_.get()]() {
+			SPDSettings::flipTags(chkPtr->checked());
+			// Java: GameScene.layoutTags(); not declared in the port.
+		});
+		chkFlipTags_->init();
+		chkFlipTags_->checked(SPDSettings::flipTags());
+		add(chkFlipTags_);
+
+		layoutChildren();
+	}
+
+	void layoutChildren() {
+		// Java: resize(WIDTH_P, 0).
+		resize(static_cast<int>(width_), 0);
+
+		barDesc_->x = (width_ - barDesc_->widthScaled()) / 2.0f;
+		barDesc_->y = gap_;
+		scenes::PixelScene::align(barDesc_.get());
+
+		const int btnWidth = static_cast<int>(width_ - 2.0f * gap_) / 3;
+		const float btnH = btnHeight_ - 2.0f;
+		btnSplit_->setRect(
+		    0.0f, barDesc_->y + barDesc_->heightScaled() + gap_,
+		    static_cast<float>(btnWidth), btnH);
+		btnGrouped_->setRect(btnSplit_->right() + gap_, btnSplit_->top(),
+		                     static_cast<float>(btnWidth), btnH);
+		btnCentered_->setRect(btnGrouped_->right() + gap_,
+		                      btnSplit_->top(),
+		                      static_cast<float>(btnWidth), btnH);
+
+		chkQuickSwapper_->setRect(0.0f, btnGrouped_->bottom() + gap_,
+		                          width_, btnHeight_);
+
+		swapperDesc_->maxWidth(static_cast<int>(width_));
+		swapperDesc_->x = 0.0f;
+		swapperDesc_->y = chkQuickSwapper_->bottom() + 1.0f;
+		const float swapperBottom =
+		    swapperDesc_->y + swapperDesc_->heightScaled();
+
+		if (width_ > 200.0f) {
+			const float half = width_ / 2.0f - 1.0f;
+			chkFlipToolbar_->setRect(0.0f, swapperBottom + gap_, half,
+			                         btnHeight_);
+			chkFlipTags_->setRect(chkFlipToolbar_->right() + gap_,
+			                      chkFlipToolbar_->top(), half,
+			                      btnHeight_);
+		} else {
+			chkFlipToolbar_->setRect(0.0f, swapperBottom + gap_, width_,
+			                         btnHeight_);
+			chkFlipTags_->setRect(0.0f,
+			                      chkFlipToolbar_->bottom() + gap_,
+			                      width_, btnHeight_);
+		}
+
+		resize(static_cast<int>(width_),
+		       static_cast<int>(chkFlipTags_->bottom()));
+	}
+
+private:
+	static const char* modeName(ui::Toolbar::Mode mode) {
+		switch (mode) {
+			case ui::Toolbar::Mode::SPLIT:
+				return "SPLIT";
+			case ui::Toolbar::Mode::GROUP:
+				return "GROUP";
+			case ui::Toolbar::Mode::CENTER:
+				return "CENTER";
+		}
+		return "SPLIT";
+	}
+
+	spd::Ref<ui::RedButton> modeButton(const char* messageKey,
+	                                  ui::Toolbar::Mode mode) {
+		spd::Ref<ui::RedButton> button = ui::RedButton::create(
+		    messages::Messages::get(&UI_TAB, messageKey).str());
+		// Raw pointer capture: a Ref here would cycle (the button owns this
+		// callback, the window owns the button).
+		button->setOnClick([this, mode]() {
+			btnSplit_->textColor(ui::Window::WHITE);
+			btnGrouped_->textColor(ui::Window::WHITE);
+			btnCentered_->textColor(ui::Window::WHITE);
+			buttonFor(mode)->textColor(ui::Window::TITLE_COLOR);
+			SPDSettings::toolbarMode(modeName(mode));
+			ui::Toolbar::updateLayout();
+		});
+		if (SPDSettings::toolbarMode() == modeName(mode)) {
+			button->textColor(ui::Window::TITLE_COLOR);
+		}
+		return button;
+	}
+
+	ui::RedButton* buttonFor(ui::Toolbar::Mode mode) const {
+		switch (mode) {
+			case ui::Toolbar::Mode::SPLIT:
+				return btnSplit_.get();
+			case ui::Toolbar::Mode::GROUP:
+				return btnGrouped_.get();
+			case ui::Toolbar::Mode::CENTER:
+				return btnCentered_.get();
+		}
+		return btnSplit_.get();
+	}
+
+	spd::Ref<watabou::noosa::BitmapText> barDesc_;
+	spd::Ref<ui::RedButton> btnSplit_;
+	spd::Ref<ui::RedButton> btnGrouped_;
+	spd::Ref<ui::RedButton> btnCentered_;
+	spd::Ref<LambdaCheckBox> chkQuickSwapper_;
+	spd::Ref<watabou::noosa::BitmapText> swapperDesc_;
+	spd::Ref<LambdaCheckBox> chkFlipToolbar_;
+	spd::Ref<LambdaCheckBox> chkFlipTags_;
+	float width_;
+	float btnHeight_;
+	float gap_;
+};
+
 }  // namespace
 
 // ------------------------------------------------------------ DisplayTab
@@ -180,8 +351,8 @@ protected:
 			SPDSettings::fullscreen(chkPtr->checked());
 		});
 		chk->init();
-		// TODO: Game.platform.supportsFullScreen() has no port; desktop is
-		// assumed to support it.
+		// PlatformSupport::supportsFullScreen() exists, but the game exposes
+		// no PlatformSupport instance; desktop is assumed to support it.
 		if (watabou::utils::DeviceCompat::isDesktop()) {
 			chk->checked(SPDSettings::fullscreen());
 		} else {
@@ -212,11 +383,12 @@ protected:
 		    messages::Messages::get(&DISPLAY_TAB, "dark").str(),
 		    messages::Messages::get(&DISPLAY_TAB, "bright").str(), -2, 2,
 		    [this]() {
-			    SPDSettings::brightness(
-			        optBrightness->getSelectedValue());
-			    // TODO: NoosaScript::brightness(1/(1-v/10)) -- NoosaScript
-			    // is not ported.
-			    // TODO: GameScene::updateFog() is not declared.
+			    const int value = optBrightness->getSelectedValue();
+			    SPDSettings::brightness(value);
+			    // Java: NoosaScript.brightness(1f/(1f-getSelectedValue()/10f))
+			    watabou::noosa::NoosaScript::brightness(
+			        1.0f / (1.0f - static_cast<float>(value) / 10.0f));
+			    // TODO: GameScene::updateFog() is not declared in the port.
 		    });
 		optBrightness->setSelectedValue(SPDSettings::brightness());
 		add(optBrightness);
@@ -412,9 +584,9 @@ protected:
 			    messages::Messages::get(&UI_TAB, "toolbar_settings")
 			        .str(),
 			    9);
-			btnToolbarSettings->setOnClick([]() {
-				// TODO: Toolbar is not ported, so the toolbar-mode
-				// settings window cannot be built.
+			btnToolbarSettings->setOnClick([this]() {
+				addToWindow(spd::makeRef<ToolbarSettingsWindow>(
+				    WIDTH_P, BTN_HEIGHT, GAP));
 			});
 			add(btnToolbarSettings);
 		} else {
@@ -691,7 +863,7 @@ protected:
 		chkNews = chkN;
 		chkN->setOnChange([chkPtr = chkN.get()]() {
 			SPDSettings::news(chkPtr->checked());
-			// TODO: News::clearArticles() is not declared.
+			services::news::News::clearArticles();
 		});
 		chkN->init();
 		chkN->checked(SPDSettings::news());
@@ -748,8 +920,22 @@ protected:
 			btnBackupRestore = ui::RedButton::create(
 			    messages::Messages::get(&DATA_TAB, "backup").str());
 			btnBackupRestore->setOnClick([]() {
-				// TODO: WndError/WndAndroidLocalBackupRestore are not
-				// ported.
+				// Java: if (scene instanceof GameScene) GameScene.show(
+				//   new WndError(Messages.get(DataTab.this,
+				//   "backup_main_menu"))); else scene.addToFront(
+				//   new WndAndroidLocalBackupRestore());
+				if (scenes::GameScene::scene != nullptr &&
+				    watabou::noosa::Game::scene() ==
+				        static_cast<watabou::noosa::Scene*>(
+				            scenes::GameScene::scene)) {
+					scenes::GameScene::show(spd::makeRef<WndError>(
+					    messages::Messages::get(&DATA_TAB,
+					                            "backup_main_menu")
+					        .str()));
+				} else {
+					addToWindow(
+					    spd::makeRef<WndAndroidLocalBackupRestore>());
+				}
 			});
 			add(btnBackupRestore);
 		}
@@ -866,9 +1052,10 @@ protected:
 		sfx->init();
 		sfx->setOnChange([sliderPtr = sfx.get()]() {
 			SPDSettings::SFXVol(sliderPtr->getSelectedValue());
-			// TODO: Java plays a random Assets.Sounds clip here; the
-			// Assets sound table is not ported, so the placeholder sample
-			// id 0 is played instead.
+			// Java plays a random Assets.Sounds clip here. Assets::Sounds
+			// is ported, but the HAL has no sample-loading entry point and
+			// Sample::play() takes a numeric id, so the placeholder id 0
+			// (a synthesised tone) is played.
 			watabou::noosa::Sample::instance().play(0);
 		});
 		optSFX = sfx;
@@ -892,21 +1079,31 @@ protected:
 			    1.0f, 1.0f, static_cast<int>(0xFF000000u));
 			add(sep3);
 
-			chkIgnoreSilent = spd::makeRef<LambdaCheckBox>(
-			    messages::Messages::get(&AUDIO_TAB, "ignore_silent").str());
-			chkIgnoreSilent->init();
-			chkIgnoreSilent->checked(SPDSettings::ignoreSilentMode());
-			add(chkIgnoreSilent);
+			spd::Ref<LambdaCheckBox> chkSilent =
+			    spd::makeRef<LambdaCheckBox>(
+			        messages::Messages::get(&AUDIO_TAB, "ignore_silent")
+			            .str());
+			chkIgnoreSilent = chkSilent;
+			chkSilent->setOnChange([chkPtr = chkSilent.get()]() {
+				SPDSettings::ignoreSilentMode(chkPtr->checked());
+			});
+			chkSilent->init();
+			chkSilent->checked(SPDSettings::ignoreSilentMode());
+			add(chkSilent);
 		} else if (watabou::utils::DeviceCompat::isDesktop()) {
 			sep3 = spd::makeRef<watabou::noosa::ColorBlock>(
 			    1.0f, 1.0f, static_cast<int>(0xFF000000u));
 			add(sep3);
 
-			chkMusicBG = spd::makeRef<LambdaCheckBox>(
+			spd::Ref<LambdaCheckBox> chkBG = spd::makeRef<LambdaCheckBox>(
 			    messages::Messages::get(&AUDIO_TAB, "music_bg").str());
-			chkMusicBG->init();
-			chkMusicBG->checked(SPDSettings::playMusicInBackground());
-			add(chkMusicBG);
+			chkMusicBG = chkBG;
+			chkBG->setOnChange([chkPtr = chkBG.get()]() {
+				SPDSettings::playMusicInBackground(chkPtr->checked());
+			});
+			chkBG->init();
+			chkBG->checked(SPDSettings::playMusicInBackground());
+			add(chkBG);
 		}
 	}
 
@@ -1072,7 +1269,7 @@ class WndSettings::WndArabicWarn : public WndTitledMessage {
 public:
 	WndArabicWarn()
 	    : WndTitledMessage(
-	          // IconTitle(Icons.INFO.get(), ...): icon dropped.
+	          ui::get(ui::Icons::INFO),
 	          "\xD8\xAF\xD8\xB9\xD9\x85 \xD8\xAA\xD8\xAC\xD8\xB1\xD9\x8A"
 	          "\xD8\xA8\xD9\x8A \xD9\x84\xD9\x84\xD8\xBA\xD8\xA9 "
 	          "\xD8\xA7\xD9\x84\xD8\xB9\xD8\xB1\xD8\xA8\xD9\x8A\xD8\xA9!",

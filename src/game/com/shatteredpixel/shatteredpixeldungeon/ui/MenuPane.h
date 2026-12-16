@@ -16,21 +16,23 @@
 //   * ASSET SEAM: interfaces/menu_pane.png and menu_button.png have no PNG
 //     decoder yet. Cached placeholder Textures with the real sizes
 //     (32x32 and 64x16) keep every Java source rect exact.
-//   * Game.version does not exist in the C++ shell (DeviceCompat.h documents
-//     that), so the version text is just "v" for now.
-//   * SEAMS, each marked TODO in the .cpp:
-//       - windows.WndJournal is not ported: the journal button and the depth
-//         button's NONE branch cannot open it, and the WndJournal tab/index
-//         bookkeeping is skipped.
-//       - windows.WndGame and windows.WndChallenges are not ported: the menu
-//         button and the challenge button do nothing.
-//       - windows.WndKeyBindings is not ported: hover texts that look up its
-//         message class return an empty string.
-//       - ui.Toolbar.PickedUpItem is incomplete in Toolbar.h: pickup() has no
-//         animation target yet.
-//       - scenes.GameScene::endIntro() is not ported: the intro-ending hide()
-//         override only calls the base hide().
-//       - Assets.Sounds.CLICK is played as placeholder sample id 0.
+//   * Game.version (the display string) has no C++ counterpart; Dungeon.version
+//     and SPDSettings.version are save-format integers, not the label. The
+//     version text is just "v".
+//   * windows.WndJournal, windows.WndGame, windows.WndChallenges and
+//     windows.WndKeyBindings ARE ported now: the journal/depth/menu/challenge
+//     buttons open them, and the hover texts look up WndKeyBindings' message
+//     class. Toolbar.PickedUpItem is complete in Toolbar.h and wired here.
+//   * REMAINING SEAMS, each marked in the .cpp:
+//       - scenes.GameScene::endIntro() has no C++ counterpart (GameScene is
+//         ported, that method is not): the intro-ending hide() override only
+//         calls the base hide().
+//       - WndJournal.CatalogTab is private in WndJournal.h, so the lore-page
+//         click can set last_index = 3 but not CatalogTab.currentItemIdx.
+//       - Button has no hover hook, so the implemented hoverText() methods
+//         are not called by the Button base yet.
+//       - Assets.Sounds.CLICK is played as placeholder sample id 0 (Assets
+//         only carries the sound path; the sound pipeline is not ported).
 #pragma once
 
 #include <cstdint>
@@ -40,6 +42,7 @@
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Button.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Toolbar.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/NinePatch.h"
@@ -118,9 +121,8 @@ private:
 	spd::Ref<watabou::noosa::BitmapText> version;
 	spd::Ref<watabou::noosa::NinePatch> versionOverflowBG;
 
-	// NOT PORTED here (no field): Toolbar.PickedUpItem pickedUp (:65) --
-	// Toolbar is ported but its nested PickedUpItem is incomplete in the
-	// header, so it cannot be constructed yet.
+	// Java: private Toolbar.PickedUpItem pickedUp; (:65)
+	spd::Ref<Toolbar::PickedUpItem> pickedUp;
 };
 
 }  // namespace ui

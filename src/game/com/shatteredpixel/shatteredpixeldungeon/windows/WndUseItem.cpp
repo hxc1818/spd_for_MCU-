@@ -8,6 +8,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventoryPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemJournalButton.h"
 
 namespace spd {
 namespace game {
@@ -50,7 +52,7 @@ WndUseItem::WndUseItem(ui::Window* ownerArg, spd::Ref<items::Item> itemArg)
 				//           InventoryPane.useTargeting();
 				if (action == item->defaultAction() &&
 				    item->usesTargeting && owner == nullptr) {
-					// TODO(InventoryPane): InventoryPane.useTargeting().
+					ui::InventoryPane::useTargeting();
 				}
 
 				if (owner != nullptr && owner->parent != nullptr) {
@@ -74,20 +76,17 @@ WndUseItem::WndUseItem(ui::Window* ownerArg, spd::Ref<items::Item> itemArg)
 		// Java: y = layoutButtons(buttons, width, y);
 		y = layoutButtons(buttons, static_cast<float>(width()), y);
 
-		// TODO(ItemJournalButton): Java adds
-		//   ItemJournalButton btn = new ItemJournalButton(item, this);
-		//   btn.setRect(width - 16, 0, 16, 16); add(btn);
-		// ItemJournalButton is not ported.
+		// Java: ItemJournalButton btn = new ItemJournalButton(item, this);
+		//       btn.setRect(width - 16, 0, 16, 16); add(btn);
+		spd::Ref<ui::ItemJournalButton> journalButton =
+		    spd::makeRef<ui::ItemJournalButton>(item, this);
+		journalButton->setRect(static_cast<float>(width()) - 16.0f, 0.0f, 16.0f,
+		                       16.0f);
+		add(journalButton);
 	}
 
 	// Java: resize( width, (int)(y) );
 	resize(width(), static_cast<int>(y));
-}
-
-// Port-only hook kept for a faithful per-action shape; the constructor above
-// inlines Java's anonymous button body because it captures `action`.
-void WndUseItem::addActionButton(const spd::String& action) {
-	(void)action;
 }
 
 // Java: private static float layoutButtons(ArrayList<RedButton> buttons,

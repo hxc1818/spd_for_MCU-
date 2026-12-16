@@ -6,24 +6,28 @@
 //   WndSettings.java
 //
 // WHAT THIS IS: the settings window -- six tabs (Display, UI, Input, Data,
-// Audio, Languages) of check boxes and option sliders over SPDSettings, with
-// the language warning tab icon and the Arabic-support warning window.
+// Audio, Languages) of check boxes and option sliders over SPDSettings, plus
+// the Arabic-support warning window.
 //
 // PORT NOTES / SEAMS
-//   * Languages and ArabicUtils are not ported: the Languages tab keeps its
-//     title/info shell (using Messages::languageCode()) but has no language
-//     buttons or credits window (TODO), and the tab icon status tint is
-//     skipped.
-//   * Toolbar, GameLog, NoosaScript, GameScene.updateFog/layoutTags and the
-//     Android backup/restore windows are not ported; each setting that needs
-//     them keeps the SPDSettings write and stops at a documented TODO.
-//   * Device/platform capability checks (fullscreen support, MIN_*_FULL) have
-//     no exact port; the closest available constants/assumptions are used and
-//     noted at the call site.
+//   * WndKeyBindings, WndAndroidLocalBackupRestore, WndError, IconTitle,
+//     Toolbar, GameLog and NoosaScript exist in this tree. Languages does NOT:
+//     its header is a documented refusal (English message bundle only). Wired
+//     here: the key/controller binding buttons, the toolbar-settings
+//     sub-window, backup/restore (WndError on the main menu, the local backup
+//     window otherwise) and brightness through NoosaScript.
+//   * Still a documented TODO at its call site: GameScene::updateFog() and
+//     GameScene::layoutTags() are not declared; the language picker and
+//     credits window stay out with Languages and SPDSettings::language().
+//   * Device/platform capability checks: PlatformSupport::supportsFullScreen()
+//     exists but no PlatformSupport instance is exposed, and
+//     PixelScene::MIN_WIDTH_FULL/MIN_HEIGHT_FULL are not ported; the closest
+//     available constants/assumptions are used and noted at the call site.
 //   * OptionSlider and CheckBox are two-phase constructs; local
 //     LambdaSlider/LambdaCheckBox subclasses call init() and route their
 //     onChange/onClick to a std::function.
-//   * RenderedTextBlock is replaced by BitmapText.
+//   * PixelScene::renderTextBlock() returns BitmapText; ui::RenderedTextBlock
+//     is available where token/highlighting layout is needed.
 #pragma once
 
 #include "compat/compat.h"

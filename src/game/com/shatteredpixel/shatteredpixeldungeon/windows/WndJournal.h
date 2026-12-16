@@ -6,27 +6,31 @@
 //   WndJournal.java
 //
 // WHAT THIS IS: the journal window -- five tabs: Notes, Guide, Alchemy, Catalog
-// and Badges, each a scrolling view over the Document/Catalog/Bestiary/Notes
-// data.
+// and Badges. Guide/Alchemy/Badges are populated views; Notes and Catalog keep
+// their headers and controls while the per-record grid items remain TODOs.
 //
 // PORT NOTES / SEAMS
 //   * The Guide tab is fully ported (ScrollingListPane + Document text); page
-//     sprites are not representable (pageSprite() is not declared), so its
-//     list items have no icon.
-//   * The Alchemy tab keeps the page buttons, page title/body and scrolling;
-//     QuickRecipe is not ported, so the recipe grid is a TODO.
-//   * The Notes tab keeps the grid headers; Notes' record icon() is a loud
-//     stub and CustomNoteButton is not ported, so record entries are a TODO.
+//     sprites are not built because Document::pageSprite() is not declared in
+//     the headless Document port, so its list items have no icon.
+//   * The Alchemy tab keeps the page buttons, IconTitle page title, body,
+//     QuickRecipe rows with Java's row layout, and scrolling.
+//   * The Notes tab keeps the grid headers and adds the real CustomNoteButton;
+//     Notes::Record::icon()/secondIcon() are not ported, so record entries are
+//     still a TODO.
 //   * The Catalog tab keeps the four category buttons and the summary
-//     headers; the per-entry grid items need Reflection/ItemSprite creation
-//     and are a TODO. Bestiary entries are a TODO for the same reason.
-//   * The Badges tab is a title/message shell: BadgesList/BadgesGrid are not
-//     ported.
-//   * IconTitle is not ported (TextTitleBar stands in) and RenderedTextBlock
-//     is replaced by BitmapText.
-//   * INSTANCE is a raw pointer like Java's static reference; hide() clears it
-//     (port safety addition -- Java relies on the next constructor's null
-//     check and GC).
+//     headers; per-entry grid items are a TODO because the item classes are
+//     instantiated through the registry (spd::newInstance exists) and many are
+//     unported loud stubs. Bestiary entity items additionally need
+//     Mob::sprite(), and Document has no pageSprite().
+//   * The Badges tab uses the real BadgesList/BadgesGrid (local/global split
+//     with the two RedButtons when a hero exists).
+//   * AlchemyTab's title is the real IconTitle; PixelScene::renderTextBlock
+//     returns BitmapText in this tree, and ui::RenderedTextBlock is used where
+//     token layout is needed.
+//   * INSTANCE is a raw pointer like Java's static reference; hide() and the
+//     destructor clear it (port safety addition -- Java relies on the next
+//     constructor's null check and GC).
 #pragma once
 
 #include "compat/compat.h"
@@ -49,23 +53,29 @@ public:
 	static constexpr int HEIGHT_L = 130;
 
 	WndJournal();
+	~WndJournal() override;
 
+	void destroy() override;
 	void offset(int xOffset, int yOffset);
 	void hide() override;
 
 	// Java: public static int last_index = 0;
 	static int last_index;
 
-private:
+	// Java makes every tab but NotesTab public.
 	class GuideTab;
 	class AlchemyTab;
-	class NotesTab;
 	class CatalogTab;
 	class BadgesTab;
+
+private:
+	class NotesTab;
+	class JournalKeyListener;
 
 	// Java: private static final int ITEM_HEIGHT = 18.
 	static constexpr int ITEM_HEIGHT = 18;
 
+	spd::Ref<watabou::input::KeyEvent::Listener> journalListener_;
 	spd::Ref<GuideTab> guideTab;
 	spd::Ref<AlchemyTab> alchemyTab;
 	spd::Ref<NotesTab> notesTab;

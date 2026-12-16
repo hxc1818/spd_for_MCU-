@@ -21,28 +21,36 @@
 //   the same pattern (their frame arguments are stored and applied once
 //   createChildren() runs).
 //
-// SEAMS / TODOs (each names the missing Java class)
+// SEAMS / TODOs
 //   * QuickSlotButton is wired (QuickslotTool creates, adds and forwards
-//     setRect/slotMargins/alpha/enable, and layout sets lastVisible). The
-//     hidden quickslot-selector button still needs WndBag/RadialMenu.
-//   * RadialMenu is ported but the quickslot / container / item radial menu
-//     flows are TODO because WndBag, WndUseItem and WndMessage are not.
-//   * WndBag, WndKeyBindings, WndMessage, WndQuickBag and WndUseItem are not
-//     ported: the hidden selector buttons and the inventory click paths are
-//     TODO.
-//   * CellSelector is not ported: the static informer listener and the
-//     search/examine flow (GameScene.selectCell/examineCell) are TODO.
-//   * InventoryPane exists but GameScene.toggleInvPane and
-//     InventoryPane.clearTargetingSlot are not wired from Toolbar yet.
+//     setRect/slotMargins/alpha/enable, and layout sets lastVisible).
+//   * windows.WndBag, WndQuickBag, WndUseItem, WndMessage and WndKeyBindings
+//     are ported now, but the hidden selector buttons (quickslot selector,
+//     wait/pickup, inventory selector and the five bag buttons) also need
+//     GameScene.toggleInvPane()/cancel()/selectCell()/examineCell() and the
+//     anonymous ItemSelector classes, which the GameScene port does not
+//     expose: those buttons stay TODO.
+//   * scenes.CellSelector is ported, but GameScene has no selectCell()/
+//     examineCell() entry point to install it, so the static informer
+//     listener and the search/examine flow stay TODO.
+//   * InventoryPane exists (with clearTargetingSlot()); the GameScene side
+//     (toggleInvPane(), the targeting-slot clear) is not ported, so Toolbar
+//     cannot drive it yet.
 //   * GameScene.cancel() is not in the port: the Java guard is omitted and
 //     marked with a TODO at the call sites.
 //   * Assets.Interfaces.TOOLBAR is only a path constant, so the toolbar atlas
 //     is a cached 256x32 placeholder Texture (the same approach Icons uses).
-//   * KeyBindings.getKeyName is not ported (only the SPDAction bridge is).
-//   * Game.reportException is not ported: an invalid toolbar-mode string
-//     falls back to the Java catch default instead.
+//   * KeyBindings.getKeyName is not ported: KeyBindings.h exposes the binding
+//     maps and getFirstKeyForAction; WndKeyBindings computes its own key name.
+//   * Game.reportException has no counterpart, but
+//     ShatteredPixelDungeon::reportException(message) is the port's
+//     diagnostic sink: layout() reports an invalid toolbar-mode string there
+//     before falling back to the Java catch default.
 //   * Button's hoverText()/secondaryTooltipAction() are not virtual in the
 //     C++ Button, so the Tool overrides stay TODO comments.
+//   * Toolbar.PickedUpItem is defined in this header (Java declares it public
+//     static) because MenuPane::pickup() constructs it; its methods stay in
+//     the .cpp.
 //
 // OTHER DEVIATIONS
 //   * Java has both a Tool field `icon` and a method `icon(...)`; the field is
@@ -61,6 +69,7 @@
 
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/QuickSlot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/watabou/noosa/ui/Component.h"
 
 namespace spd {
@@ -111,8 +120,30 @@ public:
 	// Java: public static SlotSwapTool SWAP_INSTANCE;
 	inline static SlotSwapTool* SWAP_INSTANCE = nullptr;
 
-	// Java: public static class PickedUpItem extends ItemSprite
-	class PickedUpItem;
+	// Java: public static class PickedUpItem extends ItemSprite (:970-1030).
+	// MenuPane::pickup() constructs this, so the class is complete here; the
+	// method bodies stay in Toolbar.cpp.
+	class PickedUpItem : public sprites::ItemSprite {
+	public:
+		PickedUpItem();
+
+		void reset(items::Item* item, int cell, float endX, float endY);
+
+		void update() override;
+
+	private:
+		// Java: private static final float DURATION = 0.5f;
+		static constexpr float DURATION = 0.5f;
+
+		// Java: private float startScale; private float startX, startY;
+		//        private float endX, endY; private float left;
+		float startScale = 0.0f;
+		float startX = 0.0f;
+		float startY = 0.0f;
+		float endX = 0.0f;
+		float endY = 0.0f;
+		float left = 0.0f;
+	};
 
 protected:
 	void createChildren() override;

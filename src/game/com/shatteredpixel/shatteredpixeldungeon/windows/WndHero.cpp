@@ -10,21 +10,30 @@
 #include <utility>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIcon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ScrollPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TalentButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TalentsPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/DungeonSeed.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndHeroInfo.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoBuff.h"
+#include "game/com/watabou/input/KeyBindings.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -69,6 +78,19 @@ spd::Ref<WndTabbed::Tab> lambdaTab(WndTabbed* owner,
 	                                  std::move(callback));
 }
 
+// Java: GameScene.show(w) when the current scene is a GameScene, else
+// Game.scene().addToFront(w). The Scene registry check stands in for
+// `instanceof GameScene` (-fno-rtti).
+void showWindow(const spd::Ref<ui::Window>& w) {
+	if (scenes::GameScene::scene != nullptr &&
+	    watabou::noosa::Game::scene() ==
+	        static_cast<watabou::noosa::Scene*>(scenes::GameScene::scene)) {
+		scenes::GameScene::show(w);
+	} else if (watabou::noosa::Game::scene() != nullptr) {
+		watabou::noosa::Game::scene()->addToFront(w);
+	}
+}
+
 // Java's anonymous IconButton: runs a callback after Button.onClick().
 class LambdaIconButton : public ui::IconButton {
 public:
@@ -88,6 +110,30 @@ private:
 
 }  // namespace
 
+// Java: @Override public boolean onSignal(KeyEvent event) -- the HERO_INFO key
+// closes the window. Window has no virtual onSignal in the port, so this is a
+// separate key listener (the WndTabbed::TabKeyListener pattern).
+class WndHero::InfoKeyListener
+    : public watabou::input::KeyEvent::Listener {
+public:
+	explicit InfoKeyListener(WndHero* owner) : owner_(owner) {}
+
+	bool onSignal(
+	    const spd::Ref<watabou::input::KeyEvent>& event) override {
+		if (owner_ == nullptr || !event) return false;
+		if (event->pressed &&
+		    watabou::input::KeyBindings::getActionForKey(*event) ==
+		        SPDAction::HERO_INFO()) {
+			owner_->onBackPressed();
+			return true;
+		}
+		return false;
+	}
+
+private:
+	WndHero* owner_;
+};
+
 class WndHero::StatsTab : public watabou::noosa::Group {
 public:
 	StatsTab() { initialize(); }
@@ -104,23 +150,22 @@ public:
 		spd::Ref<actors::hero::Hero> hero = Dungeon::hero;
 		if (!hero) return;
 
-		// TODO: Hero::name() is not ported, so this always takes Java's
+		// TODO: Hero::name() is not ported (Char::name() exists but walks
+		// the base Object->Actor->Char chain), so this always takes Java's
 		// first branch (name equals class name).
 		const spd::String titleText = messages::Messages::upperCase(
 		    messages::Messages::get(&WND_HERO_STATS_TAB, "title", hero->lvl,
 		                            hero->className()));
-		spd::Ref<TextTitleBar> title =
-		    spd::makeRef<TextTitleBar>(titleText.str());
+		spd::Ref<IconTitle> title = spd::makeRef<IconTitle>();
+		title->icon(actors::sprites::HeroSprite::avatar(*hero));
+		title->label(titleText.str());
+		title->color(ui::Window::TITLE_COLOR);
 		title->setRect(0.0f, 0.0f, static_cast<float>(WIDTH - 16), 0.0f);
 		add(title);
 
 		spd::Ref<ui::IconButton> infoButton = spd::makeRef<LambdaIconButton>(
 		    ui::get(ui::Icons::INFO), [hero]() {
-			    spd::Ref<WndHeroInfo> info =
-			        spd::makeRef<WndHeroInfo>(hero->heroClass);
-			    if (watabou::noosa::Game::scene()) {
-				    watabou::noosa::Game::scene()->addToFront(info);
-			    }
+			    showWindow(spd::makeRef<WndHeroInfo>(hero->heroClass));
 		    });
 		infoButton->init();
 		infoButton->setRect(title->right(), 0.0f, 16.0f, 16.0f);
@@ -232,21 +277,29 @@ public:
 	void relayout() { layout(); }
 
 	void scrollToBottom() {
-		// TODO: TalentsPane is not ported, so there is no pane to scroll:
-		//   pane.scrollTo(0, pane.content().height() - pane.height());
+		if (!pane) return;
+		pane->scrollTo(0.0f, pane->content()->height() - pane->height());
 	}
 
 protected:
 	void createChildren() override {
 		watabou::noosa::ui::Component::createChildren();
-		// TODO: pane = new TalentsPane(TalentButton.Mode.UPGRADE);
-		// TalentsPane and TalentButton are not ported.
+		// TalentsPane(mode) reads Dungeon.hero.talents and asserts a hero
+		// where Java would NPE. The window can be built without one (title
+		// screen, headless test), so the pane is hero-only.
+		if (Dungeon::hero) {
+			pane = ui::TalentsPane::create(ui::TalentButton::Mode::UPGRADE);
+			add(pane);
+		}
 	}
 
 	void layout() override {
 		watabou::noosa::ui::Component::layout();
-		// TODO: pane.setRect(x, y, width, height) once TalentsPane exists.
+		if (pane) pane->setRect(x_, y_, width_, height_);
 	}
+
+private:
+	spd::Ref<ui::TalentsPane> pane;
 };
 
 class WndHero::BuffsTab : public watabou::noosa::ui::Component {
@@ -324,7 +377,13 @@ private:
 
 		bool onClick(float px, float py) {
 			if (inside(px, py)) {
-				// TODO: WndInfoBuff is not ported.
+				// Java: Sample.INSTANCE.play(Assets.Sounds.CLICK). The asset
+				// table is not ported, so the placeholder sample id is used
+				// (the StyledButton seam).
+				watabou::noosa::Sample::instance().play(0);
+				if (buff_) {
+					showWindow(spd::makeRef<WndInfoBuff>(*buff_));
+				}
 				return true;
 			}
 			return false;
@@ -361,6 +420,11 @@ private:
 };
 
 WndHero::WndHero() : WndTabbed() {
+	// Java's onSignal override: HERO_INFO closes the window. Added after
+	// WndTabbed's tab listener, so (stack mode) it runs first.
+	infoListener_ = spd::makeRef<InfoKeyListener>(this);
+	watabou::input::KeyEvent::addKeyListener(infoListener_);
+
 	resize(WIDTH, HEIGHT);
 
 	stats = spd::makeRef<StatsTab>();
@@ -394,7 +458,7 @@ WndHero::WndHero() : WndTabbed() {
 	add(lambdaTab(
 	    this, ui::get(ui::Icons::TALENT), [this](bool value) {
 		    if (value) lastIdx = 1;
-		    // TODO: StatusPane::talentBlink = 0 (StatusPane not ported).
+		    if (value) ui::StatusPane::talentBlink = 0.0f;
 		    talents->visible = talents->active = value;
 	    }));
 
@@ -412,6 +476,21 @@ WndHero::WndHero() : WndTabbed() {
 	talents->relayout();
 
 	select(lastIdx);
+}
+
+WndHero::~WndHero() {
+	if (infoListener_) {
+		watabou::input::KeyEvent::removeKeyListener(infoListener_);
+		infoListener_ = nullptr;
+	}
+}
+
+void WndHero::destroy() {
+	if (infoListener_) {
+		watabou::input::KeyEvent::removeKeyListener(infoListener_);
+		infoListener_ = nullptr;
+	}
+	WndTabbed::destroy();
 }
 
 void WndHero::offset(int xOffset, int yOffset) {

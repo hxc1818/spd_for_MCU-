@@ -14,11 +14,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoItem.h"
 #include "game/com/watabou/noosa/Audio.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Group.h"
@@ -40,9 +42,10 @@ constexpr const char* kScroll =
     "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll";
 
 // Java: Dungeon.hero.belongings.getAllSimilar( Item similar )
-// (Belongings.java:315-329). Belongings has no such method in the port, so
-// its body is inlined here: the iterator, the identity check, isSimilar() and
-// the lost-inventory filter are all ported.
+// (Belongings.java:315-329). The ported Belongings only has getSimilar()
+// (the first match), so the list-returning body is inlined here: the
+// iterator, the identity check, isSimilar() and the lost-inventory filter are
+// all ported.
 spd::ArrayList<spd::Ref<items::Item>> getAllSimilar(
     actors::hero::Belongings& belongings,
     const spd::Ref<items::Item>& similar) {
@@ -99,8 +102,10 @@ protected:
 	}
 
 	void onClick() override {
-		// TODO(WndInfoItem): Java opens `new WndInfoItem(in)`. The window is
-		// not ported.
+		if (item_ != nullptr) {
+			scenes::GameScene::show(
+			    spd::makeRef<windows::WndInfoItem>(item_));
+		}
 	}
 };
 
@@ -125,8 +130,10 @@ protected:
 	}
 
 	void onClick() override {
-		// TODO(WndInfoItem): Java opens `new WndInfoItem(output)`. The window
-		// is not ported.
+		if (item_ != nullptr) {
+			scenes::GameScene::show(
+			    spd::makeRef<windows::WndInfoItem>(item_));
+		}
 	}
 };
 
@@ -179,8 +186,11 @@ public:
 
 		// TODO(AlchemyScene): Java casts the current scene to AlchemyScene and
 		// calls populate(ingredients, Dungeon.hero.belongings). AlchemyScene
-		// and ShatteredPixelDungeon.scene() are not ported. The arrow is
-		// disabled in this build anyway (no scene is an AlchemyScene).
+		// IS ported and populate() is public, but there is no
+		// ShatteredPixelDungeon.scene() accessor and no RTTI / scene-kind
+		// marker to establish that Game::scene() is an AlchemyScene. The arrow
+		// is always disabled in this build (see the constructor), so this
+		// branch is unreachable.
 		(void)owner_;
 	}
 
@@ -271,7 +281,8 @@ QuickRecipe::QuickRecipe(items::Recipe& r,
 		arrow_->icon()->tint(1.0f, 1.0f, 0.0f, 1.0f);
 		// Java: if (!(ShatteredPixelDungeon.scene() instanceof AlchemyScene))
 		//           arrow.enable(false);
-		// AlchemyScene is not ported, so no scene can be one: always disabled.
+		// The instanceof test has no C++ equivalent (no RTTI, no scene-kind
+		// marker), so the arrow keeps the safe default: disabled.
 		arrow_->enable(false);
 	} else {
 		arrow_->icon()->color(0.0f, 0.0f, 0.0f);
@@ -330,37 +341,43 @@ spd::ArrayList<spd::Ref<QuickRecipe>> QuickRecipe::getRecipes(int pageIdx) {
 	switch (pageIdx) {
 	case 0:
 	default:
-		// TODO(Potion::SeedToPotion, WndBag::Placeholder): Java adds
+		// TODO(Potion::SeedToPotion): Java adds
 		//   new QuickRecipe(new Potion.SeedToPotion(),
 		//       { new Plant.Seed.PlaceHolder().quantity(3) },
 		//       new WndBag.Placeholder(ItemSpriteSheet.POTION_HOLDER));
-		// Potion.SeedToPotion and WndBag are not ported.
+		// Plant::Seed::PlaceHolder, WndBag::Placeholder and
+		// ItemSpriteSheet::POTION_HOLDER exist; Potion::SeedToPotion is the
+		// missing piece.
 		return result;
 	case 1:
 		// TODO(Scroll::ScrollToStone): Java builds one row per scroll class
-		// from Generator.Category.SCROLL. The nested recipe is not ported.
+		// from Generator.Category.SCROLL. Scroll::PlaceHolder exists; the
+		// nested ScrollToStone recipe is not ported.
 		return result;
 	case 2:
 		// TODO(StewedMeat::oneMeat/twoMeat/threeMeat, MeatPie::Recipe,
-		// Blandfruit::CookFruit, MysteryMeat::PlaceHolder,
-		// Plant::Seed::PlaceHolder): none of the recipe classes is ported.
-		return result;
-	case 3:
-		// TODO(ExoticPotion::PotionToExotic): not ported.
-		return result;
-	case 4:
-		// TODO(ExoticScroll::ScrollToExotic): not ported.
-		return result;
-	case 5:
-		// TODO(Bomb::EnhanceBomb, Bomb::EnhanceBomb::validIngredients): not
+		// Blandfruit::CookFruit): MysteryMeat::PlaceHolder and
+		// Plant::Seed::PlaceHolder exist, but none of the recipe classes is
 		// ported.
 		return result;
+	case 3:
+		// TODO(ExoticPotion::PotionToExotic): ExoticPotion and its subclasses
+		// are ported, but the nested PotionToExotic recipe is not.
+		return result;
+	case 4:
+		// TODO(ExoticScroll::ScrollToExotic): ExoticScroll and its subclasses
+		// are ported, but the nested ScrollToExotic recipe is not.
+		return result;
+	case 5:
+		// TODO(Bomb::EnhanceBomb, Bomb::EnhanceBomb::validIngredients): Bomb
+		// is ported, but its nested EnhanceBomb recipe is not.
+		return result;
 	case 6: {
-		// TODO(LiquidMetal::Recipe, MissileWeapon::PlaceHolder): Java first
-		// adds
+		// TODO(LiquidMetal::Recipe): Java first adds
 		//   new QuickRecipe(new LiquidMetal.Recipe(),
 		//       { new MissileWeapon.PlaceHolder() }, new LiquidMetal());
-		// LiquidMetal.Recipe is not ported.
+		// MissileWeapon::PlaceHolder and LiquidMetal are ported; the nested
+		// LiquidMetal::Recipe is not (LiquidMetal.h documents the omission).
 
 		// The second row is fully ported: ArcaneResin.Recipe and
 		// Wand.PlaceHolder exist.
@@ -373,15 +390,15 @@ spd::ArrayList<spd::Ref<QuickRecipe>> QuickRecipe::getRecipes(int pageIdx) {
 	}
 	case 7:
 		// TODO(UnstableBrew/CausticBrew/BlizzardBrew/ShockingBrew/InfernalBrew/
-		// AquaBrew/ElixirOf*::Recipe, Potion::PlaceHolder,
-		// Plant::Seed::PlaceHolder): none of the brew/elixir recipes is
+		// AquaBrew/ElixirOf*::Recipe): Potion::PlaceHolder and
+		// Plant::Seed::PlaceHolder exist; none of the brew/elixir recipes is
 		// ported.
 		return result;
 	case 8:
 		// TODO(UnstableSpell/WildEnergy/TelekineticGrab/PhaseShift/Alchemize/
 		// CurseInfusion/MagicalInfusion/Recycle/ReclaimTrap/SummonElemental/
-		// BeaconOfReturning::Recipe, Scroll::PlaceHolder,
-		// Runestone::PlaceHolder): none of the spell recipes is ported.
+		// BeaconOfReturning::Recipe): Scroll::PlaceHolder and
+		// Runestone::PlaceHolder exist; none of the spell recipes is ported.
 		return result;
 	}
 }

@@ -11,9 +11,9 @@
 // talent is metamorphosed), and an optional prompt button that runs a
 // callback.
 //
-// PORT NOTES / SEAMS
-//   * IconTitle and TalentIcon are not ported: WndTitledMessage's TextTitleBar
-//     renders the title text without the talent icon.
+// PORT NOTES
+//   * IconTitle and TalentIcon are ported: the title bar is the real
+//     IconTitle carrying a TalentIcon.
 //   * RenderedTextBlock is replaced by BitmapText; wrap widths are converted
 //     from screen pixels to unscaled font pixels.
 //   * The prompt button's Java icon (Icons.TALENT) is kept; RedButton accepts

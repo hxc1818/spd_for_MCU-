@@ -20,12 +20,11 @@
 //     int... varargs, GameMath::gate() is unchanged.
 //   * BitmapText replaces the GL pixel font (PixelScene.pixelFont has no C++
 //     counterpart); the call sites are otherwise Java's.
-//   * SEAMS, each marked TODO in the .cpp:
-//       - windows.WndHero is not ported: the avatar-info buttons pan the camera
-//         but cannot open the hero window.
-//       - windows.WndKeyBindings is not ported: hoverText() has no message
-//         class to look up, so it returns an empty string.
-//       - Hero.tier() is not ported: update() cannot refresh the avatar on an
+//   * windows.WndHero and windows.WndKeyBindings ARE ported: the avatar-info
+//     buttons open WndHero, and hoverText() looks up WndKeyBindings' message
+//     class (Button has no hover hook yet, so the method has no caller).
+//   * REMAINING SEAMS, each marked in the .cpp:
+//       - Hero::tier() is not ported: update() cannot refresh the avatar on an
 //         armor-tier change; updateAvatar() still does the copy.
 //       - Assets.Effects.SPECKS is injected by the host (Speck::setTexture);
 //         showStarParticles() only fires once that texture exists.

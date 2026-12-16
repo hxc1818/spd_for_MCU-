@@ -20,9 +20,9 @@
 //     hover/tooltip hook (Tooltip is not wired into Button), so it is not
 //     represented. The same text is available from
 //     Messages.titleCase(talentTitle(talent)).
-//   * WndInfoTalent (windows/WndInfoTalent.java) is NOT ported. onClick() keeps
-//     every Java branch condition but cannot construct the window; each branch
-//     is a documented TODO naming the missing window.
+//   * WndInfoTalent is ported. onClick() opens it for the INFO and UPGRADE
+//     branches (the upgrade callback runs upgradeTalent()); the two metamorph
+//     branches stay TODOs because WndMetamorphChoose/Replace are unported.
 //   * upgradeTalent()'s Java emitter recycle has no C++ equivalent (Group's
 //     recycle() has no Class filter and there is no RTTI); the port keeps a
 //     per-button Emitter added to the parent instead. The Speck burst needs the

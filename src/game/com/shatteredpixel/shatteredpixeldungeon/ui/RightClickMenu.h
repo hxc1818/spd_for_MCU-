@@ -21,8 +21,9 @@
 //     onHoverEnd destroys the menu when the pointer leaves. A hover event that
 //     arrives outside before any hover start is not seen -- a documented
 //     deviation of the non-virtual onSignal.
-//   * GameScene.nextWndOffset(), GameScene.centerNextWndOnInvPane() and
-//     InventoryPane.useTargeting() are not ported; each call site names it.
+//   * InventoryPane.useTargeting() is ported and called on the targeting
+//     branch. GameScene.nextWndOffset() and GameScene.centerNextWndOnInvPane()
+//     are not ported; each call site names them.
 //   * JournalButton runs ItemJournalButton::onClick() BEFORE destroying the
 //     menu. Java destroys first, but in the port destroy() drops the only
 //     owning reference to the button, so Java's order would call a method on a

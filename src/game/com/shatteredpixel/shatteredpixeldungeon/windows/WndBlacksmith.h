@@ -13,13 +13,25 @@
 // and WndSmith windows are declared too.
 //
 // PORT NOTES / SEAMS
-//   * SEAM: ItemButton and WndBag are not ported, so WndReforge's two item
-//     slots and every item-selector flow are TODOs; both nested windows keep
-//     their titles, messages and button geometry.
-//   * SEAM: GLog, Sample and Item.evoke() are not ported; those lines are
-//     TODOs and the surrounding state changes are real.
+//   * ui::ItemButton, WndBag and WndInfoItem ARE ported. WndReforge builds the
+//     two item buttons and opens the real WndBag selector; GameScene's
+//     selectItem() itself is not ported, so the WndBag fallback path
+//     (WndBag::getBag + GameScene::show) is inlined.
+//   * ui::GameLog, Sample and Item::evoke() ARE ported: the pickaxe message and
+//     the EVOKE call are wired. Assets::Sounds declares the paths, but the HAL
+//     has no sample-loading entry point and Sample::play() takes a numeric id,
+//     so a placeholder id is played.
+//   * WndReforge applies Java's good-enchant/glyph upgrade, the Armor
+//     BrokenSeal drop and the badge validation; the MissileWeapon
+//     UpgradedSetTracker branch refuses loudly because its tracker is an
+//     unported stub in MissileWeapon.h.
+//   * CharSprite/BlacksmithSprite ARE ported, but Mob::sprite() is still a loud
+//     refusal (no sprite factory) and Char::sprite is a raw pointer while
+//     IconTitle::icon takes an owning Ref<Image>; the IconTitle keeps the text
+//     half.
 //   * The troll's name comes through the Messages class chain built from
-//     troll.javaClassName(): Char::name() is not declared in the port.
+//     troll.javaClassName(): Char::name() exists but walks the base
+//     Object->Actor->Char chain, which cannot resolve Blacksmith's name.
 //   * Java's anonymous WndOptions bodies become the file-local
 //     LambdaOptions helper (a port-only convenience).
 #pragma once
@@ -27,6 +39,7 @@
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 
@@ -60,6 +73,9 @@ public:
 		static constexpr float GAP = 2.0f;
 		static constexpr float BTN_GAP = 5.0f;
 
+		spd::Ref<ui::ItemButton> btnPressed;
+		spd::Ref<ui::ItemButton> btnItem1;
+		spd::Ref<ui::ItemButton> btnItem2;
 		spd::Ref<ui::RedButton> btnReforge;
 	};
 

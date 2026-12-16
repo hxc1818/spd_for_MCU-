@@ -12,6 +12,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TalentIcon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 
@@ -42,14 +44,16 @@ WndInfoTalent::WndInfoTalent(actors::hero::Talent talent, int points,
 	int width = WIDTH_MIN;
 
 	// IconTitle titlebar = new IconTitle(); titlebar.icon(new TalentIcon(
-	// talent)); -- both unported, so TextTitleBar carries the text only.
+	// talent)); -- both are ported now.
+	spd::Ref<IconTitle> titlebar = spd::makeRef<IconTitle>();
+	titlebar->icon(spd::makeRef<ui::TalentIcon>(talent));
 	std::string title =
 	    messages::Messages::titleCase(actors::hero::talentTitle(talent))
 	        .str();
 	if (points > 0) {
 		title += " +" + std::to_string(points);
 	}
-	spd::Ref<TextTitleBar> titlebar = spd::makeRef<TextTitleBar>(title);
+	titlebar->label(title, ui::Window::TITLE_COLOR);
 	titlebar->setRect(0.0f, 0.0f, static_cast<float>(width), 0.0f);
 	add(titlebar);
 

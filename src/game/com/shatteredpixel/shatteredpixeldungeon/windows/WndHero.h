@@ -9,15 +9,17 @@
 // STR/health/exp, gold/depth/seed lines), Talents and Buffs.
 //
 // PORT NOTES / SEAMS
-//   * IconTitle is not ported: the title text is drawn through
-//     WndTitledMessage's TextTitleBar, without the hero avatar.
-//   * TalentsPane/TalentButton are not ported: the Talents tab keeps Java's
-//     structure but its pane is a documented TODO.
-//   * ui.StatusPane is not ported (the talent-blink reset is skipped).
-//   * WndInfoBuff is not ported: clicking a buff slot stops at a TODO.
-//   * RenderedTextBlock is replaced by BitmapText.
-//   * Java overrides Window.onSignal for the HERO_INFO key; the port's Window
-//     owns a private key listener, so the shortcut is not overridable (TODO).
+//   * StatsTab uses the real IconTitle with HeroSprite::avatar(), StatusPane's
+//     talent-blink reset is wired, and buff clicks open the real WndInfoBuff.
+//   * TalentsPane/TalentButton are ported, but TalentsPane's constructor
+//     asserts a live hero (Java would NPE): the Talents tab builds its pane
+//     only when Dungeon.hero exists, which is also what keeps this window
+//     constructible on the title screen and in the headless test.
+//   * PixelScene::renderTextBlock returns BitmapText in this tree;
+//     ui::RenderedTextBlock is used directly where token layout is needed.
+//   * Java overrides Window.onSignal for the HERO_INFO key; Window has no
+//     virtual onSignal in the port, so WndHero registers its own key listener
+//     (the WndTabbed tab-listener pattern).
 //   * WndHero::offset SHADOWS the non-virtual Window::offset; it re-lays out
 //     the talent and buff tabs exactly like Java.
 #pragma once
@@ -35,6 +37,9 @@ namespace windows {
 class WndHero : public WndTabbed {
 public:
 	WndHero();
+	~WndHero() override;
+
+	void destroy() override;
 
 	// Java: @Override public void offset( int xOffset, int yOffset ).
 	void offset(int xOffset, int yOffset);
@@ -46,10 +51,12 @@ private:
 	class StatsTab;
 	class TalentsTab;
 	class BuffsTab;
+	class InfoKeyListener;
 
 	static constexpr int WIDTH = 120;
 	static constexpr int HEIGHT = 120;
 
+	spd::Ref<watabou::input::KeyEvent::Listener> infoListener_;
 	spd::Ref<StatsTab> stats;
 	spd::Ref<TalentsTab> talents;
 	spd::Ref<BuffsTab> buffs;

@@ -19,13 +19,20 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BadgesGrid.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BadgesList.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CheckBox.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemSlot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TalentButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TalentsPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/DungeonSeed.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoItem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMessage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndScoreBreakdown.h"
@@ -51,11 +58,6 @@ const messages::MessageClass WND_RANKING = {
 const messages::MessageClass STATS_TAB = {
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndRanking$StatsTab",
     &WND_RANKING};
-// Kept for TalentsTab once TalentsPane is ported.
-[[maybe_unused]] const messages::MessageClass BADGES_TAB = {
-    "com.shatteredpixel.shatteredpixeldungeon.windows.WndRanking$BadgesTab",
-    &WND_RANKING};
-
 // Java: NumberFormat.getInstance(Messages.locale()).format(value).
 // NumberFormat is not ported; English grouping is used.
 std::string formatNumber(long long value) {
@@ -116,11 +118,16 @@ public:
 			heroClass = Dungeon::hero->className().str();
 		}
 
-		spd::Ref<TextTitleBar> title = spd::makeRef<TextTitleBar>(
-		    messages::Messages::upperCase(messages::Messages::get(
-		        &STATS_TAB, "title", record().herolevel,
-		        spd::String(heroClass)))
-		        .str());
+		spd::Ref<IconTitle> title = spd::makeRef<IconTitle>();
+		if (record().heroClass) {
+			title->icon(actors::sprites::HeroSprite::avatar(
+			    *record().heroClass, record().armorTier));
+		}
+		title->label(messages::Messages::upperCase(messages::Messages::get(
+		                 &STATS_TAB, "title", record().herolevel,
+		                 spd::String(heroClass)))
+		                 .str());
+		title->color(ui::Window::TITLE_COLOR);
 		title->setRect(0.0f, 0.0f, static_cast<float>(WIDTH), 0.0f);
 		add(title);
 
@@ -403,9 +410,11 @@ public:
 			Dungeon::hero->talents.remove(Dungeon::hero->talents.size() - 1);
 		}
 
-		// TODO: TalentsPane is not ported:
-		//   TalentsPane p = new TalentsPane(TalentButton.Mode.INFO);
-		//   add(p); p.setPos(0, 0); p.setSize(WIDTH, HEIGHT); p.setPos(0, 0);
+		spd::Ref<ui::TalentsPane> p =
+		    ui::TalentsPane::create(ui::TalentButton::Mode::INFO);
+		add(p);
+		p->setRect(0.0f, 0.0f, static_cast<float>(WIDTH),
+		           static_cast<float>(HEIGHT));
 	}
 };
 
@@ -426,8 +435,12 @@ public:
 
 		pos = 0.0f;
 
-		// TODO: the quickslot row needs QuickSlotButton, and the EscapeCrystal
-		// vault button needs EscapeCrystal; neither is ported.
+		// TODO: the quickslot row and the EscapeCrystal vault button are not
+		// built. Both dependency classes EXIST (ui::QuickSlotButton,
+		// items::quest::EscapeCrystal), but Java's row uses WndRanking's own
+		// inner QuickSlotButton (an ItemSlot subclass) over Dungeon.quickslot
+		// contents that only Rankings::loadGameData() restores -- and that load
+		// is the loud stub above, so this tab never runs in this tree.
 	}
 
 private:
@@ -450,7 +463,7 @@ private:
 
 	protected:
 		void onClick() override {
-			// TODO: WndInfoItem is not ported.
+			addToWindow(spd::makeRef<WndInfoItem>(item_));
 		}
 	};
 };
@@ -460,12 +473,19 @@ private:
 class WndRanking::BadgesTab : public watabou::noosa::Group {
 public:
 	BadgesTab() {
-		// TODO: BadgesList/BadgesGrid are not ported.
-		spd::Ref<watabou::noosa::BitmapText> text =
-		    scenes::PixelScene::renderTextBlock(
-		        messages::Messages::get(&BADGES_TAB, "title").str(), 9);
-		text->hardlight(ui::Window::TITLE_COLOR);
-		add(text);
+		// Java: Badges.filterReplacedBadges(false).size() <= 8 ? new
+		// BadgesList(false) : new BadgesGrid(false).
+		if (Badges::filterReplacedBadges(false).size() <= 8) {
+			spd::Ref<ui::BadgesList> list = ui::BadgesList::create(false);
+			add(list);
+			list->setRect(0.0f, 0.0f, static_cast<float>(WIDTH),
+			              static_cast<float>(HEIGHT));
+		} else {
+			spd::Ref<ui::BadgesGrid> grid = spd::makeRef<ui::BadgesGrid>(false);
+			add(grid);
+			grid->setRect(0.0f, 0.0f, static_cast<float>(WIDTH),
+			              static_cast<float>(HEIGHT));
+		}
 	}
 };
 
@@ -535,7 +555,7 @@ WndRanking::WndRanking(const Rankings::Record& rec)
 
 	gameID = rec.gameID;
 
-	// TODO: Badges::loadGlobal() is a file stub and
+	// TODO: Badges::loadGlobal() is a loud stub (Badges.cpp) and
 	// Rankings::INSTANCE.loadGameData(record) is a loud stub in this tree.
 	// Java's catch path is taken instead: clear the hero and show the error
 	// stats tab.

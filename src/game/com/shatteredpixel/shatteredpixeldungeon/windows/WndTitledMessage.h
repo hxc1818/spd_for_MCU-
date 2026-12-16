@@ -14,10 +14,9 @@
 //   * RenderedTextBlock is replaced by BitmapText, and its wrap width is
 //     converted from screen pixels to unscaled font pixels.
 //   * Java's (Image icon, String title, String message) constructor builds an
-//     IconTitle. IconTitle is not ported (it needs ItemSprite and HealthBar),
-//     so TextTitleBar keeps only the TEXT path: a hardlighted title label laid
-//     out like IconTitle minus icon and health bar. The icon constructor drops
-//     the icon and delegates to it.
+//     IconTitle, which is ported: the icon path now uses it. The port-only
+//     (String title, String message) convenience constructor keeps
+//     TextTitleBar (IconTitle's text half) for callers with no icon.
 //   * RenderedTextBlock highlighting markup has no BitmapText equivalent, so
 //     useHighlighting() is kept for subclasses but currently changes nothing.
 #pragma once

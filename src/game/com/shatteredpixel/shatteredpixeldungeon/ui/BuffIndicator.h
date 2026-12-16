@@ -15,7 +15,8 @@
 // PORT NOTES
 //   * BuffButton's icon is a BuffIcon stored in IconButton::icon_; with no RTTI
 //     a static_cast is used at the one place Java writes (BuffIcon)icon.
-//   * WndInfoBuff is not ported, so BuffButton::onClick() is a documented seam.
+//   * WndInfoBuff is ported, so BuffButton::onClick() opens it through
+//     GameScene::show like Java.
 //   * Sample.INSTANCE.play( Assets.Sounds.CLICK ) is the placeholder sample id
 //     0, like IconButton.
 //   * Java's static heroInstance/bossInstance are raw non-owning pointers here

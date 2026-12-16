@@ -12,9 +12,15 @@
 // bottom-up.
 //
 // PORT NOTES
-//   * GLog is not ported, so the constructor cannot run GLog.update.replace(
-//     this). GameLog still implements Signal<String>::Listener (onSignal) so
-//     the registration is a one-line TODO when GLog lands.
+//   * GLog is ported (utils/GLog.h) and its static Signal<spd::String> update
+//     is the real message bus. Java's `GLog.update.replace(this)` cannot be
+//     written literally: Signal stores Ref<Listener> and a C++ constructor has
+//     no shared_ptr to itself. The constructor therefore installs a small
+//     forwarding listener (defined in the .cpp) that holds `this`; replace()
+//     keeps Java's "exactly one listener" semantics. The destructor removes it
+//     so a destroyed log never dangles on the signal.
+//   * GLog dispatches spd::String (the port's java.lang.String); GameLog keeps
+//     std::string internally and converts in onSignal().
 //   * Java calls PixelScene.renderTextBlock(text, 6), which returns
 //     RenderedTextBlock. In this tree PixelScene::renderTextBlock returns
 //     BitmapText, so the RenderedTextBlock is constructed directly -- the same
@@ -26,6 +32,7 @@
 #include <vector>
 
 #include "compat/compat.h"
+#include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/watabou/noosa/ui/Component.h"
 #include "game/com/watabou/utils/Signal.h"
@@ -38,12 +45,16 @@ namespace shatteredpixeldungeon {
 namespace ui {
 
 class GameLog : public watabou::noosa::ui::Component,
-                public watabou::utils::Signal<std::string>::Listener {
+                public watabou::utils::Signal<spd::String>::Listener {
 public:
 	// Java: private static final int MAX_LINES = 3; (:36)
 	static constexpr int MAX_LINES = 3;
 
 	GameLog();
+
+	// Java has no explicit destroy(); the port removes the forwarding listener
+	// so a destroyed log can never be called through the static signal.
+	~GameLog() override;
 
 	// Java: @Override public synchronized void update() (:54-134)
 	void update() override;
@@ -52,7 +63,7 @@ public:
 	void newLine();
 
 	// Java: @Override public boolean onSignal( String text ) (:148-154)
-	bool onSignal(const std::string& text) override;
+	bool onSignal(const spd::String& text) override;
 
 	// Java: public static void wipe() (:177-182)
 	static void wipe();

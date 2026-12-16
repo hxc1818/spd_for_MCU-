@@ -4,8 +4,10 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BadgeBanner.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBadge.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 
@@ -41,8 +43,9 @@ public:
 			// shared 0.7 becomes the volume and 1.2 the pitch; 0 is the
 			// placeholder sample id (the sound pipeline is not ported).
 			watabou::noosa::Sample::instance().play(0, 0.7f, 1.2f);
-			// TODO(windows): Game.scene().addToFront( new WndBadge( badge,
-			// true ) ). WndBadge is not ported.
+			// Java: Game.scene().addToFront( new WndBadge( badge, true ) ).
+			scenes::GameScene::show(
+			    spd::makeRef<windows::WndBadge>(badge, true));
 			return true;
 		}
 		return false;

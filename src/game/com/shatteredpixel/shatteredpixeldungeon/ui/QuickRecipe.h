@@ -11,19 +11,22 @@
 //
 // PORT NOTES / SEAMS
 //   * Java's `width`/`height` fields are the port's width_/height_.
-//   * The arrow's onClick opens no window here: AlchemyScene (the scene it
-//     populates) and ShatteredPixelDungeon.scene() are not ported. The parent
-//     Window search before that call is ported.
-//   * In this build no scene can be an AlchemyScene, so Java's
-//     `!(scene instanceof AlchemyScene)` is always true; the arrow is disabled
-//     exactly as Java would.
-//   * The ItemInfo window (WndInfoItem) is not ported: clicking an ingredient
-//     or the output is a documented TODO.
-//   * Dungeon.hero.belongings.getAllSimilar() is not in the ported Belongings:
-//     its Java body is inlined here (see getAllSimilar in the .cpp).
-//   * getRecipes(): most recipe classes (Potion.SeedToPotion, ScrollToStone,
-//     StewedMeat.oneMeat, ...) are not ported. Each case keeps Java's shape and
-//     documents the missing classes; the one entry that can be built with
+//   * WndInfoItem IS ported: clicking an ingredient or the output opens it.
+//   * The arrow's onClick cannot populate AlchemyScene: AlchemyScene is
+//     ported and populate() is public, but there is no
+//     ShatteredPixelDungeon.scene() accessor and no RTTI / scene-kind marker
+//     to establish that the current scene is an AlchemyScene
+//     (PixelScene::inGameScene is shared by every game scene). The arrow is
+//     always disabled in this build anyway (see the .cpp); the parent Window
+//     search before that call is ported.
+//   * Dungeon.hero.belongings.getAllSimilar() is not in the ported Belongings
+//     (getSimilar() is): its Java body is inlined here (see getAllSimilar in
+//     the .cpp).
+//   * getRecipes(): many recipe classes are still missing, but most of their
+//     placeholder item classes exist now (Potion/Scroll/Wand/MissileWeapon/
+//     Runestone/Plant.Seed/MysteryMeat PlaceHolder, WndBag.Placeholder and the
+//     ItemSpriteSheet constants). Each case keeps Java's shape and documents
+//     exactly which recipe is missing; the one entry that can be built with
 //     ported classes (ArcaneResin.Recipe) is real.
 //   * Java's inner class `arrow` keeps its lowercase name. Java's field
 //     `arrow` is `arrow_` here: a C++ data member hides a nested type of the

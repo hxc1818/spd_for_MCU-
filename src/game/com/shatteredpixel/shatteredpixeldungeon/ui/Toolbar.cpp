@@ -8,7 +8,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
@@ -16,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CurrencyIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -213,14 +216,13 @@ protected:
 	void layout() override;
 
 private:
-	// TODO(QuickSlotButton): Java's `slot` child. Left null until
-	// QuickSlotButton is ported; see the header.
+	// Java: private QuickSlotButton slot; -- ported and wired in layout():
+	// setRect()/slotMargins()/alpha()/enable() all forward to it.
 	spd::Ref<QuickSlotButton> slot;
 
 	// Java: private int borderLeft = 2; private int borderRight = 2;
-	// Only slotMargins() consumes them, and that call is a TODO.
-	[[maybe_unused]] int borderLeft = 2;
-	[[maybe_unused]] int borderRight = 2;
+	int borderLeft = 2;
+	int borderRight = 2;
 };
 
 Toolbar::QuickslotTool::QuickslotTool(int x, int y, int width, int height,
@@ -381,30 +383,9 @@ void Toolbar::SlotSwapTool::enable(bool value) {
 }
 
 // ---------------------------------------------------------------------------
-// Java: public static class PickedUpItem extends ItemSprite (:970-1030)
+// Java: public static class PickedUpItem extends ItemSprite (:970-1030).
+// The class body is in Toolbar.h (MenuPane constructs it); the methods are here.
 // ---------------------------------------------------------------------------
-class Toolbar::PickedUpItem : public sprites::ItemSprite {
-public:
-	PickedUpItem();
-
-	void reset(items::Item* item, int cell, float endX, float endY);
-
-	void update() override;
-
-private:
-	// Java: private static final float DURATION = 0.5f;
-	static constexpr float DURATION = 0.5f;
-
-	// Java: private float startScale; private float startX, startY;
-	//        private float endX, endY; private float left;
-	float startScale = 0.0f;
-	float startX = 0.0f;
-	float startY = 0.0f;
-	float endX = 0.0f;
-	float endY = 0.0f;
-	float left = 0.0f;
-};
-
 Toolbar::PickedUpItem::PickedUpItem() : ItemSprite() {
 	originToCenter();
 
@@ -507,10 +488,11 @@ public:
 
 protected:
 	void onClick() override {
-		// TODO(CellSelector / GameScene::selectCell / examineCell):
-		// Java's examine flow needs the static CellSelector.Listener
-		// `informer` and GameScene.selectCell/examineCell, none of which is
-		// ported. Dungeon.hero.search(true) below is the long-click half.
+		// TODO(GameScene::selectCell / examineCell): scenes.CellSelector is
+		// ported (with its Listener interface), but GameScene has no
+		// selectCell()/examineCell() entry point to install the static
+		// `informer` listener. Dungeon.hero.search(true) below is the
+		// long-click half.
 	}
 
 	bool onLongClick() override {
@@ -533,9 +515,20 @@ public:
 
 protected:
 	void onClick() override {
-		// TODO(WndBag / WndQuickBag / InventoryPane / GameScene):
-		// Java branches on SPDSettings.interfaceSize() and calls
-		// GameScene.toggleInvPane(), GameScene.cancel(), GameScene.show(...).
+		if (SPDSettings::interfaceSize() == 2) {
+			// Java: GameScene.toggleInvPane(); the InventoryPane exists but
+			// GameScene has no toggleInvPane() entry point yet.
+			return;
+		}
+		// Java guards this with `if (!GameScene.cancel())`. cancel() is not
+		// ported; showingWindow() is the ported half of that guard, so an
+		// already-open window is never stacked over. (Java's cancel() would
+		// close it and return true instead.)
+		if (scenes::GameScene::showingWindow()) return;
+		if (Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
+			scenes::GameScene::show(spd::makeRef<windows::WndBag>(
+			    &Dungeon::hero->belongings.backpack));
+		}
 	}
 
 	watabou::input::GameAction keyAction() override {
@@ -646,8 +639,10 @@ void Toolbar::createChildren() {
 		add(btnQuick[i]);
 	}
 
-	// TODO(QuickSlotButton / RadialMenu / WndBag): Java's hidden Button for
-	// the quickslot selector keybind (:107-196) is not ported.
+	// TODO(QuickSlotButton selector): QuickSlotButton and RadialMenu are
+	// ported, but Java's hidden Button for the quickslot selector keybind
+	// (:107-196) drives QuickSlotButton's private select() and needs
+	// GameScene/WndBag integration that is not exposed; not ported.
 
 	btnWait = spd::makeRef<WaitTool>(this, 24, 0, 20, 26);
 	btnWait->init();
@@ -658,9 +653,10 @@ void Toolbar::createChildren() {
 	restButton->init();
 	add(restButton);
 
-	// TODO(Hero / Talent / Buff / HoldFast): Java's hidden Button for the
-	// wait/pickup keybind (:250-285) is not ported; Hero::handle and
-	// Hero::canSelfTrample are not available in the port.
+	// TODO(Hero::handle): Java's hidden Button for the wait/pickup keybind
+	// (:250-285) calls Hero.handle(cell), which the Hero port documents as
+	// omitted (Hero.h). Hero::canSelfTrample() is ported, but the handler that
+	// consumes it is not.
 
 	btnSearch = spd::makeRef<SearchTool>(44, 0, 20, 26);
 	btnSearch->init();
@@ -672,9 +668,11 @@ void Toolbar::createChildren() {
 	add(btnInventory);
 	btnInventory->icon(160, 0, 16, 16);
 
-	// TODO(RadialMenu / WndMessage / WndUseItem / InventoryPane / WndBag):
-	// Java's hidden inventory-selector Button (:394-482) and five hidden bag
-	// buttons (:485-519) are not ported.
+	// TODO(inventory/bag selector buttons): Java's hidden inventory-selector
+	// Button (:394-482) and five hidden bag buttons (:485-519) are not ported.
+	// WndBag, WndQuickBag, WndUseItem, WndMessage, RadialMenu and InventoryPane
+	// all exist now, but the buttons also need GameScene.cancel()/selectItem()
+	// and the anonymous ItemSelector classes, which GameScene does not expose.
 
 	pickedUp = spd::makeRef<PickedUpItem>();
 	add(pickedUp);
@@ -762,7 +760,12 @@ void Toolbar::layout() {
 	float toolbarWidth = 0;
 	Mode mode = Mode::SPLIT;
 	if (!modeFromString(SPDSettings::toolbarMode(), mode)) {
-		// TODO(Game::reportException): Java logs the IllegalArgumentException.
+		// Java: Game.reportException(new IllegalArgumentException(...)).
+		// Game has no reportException in the port; ShatteredPixelDungeon's
+		// diagnostic sink is the equivalent and logs the same message.
+		const std::string invalidMode =
+		    "Invalid toolbar mode: " + SPDSettings::toolbarMode();
+		ShatteredPixelDungeon::reportException(invalidMode.c_str());
 		mode = scenes::PixelScene::landscape() ? Mode::GROUP : Mode::SPLIT;
 	}
 	switch (mode) {

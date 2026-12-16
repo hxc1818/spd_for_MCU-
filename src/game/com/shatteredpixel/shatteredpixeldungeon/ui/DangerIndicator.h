@@ -13,8 +13,8 @@
 //   * Java's constructor runs createChildren() through Component. C++ cannot
 //     dispatch to a virtual from a constructor, so makeRef + init() (or the
 //     create() factory) is the pattern here, exactly like Tag.
-//   * QuickSlotButton is not ported yet (a sibling worker owns it), so
-//     onClick() cannot forward the target there; that call is a TODO.
+//   * QuickSlotButton is ported, so onClick() forwards the target there like
+//     Java.
 //   * Camera.main.panFollow(target.sprite, 5f) needs a Ref<Visual>, but the
 //     char's sprite is a non-owning raw pointer in the port, so the camera pan
 //     is a TODO until a non-owning Visual handle exists.
