@@ -313,8 +313,9 @@ void Belongings::storeInBundle(spd::Bundle& bundle) const {
 
 void Belongings::restoreFromBundle(spd::Bundle& bundle) {
 	// Java (:190-193): set bundleRestoring, clear, restore the backpack. The
-	// port's Bag::restoreFromBundle adds the saved items directly (Item::collect
-	// is a loud stub), so the flag has no reader here and is omitted.
+	// port has no bundleRestoring flag: Bag::restoreFromBundle adds the saved
+	// items directly, and Item::restoreFromBundle warns once when a Java save
+	// carries the quickslot hint that flag would consume.
 	backpack.clear();
 	backpack.restoreFromBundle(bundle);
 
