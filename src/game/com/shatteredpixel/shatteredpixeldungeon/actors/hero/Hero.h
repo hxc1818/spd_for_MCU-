@@ -291,8 +291,8 @@ public:
 	// Java: public Char attackTarget() (:1512-1514)
 	Char* attackTarget();
 
-	// Java: public void rest(boolean fullRest) (:1516-1532) -- LOUD STUB:
-	// talents, HoldFast/PatientStrike buffs and the sprite.
+	// Java: public void rest(boolean fullRest) (:1516-1532). Wired: the time
+	// spend, HOLD_FAST and PATIENT_STRIKE; the wait status is a sprite seam.
 	void rest(bool fullRest);
 
 	// -----------------------------------------------------------------
@@ -321,16 +321,16 @@ public:
 	// Java: public static int maxExp(int lvl) (:2126-2128)
 	static int32_t maxExp(int32_t lvl);
 
-	// Java: public boolean search(boolean intentional) (:2502-2651) -- LOUD
-	// STUB: talents, Foresight/Talisman buffs, traps, GameScene and
-	// ScrollOfMagicMapping. Virtual like Java, so a test double can replace it
-	// while exercising getCloser().
+	// Java: public boolean search(boolean intentional) (:2502-2651). Wired:
+	// the talent radius/shape, Foresight's scan, the trap/secret probability
+	// table, level.discover, hunger and the interrupt; GameScene and the
+	// sprite status are seams (Talisman/MagicMapping guarded). Virtual like
+	// Java, so a test double can replace it while exercising getCloser().
 	virtual bool search(bool intentional);
 
 	// -----------------------------------------------------------------
-	// Char overrides. The ones whose Java bodies are fully expressible in
-	// this build are ported (with guarded refusals for unported gear/
-	// talents); damageRoll and damage stay LOUD STUBS -- see Hero.cpp.
+	// Char overrides. The Java bodies are ported with guarded refusals for
+	// the unported gear/talents/UI; see Hero.cpp for each seam.
 	// -----------------------------------------------------------------
 	int32_t attackSkill(Char* target) override;
 	int32_t defenseSkill(Char* enemy) override;
@@ -370,10 +370,11 @@ public:
 	// Java's null).
 	static void reallyDie(const char* causeClassName);
 
-	// Java: public void resurrect() (:2653-2685) -- LOUD STUB.
+	// Java: public void resurrect() (:2653-2685). Wired against the ported
+	// LostInventory/HolyTome/holster activation; the UI tail is a seam.
 	void resurrect();
 
-	// Java: public void live() (:456-462) -- LOUD STUB.
+	// Java: public void live() (:456-462).
 	void live();
 
 	// -----------------------------------------------------------------
@@ -420,15 +421,16 @@ private:
 	bool actMove(HeroAction::Move& action);
 
 	// Java: private boolean getCloser(int target) (:1819-1930). Headless: the
-	// path/adjacency decisions and the move are Java's; the sprite, Chasm,
-	// GreaterHaste, Momentum and trap branches refuse, and search() is the
-	// normal (stubbed) virtual call.
+	// path/adjacency decisions, Chasm, GreaterHaste, Momentum and the move are
+	// Java's; the sprite branch is the seam, and search() is the normal
+	// virtual call.
 	bool getCloser(int32_t target);
 
 	// Java: public boolean canSelfTrample() (:1015-1023)
 	bool canSelfTrample();
 
-	// The remaining curAction handlers (:1043-1467), all LOUD STUBS.
+	// The curAction handlers (:1043-1467). Each is ported up to its
+	// sprite/window seam (see Hero.cpp).
 	bool actInteract(HeroAction::Interact& action);
 	bool actBuy(HeroAction::Buy& action);
 	bool actPickUp(HeroAction::PickUp& action);
