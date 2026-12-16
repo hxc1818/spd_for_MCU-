@@ -9,10 +9,12 @@
 // abilityInfo()/upgradeAbilityStat() over the real Messages data, and the
 // class identity.
 //
+// PORTED: the nested RunicSlashTracker FlavourBuff (its boost field has no
+// save key in Java), so the registry no longer needs a stub for it.
+//
 // LOUD STUB: duelistAbility(), whose body needs Hero, Actor, Dungeon, GLog,
-// the nested RunicSlashTracker FlavourBuff, AttackIndicator, Callback, Sample,
-// Invisibility and the MeleeWeapon ability hooks. The nested RunicSlashTracker
-// buff is NOT ported; the registry keeps its stub.
+// AttackIndicator, Callback, Sample, Invisibility and the MeleeWeapon ability
+// hooks.
 
 #pragma once
 
@@ -47,6 +49,10 @@ public:
 
 	// Java (:115-118).
 	spd::String upgradeAbilityStat(int32_t level) override;
+
+	// Java (:121-125): public static class RunicSlashTracker extends
+	// FlavourBuff. Defined out of line in RunicBlade.cpp.
+	class RunicSlashTracker;
 
 protected:
 	// Java (:63-104). LOUD STUB: see the file comment above.

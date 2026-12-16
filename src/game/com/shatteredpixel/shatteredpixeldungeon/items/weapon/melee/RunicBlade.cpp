@@ -6,6 +6,7 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -21,6 +22,10 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RunicBlade";
+// Java's RunicBlade.RunicSlashTracker.class lookup name.
+const char* const kRunicSlashTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+	"RunicBlade$RunicSlashTracker";
 
 }  // namespace
 
@@ -109,6 +114,37 @@ bool RunicBlade::isInstanceOf(const char* javaClassName) const {
 	       MeleeWeapon::isInstanceOf(javaClassName);
 }
 
+// ---------------------------------------------------------------------------
+// RunicBlade$RunicSlashTracker (:121-125).
+// ---------------------------------------------------------------------------
+
+class RunicBlade::RunicSlashTracker : public actors::buffs::FlavourBuff {
+public:
+	const char* javaClassName() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+	const messages::MessageClass* messageClass() const override;
+
+	// Java: public float boost = 2f; (:123) -- no save key in Java.
+	float boost = 2.0f;
+};
+
+const char* RunicBlade::RunicSlashTracker::javaClassName() const {
+	return kRunicSlashTrackerName;
+}
+
+bool RunicBlade::RunicSlashTracker::isInstanceOf(
+	const char* javaClassName) const {
+	return std::strcmp(javaClassName, kRunicSlashTrackerName) == 0 ||
+	       actors::buffs::FlavourBuff::isInstanceOf(javaClassName);
+}
+
+const messages::MessageClass* RunicBlade::RunicSlashTracker::messageClass()
+	const {
+	static const messages::MessageClass kChain{
+		kRunicSlashTrackerName, actors::buffs::FlavourBuff::messageClass()};
+	return &kChain;
+}
+
 // The registry drops its unportedClass() stub for this name when this
 // registration exists (tools/gen_class_registry.py).
 namespace {
@@ -116,6 +152,8 @@ namespace {
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RunicBlade",
 	RunicBlade);
+const bool kRunicSlashTrackerRegistered = SPD_REGISTER_CLASS(
+	kRunicSlashTrackerName, RunicBlade::RunicSlashTracker);
 
 }  // namespace
 
