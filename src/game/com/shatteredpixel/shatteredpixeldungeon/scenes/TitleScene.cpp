@@ -2,7 +2,9 @@
 // (SPN v4.0.3), implementation. TitleScene.h owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Journal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/ChangesScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/HeroSelectScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/JournalScene.h"
@@ -171,6 +173,11 @@ void TitleScene::create() {
 	supportButton->setOnClick(
 	    []() { PixelScene::switchNoFade(&SupporterScene::createScene); });
 	add(supportButton);
+
+	// Java: Badges.loadGlobal(); Journal is loaded as well so every shell
+	// entry scene sees both profiles initialised (a missing file is empty).
+	Badges::loadGlobal();
+	journal::Journal::loadGlobal();
 
 	fadeIn();
 }

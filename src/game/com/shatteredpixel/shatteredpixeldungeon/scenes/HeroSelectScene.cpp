@@ -22,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Journal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
@@ -789,9 +790,10 @@ void HeroSelectScene::create() {
 
 	Dungeon::hero = nullptr;
 
-	// SEAM(Badges, Journal): Java loads the global profiles here; their C++
-	// loadGlobal() reaches the unported file layer (a loud stub), so the host
-	// restores them before entering the scene.
+	// Java: Badges.loadGlobal(); Journal.loadGlobal(); A missing save file
+	// initialises an empty profile, so this never aborts on first run.
+	Badges::loadGlobal();
+	journal::Journal::loadGlobal();
 
 	const watabou::utils::RectF scaledInsets =
 	    commonInsets().scale(1.0f / defaultZoom);

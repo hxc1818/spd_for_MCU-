@@ -44,7 +44,8 @@
 // no-op): doPickUp, doDrop, doThrow, execute (the possession checks need
 // Belongings), collect(Bag) and collect(), detachAll (Bag + Dungeon.quickslot),
 // cast, throwPos/targetingPos (Ballistica), throwSound, evoke, and the
-// buffedLvl()/identify()/info() branches that only run when a Hero exists.
+// identify()/info() branches that only run when a Hero exists (buffedLvl() is
+// now fully ported against Hero/Belongings/Degrade).
 // The exact list is on each declaration. Dungeon.hero is null in this build,
 // so those branches are exactly Java's own null-hero branches until the Hero
 // batch lands; when it does, they abort loudly instead of guessing.
@@ -273,8 +274,9 @@ public:
 	// Java (:378-381). Fully ported.
 	virtual int level() const;
 
-	// Java (:383-393). PARTIAL: the Hero/Degrade branch aborts (both are
-	// unported); with no hero it is Java's own else branch.
+	// Java (:383-393). Fully ported: with no hero (or no Degrade buff) it is
+	// level(); with both it is Degrade::reduceLevel(level()) when the item is
+	// equipped or belongs to the hero's belongings.
 	virtual int buffedLvl();
 
 	// Java (:395-401). Fully ported.

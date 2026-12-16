@@ -17,7 +17,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/watabou/noosa/Game.h"
 
 namespace spd {
 namespace game {
@@ -46,6 +48,49 @@ const messages::MessageClass kWndEnergizeItemClass{
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndEnergizeItem",
     &kWndInfoItemClass};
 
+// Java: GameScene.show(w) when the current scene is a GameScene, else
+// Game.scene().addToFront(w) (the WndBag/WndBlacksmith rule).
+void showWindow(const spd::Ref<ui::Window>& w) {
+	if (scenes::GameScene::scene != nullptr &&
+	    watabou::noosa::Game::scene() ==
+	        static_cast<watabou::noosa::Scene*>(scenes::GameScene::scene)) {
+		scenes::GameScene::show(w);
+	} else if (watabou::noosa::Game::scene() != nullptr) {
+		watabou::noosa::Game::scene()->addToFront(w);
+	}
+}
+
+// Java: WndEnergizeItem.selector -- the WndBag.ItemSelector that lists every
+// item with energy value and re-opens the energize window for the chosen one.
+class EnergizeSelector : public WndBag::ItemSelector {
+public:
+	std::string textPrompt() override {
+		return messages::Messages::get(&kWndEnergizeItemClass, "prompt").str();
+	}
+
+	// Java: item.energyVal() > 0 (WndBag only offers non-null items).
+	bool itemSelectable(spd::Ref<items::Item> item) override {
+		return item->energyVal() > 0;
+	}
+
+	// Java: onSelect(Item item) { if (item != null) {
+	//   WndBag parentWnd = openItemSelector();
+	//   GameScene.show(new WndEnergizeItem(item, parentWnd)); } }
+	void onSelect(spd::Ref<items::Item> item) override {
+		if (item == nullptr) {
+			return;
+		}
+		WndBag* parentWnd = WndEnergizeItem::openItemSelector();
+		showWindow(spd::makeRef<WndEnergizeItem>(item, parentWnd));
+	}
+};
+
+spd::Ref<WndBag::ItemSelector> energizeSelector() {
+	static spd::Ref<WndBag::ItemSelector> selector =
+	    spd::makeRef<EnergizeSelector>();
+	return selector;
+}
+
 // Java's anonymous WndOptions in the Trinket branch. Kept as a named local
 // class because C++ has no anonymous subclasses.
 class TrinketWarn : public WndOptions {
@@ -68,10 +113,8 @@ protected:
 		if (index == 0) {
 			WndEnergizeItem::energizeAll(*item_);
 		}
-		// TODO(WndBag): Java calls openItemSelector() here. WndBag IS ported,
-		// but GameScene::selectItem() is not declared and WndEnergizeItem's
-		// item selector is not ported either, so openItemSelector() still
-		// refuses loudly.
+		// Java calls openItemSelector() unconditionally after the choice.
+		WndEnergizeItem::openItemSelector();
 	}
 
 	void hide() override {
@@ -178,9 +221,8 @@ void WndEnergizeItem::hide() {
 	WndInfoItem::hide();
 
 	if (owner_ != nullptr) {
-		// TODO(WndBag): owner_->hide(); openItemSelector();
-		// WndBag is ported, but openItemSelector() still refuses loudly
-		// (GameScene::selectItem and the item selector are not ported).
+		owner_->hide();
+		openItemSelector();
 	}
 }
 
@@ -268,10 +310,24 @@ void WndEnergizeItem::energize(items::Item& item) {
 }
 
 // Java: public static WndBag openItemSelector()
+//   if (scene() instanceof GameScene) return GameScene.selectItem(selector);
+//   else { WndBag window = WndBag.getBag(selector); scene().addToFront(window);
+//          return window; }
+// GameScene::selectItem() is still a documented seam, so its WndBag fallback
+// branch is inlined here (the WndBlacksmith pattern). Returns the shown window,
+// or null when there is no scene to show it in (Java would NPE there).
 WndBag* WndEnergizeItem::openItemSelector() {
-	spd::throwJavaException(
-	    "UnsupportedOperationException",
-	    "WndEnergizeItem::openItemSelector: WndBag is not ported");
+	const spd::Ref<WndBag> window = WndBag::getBag(energizeSelector());
+	if (scenes::GameScene::scene != nullptr &&
+	    watabou::noosa::Game::scene() ==
+	        static_cast<watabou::noosa::Scene*>(scenes::GameScene::scene)) {
+		scenes::GameScene::show(window);
+	} else if (watabou::noosa::Game::scene() != nullptr) {
+		watabou::noosa::Game::scene()->addToFront(window);
+	} else {
+		return nullptr;
+	}
+	return window.get();
 }
 
 }  // namespace windows

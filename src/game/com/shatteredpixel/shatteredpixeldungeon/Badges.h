@@ -6,6 +6,9 @@
 //   (1396 lines)
 //
 // PORTED
+//   * loadGlobal()/saveGlobal(boolean) through com.watabou.utils.FileUtils
+//     (badges.dat); a failed read becomes an empty profile, exactly like
+//     Java's IOException fallback;
 //   * BadgeType and the full Badge enum (declaration order is the save
 //     format: Bundle stores Badge.name()), with each constant's image id and
 //     type exactly as the Java constructors assign them;
@@ -21,7 +24,6 @@
 //     and the Messages-only parts of mastery/victory/happy-end.
 //
 // LOUD STUBS
-//   * loadGlobal()/saveGlobal() need com.watou.utils.FileUtils.
 //   * displayBadge()'s GLog/PixelScene output is refused only when a game
 //     scene exists (the TornPage rule: the headless build has no scene); the
 //     data side (unlock) always runs.
@@ -258,7 +260,7 @@ public:
 	// Java: public static final String BADGES_FILE = "badges.dat"; (:249)
 	static constexpr const char* BADGES_FILE = "badges.dat";
 
-	// Java: reset (:244-247). Calls loadGlobal(), which is a file stub.
+	// Java: reset (:244-247). Calls loadGlobal().
 	static void reset();
 
 	// Java: restore (:270-293) / store (:295-305).
@@ -269,13 +271,13 @@ public:
 	static void loadLocal(spd::Bundle& bundle);
 	static void saveLocal(spd::Bundle& bundle);
 
-	// Java: loadGlobal (:315-325). LOUD STUB: FileUtils.
+	// Java: loadGlobal (:315-325). Reads badges.dat; a failed read leaves an
+	// empty global set and still latches the profile as loaded.
 	static void loadGlobal();
 	// PORT ADDITION: loadGlobal() with the file already parsed.
 	static void loadGlobal(spd::Bundle& bundle);
 
 	// Java: saveGlobal (:327-329) / saveGlobal(boolean force) (:331-344).
-	// LOUD STUB at the file write.
 	static void saveGlobal();
 	static void saveGlobal(bool force);
 	// PORT ADDITION: the bundle-building part of saveGlobal(boolean).

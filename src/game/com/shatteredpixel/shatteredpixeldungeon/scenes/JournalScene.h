@@ -31,9 +31,8 @@
 //     identification seam), so those three calls are documented seams here.
 //   * TerrainFeaturesTilemap is not ported, so the texture re-initialisation is
 //     a seam; the scene does not need it to lay out.
-//   * Badges.loadGlobal()/saveGlobal() and Journal.loadGlobal() reach the
-//     unported file layer (loud stubs). The host restores/persists the profile;
-//     the scene does not abort on a missing file backend.
+//   * Badges.loadGlobal()/saveGlobal() and Journal.loadGlobal() are wired
+//     through the ported FileUtils; a missing save file is an empty profile.
 //   * Music.playTracks(String[], float[], boolean) is not ported: only
 //     Music.play(THEME_1) exists, so the second theme and the loop flag are
 //     dropped.

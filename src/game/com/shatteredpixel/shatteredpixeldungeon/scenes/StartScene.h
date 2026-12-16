@@ -15,8 +15,8 @@
 //     the already-cached slotStates in slot order; the sort button still edits
 //     SPDSettings.gamesInProgressSort(). firstEmpty() is likewise reduced to
 //     the first slot explicitly cached as empty.
-//   * Badges.loadGlobal()/Journal.loadGlobal() reach the unported file layer
-//     (loud stubs), so the host restores those profiles instead.
+//   * Badges.loadGlobal()/Journal.loadGlobal() are wired in create(); a
+//     missing save file initialises an empty profile.
 //   * windows.IconTitle is the real port now (used directly). ui.ExitButton is
 //     not swapped in: its port would quit from a menu scene (see
 //     JournalScene.h). The local EXIT IconButton keeps Java's geometry (20x20

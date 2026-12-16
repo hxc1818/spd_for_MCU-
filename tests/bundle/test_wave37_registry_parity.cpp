@@ -204,11 +204,6 @@ const Exclusion kExclusions[] = {
 
 	// -- remaining Buff trackers -------------------------------------------
 	{"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
-	 "MeleeWeapon$Charger",
-	 "port-backlog",
-	 "Buff needs ActionIndicator, Talent, RingOfForce and Hero sub-class "
-	 "wiring; not ported in Wave 37."},
-	{"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
 	 "Sai$ComboStrikeTracker",
 	 "port-backlog",
 	 "Buff needs the duelist combo pipeline (Gloves/Gauntlet, BuffIndicator, "

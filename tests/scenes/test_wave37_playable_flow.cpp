@@ -14,6 +14,7 @@
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
 #include <cstdio>
+#include <filesystem>
 
 #include "hal/hal.h"
 #include "hal_stub.h"
@@ -32,6 +33,7 @@
 #include "game/com/watabou/input/KeyEvent.h"
 #include "game/com/watabou/input/PointerEvent.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/utils/FileUtils.h"
 
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::Dungeon;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::GamesInProgress;
@@ -96,6 +98,17 @@ void settle(Game& game, int frames = 4) {
 }  // namespace
 
 int main() {
+	// Save-file layer: the profile scenes now read/write badges.dat and
+	// journal.dat. Point both the HAL file root and FileUtils at a scratch
+	// directory under the system temp dir so the repository stays clean.
+	const std::filesystem::path saveDir =
+	    std::filesystem::temp_directory_path() / "spd_wave37_playable_flow";
+	std::filesystem::remove_all(saveDir);
+	hal_stub_files_reset(saveDir.string().c_str());
+	spd::game::com::watabou::utils::FileUtils::setDefaultFileProperties(
+	    spd::game::com::watabou::utils::FileUtils::FileType::Local,
+	    spd::String(""));
+
 	hal_stub_reset_display();
 	hal_stub_reset_input();
 	hal_display_init(480, 320);
@@ -175,19 +188,65 @@ int main() {
 
 	// ------------------------------------------- 4: one hero turn
 	if (Dungeon::hero != nullptr) {
+		// Java's Actor.init() puts the hero (and its buffs) in the scheduler;
+		// the headless Dungeon::newGame documents that it does not run the
+		// still-fatal Actor::init(), so the test seeds the hero itself.
+		Actor::add(Dungeon::hero);
+
 		// A full rest is a complete turn: Hero::act spends TIME_TO_REST and
 		// schedules the next one without touching the unported observe path.
+		// Java's resting branch returns false from act() (no follow-up
+		// action), so the observable result is the advanced clock/cooldown
+		// and a parked scheduler, not a true return from processOne().
+		const float before = Dungeon::hero->cooldown();
 		Dungeon::hero->rest(true);
-		const bool ran = Actor::processOne();
-		check(ran, "the scheduler processed the hero's turn");
+		Actor::processOne();
+		check(Dungeon::hero->cooldown() > before,
+		      "the rest consumed the hero's turn");
+		// The exact scheduler clock is not pinned: equal-time actors have a
+		// documented deterministic pick order (Actor.h), so which actor's
+		// time becomes Actor::now() depends on insertion order.
 		check(!Actor::processing(), "the turn finished and parked the hero");
 	}
 
 	// ------------------------------------- 5: bag / game / settings windows
-	GameScene::openBagWindow();
-	check(GameScene::showingWindow(), "the bag window opens");
-	sendKey(HAL_ACT_BACK, true);
-	check(!GameScene::showingWindow(), "BACK closes the bag window");
+	// WndBag lays out the equipped items, and MeleeWeapon::status() plus
+	// Weapon::name()/Armor::name() are loud stubs whenever a hero exists
+	// (their Charger/HolyWard/HeroSubClass dependencies are unported).
+	// Detach the equipped slots around these window-lifecycle checks and put
+	// them back afterwards: this section pins the windows, not item text.
+	if (Dungeon::hero != nullptr) {
+		// The equipped weapon's status used to abort (MeleeWeapon::status's
+		// unported Charger branch); it now resolves through the ported buff.
+		// A non-Duelist has no Charger, so this is the plain Item status.
+		if (Dungeon::hero->belongings.weapon_ != nullptr) {
+			check(Dungeon::hero->belongings.weapon_->status().empty(),
+			      "the equipped weapon's status resolves");
+		}
+
+		auto equippedWeapon = Dungeon::hero->belongings.weapon_;
+		auto equippedArmor = Dungeon::hero->belongings.armor_;
+		auto secondWeapon = Dungeon::hero->belongings.secondWep_;
+		auto backpackItems = Dungeon::hero->belongings.backpack.items;
+		Dungeon::hero->belongings.weapon_ = nullptr;
+		Dungeon::hero->belongings.armor_ = nullptr;
+		Dungeon::hero->belongings.secondWep_ = nullptr;
+		Dungeon::hero->belongings.backpack.items.clear();
+
+		GameScene::openBagWindow();
+		check(GameScene::showingWindow(), "the bag window opens");
+		sendKey(HAL_ACT_BACK, true);
+		check(!GameScene::showingWindow(), "BACK closes the bag window");
+
+		Dungeon::hero->belongings.backpack.items = backpackItems;
+		Dungeon::hero->belongings.weapon_ = equippedWeapon;
+		Dungeon::hero->belongings.armor_ = equippedArmor;
+		Dungeon::hero->belongings.secondWep_ = secondWeapon;
+	} else {
+		GameScene::openBagWindow();
+		check(!GameScene::showingWindow(),
+		      "no hero means no bag window");
+	}
 
 	GameScene::openGameWindow();
 	check(GameScene::showingWindow(), "the game menu opens");
@@ -202,6 +261,8 @@ int main() {
 	game.destroy();
 	Dungeon::resetRun();
 	GamesInProgress::selectedClass.reset();
+
+	std::filesystem::remove_all(saveDir);
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "%d of %d checks FAILED\n", g_failures, g_checks);

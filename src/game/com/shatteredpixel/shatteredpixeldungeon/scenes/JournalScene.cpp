@@ -8,9 +8,11 @@
 #include <utility>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Journal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
@@ -148,9 +150,10 @@ void JournalScene::create() {
 
 	Dungeon::hero = nullptr;
 
-	// SEAM(Badges, Journal): Java loads the global profiles here. Their C++
-	// loadGlobal() reaches the unported file layer (a loud stub), so the host
-	// restores the profile before entering the scene instead.
+	// Java: Badges.loadGlobal(); Journal.loadGlobal(); A missing save file
+	// initialises an empty profile, so this never aborts on first run.
+	Badges::loadGlobal();
+	journal::Journal::loadGlobal();
 	//
 	// SEAM(Potion, Scroll, Ring): clearColors()/clearLabels()/clearGems() are
 	// not declared in the headless item bases; the ItemStatusHandler that owns
@@ -286,8 +289,7 @@ void JournalScene::create() {
 
 // Java: public void destroy() -- saves the badges profile first.
 void JournalScene::destroy() {
-	// SEAM(Badges): Java calls Badges.saveGlobal() here; the file write is a
-	// loud stub in this build, so the host persists the profile instead.
+	Badges::saveGlobal();
 	PixelScene::destroy();
 }
 

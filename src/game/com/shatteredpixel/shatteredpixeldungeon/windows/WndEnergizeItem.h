@@ -12,9 +12,11 @@
 // otherwise it picks up EnergyCrystal of the item's value.
 //
 // PORT NOTES / SEAMS
-//   * SEAM: WndBag is owned by the other windows batch and is only
-//     forward-declared here. owner_->hide() and the item selector are TODOs;
-//     WndBag.ItemSelector `selector` is omitted for the same reason.
+//   * WndBag is forward-declared here (the constructor takes its raw borrow)
+//     and fully included by the .cpp, where the ItemSelector lives and
+//     openItemSelector() shows the bag. GameScene::selectItem() is still a
+//     documented seam, so its WndBag fallback branch is inlined (the
+//     WndBlacksmith pattern).
 //   * SEAM: AlchemyScene and GLog are not ported. The AlchemyScene branch is a
 //     TODO; the EnergyCrystal pickup path is real.
 //   * Trinket detection is Item::isInstanceOf (no RTTI), the port's
@@ -53,8 +55,8 @@ public:
 	// Java: public static void energizeOne(Item item)
 	static void energizeOne(items::Item& item);
 
-	// Java: public static WndBag openItemSelector()
-	// LOUD until WndBag is ported (see the header note).
+	// Java: public static WndBag openItemSelector(). Shows the WndBag selector
+	// and returns the shown window (null when there is no scene).
 	static WndBag* openItemSelector();
 
 private:

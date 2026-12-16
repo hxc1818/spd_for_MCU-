@@ -7,6 +7,7 @@
 #include <string>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Degrade.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
@@ -26,6 +27,10 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.Item";
+// Java's `Dungeon.hero.buff( Degrade.class )` in buffedLvl(): Char::buff takes
+// the exact binary class name (-fno-rtti).
+const char* const kDegrade =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade";
 // Java's `item instanceof Bag` in collect().
 const char* const kBagName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag";
@@ -332,12 +337,16 @@ int Item::level() const {
 	return level_;
 }
 
-// Java (:383-393). The Degrade/Hero branch needs both unported classes; with
-// no hero it is Java's own else branch.
+// Java (:383-393): only the hero can be affected by Degradation. The exact
+// condition is `hero.buff(Degrade.class) != null && (isEquipped(hero) ||
+// hero.belongings.contains(this))`; like Java's &&, the equipped/contained
+// checks only run while the Degrade buff is attached.
 int Item::buffedLvl() {
-	if (Dungeon::hero != nullptr) {
-		unportedMethod("Item::buffedLvl",
-		               "Hero, Belongings and the Degrade buff");
+	if (Dungeon::hero != nullptr &&
+	    Dungeon::hero->buff(kDegrade) != nullptr &&
+	    (isEquipped(Dungeon::hero.get()) ||
+	     Dungeon::hero->belongings.contains(this))) {
+		return actors::buffs::Degrade::reduceLevel(level());
 	}
 	return level();
 }

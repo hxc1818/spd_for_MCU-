@@ -23,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/utils/FileUtils.h"
 
 namespace spd {
 namespace game {
@@ -61,12 +62,16 @@ const char* const kMagicalHolster =
 		"Badges::%s() needs %s, which is not ported yet", method, dependency);
 }
 
-// Java: Bundle/FileUtils save file. FileUtils is unported.
-[[noreturn]] void unportedFileIo(const char* method) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Badges::%s() needs com.watabou.utils.FileUtils, which is not ported "
-		"yet", method);
+// Java resolves badges.dat through FileUtils' default root, which the host
+// configures at startup. The headless harness may not configure it at all, and
+// FileUtils deliberately treats a null default as an uncaught NPE -- the very
+// crash this seam must not produce. The port has a single writable HAL
+// namespace (FileUtils.h), so the natural default is Local with an empty base
+// path: relative names resolve under the HAL root. Setting it here keeps a
+// caller that only booted a scene safe; the HAL root remains the real location.
+void ensureFileDefaults() {
+	watabou::utils::FileUtils::setDefaultFileProperties(
+	    watabou::utils::FileUtils::FileType::Local, spd::String(""));
 }
 
 struct BadgeDef {
@@ -629,10 +634,19 @@ void Badges::saveLocal(spd::Bundle& bundle) {
 }
 
 void Badges::loadGlobal() {
-	if (!globalLoaded) {
-		// Java: FileUtils.bundleFromFile(BADGES_FILE), IOException -> empty.
-		unportedFileIo("loadGlobal");
+	if (globalLoaded) return;
+
+	ensureFileDefaults();
+
+	// Java (:315-325): a read failure (no file yet, unreadable storage) is an
+	// IOException caught into an empty HashSet, never a fatal error.
+	spd::Bundle bundle;
+	if (watabou::utils::FileUtils::bundleFromFile(BADGES_FILE, bundle)) {
+		global = restore(bundle);
+	} else {
+		global = BadgeSet();
 	}
+	globalLoaded = true;
 }
 
 void Badges::loadGlobal(spd::Bundle& bundle) {
@@ -646,11 +660,20 @@ void Badges::saveGlobal() {
 }
 
 void Badges::saveGlobal(bool force) {
-	if (saveNeeded || force) {
-		spd::Bundle bundle;
-		saveGlobalToBundle(bundle, true);
-		// Java: FileUtils.bundleToFile(BADGES_FILE, bundle).
-		unportedFileIo("saveGlobal");
+	if (!saveNeeded && !force) return;
+
+	BadgeSet& badges = requireGlobal();
+	spd::Bundle bundle;
+	store(bundle, badges);
+
+	ensureFileDefaults();
+
+	// Java (:331-344): saveNeeded is cleared only after a successful write;
+	// an IOException is reported and the pending save stays pending.
+	if (watabou::utils::FileUtils::bundleToFile(BADGES_FILE, bundle)) {
+		saveNeeded = false;
+	} else {
+		spd::javaLog("Badges::saveGlobal: could not write %s", BADGES_FILE);
 	}
 }
 

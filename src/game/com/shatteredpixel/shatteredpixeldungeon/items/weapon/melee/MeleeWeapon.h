@@ -11,17 +11,27 @@
 //     (:293-304), statsInfo()/abilityInfo()/upgradeAbilityStat() (:372-382),
 //     status() (:384-393) and value() (:395-414).
 //
-// WHAT IS A LOUD STUB: activate(), defaultAction(), the ability family
-// (execute, beforeAbilityUsed, afterAbilityUsed, onAbilityKill), the
-// Hero-dependent halves of actions()/info()/buffedLvl()/status(), and the
-// nested Charger buff, which is NOT ported at all (it needs Talent, rings and
-// the ActionIndicator UI -- it belongs to the Duelist batch).
+// PORTED IN THIS BATCH:
+//   * status() (:384-393) and the nested Charger buff (:416-585), the
+//     Duelist's weapon-charge resource. Charger is registered under its JVM
+//     binary name (...MeleeWeapon$Charger) so a save carrying one restores;
+//     its ActionIndicator.Action surface keeps the Java icon/visual bodies
+//     on the ported HeroIcon/ItemSprite classes.
+//   * activate() (:68-73): the Duelist branch attaches Charger.
+//
+// WHAT IS A LOUD STUB: defaultAction(), the ability family (execute,
+// beforeAbilityUsed, afterAbilityUsed, onAbilityKill) and the Hero-dependent
+// halves of actions()/info()/buffedLvl().
 //
 // The Hero checks use an exact-class-name test (Hero has no subclasses in the
 // Java tree); the helper is file-local and documented in the .cpp.
 #pragma once
 
+#include <string>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ActionIndicator.h"
 
 namespace spd {
 namespace game {
@@ -34,6 +44,10 @@ namespace melee {
 
 class MeleeWeapon : public Weapon {
 public:
+	// Java (:416): public static class Charger extends Buff -- declared
+	// first so the definition below can name it; defined after this class.
+	class Charger;
+
 	const char* javaClassName() const override;
 public:
 	// C++-only: Java's implicit default constructor is trivial, but the port
@@ -118,7 +132,7 @@ public:
 	virtual spd::String abilityInfo();
 	virtual spd::String upgradeAbilityStat(int32_t level);
 
-	// Java (:384-393). LOUD STUB when a hero exists (Charger).
+	// Java (:384-393).
 	spd::String status() override;
 
 	// Java (:395-414).
@@ -128,6 +142,63 @@ public:
 	static const messages::MessageClass* staticMessageClass();
 	const messages::MessageClass* messageClass() const override;
 	bool isInstanceOf(const char* javaClassName) const override;
+};
+
+// Java (:416-585): public static class Charger extends Buff implements
+// ActionIndicator.Action -- the Duelist's weapon-charge resource. It is a
+// STATIC member class (unlike ClassArmor$Charger), so it holds no outer
+// reference. Registered under its JVM binary name in the .cpp.
+class MeleeWeapon::Charger : public actors::buffs::Buff,
+                             public ui::ActionIndicator::Action {
+public:
+	Charger();
+
+	// Java (:423-424): public int charges = 2; public float partialCharge;
+	int charges = 2;
+	float partialCharge = 0.0f;
+
+	// Java (:426-467).
+	bool act() override;
+
+	// Java (:469-474).
+	void fx(bool on) override;
+
+	// Java (:476-480).
+	void detach() override;
+
+	// Java (:482-489).
+	int chargeCap();
+
+	// Java (:491-504).
+	void gainCharge(float charge);
+
+	// Java (:506): public static final String CHARGES = "charges";
+	static constexpr const char* CHARGES = "charges";
+
+	// Java (:509-521).
+	void storeInBundle(spd::Bundle& bundle) const override;
+	void restoreFromBundle(spd::Bundle& bundle) override;
+
+	// ActionIndicator.Action (:523-584).
+	std::string actionName() override;
+	int actionIcon() override;
+	spd::Ref<watabou::noosa::Visual> primaryVisual() override;
+	spd::Ref<watabou::noosa::Visual> secondaryVisual() override;
+	int indicatorColor() override;
+	void doAction() override;
+
+	// -fno-rtti / Messages seams (see Item.h).
+	const char* javaClassName() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+	const messages::MessageClass* messageClass() const override;
+
+private:
+	// Java (:507): private static final String PARTIALCHARGE.
+	static constexpr const char* PARTIALCHARGE = "partialCharge";
+
+	// Java's `this` as the ActionIndicator's Action slot: an aliasing Ref
+	// shares the Buff's ownership and points at the Action subobject.
+	spd::Ref<ui::ActionIndicator::Action> actionRef();
 };
 
 }  // namespace melee

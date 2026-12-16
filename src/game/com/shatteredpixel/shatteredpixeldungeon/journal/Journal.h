@@ -7,13 +7,11 @@
 //
 // PORTED
 //   * the JOURNAL_FILE constant, the `loaded` latch, saveNeeded, unload()
-//     (which clears Catalog, Bestiary, Document and both flags), and the
-//     bundle-level halves of loadGlobal()/saveGlobal().
-//
-// LOUD STUB
-//   * loadGlobal() and saveGlobal(bool) need com.watabou.utils.FileUtils,
-//     which is not ported; they abort with its name instead of pretending a
-//     file was read or written.
+//     (which clears Catalog, Bestiary, Document and both flags);
+//   * loadGlobal()/saveGlobal(bool) through com.watabou.utils.FileUtils
+//     (journal.dat); a failed read restores from an empty Bundle, exactly
+//     like Java's IOException fallback, and saveNeeded clears only after a
+//     successful write.
 //
 // PORT ADDITIONS (headless seams, documented)
 //   * loadGlobal(spd::Bundle&): the representable part of loadGlobal() once a
@@ -44,7 +42,7 @@ public:
 	// port makes it public with a comment (see the header note).
 	static bool saveNeeded;
 
-	// Java: public static void loadGlobal() (:36-54). LOUD STUB: FileUtils.
+	// Java: public static void loadGlobal() (:36-54).
 	static void loadGlobal();
 	// PORT ADDITION: loadGlobal() with the file already parsed.
 	static void loadGlobal(spd::Bundle& bundle);
@@ -53,7 +51,7 @@ public:
 	static void unload();
 
 	// Java: public static void saveGlobal() (:68-70) /
-	// saveGlobal(boolean force) (:72-90). LOUD STUB at the file write.
+	// saveGlobal(boolean force) (:72-90).
 	static void saveGlobal();
 	static void saveGlobal(bool force);
 

@@ -31,6 +31,7 @@
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/Texture.h"
+#include "game/com/watabou/utils/FileUtils.h"
 #include "game/com/watabou/utils/RectF.h"
 
 namespace spd {
@@ -84,10 +85,10 @@ int currentVersionCode() {
 	return ShatteredPixelDungeon::v4_0_0;
 }
 
-// TODO(FileUtils): FileUtils.cleanTempFiles() is not ported. Returning false
-// keeps the save-warning flow dormant, exactly like a clean temp directory.
+// Java: FileUtils.cleanTempFiles(). FileUtils is ported; an unwritable or
+// unconfigured root simply lists nothing and reports false.
 bool cleanTempFiles() {
-	return false;
+	return watabou::utils::FileUtils::cleanTempFiles();
 }
 
 // TODO(ControllerHandler): com.watabou.input.ControllerHandler is not ported;
@@ -371,10 +372,11 @@ void WelcomeScene::updateVersion(int previousVersion) {
 		//       latest daily; sort; save(); on failure delete the file.
 		//       Badges.saveGlobal(true); Journal.saveGlobal(true);
 		//
-		// SEAM(FileUtils): every one of those persistence calls aborts at the
-		// unported file layer (see Rankings.h, Badges.h and Journal.h), and
-		// the port compiles without exceptions, so the migration block is
-		// not invoked. The representable state reset below is kept.
+		// SEAM(Rankings): FileUtils, Badges and Journal are ported now, but
+		// Rankings.INSTANCE.load() is still a loud stub and the block saves
+		// every profile (Badges.saveGlobal(true) / Journal.saveGlobal(true)),
+		// so running half of it could overwrite a real save. The migration
+		// stays dormant; the representable state reset below is kept.
 		Dungeon::daily = false;
 		Dungeon::dailyReplay = false;
 	}

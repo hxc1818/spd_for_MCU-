@@ -119,10 +119,11 @@ void caseUnportedStubFactory() {
     // unportedClass(...) -- otherwise this case silently stops being fatal.
     // (DriedRose was ported in Wave 30A; ChaoticCenser was ported in Wave 32A;
     // WallOfLight$LightWall was ported in Wave 34B; Quarterstaff$DefensiveStance
-    // was ported in Wave 36B.)
+    // was ported in Wave 36B; MeleeWeapon$Charger was ported in Wave 37.)
+    // Armor has no no-arg constructor, so the registry can never restore it
+    // and its stub is permanent (see test_wave37_registry_parity).
     spd::Bundlable* obj = spd::newInstance(
-        "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
-        "MeleeWeapon$Charger");
+        "com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor");
     (void)obj;
 }
 
