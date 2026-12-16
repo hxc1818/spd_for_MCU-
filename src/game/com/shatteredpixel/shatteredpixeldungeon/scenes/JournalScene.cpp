@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TitleBackground.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/watabou/noosa/Audio.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Image.h"
@@ -111,55 +112,7 @@ private:
 	spd::Ref<RenderedTextBlock> note_;
 };
 
-// Local stand-in for windows.IconTitle (not ported): an icon followed by a
-// label, with the reqWidth() the scene's centring needs. The health bar is
-// omitted because nothing in this scene sets one.
-class IconTitle : public Component {
-public:
-	IconTitle(spd::Ref<Image> icon, const std::string& label)
-	    : icon_(std::move(icon)) {
-		label_ = renderText(label, 9);
-		label_->hardlight(ui::Window::TITLE_COLOR);
-		label_->setHightlighting(false);
-		add(icon_);
-		add(label_);
-	}
-
-	// Java IconTitle.reqWidth(): the natural width, not the assigned size.
-	float reqWidth() const {
-		return (icon_ ? icon_->widthScaled() : 0.0f) + label_->width() + GAP;
-	}
-
-protected:
-	void layout() override {
-		if (icon_) {
-			icon_->x = x_ + std::max(0.0f, 8.0f - icon_->widthScaled() / 2.0f);
-			icon_->y = y_ + std::max(0.0f, 8.0f - icon_->heightScaled() / 2.0f);
-			PixelScene::align(icon_.get());
-		}
-
-		const int imWidth =
-		    static_cast<int>(std::max(icon_ ? icon_->widthScaled() : 0.0f, 16.0f));
-		const int imHeight =
-		    static_cast<int>(std::max(icon_ ? icon_->heightScaled() : 0.0f, 16.0f));
-
-		label_->maxWidth(static_cast<int>(width_ - static_cast<float>(imWidth + GAP)));
-		label_->setPos(x_ + static_cast<float>(imWidth) + GAP,
-		               imHeight > label_->height()
-		                   ? y_ + (static_cast<float>(imHeight) - label_->height()) / 2.0f
-		                   : y_);
-		PixelScene::align(label_.get());
-
-		height_ = std::max(static_cast<float>(imHeight), label_->height());
-	}
-
-private:
-	static constexpr float GAP = 2.0f;
-
-	spd::Ref<Image> icon_;
-	spd::Ref<RenderedTextBlock> label_;
-};
-
+// windows::IconTitle (the real port of Java's title bar) is used below.
 // Local stand-in for ui.ExitButton (not ported). Java's width is 40 on
 // landscape touch screens and 20 otherwise; every port target is desktop, so
 // the 20x20 branch is the only one.
@@ -226,7 +179,7 @@ void JournalScene::create() {
 
 	const float top = 20;
 
-	auto title = spd::makeRef<IconTitle>(
+	auto title = spd::makeRef<windows::IconTitle>(
 	    ui::get(Icons::JOURNAL),
 	    messages::Messages::get(&JOURNAL_SCENE, "title").str());
 	title->setSize(200, 0);

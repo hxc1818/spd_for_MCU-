@@ -14,9 +14,10 @@
 //   * Rankings.INSTANCE.load() reaches the unported file layer (a loud stub),
 //     so it is not called; the host restores records first. The scene renders
 //     whatever records are already loaded.
-//   * ExitButton and IconTitle are not ported. Local equivalents below keep
-//     Java's geometry: an EXIT IconButton (20x20 desktop) and an icon+label
-//     title.
+//   * windows.IconTitle is the real port now (used directly). ui.ExitButton is
+//     not swapped in: its port would quit from a menu scene (see
+//     JournalScene.h). The local EXIT IconButton keeps Java's geometry (20x20
+//     desktop) and returns to the title.
 //   * PixelScene.getCommonInsets() is not declared in the ported PixelScene;
 //     commonInsets() is an empty rect (the HAL has no system bars/cutouts).
 //   * WndDailies, WndRanking and WndVictoryCongrats are not ported. The daily

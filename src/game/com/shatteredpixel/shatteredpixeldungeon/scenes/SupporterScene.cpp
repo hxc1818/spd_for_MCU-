@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TitleBackground.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/NinePatch.h"
@@ -81,56 +82,7 @@ spd::Ref<StyledButton> makeExitButton() {
 	return StyledButton::create(Chrome::Type::GREY_BUTTON_TR, "X", 8);
 }
 
-// Local stand-in for windows.IconTitle (not ported): an icon followed by a
-// wrapping label with the members this scene uses. HealthBar is omitted (the
-// scene never shows one).
-class IconTitle : public Component {
-public:
-	IconTitle(spd::Ref<Image> icon, const std::string& label) {
-		icon_ = std::move(icon);
-		label_ = renderText(label, 9);
-		label_->hardlight(Window::TITLE_COLOR);
-		label_->setHightlighting(false);
-		if (icon_ != nullptr) add(icon_);
-		add(label_);
-		layout();
-	}
-
-	// Java: public float reqWidth() (:112-114)
-	float reqWidth() const {
-		return (icon_ != nullptr ? icon_->widthScaled() : 0.0f) +
-		       label_->width() + GAP;
-	}
-
-protected:
-	// Java: @Override protected void layout() (:87-110), minus the health bar.
-	void layout() override {
-		const float iconWidth = icon_ != nullptr ? icon_->widthScaled() : 0.0f;
-		const float iconHeight = icon_ != nullptr ? icon_->heightScaled() : 0.0f;
-
-		if (icon_ != nullptr) {
-			icon_->x = x_ + std::max(0.0f, 8.0f - iconWidth / 2.0f);
-			icon_->y = y_ + std::max(0.0f, 8.0f - iconHeight / 2.0f);
-			PixelScene::align(icon_.get());
-		}
-
-		const int imWidth = static_cast<int>(std::max(iconWidth, 16.0f));
-		const int imHeight = static_cast<int>(std::max(iconHeight, 16.0f));
-
-		label_->maxWidth(static_cast<int>(width_ - (imWidth + GAP)));
-		label_->setPos(x_ + imWidth + GAP,
-		               imHeight > label_->height()
-		                   ? y_ + (imHeight - label_->height()) / 2.0f
-		                   : y_);
-		PixelScene::align(label_.get());
-
-		height_ = std::max(static_cast<float>(imHeight), label_->height());
-	}
-
-private:
-	spd::Ref<Image> icon_;
-	spd::Ref<RenderedTextBlock> label_;
-};
+// windows::IconTitle (the real port of Java's title bar) is used below.
 
 // Java: private static class SupporterMessage extends Component (:117-162).
 class SupporterMessage : public Component {
@@ -210,7 +162,7 @@ void SupporterScene::create() {
 	btnExit->setRect(insets.left + w - 20.0f, insets.top, 20, 20);
 	add(btnExit);
 
-	auto title = spd::makeRef<IconTitle>(
+	auto title = spd::makeRef<windows::IconTitle>(
 	    ui::get(Icons::GOLD),
 	    messages::Messages::get(&SUPPORTER_SCENE, "title").str());
 	title->setSize(200, 0);

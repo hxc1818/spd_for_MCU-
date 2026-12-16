@@ -24,6 +24,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TitleBackground.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/watabou/noosa/Audio.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Camera.h"
@@ -104,50 +105,7 @@ int firstEmptyCached() {
 	return -1;
 }
 
-// Local stand-in for windows.IconTitle (not ported): an icon followed by a
-// label. The health bar is omitted because nothing in this scene sets one.
-class IconTitle : public watabou::noosa::ui::Component {
-public:
-	IconTitle(spd::Ref<Image> icon, const std::string& label)
-	    : icon_(std::move(icon)) {
-		label_ = renderText(label, 9);
-		label_->hardlight(ui::Window::TITLE_COLOR);
-		label_->setHightlighting(false);
-		add(icon_);
-		add(label_);
-	}
-
-	float reqWidth() const {
-		return (icon_ ? icon_->widthScaled() : 0.0f) + label_->width() + 2.0f;
-	}
-
-protected:
-	void layout() override {
-		if (icon_) {
-			icon_->x = x_ + std::max(0.0f, 8.0f - icon_->widthScaled() / 2.0f);
-			icon_->y = y_ + std::max(0.0f, 8.0f - icon_->heightScaled() / 2.0f);
-			PixelScene::align(icon_.get());
-		}
-
-		const int imWidth =
-		    static_cast<int>(std::max(icon_ ? icon_->widthScaled() : 0.0f, 16.0f));
-		const int imHeight =
-		    static_cast<int>(std::max(icon_ ? icon_->heightScaled() : 0.0f, 16.0f));
-
-		label_->maxWidth(static_cast<int>(width_ - static_cast<float>(imWidth + 2)));
-		label_->setPos(x_ + static_cast<float>(imWidth) + 2.0f,
-		               imHeight > label_->height()
-		                   ? y_ + (static_cast<float>(imHeight) - label_->height()) / 2.0f
-		                   : y_);
-		PixelScene::align(label_.get());
-
-		height_ = std::max(static_cast<float>(imHeight), label_->height());
-	}
-
-private:
-	spd::Ref<Image> icon_;
-	spd::Ref<RenderedTextBlock> label_;
-};
+// windows::IconTitle (the real port of Java's title bar) is used below.
 
 // Local stand-in for ui.ExitButton (not ported): EXIT icon, Java's desktop
 // size (20x20) and the BACK key action.
@@ -423,7 +381,7 @@ void StartScene::create() {
 	                insets.top);
 	add(btnExit);
 
-	auto title = spd::makeRef<IconTitle>(
+	auto title = spd::makeRef<windows::IconTitle>(
 	    ui::get(Icons::ENTER),
 	    messages::Messages::get(&START_SCENE, "title").str());
 	title->setSize(200, 0);
