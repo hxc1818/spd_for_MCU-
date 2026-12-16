@@ -34,6 +34,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ArcaneArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Berserk.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bleeding.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
@@ -317,22 +318,7 @@ const char* const kBurning =
 const char* const kShieldBuff =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff";
 
-// Java: Dungeon.hero.buff(AscensionChallenge.class). The port can test the
-// buff's presence at Char level; when it IS present, statModifier reads its
-// stacks/modifiers map, which is unported. No hero or no buff -> exactly
-// Java's 1f.
-float ascensionStatModifier() {
-	Char* const hero = Dungeon::heroChar();
-	if (hero == nullptr) {
-		return 1.0f;
-	}
-	if (hero->buff(kAscensionChallenge) != nullptr) {
-		unportedCombat("AscensionChallenge::statModifier",
-		               "AscensionChallenge's stacks and stat modifiers "
-		               "(AscensionChallenge.java:105-135)");
-	}
-	return 1.0f;
-}
+
 
 }  // namespace
 
@@ -1278,7 +1264,7 @@ bool Char::hit(Char* attacker, Char* defender, bool magic) {
 //   * ChampionEnemy loops (:650-652, :666-668) -- refuse when one is attached;
 //     a ChampionEnemy has no ported instance.
 //   * AscensionChallenge.statModifier (:653, :669) -- 1 without the buff,
-//     refused with it (ascensionStatModifier above).
+//     wired through AscensionChallenge::statModifier.
 //   * the hero BLESS talent factors and FerretTuft.evasionMultiplier are
 //     wired; Java dereferences Dungeon.hero unconditionally for the former,
 //     the port guards the headless no-hero world instead.
@@ -1324,7 +1310,7 @@ bool Char::hit(Char* attacker, Char* defender, float accMulti, bool magic) {
 			static_cast<buffs::ChampionEnemy*>(b.get())
 				->evasionAndAccuracyFactor();
 	}
-	acuRoll *= ascensionStatModifier();
+	acuRoll *= buffs::AscensionChallenge::statModifier(*attacker);
 	// Java (:654-659): heroClass first, then the talent, then alignment.
 	// Java dereferences Dungeon.hero unconditionally; the null guard is the
 	// headless "no hero" world (documented deviation, like heroHasTalent).
@@ -1348,7 +1334,7 @@ bool Char::hit(Char* attacker, Char* defender, float accMulti, bool magic) {
 			static_cast<buffs::ChampionEnemy*>(b.get())
 				->evasionAndAccuracyFactor();
 	}
-	defRoll *= ascensionStatModifier();
+	defRoll *= buffs::AscensionChallenge::statModifier(*defender);
 	if (Dungeon::hero != nullptr &&
 	    Dungeon::hero->heroClass != hero::HeroClass::CLERIC &&
 	    Dungeon::hero->hasTalent(hero::Talent::BLESS) &&
@@ -1416,7 +1402,8 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 	} else if (hit(this, enemy, accMulti, false)) {
 
 		int32_t dr = spd::Math::round(
-			static_cast<float>(enemy->drRoll()) * ascensionStatModifier());
+			static_cast<float>(enemy->drRoll()) *
+			buffs::AscensionChallenge::statModifier(*enemy));
 
 		if (hero::Hero* const h = asHero()) {
 			const spd::Ref<items::KindOfWeapon> wep =
@@ -1515,7 +1502,7 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 			           ->meleeDamageFactor();
 		}
 
-		dmg *= ascensionStatModifier();
+		dmg *= buffs::AscensionChallenge::statModifier(*this);
 
 		// friendly endure
 		if (const spd::Ref<buffs::Buff> endure = this->buff(kEndureTracker)) {
