@@ -348,7 +348,53 @@ void testRegistry() {
 	}
 }
 
-// ---------------------------------------------------------- 7: CursedWand
+// ------------------------------------------- 7: melee weapon tracker buffs
+
+void testWeaponTrackers() {
+	// Nested Buffs registered by the melee weapon ports. Their definitions
+	// live in each weapon's .cpp, so this constructs them through the
+	// registry exactly like a save file would.
+	const char* const names[] = {
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+		"Sword$CleaveTracker",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+		"Quarterstaff$DefensiveStance",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+		"RoundShield$GuardTracker",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+		"RunicBlade$RunicSlashTracker",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+		"Scimitar$SwordDance",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+		"Sickle$HarvestBleedTracker",
+	};
+	for (const char* name : names) {
+		check(spd::findClass(name) != nullptr, "tracker is registered");
+		spd::Bundlable* inst = spd::newInstance(name);
+		check(inst != nullptr, "tracker constructs through the registry");
+		if (inst == nullptr) continue;
+		check(std::strcmp(inst->javaClassName(), name) == 0,
+		      "tracker javaClassName is the registry key");
+
+		// The save pair round-trips: store, then restore into a second
+		// registry-constructed instance.
+		Bundle b;
+		inst->storeInBundle(b);
+		spd::Bundlable* back = spd::newInstance(name);
+		check(back != nullptr, "tracker restores through the registry");
+		if (back != nullptr) {
+			back->restoreFromBundle(b);
+			delete back;
+		}
+		// RoundShield$GuardTracker's own key: Java's BLOCKED = "blocked".
+		if (std::strstr(name, "GuardTracker") != nullptr) {
+			check(b.contains("blocked"), "GuardTracker saves hasBlocked");
+		}
+		delete inst;
+	}
+}
+
+// ---------------------------------------------------------- 8: CursedWand
 
 void testCursedWand() {
 	namespace wands = spdgame::items::wands;
@@ -501,6 +547,7 @@ int main() {
 	testCarpet();
 	testQuestItems();
 	testRegistry();
+	testWeaponTrackers();
 	testCursedWand();
 	testRoomVariants();
 

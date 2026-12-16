@@ -42,6 +42,12 @@
 // that name it in their signatures. C++ needs the complete nested type there;
 // Java's later declaration is legal only because Java compiles the whole
 // compilation unit at once. The member set is unchanged.
+//
+// REGISTRY: the generated table keeps an unportedClass() stub for this name.
+// It is abstract in Java; the generator only reads the modifier run directly
+// before `class`, so it misses `abstract` in `abstract public class`, and
+// Java's Bundle.newInstance() could not construct an abstract class either.
+// The stub is a generator artifact, not a porting gap.
 #pragma once
 
 #include <cstdint>

@@ -42,6 +42,12 @@
 //
 // The six concrete subclasses (Warrior/Mage/Rogue/Huntress/Duelist/Cleric
 // Armor) each live in their own header next to this one.
+//
+// REGISTRY: the generated table keeps an unportedClass() stub for this name.
+// It is abstract in Java; the generator only reads the modifier run directly
+// before `class`, so it misses `abstract` in `abstract public class`, and
+// Java's Bundle.newInstance() could not construct an abstract class either.
+// The stub is a generator artifact, not a porting gap.
 #pragma once
 
 #include <cstdint>

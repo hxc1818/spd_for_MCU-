@@ -20,6 +20,12 @@
 // field exists (subclasses may assign) but holds the empty string, and
 // hitSound() aborts rather than pretend to play something. hitSoundPitch is
 // real data and is kept.
+//
+// REGISTRY: the generated table keeps an unportedClass() stub for this name.
+// It is abstract in Java; the generator only reads the modifier run directly
+// before `class`, so it misses `abstract` in `abstract public class`, and
+// Java's Bundle.newInstance() could not construct an abstract class either.
+// The stub is a generator artifact, not a porting gap.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.h"
