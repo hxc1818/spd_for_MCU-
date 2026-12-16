@@ -41,6 +41,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
+#include "game/com/watabou/noosa/Group.h"
+#include "game/com/watabou/noosa/Tilemap.h"
+#include "game/com/watabou/noosa/tweeners/AlphaTweener.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Point.h"
@@ -54,6 +58,8 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using spd::game::com::watabou::noosa::Tilemap;
+using spd::game::com::watabou::noosa::tweeners::AlphaTweener;
 using spd::game::com::watabou::utils::BoolArray;
 using spd::game::com::watabou::utils::PathFinder;
 using spd::game::com::watabou::utils::Point;
@@ -98,6 +104,18 @@ const char* const kDoom =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Doom";
 const char* const kLockedFloor =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor";
+
+// The nested CustomTilemap visuals (:779-988), registered at the end of this
+// file under these exact JVM binary names.
+const char* const kFadingTraps =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel$"
+	"FadingTraps";
+const char* const kExitVisual =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel$"
+	"ExitVisual";
+const char* const kExitVisualWalls =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel$"
+	"ExitVisualWalls";
 
 // ---------------------------------------------------------------------------
 // Save keys, Java's spelling verbatim (:117-120).
@@ -226,6 +244,29 @@ int32_t distanceAt(const std::vector<int32_t>& distance, int32_t cell,
 	return distance[static_cast<size_t>(cell)];
 }
 
+// Java indexes int[] unchecked: an out-of-range index is an
+// ArrayIndexOutOfBoundsException, never undefined behaviour.
+void javaSet(std::vector<int>& a, size_t i, int value, const char* where) {
+	if (i >= a.size()) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "%s: index %d, length %d", where,
+		                        static_cast<int>(i),
+		                        static_cast<int>(a.size()));
+	}
+	a[i] = value;
+}
+
+// Java byte[] indexing, same rule as javaGet.
+uint8_t byteAt(const uint8_t* a, size_t length, size_t i, const char* where) {
+	if (i >= length) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "%s: index %d, length %d", where,
+		                        static_cast<int>(i),
+		                        static_cast<int>(length));
+	}
+	return a[i];
+}
+
 // The registry entry of a Blob class (Blob.volumeAt takes it).
 const spd::Class* classOf(const char* javaName, const char* method) {
 	const spd::Class* const cls = spd::findClass(javaName);
@@ -318,6 +359,47 @@ const std::array<int32_t, 322> endMap = {{
 const std::array<Point, 7> startTorches = {
 	Point(10, 2),  Point(7, 9),  Point(13, 9),  Point(7, 15),
 	Point(13, 15), Point(8, 23), Point(12, 23),
+};
+
+// ExitVisual's private static byte[] render (:897-909), 11 rows of 14.
+const uint8_t kExitVisualRender[] = {
+	0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0,
+	1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0,
+	1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0,
+	1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0,
+	1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0,
+	1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0,
+	1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0,
+	1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0,
+	0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 0,
+	0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+};
+
+// ExitVisualWalls' private static byte[] render (:943-966), 22 rows of 14.
+const uint8_t kExitVisualWallsRender[] = {
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+	0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1,
+	0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1,
+	1, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1,
+	0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1,
+	0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 1,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
 };
 
 }  // namespace
@@ -586,9 +668,21 @@ void PrisonBossLevel::setMapEnd() {
 		}
 	}
 
-	// Java also adds the ExitVisual / ExitVisualWalls CustomTilemaps here
-	// (:300-308). CustomTilemap and the noosa tilemap layer are unported, so
-	// no fake tilemap is invented and customTiles/customWalls stay empty.
+	// Java (:300-308):
+	//   CustomTilemap vis = new ExitVisual();
+	//   vis.pos(11, 10); customTiles.add(vis); GameScene.add(vis, false);
+	//   vis = new ExitVisualWalls();
+	//   vis.pos(11, 10); customWalls.add(vis); GameScene.add(vis, true);
+	const spd::Ref<ExitVisual> exitVisual = spd::makeRef<ExitVisual>();
+	exitVisual->pos(11, 10);
+	customTiles.add(exitVisual);
+	// GameScene.add(vis, false) would mount it in the scene's custom-tile
+	// group; the M1 GameScene port has no such group (GameScene.h).
+
+	const spd::Ref<ExitVisualWalls> exitWalls = spd::makeRef<ExitVisualWalls>();
+	exitWalls->pos(11, 10);
+	customWalls.add(exitWalls);
+	// GameScene.add(vis, true) -- the same scene seam.
 
 	painters::Painter::set(*this, tenguCell.left + 4, tenguCell.top,
 	                       Terrain::DOOR);
@@ -661,8 +755,17 @@ void PrisonBossLevel::cleanTenguCell() {
 	traps.clear();
 	painters::Painter::fill(*this, tenguCell, 1, Terrain::EMPTY);
 	buildFlagMaps();
-	// Java also removes the FadingTraps visual (:661-666). CustomTilemap is
-	// unported and no such visual can exist; customTiles stays empty.
+
+	// Java (:661-666): for (CustomTilemap vis : customTiles.toArray(...))
+	//                     if (vis instanceof FadingTraps) ...remove();
+	// FadingTraps has no subclasses, so the exact class name is instanceof
+	// (the DemonSpawnerRoom rule).
+	for (const spd::Ref<tiles::CustomTilemap>& vis : customTiles.toArray()) {
+		if (vis != nullptr &&
+		    std::strcmp(vis->javaClassName(), kFadingTraps) == 0) {
+			static_cast<FadingTraps*>(vis.get())->remove();
+		}
+	}
 }
 
 // Java: public void placeTrapsInTenguCell(float fill) (:669-729)
@@ -754,8 +857,17 @@ void PrisonBossLevel::placeTrapsInTenguCell(float fill) {
 
 	scenes::GameScene::updateMap();
 
-	// Java adds a FadingTraps CustomTilemap (:724-728). CustomTilemap is
-	// unported; the traps themselves are placed above.
+	// Java (:724-728):
+	//   FadingTraps t = new FadingTraps();
+	//   t.fadeDelay = 2f;
+	//   t.setCoveringArea(tenguCell);
+	//   GameScene.add(t, false);
+	//   customTiles.add(t);
+	const spd::Ref<FadingTraps> fading = spd::makeRef<FadingTraps>();
+	fading->fadeDelay = 2.0f;
+	fading->setCoveringArea(tenguCell);
+	// GameScene.add(t, false) -- the scene seam, as in setMapEnd().
+	customTiles.add(fading);
 
 	// Linker anchors, not calls: these classes are named by dotted string.
 	(void)kLinkRegrowth;
@@ -1157,11 +1269,18 @@ void PrisonBossLevel::cleanMapState() {
 	for (const spd::Ref<actors::blobs::Blob>& blob : blobs.values()) {
 		blob->fullyClear();
 	}
-	// Java: addVisuals(); -- the noosa visual layer is unported.
+	// Java: addVisuals(); -- Level has no `visuals` Group in the port and
+	// PrisonLevel::addPrisonVisuals() is unported (PrisonLevel.h).
 	traps.clear();
 
-	// Java: removes every FadingTraps from customTiles. No such visual can
-	// exist; customTiles stays empty.
+	// Java (:372-376): removes every FadingTraps from customTiles, same
+	// instanceof loop as cleanTenguCell().
+	for (const spd::Ref<tiles::CustomTilemap>& vis : customTiles.toArray()) {
+		if (vis != nullptr &&
+		    std::strcmp(vis->javaClassName(), kFadingTraps) == 0) {
+			static_cast<FadingTraps*>(vis.get())->remove();
+		}
+	}
 
 	// Java: GameScene.resetMap(); -- the scene layer is unported.
 	Dungeon::observe();
@@ -1290,9 +1409,310 @@ spd::String PrisonBossLevel::tileDesc(int tile) {
 	}
 }
 
-// CustomTilemap subclasses (:779-988) and addVisuals() (:401-406) are not
-// ported: CustomTilemap needs the noosa tilemap/emitter layer, and Level has no
-// `visuals` Group.
+// ---------------------------------------------------------------------------
+// Nested CustomTilemap visuals (:779-988).
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:781-783): texture = TERRAIN_FEATURES.
+PrisonBossLevel::FadingTraps::FadingTraps() {
+	// TODO(Assets): Assets.Environment.TERRAIN_FEATURES is not ported, so
+	// `texture` keeps its null default and CustomTilemap::create() refuses
+	// loudly if it is ever reached.
+}
+
+// Java: public void setCoveringArea(Rect area) (:791-798).
+// NAME DEVIATION: the parameter is `a`, Java's `area` would shadow the field.
+void PrisonBossLevel::FadingTraps::setCoveringArea(const Rect& a) {
+	tileX = a.left;
+	tileY = a.top;
+	tileH = a.bottom - a.top;
+	tileW = a.right - a.left;
+
+	// Java: this.area = area; -- Rect::set avoids the deprecated implicit
+	// copy assignment (-Wdeprecated-copy, the port's Point/Rect rule).
+	area.set(a);
+}
+
+// Java's anonymous AlphaTweener inside setFade() (:862-869):
+//   new AlphaTweener(vis, 0f, fadeDuration) {
+//       protected void onComplete() {
+//           super.onComplete(); vis.killAndErase(); killAndErase();
+//       }
+//   }
+class PrisonBossLevel::FadingTraps::FadeTweener : public AlphaTweener {
+public:
+	explicit FadeTweener(const spd::Ref<Tilemap>& target, float alpha,
+	                     float time)
+	    : AlphaTweener(target.get(), alpha, time), vis_(target) {}
+	~FadeTweener() override = default;
+
+protected:
+	void onComplete() override {
+		// Java: super.onComplete();
+		AlphaTweener::onComplete();
+		// Java: vis.killAndErase();
+		vis_->killAndErase();
+		// Java: killAndErase(); -- erasing this tweener from its parent here
+		// would drop the group's last Ref while update() is still on the
+		// stack (the WardSprite/MobSprite precedent), so the dead member is
+		// left for Group::recycle().
+	}
+
+private:
+	spd::Ref<Tilemap> vis_;
+};
+
+// Java's anonymous Actor inside setFade() (:850-874):
+//   new Actor() {
+//       { actPriority = HERO_PRIO+1; }
+//       protected boolean act() {
+//           Actor.remove(this);
+//           if (vis != null && vis.parent != null) {
+//               Dungeon.level.customTiles.remove(FadingTraps.this);
+//               vis.parent.add(new AlphaTweener(...));
+//           }
+//           return true;
+//       }
+//   }
+// The owner Ref is Java's captured outer instance.
+class PrisonBossLevel::FadingTraps::FadeActor
+	: public actors::Actor,
+	  public std::enable_shared_from_this<FadeActor> {
+public:
+	explicit FadeActor(const spd::Ref<FadingTraps>& owner) : owner_(owner) {
+		// Java's instance initializer: actPriority = HERO_PRIO+1;
+		actPriority_ = actors::Actor::HERO_PRIO + 1;
+	}
+	~FadeActor() override = default;
+
+	// Java's anonymous class binary name (it is never saved as itself).
+	const char* javaClassName() const override {
+		return "com.shatteredpixel.shatteredpixeldungeon.levels."
+		       "PrisonBossLevel$FadingTraps$1";
+	}
+
+	bool act() override {
+		actors::Actor::remove(shared_from_this());
+
+		if (owner_->vis != nullptr && owner_->vis->parent != nullptr) {
+			levelOrThrow("PrisonBossLevel$FadingTraps$1::act")
+				.customTiles.remove(owner_);
+			owner_->vis->parent->add(spd::makeRef<FadeTweener>(
+				owner_->vis, 0.0f, owner_->fadeDuration));
+		}
+
+		return true;
+	}
+
+private:
+	spd::Ref<FadingTraps> owner_;
+};
+
+// Java: @Override public Tilemap create() (:800-824)
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+PrisonBossLevel::FadingTraps::create() {
+	// Java: Tilemap v = super.create();
+	spd::Ref<Tilemap> v = CustomTilemap::create();
+
+	// Java: int[] data = new int[tileW*tileH];
+	if (tileW < 0 || tileH < 0) {
+		spd::throwJavaException(
+			"NegativeArraySizeException",
+			"PrisonBossLevel$FadingTraps::create: %d*%d", tileW, tileH);
+	}
+	std::vector<int> data(
+		static_cast<size_t>(tileW) * static_cast<size_t>(tileH), 0);
+
+	Level& level = levelOrThrow("PrisonBossLevel$FadingTraps::create");
+
+	int cell;
+	int i = 0;
+	for (int y = tileY; y < tileY + tileH; y++) {
+		cell = tileX + y * level.width();
+		for (int x = tileX; x < tileX + tileW; x++) {
+			const spd::Ref<traps::Trap> t = level.traps.get(cell);
+			if (t != nullptr) {
+				javaSet(data, static_cast<size_t>(i),
+				        t->color + t->shape * 16,
+				        "PrisonBossLevel$FadingTraps::create");
+			} else {
+				javaSet(data, static_cast<size_t>(i), -1,
+				        "PrisonBossLevel$FadingTraps::create");
+			}
+			cell++;
+			i++;
+		}
+	}
+
+	if (v != nullptr) {
+		v->map(data, tileW);
+	}
+	setFade();
+	return v;
+}
+
+// Java: @Override public String name(int tileX, int tileY) (:826-833)
+const char* PrisonBossLevel::FadingTraps::name(int x, int y) {
+	Level& level = levelOrThrow("PrisonBossLevel$FadingTraps::name");
+	const int cell = (tileX + x) + level.width() * (tileY + y);
+	const spd::Ref<traps::Trap> trap = level.traps.get(cell);
+	if (trap != nullptr) {
+		nameText_ = messages::Messages::titleCase(trap->name());
+		return nameText_.c_str();
+	}
+	return CustomTilemap::name(x, y);
+}
+
+// Java: @Override public String desc(int tileX, int tileY) (:835-842)
+const char* PrisonBossLevel::FadingTraps::desc(int x, int y) {
+	Level& level = levelOrThrow("PrisonBossLevel$FadingTraps::desc");
+	const int cell = (tileX + x) + level.width() * (tileY + y);
+	const spd::Ref<traps::Trap> trap = level.traps.get(cell);
+	if (trap != nullptr) {
+		descText_ = trap->desc();
+		return descText_.c_str();
+	}
+	return CustomTilemap::desc(x, y);
+}
+
+// Java: private void setFade() (:844-875)
+void PrisonBossLevel::FadingTraps::setFade() {
+	if (vis == nullptr) {
+		return;
+	}
+
+	vis->alpha(initialAlpha);
+
+	// Java: Actor.addDelayed(new Actor(){...}, fadeDelay);
+	actors::Actor::addDelayed(spd::makeRef<FadeActor>(selfRef()),
+	                          fadeDelay);
+}
+
+// Java: private void remove() (:877-882)
+void PrisonBossLevel::FadingTraps::remove() {
+	if (vis != nullptr) {
+		vis->killAndErase();
+	}
+	levelOrThrow("PrisonBossLevel$FadingTraps::remove")
+		.customTiles.remove(selfRef());
+}
+
+// The Ref Java passed as `this` (:861, :881). An unmanaged instance has none;
+// refuse loudly rather than fabricate a dangling one (the Buff::selfRef rule).
+spd::Ref<PrisonBossLevel::FadingTraps>
+PrisonBossLevel::FadingTraps::selfRef() {
+	if (weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"FadingTraps::selfRef() on an unmanaged FadingTraps (%s): "
+			"construct it with spd::makeRef or the class registry",
+			javaClassName());
+	}
+	return shared_from_this();
+}
+
+const char* PrisonBossLevel::FadingTraps::javaClassName() const {
+	return kFadingTraps;
+}
+
+// ---------------------------------------------------------------------------
+// ExitVisual (:886-930)
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:888-893):
+//   texture = Assets.Environment.PRISON_EXIT; tileW = 14; tileH = 11;
+PrisonBossLevel::ExitVisual::ExitVisual() {
+	// TODO(Assets): Assets.Environment.PRISON_EXIT is not ported, so `texture`
+	// keeps its null default and CustomTilemap::create() refuses loudly.
+	tileW = 14;
+	tileH = 11;
+}
+
+// Java: @Override public Tilemap create() (:911-920)
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+PrisonBossLevel::ExitVisual::create() {
+	// Java: Tilemap v = super.create();
+	spd::Ref<Tilemap> v = CustomTilemap::create();
+
+	// Java: int[] data = mapSimpleImage(0, 0, TEX_WIDTH);
+	std::vector<int> data = mapSimpleImage(0, 0, TEX_WIDTH);
+	for (size_t i = 0; i < data.size(); i++) {
+		// Java: if (render[i] == 0) data[i] = -1;
+		if (byteAt(kExitVisualRender, sizeof(kExitVisualRender), i,
+		           "PrisonBossLevel$ExitVisual::create") == 0) {
+			javaSet(data, i, -1, "PrisonBossLevel$ExitVisual::create");
+		}
+	}
+	if (v != nullptr) {
+		v->map(data, tileW);
+	}
+	return v;
+}
+
+// Java: @Override public void restoreFromBundle(Bundle bundle) (:922-929)
+void PrisonBossLevel::ExitVisual::restoreFromBundle(spd::Bundle& bundle) {
+	CustomTilemap::restoreFromBundle(bundle);
+	tileX = 11;
+	tileY = 10;
+	tileW = 14;
+	tileH = 11;
+}
+
+const char* PrisonBossLevel::ExitVisual::javaClassName() const {
+	return kExitVisual;
+}
+
+// ---------------------------------------------------------------------------
+// ExitVisualWalls (:932-988)
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:934-939):
+//   texture = Assets.Environment.PRISON_EXIT; tileW = 14; tileH = 22;
+PrisonBossLevel::ExitVisualWalls::ExitVisualWalls() {
+	// TODO(Assets): Assets.Environment.PRISON_EXIT is not ported (see
+	// ExitVisual).
+	tileW = 14;
+	tileH = 22;
+}
+
+// Java: @Override public Tilemap create() (:968-977)
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+PrisonBossLevel::ExitVisualWalls::create() {
+	// Java: Tilemap v = super.create();
+	spd::Ref<Tilemap> v = CustomTilemap::create();
+
+	// Java: int[] data = mapSimpleImage(0, 10, TEX_WIDTH);
+	std::vector<int> data = mapSimpleImage(0, 10, TEX_WIDTH);
+	for (size_t i = 0; i < data.size(); i++) {
+		// Java: if (render[i] == 0) data[i] = -1;
+		if (byteAt(kExitVisualWallsRender, sizeof(kExitVisualWallsRender), i,
+		           "PrisonBossLevel$ExitVisualWalls::create") == 0) {
+			javaSet(data, i, -1,
+			        "PrisonBossLevel$ExitVisualWalls::create");
+		}
+	}
+	if (v != nullptr) {
+		v->map(data, tileW);
+	}
+	return v;
+}
+
+// Java: @Override public void restoreFromBundle(Bundle bundle) (:979-986)
+void PrisonBossLevel::ExitVisualWalls::restoreFromBundle(
+	spd::Bundle& bundle) {
+	CustomTilemap::restoreFromBundle(bundle);
+	tileX = 11;
+	tileY = 10;
+	tileW = 14;
+	tileH = 22;
+}
+
+const char* PrisonBossLevel::ExitVisualWalls::javaClassName() const {
+	return kExitVisualWalls;
+}
+
+// addVisuals() (:401-406) is not ported: Level has no `visuals` Group in the
+// port and PrisonLevel::addPrisonVisuals() is unported (PrisonLevel.h).
 
 // Registered by hand, so the generated registry drops its stub once the
 // generator runs. The literal must be spelled here: tools/gen_class_registry.py
@@ -1302,6 +1722,21 @@ namespace {
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel",
 	PrisonBossLevel);
+
+const bool kRegisteredFadingTraps = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel$"
+	"FadingTraps",
+	PrisonBossLevel::FadingTraps);
+
+const bool kRegisteredExitVisual = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel$"
+	"ExitVisual",
+	PrisonBossLevel::ExitVisual);
+
+const bool kRegisteredExitVisualWalls = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel$"
+	"ExitVisualWalls",
+	PrisonBossLevel::ExitVisualWalls);
 
 }  // namespace
 

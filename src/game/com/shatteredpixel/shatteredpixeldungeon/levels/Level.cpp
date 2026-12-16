@@ -33,6 +33,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Door.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -596,16 +597,27 @@ void Level::restoreFromBundle(spd::Bundle& bundle) {
 		if (p != nullptr) unportedMethod("Level::restoreFromBundle(traps)", "Trap");
 	}
 
+	// Java (:420-439): the custom tilemap lists. CustomTilemap is ported and
+	// its concrete subclasses are registered, so these restore for real.
+	// Java's blind cast `(CustomTilemap) p`: the registry only builds classes
+	// the Java save tree declared, so the cast is as safe as Java's (the blob
+	// loop below documents the same -fno-rtti contract).
 	for (spd::Bundlable* p : bundle.getCollection(CUSTOM_TILES)) {
-		if (p != nullptr) unportedMethod("Level::restoreFromBundle(customTiles)", "CustomTilemap");
+		if (p == nullptr) continue;
+		customTiles.add(spd::Ref<tiles::CustomTilemap>(
+			static_cast<tiles::CustomTilemap*>(p)));
 	}
 
 	for (spd::Bundlable* p : bundle.getCollection(CUSTOM_TERRAIN)) {
-		if (p != nullptr) unportedMethod("Level::restoreFromBundle(customTerrain)", "CustomTilemap");
+		if (p == nullptr) continue;
+		customTerrain.add(spd::Ref<tiles::CustomTilemap>(
+			static_cast<tiles::CustomTilemap*>(p)));
 	}
 
 	for (spd::Bundlable* p : bundle.getCollection(CUSTOM_WALLS)) {
-		if (p != nullptr) unportedMethod("Level::restoreFromBundle(customWalls)", "CustomTilemap");
+		if (p == nullptr) continue;
+		customWalls.add(spd::Ref<tiles::CustomTilemap>(
+			static_cast<tiles::CustomTilemap*>(p)));
 	}
 
 	for (spd::Bundlable* m : bundle.getCollection(MOBS)) {
@@ -698,14 +710,27 @@ void Level::storeInBundle(spd::Bundle& bundle) const {
 	if (!traps.isEmpty()) unportedMethod("Level::storeInBundle(traps)", "Trap");
 	bundle.putCollection(TRAPS, std::vector<spd::Bundlable*>());
 
-	if (!customTiles.isEmpty()) unportedMethod("Level::storeInBundle(customTiles)", "CustomTilemap");
-	bundle.putCollection(CUSTOM_TILES, std::vector<spd::Bundlable*>());
+	// Java (:498-500): the custom tilemaps are real Bundlables now.
+	std::vector<spd::Bundlable*> customTileOut;
+	customTileOut.reserve(customTiles.vec().size());
+	for (const spd::Ref<tiles::CustomTilemap>& t : customTiles.vec()) {
+		customTileOut.push_back(t.get());
+	}
+	bundle.putCollection(CUSTOM_TILES, customTileOut);
 
-	if (!customTerrain.isEmpty()) unportedMethod("Level::storeInBundle(customTerrain)", "CustomTilemap");
-	bundle.putCollection(CUSTOM_TERRAIN, std::vector<spd::Bundlable*>());
+	std::vector<spd::Bundlable*> customTerrainOut;
+	customTerrainOut.reserve(customTerrain.vec().size());
+	for (const spd::Ref<tiles::CustomTilemap>& t : customTerrain.vec()) {
+		customTerrainOut.push_back(t.get());
+	}
+	bundle.putCollection(CUSTOM_TERRAIN, customTerrainOut);
 
-	if (!customWalls.isEmpty()) unportedMethod("Level::storeInBundle(customWalls)", "CustomTilemap");
-	bundle.putCollection(CUSTOM_WALLS, std::vector<spd::Bundlable*>());
+	std::vector<spd::Bundlable*> customWallOut;
+	customWallOut.reserve(customWalls.vec().size());
+	for (const spd::Ref<tiles::CustomTilemap>& t : customWalls.vec()) {
+		customWallOut.push_back(t.get());
+	}
+	bundle.putCollection(CUSTOM_WALLS, customWallOut);
 
 	if (!mobs.isEmpty()) unportedMethod("Level::storeInBundle(mobs)", "Mob");
 	bundle.putCollection(MOBS, std::vector<spd::Bundlable*>());
@@ -1354,12 +1379,23 @@ bool Level::setCellToWater(bool includeTraps, int cell) {
 		                        length_);
 	}
 
-	// Java computes `Point p = cellToPoint(cell)` first and uses it only in
-	// the custom-tilemap loop; computing it inside the guard is equivalent.
-	if (!customTiles.isEmpty()) {
-		const Point p = cellToPoint(cell);
-		(void)p;
-		unportedMethod("Level::setCellToWater", "CustomTilemap::allowWater()");
+	// Java (:1128-1139): if a custom tilemap is over that cell, ask whether it
+	// allows water. CustomTilemap::allowWater is non-virtual in the port and
+	// calls the base image(), so a subclass's image() shadow does not
+	// dispatch here yet -- documented in CustomTilemap.h (same result while
+	// no texture is loaded: image() is null, so allowWater is true).
+	const Point p = cellToPoint(cell);
+	for (const spd::Ref<tiles::CustomTilemap>& cust : customTiles.vec()) {
+		if (cust == nullptr) continue;
+		Point custPoint = p;
+		custPoint.x -= cust->tileX;
+		custPoint.y -= cust->tileY;
+		if (custPoint.x >= 0 && custPoint.y >= 0 &&
+		    custPoint.x < cust->tileW && custPoint.y < cust->tileH) {
+			if (!cust->allowWater(custPoint.x, custPoint.y)) {
+				return false;
+			}
+		}
 	}
 
 	const int terr = map[static_cast<size_t>(cell)];

@@ -43,9 +43,10 @@
 //     and the visual push actor are unported; the push itself is reproduced by
 //     moving the char.
 //   * Bones in createItems(): the bones payload cannot be read.
-//   * CustomTilemap (CenterPieceVisuals/CenterPieceWalls, :411-490) and
-//     addVisuals(): the noosa visual layer is unported, so no custom tilemap is
-//     added and no visual group is returned.
+//   * addVisuals() (:404-409): the noosa visual layer is unported, so no visual
+//     group is returned. The nested CustomTilemap classes themselves
+//     (CenterPieceVisuals/CenterPieceWalls, :411-490) ARE ported below; only
+//     their Assets.Environment.HALLS_SP texture is a TODO(Assets).
 //   * Dungeon.observe() is a loud stub in this build; seal()/unseal() call it
 //     faithfully and tests install Dungeon::setObserveHookForTest.
 //
@@ -60,8 +61,10 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
 
 namespace spd {
 namespace game {
@@ -129,6 +132,56 @@ public:
 	// public String waterTex() (:101-103). GUARDED (Assets unported).
 	const char* tilesTex() const override;
 	const char* waterTex() const override;
+
+	// Java: public static class CenterPieceVisuals extends CustomTilemap
+	// (:411-448) -- the 9x8 central-floor overlay of the arena.
+	class CenterPieceVisuals : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:413-418).
+		CenterPieceVisuals();
+		~CenterPieceVisuals() override = default;
+
+		// Registry identity (the JVM binary name).
+		const char* javaClassName() const override;
+
+		// Java: @Override public Tilemap create() (:431-436)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+	private:
+		// Java: private static final int[] map (:420-429). 9 columns, 8 rows.
+		static const std::vector<int32_t> map;
+
+		// Java: private void updateState() (:438-447). Private in Java, but
+		// the enclosing class reads it in unseal(); C++ gives a nested class's
+		// privates only to itself, so the outer class is a friend.
+		void updateState();
+		friend class HallsBossLevel;
+	};
+
+	// Java: public static class CenterPieceWalls extends CustomTilemap
+	// (:450-490) -- the 9x9 wall overlay above the central room.
+	class CenterPieceWalls : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:452-457).
+		CenterPieceWalls();
+		~CenterPieceWalls() override = default;
+
+		// Registry identity (the JVM binary name).
+		const char* javaClassName() const override;
+
+		// Java: @Override public Tilemap create() (:470-475)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+	private:
+		// Java: private static final int[] map (:459-468). tileH is 9 in the
+		// initializer while the literal holds 8 rows -- Java's exact quirk,
+		// preserved here.
+		static const std::vector<int32_t> map;
+
+		// Java: private void updateState() (:477-488); see the note above.
+		void updateState();
+		friend class HallsBossLevel;
+	};
 };
 
 }  // namespace levels

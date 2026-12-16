@@ -45,11 +45,14 @@
 //   * activateTransition()'s BRANCH_ENTRANCE dialog (:243-303): Blacksmith
 //     quest state, Pickaxe/DarkGold, GameScene windows -> logged, returns
 //     false. Other transition types delegate to CavesLevel.
-//   * addVisuals()/addWallVisuals() and the two nested CustomTilemap classes
-//     (:327-394): noosa visuals are unported, so they have no C++ counterpart.
+//   * addVisuals()/addWallVisuals() (:327-339): the noosa visual layer is
+//     unported. The two nested CustomTilemap classes (:346-394) ARE ported
+//     below and wired into build(); only their Assets.Environment.CAVES_QUEST
+//     texture is a TODO(Assets).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CavesLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
 
 namespace spd {
 namespace game {
@@ -105,6 +108,45 @@ public:
 	// Java: @Override public boolean invalidHeroPos(int tile) (:341-344).
 	// SHADOW -- solid tiles are fine for the hero to be in here.
 	bool invalidHeroPos(int tile) const;
+
+	// Java: public static class BorderTopDarken extends CustomTilemap
+	// (:346-365) -- darkens the top map border row.
+	class BorderTopDarken : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:348-350).
+		BorderTopDarken();
+		~BorderTopDarken() override = default;
+
+		// Registry identity (the JVM binary name).
+		const char* javaClassName() const override;
+
+		// Java: @Override public Tilemap create() (:352-359)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+		// Java: @Override public Image image(int tileX, int tileY) (:361-364).
+		// SHADOW: CustomTilemap::image is non-virtual in the port, so a call
+		// through a CustomTilemap& uses the base. Always null.
+		spd::Ref<spd::game::com::watabou::noosa::Image> image(int x, int y);
+	};
+
+	// Java: public static class BorderWallsDarken extends CustomTilemap
+	// (:367-394) -- darkens the left/right/bottom map border walls.
+	class BorderWallsDarken : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:369-371).
+		BorderWallsDarken();
+		~BorderWallsDarken() override = default;
+
+		// Registry identity (the JVM binary name).
+		const char* javaClassName() const override;
+
+		// Java: @Override public Tilemap create() (:373-388)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+		// Java: @Override public Image image(int tileX, int tileY) (:390-393).
+		// SHADOW, see BorderTopDarken. Always null.
+		spd::Ref<spd::game::com::watabou::noosa::Image> image(int x, int y);
+	};
 
 protected:
 	// Java: @Override protected ArrayList<Room> initRooms() (:90-121).

@@ -248,6 +248,11 @@ const bool kRegisteredWellID = SPD_REGISTER_CLASS(
 	"WeakFloorRoom$WellID",
 	WeakFloorRoom::WellID);
 
+const bool kRegisteredHiddenWell = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special."
+	"WeakFloorRoom$HiddenWell",
+	WeakFloorRoom::HiddenWell);
+
 }  // namespace
 
 }  // namespace special

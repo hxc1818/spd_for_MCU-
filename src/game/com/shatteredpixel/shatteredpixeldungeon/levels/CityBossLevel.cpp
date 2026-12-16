@@ -27,6 +27,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ShopRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
+#include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/Tilemap.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
@@ -40,6 +43,7 @@ namespace shatteredpixeldungeon {
 namespace levels {
 
 using painters::Painter;
+using spd::game::com::watabou::noosa::Tilemap;
 using spd::game::com::watabou::utils::Point;
 using spd::game::com::watabou::utils::Random;
 using spd::game::com::watabou::utils::Rect;
@@ -56,6 +60,15 @@ const char* const kSummoning =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing$Summoning";
 const char* const kLockedFloor =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor";
+const char* const kCustomGroundVisuals =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel$"
+	"CustomGroundVisuals";
+const char* const kCustomTerrainVisuals =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel$"
+	"CustomTerrainVisuals";
+const char* const kCustomWallVisuals =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel$"
+	"CustomWallVisuals";
 
 // ---------------------------------------------------------------------------
 // Save keys, Java's spelling verbatim (:116).
@@ -109,6 +122,28 @@ bool boolAt(const spd::game::com::watabou::utils::BoolArray& a, int i) {
 	return a[static_cast<size_t>(i)] != 0;
 }
 
+// Dungeon.level for Java's direct dereference.
+Level& levelOrThrow(const char* method) {
+	if (!Dungeon::level) {
+		spd::throwJavaException("NullPointerException",
+		                        "%s: Dungeon.level is null", method);
+	}
+	return *Dungeon::level;
+}
+
+// Java indexes int[] unchecked and throws ArrayIndexOutOfBoundsException;
+// std::vector would be undefined behaviour. The nested visuals write their
+// int[] data arrays through this (DemonSpawnerRoom's convention); reads of
+// the level map go through mapValue above.
+void javaSet(std::vector<int>& a, int i, int value, const char* where) {
+	if (i < 0 || static_cast<size_t>(i) >= a.size()) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "%s: index %d, length %d", where, i,
+		                        static_cast<int>(a.size()));
+	}
+	a[static_cast<size_t>(i)] = value;
+}
+
 // ---------------------------------------------------------------------------
 // The three fixed rects of the level (:69-71). Java keeps them as static
 // finals; functions keep them from being initialised before the geometry
@@ -155,6 +190,34 @@ const messages::MessageClass* cityLevelMessageClass() {
 		"com.shatteredpixel.shatteredpixeldungeon.levels.CityLevel",
 		&kRegularLevelClass};
 	return &kCityLevelClass;
+}
+
+// Messages.get(CityBossLevel.class, key): CityBossLevel -> Level -> Object.
+const messages::MessageClass* cityBossLevelMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                 nullptr};
+	static const messages::MessageClass kLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.Level", &kObjectClass};
+	static const messages::MessageClass kCityBossLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel",
+		&kLevelClass};
+	return &kCityBossLevelClass;
+}
+
+// Messages.get(HallsLevel.class, key): HallsLevel -> RegularLevel -> Level
+// -> Object.
+const messages::MessageClass* hallsLevelMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                 nullptr};
+	static const messages::MessageClass kLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.Level", &kObjectClass};
+	static const messages::MessageClass kRegularLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel",
+		&kLevelClass};
+	static const messages::MessageClass kHallsLevelClass{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.HallsLevel",
+		&kRegularLevelClass};
+	return &kHallsLevelClass;
 }
 
 }  // namespace
@@ -369,9 +432,24 @@ bool CityBossLevel::build() {
 	Painter::fill(*this, end.right - 3, end.top + 12, 2, 2, Terrain::WALL);
 	Painter::fill(*this, end.right - 3, end.top + 17, 2, 2, Terrain::WALL);
 
-	// unported: the three nested CustomTilemap visuals
-	// (CustomGroundVisuals/CustomTerrainVisuals/CustomWallVisuals, :455-832).
-	// CustomTilemap is not ported and Level has no visuals Group.
+	// Java (:217-227): the three nested CustomTilemap visuals, each covering
+	// the whole level and registered on its own list. Construction only sets
+	// tileW/tileH (the texture is the unported Assets.Environment.CITY_BOSS),
+	// so this is exactly Java's bookkeeping; create() is not called here.
+	const spd::Ref<CustomGroundVisuals> groundVisuals =
+		spd::makeRef<CustomGroundVisuals>();
+	groundVisuals->setRect(0, 0, width(), height());
+	customTiles.add(groundVisuals);
+
+	const spd::Ref<CustomTerrainVisuals> terrainVisuals =
+		spd::makeRef<CustomTerrainVisuals>();
+	terrainVisuals->setRect(0, 0, width(), height());
+	customTerrain.add(terrainVisuals);
+
+	const spd::Ref<CustomWallVisuals> wallVisuals =
+		spd::makeRef<CustomWallVisuals>();
+	wallVisuals->setRect(0, 0, width(), height());
+	customWalls.add(wallVisuals);
 
 	return true;
 }
@@ -650,11 +728,493 @@ spd::String CityBossLevel::tileDesc(int tile) {
 	}
 }
 
-// addVisuals()/addWallVisuals() (:441-453) and the nested CustomTilemap
-// visuals (:455-832) are not ported: CustomTilemap needs the noosa tilemap
-// layer and Level has no `visuals` Group yet (Level.h lists it as unported).
+// addVisuals()/addWallVisuals() (:441-453) are not ported: Level has no
+// `visuals`/`wallVisuals` Group yet (Level.h lists them as unported).
 
-// Registered by hand, so the generated registry drops its stub. The literal
+// ---------------------------------------------------------------------------
+// CustomGroundVisuals (:455-678)
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:457-461):
+//   texture = Assets.Environment.CITY_BOSS; tileW = 15; tileH = 48;
+CityBossLevel::CustomGroundVisuals::CustomGroundVisuals() {
+	// TODO(Assets.Environment.CITY_BOSS): Assets is not ported, so the city
+	// boss tile texture cannot be loaded. `texture` keeps its null default and
+	// CustomTilemap::create() refuses loudly if it is reached.
+	tileW = 15;
+	tileH = 48;
+}
+
+const char* CityBossLevel::CustomGroundVisuals::javaClassName() const {
+	return kCustomGroundVisuals;
+}
+
+// Java: @Override public Tilemap create() (:465-617)
+spd::Ref<Tilemap> CityBossLevel::CustomGroundVisuals::create() {
+	// Java: Tilemap v = super.create();
+	spd::Ref<Tilemap> v = CustomTilemap::create();
+
+	Level& level =
+		levelOrThrow("CityBossLevel$CustomGroundVisuals::create");
+	std::vector<int> data(
+		static_cast<size_t>(tileW) * static_cast<size_t>(tileH), 0);
+	const char* const where = "CustomGroundVisuals::create";
+
+	int stairsTop = -1;
+
+	// upper part of the level, mostly demon halls tiles
+	for (int i = tileW; i < tileW * 22; i++) {
+		if (mapValue(level, i) == Terrain::EXIT && stairsTop == -1) {
+			stairsTop = i;
+		}
+
+		// pillars
+		if (mapValue(level, i) == Terrain::WALL &&
+		    mapValue(level, i - tileW) == Terrain::CHASM) {
+			javaSet(data, i, 13 * 8 + 6, where);
+			i++;
+			javaSet(data, i, 13 * 8 + 7, where);
+		} else if (mapValue(level, i) == Terrain::WALL &&
+		           mapValue(level, i - tileW) == Terrain::WALL) {
+			javaSet(data, i, 14 * 8 + 6, where);
+			i++;
+			javaSet(data, i, 14 * 8 + 7, where);
+		} else if (i > tileW && mapValue(level, i) == Terrain::CHASM &&
+		           mapValue(level, i - tileW) == Terrain::WALL) {
+			javaSet(data, i, 15 * 8 + 6, where);
+			i++;
+			javaSet(data, i, 15 * 8 + 7, where);
+
+		// imp's pedestal
+		} else if (mapValue(level, i) == Terrain::PEDESTAL) {
+			javaSet(data, i, 12 * 8 + 5, where);
+
+		// skull piles
+		} else if (mapValue(level, i) == Terrain::STATUE) {
+			javaSet(data, i, 15 * 8 + 5, where);
+
+		// ground tiles
+		} else if (mapValue(level, i) == Terrain::EMPTY ||
+		           mapValue(level, i) == Terrain::EMPTY_DECO ||
+		           mapValue(level, i) == Terrain::EMBERS ||
+		           mapValue(level, i) == Terrain::GRASS ||
+		           mapValue(level, i) == Terrain::HIGH_GRASS ||
+		           mapValue(level, i) == Terrain::FURROWED_GRASS) {
+
+			// final ground stiching with city tiles
+			if (i / tileW == 21) {
+				javaSet(data, i, 11 * 8 + 0, where);
+				i++;
+				javaSet(data, i, 11 * 8 + 1, where);
+				i++;
+				javaSet(data, i, 11 * 8 + 2, where);
+				i++;
+				javaSet(data, i, 11 * 8 + 3, where);
+				i++;
+				javaSet(data, i, 11 * 8 + 4, where);
+				i++;
+				javaSet(data, i, 11 * 8 + 5, where);
+				i++;
+				javaSet(data, i, 11 * 8 + 6, where);
+			} else {
+
+				// regular ground tiles
+				if (mapValue(level, i - 1) == Terrain::CHASM) {
+					javaSet(data, i, 12 * 8 + 1, where);
+				} else if (mapValue(level, i + 1) == Terrain::CHASM) {
+					javaSet(data, i, 12 * 8 + 3, where);
+				} else if (mapValue(level, i) == Terrain::EMPTY_DECO) {
+					javaSet(data, i, 12 * 8 + 4, where);
+				} else {
+					javaSet(data, i, 12 * 8 + 2, where);
+				}
+			}
+
+		// otherwise no tile here
+		} else {
+			javaSet(data, i, -1, where);
+		}
+	}
+
+	// custom for stairs
+	for (int i = 0; i < STAIR_ROWS; i++) {
+		for (int j = 0; j < 7; j++) {
+			javaSet(data, stairsTop + j, (i + 4) * 8 + j, where);
+		}
+		stairsTop += tileW;
+	}
+
+	// lower part: statues, pedestals, and carpets
+	for (int i = tileW * 22; i < tileW * tileH; i++) {
+
+		// pedestal spawners
+		if (mapValue(level, i) == Terrain::PEDESTAL) {
+			javaSet(data, i, 13 * 8 + 4, where);
+
+		// statues
+		} else if (mapValue(level, i) == Terrain::STATUE) {
+
+			// throne statues
+			if (i < tileW * 32) {
+				// facing left
+				if (i % tileW > 7) {
+					javaSet(data, i, 10 * 8 + 7, where);
+					i++;
+					javaSet(data, i, 11 * 8 + 7, where);
+				} else {
+					javaSet(data, i, 8 * 8 + 7, where);
+					i++;
+					javaSet(data, i, 9 * 8 + 7, where);
+				}
+			} else {
+
+				// regular statues facing left
+				if (i % tileW > 7) {
+					javaSet(data, i, 15 * 8 + 4, where);
+				} else {
+					javaSet(data, i, -1, where);
+				}
+			}
+
+		// carpet tiles, uses both terrain types for compatibility with
+		// pre-v4.0 saves
+		} else if (mapValue(level, i) == Terrain::CUSTOM_DECO_EMPTY ||
+		           mapValue(level, i) == Terrain::EMPTY_SP) {
+			// top row of DK's throne
+			if ((mapValue(level, i + 1) == Terrain::CUSTOM_DECO_EMPTY &&
+			     mapValue(level, i + tileW) ==
+			         Terrain::CUSTOM_DECO_EMPTY) ||
+			    (mapValue(level, i + 1) == Terrain::EMPTY_SP &&
+			     mapValue(level, i + tileW) == Terrain::EMPTY_SP)) {
+				javaSet(data, i, 13 * 8 + 1, where);
+				i++;
+				javaSet(data, i, 13 * 8 + 2, where);
+				i++;
+				javaSet(data, i, 13 * 8 + 3, where);
+
+			// mid row of DK's throne
+			} else if (mapValue(level, i + 1) == Terrain::CUSTOM_DECO) {
+				javaSet(data, i, 14 * 8 + 1, where);
+				i++;
+				javaSet(data, i, 14 * 8 + 2, where);
+				i++;
+				javaSet(data, i, 14 * 8 + 3, where);
+
+			// bottom row of DK's throne
+			} else if ((mapValue(level, i + 1) == Terrain::CUSTOM_DECO_EMPTY &&
+			            mapValue(level, i - tileW) ==
+			                Terrain::CUSTOM_DECO_EMPTY) ||
+			           (mapValue(level, i + 1) == Terrain::EMPTY_SP &&
+			            mapValue(level, i - tileW) == Terrain::EMPTY_SP)) {
+				javaSet(data, i, 15 * 8 + 1, where);
+				i++;
+				javaSet(data, i, 15 * 8 + 2, where);
+				i++;
+				javaSet(data, i, 15 * 8 + 3, where);
+
+			// otherwise entrance carpets
+			} else if ((mapValue(level, i - tileW) !=
+			                Terrain::CUSTOM_DECO_EMPTY &&
+			            mapValue(level, i - tileW) != Terrain::EMPTY_SP) ||
+			           mapValue(level, i - 2 * tileW) ==
+			               Terrain::CUSTOM_DECO) {
+				javaSet(data, i, 13 * 8 + 0, where);
+			} else if (mapValue(level, i + tileW) !=
+			               Terrain::CUSTOM_DECO_EMPTY &&
+			           mapValue(level, i + tileW) != Terrain::EMPTY_SP) {
+				javaSet(data, i, 15 * 8 + 0, where);
+			} else {
+				javaSet(data, i, 14 * 8 + 0, where);
+			}
+
+		// otherwise no tile here
+		} else {
+			javaSet(data, i, -1, where);
+		}
+	}
+
+	if (v != nullptr) {
+		v->map(data, tileW);
+	}
+	return v;
+}
+
+// Java: @Override public boolean allowWater(int tileX, int tileY) (:619-629)
+// C++ SHADOW: CustomTilemap::allowWater is non-virtual in the port.
+bool CityBossLevel::CustomGroundVisuals::allowWater(int x, int y) {
+	if (CustomTilemap::allowWater(x, y)) {
+		return true;
+	}
+	// allow curtain tails
+	const int i = x + y * tileW;
+	Level& level =
+		levelOrThrow("CityBossLevel$CustomGroundVisuals::allowWater");
+	return i > tileW * 32 &&
+	       (mapValue(level, i) == Terrain::EMPTY ||
+	        mapValue(level, i) == Terrain::EMPTY_DECO) &&
+	       mapValue(level, i - tileW) == Terrain::WALL_DECO;
+}
+
+// Java: @Override public String name(int tileX, int tileY) (:631-651)
+const char* CityBossLevel::CustomGroundVisuals::name(int x, int y) {
+	Level& level = levelOrThrow("CityBossLevel$CustomGroundVisuals::name");
+	const int cell = (tileX + x) + (tileY + y) * tileW;
+
+	// demon halls tiles
+	if (cell < level.width() * 22) {
+		if (mapValue(level, cell) == Terrain::STATUE) {
+			nameText_ = messages::Messages::get(hallsLevelMessageClass(),
+			                                    "statue_name");
+			return nameText_.c_str();
+		}
+
+	// DK arena tiles
+	} else {
+		if (mapValue(level, cell) == Terrain::CUSTOM_DECO) {
+			nameText_ = messages::Messages::get(
+				cityBossLevelMessageClass(), "throne_name");
+			return nameText_.c_str();
+		} else if (mapValue(level, cell) == Terrain::PEDESTAL) {
+			nameText_ = messages::Messages::get(
+				cityBossLevelMessageClass(), "summoning_name");
+			return nameText_.c_str();
+		}
+	}
+
+	return CustomTilemap::name(x, y);
+}
+
+// Java: @Override public String desc(int tileX, int tileY) (:653-677)
+const char* CityBossLevel::CustomGroundVisuals::desc(int x, int y) {
+	Level& level = levelOrThrow("CityBossLevel$CustomGroundVisuals::desc");
+	const int cell = (tileX + x) + (tileY + y) * tileW;
+
+	// demon halls tiles
+	if (cell < level.width() * 22) {
+		if (mapValue(level, cell) == Terrain::EXIT) {
+			descText_ = messages::Messages::get(hallsLevelMessageClass(),
+			                                    "exit_desc");
+			return descText_.c_str();
+		} else if (mapValue(level, cell) == Terrain::STATUE) {
+			descText_ = messages::Messages::get(hallsLevelMessageClass(),
+			                                    "statue_desc");
+			return descText_.c_str();
+		} else if (mapValue(level, cell) == Terrain::EMPTY_DECO) {
+			return "";
+		}
+
+	// DK arena tiles
+	} else {
+		if (mapValue(level, cell) == Terrain::CUSTOM_DECO) {
+			descText_ = messages::Messages::get(
+				cityBossLevelMessageClass(), "throne_desc");
+			return descText_.c_str();
+		} else if (mapValue(level, cell) == Terrain::PEDESTAL) {
+			descText_ = messages::Messages::get(
+				cityBossLevelMessageClass(), "summoning_desc");
+			return descText_.c_str();
+		}
+	}
+
+	return CustomTilemap::desc(x, y);
+}
+
+// ---------------------------------------------------------------------------
+// CustomTerrainVisuals (:680-754)
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:682-686):
+//   texture = Assets.Environment.CITY_BOSS; tileW = 15; tileH = 48;
+CityBossLevel::CustomTerrainVisuals::CustomTerrainVisuals() {
+	// TODO(Assets.Environment.CITY_BOSS): Assets is not ported (see
+	// CustomGroundVisuals).
+	tileW = 15;
+	tileH = 48;
+}
+
+const char* CityBossLevel::CustomTerrainVisuals::javaClassName() const {
+	return kCustomTerrainVisuals;
+}
+
+// Java: @Override public Tilemap create() (:688-748)
+spd::Ref<Tilemap> CityBossLevel::CustomTerrainVisuals::create() {
+	// Java: Tilemap v = super.create();
+	spd::Ref<Tilemap> v = CustomTilemap::create();
+
+	Level& level =
+		levelOrThrow("CityBossLevel$CustomTerrainVisuals::create");
+	std::vector<int> data(
+		static_cast<size_t>(tileW) * static_cast<size_t>(tileH), 0);
+	const char* const where = "CustomTerrainVisuals::create";
+
+	// upper part of the level, skull statues
+	for (int i = tileW; i < tileW * 22; i++) {
+		if (mapValue(level, i) == Terrain::STATUE) {
+			javaSet(data, i, 15 * 8 + 5, where);
+		} else {
+			javaSet(data, i, -1, where);
+		}
+	}
+
+	// lower part: statues and banners
+	for (int i = tileW * 22; i < tileW * tileH; i++) {
+
+		if (mapValue(level, i) == Terrain::STATUE) {
+
+			// throne statues
+			if (i < tileW * 32) {
+				// facing left
+				if (i % tileW > 7) {
+					javaSet(data, i, 10 * 8 + 7, where);
+					i++;
+					javaSet(data, i, 11 * 8 + 7, where);
+				} else {
+					javaSet(data, i, 8 * 8 + 7, where);
+					i++;
+					javaSet(data, i, 9 * 8 + 7, where);
+				}
+			} else {
+
+				// regular statues facing left
+				if (i % tileW > 7) {
+					javaSet(data, i, 15 * 8 + 4, where);
+				} else {
+					javaSet(data, i, -1, where);
+				}
+			}
+
+		// banners along walls
+		} else if (i < tileW * 32 &&
+		           mapValue(level, i) == Terrain::WALL_DECO &&
+		           mapValue(level, i + tileW) != Terrain::WALL) {
+			javaSet(data, i, 6 * 8 + 7, where);
+		} else if (i < tileW * 32 &&
+		           (mapValue(level, i) == Terrain::EMPTY ||
+		            mapValue(level, i) == Terrain::EMPTY_DECO) &&
+		           mapValue(level, i - tileW) == Terrain::WALL_DECO) {
+			javaSet(data, i, 7 * 8 + 7, where);
+
+		// otherwise no tile here
+		} else {
+			javaSet(data, i, -1, where);
+		}
+	}
+
+	if (v != nullptr) {
+		v->map(data, tileW);
+	}
+	return v;
+}
+
+// Java: @Override public Image image(int tileX, int tileY) (:750-753)
+// C++ SHADOW: CustomTilemap::image is non-virtual in the port.
+spd::Ref<spd::game::com::watabou::noosa::Image>
+CityBossLevel::CustomTerrainVisuals::image(int x, int y) {
+	(void)x;
+	(void)y;
+	return nullptr;
+}
+
+// ---------------------------------------------------------------------------
+// CustomWallVisuals (:756-832)
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:757-761):
+//   texture = Assets.Environment.CITY_BOSS; tileW = 15; tileH = 48;
+CityBossLevel::CustomWallVisuals::CustomWallVisuals() {
+	// TODO(Assets.Environment.CITY_BOSS): Assets is not ported (see
+	// CustomGroundVisuals).
+	tileW = 15;
+	tileH = 48;
+}
+
+const char* CityBossLevel::CustomWallVisuals::javaClassName() const {
+	return kCustomWallVisuals;
+}
+
+// Java: @Override public Tilemap create() (:763-831)
+spd::Ref<Tilemap> CityBossLevel::CustomWallVisuals::create() {
+	// Java: Tilemap v = super.create();
+	spd::Ref<Tilemap> v = CustomTilemap::create();
+
+	Level& level = levelOrThrow("CityBossLevel$CustomWallVisuals::create");
+	std::vector<int> data(
+		static_cast<size_t>(tileW) * static_cast<size_t>(tileH), 0);
+	const char* const where = "CustomWallVisuals::create";
+
+	int shadowTop = -1;
+
+	// upper part of the level, mostly demon halls tiles
+	for (int i = tileW; i < tileW * 21; i++) {
+
+		if (mapValue(level, i) == Terrain::EXIT && shadowTop == -1) {
+			shadowTop = i - tileW * 4;
+		}
+
+		// pillars
+		if (mapValue(level, i) == Terrain::CHASM &&
+		    mapValue(level, i + tileW) == Terrain::WALL) {
+			javaSet(data, i, 12 * 8 + 6, where);
+			i++;
+			javaSet(data, i, 12 * 8 + 7, where);
+		} else if (mapValue(level, i) == Terrain::WALL &&
+		           mapValue(level, i - tileW) == Terrain::CHASM) {
+			javaSet(data, i, 13 * 8 + 6, where);
+			i++;
+			javaSet(data, i, 13 * 8 + 7, where);
+
+		// skull tops
+		} else if (mapValue(level, i + tileW) == Terrain::STATUE) {
+			javaSet(data, i, 14 * 8 + 5, where);
+
+		// otherwise no tile here
+		} else {
+			javaSet(data, i, -1, where);
+		}
+	}
+
+	// custom shadow for stairs
+	for (int i = 0; i < 8; i++) {
+		if (i < 4) {
+			javaSet(data, shadowTop, i * 8 + 0, where);
+			for (int k = 1; k <= 6; k++) {
+				javaSet(data, shadowTop + k, i * 8 + 1, where);
+			}
+			javaSet(data, shadowTop + 7, i * 8 + 2, where);
+		} else {
+			const int j = i - 4;
+			javaSet(data, shadowTop, j * 8 + 3, where);
+			for (int k = 1; k <= 6; k++) {
+				javaSet(data, shadowTop + k, j * 8 + 4, where);
+			}
+			javaSet(data, shadowTop + 7, j * 8 + 5, where);
+		}
+
+		shadowTop += tileW;
+	}
+
+	// lower part. Statues and DK's throne
+	for (int i = tileW * 21; i < tileW * tileH; i++) {
+
+		// Statues that need to face left instead of right
+		if (mapValue(level, i) == Terrain::STATUE && i % tileW > 7) {
+			javaSet(data, i - tileW, 14 * 8 + 4, where);
+		} else if (mapValue(level, i) == Terrain::CUSTOM_DECO) {
+			javaSet(data, i - tileW, 13 * 8 + 5, where);
+		}
+
+		// always no tile here (as the above statements are modifying
+		// previous tiles)
+		javaSet(data, i, -1, where);
+	}
+
+	if (v != nullptr) {
+		v->map(data, tileW);
+	}
+	return v;
+}
+
+// Registered by hand, so the generated registry drops its stubs. The literals
 // must be spelled here (not through a constant): tools/gen_class_registry.py
 // recognises registrations by their string literal.
 namespace {
@@ -662,6 +1222,21 @@ namespace {
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel",
 	CityBossLevel);
+
+const bool kRegisteredCustomGroundVisuals = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel$"
+	"CustomGroundVisuals",
+	CityBossLevel::CustomGroundVisuals);
+
+const bool kRegisteredCustomTerrainVisuals = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel$"
+	"CustomTerrainVisuals",
+	CityBossLevel::CustomTerrainVisuals);
+
+const bool kRegisteredCustomWallVisuals = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel$"
+	"CustomWallVisuals",
+	CityBossLevel::CustomWallVisuals);
 
 }  // namespace
 

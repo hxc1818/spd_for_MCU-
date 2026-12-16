@@ -57,10 +57,16 @@
 //   * clearEntities() (:326-357): HeavyBoomerang$CircleBack is unported (no
 //     such buff can exist); a non-empty match refuses. Heap::destroy and
 //     Mob::destroy ARE ported and run.
-//   * the CustomTilemap visual subclasses FadingTraps/ExitVisual/
-//     ExitVisualWalls (:779-988) and addVisuals(): CustomTilemap and the noosa
-//     tilemap/emitter layer are unported; no fake tilemap is invented and the
-//     customTiles lists stay empty.
+//   * the Assets textures of the nested CustomTilemap visuals: FadingTraps
+//     (:779-884), ExitVisual (:886-930) and ExitVisualWalls (:932-988) are
+//     ported and registered, but TERRAIN_FEATURES / PRISON_EXIT have no C++
+//     asset pipeline, so `texture` stays null and CustomTilemap::create()
+//     refuses loudly if it is reached (TODO(Assets) at each site). The
+//     GameScene.add(vis, wall) calls that would mount them are scene-layer
+//     calls (unported); the customTiles/customWalls lists ARE updated exactly
+//     like Java.
+//   * addVisuals() (:401-406): Level has no `visuals` Group in the port and
+//     PrisonLevel::addPrisonVisuals() is unported (PrisonLevel.h).
 //   * the VFX/SFX/scene tails (CellEmitter, Speck, Sample, Music, Camera,
 //     TargetHealthIndicator, GameScene.flash, sprite kill/place) are skipped
 //     at the site; the gameplay halves (Actor add/remove, mobs bookkeeping)
@@ -79,6 +85,7 @@
 
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 #include "compat/Bundle.h"
@@ -86,6 +93,7 @@
 #include "compat/java_list.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Rect.h"
 
@@ -230,6 +238,113 @@ public:
 	// tileDesc(int tile) (:763-776).
 	spd::String tileName(int tile) override;
 	spd::String tileDesc(int tile) override;
+
+	// -------------------------------------------------------------------
+	// Nested CustomTilemap visuals (:779-988).
+	// -------------------------------------------------------------------
+
+	// Java: public static class FadingTraps extends CustomTilemap (:779-884).
+	// Paints the trap markers over Tengu's cell and fades them out.
+	//
+	// OWNERSHIP: Ref-owned like every Bundlable (registry/customTiles). It
+	// derives enable_shared_from_this because Java's anonymous Actor in
+	// setFade() captured the outer instance; selfRef() is the Ref Java's GC
+	// provided (the Buff::selfRef rule).
+	class FadingTraps : public tiles::CustomTilemap,
+	                    public std::enable_shared_from_this<FadingTraps> {
+	public:
+		// Java's instance initializer (:781-783).
+		FadingTraps();
+		~FadingTraps() override = default;
+
+		// Java: public void setCoveringArea(Rect area) (:791-798)
+		void setCoveringArea(
+			const spd::game::com::watabou::utils::Rect& a);
+
+		// Java: @Override public Tilemap create() (:800-824)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+		// Java: @Override public String name(int tileX, int tileY) (:826-833)
+		const char* name(int x, int y) override;
+		// Java: @Override public String desc(int tileX, int tileY) (:835-842)
+		const char* desc(int x, int y) override;
+
+		const char* javaClassName() const override;
+
+		// Java: Rect area; (:785) -- package-private there.
+		spd::game::com::watabou::utils::Rect area;
+
+	private:
+		// Java's outer class may read the nested class's private members.
+		friend class PrisonBossLevel;
+
+		// Java: private float fadeDuration = 1f; (:787)
+		float fadeDuration = 1.0f;
+		// Java: private float initialAlpha = .4f; (:788)
+		float initialAlpha = 0.4f;
+		// Java: private float fadeDelay = 1f; (:789)
+		float fadeDelay = 1.0f;
+
+		// The Ref Java passed as `this` (the Buff::selfRef rule).
+		spd::Ref<FadingTraps> selfRef();
+
+		// Java: private void setFade() (:844-875)
+		void setFade();
+		// Java: private void remove() (:877-882)
+		void remove();
+
+		// titleCase()/Trap.desc() return a Java String; the C++ pointer must
+		// outlive the call.
+		spd::String nameText_;
+		spd::String descText_;
+
+		// Java's anonymous Actor and AlphaTweener in setFade().
+		class FadeActor;
+		class FadeTweener;
+	};
+
+	// Java: public static class ExitVisual extends CustomTilemap (:886-930).
+	class ExitVisual : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:888-893).
+		ExitVisual();
+		~ExitVisual() override = default;
+
+		// Java: final int TEX_WIDTH = 256; (:895). An instance final field
+		// with no per-object state; the port keeps it as a class constant
+		// (the VaultFinalRoom::MarkerTiles rule).
+		static constexpr int TEX_WIDTH = 256;
+
+		// Java: @Override public Tilemap create() (:911-920)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+		// Java: @Override public void restoreFromBundle(Bundle bundle)
+		// (:922-929)
+		void restoreFromBundle(spd::Bundle& bundle) override;
+
+		const char* javaClassName() const override;
+	};
+
+	// Java: public static class ExitVisualWalls extends CustomTilemap
+	// (:932-988).
+	class ExitVisualWalls : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:934-939).
+		ExitVisualWalls();
+		~ExitVisualWalls() override = default;
+
+		// Java: final int TEX_WIDTH = 256; (:941) -- see ExitVisual.
+		static constexpr int TEX_WIDTH = 256;
+
+		// Java: @Override public Tilemap create() (:968-977)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+		// Java: @Override public void restoreFromBundle(Bundle bundle)
+		// (:979-986)
+		void restoreFromBundle(spd::Bundle& bundle) override;
+
+		const char* javaClassName() const override;
+	};
 
 private:
 	// Java: private State state; (:89), renamed state_ (see the header note).

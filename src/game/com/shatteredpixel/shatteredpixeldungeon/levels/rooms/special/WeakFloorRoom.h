@@ -16,10 +16,8 @@
 // the blob seed), WellID.evolve() and WellID.landmark().
 //
 // REPRESENTATION DECISIONS
-//   * HiddenWell overrides CustomTilemap::create(), but the base method is NOT
-//     virtual in this port: it is a C++ SHADOW, exactly like the other
-//     non-virtual base methods the port documents. Calls through a
-//     CustomTilemap& use the base; direct calls on a HiddenWell use this one.
+//   * HiddenWell overrides the virtual CustomTilemap::create(); calls through
+//     either a CustomTilemap& or a HiddenWell dispatch to the override.
 //   * Messages.get(this, ...) needs the runtime class; with -fno-rtti the
 //     object supplies it through messageClass(), the Buff.h/Trap.h idiom.
 //   * WellID.landmark() returns the dotted enum constant name because
@@ -29,9 +27,9 @@
 //   * Assets.Environment.WEAK_FLOOR -- HiddenWell's texture stays null, so
 //     CustomTilemap::create() asserts; the Java map() call is kept after it.
 //   * Notes.Landmark -- landmark() returns its dotted name instead of the enum.
-//   * HiddenWell is a tilemap helper and is NOT registered in the save
-//     registry (this wave's rule); WellID IS registered under its exact
-//     Outer$Nested name.
+//   * HiddenWell and WellID are both registered under their exact Outer$Nested
+//     names: Java's CustomTilemap implements Bundlable, so every concrete
+//     static CustomTilemap subclass is restorable from a save.
 #pragma once
 
 #include "compat/Bundle.h"
@@ -81,9 +79,8 @@ public:
 
 		const char* javaClassName() const override;
 
-		// Java: @Override public Tilemap create() (:87-91). C++ SHADOW: the
-		// base method is not virtual in this port (see the header note).
-		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create();
+		// Java: @Override public Tilemap create() (:87-91)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
 
 		// Java: @Override public String name(int tileX, int tileY) (:93-96)
 		const char* name(int x, int y) override;

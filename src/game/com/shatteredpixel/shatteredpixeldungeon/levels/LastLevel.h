@@ -31,9 +31,10 @@
 // GUARDED / UNPORTED DEPENDENCIES (each named at its site in the .cpp)
 //   * playLevelMusic() (:54-61): Music/Assets are unported.
 //   * tilesTex()/waterTex() (:63-71): Assets is unported -> nullptr.
-//   * CustomTilemap (CustomFloor, CenterPieceVisuals, CenterPieceWalls,
-//     :159-169 and :256-384) and addVisuals(): the noosa tilemap/visual layer
-//     is unported, so no custom tilemap is added.
+//   * addVisuals() (:249-254): the noosa visual layer is unported. The nested
+//     CustomTilemap classes (CustomFloor, CenterPieceVisuals, CenterPieceWalls,
+//     :256-384) ARE ported below and wired into build() like Java; only their
+//     Assets.Environment.HALLS_SP texture is a TODO(Assets).
 //   * Level::drop() is still a loud stub (Item/Heap), so createItems() is loud
 //     even once Amulet resolves.
 //
@@ -45,8 +46,10 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
 
 namespace spd {
 namespace game {
@@ -118,6 +121,63 @@ public:
 	// public String waterTex() (:68-71). GUARDED (Assets unported).
 	const char* tilesTex() const override;
 	const char* waterTex() const override;
+
+	// Java: public static class CustomFloor extends CustomTilemap (:256-325)
+	// -- the candle-lined floor around the Amulet pedestal.
+	class CustomFloor : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:258-260).
+		CustomFloor();
+		~CustomFloor() override = default;
+
+		// Registry identity (the JVM binary name).
+		const char* javaClassName() const override;
+
+		// Java: @Override public Tilemap create() (:272-323)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+	private:
+		// Java: private static final int[] CANDLES (:262-270), 7x7.
+		static const std::vector<int32_t> CANDLES;
+	};
+
+	// Java: public static class CenterPieceVisuals extends CustomTilemap
+	// (:327-355) -- the 16x10 central plinth overlay.
+	class CenterPieceVisuals : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:329-334).
+		CenterPieceVisuals();
+		~CenterPieceVisuals() override = default;
+
+		// Registry identity (the JVM binary name).
+		const char* javaClassName() const override;
+
+		// Java: @Override public Tilemap create() (:349-354)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+	private:
+		// Java: private static final int[] map (:336-347), 16x10.
+		static const std::vector<int32_t> map;
+	};
+
+	// Java: public static class CenterPieceWalls extends CustomTilemap
+	// (:357-384) -- the 16x9 wall overlay above the plinth.
+	class CenterPieceWalls : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:359-364).
+		CenterPieceWalls();
+		~CenterPieceWalls() override = default;
+
+		// Registry identity (the JVM binary name).
+		const char* javaClassName() const override;
+
+		// Java: @Override public Tilemap create() (:378-383)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+	private:
+		// Java: private static final int[] map (:366-376), 16x9.
+		static const std::vector<int32_t> map;
+	};
 };
 
 }  // namespace levels

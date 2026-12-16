@@ -3,6 +3,12 @@
 // See MiningLevel.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/MiningLevel.h"
 
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+#include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -12,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/Tilemap.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -21,6 +28,8 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using spd::game::com::watabou::noosa::Image;
+using spd::game::com::watabou::noosa::Tilemap;
 using spd::game::com::watabou::utils::Random;
 
 namespace {
@@ -69,12 +78,16 @@ void MiningLevel::playLevelMusic() {}
 // Java: @Override protected boolean build() (:128-142). PARTIAL.
 bool MiningLevel::build() {
 	if (CavesLevel::build()) {
-		// UNPORTED: BorderTopDarken / BorderWallsDarken custom tilemaps
-		// (:131-138). They need noosa Tilemap/Image and Level's customTiles/
-		// customWalls groups.
-		spd::javaLog(
-			"MiningLevel::build(): UNPORTED BorderTopDarken/BorderWallsDarken "
-			"visuals (noosa Tilemap/Image)");
+		// Java (:131-137): the two darkening overlays.
+		spd::Ref<tiles::CustomTilemap> vis =
+			spd::makeRef<BorderTopDarken>();
+		vis->setRect(0, 0, width(), 1);
+		customTiles.add(vis);
+
+		vis = spd::makeRef<BorderWallsDarken>();
+		vis->setRect(0, 0, width(), height());
+		customWalls.add(vis);
+
 		return true;
 	}
 	return false;
@@ -219,6 +232,112 @@ spd::Ref<painters::Painter> MiningLevel::painter() {
 int MiningLevel::randomDropCell() {
 	return RegularLevel::randomDropCell(kMineSmallRoom);
 }
+
+// ---------------------------------------------------------------------------
+// BorderTopDarken (:346-365)
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:348-350):
+//   texture = Assets.Environment.CAVES_QUEST;
+MiningLevel::BorderTopDarken::BorderTopDarken() {
+	// TODO(Assets.Environment.CAVES_QUEST): Assets is not ported, so the caves
+	// tile texture cannot be loaded. `texture` keeps its null default and
+	// CustomTilemap::create() refuses loudly if it is reached. tileW/tileH stay
+	// at the base defaults (1, 1) until build()'s setRect(0, 0, width, 1).
+}
+
+const char* MiningLevel::BorderTopDarken::javaClassName() const {
+	return "com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel$"
+	       "BorderTopDarken";
+}
+
+// Java: @Override public Tilemap create() (:352-359)
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+MiningLevel::BorderTopDarken::create() {
+	// Java: Tilemap v = super.create();
+	// TODO(Assets): the base create() asserts on the missing texture; the
+	// call is kept so the refusal names the real site.
+	spd::Ref<Tilemap> v = CustomTilemap::create();
+	if (v == nullptr) {
+		return nullptr;
+	}
+	std::vector<int32_t> data(static_cast<size_t>(tileW) *
+	                          static_cast<size_t>(tileH));
+	// Java: Arrays.fill(data, 1);
+	std::fill(data.begin(), data.end(), 1);
+	v->map(data, tileW);
+	return v;
+}
+
+// Java: @Override public Image image(int tileX, int tileY) (:361-364)
+spd::Ref<spd::game::com::watabou::noosa::Image>
+MiningLevel::BorderTopDarken::image(int x, int y) {
+	(void)x;
+	(void)y;
+	return nullptr;
+}
+
+// ---------------------------------------------------------------------------
+// BorderWallsDarken (:367-394)
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:369-371):
+//   texture = Assets.Environment.CAVES_QUEST;
+MiningLevel::BorderWallsDarken::BorderWallsDarken() {
+	// TODO(Assets.Environment.CAVES_QUEST): see BorderTopDarken. tileW/tileH
+	// are set by build()'s setRect(0, 0, width, height).
+}
+
+const char* MiningLevel::BorderWallsDarken::javaClassName() const {
+	return "com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel$"
+	       "BorderWallsDarken";
+}
+
+// Java: @Override public Tilemap create() (:373-388)
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+MiningLevel::BorderWallsDarken::create() {
+	spd::Ref<Tilemap> v = CustomTilemap::create();
+	if (v == nullptr) {
+		return nullptr;
+	}
+	std::vector<int32_t> data(static_cast<size_t>(tileW) *
+	                          static_cast<size_t>(tileH));
+	for (int i = 0; i < static_cast<int>(data.size()); i++) {
+		if (i % tileW == 0 || i % tileW == tileW - 1) {
+			data[static_cast<size_t>(i)] = 1;
+		} else if (i + 2 * tileW > static_cast<int>(data.size())) {
+			data[static_cast<size_t>(i)] = 2;
+		} else {
+			data[static_cast<size_t>(i)] = -1;
+		}
+	}
+	v->map(data, tileW);
+	return v;
+}
+
+// Java: @Override public Image image(int tileX, int tileY) (:390-393)
+spd::Ref<spd::game::com::watabou::noosa::Image>
+MiningLevel::BorderWallsDarken::image(int x, int y) {
+	(void)x;
+	(void)y;
+	return nullptr;
+}
+
+// The generated registry drops its unportedClass() stubs for these names once
+// these registrations exist (tools/gen_class_registry.py).
+namespace {
+
+const bool kRegisteredBorderTopDarken = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel$"
+	"BorderTopDarken",
+	MiningLevel::BorderTopDarken);
+
+const bool kRegisteredBorderWallsDarken = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel$"
+	"BorderWallsDarken",
+	MiningLevel::BorderWallsDarken);
+
+}  // namespace
 
 }  // namespace levels
 }  // namespace shatteredpixeldungeon

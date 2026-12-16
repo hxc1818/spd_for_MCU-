@@ -30,26 +30,32 @@
 //     non-virtual methods; the base bodies keep their own unported guards.
 //   * activatePylon()/eliminatePylon() (:382-426).
 //   * tileName()/tileDesc() (:428-474) via the CavesLevel/CityLevel bundles.
-//   * restoreFromBundle() (:196-205).
+//   * restoreFromBundle() (:196-205): the ArenaVisuals re-find in customTiles.
 //   * the nested PylonEnergy Blob (:888-987): evolve() (water spread, damage,
 //     hero score), fullyClear(), tileDesc() and use().
+//   * the nested CustomTilemap visuals (:652-886): CityEntrance,
+//     EntranceTerrain, EntranceOverhang and ArenaVisuals -- the exact entryWay
+//     tables, the create() data loops, ArenaVisuals::updateState(), the
+//     name()/desc() examine text and the image() overrides. build() installs
+//     them on customTiles/customTerrain/customWalls exactly like Java, and
+//     unseal()/eliminatePylon() call customArenaVisuals->updateState().
 //
 // GUARDED (unported dependency, named at the site, never a silent state
 // change):
 //   * playLevelMusic() (:80-94): Music/Assets/BossHealthBar are unported.
 //   * tilesTex()/waterTex() (:96-104): Assets is unported -> nullptr, the base
 //     class's safe value (SewerLevel/CavesLevel precedent).
-//   * the CustomTilemap visual subclasses (CityEntrance, EntranceTerrain,
-//     EntranceOverhang, ArenaVisuals, :652-886): CustomTilemap and the noosa
-//     tilemap/emitter layer are unported, so no fake tilemap is invented and
-//     `customArenaVisuals` does not exist. Level's customTiles lists stay
-//     empty; Level::restoreFromBundle refuses a non-empty one.
+//   * the visuals' textures: Assets.Environment.CAVES_BOSS is unported, so
+//     CustomTilemap::texture stays null with a TODO(Assets) at each instance
+//     initializer; CustomTilemap::create() refuses loudly if it is reached.
+//     Nothing in build() calls create(): Java only constructs + setRect()s the
+//     visuals there, and the noosa render layer is what would call it.
 //   * createItems() (:221-235): Bones is unported; the representable body is
 //     exactly Java's generator push/pop around a null Bones.get().
-//   * seal()'s heap relocation and sprite placement, unseal()'s ArenaVisuals
-//     update and music fade, the CellEmitter/Sample VFX-SFX and the
-//     GameScene.add(boss) scene tail (sprite + Actor.addDelayed +
-//     spendToWhole) are unported; each is named where Java touches it.
+//   * seal()'s heap relocation and sprite placement, unseal()'s music fade,
+//     the CellEmitter/Sample VFX-SFX and the GameScene.add(boss) scene tail
+//     (sprite + Actor.addDelayed + spendToWhole) are unported; each is named
+//     where Java touches it.
 //   * PylonEnergy's DIRECTED_SPARKS emitter factory and energySourceSprite
 //     spark attraction: the BlobEmitter/SparkParticle layer is unported.
 //
@@ -78,6 +84,7 @@
 #include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
 #include "game/com/watabou/utils/Rect.h"
 
 namespace spd {
@@ -146,8 +153,7 @@ public:
 	spd::String tileDesc(int tile) override;
 
 	// Java: @Override public void restoreFromBundle(Bundle bundle) (:196-205).
-	// The Java body re-finds ArenaVisuals in customTiles; with the visual
-	// layer unported there is nothing to re-find.
+	// The Java body re-finds ArenaVisuals in customTiles.
 	void restoreFromBundle(spd::Bundle& bundle) override;
 
 	// Java: @Override public Actor addRespawner() (:216-219) -- returns null.
@@ -160,6 +166,99 @@ public:
 	// Java: @Override public boolean setCellToWater(boolean includeTraps,
 	// int cell) (:256-265). C++ SHADOW of Level's non-virtual method.
 	bool setCellToWater(bool includeTraps, int cell);
+
+	// ------------------------------------------------------------------
+	// Java's nested CustomTilemap visuals (:652-886).
+	//
+	// Java's create() builds a noosa Tilemap; the port keeps the same data
+	// loops, but Assets.Environment.CAVES_BOSS is unported so `texture`
+	// stays null (TODO(Assets)) and CustomTilemap::create() refuses loudly
+	// if it is reached. image() is a C++ SHADOW: CustomTilemap::image is
+	// non-virtual in the port, so only direct calls on the nested type see
+	// it. name()/desc() ARE virtual and are overridden.
+	// ------------------------------------------------------------------
+
+	// Java: public static class CityEntrance extends CustomTilemap (:652-708).
+	class CityEntrance : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:654-656).
+		CityEntrance();
+		~CityEntrance() override = default;
+
+		const char* javaClassName() const override;
+
+		// Java: @Override public Tilemap create() (:672-706).
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+	private:
+		// Java: private static short[] entryWay (:658-670).
+		static const std::array<int16_t, 55> entryWay;
+	};
+
+	// Java: public static class EntranceTerrain extends CustomTilemap
+	// (:710-747).
+	class EntranceTerrain : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:712-714).
+		EntranceTerrain();
+		~EntranceTerrain() override = default;
+
+		const char* javaClassName() const override;
+
+		// Java: @Override public Tilemap create() (:730-741).
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+		// Java: @Override public Image image(int tileX, int tileY) (:743-746).
+		// C++ SHADOW of CustomTilemap's non-virtual image().
+		spd::Ref<spd::game::com::watabou::noosa::Image> image(int x, int y);
+
+	private:
+		// Java: private static short[] entryWay (:716-728).
+		static const std::array<int16_t, 55> entryWay;
+	};
+
+	// Java: public static class EntranceOverhang extends CustomTilemap
+	// (:749-791).
+	class EntranceOverhang : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:751-753).
+		EntranceOverhang();
+		~EntranceOverhang() override = default;
+
+		const char* javaClassName() const override;
+
+		// Java: @Override public Tilemap create() (:769-789).
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+	private:
+		// Java: private static short[] entryWay (:755-767).
+		static const std::array<int16_t, 55> entryWay;
+	};
+
+	// Java: public static class ArenaVisuals extends CustomTilemap (:793-886).
+	class ArenaVisuals : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:795-797).
+		ArenaVisuals();
+		~ArenaVisuals() override = default;
+
+		const char* javaClassName() const override;
+
+		// Java: @Override public Tilemap create() (:799-805).
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+		// Java: public void updateState() (:807-845).
+		void updateState();
+
+		// Java: @Override public String name(int tileX, int tileY) (:847-857)
+		// / desc (:859-872).
+		const char* name(int x, int y) override;
+		const char* desc(int x, int y) override;
+
+		// Java: @Override public Image image(int tileX, int tileY) (:874-885).
+		// C++ SHADOW of CustomTilemap's non-virtual image().
+		spd::Ref<spd::game::com::watabou::noosa::Image> image(int x, int y);
+	};
 
 	// Java: public static class PylonEnergy extends Blob (:888-987).
 	class PylonEnergy;
@@ -174,6 +273,9 @@ protected:
 	bool build() override;
 
 private:
+	// Java: private ArenaVisuals customArenaVisuals; (:114).
+	spd::Ref<ArenaVisuals> customArenaVisuals;
+
 	// Java: private void buildEntrance() (:543-567) / buildCorners()
 	// (:628-646).
 	void buildEntrance();

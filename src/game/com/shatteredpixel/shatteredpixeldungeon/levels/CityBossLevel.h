@@ -29,8 +29,14 @@
 //   * occupyCell()'s seal trigger (:315-323), seal() (:325-365) and unseal()
 //     (:367-393) to the extent the ported world allows;
 //   * tileName()/tileDesc() (:402-439) via the CityLevel message bundle;
+//   * the three nested CustomTilemap visuals (:455-832): CustomGroundVisuals
+//     (create()'s ground/stairs/carpet data, allowWater(), name()/desc()),
+//     CustomTerrainVisuals (create(), image() = null) and CustomWallVisuals
+//     (create()); build() registers them on customTiles/customTerrain/
+//     customWalls exactly like Java (:217-227). Their CITY_BOSS texture is
+//     the unported asset, so create() refuses loudly until Assets exists;
 //   * storeInBundle()/restoreFromBundle() (:118-131) with Java's "imp_shop"
-//     key, and the class registration.
+//     key, and the class registration (plus the nested classes').
 //
 // C++ SHADOWS, NOT OVERRIDES (frozen bases declare the member non-virtual):
 //   * seal()/unseal(): Level.h declares both non-virtual (and its seal/unseal
@@ -62,13 +68,18 @@
 //     Music calls, and unseal()'s Music fade: Heap item placement and the
 //     noosa scene/audio layers are unported. A non-empty heap at the door
 //     refuses loudly instead of dropping items.
-//   * addVisuals()/addWallVisuals() (:441-453) and the nested CustomTilemap
-//     classes (:455-832, CustomGroundVisuals/CustomTerrainVisuals/
-//     CustomWallVisuals): CustomTilemap is unported and Level has no
-//     `visuals` Group yet, so there is nothing to add here.
+//   * addVisuals()/addWallVisuals() (:441-453): Level has no `visuals`/
+//     `wallVisuals` Group yet, so there is nothing to add there. The nested
+//     CustomTilemap visuals (:455-832) ARE ported (CustomGroundVisuals/
+//     CustomTerrainVisuals/CustomWallVisuals) and build() registers them in
+//     customTiles/customTerrain/customWalls exactly like Java (:217-227).
+//     Assets.Environment.CITY_BOSS is unported, so their texture stays null
+//     and CustomTilemap::create() refuses loudly if it is ever asked to draw.
 #pragma once
 
+#include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
 
 namespace spd {
 namespace game {
@@ -175,6 +186,76 @@ public:
 	// public String tileDesc(int tile) (:417-439)
 	spd::String tileName(int tile) override;
 	spd::String tileDesc(int tile) override;
+
+	// ---------------------------------------------------- custom tilemaps
+	// The three nested CustomTilemap visuals (:455-832). Their texture is
+	// Assets.Environment.CITY_BOSS, which is unported (TODO at each
+	// constructor), so create() refuses loudly until Assets exists.
+
+	// Java: public static class CustomGroundVisuals extends CustomTilemap
+	// (:455-678)
+	class CustomGroundVisuals : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:457-461).
+		CustomGroundVisuals();
+		~CustomGroundVisuals() override = default;
+
+		const char* javaClassName() const override;
+
+		// Java: @Override public Tilemap create() (:465-617)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+		// Java: @Override public boolean allowWater(int tileX, int tileY)
+		// (:619-629). C++ SHADOW: CustomTilemap::allowWater is non-virtual.
+		bool allowWater(int x, int y);
+
+		// Java: @Override public String name/desc(int tileX, int tileY)
+		// (:631-677)
+		const char* name(int x, int y) override;
+		const char* desc(int x, int y) override;
+
+	private:
+		// Java: private static final int STAIR_ROWS = 7; (:463)
+		static constexpr int STAIR_ROWS = 7;
+
+		// Messages.get(...) returns a String; name()/desc() return Java's
+		// null or a stable pointer, so the text is cached here (Carpet's
+		// convention).
+		spd::String nameText_;
+		spd::String descText_;
+	};
+
+	// Java: public static class CustomTerrainVisuals extends CustomTilemap
+	// (:680-754)
+	class CustomTerrainVisuals : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:682-686).
+		CustomTerrainVisuals();
+		~CustomTerrainVisuals() override = default;
+
+		const char* javaClassName() const override;
+
+		// Java: @Override public Tilemap create() (:688-748)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+		// Java: @Override public Image image(int tileX, int tileY) (:750-753)
+		// C++ SHADOW: CustomTilemap::image is non-virtual.
+		spd::Ref<spd::game::com::watabou::noosa::Image> image(int x, int y);
+	};
+
+	// Java: public static class CustomWallVisuals extends CustomTilemap
+	// (:756-832)
+	class CustomWallVisuals : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:757-761).
+		CustomWallVisuals();
+		~CustomWallVisuals() override = default;
+
+		const char* javaClassName() const override;
+
+		// Java: @Override public Tilemap create() (:763-831)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+	};
 
 	// Java: private ImpShopRoom impShop; (:88). ImpShopRoom is unported; this
 	// is the ported ShopRoom base as a geometry stand-in (its rect, center()
