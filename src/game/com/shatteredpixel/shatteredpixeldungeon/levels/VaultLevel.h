@@ -56,6 +56,7 @@
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CityLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 
 namespace spd {
 namespace game {
@@ -121,6 +122,31 @@ public:
 	spd::Ref<items::Item> findT2SolveItem();
 	// Java: public Item findT3SolveItem() (:498-508)
 	spd::Ref<items::Item> findT3SolveItem();
+
+	// Java: public static class VaultFlameTrap extends Trap (:679-708).
+	// Decorative, always-inactive trap; setupTrap() seeds the
+	// VaultFlameTraps blob and places the revealed trap.
+	class VaultFlameTrap : public traps::Trap {
+	public:
+		// Java's instance initializer (:681-687).
+		VaultFlameTrap();
+		~VaultFlameTrap() override = default;
+
+		// Java: @Override public void activate() (:690-692): does nothing.
+		void activate() override;
+
+		// Java: @Override public String desc() (:695-697).
+		spd::String desc() override;
+
+		// Java: public static void setupTrap(Level level, int cell,
+		//         int initialCD, int afterTriggerCD, int triggers) (:699-706).
+		static void setupTrap(Level& level, int cell, int initialCD,
+		                      int afterTriggerCD, int triggers);
+
+		const char* javaClassName() const override;
+		bool isInstanceOf(const char* javaClassName) const override;
+		const messages::MessageClass* messageClass() const override;
+	};
 
 protected:
 	// Java: @Override protected ArrayList<Room> initRooms() (:148-171)

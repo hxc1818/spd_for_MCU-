@@ -29,6 +29,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/DimensionalSundial.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Chasm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Door.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -1299,6 +1300,22 @@ void Level::uproot(int pos) {
 	// Java: GameScene.updateMap(pos) -- rendering only, no headless state.
 }
 
+// Java: public Trap setTrap(Trap trap, int pos) (:1100-1109)
+spd::Ref<traps::Trap> Level::setTrap(spd::Ref<traps::Trap> trap, int pos) {
+	if (!trap) {
+		// Java: trap.set(pos) on null -> NullPointerException.
+		spd::throwJavaException("NullPointerException",
+		                        "Level::setTrap(null, %d)", pos);
+	}
+	if (traps.containsKey(pos)) {
+		traps.remove(pos);
+	}
+	trap->set(pos);
+	traps.put(pos, trap);
+	// Java: GameScene.updateMap(pos) -- rendering only.
+	return trap;
+}
+
 // Java: public void disarmTrap(int pos) (:1111-1114)
 void Level::disarmTrap(int pos) {
 	set(pos, Terrain::INACTIVE_TRAP);
@@ -1314,7 +1331,10 @@ void Level::discover(int cell) {
 	set(cell, Terrain::discover(map[static_cast<size_t>(cell)]));
 	if (traps.containsKey(cell)) {
 		// Java: Trap trap = traps.get(cell); if (trap != null) trap.reveal();
-		unportedMethod("Level::discover", "Trap::reveal()");
+		const spd::Ref<traps::Trap> trap = traps.get(cell);
+		if (trap != nullptr) {
+			trap->reveal();
+		}
 	}
 	// Java: GameScene.updateMap(cell) -- rendering only.
 }

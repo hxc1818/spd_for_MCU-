@@ -73,8 +73,8 @@
 //     the same reason (Level::drop is still a loud stub).
 //   * visuals (Group visuals/wallVisuals, addVisuals/addWallVisuals
 //     :690-717) -- effects are unported and return no game state.
-//   * plant()/setTrap() (:1057-1109) -- Plant.Seed and Trap's members are
-//     unported; uproot()/disarmTrap()/discover() ARE ported (the visual
+//   * plant() (:1057-1093) -- needs the game scene's plant hooks; setTrap()
+//     (:1100-1109), uproot()/disarmTrap()/discover() ARE ported (the visual
 //     GameScene.updateMap calls are omitted with a comment).
 //   * occupyCell()/pressCell() (:1169-1315) -- the SacrificialFire block,
 //     Burning/Ooze on water, the Hero talent branch, traps and plants. The
@@ -421,6 +421,9 @@ public:
 
 	// Java: public void uproot(int pos) (:1095-1098)
 	void uproot(int pos);
+
+	// Java: public Trap setTrap(Trap trap, int pos) (:1100-1109)
+	spd::Ref<traps::Trap> setTrap(spd::Ref<traps::Trap> trap, int pos);
 
 	// Java: public void disarmTrap(int pos) (:1111-1114)
 	void disarmTrap(int pos);
