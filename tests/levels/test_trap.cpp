@@ -10,6 +10,8 @@
 //     and that neither disturbs the Level::traps entry;
 //   * trigger() -> activate(), the disarm-before-activate order, the
 //     disarmedByActivation=false path, and that an inactive trap is inert;
+//   * Level::discover() reveals the trap stored in Level::traps, and
+//     Level::setTrap() stores/replaces one at its cell;
 //   * disarm(): active=false and the map cell becomes Terrain.INACTIVE_TRAP
 //     (Java keeps the SparseArray entry);
 //   * Bundle round-trip of exactly pos/visible/active, plus the
@@ -207,8 +209,9 @@ void testTrigger() {
 
 	const spd::Ref<TestTrap> trap = spd::makeRef<TestTrap>();
 	trap->set(7);
-	// Deliberately NOT in level->traps: Level::discover's trap branch is still
-	// a loud stub (see the file comment).
+	// Deliberately NOT in level->traps: this case drives trigger() itself,
+	// while Level::discover (covered separately) is what reveals a mapped
+	// trap.
 
 	trap->trigger();
 	check(trap->activations == 1, "trigger calls activate");
@@ -227,6 +230,40 @@ void testTrigger() {
 	      "trigger activates a non-disarming trap");
 	check(persistent->active,
 	      "disarmedByActivation=false keeps the trap active");
+}
+
+void testDiscoverRevealsTrap() {
+	WorldScope world;
+	const spd::Ref<TestLevel> level = installLevel();
+
+	level->map[7] = levels::Terrain::SECRET_TRAP;
+	const spd::Ref<TestTrap> trap = spd::makeRef<TestTrap>();
+	trap->set(7);
+	level->traps.put(7, trap);
+	check(!trap->visible, "discover: the trap starts hidden");
+
+	level->discover(7);
+	check(level->map[7] == levels::Terrain::TRAP,
+	      "discover: SECRET_TRAP becomes TRAP");
+	check(trap->visible,
+	      "discover: the trap in Level::traps is revealed (Trap::reveal)");
+}
+
+void testLevelSetTrap() {
+	WorldScope world;
+	const spd::Ref<TestLevel> level = installLevel();
+
+	const spd::Ref<TestTrap> first = spd::makeRef<TestTrap>();
+	const spd::Ref<traps::Trap> returned = level->setTrap(first, 7);
+	check(returned == first, "setTrap returns the trap");
+	check(level->traps.get(7) == first, "setTrap stores the trap at its cell");
+	check(first->pos == 7, "setTrap sets the trap's pos");
+
+	// Java removes any existing trap at the cell before putting the new one.
+	const spd::Ref<TestTrap> second = spd::makeRef<TestTrap>();
+	level->setTrap(second, 7);
+	check(level->traps.get(7) == second,
+	      "setTrap replaces the trap already at the cell");
 }
 
 void testDisarm() {
@@ -347,6 +384,8 @@ int main() {
 	testSet();
 	testRevealHide();
 	testTrigger();
+	testDiscoverRevealsTrap();
+	testLevelSetTrap();
 	testDisarm();
 	testBundle();
 	testClassIdentity();
