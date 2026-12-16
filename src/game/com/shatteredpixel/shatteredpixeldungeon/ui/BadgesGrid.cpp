@@ -6,8 +6,10 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BadgeBanner.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Button.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBadge.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
@@ -86,8 +88,10 @@ protected:
 
 	// Java: @Override protected void onClick()
 	void onClick() override {
-		// TODO(windows): Game.scene().addToFront( new WndBadge( badge,
-		// unlocked ) ). WndBadge is not ported.
+		// Java: Game.scene().addToFront( new WndBadge( badge, unlocked ) ).
+		// WndBadge is ported; GameScene::show is the port's addToFront path.
+		scenes::GameScene::show(
+		    spd::makeRef<windows::WndBadge>(badge, unlocked));
 	}
 
 private:

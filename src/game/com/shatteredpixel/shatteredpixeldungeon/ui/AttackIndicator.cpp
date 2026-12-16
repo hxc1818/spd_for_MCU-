@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -198,8 +199,8 @@ void AttackIndicator::target(actors::Char* target) {
 	instance->lastTarget = static_cast<actors::mobs::Mob*>(target);
 	instance->updateImage();
 
-	// TODO: QuickSlotButton.target(target) -- QuickSlotButton is not ported
-	// yet.
+	// Java: QuickSlotButton.target(target).
+	QuickSlotButton::target(target);
 }
 
 // Java: public static void updateState() (:215-217)

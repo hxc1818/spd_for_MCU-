@@ -20,6 +20,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/KeyDisplay.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndChallenges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndGame.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndJournal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndStory.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
 #include "game/com/watabou/input/GameAction.h"
@@ -38,6 +41,26 @@ namespace shatteredpixeldungeon {
 namespace ui {
 
 namespace {
+
+// No RTTI: Messages.get only needs a Java Class's binary name and superclass.
+// These mirror the classes named by this file's hover-text lookups (each
+// window extends ui.Window, so that is the only superclass link needed).
+const messages::MessageClass kWindowClass{
+    "com.shatteredpixel.shatteredpixeldungeon.ui.Window", nullptr};
+const messages::MessageClass kWndKeyBindingsClass{
+    "com.shatteredpixel.shatteredpixeldungeon.windows.WndKeyBindings",
+    &kWindowClass};
+const messages::MessageClass kWndChallengesClass{
+    "com.shatteredpixel.shatteredpixeldungeon.windows.WndChallenges",
+    &kWindowClass};
+
+// Java: Messages.titleCase(Messages.get(<class>, key)).
+std::string titleCaseMessage(const messages::MessageClass* messageClass,
+                             const char* key) {
+	return messages::Messages::titleCase(
+	           messages::Messages::get(messageClass, key))
+	    .str();
+}
 
 // ASSET SEAM: Assets.Interfaces.MENU (interfaces/menu_pane.png) is 32x32.
 const spd::Ref<watabou::noosa::Texture>& menuAtlas() {
@@ -69,8 +92,8 @@ protected:
 		    Dungeon::level != nullptr ? Dungeon::level->feeling
 		                              : levels::Level::Feeling::NONE;
 		if (feeling == levels::Level::Feeling::NONE) {
-			// TODO(WndJournal): Java opens `new WndJournal()`. The window is
-			// not ported yet.
+			scenes::GameScene::show(
+			    spd::makeRef<windows::WndJournal>());
 		} else {
 			auto wnd = spd::makeRef<windows::WndTitledMessage>(
 			    ui::getLarge(feeling),
@@ -99,16 +122,14 @@ protected:
 class ChallengeButton : public Button {
 protected:
 	void onClick() override {
-		// TODO(WndChallenges): Java opens
-		// `new WndChallenges(Dungeon.challenges, false)`. The window is not
-		// ported yet.
+		scenes::GameScene::show(spd::makeRef<windows::WndChallenges>(
+		    Dungeon::challenges, false));
 	}
 
 	// Java: @Override protected String hoverText() (:136-139).
+	// Button has no hover hook in the C++ port yet, so this is a plain method.
 	std::string hoverText() {
-		// TODO(WndChallenges message class): Java returns
-		// Messages.get(WndChallenges.class, "title").
-		return std::string();
+		return titleCaseMessage(&kWndChallengesClass, "title");
 	}
 };
 
@@ -121,7 +142,9 @@ public:
 		windows::WndStory::hide();
 		if (SPDSettings::intro()) {
 			// TODO(GameScene::endIntro): Java calls GameScene.endIntro().
-			// GameScene has no such method in this build.
+			// GameScene is ported, but its header has no endIntro() (the intro
+			// flag is only read by Hero/InterlevelScene/WelcomeScene), so
+			// there is nothing to call.
 		}
 	}
 };
@@ -219,8 +242,9 @@ protected:
 	// Java: @Override protected void onPointerDown() (:311-315)
 	void onPointerDown() override {
 		bg->brightness(1.5f);
-		// M1 seam: Java plays Assets.Sounds.CLICK; the sound asset pipeline is
-		// not ported, so 0 is the placeholder sample id.
+		// M1 seam: Java plays Assets.Sounds.CLICK. Assets only carries the
+		// path ("sounds/click.mp3"); there is no sound bank or loader in the
+		// port, so 0 is the placeholder sample id.
 		watabou::noosa::Sample::instance().play(0);
 	}
 
@@ -242,16 +266,18 @@ protected:
 		if (flashingPage.has_value()) {
 			if (flashingDoc.has_value() &&
 			    *flashingDoc == journal::Document::ALCHEMY_GUIDE) {
-				// TODO(WndJournal): WndJournal.last_index = 2;
-				// GameScene.show(new WndJournal());
+				windows::WndJournal::last_index = 2;
+				scenes::GameScene::show(
+				    spd::makeRef<windows::WndJournal>());
 			} else if (flashingDoc.has_value() &&
 			           journal::Document::pageNames(*flashingDoc)
 			               .contains(spd::String(*flashingPage))) {
 				if (flashingDoc == journal::Document::ADVENTURERS_GUIDE) {
-					// TODO(WndJournal): WndJournal.last_index = 1;
+					windows::WndJournal::last_index = 1;
 				} else if (journal::Document::isLoreDoc(*flashingDoc)) {
-					// TODO(WndJournal): WndJournal.last_index = 3 and
-					// WndJournal.CatalogTab.currentItemIdx = 3;
+					windows::WndJournal::last_index = 3;
+					// Java also sets WndJournal.CatalogTab.currentItemIdx = 3;
+					// CatalogTab is a private nested class in WndJournal.h.
 				}
 				auto wnd = spd::makeRef<IntroWndStory>(
 				    spd::Ref<watabou::noosa::Image>(),
@@ -265,19 +291,19 @@ protected:
 				journal::Document::readPage(*flashingDoc,
 				                            spd::String(*flashingPage));
 			} else {
-				// TODO(WndJournal): GameScene.show(new WndJournal());
+				scenes::GameScene::show(
+				    spd::makeRef<windows::WndJournal>());
 			}
 			flashingPage.reset();
 		} else {
-			// TODO(WndJournal): GameScene.show(new WndJournal());
+			scenes::GameScene::show(spd::makeRef<windows::WndJournal>());
 		}
 	}
 
 	// Java: @Override protected String hoverText() (:362-365)
+	// Button has no hover hook in the C++ port yet, so this is a plain method.
 	std::string hoverText() {
-		// TODO(WndKeyBindings message class): Java returns
-		// Messages.titleCase(Messages.get(WndKeyBindings.class, "journal")).
-		return std::string();
+		return titleCaseMessage(&kWndKeyBindingsClass, "journal");
 	}
 
 private:
@@ -326,7 +352,8 @@ protected:
 	// Java: @Override protected void onPointerDown() (:395-399)
 	void onPointerDown() override {
 		image->brightness(1.5f);
-		// M1 seam: Assets.Sounds.CLICK is placeholder sample id 0.
+		// M1 seam: Assets.Sounds.CLICK is only a path constant here, so 0 is
+		// the placeholder sample id (no sound bank in the port).
 		watabou::noosa::Sample::instance().play(0);
 	}
 
@@ -335,7 +362,7 @@ protected:
 
 	// Java: @Override protected void onClick() (:406-409)
 	void onClick() override {
-		// TODO(WndGame): Java opens `new WndGame()`. The window is not ported.
+		scenes::GameScene::show(spd::makeRef<windows::WndGame>());
 	}
 
 	// Java: @Override public GameAction keyAction() (:411-414)
@@ -344,10 +371,9 @@ protected:
 	}
 
 	// Java: @Override protected String hoverText() (:416-419)
+	// Button has no hover hook in the C++ port yet, so this is a plain method.
 	std::string hoverText() {
-		// TODO(WndKeyBindings message class): Java returns
-		// Messages.titleCase(Messages.get(WndKeyBindings.class, "menu")).
-		return std::string();
+		return titleCaseMessage(&kWndKeyBindingsClass, "menu");
 	}
 
 private:
@@ -373,7 +399,9 @@ void MenuPane::createChildren() {
 	add(versionOverflowBG);
 
 	// Java: new BitmapText( "v" + Game.version, PixelScene.pixelFont ).
-	// Game.version has no C++ counterpart in the shell yet.
+	// Game.version (the display string) has no C++ counterpart: Dungeon.version
+	// and SPDSettings.version are save-format integers, and main_pc.cpp keeps
+	// its own "4.0.3" banner. The label stays "v".
 	version = spd::makeRef<watabou::noosa::BitmapText>("v");
 	version->hardlight(0xCACFC2);
 	add(version);
@@ -417,9 +445,9 @@ void MenuPane::createChildren() {
 	btnMenu->init();
 	add(btnMenu);
 
-	// TODO(Toolbar::PickedUpItem): Java adds `pickedUp = new
-	// Toolbar.PickedUpItem()`. The nested class is incomplete in Toolbar.h, so
-	// it cannot be constructed yet.
+	// Java: pickedUp = new Toolbar.PickedUpItem(); add(pickedUp);
+	pickedUp = spd::makeRef<Toolbar::PickedUpItem>();
+	add(pickedUp);
 
 	danger = DangerIndicator::create();
 	add(danger);
@@ -507,10 +535,10 @@ void MenuPane::layout() {
 
 // Java: public void pickup(Item item, int cell) (:214-219)
 void MenuPane::pickup(spd::Ref<items::Item> item, int cell) {
-	// TODO(Toolbar::PickedUpItem): Java resets the picked-up animation at the
-	// journal button's centre. Toolbar (and its PickedUpItem) is not ported.
-	(void)item;
-	(void)cell;
+	if (pickedUp != nullptr && btnJournal != nullptr) {
+		pickedUp->reset(item.get(), cell, btnJournal->centerX(),
+		                btnJournal->centerY() - btnJournal->height() / 2);
+	}
 }
 
 // Java: public void flashForPage( Document doc, String page ) (:221-224)

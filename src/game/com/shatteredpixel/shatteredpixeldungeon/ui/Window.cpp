@@ -122,8 +122,8 @@ Window::Window(int w, int h, spd::Ref<watabou::noosa::NinePatch> customChrome)
 	add(blocker);
 
 	// Java: shadow = new ShadowBox(); shadow.am = 0.5f; ... add( shadow ).
-	// M1 seam: ShadowBox is not ported, a translucent ColorBlock covers the
-	// same box (positioned in resize()).
+	// ShadowBox exists, but it needs the shadow texture asset; a translucent
+	// ColorBlock covers the same box (positioned in resize()) until then.
 	shadow = spd::makeRef<watabou::noosa::ColorBlock>(
 	    1.0f, 1.0f, static_cast<int>(0xFF000000u));
 	shadow->alpha(0.5f);

@@ -9,10 +9,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIcon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoBuff.h"
 #include "game/com/watabou/noosa/Audio.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Image.h"
@@ -145,7 +147,8 @@ protected:
 
 	// Java: @Override protected void onClick() (:384-388)
 	void onClick() override {
-		// M1 seam: Java opens WndInfoBuff, which is not ported yet.
+		// Java: Game.scene().addToFront( new WndInfoBuff( buff ) ).
+		scenes::GameScene::show(spd::makeRef<windows::WndInfoBuff>(*buff_));
 	}
 
 	// Java: @Override protected void onPointerDown() (:389-393)

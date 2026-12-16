@@ -10,7 +10,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/BloodParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoMob.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Texture.h"
 
@@ -53,14 +55,20 @@ protected:
 	// Java: @Override protected void onClick() (:103-108)
 	void onClick() override {
 		Button::onClick();
-		// TODO: if (boss != null) GameScene.show(new WndInfoMob(boss)); --
-		// WndInfoMob and GameScene.show(Window) are not available here.
+		// Java: if (boss != null) GameScene.show(new WndInfoMob(boss)).
+		if (BossHealthBar::boss != nullptr) {
+			scenes::GameScene::show(
+			    spd::makeRef<windows::WndInfoMob>(*BossHealthBar::boss));
+		}
 	}
 
 	// Java: @Override protected String hoverText() (:110-116). Port-only:
 	// Button has no hover hook in this build.
 	std::string hoverText() {
-		// TODO: Mob.name() is not declared in the port.
+		// Java: if (boss != null) return boss.name(); else super.hoverText().
+		if (BossHealthBar::boss != nullptr) {
+			return BossHealthBar::boss->name().str();
+		}
 		return std::string();
 	}
 

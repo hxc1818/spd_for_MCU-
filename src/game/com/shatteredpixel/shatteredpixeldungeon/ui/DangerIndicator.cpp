@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 
 namespace spd {
 namespace game {
@@ -103,8 +104,8 @@ void DangerIndicator::onClick() {
 		spd::Ref<actors::mobs::Mob> target =
 		    Dungeon::hero->visibleEnemy(++enemyIndex);
 
-		// TODO: QuickSlotButton.target(target) -- QuickSlotButton is not
-		// ported yet.
+		// Java: QuickSlotButton.target(target);
+		QuickSlotButton::target(target.get());
 		if (target && Dungeon::hero->canAttack(target.get())) {
 			AttackIndicator::target(target.get());
 		}

@@ -16,9 +16,9 @@
 //   * updateImage() needs com.watabou.utils.Reflection.newInstance(spriteClass)
 //     and the concrete mob sprite classes; neither is ported. The preview
 //     sprite therefore stays null (documented TODO at the call site).
-//   * QuickSlotButton is not ported yet (a sibling worker owns it), so
-//     target() cannot forward there; Hero.handle(int) is not ported either, so
-//     onClick() cannot confirm the attack.
+//   * QuickSlotButton is ported (ui/QuickSlotButton.h), so target() forwards
+//     to QuickSlotButton::target(target) like Java. Hero.handle(int) is not
+//     ported, so onClick() cannot confirm the attack.
 //   * hoverText() needs WndKeyBindings, which is not ported; it is kept as a
 //     port-only method with a TODO.
 #pragma once

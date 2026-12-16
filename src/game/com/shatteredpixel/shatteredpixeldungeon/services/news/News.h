@@ -13,8 +13,11 @@
 //   * The Gdx.app Android-version check that can disable HTTPS is gone: this
 //     seam has no platform-version query, so checkForNews always asks for
 //     HTTPS.
-//   * parseArticleIcon(NewsArticle) needs Icons/ItemSprite/Image (ui), which is
-//     blocked on Wave 36 merge (Icons/ui). It is not ported.
+//   * parseArticleIcon(NewsArticle) is ported now that Icons/ItemSprite/Image
+//     exist: "ICON: <name>" is resolved through a name table (no RTTI for
+//     Icons.valueOf), "ITEM: <int>" builds an ItemSprite, and the filename-based
+//     format falls back to the news icon because the port has no asset
+//     file-name lookup.
 //   * parseArticleDate formats in UTC rather than Java's default time zone, so
 //     the string is deterministic across hosts.
 #pragma once
@@ -24,10 +27,22 @@
 #include <string>
 #include <vector>
 
+#include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/services/news/NewsArticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/services/news/NewsService.h"
 
 namespace spd {
+
+namespace game {
+namespace com {
+namespace watabou {
+namespace noosa {
+class Image;
+}  // namespace noosa
+}  // namespace watabou
+}  // namespace com
+}  // namespace game
+
 namespace game {
 namespace com {
 namespace shatteredpixel {
@@ -62,7 +77,10 @@ public:
 
 	static std::string parseArticleDate(const NewsArticle& article);
 
-	// parseArticleIcon(NewsArticle) is blocked on Wave 36 merge (Icons/ui).
+	// Java: public static Image parseArticleIcon( NewsArticle article )
+	// (:99-121).
+	static spd::Ref<watabou::noosa::Image> parseArticleIcon(
+	    const NewsArticle& article);
 
 private:
 	// Java's anonymous NewsResultCallback in checkForNews().

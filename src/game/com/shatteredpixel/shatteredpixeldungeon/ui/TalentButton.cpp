@@ -3,10 +3,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TalentButton.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoTalent.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/PointerArea.h"
 #include "game/com/watabou/noosa/Texture.h"
@@ -115,33 +118,55 @@ void TalentButton::layout() {
 	}
 }
 
+// Java's anonymous WndInfoTalent.TalentButtonCallback for the UPGRADE branch.
+// The prompt text is the one string the baked message data does not carry
+// (TalentButton has no entries), so it is the Java key's English default.
+class TalentUpgradeCallback
+    : public windows::WndInfoTalent::TalentButtonCallback {
+public:
+	explicit TalentUpgradeCallback(TalentButton* owner) : owner_(owner) {}
+
+	std::string prompt() override { return "Upgrade"; }
+
+	void call() override {
+		if (owner_ != nullptr) owner_->upgradeTalent();
+		Statistics::qualifiedForRandomVictoryBadge = false;
+	}
+
+private:
+	TalentButton* owner_;
+};
+
 // Java: @Override protected void onClick()
 void TalentButton::onClick() {
 	Button::onClick();
 
 	actors::hero::Hero* hero = Dungeon::hero.get();
 
-	// Every Java branch is kept, but its window cannot be constructed:
-	// WndInfoTalent (and the metamorphosis windows) are not ported.
 	if (mode == Mode::UPGRADE && hero != nullptr && hero->isAlive() &&
 	    hero->talentPointsAvailable(tier) > 0 &&
 	    hero->pointsInTalent(talent) < actors::hero::talentMaxPoints(talent)) {
-		// TODO(windows): new WndInfoTalent(talent, pointsInTalent, callback)
-		// where the callback runs upgradeTalent() and clears
-		// Statistics.qualifiedForRandomVictoryBadge. WndInfoTalent is not
-		// ported.
+		// Java: new WndInfoTalent(talent, pointsInTalent, callback) where the
+		// callback runs upgradeTalent() and clears the victory badge flag.
+		scenes::GameScene::show(spd::makeRef<windows::WndInfoTalent>(
+		    talent, pointsInTalent,
+		    spd::makeRef<TalentUpgradeCallback>(this)));
 	} else if (mode == Mode::METAMORPH_CHOOSE && hero != nullptr &&
 	           hero->isAlive()) {
 		// TODO(windows): new WndInfoTalent(talent, pointsInTalent, callback)
 		// whose callback hides ScrollOfMetamorphosis.WndMetamorphChoose and
-		// shows WndMetamorphReplace. Both windows are unported.
+		// shows WndMetamorphReplace. WndInfoTalent is ported, but both
+		// metamorph windows are still unported, so the callback would have
+		// nothing to drive.
 	} else if (mode == Mode::METAMORPH_REPLACE && hero != nullptr &&
 	           hero->isAlive()) {
 		// TODO(windows): new WndInfoTalent(talent, pointsInTalent, callback)
 		// whose callback rewrites hero.metamorphedTalents and calls
 		// ScrollOfMetamorphosis.onMetamorph. WndMetamorphReplace is unported.
 	} else {
-		// TODO(windows): new WndInfoTalent(talent, pointsInTalent, null).
+		// Java: new WndInfoTalent(talent, pointsInTalent, null).
+		scenes::GameScene::show(
+		    spd::makeRef<windows::WndInfoTalent>(talent, pointsInTalent, nullptr));
 	}
 }
 

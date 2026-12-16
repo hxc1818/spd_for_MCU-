@@ -16,11 +16,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CircleArc.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndHero.h"
 #include "game/com/watabou/input/GameAction.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
@@ -39,6 +41,14 @@ namespace shatteredpixeldungeon {
 namespace ui {
 
 namespace {
+
+// No RTTI: Messages.get only needs a Java Class's binary name and superclass.
+// WndKeyBindings extends ui.Window, which is the only link the lookup needs.
+const messages::MessageClass kWindowClass{
+    "com.shatteredpixel.shatteredpixeldungeon.ui.Window", nullptr};
+const messages::MessageClass kWndKeyBindingsClass{
+    "com.shatteredpixel.shatteredpixeldungeon.windows.WndKeyBindings",
+    &kWindowClass};
 
 // ASSET SEAM: Assets.Interfaces.STATUS (interfaces/status_pane.png) is a PNG
 // path; no PNG decoder is ported yet. The real sheet is 128x128, so a cached
@@ -82,8 +92,11 @@ protected:
 			watabou::noosa::Camera::main->panTo(
 			    Dungeon::hero->sprite->center(), 5.0f);
 		}
-		// TODO(WndHero): Java opens `new WndHero()`. windows.WndHero is not
-		// ported yet, so only the camera pan above runs.
+		// Java opens WndHero unconditionally; the port guards the hero because
+		// the window's tabs read Dungeon.hero.
+		if (Dungeon::hero != nullptr) {
+			scenes::GameScene::show(spd::makeRef<windows::WndHero>());
+		}
 	}
 
 	watabou::input::GameAction keyAction() override {
@@ -93,10 +106,9 @@ protected:
 	// Java: @Override protected String hoverText() (:137-139).
 	// Button has no hover hook in the C++ port yet, so this is a plain method.
 	std::string hoverText() {
-		// TODO(WndKeyBindings): Java returns
-		// Messages.titleCase(Messages.get(WndKeyBindings.class, "hero_info")).
-		// The window (and its message class) is not ported.
-		return std::string();
+		return messages::Messages::titleCase(
+		           messages::Messages::get(&kWndKeyBindingsClass, "hero_info"))
+		    .str();
 	}
 
 private:
@@ -127,7 +139,10 @@ protected:
 			watabou::noosa::Camera::main->panTo(
 			    Dungeon::hero->sprite->center(), 5.0f);
 		}
-		// TODO(WndHero): see HeroInfoButton::onClick.
+		// Same WndHero open as HeroInfoButton::onClick.
+		if (Dungeon::hero != nullptr) {
+			scenes::GameScene::show(spd::makeRef<windows::WndHero>());
+		}
 	}
 
 private:
@@ -463,9 +478,10 @@ void StatusPane::update() {
 	}
 
 	// Java: int tier = Dungeon.hero.tier();
-	// TODO(Hero::tier): the armor-tier accessor is not ported, so the avatar
-	// is not refreshed when the tier changes. updateAvatar() still does the
-	// copy when a caller knows it changed.
+	// TODO(Hero::tier): Hero is ported but has no tier() accessor (only the
+	// talent-tier methods), so the avatar is not refreshed when the armor tier
+	// changes. updateAvatar() still does the copy when a caller knows it
+	// changed.
 	(void)lastTier;
 
 	counter->setSweep(

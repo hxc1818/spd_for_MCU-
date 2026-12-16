@@ -17,9 +17,11 @@
 //     member `windowCamera_`; camera() returns it while it exists.
 //   * RTTI is disabled in the embedded build: isWindow() consults a registry
 //     of live Window instances instead of dynamic_cast.
-//   * M1 seam: effects.ShadowBox is not ported. `shadow` is a translucent
-//     black ColorBlock covering the same box, so callers and layout already
-//     have the final shape when ShadowBox arrives.
+//   * ShadowBox IS ported (effects/ShadowBox.h), but its constructor needs
+//     the shadow texture (Assets.Interfaces.SHADOW), which this tree does not
+//     have. `shadow` stays a translucent black ColorBlock covering the same
+//     box, so callers and layout already have the final shape when the
+//     texture lands.
 #pragma once
 
 #include "compat/compat.h"
