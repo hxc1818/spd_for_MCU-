@@ -529,10 +529,15 @@ void testAssetRuntime(const std::string& sandbox) {
 		const std::string path = spd::compat::ASSET_MANIFEST[i].path;
 		const bool isPng = path.size() > 4 &&
 		                   path.compare(path.size() - 4, 4, ".png") == 0;
-		if (isPng && spd::compat::ASSET_MANIFEST[i].size >=
-		                 (int)png.size()) {
+		if (!isPng || spd::compat::ASSET_MANIFEST[i].size < (int)png.size()) {
+			continue;
+		}
+		/* Smallest entry that fits: the padding stays short and the test
+		 * does not allocate a multi-megabyte buffer. */
+		if (target < 0 ||
+		    spd::compat::ASSET_MANIFEST[i].size <
+		        spd::compat::ASSET_MANIFEST[target].size) {
 			target = i;
-			break;
 		}
 	}
 	if (target < 0) {
