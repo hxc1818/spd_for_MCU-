@@ -74,8 +74,9 @@ public:
 	// (:63-68). NAME DEVIATION: x/y/w/h, the parameters would shadow fields.
 	void setRect(int x, int y, int w, int h);
 
-	// Java: public Tilemap create() (:88-113)
-	spd::Ref<spd::game::com::watabou::noosa::Tilemap> create();
+	// Java: public Tilemap create() (:88-113). Virtual because Java lets
+	// subclasses override it (Carpet does).
+	virtual spd::Ref<spd::game::com::watabou::noosa::Tilemap> create();
 
 	// Java: public boolean allowWater(int tileX, int tileY) (:124-126)
 	bool allowWater(int x, int y);

@@ -45,6 +45,13 @@ public:
 
 	LibraryRingRoom();
 
+protected:
+	// Forwards StandardRoom's deferred size-category tag so a subclass
+	// that overrides sizeCatProbs() gets Java's single draw with its own
+	// table instead of this class's.
+	using DeferSizeCat = StandardRoom::DeferSizeCat;
+	explicit LibraryRingRoom(DeferSizeCat tag) : StandardRoom(tag) {}
+
 	// Java: @Override public int minWidth()/minHeight() (:33-41)
 	int minWidth() const override;
 	int minHeight() const override;

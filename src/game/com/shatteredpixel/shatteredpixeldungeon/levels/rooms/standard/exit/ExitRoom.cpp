@@ -12,6 +12,25 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CaveExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CavesFissureExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CellBlockExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ChasmBridgeExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ChasmExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CircleBasinExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CircleWallExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/HallwayExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/LibraryHallExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/LibraryRingExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/PillarsExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RegionDecoBridgeExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RegionDecoLineExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RegionDecoPatchExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RingExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RitualExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RuinsExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/StatuesExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/WaterBridgeExitRoom.h"
 
 namespace spd {
 namespace game {
@@ -85,10 +104,9 @@ bool ExitRoom::canPlaceCharacter(const Point& p, Level& l) const {
 
 // Java: public static StandardRoom createExit() (:121-123)
 //
-// The table and per-depth chance rows are Java's verbatim. Every concrete
-// exit variant is still unported, so after making Java's single weighted draw
-// the port returns the base ExitRoom instead of aborting the whole level: the
-// base paint() is the variant paint minus its decoration.
+// The table and per-depth chance rows are Java's verbatim, and every concrete
+// exit variant in the table is ported, so the single weighted draw selects the
+// same class Java would.
 StandardRoom* ExitRoom::createExit() {
 	static const char* const kRoomNames[] = {
 		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.WaterBridgeExitRoom",
@@ -151,22 +169,37 @@ StandardRoom* ExitRoom::createExit() {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
 		                        "ExitRoom::createExit(): chances() = %d", index);
 	}
-	// The selected Java class (kept so the table cannot drift unnoticed).
+	// The selected Java class, used by the default branch below if the
+	// switch ever falls out of sync with the table.
 	const char* const javaName = kRoomNames[index];
-	(void)javaName;
 
-	// No concrete exit variant is ported yet, so return the base ExitRoom:
-	// its paint() is the variant paint minus the decoration. This matches
-	// EntranceRoom::createEntrance(), which also makes Java's weighted draw
-	// and falls back while its variants are unported.
-	// TODO: when a variant lands, add its index to a switch here and return it
-	// directly (the StandardRoom::createRoom pattern). The indices are:
-	//   0 WaterBridge, 1 RegionDecoPatch, 2 Ring, 3 CircleBasin,
-	//   4 RegionDecoLine, 5 ChasmBridge, 6 Pillars, 7 CellBlock,
-	//   8 Cave, 9 RegionDecoBridge, 10 CavesFissure, 11 CircleWall,
-	//   12 Hallway, 13 Statues, 14 LibraryHall, 15 LibraryRing,
-	//   16 RegionDecoPatch (again), 17 Ruins, 18 Chasm, 19 Ritual.
-	return new ExitRoom();
+	switch (index) {
+	case 0: return new WaterBridgeExitRoom();
+	case 1: return new RegionDecoPatchExitRoom();
+	case 2: return new RingExitRoom();
+	case 3: return new CircleBasinExitRoom();
+	case 4: return new RegionDecoLineExitRoom();
+	case 5: return new ChasmBridgeExitRoom();
+	case 6: return new PillarsExitRoom();
+	case 7: return new CellBlockExitRoom();
+	case 8: return new CaveExitRoom();
+	case 9: return new RegionDecoBridgeExitRoom();
+	case 10: return new CavesFissureExitRoom();
+	case 11: return new CircleWallExitRoom();
+	case 12: return new HallwayExitRoom();
+	case 13: return new StatuesExitRoom();
+	case 14: return new LibraryHallExitRoom();
+	case 15: return new LibraryRingExitRoom();
+	case 16: return new RegionDecoPatchExitRoom();
+	case 17: return new RuinsExitRoom();
+	case 18: return new ChasmExitRoom();
+	case 19: return new RitualExitRoom();
+	default:
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"ExitRoom::createExit(): no port for index %d (%s)", index,
+			javaName);
+	}
 }
 
 const char* ExitRoom::javaClassName() const {

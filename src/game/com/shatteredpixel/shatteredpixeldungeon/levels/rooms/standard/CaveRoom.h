@@ -39,6 +39,13 @@ public:
 
 	CaveRoom();
 
+protected:
+	// Forwards StandardRoom's deferred size-category tag so a subclass
+	// that overrides sizeCatProbs() gets Java's single draw with its own
+	// table instead of this class's.
+	using DeferSizeCat = PatchRoom::DeferSizeCat;
+	explicit CaveRoom(DeferSizeCat tag) : PatchRoom(tag) {}
+
 	// Java: @Override public float[] sizeCatProbs() (:30-33)
 	std::array<float, 3> sizeCatProbs() const override;
 

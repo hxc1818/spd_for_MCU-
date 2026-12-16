@@ -807,3 +807,10 @@ bool Armor::Glyph::isInstanceOf(const char* javaClassName) const {
 }  // namespace com
 }  // namespace game
 }  // namespace spd
+
+// Armor stays unregistered on purpose. Java's only constructor is Armor(int
+// tier), so the save layer's no-arg factory cannot restore an exact Armor
+// instance -- every saved armour is a concrete subclass with its own
+// registration. The generated registry's refusing stub for this name is
+// therefore unreachable, and forcing a factory (new Armor(0)) would invent a
+// tier the save never stored (Armor does not save `tier`).

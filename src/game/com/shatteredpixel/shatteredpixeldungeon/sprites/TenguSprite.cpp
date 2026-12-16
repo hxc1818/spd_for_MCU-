@@ -4,6 +4,7 @@
 
 #include <cstring>
 
+#include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -152,6 +153,16 @@ const char* TenguSprite::TenguShuriken::className() {
 	return "com.shatteredpixel.shatteredpixeldungeon.sprites."
 	       "TenguSprite$TenguShuriken";
 }
+
+// The registry drops its unportedClass() stub for this name when this
+// registration exists (tools/gen_class_registry.py).
+namespace {
+
+const bool kRegisteredTenguShuriken = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.sprites.TenguSprite$TenguShuriken",
+	TenguSprite::TenguShuriken);
+
+}  // namespace
 
 }  // namespace sprites
 }  // namespace actors
