@@ -130,27 +130,45 @@ int main() {
 	check(select != nullptr, "HeroSelectScene boots from the start path");
 
 	// --------------------------- 3: hero select starts a real run
-	GamesInProgress::selectedClass = HeroClass::WARRIOR;
-	game.render();  // update(): the start button becomes visible/active
-
+	settle(game, 10);  // finish the select screen's UI fade-in
 	check(Dungeon::hero == nullptr, "no run exists before the start click");
-	if (select != nullptr && select->startButton() != nullptr) {
-		StyledButton* startBtn = select->startButton().get();
-		check(startBtn->active, "the start button is active with a class");
+	if (select != nullptr && select->heroButtonCount() > 0) {
+		spd::Ref<StyledButton> warrior = select->heroButton(0);
+		check(warrior != nullptr, "the first hero button exists");
+		if (warrior != nullptr) {
+			clickPointer(static_cast<int>(warrior->centerX()),
+			             static_cast<int>(warrior->centerY()),
+			             PointerEvent::LEFT);
+			check(GamesInProgress::selectedClass.has_value(),
+			      "clicking a hero selects a class");
+			check(GamesInProgress::selectedClass.has_value() &&
+			          *GamesInProgress::selectedClass == HeroClass::WARRIOR,
+			      "the first hero button is the warrior");
 
-		clickPointer(static_cast<int>(startBtn->centerX()),
-		             static_cast<int>(startBtn->centerY()),
-		             PointerEvent::LEFT);
-		check(Game::switchingScene(), "the start click requests the game scene");
+			game.render();  // layout the now-visible start button
+			StyledButton* startBtn = select->startButton().get();
+			check(startBtn != nullptr, "the start button exists");
+			check(startBtn != nullptr && startBtn->active,
+			      "the start button is active with a class");
 
-		game.render();  // step(): the HeroSelect factory runs
-		check(GameScene::scene != nullptr, "the start click lands on GameScene");
-		check(Dungeon::hero != nullptr, "the run has a hero");
-		check(Dungeon::level != nullptr, "the run has a level");
-		checkEq(Dungeon::depth, 1, "the run starts at depth 1");
-		if (Dungeon::hero != nullptr) {
-			check(Dungeon::hero->heroClass == HeroClass::WARRIOR,
-			      "the selected class is the run's hero");
+			if (startBtn != nullptr) {
+				clickPointer(static_cast<int>(startBtn->centerX()),
+				             static_cast<int>(startBtn->centerY()),
+				             PointerEvent::LEFT);
+				check(Game::switchingScene(),
+				      "the start click requests the game scene");
+
+				game.render();  // step(): the HeroSelect factory runs
+				check(GameScene::scene != nullptr,
+				      "the start click lands on GameScene");
+				check(Dungeon::hero != nullptr, "the run has a hero");
+				check(Dungeon::level != nullptr, "the run has a level");
+				checkEq(Dungeon::depth, 1, "the run starts at depth 1");
+				if (Dungeon::hero != nullptr) {
+					check(Dungeon::hero->heroClass == HeroClass::WARRIOR,
+					      "the selected class is the run's hero");
+				}
+			}
 		}
 	}
 	settle(game);  // past the GameScene fade-in

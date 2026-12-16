@@ -772,6 +772,17 @@ spd::Ref<StyledButton> HeroSelectScene::startButton() const {
 	return startBtn;
 }
 
+int HeroSelectScene::heroButtonCount() const {
+	return static_cast<int>(heroBtns.size());
+}
+
+spd::Ref<StyledButton> HeroSelectScene::heroButton(int index) const {
+	if (index < 0 || index >= static_cast<int>(heroBtns.size())) {
+		return nullptr;
+	}
+	return heroBtns[static_cast<size_t>(index)];
+}
+
 // Java: public void create()
 void HeroSelectScene::create() {
 	PixelScene::create();

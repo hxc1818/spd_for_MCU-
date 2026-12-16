@@ -3,6 +3,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/ChangesScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/HeroSelectScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/JournalScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/NewsScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/RankingsScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/StartScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/SupporterScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/ColorBlock.h"
@@ -123,6 +130,47 @@ void TitleScene::create() {
 	aboutButton_->setRect(buttonX, 172.0f, buttonW, buttonH);
 	aboutButton_->setOnClick([this]() { onAbout(); });
 	add(aboutButton_);
+
+	// Navigation row for the real menu scenes (Java's support/rankings/
+	// journal/news/changes/settings buttons). PLAY stays pinned to the
+	// playSceneFactory seam; these are separate controls so the shell keeps
+	// its existing PLAY contract.
+	const float navY = screenH - 30.0f;
+	const float navW = 62.0f;
+	const float navH = 18.0f;
+	float navX = 8.0f;
+	auto addNav = [&](const char* label,
+	                  watabou::noosa::Game::SceneFactory factory) {
+		auto btn = ui::StyledButton::create(Chrome::Type::GREY_BUTTON_TR,
+		                                   label, 7);
+		btn->camera_ = ui;
+		btn->setRect(navX, navY, navW, navH);
+		btn->setOnClick([factory]() { PixelScene::switchNoFade(factory); });
+		add(btn);
+		navX += navW + 4.0f;
+	};
+	addNav("START", &StartScene::createScene);
+	addNav("HERO", &HeroSelectScene::createScene);
+	addNav("CHANGES", &ChangesScene::createScene);
+	addNav("JOURNAL", &JournalScene::createScene);
+	addNav("RANKINGS", &RankingsScene::createScene);
+
+	auto newsButton = ui::StyledButton::create(Chrome::Type::GREY_BUTTON_TR,
+	                                          "NEWS", 7);
+	newsButton->camera_ = ui;
+	newsButton->setRect(navX, navY, navW, navH);
+	newsButton->setOnClick(
+	    []() { PixelScene::switchNoFade(&NewsScene::createScene); });
+	add(newsButton);
+	navX += navW + 4.0f;
+
+	auto supportButton = ui::StyledButton::create(
+	    Chrome::Type::GREY_BUTTON_TR, "SUPPORT", 7);
+	supportButton->camera_ = ui;
+	supportButton->setRect(navX, navY, navW, navH);
+	supportButton->setOnClick(
+	    []() { PixelScene::switchNoFade(&SupporterScene::createScene); });
+	add(supportButton);
 
 	fadeIn();
 }

@@ -16,6 +16,10 @@
 //     installed a factory it opens a modal Window instead of doing nothing.
 //   * The Java banners, torches, badges and music are asset/settings layers
 //     that are not ported yet; the title uses the self-contained BitmapText.
+//   * The lower navigation row switches to the now-ported menu scenes
+//     (StartScene, HeroSelectScene, ChangesScene, JournalScene, RankingsScene,
+//     NewsScene, SupporterScene) through PixelScene::switchNoFade. PLAY keeps
+//     its pinned playSceneFactory seam and ABOUT keeps its modal window.
 //   * Widgets are laid out in PixelScene::uiCamera coordinates and carry that
 //     camera explicitly, so Button's PointerArea hit-testing resolves to the
 //     same camera the widgets are drawn with (Scene::camera() returns
