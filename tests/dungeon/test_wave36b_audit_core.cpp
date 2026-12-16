@@ -19,18 +19,25 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <vector>
 
 #include "compat/Bundle.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/EscapeCrystal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/Pickaxe.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/VaultBeacon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/ArabicUtils.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/TenguSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/custom/Carpet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/Holiday.h"
+#include "game/com/watabou/utils/Random.h"
 #include "game/com/watabou/utils/Signal.h"
 
 namespace spdgame = spd::game::com::shatteredpixel::shatteredpixeldungeon;
@@ -340,6 +347,103 @@ void testRegistry() {
 	}
 }
 
+// ------------------------------------------------- 7: entrance/exit rooms
+
+void testRoomVariants() {
+	namespace standard = spdgame::levels::rooms::standard;
+	namespace entrance_ = standard::entrance;
+	namespace exit_ = standard::exit;
+
+	// The factories reference every variant, which keeps their translation
+	// units (and SPD_REGISTER_CLASS initialisers) in the static library.
+	spdgame::Dungeon::depth = 15;
+	spd::game::com::watabou::utils::Random::pushGenerator(20261215);
+	for (int i = 0; i < 24; ++i) {
+		std::unique_ptr<standard::StandardRoom> ent(
+			entrance_::EntranceRoom::createEntrance());
+		check(ent != nullptr, "createEntrance returns a room");
+		if (ent != nullptr) {
+			check(ent->isEntrance(), "createEntrance returns an entrance");
+		}
+		std::unique_ptr<standard::StandardRoom> ex(
+			exit_::ExitRoom::createExit());
+		check(ex != nullptr, "createExit returns a room");
+		if (ex != nullptr) {
+			check(ex->isExit(), "createExit returns an exit");
+		}
+	}
+	spd::game::com::watabou::utils::Random::popGenerator();
+	spdgame::Dungeon::depth = 0;
+
+	// Every variant is registered under its JVM binary name. NOTE: this
+	// worktree still has the pre-regeneration stubs in
+	// bundle_class_registry.generated.cpp; the coordinator regenerates it at
+	// merge time, which is when these hand registrations become the only ones.
+	struct RoomName {
+		const char* name;
+		bool entrance;
+	};
+	const RoomName names[] = {
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CaveEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CavesFissureEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CellBlockEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.ChasmBridgeEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.ChasmEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CircleBasinEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.HallwayEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.LibraryHallEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.LibraryRingEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.PillarsEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RegionDecoBridgeEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RegionDecoLineEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RegionDecoPatchEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RingEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RitualEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RuinsEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.StatueLineEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.StatuesEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.WaterBridgeEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CaveExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CavesFissureExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CellBlockExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ChasmBridgeExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ChasmExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleBasinExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleWallEntranceRoom", true},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleWallExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.HallwayExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.LibraryHallExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.LibraryRingExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.PillarsExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoBridgeExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoLineExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoPatchExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RingExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RitualExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RuinsExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.StatueLineExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.StatuesExitRoom", false},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.WaterBridgeExitRoom", false},
+	};
+	check(sizeof(names) / sizeof(names[0]) == 40,
+	      "all 19 entrance + 21 exit variants are listed");
+	for (const RoomName& rn : names) {
+		check(spd::findClass(rn.name) != nullptr, "room variant is registered");
+		spd::Bundlable* inst = spd::newInstance(rn.name);
+		check(inst != nullptr, "room variant constructs through the registry");
+		if (inst != nullptr) {
+			check(std::strcmp(inst->javaClassName(), rn.name) == 0,
+			      "room variant javaClassName is the registry key");
+			auto* room = static_cast<spdgame::levels::rooms::Room*>(inst);
+			check(room->isEntrance() == rn.entrance,
+			      "room variant entrance flag");
+			check(room->isExit() == !rn.entrance,
+			      "room variant exit flag");
+			delete inst;
+		}
+	}
+}
+
 }  // namespace
 
 int main() {
@@ -353,6 +457,7 @@ int main() {
 	testCarpet();
 	testQuestItems();
 	testRegistry();
+	testRoomVariants();
 
 	if (g_failures == 0) {
 		std::printf("wave36b_audit_core: all %d checks passed\n", g_checks);

@@ -10,8 +10,8 @@
 //     ENTRANCE tile, and SURFACE (floor 1) vs REGULAR_ENTRANCE transitions.
 //     The entrance cell is replayed from the same seed, pinning the RNG order.
 //   * placeEarlyGuidePages(): the documented no-op draws nothing.
-//   * createEntrance(): the depth chance row is consumed and the unported
-//     variant falls back to the base EntranceRoom.
+//   * createEntrance(): the depth chance row is consumed and the selected
+//     concrete variant is returned (never the base EntranceRoom).
 //   * Registry/bundle round-trip by the Java class name.
 //
 // No gtest: plain checks, nonzero exit.
@@ -256,7 +256,7 @@ void testPlaceEarlyGuidePagesIsNoop() {
 	checkEq(got, expected, "placeEarlyGuidePages draws nothing");
 }
 
-void testCreateEntranceFallsBack() {
+void testCreateEntranceReturnsVariant() {
 	const int depths[] = {1, 3, 6, 11, 16, 21};
 	for (const int depth : depths) {
 		spdn::Dungeon::depth = depth;
@@ -269,8 +269,8 @@ void testCreateEntranceFallsBack() {
 		if (room != nullptr) {
 			check(room->isEntrance(), "createEntrance returns an entrance");
 			check(std::strcmp(room->javaClassName(),
-			                  entrance_::EntranceRoom::JAVA_CLASS_NAME) == 0,
-			      "unported variants fall back to EntranceRoom");
+			                  entrance_::EntranceRoom::JAVA_CLASS_NAME) != 0,
+			      "createEntrance returns a concrete variant, not the base");
 			delete room;
 		}
 	}
@@ -315,7 +315,7 @@ int main() {
 	testPaintFloorOne();
 	testPaintLowerFloor();
 	testPlaceEarlyGuidePagesIsNoop();
-	testCreateEntranceFallsBack();
+	testCreateEntranceReturnsVariant();
 	testRegistryAndBundle();
 
 	if (g_failures == 0) {

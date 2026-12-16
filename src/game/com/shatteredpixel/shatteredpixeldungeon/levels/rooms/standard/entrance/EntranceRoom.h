@@ -16,9 +16,8 @@
 // NOT PORTED: placeEarlyGuidePages() needs Document, Guidebook, GuidePage,
 // SPDSettings.intro() and Level::drop(). None exists in C++ yet, so the method
 // is a documented no-op (see the .cpp TODO). createEntrance()'s 20 concrete
-// variants are also unported; rather than aborting a whole level, the factory
-// returns the base EntranceRoom, which is the selected room minus its variant
-// decoration.
+// variants are all ported: the 19 in this package plus
+// standard.exit.CircleWallEntranceRoom.
 //
 // CONSTRUCTOR: Java's implicit constructor runs StandardRoom's instance
 // initialiser, which draws sizeCat once from the default {1,0,0} table (there
@@ -73,8 +72,8 @@ public:
 	static void placeEarlyGuidePages(Level& level, Room& r);
 
 	// Java: public static StandardRoom createEntrance() (:184-186). Selects
-	// from Java's 20-entry table with the depth chance rows; no variant is
-	// ported, so the selection falls back to EntranceRoom.
+	// from Java's 20-entry table with the depth chance rows and constructs the
+	// matching variant (index 11 is standard.exit.CircleWallEntranceRoom).
 	static StandardRoom* createEntrance();
 
 	// -fno-rtti type test (Room.h): true for EntranceRoom, StandardRoom, Room.
