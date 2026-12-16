@@ -12,11 +12,31 @@
 #include "compat/compat.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Shopkeeper.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Honeypot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Stylus.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Torch.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/generated_armor_pieces.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TimekeepersHourglass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/MagicalHolster.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/PotionBandolier.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/ScrollHolder.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/VelvetPouch.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/generated_food.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfIdentify.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMagicMapping.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRemoveCurse.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/spells/Alchemize.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfAugmentation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/TippedDart.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
@@ -105,9 +125,11 @@ int ShopRoom::spacesNeeded() const {
 	int spacesNeeded = itemsToSpawn.size();
 	for (const spd::Ref<Item>& i : itemsToSpawn) {
 		// Java: if (i instanceof TimekeepersHourglass.sandBag) spacesNeeded--;
-		// TODO(TimekeepersHourglass): the artifact and its sandBag are not
-		// ported, so no such item can be in the list yet.
-		(void)i;
+		if (i->isInstanceOf(
+				"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+				"TimekeepersHourglass$sandBag")) {
+			spacesNeeded--;
+		}
 	}
 	// Java adds 4 for the maximum possible number of sandbags (so the room
 	// size does not depend on the hero's hourglass), then 1 for the keeper.
@@ -149,19 +171,12 @@ bool ShopRoom::canPlaceCharacter(const Point& p, Level& l) const {
 
 // Java: protected void placeShopkeeper(Level level) (:120-128)
 void ShopRoom::placeShopkeeper(Level& level) {
-	// Java evaluates level.pointToCell(center()) here, and Room.center() can
-	// draw up to two Random.Int(2)s for odd dimensions. Draw them even though
-	// the mob cannot be built, so the RNG stream matches Java.
-	(void)center();
+	const int pos = level.pointToCell(center());
 
-	// TODO(Shopkeeper): the NPC mob is not ported. Java:
-	//   int pos = level.pointToCell(center());
-	//   Mob shopkeeper = new Shopkeeper();
-	//   shopkeeper.pos = pos;
-	//   level.mobs.add(shopkeeper);
-	// level.mobs is a HashSet<Ref<Mob>>, so the Java lines restore unchanged
-	// once Shopkeeper lands.
-	(void)level;
+	spd::Ref<actors::mobs::Mob> shopkeeper =
+		spd::makeRef<actors::mobs::npcs::Shopkeeper>();
+	shopkeeper->pos = pos;
+	level.mobs.add(shopkeeper);
 }
 
 // Java: protected void placeItems(Level level) (:130-225)
@@ -319,7 +334,9 @@ spd::ArrayList<spd::Ref<Item>> ShopRoom::generateItems() {
 	case 21:
 		wepTier = 4;
 		itemsToSpawn.add(identified(spd::makeRef<items::armor::PlateArmor>()));
-		// TODO(items): Java also adds three Torch here; Torch is not ported.
+		itemsToSpawn.add(spd::makeRef<items::Torch>());
+		itemsToSpawn.add(spd::makeRef<items::Torch>());
+		itemsToSpawn.add(spd::makeRef<items::Torch>());
 		break;
 	case 6:
 	default:
@@ -329,72 +346,146 @@ spd::ArrayList<spd::Ref<Item>> ShopRoom::generateItems() {
 	}
 
 	// Java: w = (MeleeWeapon) Generator.random(Generator.wepTiers[tier]);
-	// TODO(weapons): Generator is ported, but the tier tables still name
-	// mostly-unported melee weapons and a selection of one aborts. Once every
-	// tier entry is ported, restore the Java line and the enchant/cursed/
-	// level(0)/identify(false) block below it.
+	//       w.enchant(null); w.cursed = false; w.level(0); w.identify(false);
+	//       itemsToSpawn.add(w);
+	// GUARDED: Weapon::random() is still a loud stub (Weapon.cpp: it needs
+	// Enchantment and ParchmentScrap), so the Generator draw would abort. The
+	// tier lookup is kept so the depth-to-tier mapping cannot silently drift.
 	(void)Generator::wepTiers()[static_cast<size_t>(wepTier - 1)];
 
 	// Java: m = (MissileWeapon) Generator.random(Generator.misTiers[tier]);
-	// TODO(missiles): no MissileWeapon is ported.
+	//       ... the same enchant/cursed/level/identify block, then add.
+	// GUARDED: MissileWeapon::random() is still a loud stub (it needs
+	// Enchantment).
 	(void)Generator::misTiers()[static_cast<size_t>(wepTier - 1)];
 
 	// Java: itemsToSpawn.add(TippedDart.randomTipped(2));
-	// TODO(darts): TippedDart is not ported.
+	itemsToSpawn.add(items::weapon::missiles::darts::TippedDart::randomTipped(2));
 
 	// Java: itemsToSpawn.add(new Alchemize().quantity(Random.IntRange(2, 3)));
-	// TODO(spells): Alchemize is not ported. The draw is kept so the stream
-	// stays as close to Java as this partial port allows.
-	(void)Random::IntRange(2, 3);
+	spd::Ref<items::spells::Alchemize> alchemize =
+		spd::makeRef<items::spells::Alchemize>();
+	alchemize->quantity(Random::IntRange(2, 3));
+	itemsToSpawn.add(alchemize);
 
 	// Java: Bag bag = ChooseBag(Dungeon.hero.belongings);
-	// TODO(bags): Bag, Backpack and the four bag subclasses are not ported.
-	// ChooseBag() would return null here (Java's own "no bags left" result),
-	// so no bag is added.
+	if (!Dungeon::hero) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"ShopRoom::generateItems(): Dungeon.hero is null");
+	}
+	spd::Ref<items::bags::Bag> bag = ChooseBag(Dungeon::hero->belongings);
+	if (bag != nullptr) {
+		itemsToSpawn.add(bag);
+	}
 
 	// Java: itemsToSpawn.add(new PotionOfHealing());
-	// TODO(potions): PotionOfHealing is not ported.
+	itemsToSpawn.add(spd::makeRef<items::potions::PotionOfHealing>());
 	// Java: itemsToSpawn.add(Generator.randomUsingDefaults(POTION)); twice.
-	// TODO(potions): the Generator draw can select an unported potion, and the
-	// exotic conversion is unported too.
+	itemsToSpawn.add(Generator::randomUsingDefaults(Generator::Category::POTION));
+	itemsToSpawn.add(Generator::randomUsingDefaults(Generator::Category::POTION));
 
 	// Java: ScrollOfIdentify / ScrollOfRemoveCurse / ScrollOfMagicMapping.
-	// TODO(scrolls): none of the three is ported.
+	itemsToSpawn.add(spd::makeRef<items::scrolls::ScrollOfIdentify>());
+	itemsToSpawn.add(spd::makeRef<items::scrolls::ScrollOfRemoveCurse>());
+	itemsToSpawn.add(spd::makeRef<items::scrolls::ScrollOfMagicMapping>());
 
 	// Java: for (int i = 0; i < 2; i++) itemsToSpawn.add(Random.Int(2) == 0 ?
 	//       Generator.randomUsingDefaults(POTION) :
 	//       Generator.randomUsingDefaults(SCROLL));
 	for (int i = 0; i < 2; i++) {
-		// The coin flip is kept; the Generator draw is not (see above).
-		(void)Random::Int(2);
+		itemsToSpawn.add(Random::Int(2) == 0
+			? Generator::randomUsingDefaults(Generator::Category::POTION)
+			: Generator::randomUsingDefaults(Generator::Category::SCROLL));
 	}
 
-	// Java: itemsToSpawn.add(new SmallRation()); twice. SmallRation IS ported.
+	// Java: itemsToSpawn.add(new SmallRation()); twice.
 	itemsToSpawn.add(spd::makeRef<items::food::SmallRation>());
 	itemsToSpawn.add(spd::makeRef<items::food::SmallRation>());
 
 	// Java: switch (Random.Int(4)) { Bomb / Bomb.DoubleBomb / Honeypot }.
-	// TODO(items): Bomb, DoubleBomb and Honeypot are not ported; the draw is
-	// kept.
-	(void)Random::Int(4);
+	switch (Random::Int(4)) {
+	case 0:
+		itemsToSpawn.add(spd::makeRef<items::bombs::Bomb>());
+		break;
+	case 1:
+	case 2:
+		itemsToSpawn.add(spd::makeRef<items::bombs::Bomb::DoubleBomb>());
+		break;
+	case 3:
+		itemsToSpawn.add(spd::makeRef<items::Honeypot>());
+		break;
+	}
 
 	// Java: itemsToSpawn.add(new Ankh());
-	// TODO(items): Ankh is not ported.
+	itemsToSpawn.add(spd::makeRef<items::Ankh>());
 	// Java: itemsToSpawn.add(new StoneOfAugmentation());
-	// TODO(items): StoneOfAugmentation is not ported.
+	itemsToSpawn.add(spd::makeRef<items::stones::StoneOfAugmentation>());
 
 	// Java: TimekeepersHourglass hourglass =
 	//           Dungeon.hero.belongings.getItem(TimekeepersHourglass.class);
-	//       ... adds sandBag() and increments hourglass.sandBags.
-	// TODO(TimekeepersHourglass): the artifact and its sandBag are not ported,
-	// so neither the hero lookup nor the bags can exist.
+	const spd::Ref<Item> hourglassItem = Dungeon::hero->belongings.getItem(
+		"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+		"TimekeepersHourglass");
+	if (hourglassItem != nullptr) {
+		const spd::Ref<items::artifacts::TimekeepersHourglass> hourglass =
+			std::static_pointer_cast<items::artifacts::TimekeepersHourglass>(
+				hourglassItem);
+		if (hourglass->isIdentified() && !hourglass->cursed) {
+			int bags = 0;
+			// creates the given float percent of the remaining bags to be
+			// dropped; this way players who get the hourglass late can still
+			// max it, usually.
+			switch (Dungeon::depth) {
+			case 6:
+				bags = static_cast<int>(std::ceil(
+					(5 - hourglass->sandBags) * 0.20f));
+				break;
+			case 11:
+				bags = static_cast<int>(std::ceil(
+					(5 - hourglass->sandBags) * 0.25f));
+				break;
+			case 16:
+				bags = static_cast<int>(std::ceil(
+					(5 - hourglass->sandBags) * 0.50f));
+				break;
+			case 20:
+			case 21:
+				bags = static_cast<int>(std::ceil(
+					(5 - hourglass->sandBags) * 0.80f));
+				break;
+			}
+			for (int i = 1; i <= bags; i++) {
+				itemsToSpawn.add(
+					spd::makeRef<items::artifacts::TimekeepersHourglass::sandBag>());
+				hourglass->sandBags++;
+			}
+		}
+	}
 
 	// Java: rare = switch (Random.Int(10)) { 0: WAND, 1: RING, 2: ARTIFACT,
-	//        default: Stylus }, then cursed = false; cursedKnown = true.
-	// TODO(items): the wand and ring Generator draws can select unported
-	// classes, the artifact family is unported, and Stylus is unported. The
-	// draw is kept.
-	(void)Random::Int(10);
+	//        default: Stylus }
+	spd::Ref<Item> rare;
+	switch (Random::Int(10)) {
+	case 0:
+		rare = Generator::random(Generator::Category::WAND);
+		rare->level(0);
+		break;
+	case 1:
+		rare = Generator::random(Generator::Category::RING);
+		rare->level(0);
+		break;
+	case 2:
+		rare = Generator::random(Generator::Category::ARTIFACT);
+		break;
+	default:
+		rare = spd::makeRef<items::Stylus>();
+		break;
+	}
+	// Java: rare.cursed = false; rare.cursedKnown = true;
+	rare->cursed = false;
+	rare->cursedKnown = true;
+	itemsToSpawn.add(rare);
 
 	// Java: Random.pushGenerator(Random.Long());
 	//       Random.shuffle(itemsToSpawn);
@@ -405,6 +496,72 @@ spd::ArrayList<spd::Ref<Item>> ShopRoom::generateItems() {
 	Random::popGenerator();
 
 	return itemsToSpawn;
+}
+
+// Java: protected static Bag ChooseBag(Belongings pack) (:366-408)
+spd::Ref<items::bags::Bag> ShopRoom::ChooseBag(
+	actors::hero::Belongings& pack) {
+	// Java's HashMap of candidate bags. The port keeps insertion order (the
+	// codebase's deterministic replacement for HashMap iteration order); the
+	// selection below is "strictly greater", so the order only decides which
+	// bag wins an exact tie, exactly as it does in Java's unspecified order.
+	struct Candidate {
+		spd::Ref<items::bags::Bag> bag;
+		int count;
+	};
+	std::vector<Candidate> bags;
+
+	if (!Dungeon::LimitedDrops::VELVET_POUCH.dropped()) {
+		bags.push_back({spd::makeRef<items::bags::VelvetPouch>(), 1});
+	}
+	if (!Dungeon::LimitedDrops::SCROLL_HOLDER.dropped()) {
+		bags.push_back({spd::makeRef<items::bags::ScrollHolder>(), 0});
+	}
+	if (!Dungeon::LimitedDrops::POTION_BANDOLIER.dropped()) {
+		bags.push_back({spd::makeRef<items::bags::PotionBandolier>(), 0});
+	}
+	if (!Dungeon::LimitedDrops::MAGICAL_HOLSTER.dropped()) {
+		bags.push_back({spd::makeRef<items::bags::MagicalHolster>(), 0});
+	}
+
+	if (bags.empty()) {
+		return nullptr;
+	}
+
+	// count up items in the main bag
+	for (const spd::Ref<Item>& item : pack.backpack.items) {
+		for (Candidate& candidate : bags) {
+			if (candidate.bag->canHold(item.get())) {
+				candidate.count++;
+			}
+		}
+	}
+
+	// find which bag will result in most inventory savings, drop that
+	Candidate* bestBag = nullptr;
+	for (Candidate& candidate : bags) {
+		if (bestBag == nullptr || candidate.count > bestBag->count) {
+			bestBag = &candidate;
+		}
+	}
+
+	if (bestBag->bag->isInstanceOf(
+			"com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch")) {
+		Dungeon::LimitedDrops::VELVET_POUCH.drop();
+	} else if (bestBag->bag->isInstanceOf(
+			"com.shatteredpixel.shatteredpixeldungeon.items.bags.ScrollHolder")) {
+		Dungeon::LimitedDrops::SCROLL_HOLDER.drop();
+	} else if (bestBag->bag->isInstanceOf(
+			"com.shatteredpixel.shatteredpixeldungeon.items.bags."
+			"PotionBandolier")) {
+		Dungeon::LimitedDrops::POTION_BANDOLIER.drop();
+	} else if (bestBag->bag->isInstanceOf(
+			"com.shatteredpixel.shatteredpixeldungeon.items.bags."
+			"MagicalHolster")) {
+		Dungeon::LimitedDrops::MAGICAL_HOLSTER.drop();
+	}
+
+	return bestBag->bag;
 }
 
 // ---------------------------------------------------------------------------

@@ -8,12 +8,16 @@
 //   * Laziness: a second spacesNeeded() call must not regenerate the stock
 //     (no extra RNG draws).
 //   * paint() with an empty stock: wall perimeter, EMPTY_SP interior, REGULAR
-//     doors, and no shopkeeper (the mob is not ported yet).
+//     doors, and exactly one Shopkeeper at the room centre.
 //   * canPlaceCharacter() is always false.
-//   * generateItems(): the depth-specific armour plus the two ported
-//     SmallRations at every shop depth, no null entries, and the shuffle's
-//     pushed generator is popped again.
+//   * generateItems(): the full stock -- depth armour, a tipped dart, an
+//     Alchemize, a bag, potions, scrolls, two rations, a bomb item, an Ankh,
+//     a StoneOfAugmentation and the rare item -- with no null entries and the
+//     shuffle's pushed generator popped again.
 //   * Registry/bundle round-trip by the Java class name.
+//
+// The melee-weapon and missile selections are still skipped by ShopRoom (their
+// Weapon::random() is a loud stub), so they are not asserted here.
 //
 // No gtest: plain checks, nonzero exit.
 
@@ -26,6 +30,9 @@
 #include "compat/Bundle.h"
 #include "compat/java_list.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -193,9 +200,13 @@ void testSizeFormula() {
 void testLazyGeneration() {
 	const int64_t seed = 0xC0FFEE;
 
+	spdn::Dungeon::depth = 6;
+
 	int probeA = 0;
 	{
 		Seeded s(seed);
+		spdn::Dungeon::LimitedDrops::reset();
+		items::Generator::fullReset();
 		ExposedShopRoom room;
 		(void)room.spacesNeeded();
 		probeA = Random::Int(1000);
@@ -204,6 +215,8 @@ void testLazyGeneration() {
 	int probeB = 0;
 	{
 		Seeded s(seed);
+		spdn::Dungeon::LimitedDrops::reset();
+		items::Generator::fullReset();
 		ExposedShopRoom room;
 		(void)room.spacesNeeded();
 		(void)room.spacesNeeded();  // cached: must draw nothing
@@ -237,8 +250,22 @@ void testPaintEmptyStock() {
 	        "paint: interior is EMPTY_SP");
 	check(door->type == rooms::Room::Door::Type::REGULAR,
 	      "paint: connected door becomes REGULAR");
-	check(level.mobs.isEmpty(),
-	      "paint: no shopkeeper until Shopkeeper is ported");
+	checkEq(level.mobs.size(), 1, "paint: exactly one Shopkeeper");
+	if (level.mobs.size() == 1) {
+		const spd::Ref<spdn::actors::mobs::Mob> keeper =
+			*level.mobs.begin();
+		check(std::strcmp(
+		          keeper->javaClassName(),
+		          "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs."
+		          "Shopkeeper") == 0,
+		      "paint: the mob is a Shopkeeper");
+		// Room::center() draws Random.Int(2) for each odd dimension, so the
+		// 8x8 room's centre is one of the four middle cells.
+		const int w = level.width();
+		const bool atCentre = keeper->pos == 4 + 4 * w || keeper->pos == 5 + 4 * w ||
+		                      keeper->pos == 4 + 5 * w || keeper->pos == 5 + 5 * w;
+		check(atCentre, "paint: the Shopkeeper stands at the room centre");
+	}
 	checkEq(level.transitions.size(), 0, "paint: a shop adds no transition");
 
 	check(!room.canPlaceCharacter(Point(3, 3), level),
@@ -249,38 +276,89 @@ void testGenerateItemsByDepth() {
 	struct Case {
 		int depth;
 		const char* armor;
+		long long expectedStock;
 	};
 	const Case cases[] = {
-		{1, kLeatherArmorName},   // default branch
-		{6, kLeatherArmorName},   // depth 6
-		{11, kMailArmorName},     // depth 11
-		{16, kScaleArmorName},    // depth 16
-		{20, kPlateArmorName},    // depth 20
-		{21, kPlateArmorName},    // depth 21
+		{1, kLeatherArmorName, 18},   // default branch
+		{6, kLeatherArmorName, 18},   // depth 6
+		{11, kMailArmorName, 18},     // depth 11
+		{16, kScaleArmorName, 18},    // depth 16
+		{20, kPlateArmorName, 21},    // depth 20: + three Torch
+		{21, kPlateArmorName, 21},    // depth 21
 	};
 
 	for (const Case& c : cases) {
 		spdn::Dungeon::depth = c.depth;
 		Seeded s(1000 + c.depth);
+		spdn::Dungeon::LimitedDrops::reset();
+		items::Generator::fullReset();
+
 		const spd::ArrayList<spd::Ref<items::Item>> stock =
 			ExposedShopRoom::generate();
 
-		checkEq(stock.size(), 3, "one armour + two rations");
+		checkEq(stock.size(), c.expectedStock,
+		        "the full stock is generated");
 		checkEq(countOf(stock, c.armor), 1, "the depth's armour is stocked");
 		checkEq(countOf(stock, kSmallRationName), 2,
 		        "two SmallRations are stocked");
+		checkEq(countOf(stock,
+		                "com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+		                "missiles.darts.TippedDart"),
+		        1, "a tipped dart is stocked");
+		checkEq(countOf(stock,
+		                "com.shatteredpixel.shatteredpixeldungeon.items.spells."
+		                "Alchemize"),
+		        1, "an Alchemize spell is stocked");
+		checkEq(countOf(stock,
+		                "com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag"),
+		        1, "a bag is stocked");
+		checkEq(countOf(stock,
+		                "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		                "PotionOfHealing"),
+		        1, "a PotionOfHealing is stocked");
+		checkEq(countOf(stock,
+		                "com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+		                "ScrollOfIdentify"),
+		        1, "a ScrollOfIdentify is stocked");
+		checkEq(countOf(stock,
+		                "com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+		                "ScrollOfRemoveCurse"),
+		        1, "a ScrollOfRemoveCurse is stocked");
+		checkEq(countOf(stock,
+		                "com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+		                "ScrollOfMagicMapping"),
+		        1, "a ScrollOfMagicMapping is stocked");
+		checkEq(countOf(stock,
+		                "com.shatteredpixel.shatteredpixeldungeon.items.Ankh"),
+		        1, "an Ankh is stocked");
+		checkEq(countOf(stock,
+		                "com.shatteredpixel.shatteredpixeldungeon.items.stones."
+		                "StoneOfAugmentation"),
+		        1, "a StoneOfAugmentation is stocked");
+		checkEq(countOf(stock,
+		                "com.shatteredpixel.shatteredpixeldungeon.items.Torch"),
+		        c.depth >= 20 ? 3 : 0, "Torches only at the last shops");
+		// No hourglass in the hero's belongings, so no sandbags.
+		checkEq(countOf(stock,
+		                "com.shatteredpixel.shatteredpixeldungeon.items."
+		                "artifacts.TimekeepersHourglass$sandBag"),
+		        0, "no sandbags without the hourglass");
 		checkEq(nullCount(stock), 0, "no null stock entries");
 		checkEq(static_cast<long long>(Random::generatorDepth()), 2,
 		        "the shuffle generator is popped again");
 	}
 	spdn::Dungeon::depth = 0;
 
-	// Same seed, same order (the shuffle is the pushed-generator one).
+	// Same seed, same order (the shuffle is the pushed-generator one). The
+	// Generator decks and the bag limited drops are part of the state, so
+	// both runs reset them after seeding.
 	spdn::Dungeon::depth = 6;
 	std::string first;
 	std::string second;
 	for (std::string* out : {&first, &second}) {
 		Seeded s(777);
+		spdn::Dungeon::LimitedDrops::reset();
+		items::Generator::fullReset();
 		const spd::ArrayList<spd::Ref<items::Item>> stock =
 			ExposedShopRoom::generate();
 		for (const spd::Ref<items::Item>& item : stock) {
@@ -352,6 +430,10 @@ int main() {
 	(void)spd::registeredClassCount();
 
 	const int32_t oldDepth = spdn::Dungeon::depth;
+	// generateItems() reads Dungeon.hero.belongings (ChooseBag and the
+	// hourglass lookup), exactly like Java's NPE-free assumption.
+	const spd::Ref<spdn::actors::hero::Hero> oldHero = spdn::Dungeon::hero;
+	spdn::Dungeon::hero = spd::makeRef<spdn::actors::hero::Hero>();
 
 	testIdentity();
 	testSizeFormula();
@@ -361,6 +443,7 @@ int main() {
 	testRegistryAndBundle();
 
 	spdn::Dungeon::depth = oldDepth;
+	spdn::Dungeon::hero = oldHero;
 
 	if (g_failures == 0) {
 		std::printf("PASS: %d checks\n", g_checks);

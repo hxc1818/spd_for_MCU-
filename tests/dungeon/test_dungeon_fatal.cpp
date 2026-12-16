@@ -12,10 +12,15 @@
 //   tests/actors/test_actor_fatal.cpp.)
 //
 // WHAT IS FATAL ON PURPOSE
-//   * Dungeon::newLevel(): every concrete Level subclass is an unported
-//     registry stub (never half-ported), so the factory aborts naming the
-//     class the depth/branch table picked.
-//   * Dungeon::init/saveGame/loadGame/deleteGame/preview/observe/switchLevel:
+//   * Dungeon::newLevel(): every concrete Level subclass now has a C++ class
+//     and a registry entry, so the factory itself is wired. Each case empties
+//     the class registry first to pin the deterministic registry/table-drift
+//     guard: a missing registration is never a game state. Real generation
+//     still stops at the unported item/step stubs further in, but which one
+//     fires is seed-dependent, so it is not pinned here.
+//   * Dungeon::init: the setup is wired, but it still aborts at Hero::live()
+//     (a loud stub in Hero.cpp).
+//   * Dungeon::saveGame/loadGame/deleteGame/preview/observe/switchLevel:
 //     loud stubs naming Hero, items, scenes and the save stack.
 //   * Level::drop/activateTransition: loud stubs naming Item/Heap/Hero/Trap;
 //     pressCell is a partial port that still refuses on unported
@@ -55,27 +60,31 @@ namespace features = game::levels::features;
 // -- the cases: each one MUST abort ------------------------------------------
 
 void caseNewLevelSewer() {
+    spd::clearClassRegistryForTest();
     game::Dungeon::depth = 1;
     game::Dungeon::branch = 0;
-    game::Dungeon::newLevel();  // registry stub: SewerLevel
+    game::Dungeon::newLevel();  // no registry entry: the NPE guard
 }
 
 void caseNewLevelLast() {
+    spd::clearClassRegistryForTest();
     game::Dungeon::depth = 26;
     game::Dungeon::branch = 0;
-    game::Dungeon::newLevel();  // registry stub: LastLevel
+    game::Dungeon::newLevel();  // no registry entry: the NPE guard
 }
 
 void caseNewLevelMining() {
+    spd::clearClassRegistryForTest();
     game::Dungeon::depth = 11;
     game::Dungeon::branch = 1;
-    game::Dungeon::newLevel();  // registry stub: MiningLevel
+    game::Dungeon::newLevel();  // no registry entry: the NPE guard
 }
 
 void caseNewLevelDeadEnd() {
+    spd::clearClassRegistryForTest();
     game::Dungeon::depth = 31;
     game::Dungeon::branch = 0;
-    game::Dungeon::newLevel();  // registry stub: DeadEndLevel
+    game::Dungeon::newLevel();  // no registry entry: the NPE guard
 }
 
 void caseDungeonInit() {

@@ -19,17 +19,21 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Web.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/MobSpawner.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/PhantomPiranha.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Piranha.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Sheep.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/DimensionalSundial.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Chasm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Door.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -784,8 +788,11 @@ spd::Ref<actors::mobs::Mob> Level::createMob() {
 }
 
 void Level::rollForChampion(spd::Ref<actors::mobs::Mob> m) {
-	(void)m;
-	unportedMethod("Level::rollForChampion", "ChampionEnemy");
+	if (!m) {
+		spd::throwJavaException("NullPointerException",
+		                        "Level::rollForChampion(null)");
+	}
+	actors::buffs::ChampionEnemy::rollForChampion(*m);
 }
 
 // ---------------------------------------------------------------------------
@@ -926,14 +933,39 @@ spd::Ref<actors::mobs::Mob> Level::findMob(int pos) {
 
 // Java: public Actor addRespawner() (:745-756)
 spd::Ref<actors::Actor> Level::addRespawner() {
-	unportedMethod("Level::addRespawner",
-	               "MobSpawner, Actor::addDelayed and Actor::add");
+	if (!respawner) {
+		respawner = spd::makeRef<actors::mobs::MobSpawner>();
+		actors::Actor::addDelayed(respawner, respawnCooldown());
+	} else {
+		actors::Actor::add(respawner);
+		if (respawner->cooldown() > respawnCooldown()) {
+			respawner->resetCooldown();
+		}
+	}
+	return respawner;
 }
 
 // Java: public float respawnCooldown() (:758-774)
 float Level::respawnCooldown() {
-	unportedMethod("Level::respawnCooldown",
-	               "DimensionalSundial and Mob count");
+	float cooldown;
+	if (Statistics::amuletObtained) {
+		if (Dungeon::depth == 1) {
+			// very fast spawns on floor 1! 0/2/4/6/8/10/12, etc.
+			cooldown = static_cast<float>(mobCount()) * (TIME_TO_RESPAWN / 25.0f);
+		} else {
+			// respawn time is 5/5/10/15/20/25/25, etc.
+			cooldown = static_cast<float>(spd::Math::round(spd::game::com::watabou::utils::GameMath::gate(
+				TIME_TO_RESPAWN / 10.0f,
+				static_cast<float>(mobCount()) * (TIME_TO_RESPAWN / 10.0f),
+				TIME_TO_RESPAWN / 2.0f)));
+		}
+	} else if (feeling == Feeling::DARK) {
+		cooldown = 2 * TIME_TO_RESPAWN / 3.0f;
+	} else {
+		cooldown = TIME_TO_RESPAWN;
+	}
+	return cooldown /
+	       items::trinkets::DimensionalSundial::spawnMultiplierAtCurrentTime();
 }
 
 // Java: public boolean spawnMob(int disLimit) (:776-800)
@@ -1268,6 +1300,22 @@ void Level::uproot(int pos) {
 	// Java: GameScene.updateMap(pos) -- rendering only, no headless state.
 }
 
+// Java: public Trap setTrap(Trap trap, int pos) (:1100-1109)
+spd::Ref<traps::Trap> Level::setTrap(spd::Ref<traps::Trap> trap, int pos) {
+	if (!trap) {
+		// Java: trap.set(pos) on null -> NullPointerException.
+		spd::throwJavaException("NullPointerException",
+		                        "Level::setTrap(null, %d)", pos);
+	}
+	if (traps.containsKey(pos)) {
+		traps.remove(pos);
+	}
+	trap->set(pos);
+	traps.put(pos, trap);
+	// Java: GameScene.updateMap(pos) -- rendering only.
+	return trap;
+}
+
 // Java: public void disarmTrap(int pos) (:1111-1114)
 void Level::disarmTrap(int pos) {
 	set(pos, Terrain::INACTIVE_TRAP);
@@ -1283,7 +1331,10 @@ void Level::discover(int cell) {
 	set(cell, Terrain::discover(map[static_cast<size_t>(cell)]));
 	if (traps.containsKey(cell)) {
 		// Java: Trap trap = traps.get(cell); if (trap != null) trap.reveal();
-		unportedMethod("Level::discover", "Trap::reveal()");
+		const spd::Ref<traps::Trap> trap = traps.get(cell);
+		if (trap != nullptr) {
+			trap->reveal();
+		}
 	}
 	// Java: GameScene.updateMap(cell) -- rendering only.
 }

@@ -5,17 +5,17 @@
 // only "the child died" as a pass (a child that survives returns 42).
 //
 // WHAT IS FATAL ON PURPOSE
-//   * Generator selecting an unported item class (WAND: every wand is
-//     unported) -- Generator.h.
-//   * Generator hitting the exotic conversion guard for a class that is a key
-//     of ExoticPotion.regToExo (PotionOfFrost) -- it must abort BEFORE the
-//     Random.Float() the conversion would draw.
+//   * Generator selecting a melee weapon: Weapon::random() is a loud stub
+//     (Enchantment/ParchmentScrap) -- Weapon.cpp.
 //   * ConnectionRoom.createRoom() on depth 0 (no chance row) -- the Java
 //     chances[0] is null.
-//   * StandardRoom.createRoom() on depth 5, where every weighted entry is an
-//     unported room.
+//   * StandardRoom.createRoom() on depth 0 (no chance row) -- the Java
+//     chances[0] is null. Every weighted room entry is ported now, so a
+//     positive depth constructs a room instead of aborting.
 //   * RegularLevel.initRooms() at depth 0: EntranceRoom.createEntrance() has
 //     no chance-table row for depth 0 (Java's chances[0] is null).
+//   * Level::reset() with a mob in the level: Level's mob loop is still a
+//     loud stub.
 
 #include <cstdio>
 #include <cstdlib>
@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
@@ -101,20 +102,9 @@ void seedGenerator(int64_t seed) {
 
 // -- the cases: each one MUST abort ------------------------------------------
 
-void caseGeneratorUnportedWand() {
+void caseGeneratorUnportedWeapon() {
 	seedGenerator(0x5EED);
-	Generator::random(Generator::Category::WAND);
-}
-
-void caseGeneratorExoticGuard() {
-	seedGenerator(0x5EED);
-	Generator::CategoryInfo& potion =
-		Generator::info(Generator::Category::POTION);
-	potion.hasSeed = false;
-	potion.probs.assign(potion.probs.size(), 0.0f);
-	// PotionOfFrost is index 3 and is a key of ExoticPotion.regToExo.
-	potion.probs[3] = 1.0f;
-	Generator::random(Generator::Category::POTION);
+	Generator::random(Generator::Category::WEP_T1);
 }
 
 void caseConnectionDepthZero() {
@@ -124,10 +114,10 @@ void caseConnectionDepthZero() {
 	connection::ConnectionRoom::createRoom();
 }
 
-void caseStandardRoomUnported() {
+void caseStandardRoomDepthZero() {
 	watabou::Random::resetGenerators();
 	watabou::Random::pushGenerator(0x5EED);
-	spdn::Dungeon::depth = 5;
+	spdn::Dungeon::depth = 0;
 	standard::StandardRoom::createRoom();
 }
 
@@ -136,25 +126,12 @@ void caseRegularLevelInitRooms() {
 	level.triggerInitRooms();
 }
 
-void caseLevelCreatePrelude() {
-	watabou::Random::resetGenerators();
-	watabou::Random::pushGenerator(0x5EED);
-	// Level::create()'s prelude still aborts on the first item it asks for
-	// whose class has no C++ port. Depth 4 makes that deterministic:
-	//   * FOOD's only nonzero-weight entry is Food, which is now ported;
-	//   * posNeeded()/souNeeded() ask for the strength potion and the upgrade
-	//     scroll, both ported;
-	//   * asNeeded() has one arcane stylus left this set and draws
-	//     Random.Int(5 - 4) = Int(1) == 0, which is < 1, so it always asks
-	//     for Stylus; Stylus has no C++ port, so the prelude aborts at that
-	//     `new`, after exactly the draws Java makes before it.
-	// (The old case used depth 1 and expected Generator.random(FOOD) to
-	// abort; every FOOD entry used to be unported, but Food is ported now,
-	// so the prelude completed.)
-	spdn::Dungeon::depth = 4;
-	spdn::Dungeon::branch = 0;
+void caseLevelResetMob() {
+	// Level::reset() still refuses at its mob loop (the ported Mob::reset()
+	// is not wired there yet).
 	PreludeLevel level;
-	level.create();
+	level.mobs.add(spd::makeRef<spdn::actors::mobs::Rat>());
+	level.reset();
 }
 
 struct Case {
@@ -163,12 +140,11 @@ struct Case {
 };
 
 const Case kCases[] = {
-	{"generator-unported-wand", caseGeneratorUnportedWand},
-	{"generator-exotic-guard", caseGeneratorExoticGuard},
+	{"generator-unported-weapon", caseGeneratorUnportedWeapon},
 	{"connection-depth-zero", caseConnectionDepthZero},
-	{"standard-room-unported", caseStandardRoomUnported},
+	{"standard-room-depth-zero", caseStandardRoomDepthZero},
 	{"regular-level-init-rooms", caseRegularLevelInitRooms},
-	{"level-create-prelude", caseLevelCreatePrelude},
+	{"level-reset-mob", caseLevelResetMob},
 };
 
 // -- re-exec plumbing --------------------------------------------------------

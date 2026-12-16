@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ExoticCrystals.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -651,9 +652,10 @@ void Generator::setSelectionObserverForTest(SelectionObserver observer) {
 	selectionObserver = observer;
 }
 
-// Java: ExoticPotion.regToExo / ExoticScroll.regToExo keys (the values are
-// never used: reaching one aborts). Kept as plain names so the exotic family
-// can stay unported.
+// Java: ExoticPotion.regToExo / ExoticScroll.regToExo keys. The port's class
+// identity is the JVM binary name, so the two Class-keyed maps are flattened
+// into this name -> name table in Java's insertion order. The exotic families
+// and ExoticCrystals are ported, so a hit converts for real below.
 const char* Generator::exoticFor(const char* javaClassName) {
 	struct Entry {
 		const char* regular;
@@ -715,16 +717,6 @@ const char* Generator::exoticFor(const char* javaClassName) {
 	return nullptr;
 }
 
-void Generator::unportedExotic(const char* javaClassName) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Generator: %s is a key of ExoticPotion.regToExo/ExoticScroll.regToExo; "
-		"the exotic conversion (and ExoticCrystals.consumableExoticChance) is "
-		"unported, and the conversion consumes a Random.Float() draw, so the "
-		"port aborts before drawing instead of changing the RNG order",
-		javaClassName);
-}
-
 spd::Ref<Item> Generator::instantiateSelected(Category cat,
                                               const char* javaClassName,
                                               int index,
@@ -733,8 +725,17 @@ spd::Ref<Item> Generator::instantiateSelected(Category cat,
 		selectionObserver(cat, javaClassName, index);
 		return nullptr;
 	}
-	if (checkExotic && exoticFor(javaClassName) != nullptr) {
-		unportedExotic(javaClassName);
+	// Java (:730-738, :758-766): if the selected class is a key of either
+	// exotic map, consume a Random.Float() draw and convert when it is below
+	// ExoticCrystals.consumableExoticChance(). The draw happens even when the
+	// chance is 0, so the RNG order stays Java's.
+	if (checkExotic) {
+		const char* const exotic = exoticFor(javaClassName);
+		if (exotic != nullptr &&
+		    Random::Float() <
+		        trinkets::ExoticCrystals::consumableExoticChance()) {
+			javaClassName = exotic;
+		}
 	}
 	spd::Class* const cls = spd::findClass(javaClassName);
 	if (cls == nullptr) {

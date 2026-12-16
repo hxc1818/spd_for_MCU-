@@ -4,12 +4,17 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/VaultLevel.h"
 
 #include <cstddef>
+#include <cstring>
 
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/VaultFlameTraps.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/GridBuilder.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/CityPainter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultEntranceRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultFinalRoom.h"
@@ -40,6 +45,16 @@ namespace {
 // literal.
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel", VaultLevel);
+
+// VaultFlameTrap.setupTrap() names the blob only through the registry, so this
+// thunk keeps VaultFlameTraps.cpp (and its registration) in the link.
+spd::Ref<actors::blobs::VaultFlameTraps> (*volatile const kLinkVaultFlameTraps)() =
+	[]() { return spd::makeRef<actors::blobs::VaultFlameTraps>(); };
+
+const bool kRegisteredFlameTrap = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel$"
+	"VaultFlameTrap",
+	VaultLevel::VaultFlameTrap);
 
 }  // namespace
 
@@ -246,6 +261,92 @@ spd::Ref<painters::Painter> VaultLevel::painter() {
 
 // Java: @Override protected int nTraps() { return 0; }
 int VaultLevel::nTraps() { return 0; }
+
+// ---------------------------------------------------------------------------
+// VaultFlameTrap (:679-708)
+// ---------------------------------------------------------------------------
+
+VaultLevel::VaultFlameTrap::VaultFlameTrap() {
+	color = BLACK;
+	shape = DOTS;
+	canBeHidden = false;
+	active = false;
+}
+
+// Java: @Override public void activate() { //does nothing, this trap is just
+// decoration and is always deactivated }
+void VaultLevel::VaultFlameTrap::activate() {}
+
+// Java: @Override public String desc() { return Messages.get(this, "desc"); }
+spd::String VaultLevel::VaultFlameTrap::desc() {
+	return messages::Messages::get(messageClass(), "desc");
+}
+
+// Java: public static void setupTrap(Level level, int cell, int initialCD,
+//         int afterTriggerCD, int triggers) (:699-706)
+void VaultLevel::VaultFlameTrap::setupTrap(Level& level, int cell,
+                                           int initialCD, int afterTriggerCD,
+                                           int triggers) {
+	// Link anchor: the blob is named only through the registry below.
+	(void)kLinkVaultFlameTraps;
+
+	const spd::Class* const cls = spd::findClass(
+		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.VaultFlameTraps");
+	if (cls == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"VaultFlameTrap::setupTrap: VaultFlameTraps is not registered");
+	}
+	const spd::Ref<actors::blobs::Blob> seeded =
+		actors::blobs::Blob::seed(0, 0, cls, level);
+	const spd::Ref<actors::blobs::VaultFlameTraps> traps =
+		std::static_pointer_cast<actors::blobs::VaultFlameTraps>(seeded);
+	if (traps == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"VaultFlameTrap::setupTrap: Blob.seed returned null");
+	}
+	if (cell < 0 ||
+	    static_cast<size_t>(cell) >= traps->curCooldowns.size() ||
+	    static_cast<size_t>(cell) >= traps->afterTriggerCooldowns.size() ||
+	    static_cast<size_t>(cell) >= traps->triggersAfterCooldown.size()) {
+		// Java indexes the arrays unchecked; a short array is an
+		// ArrayIndexOutOfBoundsException there, never a silent write.
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"VaultFlameTrap::setupTrap: cell %d outside the blob arrays", cell);
+	}
+	traps->curCooldowns[static_cast<size_t>(cell)] = initialCD;
+	traps->afterTriggerCooldowns[static_cast<size_t>(cell)] = afterTriggerCD;
+	traps->triggersAfterCooldown[static_cast<size_t>(cell)] = triggers;
+
+	const spd::Ref<VaultFlameTrap> trap = spd::makeRef<VaultFlameTrap>();
+	trap->reveal();
+	level.setTrap(trap, cell);
+	painters::Painter::set(level, cell, Terrain::INACTIVE_TRAP);
+}
+
+const char* VaultLevel::VaultFlameTrap::javaClassName() const {
+	return "com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel$"
+	       "VaultFlameTrap";
+}
+
+bool VaultLevel::VaultFlameTrap::isInstanceOf(
+	const char* javaClassName) const {
+	return std::strcmp(javaClassName,
+	                   "com.shatteredpixel.shatteredpixeldungeon.levels."
+	                   "VaultLevel$VaultFlameTrap") == 0 ||
+	       traps::Trap::isInstanceOf(javaClassName);
+}
+
+const messages::MessageClass* VaultLevel::VaultFlameTrap::messageClass()
+	const {
+	static const messages::MessageClass kChain{
+		"com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel$"
+		"VaultFlameTrap",
+		traps::Trap::messageClass()};
+	return &kChain;
+}
 
 }  // namespace levels
 }  // namespace shatteredpixeldungeon

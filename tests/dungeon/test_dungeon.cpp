@@ -29,6 +29,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -252,6 +254,20 @@ void testQueriesAndStatics() {
     Dungeon::depth = 17;
     checkEq(Dungeon::scalingDepth(), 17,
             "scalingDepth is depth when hero is null");
+
+    // scalingDepth() is 26 during the Ascension challenge: it reads the
+    // hero's AscensionChallenge buff (Dungeon.java :447-453).
+    {
+        const spd::Ref<game::actors::hero::Hero> oldHero = Dungeon::hero;
+        Dungeon::hero = spd::makeRef<game::actors::hero::Hero>();
+        checkEq(Dungeon::scalingDepth(), 17,
+                "scalingDepth is depth for a hero without the buff");
+        Dungeon::hero->add(
+            spd::makeRef<game::actors::buffs::AscensionChallenge>());
+        checkEq(Dungeon::scalingDepth(), 26,
+                "scalingDepth is 26 during the Ascension challenge");
+        Dungeon::hero = oldHero;
+    }
 
     Dungeon::challenges = game::Challenges::DARKNESS;
     check(Dungeon::isChallenged(game::Challenges::DARKNESS),

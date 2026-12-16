@@ -272,6 +272,65 @@ std::unordered_map<std::string, Factory>& roomFactories() {
 	return table;
 }
 
+// Java instantiates each pool entry with Reflection.newInstance(type). Every
+// concrete special room is ported, so the factory table is complete here; the
+// entries are direct constructor references (the same reason the kLink*
+// anchors exist: a registry lookup is not a symbol reference).
+const bool kFactoriesRegistered = []() {
+	struct Entry {
+		const char* name;
+		Factory factory;
+	};
+	static const Entry kEntries[] = {
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ArmoryRoom",
+		 []() -> SpecialRoom* { return new ArmoryRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.CryptRoom",
+		 []() -> SpecialRoom* { return new CryptRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.CrystalChoiceRoom",
+		 []() -> SpecialRoom* { return new CrystalChoiceRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.CrystalPathRoom",
+		 []() -> SpecialRoom* { return new CrystalPathRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.CrystalVaultRoom",
+		 []() -> SpecialRoom* { return new CrystalVaultRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.GardenRoom",
+		 []() -> SpecialRoom* { return new GardenRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.LaboratoryRoom",
+		 []() -> SpecialRoom* { return new LaboratoryRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.LibraryRoom",
+		 []() -> SpecialRoom* { return new LibraryRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.MagicalFireRoom",
+		 []() -> SpecialRoom* { return new MagicalFireRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.MagicWellRoom",
+		 []() -> SpecialRoom* { return new MagicWellRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.PitRoom",
+		 []() -> SpecialRoom* { return new PitRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.PoolRoom",
+		 []() -> SpecialRoom* { return new PoolRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.RunestoneRoom",
+		 []() -> SpecialRoom* { return new RunestoneRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SacrificeRoom",
+		 []() -> SpecialRoom* { return new SacrificeRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SentryRoom",
+		 []() -> SpecialRoom* { return new SentryRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.StatueRoom",
+		 []() -> SpecialRoom* { return new StatueRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.StorageRoom",
+		 []() -> SpecialRoom* { return new StorageRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ToxicGasRoom",
+		 []() -> SpecialRoom* { return new ToxicGasRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.TrapsRoom",
+		 []() -> SpecialRoom* { return new TrapsRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.TreasuryRoom",
+		 []() -> SpecialRoom* { return new TreasuryRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.WeakFloorRoom",
+		 []() -> SpecialRoom* { return new WeakFloorRoom(); }},
+	};
+	for (const Entry& e : kEntries) {
+		roomFactories().emplace(e.name, e.factory);
+	}
+	return true;
+}();
+
 }  // namespace
 
 // Java: private static ArrayList<Class<? extends Room>> runSpecials / floorSpecials

@@ -44,6 +44,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Swarm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Thief.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Warlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/RatSkull.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -62,8 +63,9 @@ using spd::game::com::watabou::utils::Random;
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.MobSpawner";
 
-// Java: Challenge.DuelParticipant's binary name. Challenge is unported; the
-// name is all Char::buffs(Class.isInstance) needs.
+// Java: Challenge.DuelParticipant's binary name. The class is ported
+// (abilities/duelist/Challenge.h); Char::buffs(Class.isInstance) is name-based
+// in this port, so the binary name is all the check needs.
 const char* const kDuelParticipantName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist."
 	"Challenge$DuelParticipant";
@@ -212,8 +214,10 @@ bool isDuelParticipant(Char* hero) {
 	return !hero->buffs(kDuelParticipantName).isEmpty();
 }
 
-// SEAM defaults: the Level methods are loud stubs today (Level.cpp is owned
-// elsewhere), so act()/resetCooldown() route through these.
+// SEAM defaults: Level::respawnCooldown() is wired; Level::spawnMob() is still
+// a loud stub because its placement calls GameScene.add() (UI). act() and
+// resetCooldown() route through these so a test (or the UI wave) can install
+// the scene-backed pair.
 bool defaultSpawnMob(int disLimit) {
 	return currentLevel("MobSpawner::act").spawnMob(disLimit);
 }
@@ -481,10 +485,10 @@ void MobSpawner::addRareMobs(int depth,
 // Java: private static void swapMobAlts(ArrayList<Class<? extends Mob>>
 //         rotation) (:245-257)
 void MobSpawner::swapMobAlts(spd::ArrayList<const spd::Class*>& rotation) {
-	// TODO(RatSkull): Java multiplies by RatSkull.exoticChanceMultiplier().
-	// RatSkull is unported; with none equipped the multiplier is exactly 1f,
-	// the only state this port can represent (the Elemental precedent).
-	const float altChance = 1 / 50.0f;
+	// Java: float altChance = 1/50f * RatSkull.exoticChanceMultiplier();
+	// With no RatSkull equipped the multiplier is exactly 1f.
+	const float altChance =
+		(1 / 50.0f) * items::trinkets::RatSkull::exoticChanceMultiplier();
 	for (int i = 0; i < rotation.size(); i++) {
 		if (Random::Float() < altChance) {
 			const spd::Class* const cl = rotation.get(i);

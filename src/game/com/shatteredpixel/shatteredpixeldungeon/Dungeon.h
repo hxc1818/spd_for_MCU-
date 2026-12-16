@@ -210,14 +210,14 @@ public:
 	static int64_t lastPlayed;
 
 	// --------------------------------------------------------------- setup
-	// Java: public static void initSeed() (:217-231). LOUD STUB: needs
-	// SPDSettings and DungeonSeed.
+	// Java: public static void initSeed() (:217-231). Ported: the daily seed
+	// (with its UTC date text), the custom seed text and a random seed.
 	static void initSeed();
 
-	// Java: public static void init() (:233-287). LOUD STUB: needs
-	// SPDSettings, Actor seeding, Scroll/Potion/Ring init, the room pools,
-	// Generator, Statistics::reset, Notes, the quickslot/toolbar UI, the four
-	// NPC quests, Hero and Badges. newGame() is the headless subset.
+	// Java: public static void init() (:233-287). Ported except the three
+	// identification tables (Scroll.initLabels/Potion.initColors/Ring.initGems,
+	// unported) and the quickslot/toolbar UI. Hero::live() is called; it is
+	// still a loud stub in Hero.cpp (another worker's file).
 	static void init();
 
 	// ------------------------------------------------------------- new game
@@ -226,11 +226,11 @@ public:
 	// InterlevelScene would build next (newLevel() :297-404 then
 	// switchLevel(level, -1) :464-518).
 	//
-	// The seed is read from Dungeon::seed (initSeed() is unported). Daily runs
-	// and non-empty custom seeds are REFUSED loudly: they need
-	// SPDSettings/DungeonSeed. The starter floor is a RegularLevel (the
-	// concrete SewerLevel is still a registry stub), so Dungeon::newLevel()
-	// keeps refusing; see Dungeon.cpp for every deviation.
+	// A daily run derives its seed through initSeed(); a custom seed text is
+	// converted with DungeonSeed. Otherwise the caller's Dungeon::seed is
+	// used. The starter floor is still built directly (RegularLevel) rather
+	// than through newLevel(), because level generation's item/mob passes are
+	// not all wired; see Dungeon.cpp for every deviation.
 	//
 	// Returns the built starter level, the same object as Dungeon::level.
 	static spd::Ref<levels::RegularLevel> newGame(
@@ -292,9 +292,8 @@ public:
 	static bool bossLevel();
 	static bool bossLevel(int depth);
 
-	// Java: public static int scalingDepth() (:447-453). Returns depth when
-	// hero is null (Java's own branch); aborts if a hero exists, because
-	// AscensionChallenge is unported.
+	// Java: public static int scalingDepth() (:447-453). 26 while the hero has
+	// an AscensionChallenge buff, otherwise the current depth.
 	static int32_t scalingDepth();
 
 	// Java: public static boolean interfloorTeleportAllowed() (:455-462).

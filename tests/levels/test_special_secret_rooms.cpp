@@ -14,8 +14,9 @@
 //     the per-floor split, queue rotation, and the save/restore of both the
 //     secret queue and the region counters.
 //
-// Concrete rooms are still unported, so createRoom() is exercised with
-// factory stand-ins registered through the documented C++ seam. No gtest:
+// The concrete special/secret rooms are ported; createRoom() is exercised
+// with factory stand-ins registered through the documented C++ seam so the
+// selection logic is isolated from the concrete rooms' paint bodies. No gtest:
 // plain checks, nonzero exit.
 
 #include <cstdint>

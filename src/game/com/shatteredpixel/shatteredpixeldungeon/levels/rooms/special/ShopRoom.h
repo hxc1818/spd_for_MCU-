@@ -10,17 +10,14 @@
 // stocks, paints a walled shop floor, places the shopkeeper, lays the stock
 // out clockwise around the entrance, and generates that stock by depth.
 //
-// PARTIAL CONTENT
-//   Most item classes the Java stock draws on are not ported yet. The port
-//   keeps Java's control flow, the depth switch, the two fixed food rations
-//   (SmallRation IS ported) and every RNG draw whose surrounding code is
-//   representable; each missing item is a TODO naming its exact Java class.
-//   Generator-based selections are skipped: Generator is ported, but its
-//   tables still name mostly-unported classes and a selection of one aborts
-//   (Generator.cpp), so calling it would make a shop unusable. The tier table
-//   lookup is kept so the depth-to-tier mapping cannot silently drift. The
-//   stock is therefore incomplete until those families land, and
-//   spacesNeeded()/minWidth() are correspondingly smaller than Java's.
+// CONTENT: the Java stock, wired item by item. The Shopkeeper NPC,
+// TimekeepersHourglass, darts, spells, bags, potions, scrolls, bombs, ankh,
+// stones, artifacts, wands, rings and Stylus all construct for real. The one
+// exception is the melee-weapon and missile draws: their classes exist, but
+// Weapon::random()/MissileWeapon::random() are still loud stubs (Enchantment
+// and ParchmentScrap), so those two selections keep the tier lookup as a
+// documented fallback. Every other draw keeps Java's exact RNG order. The only
+// omitted pieces are pure rendering: sprite image ids and GameScene.updateMap.
 //
 // REPRESENTATION DECISIONS
 //   * Java's `itemsToSpawn` is nullable and generated lazily. The port keeps
@@ -36,12 +33,6 @@
 //   * Java does not override maxWidth()/maxHeight(); SpecialRoom's 10 is the
 //     cap. They are overridden here only to pin that contract explicitly.
 //
-// UNPORTED DEPENDENCIES (each has a TODO at its Java call site)
-//   Shopkeeper, Torch, MissileWeapon (and every missile), TippedDart,
-//   Alchemize, Bag/ChooseBag (all four bags), PotionOfHealing, the exotic
-//   potion family, ScrollOfIdentify/ScrollOfRemoveCurse/ScrollOfMagicMapping,
-//   Bomb, Honeypot, Ankh, StoneOfAugmentation, TimekeepersHourglass (and its
-//   sandBag), Artifact and Stylus.
 #pragma once
 
 #include <cstdint>
@@ -56,8 +47,17 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 
+namespace actors {
+namespace hero {
+class Belongings;
+}  // namespace hero
+}  // namespace actors
+
 namespace items {
 class Item;
+namespace bags {
+class Bag;
+}  // namespace bags
 }  // namespace items
 
 namespace levels {
@@ -111,21 +111,17 @@ protected:
 	mutable bool itemsGenerated_ = false;
 
 	// Java: protected void placeShopkeeper(Level level) (:120-128).
-	// TODO(Shopkeeper): the NPC mob is not ported; the body is a documented
-	// guard (see the .cpp).
 	void placeShopkeeper(Level& level);
 
 	// Java: protected void placeItems(Level level) (:130-225)
 	void placeItems(Level& level);
 
 	// Java: protected static ArrayList<Item> generateItems() (:227-364).
-	// Returns the subset of Java's stock that has a C++ port today; every
-	// omitted entry is a TODO in the .cpp.
 	static spd::ArrayList<spd::Ref<items::Item>> generateItems();
 
 	// Java: protected static Bag ChooseBag(Belongings pack) (:366-408).
-	// TODO(bags): Bag, Backpack and the four bag subclasses are not ported, so
-	// there is no C++ method yet; generateItems() documents the null fallback.
+	static spd::Ref<items::bags::Bag> ChooseBag(
+		actors::hero::Belongings& pack);
 };
 
 }  // namespace special

@@ -210,15 +210,10 @@ private:
 	                                         bool checkExotic);
 
 	// Java: ExoticPotion.regToExo / ExoticScroll.regToExo lookups
-	// (:730-738, :758-766). The exotic families are unported, so a class that
-	// IS a key cannot be handled without changing the draw order: the port
-	// aborts before the Random.Float() Java would consume. Returns the exotic
-	// binary name for a key, null otherwise.
+	// (:730-738, :758-766). Returns the exotic binary name for a key, null
+	// otherwise; instantiateSelected consumes the Random.Float() draw and
+	// applies ExoticCrystals.consumableExoticChance() exactly like Java.
 	static const char* exoticFor(const char* javaClassName);
-
-	// Java: ExoticCrystals.consumableExoticChance() is unported; reaching the
-	// draw is a loud refusal (see exoticFor).
-	[[noreturn]] static void unportedExotic(const char* javaClassName);
 
 	static SelectionObserver selectionObserver;
 };

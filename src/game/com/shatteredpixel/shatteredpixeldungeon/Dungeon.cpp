@@ -4,14 +4,25 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
+#include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Ghost.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Imp.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Wandmaker.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/DungeonSeed.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/MiningLevel.h"
@@ -92,6 +103,32 @@ actors::Char* currentHeroAsChar() {
 // Java: private static boolean[] passable; (:1025) -- one shared scratch
 // array, returned by findPassable and mutated by callers (Dungeon.flee).
 spd::game::com::watabou::utils::BoolArray g_passable;
+
+// Java's `new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)` over
+// `new Date(SPDSettings.lastDaily())` in UTC (initSeed :221-223). The date
+// formatter is not ported, so the civil date is computed directly
+// (Howard Hinnant's days-from-civil inverse, exact for the whole range).
+std::string utcDateYmd(int64_t millis) {
+	int64_t days = millis / 86400000;
+	if (millis < 0 && millis % 86400000 != 0) days--;
+
+	const int64_t z = days + 719468;
+	const int64_t era = (z >= 0 ? z : z - 146096) / 146097;
+	const unsigned doe = static_cast<unsigned>(z - era * 146097);
+	const unsigned yoe =
+		(doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+	int64_t y = static_cast<int64_t>(yoe) + era * 400;
+	const unsigned doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+	const unsigned mp = (5 * doy + 2) / 153;
+	const unsigned d = doy - (153 * mp + 2) / 5 + 1;
+	const unsigned m = mp < 10 ? mp + 3 : mp - 9;
+	if (m <= 2) y++;
+
+	char buf[32];
+	std::snprintf(buf, sizeof buf, "%04lld-%02u-%02u",
+	              static_cast<long long>(y), m, d);
+	return std::string(buf);
+}
 
 // Buff names findPassable()/flee() query. The buffs themselves are unported;
 // the exact dotted names are the -fno-rtti class identity (Buff.h's rule).
@@ -272,15 +309,81 @@ void Dungeon::LimitedDrops::restore(spd::Bundle& bundle) {
 // ---------------------------------------------------------------------------
 
 void Dungeon::initSeed() {
-	unportedMethod("Dungeon::initSeed", "SPDSettings and DungeonSeed");
+	if (daily) {
+		// Ensures that daily seeds are not in the range of user-enterable
+		// seeds.
+		seed = SPDSettings::lastDaily() + utils::DungeonSeed::TOTAL_SEEDS;
+		customSeedText = utcDateYmd(SPDSettings::lastDaily());
+	} else if (!SPDSettings::customSeed().empty()) {
+		customSeedText = SPDSettings::customSeed();
+		seed = utils::DungeonSeed::convertFromText(customSeedText);
+	} else {
+		customSeedText = "";
+		seed = utils::DungeonSeed::randomSeed();
+	}
 }
 
 void Dungeon::init() {
-	unportedMethod(
-		"Dungeon::init",
-		"SPDSettings, Scroll/Potion/Ring init, Notes, the quickslot/toolbar "
-		"UI, the NPC quests, Hero::live and Badges (newGame() is the headless "
-		"subset)");
+	initialVersion = version = levels::Level::GAME_VERSION_CODE;
+	challenges = SPDSettings::challenges();
+	mobsToChampion = 1.0f;
+
+	actors::Actor::clear();
+	actors::Actor::resetNextID();
+
+	// offset seed slightly to avoid output patterns
+	spd::game::com::watabou::utils::Random::pushGenerator(
+		static_cast<int64_t>(static_cast<uint64_t>(seed) + 1u));
+
+	// Java: Scroll.initLabels(); Potion.initColors(); Ring.initGems().
+	// These three identification tables are still unported (Scroll.h /
+	// Potion.h / Ring.h document the handler seam), so the calls are absent;
+	// nothing else in init() depends on them.
+
+	levels::rooms::special::SpecialRoom::initForRun();
+	levels::rooms::secret::SecretRoom::initForRun();
+
+	items::Generator::fullReset();
+
+	spd::game::com::watabou::utils::Random::popGenerator();
+
+	Statistics::reset();
+	journal::Notes::reset();
+
+	quickslot.reset();
+	// Java: QuickSlotButton.reset(); Toolbar.swappedQuickslots = false;
+	// Both are UI (unported).
+
+	depth = 1;
+	branch = 0;
+	generatedLevels.clear();
+
+	gold = 0;
+	energy = 0;
+
+	droppedItems.clear();
+
+	LimitedDrops::reset();
+
+	chapters.clear();
+
+	actors::mobs::npcs::Ghost::Quest::reset();
+	actors::mobs::npcs::Wandmaker::Quest::reset();
+	actors::mobs::npcs::Blacksmith::Quest::reset();
+	actors::mobs::npcs::Imp::Quest::reset();
+
+	hero = spd::makeRef<actors::hero::Hero>();
+	hero->live();  // Hero::live() is still a loud stub in Hero.cpp.
+
+	Badges::reset();
+
+	if (!GamesInProgress::selectedClass.has_value()) {
+		// Java dereferences the (non-null) selected class.
+		spd::throwJavaException(
+			"NullPointerException",
+			"Dungeon::init(): GamesInProgress.selectedClass is null");
+	}
+	actors::hero::initHero(*hero);
 }
 
 // ---------------------------------------------------------------------------
@@ -362,16 +465,19 @@ spd::Ref<levels::RegularLevel> Dungeon::newGame() {
 
 spd::Ref<levels::RegularLevel> Dungeon::newGame(
 	actors::hero::HeroClass heroClass) {
-	// initSeed() (:217-231) needs SPDSettings and DungeonSeed. A daily run or
-	// a custom seed cannot be honored, so refuse instead of silently using
-	// the wrong seed.
-	if (daily || dailyReplay) {
-		unportedMethod("Dungeon::newGame (daily run)",
-		               "SPDSettings::lastDaily and DungeonSeed");
-	}
-	if (!customSeedText.isEmpty()) {
-		unportedMethod("Dungeon::newGame (custom seed)",
-		               "DungeonSeed::convertFromText");
+	// Java's InterlevelScene/HeroSelectScene call initSeed() (:217-231)
+	// before init(). A daily run derives its seed from the saved date; a
+	// custom seed text is converted to its seed. Otherwise the caller's
+	// Dungeon::seed is used as-is (the headless entry point: the interactive
+	// seed picker is UI and unported).
+	if (daily) {
+		initSeed();
+	} else if (!customSeedText.isEmpty() ||
+	           !SPDSettings::customSeed().empty()) {
+		if (customSeedText.isEmpty()) {
+			customSeedText = SPDSettings::customSeed();
+		}
+		seed = utils::DungeonSeed::convertFromText(customSeedText);
 	}
 
 	resetRun();
@@ -733,11 +839,10 @@ bool Dungeon::bossLevel(int depth) {
 
 // Java: public static int scalingDepth() (:447-453)
 int32_t Dungeon::scalingDepth() {
-	if (hero != nullptr) {
-		// Java: if (Dungeon.hero != null && Dungeon.hero.buff(
-		//           AscensionChallenge.class) != null) return 26;
-		unportedMethod("Dungeon::scalingDepth",
-		               "Hero and AscensionChallenge");
+	if (hero != nullptr &&
+	    !hero->buffs("com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+	                 "AscensionChallenge").isEmpty()) {
+		return 26;
 	}
 	return depth;
 }
