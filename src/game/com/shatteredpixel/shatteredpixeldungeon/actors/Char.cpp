@@ -33,7 +33,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Chill.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Dread.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ShieldBuff.h"
@@ -144,9 +147,12 @@ const char* const kVertigo =
 const char* const kInvulnerability =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invulnerability";
 
-// properties()'s one buff-derived property (Char.java:1407-1409).
+// properties()'s one buff-derived property (Char.java:1407-1409). ChampionEnemy's
+// nested classes keep Java's binary '$' spelling (ChampionEnemy.h), so the
+// exact-class query must use it too.
 const char* const kChampionGiant =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy.Giant";
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+	"ChampionEnemy$Giant";
 
 // Java's `new HashSet<>(c)` dedups at merge time; the port's name lists are
 // ArrayLists, so the merge reproduces the Set semantics with this helper.
@@ -1263,10 +1269,10 @@ bool Char::hit(Char* attacker, Char* defender, float accMulti, bool magic) {
 	if (attacker->buff(kBless) != nullptr) acuRoll *= 1.25f;
 	if (attacker->buff(kHex) != nullptr) acuRoll *= 0.8f;
 	if (attacker->buff(kDaze) != nullptr) acuRoll *= 0.5f;
-	if (!attacker->buffs(kChampionEnemy).isEmpty()) {
-		unportedCombat("Char::hit()",
-		               "ChampionEnemy::evasionAndAccuracyFactor "
-		               "(Char.java:650-652)");
+	for (const spd::Ref<buffs::Buff>& b : attacker->buffs(kChampionEnemy)) {
+		acuRoll *=
+			static_cast<buffs::ChampionEnemy*>(b.get())
+				->evasionAndAccuracyFactor();
 	}
 	acuRoll *= ascensionStatModifier();
 	// Java (:654-659): heroClass first, then the talent, then alignment.
@@ -1287,10 +1293,10 @@ bool Char::hit(Char* attacker, Char* defender, float accMulti, bool magic) {
 	if (defender->buff(kBless) != nullptr) defRoll *= 1.25f;
 	if (defender->buff(kHex) != nullptr) defRoll *= 0.8f;
 	if (defender->buff(kDaze) != nullptr) defRoll *= 0.5f;
-	if (!defender->buffs(kChampionEnemy).isEmpty()) {
-		unportedCombat("Char::hit()",
-		               "ChampionEnemy::evasionAndAccuracyFactor "
-		               "(Char.java:666-668)");
+	for (const spd::Ref<buffs::Buff>& b : defender->buffs(kChampionEnemy)) {
+		defRoll *=
+			static_cast<buffs::ChampionEnemy*>(b.get())
+				->evasionAndAccuracyFactor();
 	}
 	defRoll *= ascensionStatModifier();
 	if (Dungeon::hero != nullptr &&
@@ -1426,10 +1432,9 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 			               "440-447)");
 		}
 
-		if (!buffs(kChampionEnemy).isEmpty()) {
-			unportedCombat("Char::attack()",
-			               "ChampionEnemy::meleeDamageFactor (Char.java:"
-			               "449-451)");
+		for (const spd::Ref<buffs::Buff>& b : buffs(kChampionEnemy)) {
+			dmg *= static_cast<buffs::ChampionEnemy*>(b.get())
+			           ->meleeDamageFactor();
 		}
 
 		dmg *= ascensionStatModifier();
@@ -1564,10 +1569,8 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 
 // Java: public int attackProc(Char enemy, int damage) (:716-721).
 int32_t Char::attackProc(Char* enemy, int32_t damage) {
-	(void)enemy;
-	if (!buffs(kChampionEnemy).isEmpty()) {
-		unportedCombat("Char::attackProc()",
-		               "ChampionEnemy::onAttackProc (Char.java:717-719)");
+	for (const spd::Ref<buffs::Buff>& b : buffs(kChampionEnemy)) {
+		static_cast<buffs::ChampionEnemy*>(b.get())->onAttackProc(*enemy);
 	}
 	return damage;
 }
@@ -1603,9 +1606,13 @@ int32_t Char::incomingDOT() {
 				resist(*b) * static_cast<float>(dot->totalIncomingDMG()));
 		}
 	}
-	if (!buffs(kChampionEnemy).isEmpty()) {
-		unportedCombat("Char::incomingDOT()",
-		               "ChampionEnemy::damageTakenFactor (Char.java:822-824)");
+	for (const spd::Ref<buffs::Buff>& b : buffs(kChampionEnemy)) {
+		// Java: cachedIncomingDOT = (int)Math.ceil(cachedIncomingDOT * factor)
+		// -- int * float stays a float, then Math.ceil widens it.
+		cachedIncomingDOT = static_cast<int32_t>(spd::Math::ceil(
+			static_cast<double>(static_cast<float>(cachedIncomingDOT) *
+			                    static_cast<buffs::ChampionEnemy*>(b.get())
+			                        ->damageTakenFactor())));
 	}
 
 	needsIncomingDOTUpdate = false;
@@ -1618,12 +1625,12 @@ int32_t Char::incomingDOT() {
 // gate, the Doom multiplier, the resistance/immunity application, Paralysis's
 // processDamage, shield absorption (buffs::ShieldBuff::processDamage), the HP math
 // and the death call.
-// Guarded refusals (loud, named): LifeLink, Charm/Dread, Frost/MagicalSleep,
-// DeathMark's tracker, the Sickle/Vorpal trackers, ChampionEnemy, BrokenSeal's
-// WarriorShield, Grim/Kinetic trackers and the sprite icon block. The
-// AuraOfProtection factor, PowerOfMany, AntiMagic and the NO_ARMOR icon set
-// have no representable trigger (no gear, no hero presence) and are
-// documented at their sites.
+// Guarded refusals (loud, named): LifeLink, the Sickle/Vorpal trackers,
+// BrokenSeal's WarriorShield, Grim/Kinetic trackers and the sprite icon block.
+// ChampionEnemy, Charm/Dread recover, Frost/MagicalSleep detach and DeathMark's
+// damage bonus are wired. The AuraOfProtection factor, PowerOfMany, AntiMagic
+// and the NO_ARMOR icon set have no representable trigger (no gear, no hero
+// presence) and are documented at their sites.
 void Char::damage(int32_t dmg, const DamageSource& src) {
 	if (!isAlive() || dmg < 0) {
 		return;
@@ -1684,19 +1691,15 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 	if (const spd::Ref<buffs::Buff> t = this->buff(kTerror)) {
 		static_cast<buffs::Terror*>(t.get())->recover();
 	}
-	if (this->buff(kDread) != nullptr) {
-		unportedCombat("Char::damage()", "Dread::recover (Char.java:890-893)");
+	if (const spd::Ref<buffs::Buff> d = this->buff(kDread)) {
+		static_cast<buffs::Dread*>(d.get())->recover();
 	}
-	if (this->buff(kCharm) != nullptr) {
-		unportedCombat("Char::damage()", "Charm::recover (Char.java:894-897)");
+	if (const spd::Ref<buffs::Buff> c = this->buff(kCharm)) {
+		static_cast<buffs::Charm*>(c.get())->recover(src);
 	}
-	if (this->buff(kFrost) != nullptr) {
-		unportedCombat("Char::damage()", "Frost (Char.java:898-900)");
-	}
-	if (this->buff(kMagicalSleep) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "MagicalSleep (Char.java:901-903)");
-	}
+	// Java: Buff.detach(this, Frost.class); Buff.detach(this, MagicalSleep);
+	remove(kFrost);
+	remove(kMagicalSleep);
 	if (const spd::Ref<buffs::Buff> doom = this->buff(
 			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Doom")) {
 		if (!isImmune(*doom)) {
@@ -1705,8 +1708,7 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 	}
 	if (alignment != Alignment::ALLY &&
 	    this->buff(kDeathMarkTracker) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "DeathMark$DeathMarkTracker (Char.java:907-909)");
+		damage *= 1.25f;
 	}
 
 	// two separate things can convert dmg to bleed, handled here
@@ -1729,9 +1731,11 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 	dmg = spd::Math::round(damage);
 
 	// we ceil these specifically to favor the player vs. champ dmg reduction
-	if (!buffs(kChampionEnemy).isEmpty()) {
-		unportedCombat("Char::damage()",
-		               "ChampionEnemy::damageTakenFactor (Char.java:940-942)");
+	for (const spd::Ref<buffs::Buff>& b : buffs(kChampionEnemy)) {
+		dmg = static_cast<int32_t>(spd::Math::ceil(
+			static_cast<double>(static_cast<float>(dmg) *
+			                    static_cast<buffs::ChampionEnemy*>(b.get())
+			                        ->damageTakenFactor())));
 	}
 
 	// Java's AntiMagic.RESISTS block (:945-951): the set names wand/scroll

@@ -312,6 +312,33 @@ void testCharSpeedStealth() {
 	testhero::resetWorld();
 }
 
+// 15. ChampionEnemy.Giant adds Property.LARGE: the exact-class query uses the
+// nested class's '$' binary spelling. The real Giant is defined out of line in
+// ChampionEnemy.cpp, so a named test double stands in for it.
+class GiantNameBuff : public Buff {
+public:
+	static constexpr const char* kName =
+		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+		"ChampionEnemy$Giant";
+	const char* javaClassName() const override { return kName; }
+	bool isInstanceOf(const char* n) const override {
+		return std::strcmp(n, kName) == 0 || Buff::isInstanceOf(n);
+	}
+};
+
+void testChampionGiantProperty() {
+	testhero::resetWorld();
+	const spd::Ref<WaveChar> ch = spd::makeRef<WaveChar>();
+	check(!ch->properties().contains(Char::Property::LARGE),
+	      "no LARGE property without a champion buff");
+	// attachTo directly: the registry name belongs to the real Giant defined
+	// in ChampionEnemy.cpp, so the double must not go through Buff::affect.
+	spd::makeRef<GiantNameBuff>()->attachTo(*ch);
+	check(ch->properties().contains(Char::Property::LARGE),
+	      "ChampionEnemy.Giant adds the LARGE property");
+	testhero::resetWorld();
+}
+
 // 8. HeroSubClass::desc: the headless branch is the plain message, and the
 // Battlemage branch appends the equipped staff's wand text (underscores
 // stripped) while a GameScene is active.
@@ -492,6 +519,7 @@ int main() {
 	testThrowItems();
 	testCharPropertyTables();
 	testCharSpeedStealth();
+	testChampionGiantProperty();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "%d/%d checks failed\n", g_failures, g_checks);
