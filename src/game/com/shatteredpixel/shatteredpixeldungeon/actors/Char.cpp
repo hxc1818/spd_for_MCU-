@@ -34,20 +34,26 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ArcaneArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Berserk.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bleeding.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Chill.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Dread.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FireImbue.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FrostImbue.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LifeLink.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Preparation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ShieldBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Terror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/rogue/DeathMark.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/Endure.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BeamingRay.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
@@ -57,6 +63,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Flow.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Obfuscation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Swiftness.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Viscosity.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfElements.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/FerretTuft.h"
@@ -244,6 +251,13 @@ const char* const kMissileWeapon =
 const char* const kMonkUnarmedTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MonkEnergy$MonkAbility$"
 	"UnarmedAbilityTracker";
+const char* const kBeamingRayBoost =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.BeamingRay$"
+	"BeamingRayBoost";
+const char* const kBruteRage =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Brute$BruteRage";
+const char* const kMeleeWeapon =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon";
 
 // hit()
 const char* const kBless =
@@ -1329,31 +1343,19 @@ bool Char::attack(Char* enemy) {
 // float accMulti) (:372-610).
 //
 // PORTED: the hit test, dr subtraction, defenseProc/attackProc, the direct
-// damage, the death short-circuit and the return values.
-// Every unported factor is guarded by its exact Java condition and refuses
-// loudly when it could contribute; the ones with no representable trigger
-// (no gear, no talents, no trinkets) take Java's no-effect value:
-//   * the hero's sniper/monk dr zeroing (:392-403) -- the MissileWeapon check
-//     goes through the item's isInstanceOf chain (no ported weapon is one);
-//     the MonkEnergy tracker refuses when attached;
-//   * Preparation (:408-416) -- refuses when attached;
-//   * GuidingLight.Illuminated (:423-431) -- refuses when attached;
-//   * Berserk (:433-434) -- refuses while Berserk is unported;
-//   * Fury (:436-438) -- ported: dmg *= 1.5f;
-//   * PowerOfMany (:440-447) -- refuses when attached;
-//   * ChampionEnemy (:449-451) -- refuses when attached;
-//   * AscensionChallenge (:453) -- 1 without the buff;
-//   * Endure (:455-463), ScrollOfChallenge arena (:465-467), AuraOfProtection
-//     (:469-473) and Meditate resistance (:475-477) -- refuse when attached;
-//   * Weakness (:479-481) -- ported: dmg *= 0.67f;
-//   * Viscosity tracker (:488-491) -- refuses when attached;
-//   * Vulnerable (:493-496) -- ported: the int compound assignment
-//     truncates, reproduced with spd::Math::toInt;
-//   * FireImbue/FrostImbue (:514-515) -- refuse when attached;
-//   * the Preparation KO block (:517-532) and CombinedLethality (:534-555) --
-//     Preparation is refused above, the tracker refuses when attached;
-//   * sprite/sound/status work (:376, :381-383, :500-504, :557-560,
-//     :562-579, :585-602) -- guarded by sprite == nullptr as everywhere.
+// damage, the death short-circuit and the return values; every gameplay
+// factor (sniper/monk dr, Preparation + BountyHunter, GuidingLight, Berserk,
+// Fury, PowerOfMany/BeamingRay, ChampionEnemy, AscensionChallenge, Endure,
+// Challenge arena, AuraOfProtection, Meditate, Weakness, Viscosity,
+// Vulnerable, Fire/FrostImbue, the Preparation KO and Combined Lethality) is
+// wired.
+// Remaining seams, each guarded by its exact Java condition:
+//   * the hero's MissileWeapon check (:394) goes through the item's
+//     isInstanceOf chain;
+//   * sprite/sound/status work (:376, :381-383, :500-504, :529-531, :550-552,
+//     :557-560, :562-579, :585-602) -- guarded by sprite == nullptr as
+//     everywhere; Dungeon::fail/GLog (:573-577) stay loud refusals (Berserk's
+//     precedent).
 bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
                   float accMulti) {
 	if (enemy == nullptr) return false;
@@ -1396,19 +1398,28 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 				dr = 0;
 			}
 			if (h->buff(kMonkUnarmedTracker) != nullptr) {
-				unportedCombat("Char::attack()",
-				               "MonkEnergy$MonkAbility$UnarmedAbilityTracker "
-				               "(Char.java:400-402)");
+				dr = 0;
 			}
 		}
 
 		// we use a float here briefly so that we don't have to constantly
 		// round while potentially applying various multiplier effects
 		float dmg;
-		if (this->buff(kPreparation) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "Preparation::damageRoll and the BountyHunter "
-			               "tracker (Char.java:408-416)");
+		const spd::Ref<buffs::Buff> prepBuff = this->buff(kPreparation);
+		buffs::Preparation* const prep =
+			prepBuff != nullptr
+				? static_cast<buffs::Preparation*>(prepBuff.get())
+				: nullptr;
+		if (prep != nullptr) {
+			dmg = static_cast<float>(prep->damageRoll(*this));
+			if (this == Dungeon::hero.get() &&
+			    Dungeon::hero->hasTalent(hero::Talent::BOUNTY_HUNTER)) {
+				buffs::Buff::affect<hero::talent::BountyHunterTracker>(
+					Dungeon::hero,
+					"com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+					"Talent$BountyHunterTracker",
+					0.0f);
+			}
 		} else {
 			dmg = static_cast<float>(damageRoll());
 		}
@@ -1418,15 +1429,30 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 		// flat damage bonus is affected by multipliers
 		dmg += dmgBonus;
 
-		if (enemy->buff(kIlluminated) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "GuidingLight$Illuminated and the SEARING_LIGHT "
-			               "talent (Char.java:423-431)");
+		const spd::Ref<buffs::Buff> illuminated =
+			enemy->buff(kIlluminated);
+		if (illuminated != nullptr) {
+			illuminated->detach();
+			if (this == Dungeon::hero.get() &&
+			    Dungeon::hero->hasTalent(hero::Talent::SEARING_LIGHT)) {
+				dmg += 1.0f + 2.0f *
+				                   static_cast<float>(
+				                       Dungeon::hero->pointsInTalent(
+				                           hero::Talent::SEARING_LIGHT));
+			}
+			if (this != Dungeon::hero.get() && Dungeon::hero != nullptr &&
+			    Dungeon::hero->subClass == hero::HeroSubClass::PRIEST) {
+				enemy->damage(
+					5 + Dungeon::hero->lvl,
+					DamageSource(
+						"com.shatteredpixel.shatteredpixeldungeon.actors."
+						"hero.spells.GuidingLight"));
+			}
 		}
 
-		if (this->buff(kBerserk) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "Berserk::damageFactor (Char.java:433-434)");
+		if (const spd::Ref<buffs::Buff> berserk = this->buff(kBerserk)) {
+			dmg = static_cast<buffs::Berserk*>(berserk.get())
+			          ->damageFactor(dmg);
 		}
 
 		if (this->buff(kFury) != nullptr) {
@@ -1434,9 +1460,25 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 		}
 
 		if (this->buff(kPowerBuff) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "PowerOfMany$PowerBuff and BeamingRay (Char.java:"
-			               "440-447)");
+			const spd::Ref<buffs::Buff> beam =
+				this->buff(kBeamingRayBoost);
+			if (beam != nullptr &&
+			    static_cast<hero::spells::BeamingRay::BeamingRayBoost*>(
+			        beam.get())
+				    ->object == enemy->id()) {
+				if (Dungeon::hero == nullptr) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"Char::attack(): Dungeon.hero is null (Java NPE'd "
+						"at Hero.pointsInTalent, Char.java:443)");
+				}
+				dmg *= 1.3f + 0.05f *
+				                   static_cast<float>(
+				                       Dungeon::hero->pointsInTalent(
+				                           hero::Talent::BEAMING_RAY));
+			} else {
+				dmg *= 1.25f;
+			}
 		}
 
 		for (const spd::Ref<buffs::Buff>& b : buffs(kChampionEnemy)) {
@@ -1447,40 +1489,36 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 		dmg *= ascensionStatModifier();
 
 		// friendly endure
-		if (this->buff(kEndureTracker) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "Endure$EndureTracker::damageFactor (Char.java:"
-			               "455-457)");
+		if (const spd::Ref<buffs::Buff> endure = this->buff(kEndureTracker)) {
+			dmg = static_cast<hero::abilities::warrior::EndureTracker*>(
+			          endure.get())
+			          ->damageFactor(dmg);
 		}
 		// enemy endure
-		if (enemy->buff(kEndureTracker) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "Endure$EndureTracker::adjustDamageTaken (Char.java:"
-			               "459-463)");
+		if (const spd::Ref<buffs::Buff> endure =
+		        enemy->buff(kEndureTracker)) {
+			dmg = static_cast<hero::abilities::warrior::EndureTracker*>(
+			          endure.get())
+			          ->adjustDamageTaken(dmg);
 		}
 
 		if (enemy->buff(kChallengeArena) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "ScrollOfChallenge$ChallengeArena (Char.java:"
-			               "465-467)");
+			dmg *= 0.67f;
 		}
 
-		{
-			Char* const hero = Dungeon::heroChar();
-			if (hero != nullptr && hero->alignment == enemy->alignment &&
-			    hero->buff(kAuraBuff) != nullptr &&
-			    (level.distance(enemy->pos, hero->pos) <= 2 ||
-			     enemy->buff(kLifeLinkSpellBuff) != nullptr)) {
-				unportedCombat("Char::attack()",
-				               "AuraOfProtection$AuraBuff and the "
-				               "AURA_OF_PROTECTION talent (Char.java:469-473)");
-			}
+		if (Dungeon::hero != nullptr &&
+		    Dungeon::hero->alignment == enemy->alignment &&
+		    Dungeon::hero->buff(kAuraBuff) != nullptr &&
+		    (level.distance(enemy->pos, Dungeon::hero->pos) <= 2 ||
+		     enemy->buff(kLifeLinkSpellBuff) != nullptr)) {
+			dmg *= 0.9f -
+			       0.1f * static_cast<float>(
+			                  Dungeon::hero->pointsInTalent(
+			                      hero::Talent::AURA_OF_PROTECTION));
 		}
 
 		if (enemy->buff(kMeditateResistance) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "MonkEnergy$MonkAbility$Meditate$MeditateResistance "
-			               "(Char.java:475-477)");
+			dmg *= 0.2f;
 		}
 
 		if (this->buff(kWeakness) != nullptr) {
@@ -1493,10 +1531,13 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 		if (effectiveDamage >= 0) {
 			effectiveDamage = spd::Math::max(effectiveDamage - dr, 0);
 
-			if (enemy->buff(kViscosityTracker) != nullptr) {
-				unportedCombat("Char::attack()",
-				               "Viscosity$ViscosityTracker::deferDamage "
-				               "(Char.java:488-491)");
+			if (const spd::Ref<buffs::Buff> viscosity =
+			        enemy->buff(kViscosityTracker)) {
+				effectiveDamage =
+					static_cast<items::armor::glyphs::Viscosity::
+					                ViscosityTracker*>(viscosity.get())
+						->deferDamage(effectiveDamage);
+				viscosity->detach();
 			}
 
 			// vulnerable specifically applies after armor reductions
@@ -1520,20 +1561,71 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 
 		enemy->damage(effectiveDamage, *this);
 
-		if (this->buff(kFireImbue) != nullptr) {
-			unportedCombat("Char::attack()", "FireImbue::proc (Char.java:514)");
+		if (const spd::Ref<buffs::Buff> imbue = this->buff(kFireImbue)) {
+			static_cast<buffs::FireImbue*>(imbue.get())->proc(*enemy);
 		}
-		if (this->buff(kFrostImbue) != nullptr) {
-			unportedCombat("Char::attack()", "FrostImbue::proc (Char.java:515)");
+		if (const spd::Ref<buffs::Buff> imbue = this->buff(kFrostImbue)) {
+			static_cast<buffs::FrostImbue*>(imbue.get())->proc(*enemy);
 		}
 
-		// Java's Preparation KO block (:517-532): Preparation was refused
-		// above, so prep is null here.
+		// Java's Preparation KO block (:517-532).
+		if (enemy->isAlive() && enemy->alignment != alignment &&
+		    prep != nullptr && prep->canKO(*enemy)) {
+			enemy->HP = 0;
+			for (const spd::Ref<buffs::Buff>& b : enemy->buffs(kBruteRage)) {
+				b->detach();
+			}
+			if (!enemy->isAlive()) {
+				enemy->die();
+			} else {
+				// helps with triggering any on-damage effects that need to
+				// activate
+				enemy->damage(-1, *this);
+				hero::abilities::rogue::DeathMark::processFearTheReaper(
+					*enemy);
+			}
+			// Java: enemy.sprite.showStatus("assassinated") -- sprite-only.
+		}
 
-		if (this->buff(kCombinedLethality) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "Talent$CombinedLethalityAbilityTracker (Char.java:"
-			               "534-555)");
+		// Java (:534-555): Combined Lethality's execute.
+		if (hero::Hero* const h = asHero()) {
+			if (const spd::Ref<buffs::Buff> trackerBuff =
+			        h->buff(kCombinedLethality)) {
+				const spd::Ref<items::KindOfWeapon> wep =
+					h->belongings.attackingWeapon();
+				auto* const tracker =
+					static_cast<hero::talent::CombinedLethalityAbilityTracker*>(
+						trackerBuff.get());
+				if (wep != nullptr && wep->isInstanceOf(kMeleeWeapon) &&
+				    tracker->weapon != wep) {
+					if (enemy->isAlive() &&
+					    enemy->alignment != alignment &&
+					    !hasProp(enemy, Property::BOSS) &&
+					    !hasProp(enemy, Property::MINIBOSS) &&
+					    (static_cast<float>(enemy->HP) /
+					         static_cast<float>(enemy->HT) <=
+					     0.4f *
+					         static_cast<float>(h->pointsInTalent(
+					             hero::Talent::COMBINED_LETHALITY)) /
+					         3.0f)) {
+						enemy->HP = 0;
+						for (const spd::Ref<buffs::Buff>& b :
+						     enemy->buffs(kBruteRage)) {
+							b->detach();
+						}
+						if (!enemy->isAlive()) {
+							enemy->die();
+						} else {
+							enemy->damage(-1, *this);
+							hero::abilities::rogue::DeathMark::
+								processFearTheReaper(*enemy);
+						}
+						// Java: enemy.sprite.showStatus("executed") --
+						// sprite-only.
+					}
+					tracker->detach();
+				}
+			}
 		}
 
 		if (sprite != nullptr) {
