@@ -30,6 +30,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AdrenalineSurge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Dread.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
@@ -255,7 +257,60 @@ class WaveChar : public Char {
 public:
 	const char* javaClassName() const override { return "com.spdtest.WaveChar"; }
 	using Char::throwItems;
+	void addProperty(Property p) { properties_.add(p); }
 };
+
+// 13. The Property resistance/immunity tables are wired into resist() and
+// isImmune(), and speed() applies the ported buff factors.
+void testCharPropertyTables() {
+	testhero::resetWorld();
+	using P = Char::Property;
+	const spd::String grim =
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Grim";
+	check(Char::propertyResistances(P::BOSS).contains(grim),
+	      "BOSS resists Grim");
+	check(!Char::propertyResistances(P::UNDEAD).contains(grim),
+	      "UNDEAD does not resist Grim");
+	check(Char::propertyImmunities(P::STATIC)
+	          .contains("com.shatteredpixel.shatteredpixeldungeon.actors."
+	                    "buffs.Charm"),
+	      "STATIC is immune to Charm");
+
+	const spd::Ref<WaveChar> ch = spd::makeRef<WaveChar>();
+	ch->addProperty(P::IMMOVABLE);
+	check(ch->isImmune(Char::DamageSource(
+	          "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo")),
+	      "IMMOVABLE is immune to Vertigo");
+	check(!ch->isImmune(Char::DamageSource(
+	          "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm")),
+	      "IMMOVABLE is not immune to Charm");
+	ch->addProperty(P::STATIC);
+	check(ch->isImmune(Char::DamageSource(
+	          "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm")),
+	      "STATIC is immune to Charm");
+
+	ch->addProperty(P::FIERY);
+	checkNear(ch->resist(Char::DamageSource(
+	              "com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+	              "Burning")),
+	          0.5f, "FIERY resists Burning");
+}
+
+// 14. speed(): the buff factors; stealth(): no glyph is 0.
+void testCharSpeedStealth() {
+	testhero::resetWorld();
+	const spd::Ref<WaveChar> ch = spd::makeRef<WaveChar>();
+	checkNear(ch->speed(), 1.0f, "speed base");
+	Buff::affect<buffs::Dread>(
+		ch, "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread");
+	checkNear(ch->speed(), 2.0f, "speed with Dread");
+	Buff::affect<buffs::Cripple>(
+		ch, "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple");
+	checkNear(ch->speed(), 1.0f, "speed with Dread and Cripple");
+	checkNear(ch->stealth(), 0.0f, "stealth without a glyph");
+	testhero::resetWorld();
+}
 
 // 8. HeroSubClass::desc: the headless branch is the plain message, and the
 // Battlemage branch appends the equipped staff's wand text (underscores
@@ -435,6 +490,8 @@ int main() {
 	testCanInteract();
 	testInteract();
 	testThrowItems();
+	testCharPropertyTables();
+	testCharSpeedStealth();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "%d/%d checks failed\n", g_failures, g_checks);

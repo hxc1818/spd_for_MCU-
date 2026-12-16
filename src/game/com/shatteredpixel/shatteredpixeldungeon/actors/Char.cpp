@@ -42,7 +42,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Bulk.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Flow.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Obfuscation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Swiftness.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfElements.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/FerretTuft.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -289,24 +295,6 @@ float ascensionStatModifier() {
 		               "(AscensionChallenge.java:105-135)");
 	}
 	return 1.0f;
-}
-
-// Java: Dungeon.hero.hasTalent(t). Talent state cannot exist in this build
-// (Hero::restoreFromBundle refuses it, pointsInTalent is 0), so this is
-// exactly false today; it stays a real query for when talents land. A hero
-// slot holding a non-Hero stand-in has no talents either.
-bool heroHasTalent(const char* talent) {
-	Char* const hero = Dungeon::heroChar();
-	if (hero == nullptr) {
-		return false;
-	}
-	hero::Hero* const h = hero->asHero();
-	if (h == nullptr) {
-		return false;
-	}
-	// Java passes an enum constant; our call sites are string literals from
-	// the same table. An unknown name is a port bug, so resolve loudly.
-	return h->hasTalent(hero::talentValueOf(talent));
 }
 
 }  // namespace
@@ -765,22 +753,150 @@ void Char::spend(float time) {
 // Effectiveness (:1352-1394).
 // ---------------------------------------------------------------------------
 
-// Java: resist(Class effect) (:1356-1372). NOT CONSULTED (each omitted
-// because it has no ported contribution, and each named for the batch that
-// restores it):
-//   * properties()' resistance tables (:1358-1360) -- Property enumerates
-//     dozens of unported classes; resist()/isImmune() here document the
-//     omission instead of half-porting it.
-//   * RingOfElements.resist(this, effect) (:1371) -- gear; with no ring
-//     equipped Java's factor is exactly 1f, so the headless result equals
-//     Java's no-gear result. The day RingOfElements is ported, multiply
-//     it back in here.
+namespace {
+
+// Java: the Class literals inside Property's tables (:1413-1461). The port
+// represents a class by its dotted Java binary name, so these are pure data:
+// an entry naming a class with no ported instance simply never matches.
+const char* const kPropGrim =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Grim";
+const char* const kPropGrimTrap =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrimTrap";
+const char* const kPropScrollOfRetribution =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+	"ScrollOfRetribution";
+const char* const kPropScrollOfPsionicBlast =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic."
+	"ScrollOfPsionicBlast";
+const char* const kPropBleeding =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding";
+const char* const kPropToxicGas =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas";
+const char* const kPropPoison =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison";
+const char* const kPropWandOfFireblast =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFireblast";
+const char* const kPropFireElemental =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental."
+	"FireElemental";
+const char* const kProdBurning =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning";
+const char* const kPropBlazing =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+	"Blazing";
+const char* const kPropWandOfFrost =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFrost";
+const char* const kPropFrostElemental =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental."
+	"FrostElemental";
+const char* const kPropFrost =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost";
+const char* const kPropChill =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill";
+const char* const kPropCorrosion =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corrosion";
+const char* const kPropOoze =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Ooze";
+const char* const kPropWandOfLightning =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLightning";
+const char* const kPropShocking =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+	"Shocking";
+const char* const kPropPotential =
+	"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Potential";
+const char* const kPropElectricity =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity";
+const char* const kPropShockingDart =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts."
+	"ShockingDart";
+const char* const kPropShockElemental =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental."
+	"ShockElemental";
+const char* const kPropVertigo =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo";
+const char* const kPropTerror =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror";
+const char* const kPropAmok =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok";
+const char* const kPropSleep =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep";
+const char* const kPropParalysis =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis";
+const char* const kPropSlow =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Slow";
+const char* const kPropSpeed =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Speed";
+
+spd::ArrayList<spd::String> classNames(
+	std::initializer_list<const char*> names) {
+	spd::ArrayList<spd::String> out;
+	for (const char* name : names) {
+		out.add(spd::String(name));
+	}
+	return out;
+}
+
+}  // namespace
+
+// Java (:1414-1441): the resistance tables. Only the constants with a
+// non-empty set are listed; Java's no-arg Property() leaves the rest empty.
+spd::ArrayList<spd::String> Char::propertyResistances(Property p) {
+	switch (p) {
+	case Property::BOSS:
+		return classNames({kPropGrim, kPropGrimTrap,
+		                   kPropScrollOfRetribution,
+		                   kPropScrollOfPsionicBlast});
+	case Property::FIERY:
+		return classNames({kPropWandOfFireblast, kPropFireElemental});
+	case Property::ICY:
+		return classNames({kPropWandOfFrost, kPropFrostElemental});
+	case Property::ACIDIC:
+		return classNames({kPropCorrosion});
+	case Property::ELECTRIC:
+		return classNames({kPropWandOfLightning, kPropShocking,
+		                   kPropPotential, kPropElectricity,
+		                   kPropShockingDart, kPropShockElemental});
+	default:
+		return spd::ArrayList<spd::String>();
+	}
+}
+
+// Java (:1414-1441): the immunity tables.
+spd::ArrayList<spd::String> Char::propertyImmunities(Property p) {
+	switch (p) {
+	case Property::BOSS:
+	case Property::MINIBOSS:
+		return classNames({kAllyBuff, kDread});
+	case Property::INORGANIC:
+		return classNames({kPropBleeding, kPropToxicGas, kPropPoison});
+	case Property::FIERY:
+		return classNames({kProdBurning, kPropBlazing});
+	case Property::ICY:
+		return classNames({kPropFrost, kPropChill});
+	case Property::ACIDIC:
+		return classNames({kPropOoze});
+	case Property::IMMOVABLE:
+		return classNames({kPropVertigo});
+	case Property::STATIC:
+		return classNames({kAllyBuff, kDread, kPropTerror, kPropAmok,
+		                   kCharm, kPropSleep, kPropParalysis, kPropFrost,
+		                   kPropChill, kPropSlow, kPropSpeed});
+	default:
+		return spd::ArrayList<spd::String>();
+	}
+}
+
+// Java: resist(Class effect) (:1356-1372). The property tables and
+// RingOfElements.resist(this, effect) (:1371) are now wired.
 // Every matching distinct entry halves ONCE (Java's HashSet dedup);
 // repeated halving of 0.5f is exact in binary floating point, so the
 // product is bit-identical whatever order the merge produces.
 float Char::resist(const buffs::Buff& effect) const {
 	spd::ArrayList<spd::String> resists;
 	addAllDistinct(resists, resistances);
+	for (const Property p : properties()) {
+		addAllDistinct(resists, propertyResistances(p));
+	}
 	for (const spd::Ref<buffs::Buff>& b : buffs_.vec()) {
 		addAllDistinct(resists, b->resistances());
 	}
@@ -792,11 +908,8 @@ float Char::resist(const buffs::Buff& effect) const {
 			result *= 0.5f;
 		}
 	}
-	// Java: result * RingOfElements.resist(this, effect) (:1371). With no
-	// ring equipped elementalPowerMultiplier is pow(f, 0) == 1f, so the
-	// product is unchanged -- the only representable state (rings have no
-	// ported instance).
-	return result;
+	return result * items::rings::RingOfElements::resist(
+	                    *const_cast<Char*>(this), effect);
 }
 
 // The DamageSource form of resist(): when the token carries a Buff instance
@@ -807,6 +920,9 @@ float Char::resist(const buffs::Buff& effect) const {
 float Char::resist(const DamageSource& effect) const {
 	spd::ArrayList<spd::String> resists;
 	addAllDistinct(resists, resistances);
+	for (const Property p : properties()) {
+		addAllDistinct(resists, propertyResistances(p));
+	}
 	for (const spd::Ref<buffs::Buff>& b : buffs_.vec()) {
 		addAllDistinct(resists, b->resistances());
 	}
@@ -821,7 +937,14 @@ float Char::resist(const DamageSource& effect) const {
 			result *= 0.5f;
 		}
 	}
-	return result;
+	// The instance overload when the token carries the Buff, exactly the
+	// documented -fno-rtti reduction; a bare name uses the name overload.
+	return result *
+	       (effect.buff != nullptr
+	            ? items::rings::RingOfElements::resist(
+	                  *const_cast<Char*>(this), *effect.buff)
+	            : items::rings::RingOfElements::resist(
+	                  *const_cast<Char*>(this), effect.className));
 }
 
 // Java: isImmune(Class effect) (:1376-1394). Same omissions as resist():
@@ -831,6 +954,9 @@ float Char::resist(const DamageSource& effect) const {
 bool Char::isImmune(const buffs::Buff& effect) const {
 	spd::ArrayList<spd::String> immunes;
 	addAllDistinct(immunes, immunities);
+	for (const Property p : properties()) {
+		addAllDistinct(immunes, propertyImmunities(p));
+	}
 	for (const spd::Ref<buffs::Buff>& b : buffs_.vec()) {
 		addAllDistinct(immunes, b->immunities());
 	}
@@ -850,6 +976,9 @@ bool Char::isImmune(const buffs::Buff& effect) const {
 bool Char::isImmune(const DamageSource& effect) const {
 	spd::ArrayList<spd::String> immunes;
 	addAllDistinct(immunes, immunities);
+	for (const Property p : properties()) {
+		addAllDistinct(immunes, propertyImmunities(p));
+	}
 	for (const spd::Ref<buffs::Buff>& b : buffs_.vec()) {
 		addAllDistinct(immunes, b->immunities());
 	}
@@ -990,10 +1119,9 @@ bool Char::canSurpriseAttack() {
 //   Cripple /=2, Stamina *=1.5, Adrenaline *=2, Haste *=3, Dread *=2;
 //   speed *= Swiftness/Flow/Bulk.speedBoost(this, glyphLevel(...));
 //
-// The five buff factors are ported exactly (each is a constant). The three
-// glyph factors are omitted: glyphLevel() needs the hero's armor, and with no
-// hero it returns -1 (Char.java:760-767); every glyph's speedBoost returns 1
-// for level -1 (the "no glyph" contract). Documented, not silently dropped.
+// Every factor is wired. glyphLevel() with no hero (or no AuraOfProtection)
+// is -1, and every glyph's speedBoost returns 1 for level -1 (the "no glyph"
+// contract), so the headless result is unchanged.
 float Char::speed() {
 	float speed = baseSpeed;
 	if (this->buff(kCripple) != nullptr) speed /= 2.0f;
@@ -1001,15 +1129,31 @@ float Char::speed() {
 	if (this->buff(kAdrenaline) != nullptr) speed *= 2.0f;
 	if (this->buff(kHaste) != nullptr) speed *= 3.0f;
 	if (this->buff(kDread) != nullptr) speed *= 2.0f;
+	// universal glyph factors
+	speed *= items::armor::glyphs::Swiftness::speedBoost(
+		*this, glyphLevel(
+		           "com.shatteredpixel.shatteredpixeldungeon.items.armor."
+		           "glyphs.Swiftness"));
+	speed *= items::armor::glyphs::Flow::speedBoost(
+		*this, glyphLevel(
+		           "com.shatteredpixel.shatteredpixeldungeon.items.armor."
+		           "glyphs.Flow"));
+	speed *= items::armor::curses::Bulk::speedBoost(
+		*this, glyphLevel(
+		           "com.shatteredpixel.shatteredpixeldungeon.items.armor."
+		           "curses.Bulk"));
 	return speed;
 }
 
 // Java: public float stealth() (:1283-1289):
 //   stealth += Obfuscation.stealthBoost(this, glyphLevel(Obfuscation.class));
-// No glyph -> level -1 -> boost 0 (Obfuscation.java:38-43), the only
-// representable state.
 float Char::stealth() {
-	return 0.0f;
+	float stealth = 0.0f;
+	stealth += items::armor::glyphs::Obfuscation::stealthBoost(
+		*this, glyphLevel(
+		           "com.shatteredpixel.shatteredpixeldungeon.items.armor."
+		           "glyphs.Obfuscation"));
+	return stealth;
 }
 
 // Java: public boolean isInvulnerable(Class effect) (:1398-1400) -- the
@@ -1070,8 +1214,8 @@ bool Char::hit(Char* attacker, Char* defender, bool magic) {
 // Java: public static boolean hit(Char attacker, Char defender, float
 // accMulti, boolean magic) (:619-685).
 //
-// The accuracy/evasion rolls, the four buff factors and the final comparison
-// are ported. Omitted, each documented:
+// The accuracy/evasion rolls, every buff/talent/trinket factor and the final
+// comparison are ported. Omitted, each documented:
 //   * hitMissIcon (:639, :642, :679, :682) -- a private static only read by the
 //     sprite status line; FloatingText is unported and the headless sprite is
 //     null, so the field is unobservable. The reason-icon calls are not made.
@@ -1079,14 +1223,9 @@ bool Char::hit(Char* attacker, Char* defender, bool magic) {
 //     a ChampionEnemy has no ported instance.
 //   * AscensionChallenge.statModifier (:653, :669) -- 1 without the buff,
 //     refused with it (ascensionStatModifier above).
-//   * the hero BLESS talent factors (:654-659, :670-675) -- hasTalent is exact
-//     false in this build; the branch is written as a guard so a future
-//     talent port refuses rather than silently dropping the factor. The
-//     Java order reads heroClass first; we test alignment first because a
-//     non-Hero hero stand-in cannot answer heroClass and both tests have no
-//     side effects.
-//   * FerretTuft.evasionMultiplier (:676) -- a trinket; no trinket state
-//     exists in this build, and with none the multiplier is exactly 1f.
+//   * the hero BLESS talent factors and FerretTuft.evasionMultiplier are
+//     wired; Java dereferences Dungeon.hero unconditionally for the former,
+//     the port guards the headless no-hero world instead.
 bool Char::hit(Char* attacker, Char* defender, float accMulti, bool magic) {
 	(void)magic;  // only the 3-arg overload reads it (for accMulti)
 	if (attacker == nullptr || defender == nullptr) {
@@ -1130,8 +1269,17 @@ bool Char::hit(Char* attacker, Char* defender, float accMulti, bool magic) {
 		               "(Char.java:650-652)");
 	}
 	acuRoll *= ascensionStatModifier();
-	if (attacker->alignment == Alignment::ALLY && heroHasTalent("BLESS")) {
-		unportedCombat("Char::hit()", "Talent::BLESS (Char.java:654-659)");
+	// Java (:654-659): heroClass first, then the talent, then alignment.
+	// Java dereferences Dungeon.hero unconditionally; the null guard is the
+	// headless "no hero" world (documented deviation, like heroHasTalent).
+	if (Dungeon::hero != nullptr &&
+	    Dungeon::hero->heroClass != hero::HeroClass::CLERIC &&
+	    Dungeon::hero->hasTalent(hero::Talent::BLESS) &&
+	    attacker->alignment == Alignment::ALLY) {
+		// + 3%/5%
+		acuRoll *= 1.01f + 0.02f * static_cast<float>(
+		                          Dungeon::hero->pointsInTalent(
+		                              hero::Talent::BLESS));
 	}
 	acuRoll *= accMulti;
 
@@ -1145,11 +1293,16 @@ bool Char::hit(Char* attacker, Char* defender, float accMulti, bool magic) {
 		               "(Char.java:666-668)");
 	}
 	defRoll *= ascensionStatModifier();
-	if (defender->alignment == Alignment::ALLY && heroHasTalent("BLESS")) {
-		unportedCombat("Char::hit()", "Talent::BLESS (Char.java:670-675)");
+	if (Dungeon::hero != nullptr &&
+	    Dungeon::hero->heroClass != hero::HeroClass::CLERIC &&
+	    Dungeon::hero->hasTalent(hero::Talent::BLESS) &&
+	    defender->alignment == Alignment::ALLY) {
+		// + 3%/5%
+		defRoll *= 1.01f + 0.02f * static_cast<float>(
+		                          Dungeon::hero->pointsInTalent(
+		                              hero::Talent::BLESS));
 	}
-	// Java: defRoll *= FerretTuft.evasionMultiplier(); -- no trinket state
-	// exists, and with none the multiplier is exactly 1f.
+	defRoll *= items::trinkets::FerretTuft::evasionMultiplier();
 
 	return acuRoll >= defRoll;
 }

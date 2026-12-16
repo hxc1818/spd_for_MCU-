@@ -36,14 +36,11 @@
 //   * onMotionComplete/onOperateComplete's sprite work: the base bodies are
 //     ported (motion does nothing, operate calls next()); onAttackComplete is
 //     ported too (next()) and Mob overrides it.
-//   * speed()'s buff/glyph factors and stealth()'s Obfuscation factor: the
-//     base values are ported; each omitted factor is documented in Char.cpp
-//     (all are 1/0 in a world with no gear, which is the only world this
-//     build can represent).
-//   * properties()' resistance/immunity tables (:1413-1463) -- the enum
-//     constants are ported (hasProp needs them), the per-Property class
-//     tables are not: resist()/isImmune() below document their omitted
-//     contribution instead of half-porting it.
+//   * speed()'s buff/glyph factors and stealth()'s Obfuscation factor are
+//     all wired now (Swiftness/Flow/Bulk/Obfuscation are ported).
+//   * properties()' resistance/immunity tables (:1413-1463) are wired as
+//     dotted-name lists (propertyResistances/propertyImmunities below);
+//     resist()/isImmune() consult them and RingOfElements.
 //
 // REPRESENTATION DECISIONS (each pinned where it happens):
 //   * `sprite` stays a field with its Java name but an opaque pointer type;
@@ -281,9 +278,9 @@ public:
 	// takes the effect INSTANCE (its javaClassName()/isInstanceOf() answer
 	// the class questions), because that is what every ported call site
 	// holds: Buff::attachTo passes the fresh buff, Buff's statics pass the
-	// fresh instance. Sources consulted: the char's own set and every
-	// attached buff's set. NOT consulted (documented in Char.cpp): the
-	// Property tables and the gear clauses (RingOfElements/Brimstone).
+	// fresh instance. Sources consulted: the char's own set, the Property
+	// tables, every attached buff's set, and RingOfElements (Brimstone is a
+	// glyphLevel clause in isImmune).
 	//
 	// The DamageSource overloads are the same queries for damage()'s src
 	// token: when the token carries a Buff instance the full isInstanceOf
@@ -348,12 +345,11 @@ public:
 	// Java: public boolean canSurpriseAttack() (:786-788) -- true by default.
 	virtual bool canSurpriseAttack();
 
-	// Java: public float speed() (:770-783) -- baseSpeed with the buff and
-	// glyph factors; the omitted ones are documented in Char.cpp.
+	// Java: public float speed() (:770-783) -- baseSpeed with every buff and
+	// glyph factor wired.
 	virtual float speed();
 
-	// Java: public float stealth() (:1283-1289) -- Obfuscation's glyph boost,
-	// 0 with no glyph (the only representable state).
+	// Java: public float stealth() (:1283-1289) -- Obfuscation's glyph boost.
 	virtual float stealth();
 
 	// Java: public boolean isInvulnerable(Class effect) (:1398-1400). The
@@ -413,6 +409,15 @@ public:
 		OBJECT,
 		STATIC,
 	};
+
+	// Java (:1455-1461): Property.resistances()/immunities() -- the
+	// per-constant class tables, as lists of dotted Java class names (the
+	// port's -fno-rtti class identity). C++ enums cannot have member
+	// functions, so Java's enum methods become these free functions, the
+	// same shape heroSubClassTitle() uses. Each returns a fresh list,
+	// exactly like Java's new HashSet<>(...).
+	static spd::ArrayList<spd::String> propertyResistances(Property p);
+	static spd::ArrayList<spd::String> propertyImmunities(Property p);
 
 	// Java: public HashSet<Property> properties() (:1404-1411) -- a copy,
 	// with LARGE added for a ChampionEnemy.Giant buff. const: no Java
