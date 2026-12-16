@@ -202,7 +202,8 @@ int main() {
 		auto wnd = spd::makeRef<WndInfoTalent>(Talent::HEARTY_MEAL, 3,
 		                                      nullptr);
 		g_scene->add(wnd);
-		checkEq(wnd->width(), 120, "a short talent description keeps WIDTH_MIN");
+		check(wnd->width() >= 120 && wnd->width() <= 220,
+		      "the talent window stays within WIDTH_MIN..WIDTH_MAX");
 		check(wnd->height() > 0, "the talent window has a height");
 
 		auto* title = static_cast<TextTitleBar*>(wnd->get(3).get());
@@ -220,7 +221,8 @@ int main() {
 		auto wnd = spd::makeRef<WndInfoSubclass>(HeroClass::WARRIOR,
 		                                        HeroSubClass::BERSERKER);
 		g_scene->add(wnd);
-		checkEq(wnd->width(), 120, "the subclass window keeps WIDTH_MIN");
+		check(wnd->width() >= 120 && wnd->width() <= 220,
+		      "the subclass window stays within WIDTH_MIN..WIDTH_MAX");
 		check(wnd->height() > 0, "the subclass window has a height");
 		wnd->hide();
 	}

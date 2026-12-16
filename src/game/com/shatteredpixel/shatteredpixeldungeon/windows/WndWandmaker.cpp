@@ -190,7 +190,9 @@ void WndWandmaker::selectReward(spd::Ref<items::Item> reward) {
 		//       "you_now_have", reward.name())));
 	} else if (Dungeon::level) {
 		// Heap.sprite.drop() is not representable (opaque sprite layer).
-		Dungeon::level->drop(reward, wandmaker ? wandmaker->pos : hero->pos);
+		Dungeon::level->drop(reward, wandmaker
+		                                  ? wandmaker->pos
+		                                  : (hero ? hero->pos : 0));
 	}
 
 	if (wandmaker) {

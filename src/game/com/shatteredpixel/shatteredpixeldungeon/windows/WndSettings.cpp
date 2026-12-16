@@ -174,8 +174,10 @@ protected:
 		spd::Ref<LambdaCheckBox> chk = spd::makeRef<LambdaCheckBox>(
 		    fullscreenText, nullptr);
 		chkFullscreen = chk;
-		chk->setOnChange([chk]() {
-			SPDSettings::fullscreen(chk->checked());
+		// Raw pointer capture: a Ref here would cycle (the checkbox owns
+		// this callback).
+		chk->setOnChange([chkPtr = chk.get()]() {
+			SPDSettings::fullscreen(chkPtr->checked());
 		});
 		chk->init();
 		// TODO: Game.platform.supportsFullScreen() has no port; desktop is
@@ -193,8 +195,8 @@ protected:
 			    messages::Messages::get(&DISPLAY_TAB, "landscape").str(),
 			    nullptr);
 			chkLandscape = chkL;
-			chkL->setOnChange([chkL]() {
-				SPDSettings::landscape(chkL->checked());
+			chkL->setOnChange([chkPtr = chkL.get()]() {
+				SPDSettings::landscape(chkPtr->checked());
 			});
 			chkL->init();
 			chkL->checked(SPDSettings::landscape());
@@ -368,8 +370,8 @@ protected:
 			    messages::Messages::get(&UI_TAB, "full").str(), 0, 2,
 			    nullptr);
 			slider->init();
-			slider->setOnChange([slider]() {
-				SPDSettings::interfaceSize(slider->getSelectedValue());
+			slider->setOnChange([sliderPtr = slider.get()]() {
+				SPDSettings::interfaceSize(sliderPtr->getSelectedValue());
 				ShatteredPixelDungeon::seamlessResetScene();
 			});
 			optUIMode = slider;
@@ -393,9 +395,9 @@ protected:
 			    static_cast<int>(scenes::PixelScene::maxDefaultZoom),
 			    nullptr);
 			slider->init();
-			slider->setOnChange([slider]() {
-				if (slider->getSelectedValue() != SPDSettings::scale()) {
-					SPDSettings::scale(slider->getSelectedValue());
+			slider->setOnChange([sliderPtr = slider.get()]() {
+				if (sliderPtr->getSelectedValue() != SPDSettings::scale()) {
+					SPDSettings::scale(sliderPtr->getSelectedValue());
 					ShatteredPixelDungeon::seamlessResetScene();
 				}
 			});
@@ -421,8 +423,8 @@ protected:
 			        .str(),
 			    nullptr);
 			chkFlipTags = chk;
-			chk->setOnChange([chk]() {
-				SPDSettings::flipTags(chk->checked());
+			chk->setOnChange([chkPtr = chk.get()]() {
+				SPDSettings::flipTags(chkPtr->checked());
 				// TODO: GameScene::layoutTags() is not declared.
 			});
 			chk->init();
@@ -437,8 +439,8 @@ protected:
 		spd::Ref<LambdaCheckBox> chkF = spd::makeRef<LambdaCheckBox>(
 		    messages::Messages::get(&UI_TAB, "system_font").str(), nullptr);
 		chkFont = chkF;
-		chkF->setOnChange([chkF]() {
-			SPDSettings::systemFont(chkF->checked());
+		chkF->setOnChange([chkPtr = chkF.get()]() {
+			SPDSettings::systemFont(chkPtr->checked());
 			// Java does this in a beforeCreate callback; the port's
 			// seamlessResetScene has no callback overload, so the setting
 			// is applied first.
@@ -451,9 +453,9 @@ protected:
 		spd::Ref<LambdaCheckBox> chkV = spd::makeRef<LambdaCheckBox>(
 		    messages::Messages::get(&UI_TAB, "vibration").str(), nullptr);
 		chkVibrate = chkV;
-		chkV->setOnChange([chkV]() {
-			SPDSettings::vibration(chkV->checked());
-			if (chkV->checked()) {
+		chkV->setOnChange([chkPtr = chkV.get()]() {
+			SPDSettings::vibration(chkPtr->checked());
+			if (chkPtr->checked()) {
 				watabou::input::ControllerHandler::vibrate(250);
 			}
 		});
@@ -580,9 +582,9 @@ protected:
 		        .str(),
 		    "1", "10", 1, 10, nullptr);
 		controlSens->init();
-		controlSens->setOnChange([controlSens]() {
+		controlSens->setOnChange([sliderPtr = controlSens.get()]() {
 			SPDSettings::controllerPointerSensitivity(
-			    controlSens->getSelectedValue());
+			    sliderPtr->getSelectedValue());
 		});
 		optControlSens = controlSens;
 		optControlSens->setSelectedValue(
@@ -596,9 +598,9 @@ protected:
 		    messages::Messages::get(&INPUT_TAB, "high").str(), 0, 4,
 		    nullptr);
 		holdMove->init();
-		holdMove->setOnChange([holdMove]() {
+		holdMove->setOnChange([sliderPtr = holdMove.get()]() {
 			SPDSettings::movementHoldSensitivity(
-			    holdMove->getSelectedValue());
+			    sliderPtr->getSelectedValue());
 		});
 		optHoldMoveSens = holdMove;
 		optHoldMoveSens->setSelectedValue(
@@ -687,8 +689,8 @@ protected:
 		spd::Ref<LambdaCheckBox> chkN = spd::makeRef<LambdaCheckBox>(
 		    messages::Messages::get(&DATA_TAB, "news").str(), nullptr);
 		chkNews = chkN;
-		chkN->setOnChange([chkN]() {
-			SPDSettings::news(chkN->checked());
+		chkN->setOnChange([chkPtr = chkN.get()]() {
+			SPDSettings::news(chkPtr->checked());
 			// TODO: News::clearArticles() is not declared.
 		});
 		chkN->init();
@@ -701,8 +703,8 @@ protected:
 			    messages::Messages::get(&DATA_TAB, "updates").str(),
 			    nullptr);
 			chkUpdates = chkU;
-			chkU->setOnChange([chkU]() {
-				SPDSettings::updates(chkU->checked());
+			chkU->setOnChange([chkPtr = chkU.get()]() {
+				SPDSettings::updates(chkPtr->checked());
 				services::updates::Updates::clearUpdate();
 			});
 			chkU->init();
@@ -716,8 +718,8 @@ protected:
 				            .str(),
 				        nullptr);
 				chkBetas = chkB;
-				chkB->setOnChange([chkB]() {
-					SPDSettings::betas(chkB->checked());
+				chkB->setOnChange([chkPtr = chkB.get()]() {
+					SPDSettings::betas(chkPtr->checked());
 					services::updates::Updates::clearUpdate();
 				});
 				chkB->init();
@@ -730,8 +732,8 @@ protected:
 			spd::Ref<LambdaCheckBox> chkW = spd::makeRef<LambdaCheckBox>(
 			    messages::Messages::get(&DATA_TAB, "wifi").str(), nullptr);
 			chkWifi = chkW;
-			chkW->setOnChange([chkW]() {
-				SPDSettings::WiFi(chkW->checked());
+			chkW->setOnChange([chkPtr = chkW.get()]() {
+				SPDSettings::WiFi(chkPtr->checked());
 			});
 			chkW->init();
 			chkW->checked(SPDSettings::WiFi());
@@ -836,8 +838,8 @@ protected:
 		    messages::Messages::get(&AUDIO_TAB, "music_vol").str(), "0",
 		    "10", 0, 10, nullptr);
 		music->init();
-		music->setOnChange([music]() {
-			SPDSettings::musicVol(music->getSelectedValue());
+		music->setOnChange([sliderPtr = music.get()]() {
+			SPDSettings::musicVol(sliderPtr->getSelectedValue());
 		});
 		optMusic = music;
 		optMusic->setSelectedValue(SPDSettings::musicVol());
