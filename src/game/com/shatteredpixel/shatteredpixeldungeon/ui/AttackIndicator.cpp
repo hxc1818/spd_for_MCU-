@@ -1,0 +1,215 @@
+// SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.ui.AttackIndicator.
+// See AttackIndicator.h.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
+
+#include <algorithm>
+#include <cstddef>
+#include <string>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/utils/Random.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace ui {
+
+AttackIndicator* AttackIndicator::instance = nullptr;
+
+// Java: public AttackIndicator() (:54-65)
+AttackIndicator::AttackIndicator() : Tag(DangerIndicator::COLOR) {
+	instance = this;
+	lastTarget = nullptr;
+
+	setSize(SIZE, SIZE);
+	visible = false;
+	enable(false);
+}
+
+spd::Ref<AttackIndicator> AttackIndicator::create() {
+	auto indicator = spd::makeRef<AttackIndicator>();
+	indicator->init();
+	return indicator;
+}
+
+// Java: @Override public GameAction keyAction() (:67-70)
+watabou::input::GameAction AttackIndicator::keyAction() {
+	return SPDAction::TAG_ATTACK();
+}
+
+// Java: @Override protected void createChildren() (:72-75)
+void AttackIndicator::createChildren() { Tag::createChildren(); }
+
+// Java: @Override protected synchronized void layout() (:77-87)
+void AttackIndicator::layout() {
+	Tag::layout();
+
+	if (sprite != nullptr) {
+		if (!flipped) {
+			sprite->x = x_ + (SIZE - sprite->widthScaled()) / 2.0f + 1;
+		} else {
+			sprite->x = x_ + width_ - (SIZE + sprite->widthScaled()) / 2.0f - 1;
+		}
+		sprite->y = y_ + (height_ - sprite->heightScaled()) / 2.0f;
+		scenes::PixelScene::align(sprite);
+	}
+}
+
+// Java: @Override public synchronized void update() (:89-112)
+void AttackIndicator::update() {
+	Tag::update();
+
+	if (!bg || !bg->visible) {
+		if (sprite != nullptr) sprite->visible = false;
+		enable(false);
+		if (delay > 0.0f) delay -= watabou::noosa::Game::elapsed;
+		if (delay <= 0.0f) active = false;
+	} else {
+		delay = 0.75f;
+		active = true;
+		if (bg->width > 0 && sprite != nullptr) sprite->visible = true;
+
+		if (Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
+			enable(Dungeon::hero->ready_);
+		} else {
+			tagVisible(false);
+			enable(false);
+		}
+	}
+}
+
+// Java: private synchronized void checkEnemies() (:114-143)
+void AttackIndicator::checkEnemies() {
+	candidates.clear();
+
+	if (Dungeon::hero == nullptr) {
+		// Java would NPE; outside a run there is nothing to preview.
+		lastTarget = nullptr;
+		tagVisible(false);
+		enable(false);
+		return;
+	}
+
+	int v = Dungeon::hero->visibleEnemies();
+	for (int i = 0; i < v; i++) {
+		spd::Ref<actors::mobs::Mob> mob = Dungeon::hero->visibleEnemy(i);
+		if (mob && Dungeon::hero->canAttack(mob.get())) {
+			candidates.push_back(mob.get());
+		}
+	}
+
+	if (lastTarget == nullptr ||
+	    std::find(candidates.begin(), candidates.end(), lastTarget) ==
+	        candidates.end()) {
+		if (candidates.empty()) {
+			lastTarget = nullptr;
+		} else {
+			active = true;
+			lastTarget = candidates[static_cast<std::size_t>(
+			    watabou::utils::Random::Int(
+			        static_cast<int32_t>(candidates.size())))];
+			updateImage();
+			flash();
+		}
+	} else {
+		active = true;
+		if (!bg || !bg->visible) flash();
+	}
+
+	tagVisible(lastTarget != nullptr);
+	enable(bg != nullptr && bg->visible);
+}
+
+// Java: private synchronized void updateImage() (:145-166)
+void AttackIndicator::updateImage() {
+	if (sprite != nullptr) {
+		sprite->killAndErase();
+		sprite = nullptr;
+	}
+
+	// TODO: sprite = Reflection.newInstance(lastTarget.spriteClass) -- the
+	// Reflection helper and the concrete mob sprite classes are not ported, so
+	// the attack preview stays empty. When they land: linkVisuals(lastTarget),
+	// idle(), paused = true, visible = bg.visible, scale to 20px, add(), layout().
+	active = true;
+
+	layout();
+}
+
+// Java: private synchronized void enable( boolean value ) (:169-174)
+void AttackIndicator::enable(bool value) {
+	enabled = value;
+	if (sprite != nullptr) {
+		sprite->alpha(value ? ENABLED : DISABLED);
+	}
+}
+
+// Java: private synchronized void visible( boolean value ) (:176-178)
+// Renamed tagVisible(), see the header.
+void AttackIndicator::tagVisible(bool value) {
+	if (bg) bg->visible = value;
+}
+
+// Java: @Override protected void onPointerDown() (:180-183)
+void AttackIndicator::onPointerDown() {
+	if (enabled && Dungeon::hero != nullptr && Dungeon::hero->ready_) {
+		brightnessWithColor(1.5f);
+	}
+}
+
+// Java: @Override protected void onPointerUp() (:185-188)
+void AttackIndicator::onPointerUp() {
+	if (enabled && Dungeon::hero != nullptr && Dungeon::hero->ready_) {
+		brightnessWithColor(1.0f);
+	}
+}
+
+// Java: @Override protected void onClick() (:190-198)
+void AttackIndicator::onClick() {
+	Tag::onClick();
+	if (enabled && Dungeon::hero != nullptr && Dungeon::hero->ready_ &&
+	    lastTarget != nullptr) {
+		// TODO: if (Dungeon.hero.handle(lastTarget.pos)) Dungeon.hero.next();
+		// Hero.handle(int) is not ported yet (see Hero.h).
+	}
+}
+
+// Java: @Override protected String hoverText() (:200-203)
+std::string AttackIndicator::hoverText() {
+	// TODO: Messages.titleCase(Messages.get(WndKeyBindings.class,
+	// "tag_attack")) -- WndKeyBindings is not ported.
+	return std::string();
+}
+
+// Java: public static void target( Char target ) (:205-213)
+void AttackIndicator::target(actors::Char* target) {
+	if (target == nullptr) return;
+	if (instance == nullptr) return;  // Java would NPE
+
+	// Java casts (Mob) target; no RTTI here, so the caller must pass a Mob.
+	instance->lastTarget = static_cast<actors::mobs::Mob*>(target);
+	instance->updateImage();
+
+	// TODO: QuickSlotButton.target(target) -- QuickSlotButton is not ported
+	// yet.
+}
+
+// Java: public static void updateState() (:215-217)
+void AttackIndicator::updateState() {
+	if (instance != nullptr) instance->checkEnemies();
+}
+
+}  // namespace ui
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
