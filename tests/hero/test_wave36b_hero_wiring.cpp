@@ -1,4 +1,4 @@
-// Wave 36B wiring tests for Hero/Belongings/HeroClass.
+// Wave 36B wiring tests for Hero/Belongings/HeroClass/Char/HeroSubClass.
 //
 // WHAT THIS PINS (the wiring this wave added on top of the earlier ports)
 //  1. Hero::updateHT reads the real RingOfMight multiplier and the
@@ -13,6 +13,16 @@
 //  6. Belongings stores/restores the Backpack (Bag's save block is ported) and
 //     the Backpack is registered as a Bundlable.
 //  7. Hero::checkVisibleMobs runs on a level with no mobs/blob landmarks.
+//  8. HeroSubClass::desc: headless plain text, and the Battlemage branch
+//     appends the equipped staff's wand text inside a GameScene.
+//  9. Char::name answers from the Char message chain.
+// 10. Char::canInteract: adjacency plus the hero's ALLY_WARP range.
+// 11. Char::interact: the plain swap and the ALLY_WARP warp (Dungeon.observe).
+// 12. Char::throwItems: the no-heap, non-HEAP and Tengu-bomb guards.
+// 13. Property's resist/immunity tables reach resist()/isImmune().
+// 14. speed() applies the ported buff factors; stealth() is 0 with no glyph.
+// 15. spendConstant routes time into Swiftthistle.TimeBubble.
+// 16. ChampionEnemy.Giant (the '$' binary name) adds Property.LARGE.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -367,6 +377,14 @@ void testHeroSubClassDesc() {
 	using hero::HeroSubClass;
 
 	testhero::resetWorld();
+
+	for (int i = 0; i < hero::HERO_SUB_CLASS_COUNT; ++i) {
+		const HeroSubClass c = static_cast<HeroSubClass>(i);
+		check(hero::heroSubClassValueOf(hero::heroSubClassName(c)) == c,
+		      "HeroSubClass name round-trips through valueOf");
+		check(!hero::heroSubClassTitle(c).empty(),
+		      "HeroSubClass title is non-empty");
+	}
 
 	const spd::String plain = game::messages::Messages::get(
 		hero::heroSubClassMessageClass(), "BATTLEMAGE_desc");
