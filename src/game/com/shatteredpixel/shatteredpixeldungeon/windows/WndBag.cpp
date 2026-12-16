@@ -1,0 +1,495 @@
+// SPD-MCU -- port of
+// com.shatteredpixel.shatteredpixeldungeon.windows.WndBag.
+// See WndBag.h.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <utility>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindofMisc.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventorySlot.h"
+#include "game/com/watabou/input/GameAction.h"
+#include "game/com/watabou/noosa/BitmapText.h"
+#include "game/com/watabou/noosa/Game.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace windows {
+
+ui::Window* WndBag::INSTANCE = nullptr;
+items::bags::Bag* WndBag::lastBag_ = nullptr;
+
+int WndBag::SLOT_WIDTH_P = 28;
+int WndBag::SLOT_WIDTH_L = 28;
+int WndBag::SLOT_HEIGHT_P = 28;
+int WndBag::SLOT_HEIGHT_L = 28;
+
+namespace {
+
+const char* const BAG_CLASS =
+    "com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag";
+
+}  // namespace
+
+// Java's anonymous InventorySlot inside placeItem().
+class WndBag::BagSlot : public ui::InventorySlot {
+public:
+	BagSlot(WndBag* owner, spd::Ref<items::Item> item)
+	    : InventorySlot(item), owner_(owner), item_(std::move(item)) {}
+
+protected:
+	void onClick() override {
+		if (owner_ == nullptr) return;
+
+		const bool isLastBag = owner_->lastBag_ == item_.get();
+		const bool contained =
+		    item_ && owner_->lastBag_ &&
+		    owner_->lastBag_->contains(item_.get());
+		const bool equipped =
+		    item_ && Dungeon::hero && item_->isEquipped(Dungeon::hero.get());
+
+		if (!isLastBag && !contained && !equipped) {
+			owner_->hide();
+		} else if (owner_->selector_) {
+			if (owner_->selector_->hideAfterSelecting()) {
+				owner_->hide();
+			}
+			owner_->selector_->onSelect(item_);
+		} else {
+			// TODO: Game.scene().addToFront(new WndUseItem(WndBag.this,
+			// item)) -- WndUseItem is not ported.
+		}
+	}
+
+	void onRightClick() override {
+		if (owner_ == nullptr) return;
+
+		const bool isLastBag = owner_->lastBag_ == item_.get();
+		const bool contained =
+		    item_ && owner_->lastBag_ &&
+		    owner_->lastBag_->contains(item_.get());
+		const bool equipped =
+		    item_ && Dungeon::hero && item_->isEquipped(Dungeon::hero.get());
+
+		if (!isLastBag && !contained && !equipped) {
+			owner_->hide();
+		} else if (owner_->selector_) {
+			if (owner_->selector_->hideAfterSelecting()) {
+				owner_->hide();
+			}
+			owner_->selector_->onSelect(item_);
+		} else {
+			// TODO: RightClickMenu is not ported. Java builds
+			// new RightClickMenu(item), adds it to the parent and positions
+			// it at the pointer.
+		}
+	}
+
+	bool onLongClick() override {
+		if (owner_ == nullptr) return false;
+
+		if (!owner_->selector_ && item_ &&
+		    !item_->defaultAction().empty()) {
+			owner_->hide();
+			// TODO: QuickSlotButton::set(item) is not ported.
+			return true;
+		} else if (owner_->selector_) {
+			// TODO: WndInfoItem is not ported (the other windows worker owns
+			// it), so the item info window cannot be shown.
+			return true;
+		}
+		return false;
+	}
+
+private:
+	WndBag* owner_;
+	spd::Ref<items::Item> item_;
+};
+
+// Java's private inner class BagTab extends IconTab.
+class WndBag::BagTab : public IconTab {
+public:
+	BagTab(WndBag* owner, items::bags::Bag* bag, int index)
+	    : IconTab(owner, owner->icon(bag)), bag(bag), index(index) {}
+
+	// Java's field is private; the enclosing WndBag reads it, which C++
+	// nested classes cannot do in the other direction, so it is public here.
+	items::bags::Bag* bag = nullptr;
+	int index = 0;
+
+protected:
+	watabou::input::GameAction keyAction() override {
+		switch (index) {
+			case 1:
+			default:
+				return SPDAction::BAG_1();
+			case 2:
+				return SPDAction::BAG_2();
+			case 3:
+				return SPDAction::BAG_3();
+			case 4:
+				return SPDAction::BAG_4();
+			case 5:
+				return SPDAction::BAG_5();
+		}
+	}
+
+public:
+	std::string hoverText() override {
+		return messages::Messages::titleCase(bag ? bag->name()
+		                                         : spd::String())
+		    .str();
+	}
+};
+
+WndBag::Placeholder::Placeholder(int image) { image_ = image; }
+
+spd::String WndBag::Placeholder::name() {
+	// Java returns null; the port's null String is the empty string.
+	return spd::String();
+}
+
+bool WndBag::Placeholder::isIdentified() { return true; }
+
+bool WndBag::Placeholder::isEquipped(actors::hero::Hero* hero) {
+	(void)hero;
+	return true;
+}
+
+WndBag::WndBag(items::bags::Bag* bag) : WndBag(bag, nullptr) {}
+
+WndBag::WndBag(items::bags::Bag* bag, spd::Ref<ItemSelector> selector)
+    : WndTabbed(), selector_(std::move(selector)) {
+	if (INSTANCE != nullptr) {
+		INSTANCE->hide();
+	}
+	INSTANCE = this;
+
+	lastBag_ = bag;
+
+	slotWidth = scenes::PixelScene::landscape() ? SLOT_WIDTH_L
+	                                           : SLOT_WIDTH_P;
+	slotHeight = scenes::PixelScene::landscape() ? SLOT_HEIGHT_L
+	                                             : SLOT_HEIGHT_P;
+
+	nCols = scenes::PixelScene::landscape() ? COLS_L : COLS_P;
+	// We expect to lay out 25 slots in all cases.
+	nRows = static_cast<int>(
+	    std::ceil(25.0f / static_cast<float>(nCols)));
+
+	int windowWidth = slotWidth * nCols + SLOT_MARGIN * (nCols - 1);
+	int windowHeight =
+	    TITLE_HEIGHT + slotHeight * nRows + SLOT_MARGIN * (nRows - 1);
+
+	const int screenW = scenes::PixelScene::uiCamera
+	                        ? scenes::PixelScene::uiCamera->width
+	                        : watabou::noosa::Game::width;
+	const int screenH = scenes::PixelScene::uiCamera
+	                        ? scenes::PixelScene::uiCamera->height
+	                        : watabou::noosa::Game::height;
+
+	if (scenes::PixelScene::landscape()) {
+		while (slotHeight >= 24 &&
+		       (windowHeight + 20 + chrome->marginTop()) > screenH) {
+			slotHeight--;
+			windowHeight -= nRows;
+		}
+	} else {
+		while (slotWidth >= 26 &&
+		       (windowWidth + chrome->marginHor()) > screenW) {
+			slotWidth--;
+			windowWidth -= nCols;
+		}
+	}
+
+	placeTitle(bag, windowWidth);
+	placeItems(bag);
+
+	resize(windowWidth, windowHeight);
+
+	// TODO: Dungeon.hero.belongings.getBags() is not ported, so no bag tabs
+	// can be added yet. Java creates one BagTab per bag and selects the
+	// current one:
+	//   int i = 1;
+	//   for (Bag b : Dungeon.hero.belongings.getBags()) {
+	//     if (b != null) {
+	//       BagTab tab = new BagTab(b, i++);
+	//       add(tab); tab.select(b == bag);
+	//       if (b == bag) selected = tab;
+	//     }
+	//   }
+
+	layoutTabs();
+}
+
+spd::Ref<WndBag::ItemSelector> WndBag::getSelector() { return selector_; }
+
+spd::Ref<WndBag> WndBag::lastBag(spd::Ref<ItemSelector> selector) {
+	if (lastBag_ != nullptr && Dungeon::hero &&
+	    Dungeon::hero->belongings.backpack.contains(lastBag_)) {
+		return spd::makeRef<WndBag>(lastBag_, selector);
+	}
+	return spd::makeRef<WndBag>(
+	    Dungeon::hero ? static_cast<items::bags::Bag*>(
+	                        &Dungeon::hero->belongings.backpack)
+	                  : nullptr,
+	    selector);
+}
+
+spd::Ref<WndBag> WndBag::getBag(spd::Ref<ItemSelector> selector) {
+	if (selector && selector->preferredBag() != nullptr &&
+	    Dungeon::hero) {
+		const char* preferredName = selector->preferredBag()->name;
+		spd::Ref<items::Item> found =
+		    Dungeon::hero->belongings.getItem(preferredName);
+		if (found && found->isInstanceOf(BAG_CLASS)) {
+			return spd::makeRef<WndBag>(
+			    static_cast<items::bags::Bag*>(found.get()), selector);
+		}
+		return spd::makeRef<WndBag>(
+		    static_cast<items::bags::Bag*>(
+		        &Dungeon::hero->belongings.backpack),
+		    selector);
+	}
+	return lastBag(selector);
+}
+
+void WndBag::placeTitle(items::bags::Bag* bag, int width) {
+	float titleWidth = 0.0f;
+
+	if (Dungeon::energy == 0) {
+		spd::Ref<sprites::ItemSprite> gold =
+		    spd::makeRef<sprites::ItemSprite>(sprites::ItemSpriteSheet::GOLD,
+		                                     nullptr);
+		gold->x = static_cast<float>(width) - gold->width;
+		gold->y = (static_cast<float>(TITLE_HEIGHT) - gold->height) / 2.0f;
+		scenes::PixelScene::align(gold.get());
+		add(gold);
+
+		spd::Ref<watabou::noosa::BitmapText> amt =
+		    scenes::PixelScene::renderTextBlock(std::to_string(Dungeon::gold),
+		                                       8);
+		amt->hardlight(TITLE_COLOR);
+		amt->measure();
+		amt->x = static_cast<float>(width) - gold->width -
+		         amt->widthScaled() - 1.0f;
+		amt->y = (static_cast<float>(TITLE_HEIGHT) - amt->baseLine()) / 2.0f -
+		         1.0f;
+		scenes::PixelScene::align(amt.get());
+		add(amt);
+
+		titleWidth = amt->x;
+	} else {
+		spd::Ref<watabou::noosa::Image> gold = ui::get(ui::Icons::COIN_SML);
+		gold->x = static_cast<float>(width) - gold->width - 0.5f;
+		gold->y = 0.0f;
+		scenes::PixelScene::align(gold.get());
+		add(gold);
+
+		spd::Ref<watabou::noosa::BitmapText> amt =
+		    scenes::PixelScene::renderTextBlock(std::to_string(Dungeon::gold),
+		                                       8);
+		amt->hardlight(TITLE_COLOR);
+		amt->measure();
+		amt->x = static_cast<float>(width) - gold->width -
+		         amt->widthScaled() - 2.0f;
+		amt->y = 0.0f;
+		scenes::PixelScene::align(amt.get());
+		add(amt);
+
+		titleWidth = amt->x;
+
+		spd::Ref<watabou::noosa::Image> energy =
+		    ui::get(ui::Icons::ENERGY_SML);
+		energy->x = static_cast<float>(width) - energy->width;
+		energy->y = gold->height;
+		scenes::PixelScene::align(energy.get());
+		add(energy);
+
+		amt = scenes::PixelScene::renderTextBlock(
+		    std::to_string(Dungeon::energy), 8);
+		amt->hardlight(0x44CCFF);
+		amt->measure();
+		amt->x = static_cast<float>(width) - energy->width -
+		         amt->widthScaled() - 1.0f;
+		amt->y = energy->y;
+		scenes::PixelScene::align(amt.get());
+		add(amt);
+
+		titleWidth = std::min(titleWidth, amt->x);
+	}
+
+	const std::string prompt = selector_ ? selector_->textPrompt()
+	                                     : std::string();
+	spd::Ref<watabou::noosa::BitmapText> txtTitle =
+	    scenes::PixelScene::renderTextBlock(
+	        messages::Messages::titleCase(
+	            !prompt.empty() ? spd::String(prompt)
+	                            : (bag ? bag->name() : spd::String()))
+	            .str(),
+	        8);
+	txtTitle->hardlight(TITLE_COLOR);
+	txtTitle->maxWidth(static_cast<int>(titleWidth) - 2);
+	txtTitle->x = 1.0f;
+	txtTitle->y =
+	    (static_cast<float>(TITLE_HEIGHT) - txtTitle->heightScaled()) / 2.0f -
+	    1.0f;
+	scenes::PixelScene::align(txtTitle.get());
+	add(txtTitle);
+}
+
+void WndBag::placeItems(items::bags::Bag* container) {
+	if (!Dungeon::hero) {
+		// Java assumes a live hero; headless there is nothing to show.
+		return;
+	}
+
+	// Equipped items.
+	actors::hero::Belongings& stuff = Dungeon::hero->belongings;
+
+	auto orPlaceholder = [](spd::Ref<items::Item> item,
+	                        int image) -> spd::Ref<items::Item> {
+		return item ? item : spd::makeRef<WndBag::Placeholder>(image);
+	};
+
+	placeItem(orPlaceholder(stuff.weapon_,
+	                        sprites::ItemSpriteSheet::WEAPON_HOLDER));
+	placeItem(orPlaceholder(stuff.armor_,
+	                        sprites::ItemSpriteSheet::ARMOR_HOLDER));
+	placeItem(orPlaceholder(stuff.artifact_,
+	                        sprites::ItemSpriteSheet::ARTIFACT_HOLDER));
+	placeItem(orPlaceholder(stuff.misc_,
+	                        sprites::ItemSpriteSheet::SOMETHING));
+	placeItem(orPlaceholder(stuff.ring_,
+	                        sprites::ItemSpriteSheet::RING_HOLDER));
+
+	int equipped = 5;
+
+	// The container itself if it is not the root backpack.
+	if (container != nullptr &&
+	    container != &stuff.backpack) {
+		// A non-owning alias: the bag is owned by the hero's inventory
+		// graph, exactly like Java's borrowed reference.
+		placeItem(spd::Ref<items::Item>(spd::Ref<items::Item>(), container));
+		count--;  // not actually inside itself
+	} else if (stuff.secondWep_) {
+		// The second weapon always goes to the front of the main bag.
+		placeItem(stuff.secondWep_);
+		equipped++;
+	}
+
+	// Items in the bag, except other containers (they have tabs at the
+	// bottom in Java).
+	if (container != nullptr) {
+		for (const spd::Ref<items::Item>& item : container->items) {
+			if (!item || !item->isInstanceOf(BAG_CLASS)) {
+				placeItem(item);
+			} else {
+				count++;
+			}
+		}
+
+		// Free space.
+		while ((count - equipped) < container->capacity()) {
+			placeItem(nullptr);
+		}
+	}
+}
+
+void WndBag::placeItem(spd::Ref<items::Item> item) {
+	count++;
+
+	const int x = col * (slotWidth + SLOT_MARGIN);
+	const int y = TITLE_HEIGHT + row * (slotHeight + SLOT_MARGIN);
+
+	spd::Ref<BagSlot> slot = spd::makeRef<BagSlot>(this, item);
+	// C++ two-phase construction: Java's constructor already ran
+	// createChildren().
+	slot->init();
+	slot->setRect(static_cast<float>(x), static_cast<float>(y),
+	              static_cast<float>(slotWidth),
+	              static_cast<float>(slotHeight));
+	add(slot);
+
+	if (!item || (selector_ && !selector_->itemSelectable(item))) {
+		slot->enable(false);
+	}
+
+	if (++col >= nCols) {
+		col = 0;
+		row++;
+	}
+}
+
+void WndBag::onClick(Tab* tab) {
+	// No RTTI: every tab added by WndBag is a BagTab.
+	BagTab* bagTab = static_cast<BagTab*>(tab);
+	items::bags::Bag* bag = bagTab->bag;
+	spd::Ref<ItemSelector> selector = selector_;
+
+	hide();
+
+	spd::Ref<ui::Window> w = spd::makeRef<WndBag>(bag, selector);
+	if (scenes::GameScene::scene != nullptr &&
+	    watabou::noosa::Game::scene() ==
+	        static_cast<watabou::noosa::Scene*>(scenes::GameScene::scene)) {
+		scenes::GameScene::show(w);
+	} else if (watabou::noosa::Game::scene() != nullptr) {
+		watabou::noosa::Game::scene()->addToFront(w);
+	}
+}
+
+int WndBag::tabHeight() {
+	return 20;
+}
+
+void WndBag::hide() {
+	WndTabbed::hide();
+	if (INSTANCE == this) {
+		INSTANCE = nullptr;
+	}
+}
+
+spd::Ref<watabou::noosa::Image> WndBag::icon(items::bags::Bag* bag) {
+	if (bag && bag->isInstanceOf(
+	               "com.shatteredpixel.shatteredpixeldungeon.items.bags."
+	               "VelvetPouch")) {
+		return ui::get(ui::Icons::SEED_POUCH);
+	} else if (bag && bag->isInstanceOf(
+	                      "com.shatteredpixel.shatteredpixeldungeon.items."
+	                      "bags.ScrollHolder")) {
+		return ui::get(ui::Icons::SCROLL_HOLDER);
+	} else if (bag && bag->isInstanceOf(
+	                      "com.shatteredpixel.shatteredpixeldungeon.items."
+	                      "bags.MagicalHolster")) {
+		return ui::get(ui::Icons::WAND_HOLSTER);
+	} else if (bag && bag->isInstanceOf(
+	                      "com.shatteredpixel.shatteredpixeldungeon.items."
+	                      "bags.PotionBandolier")) {
+		return ui::get(ui::Icons::POTION_BANDOLIER);
+	}
+	return ui::get(ui::Icons::BACKPACK);
+}
+
+}  // namespace windows
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

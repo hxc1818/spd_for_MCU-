@@ -1,0 +1,588 @@
+// SPD-MCU -- port of
+// com.shatteredpixel.shatteredpixeldungeon.windows.WndRanking.
+// See WndRanking.h.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndRanking.h"
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CheckBox.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemSlot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/DungeonSeed.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMessage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndScoreBreakdown.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/watabou/noosa/BitmapText.h"
+#include "game/com/watabou/noosa/ColorBlock.h"
+#include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/utils/DeviceCompat.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace windows {
+
+WndRanking* WndRanking::INSTANCE = nullptr;
+
+namespace {
+
+const messages::MessageClass WND_RANKING = {
+    "com.shatteredpixel.shatteredpixeldungeon.windows.WndRanking", nullptr};
+const messages::MessageClass STATS_TAB = {
+    "com.shatteredpixel.shatteredpixeldungeon.windows.WndRanking$StatsTab",
+    &WND_RANKING};
+// Kept for TalentsTab once TalentsPane is ported.
+[[maybe_unused]] const messages::MessageClass BADGES_TAB = {
+    "com.shatteredpixel.shatteredpixeldungeon.windows.WndRanking$BadgesTab",
+    &WND_RANKING};
+
+// Java: NumberFormat.getInstance(Messages.locale()).format(value).
+// NumberFormat is not ported; English grouping is used.
+std::string formatNumber(long long value) {
+	const bool negative = value < 0;
+	std::string digits =
+	    std::to_string(negative ? -value : value);
+	std::string out;
+	int count = 0;
+	for (auto it = digits.rbegin(); it != digits.rend(); ++it) {
+		if (count == 3) {
+			out.push_back(',');
+			count = 0;
+		}
+		out.push_back(*it);
+		++count;
+	}
+	if (negative) out.push_back('-');
+	return std::string(out.rbegin(), out.rend());
+}
+
+void addToWindow(const spd::Ref<ui::Window>& w) {
+	if (watabou::noosa::Game::scene() != nullptr) {
+		watabou::noosa::Game::scene()->addToFront(w);
+	}
+}
+
+}  // namespace
+
+// ------------------------------------------------------------ RankingTab
+
+class WndRanking::RankingTab : public IconTab {
+public:
+	RankingTab(WndRanking* owner, spd::Ref<watabou::noosa::Image> icon,
+	           watabou::noosa::Group* page)
+	    : IconTab(owner, std::move(icon)), page_(page) {}
+
+	void select(bool value) override {
+		IconTab::select(value);
+		if (page_ != nullptr) {
+			page_->visible = page_->active = selected;
+		}
+	}
+
+private:
+	watabou::noosa::Group* page_;
+};
+
+// -------------------------------------------------------------- StatsTab
+
+class WndRanking::StatsTab : public watabou::noosa::Group {
+public:
+	explicit StatsTab(Rankings::Record& rec) : rec_(&rec) {
+		std::string heroClass;
+		if (record().heroClass) {
+			heroClass = actors::hero::heroClassName(*record().heroClass);
+		}
+		if (Dungeon::hero) {
+			heroClass = Dungeon::hero->className().str();
+		}
+
+		spd::Ref<TextTitleBar> title = spd::makeRef<TextTitleBar>(
+		    messages::Messages::upperCase(messages::Messages::get(
+		        &STATS_TAB, "title", record().herolevel,
+		        spd::String(heroClass)))
+		        .str());
+		title->setRect(0.0f, 0.0f, static_cast<float>(WIDTH), 0.0f);
+		add(title);
+
+		if (Dungeon::hero && Dungeon::seed != -1) {
+			GAP--;
+		}
+
+		float pos = title->bottom() + 1.0f;
+
+		spd::Ref<watabou::noosa::BitmapText> date =
+		    scenes::PixelScene::renderTextBlock(
+		        record().date.value_or(spd::String()).str(), 7);
+		date->hardlight(0xCCCCCC);
+		date->x = 0.0f;
+		date->y = pos;
+		add(date);
+
+		spd::Ref<watabou::noosa::BitmapText> version =
+		    scenes::PixelScene::renderTextBlock(
+		        record().version.value_or(spd::String()).str(), 7);
+		version->hardlight(0xCCCCCC);
+		version->x = static_cast<float>(WIDTH) - version->widthScaled();
+		version->y = pos;
+		add(version);
+
+		pos = date->y + date->heightScaled() + 5.0f;
+
+		if (Dungeon::hero == nullptr) {
+			pos = statSlot(*this,
+			               messages::Messages::get(&STATS_TAB, "score").str(),
+			               formatNumber(record().score), pos);
+			pos += static_cast<float>(GAP);
+
+			spd::Ref<watabou::noosa::Image> errorIcon =
+			    ui::get(ui::Icons::WARNING);
+			errorIcon->y = pos;
+			add(errorIcon);
+
+			spd::Ref<watabou::noosa::BitmapText> errorText =
+			    scenes::PixelScene::renderTextBlock(
+			        messages::Messages::get(&WND_RANKING, "error").str(),
+			        6);
+			errorText->maxWidth(static_cast<int>(
+			    static_cast<float>(WIDTH) - errorIcon->width -
+			    static_cast<float>(GAP)));
+			errorText->x = errorIcon->width + static_cast<float>(GAP);
+			errorText->y =
+			    pos + (errorIcon->height - errorText->heightScaled()) / 2.0f;
+			add(errorText);
+		} else {
+			spd::Ref<actors::hero::Hero> hero = Dungeon::hero;
+
+			pos = statSlot(*this,
+			               messages::Messages::get(&STATS_TAB, "score").str(),
+			               formatNumber(Statistics::totalScore), pos);
+
+			spd::Ref<ui::IconButton> scoreInfo =
+			    spd::makeRef<ScoreInfoButton>();
+			scoreInfo->init();
+			scoreInfo->setSize(16.0f, 16.0f);
+			scoreInfo->setPos(static_cast<float>(WIDTH) -
+			                      scoreInfo->width(),
+			                  pos - 10.0f - static_cast<float>(GAP));
+			add(scoreInfo);
+
+			pos += static_cast<float>(GAP);
+
+			const int strBonus = hero->STR() - hero->STR_;
+			if (strBonus > 0) {
+				pos = statSlot(
+				    *this,
+				    messages::Messages::get(&STATS_TAB, "str").str(),
+				    std::to_string(hero->STR_) + " + " +
+				        std::to_string(strBonus),
+				    pos);
+			} else if (strBonus < 0) {
+				pos = statSlot(
+				    *this,
+				    messages::Messages::get(&STATS_TAB, "str").str(),
+				    std::to_string(hero->STR_) + " - " +
+				        std::to_string(-strBonus),
+				    pos);
+			} else {
+				pos = statSlot(
+				    *this,
+				    messages::Messages::get(&STATS_TAB, "str").str(),
+				    std::to_string(hero->STR()), pos);
+			}
+
+			pos = statSlot(
+			    *this,
+			    messages::Messages::get(&STATS_TAB, "duration").str(),
+			    formatNumber(static_cast<int>(Statistics::duration)), pos);
+
+			if (Statistics::highestAscent == 0) {
+				pos = statSlot(
+				    *this,
+				    messages::Messages::get(&STATS_TAB, "depth").str(),
+				    formatNumber(Statistics::deepestFloor), pos);
+			} else {
+				pos = statSlot(
+				    *this,
+				    messages::Messages::get(&STATS_TAB, "ascent").str(),
+				    formatNumber(Statistics::highestAscent), pos);
+			}
+
+			if (Dungeon::seed != -1) {
+				if (Dungeon::daily) {
+					pos = statSlot(
+					    *this,
+					    messages::Messages::get(
+					        &STATS_TAB,
+					        Dungeon::dailyReplay ? "replay_for"
+					                             : "daily_for")
+					        .str(),
+					    "_" + Dungeon::customSeedText.str() + "_", pos);
+				} else if (!Dungeon::customSeedText.empty()) {
+					pos = statSlot(
+					    *this,
+					    messages::Messages::get(&STATS_TAB,
+					                            "custom_seed")
+					        .str(),
+					    "_" + Dungeon::customSeedText.str() + "_", pos);
+				} else {
+					pos = statSlot(
+					    *this,
+					    messages::Messages::get(&STATS_TAB, "seed").str(),
+					    utils::DungeonSeed::convertToCode(Dungeon::seed)
+					        .str(),
+					    pos);
+				}
+			} else {
+				pos += static_cast<float>(GAP) + 5.0f;
+			}
+
+			pos += static_cast<float>(GAP);
+
+			pos = statSlot(
+			    *this,
+			    messages::Messages::get(&STATS_TAB, "enemies").str(),
+			    formatNumber(Statistics::enemiesSlain), pos);
+			pos = statSlot(
+			    *this,
+			    messages::Messages::get(&STATS_TAB, "gold").str(),
+			    formatNumber(Statistics::goldCollected), pos);
+			pos = statSlot(
+			    *this,
+			    messages::Messages::get(&STATS_TAB, "food").str(),
+			    formatNumber(Statistics::foodEaten), pos);
+			pos = statSlot(
+			    *this,
+			    messages::Messages::get(&STATS_TAB, "alchemy").str(),
+			    formatNumber(Statistics::itemsCrafted), pos);
+		}
+
+		const int buttontop = HEIGHT - 16;
+
+		if (Dungeon::hero != nullptr && Dungeon::seed != -1 &&
+		    !Dungeon::daily &&
+		    (watabou::utils::DeviceCompat::isDebug() ||
+		     Badges::isUnlocked(Badges::Badge::VICTORY))) {
+			spd::Ref<watabou::noosa::Image> icon = ui::get(ui::Icons::SEED);
+			spd::Ref<ui::RedButton> btnSeed = ui::RedButton::create(
+			    messages::Messages::get(&STATS_TAB, "copy_seed").str());
+			btnSeed->setOnClick([icon]() {
+				const std::vector<std::string> options{
+				    messages::Messages::get(&STATS_TAB, "copy_seed_copy")
+				        .str(),
+				    messages::Messages::get(&STATS_TAB, "copy_seed_cancel")
+				        .str()};
+				spd::Ref<SeedOptions> opts = spd::makeRef<SeedOptions>(
+				    icon,
+				    messages::Messages::get(&STATS_TAB, "copy_seed")
+				        .str(),
+				    messages::Messages::get(&STATS_TAB,
+				                            "copy_seed_desc")
+				        .str(),
+				    options, icon);
+				addToWindow(opts);
+			});
+			if (utils::DungeonSeed::convertFromText(
+			        SPDSettings::customSeed()) == Dungeon::seed) {
+				icon->hardlight(1.0f, 1.5f, 0.67f);
+			}
+			btnSeed->icon(icon);
+			btnSeed->setRect(0.0f, static_cast<float>(buttontop),
+			                 115.0f, 16.0f);
+			add(btnSeed);
+		}
+	}
+
+private:
+	// Java's anonymous WndOptions subclass in the seed button.
+	class SeedOptions : public WndOptions {
+	public:
+		SeedOptions(spd::Ref<watabou::noosa::Image> icon,
+		            const std::string& title, const std::string& message,
+		            const std::vector<std::string>& options,
+		            spd::Ref<watabou::noosa::Image> seedIcon)
+		    : WndOptions(icon, title, message, options),
+		      seedIcon_(std::move(seedIcon)) {}
+
+	protected:
+		void onSelect(int index) override {
+			WndOptions::onSelect(index);
+			if (index == 0) {
+				SPDSettings::customSeed(
+				    utils::DungeonSeed::convertToCode(Dungeon::seed).str());
+				if (seedIcon_) seedIcon_->hardlight(1.0f, 1.5f, 0.67f);
+			}
+		}
+
+	private:
+		spd::Ref<watabou::noosa::Image> seedIcon_;
+	};
+
+	// Java's anonymous IconButton for the score breakdown.
+	class ScoreInfoButton : public ui::IconButton {
+	public:
+		ScoreInfoButton() : IconButton(ui::get(ui::Icons::INFO)) {}
+
+	protected:
+		void onClick() override {
+			addToWindow(spd::makeRef<WndScoreBreakdown>());
+		}
+	};
+
+	int GAP = 4;
+
+	Rankings::Record* rec_ = nullptr;
+
+	Rankings::Record& record() { return *rec_; }
+
+	float statSlot(watabou::noosa::Group& parent, const std::string& label,
+	               const std::string& value, float pos) {
+		int size = 7;
+		spd::Ref<watabou::noosa::BitmapText> txt;
+		do {
+			txt = scenes::PixelScene::renderTextBlock(label, size);
+			size--;
+		} while (size > 0 &&
+		         txt->widthScaled() >= static_cast<float>(WIDTH) * 0.55f);
+		txt->x = 0.0f;
+		txt->y = pos + (6.0f - txt->heightScaled()) / 2.0f;
+		scenes::PixelScene::align(txt.get());
+		parent.add(txt);
+
+		size = 7;
+		do {
+			txt = scenes::PixelScene::renderTextBlock(value, size);
+			size--;
+		} while (size > 0 &&
+		         txt->widthScaled() >= static_cast<float>(WIDTH) * 0.45f);
+		txt->x = static_cast<float>(WIDTH) * 0.55f;
+		txt->y = pos + (6.0f - txt->heightScaled()) / 2.0f;
+		scenes::PixelScene::align(txt.get());
+		parent.add(txt);
+
+		return pos + static_cast<float>(GAP) + txt->heightScaled();
+	}
+};
+
+// ------------------------------------------------------------ TalentsTab
+
+class WndRanking::TalentsTab : public watabou::noosa::Group {
+public:
+	TalentsTab() {
+		if (!Dungeon::hero) return;
+
+		int tiers = 1;
+		if (Dungeon::hero->lvl >= 6) tiers++;
+		if (Dungeon::hero->lvl >= 12 &&
+		    Dungeon::hero->subClass != actors::hero::HeroSubClass::NONE) {
+			tiers++;
+		}
+		if (Dungeon::hero->lvl >= 20 && Dungeon::hero->armorAbility) {
+			tiers++;
+		}
+		while (Dungeon::hero->talents.size() > tiers) {
+			Dungeon::hero->talents.remove(Dungeon::hero->talents.size() - 1);
+		}
+
+		// TODO: TalentsPane is not ported:
+		//   TalentsPane p = new TalentsPane(TalentButton.Mode.INFO);
+		//   add(p); p.setPos(0, 0); p.setSize(WIDTH, HEIGHT); p.setPos(0, 0);
+	}
+};
+
+// -------------------------------------------------------------- ItemsTab
+
+class WndRanking::ItemsTab : public watabou::noosa::Group {
+public:
+	ItemsTab() {
+		if (!Dungeon::hero) return;
+
+		actors::hero::Belongings& stuff = Dungeon::hero->belongings;
+		float pos = 0.0f;
+		addItem(stuff.weapon_, pos);
+		addItem(stuff.armor_, pos);
+		addItem(stuff.artifact_, pos);
+		addItem(stuff.misc_, pos);
+		addItem(stuff.ring_, pos);
+
+		pos = 0.0f;
+
+		// TODO: the quickslot row needs QuickSlotButton, and the EscapeCrystal
+		// vault button needs EscapeCrystal; neither is ported.
+	}
+
+private:
+	void addItem(const spd::Ref<items::Item>& item, float& pos) {
+		if (!item) return;
+		spd::Ref<RankingItemSlot> slot = spd::makeRef<RankingItemSlot>(item);
+		slot->init();
+		slot->setRect(0.0f, pos, static_cast<float>(WIDTH),
+		              static_cast<float>(RankingItemSlot::HEIGHT));
+		add(slot);
+		pos += slot->height() + 1.0f;
+	}
+
+	class RankingItemSlot : public ui::ItemSlot {
+	public:
+		static constexpr int HEIGHT = 23;
+
+		explicit RankingItemSlot(spd::Ref<items::Item> item)
+		    : ItemSlot(std::move(item)) {}
+
+	protected:
+		void onClick() override {
+			// TODO: WndInfoItem is not ported.
+		}
+	};
+};
+
+// ------------------------------------------------------------- BadgesTab
+
+class WndRanking::BadgesTab : public watabou::noosa::Group {
+public:
+	BadgesTab() {
+		// TODO: BadgesList/BadgesGrid are not ported.
+		spd::Ref<watabou::noosa::BitmapText> text =
+		    scenes::PixelScene::renderTextBlock(
+		        messages::Messages::get(&BADGES_TAB, "title").str(), 9);
+		text->hardlight(ui::Window::TITLE_COLOR);
+		add(text);
+	}
+};
+
+// --------------------------------------------------------- ChallengesTab
+
+class WndRanking::ChallengesTab : public watabou::noosa::Group {
+public:
+	ChallengesTab() {
+		float pos = 0.0f;
+
+		for (size_t i = 0; i < Challenges::NAME_IDS.size(); ++i) {
+			const std::string challenge = Challenges::NAME_IDS[i];
+
+			spd::Ref<ui::CheckBox> cb = ui::CheckBox::create(
+			    messages::Messages::titleCase(
+			        messages::Messages::get("challenges." +
+			                                challenge))
+			        .str());
+			cb->checked((Dungeon::challenges & Challenges::MASKS[i]) != 0);
+			cb->active = false;
+
+			if (i > 0) {
+				pos += 1.0f;
+			}
+			cb->setRect(0.0f, pos, static_cast<float>(WIDTH) - 16.0f, 15.0f);
+			add(cb);
+
+			spd::Ref<ChallengeInfoButton> info =
+			    spd::makeRef<ChallengeInfoButton>(challenge);
+			info->init();
+			info->setRect(cb->right(), pos, 16.0f, 15.0f);
+			add(info);
+
+			pos = cb->bottom();
+		}
+	}
+
+private:
+	class ChallengeInfoButton : public ui::IconButton {
+	public:
+		explicit ChallengeInfoButton(const std::string& challenge)
+		    : IconButton(ui::get(ui::Icons::INFO)), challenge_(challenge) {}
+
+	protected:
+		void onClick() override {
+			addToWindow(spd::makeRef<WndMessage>(
+			    messages::Messages::get("challenges." + challenge_ +
+			                            "_desc")
+			        .str()));
+		}
+
+	private:
+		std::string challenge_;
+	};
+};
+
+// --------------------------------------------------------------- WndRanking
+
+WndRanking::WndRanking(const Rankings::Record& rec)
+    : WndTabbed(), record(rec) {
+	resize(WIDTH, HEIGHT);
+
+	if (INSTANCE != nullptr) {
+		INSTANCE->hide();
+	}
+	INSTANCE = this;
+
+	gameID = rec.gameID;
+
+	// TODO: Badges::loadGlobal() is a file stub and
+	// Rankings::INSTANCE.loadGameData(record) is a loud stub in this tree.
+	// Java's catch path is taken instead: clear the hero and show the error
+	// stats tab.
+	Dungeon::hero = nullptr;
+	createControls();
+}
+
+void WndRanking::createControls() {
+	if (Dungeon::hero != nullptr) {
+		const std::vector<ui::Icons> icons{
+		    ui::Icons::RANKINGS, ui::Icons::TALENT, ui::Icons::BACKPACK_LRG,
+		    ui::Icons::BADGES, ui::Icons::CHALLENGE_COLOR};
+
+		std::vector<spd::Ref<watabou::noosa::Group>> pages;
+		pages.push_back(spd::makeRef<StatsTab>(record));
+		pages.push_back(spd::makeRef<TalentsTab>());
+		pages.push_back(spd::makeRef<ItemsTab>());
+		pages.push_back(spd::makeRef<BadgesTab>());
+		if (Dungeon::challenges != 0) {
+			pages.push_back(spd::makeRef<ChallengesTab>());
+		}
+
+		for (size_t i = 0; i < pages.size(); ++i) {
+			add(pages[i]);
+			spd::Ref<WndTabbed::Tab> rankingTab = spd::makeRef<RankingTab>(
+			    this, ui::get(icons[i]), pages[i].get());
+			add(rankingTab);
+		}
+
+		layoutTabs();
+		select(0);
+	} else {
+		spd::Ref<StatsTab> tab = spd::makeRef<StatsTab>(record);
+		add(tab);
+	}
+}
+
+void WndRanking::destroy() {
+	WndTabbed::destroy();
+	if (INSTANCE == this) {
+		INSTANCE = nullptr;
+	}
+}
+
+}  // namespace windows
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

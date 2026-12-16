@@ -1,0 +1,664 @@
+// SPD-MCU -- port of
+// com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal.
+// See WndJournal.h.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndJournal.h"
+
+#include <algorithm>
+#include <functional>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ScrollPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ScrollingGridPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ScrollingListPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndStory.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/watabou/noosa/BitmapText.h"
+#include "game/com/watabou/noosa/ColorBlock.h"
+#include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/ui/Component.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace windows {
+
+WndJournal* WndJournal::INSTANCE = nullptr;
+int WndJournal::last_index = 0;
+
+namespace {
+
+const messages::MessageClass WND_JOURNAL = {
+    "com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal", nullptr};
+const messages::MessageClass GUIDE_TAB = {
+    "com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal$GuideTab",
+    &WND_JOURNAL};
+const messages::MessageClass NOTES_TAB = {
+    "com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal$NotesTab",
+    &WND_JOURNAL};
+const messages::MessageClass CATALOG_TAB = {
+    "com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal$CatalogTab",
+    &WND_JOURNAL};
+const messages::MessageClass BADGES_TAB = {
+    "com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal$BadgesTab",
+    &WND_JOURNAL};
+
+void addToWindow(const spd::Ref<ui::Window>& w) {
+	if (watabou::noosa::Game::scene() != nullptr) {
+		watabou::noosa::Game::scene()->addToFront(w);
+	}
+}
+
+class LambdaIconTab : public WndTabbed::IconTab {
+public:
+	LambdaIconTab(WndTabbed* owner, spd::Ref<watabou::noosa::Image> icon,
+	              std::function<void(bool)> callback)
+	    : IconTab(owner, std::move(icon)), callback_(std::move(callback)) {}
+
+	void select(bool value) override {
+		IconTab::select(value);
+		if (callback_) callback_(value);
+	}
+
+private:
+	std::function<void(bool)> callback_;
+};
+
+spd::Ref<WndTabbed::Tab> lambdaTab(WndTabbed* owner,
+                                 spd::Ref<watabou::noosa::Image> icon,
+                                 std::function<void(bool)> callback) {
+	return spd::makeRef<LambdaIconTab>(owner, std::move(icon),
+	                                  std::move(callback));
+}
+
+}  // namespace
+
+// -------------------------------------------------------------- GuideTab
+
+class WndJournal::GuideTab : public watabou::noosa::ui::Component {
+public:
+	void relayout() { layout(); }
+
+	void updateList() {
+		if (!list) return;
+		list->addTitle(
+		    journal::Document::title(journal::Document::ADVENTURERS_GUIDE)
+		        .str());
+
+		for (const spd::String& page :
+		     journal::Document::pageNames(
+		         journal::Document::ADVENTURERS_GUIDE)) {
+			const bool found = journal::Document::isPageFound(
+			    journal::Document::ADVENTURERS_GUIDE, page);
+			spd::Ref<GuideItem> item = spd::makeRef<GuideItem>(
+			    page, found,
+			    found
+			        ? messages::Messages::titleCase(
+			              journal::Document::pageTitle(
+			                  journal::Document::ADVENTURERS_GUIDE, page))
+			              .str()
+			        : messages::Messages::titleCase(
+			              messages::Messages::get(&GUIDE_TAB, "missing"))
+			              .str());
+			item->init();
+			if (!found) {
+				item->hardlight(0x999999);
+				item->hardlightIcon(0x999999);
+			}
+			list->addItem(item);
+		}
+
+		list->setRect(x_, y_, width_, height_);
+	}
+
+protected:
+	void createChildren() override {
+		watabou::noosa::ui::Component::createChildren();
+		list = ui::ScrollingListPane::create();
+		add(list);
+	}
+
+	void layout() override {
+		watabou::noosa::ui::Component::layout();
+		if (list) list->setRect(x_, y_, width_, height_);
+	}
+
+private:
+	class GuideItem : public ui::ScrollingListPane::ListItem {
+	public:
+		GuideItem(const spd::String& page, bool found,
+		          const std::string& text)
+		    : ListItem(nullptr, std::string(), text),
+		      page_(page),
+		      found_(found) {}
+
+		bool onClick(float px, float py) override {
+			if (inside(px, py) && found_) {
+				watabou::noosa::Sample::instance().play(0, 0.7f, 1.2f);
+				addToWindow(spd::makeRef<WndStory>(
+				    nullptr,
+				    journal::Document::pageTitle(
+				        journal::Document::ADVENTURERS_GUIDE, page_)
+				        .str(),
+				    journal::Document::pageBody(
+				        journal::Document::ADVENTURERS_GUIDE, page_)
+				        .str()));
+				journal::Document::readPage(
+				    journal::Document::ADVENTURERS_GUIDE, page_);
+				return true;
+			}
+			return false;
+		}
+
+	private:
+		spd::String page_;
+		bool found_;
+	};
+
+	spd::Ref<ui::ScrollingListPane> list;
+};
+
+// ------------------------------------------------------------- AlchemyTab
+
+class WndJournal::AlchemyTab : public watabou::noosa::ui::Component {
+public:
+	static constexpr int NUM_BUTTONS = 9;
+	static int currentPageIdx;
+
+	void relayout() { layout(); }
+
+	void updateList() {
+		if (currentPageIdx != -1 &&
+		    !journal::Document::isPageFound(
+		        journal::Document::ALCHEMY_GUIDE, currentPageIdx)) {
+			currentPageIdx = -1;
+		}
+
+		for (int i = 0; i < NUM_BUTTONS; ++i) {
+			if (i == currentPageIdx) {
+				if (pageButtons[i]->icon()) {
+					pageButtons[i]->icon()->color(ui::Window::TITLE_COLOR);
+				}
+			} else if (pageButtons[i]->icon()) {
+				pageButtons[i]->icon()->resetColor();
+			}
+		}
+
+		if (currentPageIdx == -1 || !list) return;
+
+		spd::Ref<watabou::noosa::ui::Component> content = list->content();
+		content->clear();
+
+		spd::Ref<TextTitleBar> title = spd::makeRef<TextTitleBar>(
+		    journal::Document::pageTitle(
+		        journal::Document::ALCHEMY_GUIDE, currentPageIdx)
+		        .str());
+		title->setRect(0.0f, 0.0f, width_, 10.0f);
+		content->add(title);
+
+		body->maxWidth(static_cast<int>(width_));
+		body->text(journal::Document::pageBody(
+		               journal::Document::ALCHEMY_GUIDE, currentPageIdx)
+		               .str());
+		body->x = 0.0f;
+		body->y = title->bottom();
+		content->add(body);
+
+		journal::Document::readPage(journal::Document::ALCHEMY_GUIDE,
+		                            currentPageIdx);
+
+		// TODO: QuickRecipe is not ported, so the recipe rows cannot be
+		// built. Java lays out QuickRecipe.getRecipes(currentPageIdx) in
+		// rows with ColorBlock spacers.
+
+		float top = body->y + body->heightScaled();
+		content->setSize(width_, top);
+		list->setSize(list->width(), list->height());
+		list->scrollTo(0.0f, 0.0f);
+	}
+
+protected:
+	void createChildren() override {
+		watabou::noosa::ui::Component::createChildren();
+
+		for (int i = 0; i < NUM_BUTTONS; ++i) {
+			spd::Ref<ui::RedButton> button = ui::RedButton::create("");
+			button->setOnClick([i]() {
+				currentPageIdx = i;
+				// The owning tab re-runs updateList() from layout().
+			});
+			if (journal::Document::isPageFound(
+			        journal::Document::ALCHEMY_GUIDE, i)) {
+				button->icon(spd::makeRef<sprites::ItemSprite>(
+				    kSprites[i], nullptr));
+			} else {
+				button->icon(spd::makeRef<sprites::ItemSprite>(
+				    sprites::ItemSpriteSheet::SOMETHING, nullptr));
+				button->enable(false);
+			}
+			pageButtons.push_back(button);
+			add(button);
+		}
+
+		body = scenes::PixelScene::renderTextBlock(std::string(), 6);
+
+		list = spd::makeRef<ui::ScrollPane>(
+		    spd::makeRef<watabou::noosa::ui::Component>());
+		list->init();
+		add(list);
+	}
+
+	void layout() override {
+		watabou::noosa::ui::Component::layout();
+
+		if (width_ >= 180.0f) {
+			const float buttonWidth =
+			    width_ / static_cast<float>(pageButtons.size());
+			for (int i = 0; i < NUM_BUTTONS; ++i) {
+				pageButtons[i]->setRect(
+				    x_ + static_cast<float>(i) * buttonWidth, y_,
+				    buttonWidth, static_cast<float>(ITEM_HEIGHT));
+				scenes::PixelScene::align(pageButtons[i].get());
+			}
+		} else {
+			float buttonWidth = width_ / 5.0f;
+			float rowY = 0.0f;
+			float colX = 0.0f;
+			for (int i = 0; i < NUM_BUTTONS; ++i) {
+				pageButtons[i]->setRect(x_ + colX, y_ + rowY,
+				                        buttonWidth,
+				                        static_cast<float>(ITEM_HEIGHT));
+				scenes::PixelScene::align(pageButtons[i].get());
+				colX += buttonWidth;
+				if (i == 4) {
+					rowY += static_cast<float>(ITEM_HEIGHT);
+					colX = 0.0f;
+					buttonWidth = width_ / 4.0f;
+				}
+			}
+		}
+
+		list->setRect(x_,
+		              pageButtons[NUM_BUTTONS - 1]->bottom() + 1.0f,
+		              width_,
+		              height_ -
+		                  pageButtons[NUM_BUTTONS - 1]->bottom() + y_ -
+		                  1.0f);
+
+		updateList();
+	}
+
+private:
+	static constexpr int kSprites[NUM_BUTTONS] = {
+	    sprites::ItemSpriteSheet::SEED_HOLDER,
+	    sprites::ItemSpriteSheet::STONE_HOLDER,
+	    sprites::ItemSpriteSheet::FOOD_HOLDER,
+	    sprites::ItemSpriteSheet::POTION_HOLDER,
+	    sprites::ItemSpriteSheet::SCROLL_HOLDER,
+	    sprites::ItemSpriteSheet::BOMB_HOLDER,
+	    sprites::ItemSpriteSheet::MISSILE_HOLDER,
+	    sprites::ItemSpriteSheet::ELIXIR_HOLDER,
+	    sprites::ItemSpriteSheet::SPELL_HOLDER};
+
+	std::vector<spd::Ref<ui::RedButton>> pageButtons;
+	spd::Ref<watabou::noosa::BitmapText> body;
+	spd::Ref<ui::ScrollPane> list;
+};
+
+int WndJournal::AlchemyTab::currentPageIdx = 0;
+
+// --------------------------------------------------------------- NotesTab
+
+class WndJournal::NotesTab : public watabou::noosa::ui::Component {
+public:
+	void relayout() { layout(); }
+
+	void updateList() {
+		if (!grid) return;
+		grid->addHeader(
+		    "_" + messages::Messages::get(&NOTES_TAB, "title").str() + "_",
+		    9, true);
+		grid->addHeader(
+		    messages::Messages::get(&NOTES_TAB, "desc").str(), 6, true);
+
+		// TODO: custom notes and per-floor records. Notes::Record::icon() is
+		// a loud stub (Icons/ItemSprite/BitmapText) and CustomNoteButton is
+		// not ported, so no grid items can be added.
+
+		grid->setRect(x_, y_, width_, height_);
+	}
+
+protected:
+	void createChildren() override {
+		watabou::noosa::ui::Component::createChildren();
+		grid = ui::ScrollingGridPane::create();
+		add(grid);
+	}
+
+	void layout() override {
+		watabou::noosa::ui::Component::layout();
+		if (grid) grid->setRect(x_, y_, width_, height_);
+	}
+
+private:
+	spd::Ref<ui::ScrollingGridPane> grid;
+};
+
+// ------------------------------------------------------------- CatalogTab
+
+class WndJournal::CatalogTab : public watabou::noosa::ui::Component {
+public:
+	static constexpr int NUM_BUTTONS = 4;
+	static int currentItemIdx;
+
+	void relayout() { layout(); }
+
+	void updateList() {
+		if (!grid) return;
+
+		grid->clear();
+
+		for (int i = 0; i < NUM_BUTTONS; ++i) {
+			if (i == currentItemIdx) {
+				if (itemButtons[i]->icon()) {
+					itemButtons[i]->icon()->color(ui::Window::TITLE_COLOR);
+				}
+			} else if (itemButtons[i]->icon()) {
+				itemButtons[i]->icon()->resetColor();
+			}
+		}
+
+		grid->scrollTo(0.0f, 0.0f);
+
+		if (currentItemIdx == EQUIP_IDX) {
+			int totalItems = 0;
+			int totalSeen = 0;
+			for (const journal::Catalog::Type catalog :
+			     journal::Catalog::equipmentCatalogs) {
+				totalItems += journal::Catalog::totalItems(catalog);
+				totalSeen += journal::Catalog::totalSeen(catalog);
+			}
+			grid->addHeader("_" +
+			                    messages::Messages::get(
+			                        &CATALOG_TAB, "title_equipment")
+			                        .str() +
+			                    "_ (" + std::to_string(totalSeen) + "/" +
+			                    std::to_string(totalItems) + ")",
+			                9, true);
+
+			for (const journal::Catalog::Type catalog :
+			     journal::Catalog::equipmentCatalogs) {
+				grid->addHeader(
+				    "_" +
+				        messages::Messages::titleCase(
+				            journal::Catalog::title(catalog))
+				            .str() +
+				        "_ (" +
+				        std::to_string(
+				            journal::Catalog::totalSeen(catalog)) +
+				        "/" +
+				        std::to_string(
+				            journal::Catalog::totalItems(catalog)) +
+				        "):");
+				// TODO: addGridItems -- needs Reflection.newInstance and
+				// ItemSprite creation, not ported.
+			}
+		} else if (currentItemIdx == CONSUM_IDX) {
+			int totalItems = 0;
+			int totalSeen = 0;
+			for (const journal::Catalog::Type catalog :
+			     journal::Catalog::consumableCatalogs) {
+				totalItems += journal::Catalog::totalItems(catalog);
+				totalSeen += journal::Catalog::totalSeen(catalog);
+			}
+			grid->addHeader("_" +
+			                    messages::Messages::get(
+			                        &CATALOG_TAB, "title_consumables")
+			                        .str() +
+			                    "_ (" + std::to_string(totalSeen) + "/" +
+			                    std::to_string(totalItems) + ")",
+			                9, true);
+
+			for (const journal::Catalog::Type catalog :
+			     journal::Catalog::consumableCatalogs) {
+				grid->addHeader(
+				    "_" +
+				        messages::Messages::titleCase(
+				            journal::Catalog::title(catalog))
+				            .str() +
+				        "_ (" +
+				        std::to_string(
+				            journal::Catalog::totalSeen(catalog)) +
+				        "/" +
+				        std::to_string(
+				            journal::Catalog::totalItems(catalog)) +
+				        "):");
+				// TODO: addGridItems (see above).
+			}
+		} else {
+			// TODO: Bestiary / lore entries. Bestiary's C++ entity accessors
+			// and per-entry sprite creation are not available here.
+			grid->addHeader(
+			    "_" +
+			        messages::Messages::get(
+			            &CATALOG_TAB,
+			            currentItemIdx == BESTIARY_IDX ? "title_bestiary"
+			                                           : "title_lore")
+			            .str() +
+			        "_",
+			    9, true);
+		}
+
+		grid->setRect(x_, itemButtons[NUM_BUTTONS - 1]->bottom() + 1.0f,
+		              width_,
+		              height_ -
+		                  itemButtons[NUM_BUTTONS - 1]->height() - 1.0f);
+
+		grid->scrollTo(0.0f, 0.0f);
+	}
+
+protected:
+	void createChildren() override {
+		watabou::noosa::ui::Component::createChildren();
+
+		for (int i = 0; i < NUM_BUTTONS; ++i) {
+			spd::Ref<ui::RedButton> button = ui::RedButton::create("");
+			button->setOnClick([i]() {
+				currentItemIdx = i;
+				// The owning tab re-runs updateList() from layout().
+			});
+			itemButtons.push_back(button);
+			add(button);
+		}
+		itemButtons[EQUIP_IDX]->icon(spd::makeRef<sprites::ItemSprite>(
+		    sprites::ItemSpriteSheet::WEAPON_HOLDER, nullptr));
+		itemButtons[CONSUM_IDX]->icon(spd::makeRef<sprites::ItemSprite>(
+		    sprites::ItemSpriteSheet::POTION_HOLDER, nullptr));
+		itemButtons[BESTIARY_IDX]->icon(spd::makeRef<sprites::ItemSprite>(
+		    sprites::ItemSpriteSheet::MOB_HOLDER, nullptr));
+		itemButtons[LORE_IDX]->icon(spd::makeRef<sprites::ItemSprite>(
+		    sprites::ItemSpriteSheet::DOCUMENT_HOLDER, nullptr));
+
+		grid = ui::ScrollingGridPane::create();
+		add(grid);
+	}
+
+	void layout() override {
+		watabou::noosa::ui::Component::layout();
+
+		const int perRow = NUM_BUTTONS;
+		const float buttonWidth = width_ / static_cast<float>(perRow);
+
+		for (int i = 0; i < NUM_BUTTONS; ++i) {
+			itemButtons[i]->setRect(
+			    x_ + static_cast<float>(i % perRow) * buttonWidth,
+			    y_ + static_cast<float>(i / perRow) *
+			             static_cast<float>(ITEM_HEIGHT),
+			    buttonWidth, static_cast<float>(ITEM_HEIGHT));
+			scenes::PixelScene::align(itemButtons[i].get());
+		}
+
+		grid->setRect(x_,
+		              itemButtons[NUM_BUTTONS - 1]->bottom() + 1.0f,
+		              width_,
+		              height_ - itemButtons[NUM_BUTTONS - 1]->height() -
+		                  1.0f);
+	}
+
+private:
+	static constexpr int EQUIP_IDX = 0;
+	static constexpr int CONSUM_IDX = 1;
+	static constexpr int BESTIARY_IDX = 2;
+	static constexpr int LORE_IDX = 3;
+
+	std::vector<spd::Ref<ui::RedButton>> itemButtons;
+	spd::Ref<ui::ScrollingGridPane> grid;
+};
+
+int WndJournal::CatalogTab::currentItemIdx = 0;
+
+// -------------------------------------------------------------- BadgesTab
+
+class WndJournal::BadgesTab : public watabou::noosa::ui::Component {
+public:
+	void relayout() { layout(); }
+
+	void updateList() {
+		// TODO: BadgesList/BadgesGrid are not ported.
+	}
+
+protected:
+	void createChildren() override {
+		watabou::noosa::ui::Component::createChildren();
+		title = scenes::PixelScene::renderTextBlock(
+		    messages::Messages::get(&BADGES_TAB,
+		                            Dungeon::hero ? "title" : "title_main_menu")
+		        .str(),
+		    9);
+		title->hardlight(ui::Window::TITLE_COLOR);
+		add(title);
+	}
+
+	void layout() override {
+		watabou::noosa::ui::Component::layout();
+		if (!title) return;
+		title->x = x_ + (width_ - title->widthScaled()) / 2.0f;
+		title->y = y_ + (12.0f - title->heightScaled()) / 2.0f;
+		height_ = std::max(height_, 14.0f);
+	}
+
+private:
+	spd::Ref<watabou::noosa::BitmapText> title;
+};
+
+// ------------------------------------------------------------------ WndJournal
+
+WndJournal::WndJournal() : WndTabbed() {
+	if (INSTANCE != nullptr) {
+		INSTANCE->hide();
+	}
+
+	const int width =
+	    scenes::PixelScene::landscape() ? WIDTH_L : WIDTH_P;
+	const int height =
+	    scenes::PixelScene::landscape() ? HEIGHT_L : HEIGHT_P;
+
+	resize(width, height);
+
+	guideTab = spd::makeRef<GuideTab>();
+	guideTab->init();
+	add(guideTab);
+	guideTab->setRect(0.0f, 0.0f, static_cast<float>(width),
+	                  static_cast<float>(height));
+	guideTab->updateList();
+
+	alchemyTab = spd::makeRef<AlchemyTab>();
+	alchemyTab->init();
+	add(alchemyTab);
+	alchemyTab->setRect(0.0f, 0.0f, static_cast<float>(width),
+	                   static_cast<float>(height));
+
+	notesTab = spd::makeRef<NotesTab>();
+	notesTab->init();
+	add(notesTab);
+	notesTab->setRect(0.0f, 0.0f, static_cast<float>(width),
+	                  static_cast<float>(height));
+	notesTab->updateList();
+
+	catalogTab = spd::makeRef<CatalogTab>();
+	catalogTab->init();
+	add(catalogTab);
+	catalogTab->setRect(0.0f, 0.0f, static_cast<float>(width),
+	                    static_cast<float>(height));
+	catalogTab->updateList();
+
+	badgesTab = spd::makeRef<BadgesTab>();
+	badgesTab->init();
+	add(badgesTab);
+	badgesTab->setRect(0.0f, 0.0f, static_cast<float>(width),
+	                   static_cast<float>(height));
+	badgesTab->updateList();
+
+	add(lambdaTab(this, ui::get(ui::Icons::JOURNAL), [this](bool value) {
+		notesTab->active = notesTab->visible = value;
+		if (value) last_index = 0;
+	}));
+	add(lambdaTab(this, spd::makeRef<sprites::ItemSprite>(
+	                        sprites::ItemSpriteSheet::MASTERY, nullptr),
+	              [this](bool value) {
+		              guideTab->active = guideTab->visible = value;
+		              if (value) last_index = 1;
+	              }));
+	add(lambdaTab(this, ui::get(ui::Icons::ALCHEMY), [this](bool value) {
+		alchemyTab->active = alchemyTab->visible = value;
+		if (value) last_index = 2;
+	}));
+	add(lambdaTab(this, ui::get(ui::Icons::CATALOG), [this](bool value) {
+		catalogTab->active = catalogTab->visible = value;
+		if (value) last_index = 3;
+	}));
+	add(lambdaTab(this, ui::get(ui::Icons::BADGES), [this](bool value) {
+		badgesTab->active = badgesTab->visible = value;
+		if (value) last_index = 4;
+	}));
+
+	layoutTabs();
+
+	select(last_index);
+
+	INSTANCE = this;
+}
+
+void WndJournal::offset(int xOffset, int yOffset) {
+	ui::Window::offset(xOffset, yOffset);
+	if (guideTab) guideTab->relayout();
+	if (alchemyTab) alchemyTab->relayout();
+	if (notesTab) notesTab->relayout();
+	if (catalogTab) catalogTab->relayout();
+}
+
+void WndJournal::hide() {
+	WndTabbed::hide();
+	if (INSTANCE == this) INSTANCE = nullptr;
+}
+
+}  // namespace windows
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

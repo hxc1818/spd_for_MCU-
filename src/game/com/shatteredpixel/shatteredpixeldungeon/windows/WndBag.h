@@ -1,0 +1,130 @@
+// SPD-MCU -- port of
+// com.shatteredpixel.shatteredpixeldungeon.windows.WndBag (SPN v4.0.3).
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/windows/
+//   WndBag.java
+//
+// WHAT THIS IS: the inventory window. It is a WndTabbed whose content is a
+// grid of InventorySlots (equipped gear first, then the bag's items, then free
+// space), with a title row showing gold/energy and one icon tab per bag. It
+// also defines ItemSelector, the callback interface other windows use to pick
+// an item from the inventory.
+//
+// PORT NOTES / SEAMS
+//   * Java's ArrayList<Bag> getBags() on Belongings is not ported: no bag tabs
+//     are created yet (TODO at the constructor loop). Everything else of the
+//     grid layout is ported.
+//   * WndUseItem, RightClickMenu, QuickSlotButton and WndInfoItem are not
+//     ported (the other windows worker owns some of them): the slot click
+//     branches that need them stop at a documented TODO.
+//   * BagSlot/BagTab are nested classes defined in the .cpp so they can reach
+//     WndBag's private state (Java's inner classes do this implicitly).
+//   * WndBag::INSTANCE is a raw Window* (Java keeps a plain reference). It is
+//     cleared by hide(); a window destroyed without hide() would leave it
+//     dangling -- every caller in the tree goes through hide().
+//   * Window::onSignal does not exist in the C++ port (Window owns a private
+//     key listener), so the INVENTORY-key shortcut cannot be overridden here.
+//   * RenderedTextBlock is replaced by BitmapText; PixelScene.pixelFont is
+//     replaced by the port's embedded bitmap font.
+#pragma once
+
+#include <string>
+
+#include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTabbed.h"
+#include "game/com/watabou/noosa/Image.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace windows {
+
+class WndBag : public WndTabbed {
+public:
+	// Java: public abstract static class ItemSelector
+	class ItemSelector {
+	public:
+		virtual ~ItemSelector() = default;
+
+		virtual std::string textPrompt() = 0;
+		// Java: public Class<? extends Bag> preferredBag() -- registry entry
+		// stands in for the Class object (-fno-rtti).
+		virtual const spd::Class* preferredBag() { return nullptr; }
+		virtual bool hideAfterSelecting() { return true; }
+		virtual bool itemSelectable(spd::Ref<items::Item> item) = 0;
+		virtual void onSelect(spd::Ref<items::Item> item) = 0;
+	};
+
+	// Java: public static Window INSTANCE; -- a raw borrow in the port.
+	static ui::Window* INSTANCE;
+
+	explicit WndBag(items::bags::Bag* bag);
+	WndBag(items::bags::Bag* bag,
+	       spd::Ref<ItemSelector> selector);
+
+	spd::Ref<ItemSelector> getSelector();
+
+	static spd::Ref<WndBag> lastBag(spd::Ref<ItemSelector> selector);
+	static spd::Ref<WndBag> getBag(spd::Ref<ItemSelector> selector);
+
+	// Java: public static class Placeholder extends Item
+	class Placeholder : public items::Item {
+	public:
+		explicit Placeholder(int image);
+
+		spd::String name() override;
+		bool isIdentified() override;
+		bool isEquipped(actors::hero::Hero* hero) override;
+	};
+
+	void hide() override;
+
+protected:
+	static constexpr int COLS_P = 5;
+	static constexpr int COLS_L = 5;
+	static constexpr int SLOT_MARGIN = 1;
+	static constexpr int TITLE_HEIGHT = 14;
+
+	static int SLOT_WIDTH_P;
+	static int SLOT_WIDTH_L;
+	static int SLOT_HEIGHT_P;
+	static int SLOT_HEIGHT_L;
+
+	int count = 0;
+	int col = 0;
+	int row = 0;
+
+	void placeTitle(items::bags::Bag* bag, int width);
+	void placeItems(items::bags::Bag* container);
+	void placeItem(spd::Ref<items::Item> item);
+
+	void onClick(Tab* tab) override;
+	int tabHeight() override;
+
+private:
+	class BagSlot;
+	class BagTab;
+
+	spd::Ref<ItemSelector> selector_;
+	int nCols = 0;
+	int nRows = 0;
+	int slotWidth = 0;
+	int slotHeight = 0;
+
+	static items::bags::Bag* lastBag_;
+
+	spd::Ref<watabou::noosa::Image> icon(
+	    items::bags::Bag* bag);
+};
+
+}  // namespace windows
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

@@ -1,0 +1,71 @@
+// SPD-MCU -- port of
+// com.shatteredpixel.shatteredpixeldungeon.windows.WndRanking (SPN v4.0.3).
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/windows/
+//   WndRanking.java
+//
+// WHAT THIS IS: the detail view of one rankings record -- tabs for stats,
+// talents, items, badges and challenges, driven by the record's saved game
+// data.
+//
+// PORT NOTES / SEAMS
+//   * Rankings::loadGameData() is a loud stub in this tree (it needs the
+//     quickslot/toolbar/handlers), so the constructor takes Java's catch path:
+//     Dungeon.hero is cleared and the error StatsTab is shown (TODO at the
+//     load). Badges::loadGlobal() is a file stub and is not called.
+//   * TalentsPane, BadgesList/BadgesGrid, QuickSlotButton, EscapeCrystal and
+//     WndInfoItem are not ported: those tabs are reduced with documented
+//     TODOs; the challenges tab is fully ported.
+//   * IconTitle is not ported (TextTitleBar stands in) and RenderedTextBlock
+//     is replaced by BitmapText.
+//   * java.text.NumberFormat is replaced by an English-grouped integer helper.
+#pragma once
+
+#include <string>
+
+#include "compat/compat.h"
+#include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Rankings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTabbed.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace windows {
+
+class WndRanking : public WndTabbed {
+public:
+	explicit WndRanking(const Rankings::Record& rec);
+
+	void destroy() override;
+
+private:
+	class RankingTab;
+	class StatsTab;
+	class TalentsTab;
+	class ItemsTab;
+	class BadgesTab;
+	class ChallengesTab;
+	class WndVaultItems;
+	class ItemButton;
+
+	static constexpr int WIDTH = 115;
+	static constexpr int HEIGHT = 144;
+
+	void createControls();
+
+	static WndRanking* INSTANCE;
+
+	spd::String gameID;
+	Rankings::Record record;
+};
+
+}  // namespace windows
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
