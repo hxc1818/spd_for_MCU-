@@ -10,10 +10,9 @@
 // landscape screens a right pane shows the details of the selected entry.
 //
 // PORT NOTES / SEAMS
-//   * ExitButton and IconTitle are not ported in this tree. The exit control is
-//     a StyledButton with the same position/role, and ChangeTitle is a local
-//     icon+label component that keeps IconTitle's API surface used here
-//     (icon(Image), label(String), layout of an icon beside wrapped text).
+//   * windows.IconTitle is the real port now; changeTitle_ is that type. The
+//     exit control is still a StyledButton with Java's position/role: the port's
+//     ui.ExitButton would quit from a menu scene (see JournalScene.h).
 //   * PixelScene::getCommonInsets() is not declared in the ported PixelScene.
 //     commonInsets() below returns an empty rect (the HAL has no system bars or
 //     cutouts), documented per scene.
@@ -41,6 +40,11 @@ namespace game {
 namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
+
+namespace windows {
+class IconTitle;
+}  // namespace windows
+
 namespace scenes {
 
 class ChangesScene : public PixelScene {
@@ -78,13 +82,10 @@ private:
 	float setupChangesSelectionButton(int idx, const std::string& text,
 	                                  float left, float top, float width);
 
-	// Local stand-in for windows.IconTitle (not ported); defined in the .cpp.
-	class ChangeTitle;
-
 	// Java fields: rightPanel, rightScroll, changeTitle, changeBody.
 	spd::Ref<watabou::noosa::NinePatch> rightPanel_;
 	spd::Ref<ui::ScrollPane> rightScroll_;
-	spd::Ref<ChangeTitle> changeTitle_;
+	spd::Ref<windows::IconTitle> changeTitle_;
 	spd::Ref<ui::RenderedTextBlock> changeBody_;
 
 	// Port-only: the live instance, replacing Java's `instanceof`.
