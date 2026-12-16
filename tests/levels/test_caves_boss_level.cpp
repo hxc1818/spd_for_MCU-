@@ -60,6 +60,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM300.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Pylon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CavesBossLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CavesLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CityLevel.h"
@@ -680,20 +681,21 @@ void testPylonEnergy() {
 	checkEq(energy->volume, 1, "the water unit is counted in volume");
 	check(energy->area.inside(Point(1, 1)), "the area unions the water cell");
 
-	// A mob on an energized cell takes 6-12 Electricity damage and gets the
-	// HazardAssistTracker.
-	const spd::Ref<mobs::Pylon> pylon = spd::makeRef<mobs::Pylon>();
-	pylon->pos = 20;
-	pylon->activate();
-	actors::Actor::add(pylon);
+	// A non-electric mob on an energized cell takes 6-12 Electricity damage
+	// and gets the HazardAssistTracker. A Pylon would be immune: its ELECTRIC
+	// property immunises Electricity in Java too.
+	const spd::Ref<mobs::Rat> victim = spd::makeRef<mobs::Rat>();
+	victim->pos = 20;
+	victim->HP = victim->HT = 100;
+	actors::Actor::add(victim);
 	energy->resetAll(level->length());
 	energy->cur[20] = 5;
-	const int32_t pylonHp = pylon->HP;
+	const int32_t victimHp = victim->HP;
 	energy->runEvolve();
-	const int32_t pylonLost = pylonHp - pylon->HP;
-	check(pylonLost >= 6 && pylonLost <= 12,
+	const int32_t victimLost = victimHp - victim->HP;
+	check(victimLost >= 6 && victimLost <= 12,
 	      "energy damage is NormalIntRange(6,12)");
-	check(pylon->buff(kHazardAssistTrackerName) != nullptr,
+	check(victim->buff(kHazardAssistTrackerName) != nullptr,
 	      "a Mob victim gets Trap.HazardAssistTracker");
 
 	// DM-300 is excluded.

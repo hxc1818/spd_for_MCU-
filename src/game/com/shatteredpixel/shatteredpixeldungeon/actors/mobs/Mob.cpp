@@ -80,25 +80,25 @@ const char* const kAggression =
 	"StoneOfAggression$Aggression";
 const char* const kFeintConfusion =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist."
-	"Feint.AfterImage.FeintConfusion";
+	"Feint$AfterImage$FeintConfusion";
 const char* const kPowerBuff =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric."
-	"PowerOfMany.PowerBuff";
+	"PowerOfMany$PowerBuff";
 const char* const kIlluminated =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
-	"GuidingLight.Illuminated";
+	"GuidingLight$Illuminated";
 const char* const kAscensionChallenge =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge";
 const char* const kMindVision =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision";
 const char* const kTimeFreeze =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
-	"TimekeepersHourglass.timeFreeze";
+	"TimekeepersHourglass$timeFreeze";
 const char* const kTimeBubble =
-	"com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle.TimeBubble";
+	"com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle$TimeBubble";
 const char* const kShadowAlly =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue."
-	"ShadowClone.ShadowAlly";
+	"ShadowClone$ShadowAlly";
 const char* const kDirectableAlly =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.DirectableAlly";
 

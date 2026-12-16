@@ -54,6 +54,8 @@ protected:
 	using DeferSizeCat = PatchRoom::DeferSizeCat;
 	explicit CircleBasinRoom(DeferSizeCat tag) : PatchRoom(tag) {}
 
+public:
+
 	// Java: @Override public int minWidth() { return sizeCat.minDim+1; }
 	// (:32-37)
 	int minWidth() const override;

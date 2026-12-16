@@ -7,13 +7,14 @@
 //   the original plumbing).
 //
 // WHAT IS FATAL ON PURPOSE
-//   * fx() on a buff whose target HAS a sprite: CharSprite is unported, so the
-//     port refuses instead of silently dropping the visual state (the null-
-//     sprite state is a no-op, matching Java's "fx only runs with a sprite").
+//   * fx() on a buff whose target HAS a sprite: most buffs still refuse
+//     because their sprite-state hook is unported (CharSprite's state queue
+//     exists, but the per-state effect of each buff is not wired), so the port
+//     refuses instead of silently dropping the visual state. SoulMark's
+//     State.MARKED hook IS wired now and is covered by runParityChecks()
+//     below instead of a fatal case.
 //   * act() of LockedFloor/SwarmIntelTracker with Dungeon.level == null --
 //     Java NPEs on the dereference, the port refuses loudly.
-//   * Foresight attaching to the hero: Hero::search() is a loud stub in this
-//     build (talents, traps, GameScene).
 //   * Invisibility attaching to an Assassin hero: Preparation is unported.
 //   * processDamage on a Paralysis whose resist check needs Dungeon.level.
 //   * a mob with a pos outside the target's field of view in the swarm scan:
@@ -31,7 +32,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Chill.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Foresight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Healing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invulnerability.h"
@@ -47,6 +47,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Crab.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -67,8 +68,8 @@ namespace levels = spd::game::com::shatteredpixel::shatteredpixeldungeon::
 
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::Dungeon;
 
-// A non-null sprite pointer: the code only null-tests it before refusing, so
-// no CharSprite object is needed (the class is unported).
+// A non-null sprite sentinel: the still-unported per-buff fx hooks only
+// null-test it before refusing, so no CharSprite object is needed here.
 actors::sprites::CharSprite* const kFakeSprite =
     reinterpret_cast<actors::sprites::CharSprite*>(1);
 
@@ -76,14 +77,6 @@ std::shared_ptr<levels::BuffTestLevel> makeLevel() {
     auto level = spd::makeRef<levels::BuffTestLevel>();
     level->setSize(5, 5);
     return level;
-}
-
-void caseSoulMarkFx() {
-    auto ch = std::make_shared<actors::BuffTestChar>();
-    auto b = std::make_shared<buffs::SoulMark>();
-    b->attachTo(*ch);
-    ch->sprite = kFakeSprite;
-    b->fx(true);
 }
 
 void caseParalysisFx() {
@@ -145,15 +138,6 @@ void caseSwarmMobPosOutOfBounds() {
     auto b = std::make_shared<buffs::SwarmIntelTracker>();
     b->attachTo(*ch);
     b->act();
-}
-
-void caseForesightOnHero() {
-    auto level = makeLevel();
-    Dungeon::level = level;
-    Dungeon::hero = spd::makeRef<actors::hero::Hero>();
-    Dungeon::hero->pos = 0;
-    auto b = std::make_shared<buffs::Foresight>();
-    b->attachTo(*Dungeon::hero);
 }
 
 void caseInvisibilityAssassin() {
@@ -225,7 +209,6 @@ struct Case {
 };
 
 const Case kCases[] = {
-    {"soulmark-fx", caseSoulMarkFx},
     {"paralysis-fx", caseParalysisFx},
     {"invisibility-fx", caseInvisibilityFx},
     {"invulnerability-fx", caseInvulnerabilityFx},
@@ -233,7 +216,6 @@ const Case kCases[] = {
     {"lockedfloor-null-level", caseLockedFloorNullLevel},
     {"swarm-null-level", caseSwarmNullLevel},
     {"swarm-mob-pos-oob", caseSwarmMobPosOutOfBounds},
-    {"foresight-on-hero", caseForesightOnHero},
     {"invisibility-assassin", caseInvisibilityAssassin},
     {"paralysis-processdamage-null-level",
      caseParalysisProcessDamageNullLevel},
@@ -243,6 +225,56 @@ const Case kCases[] = {
     {"poison-attach-sprite", casePoisonAttachSprite},
     {"barrier-fx", caseBarrierFx},
 };
+
+// -- parity checks for cases that used to be fatal ---------------------------
+//
+// SoulMark::fx is implemented: it drives CharSprite's State.MARKED queue.
+// CharSprite's per-state particle effect for MARKED is itself a documented
+// no-op, so this pins the queue traffic (the part Java's fx() is responsible
+// for), not the unported VFX.
+class RecordingCharSprite : public actors::sprites::CharSprite {
+public:
+    bool markedAdded = false;
+    bool markedRemoved = false;
+
+protected:
+    void processStateAddition(State state) override {
+        if (state == State::MARKED) markedAdded = true;
+        CharSprite::processStateAddition(state);
+    }
+    void processStateRemoval(State state) override {
+        if (state == State::MARKED) markedRemoved = true;
+        CharSprite::processStateRemoval(state);
+    }
+};
+
+int runParityChecks() {
+    int failures = 0;
+    auto ch = std::make_shared<actors::BuffTestChar>();
+    const spd::Ref<RecordingCharSprite> sprite =
+        spd::makeRef<RecordingCharSprite>();
+    auto b = std::make_shared<buffs::SoulMark>();
+    b->attachTo(*ch);
+    // Attach first: Char::add refuses announced buffs when a sprite is already
+    // attached (Char.cpp's documented showStatus seam), and SoulMark is
+    // announced. The sprite only needs to exist for fx().
+    ch->sprite = sprite.get();
+
+    b->fx(true);
+    sprite->update();
+    if (!sprite->markedAdded) {
+        std::fprintf(stderr, "FAIL: SoulMark::fx(true) adds State.MARKED\n");
+        ++failures;
+    }
+
+    b->fx(false);
+    sprite->update();
+    if (!sprite->markedRemoved) {
+        std::fprintf(stderr, "FAIL: SoulMark::fx(false) removes State.MARKED\n");
+        ++failures;
+    }
+    return failures;
+}
 
 // -- re-exec plumbing --------------------------------------------------------
 
@@ -296,10 +328,13 @@ int runParent(const std::string& exe) {
 int main(int argc, char** argv) {
     if (argc > 1) return runChild(argv[1]);
 
+    const int parityFailures = runParityChecks();
+
     std::string exe = selfExePath();
     if (exe.empty()) {
         std::fprintf(stderr, "FAIL: cannot locate this binary for re-exec\n");
         return 1;
     }
-    return runParent(exe);
+    const int fatalFailures = runParent(exe);
+    return (parityFailures == 0 && fatalFailures == 0) ? 0 : 1;
 }

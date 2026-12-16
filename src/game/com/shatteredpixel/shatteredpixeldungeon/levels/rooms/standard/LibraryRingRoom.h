@@ -52,6 +52,8 @@ protected:
 	using DeferSizeCat = StandardRoom::DeferSizeCat;
 	explicit LibraryRingRoom(DeferSizeCat tag) : StandardRoom(tag) {}
 
+public:
+
 	// Java: @Override public int minWidth()/minHeight() (:33-41)
 	int minWidth() const override;
 	int minHeight() const override;

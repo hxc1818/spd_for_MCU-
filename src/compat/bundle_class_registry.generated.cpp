@@ -184,6 +184,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.WandEmpower
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness
 //     com.shatteredpixel.shatteredpixeldungeon.actors.buffs.WellFed
+//     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack
 //     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero
 //     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$AggressiveBarrierCooldown
 //     com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$BountyHunterTracker
@@ -624,9 +625,12 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold
 //     com.shatteredpixel.shatteredpixeldungeon.items.quest.DwarfToken
 //     com.shatteredpixel.shatteredpixeldungeon.items.quest.Embers
+//     com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal
 //     com.shatteredpixel.shatteredpixeldungeon.items.quest.GooBlob
 //     com.shatteredpixel.shatteredpixeldungeon.items.quest.ImpStatue
 //     com.shatteredpixel.shatteredpixeldungeon.items.quest.MetalShard
+//     com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe
+//     com.shatteredpixel.shatteredpixeldungeon.items.quest.VaultBeacon
 //     com.shatteredpixel.shatteredpixeldungeon.items.remains.BowFragment
 //     com.shatteredpixel.shatteredpixeldungeon.items.remains.BrokenHilt
 //     com.shatteredpixel.shatteredpixeldungeon.items.remains.BrokenStaff
@@ -831,15 +835,21 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff
+//     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff$DefensiveStance
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Rapier
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield
+//     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield$GuardTracker
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RunicBlade
+//     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RunicBlade$RunicSlashTracker
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sai
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar
+//     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar$SwordDance
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Shortsword
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sickle
+//     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sickle$HarvestBleedTracker
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Spear
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sword
+//     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sword$CleaveTracker
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarHammer
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WarScythe
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Whip
@@ -892,7 +902,9 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel
 //     com.shatteredpixel.shatteredpixeldungeon.levels.PrisonLevel
 //     com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel
+//     com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel
 //     com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel
+//     com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel$VaultFlameTrap
 //     com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm$Falling
 //     com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room$Door
@@ -1036,8 +1048,48 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StudyRoom
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.SuspiciousChestRoom
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.WaterBridgeRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CaveEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CavesFissureEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CellBlockEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.ChasmBridgeEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.ChasmEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CircleBasinEntranceRoom
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.EntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.HallwayEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.LibraryHallEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.LibraryRingEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.PillarsEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RegionDecoBridgeEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RegionDecoLineEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RegionDecoPatchEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RingEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RitualEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RuinsEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.StatueLineEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.StatuesEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.WaterBridgeEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CaveExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CavesFissureExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CellBlockExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ChasmBridgeExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ChasmExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleBasinExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleWallEntranceRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleWallExitRoom
 //     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.HallwayExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.LibraryHallExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.LibraryRingExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.PillarsExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoBridgeExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoLineExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoPatchExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RingExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RitualExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RuinsExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.StatueLineExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.StatuesExitRoom
+//     com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.WaterBridgeExitRoom
 //     com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap
 //     com.shatteredpixel.shatteredpixeldungeon.levels.traps.BlazingTrap
 //     com.shatteredpixel.shatteredpixeldungeon.levels.traps.BurningTrap
@@ -1105,11 +1157,8 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle
 //     com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle$Seed
 //     com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle$TimeBubble
-
-// class: com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack (Belongings.java:54)
-const bool kRegistered_0125 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack"); });
+//     com.shatteredpixel.shatteredpixeldungeon.sprites.TenguSprite$TenguShuriken
+//     com.shatteredpixel.shatteredpixeldungeon.tiles.custom.Carpet
 
 // class: com.shatteredpixel.shatteredpixeldungeon.effects.Pushing (Pushing.java:35)
 const bool kRegistered_0367 = spd::registerClassWithFactory(
@@ -1136,21 +1185,6 @@ const bool kRegistered_0391 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal (EscapeCrystal.java:58)
-const bool kRegistered_0555 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe (Pickaxe.java:48)
-const bool kRegistered_0559 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.quest.VaultBeacon (VaultBeacon.java:32)
-const bool kRegistered_0560 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.quest.VaultBeacon",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.quest.VaultBeacon"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon (Weapon.java:91)
 const bool kRegistered_0690 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon",
@@ -1161,40 +1195,10 @@ const bool kRegistered_0749 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon$Charger",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon$Charger"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff$DefensiveStance (Quarterstaff.java:78)
-const bool kRegistered_0751 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff$DefensiveStance",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff$DefensiveStance"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield$GuardTracker (RoundShield.java:101)
-const bool kRegistered_0754 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield$GuardTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield$GuardTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RunicBlade$RunicSlashTracker (RunicBlade.java:121)
-const bool kRegistered_0756 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RunicBlade$RunicSlashTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RunicBlade$RunicSlashTracker"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sai$ComboStrikeTracker (Sai.java:133)
 const bool kRegistered_0758 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sai$ComboStrikeTracker",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sai$ComboStrikeTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar$SwordDance (Scimitar.java:73)
-const bool kRegistered_0760 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar$SwordDance",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar$SwordDance"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sickle$HarvestBleedTracker (Sickle.java:125)
-const bool kRegistered_0763 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sickle$HarvestBleedTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sickle$HarvestBleedTracker"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sword$CleaveTracker (Sword.java:135)
-const bool kRegistered_0766 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sword$CleaveTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sword$CleaveTracker"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon (MissileWeapon.java:65)
 const bool kRegistered_0778 = spd::registerClassWithFactory(
@@ -1291,16 +1295,6 @@ const bool kRegistered_0835 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel$FadingTraps",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel$FadingTraps"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel (SewerLevel.java:63)
-const bool kRegistered_0838 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel$VaultFlameTrap (VaultLevel.java:679)
-const bool kRegistered_0840 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel$VaultFlameTrap",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel$VaultFlameTrap"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault.VaultEntranceRoom$QuestEntranceInternal (VaultEntranceRoom.java:160)
 const bool kRegistered_0878 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault.VaultEntranceRoom$QuestEntranceInternal",
@@ -1350,216 +1344,6 @@ const bool kRegistered_0923 = spd::registerClassWithFactory(
 const bool kRegistered_0955 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.WeakFloorRoom$HiddenWell",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.WeakFloorRoom$HiddenWell"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CaveEntranceRoom (CaveEntranceRoom.java:31)
-const bool kRegistered_0994 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CaveEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CaveEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CavesFissureEntranceRoom (CavesFissureEntranceRoom.java:31)
-const bool kRegistered_0995 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CavesFissureEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CavesFissureEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CellBlockEntranceRoom (CellBlockEntranceRoom.java:32)
-const bool kRegistered_0996 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CellBlockEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CellBlockEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.ChasmBridgeEntranceRoom (ChasmBridgeEntranceRoom.java:31)
-const bool kRegistered_0997 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.ChasmBridgeEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.ChasmBridgeEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.ChasmEntranceRoom (ChasmEntranceRoom.java:31)
-const bool kRegistered_0998 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.ChasmEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.ChasmEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CircleBasinEntranceRoom (CircleBasinEntranceRoom.java:30)
-const bool kRegistered_0999 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CircleBasinEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CircleBasinEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.HallwayEntranceRoom (HallwayEntranceRoom.java:31)
-const bool kRegistered_1001 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.HallwayEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.HallwayEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.LibraryHallEntranceRoom (LibraryHallEntranceRoom.java:31)
-const bool kRegistered_1002 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.LibraryHallEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.LibraryHallEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.LibraryRingEntranceRoom (LibraryRingEntranceRoom.java:33)
-const bool kRegistered_1003 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.LibraryRingEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.LibraryRingEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.PillarsEntranceRoom (PillarsEntranceRoom.java:31)
-const bool kRegistered_1004 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.PillarsEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.PillarsEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RegionDecoBridgeEntranceRoom (RegionDecoBridgeEntranceRoom.java:31)
-const bool kRegistered_1005 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RegionDecoBridgeEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RegionDecoBridgeEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RegionDecoLineEntranceRoom (RegionDecoLineEntranceRoom.java:26)
-const bool kRegistered_1006 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RegionDecoLineEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RegionDecoLineEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RegionDecoPatchEntranceRoom (RegionDecoPatchEntranceRoom.java:34)
-const bool kRegistered_1007 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RegionDecoPatchEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RegionDecoPatchEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RingEntranceRoom (RingEntranceRoom.java:30)
-const bool kRegistered_1008 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RingEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RingEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RitualEntranceRoom (RitualEntranceRoom.java:31)
-const bool kRegistered_1009 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RitualEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RitualEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RuinsEntranceRoom (RuinsEntranceRoom.java:31)
-const bool kRegistered_1010 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RuinsEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.RuinsEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.StatueLineEntranceRoom (StatueLineEntranceRoom.java:30)
-const bool kRegistered_1011 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.StatueLineEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.StatueLineEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.StatuesEntranceRoom (StatuesEntranceRoom.java:33)
-const bool kRegistered_1012 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.StatuesEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.StatuesEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.WaterBridgeEntranceRoom (WaterBridgeEntranceRoom.java:34)
-const bool kRegistered_1013 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.WaterBridgeEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.WaterBridgeEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CaveExitRoom (CaveExitRoom.java:32)
-const bool kRegistered_1014 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CaveExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CaveExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CavesFissureExitRoom (CavesFissureExitRoom.java:32)
-const bool kRegistered_1015 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CavesFissureExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CavesFissureExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CellBlockExitRoom (CellBlockExitRoom.java:32)
-const bool kRegistered_1016 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CellBlockExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CellBlockExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ChasmBridgeExitRoom (ChasmBridgeExitRoom.java:32)
-const bool kRegistered_1017 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ChasmBridgeExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ChasmBridgeExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ChasmExitRoom (ChasmExitRoom.java:32)
-const bool kRegistered_1018 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ChasmExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ChasmExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleBasinExitRoom (CircleBasinExitRoom.java:31)
-const bool kRegistered_1019 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleBasinExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleBasinExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleWallEntranceRoom (CircleWallEntranceRoom.java:33)
-const bool kRegistered_1020 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleWallEntranceRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleWallEntranceRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleWallExitRoom (CircleWallExitRoom.java:33)
-const bool kRegistered_1021 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleWallExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CircleWallExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.HallwayExitRoom (HallwayExitRoom.java:31)
-const bool kRegistered_1023 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.HallwayExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.HallwayExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.LibraryHallExitRoom (LibraryHallExitRoom.java:31)
-const bool kRegistered_1024 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.LibraryHallExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.LibraryHallExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.LibraryRingExitRoom (LibraryRingExitRoom.java:33)
-const bool kRegistered_1025 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.LibraryRingExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.LibraryRingExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.PillarsExitRoom (PillarsExitRoom.java:32)
-const bool kRegistered_1026 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.PillarsExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.PillarsExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoBridgeExitRoom (RegionDecoBridgeExitRoom.java:32)
-const bool kRegistered_1027 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoBridgeExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoBridgeExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoLineExitRoom (RegionDecoLineExitRoom.java:26)
-const bool kRegistered_1028 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoLineExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoLineExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoPatchExitRoom (RegionDecoPatchExitRoom.java:32)
-const bool kRegistered_1029 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoPatchExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RegionDecoPatchExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RingExitRoom (RingExitRoom.java:31)
-const bool kRegistered_1030 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RingExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RingExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RitualExitRoom (RitualExitRoom.java:31)
-const bool kRegistered_1031 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RitualExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RitualExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RuinsExitRoom (RuinsExitRoom.java:32)
-const bool kRegistered_1032 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RuinsExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.RuinsExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.StatueLineExitRoom (StatueLineExitRoom.java:31)
-const bool kRegistered_1033 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.StatueLineExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.StatueLineExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.StatuesExitRoom (StatuesExitRoom.java:33)
-const bool kRegistered_1034 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.StatuesExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.StatuesExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.WaterBridgeExitRoom (WaterBridgeExitRoom.java:32)
-const bool kRegistered_1035 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.WaterBridgeExitRoom",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.WaterBridgeExitRoom"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.sprites.TenguSprite$TenguShuriken (TenguSprite.java:128)
-const bool kRegistered_1103 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.sprites.TenguSprite$TenguShuriken",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.sprites.TenguSprite$TenguShuriken"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.tiles.custom.Carpet (Carpet.java:35)
-const bool kRegistered_1104 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.tiles.custom.Carpet",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.tiles.custom.Carpet"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.windows.WndBag$Placeholder (WndBag.java:456)
 const bool kRegistered_1105 = spd::registerClassWithFactory(

@@ -159,9 +159,10 @@ void testArabicUtils() {
 	check(ArabicUtils::containsARChars(bmp({0xFE8F})),
 	      "Presentation Forms-B is detected");
 
-	// A single Beh is isolated (base form).
+	// Java only marks a word Arabic when a FOLLOWING char is in the Arabic
+	// block (the scan starts at i+1), so a lone Beh passes through unchanged.
 	checkEq(ArabicUtils::convertTextBlockForDisplay(bmp({0x0628})),
-	        bmp({0xFE8F}).c_str(), "single Beh is isolated");
+	        bmp({0x0628}).c_str(), "single Beh passes through unchanged");
 	// Two Beh: visual order is final (rightmost logical char first), then
 	// initial.
 	checkEq(ArabicUtils::convertTextBlockForDisplay(bmp({0x0628, 0x0628})),

@@ -717,27 +717,23 @@ bool Char::isActive() const {
 
 // ---------------------------------------------------------------------------
 // Time-math shadows (:1149-1181). C++ SHADOWS, NOT VIRTUAL OVERRIDES -- see
-// the divergence note on the declarations in Char.h. Both gates are fatal
-// on match for the same reason as die(): processTime() belongs to unported
-// classes, and half-applying it (spending nothing, or the full time) would
-// silently change the scheduler for a buff that cannot legally exist.
+// the divergence note on the declarations in Char.h. Java routes the time into
+// an attached TimekeepersHourglass.timeFreeze or Swiftthistle.TimeBubble before
+// the actor clock; both processTime() bodies are ported, so the routing is real.
 // ---------------------------------------------------------------------------
 
 void Char::spendConstant(float time) {
-	if (this->buff(kTimeFreeze) != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Char::spendConstant(): timeFreeze is attached; its "
-			"processTime() (TimekeepersHourglass.java) is not ported. "
-			"Port TimekeepersHourglass.timeFreeze first.");
+	if (const spd::Ref<buffs::Buff> freeze = this->buff(kTimeFreeze)) {
+		static_cast<items::artifacts::TimekeepersHourglass::timeFreeze*>(
+			freeze.get())
+			->processTime(time);
+		return;
 	}
 
-	if (this->buff(kTimeBubble) != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Char::spendConstant(): TimeBubble is attached; its "
-			"processTime() (Swiftthistle.java) is not ported. Port "
-			"Swiftthistle.TimeBubble first.");
+	if (const spd::Ref<buffs::Buff> bubble = this->buff(kTimeBubble)) {
+		static_cast<plants::Swiftthistle::TimeBubble*>(bubble.get())
+			->processTime(time);
+		return;
 	}
 
 	Actor::spendConstant(time);
@@ -2176,11 +2172,11 @@ void Char::throwItems() {
 	const spd::Ref<items::Item> top = heap->peek();
 	if (top != nullptr &&
 	    (top->isInstanceOf(
-	         "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu."
-	         "BombAbility.BombItem") ||
+	         "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu$"
+	         "BombAbility$BombItem") ||
 	     top->isInstanceOf(
-	         "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu."
-	         "ShockerAbility.ShockerItem"))) {
+	         "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu$"
+	         "ShockerAbility$ShockerItem"))) {
 		return;
 	}
 

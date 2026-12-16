@@ -35,6 +35,7 @@
 #include <cstdio>
 #include <cstring>
 #include <memory>
+#include <optional>
 
 #include "HeroFixture.h"
 #include "TestLevel.h"
@@ -180,6 +181,24 @@ void testBonusTalentPoints() {
 	        "talentPointsAvailable includes the Divine Inspiration bonus");
 }
 
+// 3b. HEROIC_ENERGY's icon follows the hero class, and with no hero it falls
+// back to the class selected on the title screen (Java's
+// GamesInProgress.selectedClass).
+void testHeroicEnergyIcon() {
+	testhero::resetWorld();
+	const std::optional<HeroClass> saved =
+		game::GamesInProgress::selectedClass;
+
+	game::GamesInProgress::selectedClass = HeroClass::MAGE;
+	checkEq(hero::talentIcon(hero::Talent::HEROIC_ENERGY), 58,
+	        "HEROIC_ENERGY icon uses GamesInProgress.selectedClass (MAGE)");
+	game::GamesInProgress::selectedClass = HeroClass::CLERIC;
+	checkEq(hero::talentIcon(hero::Talent::HEROIC_ENERGY), 186,
+	        "HEROIC_ENERGY icon uses GamesInProgress.selectedClass (CLERIC)");
+
+	game::GamesInProgress::selectedClass = saved;
+}
+
 // 4. preview fills the Info struct from the same save keys Hero writes.
 void testPreview() {
 	spd::Bundle b;
@@ -229,6 +248,26 @@ void testArmorAbilities() {
 	                  "com.shatteredpixel.shatteredpixeldungeon.actors.hero."
 	                  "abilities.warrior.HeroicLeap") == 0,
 	      "Warrior ability 0 is HeroicLeap");
+}
+
+// 5b. Hero::restoreFromBundle adopts a registered ArmorAbility from the
+// "armorAbility" sub-bundle (the fatal case retired once HeroicLeap landed).
+void testArmorAbilityRestore() {
+	spd::Bundle b;
+	spd::Bundle ability;
+	ability.putString("__className",
+	                  "com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+	                  "abilities.warrior.HeroicLeap");
+	b.putBundle("armorAbility", ability);
+
+	Hero h;
+	h.restoreFromBundle(b);
+	check(h.armorAbility != nullptr, "restore adopts armorAbility");
+	check(h.armorAbility != nullptr &&
+	          std::strcmp(h.armorAbility->javaClassName(),
+	                      "com.shatteredpixel.shatteredpixeldungeon.actors."
+	                      "hero.abilities.warrior.HeroicLeap") == 0,
+	      "restore keeps the armorAbility's class");
 }
 
 // 6. The backpack round-trips through Belongings' save block, and the
@@ -309,10 +348,10 @@ void testCharPropertyTables() {
 	      "STATIC is immune to Charm");
 
 	ch->addProperty(P::FIERY);
-	checkNear(ch->resist(Char::DamageSource(
-	              "com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
-	              "Burning")),
-	          0.5f, "FIERY resists Burning");
+	// Java's Property.FIERY lists Burning under immunities, not resistances.
+	check(ch->isImmune(Char::DamageSource(
+	          "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning")),
+	      "FIERY is immune to Burning");
 }
 
 // 14. speed(): the buff factors; stealth(): no glyph is 0.
@@ -435,8 +474,11 @@ void testCharName() {
 	WaveChar ch;
 	const spd::String name = ch.name();
 	check(!name.empty(), "Char::name is non-empty");
-	check(name != game::messages::Messages::NO_TEXT_FOUND,
-	      "Char::name finds a message");
+	// Char.properties has no "name" key, so Java's Messages.get(this, "name")
+	// walks WaveChar -> Char -> Actor -> Object and misses. The port pins the
+	// same answer: NO_TEXT_FOUND, never an empty string.
+	check(name == spd::String(game::messages::Messages::NO_TEXT_FOUND),
+	      "Char::name falls back to NO_TEXT_FOUND");
 }
 
 // 10. Char::canInteract: adjacency, and the hero's ALLY_WARP range for allies.
@@ -490,7 +532,9 @@ void testInteract() {
 	testhero::resetWorld();
 	testhero::makeOpenLevel(8, 8);
 	WaveChar ally;
-	ally.pos = 0;
+	// Interior cells: buildFlagMaps makes the outer ring of an 8x8 level
+	// impassable, and interact() refuses to swap onto a hazard cell.
+	ally.pos = 9;
 	ally.alignment = Char::Alignment::ALLY;
 	const spd::Ref<Hero> h = spd::makeRef<Hero>();
 	game::Dungeon::hero = h;
@@ -498,15 +542,15 @@ void testInteract() {
 	// fixture uses so the warp's moves can run.
 	testhero::heroSlot() = h.get();
 	game::Dungeon::setHeroCharProvider(testhero::heroProvider);
-	h->pos = 5;
+	h->pos = 14;
 	h->talents.add(spd::LinkedHashMap<hero::Talent, int32_t>());
 	h->talents.get(0).put(hero::Talent::ALLY_WARP, 1);
 
 	game::Dungeon::setObserveHookForTest([]() { ++g_observeCalls; });
 	g_observeCalls = 0;
 	check(ally.interact(h.get()), "interact(hero) returns true");
-	checkEq(ally.pos, 5, "ALLY_WARP: ally warped to the hero's cell");
-	checkEq(h->pos, 0, "ALLY_WARP: hero warped to the ally's cell");
+	checkEq(ally.pos, 14, "ALLY_WARP: ally warped to the hero's cell");
+	checkEq(h->pos, 9, "ALLY_WARP: hero warped to the ally's cell");
 	checkEq(g_observeCalls, 1, "ALLY_WARP calls Dungeon.observe once");
 	game::Dungeon::setObserveHookForTest(nullptr);
 
@@ -555,28 +599,28 @@ void testActInteract() {
 	const spd::Ref<testhero::TestLevel> level = testhero::makeOpenLevel(8, 8);
 
 	WaveChar other;
-	other.pos = 1;
+	other.pos = 10;
 	other.HP = other.HT = 10;
 
 	Hero h;
-	h.pos = 0;
+	h.pos = 9;
 	h.ready_ = true;
 	h.curAction = spd::makeRef<hero::HeroAction::Interact>(&other);
 	check(h.act(), "act dispatches actInteract and reports the interaction");
-	checkEq(h.pos, 1, "actInteract: hero moved onto the other char's cell");
-	checkEq(other.pos, 0, "actInteract: the other char took the hero's cell");
+	checkEq(h.pos, 10, "actInteract: hero moved onto the other char's cell");
+	checkEq(other.pos, 9, "actInteract: the other char took the hero's cell");
 
 	// Visible but not adjacent: the walk branch runs getCloser for one step
 	// (mark every cell visited so the fixture's open floor is pathable).
 	other.pos = 20;
-	h.pos = 0;
+	h.pos = 9;
 	h.ready_ = true;
 	h.curAction = spd::makeRef<hero::HeroAction::Interact>(&other);
 	level->heroFOV.assign(64, 0);
 	level->heroFOV[20] = 1;
 	level->visited.assign(64, 1);
 	check(h.act(), "actInteract walks toward a visible char and returns true");
-	check(h.pos != 0, "actInteract moved the hero one step");
+	check(h.pos != 9, "actInteract moved the hero one step");
 	checkEq(other.pos, 20, "actInteract did not swap from a distance");
 
 	testhero::resetWorld();
@@ -640,8 +684,10 @@ int main() {
 	testUpdateHT();
 	testStr();
 	testBonusTalentPoints();
+	testHeroicEnergyIcon();
 	testPreview();
 	testArmorAbilities();
+	testArmorAbilityRestore();
 	testBelongingsBackpack();
 	testCheckVisibleMobs();
 	testHeroSubClassDesc();

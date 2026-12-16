@@ -43,6 +43,8 @@ protected:
 	using DeferSizeCat = StandardRoom::DeferSizeCat;
 	explicit PillarsRoom(DeferSizeCat tag) : StandardRoom(tag) {}
 
+public:
+
 	// Java: @Override public int minWidth()/minHeight() (:31-39)
 	int minWidth() const override;
 	int minHeight() const override;

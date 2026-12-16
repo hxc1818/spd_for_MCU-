@@ -400,13 +400,17 @@ void testSave() {
 	h.storeInBundle(bundle);
 
 	const std::vector<std::string> got = bundle.getKeys();
+	// Hero.storeInBundle ends with belongings.storeInBundle(bundle), and
+	// Belongings is an Item: Item's own fields are written into the SAME hero
+	// bundle (no nested key), exactly like Java's org.json put.
 	const std::vector<std::string> want = {
 		"time",       "id",       "pos",       "prev_pos",
 		"HP",         "HT",       "buffs",     "class",
 		"subClass",   "talents_tier_1", "talents_tier_2", "talents_tier_3",
 		"talents_tier_4", "replacements", "attackSkill", "defenseSkill",
 		"STR",        "STR_BONUS", "lvl",      "exp",
-		"htboost"};
+		"htboost",    "quantity", "level",    "levelKnown",
+		"cursed",     "cursedKnown", "kept_lost", "inventory"};
 	++g_checks;
 	if (got != want) {
 		std::fprintf(stderr, "FAIL: save key list\n  got:");

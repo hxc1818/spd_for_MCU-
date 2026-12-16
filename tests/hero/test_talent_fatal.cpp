@@ -8,21 +8,16 @@
 //   distinguishable from an expected crash.
 //
 // WHAT IS FATAL ON PURPOSE (each one pins a refusal Talent.cpp documents):
-//   * hero-icon-no-hero      -- HEROIC_ENERGY's icon without Dungeon.hero
-//                               (GamesInProgress.selectedClass is unported);
+//   * hero-icon-no-hero      -- HEROIC_ENERGY's icon with neither Dungeon.hero
+//                               nor GamesInProgress.selectedClass (Java's
+//                               switch on the null enum throws);
 //   * rejuvenating-no-hero   -- the fade reads Dungeon.hero.pointsInTalent;
-//   * protective-barrier     -- ProtectiveShadowsTracker::act's Barrier half;
-//   * food-empowering        -- ScrollOfRecharging::charge;
-//   * food-mystical          -- ArtifactRecharge;
 //   * food-focused-duelist   -- MeleeWeapon$Charger;
-//   * scroll-inscribed-power -- ScrollEmpower;
 //   * artifact-enhanced-rings -- EnhancedRings;
-//   * potion-liquid-willpower -- Barrier;
 //   * attack-sucker-punch    -- the undecidable `enemy instanceof Mob` test;
 //   * talent-value-of-unknown -- Enum.valueOf's IllegalArgumentException;
 //   * armor-ability-icon     -- HeroIcon;
 //   * armor-ability-targeted-pos -- Ballistica;
-//   * bonus-talent-divine    -- PotionOfDivineInspiration tracker;
 //   * save-without-talents   -- Talent.storeTalentsInBundle indexes four tiers
 //                               (Java's AIOOBE on an uninitialised hero).
 
@@ -94,14 +89,6 @@ protected:
 	}
 };
 
-class DivineInspirationLookalike : public Buff {
-public:
-	const char* javaClassName() const override {
-		return "com.shatteredpixel.shatteredpixeldungeon.items.potions."
-		       "exotic.PotionOfDivineInspiration$DivineInspirationTracker";
-	}
-};
-
 spd::Ref<testhero::TestHero> makeHero() {
 	testhero::resetWorld();
 	const spd::Ref<testhero::TestHero> h =
@@ -127,37 +114,6 @@ void caseRejuvenatingNoHero() {
 	b->iconFadePercent();
 }
 
-void caseProtectiveBarrier() {
-	const spd::Ref<Hero> h = spd::makeRef<Hero>();
-	talent::initClassTalents(*h);
-	h->invisible = 1;
-	h->upgradeTalent(Talent::PROTECTIVE_SHADOWS);
-	// upgradeTalent attached the tracker (onTalentUpgraded); acting on it
-	// enters the Barrier half.
-	const spd::Ref<Buff> tracker = h->buff(
-		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
-		"ProtectiveShadowsTracker");
-	tracker->act();
-}
-
-void caseFoodEmpowering() {
-	const spd::Ref<testhero::TestHero> h = makeHero();
-	h->heroClass = hero::HeroClass::MAGE;
-	talent::initClassTalents(*h);
-	giveTalent(*h, Talent::EMPOWERING_MEAL);
-	const auto food = spd::makeRef<items::Item>();
-	talent::onFoodEaten(*h, 100.0f, *food);
-}
-
-void caseFoodMystical() {
-	const spd::Ref<testhero::TestHero> h = makeHero();
-	h->heroClass = hero::HeroClass::ROGUE;
-	talent::initClassTalents(*h);
-	giveTalent(*h, Talent::MYSTICAL_MEAL);
-	const auto food = spd::makeRef<items::Item>();
-	talent::onFoodEaten(*h, 100.0f, *food);
-}
-
 void caseFoodFocusedDuelist() {
 	const spd::Ref<testhero::TestHero> h = makeHero();
 	h->heroClass = hero::HeroClass::DUELIST;
@@ -167,28 +123,12 @@ void caseFoodFocusedDuelist() {
 	talent::onFoodEaten(*h, 100.0f, *food);
 }
 
-void caseScrollInscribedPower() {
-	const spd::Ref<testhero::TestHero> h = makeHero();
-	h->heroClass = hero::HeroClass::MAGE;
-	talent::initClassTalents(*h);
-	giveTalent(*h, Talent::INSCRIBED_POWER);
-	talent::onScrollUsed(*h, 0, 1.0f, nullptr);
-}
-
 void caseArtifactEnhancedRings() {
 	const spd::Ref<testhero::TestHero> h = makeHero();
 	h->heroClass = hero::HeroClass::ROGUE;
 	talent::initClassTalents(*h);
 	giveTalent(*h, Talent::ENHANCED_RINGS);
 	talent::onArtifactUsed();
-}
-
-void casePotionLiquidWillpower() {
-	const spd::Ref<testhero::TestHero> h = makeHero();
-	h->heroClass = hero::HeroClass::WARRIOR;
-	talent::initClassTalents(*h);
-	giveTalent(*h, Talent::LIQUID_WILLPOWER);
-	talent::onPotionUsed(*h, 0, 1.0f);
 }
 
 void caseAttackSuckerPunch() {
@@ -217,14 +157,6 @@ void caseArmorAbilityTargetedPos() {
 	abil->targetedPos(*h, 5);
 }
 
-void caseBonusTalentDivine() {
-	const spd::Ref<Hero> h = spd::makeRef<Hero>();
-	const auto tracker = spd::makeRef<DivineInspirationLookalike>();
-	tracker->attachTo(*h);
-	h->lvl = 2;
-	h->bonusTalentPoints(1);
-}
-
 void caseSaveWithoutTalents() {
 	Hero h;
 	spd::Bundle bundle;
@@ -239,18 +171,12 @@ struct Case {
 const Case kCases[] = {
 	{"hero-icon-no-hero", caseHeroIconNoHero},
 	{"rejuvenating-no-hero", caseRejuvenatingNoHero},
-	{"protective-barrier", caseProtectiveBarrier},
-	{"food-empowering", caseFoodEmpowering},
-	{"food-mystical", caseFoodMystical},
 	{"food-focused-duelist", caseFoodFocusedDuelist},
-	{"scroll-inscribed-power", caseScrollInscribedPower},
 	{"artifact-enhanced-rings", caseArtifactEnhancedRings},
-	{"potion-liquid-willpower", casePotionLiquidWillpower},
 	{"attack-sucker-punch", caseAttackSuckerPunch},
 	{"talent-value-of-unknown", caseTalentValueOfUnknown},
 	{"armor-ability-icon", caseArmorAbilityIcon},
 	{"armor-ability-targeted-pos", caseArmorAbilityTargetedPos},
-	{"bonus-talent-divine", caseBonusTalentDivine},
 	{"save-without-talents", caseSaveWithoutTalents},
 };
 

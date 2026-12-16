@@ -11,16 +11,10 @@
 //   * add() on an unmanaged (stack) Char -- every Java flow there passed
 //     `this` into Actor.chars().contains; the port needs a shared reference
 //     and refuses to fabricate a dangling one (Char::selfRefAsActor);
-//   * destroy() on an unmanaged Char -- same rule, same helper;
-//   * die() with a DeathMarkTracker attached -- its detachOnDeath() needs
-//     sprites, sounds and talents, none ported; half-applying it would
-//     silently diverge, so the port refuses (Char::die);
-//   * spendConstant() with timeFreeze attached -- processTime() is not
-//     ported (Char::spendConstant);
-//   * spendConstant() with Swiftthistle.TimeBubble attached -- same, its
-//     processTime() is unported.
-// Chill no longer aborts: Chill is ported and Char::spend applies
-// Chill::speedFactor() exactly (Slow still suppresses it, test_char.cpp).
+//   * destroy() on an unmanaged Char -- same rule, same helper.
+// die()/spendConstant() no longer abort: DeathMarkTracker::detachOnDeath and
+// timeFreeze/TimeBubble::processTime are ported and wired (test_hero_wiring
+// covers the live TimeBubble routing).
 
 #include <cstdio>
 #include <cstdlib>
@@ -53,8 +47,6 @@ public:
     const char* javaClassName() const override {
         return "com.spdtest.FatalCharTestChar";
     }
-    using Char::spend;
-    using Char::spendConstant;
 };
 
 namespace buffs {
@@ -67,34 +59,6 @@ public:
     bool isInstanceOf(const char* n) const override {
         return std::strcmp(n, kName) == 0 || Buff::isInstanceOf(n);
     }
-};
-
-// --- doubles for the unported classes the Char branches name, with the exact
-// --- production class names the exact-class queries look up.
-const char* const kDeathMarkTrackerName =
-    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue."
-    "DeathMark.DeathMarkTracker";
-const char* const kTimeFreezeName =
-    "com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
-    "TimekeepersHourglass.timeFreeze";
-const char* const kTimeBubbleName =
-    "com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle.TimeBubble";
-
-class DeathMarkTrackerLikeBuff : public Buff {
-public:
-    const char* javaClassName() const override {
-        return kDeathMarkTrackerName;
-    }
-};
-
-class TimeFreezeLikeBuff : public Buff {
-public:
-    const char* javaClassName() const override { return kTimeFreezeName; }
-};
-
-class TimeBubbleLikeBuff : public Buff {
-public:
-    const char* javaClassName() const override { return kTimeBubbleName; }
 };
 
 }  // namespace buffs
@@ -125,27 +89,6 @@ void caseDestroyUnmanaged() {
     ch.destroy();
 }
 
-void caseDieDeathMark() {
-    const auto ch = std::make_shared<actors::FatalCharTestChar>();
-    const auto tracker = std::make_shared<buffs::DeathMarkTrackerLikeBuff>();
-    tracker->attachTo(*ch);
-    ch->die();
-}
-
-void caseSpendTimeFreeze() {
-    const auto ch = std::make_shared<actors::FatalCharTestChar>();
-    const auto freeze = std::make_shared<buffs::TimeFreezeLikeBuff>();
-    freeze->attachTo(*ch);
-    ch->spendConstant(1.0f);
-}
-
-void caseSpendTimeBubble() {
-    const auto ch = std::make_shared<actors::FatalCharTestChar>();
-    const auto bubble = std::make_shared<buffs::TimeBubbleLikeBuff>();
-    bubble->attachTo(*ch);
-    ch->spendConstant(1.0f);
-}
-
 struct Case {
     const char* name;
     void (*fn)();
@@ -154,9 +97,6 @@ struct Case {
 const Case kCases[] = {
     {"add-unmanaged", caseAddUnmanaged},
     {"destroy-unmanaged", caseDestroyUnmanaged},
-    {"die-deathmark", caseDieDeathMark},
-    {"spend-timefreeze", caseSpendTimeFreeze},
-    {"spend-timebubble", caseSpendTimeBubble},
 };
 
 // -- re-exec plumbing --------------------------------------------------------

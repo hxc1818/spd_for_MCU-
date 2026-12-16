@@ -118,10 +118,11 @@ void caseUnportedStubFactory() {
     // when the class gets a C++ port, pick another entry still wrapped in
     // unportedClass(...) -- otherwise this case silently stops being fatal.
     // (DriedRose was ported in Wave 30A; ChaoticCenser was ported in Wave 32A;
-    // WallOfLight$LightWall was ported in Wave 34B.)
+    // WallOfLight$LightWall was ported in Wave 34B; Quarterstaff$DefensiveStance
+    // was ported in Wave 36B.)
     spd::Bundlable* obj = spd::newInstance(
         "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
-        "Quarterstaff$DefensiveStance");
+        "MeleeWeapon$Charger");
     (void)obj;
 }
 

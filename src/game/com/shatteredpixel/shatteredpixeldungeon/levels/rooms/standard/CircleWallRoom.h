@@ -48,6 +48,8 @@ protected:
 	using DeferSizeCat = StandardRoom::DeferSizeCat;
 	explicit CircleWallRoom(DeferSizeCat tag) : StandardRoom(tag) {}
 
+public:
+
 	// Java: @Override public float[] sizeCatProbs() (:31-33)
 	std::array<float, 3> sizeCatProbs() const override;
 

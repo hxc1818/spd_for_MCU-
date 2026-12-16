@@ -8,12 +8,11 @@
 //   distinguishable from an expected crash.
 //
 // WHAT IS FATAL ON PURPOSE (each one pins a refusal Char.cpp documents):
-//   * attack-preparation  -- Preparation's damage roll + talent tracker;
 //   * attack-champion     -- the ChampionEnemy melee factor loop in hit();
-//   * damage-lifelink     -- LifeLink's linked-damage split;
 //   * damage-champion     -- the ChampionEnemy damage-taken loop;
-//   * incoming-dot-champ  -- the same loop in incomingDOT();
-//   * defense-proc-earth  -- Earthroot.Armor absorption.
+//   * incoming-dot-champ  -- the same loop in incomingDOT().
+// The Preparation, LifeLink and Earthroot.Armor paths are ported now, so their
+// old fatal cases were retired (the main combat tests cover the wiring).
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -38,12 +37,6 @@ namespace buffs = actors::buffs;
 
 const char* const kChampionEnemy =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy";
-const char* const kPreparation =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Preparation";
-const char* const kLifeLink =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LifeLink";
-const char* const kEarthrootArmor =
-	"com.shatteredpixel.shatteredpixeldungeon.plants.Earthroot$Armor";
 
 void attach(const spd::Ref<actors::Char>& ch, const char* name) {
 	const auto b = spd::makeRef<testcombat::NamedBuff>(name);
@@ -51,16 +44,6 @@ void attach(const spd::Ref<actors::Char>& ch, const char* name) {
 }
 
 // -- the cases: each one MUST abort ------------------------------------------
-
-void caseAttackPreparation() {
-	testcombat::openLevel();
-	const auto attacker = spd::makeRef<testcombat::CombatTestChar>();
-	const auto defender = spd::makeRef<testcombat::CombatTestChar>();
-	attacker->atkSkill = 10;
-	defender->HP = defender->HT = 100;
-	attach(attacker, kPreparation);
-	attacker->attack(defender.get());
-}
 
 void caseAttackChampion() {
 	testcombat::openLevel();
@@ -70,14 +53,6 @@ void caseAttackChampion() {
 	defender->HP = defender->HT = 100;
 	attach(attacker, kChampionEnemy);
 	attacker->attack(defender.get());
-}
-
-void caseDamageLifeLink() {
-	testcombat::resetWorld();
-	const auto ch = spd::makeRef<testcombat::CombatTestChar>();
-	ch->HP = ch->HT = 100;
-	attach(ch, kLifeLink);
-	ch->damage(1, actors::Char::DamageSource("com.spdtest.combat.Hit"));
 }
 
 void caseDamageChampion() {
@@ -96,26 +71,15 @@ void caseIncomingDotChampion() {
 	ch->incomingDOT();
 }
 
-void caseDefenseProcEarthroot() {
-	testcombat::openLevel();
-	const auto ch = spd::makeRef<testcombat::CombatTestChar>();
-	const auto enemy = spd::makeRef<testcombat::CombatTestChar>();
-	attach(ch, kEarthrootArmor);
-	ch->defenseProc(enemy.get(), 5);
-}
-
 struct Case {
 	const char* name;
 	void (*fn)();
 };
 
 const Case kCases[] = {
-	{"attack-preparation", caseAttackPreparation},
 	{"attack-champion", caseAttackChampion},
-	{"damage-lifelink", caseDamageLifeLink},
 	{"damage-champion", caseDamageChampion},
 	{"incoming-dot-champ", caseIncomingDotChampion},
-	{"defense-proc-earth", caseDefenseProcEarthroot},
 };
 
 // -- re-exec plumbing --------------------------------------------------------

@@ -116,6 +116,10 @@ const messages::MessageClass* Pickaxe::messageClass() const {
 	return staticMessageClass();
 }
 
+const char* Pickaxe::javaClassName() const {
+	return kName;
+}
+
 bool Pickaxe::isInstanceOf(const char* javaClassName) const {
 	return std::strcmp(javaClassName, kName) == 0 ||
 	       MeleeWeapon::isInstanceOf(javaClassName);

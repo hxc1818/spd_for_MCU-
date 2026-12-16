@@ -66,12 +66,15 @@ void testStandardRoomTable() {
 			              room->javaClassName(),
 			              "com.shatteredpixel.shatteredpixeldungeon.levels.rooms."
 			              "standard.",
-			              64) == 0,
+			              std::strlen("com.shatteredpixel.shatteredpixeldungeon."
+			                          "levels.rooms.standard.")) == 0,
 			      "createRoom returns a standard room");
 			seen.insert(room->javaClassName());
 			total++;
 		}
-		check(seen.size() >= 5,
+		// Depth 5's Java chance row has only four non-zero entries, so four
+		// distinct rooms is the most any depth row guarantees.
+		check(seen.size() >= 4,
 		      "depth " + std::to_string(depth) + " exercises several rooms");
 	}
 	check(total == 26 * 60, "every depth row is represented");

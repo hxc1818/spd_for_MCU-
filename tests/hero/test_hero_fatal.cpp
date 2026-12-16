@@ -14,7 +14,6 @@
 //   * attack-skill        -- the combat family;
 //   * operate-complete    -- keys/notes/level edits;
 //   * visible-empty       -- index % 0 on an empty visible list;
-//   * restore-ability     -- a save carrying an unported ArmorAbility subclass;
 //   * belongings-restore-artifact -- a save carrying an unported Artifact slot;
 //   * earn-exp-level      -- the level-up tail (Badges);
 //   * preview             -- GamesInProgress::Info;
@@ -106,17 +105,6 @@ void caseVisibleEmpty() {
 	h.visibleEnemy(0);
 }
 
-void caseRestoreAbility() {
-	hero::Hero h;
-	spd::Bundle bundle;
-	spd::Bundle ability;
-	ability.putString("__className",
-	                  "com.shatteredpixel.shatteredpixeldungeon.actors.hero."
-	                  "abilities.warrior.HeroicLeap");
-	bundle.putBundle("armorAbility", ability);
-	h.restoreFromBundle(bundle);
-}
-
 void caseBelongingsRestoreArtifact() {
 	hero::Hero h;
 	spd::Bundle bundle;
@@ -175,7 +163,6 @@ const Case kCases[] = {
 	{"attack-skill", caseAttackSkill},
 	{"operate-complete", caseOperateComplete},
 	{"visible-empty", caseVisibleEmpty},
-	{"restore-ability", caseRestoreAbility},
 	{"belongings-restore-artifact", caseBelongingsRestoreArtifact},
 	{"earn-exp-level", caseEarnExpLevel},
 	{"preview", casePreview},

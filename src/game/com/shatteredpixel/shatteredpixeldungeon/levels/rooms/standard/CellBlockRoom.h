@@ -48,6 +48,8 @@ protected:
 	using DeferSizeCat = StandardRoom::DeferSizeCat;
 	explicit CellBlockRoom(DeferSizeCat tag) : StandardRoom(tag) {}
 
+public:
+
 	// Java: @Override public float[] sizeCatProbs() (:32-35)
 	std::array<float, 3> sizeCatProbs() const override;
 

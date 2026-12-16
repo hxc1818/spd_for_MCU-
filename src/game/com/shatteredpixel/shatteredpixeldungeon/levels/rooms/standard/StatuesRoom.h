@@ -45,6 +45,8 @@ protected:
 	using DeferSizeCat = StandardRoom::DeferSizeCat;
 	explicit StatuesRoom(DeferSizeCat tag) : StandardRoom(tag) {}
 
+public:
+
 	// Java: @Override public int minWidth()/minHeight() (:33-40)
 	int minWidth() const override;
 	int minHeight() const override;

@@ -91,11 +91,11 @@ const char* const SEWER_LEVEL =
 const char* const MINING_LEVEL =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel";
 const char* const YOG_FIST_SOILED =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist.SoiledFist";
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist$SoiledFist";
 const char* const GNOLL_GEOMANCER =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer";
 const char* const SPIRIT_HAWK_ALLY =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.SpiritHawk.HawkAlly";
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.SpiritHawk$HawkAlly";
 const char* const SMOKE_SCREEN =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SmokeScreen";
 
@@ -105,6 +105,12 @@ const char* const BLINDNESS =
 const char* const SHADOWS =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Shadows";
 
+// Java: private static boolean[] modifiableBlocking; (:1319). Scratch copy of
+// losBlocking for sight sources that see through grass or shrouding fog. It
+// persists between calls exactly like the Java field, and every use starts by
+// copying the whole of losBlocking into it, so no stale entry survives.
+BoolArray modifiableBlocking;
+
 // occupyCell()/pressCell() name queries and instanceof checks (:1169-1315).
 const char* const BURNING =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning";
@@ -112,9 +118,9 @@ const char* const OOZE =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Ooze";
 const char* const TIME_FREEZE =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
-	"TimekeepersHourglass.timeFreeze";
+	"TimekeepersHourglass$timeFreeze";
 const char* const TIME_BUBBLE =
-	"com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle.TimeBubble";
+	"com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle$TimeBubble";
 // -fno-rtti: exact names stand in for instanceof (no subclass can exist yet).
 const char* const HERO_CLASS =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
@@ -1577,15 +1583,17 @@ void Level::pressCell(int cell, bool hard) {
 // Java: public void updateFieldOfView(Char c, boolean[] fieldOfView)
 // (:1321-1535).
 //
-// PORTED: the whole mob branch -- sighted check, the LOS-blocking source, the
-// ShadowCaster call, and the `!sighted` rounding copy from discoverable.
+// PORTED: the whole mob branch -- sighted check, the LOS-blocking source
+// (including the grass see-through copy for YogFist.SoiledFist and
+// GnollGeomancer), the ShadowCaster call, and the `!sighted` rounding copy from
+// discoverable.
 //
 // NOT PORTED (each is a loud refusal guarded by the exact Java condition, so
 // a mob with none of those states computes its FOV exactly):
 //   * the hero branches (:1371-1375 view distance talents/EyeOfNewt,
 //     :1430-1527 mind vision/awareness/heaps, :1529-1533 heap-seen) -- Hero;
-//   * the grass see-through branch (:1336-1349) -- Hero/WARDEN,
-//     YogFist.SoiledFist, GnollGeomancer, Blacksmith quest;
+//   * the grass see-through branch's Hero/WARDEN arm (:1337-1338) -- refused
+//     by the hero branch below, which every Hero reaches;
 //   * SmokeScreen's shrouding fog (:1352-1365) -- Blob volume;
 //   * SpiritHawk.HawkAlly's EAGLE_EYE reveal (:1417-1427) -- Hero talents.
 void Level::updateFieldOfView(actors::Char& c, BoolArray& fieldOfView) {
@@ -1602,7 +1610,7 @@ void Level::updateFieldOfView(actors::Char& c, BoolArray& fieldOfView) {
 	const bool sighted = c.buff(BLINDNESS) == nullptr &&
 	                     c.buff(SHADOWS) == nullptr && c.isAlive();
 	if (sighted) {
-		const BoolArray* blocking = nullptr;
+		BoolArray* blocking = nullptr;
 
 		// Java: if (!(Dungeon.level instanceof MiningLevel) ||
 		//             Blacksmith.Quest.Type() != Blacksmith.Quest.FUNGI)
@@ -1610,11 +1618,34 @@ void Level::updateFieldOfView(actors::Char& c, BoolArray& fieldOfView) {
 			// Java: if ((c instanceof Hero && WARDEN) ||
 			//             c instanceof YogFist.SoiledFist ||
 			//             c instanceof GnollGeomancer)
+			//
+			// Both mobs are ported. The Hero/WARDEN arm stays refused: a Hero
+			// is refused by the hero branch below (:1371-1375), which is where
+			// its sight family is still unported.
 			if (std::strcmp(c.javaClassName(), YOG_FIST_SOILED) == 0 ||
 			    std::strcmp(c.javaClassName(), GNOLL_GEOMANCER) == 0) {
-				unportedMethod(
-					"Level::updateFieldOfView(grass)",
-					"YogFist/GnollGeomancer grass sight (Level.java:1336-1349)");
+				// Java: if (blocking == null) {
+				//             System.arraycopy(losBlocking, 0,
+				//                              modifiableBlocking, 0,
+				//                              modifiableBlocking.length);
+				//             blocking = modifiableBlocking;
+				//         }
+				if (blocking == nullptr) {
+					modifiableBlocking = Dungeon::level->losBlocking;
+					blocking = &modifiableBlocking;
+				}
+				// Java: for (int i = 0; i < blocking.length; i++)
+				//         if (blocking[i] && (map[i] == Terrain.HIGH_GRASS
+				//                 || map[i] == Terrain.FURROWED_GRASS))
+				//             blocking[i] = false;
+				for (size_t i = 0; i < blocking->size(); i++) {
+					const int32_t terrain = Dungeon::level->map[i];
+					if ((*blocking)[i] != 0 &&
+					    (terrain == Terrain::HIGH_GRASS ||
+					     terrain == Terrain::FURROWED_GRASS)) {
+						(*blocking)[i] = 0;
+					}
+				}
 			}
 		} else {
 			unportedMethod("Level::updateFieldOfView(MiningLevel)",

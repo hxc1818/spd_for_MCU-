@@ -47,6 +47,8 @@ protected:
 	using DeferSizeCat = PatchRoom::DeferSizeCat;
 	explicit RitualRoom(DeferSizeCat tag) : PatchRoom(tag) {}
 
+public:
+
 	// Java: @Override public int minWidth()/minHeight() (:34-42)
 	int minWidth() const override;
 	int minHeight() const override;

@@ -243,7 +243,22 @@ private:
 	// silent T{} -- a silent default would hand out a reference to a static
 	// empty object that a caller can mutate, and two unrelated levels would then
 	// share it.
-	static void missingAssert();
+	//
+	// Defined here, not out of line: a template's members are only instantiated
+	// on use, so an out-of-line definition leaves every element type that
+	// SparseArray.cpp did not explicitly instantiate with an undefined symbol
+	// at link time (char32_t was exactly that case). In-class it is implicitly
+	// inline and every instantiation carries its own definition.
+	[[noreturn]] static void missingAssert() {
+		// No `typeid(T).name()` -- RTTI is compiled out (-fno-rtti) on every
+		// target, so the element type cannot be named at runtime. The message
+		// is static and points at the rule instead.
+		throwJavaException(
+			"NullPointerException",
+			"SparseArray::get miss on a value element type: this type cannot "
+			"hold Java's null. Use get(key, default), containsKey or find() "
+			"instead.");
+	}
 
 	std::vector<Entry> e_;
 };

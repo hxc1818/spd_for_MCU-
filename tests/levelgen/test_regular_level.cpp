@@ -28,7 +28,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ShopRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SpecialRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/generated_standard_rooms.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/BridgeRoom.h"
@@ -46,7 +45,6 @@ namespace spdn = spd::game::com::shatteredpixel::shatteredpixeldungeon;
 namespace levels = spdn::levels;
 namespace rooms = levels::rooms;
 namespace standard = rooms::standard;
-namespace entrance_ = standard::entrance;
 namespace exit_ = standard::exit;
 namespace secret_ = rooms::secret;
 namespace special_ = rooms::special;
@@ -68,8 +66,8 @@ void check(bool ok, const std::string& what) {
 	}
 }
 
-// Stand-in for the unported EntranceRoom: same paint shape minus the guidebook
-// pages (which need Document/Guidebook/Level::drop).
+// Stand-in entrance room for the build-pipeline test: same paint shape minus
+// the guidebook pages (which need Document/Guidebook/Level::drop).
 class EntranceLikeRoom : public standard::EmptyRoom {
 public:
 	bool isEntrance() const override { return true; }
@@ -294,9 +292,11 @@ void testInitRoomsWiring() {
 	}
 
 	check(level.entranceRoom() != nullptr, "initRooms sets roomEntrance");
-	check(level.entranceRoom()->isInstanceOf(
-	          entrance_::EntranceRoom::JAVA_CLASS_NAME),
-	      "roomEntrance is an EntranceRoom");
+	// createEntrance() returns a VARIANT (CaveEntranceRoom extends CaveRoom,
+	// etc.), and in Java none of those variants is an EntranceRoom -- the
+	// shared contract is isEntrance().
+	check(level.entranceRoom()->isEntrance(),
+	      "roomEntrance is an entrance room");
 	check(level.exitRoom() != nullptr, "initRooms sets roomExit");
 	check(specials >= 1, "initRooms creates a SpecialRoom");
 	check(secrets >= 1, "initRooms creates a SecretRoom");

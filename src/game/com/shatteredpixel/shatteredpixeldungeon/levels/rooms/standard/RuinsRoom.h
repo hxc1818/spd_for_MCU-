@@ -52,6 +52,8 @@ protected:
 	using DeferSizeCat = StandardRoom::DeferSizeCat;
 	explicit RuinsRoom(DeferSizeCat tag) : StandardRoom(tag) {}
 
+public:
+
 	// Java: @Override public float[] sizeCatProbs() (:33-36)
 	std::array<float, 3> sizeCatProbs() const override;
 

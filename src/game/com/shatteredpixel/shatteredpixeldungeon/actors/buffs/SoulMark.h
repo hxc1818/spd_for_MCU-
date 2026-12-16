@@ -7,9 +7,10 @@
 //   10-turn DURATION, BuffIndicator.INVERT_MARK and the remaining-time fade.
 //   The Warlock's soul-mark healing reads it in the unported combat family.
 //
-// NOT PORTED: tintIcon(Image&)/fx(boolean) -- Image and CharSprite are
-//   unported, so both refuse loudly rather than silently dropping the tint or
-//   the MARKED sprite state.
+// PORTED: tintIcon(Image&) calls Visual::hardlight, and fx(boolean) drives
+//   CharSprite's State.MARKED queue. The per-state particle effects the
+//   sprite would spawn are still unported there (documented no-ops), but the
+//   state bookkeeping is Java's.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"

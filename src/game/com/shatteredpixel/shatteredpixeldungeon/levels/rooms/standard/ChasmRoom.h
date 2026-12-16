@@ -47,6 +47,8 @@ protected:
 	using DeferSizeCat = PatchRoom::DeferSizeCat;
 	explicit ChasmRoom(DeferSizeCat tag) : PatchRoom(tag) {}
 
+public:
+
 	// Java: @Override public float[] sizeCatProbs() (:32-35)
 	std::array<float, 3> sizeCatProbs() const override;
 

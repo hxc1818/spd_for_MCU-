@@ -79,8 +79,10 @@
 //   * occupyCell()/pressCell() (:1169-1315) -- the SacrificialFire block,
 //     Burning/Ooze on water, the Hero talent branch, traps and plants. The
 //     Web, Chasm, Door and Piranha paths ARE ported.
-//   * updateFieldOfView() (:1321-1535) -- ShadowCaster and the Hero sight
-//     family; the heroFOV array itself is ported.
+//   * updateFieldOfView() (:1321-1535) -- ShadowCaster and the mob branch are
+//     ported (including the grass see-through copy for YogFist.SoiledFist and
+//     GnollGeomancer); the Hero sight family is not. The heroFOV array itself
+//     is ported.
 //   * activateTransition()/beforeTransition() (:596-649) -- Hero and the
 //     buffs; seal()/unseal() keep their `locked` no-op branches and abort
 //     where Buff.affect / the hero would run.
@@ -453,9 +455,10 @@ public:
 	void pressCell(int cell);
 
 	// Java: public void updateFieldOfView(Char c, boolean[] fieldOfView)
-	// (:1321-1535). The mob branch is fully ported (ShadowCaster included);
-	// the hero/grass/smoke/SpiritHawk branches refuse loudly when their
-	// exact conditions are reached. See Level.cpp.
+	// (:1321-1535). The mob branch is fully ported (ShadowCaster and the
+	// grass-sight copy for YogFist.SoiledFist/GnollGeomancer included);
+	// the hero/smoke/SpiritHawk branches refuse loudly when their exact
+	// conditions are reached. See Level.cpp.
 	void updateFieldOfView(actors::Char& c,
 	                       spd::game::com::watabou::utils::BoolArray& fieldOfView);
 

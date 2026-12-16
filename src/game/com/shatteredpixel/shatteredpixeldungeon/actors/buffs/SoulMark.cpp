@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -33,13 +34,9 @@ int32_t SoulMark::icon() {
 	return ui::BuffIndicator::INVERT_MARK;
 }
 
-// Java (:42-45): icon.hardlight(0.5f, 0.2f, 1f). Image is unported.
+// Java (:42-45): icon.hardlight(0.5f, 0.2f, 1f).
 void SoulMark::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"SoulMark::tintIcon: com.watabou.noosa.Image is not ported (Java: "
-		"icon.hardlight(0.5f, 0.2f, 1f), SoulMark.java:44)");
+	icon.hardlight(0.5f, 0.2f, 1.0f);
 }
 
 // Java (:47-50).
@@ -47,15 +44,16 @@ float SoulMark::iconFadePercent() {
 	return Math::max(0.0f, (DURATION - visualcooldown()) / DURATION);
 }
 
-// Java (:52-56): add/remove CharSprite.State.MARKED.
+// Java (:52-56): add/remove CharSprite.State.MARKED. Java dereferences the
+// sprite unconditionally; the headless port keeps the null-sprite no-op the
+// rest of the buffs use.
 void SoulMark::fx(bool on) {
 	if (target != nullptr && target->sprite != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"SoulMark::fx(%s): com.shatteredpixel.shatteredpixeldungeon."
-			"sprites.CharSprite is not ported (Java: sprite.%s(State.MARKED), "
-			"SoulMark.java:54-55)",
-			on ? "true" : "false", on ? "add" : "remove");
+		if (on) {
+			target->sprite->add(sprites::CharSprite::State::MARKED);
+		} else {
+			target->sprite->remove(sprites::CharSprite::State::MARKED);
+		}
 	}
 }
 

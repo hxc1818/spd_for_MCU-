@@ -6,11 +6,13 @@
 #include <algorithm>
 #include <cstring>
 #include <initializer_list>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ArtifactRecharge.h"
@@ -490,12 +492,19 @@ int32_t talentIcon(Talent t) {
 	// Java: if (Ratmogrify.useRatroicEnergy) return 218; -- Ratmogrify is
 	// unported, so that branch cannot be true in this build (documented in
 	// Talent.h).
-	if (!Dungeon::hero) {
-		// Java: GamesInProgress.selectedClass. Unported.
-		unportedMethod("Talent::icon(HEROIC_ENERGY)",
-		               "GamesInProgress::selectedClass (no Dungeon.hero)");
+	// Java: HeroClass cls = Dungeon.hero != null ? Dungeon.hero.heroClass
+	//          : GamesInProgress.selectedClass;
+	const std::optional<HeroClass> cls =
+		Dungeon::hero ? std::optional<HeroClass>(Dungeon::hero->heroClass)
+		              : GamesInProgress::selectedClass;
+	if (!cls.has_value()) {
+		// Java's `switch (cls)` unboxes the enum and throws when it is null.
+		spd::throwJavaException(
+			"NullPointerException",
+			"Talent::icon(HEROIC_ENERGY): no Dungeon.hero and "
+			"GamesInProgress::selectedClass is null (Java's switch threw)");
 	}
-	switch (Dungeon::hero->heroClass) {
+	switch (*cls) {
 	case HeroClass::MAGE:
 		return 58;
 	case HeroClass::ROGUE:

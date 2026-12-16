@@ -42,8 +42,9 @@
 //
 // LOUD, DOCUMENTED STUBS (each abort names the dependency, never a silent
 // no-op):
-//   * talentIcon(HEROIC_ENERGY) with no Dungeon.hero -- GamesInProgress's
-//     selectedClass is unported (with a hero the switch is real);
+//   * talentIcon(HEROIC_ENERGY) with no Dungeon.hero AND no
+//     GamesInProgress.selectedClass -- Java's switch on the null enum throws
+//     NPE (the selected class is wired when set);
 //   * title()'s Ratmogrify branch -- Ratmogrify.useRatroicEnergy is unported,
 //     so the normal title is always used (documented, not silently wrong:
 //     the branch cannot be true in this build);

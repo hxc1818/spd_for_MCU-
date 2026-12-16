@@ -13,6 +13,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/AdrenalineDart.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/BlindingDart.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/ChillingDart.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/CleansingDart.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/DisplacingDart.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/HealingDart.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/HolyDart.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/IncendiaryDart.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/ParalyticDart.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/PoisonDart.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/RotDart.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/ShockingDart.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -37,6 +49,67 @@ const char* const kPlants =
 	"com.shatteredpixel.shatteredpixeldungeon.plants.";
 const char* const kDarts =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.";
+
+// Static-archive linkage anchors (Armor.cpp/Food.cpp/MeleeWeapon.cpp's kLink*
+// pattern): getTipped() names the tipped dart classes only as registry strings,
+// and each dart lives in its own TU whose only global effect is its
+// SPD_REGISTER_CLASS initializer. A static library drops an archive member that
+// no one references, and the registry then refuses the class by name. These
+// never-called thunks supply the missing constructor references; the volatile
+// reads in keepDartLinkersAlive() stop the optimiser from discarding them (a
+// plain (void) is dropped at -O2).
+spd::Ref<AdrenalineDart> (*volatile const kLinkAdrenalineDart)() = []() {
+	return spd::makeRef<AdrenalineDart>();
+};
+spd::Ref<BlindingDart> (*volatile const kLinkBlindingDart)() = []() {
+	return spd::makeRef<BlindingDart>();
+};
+spd::Ref<ChillingDart> (*volatile const kLinkChillingDart)() = []() {
+	return spd::makeRef<ChillingDart>();
+};
+spd::Ref<CleansingDart> (*volatile const kLinkCleansingDart)() = []() {
+	return spd::makeRef<CleansingDart>();
+};
+spd::Ref<DisplacingDart> (*volatile const kLinkDisplacingDart)() = []() {
+	return spd::makeRef<DisplacingDart>();
+};
+spd::Ref<HealingDart> (*volatile const kLinkHealingDart)() = []() {
+	return spd::makeRef<HealingDart>();
+};
+spd::Ref<HolyDart> (*volatile const kLinkHolyDart)() = []() {
+	return spd::makeRef<HolyDart>();
+};
+spd::Ref<IncendiaryDart> (*volatile const kLinkIncendiaryDart)() = []() {
+	return spd::makeRef<IncendiaryDart>();
+};
+spd::Ref<ParalyticDart> (*volatile const kLinkParalyticDart)() = []() {
+	return spd::makeRef<ParalyticDart>();
+};
+spd::Ref<PoisonDart> (*volatile const kLinkPoisonDart)() = []() {
+	return spd::makeRef<PoisonDart>();
+};
+spd::Ref<RotDart> (*volatile const kLinkRotDart)() = []() {
+	return spd::makeRef<RotDart>();
+};
+spd::Ref<ShockingDart> (*volatile const kLinkShockingDart)() = []() {
+	return spd::makeRef<ShockingDart>();
+};
+
+// Volatile reads: the anchors above must not be dropped as unused.
+void keepDartLinkersAlive() {
+	(void)kLinkAdrenalineDart;
+	(void)kLinkBlindingDart;
+	(void)kLinkChillingDart;
+	(void)kLinkCleansingDart;
+	(void)kLinkDisplacingDart;
+	(void)kLinkHealingDart;
+	(void)kLinkHolyDart;
+	(void)kLinkIncendiaryDart;
+	(void)kLinkParalyticDart;
+	(void)kLinkPoisonDart;
+	(void)kLinkRotDart;
+	(void)kLinkShockingDart;
+}
 
 // Java (:223-237): the static block, in declaration order. Class objects
 // become JVM binary names (-fno-rtti).
@@ -191,6 +264,7 @@ int TippedDart::value() {
 // unchecked cast, safe because the table only maps to TippedDart subclasses.
 spd::Ref<TippedDart> TippedDart::getTipped(plants::Plant::Seed& s,
                                           int quantity) {
+	keepDartLinkersAlive();
 	const spd::String* const dartName =
 		dartForSeed(spd::String(s.javaClassName()));
 	if (dartName == nullptr) {

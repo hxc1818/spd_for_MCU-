@@ -55,6 +55,8 @@ protected:
 	using DeferSizeCat = StandardRoom::DeferSizeCat;
 	explicit CavesFissureRoom(DeferSizeCat tag) : StandardRoom(tag) {}
 
+public:
+
 	// Java: @Override public int minWidth()/minHeight() (:37-45)
 	int minWidth() const override;
 	int minHeight() const override;

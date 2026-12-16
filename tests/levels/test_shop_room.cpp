@@ -312,22 +312,25 @@ void testGenerateItemsByDepth() {
 		checkEq(countOf(stock,
 		                "com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag"),
 		        1, "a bag is stocked");
-		checkEq(countOf(stock,
-		                "com.shatteredpixel.shatteredpixeldungeon.items.potions."
-		                "PotionOfHealing"),
-		        1, "a PotionOfHealing is stocked");
-		checkEq(countOf(stock,
-		                "com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
-		                "ScrollOfIdentify"),
-		        1, "a ScrollOfIdentify is stocked");
-		checkEq(countOf(stock,
-		                "com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
-		                "ScrollOfRemoveCurse"),
-		        1, "a ScrollOfRemoveCurse is stocked");
-		checkEq(countOf(stock,
-		                "com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
-		                "ScrollOfMagicMapping"),
-		        1, "a ScrollOfMagicMapping is stocked");
+		// The fixed list stocks one of each, but the two extra random potion
+		// draws and two random potion/scroll draws can stock another copy of
+		// the same class, so these four are "at least one", not exactly one.
+		check(countOf(stock,
+		              "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		              "PotionOfHealing") >= 1,
+		      "a PotionOfHealing is stocked");
+		check(countOf(stock,
+		              "com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+		              "ScrollOfIdentify") >= 1,
+		      "a ScrollOfIdentify is stocked");
+		check(countOf(stock,
+		              "com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+		              "ScrollOfRemoveCurse") >= 1,
+		      "a ScrollOfRemoveCurse is stocked");
+		check(countOf(stock,
+		              "com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+		              "ScrollOfMagicMapping") >= 1,
+		      "a ScrollOfMagicMapping is stocked");
 		checkEq(countOf(stock,
 		                "com.shatteredpixel.shatteredpixeldungeon.items.Ankh"),
 		        1, "an Ankh is stocked");

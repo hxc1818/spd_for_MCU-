@@ -60,6 +60,7 @@ public:
 	// -fno-rtti seams (see Item.h).
 	static const messages::MessageClass* staticMessageClass();
 	const messages::MessageClass* messageClass() const override;
+	const char* javaClassName() const override;
 	bool isInstanceOf(const char* javaClassName) const override;
 };
 

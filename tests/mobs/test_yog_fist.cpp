@@ -381,8 +381,9 @@ void testBaseDefaults() {
 
 	check(fist->isImmune(*spd::makeRef<buffs::Sleep>()),
 	      "YogFist is immune to Sleep");
-	check(!fist->isImmune(*spd::makeRef<buffs::Burning>()),
-	      "YogFist is not immune to Burning");
+	// BurningFist carries Property.FIERY, which immunises Burning in Java.
+	check(fist->isImmune(*spd::makeRef<buffs::Burning>()),
+	      "BurningFist is immune to Burning");
 }
 
 // ---------------------------------------------------------------------------
