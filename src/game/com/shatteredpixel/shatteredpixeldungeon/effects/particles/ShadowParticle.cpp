@@ -65,6 +65,9 @@ Emitter::Factory* ShadowParticle::MISSILE = new ShadowFactory(ShadowKind::MISSIL
 Emitter::Factory* ShadowParticle::CURSE = new ShadowFactory(ShadowKind::CURSE);
 Emitter::Factory* ShadowParticle::UP = new ShadowFactory(ShadowKind::UP);
 
+// Java: no explicit constructor -- the implicit default one.
+ShadowParticle::ShadowParticle() = default;
+
 // Java: public void reset( float x, float y ) (:53-63)
 void ShadowParticle::reset(float x, float y) {
 	revive();

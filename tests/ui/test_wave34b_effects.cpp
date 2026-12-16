@@ -874,7 +874,7 @@ void testEffects() {
 		      "BadgeBanner.show registers the banner");
 		check(effects::BadgeBanner::isShowingBadges(),
 		      "BadgeBanner.isShowingBadges");
-		check(banner->width == 16 && banner->height == 16,
+		check(near(banner->width, 16) && near(banner->height, 16),
 		      "BadgeBanner is one 16x16 badge cell");
 		check(banner->am == 0, "BadgeBanner starts transparent");
 		check(banner->scale.x == 6, "BadgeBanner starts at 2x DEFAULT_SCALE");
@@ -896,7 +896,7 @@ void testEffects() {
 		      "BadgeBanner unregisters when killed");
 
 		auto icon = effects::BadgeBanner::image(3);
-		check(icon != nullptr && icon->width == 16,
+		check(icon != nullptr && near(icon->width, 16),
 		      "BadgeBanner.image frames one badge");
 	}
 
@@ -1118,6 +1118,10 @@ void testEffects() {
 }  // namespace
 
 int main() {
+	// The real DungeonTilemap (0c1ab64) needs a Dungeon.level before it can
+	// turn a cell into world coordinates; CellEmitter/CheckedCell/TargetedCell
+	// and the flow/wind particles all go through it.
+	makeLevel();
 	testParticles();
 	testEffectsBasics();
 	testEffects();

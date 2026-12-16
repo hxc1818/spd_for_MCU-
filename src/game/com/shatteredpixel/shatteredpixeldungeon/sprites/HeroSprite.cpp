@@ -94,7 +94,7 @@ void HeroSprite::updateArmor() {
 	fly = headless::animation(1, true, film, {18});
 
 	read_ = headless::animation(
-	    20, false, film, {19, 20, 20, 20, 20, 20, 20, 20, 20, 20, 19});
+	    20, false, film, {19, 20, 20, 20, 20, 20, 20, 20, 20, 19});
 
 	if (Dungeon::hero->isAlive()) {
 		idle();

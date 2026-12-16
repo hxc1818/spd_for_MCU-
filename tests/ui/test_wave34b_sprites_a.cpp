@@ -129,6 +129,14 @@ public:
 	}
 };
 
+// Dungeon::HeroCharProvider is a plain function pointer, so the hero under
+// test is held in a file-scope pointer (same pattern as tests/buffs).
+Hero* g_heroForProvider = nullptr;
+
+Char* heroCharProvider() {
+	return g_heroForProvider;
+}
+
 Ref<TestLevel> installLevel(int width, int height) {
 	Ref<TestLevel> level = makeRef<TestLevel>();
 	level->setSize(width, height);
@@ -402,6 +410,8 @@ int main() {
 		Ref<TestLevel> level = installLevel(11, 11);
 		Ref<Hero> h = makeRef<Hero>();
 		Dungeon::hero = h;
+		g_heroForProvider = h.get();
+		Dungeon::setHeroCharProvider(&heroCharProvider);
 		{
 			Probe<sprites::HeroSprite> hs;
 			checkAnimation(hs.idleAnim(), 1, true, 8, "Hero idle");
@@ -446,6 +456,8 @@ int main() {
 		check(avatar != nullptr, "avatar() returns an image");
 		checkNear(avatar->frame().top, kCell, "avatar frame is tier 1's band");
 
+		Dungeon::setHeroCharProvider(nullptr);
+		g_heroForProvider = nullptr;
 		Dungeon::hero = nullptr;
 		Dungeon::level = nullptr;
 		(void)level;

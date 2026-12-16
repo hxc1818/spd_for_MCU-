@@ -173,8 +173,16 @@ void testMiningLevelOverrides() {
 	ExposedMiningLevel mining;
 
 	// mobLimit: one fewer than the CavesLevel/RegularLevel value.
-	checkEq(mining.mobLimit(), mining.baseMobLimit() - 1,
-	        "MiningLevel mobLimit is base - 1");
+	// RegularLevel::mobLimit() draws from Random, so both calls are made
+	// from the same seeded generator state (and the results are stored in
+	// locals: the argument evaluation order is unspecified).
+	Random::pushGenerator(0x34B);
+	const int mobLimit = mining.mobLimit();
+	Random::popGenerator();
+	Random::pushGenerator(0x34B);
+	const int baseMobLimit = mining.baseMobLimit();
+	Random::popGenerator();
+	checkEq(mobLimit, baseMobLimit - 1, "MiningLevel mobLimit is base - 1");
 
 	// respawnCooldown: 3 * TIME_TO_RESPAWN (SHADOW of the frozen base).
 	check(mining.respawnCooldown() == 3 * levels::Level::TIME_TO_RESPAWN,

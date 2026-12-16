@@ -14,7 +14,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/MiningLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/VaultLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/RegularPainter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
@@ -602,6 +604,20 @@ const char* Dungeon::levelClassName(int depth, int branch) {
 	return DEAD_END_LEVEL;
 }
 
+// Static-archive linkage: newLevel() names MiningLevel/VaultLevel only by the
+// dotted registry string (levelClassName), so a static library would drop
+// their translation units and SPD_REGISTER_CLASS initialisers -- and entering
+// the branch levels would hit the generated unportedClass() stub instead of
+// the real C++ classes. These never-invoked thunks supply the missing
+// references; the volatile reads in newLevel() stop the optimiser discarding
+// them (Level.cpp kLinkPiranha pattern).
+spd::Ref<levels::MiningLevel> (*volatile const kLinkMiningLevel)() = []() {
+	return spd::makeRef<levels::MiningLevel>();
+};
+spd::Ref<levels::VaultLevel> (*volatile const kLinkVaultLevel)() = []() {
+	return spd::makeRef<levels::VaultLevel>();
+};
+
 // Java: public static Level newLevel() (:297-404)
 spd::Ref<levels::Level> Dungeon::newLevel() {
 	Dungeon::level = nullptr;
@@ -609,6 +625,10 @@ spd::Ref<levels::Level> Dungeon::newLevel() {
 	actors::Actor::clear();
 
 	const char* className = levelClassName(depth, branch);
+
+	// Keep the hand-registered level TUs linked (see the thunks above).
+	(void)kLinkMiningLevel;
+	(void)kLinkVaultLevel;
 
 	// Java: `level = new SewerLevel();` ... The registry stub for each of the
 	// 15 concrete classes aborts with the class's Java name (they are not

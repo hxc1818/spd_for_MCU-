@@ -7,6 +7,15 @@
 #include <vector>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultBookcaseTreasureRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultCircleScanTreasureRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultFlamePathRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultFlamesTreasureRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultHardLaserTreasureRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultLaserTreasureRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultManyScansRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultMultipleEnemyTreasureRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultSingleEnemyTreasureRoom.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -130,10 +139,46 @@ bool VaultTreasureRoom::canPlaceCharacter(
 	return false;
 }
 
+// Static-archive linkage: nextRoom() creates these rooms only through the
+// registry (spd::newInstance of the dotted name), so a static library would
+// drop their translation units and SPD_REGISTER_CLASS initialisers. These
+// never-invoked thunks supply the missing references; the volatile reads in
+// generateRoomList() stop the optimiser discarding them (Level.cpp
+// kLinkPiranha pattern).
+spd::Ref<VaultBookcaseTreasureRoom> (*volatile const kLinkVaultBookcaseTreasureRoom)() =
+	[]() { return spd::makeRef<VaultBookcaseTreasureRoom>(); };
+spd::Ref<VaultCircleScanTreasureRoom> (*volatile const kLinkVaultCircleScanTreasureRoom)() =
+	[]() { return spd::makeRef<VaultCircleScanTreasureRoom>(); };
+spd::Ref<VaultFlamePathRoom> (*volatile const kLinkVaultFlamePathRoom)() =
+	[]() { return spd::makeRef<VaultFlamePathRoom>(); };
+spd::Ref<VaultFlamesTreasureRoom> (*volatile const kLinkVaultFlamesTreasureRoom)() =
+	[]() { return spd::makeRef<VaultFlamesTreasureRoom>(); };
+spd::Ref<VaultHardLaserTreasureRoom> (*volatile const kLinkVaultHardLaserTreasureRoom)() =
+	[]() { return spd::makeRef<VaultHardLaserTreasureRoom>(); };
+spd::Ref<VaultLaserTreasureRoom> (*volatile const kLinkVaultLaserTreasureRoom)() =
+	[]() { return spd::makeRef<VaultLaserTreasureRoom>(); };
+spd::Ref<VaultManyScansRoom> (*volatile const kLinkVaultManyScansRoom)() =
+	[]() { return spd::makeRef<VaultManyScansRoom>(); };
+spd::Ref<VaultMultipleEnemyTreasureRoom> (*volatile const kLinkVaultMultipleEnemyTreasureRoom)() =
+	[]() { return spd::makeRef<VaultMultipleEnemyTreasureRoom>(); };
+spd::Ref<VaultSingleEnemyTreasureRoom> (*volatile const kLinkVaultSingleEnemyTreasureRoom)() =
+	[]() { return spd::makeRef<VaultSingleEnemyTreasureRoom>(); };
+
 // Java: public static void generateRoomList() (:97-119). The three
 // Collections.shuffle draws are kept in Java's exact order (T1, T2, T3), then
 // the round-robin takes one class from each tier per pass.
 void VaultTreasureRoom::generateRoomList() {
+	// Keep the hand-registered treasure room TUs linked (see the thunks above).
+	(void)kLinkVaultBookcaseTreasureRoom;
+	(void)kLinkVaultCircleScanTreasureRoom;
+	(void)kLinkVaultFlamePathRoom;
+	(void)kLinkVaultFlamesTreasureRoom;
+	(void)kLinkVaultHardLaserTreasureRoom;
+	(void)kLinkVaultLaserTreasureRoom;
+	(void)kLinkVaultManyScansRoom;
+	(void)kLinkVaultMultipleEnemyTreasureRoom;
+	(void)kLinkVaultSingleEnemyTreasureRoom;
+
 	std::vector<const char*> t1s = t1Rooms();
 	Random::shuffle(t1s);
 	std::vector<const char*> t2s = t2Rooms();

@@ -68,7 +68,8 @@ bool Swap::act() {
 	return false;
 }
 
-// Java: private void finish( Effect eff ) (:66-89)void Swap::finish(Effect* eff) {
+// Java: private void finish( Effect eff ) (:66-89)
+void Swap::finish(Effect* eff) {
 	if (eff == eff1.get()) {
 		eff1 = nullptr;
 	}

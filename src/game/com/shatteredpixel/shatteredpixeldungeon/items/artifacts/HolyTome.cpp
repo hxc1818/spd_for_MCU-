@@ -11,6 +11,19 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Judgement.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/LayOnHands.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/LifeLinkSpell.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/MindForm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/MnemonicPrayer.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Radiance.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/RecallInscription.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/ShieldOfLight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Smite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/SpiritForm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Stasis.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Sunray.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/WallOfLight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
@@ -24,6 +37,41 @@ namespace items {
 namespace artifacts {
 
 using items::unportedMethod;
+
+// Static-archive linkage: the wave 34B cleric spells are only listed as TODO
+// comments in ClericSpell::getSpellList()/getAllSpells() so far, and nothing
+// else names their C++ types, so a static library would drop their translation
+// units and SPD_REGISTER_CLASS initialisers -- the nested buff/tracker classes
+// would then be missing from the save registry. These never-invoked thunks
+// supply the missing references; the volatile reads in setQuickSpell() stop
+// the optimiser discarding them (Level.cpp kLinkPiranha pattern). HolyTome is
+// the linked cleric-spell hub, so it is the anchor host.
+spd::Ref<actors::hero::spells::Judgement> (*volatile const kLinkJudgement)() =
+	[]() { return spd::makeRef<actors::hero::spells::Judgement>(); };
+spd::Ref<actors::hero::spells::LayOnHands> (*volatile const kLinkLayOnHands)() =
+	[]() { return spd::makeRef<actors::hero::spells::LayOnHands>(); };
+spd::Ref<actors::hero::spells::LifeLinkSpell> (*volatile const kLinkLifeLinkSpell)() =
+	[]() { return spd::makeRef<actors::hero::spells::LifeLinkSpell>(); };
+spd::Ref<actors::hero::spells::MindForm> (*volatile const kLinkMindForm)() =
+	[]() { return spd::makeRef<actors::hero::spells::MindForm>(); };
+spd::Ref<actors::hero::spells::MnemonicPrayer> (*volatile const kLinkMnemonicPrayer)() =
+	[]() { return spd::makeRef<actors::hero::spells::MnemonicPrayer>(); };
+spd::Ref<actors::hero::spells::Radiance> (*volatile const kLinkRadiance)() =
+	[]() { return spd::makeRef<actors::hero::spells::Radiance>(); };
+spd::Ref<actors::hero::spells::RecallInscription> (*volatile const kLinkRecallInscription)() =
+	[]() { return spd::makeRef<actors::hero::spells::RecallInscription>(); };
+spd::Ref<actors::hero::spells::ShieldOfLight> (*volatile const kLinkShieldOfLight)() =
+	[]() { return spd::makeRef<actors::hero::spells::ShieldOfLight>(); };
+spd::Ref<actors::hero::spells::Smite> (*volatile const kLinkSmite)() =
+	[]() { return spd::makeRef<actors::hero::spells::Smite>(); };
+spd::Ref<actors::hero::spells::SpiritForm> (*volatile const kLinkSpiritForm)() =
+	[]() { return spd::makeRef<actors::hero::spells::SpiritForm>(); };
+spd::Ref<actors::hero::spells::Stasis> (*volatile const kLinkStasis)() =
+	[]() { return spd::makeRef<actors::hero::spells::Stasis>(); };
+spd::Ref<actors::hero::spells::Sunray> (*volatile const kLinkSunray)() =
+	[]() { return spd::makeRef<actors::hero::spells::Sunray>(); };
+spd::Ref<actors::hero::spells::WallOfLight> (*volatile const kLinkWallOfLight)() =
+	[]() { return spd::makeRef<actors::hero::spells::WallOfLight>(); };
 
 namespace {
 
@@ -373,6 +421,21 @@ void HolyTome::charge(actors::hero::Hero* target, float amount) {
 // Java (:231-243). The pointer identity is real; the ActionIndicator refresh
 // is UI-only and unported.
 void HolyTome::setQuickSpell(actors::hero::spells::ClericSpell* spell) {
+	// Keep the hand-registered spell TUs linked (see the thunks above).
+	(void)kLinkJudgement;
+	(void)kLinkLayOnHands;
+	(void)kLinkLifeLinkSpell;
+	(void)kLinkMindForm;
+	(void)kLinkMnemonicPrayer;
+	(void)kLinkRadiance;
+	(void)kLinkRecallInscription;
+	(void)kLinkShieldOfLight;
+	(void)kLinkSmite;
+	(void)kLinkSpiritForm;
+	(void)kLinkStasis;
+	(void)kLinkSunray;
+	(void)kLinkWallOfLight;
+
 	if (quickSpell == spell) {
 		quickSpell = nullptr;  // re-assigning the same spell clears it
 		if (passiveBuff_ != nullptr) {
