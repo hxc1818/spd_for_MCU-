@@ -148,9 +148,9 @@ void testBonusTalentPoints() {
 	        "bonusTalentPoints unboosted tier 2");
 
 	// talentPointsAvailable adds the bonus to the tier's budget: tier 1 at
-	// level 1 has 1 point (1 + lvl - threshold) plus the 2 bonus.
+	// level 1 is 1 + lvl - threshold = 0, plus the 2 bonus.
 	h->talents.add(spd::LinkedHashMap<hero::Talent, int32_t>());
-	checkEq(h->talentPointsAvailable(1), 3,
+	checkEq(h->talentPointsAvailable(1), 2,
 	        "talentPointsAvailable includes the Divine Inspiration bonus");
 }
 

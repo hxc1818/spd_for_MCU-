@@ -1983,16 +1983,16 @@ void onTalentUpgraded(Hero& hero, Talent talent) {
 	}
 	if (talent == Talent::THIEFS_INTUITION &&
 	    hero.pointsInTalent(Talent::THIEFS_INTUITION) == 2) {
-		if (hero.belongings.ring() != nullptr &&
-		    hero.belongings.ring()->isInstanceOf(kRingName) &&
+		if (hero.belongings.ring_ != nullptr &&
+		    hero.belongings.ring_->isInstanceOf(kRingName) &&
 		    !items::trinkets::ShardOfOblivion::passiveIDDisabled()) {
-			static_cast<items::rings::Ring*>(hero.belongings.ring().get())
+			static_cast<items::rings::Ring*>(hero.belongings.ring_.get())
 				->identify(true);
 		}
-		if (hero.belongings.misc() != nullptr &&
-		    hero.belongings.misc()->isInstanceOf(kRingName) &&
+		if (hero.belongings.misc_ != nullptr &&
+		    hero.belongings.misc_->isInstanceOf(kRingName) &&
 		    !items::trinkets::ShardOfOblivion::passiveIDDisabled()) {
-			static_cast<items::rings::Ring*>(hero.belongings.misc().get())
+			static_cast<items::rings::Ring*>(hero.belongings.misc_.get())
 				->identify(true);
 		}
 		Hero& dungeonHero = requireHero();
@@ -2008,12 +2008,12 @@ void onTalentUpgraded(Hero& hero, Talent talent) {
 	    hero.pointsInTalent(Talent::THIEFS_INTUITION) == 1) {
 		if (hero.belongings.ring() != nullptr &&
 		    hero.belongings.ring()->isInstanceOf(kRingName)) {
-			static_cast<items::rings::Ring*>(hero.belongings.ring().get())
+			static_cast<items::rings::Ring*>(hero.belongings.ring_.get())
 				->setKnown();
 		}
 		if (hero.belongings.misc() != nullptr &&
 		    hero.belongings.misc()->isInstanceOf(kRingName)) {
-			static_cast<items::rings::Ring*>(hero.belongings.misc().get())
+			static_cast<items::rings::Ring*>(hero.belongings.misc_.get())
 				->setKnown();
 		}
 	}

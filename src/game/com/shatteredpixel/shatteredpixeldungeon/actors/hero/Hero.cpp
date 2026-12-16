@@ -680,11 +680,12 @@ void Hero::ready() {
 	// Java: AttackIndicator.updateState(); GameScene.ready(); -- UI-only,
 	// no headless state.
 	//
-	// Java (:961-993): the VaultLevel injury warning needs VaultLevel,
-	// SPDSettings, Statistics, WndOptions, ImpSprite and
-	// ShatteredPixelDungeon. No VaultLevel can exist in this build (no level
-	// subclass is ported), so the branch is unreachable and documented here
-	// instead of half-ported.
+	// Java (:961-993): the VaultLevel injury warning. VaultLevel,
+	// SPDSettings and Statistics are ported, but the warning itself is a
+	// WndOptions/ImpSprite window shown through ShatteredPixelDungeon's
+	// render thread -- a UI seam. Wiring only the settings/statistics side
+	// effects would count the warning without ever showing it, so the whole
+	// branch stays documented here instead of half-ported.
 }
 
 bool Hero::act() {
@@ -1031,8 +1032,46 @@ bool Hero::actBuy(HeroAction::Buy& action) {
 }
 
 bool Hero::actPickUp(HeroAction::PickUp& action) {
-	(void)action;
-	unportedMethod("Hero::actPickUp", "Heap, Item and GameScene");
+	levels::Level& level = requireLevel();
+	const int32_t dst = action.dst;
+	if (pos == dst) {
+		const spd::Ref<items::Heap> heap = level.heaps.get(pos);
+		if (heap != nullptr) {
+			const spd::Ref<items::Item> item = heap->peek();
+			if (item->doPickUp(this)) {
+				heap->pickUp();
+				// Java's GLog block (important/unimportant pickups) is UI.
+				curAction = nullptr;
+			} else {
+				if (waitOrPickup) {
+					spendAndNextConstant(TIME_TO_REST);
+				}
+
+				// allow the hero to move between levels even if they can't
+				// collect the item
+				if (level.getTransition(pos) != nullptr) {
+					// Java: throwItems().
+					unportedMethod("Hero::actPickUp(throwItems)",
+					               "Hero::throwItems");
+				} else if (heap->sprite != nullptr) {
+					// Java: heap.sprite.drop().
+					unportedMethod("Hero::actPickUp(drop)", "ItemSprite");
+				}
+
+				// Java: GLog.newLine(); GLog.n(you_cant_have) -- UI.
+				ready();
+			}
+		} else {
+			ready();
+		}
+
+		return false;
+	} else if (getCloser(dst)) {
+		return true;
+	} else {
+		ready();
+		return false;
+	}
 }
 
 bool Hero::actOpenChest(HeroAction::OpenChest& action) {
