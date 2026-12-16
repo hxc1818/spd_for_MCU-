@@ -14,7 +14,6 @@
 #include "compat/compat.h"
 #include "compat/java_list.h"
 #include "compat/java_map.h"
-#include "compat/java_math.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"

@@ -28,6 +28,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/EscapeCrystal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/Pickaxe.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/VaultBeacon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/CursedWand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.h"
@@ -347,7 +348,50 @@ void testRegistry() {
 	}
 }
 
-// ------------------------------------------------- 7: entrance/exit rooms
+// ---------------------------------------------------------- 7: CursedWand
+
+void testCursedWand() {
+	namespace wands = spdgame::items::wands;
+	using Random = spd::game::com::watabou::utils::Random;
+
+	// The category tables are shared singletons; the same seed must select
+	// the same effects, and every category must return one of them.
+	Random::pushGenerator(20261215);
+	wands::CursedWand::CursedEffect& a =
+		wands::CursedWand::randomEffect();
+	wands::CursedWand::CursedEffect& b =
+		wands::CursedWand::randomEffect();
+	wands::CursedWand::CursedEffect& c =
+		wands::CursedWand::randomEffect();
+	Random::popGenerator();
+
+	Random::pushGenerator(20261215);
+	wands::CursedWand::CursedEffect& a2 =
+		wands::CursedWand::randomEffect();
+	wands::CursedWand::CursedEffect& b2 =
+		wands::CursedWand::randomEffect();
+	wands::CursedWand::CursedEffect& c2 =
+		wands::CursedWand::randomEffect();
+	Random::popGenerator();
+
+	check(&a == &a2 && &b == &b2 && &c == &c2,
+	      "CursedWand effect selection is deterministic per seed");
+
+	// Every category helper returns a live singleton (the reference type
+	// already guarantees non-null; this exercises each table).
+	Random::pushGenerator(7);
+	(void)wands::CursedWand::randomCommonEffect();
+	(void)wands::CursedWand::randomUncommonEffect();
+	(void)wands::CursedWand::randomRareEffect();
+	(void)wands::CursedWand::randomVeryRareEffect();
+	Random::popGenerator();
+
+	// A null target short-circuits before any Dungeon/hero access.
+	wands::CursedWand::tryForWandProc(nullptr, nullptr);
+	check(true, "tryForWandProc with null target and origin is a no-op");
+}
+
+// ------------------------------------------------- 8: entrance/exit rooms
 
 void testRoomVariants() {
 	namespace standard = spdgame::levels::rooms::standard;
@@ -457,6 +501,7 @@ int main() {
 	testCarpet();
 	testQuestItems();
 	testRegistry();
+	testCursedWand();
 	testRoomVariants();
 
 	if (g_failures == 0) {

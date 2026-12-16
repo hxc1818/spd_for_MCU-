@@ -10,12 +10,14 @@
 // data, and the class identity. max(int) is not overridden, so MeleeWeapon's
 // formula is inherited.
 //
+// PORTED: the nested CleaveTracker FlavourBuff (its save key included), so
+// baseChargeUse()'s exact-class buff test can match and the registry no longer
+// needs a stub for it.
+//
 // LOUD STUB: duelistAbility() computes Java's damage boost and delegates to
 // cleaveAbility(), whose body needs Hero, Actor, Dungeon, GLog,
-// AttackIndicator, Callback, Sample, Invisibility, the nested CleaveTracker
-// FlavourBuff and the MeleeWeapon ability hooks. The nested CleaveTracker is
-// NOT ported; the registry keeps its stub. baseChargeUse() keeps Java's
-// exact-class buff test by name (it never matches until CleaveTracker exists).
+// AttackIndicator, Callback, Sample, Invisibility and the MeleeWeapon ability
+// hooks.
 
 #pragma once
 
@@ -51,6 +53,10 @@ public:
 	static void cleaveAbility(actors::hero::Hero* hero, int32_t target,
 	                          float dmgMulti, int dmgBoost,
 	                          MeleeWeapon& wep);
+
+	// Java (:135-149): public static class CleaveTracker extends FlavourBuff.
+	// Defined out of line in Sword.cpp.
+	class CleaveTracker;
 
 protected:
 	// Java (:50-57).
