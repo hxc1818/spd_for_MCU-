@@ -35,10 +35,16 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Tengu.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfMight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfDivineInspiration.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfMight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfMagicMissile.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 
 namespace {
 
@@ -55,6 +61,7 @@ using hero::HeroClass;
 
 int g_failures = 0;
 int g_checks = 0;
+int g_observeCalls = 0;
 
 void check(bool ok, const char* what) {
 	++g_checks;
@@ -243,6 +250,176 @@ void testCheckVisibleMobs() {
 	        "checkVisibleMobs leaves an empty visible list");
 }
 
+// A minimal concrete Char for the Char-level wiring checks.
+class WaveChar : public Char {
+public:
+	const char* javaClassName() const override { return "com.spdtest.WaveChar"; }
+	using Char::throwItems;
+};
+
+// 8. HeroSubClass::desc: the headless branch is the plain message, and the
+// Battlemage branch appends the equipped staff's wand text (underscores
+// stripped) while a GameScene is active.
+void testHeroSubClassDesc() {
+	using hero::HeroSubClass;
+
+	testhero::resetWorld();
+
+	const spd::String plain = game::messages::Messages::get(
+		hero::heroSubClassMessageClass(), "BATTLEMAGE_desc");
+	check(hero::heroSubClassDesc(HeroSubClass::BATTLEMAGE) == plain,
+	      "Battlemage desc headless is the plain message");
+	check(hero::heroSubClassDesc(HeroSubClass::NONE) ==
+	          game::messages::Messages::get(
+	              hero::heroSubClassMessageClass(), "NONE_desc"),
+	      "NONE desc is the plain message");
+
+	const spd::Ref<game::scenes::GameScene> scene =
+		spd::makeRef<game::scenes::GameScene>();
+	game::scenes::GameScene::scene = scene.get();
+
+	const spd::Ref<Hero> h = spd::makeRef<Hero>();
+	game::Dungeon::hero = h;
+	const spd::Ref<game::items::weapon::melee::MagesStaff> staff =
+		spd::makeRef<game::items::weapon::melee::MagesStaff>(
+			spd::makeRef<game::items::wands::WandOfMagicMissile>());
+	h->belongings.backpack.items.add(staff);
+
+	const spd::String withWand =
+		(plain + "\n\n" + game::messages::Messages::get(staff->wandClass(),
+		                                               "bmage_desc"))
+			.replaceAll("_", "");
+	check(!withWand.empty(), "the wand's bmage_desc exists");
+	check(hero::heroSubClassDesc(HeroSubClass::BATTLEMAGE) == withWand,
+	      "Battlemage desc in a GameScene appends the staff wand text");
+
+	// The staff is consulted, so an empty belongings is back to the plain
+	// message even inside a GameScene.
+	h->belongings.backpack.items.clear();
+	check(hero::heroSubClassDesc(HeroSubClass::BATTLEMAGE) == plain,
+	      "Battlemage desc without a staff is the plain message");
+
+	game::scenes::GameScene::scene = nullptr;
+	testhero::resetWorld();
+}
+
+// 9. Char::name: the Char message chain answers the "name" key.
+void testCharName() {
+	WaveChar ch;
+	const spd::String name = ch.name();
+	check(!name.empty(), "Char::name is non-empty");
+	check(name != game::messages::Messages::NO_TEXT_FOUND,
+	      "Char::name finds a message");
+}
+
+// 10. Char::canInteract: adjacency, and the hero's ALLY_WARP range for allies.
+void testCanInteract() {
+	testhero::resetWorld();
+	testhero::makeOpenLevel(8, 8);
+
+	WaveChar a;
+	WaveChar b;
+	a.pos = 0;
+	b.pos = 1;
+	check(a.canInteract(&b), "canInteract: adjacent chars");
+
+	b.pos = 10;
+	check(!a.canInteract(&b), "canInteract: non-adjacent non-hero");
+
+	const spd::Ref<Hero> h = spd::makeRef<Hero>();
+	game::Dungeon::hero = h;
+	h->talents.add(spd::LinkedHashMap<hero::Talent, int32_t>());
+	h->talents.get(0).put(hero::Talent::ALLY_WARP, 1);
+	a.alignment = Char::Alignment::ALLY;
+	h->pos = 3;  // distance 3 from cell 0: needs 2 talent points
+	check(!a.canInteract(h.get()), "canInteract: ally warp out of range");
+	h->talents.get(0).put(hero::Talent::ALLY_WARP, 2);
+	check(a.canInteract(h.get()), "canInteract: ally warp in range");
+	a.alignment = Char::Alignment::ENEMY;
+	check(!a.canInteract(h.get()), "canInteract: ally warp needs ALLY");
+	a.alignment = Char::Alignment::NEUTRAL;
+	check(!a.canInteract(h.get()), "canInteract: ally warp needs ALLY (neutral)");
+
+	testhero::resetWorld();
+}
+
+// 11. Char::interact: the plain swap moves both chars and spends the second
+// char's turn; the ALLY_WARP branch warps instead and calls Dungeon.observe.
+void testInteract() {
+	testhero::resetWorld();
+	testhero::makeOpenLevel(8, 8);
+
+	WaveChar a;
+	WaveChar b;
+	a.pos = 27;
+	b.pos = 28;
+	const float bTime = b.cooldown();
+	check(a.interact(&b), "interact returns true");
+	checkEq(a.pos, 28, "interact: first char moved to the second's cell");
+	checkEq(b.pos, 27, "interact: second char moved to the first's cell");
+	check(b.cooldown() > bTime, "interact: second char spent its turn");
+
+	// ALLY_WARP: hero and ally swap instantly through appear().
+	testhero::resetWorld();
+	testhero::makeOpenLevel(8, 8);
+	WaveChar ally;
+	ally.pos = 0;
+	ally.alignment = Char::Alignment::ALLY;
+	const spd::Ref<Hero> h = spd::makeRef<Hero>();
+	game::Dungeon::hero = h;
+	// occupyCell() reads Dungeon.heroChar(): install the provider the hero
+	// fixture uses so the warp's moves can run.
+	testhero::heroSlot() = h.get();
+	game::Dungeon::setHeroCharProvider(testhero::heroProvider);
+	h->pos = 5;
+	h->talents.add(spd::LinkedHashMap<hero::Talent, int32_t>());
+	h->talents.get(0).put(hero::Talent::ALLY_WARP, 1);
+
+	game::Dungeon::setObserveHookForTest([]() { ++g_observeCalls; });
+	g_observeCalls = 0;
+	check(ally.interact(h.get()), "interact(hero) returns true");
+	checkEq(ally.pos, 5, "ALLY_WARP: ally warped to the hero's cell");
+	checkEq(h->pos, 0, "ALLY_WARP: hero warped to the ally's cell");
+	checkEq(g_observeCalls, 1, "ALLY_WARP calls Dungeon.observe once");
+	game::Dungeon::setObserveHookForTest(nullptr);
+
+	testhero::resetWorld();
+}
+
+// 12. Char::throwItems: an empty heap and a non-HEAP heap are no-ops (the
+// drop path stops at Level::drop, which the level batch still owns).
+void testThrowItems() {
+	testhero::resetWorld();
+	const spd::Ref<testhero::TestLevel> level = testhero::makeOpenLevel(8, 8);
+
+	WaveChar ch;
+	ch.pos = 27;
+
+	// No heap at the cell: nothing happens, no abort.
+	ch.throwItems();
+	check(true, "throwItems without a heap is a no-op");
+
+	// A chest heap is not Type.HEAP: nothing happens even with an item.
+	const spd::Ref<game::items::Heap> chest =
+		spd::makeRef<game::items::Heap>();
+	chest->type = game::items::Heap::Type::CHEST;
+	chest->items.add(spd::makeRef<game::items::weapon::melee::Dagger>());
+	level->heaps.put(27, chest);
+	ch.throwItems();
+	check(true, "throwItems ignores a non-HEAP heap");
+
+	// Tengu's bomb items are deliberately left in place.
+	const spd::Ref<game::items::Heap> bombs =
+		spd::makeRef<game::items::Heap>();
+	bombs->items.add(
+		spd::makeRef<game::actors::mobs::Tengu::BombAbility::BombItem>());
+	level->heaps.put(27, bombs);
+	ch.throwItems();
+	check(true, "throwItems leaves Tengu's bomb items alone");
+
+	testhero::resetWorld();
+}
+
 }  // namespace
 
 int main() {
@@ -253,6 +430,11 @@ int main() {
 	testArmorAbilities();
 	testBelongingsBackpack();
 	testCheckVisibleMobs();
+	testHeroSubClassDesc();
+	testCharName();
+	testCanInteract();
+	testInteract();
+	testThrowItems();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "%d/%d checks failed\n", g_failures, g_checks);

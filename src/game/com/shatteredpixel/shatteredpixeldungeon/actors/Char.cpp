@@ -34,14 +34,19 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Chill.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ShieldBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Terror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -344,6 +349,155 @@ bool Char::act() {
 		throwItems();
 	}
 	return false;
+}
+
+// ---------------------------------------------------------------------------
+// Name and interaction (:228-310).
+// ---------------------------------------------------------------------------
+
+// Java: Messages.get(this, "name") (:228-230). The port's class identity is
+// the explicit MessageClass chain; Char's own chain is Object -> Actor ->
+// Char. A subclass whose Java message chain differs overrides name() (Mimic
+// does); there is no RTTI to pick the runtime class here.
+spd::String Char::name() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                 nullptr};
+	static const messages::MessageClass kActorClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor",
+		&kObjectClass};
+	static const messages::MessageClass kCharClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
+	return messages::Messages::get(&kCharClass, "name");
+}
+
+// Java: canInteract(Char c) (:232-243). Both branches are fully ported: the
+// adjacency test and the hero's ALLY_WARP talent.
+bool Char::canInteract(Char* c) {
+	if (c == nullptr) {
+		spd::throwJavaException("NullPointerException",
+		                        "Char::canInteract(): c is null");
+	}
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Char::canInteract(): Dungeon.level is null (Char.java:233)");
+	}
+	if (Dungeon::level->adjacent(pos, c->pos)) {
+		return true;
+	}
+	if (c == Dungeon::hero.get() && alignment == Alignment::ALLY &&
+	    !hasProp(this, Property::IMMOVABLE)) {
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Char::canInteract(): Dungeon.hero is null (Char.java:238)");
+		}
+		if (Dungeon::level->distance(pos, c->pos) <=
+		    2 * Dungeon::hero->pointsInTalent(hero::Talent::ALLY_WARP)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// Java: interact(Char c) (:246-310) -- swaps places by default.
+//
+// PORTED: the hazard/room/immovable gates, the ALLY_WARP warp branch up to
+// Dungeon.observe(), the paralysis/root/Vertigo gate and the swap (moveSprite,
+// both moves, the spend and the Freerunner Momentum stack).
+// SEAMS: c.sprite.move (:296) is sprite-only (a non-null sprite refuses);
+// Dungeon.observe() (:280) is still a loud stub unless a test hook is
+// installed; GameScene.updateFog() (:281) is rendering-only and skipped, the
+// same policy as DisplacingDart.
+bool Char::interact(Char* c) {
+	if (c == nullptr) {
+		spd::throwJavaException("NullPointerException",
+		                        "Char::interact(): c is null");
+	}
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Char::interact(): Dungeon.level is null (Char.java:250)");
+	}
+	levels::Level& level = *Dungeon::level;
+
+	// don't allow char to swap onto hazard unless they're flying
+	// you can swap onto a hazard though, as you're not the one instigating
+	if (!level.passable[static_cast<size_t>(pos)] && !c->flying) {
+		return true;
+	}
+
+	// can't swap into a space without room
+	if ((properties().contains(Property::LARGE) &&
+	     !level.openSpace[static_cast<size_t>(c->pos)]) ||
+	    (c->properties().contains(Property::LARGE) &&
+	     !level.openSpace[static_cast<size_t>(pos)])) {
+		return true;
+	}
+
+	// we do a little raw position shuffling here so that the characters are
+	// never on the same cell when logic such as occupyCell() is triggered
+	const int32_t oldPos = pos;
+	const int32_t newPos = c->pos;
+
+	// can't swap or ally warp if either char is immovable
+	if (hasProp(this, Property::IMMOVABLE) ||
+	    hasProp(c, Property::IMMOVABLE)) {
+		return true;
+	}
+
+	// warp instantly with allies in this case
+	if (c == Dungeon::hero.get() &&
+	    Dungeon::hero->hasTalent(hero::Talent::ALLY_WARP)) {
+		spd::game::com::watabou::utils::PathFinder::buildDistanceMap(
+			c->pos, spd::game::com::watabou::utils::BArray::or_(level.passable, level.avoid,
+			                                    nullptr));
+		if (spd::game::com::watabou::utils::PathFinder::distance[static_cast<size_t>(pos)] == INT32_MAX) {
+			return true;
+		}
+		pos = newPos;
+		c->pos = oldPos;
+		items::scrolls::ScrollOfTeleportation::appear(*this, newPos);
+		items::scrolls::ScrollOfTeleportation::appear(*c, oldPos);
+		Dungeon::observe();
+		// Java: GameScene.updateFog(); -- rendering only, skipped.
+		return true;
+	}
+
+	// can't swap places if one char has restricted movement
+	if (paralysed > 0 || c->paralysed > 0 || rooted || c->rooted ||
+	    this->buff(kVertigo) != nullptr ||
+	    c->buff(kVertigo) != nullptr) {
+		return true;
+	}
+
+	c->pos = oldPos;
+	moveSprite(oldPos, newPos);
+	move(newPos);
+
+	c->pos = newPos;
+	if (c->sprite != nullptr) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"Char::interact(): c.sprite.move (Char.java:296) needs "
+			"CharSprite, which is not ported");
+	}
+	c->move(oldPos);
+
+	c->spend(1.0f / c->speed());
+
+	if (c == Dungeon::hero.get()) {
+		if (Dungeon::hero->subClass == hero::HeroSubClass::FREERUNNER) {
+			buffs::Buff::affect<buffs::Momentum>(
+				Dungeon::hero,
+				"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+				"Momentum")
+				->gainStack();
+		}
+		Dungeon::hero->busy();
+	}
+
+	return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -1615,13 +1769,59 @@ bool Char::hasProp(const Char* ch, Property p) {
 	return ch != nullptr && ch->properties().contains(p);
 }
 
-// Java: protected void throwItems() (:211-226) -- LOUD REFUSAL: needs the
-// level's heaps, Heap and Item, and Tengu's bomb item classes, none ported.
+// Java: protected void throwItems() (:211-226). Ported against the live
+// Level::heaps/Heap/Item and Tengu's bomb item classes (both registered now).
+// SEAMS: Level::drop is still a loud stub in Level.cpp (the level batch owns
+// it), so the final drop refuses until it is wired; the trailing
+// `.sprite.drop(pos)` is sprite-only and refuses on a non-null heap sprite.
 void Char::throwItems() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Char::throwItems() is not implemented yet: it needs Heap, Item and "
-		"Tengu's bomb item classes (Char.java:211-226), which are not ported");
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Char::throwItems(): Dungeon.level is null (Char.java:212)");
+	}
+	levels::Level& level = *Dungeon::level;
+	const spd::Ref<items::Heap> heap = level.heaps.get(pos);
+	if (heap == nullptr || heap->type != items::Heap::Type::HEAP) {
+		return;
+	}
+	const spd::Ref<items::Item> top = heap->peek();
+	if (top != nullptr &&
+	    (top->isInstanceOf(
+	         "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu."
+	         "BombAbility.BombItem") ||
+	     top->isInstanceOf(
+	         "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu."
+	         "ShockerAbility.ShockerItem"))) {
+		return;
+	}
+
+	std::vector<int32_t> candidates;
+	for (const int32_t n : spd::game::com::watabou::utils::PathFinder::NEIGHBOURS8) {
+		const int32_t cell = pos + n;
+		if (cell < 0 ||
+		    static_cast<size_t>(cell) >= level.passable.size()) {
+			spd::throwJavaException(
+				"ArrayIndexOutOfBoundsException",
+				"Char::throwItems(): neighbour %d is outside the map "
+				"(Char.java:218)",
+				cell);
+		}
+		if (level.passable[static_cast<size_t>(cell)]) {
+			candidates.push_back(cell);
+		}
+	}
+	if (candidates.empty()) {
+		return;
+	}
+	const spd::Ref<items::Heap> dropped = level.drop(
+		heap->pickUp(), *Random::element(candidates));
+	if (dropped->sprite != nullptr) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"Char::throwItems(): heap.sprite.drop (Char.java:223) needs "
+			"ItemSprite, which is not ported");
+	}
 }
 
 // ---------------------------------------------------------------------------

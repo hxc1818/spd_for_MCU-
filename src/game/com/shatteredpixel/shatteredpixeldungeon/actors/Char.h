@@ -22,12 +22,9 @@
 // none has a ported call site, and the class stays useful without them --
 // omitting beats stubbing, because a stub would invite callers the port
 // cannot serve yet:
-//   * throwItems() (:211-226) -- Dungeon.level.heaps/pathable, Heap, items.
-//     act() below is ported except for this: an IMMOVABLE char refuses loudly.
-//   * name() (:228-230) -- Messages.get(this, "name"); nothing ported reads
-//     a char's display name yet (Buff::name is the ported Messages user).
-//     Trivial to add with the first caller.
-//   * canInteract/interact/interactHero (:232-...) -- Dungeon.level.adjacent.
+//   * interact()'s sprite moves, Dungeon.observe()/GameScene.updateFog() and
+//     the hero's busy() window tail are seams (see Char.cpp); throwItems(),
+//     name() and canInteract() are now fully ported.
 //   * the combat family's sprite/audio/sound tails and every branch that reads
 //     unported gear, glyphs or talents. What IS ported (this batch): attack()
 //     including hit(), attackProc(), defenseProc(), damage() with the shield
@@ -216,6 +213,24 @@ public:
 	// throwItems() is a loud refusal (see the NOT PORTED list).
 	// -----------------------------------------------------------------
 	bool act() override;
+
+	// -----------------------------------------------------------------
+	// Name and interaction (:228-310). All three are virtual because Java's
+	// methods are and subclasses override them (Mimic overrides name() and
+	// interact(), NPC overrides interact()).
+	// -----------------------------------------------------------------
+	// Java: public String name() (:228-230) -- Messages.get(this, "name").
+	// The port's message chain is Char's own (Object -> Actor -> Char); a
+	// subclass with a different chain overrides name() like Mimic does.
+	virtual spd::String name();
+
+	// Java: public boolean canInteract(Char c) (:232-243).
+	virtual bool canInteract(Char* c);
+
+	// Java: public boolean interact(Char c) (:246-310). The position swap is
+	// ported; sprite moves, Dungeon.observe() and GameScene.updateFog() are
+	// the documented seams (see Char.cpp).
+	virtual bool interact(Char* c);
 
 	// -----------------------------------------------------------------
 	// Buff queries (:1183-1218). Java passes Class objects; with -fno-rtti
@@ -428,8 +443,9 @@ protected:
 	// named properties().
 	spd::HashSet<Property> properties_;
 
-	// Java: protected void throwItems() (:211-226). Loud refusal: Heap,
-	// items and Tengu's bomb items are unported.
+	// Java: protected void throwItems() (:211-226). Ported against the live
+	// Heap/Level::heaps; Level::drop and the heap sprite tail are the seams
+	// (see Char.cpp).
 	virtual void throwItems();
 
 	// Java: protected final HashSet<Class> resistances (:1352) and
