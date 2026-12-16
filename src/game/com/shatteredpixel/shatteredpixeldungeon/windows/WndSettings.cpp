@@ -849,8 +849,9 @@ protected:
 		    messages::Messages::get(&AUDIO_TAB, "music_mute").str(),
 		    nullptr);
 		chkMusicMute = chkM;
-		chkM->setOnChange(
-		    [chkM]() { SPDSettings::music(!chkM->checked()); });
+		chkM->setOnChange([chkPtr = chkM.get()]() {
+			SPDSettings::music(!chkPtr->checked());
+		});
 		chkM->init();
 		chkM->checked(!SPDSettings::music());
 		add(chkM);
@@ -863,8 +864,8 @@ protected:
 		    messages::Messages::get(&AUDIO_TAB, "sfx_vol").str(), "0",
 		    "10", 0, 10, nullptr);
 		sfx->init();
-		sfx->setOnChange([sfx]() {
-			SPDSettings::SFXVol(sfx->getSelectedValue());
+		sfx->setOnChange([sliderPtr = sfx.get()]() {
+			SPDSettings::SFXVol(sliderPtr->getSelectedValue());
 			// TODO: Java plays a random Assets.Sounds clip here; the
 			// Assets sound table is not ported, so the placeholder sample
 			// id 0 is played instead.
@@ -878,8 +879,8 @@ protected:
 		    messages::Messages::get(&AUDIO_TAB, "sfx_mute").str(),
 		    nullptr);
 		chkMuteSFX = chkS;
-		chkS->setOnChange([chkS]() {
-			SPDSettings::soundFx(!chkS->checked());
+		chkS->setOnChange([chkPtr = chkS.get()]() {
+			SPDSettings::soundFx(!chkPtr->checked());
 			watabou::noosa::Sample::instance().play(0);
 		});
 		chkS->init();

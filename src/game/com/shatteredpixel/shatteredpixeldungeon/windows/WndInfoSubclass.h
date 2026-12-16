@@ -17,6 +17,9 @@
 //     as a documented TODO. The talent lists it would show are built with
 //     Talent::initClassTalents(cls, list) and
 //     Talent::initSubclassTalents(subCls, list), which DO exist.
+//   * C++ cannot dispatch to targetHeight() from WndTitledMessage's
+//     constructor, so the -40 adjustment does not shape the initial layout
+//     (Java's does); the override is kept for a future re-layout.
 #pragma once
 
 #include "compat/compat.h"
