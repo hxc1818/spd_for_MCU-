@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
@@ -103,11 +104,26 @@ std::string blacksmithName(actors::mobs::npcs::Blacksmith& troll) {
 	    .str();
 }
 
+// Java: GameScene.show(w) when the current scene is a GameScene, else
+// Game.scene().addToFront(w) (the WndBag/WndHero rule; -fno-rtti compares the
+// registered GameScene instance).
+void showWindow(const spd::Ref<ui::Window>& w) {
+	if (scenes::GameScene::scene != nullptr &&
+	    watabou::noosa::Game::scene() ==
+	        static_cast<watabou::noosa::Scene*>(scenes::GameScene::scene)) {
+		scenes::GameScene::show(w);
+	} else if (watabou::noosa::Game::scene() != nullptr) {
+		watabou::noosa::Game::scene()->addToFront(w);
+	}
+}
+
 // Java: GameScene.selectItem(selector). GameScene has no selectItem() in the
 // port, so its WndBag fallback branch is inlined (the inventory-pane branch is
 // not available).
 void selectItem(const spd::Ref<WndBag::ItemSelector>& selector) {
-	if (scenes::GameScene::scene != nullptr) {
+	if (scenes::GameScene::scene != nullptr &&
+	    watabou::noosa::Game::scene() ==
+	        static_cast<watabou::noosa::Scene*>(scenes::GameScene::scene)) {
 		scenes::GameScene::show(WndBag::getBag(selector));
 	} else if (watabou::noosa::Game::scene() != nullptr) {
 		watabou::noosa::Game::scene()->addToFront(WndBag::getBag(selector));
@@ -406,7 +422,7 @@ WndBlacksmith::WndBlacksmith(actors::mobs::npcs::Blacksmith& troll,
 		                                       "pickaxe_free")
 		                   .str()
 		         : std::string());
-		scenes::GameScene::show(spd::makeRef<LambdaOptions>(
+		showWindow(spd::makeRef<LambdaOptions>(
 		    nullptr, title, verify,
 		    std::vector<std::string>{
 		        messages::Messages::get(&kWndBlacksmithClass, "pickaxe_yes")
@@ -456,7 +472,7 @@ WndBlacksmith::WndBlacksmith(actors::mobs::npcs::Blacksmith& troll,
 	        .str(),
 	    6);
 	reforge->setOnClick([this, trollPtr]() {
-		scenes::GameScene::show(spd::makeRef<WndReforge>(*trollPtr, *this));
+		showWindow(spd::makeRef<WndReforge>(*trollPtr, *this));
 	});
 	reforge->enable(
 	    actors::mobs::npcs::Blacksmith::Quest::favor >= reforgecost);
@@ -497,7 +513,7 @@ WndBlacksmith::WndBlacksmith(actors::mobs::npcs::Blacksmith& troll,
 	    messages::Messages::get(&kWndBlacksmithClass, "smith", 2000).str(), 6);
 	smith->setOnClick([this, heroPtr, trollPtr]() {
 		const std::string title = blacksmithName(*trollPtr);
-		scenes::GameScene::show(spd::makeRef<LambdaOptions>(
+		showWindow(spd::makeRef<LambdaOptions>(
 		    nullptr, title,
 		    messages::Messages::get(&kWndBlacksmithClass, "smith_verify").str(),
 		    std::vector<std::string>{
@@ -510,8 +526,7 @@ WndBlacksmith::WndBlacksmith(actors::mobs::npcs::Blacksmith& troll,
 			    actors::mobs::npcs::Blacksmith::Quest::favor -= 2000;
 			    ++actors::mobs::npcs::Blacksmith::Quest::smiths;
 			    hide();
-			    scenes::GameScene::show(
-			        spd::makeRef<WndSmith>(*trollPtr, *heroPtr));
+			    showWindow(spd::makeRef<WndSmith>(*trollPtr, *heroPtr));
 		    }));
 	});
 	smith->enable(actors::mobs::npcs::Blacksmith::Quest::favor >= 2000);
@@ -522,7 +537,7 @@ WndBlacksmith::WndBlacksmith(actors::mobs::npcs::Blacksmith& troll,
 	    messages::Messages::get(&kWndBlacksmithClass, "cashout").str(), 6);
 	cashOut->setOnClick([this, heroPtr, trollPtr]() {
 		const std::string title = blacksmithName(*trollPtr);
-		scenes::GameScene::show(spd::makeRef<LambdaOptions>(
+		showWindow(spd::makeRef<LambdaOptions>(
 		    nullptr, title,
 		    messages::Messages::get(&kWndBlacksmithClass, "cashout_verify",
 		                            actors::mobs::npcs::Blacksmith::Quest::favor)
@@ -671,11 +686,33 @@ WndBlacksmith::WndReforge::WndReforge(
 			second->detachAll(&hero->belongings.backpack);
 		}
 
-		// TODO: Java's Armor BrokenSeal drop and MissileWeapon
-		// UpgradedSetTracker branch. Both classes exist, but the tracker is
-		// itself an unported stub (MissileWeapon.h).
+		if (second->isInstanceOf(
+		        "com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor")) {
+			spd::Ref<items::BrokenSeal> seal =
+			    static_cast<items::armor::Armor*>(second.get())->checkSeal();
+			if (seal != nullptr && hero != nullptr &&
+			    Dungeon::level != nullptr) {
+				Dungeon::level->drop(seal, hero->pos);
+			}
+		}
+		// TODO: Java's MissileWeapon UpgradedSetTracker branch. The tracker
+		// is itself an unported stub (MissileWeapon.h).
 
-		first->upgrade();
+		// Java: preserves enchant/glyphs if present.
+		if (first->isInstanceOf(
+		        "com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon") &&
+		    static_cast<items::weapon::Weapon*>(first.get())->hasGoodEnchant()) {
+			static_cast<items::weapon::Weapon*>(first.get())->upgrade(true);
+		} else if (first->isInstanceOf(
+		               "com.shatteredpixel.shatteredpixeldungeon.items.armor."
+		               "Armor") &&
+		           static_cast<items::armor::Armor*>(first.get())
+		               ->hasGoodGlyph()) {
+			static_cast<items::armor::Armor*>(first.get())->upgrade(true);
+		} else {
+			first->upgrade();
+		}
+		Badges::validateItemLevelAquired(*first);
 		items::Item::updateQuickslot();
 
 		actors::mobs::npcs::Blacksmith::Quest::favor -=
@@ -742,7 +779,7 @@ WndBlacksmith::WndSmith::WndSmith(actors::mobs::npcs::Blacksmith& troll,
 		++count;
 		spd::Ref<LambdaItemButton> btnReward =
 		    spd::makeRef<LambdaItemButton>([this, heroPtr, reward]() {
-			    scenes::GameScene::show(spd::makeRef<SmithRewardWindow>(
+			    showWindow(spd::makeRef<SmithRewardWindow>(
 			        heroPtr, reward, [this]() {
 				        hide();
 				        actors::mobs::npcs::Blacksmith::Quest::smithRewards
@@ -756,14 +793,13 @@ WndBlacksmith::WndSmith::WndSmith(actors::mobs::npcs::Blacksmith& troll,
 		    });
 		btnReward->init();
 		btnReward->item(reward);
-		const float rewardCount = static_cast<float>(
+		const int rewardCount = static_cast<int>(
 		    actors::mobs::npcs::Blacksmith::Quest::smithRewards.size());
+		// Java: count*(WIDTH - BTN_GAP) / smithRewards.size() - BTN_SIZE,
+		// integer arithmetic.
 		btnReward->setRect(
-		    static_cast<float>(count) *
-		            (static_cast<float>(WIDTH) -
-		             static_cast<float>(BTN_GAP)) /
-		            rewardCount -
-		        static_cast<float>(BTN_SIZE),
+		    static_cast<float>(count * (WIDTH - BTN_GAP) / rewardCount -
+		                       BTN_SIZE),
 		    message->top() + message->height() +
 		        static_cast<float>(BTN_GAP),
 		    static_cast<float>(BTN_SIZE), static_cast<float>(BTN_SIZE));

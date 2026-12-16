@@ -7,6 +7,7 @@
 #include <cmath>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
@@ -49,6 +50,22 @@ namespace {
 
 const char* const BAG_CLASS =
     "com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag";
+
+// Java: Dungeon.hero.belongings.getBags(): the backpack first, then every bag
+// reached through the belongings iterator (which flattens nested bags).
+// Belongings::getBags() itself is not ported; its two steps are.
+std::vector<items::bags::Bag*> bagsOf(actors::hero::Hero& hero) {
+	std::vector<items::bags::Bag*> bags;
+	bags.push_back(&hero.belongings.backpack);
+	actors::hero::Belongings::ItemIterator it = hero.belongings.iterator();
+	while (it.hasNext()) {
+		spd::Ref<items::Item> item = it.next();
+		if (item && item->isInstanceOf(BAG_CLASS)) {
+			bags.push_back(static_cast<items::bags::Bag*>(item.get()));
+		}
+	}
+	return bags;
+}
 
 // Java: Game.scene().addToFront(...). The scene owns the window.
 void showWindow(const spd::Ref<ui::Window>& w) {
@@ -276,17 +293,19 @@ WndBag::WndBag(items::bags::Bag* bag, spd::Ref<ItemSelector> selector)
 
 	resize(windowWidth, windowHeight);
 
-	// TODO: Dungeon.hero.belongings.getBags() is not ported, so no bag tabs
-	// can be added yet. Java creates one BagTab per bag and selects the
-	// current one:
-	//   int i = 1;
-	//   for (Bag b : Dungeon.hero.belongings.getBags()) {
-	//     if (b != null) {
-	//       BagTab tab = new BagTab(b, i++);
-	//       add(tab); tab.select(b == bag);
-	//       if (b == bag) selected = tab;
-	//     }
-	//   }
+	// Java: for (Bag b : Dungeon.hero.belongings.getBags()) { if (b != null) {
+	//   BagTab tab = new BagTab(b, i++); add(tab); tab.select(b == bag);
+	//   if (b == bag) selected = tab; } }
+	if (Dungeon::hero) {
+		int i = 1;
+		for (items::bags::Bag* b : bagsOf(*Dungeon::hero)) {
+			if (b == nullptr) continue;
+			spd::Ref<BagTab> tab = spd::makeRef<BagTab>(this, b, i++);
+			add(spd::Ref<WndTabbed::Tab>(tab));
+			tab->select(b == bag);
+			if (b == bag) selected = tab.get();
+		}
+	}
 
 	layoutTabs();
 }

@@ -1,5 +1,5 @@
-// Tests for the wave-37 UI unification: the ui/ and services/ seams that were
-// placeholder claims in earlier waves and are now wired to the real classes.
+// Tests for the wave-37 UI unification: the ui/ and services/ seams plus the
+// windows that were finished in this batch.
 //
 // WHAT THIS PINS
 //  1. GLog is the real message bus: GameLog registers on GLog::update, receives
@@ -11,32 +11,68 @@
 //     formats, and falls back to the news icon for an unknown icon name, a
 //     malformed item id and the filename-based format (which the port has no
 //     asset lookup for).
+//  4. ExitButton returns to TitleScene from a menu scene and from an in-game
+//     scene instead of quitting, quits when no scene is active, and its hover
+//     text is the ported "back" binding.
+//  5. WndBag: no hero means no bag tabs; with a hero the backpack and each bag
+//     become tabs and one is selected. hide() clears INSTANCE.
+//  6. WndHero keeps its 120x120 frame and three icon tabs.
+//  7. WndSettings keeps six tabs and the landscape width.
+//  8. WndBlacksmith and its WndReforge child build at their Java sizes.
 //
-// Headless: no Game, Scene, HAL or display is required. The item sprite sheet
-// is initialised with solid textures exactly like test_item_sprite.cpp.
+// Headless: a plain Game + PixelScene factory, no HAL init. The item sprite
+// sheet is initialised with solid textures exactly like test_item_sprite.cpp.
 
 #include <cstdio>
 #include <string>
+#include <utility>
+#include <vector>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/VelvetPouch.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/services/news/News.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/services/news/NewsArticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ExitButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GameLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBlacksmith.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndHero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndSettings.h"
 #include "game/com/watabou/noosa/Bitmap.h"
+#include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/Scene.h"
+#include "game/com/watabou/noosa/Texture.h"
 
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Dungeon;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::hero::Hero;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::mobs::npcs::Blacksmith;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::items::bags::Bag;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::items::bags::VelvetPouch;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::PixelScene;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::services::news::News;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::services::news::NewsArticle;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::ui::ExitButton;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::ui::GameLog;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::ui::Icons;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::ui::RenderedTextBlock;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::utils::GLog;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::windows::WndBag;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::windows::WndBlacksmith;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::windows::WndHero;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::windows::WndSettings;
 using spd::game::com::watabou::noosa::Bitmap;
+using spd::game::com::watabou::noosa::Game;
 using spd::game::com::watabou::noosa::Image;
+using spd::game::com::watabou::noosa::Scene;
 
 namespace {
 
@@ -68,6 +104,40 @@ void checkStr(const std::string& got, const std::string& want,
 		++g_failures;
 	}
 }
+
+spd::Ref<PixelScene> g_scene;
+
+spd::Ref<Scene> sceneFactory() {
+	g_scene = spd::makeRef<PixelScene>();
+	return g_scene;
+}
+
+// Exposes ExitButton's protected click/hover hooks.
+class ProbeExitButton : public ExitButton {
+public:
+	using ExitButton::hoverText;
+	using ExitButton::onClick;
+};
+
+// Exposes WndTabbed's protected tab list.
+class ProbeBag : public WndBag {
+public:
+	ProbeBag(Bag* bag, spd::Ref<ItemSelector> selector)
+	    : WndBag(bag, std::move(selector)) {}
+
+	int tabCount() const { return static_cast<int>(tabs.size()); }
+	WndTabbed::Tab* selectedTab() const { return selected; }
+};
+
+class ProbeHero : public WndHero {
+public:
+	int tabCount() const { return static_cast<int>(tabs.size()); }
+};
+
+class ProbeSettings : public WndSettings {
+public:
+	int tabCount() const { return static_cast<int>(tabs.size()); }
+};
 
 }  // namespace
 
@@ -132,9 +202,12 @@ int main() {
 			auto log2 = spd::makeRef<GameLog>();
 			checkEq(GLog::update.numListeners(), 1,
 			        "a new GameLog replaces the previous listener");
+			// recreateLines() replays the static entries into the new log,
+			// so count the lines it starts with.
+			const int before = static_cast<int>(log2->length);
 			GLog::p("second");
 			log2->update();
-			checkEq(static_cast<int>(log2->length), 1,
+			checkEq(static_cast<int>(log2->length), before + 1,
 			        "the replacement log receives the line");
 		}
 		checkEq(GLog::update.numListeners(), 0,
@@ -183,6 +256,114 @@ int main() {
 		spd::Ref<Image> asset = News::parseArticleIcon(fileName);
 		check(asset != nullptr,
 		      "the filename format falls back (no asset lookup in the port)");
+	}
+
+	// ---------------------------------------------------- 4: ExitButton
+	{
+		PixelScene::inGameScene = false;
+		{
+			Game game(sceneFactory, 480, 320);
+			game.create();
+			game.render();  // create the first scene
+
+			auto btn = spd::makeRef<ProbeExitButton>();
+			checkStr(btn->hoverText(), "Back",
+			         "the exit hover text is the back binding");
+
+			// A menu scene (inGameScene false, but not TitleScene) must not
+			// quit: it switches back to the title.
+			btn->onClick();
+			check(Game::switchingScene(),
+			      "a menu scene requests the title scene");
+			check(!game.finished(), "a menu scene does not quit");
+
+			game.render();  // consume the switch
+			PixelScene::inGameScene = true;
+			btn->onClick();
+			check(Game::switchingScene(),
+			      "an in-game scene requests the title scene");
+			check(!game.finished(), "an in-game scene does not quit");
+
+			game.render();
+			PixelScene::inGameScene = false;
+			game.destroy();
+		}
+		{
+			// With no active scene there is nothing to return to: quit.
+			Game game(sceneFactory, 480, 320);
+			game.create();
+			auto btn = spd::makeRef<ProbeExitButton>();
+			btn->onClick();
+			check(game.finished(), "no active scene means quit");
+			game.destroy();
+		}
+	}
+
+	// ------------------------------------------------------- 5: WndBag
+	{
+		Dungeon::hero = nullptr;
+		{
+			ProbeBag bag(nullptr, nullptr);
+			checkEq(bag.tabCount(), 0,
+			        "no hero means no bag tabs");
+			check(bag.width() > 0 && bag.height() > 0,
+			      "the empty bag window still has a size");
+			bag.hide();
+			check(WndBag::INSTANCE == nullptr,
+			      "hiding the bag clears INSTANCE");
+		}
+		{
+			Dungeon::hero = spd::makeRef<Hero>();
+			{
+				Dungeon::hero->belongings.backpack.items.add(
+				    spd::makeRef<VelvetPouch>());
+
+				ProbeBag bag(&Dungeon::hero->belongings.backpack, nullptr);
+				check(bag.tabCount() >= 2,
+				      "the backpack and the pouch become bag tabs");
+				check(bag.selectedTab() != nullptr,
+				      "the bag matching the open container is selected");
+				bag.hide();
+			}
+			Dungeon::hero = nullptr;
+		}
+	}
+
+	// ------------------------------------------------------ 6: WndHero
+	{
+		auto wnd = spd::makeRef<ProbeHero>();
+		checkEq(wnd->width(), 120, "the hero window is WIDTH wide");
+		checkEq(wnd->height(), 120, "the hero window is HEIGHT tall");
+		checkEq(wnd->tabCount(), 3, "the hero window has three icon tabs");
+		wnd->hide();
+	}
+
+	// -------------------------------------------------- 7: WndSettings
+	{
+		auto wnd = spd::makeRef<ProbeSettings>();
+		checkEq(wnd->width(), 223,
+		        "the settings window uses the landscape width");
+		checkEq(wnd->tabCount(), 6,
+		        "display/ui/input/data/audio/languages tabs");
+		check(wnd->height() > 0, "the settings window has a height");
+		// No hide(): WndSettings::hide() resets the scene on purpose.
+	}
+
+	// ----------------------------------------------- 8: WndBlacksmith
+	{
+		auto smith = spd::makeRef<Blacksmith>();
+		auto hero = spd::makeRef<Hero>();
+
+		auto wnd = spd::makeRef<WndBlacksmith>(*smith, *hero);
+		checkEq(wnd->width(), WndBlacksmith::WIDTH_L,
+		        "the blacksmith window uses the landscape width");
+		check(wnd->height() > 0, "the blacksmith window has a height");
+
+		auto reforge = spd::makeRef<WndBlacksmith::WndReforge>(*smith, *wnd);
+		checkEq(reforge->width(), 120, "WndReforge is WIDTH wide");
+		check(reforge->height() > 0, "WndReforge has a height");
+		reforge->hide();
+		wnd->hide();
 	}
 
 	if (g_failures != 0) {

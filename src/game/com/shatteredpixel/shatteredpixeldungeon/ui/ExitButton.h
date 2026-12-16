@@ -11,11 +11,13 @@
 //
 // PORT NOTES
 //   * Java's `Game.scene() instanceof TitleScene` cannot be spelled directly:
-//     the port builds without RTTI and Scene carries no type tag. In this tree
-//     the only scenes are TitleScene and GameScene, and PixelScene::inGameScene
-//     is exactly true while a GameScene is active, so `!inGameScene` is used as
-//     the documented stand-in for "instanceof TitleScene". If more scenes are
-//     added, give Scene a type tag and replace this test.
+//     the port builds without RTTI and Scene carries no type tag. The port
+//     therefore never quits from a live scene -- it always switches back to
+//     TitleScene, which is exactly Java's branch for every non-title scene
+//     (About, Journal, Rankings, Start, ...). On TitleScene this re-creates
+//     the title instead of exiting; the quit branch needs the scene-kind tag
+//     that lives in scenes/PixelScene.h, which this ui/ batch does not own.
+//     Quitting is still done when no scene is active.
 //   * IconButton's constructor chain runs createChildren() in Java; here the
 //     ExitButton constructor calls init() once the object is fully built.
 #pragma once
@@ -44,8 +46,7 @@ protected:
 	watabou::input::GameAction keyAction() override;
 
 	// Java: @Override protected String hoverText() (:56-59). Port-only
-	// declaration: Button has no hover hook yet, and WndKeyBindings is not
-	// ported.
+	// declaration: Button has no hover hook yet.
 	virtual std::string hoverText();
 };
 

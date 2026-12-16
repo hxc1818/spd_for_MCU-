@@ -915,21 +915,31 @@ protected:
 			    1.0f, 1.0f, static_cast<int>(0xFF000000u));
 			add(sep3);
 
-			chkIgnoreSilent = spd::makeRef<LambdaCheckBox>(
-			    messages::Messages::get(&AUDIO_TAB, "ignore_silent").str());
-			chkIgnoreSilent->init();
-			chkIgnoreSilent->checked(SPDSettings::ignoreSilentMode());
-			add(chkIgnoreSilent);
+			spd::Ref<LambdaCheckBox> chkSilent =
+			    spd::makeRef<LambdaCheckBox>(
+			        messages::Messages::get(&AUDIO_TAB, "ignore_silent")
+			            .str());
+			chkIgnoreSilent = chkSilent;
+			chkSilent->setOnChange([chkPtr = chkSilent.get()]() {
+				SPDSettings::ignoreSilentMode(chkPtr->checked());
+			});
+			chkSilent->init();
+			chkSilent->checked(SPDSettings::ignoreSilentMode());
+			add(chkSilent);
 		} else if (watabou::utils::DeviceCompat::isDesktop()) {
 			sep3 = spd::makeRef<watabou::noosa::ColorBlock>(
 			    1.0f, 1.0f, static_cast<int>(0xFF000000u));
 			add(sep3);
 
-			chkMusicBG = spd::makeRef<LambdaCheckBox>(
+			spd::Ref<LambdaCheckBox> chkBG = spd::makeRef<LambdaCheckBox>(
 			    messages::Messages::get(&AUDIO_TAB, "music_bg").str());
-			chkMusicBG->init();
-			chkMusicBG->checked(SPDSettings::playMusicInBackground());
-			add(chkMusicBG);
+			chkMusicBG = chkBG;
+			chkBG->setOnChange([chkPtr = chkBG.get()]() {
+				SPDSettings::playMusicInBackground(chkPtr->checked());
+			});
+			chkBG->init();
+			chkBG->checked(SPDSettings::playMusicInBackground());
+			add(chkBG);
 		}
 	}
 

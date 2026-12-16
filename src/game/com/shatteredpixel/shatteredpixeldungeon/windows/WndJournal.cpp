@@ -305,9 +305,9 @@ protected:
 
 		for (int i = 0; i < NUM_BUTTONS; ++i) {
 			spd::Ref<ui::RedButton> button = ui::RedButton::create("");
-			button->setOnClick([i]() {
+			button->setOnClick([this, i]() {
 				currentPageIdx = i;
-				// The owning tab re-runs updateList() from layout().
+				updateList();
 			});
 			if (journal::Document::isPageFound(
 			        journal::Document::ALCHEMY_GUIDE, i)) {
@@ -560,9 +560,9 @@ protected:
 
 		for (int i = 0; i < NUM_BUTTONS; ++i) {
 			spd::Ref<ui::RedButton> button = ui::RedButton::create("");
-			button->setOnClick([i]() {
+			button->setOnClick([this, i]() {
 				currentItemIdx = i;
-				// The owning tab re-runs updateList() from layout().
+				updateList();
 			});
 			itemButtons.push_back(button);
 			add(button);

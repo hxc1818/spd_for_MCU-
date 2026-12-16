@@ -12,9 +12,9 @@
 // an item from the inventory.
 //
 // PORT NOTES / SEAMS
-//   * Belongings::getBags() is still not ported (the concrete bag classes are
-//     not either), so no bag tabs are created yet (TODO at the constructor
-//     loop). Everything else of the grid layout is ported.
+//   * Belongings::getBags() is not ported, so WndBag walks the belongings
+//     iterator itself (backpack first, then every nested Bag) to create the
+//     bag tabs, exactly like Java's getBags() loop.
 //   * The slot click branches are wired to the real windows: WndUseItem for
 //     left click, RightClickMenu for right click, QuickSlotButton::set() and
 //     WndInfoItem for long click.

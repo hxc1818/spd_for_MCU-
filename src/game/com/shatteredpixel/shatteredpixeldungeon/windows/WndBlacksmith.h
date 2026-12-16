@@ -20,6 +20,10 @@
 //   * ui::GameLog, Sample and Item::evoke() ARE ported: the pickaxe message and
 //     the EVOKE sound are wired (the sound asset table is not, so the
 //     placeholder sample id is played).
+//   * WndReforge applies Java's good-enchant/glyph upgrade, the Armor
+//     BrokenSeal drop and the badge validation; the MissileWeapon
+//     UpgradedSetTracker branch stays a documented TODO (its tracker is an
+//     unported stub in MissileWeapon.h).
 //   * CharSprite for troll.sprite() is still a loud refusal in the port; the
 //     IconTitle keeps the text half.
 //   * The troll's name comes through the Messages class chain built from

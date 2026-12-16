@@ -28,6 +28,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndHero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoSubclass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoTalent.h"
@@ -46,6 +48,8 @@ using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::hero::HeroC
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::hero::HeroSubClass;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::hero::Talent;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::PixelScene;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::ui::RenderedTextBlock;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::windows::IconTitle;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::windows::WndHero;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::windows::WndInfoSubclass;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::windows::WndInfoTalent;
@@ -54,7 +58,6 @@ using spd::game::com::shatteredpixel::shatteredpixeldungeon::windows::WndRanking
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::windows::WndScoreBreakdown;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::windows::WndTabbed;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::windows::WndTextInput;
-using spd::game::com::shatteredpixel::shatteredpixeldungeon::windows::TextTitleBar;
 using spd::game::com::watabou::noosa::Game;
 using spd::game::com::watabou::noosa::Image;
 using spd::game::com::watabou::noosa::Scene;
@@ -208,11 +211,16 @@ int main() {
 		      "the talent window stays within WIDTH_MIN..WIDTH_MAX");
 		check(wnd->height() > 0, "the talent window has a height");
 
-		auto* title = static_cast<TextTitleBar*>(wnd->get(3).get());
-		check(title != nullptr && title->label() != nullptr,
+		auto* title = static_cast<IconTitle*>(wnd->get(3).get());
+		check(title != nullptr,
 		      "the talent title bar is the first content child");
-		if (title != nullptr && title->label() != nullptr) {
-			check(title->label()->text().find("+3") != std::string::npos,
+		if (title != nullptr && title->length > 0) {
+			// IconTitle's children: tfLabel, health bar, then the icon
+			// (icon() re-adds it at the end), so index 0 is the label.
+			auto* label = static_cast<RenderedTextBlock*>(
+			    title->get(0).get());
+			check(label != nullptr &&
+			          label->text().find("+3") != std::string::npos,
 			      "the title carries the point count");
 		}
 		wnd->hide();
