@@ -3,8 +3,10 @@
 // WHAT THIS PINS
 //  1. Bail-out: with no hero/level, create() requests the fallback scene and
 //     leaves GameScene::scene null; the fallback is installed next frame.
-//  2. Active scene: a concrete 10x10 Level plus Hero boot a GameScene with
-//     the ordered groups, placeholder tilemap, hero marker and HUD.
+//  2. Active scene: a concrete 10x10 Level plus Hero (observed first, as
+//     Java's switchLevel does) boot a GameScene with the ordered groups
+//     (terrain/heaps/mobs/effects/fog/ui), placeholder tilemap, hero marker
+//     and HUD.
 //  3. Modal helpers: show()/showingWindow() and the back key closing a
 //     Window.
 //  4. ready()/isReady(), flash() bookkeeping and updateMap() rebuilding the
@@ -24,6 +26,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/FogOfWar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/watabou/input/KeyEvent.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -182,6 +185,12 @@ int main() {
 	Dungeon::setHeroCharProvider(&heroAsChar);
 	Dungeon::depth = 1;
 
+	// Java's switchLevel always observes before the GameScene boots, so the
+	// fog layer's first update (GameScene::create calls updateFog()) sees a
+	// populated heroFOV. Without it every cell is unknown and the fog is an
+	// opaque black layer over the whole map.
+	Dungeon::observe();
+
 	Game game(&GameScene::createScene, 480, 320);
 	game.create();
 	game.setFrameDelta(1.0f / 60.0f);
@@ -221,8 +230,15 @@ int main() {
 	      "mobs is the third group");
 	check(active->get(3).get() == active->effects.get(),
 	      "effects is the fourth group");
-	check(active->get(4).get() == active->uiGroup.get(),
-	      "ui group is the fifth group");
+	// Java adds the fog layer after the world groups and before the HUD/UI
+	// (GameScene.java:340 vs the UI groups at :464+), so it is the fifth.
+	check(active->fogLayer() != nullptr, "the fog layer exists");
+	check(active->get(4).get() ==
+	          static_cast<spd::game::com::watabou::noosa::Gizmo*>(
+	              active->fogLayer().get()),
+	      "fog is the fifth group");
+	check(active->get(5).get() == active->uiGroup.get(),
+	      "ui group is the sixth group");
 
 	// ---------------------------------------------- 3: modal window helpers
 	auto wnd = spd::makeRef<Window>(80, 50);

@@ -178,6 +178,10 @@ public:
 	int flashCount() const;
 	int lastFlashColor() const;
 
+	// Port-only test accessor: the fog layer added in create() (Java's private
+	// `fog` field, GameScene.java:170).
+	spd::Ref<tiles::FogOfWar> fogLayer() const;
+
 	// Java: public void create() (:221-779) / update() (:851-946) /
 	// destroy() (:781-797) / onBackPressed() (:1032-1037).
 	void create() override;

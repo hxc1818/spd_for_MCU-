@@ -334,6 +334,10 @@ int GameScene::lastFlashColor() const {
 	return lastFlashColor_;
 }
 
+spd::Ref<tiles::FogOfWar> GameScene::fogLayer() const {
+	return fog_;
+}
+
 // Java (:221-779). The guard, the group ordering, the placeholder visuals and
 // the fade are ported; the Java body's actor thread, sprites, panes and
 // interlevel bookkeeping are not.
@@ -369,6 +373,11 @@ void GameScene::create() {
 	// Fog of war (Java :340: fog = new FogOfWar( width, height ); add( fog )).
 	fog_ = spd::makeRef<tiles::FogOfWar>(Dungeon::level->width(),
 	                                    Dungeon::level->height());
+	// The placeholder tilemap draws TILE_PX (8) per cell while FogOfWar is
+	// built at DungeonTilemap::SIZE (16) per cell; scale the fog to the
+	// placeholder world so the two layers line up.
+	fog_->scale.set(static_cast<float>(TILE_PX) /
+	                static_cast<float>(tiles::DungeonTilemap::SIZE));
 	add(fog_);
 
 	uiGroup = spd::makeRef<watabou::noosa::Group>();

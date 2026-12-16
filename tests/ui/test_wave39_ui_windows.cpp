@@ -115,7 +115,13 @@ public:
 // IconButton layout.
 class InfoOptions : public WndOptions {
 public:
-	InfoOptions() : WndOptions("T", "M", {"A", "B"}) {}
+	InfoOptions() : WndOptions("T", "M", {"A", "B"}) {
+		// C++ does not dispatch to hasInfo() from the base constructor, so
+		// the body is laid out again with the override active (the
+		// WndOptionsCondensed pattern documented in WndOptions.h).
+		clearBody();
+		layoutBody(bodyPos_, "M", {"A", "B"});
+	}
 
 	bool hasInfo(int index) override { return index == 0; }
 	void onInfo(int index) override { infoIndex = index; }

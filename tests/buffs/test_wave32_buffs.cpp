@@ -12,8 +12,11 @@
 //      enclosing/base class and Buff/FlavourBuff.
 //   3. Java buff type/icon where representable: ChampionEnemy CORRUPT,
 //      Combo COMBO(17), GravityChaosTracker VERTIGO, PrismaticGuard ARMOR,
-//      RevealedArea MIND_VISION; and the NONE results documented for the
-//      icons ui/BuffIndicator.h does not carry.
+//      RevealedArea MIND_VISION, SnipersMark MARK(27); and the NONE results
+//      documented for the icons ui/BuffIndicator.h does not carry
+//      (AscensionChallenge AMULET, Berserk BERSERK, HeroDisguise DISGUISE,
+//      MonkEnergy MONK_ENERGY -- still unported constants, so the NONE
+//      sentinel checks stay meaningful).
 //   4. AscensionChallenge: the modifier table by exact name (Rat 10, a Rat
 //      subclass 10, Elemental$NewbornFireElemental 1.67, Senior 1.5, an
 //      unboosted mob 1), the AscensionBuffBlocker bypass, hero-speed
@@ -48,8 +51,8 @@
 //      power, isEmpowered from "power_turns", the HP fade/text and bundle.
 //  14. RevealedArea: MIND_VISION, the Seer Shot fade, desc, detach and the
 //      "branch"/"depth"/"pos" round-trip.
-//  15. SnipersMark: DURATION 4, buffObject, the "object"/"bonus" bundle and
-//      the 0x444444 action tint.
+//  15. SnipersMark: DURATION 4, the MARK(27) icon, buffObject, the
+//      "object"/"bonus" bundle and the 0x444444 action tint.
 //  16. SuperNovaTracker: depth/branch captured at construction, the five save
 //      keys, and NovaBombImmune's ConjuredBomb immunity.
 //
@@ -1122,8 +1125,8 @@ void testSnipersMark() {
 	      "SnipersMark is POSITIVE");
 	checkNear(buffs::SnipersMark::DURATION, 4.0f,
 	          "SnipersMark lasts 4 turns");
-	checkInt(s->icon(), ui::BuffIndicator::NONE,
-	         "MARK is not a ported BuffIndicator constant");
+	checkInt(s->icon(), ui::BuffIndicator::MARK,
+	         "SnipersMark uses the MARK icon");
 	checkInt(s->indicatorColor(), 0x444444, "the action tint");
 	checkInt(s->buffObject(), 0, "the object starts at 0");
 
