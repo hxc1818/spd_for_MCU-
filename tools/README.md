@@ -1,15 +1,17 @@
 # tools/ — asset bake pipeline
 
-Python 3.11, standard library preferred. Output lands in `assets/`, which is
-**generated and not committed** (see `.gitignore`); the tools and `docs/ASSETS.md`
-are what we version.
+Python 3.11, standard library preferred. Binary payloads land in `assets/`
+(`assets/generated/`, `assets/audio/`), which is **generated and not committed**
+(see `.gitignore`); the index files (`assets/manifest.json`,
+`src/compat/asset_manifest.h`), the baked message tables, the tools and
+`docs/ASSETS.md` are what we version.
 
 | Script | Purpose |
 | --- | --- |
-| `bake_textures.py` | PNGs → RGB565 atlas + index keyed by the Java asset path |
-| `bake_font.py` | 3×5 Latin bitmap font + 12px CJK subset from the message files |
-| `bake_text.py` | `.properties` (en, zh) → blob + sorted key→offset index |
+| `stage_assets.py` | Stages the Java art/sound tree (JPEG splashes re-encoded as PNG) and writes the committed `assets/manifest.json` + `src/compat/asset_manifest.h` index; `--check` verifies freshness |
+| `convert_audio.py` | OGG music + MP3 SFX → mono 16-bit 22050 Hz WAV (ffmpeg) in the gitignored `assets/audio/`, plus the id→file `manifest.json`; `--check`, `--list`, `--force` |
 | `bake_messages.py` | Messages' nine `.properties` bundles -> committed C++ tables; `--check` verifies freshness |
+| `bake_common.py` | Shared bake helpers (repo/Java paths, PNG decode via Pillow or a pure-Python fallback) - imported by the bake tools, not run directly |
 | `gen_class_registry.py` | Java tree → the committed Bundlable class table; `--check` verifies it is fresh. See "The class registry pipeline" below. |
 | `gen_items.py` | Java item sources → the committed mechanical C++ for an item family (fields, stat formulas, identity seams, registration); `--check` verifies freshness. See "The item converter" below. |
 | `gen_rooms.py` | Java room sources → the committed mechanical C++ for a room family (size clamps, size-category weights, flags, Painter-only paint bodies, registration) plus a committed skip report; `--check` verifies all three. See "The room converter" below. |
@@ -23,11 +25,17 @@ Build checks (not bake steps — these run in CI, see below):
 | `check_flags.py` | **Semantic** determinism check: tokenises the real compile commands and rejects any that receive a non-deterministic float flag. Tokenised with `shlex`, not regex, so `-DMSG="never use -Ofast"` is not a false positive. |
 | `check_includes.py` | Enforces "include relative to `src/`, never `../`" across `src/` and `tests/`. |
 | `check_shadowing.py` | Rejects a parameter whose name equals its method name and is called unqualified — the Java→C++ bug where `GameMath.speed(...)` becomes `speed(speed, ...)`. |
+| `check_alias_collision.py` | Rejects a member function whose name collides with a type alias in its class (e.g. an `iterator` alias plus a Java-style `iterator()` method). |
+| `check_no_rtti.py` | Forbids `typeid`, `dynamic_cast`, `throw` and `try`/`catch` in a build that compiles with `-fno-rtti -fno-exceptions`. |
+| `check_unconstrained_ctor.py` | Rejects an unconstrained forwarding/range constructor in a container shim (gcc accepts it, clang rejects it). |
+| `check_hash_comments.py` | Catches Python-style `#` comments in C/C++ sources, where the compiler reads them as preprocessor directives. |
 | `check_workflows.py` | The workflows' own contract: no `pull_request` trigger, `permissions: contents: write`, `persist-credentials: false`, shared publish script, every job has `runs-on`+`steps`, publish steps all `continue-on-error` except the push, liveness record present. |
+| `check_run_deadcode.py` | Catches shell dead code in CI workflow `run:` blocks (commands after an unconditional `exit 0`). |
 | `check_scale.py` | Reports TU counts against the 1324-file reference tree and warns past the glob threshold. |
 | `make_ci_report.py` | Builds `report.md` + `status.json`; never raises, tolerates zero artifacts. |
 | `publish_ci_artifacts.sh` | Merges into the orphan branch and force-pushes it. |
 | `gen_source_list.py` | Writes `cmake/spd_sources.cmake` for `-DSPD_EXPLICIT_SOURCES=ON`. |
+| `verify_all.py` | Runs the checker and generator-test suite and prints one pass/fail table (the aggregate gate). |
 
 ### Every checker must be proven to bite
 
@@ -45,6 +53,8 @@ add a checker or discover a bug class.
 | `test_check_cmake.py` | `#` inside a quoted string is not a comment |
 | `test_check_workflows.py` | 7 workflow mutations, incl. a deleted job key |
 | `test_check_includes.py` | 7 include fixtures, incl. both real CI failures |
+| `test_check_alias_collision.py` | alias/member-name collision fixtures |
+| `test_check_unconstrained_ctor.py` | unconstrained container-constructor fixtures |
 | `test_check_flags.py` | 8 flag fixtures, incl. the prose false positive |
 | `test_make_ci_report.py` | report shape, SHA provenance, staleness liveness, adaptive error budget, root-cause grouping |
 | `test_bake_messages.py` | `.properties` parser fixtures (escapes, continuations, duplicate last-wins) and I18NBundle merge order |
@@ -68,23 +78,23 @@ The configure-time `FATAL_ERROR` in `cmake/spd_options.cmake` remains the first
 line of defence, so a developer finds out locally rather than in CI.
 
 Each step is standalone and idempotent: running it twice produces byte-identical
-output. `bake_all.py` runs the lot in order.
+output.
 
 ## Running
 
 ```bash
-python tools/bake_textures.py --src ../shattered-pixel-dungeon/core/src/main/assets --out assets
-python tools/bake_font.py     --src ../shattered-pixel-dungeon/core/src/main/assets --out assets
-python tools/bake_text.py     --src ../shattered-pixel-dungeon/core/src/main/assets --out assets
+python tools/stage_assets.py    # stage art/sound + write the manifest/index
+python tools/convert_audio.py   # OGG/MP3 -> WAV in the gitignored assets/audio
+python tools/bake_messages.py   # bake the .properties bundles into C++ tables
 ```
 
 ## Ground rules
 
 * **The Java tree is read only.** Never write, move or delete anything under
   `../shattered-pixel-dungeon`.
-* **Report bytes.** Every script prints input and output size and a ratio. A bake
-  step that does not say what it saved is a bake step nobody will trust on a
-  device with 8 MB of flash.
+* **Report bytes.** A bake step prints its input and output size. A step that
+  does not say what it saved is a bake step nobody will trust on a device with
+  8 MB of flash.
 * **Lossless where it matters.** Opaque pixel values must survive the bake
   unchanged; only alpha may be reduced (and the strategy has to be justified with
   measured byte counts in `docs/ASSETS.md`).
