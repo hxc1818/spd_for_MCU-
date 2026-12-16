@@ -54,6 +54,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/rogue/DeathMark.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/Endure.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BeamingRay.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/ShieldOfLight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
@@ -72,6 +73,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Earthroot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -1059,46 +1061,72 @@ int32_t Char::damageRoll() {
 
 // Java: public int defenseProc(Char enemy, int damage) (:723-755).
 //
-// PORTED: nothing to do in the representable world -- every clause needs an
-// unported buff or gear, and each is guarded by its exact Java condition, so
-// a world without them returns `damage` unchanged, exactly like Java.
-//   * Earthroot.Armor's absorb and ShieldOfLight's tracker are queried by
-//     class name; attached -> loud refusal.
-//   * the hero's SHIELD_OF_LIGHT talent clause is gated by hasTalent, which
-//     is exactly false in this build (Talent state cannot exist), so its
-//     TargetHealthIndicator read is never reached.
-//   * the armor-glyph proc for non-heroes runs only when Dungeon.hero shares
-//     the alignment AND has AuraOfProtection AND an armor. AuraBuff is
-//     unported: if it is attached, refuse.
+// PORTED: Earthroot.Armor's absorb, the ShieldOfLight tracker's damage cut,
+// and the hero's armor glyph proc through AuraOfProtection.
+// SEAM: the hero's own SHIELD_OF_LIGHT talent clause reads
+// TargetHealthIndicator.instance.target(), which is UI and unported; when
+// every other part of that condition holds it stays a documented refusal.
 int32_t Char::defenseProc(Char* enemy, int32_t damage) {
 	if (enemy == nullptr) {
 		spd::throwJavaException("NullPointerException",
 			"Char::defenseProc(): enemy is null");
 	}
 
-	if (this->buff(kEarthrootArmor) != nullptr) {
-		unportedCombat("Char::defenseProc()",
-		               "Earthroot.Armor::absorb (Char.java:725-728)");
+	if (const spd::Ref<buffs::Buff> armor = this->buff(kEarthrootArmor)) {
+		damage = static_cast<plants::Earthroot::Armor*>(armor.get())
+		             ->absorb(damage);
 	}
 
-	if (this->buff(kShieldOfLightTracker) != nullptr) {
+	if (const spd::Ref<buffs::Buff> shield =
+	        this->buff(kShieldOfLightTracker)) {
+		if (static_cast<hero::spells::ShieldOfLight::ShieldOfLightTracker*>(
+		        shield.get())
+		        ->object == enemy->id()) {
+			if (Dungeon::hero == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Char::defenseProc(): Dungeon.hero is null (Java NPE'd "
+					"at Hero.pointsInTalent, Char.java:732)");
+			}
+			const int32_t min =
+				1 + Dungeon::hero->pointsInTalent(
+				        hero::Talent::SHIELD_OF_LIGHT);
+			damage -= spd::game::com::watabou::utils::Random::
+				NormalIntRange(min, 2 * min);
+			damage = spd::Math::max(damage, 0);
+		}
+	} else if (Dungeon::hero != nullptr &&
+	           this == Dungeon::hero.get() &&
+	           Dungeon::hero->heroClass != hero::HeroClass::CLERIC &&
+	           Dungeon::hero->hasTalent(hero::Talent::SHIELD_OF_LIGHT)) {
+		// Java also requires TargetHealthIndicator.instance.target() == enemy
+		// (:738); the target indicator is UI and not ported, so the clause
+		// cannot be decided headlessly.
 		unportedCombat("Char::defenseProc()",
-		               "ShieldOfLight$ShieldOfLightTracker and the hero's "
-		               "talents (Char.java:730-743)");
+		               "TargetHealthIndicator::instance (Char.java:738)");
 	}
-
-	// Java's second ShieldOfLight clause (the hero's own talent) is
-	// unreachable: hasTalent(SHIELD_OF_LIGHT) is false in this build.
 
 	// hero and pris images skip this as they already benefit from the hero's
 	// armor glyph proc
-	if (asHero() == nullptr) {
-		Char* const hero = Dungeon::heroChar();
+	if (asHero() == nullptr &&
+	    std::strcmp(
+	        javaClassName(),
+	        "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs."
+	        "PrismaticImage") != 0) {
+		hero::Hero* const hero = Dungeon::hero.get();
 		if (hero != nullptr && hero->alignment == alignment &&
+		    hero->belongings.armor() != nullptr &&
 		    hero->buff(kAuraBuff) != nullptr) {
-			unportedCombat("Char::defenseProc()",
-			               "the hero's armor glyph proc via AuraOfProtection "
-			               "(Char.java:746-752)");
+			if (!Dungeon::level) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Char::defenseProc(): Dungeon.level is null (Java NPE'd "
+					"at Level.distance, Char.java:749)");
+			}
+			if (Dungeon::level->distance(pos, hero->pos) <= 2 ||
+			    this->buff(kLifeLinkSpellBuff) != nullptr) {
+				damage = hero->belongings.armor()->proc(enemy, this, damage);
+			}
 		}
 	}
 
@@ -1123,11 +1151,12 @@ spd::String Char::defenseVerb() {
 // Java: public int glyphLevel(Class<? extends Armor.Glyph> cls) (:759-768).
 // The class is the dotted Java name (-fno-rtti). With no hero (or no
 // AuraOfProtection) Java returns -1. With both, the hero's own override
-// answers; that path needs Hero::glyphLevel and can refuse on armor.
+// answers; Hero::glyphLevel is ported and reads the hero's armor.
 int32_t Char::glyphLevel(const char* glyphClassName) {
-	Char* const hero = Dungeon::heroChar();
-	if (hero != nullptr && Dungeon::level && hero != this &&
-	    hero->alignment == alignment && hero->buff(kAuraBuff) != nullptr &&
+	hero::Hero* const hero = Dungeon::hero.get();
+	if (hero != nullptr && Dungeon::level &&
+	    static_cast<Char*>(hero) != this && hero->alignment == alignment &&
+	    hero->buff(kAuraBuff) != nullptr &&
 	    (Dungeon::level->distance(pos, hero->pos) <= 2 ||
 	     this->buff(kLifeLinkSpellBuff) != nullptr)) {
 		return hero->glyphLevel(glyphClassName);
