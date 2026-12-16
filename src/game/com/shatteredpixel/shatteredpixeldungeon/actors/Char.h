@@ -17,36 +17,22 @@
 //   * resist()/isImmune() (:1352-1394) over the ported subset of sources,
 //   * storeInBundle/restoreFromBundle (:339-366) with Java's exact keys.
 //
-// NOT PORTED (each entry: why it is omitted, and what to do when its batch
-// lands). All of them are gameplay that needs Dungeon/Level/gear/sprites,
-// none has a ported call site, and the class stays useful without them --
-// omitting beats stubbing, because a stub would invite callers the port
-// cannot serve yet:
-//   * throwItems() (:211-226) -- Dungeon.level.heaps/pathable, Heap, items.
-//     act() below is ported except for this: an IMMOVABLE char refuses loudly.
-//   * name() (:228-230) -- Messages.get(this, "name"); nothing ported reads
-//     a char's display name yet (Buff::name is the ported Messages user).
-//     Trivial to add with the first caller.
-//   * canInteract/interact/interactHero (:232-...) -- Dungeon.level.adjacent.
-//   * the combat family's sprite/audio/sound tails and every branch that reads
-//     unported gear, glyphs or talents. What IS ported (this batch): attack()
-//     including hit(), attackProc(), defenseProc(), damage() with the shield
-//     and DOT bookkeeping, incomingDOT(), shielding(), defenseVerb() and
-//     glyphLevel(). Each unported branch inside them is a loud refusal that
-//     names the missing class; the guarded branches with no representable
-//     trigger (no gear, no talents, no trinkets) take Java's no-effect value
-//     and are documented inline.
-//   * onMotionComplete/onOperateComplete's sprite work: the base bodies are
-//     ported (motion does nothing, operate calls next()); onAttackComplete is
-//     ported too (next()) and Mob overrides it.
-//   * speed()'s buff/glyph factors and stealth()'s Obfuscation factor: the
-//     base values are ported; each omitted factor is documented in Char.cpp
-//     (all are 1/0 in a world with no gear, which is the only world this
-//     build can represent).
-//   * properties()' resistance/immunity tables (:1413-1463) -- the enum
-//     constants are ported (hasProp needs them), the per-Property class
-//     tables are not: resist()/isImmune() below document their omitted
-//     contribution instead of half-porting it.
+// REMAINING SEAMS (everything else is ported; each seam is a loud refusal or
+// a documented no-op, never a silent half-apply):
+//   * the sprite/audio/UI layer: CharSprite work in add()'s announce block,
+//     move()/moveSprite(), attack()'s hit/miss visuals and sounds, and the
+//     floating-damage icon block. A non-null sprite refuses loudly.
+//   * interact()'s sprite moves, Dungeon.observe() (a loud stub unless a
+//     test hook is installed) and GameScene.updateFog() (rendering only).
+//   * Sickle$HarvestBleedTracker and Kinetic's nested trackers (defined out
+//     of line in their .cpp files, so Char.cpp cannot name their members),
+//     plus the Dungeon.fail/GLog death tails and TargetHealthIndicator.
+// Wired in this wave: throwItems(), name(), canInteract(), interact(),
+// speed()'s glyph factors, stealth(), the Property resistance/immunity
+// tables + RingOfElements, every attack()/hit()/defenseProc() gameplay
+// factor, and damage()'s LifeLink split, ChampionEnemy factors,
+// Charm/Dread recover, Frost/MagicalSleep detach, AntiMagic, BrokenSeal,
+// Vorpal bleed, Grim and the DeathMark hook.
 //
 // REPRESENTATION DECISIONS (each pinned where it happens):
 //   * `sprite` stays a field with its Java name but an opaque pointer type;
@@ -218,6 +204,24 @@ public:
 	bool act() override;
 
 	// -----------------------------------------------------------------
+	// Name and interaction (:228-310). All three are virtual because Java's
+	// methods are and subclasses override them (Mimic overrides name() and
+	// interact(), NPC overrides interact()).
+	// -----------------------------------------------------------------
+	// Java: public String name() (:228-230) -- Messages.get(this, "name").
+	// The port's message chain is Char's own (Object -> Actor -> Char); a
+	// subclass with a different chain overrides name() like Mimic does.
+	virtual spd::String name();
+
+	// Java: public boolean canInteract(Char c) (:232-243).
+	virtual bool canInteract(Char* c);
+
+	// Java: public boolean interact(Char c) (:246-310). The position swap is
+	// ported; sprite moves, Dungeon.observe() and GameScene.updateFog() are
+	// the documented seams (see Char.cpp).
+	virtual bool interact(Char* c);
+
+	// -----------------------------------------------------------------
 	// Buff queries (:1183-1218). Java passes Class objects; with -fno-rtti
 	// the "class" IS the dotted Java name, so:
 	//   * buff(name)      -- exact class match (Java b.getClass() == c);
@@ -266,9 +270,9 @@ public:
 	// takes the effect INSTANCE (its javaClassName()/isInstanceOf() answer
 	// the class questions), because that is what every ported call site
 	// holds: Buff::attachTo passes the fresh buff, Buff's statics pass the
-	// fresh instance. Sources consulted: the char's own set and every
-	// attached buff's set. NOT consulted (documented in Char.cpp): the
-	// Property tables and the gear clauses (RingOfElements/Brimstone).
+	// fresh instance. Sources consulted: the char's own set, the Property
+	// tables, every attached buff's set, and RingOfElements (Brimstone is a
+	// glyphLevel clause in isImmune).
 	//
 	// The DamageSource overloads are the same queries for damage()'s src
 	// token: when the token carries a Buff instance the full isInstanceOf
@@ -333,12 +337,11 @@ public:
 	// Java: public boolean canSurpriseAttack() (:786-788) -- true by default.
 	virtual bool canSurpriseAttack();
 
-	// Java: public float speed() (:770-783) -- baseSpeed with the buff and
-	// glyph factors; the omitted ones are documented in Char.cpp.
+	// Java: public float speed() (:770-783) -- baseSpeed with every buff and
+	// glyph factor wired.
 	virtual float speed();
 
-	// Java: public float stealth() (:1283-1289) -- Obfuscation's glyph boost,
-	// 0 with no glyph (the only representable state).
+	// Java: public float stealth() (:1283-1289) -- Obfuscation's glyph boost.
 	virtual float stealth();
 
 	// Java: public boolean isInvulnerable(Class effect) (:1398-1400). The
@@ -399,6 +402,15 @@ public:
 		STATIC,
 	};
 
+	// Java (:1455-1461): Property.resistances()/immunities() -- the
+	// per-constant class tables, as lists of dotted Java class names (the
+	// port's -fno-rtti class identity). C++ enums cannot have member
+	// functions, so Java's enum methods become these free functions, the
+	// same shape heroSubClassTitle() uses. Each returns a fresh list,
+	// exactly like Java's new HashSet<>(...).
+	static spd::ArrayList<spd::String> propertyResistances(Property p);
+	static spd::ArrayList<spd::String> propertyImmunities(Property p);
+
 	// Java: public HashSet<Property> properties() (:1404-1411) -- a copy,
 	// with LARGE added for a ChampionEnemy.Giant buff. const: no Java
 	// subclass mutates the receiver, and Level's hasProp seam takes a
@@ -428,8 +440,9 @@ protected:
 	// named properties().
 	spd::HashSet<Property> properties_;
 
-	// Java: protected void throwItems() (:211-226). Loud refusal: Heap,
-	// items and Tengu's bomb items are unported.
+	// Java: protected void throwItems() (:211-226). Ported against the live
+	// Heap/Level::heaps; Level::drop and the heap sprite tail are the seams
+	// (see Char.cpp).
 	virtual void throwItems();
 
 	// Java: protected final HashSet<Class> resistances (:1352) and
@@ -451,11 +464,11 @@ protected:
 	// expression binds these shadows and behaves exactly like Java, but an
 	// Actor-typed one (Actor::clearTime, Actor::delayChar) binds the base
 	// and SKIPS these gates, where Java's virtual dispatch would honour
-	// them. The divergence is currently unobservable -- the gate bodies
-	// are loud refusals for unported buff classes that cannot be attached
-	// at all -- but the day timeFreeze/TimeBubble/Slow/Speed get ported,
-	// Actor.h's time-math members need `virtual` added and these comments
-	// retired. This note is the pointer.
+	// them. The divergence is LIVE now that timeFreeze/TimeBubble/Slow/
+	// Chill/Speed are ported and their processTime/speedFactor bodies run:
+	// Actor.h's time-math members need `virtual` added, then this note is
+	// retired. (No current caller goes through Actor* -- the scheduler's
+	// time math is reached as Char* from Char::act subclasses.)
 	// -----------------------------------------------------------------
 	void spendConstant(float time);
 	void spend(float time);

@@ -13,18 +13,35 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ArtifactRecharge.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/EnhancedRings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Haste.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PhysicalEmpower.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Recharging.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Roots.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ScrollEmpower.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/WandEmpower.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/DivineSense.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/RecallInscription.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CloakOfShadows.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/SpiritBow.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/generated_melee_weapons.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/utils/GameMath.h"
@@ -85,6 +102,28 @@ Hero& asHero(Char& c) {
 	return static_cast<Hero&>(c);
 }
 
+// Java: Reflection.newInstance(Class<? extends Item>): the registry entry is
+// the class, the result is an Item. Java returned null for an unknown class
+// and the caller NPE'd; the port refuses with the class's name (the same
+// helper shape RecallInscription.cpp uses).
+spd::Ref<items::Item> newItemOf(const spd::Class* cls, const char* where) {
+	if (cls == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"%s: item class is null (Java NPE'd in Reflection.newInstance)",
+			where);
+	}
+	spd::Bundlable* const raw = spd::newInstance(cls->name);
+	if (raw == nullptr) {
+		spd::throwJavaException(
+			"ClassNotFoundException",
+			"%s: no C++ class is registered under the Java name \"%s\"",
+			where, cls->name);
+	}
+	// Java's generic (Item) cast: the registry entry names an Item subclass.
+	return spd::Ref<items::Item>(static_cast<items::Item*>(raw));
+}
+
 int32_t talentIndex(Talent t) {
 	const int32_t i = static_cast<int32_t>(t);
 	if (i < 0 || i >= TALENT_COUNT) {
@@ -125,6 +164,22 @@ constexpr const char* kRevealedAreaName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RevealedArea";
 constexpr const char* kLostInventoryName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory";
+
+// Item families and trackers the RECALL_INSCRIPTION hooks compare against.
+constexpr const char* kScrollName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll";
+constexpr const char* kScrollOfUpgradeName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade";
+constexpr const char* kRunestoneName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone";
+constexpr const char* kStoneOfIntuitionName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfIntuition";
+constexpr const char* kRecallUsedItemTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"RecallInscription$UsedItemTracker";
+constexpr const char* kIntuitionUseTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.stones."
+	"StoneOfIntuition$IntuitionUseTracker";
 
 // Ported buffs the hooks attach by name (Buff statics take the class name).
 constexpr const char* kHasteName =
@@ -615,11 +670,9 @@ const messages::MessageClass* EmpoweredStrikeTracker::messageClass() const {
 	return &kChain;
 }
 
-// Java: ProtectiveShadowsTracker (:217-253).
-//
-// The Barrier half of act() is unported (Barrier does not exist yet); the
-// else half -- detach when the talent is gone or the hero is visible -- is
-// real, and the barrier_inc save field round-trips.
+// Java: ProtectiveShadowsTracker (:217-253): the Barrier grant while the
+// talent is held and the hero is invisible, else detach. barrier_inc
+// round-trips.
 bool ProtectiveShadowsTracker::act() {
 	if (target == nullptr) {
 		spd::throwJavaException("NullPointerException",
@@ -628,9 +681,23 @@ bool ProtectiveShadowsTracker::act() {
 	}
 	Hero& hero = asHero(*target);
 	if (hero.hasTalent(Talent::PROTECTIVE_SHADOWS) && target->invisible > 0) {
-		// Java (:223-233): Buff.affect(target, Barrier.class) and its
-		// shielding/incShield bookkeeping.
-		unportedMethod("Talent$ProtectiveShadowsTracker::act", "Barrier");
+		// barrier every 2/1 turns, to a max of 3/5
+		const spd::Ref<buffs::Barrier> barrier =
+			buffs::Buff::affect<buffs::Barrier>(
+				refOf(*target),
+				"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+				"Barrier");
+		const int32_t points =
+			hero.pointsInTalent(Talent::PROTECTIVE_SHADOWS);
+		if (barrier->shielding() < 1 + 2 * points) {
+			barrierInc += 0.5f * static_cast<float>(points);
+		}
+		if (barrierInc >= 1.0f) {
+			barrierInc = 0.0f;
+			barrier->incShield(1);
+		} else {
+			barrier->incShield(0);  // resets barrier decay
+		}
 	} else {
 		detach();
 	}
@@ -1940,59 +2007,64 @@ void restoreTalentsFromBundle(spd::Bundle& bundle, Hero& hero) {
 void onTalentUpgraded(Hero& hero, Talent talent) {
 	// for metamorphosis
 	if (talent == Talent::IRON_WILL && hero.heroClass != HeroClass::WARRIOR) {
-		unportedMethod("Talent::onTalentUpgraded(IRON_WILL)",
-		               "BrokenSeal$WarriorShield");
+		buffs::Buff::affect<items::BrokenSeal::WarriorShield>(
+			refOf(hero),
+			"com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal$"
+			"WarriorShield");
 	}
 
 	if (talent == Talent::VETERANS_INTUITION &&
 	    hero.pointsInTalent(Talent::VETERANS_INTUITION) == 2) {
-		if (hero.belongings.armor() != nullptr) {
-			// Java: !ShardOfOblivion.passiveIDDisabled() -> armor.identify().
-			unportedMethod("Talent::onTalentUpgraded(VETERANS_INTUITION)",
-			               "ShardOfOblivion");
+		if (hero.belongings.armor() != nullptr &&
+		    !items::trinkets::ShardOfOblivion::passiveIDDisabled()) {
+			hero.belongings.armor()->identify(true);
 		}
 	}
 	if (talent == Talent::THIEFS_INTUITION &&
 	    hero.pointsInTalent(Talent::THIEFS_INTUITION) == 2) {
-		if (hero.belongings.ring() != nullptr) {
-			unportedMethod("Talent::onTalentUpgraded(THIEFS_INTUITION)",
-			               "Ring");
+		if (hero.belongings.ring_ != nullptr &&
+		    hero.belongings.ring_->isInstanceOf(kRingName) &&
+		    !items::trinkets::ShardOfOblivion::passiveIDDisabled()) {
+			static_cast<items::rings::Ring*>(hero.belongings.ring_.get())
+				->identify(true);
 		}
-		if (hero.belongings.misc() != nullptr) {
-			unportedMethod("Talent::onTalentUpgraded(THIEFS_INTUITION)",
-			               "Ring");
+		if (hero.belongings.misc_ != nullptr &&
+		    hero.belongings.misc_->isInstanceOf(kRingName) &&
+		    !items::trinkets::ShardOfOblivion::passiveIDDisabled()) {
+			static_cast<items::rings::Ring*>(hero.belongings.misc_.get())
+				->identify(true);
 		}
 		Hero& dungeonHero = requireHero();
 		for (Belongings::ItemIterator it = dungeonHero.belongings.iterator();
 		     it.hasNext();) {
 			const spd::Ref<items::Item> item = it.next();
 			if (item->isInstanceOf(kRingName)) {
-				unportedMethod(
-					"Talent::onTalentUpgraded(THIEFS_INTUITION)",
-					"Ring::setKnown");
+				static_cast<items::rings::Ring*>(item.get())->setKnown();
 			}
 		}
 	}
 	if (talent == Talent::THIEFS_INTUITION &&
 	    hero.pointsInTalent(Talent::THIEFS_INTUITION) == 1) {
-		if (hero.belongings.ring() != nullptr) {
-			unportedMethod("Talent::onTalentUpgraded(THIEFS_INTUITION)",
-			               "Ring::setKnown");
+		if (hero.belongings.ring() != nullptr &&
+		    hero.belongings.ring()->isInstanceOf(kRingName)) {
+			static_cast<items::rings::Ring*>(hero.belongings.ring_.get())
+				->setKnown();
 		}
-		if (hero.belongings.misc() != nullptr) {
-			unportedMethod("Talent::onTalentUpgraded(THIEFS_INTUITION)",
-			               "Ring::setKnown");
+		if (hero.belongings.misc() != nullptr &&
+		    hero.belongings.misc()->isInstanceOf(kRingName)) {
+			static_cast<items::rings::Ring*>(hero.belongings.misc_.get())
+				->setKnown();
 		}
 	}
 	if (talent == Talent::ADVENTURERS_INTUITION &&
 	    hero.pointsInTalent(Talent::ADVENTURERS_INTUITION) == 2) {
-		if (hero.belongings.weapon() != nullptr) {
-			unportedMethod("Talent::onTalentUpgraded(ADVENTURERS_INTUITION)",
-			               "ShardOfOblivion");
+		if (hero.belongings.weapon() != nullptr &&
+		    !items::trinkets::ShardOfOblivion::passiveIDDisabled()) {
+			hero.belongings.weapon()->identify(true);
 		}
-		if (hero.belongings.secondWep() != nullptr) {
-			unportedMethod("Talent::onTalentUpgraded(ADVENTURERS_INTUITION)",
-			               "ShardOfOblivion");
+		if (hero.belongings.secondWep() != nullptr &&
+		    !items::trinkets::ShardOfOblivion::passiveIDDisabled()) {
+			hero.belongings.secondWep()->identify(true);
 		}
 	}
 
@@ -2006,16 +2078,16 @@ void onTalentUpgraded(Hero& hero, Talent talent) {
 	if (talent == Talent::LIGHT_CLOAK && hero.heroClass == HeroClass::ROGUE) {
 		// Java walks belongings.backpack; the port's Backpack has no public
 		// iterator, so the full ItemIterator is used. An artifact can only
-		// be in the unported artifact slot (always empty here), so the two
-		// walks see the same CloakOfShadows.
+		// be in the artifact slot, which is part of the iterator too.
 		Hero& dungeonHero = requireHero();
 		for (Belongings::ItemIterator it = dungeonHero.belongings.iterator();
 		     it.hasNext();) {
 			const spd::Ref<items::Item> item = it.next();
-			if (item->isInstanceOf(kCloakOfShadowsName)) {
-				unportedMethod(
-					"Talent::onTalentUpgraded(LIGHT_CLOAK)",
-					"CloakOfShadows::activate");
+			if (item->isInstanceOf(kCloakOfShadowsName) &&
+			    (!dungeonHero.belongings.lostInventory() ||
+			     item->keptThroughLostInventory())) {
+				static_cast<items::artifacts::CloakOfShadows*>(item.get())
+					->activate(&dungeonHero);
 			}
 		}
 	}
@@ -2040,14 +2112,19 @@ void onTalentUpgraded(Hero& hero, Talent talent) {
 			spd::makeRef<items::armor::ClothArmor>();
 		toGive->identify();
 		if (!toGive->collect()) {
+			// Java: Dungeon.level.drop(toGive, hero.pos).sprite.drop().
+			// Level::drop is still a loud stub in Level.cpp (the level batch
+			// owns it) and the ItemSprite animation is unported.
 			unportedMethod("Talent::onTalentUpgraded(UNENCUMBERED_SPIRIT)",
-			               "Heap and ItemSprite");
+			               "Level::drop (a loud stub in Level.cpp) and "
+			               "ItemSprite (the heap drop animation)");
 		}
 		toGive = spd::makeRef<items::weapon::melee::Gloves>();
 		toGive->identify();
 		if (!toGive->collect()) {
 			unportedMethod("Talent::onTalentUpgraded(UNENCUMBERED_SPIRIT)",
-			               "Heap and ItemSprite");
+			               "Level::drop (a loud stub in Level.cpp) and "
+			               "ItemSprite (the heap drop animation)");
 		}
 	}
 
@@ -2057,10 +2134,11 @@ void onTalentUpgraded(Hero& hero, Talent talent) {
 		for (Belongings::ItemIterator it = dungeonHero.belongings.iterator();
 		     it.hasNext();) {
 			const spd::Ref<items::Item> item = it.next();
-			if (item->isInstanceOf(kHolyTomeName)) {
-				unportedMethod(
-					"Talent::onTalentUpgraded(LIGHT_READING)",
-					"HolyTome::activate");
+			if (item->isInstanceOf(kHolyTomeName) &&
+			    (!dungeonHero.belongings.lostInventory() ||
+			     item->keptThroughLostInventory())) {
+				static_cast<items::artifacts::HolyTome*>(item.get())
+					->activate(&dungeonHero);
 			}
 		}
 	}
@@ -2099,8 +2177,7 @@ void onFoodEaten(Hero& hero, float foodVal, items::Item& foodSource) {
 		// 2/3 bonus wand damage for next 3 zaps
 		buffs::Buff::affect<buffs::WandEmpower>(refOf(hero), kWandEmpowerName)
 			->set(1 + hero.pointsInTalent(Talent::EMPOWERING_MEAL), 3);
-		unportedMethod("Talent::onFoodEaten(EMPOWERING_MEAL)",
-		               "ScrollOfRecharging::charge");
+		items::scrolls::ScrollOfRecharging::charge(hero);
 	}
 	int32_t wandChargeTurns = 0;
 	if (hero.hasTalent(Talent::ENERGIZING_MEAL)) {
@@ -2127,9 +2204,11 @@ void onFoodEaten(Hero& hero, float foodVal, items::Item& foodSource) {
 	}
 	if (hero.hasTalent(Talent::FOCUSED_MEAL)) {
 		if (hero.heroClass == HeroClass::DUELIST) {
-			// 0.67/1 charge for the duelist
+			// 0.67/1 charge for the duelist. ScrollOfRecharging is ported and
+			// already runs in the EMPOWERING_MEAL branch above; only the
+			// MeleeWeapon.Charger buff is missing.
 			unportedMethod("Talent::onFoodEaten(FOCUSED_MEAL)",
-			               "MeleeWeapon$Charger and ScrollOfRecharging");
+			               "MeleeWeapon$Charger");
 		} else {
 			// lvl/3 / lvl/2 bonus dmg on next hit for other classes
 			buffs::Buff::affect<buffs::PhysicalEmpower>(refOf(hero),
@@ -2147,15 +2226,31 @@ void onFoodEaten(Hero& hero, float foodVal, items::Item& foodSource) {
 				refOf(hero), kSatiatedSpellsTracker);
 		} else {
 			// 3/5 shielding, delayed up to 10 turns
-			unportedMethod("Talent::onFoodEaten(SATIATED_SPELLS)", "Barrier");
+			const int32_t amount =
+				1 + 2 * hero.pointsInTalent(Talent::SATIATED_SPELLS);
+			const spd::Ref<buffs::Barrier> barrier =
+				buffs::Buff::affect<buffs::Barrier>(
+					refOf(hero),
+					"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+					"Barrier");
+			if (barrier->shielding() <= amount) {
+				barrier->setShield(amount);
+				barrier->delay(Math::max(10.0f - barrier->cooldown(), 0.0f));
+			}
 		}
 	}
 	if (hero.hasTalent(Talent::ENLIGHTENING_MEAL)) {
 		if (hero.heroClass == HeroClass::CLERIC) {
-			if (hero.belongings.getItem(kHolyTomeName) != nullptr) {
+			const spd::Ref<items::Item> tome =
+				hero.belongings.getItem(kHolyTomeName);
+			if (tome != nullptr) {
 				// 2/3 of a charge at +1, 1 full charge at +2
-				unportedMethod("Talent::onFoodEaten(ENLIGHTENING_MEAL)",
-				               "HolyTome and ScrollOfRecharging");
+				static_cast<items::artifacts::HolyTome*>(tome.get())
+					->directCharge(
+						(1 + hero.pointsInTalent(
+						         Talent::ENLIGHTENING_MEAL)) /
+						3.0f);
+				items::scrolls::ScrollOfRecharging::charge(hero);
 			}
 		} else {
 			// 2/3 turns of recharging, both kinds
@@ -2170,12 +2265,23 @@ void onFoodEaten(Hero& hero, float foodVal, items::Item& foodSource) {
 	if (wandChargeTurns > 0) {
 		buffs::Buff::prolong<buffs::Recharging>(
 			refOf(hero), kRechargingName, static_cast<float>(wandChargeTurns));
-		unportedMethod("Talent::onFoodEaten(wand charge)",
-		               "ScrollOfRecharging::charge and SpellSprite");
+		items::scrolls::ScrollOfRecharging::charge(hero);
+		// Java: SpellSprite.show(hero, SpellSprite.CHARGE) -- UI only.
 	}
 	if (artifactChargeTurns > 0) {
-		unportedMethod("Talent::onFoodEaten(artifact charge)",
-		               "ArtifactRecharge");
+		const spd::Ref<buffs::ArtifactRecharge> buff =
+			buffs::Buff::affect<buffs::ArtifactRecharge>(
+				refOf(hero),
+				"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+				"ArtifactRecharge");
+		if (buff->left() < static_cast<float>(artifactChargeTurns)) {
+			buff->set(static_cast<float>(artifactChargeTurns))
+				.ignoreHornOfPlenty = foodSource.isInstanceOf(
+				"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+				"HornOfPlenty");
+		}
+		items::scrolls::ScrollOfRecharging::charge(hero);
+		// Java: SpellSprite.show(hero, SpellSprite.CHARGE, 0, 1, 1) -- UI.
 	}
 }
 
@@ -2218,14 +2324,81 @@ void onPotionUsed(Hero& hero, int32_t cell, float factor) {
 	(void)cell;
 	if (hero.hasTalent(Talent::LIQUID_WILLPOWER)) {
 		// 6.5/10% of max HP
-		unportedMethod("Talent::onPotionUsed(LIQUID_WILLPOWER)", "Barrier");
+		const int32_t shieldToGive = Math::round(
+			factor * static_cast<float>(hero.HT) *
+			(0.030f +
+			 0.035f *
+			     static_cast<float>(
+			         hero.pointsInTalent(Talent::LIQUID_WILLPOWER))));
+		// Java: hero.sprite.showStatusWithIcon(...) -- sprite UI only.
+		buffs::Buff::affect<buffs::Barrier>(
+			refOf(hero),
+			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier")
+			->setShield(shieldToGive);
 	}
 	if (hero.hasTalent(Talent::LIQUID_NATURE)) {
-		// The grass painting needs GameScene, CellEmitter, LeafParticle,
-		// Level and Terrain; the roots half alone would be a half-effect.
-		unportedMethod("Talent::onPotionUsed(LIQUID_NATURE)",
-		               "GameScene, CellEmitter, LeafParticle, Level and "
-		               "Terrain");
+		// The gameplay half (roots + terrain) is wired; GameScene.updateMap
+		// and the leaf particles are UI and are skipped.
+		if (!Dungeon::level) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Talent::onPotionUsed(LIQUID_NATURE): Dungeon.level is null");
+		}
+		levels::Level& level = *Dungeon::level;
+		auto terrainAt = [&level](int32_t c) -> int32_t {
+			if (c < 0 || static_cast<size_t>(c) >= level.map.size()) {
+				spd::throwJavaException(
+					"ArrayIndexOutOfBoundsException",
+					"Talent::onPotionUsed(LIQUID_NATURE): cell %d is outside "
+					"the level map",
+					c);
+			}
+			return level.map[static_cast<size_t>(c)];
+		};
+		std::vector<int32_t> grassCells;
+		for (const int32_t i :
+		     spd::game::com::watabou::utils::PathFinder::NEIGHBOURS9) {
+			grassCells.push_back(cell + i);
+		}
+		Random::shuffle(grassCells);
+		const int32_t points = hero.pointsInTalent(Talent::LIQUID_NATURE);
+		for (const int32_t grassCell : grassCells) {
+			Char* const ch = Actor::findChar(grassCell);
+			if (ch != nullptr && ch->alignment == Char::Alignment::ENEMY) {
+				// 1/2 turns of roots
+				buffs::Buff::affect<buffs::Roots>(
+					refOf(*ch),
+					"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+					"Roots",
+					factor * static_cast<float>(points));
+			}
+			const int32_t t = terrainAt(grassCell);
+			if (t == levels::Terrain::EMPTY ||
+			    t == levels::Terrain::EMBERS ||
+			    t == levels::Terrain::EMPTY_DECO) {
+				levels::Level::set(grassCell, levels::Terrain::GRASS,
+				                   &level);
+			}
+		}
+		// 4/6 cells total
+		const int32_t totalGrassCells = static_cast<int32_t>(
+			factor * static_cast<float>(2 + 2 * points));
+		while (static_cast<int32_t>(grassCells.size()) > totalGrassCells) {
+			grassCells.erase(grassCells.begin());
+		}
+		for (const int32_t grassCell : grassCells) {
+			const int32_t t = terrainAt(grassCell);
+			if ((t == levels::Terrain::EMPTY ||
+			     t == levels::Terrain::EMPTY_DECO ||
+			     t == levels::Terrain::EMBERS ||
+			     t == levels::Terrain::GRASS ||
+			     t == levels::Terrain::FURROWED_GRASS) &&
+			    level.plants.get(grassCell) == nullptr) {
+				levels::Level::set(grassCell, levels::Terrain::HIGH_GRASS,
+				                   &level);
+			}
+		}
+		Dungeon::observe();
 	}
 	if (hero.hasTalent(Talent::LIQUID_AGILITY)) {
 		buffs::Buff::prolong<LiquidAgilEVATracker>(
@@ -2244,8 +2417,15 @@ void onScrollUsed(Hero& hero, int32_t pos, float factor,
 	(void)pos;
 	if (hero.hasTalent(Talent::INSCRIBED_POWER)) {
 		// 2/3 empowered wand zaps
-		unportedMethod("Talent::onScrollUsed(INSCRIBED_POWER)",
-		               "ScrollEmpower");
+		buffs::Buff::affect<buffs::ScrollEmpower>(
+			refOf(hero),
+			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+			"ScrollEmpower")
+			->reset(static_cast<int32_t>(
+				factor *
+				static_cast<float>(1 +
+				                   hero.pointsInTalent(
+				                       Talent::INSCRIBED_POWER))));
 	}
 	if (hero.hasTalent(Talent::INSCRIBED_STEALTH)) {
 		// 3/5 turns of stealth
@@ -2253,8 +2433,7 @@ void onScrollUsed(Hero& hero, int32_t pos, float factor,
 			refOf(hero), kInvisibilityName,
 			factor * (1.0f +
 			          2.0f * hero.pointsInTalent(Talent::INSCRIBED_STEALTH)));
-		unportedMethod("Talent::onScrollUsed(INSCRIBED_STEALTH)",
-		               "Sample and Assets");
+		// Java: Sample.INSTANCE.play(Assets.Sounds.MELD) -- audio only.
 	}
 	if (hero.hasTalent(Talent::RECALL_INSCRIPTION)) {
 		if (cls == nullptr) {
@@ -2263,10 +2442,29 @@ void onScrollUsed(Hero& hero, int32_t pos, float factor,
 				"NullPointerException",
 				"Talent::onScrollUsed: cls is null");
 		}
-		// The Scroll.class.isAssignableFrom(cls) && cls !=
-		// ScrollOfUpgrade.class test needs the unported Scroll hierarchy.
-		unportedMethod("Talent::onScrollUsed(RECALL_INSCRIPTION)",
-		               "Scroll, ScrollOfUpgrade and RecallInscription");
+		// Java: Scroll.class.isAssignableFrom(cls) && cls !=
+		// ScrollOfUpgrade.class. spd::Class has no hierarchy table, so the
+		// port instantiates the registry entry and asks its isInstanceOf
+		// chain (the RecallInscription::chargeUse precedent).
+		const spd::Ref<items::Item> used =
+			newItemOf(cls, "Talent::onScrollUsed");
+		if (used->isInstanceOf(kScrollName) &&
+		    std::strcmp(cls->name, kScrollOfUpgradeName) != 0) {
+			if (hero.heroClass == HeroClass::CLERIC) {
+				buffs::Buff::prolong<
+					spells::RecallInscription::UsedItemTracker>(
+					refOf(hero), kRecallUsedItemTrackerName,
+					hero.pointsInTalent(Talent::RECALL_INSCRIPTION) == 2
+						? 300.0f
+						: 10.0f)
+					->item = cls;
+			} else if (Random::Int(20) <
+			           1 + hero.pointsInTalent(Talent::RECALL_INSCRIPTION)) {
+				// 10/15%: refund one fresh copy. Java then GLog.p's the
+				// "refunded" message -- UI only.
+				used->collect();
+			}
+		}
 	}
 }
 
@@ -2279,24 +2477,56 @@ void onRunestoneUsed(Hero& hero, int32_t pos, const spd::Class* cls) {
 				"NullPointerException",
 				"Talent::onRunestoneUsed: cls is null");
 		}
-		// Runestone.class.isAssignableFrom(cls), StoneOfIntuition's tracker
-		// and RecallInscription are all unported.
-		unportedMethod("Talent::onRunestoneUsed(RECALL_INSCRIPTION)",
-		               "Runestone, StoneOfIntuition and RecallInscription");
+		// Same assignability technique as onScrollUsed: instantiate the
+		// registry entry and ask the instance.
+		const spd::Ref<items::Item> used =
+			newItemOf(cls, "Talent::onRunestoneUsed");
+		if (used->isInstanceOf(kRunestoneName)) {
+			if (hero.heroClass == HeroClass::CLERIC) {
+				buffs::Buff::prolong<
+					spells::RecallInscription::UsedItemTracker>(
+					refOf(hero), kRecallUsedItemTrackerName,
+					hero.pointsInTalent(Talent::RECALL_INSCRIPTION) == 2
+						? 300.0f
+						: 10.0f)
+					->item = cls;
+			} else {
+				// don't trigger on 1st intuition use
+				if (std::strcmp(cls->name, kStoneOfIntuitionName) == 0 &&
+				    hero.buff(kIntuitionUseTrackerName) != nullptr) {
+					return;
+				}
+				// 10/15%: refund one fresh copy. Java then GLog.p's the
+				// "refunded" message -- UI only.
+				if (Random::Int(20) <
+				    1 + hero.pointsInTalent(Talent::RECALL_INSCRIPTION)) {
+					used->collect();
+				}
+			}
+		}
 	}
 }
 
 void onArtifactUsed() {
 	Hero& hero = requireHero();
 	if (hero.hasTalent(Talent::ENHANCED_RINGS)) {
-		unportedMethod("Talent::onArtifactUsed(ENHANCED_RINGS)",
-		               "EnhancedRings");
+		buffs::Buff::prolong<buffs::EnhancedRings>(
+			refOf(hero),
+			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+			"EnhancedRings",
+			3.0f *
+				static_cast<float>(
+					hero.pointsInTalent(Talent::ENHANCED_RINGS)));
 	}
 
 	if (hero.heroClass != HeroClass::CLERIC &&
 	    hero.hasTalent(Talent::DIVINE_SENSE)) {
-		unportedMethod("Talent::onArtifactUsed(DIVINE_SENSE)",
-		               "DivineSense$DivineSenseTracker");
+		buffs::Buff::prolong<
+			spells::DivineSense::DivineSenseTracker>(
+			refOf(hero),
+			"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+			"DivineSense$DivineSenseTracker",
+			hero.cooldown() + 1.0f);
 	}
 
 	// 10/20/30%
@@ -2312,8 +2542,8 @@ void onArtifactUsed() {
 			}
 		}
 		if (removed && hero.sprite != nullptr) {
-			unportedMethod("Talent::onArtifactUsed(CLEANSE)",
-			               "Flare and CharSprite");
+			// Java: new Flare(6, 32).color(0xFF4CD2, true).show(sprite, 2f)
+			// -- sprite VFX only.
 		}
 	}
 }
@@ -2329,8 +2559,7 @@ void onItemEquipped(Hero& hero, items::Item& item) {
 		if (hero.pointsInTalent(Talent::THIEFS_INTUITION) == 2) {
 			identify = true;
 		}
-		unportedMethod("Talent::onItemEquipped(THIEFS_INTUITION)",
-		               "Ring::setKnown");
+		static_cast<items::rings::Ring*>(&item)->setKnown();
 	}
 	if (hero.pointsInTalent(Talent::ADVENTURERS_INTUITION) == 2 &&
 	    item.isInstanceOf(kWeaponName)) {
@@ -2338,16 +2567,24 @@ void onItemEquipped(Hero& hero, items::Item& item) {
 	}
 
 	if (identify) {
-		// Java: ShardOfOblivion.passiveIDDisabled() decides setIDReady vs
-		// identify(); ShardOfOblivion is unported.
-		unportedMethod("Talent::onItemEquipped(identify)", "ShardOfOblivion");
+		if (items::trinkets::ShardOfOblivion::passiveIDDisabled()) {
+			if (item.isInstanceOf(kWeaponName)) {
+				static_cast<items::weapon::Weapon*>(&item)->setIDReady();
+			} else if (item.isInstanceOf(kArmorName)) {
+				static_cast<items::armor::Armor*>(&item)->setIDReady();
+			} else if (item.isInstanceOf(kRingName)) {
+				static_cast<items::rings::Ring*>(&item)->setIDReady();
+			}
+		} else {
+			item.identify();
+		}
 	}
 }
 
 void onItemCollected(Hero& hero, items::Item& item) {
 	if (hero.pointsInTalent(Talent::THIEFS_INTUITION) == 2) {
 		if (item.isInstanceOf(kRingName)) {
-			unportedMethod("Talent::onItemCollected", "Ring::setKnown");
+			static_cast<items::rings::Ring*>(&item)->setKnown();
 		}
 	}
 }
@@ -2397,8 +2634,8 @@ int32_t onAttackProc(Hero& hero, Char& enemy, int32_t dmg) {
 		const spd::Ref<items::Item> bow =
 			hero.belongings.getItem(kSpiritBowName);
 		if (bow != nullptr) {
-			unportedMethod("Talent::onAttackProc(SPIRIT_BLADES)",
-			               "SpiritBow::proc");
+			dmg = static_cast<items::weapon::SpiritBow*>(bow.get())
+			          ->proc(&hero, &enemy, dmg);
 		}
 		hero.buff(kSpiritBladesTracker)->detach();
 	}

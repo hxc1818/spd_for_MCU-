@@ -10,7 +10,26 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/QuickSlot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/AscendedForm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/PowerOfMany.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/Trinity.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/Challenge.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/ElementalStrike.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/Feint.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/huntress/NaturesPower.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/huntress/SpectralBlades.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/huntress/SpiritHawk.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/mage/ElementalBlast.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/mage/WarpBeacon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/mage/WildMagic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/rogue/DeathMark.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/rogue/ShadowClone.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/rogue/SmokeBomb.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/Endure.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/HeroicLeap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/Shockwave.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Waterskin.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
@@ -91,6 +110,40 @@ std::array<HeroSubClass, 2> subClasses(HeroClass c) {
 		return {HeroSubClass::CHAMPION, HeroSubClass::MONK};
 	case HeroClass::CLERIC:
 		return {HeroSubClass::PRIEST, HeroSubClass::PALADIN};
+	}
+	spd::throwJavaException("IllegalArgumentException",
+	                        "HeroClass ordinal %d is out of range",
+	                        static_cast<int32_t>(c));
+}
+
+// Java (:279-294): the three armor abilities each class can choose from, in
+// Java's declaration order.
+std::array<spd::Ref<abilities::ArmorAbility>, 3> armorAbilities(HeroClass c) {
+	switch (c) {
+	case HeroClass::WARRIOR:
+		return {spd::makeRef<abilities::warrior::HeroicLeap>(),
+		        spd::makeRef<abilities::warrior::Shockwave>(),
+		        spd::makeRef<abilities::warrior::Endure>()};
+	case HeroClass::MAGE:
+		return {spd::makeRef<abilities::mage::ElementalBlast>(),
+		        spd::makeRef<abilities::mage::WildMagic>(),
+		        spd::makeRef<abilities::mage::WarpBeacon>()};
+	case HeroClass::ROGUE:
+		return {spd::makeRef<abilities::rogue::SmokeBomb>(),
+		        spd::makeRef<abilities::rogue::DeathMark>(),
+		        spd::makeRef<abilities::rogue::ShadowClone>()};
+	case HeroClass::HUNTRESS:
+		return {spd::makeRef<abilities::huntress::SpectralBlades>(),
+		        spd::makeRef<abilities::huntress::NaturesPower>(),
+		        spd::makeRef<abilities::huntress::SpiritHawk>()};
+	case HeroClass::DUELIST:
+		return {spd::makeRef<abilities::duelist::Challenge>(),
+		        spd::makeRef<abilities::duelist::ElementalStrike>(),
+		        spd::makeRef<abilities::duelist::Feint>()};
+	case HeroClass::CLERIC:
+		return {spd::makeRef<abilities::cleric::AscendedForm>(),
+		        spd::makeRef<abilities::cleric::Trinity>(),
+		        spd::makeRef<abilities::cleric::PowerOfMany>()};
 	}
 	spd::throwJavaException("IllegalArgumentException",
 	                        "HeroClass ordinal %d is out of range",
@@ -237,8 +290,11 @@ void initWarrior(Hero& hero) {
 
 	if (hero.belongings.armor_ != nullptr) {
 		hero.belongings.armor_->affixSeal(spd::makeRef<items::BrokenSeal>());
-		// TODO: Catalog::setSeen(BrokenSeal.class) once Catalog is ported --
-		// the seal is not added to the inventory.
+		// Java: Catalog.setSeen(BrokenSeal.class) -- the seal is not added to
+		// the inventory, only to the catalog.
+		journal::Catalog::setSeen(
+			spd::findClass("com.shatteredpixel.shatteredpixeldungeon.items."
+			               "BrokenSeal"));
 	}
 
 	spd::makeRef<items::potions::PotionOfHealing>()->identify(false);

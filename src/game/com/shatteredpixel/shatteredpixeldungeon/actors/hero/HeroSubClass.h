@@ -15,10 +15,10 @@
 // (Dungeon::LimitedDrops) would add static-initialisation order hazards for no
 // benefit. The Java call `subClass.title()` is `heroSubClassTitle(subClass)`.
 //
-// NOT PORTED: `icon` and icon() (HeroIcon is UI-only), and desc()'s
-// BATTLEMAGE branch that appends the equipped staff's wand text -- it needs
-// Game.scene(), Dungeon.hero and MagesStaff. The headless branch -- no
-// GameScene -- is Java's own else path and is ported exactly.
+// NOT PORTED: `icon` and icon() (HeroIcon is UI-only). desc()'s BATTLEMAGE
+// branch IS ported: it appends the equipped staff's wand text when the active
+// scene is a GameScene (the -fno-rtti static check), and returns the plain
+// desc headless, exactly like Java.
 #pragma once
 
 #include <cstdint>
@@ -68,7 +68,8 @@ HeroSubClass heroSubClassValueOf(const char* name);
 spd::String heroSubClassTitle(HeroSubClass c);
 // Java: HeroSubClass.shortDesc() (:63-65).
 spd::String heroSubClassShortDesc(HeroSubClass c);
-// Java: HeroSubClass.desc() (:67-82) -- the headless branch; see the header.
+// Java: HeroSubClass.desc() (:67-82), including the BATTLEMAGE staff text;
+// see the header.
 spd::String heroSubClassDesc(HeroSubClass c);
 
 // -fno-rtti message seam, same shape as Item/Buff's messageClass().

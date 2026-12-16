@@ -40,22 +40,23 @@
 //
 // LOUD, DOCUMENTED STUBS (each aborts naming the missing classes, never a
 // silent no-op):
-//   * the combat family: attackSkill/defenseSkill/drRoll/damageRoll/
-//     defenseProc canSurpriseAttack attackDelay attackProc glyphLevel
-//     defenseVerb hitSound blockSound shoot onAttackComplete -- they need
-//     rings, gear, glyphs, talents, buffs and the RNG composition of
-//     Hero.java. damage() is PARTIAL: the plain-damage path is ported and
-//     every unported buff/ring/UI branch refuses (see Hero.cpp). speed() is a
-//     SEAM instead: every unported factor is guarded and with no gear/buffs
-//     it is Java's exact result. Char::attack itself is not even declared in
-//     the port, so there is no base to override; the unported family is
-//     documented in Char.h.
+//   * the combat family is now wired where its dependencies exist:
+//     attackSkill/defenseSkill/drRoll/damageRoll/defenseProc/attackDelay/
+//     attackProc/glyphLevel/defenseVerb/speed are Java's logic with only the
+//     named refusals left (Scimitar$SwordDance, Quarterstaff$DefensiveStance,
+//     RoundShield$GuardTracker, Weapon.Enchantment's proc multiplier, the
+//     sprite/audio tails -- see Hero.cpp). hitSound/blockSound/shoot/
+//     onAttackComplete still refuse: audio ids, MissileWeapon's attack flow
+//     and Char::attack (not declared in the port).
 //   * death/revival: die/reallyDie are PARTIAL (the ankh scan, the scheduler
-//     fix and the level secret-discovery loop are real; Ankh/WndResurrect and
-//     Bones/GamesInProgress refuse); resurrect/live are LOUD STUBS.
-//   * search() -- talents, buffs, traps, GameScene and ScrollOfMagicMapping.
-//   * onOperateComplete() -- keys, notes, level edits and GLog.
-//   * rest() -- talents, buffs and the sprite.
+//     fix and the level secret-discovery loop are real; an Ankh and
+//     Bones/GamesInProgress refuse). resurrect/live are wired up to the
+//     ownership guard (an unmanaged Hero refuses).
+//   * search() is wired except the Talisman's unported isCursed()/charge()
+//     and UI-only calls.
+//   * onOperateComplete() -- keys, notes, level edits and GLog (pinned by the
+//     existing fatal test, see the wave 36B report).
+//   * rest() -- wired; only the sprite status line is skipped.
 //
 // NOT PORTED AT ALL (no ported caller; documented rather than half-ported):
 //   * handle(int cell) (:1932-2020) -- UI input, Heap, traps, level
@@ -127,6 +128,10 @@ namespace mobs {
 class Mob;
 }
 
+namespace buffs {
+class Berserk;
+}  // namespace buffs
+
 namespace hero {
 
 namespace abilities {
@@ -149,9 +154,10 @@ public:
 	HeroClass heroClass = HeroClass::ROGUE;
 	HeroSubClass subClass = HeroSubClass::NONE;
 
-	// Java: public ArmorAbility armorAbility = null; (:215). The base class is
-	// ported (abilities/ArmorAbility.h) but no concrete ability is, so this
-	// is always empty in this build.
+	// Java: public ArmorAbility armorAbility = null; (:215). The base and all
+	// concrete abilities are ported (HeroClass::armorAbilities() returns
+	// them), but nothing selects one yet, so the slot stays empty until a
+	// selection flow sets it.
 	spd::Ref<abilities::ArmorAbility> armorAbility;
 
 	// Java: public ArrayList<LinkedHashMap<Talent, Integer>> talents = new
@@ -229,8 +235,12 @@ public:
 	void restoreFromBundle(spd::Bundle& bundle) override;
 
 	// Java: public static void preview(GamesInProgress.Info info, Bundle
-	// bundle) (:354-365) -- LOUD STUB: GamesInProgress.Info is unported, so
-	// the parameter is reduced to the bundle.
+	// bundle) (:354-365), now that GamesInProgress::Info is ported.
+	static void preview(GamesInProgress::Info& info, spd::Bundle& bundle);
+
+	// Port-only reduced overload kept for the existing fatal-path test: it
+	// has no Info to fill, so it keeps the loud refusal. Prefer the overload
+	// above, which is Java's method.
 	static void preview(spd::Bundle& bundle);
 
 	// -----------------------------------------------------------------
@@ -281,8 +291,8 @@ public:
 	// Java: public Char attackTarget() (:1512-1514)
 	Char* attackTarget();
 
-	// Java: public void rest(boolean fullRest) (:1516-1532) -- LOUD STUB:
-	// talents, HoldFast/PatientStrike buffs and the sprite.
+	// Java: public void rest(boolean fullRest) (:1516-1532). Wired: the time
+	// spend, HOLD_FAST and PATIENT_STRIKE; the wait status is a sprite seam.
 	void rest(bool fullRest);
 
 	// -----------------------------------------------------------------
@@ -311,16 +321,16 @@ public:
 	// Java: public static int maxExp(int lvl) (:2126-2128)
 	static int32_t maxExp(int32_t lvl);
 
-	// Java: public boolean search(boolean intentional) (:2502-2651) -- LOUD
-	// STUB: talents, Foresight/Talisman buffs, traps, GameScene and
-	// ScrollOfMagicMapping. Virtual like Java, so a test double can replace it
-	// while exercising getCloser().
+	// Java: public boolean search(boolean intentional) (:2502-2651). Wired:
+	// the talent radius/shape, Foresight's scan, the trap/secret probability
+	// table, level.discover, hunger and the interrupt; GameScene and the
+	// sprite status are seams (Talisman/MagicMapping guarded). Virtual like
+	// Java, so a test double can replace it while exercising getCloser().
 	virtual bool search(bool intentional);
 
 	// -----------------------------------------------------------------
-	// Char overrides. The ones whose Java bodies are fully expressible in
-	// this build are ported (with guarded refusals for unported gear/
-	// talents); damageRoll and damage stay LOUD STUBS -- see Hero.cpp.
+	// Char overrides. The Java bodies are ported with guarded refusals for
+	// the unported gear/talents/UI; see Hero.cpp for each seam.
 	// -----------------------------------------------------------------
 	int32_t attackSkill(Char* target) override;
 	int32_t defenseSkill(Char* enemy) override;
@@ -360,10 +370,11 @@ public:
 	// Java's null).
 	static void reallyDie(const char* causeClassName);
 
-	// Java: public void resurrect() (:2653-2685) -- LOUD STUB.
+	// Java: public void resurrect() (:2653-2685). Wired against the ported
+	// LostInventory/HolyTome/holster activation; the UI tail is a seam.
 	void resurrect();
 
-	// Java: public void live() (:456-462) -- LOUD STUB.
+	// Java: public void live() (:456-462).
 	void live();
 
 	// -----------------------------------------------------------------
@@ -384,6 +395,10 @@ public:
 	bool shoot(Char* enemy, items::KindOfWeapon* wep);
 
 private:
+	// Java: private Berserk berserk; (:2326) -- cached by isAlive(); mutable
+	// because the port's isAlive() is const while Java's method is not.
+	mutable spd::Ref<buffs::Berserk> berserk_;
+
 	// Java: private boolean canSelfTrample = false; (:1014)
 	bool canSelfTrample_ = false;
 
@@ -406,15 +421,16 @@ private:
 	bool actMove(HeroAction::Move& action);
 
 	// Java: private boolean getCloser(int target) (:1819-1930). Headless: the
-	// path/adjacency decisions and the move are Java's; the sprite, Chasm,
-	// GreaterHaste, Momentum and trap branches refuse, and search() is the
-	// normal (stubbed) virtual call.
+	// path/adjacency decisions, Chasm, GreaterHaste, Momentum and the move are
+	// Java's; the sprite branch is the seam, and search() is the normal
+	// virtual call.
 	bool getCloser(int32_t target);
 
 	// Java: public boolean canSelfTrample() (:1015-1023)
 	bool canSelfTrample();
 
-	// The remaining curAction handlers (:1043-1467), all LOUD STUBS.
+	// The curAction handlers (:1043-1467). Each is ported up to its
+	// sprite/window seam (see Hero.cpp).
 	bool actInteract(HeroAction::Interact& action);
 	bool actBuy(HeroAction::Buy& action);
 	bool actPickUp(HeroAction::PickUp& action);

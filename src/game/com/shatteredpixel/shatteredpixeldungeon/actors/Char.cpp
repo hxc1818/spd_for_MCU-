@@ -30,18 +30,53 @@
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ArcaneArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Berserk.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bleeding.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Chill.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Dread.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FireImbue.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FrostImbue.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LifeLink.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Preparation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ShieldBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Terror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/rogue/DeathMark.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/Endure.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BeamingRay.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/ShieldOfLight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TimekeepersHourglass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Bulk.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/AntiMagic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Flow.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Obfuscation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Swiftness.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Viscosity.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfElements.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/FerretTuft.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Grim.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Vorpal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Earthroot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.h"
+#include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -58,10 +93,10 @@ namespace actors {
 // in the unported combat family), so it is not re-declared here; Hero's port
 // can spell its own keys the day it lands.
 //
-// The dotted effect/tracker names: exactly Java's getClass().getName() with
-// the port's dot convention for member classes (Java's binary names use '$';
-// the generated registry and javaClassName() agree on dots -- a parent-wide
-// property documented in Char.h's header). timeFreeze is a NON-static member
+// The effect/tracker names: exactly Java's getClass().getName() -- top-level
+// classes are dotted, member classes keep Java's binary '$' (the spelling
+// each class's own javaClassName() uses; see e.g. ChampionEnemy.h). A name
+// with the wrong separator silently never matches. timeFreeze is a NON-static member
 // class in Java (TimekeepersHourglass.java:350), so Java's own Bundle skips
 // it in the registry -- but spendConstant() still queries it by name, and
 // the port spells it the same way.
@@ -95,14 +130,14 @@ const char* const kTerror =
 const char* const kSnipersMark =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SnipersMark";
 const char* const kFollowupStrikeTracker =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent."
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
 	"FollowupStrikeTracker";
 const char* const kDeadlyFollowupTracker =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent."
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
 	"DeadlyFollowupTracker";
 const char* const kDeathMarkTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue."
-	"DeathMark.DeathMarkTracker";
+	"DeathMark$DeathMarkTracker";
 
 const char* const kSlow =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Slow";
@@ -112,9 +147,9 @@ const char* const kSpeed =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Speed";
 const char* const kTimeFreeze =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
-	"TimekeepersHourglass.timeFreeze";
+	"TimekeepersHourglass$timeFreeze";
 const char* const kTimeBubble =
-	"com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle.TimeBubble";
+	"com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle$TimeBubble";
 
 // speed()'s buff factors (Char.java:770-783) and move()'s Vertigo gate.
 const char* const kCripple =
@@ -133,9 +168,12 @@ const char* const kVertigo =
 const char* const kInvulnerability =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invulnerability";
 
-// properties()'s one buff-derived property (Char.java:1407-1409).
+// properties()'s one buff-derived property (Char.java:1407-1409). ChampionEnemy's
+// nested classes keep Java's binary '$' spelling (ChampionEnemy.h), so the
+// exact-class query must use it too.
 const char* const kChampionGiant =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy.Giant";
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+	"ChampionEnemy$Giant";
 
 // Java's `new HashSet<>(c)` dedups at merge time; the port's name lists are
 // ArrayLists, so the merge reproduces the Set semantics with this helper.
@@ -216,6 +254,13 @@ const char* const kMissileWeapon =
 const char* const kMonkUnarmedTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MonkEnergy$MonkAbility$"
 	"UnarmedAbilityTracker";
+const char* const kBeamingRayBoost =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.BeamingRay$"
+	"BeamingRayBoost";
+const char* const kBruteRage =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Brute$BruteRage";
+const char* const kMeleeWeapon =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon";
 
 // hit()
 const char* const kBless =
@@ -251,6 +296,10 @@ const char* const kKineticTracker =
 	"KineticTracker";
 const char* const kBrokenSealWarriorShield =
 	"com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal$WarriorShield";
+const char* const kBleeding =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding";
+const char* const kArcaneArmor =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ArcaneArmor";
 
 // defenseProc()
 const char* const kEarthrootArmor =
@@ -269,40 +318,7 @@ const char* const kBurning =
 const char* const kShieldBuff =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff";
 
-// Java: Dungeon.hero.buff(AscensionChallenge.class). The port can test the
-// buff's presence at Char level; when it IS present, statModifier reads its
-// stacks/modifiers map, which is unported. No hero or no buff -> exactly
-// Java's 1f.
-float ascensionStatModifier() {
-	Char* const hero = Dungeon::heroChar();
-	if (hero == nullptr) {
-		return 1.0f;
-	}
-	if (hero->buff(kAscensionChallenge) != nullptr) {
-		unportedCombat("AscensionChallenge::statModifier",
-		               "AscensionChallenge's stacks and stat modifiers "
-		               "(AscensionChallenge.java:105-135)");
-	}
-	return 1.0f;
-}
 
-// Java: Dungeon.hero.hasTalent(t). Talent state cannot exist in this build
-// (Hero::restoreFromBundle refuses it, pointsInTalent is 0), so this is
-// exactly false today; it stays a real query for when talents land. A hero
-// slot holding a non-Hero stand-in has no talents either.
-bool heroHasTalent(const char* talent) {
-	Char* const hero = Dungeon::heroChar();
-	if (hero == nullptr) {
-		return false;
-	}
-	hero::Hero* const h = hero->asHero();
-	if (h == nullptr) {
-		return false;
-	}
-	// Java passes an enum constant; our call sites are string literals from
-	// the same table. An unknown name is a port bug, so resolve loudly.
-	return h->hasTalent(hero::talentValueOf(talent));
-}
 
 }  // namespace
 
@@ -344,6 +360,155 @@ bool Char::act() {
 		throwItems();
 	}
 	return false;
+}
+
+// ---------------------------------------------------------------------------
+// Name and interaction (:228-310).
+// ---------------------------------------------------------------------------
+
+// Java: Messages.get(this, "name") (:228-230). The port's class identity is
+// the explicit MessageClass chain; Char's own chain is Object -> Actor ->
+// Char. A subclass whose Java message chain differs overrides name() (Mimic
+// does); there is no RTTI to pick the runtime class here.
+spd::String Char::name() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                 nullptr};
+	static const messages::MessageClass kActorClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor",
+		&kObjectClass};
+	static const messages::MessageClass kCharClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
+	return messages::Messages::get(&kCharClass, "name");
+}
+
+// Java: canInteract(Char c) (:232-243). Both branches are fully ported: the
+// adjacency test and the hero's ALLY_WARP talent.
+bool Char::canInteract(Char* c) {
+	if (c == nullptr) {
+		spd::throwJavaException("NullPointerException",
+		                        "Char::canInteract(): c is null");
+	}
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Char::canInteract(): Dungeon.level is null (Char.java:233)");
+	}
+	if (Dungeon::level->adjacent(pos, c->pos)) {
+		return true;
+	}
+	if (c == Dungeon::hero.get() && alignment == Alignment::ALLY &&
+	    !hasProp(this, Property::IMMOVABLE)) {
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Char::canInteract(): Dungeon.hero is null (Char.java:238)");
+		}
+		if (Dungeon::level->distance(pos, c->pos) <=
+		    2 * Dungeon::hero->pointsInTalent(hero::Talent::ALLY_WARP)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// Java: interact(Char c) (:246-310) -- swaps places by default.
+//
+// PORTED: the hazard/room/immovable gates, the ALLY_WARP warp branch up to
+// Dungeon.observe(), the paralysis/root/Vertigo gate and the swap (moveSprite,
+// both moves, the spend and the Freerunner Momentum stack).
+// SEAMS: c.sprite.move (:296) is sprite-only (a non-null sprite refuses);
+// Dungeon.observe() (:280) is still a loud stub unless a test hook is
+// installed; GameScene.updateFog() (:281) is rendering-only and skipped, the
+// same policy as DisplacingDart.
+bool Char::interact(Char* c) {
+	if (c == nullptr) {
+		spd::throwJavaException("NullPointerException",
+		                        "Char::interact(): c is null");
+	}
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Char::interact(): Dungeon.level is null (Char.java:250)");
+	}
+	levels::Level& level = *Dungeon::level;
+
+	// don't allow char to swap onto hazard unless they're flying
+	// you can swap onto a hazard though, as you're not the one instigating
+	if (!level.passable[static_cast<size_t>(pos)] && !c->flying) {
+		return true;
+	}
+
+	// can't swap into a space without room
+	if ((properties().contains(Property::LARGE) &&
+	     !level.openSpace[static_cast<size_t>(c->pos)]) ||
+	    (c->properties().contains(Property::LARGE) &&
+	     !level.openSpace[static_cast<size_t>(pos)])) {
+		return true;
+	}
+
+	// we do a little raw position shuffling here so that the characters are
+	// never on the same cell when logic such as occupyCell() is triggered
+	const int32_t oldPos = pos;
+	const int32_t newPos = c->pos;
+
+	// can't swap or ally warp if either char is immovable
+	if (hasProp(this, Property::IMMOVABLE) ||
+	    hasProp(c, Property::IMMOVABLE)) {
+		return true;
+	}
+
+	// warp instantly with allies in this case
+	if (c == Dungeon::hero.get() &&
+	    Dungeon::hero->hasTalent(hero::Talent::ALLY_WARP)) {
+		spd::game::com::watabou::utils::PathFinder::buildDistanceMap(
+			c->pos, spd::game::com::watabou::utils::BArray::or_(level.passable, level.avoid,
+			                                    nullptr));
+		if (spd::game::com::watabou::utils::PathFinder::distance[static_cast<size_t>(pos)] == INT32_MAX) {
+			return true;
+		}
+		pos = newPos;
+		c->pos = oldPos;
+		items::scrolls::ScrollOfTeleportation::appear(*this, newPos);
+		items::scrolls::ScrollOfTeleportation::appear(*c, oldPos);
+		Dungeon::observe();
+		// Java: GameScene.updateFog(); -- rendering only, skipped.
+		return true;
+	}
+
+	// can't swap places if one char has restricted movement
+	if (paralysed > 0 || c->paralysed > 0 || rooted || c->rooted ||
+	    this->buff(kVertigo) != nullptr ||
+	    c->buff(kVertigo) != nullptr) {
+		return true;
+	}
+
+	c->pos = oldPos;
+	moveSprite(oldPos, newPos);
+	move(newPos);
+
+	c->pos = newPos;
+	if (c->sprite != nullptr) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"Char::interact(): c.sprite.move (Char.java:296) needs "
+			"CharSprite, which is not ported");
+	}
+	c->move(oldPos);
+
+	c->spend(1.0f / c->speed());
+
+	if (c == Dungeon::hero.get()) {
+		if (Dungeon::hero->subClass == hero::HeroSubClass::FREERUNNER) {
+			buffs::Buff::affect<buffs::Momentum>(
+				Dungeon::hero,
+				"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+				"Momentum")
+				->gainStack();
+		}
+		Dungeon::hero->busy();
+	}
+
+	return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -529,20 +694,12 @@ void Char::destroy() {
 // Java: die(Object src) (:1122-1134). The src parameter picked between two
 // falling visuals; the visual tail (:1128-1133) is unported (sprite.die,
 // MobSprite.fall, Terrain.CHASM), so the parameter is gone -- Char.h
-// documents the omission. The DeathMarkTracker block (:1123-1126) cannot be
-// ported half-way: detachOnDeath() (DeathMark.java:210-224) mixes the two
-// portable lines (super.detach(); target.deathMarked = false;) with sprite
-// flashes, sounds and a talent lookup. FATAL ON MATCH -- a tracker attached
-// in the headless port means the unported gameplay leaked in, and the
-// refusal names what to port.
+// documents the omission. The DeathMarkTracker block (:1123-1126) now runs
+// the ported detachOnDeath() (DeathMark.java:210-224).
 void Char::die() {
-	if (this->buff(kDeathMarkTracker) != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Char::die(): DeathMark.DeathMarkTracker is attached; its "
-			"detachOnDeath() (DeathMark.java:210-224) needs sprites, "
-			"Sample sounds and Talent points, none ported. Port "
-			"DeathMark's batch to make die() take this branch.");
+	if (const spd::Ref<buffs::Buff> mark = this->buff(kDeathMarkTracker)) {
+		static_cast<hero::abilities::rogue::DeathMarkTracker*>(mark.get())
+			->detachOnDeath();
 	}
 	destroy();
 }
@@ -611,22 +768,150 @@ void Char::spend(float time) {
 // Effectiveness (:1352-1394).
 // ---------------------------------------------------------------------------
 
-// Java: resist(Class effect) (:1356-1372). NOT CONSULTED (each omitted
-// because it has no ported contribution, and each named for the batch that
-// restores it):
-//   * properties()' resistance tables (:1358-1360) -- Property enumerates
-//     dozens of unported classes; resist()/isImmune() here document the
-//     omission instead of half-porting it.
-//   * RingOfElements.resist(this, effect) (:1371) -- gear; with no ring
-//     equipped Java's factor is exactly 1f, so the headless result equals
-//     Java's no-gear result. The day RingOfElements is ported, multiply
-//     it back in here.
+namespace {
+
+// Java: the Class literals inside Property's tables (:1413-1461). The port
+// represents a class by its dotted Java binary name, so these are pure data:
+// an entry naming a class with no ported instance simply never matches.
+const char* const kPropGrim =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Grim";
+const char* const kPropGrimTrap =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrimTrap";
+const char* const kPropScrollOfRetribution =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+	"ScrollOfRetribution";
+const char* const kPropScrollOfPsionicBlast =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic."
+	"ScrollOfPsionicBlast";
+const char* const kPropBleeding =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding";
+const char* const kPropToxicGas =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas";
+const char* const kPropPoison =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison";
+const char* const kPropWandOfFireblast =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFireblast";
+const char* const kPropFireElemental =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental."
+	"FireElemental";
+const char* const kProdBurning =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning";
+const char* const kPropBlazing =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+	"Blazing";
+const char* const kPropWandOfFrost =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFrost";
+const char* const kPropFrostElemental =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental."
+	"FrostElemental";
+const char* const kPropFrost =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost";
+const char* const kPropChill =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill";
+const char* const kPropCorrosion =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corrosion";
+const char* const kPropOoze =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Ooze";
+const char* const kPropWandOfLightning =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLightning";
+const char* const kPropShocking =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+	"Shocking";
+const char* const kPropPotential =
+	"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Potential";
+const char* const kPropElectricity =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity";
+const char* const kPropShockingDart =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts."
+	"ShockingDart";
+const char* const kPropShockElemental =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental."
+	"ShockElemental";
+const char* const kPropVertigo =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo";
+const char* const kPropTerror =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror";
+const char* const kPropAmok =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok";
+const char* const kPropSleep =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep";
+const char* const kPropParalysis =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis";
+const char* const kPropSlow =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Slow";
+const char* const kPropSpeed =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Speed";
+
+spd::ArrayList<spd::String> classNames(
+	std::initializer_list<const char*> names) {
+	spd::ArrayList<spd::String> out;
+	for (const char* name : names) {
+		out.add(spd::String(name));
+	}
+	return out;
+}
+
+}  // namespace
+
+// Java (:1414-1441): the resistance tables. Only the constants with a
+// non-empty set are listed; Java's no-arg Property() leaves the rest empty.
+spd::ArrayList<spd::String> Char::propertyResistances(Property p) {
+	switch (p) {
+	case Property::BOSS:
+		return classNames({kPropGrim, kPropGrimTrap,
+		                   kPropScrollOfRetribution,
+		                   kPropScrollOfPsionicBlast});
+	case Property::FIERY:
+		return classNames({kPropWandOfFireblast, kPropFireElemental});
+	case Property::ICY:
+		return classNames({kPropWandOfFrost, kPropFrostElemental});
+	case Property::ACIDIC:
+		return classNames({kPropCorrosion});
+	case Property::ELECTRIC:
+		return classNames({kPropWandOfLightning, kPropShocking,
+		                   kPropPotential, kPropElectricity,
+		                   kPropShockingDart, kPropShockElemental});
+	default:
+		return spd::ArrayList<spd::String>();
+	}
+}
+
+// Java (:1414-1441): the immunity tables.
+spd::ArrayList<spd::String> Char::propertyImmunities(Property p) {
+	switch (p) {
+	case Property::BOSS:
+	case Property::MINIBOSS:
+		return classNames({kAllyBuff, kDread});
+	case Property::INORGANIC:
+		return classNames({kPropBleeding, kPropToxicGas, kPropPoison});
+	case Property::FIERY:
+		return classNames({kProdBurning, kPropBlazing});
+	case Property::ICY:
+		return classNames({kPropFrost, kPropChill});
+	case Property::ACIDIC:
+		return classNames({kPropOoze});
+	case Property::IMMOVABLE:
+		return classNames({kPropVertigo});
+	case Property::STATIC:
+		return classNames({kAllyBuff, kDread, kPropTerror, kPropAmok,
+		                   kCharm, kPropSleep, kPropParalysis, kPropFrost,
+		                   kPropChill, kPropSlow, kPropSpeed});
+	default:
+		return spd::ArrayList<spd::String>();
+	}
+}
+
+// Java: resist(Class effect) (:1356-1372). The property tables and
+// RingOfElements.resist(this, effect) (:1371) are now wired.
 // Every matching distinct entry halves ONCE (Java's HashSet dedup);
 // repeated halving of 0.5f is exact in binary floating point, so the
 // product is bit-identical whatever order the merge produces.
 float Char::resist(const buffs::Buff& effect) const {
 	spd::ArrayList<spd::String> resists;
 	addAllDistinct(resists, resistances);
+	for (const Property p : properties()) {
+		addAllDistinct(resists, propertyResistances(p));
+	}
 	for (const spd::Ref<buffs::Buff>& b : buffs_.vec()) {
 		addAllDistinct(resists, b->resistances());
 	}
@@ -638,11 +923,8 @@ float Char::resist(const buffs::Buff& effect) const {
 			result *= 0.5f;
 		}
 	}
-	// Java: result * RingOfElements.resist(this, effect) (:1371). With no
-	// ring equipped elementalPowerMultiplier is pow(f, 0) == 1f, so the
-	// product is unchanged -- the only representable state (rings have no
-	// ported instance).
-	return result;
+	return result * items::rings::RingOfElements::resist(
+	                    *const_cast<Char*>(this), effect);
 }
 
 // The DamageSource form of resist(): when the token carries a Buff instance
@@ -653,6 +935,9 @@ float Char::resist(const buffs::Buff& effect) const {
 float Char::resist(const DamageSource& effect) const {
 	spd::ArrayList<spd::String> resists;
 	addAllDistinct(resists, resistances);
+	for (const Property p : properties()) {
+		addAllDistinct(resists, propertyResistances(p));
+	}
 	for (const spd::Ref<buffs::Buff>& b : buffs_.vec()) {
 		addAllDistinct(resists, b->resistances());
 	}
@@ -667,7 +952,14 @@ float Char::resist(const DamageSource& effect) const {
 			result *= 0.5f;
 		}
 	}
-	return result;
+	// The instance overload when the token carries the Buff, exactly the
+	// documented -fno-rtti reduction; a bare name uses the name overload.
+	return result *
+	       (effect.buff != nullptr
+	            ? items::rings::RingOfElements::resist(
+	                  *const_cast<Char*>(this), *effect.buff)
+	            : items::rings::RingOfElements::resist(
+	                  *const_cast<Char*>(this), effect.className));
 }
 
 // Java: isImmune(Class effect) (:1376-1394). Same omissions as resist():
@@ -677,6 +969,9 @@ float Char::resist(const DamageSource& effect) const {
 bool Char::isImmune(const buffs::Buff& effect) const {
 	spd::ArrayList<spd::String> immunes;
 	addAllDistinct(immunes, immunities);
+	for (const Property p : properties()) {
+		addAllDistinct(immunes, propertyImmunities(p));
+	}
 	for (const spd::Ref<buffs::Buff>& b : buffs_.vec()) {
 		addAllDistinct(immunes, b->immunities());
 	}
@@ -696,6 +991,9 @@ bool Char::isImmune(const buffs::Buff& effect) const {
 bool Char::isImmune(const DamageSource& effect) const {
 	spd::ArrayList<spd::String> immunes;
 	addAllDistinct(immunes, immunities);
+	for (const Property p : properties()) {
+		addAllDistinct(immunes, propertyImmunities(p));
+	}
 	for (const spd::Ref<buffs::Buff>& b : buffs_.vec()) {
 		addAllDistinct(immunes, b->immunities());
 	}
@@ -749,46 +1047,72 @@ int32_t Char::damageRoll() {
 
 // Java: public int defenseProc(Char enemy, int damage) (:723-755).
 //
-// PORTED: nothing to do in the representable world -- every clause needs an
-// unported buff or gear, and each is guarded by its exact Java condition, so
-// a world without them returns `damage` unchanged, exactly like Java.
-//   * Earthroot.Armor's absorb and ShieldOfLight's tracker are queried by
-//     class name; attached -> loud refusal.
-//   * the hero's SHIELD_OF_LIGHT talent clause is gated by hasTalent, which
-//     is exactly false in this build (Talent state cannot exist), so its
-//     TargetHealthIndicator read is never reached.
-//   * the armor-glyph proc for non-heroes runs only when Dungeon.hero shares
-//     the alignment AND has AuraOfProtection AND an armor. AuraBuff is
-//     unported: if it is attached, refuse.
+// PORTED: Earthroot.Armor's absorb, the ShieldOfLight tracker's damage cut,
+// and the hero's armor glyph proc through AuraOfProtection.
+// SEAM: the hero's own SHIELD_OF_LIGHT talent clause reads
+// TargetHealthIndicator.instance.target(), which is UI and unported; when
+// every other part of that condition holds it stays a documented refusal.
 int32_t Char::defenseProc(Char* enemy, int32_t damage) {
 	if (enemy == nullptr) {
 		spd::throwJavaException("NullPointerException",
 			"Char::defenseProc(): enemy is null");
 	}
 
-	if (this->buff(kEarthrootArmor) != nullptr) {
-		unportedCombat("Char::defenseProc()",
-		               "Earthroot.Armor::absorb (Char.java:725-728)");
+	if (const spd::Ref<buffs::Buff> armor = this->buff(kEarthrootArmor)) {
+		damage = static_cast<plants::Earthroot::Armor*>(armor.get())
+		             ->absorb(damage);
 	}
 
-	if (this->buff(kShieldOfLightTracker) != nullptr) {
+	if (const spd::Ref<buffs::Buff> shield =
+	        this->buff(kShieldOfLightTracker)) {
+		if (static_cast<hero::spells::ShieldOfLight::ShieldOfLightTracker*>(
+		        shield.get())
+		        ->object == enemy->id()) {
+			if (Dungeon::hero == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Char::defenseProc(): Dungeon.hero is null (Java NPE'd "
+					"at Hero.pointsInTalent, Char.java:732)");
+			}
+			const int32_t min =
+				1 + Dungeon::hero->pointsInTalent(
+				        hero::Talent::SHIELD_OF_LIGHT);
+			damage -= spd::game::com::watabou::utils::Random::
+				NormalIntRange(min, 2 * min);
+			damage = spd::Math::max(damage, 0);
+		}
+	} else if (Dungeon::hero != nullptr &&
+	           this == Dungeon::hero.get() &&
+	           Dungeon::hero->heroClass != hero::HeroClass::CLERIC &&
+	           Dungeon::hero->hasTalent(hero::Talent::SHIELD_OF_LIGHT)) {
+		// Java also requires TargetHealthIndicator.instance.target() == enemy
+		// (:738); the target indicator is UI and not ported, so the clause
+		// cannot be decided headlessly.
 		unportedCombat("Char::defenseProc()",
-		               "ShieldOfLight$ShieldOfLightTracker and the hero's "
-		               "talents (Char.java:730-743)");
+		               "TargetHealthIndicator::instance (Char.java:738)");
 	}
-
-	// Java's second ShieldOfLight clause (the hero's own talent) is
-	// unreachable: hasTalent(SHIELD_OF_LIGHT) is false in this build.
 
 	// hero and pris images skip this as they already benefit from the hero's
 	// armor glyph proc
-	if (asHero() == nullptr) {
-		Char* const hero = Dungeon::heroChar();
+	if (asHero() == nullptr &&
+	    std::strcmp(
+	        javaClassName(),
+	        "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs."
+	        "PrismaticImage") != 0) {
+		hero::Hero* const hero = Dungeon::hero.get();
 		if (hero != nullptr && hero->alignment == alignment &&
+		    hero->belongings.armor() != nullptr &&
 		    hero->buff(kAuraBuff) != nullptr) {
-			unportedCombat("Char::defenseProc()",
-			               "the hero's armor glyph proc via AuraOfProtection "
-			               "(Char.java:746-752)");
+			if (!Dungeon::level) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Char::defenseProc(): Dungeon.level is null (Java NPE'd "
+					"at Level.distance, Char.java:749)");
+			}
+			if (Dungeon::level->distance(pos, hero->pos) <= 2 ||
+			    this->buff(kLifeLinkSpellBuff) != nullptr) {
+				damage = hero->belongings.armor()->proc(enemy, this, damage);
+			}
 		}
 	}
 
@@ -813,11 +1137,12 @@ spd::String Char::defenseVerb() {
 // Java: public int glyphLevel(Class<? extends Armor.Glyph> cls) (:759-768).
 // The class is the dotted Java name (-fno-rtti). With no hero (or no
 // AuraOfProtection) Java returns -1. With both, the hero's own override
-// answers; that path needs Hero::glyphLevel and can refuse on armor.
+// answers; Hero::glyphLevel is ported and reads the hero's armor.
 int32_t Char::glyphLevel(const char* glyphClassName) {
-	Char* const hero = Dungeon::heroChar();
-	if (hero != nullptr && Dungeon::level && hero != this &&
-	    hero->alignment == alignment && hero->buff(kAuraBuff) != nullptr &&
+	hero::Hero* const hero = Dungeon::hero.get();
+	if (hero != nullptr && Dungeon::level &&
+	    static_cast<Char*>(hero) != this && hero->alignment == alignment &&
+	    hero->buff(kAuraBuff) != nullptr &&
 	    (Dungeon::level->distance(pos, hero->pos) <= 2 ||
 	     this->buff(kLifeLinkSpellBuff) != nullptr)) {
 		return hero->glyphLevel(glyphClassName);
@@ -836,10 +1161,9 @@ bool Char::canSurpriseAttack() {
 //   Cripple /=2, Stamina *=1.5, Adrenaline *=2, Haste *=3, Dread *=2;
 //   speed *= Swiftness/Flow/Bulk.speedBoost(this, glyphLevel(...));
 //
-// The five buff factors are ported exactly (each is a constant). The three
-// glyph factors are omitted: glyphLevel() needs the hero's armor, and with no
-// hero it returns -1 (Char.java:760-767); every glyph's speedBoost returns 1
-// for level -1 (the "no glyph" contract). Documented, not silently dropped.
+// Every factor is wired. glyphLevel() with no hero (or no AuraOfProtection)
+// is -1, and every glyph's speedBoost returns 1 for level -1 (the "no glyph"
+// contract), so the headless result is unchanged.
 float Char::speed() {
 	float speed = baseSpeed;
 	if (this->buff(kCripple) != nullptr) speed /= 2.0f;
@@ -847,15 +1171,31 @@ float Char::speed() {
 	if (this->buff(kAdrenaline) != nullptr) speed *= 2.0f;
 	if (this->buff(kHaste) != nullptr) speed *= 3.0f;
 	if (this->buff(kDread) != nullptr) speed *= 2.0f;
+	// universal glyph factors
+	speed *= items::armor::glyphs::Swiftness::speedBoost(
+		*this, glyphLevel(
+		           "com.shatteredpixel.shatteredpixeldungeon.items.armor."
+		           "glyphs.Swiftness"));
+	speed *= items::armor::glyphs::Flow::speedBoost(
+		*this, glyphLevel(
+		           "com.shatteredpixel.shatteredpixeldungeon.items.armor."
+		           "glyphs.Flow"));
+	speed *= items::armor::curses::Bulk::speedBoost(
+		*this, glyphLevel(
+		           "com.shatteredpixel.shatteredpixeldungeon.items.armor."
+		           "curses.Bulk"));
 	return speed;
 }
 
 // Java: public float stealth() (:1283-1289):
 //   stealth += Obfuscation.stealthBoost(this, glyphLevel(Obfuscation.class));
-// No glyph -> level -1 -> boost 0 (Obfuscation.java:38-43), the only
-// representable state.
 float Char::stealth() {
-	return 0.0f;
+	float stealth = 0.0f;
+	stealth += items::armor::glyphs::Obfuscation::stealthBoost(
+		*this, glyphLevel(
+		           "com.shatteredpixel.shatteredpixeldungeon.items.armor."
+		           "glyphs.Obfuscation"));
+	return stealth;
 }
 
 // Java: public boolean isInvulnerable(Class effect) (:1398-1400) -- the
@@ -916,23 +1256,18 @@ bool Char::hit(Char* attacker, Char* defender, bool magic) {
 // Java: public static boolean hit(Char attacker, Char defender, float
 // accMulti, boolean magic) (:619-685).
 //
-// The accuracy/evasion rolls, the four buff factors and the final comparison
-// are ported. Omitted, each documented:
+// The accuracy/evasion rolls, every buff/talent/trinket factor and the final
+// comparison are ported. Omitted, each documented:
 //   * hitMissIcon (:639, :642, :679, :682) -- a private static only read by the
 //     sprite status line; FloatingText is unported and the headless sprite is
 //     null, so the field is unobservable. The reason-icon calls are not made.
 //   * ChampionEnemy loops (:650-652, :666-668) -- refuse when one is attached;
 //     a ChampionEnemy has no ported instance.
 //   * AscensionChallenge.statModifier (:653, :669) -- 1 without the buff,
-//     refused with it (ascensionStatModifier above).
-//   * the hero BLESS talent factors (:654-659, :670-675) -- hasTalent is exact
-//     false in this build; the branch is written as a guard so a future
-//     talent port refuses rather than silently dropping the factor. The
-//     Java order reads heroClass first; we test alignment first because a
-//     non-Hero hero stand-in cannot answer heroClass and both tests have no
-//     side effects.
-//   * FerretTuft.evasionMultiplier (:676) -- a trinket; no trinket state
-//     exists in this build, and with none the multiplier is exactly 1f.
+//     wired through AscensionChallenge::statModifier.
+//   * the hero BLESS talent factors and FerretTuft.evasionMultiplier are
+//     wired; Java dereferences Dungeon.hero unconditionally for the former,
+//     the port guards the headless no-hero world instead.
 bool Char::hit(Char* attacker, Char* defender, float accMulti, bool magic) {
 	(void)magic;  // only the 3-arg overload reads it (for accMulti)
 	if (attacker == nullptr || defender == nullptr) {
@@ -970,14 +1305,23 @@ bool Char::hit(Char* attacker, Char* defender, float accMulti, bool magic) {
 	if (attacker->buff(kBless) != nullptr) acuRoll *= 1.25f;
 	if (attacker->buff(kHex) != nullptr) acuRoll *= 0.8f;
 	if (attacker->buff(kDaze) != nullptr) acuRoll *= 0.5f;
-	if (!attacker->buffs(kChampionEnemy).isEmpty()) {
-		unportedCombat("Char::hit()",
-		               "ChampionEnemy::evasionAndAccuracyFactor "
-		               "(Char.java:650-652)");
+	for (const spd::Ref<buffs::Buff>& b : attacker->buffs(kChampionEnemy)) {
+		acuRoll *=
+			static_cast<buffs::ChampionEnemy*>(b.get())
+				->evasionAndAccuracyFactor();
 	}
-	acuRoll *= ascensionStatModifier();
-	if (attacker->alignment == Alignment::ALLY && heroHasTalent("BLESS")) {
-		unportedCombat("Char::hit()", "Talent::BLESS (Char.java:654-659)");
+	acuRoll *= buffs::AscensionChallenge::statModifier(*attacker);
+	// Java (:654-659): heroClass first, then the talent, then alignment.
+	// Java dereferences Dungeon.hero unconditionally; the null guard is the
+	// headless "no hero" world (documented deviation, like heroHasTalent).
+	if (Dungeon::hero != nullptr &&
+	    Dungeon::hero->heroClass != hero::HeroClass::CLERIC &&
+	    Dungeon::hero->hasTalent(hero::Talent::BLESS) &&
+	    attacker->alignment == Alignment::ALLY) {
+		// + 3%/5%
+		acuRoll *= 1.01f + 0.02f * static_cast<float>(
+		                          Dungeon::hero->pointsInTalent(
+		                              hero::Talent::BLESS));
 	}
 	acuRoll *= accMulti;
 
@@ -985,17 +1329,22 @@ bool Char::hit(Char* attacker, Char* defender, float accMulti, bool magic) {
 	if (defender->buff(kBless) != nullptr) defRoll *= 1.25f;
 	if (defender->buff(kHex) != nullptr) defRoll *= 0.8f;
 	if (defender->buff(kDaze) != nullptr) defRoll *= 0.5f;
-	if (!defender->buffs(kChampionEnemy).isEmpty()) {
-		unportedCombat("Char::hit()",
-		               "ChampionEnemy::evasionAndAccuracyFactor "
-		               "(Char.java:666-668)");
+	for (const spd::Ref<buffs::Buff>& b : defender->buffs(kChampionEnemy)) {
+		defRoll *=
+			static_cast<buffs::ChampionEnemy*>(b.get())
+				->evasionAndAccuracyFactor();
 	}
-	defRoll *= ascensionStatModifier();
-	if (defender->alignment == Alignment::ALLY && heroHasTalent("BLESS")) {
-		unportedCombat("Char::hit()", "Talent::BLESS (Char.java:670-675)");
+	defRoll *= buffs::AscensionChallenge::statModifier(*defender);
+	if (Dungeon::hero != nullptr &&
+	    Dungeon::hero->heroClass != hero::HeroClass::CLERIC &&
+	    Dungeon::hero->hasTalent(hero::Talent::BLESS) &&
+	    defender->alignment == Alignment::ALLY) {
+		// + 3%/5%
+		defRoll *= 1.01f + 0.02f * static_cast<float>(
+		                          Dungeon::hero->pointsInTalent(
+		                              hero::Talent::BLESS));
 	}
-	// Java: defRoll *= FerretTuft.evasionMultiplier(); -- no trinket state
-	// exists, and with none the multiplier is exactly 1f.
+	defRoll *= items::trinkets::FerretTuft::evasionMultiplier();
 
 	return acuRoll >= defRoll;
 }
@@ -1009,31 +1358,19 @@ bool Char::attack(Char* enemy) {
 // float accMulti) (:372-610).
 //
 // PORTED: the hit test, dr subtraction, defenseProc/attackProc, the direct
-// damage, the death short-circuit and the return values.
-// Every unported factor is guarded by its exact Java condition and refuses
-// loudly when it could contribute; the ones with no representable trigger
-// (no gear, no talents, no trinkets) take Java's no-effect value:
-//   * the hero's sniper/monk dr zeroing (:392-403) -- the MissileWeapon check
-//     goes through the item's isInstanceOf chain (no ported weapon is one);
-//     the MonkEnergy tracker refuses when attached;
-//   * Preparation (:408-416) -- refuses when attached;
-//   * GuidingLight.Illuminated (:423-431) -- refuses when attached;
-//   * Berserk (:433-434) -- refuses while Berserk is unported;
-//   * Fury (:436-438) -- ported: dmg *= 1.5f;
-//   * PowerOfMany (:440-447) -- refuses when attached;
-//   * ChampionEnemy (:449-451) -- refuses when attached;
-//   * AscensionChallenge (:453) -- 1 without the buff;
-//   * Endure (:455-463), ScrollOfChallenge arena (:465-467), AuraOfProtection
-//     (:469-473) and Meditate resistance (:475-477) -- refuse when attached;
-//   * Weakness (:479-481) -- ported: dmg *= 0.67f;
-//   * Viscosity tracker (:488-491) -- refuses when attached;
-//   * Vulnerable (:493-496) -- ported: the int compound assignment
-//     truncates, reproduced with spd::Math::toInt;
-//   * FireImbue/FrostImbue (:514-515) -- refuse when attached;
-//   * the Preparation KO block (:517-532) and CombinedLethality (:534-555) --
-//     Preparation is refused above, the tracker refuses when attached;
-//   * sprite/sound/status work (:376, :381-383, :500-504, :557-560,
-//     :562-579, :585-602) -- guarded by sprite == nullptr as everywhere.
+// damage, the death short-circuit and the return values; every gameplay
+// factor (sniper/monk dr, Preparation + BountyHunter, GuidingLight, Berserk,
+// Fury, PowerOfMany/BeamingRay, ChampionEnemy, AscensionChallenge, Endure,
+// Challenge arena, AuraOfProtection, Meditate, Weakness, Viscosity,
+// Vulnerable, Fire/FrostImbue, the Preparation KO and Combined Lethality) is
+// wired.
+// Remaining seams, each guarded by its exact Java condition:
+//   * the hero's MissileWeapon check (:394) goes through the item's
+//     isInstanceOf chain;
+//   * sprite/sound/status work (:376, :381-383, :500-504, :529-531, :550-552,
+//     :557-560, :562-579, :585-602) -- guarded by sprite == nullptr as
+//     everywhere; Dungeon::fail/GLog (:573-577) stay loud refusals (Berserk's
+//     precedent).
 bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
                   float accMulti) {
 	if (enemy == nullptr) return false;
@@ -1065,7 +1402,8 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 	} else if (hit(this, enemy, accMulti, false)) {
 
 		int32_t dr = spd::Math::round(
-			static_cast<float>(enemy->drRoll()) * ascensionStatModifier());
+			static_cast<float>(enemy->drRoll()) *
+			buffs::AscensionChallenge::statModifier(*enemy));
 
 		if (hero::Hero* const h = asHero()) {
 			const spd::Ref<items::KindOfWeapon> wep =
@@ -1076,19 +1414,28 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 				dr = 0;
 			}
 			if (h->buff(kMonkUnarmedTracker) != nullptr) {
-				unportedCombat("Char::attack()",
-				               "MonkEnergy$MonkAbility$UnarmedAbilityTracker "
-				               "(Char.java:400-402)");
+				dr = 0;
 			}
 		}
 
 		// we use a float here briefly so that we don't have to constantly
 		// round while potentially applying various multiplier effects
 		float dmg;
-		if (this->buff(kPreparation) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "Preparation::damageRoll and the BountyHunter "
-			               "tracker (Char.java:408-416)");
+		const spd::Ref<buffs::Buff> prepBuff = this->buff(kPreparation);
+		buffs::Preparation* const prep =
+			prepBuff != nullptr
+				? static_cast<buffs::Preparation*>(prepBuff.get())
+				: nullptr;
+		if (prep != nullptr) {
+			dmg = static_cast<float>(prep->damageRoll(*this));
+			if (this == Dungeon::hero.get() &&
+			    Dungeon::hero->hasTalent(hero::Talent::BOUNTY_HUNTER)) {
+				buffs::Buff::affect<hero::talent::BountyHunterTracker>(
+					Dungeon::hero,
+					"com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+					"Talent$BountyHunterTracker",
+					0.0f);
+			}
 		} else {
 			dmg = static_cast<float>(damageRoll());
 		}
@@ -1098,15 +1445,30 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 		// flat damage bonus is affected by multipliers
 		dmg += dmgBonus;
 
-		if (enemy->buff(kIlluminated) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "GuidingLight$Illuminated and the SEARING_LIGHT "
-			               "talent (Char.java:423-431)");
+		const spd::Ref<buffs::Buff> illuminated =
+			enemy->buff(kIlluminated);
+		if (illuminated != nullptr) {
+			illuminated->detach();
+			if (this == Dungeon::hero.get() &&
+			    Dungeon::hero->hasTalent(hero::Talent::SEARING_LIGHT)) {
+				dmg += 1.0f + 2.0f *
+				                   static_cast<float>(
+				                       Dungeon::hero->pointsInTalent(
+				                           hero::Talent::SEARING_LIGHT));
+			}
+			if (this != Dungeon::hero.get() && Dungeon::hero != nullptr &&
+			    Dungeon::hero->subClass == hero::HeroSubClass::PRIEST) {
+				enemy->damage(
+					5 + Dungeon::hero->lvl,
+					DamageSource(
+						"com.shatteredpixel.shatteredpixeldungeon.actors."
+						"hero.spells.GuidingLight"));
+			}
 		}
 
-		if (this->buff(kBerserk) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "Berserk::damageFactor (Char.java:433-434)");
+		if (const spd::Ref<buffs::Buff> berserk = this->buff(kBerserk)) {
+			dmg = static_cast<buffs::Berserk*>(berserk.get())
+			          ->damageFactor(dmg);
 		}
 
 		if (this->buff(kFury) != nullptr) {
@@ -1114,54 +1476,65 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 		}
 
 		if (this->buff(kPowerBuff) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "PowerOfMany$PowerBuff and BeamingRay (Char.java:"
-			               "440-447)");
-		}
-
-		if (!buffs(kChampionEnemy).isEmpty()) {
-			unportedCombat("Char::attack()",
-			               "ChampionEnemy::meleeDamageFactor (Char.java:"
-			               "449-451)");
-		}
-
-		dmg *= ascensionStatModifier();
-
-		// friendly endure
-		if (this->buff(kEndureTracker) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "Endure$EndureTracker::damageFactor (Char.java:"
-			               "455-457)");
-		}
-		// enemy endure
-		if (enemy->buff(kEndureTracker) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "Endure$EndureTracker::adjustDamageTaken (Char.java:"
-			               "459-463)");
-		}
-
-		if (enemy->buff(kChallengeArena) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "ScrollOfChallenge$ChallengeArena (Char.java:"
-			               "465-467)");
-		}
-
-		{
-			Char* const hero = Dungeon::heroChar();
-			if (hero != nullptr && hero->alignment == enemy->alignment &&
-			    hero->buff(kAuraBuff) != nullptr &&
-			    (level.distance(enemy->pos, hero->pos) <= 2 ||
-			     enemy->buff(kLifeLinkSpellBuff) != nullptr)) {
-				unportedCombat("Char::attack()",
-				               "AuraOfProtection$AuraBuff and the "
-				               "AURA_OF_PROTECTION talent (Char.java:469-473)");
+			const spd::Ref<buffs::Buff> beam =
+				this->buff(kBeamingRayBoost);
+			if (beam != nullptr &&
+			    static_cast<hero::spells::BeamingRay::BeamingRayBoost*>(
+			        beam.get())
+				    ->object == enemy->id()) {
+				if (Dungeon::hero == nullptr) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"Char::attack(): Dungeon.hero is null (Java NPE'd "
+						"at Hero.pointsInTalent, Char.java:443)");
+				}
+				dmg *= 1.3f + 0.05f *
+				                   static_cast<float>(
+				                       Dungeon::hero->pointsInTalent(
+				                           hero::Talent::BEAMING_RAY));
+			} else {
+				dmg *= 1.25f;
 			}
 		}
 
+		for (const spd::Ref<buffs::Buff>& b : buffs(kChampionEnemy)) {
+			dmg *= static_cast<buffs::ChampionEnemy*>(b.get())
+			           ->meleeDamageFactor();
+		}
+
+		dmg *= buffs::AscensionChallenge::statModifier(*this);
+
+		// friendly endure
+		if (const spd::Ref<buffs::Buff> endure = this->buff(kEndureTracker)) {
+			dmg = static_cast<hero::abilities::warrior::EndureTracker*>(
+			          endure.get())
+			          ->damageFactor(dmg);
+		}
+		// enemy endure
+		if (const spd::Ref<buffs::Buff> endure =
+		        enemy->buff(kEndureTracker)) {
+			dmg = static_cast<hero::abilities::warrior::EndureTracker*>(
+			          endure.get())
+			          ->adjustDamageTaken(dmg);
+		}
+
+		if (enemy->buff(kChallengeArena) != nullptr) {
+			dmg *= 0.67f;
+		}
+
+		if (Dungeon::hero != nullptr &&
+		    Dungeon::hero->alignment == enemy->alignment &&
+		    Dungeon::hero->buff(kAuraBuff) != nullptr &&
+		    (level.distance(enemy->pos, Dungeon::hero->pos) <= 2 ||
+		     enemy->buff(kLifeLinkSpellBuff) != nullptr)) {
+			dmg *= 0.9f -
+			       0.1f * static_cast<float>(
+			                  Dungeon::hero->pointsInTalent(
+			                      hero::Talent::AURA_OF_PROTECTION));
+		}
+
 		if (enemy->buff(kMeditateResistance) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "MonkEnergy$MonkAbility$Meditate$MeditateResistance "
-			               "(Char.java:475-477)");
+			dmg *= 0.2f;
 		}
 
 		if (this->buff(kWeakness) != nullptr) {
@@ -1174,10 +1547,13 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 		if (effectiveDamage >= 0) {
 			effectiveDamage = spd::Math::max(effectiveDamage - dr, 0);
 
-			if (enemy->buff(kViscosityTracker) != nullptr) {
-				unportedCombat("Char::attack()",
-				               "Viscosity$ViscosityTracker::deferDamage "
-				               "(Char.java:488-491)");
+			if (const spd::Ref<buffs::Buff> viscosity =
+			        enemy->buff(kViscosityTracker)) {
+				effectiveDamage =
+					static_cast<items::armor::glyphs::Viscosity::
+					                ViscosityTracker*>(viscosity.get())
+						->deferDamage(effectiveDamage);
+				viscosity->detach();
 			}
 
 			// vulnerable specifically applies after armor reductions
@@ -1201,20 +1577,71 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 
 		enemy->damage(effectiveDamage, *this);
 
-		if (this->buff(kFireImbue) != nullptr) {
-			unportedCombat("Char::attack()", "FireImbue::proc (Char.java:514)");
+		if (const spd::Ref<buffs::Buff> imbue = this->buff(kFireImbue)) {
+			static_cast<buffs::FireImbue*>(imbue.get())->proc(*enemy);
 		}
-		if (this->buff(kFrostImbue) != nullptr) {
-			unportedCombat("Char::attack()", "FrostImbue::proc (Char.java:515)");
+		if (const spd::Ref<buffs::Buff> imbue = this->buff(kFrostImbue)) {
+			static_cast<buffs::FrostImbue*>(imbue.get())->proc(*enemy);
 		}
 
-		// Java's Preparation KO block (:517-532): Preparation was refused
-		// above, so prep is null here.
+		// Java's Preparation KO block (:517-532).
+		if (enemy->isAlive() && enemy->alignment != alignment &&
+		    prep != nullptr && prep->canKO(*enemy)) {
+			enemy->HP = 0;
+			for (const spd::Ref<buffs::Buff>& b : enemy->buffs(kBruteRage)) {
+				b->detach();
+			}
+			if (!enemy->isAlive()) {
+				enemy->die();
+			} else {
+				// helps with triggering any on-damage effects that need to
+				// activate
+				enemy->damage(-1, *this);
+				hero::abilities::rogue::DeathMark::processFearTheReaper(
+					*enemy);
+			}
+			// Java: enemy.sprite.showStatus("assassinated") -- sprite-only.
+		}
 
-		if (this->buff(kCombinedLethality) != nullptr) {
-			unportedCombat("Char::attack()",
-			               "Talent$CombinedLethalityAbilityTracker (Char.java:"
-			               "534-555)");
+		// Java (:534-555): Combined Lethality's execute.
+		if (hero::Hero* const h = asHero()) {
+			if (const spd::Ref<buffs::Buff> trackerBuff =
+			        h->buff(kCombinedLethality)) {
+				const spd::Ref<items::KindOfWeapon> wep =
+					h->belongings.attackingWeapon();
+				auto* const tracker =
+					static_cast<hero::talent::CombinedLethalityAbilityTracker*>(
+						trackerBuff.get());
+				if (wep != nullptr && wep->isInstanceOf(kMeleeWeapon) &&
+				    tracker->weapon != wep) {
+					if (enemy->isAlive() &&
+					    enemy->alignment != alignment &&
+					    !hasProp(enemy, Property::BOSS) &&
+					    !hasProp(enemy, Property::MINIBOSS) &&
+					    (static_cast<float>(enemy->HP) /
+					         static_cast<float>(enemy->HT) <=
+					     0.4f *
+					         static_cast<float>(h->pointsInTalent(
+					             hero::Talent::COMBINED_LETHALITY)) /
+					         3.0f)) {
+						enemy->HP = 0;
+						for (const spd::Ref<buffs::Buff>& b :
+						     enemy->buffs(kBruteRage)) {
+							b->detach();
+						}
+						if (!enemy->isAlive()) {
+							enemy->die();
+						} else {
+							enemy->damage(-1, *this);
+							hero::abilities::rogue::DeathMark::
+								processFearTheReaper(*enemy);
+						}
+						// Java: enemy.sprite.showStatus("executed") --
+						// sprite-only.
+					}
+					tracker->detach();
+				}
+			}
 		}
 
 		if (sprite != nullptr) {
@@ -1257,10 +1684,8 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 
 // Java: public int attackProc(Char enemy, int damage) (:716-721).
 int32_t Char::attackProc(Char* enemy, int32_t damage) {
-	(void)enemy;
-	if (!buffs(kChampionEnemy).isEmpty()) {
-		unportedCombat("Char::attackProc()",
-		               "ChampionEnemy::onAttackProc (Char.java:717-719)");
+	for (const spd::Ref<buffs::Buff>& b : buffs(kChampionEnemy)) {
+		static_cast<buffs::ChampionEnemy*>(b.get())->onAttackProc(*enemy);
 	}
 	return damage;
 }
@@ -1296,9 +1721,13 @@ int32_t Char::incomingDOT() {
 				resist(*b) * static_cast<float>(dot->totalIncomingDMG()));
 		}
 	}
-	if (!buffs(kChampionEnemy).isEmpty()) {
-		unportedCombat("Char::incomingDOT()",
-		               "ChampionEnemy::damageTakenFactor (Char.java:822-824)");
+	for (const spd::Ref<buffs::Buff>& b : buffs(kChampionEnemy)) {
+		// Java: cachedIncomingDOT = (int)Math.ceil(cachedIncomingDOT * factor)
+		// -- int * float stays a float, then Math.ceil widens it.
+		cachedIncomingDOT = static_cast<int32_t>(spd::Math::ceil(
+			static_cast<double>(static_cast<float>(cachedIncomingDOT) *
+			                    static_cast<buffs::ChampionEnemy*>(b.get())
+			                        ->damageTakenFactor())));
 	}
 
 	needsIncomingDOTUpdate = false;
@@ -1311,12 +1740,12 @@ int32_t Char::incomingDOT() {
 // gate, the Doom multiplier, the resistance/immunity application, Paralysis's
 // processDamage, shield absorption (buffs::ShieldBuff::processDamage), the HP math
 // and the death call.
-// Guarded refusals (loud, named): LifeLink, Charm/Dread, Frost/MagicalSleep,
-// DeathMark's tracker, the Sickle/Vorpal trackers, ChampionEnemy, BrokenSeal's
-// WarriorShield, Grim/Kinetic trackers and the sprite icon block. The
-// AuraOfProtection factor, PowerOfMany, AntiMagic and the NO_ARMOR icon set
-// have no representable trigger (no gear, no hero presence) and are
-// documented at their sites.
+// Guarded refusals (loud, named): LifeLink, the Sickle/Vorpal trackers,
+// BrokenSeal's WarriorShield, Grim/Kinetic trackers and the sprite icon block.
+// ChampionEnemy, Charm/Dread recover, Frost/MagicalSleep detach and DeathMark's
+// damage bonus are wired. The AuraOfProtection factor, PowerOfMany, AntiMagic
+// and the NO_ARMOR icon set have no representable trigger (no gear, no hero
+// presence) and are documented at their sites.
 void Char::damage(int32_t dmg, const DamageSource& src) {
 	if (!isAlive() || dmg < 0) {
 		return;
@@ -1328,8 +1757,9 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 		return;
 	}
 
-	// LifeLink is unported: if it is attached (or the source is one), the
-	// Java body splits damage across linked chars via Actor.findById.
+	// Java (:841-864): split damage across linked chars, dropping links whose
+	// target no longer exists. The dead-linked-hero tail's Dungeon.fail/GLog
+	// stay a loud refusal (the Berserk precedent).
 	const bool srcIsLifeLink = src.buff != nullptr
 		? src.buff->isInstanceOf(kLifeLink)
 		: std::strcmp(src.className, kLifeLink) == 0;
@@ -1337,59 +1767,94 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 		? src.buff->isInstanceOf(kHunger)
 		: std::strcmp(src.className, kHunger) == 0;
 	if (!(srcIsLifeLink || srcIsHunger) && this->buff(kLifeLink) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "LifeLink's linked-damage split (Char.java:841-864)");
+		spd::LinkedHashSet<spd::Ref<buffs::Buff>> links = buffs(kLifeLink);
+		for (const spd::Ref<buffs::Buff>& linkRef : links.toArray()) {
+			auto* const link = static_cast<buffs::LifeLink*>(linkRef.get());
+			if (Actor::findById(link->object) == nullptr) {
+				links.remove(linkRef);
+				link->detach();
+			}
+		}
+		dmg = static_cast<int32_t>(std::ceil(
+			static_cast<float>(dmg) /
+			static_cast<float>(links.size() + 1)));
+		for (const spd::Ref<buffs::Buff>& linkRef : links) {
+			auto* const link = static_cast<buffs::LifeLink*>(linkRef.get());
+			const spd::Ref<Actor> target = Actor::findById(link->object);
+			if (target == nullptr) {
+				continue;
+			}
+			Char* const ch = target->asChar();
+			if (ch != nullptr) {
+				ch->damage(dmg, *link);
+				if (!ch->isAlive()) {
+					link->detach();
+					if (ch == Dungeon::hero.get()) {
+						Badges::validateDeathFromFriendlyMagic();
+						// Java: Dungeon.fail(src); GLog.n(...)
+						unportedCombat(
+							"Char::damage()",
+							"Dungeon::fail and GLog for a hero killed "
+							"through LifeLink (Char.java:856-860)");
+					}
+				}
+			}
+		}
 	}
 
 	// temporarily assign to a float to avoid rounding a bunch
 	float damage = static_cast<float>(dmg);
 
 	// if dmg is from a character we already reduced it in Char.attack
-	if (src.character == nullptr) {
-		// Java: hero.alignment == alignment && hero's AuraOfProtection ...
-		// (:871-876). AuraBuff is unported; with no aura attached the factor
-		// is 1. (With no hero Java NPEs; headless that is "no aura".)
-		Char* const hero = Dungeon::heroChar();
-		if (hero != nullptr && hero->alignment == alignment &&
-		    hero->buff(kAuraBuff) != nullptr) {
+	if (src.character == nullptr && Dungeon::hero != nullptr) {
+		// Java (:871-876) dereferences Dungeon.hero; the no-hero world is
+		// guarded (documented deviation, as elsewhere).
+		hero::Hero& hero = *Dungeon::hero;
+		if (hero.alignment == alignment &&
+		    hero.buff(kAuraBuff) != nullptr) {
 			if (!Dungeon::level) {
 				spd::throwJavaException(
 					"NullPointerException",
 					"Char::damage(): Dungeon.level is null (Java NPE'd at "
 					"Dungeon.level.distance, Char.java:873)");
 			}
-			if (Dungeon::level->distance(pos, hero->pos) <= 2 ||
+			if (Dungeon::level->distance(pos, hero.pos) <= 2 ||
 			    this->buff(kLifeLinkSpellBuff) != nullptr) {
-				unportedCombat(
-					"Char::damage()",
-					"AuraOfProtection$AuraBuff and the AURA_OF_PROTECTION "
-					"talent (Char.java:871-876)");
+				damage *= 0.9f - 0.1f * static_cast<float>(
+				                     hero.pointsInTalent(
+				                         hero::Talent::AURA_OF_PROTECTION));
 			}
 		}
 	}
 
 	if (this->buff(kPowerBuff) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "PowerOfMany$PowerBuff and LifeLinkSpell (Char.java:"
-		               "878-884)");
+		if (this->buff(kLifeLinkSpellBuff) != nullptr) {
+			if (Dungeon::hero == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Char::damage(): Dungeon.hero is null (Java NPE'd at "
+					"Hero.pointsInTalent, Char.java:880)");
+			}
+			damage *= 0.70f - 0.05f * static_cast<float>(
+			                       Dungeon::hero->pointsInTalent(
+			                           hero::Talent::LIFE_LINK));
+		} else {
+			damage *= 0.75f;
+		}
 	}
 
 	if (const spd::Ref<buffs::Buff> t = this->buff(kTerror)) {
 		static_cast<buffs::Terror*>(t.get())->recover();
 	}
-	if (this->buff(kDread) != nullptr) {
-		unportedCombat("Char::damage()", "Dread::recover (Char.java:890-893)");
+	if (const spd::Ref<buffs::Buff> d = this->buff(kDread)) {
+		static_cast<buffs::Dread*>(d.get())->recover();
 	}
-	if (this->buff(kCharm) != nullptr) {
-		unportedCombat("Char::damage()", "Charm::recover (Char.java:894-897)");
+	if (const spd::Ref<buffs::Buff> c = this->buff(kCharm)) {
+		static_cast<buffs::Charm*>(c.get())->recover(src);
 	}
-	if (this->buff(kFrost) != nullptr) {
-		unportedCombat("Char::damage()", "Frost (Char.java:898-900)");
-	}
-	if (this->buff(kMagicalSleep) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "MagicalSleep (Char.java:901-903)");
-	}
+	// Java: Buff.detach(this, Frost.class); Buff.detach(this, MagicalSleep);
+	remove(kFrost);
+	remove(kMagicalSleep);
 	if (const spd::Ref<buffs::Buff> doom = this->buff(
 			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Doom")) {
 		if (!isImmune(*doom)) {
@@ -1398,19 +1863,33 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 	}
 	if (alignment != Alignment::ALLY &&
 	    this->buff(kDeathMarkTracker) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "DeathMark$DeathMarkTracker (Char.java:907-909)");
+		damage *= 1.25f;
 	}
 
 	// two separate things can convert dmg to bleed, handled here
+	// (before modifiers are applied back to dmg as we don't want to stack
+	// them twice (from this and bleed))
+	float bleedAmt = 0.0f;
+	bool bleedFromVorpal = false;
 	if (src.character != nullptr &&
 	    src.character->buff(kSickleHarvestBleedTracker) != nullptr) {
+		// Sickle$HarvestBleedTracker is not ported (Sickle.h keeps the
+		// registry stub), so this branch stays a loud refusal.
 		unportedCombat("Char::damage()",
 		               "Sickle$HarvestBleedTracker (Char.java:915-920)");
 	} else if (src.character != nullptr &&
 	           src.character->buff(kVorpalTracker) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "Vorpal$VorpalTracker (Char.java:921-927)");
+		const spd::Ref<buffs::Buff> v =
+			src.character->buff(kVorpalTracker);
+		if (!isImmune(DamageSource(kBleeding))) {
+			bleedAmt =
+				static_cast<items::weapon::enchantments::Vorpal::
+				                VorpalTracker*>(v.get())
+					->powerMulti *
+				(2.0f + static_cast<float>(dmg) / 2.0f);
+			bleedFromVorpal = true;
+		}
+		v->detach();
 	}
 
 	if (isImmune(src)) {
@@ -1422,30 +1901,74 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 	dmg = spd::Math::round(damage);
 
 	// we ceil these specifically to favor the player vs. champ dmg reduction
-	if (!buffs(kChampionEnemy).isEmpty()) {
-		unportedCombat("Char::damage()",
-		               "ChampionEnemy::damageTakenFactor (Char.java:940-942)");
+	for (const spd::Ref<buffs::Buff>& b : buffs(kChampionEnemy)) {
+		dmg = static_cast<int32_t>(spd::Math::ceil(
+			static_cast<double>(static_cast<float>(dmg) *
+			                    static_cast<buffs::ChampionEnemy*>(b.get())
+			                        ->damageTakenFactor())));
 	}
 
-	// Java's AntiMagic.RESISTS block (:945-951): the set names wand/scroll
-	// source classes, none of which is ported -- no source this build can
-	// pass here is a member. ArcaneArmor is unported; when it is attached
-	// inside that block it refuses. Documented, not silently dropped.
+	// Java's AntiMagic.RESISTS block (:945-951). The set holds Class objects;
+	// the port stores the same dotted names and compares the source's exact
+	// runtime class name (Java's HashSet.contains is Class identity).
+	bool srcResistedByAntiMagic = false;
+	for (const spd::String& name : items::armor::glyphs::AntiMagic::RESISTS) {
+		if (std::strcmp(name.c_str(), src.className) == 0) {
+			srcResistedByAntiMagic = true;
+			break;
+		}
+	}
+	if (srcResistedByAntiMagic) {
+		dmg -= items::armor::glyphs::AntiMagic::drRoll(
+			*this,
+			glyphLevel(
+				"com.shatteredpixel.shatteredpixeldungeon.items.armor."
+				"glyphs.AntiMagic"));
+		if (const spd::Ref<buffs::Buff> arcane = this->buff(kArcaneArmor)) {
+			dmg -= spd::game::com::watabou::utils::Random::NormalIntRange(
+				0, static_cast<buffs::ArcaneArmor*>(arcane.get())->level());
+		}
+		if (dmg < 0) dmg = 0;
+	}
 
 	if (const spd::Ref<buffs::Buff> para = this->buff(
 			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis")) {
 		static_cast<buffs::Paralysis*>(para.get())->processDamage(dmg);
 	}
 
+	const spd::Ref<buffs::Buff> seal =
+		this->buff(kBrokenSealWarriorShield);
 	if (!srcIsHunger && dmg > 0 &&
 	    (HP <= HT / 2 || HP + shielding() - dmg <= HT / 2) &&
-	    this->buff(kBrokenSealWarriorShield) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "BrokenSeal$WarriorShield::activate (Char.java:957-966)");
+	    seal != nullptr &&
+	    !static_cast<items::BrokenSeal::WarriorShield*>(seal.get())
+	         ->coolingDown()) {
+		// Java: sprite.showStatusWithIcon(...) -- sprite-only.
+		static_cast<items::BrokenSeal::WarriorShield*>(seal.get())
+			->activate();
 	}
 
-	// Java cancels the bleed if the vorpal hit would kill (:968-971); the
-	// Vorpal tracker is refused above, so bleedAmt is always 0 here.
+	// cancel bleed if the vorpal hit is going to kill
+	if (bleedFromVorpal && dmg > (shielding() + HP)) {
+		bleedAmt = 0.0f;
+	}
+
+	if (bleedAmt > 0.0f) {
+		spd::Ref<buffs::Bleeding> bleed =
+			std::static_pointer_cast<buffs::Bleeding>(this->buff(kBleeding));
+		if (bleed == nullptr) {
+			bleed = spd::makeRef<buffs::Bleeding>();
+		}
+		bleed->announced = false;
+		bleed->attachTo(*this);
+		bleed->set(bleedAmt, bleedFromVorpal
+		                        ? spd::findClass(
+		                              "com.shatteredpixel.shatteredpixeldungeon."
+		                              "items.weapon.enchantments.Vorpal")
+		                        : nullptr);
+		// Java: sprite status line + Splash.at -- sprite-only.
+		return;
+	}
 
 	const int32_t shielded = dmg;
 	dmg = buffs::ShieldBuff::processDamage(*this, dmg, src);
@@ -1454,9 +1977,29 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 
 	if (HP > 0 && src.character != nullptr &&
 	    src.character->buff(kGrimTracker) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "Grim$GrimTracker and ShadowParticle (Char.java:"
-		               "991-1006)");
+		const spd::Ref<buffs::Buff> g =
+			src.character->buff(kGrimTracker);
+		auto* const grim =
+			static_cast<items::weapon::enchantments::Grim::GrimTracker*>(
+				g.get());
+		float finalChance = grim->maxChance;
+		const float ratio =
+			static_cast<float>(HT - HP) / static_cast<float>(HT);
+		finalChance *=
+			static_cast<float>(std::pow(static_cast<double>(ratio), 2.0));
+		if (spd::game::com::watabou::utils::Random::Float() < finalChance) {
+			const int32_t extraDmg = spd::Math::round(
+				static_cast<float>(HP) *
+				resist(DamageSource(
+					"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+					"enchantments.Grim")));
+			dmg += extraDmg;
+			HP -= extraDmg;
+			// Java: sprite.emitter().burst(ShadowParticle.UP, 5) -- sprite.
+			if (!isAlive() && grim->qualifiesForBadge) {
+				Badges::validateGrimWeapon();
+			}
+		}
 	}
 
 	if (src.character != nullptr &&
@@ -1473,8 +2016,7 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 	if (!isAlive()) {
 		die();
 	} else if (HP == 0 && this->buff(kDeathMarkTracker) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "DeathMark::processFearTheReaper (Char.java:1072-1074)");
+		hero::abilities::rogue::DeathMark::processFearTheReaper(*this);
 	}
 }
 
@@ -1615,13 +2157,59 @@ bool Char::hasProp(const Char* ch, Property p) {
 	return ch != nullptr && ch->properties().contains(p);
 }
 
-// Java: protected void throwItems() (:211-226) -- LOUD REFUSAL: needs the
-// level's heaps, Heap and Item, and Tengu's bomb item classes, none ported.
+// Java: protected void throwItems() (:211-226). Ported against the live
+// Level::heaps/Heap/Item and Tengu's bomb item classes (both registered now).
+// SEAMS: Level::drop is still a loud stub in Level.cpp (the level batch owns
+// it), so the final drop refuses until it is wired; the trailing
+// `.sprite.drop(pos)` is sprite-only and refuses on a non-null heap sprite.
 void Char::throwItems() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Char::throwItems() is not implemented yet: it needs Heap, Item and "
-		"Tengu's bomb item classes (Char.java:211-226), which are not ported");
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Char::throwItems(): Dungeon.level is null (Char.java:212)");
+	}
+	levels::Level& level = *Dungeon::level;
+	const spd::Ref<items::Heap> heap = level.heaps.get(pos);
+	if (heap == nullptr || heap->type != items::Heap::Type::HEAP) {
+		return;
+	}
+	const spd::Ref<items::Item> top = heap->peek();
+	if (top != nullptr &&
+	    (top->isInstanceOf(
+	         "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu."
+	         "BombAbility.BombItem") ||
+	     top->isInstanceOf(
+	         "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu."
+	         "ShockerAbility.ShockerItem"))) {
+		return;
+	}
+
+	std::vector<int32_t> candidates;
+	for (const int32_t n : spd::game::com::watabou::utils::PathFinder::NEIGHBOURS8) {
+		const int32_t cell = pos + n;
+		if (cell < 0 ||
+		    static_cast<size_t>(cell) >= level.passable.size()) {
+			spd::throwJavaException(
+				"ArrayIndexOutOfBoundsException",
+				"Char::throwItems(): neighbour %d is outside the map "
+				"(Char.java:218)",
+				cell);
+		}
+		if (level.passable[static_cast<size_t>(cell)]) {
+			candidates.push_back(cell);
+		}
+	}
+	if (candidates.empty()) {
+		return;
+	}
+	const spd::Ref<items::Heap> dropped = level.drop(
+		heap->pickUp(), *Random::element(candidates));
+	if (dropped->sprite != nullptr) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"Char::throwItems(): heap.sprite.drop (Char.java:223) needs "
+			"ItemSprite, which is not ported");
+	}
 }
 
 // ---------------------------------------------------------------------------
