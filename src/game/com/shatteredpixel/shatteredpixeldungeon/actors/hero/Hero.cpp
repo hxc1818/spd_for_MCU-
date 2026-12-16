@@ -17,23 +17,31 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AdrenalineSurge.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Berserk.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bless.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Combo.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Drowsy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/GreaterHaste.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MonkEnergy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HoldFast.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Levitation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PhysicalEmpower.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/AscendedForm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/Challenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/ElementalStrike.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/huntress/NaturesPower.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/Endure.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BodyForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HallowedGround.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Smite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/AlchemistsToolkit.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CapeOfThorns.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WornShortsword.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/EtherealChains.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HornOfPlenty.h"
@@ -41,11 +49,17 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TalismanOfForesight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfMight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfDivineInspiration.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Stone.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfAccuracy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfEvasion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfForce.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfFuror.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfHaste.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfMight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfTenacity.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfChallenge.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfLivingEarth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
@@ -56,6 +70,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/WeakFloorRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -1682,25 +1698,48 @@ int32_t Hero::attackProc(Char* enemy, int32_t damage) {
 // Java: public int defenseProc(Char enemy, int damage) (:1596-1623).
 int32_t Hero::defenseProc(Char* enemy, int32_t damage) {
 	if (damage > 0 && subClass == HeroSubClass::BERSERKER) {
-		unportedMethod("Hero::defenseProc(Berserk)", "Berserk");
+		buffs::Buff::affect<actors::buffs::Berserk>(refOf(*this), kBerserk)
+			->damage(damage);
 	}
 
 	if (belongings.armor() != nullptr) {
 		damage = belongings.armor()->proc(enemy, this, damage);
 	} else {
-		if (buff(kBodyForm) != nullptr) {
-			unportedMethod("Hero::defenseProc(BodyForm)",
-			               "BodyForm$BodyFormBuff");
+		const spd::Ref<spells::BodyForm::BodyFormBuff> bodyForm =
+			std::static_pointer_cast<spells::BodyForm::BodyFormBuff>(
+				buff(kBodyForm));
+		if (bodyForm != nullptr && bodyForm->glyph() != nullptr) {
+			if (enemy == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Hero::defenseProc(): enemy is null (Java NPEs in the "
+					"glyph proc, Hero.java:1609)");
+			}
+			damage = bodyForm->glyph()->proc(
+				*spd::makeRef<items::armor::ClothArmor>(), *enemy, *this,
+				damage);
 		}
 		if (buff(kHolyWard) != nullptr) {
-			unportedMethod("Hero::defenseProc(HolyWard)",
-			               "HolyWard$HolyArmBuff");
+			if (enemy == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Hero::defenseProc(): enemy is null (Java NPEs in "
+					"genericProcChanceMultiplier, Hero.java:1613)");
+			}
+			const int32_t blocking =
+				subClass == HeroSubClass::PALADIN ? 3 : 1;
+			damage -= spd::Math::round(
+				static_cast<float>(blocking) *
+				items::armor::Armor::Glyph::genericProcChanceMultiplier(
+					*enemy));
 		}
 	}
 
-	if (buff(kRockArmor) != nullptr) {
-		unportedMethod("Hero::defenseProc(RockArmor)",
-		               "WandOfLivingEarth$RockArmor");
+	const spd::Ref<items::wands::WandOfLivingEarth::RockArmor> rockArmor =
+		std::static_pointer_cast<
+			items::wands::WandOfLivingEarth::RockArmor>(buff(kRockArmor));
+	if (rockArmor != nullptr) {
+		damage = rockArmor->absorb(damage);
 	}
 
 	return Char::defenseProc(enemy, damage);
@@ -1746,47 +1785,59 @@ bool Hero::canAttack(Char* enemy) {
 	const spd::Ref<items::KindOfWeapon> wep = belongings.attackingWeapon();
 	if (wep != nullptr) {
 		return wep->canReach(this, enemy->pos);
-	} else if (buff(kAscendedForm) != nullptr) {
-		unportedMethod("Hero::canAttack(AscendedForm)",
-		               "AscendedForm$AscendBuff");
 	} else {
+		const spd::Ref<abilities::cleric::AscendBuff> ascended =
+			std::static_pointer_cast<abilities::cleric::AscendBuff>(
+				buff(kAscendedForm));
+		if (ascended != nullptr) {
+			utils::BoolArray passable =
+				utils::BArray::not_(level.solid);
+			for (const spd::Ref<Actor>& a : Actor::chars()) {
+				Char* const ch = a->asChar();
+				if (ch != nullptr && ch != this) {
+					passable[static_cast<size_t>(ch->pos)] = 0;
+				}
+			}
+
+			utils::PathFinder::buildDistanceMap(enemy->pos, passable, 3);
+
+			return utils::PathFinder::distance[static_cast<size_t>(pos)] <=
+			       3;
+		}
 		return false;
 	}
 }
 
-// Java: public float speed() (:721-749).
-//
-// SEAM, not a blind stub: every unported factor is guarded, and with no ring,
-// no armor and none of the buffs attached the result is Java's exactly.
+// Java: public float speed() (:721-749). Every factor is wired; the
+// HeroSprite.sprint call next to Momentum is the only skipped part (sprite).
 float Hero::speed() {
 	float speed = Char::speed();
 
-	// Java: speed *= RingOfHaste.speedMultiplier(this); -- with no ring the
-	// multiplier is exactly 1.
-	if (belongings.ring() != nullptr) {
-		unportedMethod("Hero::speed(RingOfHaste)", "RingOfHaste");
-	}
+	speed *= items::rings::RingOfHaste::speedMultiplier(*this);
 
 	if (belongings.armor() != nullptr) {
-		unportedMethod("Hero::speed(armor)", "Armor::speedFactor");
+		speed = belongings.armor()->speedFactor(*this, speed);
 	}
 
-	// Java (:732-738): Momentum also drives HeroSprite.sprint.
-	if (buff(kMomentum) != nullptr) {
-		unportedMethod("Hero::speed(Momentum)", "Momentum and HeroSprite");
+	const spd::Ref<actors::buffs::Momentum> momentum =
+		std::static_pointer_cast<actors::buffs::Momentum>(buff(kMomentum));
+	if (momentum != nullptr) {
+		// Java: ((HeroSprite)sprite).sprint(freerunning() ? 1.5f : 1f) --
+		// sprite-only.
+		speed *= momentum->speedMultiplier();
 	}
 
-	if (buff(kNaturesPowerTracker) != nullptr) {
-		unportedMethod("Hero::speed(NaturesPower)",
-		               "NaturesPower$naturesPowerTracker");
+	const spd::Ref<abilities::huntress::naturesPowerTracker> naturesPower =
+		std::static_pointer_cast<abilities::huntress::naturesPowerTracker>(
+			buff(kNaturesPowerTracker));
+	if (naturesPower != nullptr) {
+		speed *= 2.0f +
+		         0.25f *
+		             static_cast<float>(
+		                 pointsInTalent(Talent::GROWING_POWER));
 	}
 
-	// Java: AscensionChallenge.modifyHeroSpeed(speed) -- identity when the
-	// challenge buff is absent.
-	if (buff(kAscensionChallenge) != nullptr) {
-		unportedMethod("Hero::speed(AscensionChallenge)",
-		               "AscensionChallenge::modifyHeroSpeed");
-	}
+	speed = actors::buffs::AscensionChallenge::modifyHeroSpeed(speed);
 
 	return speed;
 }
@@ -1926,9 +1977,17 @@ int32_t Hero::glyphLevel(const char* glyphClassName) {
 	    belongings.armor()->hasGlyph(glyphClassName, this)) {
 		return spd::Math::max(Char::glyphLevel(glyphClassName),
 		                      belongings.armor()->buffedLvl());
-	} else if (buff(kBodyForm) != nullptr) {
-		unportedMethod("Hero::glyphLevel(BodyForm)", "BodyForm$BodyFormBuff");
 	} else {
+		const spd::Ref<spells::BodyForm::BodyFormBuff> bodyForm =
+			std::static_pointer_cast<spells::BodyForm::BodyFormBuff>(
+				buff(kBodyForm));
+		if (bodyForm != nullptr && bodyForm->glyph() != nullptr &&
+		    std::strcmp(bodyForm->glyph()->javaClassName(),
+		                glyphClassName) == 0) {
+			return belongings.armor() != nullptr
+				? belongings.armor()->buffedLvl()
+				: 0;
+		}
 		return Char::glyphLevel(glyphClassName);
 	}
 }
@@ -1957,9 +2016,11 @@ void Hero::damage(int32_t dmg, const Char::DamageSource& src) {
 		interrupt();
 	}
 
-	if (buff(kDrowsy) != nullptr) {
-		unportedMethod("Hero::damage(Drowsy)",
-		               "Drowsy::detach and GLog (Hero.java:1651-1654)");
+	const spd::Ref<actors::buffs::Drowsy> drowsy =
+		std::static_pointer_cast<actors::buffs::Drowsy>(buff(kDrowsy));
+	if (drowsy != nullptr) {
+		drowsy->detach();
+		// Java: GLog.w(Messages.get(this, "pain_resist")) -- GLog unported.
 	}
 
 	// temporarily assign to a float to avoid rounding a bunch
@@ -1968,59 +2029,47 @@ void Hero::damage(int32_t dmg, const Char::DamageSource& src) {
 	if (src.character == nullptr) {
 		// reduce damage here if it isn't coming from a character (if it is we
 		// already reduced it)
-		if (buff(kEndureTracker) != nullptr) {
-			unportedMethod("Hero::damage(Endure)",
-			               "Endure$EndureTracker::adjustDamageTaken "
-			               "(Hero.java:1659-1664)");
+		const spd::Ref<abilities::warrior::EndureTracker> endure =
+			std::static_pointer_cast<abilities::warrior::EndureTracker>(
+				buff(kEndureTracker));
+		if (endure != nullptr) {
+			damage = endure->adjustDamageTaken(static_cast<float>(dmg));
 		}
 		// the same also applies to challenge scroll damage reduction
 		if (buff(kChallengeArena) != nullptr) {
-			unportedMethod("Hero::damage(ScrollOfChallenge)",
-			               "ScrollOfChallenge$ChallengeArena "
-			               "(Hero.java:1666-1668)");
+			damage *= 0.67f;
 		}
 		// and to monk meditate damage reduction
 		if (buff(kMeditateResistance) != nullptr) {
-			unportedMethod("Hero::damage(Meditate)",
-			               "MonkEnergy$MonkAbility$Meditate$MeditateResistance "
-			               "(Hero.java:1670-1672)");
+			damage *= 0.2f;
 		}
 	}
 
-	if (buff(kCapeOfThornsThorns) != nullptr) {
-		unportedMethod("Hero::damage(CapeOfThorns)",
-		               "CapeOfThorns$Thorns::proc (Hero.java:1676-1679)");
+	const spd::Ref<items::artifacts::CapeOfThorns::Thorns> thorns =
+		std::static_pointer_cast<items::artifacts::CapeOfThorns::Thorns>(
+			buff(kCapeOfThornsThorns));
+	if (thorns != nullptr) {
+		damage = static_cast<float>(thorns->proc(
+			static_cast<int32_t>(damage), src.character, this));
 	}
 
 	if (buff(kWarriorFoodImmunity) != nullptr) {
-		unportedMethod("Hero::damage(WarriorFoodImmunity)",
-		               "Talent$WarriorFoodImmunity and IRON_STOMACH "
-		               "(Hero.java:1681-1684)");
+		const int32_t ironStomach =
+			pointsInTalent(Talent::IRON_STOMACH);
+		if (ironStomach == 1) {
+			damage /= 4.0f;
+		} else if (ironStomach == 2) {
+			damage = 0.0f;
+		}
 	}
 
 	dmg = spd::Math::round(damage);
 
-	// RingOfTenacity.effectiveDamageMultiplier(this) is
-	// Math.pow(MAX_DMG_FACTOR, bonus * missingHPPercent); with no Tenacity
-	// buff (and no MagicImmune/SpiritForm, which Ring.getBuffedBonus also
-	// consults) the bonus is 0, so the exponent is 0*missingHPPercent: exactly
-	// 1 for an ordinary HP fraction, and NaN when HT is 0 (0*NaN), which
-	// Java's (int)Math.ceil turns into 0.
-	if (!buffs(kTenacity).isEmpty() || buff(kMagicImmune) != nullptr ||
-	    buff(kSpiritForm) != nullptr) {
-		unportedMethod("Hero::damage(RingOfTenacity)",
-		               "RingOfTenacity::effectiveDamageMultiplier "
-		               "(Hero.java:1689)");
-	}
-	const float missingHPPercent =
-		static_cast<float>(HT - HP) / static_cast<float>(HT);
-	const float tenacityExponent = 0.0f * missingHPPercent;
-	const float tenacityMultiplier =
-		std::isnan(tenacityExponent)
-			? std::numeric_limits<float>::quiet_NaN()
-			: 1.0f;
-	dmg = javaCeilToInt(
-		static_cast<double>(static_cast<float>(dmg) * tenacityMultiplier));
+	// we ceil this one to avoid letting the player easily take 0 dmg from
+	// tenacity early
+	dmg = javaCeilToInt(static_cast<double>(
+		static_cast<float>(dmg) *
+		items::rings::RingOfTenacity::effectiveDamageMultiplier(*this)));
 
 	int preHP = HP + shielding();
 	if (srcIsHunger) preHP -= shielding();
@@ -2031,10 +2080,11 @@ void Hero::damage(int32_t dmg, const Char::DamageSource& src) {
 
 	if (effectiveDamage <= 0) return;
 
-	if (buff(kDuelParticipant) != nullptr) {
-		unportedMethod("Hero::damage(DuelParticipant)",
-		               "Challenge$DuelParticipant::addDamage "
-		               "(Hero.java:1700-1702)");
+	const spd::Ref<abilities::duelist::DuelParticipant> duel =
+		std::static_pointer_cast<abilities::duelist::DuelParticipant>(
+			buff(kDuelParticipant));
+	if (duel != nullptr) {
+		duel->addDamage(effectiveDamage);
 	}
 
 	// flash red when hit for serious damage
@@ -2054,18 +2104,44 @@ void Hero::damage(int32_t dmg, const Char::DamageSource& src) {
 	}
 }
 
-// Java: public String defenseVerb() (:617-644).
+// Java: public String defenseVerb() (:617-644). RoundShield's GuardTracker is
+// not ported; the Combo and Monk branches are wired (their only skipped parts
+// are BuffIndicator and Sample).
 spd::String Hero::defenseVerb() {
-	if (buff(kComboParryTracker) != nullptr) {
-		unportedMethod("Hero::defenseVerb(Combo)", "Combo$ParryTracker");
+	static const messages::MessageClass kMonkMessages{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Monk", nullptr};
+
+	const spd::Ref<buffs::Combo::ParryTracker> parry =
+		std::static_pointer_cast<buffs::Combo::ParryTracker>(
+			buff(kComboParryTracker));
+	if (parry != nullptr) {
+		parry->parried = true;
+		const spd::Ref<buffs::Combo> combo =
+			std::static_pointer_cast<buffs::Combo>(
+				buff("com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+				     "Combo"));
+		if (combo == nullptr || combo->getComboCount() < 9 ||
+		    pointsInTalent(Talent::ENHANCED_COMBO) < 2) {
+			parry->detach();
+		}
+		return messages::Messages::get(&kMonkMessages, "parried");
 	}
+
 	if (buff(kRoundShieldGuardTracker) != nullptr) {
 		unportedMethod("Hero::defenseVerb(RoundShield)",
 		               "RoundShield$GuardTracker");
 	}
-	if (buff(kMonkFocus) != nullptr) {
-		unportedMethod("Hero::defenseVerb(Monk)", "MonkEnergy$FocusBuff");
+
+	const spd::Ref<buffs::MonkEnergy::MonkAbility::Focus::FocusBuff> focus =
+		std::static_pointer_cast<
+			buffs::MonkEnergy::MonkAbility::Focus::FocusBuff>(
+			buff(kMonkFocus));
+	if (focus != nullptr) {
+		focus->detach();
+		// Java: sprite.visible -> Sample HIT_PARRY -- sprite/audio only.
+		return messages::Messages::get(&kMonkMessages, "parried");
 	}
+
 	return Char::defenseVerb();
 }
 
@@ -2080,32 +2156,34 @@ bool Hero::blockSound(float pitch) {
 	               "Belongings weapon, Armor::defenseFactor and Sample");
 }
 
-// Java: public float attackDelay() (:790-820).
-// PORTED unarmed with no ring/buff: 1f. A weapon refuses through
-// fightingUnarmed() (RingOfForce's tables).
+// Java: public float attackDelay() (:790-820). The Scimitar SwordDance
+// tracker is not ported (cannot exist here).
 float Hero::attackDelay() {
-	if (buff(kLethalMomentumTracker) != nullptr) {
-		unportedMethod("Hero::attackDelay(LethalMomentum)",
-		               "Talent$LethalMomentumTracker");
+	const spd::Ref<talent::LethalMomentumTracker> lethalMomentum =
+		std::static_pointer_cast<talent::LethalMomentumTracker>(
+			buff(kLethalMomentumTracker));
+	if (lethalMomentum != nullptr) {
+		lethalMomentum->detach();
+		return 0.0f;
 	}
 
-	const float delay = 1.0f;
+	float delay = 1.0f;
 
 	if (!fightingUnarmed()) {
 		return delay * belongings.attackingWeapon()->delayFactor(this);
 	} else {
-		float speed = 1.0f;
-		// RingOfFuror.attackSpeedMultiplier(this): no ring contents exist.
-		if (belongings.ring() != nullptr) {
-			unportedMethod("Hero::attackDelay(RingOfFuror)", "RingOfFuror");
-		}
+		float speed = items::rings::RingOfFuror::attackSpeedMultiplier(*this);
 
 		if (buff(kSwordDance) != nullptr) {
 			unportedMethod("Hero::attackDelay(SwordDance)",
 			               "Scimitar$SwordDance");
 		}
 
-		// RingOfForce.unarmedGetsWeaponAugment(this): no ring -> false.
+		if (items::rings::RingOfForce::unarmedGetsWeaponAugment(*this)) {
+			delay = static_cast<items::weapon::Weapon*>(
+			            belongings.weapon().get())
+			            ->augment.delayFactor(delay);
+		}
 
 		return delay / speed;
 	}
