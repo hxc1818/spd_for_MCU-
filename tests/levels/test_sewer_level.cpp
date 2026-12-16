@@ -6,8 +6,8 @@
 //     explicit Random::chances replay, plus the forceMax constants;
 //   * painter() is non-null for Feeling NONE/WATER/GRASS (the water/grass fill
 //     values are private to RegularPainter and not observable here);
-//   * trapClasses()/trapChances() are empty on depth 1 and deeper, so
-//     setTraps(0, {}, {}) is safe;
+//   * trapClasses()/trapChances() are the Java lists: only WornDartTrap on
+//     depth 1, the eleven-class list (with matching chances) deeper;
 //   * tilesTex()/waterTex() are null (Assets unported);
 //   * buildFlagMaps() marks REGION_DECO / REGION_DECO_ALT cells flamable;
 //   * destroy() maps REGION_DECO -> WATER and REGION_DECO_ALT -> EMPTY_SP while
@@ -112,8 +112,21 @@ void testPainterAndTraps() {
 
 	ExposedSewerLevel level;
 
-	check(level.exposeTrapClasses().empty(), "depth 1 trapClasses is empty");
-	check(level.exposeTrapChances().empty(), "depth 1 trapChances is empty");
+	const char* const kTrapPrefix =
+		"com.shatteredpixel.shatteredpixeldungeon.levels.traps.";
+	{
+		const std::vector<const spd::Class*> classes =
+			level.exposeTrapClasses();
+		const std::vector<float> chances = level.exposeTrapChances();
+		check(classes.size() == 1, "depth 1 has one trap class");
+		check(chances.size() == 1, "depth 1 has one trap chance");
+		if (classes.size() == 1) {
+			check(std::string(classes[0]->name) ==
+			          std::string(kTrapPrefix) + "WornDartTrap",
+			      "depth 1 only has the worn dart trap");
+		}
+		if (chances.size() == 1) check(chances[0] == 1.0f, "depth 1 chance is 1");
+	}
 
 	level.feeling = levels::Level::Feeling::WATER;
 	check(level.exposePainter() != nullptr, "painter non-null for WATER");
@@ -123,8 +136,28 @@ void testPainterAndTraps() {
 	check(level.exposePainter() != nullptr, "painter non-null for NONE");
 
 	spdn::Dungeon::depth = 5;
-	check(level.exposeTrapClasses().empty(), "deeper trapClasses is empty");
-	check(level.exposeTrapChances().empty(), "deeper trapChances is empty");
+	{
+		static const char* const kDeeper[] = {
+			"ChillingTrap", "ShockingTrap", "ToxicTrap", "WornDartTrap",
+			"AlarmTrap",    "OozeTrap",     "ConfusionTrap", "FlockTrap",
+			"SummoningTrap", "TeleportationTrap", "GatewayTrap",
+		};
+		static const float kChances[] = {4, 4, 4, 4, 2, 2, 1, 1, 1, 1, 1};
+		const std::vector<const spd::Class*> classes =
+			level.exposeTrapClasses();
+		const std::vector<float> chances = level.exposeTrapChances();
+		check(classes.size() == 11, "deeper trapClasses has 11 entries");
+		check(chances.size() == 11, "deeper trapChances has 11 entries");
+		for (size_t i = 0; i < classes.size() && i < 11; i++) {
+			check(std::string(classes[i]->name) ==
+			          std::string(kTrapPrefix) + kDeeper[i],
+			      "deeper trap class order matches Java");
+		}
+		for (size_t i = 0; i < chances.size() && i < 11; i++) {
+			check(chances[i] == kChances[i],
+			      "deeper trap chance matches Java");
+		}
+	}
 
 	spdn::Dungeon::depth = oldDepth;
 }

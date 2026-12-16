@@ -22,9 +22,9 @@
 //
 // No gtest: plain checks and a nonzero exit.
 //
-// NOTE ON trigger(): Level::discover() still refuses at its trap branch
-// (Level.cpp is out of scope for this batch), so the trigger cases keep the
-// trap out of Level::traps. That is the only way to reach activate() today.
+// NOTE ON trigger(): Level::discover() now reveals a trap in Level::traps, so
+// the trigger cases deliberately keep the trap out of that map to reach
+// activate() directly.
 
 #include <cstdint>
 #include <cstdio>
