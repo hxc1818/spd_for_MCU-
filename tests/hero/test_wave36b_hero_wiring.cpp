@@ -46,6 +46,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfMagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 
 namespace {
@@ -257,6 +258,7 @@ class WaveChar : public Char {
 public:
 	const char* javaClassName() const override { return "com.spdtest.WaveChar"; }
 	using Char::throwItems;
+	using Char::spendConstant;
 	void addProperty(Property p) { properties_.add(p); }
 };
 
@@ -312,7 +314,26 @@ void testCharSpeedStealth() {
 	testhero::resetWorld();
 }
 
-// 15. ChampionEnemy.Giant adds Property.LARGE: the exact-class query uses the
+// 15. spendConstant under Swiftthistle.TimeBubble routes the time into the
+// buff's countdown instead of the actor clock (the '$' class-name query).
+void testSpendConstantTimeBubble() {
+	testhero::resetWorld();
+	const spd::Ref<WaveChar> ch = spd::makeRef<WaveChar>();
+	const spd::Ref<game::plants::Swiftthistle::TimeBubble> bubble =
+		Buff::affect<game::plants::Swiftthistle::TimeBubble>(
+			ch,
+			"com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle$"
+			"TimeBubble");
+	bubble->left = 10.0f;
+	const float before = ch->cooldown();
+	ch->spendConstant(3.0f);
+	checkNear(ch->cooldown(), before,
+	          "spendConstant under TimeBubble leaves the actor clock alone");
+	checkNear(bubble->left, 7.0f, "TimeBubble counts the time down");
+	testhero::resetWorld();
+}
+
+// 16. ChampionEnemy.Giant adds Property.LARGE: the exact-class query uses the
 // nested class's '$' binary spelling. The real Giant is defined out of line in
 // ChampionEnemy.cpp, so a named test double stands in for it.
 class GiantNameBuff : public Buff {
@@ -519,6 +540,7 @@ int main() {
 	testThrowItems();
 	testCharPropertyTables();
 	testCharSpeedStealth();
+	testSpendConstantTimeBubble();
 	testChampionGiantProperty();
 
 	if (g_failures != 0) {

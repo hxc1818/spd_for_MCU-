@@ -30,31 +30,42 @@
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ArcaneArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bleeding.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Chill.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Dread.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LifeLink.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ShieldBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Terror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/rogue/DeathMark.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TimekeepersHourglass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Bulk.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/AntiMagic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Flow.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Obfuscation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Swiftness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfElements.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/FerretTuft.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Grim.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Vorpal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -72,10 +83,10 @@ namespace actors {
 // in the unported combat family), so it is not re-declared here; Hero's port
 // can spell its own keys the day it lands.
 //
-// The dotted effect/tracker names: exactly Java's getClass().getName() with
-// the port's dot convention for member classes (Java's binary names use '$';
-// the generated registry and javaClassName() agree on dots -- a parent-wide
-// property documented in Char.h's header). timeFreeze is a NON-static member
+// The effect/tracker names: exactly Java's getClass().getName() -- top-level
+// classes are dotted, member classes keep Java's binary '$' (the spelling
+// each class's own javaClassName() uses; see e.g. ChampionEnemy.h). A name
+// with the wrong separator silently never matches. timeFreeze is a NON-static member
 // class in Java (TimekeepersHourglass.java:350), so Java's own Bundle skips
 // it in the registry -- but spendConstant() still queries it by name, and
 // the port spells it the same way.
@@ -109,14 +120,14 @@ const char* const kTerror =
 const char* const kSnipersMark =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SnipersMark";
 const char* const kFollowupStrikeTracker =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent."
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
 	"FollowupStrikeTracker";
 const char* const kDeadlyFollowupTracker =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent."
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
 	"DeadlyFollowupTracker";
 const char* const kDeathMarkTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue."
-	"DeathMark.DeathMarkTracker";
+	"DeathMark$DeathMarkTracker";
 
 const char* const kSlow =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Slow";
@@ -126,9 +137,9 @@ const char* const kSpeed =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Speed";
 const char* const kTimeFreeze =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
-	"TimekeepersHourglass.timeFreeze";
+	"TimekeepersHourglass$timeFreeze";
 const char* const kTimeBubble =
-	"com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle.TimeBubble";
+	"com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle$TimeBubble";
 
 // speed()'s buff factors (Char.java:770-783) and move()'s Vertigo gate.
 const char* const kCripple =
@@ -268,6 +279,10 @@ const char* const kKineticTracker =
 	"KineticTracker";
 const char* const kBrokenSealWarriorShield =
 	"com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal$WarriorShield";
+const char* const kBleeding =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding";
+const char* const kArcaneArmor =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ArcaneArmor";
 
 // defenseProc()
 const char* const kEarthrootArmor =
@@ -1642,8 +1657,9 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 		return;
 	}
 
-	// LifeLink is unported: if it is attached (or the source is one), the
-	// Java body splits damage across linked chars via Actor.findById.
+	// Java (:841-864): split damage across linked chars, dropping links whose
+	// target no longer exists. The dead-linked-hero tail's Dungeon.fail/GLog
+	// stay a loud refusal (the Berserk precedent).
 	const bool srcIsLifeLink = src.buff != nullptr
 		? src.buff->isInstanceOf(kLifeLink)
 		: std::strcmp(src.className, kLifeLink) == 0;
@@ -1651,41 +1667,80 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 		? src.buff->isInstanceOf(kHunger)
 		: std::strcmp(src.className, kHunger) == 0;
 	if (!(srcIsLifeLink || srcIsHunger) && this->buff(kLifeLink) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "LifeLink's linked-damage split (Char.java:841-864)");
+		spd::LinkedHashSet<spd::Ref<buffs::Buff>> links = buffs(kLifeLink);
+		for (const spd::Ref<buffs::Buff>& linkRef : links.toArray()) {
+			auto* const link = static_cast<buffs::LifeLink*>(linkRef.get());
+			if (Actor::findById(link->object) == nullptr) {
+				links.remove(linkRef);
+				link->detach();
+			}
+		}
+		dmg = static_cast<int32_t>(std::ceil(
+			static_cast<float>(dmg) /
+			static_cast<float>(links.size() + 1)));
+		for (const spd::Ref<buffs::Buff>& linkRef : links) {
+			auto* const link = static_cast<buffs::LifeLink*>(linkRef.get());
+			const spd::Ref<Actor> target = Actor::findById(link->object);
+			if (target == nullptr) {
+				continue;
+			}
+			Char* const ch = target->asChar();
+			if (ch != nullptr) {
+				ch->damage(dmg, *link);
+				if (!ch->isAlive()) {
+					link->detach();
+					if (ch == Dungeon::hero.get()) {
+						Badges::validateDeathFromFriendlyMagic();
+						// Java: Dungeon.fail(src); GLog.n(...)
+						unportedCombat(
+							"Char::damage()",
+							"Dungeon::fail and GLog for a hero killed "
+							"through LifeLink (Char.java:856-860)");
+					}
+				}
+			}
+		}
 	}
 
 	// temporarily assign to a float to avoid rounding a bunch
 	float damage = static_cast<float>(dmg);
 
 	// if dmg is from a character we already reduced it in Char.attack
-	if (src.character == nullptr) {
-		// Java: hero.alignment == alignment && hero's AuraOfProtection ...
-		// (:871-876). AuraBuff is unported; with no aura attached the factor
-		// is 1. (With no hero Java NPEs; headless that is "no aura".)
-		Char* const hero = Dungeon::heroChar();
-		if (hero != nullptr && hero->alignment == alignment &&
-		    hero->buff(kAuraBuff) != nullptr) {
+	if (src.character == nullptr && Dungeon::hero != nullptr) {
+		// Java (:871-876) dereferences Dungeon.hero; the no-hero world is
+		// guarded (documented deviation, as elsewhere).
+		hero::Hero& hero = *Dungeon::hero;
+		if (hero.alignment == alignment &&
+		    hero.buff(kAuraBuff) != nullptr) {
 			if (!Dungeon::level) {
 				spd::throwJavaException(
 					"NullPointerException",
 					"Char::damage(): Dungeon.level is null (Java NPE'd at "
 					"Dungeon.level.distance, Char.java:873)");
 			}
-			if (Dungeon::level->distance(pos, hero->pos) <= 2 ||
+			if (Dungeon::level->distance(pos, hero.pos) <= 2 ||
 			    this->buff(kLifeLinkSpellBuff) != nullptr) {
-				unportedCombat(
-					"Char::damage()",
-					"AuraOfProtection$AuraBuff and the AURA_OF_PROTECTION "
-					"talent (Char.java:871-876)");
+				damage *= 0.9f - 0.1f * static_cast<float>(
+				                     hero.pointsInTalent(
+				                         hero::Talent::AURA_OF_PROTECTION));
 			}
 		}
 	}
 
 	if (this->buff(kPowerBuff) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "PowerOfMany$PowerBuff and LifeLinkSpell (Char.java:"
-		               "878-884)");
+		if (this->buff(kLifeLinkSpellBuff) != nullptr) {
+			if (Dungeon::hero == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Char::damage(): Dungeon.hero is null (Java NPE'd at "
+					"Hero.pointsInTalent, Char.java:880)");
+			}
+			damage *= 0.70f - 0.05f * static_cast<float>(
+			                       Dungeon::hero->pointsInTalent(
+			                           hero::Talent::LIFE_LINK));
+		} else {
+			damage *= 0.75f;
+		}
 	}
 
 	if (const spd::Ref<buffs::Buff> t = this->buff(kTerror)) {
@@ -1712,14 +1767,29 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 	}
 
 	// two separate things can convert dmg to bleed, handled here
+	// (before modifiers are applied back to dmg as we don't want to stack
+	// them twice (from this and bleed))
+	float bleedAmt = 0.0f;
+	bool bleedFromVorpal = false;
 	if (src.character != nullptr &&
 	    src.character->buff(kSickleHarvestBleedTracker) != nullptr) {
+		// Sickle$HarvestBleedTracker is not ported (Sickle.h keeps the
+		// registry stub), so this branch stays a loud refusal.
 		unportedCombat("Char::damage()",
 		               "Sickle$HarvestBleedTracker (Char.java:915-920)");
 	} else if (src.character != nullptr &&
 	           src.character->buff(kVorpalTracker) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "Vorpal$VorpalTracker (Char.java:921-927)");
+		const spd::Ref<buffs::Buff> v =
+			src.character->buff(kVorpalTracker);
+		if (!isImmune(DamageSource(kBleeding))) {
+			bleedAmt =
+				static_cast<items::weapon::enchantments::Vorpal::
+				                VorpalTracker*>(v.get())
+					->powerMulti *
+				(2.0f + static_cast<float>(dmg) / 2.0f);
+			bleedFromVorpal = true;
+		}
+		v->detach();
 	}
 
 	if (isImmune(src)) {
@@ -1738,25 +1808,67 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 			                        ->damageTakenFactor())));
 	}
 
-	// Java's AntiMagic.RESISTS block (:945-951): the set names wand/scroll
-	// source classes, none of which is ported -- no source this build can
-	// pass here is a member. ArcaneArmor is unported; when it is attached
-	// inside that block it refuses. Documented, not silently dropped.
+	// Java's AntiMagic.RESISTS block (:945-951). The set holds Class objects;
+	// the port stores the same dotted names and compares the source's exact
+	// runtime class name (Java's HashSet.contains is Class identity).
+	bool srcResistedByAntiMagic = false;
+	for (const spd::String& name : items::armor::glyphs::AntiMagic::RESISTS) {
+		if (std::strcmp(name.c_str(), src.className) == 0) {
+			srcResistedByAntiMagic = true;
+			break;
+		}
+	}
+	if (srcResistedByAntiMagic) {
+		dmg -= items::armor::glyphs::AntiMagic::drRoll(
+			*this,
+			glyphLevel(
+				"com.shatteredpixel.shatteredpixeldungeon.items.armor."
+				"glyphs.AntiMagic"));
+		if (const spd::Ref<buffs::Buff> arcane = this->buff(kArcaneArmor)) {
+			dmg -= spd::game::com::watabou::utils::Random::NormalIntRange(
+				0, static_cast<buffs::ArcaneArmor*>(arcane.get())->level());
+		}
+		if (dmg < 0) dmg = 0;
+	}
 
 	if (const spd::Ref<buffs::Buff> para = this->buff(
 			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis")) {
 		static_cast<buffs::Paralysis*>(para.get())->processDamage(dmg);
 	}
 
+	const spd::Ref<buffs::Buff> seal =
+		this->buff(kBrokenSealWarriorShield);
 	if (!srcIsHunger && dmg > 0 &&
 	    (HP <= HT / 2 || HP + shielding() - dmg <= HT / 2) &&
-	    this->buff(kBrokenSealWarriorShield) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "BrokenSeal$WarriorShield::activate (Char.java:957-966)");
+	    seal != nullptr &&
+	    !static_cast<items::BrokenSeal::WarriorShield*>(seal.get())
+	         ->coolingDown()) {
+		// Java: sprite.showStatusWithIcon(...) -- sprite-only.
+		static_cast<items::BrokenSeal::WarriorShield*>(seal.get())
+			->activate();
 	}
 
-	// Java cancels the bleed if the vorpal hit would kill (:968-971); the
-	// Vorpal tracker is refused above, so bleedAmt is always 0 here.
+	// cancel bleed if the vorpal hit is going to kill
+	if (bleedFromVorpal && dmg > (shielding() + HP)) {
+		bleedAmt = 0.0f;
+	}
+
+	if (bleedAmt > 0.0f) {
+		spd::Ref<buffs::Bleeding> bleed =
+			std::static_pointer_cast<buffs::Bleeding>(this->buff(kBleeding));
+		if (bleed == nullptr) {
+			bleed = spd::makeRef<buffs::Bleeding>();
+		}
+		bleed->announced = false;
+		bleed->attachTo(*this);
+		bleed->set(bleedAmt, bleedFromVorpal
+		                        ? spd::findClass(
+		                              "com.shatteredpixel.shatteredpixeldungeon."
+		                              "items.weapon.enchantments.Vorpal")
+		                        : nullptr);
+		// Java: sprite status line + Splash.at -- sprite-only.
+		return;
+	}
 
 	const int32_t shielded = dmg;
 	dmg = buffs::ShieldBuff::processDamage(*this, dmg, src);
@@ -1765,9 +1877,29 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 
 	if (HP > 0 && src.character != nullptr &&
 	    src.character->buff(kGrimTracker) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "Grim$GrimTracker and ShadowParticle (Char.java:"
-		               "991-1006)");
+		const spd::Ref<buffs::Buff> g =
+			src.character->buff(kGrimTracker);
+		auto* const grim =
+			static_cast<items::weapon::enchantments::Grim::GrimTracker*>(
+				g.get());
+		float finalChance = grim->maxChance;
+		const float ratio =
+			static_cast<float>(HT - HP) / static_cast<float>(HT);
+		finalChance *=
+			static_cast<float>(std::pow(static_cast<double>(ratio), 2.0));
+		if (spd::game::com::watabou::utils::Random::Float() < finalChance) {
+			const int32_t extraDmg = spd::Math::round(
+				static_cast<float>(HP) *
+				resist(DamageSource(
+					"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+					"enchantments.Grim")));
+			dmg += extraDmg;
+			HP -= extraDmg;
+			// Java: sprite.emitter().burst(ShadowParticle.UP, 5) -- sprite.
+			if (!isAlive() && grim->qualifiesForBadge) {
+				Badges::validateGrimWeapon();
+			}
+		}
 	}
 
 	if (src.character != nullptr &&
@@ -1784,8 +1916,7 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 	if (!isAlive()) {
 		die();
 	} else if (HP == 0 && this->buff(kDeathMarkTracker) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "DeathMark::processFearTheReaper (Char.java:1072-1074)");
+		hero::abilities::rogue::DeathMark::processFearTheReaper(*this);
 	}
 }
 

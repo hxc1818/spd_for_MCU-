@@ -472,11 +472,11 @@ protected:
 	// expression binds these shadows and behaves exactly like Java, but an
 	// Actor-typed one (Actor::clearTime, Actor::delayChar) binds the base
 	// and SKIPS these gates, where Java's virtual dispatch would honour
-	// them. The divergence is currently unobservable -- the gate bodies
-	// are loud refusals for unported buff classes that cannot be attached
-	// at all -- but the day timeFreeze/TimeBubble/Slow/Speed get ported,
-	// Actor.h's time-math members need `virtual` added and these comments
-	// retired. This note is the pointer.
+	// them. The divergence is LIVE now that timeFreeze/TimeBubble/Slow/
+	// Chill/Speed are ported and their processTime/speedFactor bodies run:
+	// Actor.h's time-math members need `virtual` added, then this note is
+	// retired. (No current caller goes through Actor* -- the scheduler's
+	// time math is reached as Char* from Char::act subclasses.)
 	// -----------------------------------------------------------------
 	void spendConstant(float time);
 	void spend(float time);
