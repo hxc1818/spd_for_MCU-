@@ -13,16 +13,20 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AdrenalineSurge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Berserk.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bless.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Combo.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Drowsy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Foresight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/GreaterHaste.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MonkEnergy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HoldFast.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Levitation.h"
@@ -42,6 +46,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/AlchemistsToolkit.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CapeOfThorns.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/CrystalKey.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/GoldenKey.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/IronKey.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/WornKey.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WornShortsword.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/EtherealChains.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HornOfPlenty.h"
@@ -70,6 +79,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/WeakFloorRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -992,8 +1002,23 @@ bool Hero::actInteract(HeroAction::Interact& action) {
 }
 
 bool Hero::actBuy(HeroAction::Buy& action) {
-	(void)action;
-	unportedMethod("Hero::actBuy", "Heap, Item and WndTradeItem");
+	const int32_t dst = action.dst;
+	if (pos == dst) {
+		ready();
+
+		const spd::Ref<items::Heap> heap = requireLevel().heaps.get(dst);
+		if (heap != nullptr && heap->type == items::Heap::Type::FOR_SALE &&
+		    heap->size() == 1) {
+			// Java: Game.runOnRenderThread(GameScene.show(new WndTradeItem)).
+			unportedMethod("Hero::actBuy(trade window)", "WndTradeItem");
+		}
+		return false;
+	} else if (getCloser(dst)) {
+		return true;
+	} else {
+		ready();
+		return false;
+	}
 }
 
 bool Hero::actPickUp(HeroAction::PickUp& action) {
@@ -1002,13 +1027,116 @@ bool Hero::actPickUp(HeroAction::PickUp& action) {
 }
 
 bool Hero::actOpenChest(HeroAction::OpenChest& action) {
-	(void)action;
-	unportedMethod("Hero::actOpenChest", "Heap, Item, keys and GameScene");
+	levels::Level& level = requireLevel();
+	const int32_t dst = action.dst;
+	if (level.adjacent(pos, dst) || pos == dst) {
+		path.clear();
+
+		const spd::Ref<items::Heap> heap = level.heaps.get(dst);
+		if (heap != nullptr && heap->type != items::Heap::Type::HEAP &&
+		    heap->type != items::Heap::Type::FOR_SALE) {
+			bool noKey = false;
+			if (heap->type == items::Heap::Type::LOCKED_CHEST) {
+				noKey = Dungeon::branch != 0 ||
+				        journal::Notes::keyCount(
+				            items::keys::GoldenKey(Dungeon::depth)) < 1;
+			} else if (heap->type == items::Heap::Type::CRYSTAL_CHEST) {
+				noKey = Dungeon::branch != 0 ||
+				        journal::Notes::keyCount(
+				            items::keys::CrystalKey(Dungeon::depth)) < 1;
+			}
+
+			if (noKey) {
+				// Java: GLog.w(Messages.get(this, "locked_chest")).
+				ready();
+				return false;
+			}
+
+			switch (heap->type) {
+			case items::Heap::Type::TOMB:
+				// Java: Sample TOMB; PixelScene.shake(1, 0.5f).
+				break;
+			case items::Heap::Type::SKELETON:
+			case items::Heap::Type::REMAINS:
+				break;
+			default:
+				// Java: Sample UNLOCK.
+				break;
+			}
+
+			if (sprite != nullptr) {
+				// Java: sprite.operate(dst).
+				unportedMethod("Hero::actOpenChest(operate)", "CharSprite");
+			}
+		} else {
+			ready();
+		}
+
+		return false;
+	} else if (getCloser(dst)) {
+		return true;
+	} else {
+		ready();
+		return false;
+	}
 }
 
 bool Hero::actUnlock(HeroAction::Unlock& action) {
-	(void)action;
-	unportedMethod("Hero::actUnlock", "keys, SkeletonKey, Level and GLog");
+	levels::Level& level = requireLevel();
+	const int32_t doorCell = action.dst;
+	if (level.adjacent(pos, doorCell)) {
+		path.clear();
+
+		bool hasKey = false;
+		const int32_t door = level.map[static_cast<size_t>(doorCell)];
+
+		if (Dungeon::branch != 0) {
+			// keys currently do not apply to sub-floors
+			hasKey = false;
+		} else if (door == levels::Terrain::LOCKED_DOOR &&
+		           journal::Notes::keyCount(
+		               items::keys::IronKey(Dungeon::depth)) > 0) {
+			hasKey = true;
+		} else if (door == levels::Terrain::HERO_LKD_DR) {
+			const spd::Ref<items::Item> skele =
+				belongings.getItem(
+					"com.shatteredpixel.shatteredpixeldungeon.items."
+					"artifacts.SkeletonKey");
+			if (skele != nullptr && !skele->cursed) {
+				// Java: GLog.i(SkeletonKey "locked_with_key") -- GLog
+				// unported.
+				ready();
+				return false;
+			} else {
+				hasKey = true;
+			}
+		} else if (door == levels::Terrain::CRYSTAL_DOOR &&
+		           journal::Notes::keyCount(
+		               items::keys::CrystalKey(Dungeon::depth)) > 0) {
+			hasKey = true;
+		} else if (door == levels::Terrain::LOCKED_EXIT &&
+		           journal::Notes::keyCount(
+		               items::keys::WornKey(Dungeon::depth)) > 0) {
+			hasKey = true;
+		}
+
+		if (hasKey) {
+			if (sprite != nullptr) {
+				// Java: sprite.operate(doorCell); Sample UNLOCK -- UI/audio.
+				unportedMethod("Hero::actUnlock(operate)", "CharSprite");
+			}
+		} else {
+			// Java: GLog.w(locked_door).
+			ready();
+		}
+
+		return false;
+	} else if (getCloser(doorCell)) {
+		return true;
+	} else {
+		ready();
+		return false;
+	}
 }
 
 bool Hero::actMine(HeroAction::Mine& action) {
@@ -1043,10 +1171,57 @@ bool Hero::actTransition(HeroAction::LvlTransition& action) {
 }
 
 bool Hero::actAttack(HeroAction::Attack& action) {
-	(void)action;
-	unportedMethod("Hero::actAttack",
-	               "the combat family, Char::canAttack, talents, buffs and "
-	               "CharSprite");
+	attackTarget_ = action.target;
+
+	if (attackTarget_ == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Hero::actAttack(): target is null (Java NPEs at isCharmedBy, "
+			"Hero.java:1473)");
+	}
+
+	if (isCharmedBy(*attackTarget_)) {
+		// Java: GLog.w(Messages.get(Charm.class, "cant_attack")).
+		ready();
+		return false;
+	}
+
+	if (attackTarget_->isAlive() && canAttack(attackTarget_) &&
+	    attackTarget_->invisible == 0) {
+		if (heroClass != HeroClass::DUELIST &&
+		    hasTalent(Talent::AGGRESSIVE_BARRIER) &&
+		    buff("com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+		         "AggressiveBarrierCooldown") == nullptr &&
+		    (static_cast<float>(HP) / static_cast<float>(HT)) <= 0.5f) {
+			const int32_t shieldAmt =
+				1 + 2 * pointsInTalent(Talent::AGGRESSIVE_BARRIER);
+			buffs::Buff::affect<actors::buffs::Barrier>(
+				refOf(*this),
+				"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+				"Barrier")
+				->setShield(shieldAmt);
+			// Java: sprite.showStatusWithIcon(POSITIVE, shieldAmt,
+			// FloatingText.SHIELDING) -- sprite UI.
+			buffs::Buff::affect<talent::AggressiveBarrierCooldown>(
+				refOf(*this),
+				"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+				"AggressiveBarrierCooldown",
+				50.0f);
+		}
+		// Java: sprite.attack(attackTarget.pos); the strike itself runs from
+		// the sprite callback (onAttackComplete), so headless there is no
+		// attack to perform.
+		unportedMethod("Hero::actAttack(sprite)", "CharSprite::attack");
+	} else {
+		if (fovAt(attackTarget_->pos) && getCloser(attackTarget_->pos)) {
+			attackTarget_ = nullptr;
+			return true;
+		} else {
+			ready();
+			attackTarget_ = nullptr;
+			return false;
+		}
+	}
 }
 
 bool Hero::actAlchemy(HeroAction::Alchemy& action) {
@@ -1853,12 +2028,156 @@ void Hero::onOperateComplete() {
 	               "keys, Notes, Level::set, SkeletonKey, GLog and buffs");
 }
 
-// Java: public boolean search(boolean intentional) (:2502-2651) -- LOUD STUB.
+// Java: public boolean search(boolean intentional) (:2502-2651).
+//
+// Wired: the talent-derived radius/shape, Foresight's scan, the trap/secret
+// probability table, level.discover, hunger and the interrupt. Skipped as UI:
+// GameScene.checkedCell/discoverTile/updateFog, the sprite status/operate and
+// ScrollOfMagicMapping.discover (a CellEmitter burst only). The Talisman's
+// isCursed()/charge() are not ported, so a talisman buff keeps a loud refusal.
 bool Hero::search(bool intentional) {
-	(void)intentional;
-	unportedMethod("Hero::search",
-	               "talents, Foresight/TalismanOfForesight, traps, GameScene "
-	               "and ScrollOfMagicMapping");
+	if (!isAlive()) return false;
+
+	levels::Level& level = requireLevel();
+	bool smthFound = false;
+
+	bool circular = pointsInTalent(Talent::WIDE_SEARCH) == 1;
+	int32_t distance = heroClass == HeroClass::ROGUE ? 2 : 1;
+	if (hasTalent(Talent::WIDE_SEARCH)) distance++;
+
+	const bool foresight = buff(kForesight) != nullptr;
+	const bool foresightScan = foresight && !level.mapped[pos];
+
+	if (foresightScan) {
+		level.mapped[pos] = 1;
+	}
+
+	if (foresight) {
+		distance = actors::buffs::Foresight::DISTANCE;
+		circular = true;
+	}
+
+	const utils::Point c = level.cellToPoint(pos);
+
+	const spd::Ref<items::artifacts::TalismanOfForesight::Foresight>
+		talisman = std::static_pointer_cast<
+			items::artifacts::TalismanOfForesight::Foresight>(
+			buff(kTalismanForesight));
+	if (talisman != nullptr) {
+		// Java: talisman.isCursed() -- Artifact::ArtifactBuff does not port
+		// it (Artifact.h says nothing in this build calls it).
+		unportedMethod("Hero::search(talisman)",
+		               "Artifact$ArtifactBuff::isCursed");
+	}
+
+	const std::vector<int32_t>& rounding =
+		mechanics::ShadowCaster::rounding(distance);
+
+	int32_t left;
+	int32_t right;
+	int32_t curr;
+	for (int32_t y = std::max(0, c.y - distance);
+	     y <= std::min(level.height() - 1, c.y + distance); y++) {
+		const int32_t dy = std::abs(c.y - y);
+		if (!circular) {
+			left = c.x - distance;
+		} else if (rounding[static_cast<size_t>(dy)] < dy) {
+			left = c.x - rounding[static_cast<size_t>(dy)];
+		} else {
+			left = distance;
+			while (rounding[static_cast<size_t>(left)] <
+			       rounding[static_cast<size_t>(dy)]) {
+				left--;
+			}
+			left = c.x - left;
+		}
+		right = std::min(level.width() - 1, c.x + c.x - left);
+		left = std::max(0, left);
+		for (curr = left + y * level.width();
+		     curr <= right + y * level.width(); curr++) {
+			if ((foresight || fovAt(curr)) && curr != pos) {
+				// GameScene.checkedCell(curr, ...) is UI.
+				if (foresight) {
+					level.mapped[static_cast<size_t>(curr)] = 1;
+				}
+
+				if (level.secret[static_cast<size_t>(curr)]) {
+					const spd::Ref<levels::traps::Trap> trap =
+						level.traps.get(curr);
+					float chance;
+
+					// searches aided by foresight always succeed, even if
+					// the trap isn't searchable
+					if (foresight) {
+						chance = 1.0f;
+					} else if (trap != nullptr && !trap->canBeSearched) {
+						chance = 0.0f;
+					} else if (intentional) {
+						chance = 1.0f;
+					} else if (level.map[static_cast<size_t>(curr)] ==
+					           levels::Terrain::SECRET_TRAP) {
+						chance = 0.4f -
+						         static_cast<float>(Dungeon::depth) / 250.0f;
+					} else {
+						chance = 0.2f -
+						         static_cast<float>(Dungeon::depth) / 100.0f;
+					}
+
+					// don't want to let the player search though hidden
+					// doors in tutorial
+					if (SPDSettings::intro()) {
+						chance = 0.0f;
+					}
+
+					if (utils::Random::Float() < chance) {
+						const int32_t oldValue =
+							level.map[static_cast<size_t>(curr)];
+
+						// GameScene.discoverTile(curr, oldValue) is UI.
+
+						level.discover(curr);
+
+						// ScrollOfMagicMapping.discover(curr) is a
+						// CellEmitter/Speck burst only.
+
+						if (fovAt(curr)) smthFound = true;
+
+						if (talisman != nullptr) {
+							// talisman.charge(...) is not ported; the guard
+							// above already refused.
+						}
+						(void)oldValue;
+					}
+				}
+			}
+		}
+	}
+
+	if (intentional) {
+		if (sprite != nullptr) {
+			unportedMethod("Hero::search(status)", "CharSprite");
+		}
+		if (!level.locked) {
+			buffs::Buff::affect<actors::buffs::Hunger>(
+				refOf(*this),
+				"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger")
+				->affectHunger(TIME_TO_SEARCH - 2 * HUNGER_FOR_SEARCH);
+		}
+		spendAndNext(TIME_TO_SEARCH);
+	}
+
+	if (smthFound) {
+		// Java: GLog.w(noticed_smth); Sample SECRET -- UI/audio.
+		interrupt();
+	}
+
+	// Java: if (foresight) GameScene.updateFog(pos, DISTANCE+1) -- UI.
+
+	if (talisman != nullptr) {
+		talisman->checkAwareness();
+	}
+
+	return smthFound;
 }
 
 // Java: @Override public void die(Object cause) (:2183-2249).
