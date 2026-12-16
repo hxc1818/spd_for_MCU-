@@ -23,13 +23,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventorySlot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemSlot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RightClickMenu.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoItem.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
 #include "game/com/watabou/input/GameAction.h"
 #include "game/com/watabou/input/KeyBindings.h"
 #include "game/com/watabou/input/PointerEvent.h"
@@ -155,11 +160,11 @@ protected:
 
 		if (targeting) {
 			if (targetingSlot == this) {
-				// TODO(QuickSlotButton::autoAim): Java asks
-				// QuickSlotButton.autoAim(lastTarget, item()), then calls
-				// GameScene.handleCell(cell) (or lastTarget.pos when the aim
-				// fails). Neither QuickSlotButton nor GameScene::handleCell
-				// is ported.
+				const int cell = QuickSlotButton::autoAim(lastTarget, item_);
+				(void)cell;
+				// TODO(GameScene::handleCell): GameScene has no handleCell()
+				// in this build. Java calls it with the auto-aimed cell, or
+				// with lastTarget.pos when the aim fails.
 				return;
 			} else {
 				cancelTargeting();
@@ -174,8 +179,9 @@ protected:
 			owner_->updateInventory();
 		} else {
 			targetingSlot = this;
-			// TODO(WndUseItem): Java shows `new WndUseItem(null, item)`. The
-			// window is not ported.
+			// Java: GameScene.show(new WndUseItem(null, item)).
+			scenes::GameScene::show(
+			    spd::makeRef<windows::WndUseItem>(nullptr, item_));
 		}
 	}
 
@@ -183,11 +189,14 @@ protected:
 	bool onLongClick() override {
 		if (owner_->selector == nullptr && item_ &&
 		    !item_->defaultAction().empty()) {
-			// TODO(QuickSlotButton::set): not ported.
+			// Java: QuickSlotButton.set(item).
+			QuickSlotButton::set(item_);
 			return true;
 		} else if (owner_->selector != nullptr) {
-			// TODO(GameScene::centerNextWndOnInvPane) and TODO(WndInfoItem):
-			// Java centers the next window and shows `new WndInfoItem(item)`.
+			// TODO(GameScene::centerNextWndOnInvPane): not ported.
+			// Java: GameScene.show(new WndInfoItem(item)).
+			scenes::GameScene::show(
+			    spd::makeRef<windows::WndInfoItem>(item_));
 			return true;
 		}
 		return false;
@@ -640,13 +649,23 @@ void InventoryPane::updateInventory() {
 		lastBag = inventBags[0];
 	}
 
-	// TODO(WndBag.Placeholder): the holder sprites are not ported, so an empty
-	// equipped slot is simply empty.
-	equipped[0]->item(stuff.weapon_);
-	equipped[1]->item(stuff.armor_);
-	equipped[2]->item(stuff.artifact_);
-	equipped[3]->item(stuff.misc_);
-	equipped[4]->item(stuff.ring_);
+	// Java: equipped.get(i).item(stuff.x == null
+	//     ? new WndBag.Placeholder(ItemSpriteSheet.Y_HOLDER) : stuff.x).
+	auto orPlaceholder =
+	    [](spd::Ref<items::Item> item,
+	       int image) -> spd::Ref<items::Item> {
+		return item ? item : spd::makeRef<windows::WndBag::Placeholder>(image);
+	};
+	equipped[0]->item(orPlaceholder(
+	    stuff.weapon_, sprites::ItemSpriteSheet::WEAPON_HOLDER));
+	equipped[1]->item(
+	    orPlaceholder(stuff.armor_, sprites::ItemSpriteSheet::ARMOR_HOLDER));
+	equipped[2]->item(orPlaceholder(stuff.artifact_,
+	                                sprites::ItemSpriteSheet::ARTIFACT_HOLDER));
+	equipped[3]->item(
+	    orPlaceholder(stuff.misc_, sprites::ItemSpriteSheet::SOMETHING));
+	equipped[4]->item(
+	    orPlaceholder(stuff.ring_, sprites::ItemSpriteSheet::RING_HOLDER));
 
 	spd::ArrayList<spd::Ref<items::Item>> items = lastBag->items;
 
@@ -700,10 +719,12 @@ void InventoryPane::updateInventory() {
 	}
 
 	const bool lostInvent = stuff.lostInventory();
+	// Java: !(b.item() instanceof WndBag.Placeholder).
+	const char* const kPlaceholder =
+	    "com.shatteredpixel.shatteredpixeldungeon.windows.WndBag$Placeholder";
 	for (const spd::Ref<InventorySlot>& b : equipped) {
-		// Java relies on Placeholder never being null; with that seam an empty
-		// slot is a null Ref, so it is tested first.
 		b->enable(lastEnabled && b->item() != nullptr &&
+		          !b->item()->isInstanceOf(kPlaceholder) &&
 		          (selector == nullptr || selector->itemSelectable(b->item())) &&
 		          (!lostInvent || b->item()->keptThroughLostInventory()));
 	}

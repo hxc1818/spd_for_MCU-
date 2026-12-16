@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.FungalSpinnerSprite.
 // See FungalSpinnerSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FungalSpinnerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -16,8 +17,8 @@ namespace sprites {
 FungalSpinnerSprite::FungalSpinnerSprite() {
 	perspectiveRaise = 0.0f;
 
-	// Java: texture( Assets.Sprites.FUNGAL_SPINNER ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 16);
+	// Java: texture( Assets.Sprites.FUNGAL_SPINNER );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::FUNGAL_SPINNER, 16, 16);
 
 	idle_ = headless::animation(10, true, frames, {0, 0, 0, 0, 0, 1, 0, 1});
 

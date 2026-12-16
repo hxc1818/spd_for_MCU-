@@ -8,9 +8,8 @@
 //   spends through, and draws BuffIndicator.TIME with the remaining-time
 //   fade.
 //
-// NOT PORTED: tintIcon(Image&) -- com.watabou.noosa.Image is unported, so
-//   Java's icon.hardlight(1f, 0.33f, 0.2f) cannot run. The override refuses
-//   loudly rather than silently dropping the tint (same policy as fx()).
+// tintIcon(Image&) is ported: noosa Image/Visual exist and hardlight() is
+//   real (Java's icon.hardlight(1f, 0.33f, 0.2f)).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"

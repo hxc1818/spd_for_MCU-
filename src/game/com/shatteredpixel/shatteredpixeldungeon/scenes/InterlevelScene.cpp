@@ -122,6 +122,21 @@ int javaFtoi(float f) {
 	return static_cast<int>(f);
 }
 
+// Java's loading Thread catches IOException and shows a WndError window. The
+// port has no exceptions: the save/load stack records the message in
+// Dungeon::saveLoadError and these helpers turn it into InterlevelScene's
+// error text (see Dungeon.h).
+std::string saveLoadErrorText(const char* fallback) {
+	return Dungeon::saveLoadError.empty()
+	           ? std::string(fallback)
+	           : Dungeon::saveLoadError.str();
+}
+
+// True when the last save/load call failed (Java would have thrown).
+bool transitionFailed() {
+	return !Dungeon::saveLoadError.empty();
+}
+
 // ASSET SEAM: TextureCache and the JPG decoder are not ported. The splash is a
 // flat dark placeholder; only the pixels are missing, the layout code runs on
 // its real size.
@@ -570,6 +585,9 @@ void InterlevelScene::create() {
 // Port-only: the body of the loading Thread. Actor.fixTime() is the
 // pre-transition scheduler fix; the switch is Java's.
 void InterlevelScene::runLoading() {
+	errorMsg_.clear();
+	Dungeon::saveLoadError = spd::String("");
+
 	actors::Actor::fixTime();
 
 	switch (mode) {
@@ -656,7 +674,9 @@ void InterlevelScene::update() {
 			    std::max(0.0f, fadeTime - (timeLeft_ - 0.333f)));
 			timeLeft_ -= Game::elapsed;
 			if (timeLeft_ <= 0) {
-				if (loadFinished_) {
+				// Java: synchronized (thread) { if (!thread.isAlive() &&
+				// error == null) afterLoading(); else phase = STATIC; }
+				if (loadFinished_ && errorMsg_.empty()) {
 					afterLoading();
 				} else {
 					phase_ = Phase::STATIC;
@@ -890,6 +910,10 @@ void InterlevelScene::descend() {
 			actors::mobs::Mob::holdAllies(*Dungeon::level);
 		}
 		Dungeon::saveAll();
+		if (transitionFailed()) {
+			errorMsg_ = saveLoadErrorText("could not save the current level");
+			return;
+		}
 
 		spd::Ref<levels::Level> level;
 		Dungeon::depth = curTransition->destDepth;
@@ -899,6 +923,10 @@ void InterlevelScene::descend() {
 			level = Dungeon::loadLevel(GamesInProgress::curSlot);
 		} else {
 			level = Dungeon::newLevel();
+		}
+		if (level == nullptr) {
+			errorMsg_ = saveLoadErrorText("could not load the level");
+			return;
 		}
 
 		spd::Ref<levels::features::LevelTransition> destTransition =
@@ -915,6 +943,10 @@ void InterlevelScene::fall() {
 	actors::buffs::Buff::affect<levels::features::Chasm::Falling>(
 	    Dungeon::hero, CHASM_FALLING_NAME);
 	Dungeon::saveAll();
+	if (transitionFailed()) {
+		errorMsg_ = saveLoadErrorText("could not save the current level");
+		return;
+	}
 
 	spd::Ref<levels::Level> level;
 	Dungeon::depth++;
@@ -922,6 +954,10 @@ void InterlevelScene::fall() {
 		level = Dungeon::loadLevel(GamesInProgress::curSlot);
 	} else {
 		level = Dungeon::newLevel();
+	}
+	if (level == nullptr) {
+		errorMsg_ = saveLoadErrorText("could not load the level");
+		return;
 	}
 	Dungeon::switchLevel(level, level->fallCell(fallIntoPit));
 }
@@ -936,6 +972,10 @@ void InterlevelScene::ascend() {
 		actors::mobs::Mob::holdAllies(*Dungeon::level);
 	}
 	Dungeon::saveAll();
+	if (transitionFailed()) {
+		errorMsg_ = saveLoadErrorText("could not save the current level");
+		return;
+	}
 
 	spd::Ref<levels::Level> level;
 	Dungeon::depth = curTransition->destDepth;
@@ -945,6 +985,10 @@ void InterlevelScene::ascend() {
 		level = Dungeon::loadLevel(GamesInProgress::curSlot);
 	} else {
 		level = Dungeon::newLevel();
+	}
+	if (level == nullptr) {
+		errorMsg_ = saveLoadErrorText("could not load the level");
+		return;
 	}
 
 	spd::Ref<levels::features::LevelTransition> destTransition =
@@ -957,6 +1001,10 @@ void InterlevelScene::ascend() {
 void InterlevelScene::returnTo() {
 	actors::mobs::Mob::holdAllies(*Dungeon::level);
 	Dungeon::saveAll();
+	if (transitionFailed()) {
+		errorMsg_ = saveLoadErrorText("could not save the current level");
+		return;
+	}
 
 	spd::Ref<levels::Level> level;
 	Dungeon::depth = returnDepth;
@@ -965,6 +1013,10 @@ void InterlevelScene::returnTo() {
 		level = Dungeon::loadLevel(GamesInProgress::curSlot);
 	} else {
 		level = Dungeon::newLevel();
+	}
+	if (level == nullptr) {
+		errorMsg_ = saveLoadErrorText("could not load the level");
+		return;
 	}
 
 	Dungeon::switchLevel(level, returnPos);
@@ -976,12 +1028,26 @@ void InterlevelScene::restore() {
 	gameLogWipe();
 
 	Dungeon::loadGame(GamesInProgress::curSlot);
+	if (transitionFailed() || Dungeon::hero == nullptr) {
+		errorMsg_ = saveLoadErrorText("could not load the saved game");
+		return;
+	}
 	if (Dungeon::depth == -1) {
 		Dungeon::depth = Statistics::deepestFloor;
-		Dungeon::switchLevel(Dungeon::loadLevel(GamesInProgress::curSlot), -1);
+		spd::Ref<levels::Level> level =
+		    Dungeon::loadLevel(GamesInProgress::curSlot);
+		if (level == nullptr) {
+			errorMsg_ = saveLoadErrorText("could not load the level");
+			return;
+		}
+		Dungeon::switchLevel(level, -1);
 	} else {
 		spd::Ref<levels::Level> level =
 		    Dungeon::loadLevel(GamesInProgress::curSlot);
+		if (level == nullptr) {
+			errorMsg_ = saveLoadErrorText("could not load the level");
+			return;
+		}
 		Dungeon::switchLevel(level, Dungeon::hero->pos);
 	}
 }

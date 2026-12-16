@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.LarvaSprite.
 // See LarvaSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/LarvaSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public LarvaSprite() (:26-43)
 LarvaSprite::LarvaSprite() {
-	// Java: texture( Assets.Sprites.LARVA ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 8);
+	// Java: texture( Assets.Sprites.LARVA );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::LARVA, 12, 8);
 
 	idle_ = headless::animation(5, true, frames, {4, 4, 4, 4, 4, 5, 5});
 

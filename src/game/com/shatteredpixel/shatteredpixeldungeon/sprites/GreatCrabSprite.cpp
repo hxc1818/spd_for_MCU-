@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.GreatCrabSprite.
 // See GreatCrabSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GreatCrabSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public GreatCrabSprite() (:27-42)
 GreatCrabSprite::GreatCrabSprite() {
-	// Java: texture( Assets.Sprites.CRAB ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 16);
+	// Java: texture( Assets.Sprites.CRAB );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::CRAB, 16, 16);
 
 	const int c = 32;
 

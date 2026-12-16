@@ -13,8 +13,9 @@
 //   * SEAM: Mob::sprite() is a loud refusal in this build (concrete sprites
 //     are not ported), so the title has no sprite and lays out with a zero-
 //     sized image. The TODO names the call.
-//   * SEAM: BuffIndicator needs a Ref<Char> plus the sprite/buff UI; it is
-//     omitted with a TODO.
+//   * BuffIndicator is built from the owning Ref<Char> found in
+//     Actor::chars() (the port's shared_ptr aliasing), so the buff row and its
+//     overflow layout are real.
 //   * SEAM: Char::name() is not declared in the port, so the name is looked up
 //     through the Messages class chain built from mob.javaClassName().
 #pragma once

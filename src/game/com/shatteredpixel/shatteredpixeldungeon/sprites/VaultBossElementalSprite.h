@@ -17,8 +17,8 @@
 // per-form colours.
 //
 // REPRESENTATION DECISIONS: texture( Assets.Sprites.VAULT_BOSS_ELEMENTAL ) is
-// omitted -- Assets/TextureCache are unported. The film comes from
-// SpritesAMFrames.h, so frame ids and the 31x30 frame size are exact and only
+// omitted -- The sheet resolves through Texture::get; the film slices it
+// (SpritesAMFrames.h's grid otherwise), so frame ids and the 31x30 frame size are exact and only
 // the UVs are placeholders.
 //   * VaultBossElemental is UNPORTED, so its nested ElementalForm is a nested
 //     stand-in enum here with the same names and order (FIRE, FROST, SHOCK);
@@ -34,7 +34,7 @@
 //     null and every particle guard keeps Java's null check.
 //   * link()/die()/zap(int) SHADOW non-virtual CharSprite members.
 //
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), VaultBossElemental,
+// UNPORTED DEPENDENCIES: VaultBossElemental,
 // VaultFinalRoom, MagicMissile, Lightning, Sample, emitter pool.
 #pragma once
 

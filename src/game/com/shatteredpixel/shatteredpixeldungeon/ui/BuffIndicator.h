@@ -17,8 +17,8 @@
 //     a static_cast is used at the one place Java writes (BuffIcon)icon.
 //   * WndInfoBuff is ported, so BuffButton::onClick() opens it through
 //     GameScene::show like Java.
-//   * Sample.INSTANCE.play( Assets.Sounds.CLICK ) is the placeholder sample id
-//     0, like IconButton.
+//   * Sample.INSTANCE.play( Assets.Sounds.CLICK ) goes through
+//     Sample::play(asset), like IconButton.
 //   * Java's static heroInstance/bossInstance are raw non-owning pointers here
 //     (Java's references keep the instance alive; the owning Group does that
 //     in the port). destroy() clears them exactly like Java.

@@ -12,12 +12,11 @@
 //                               nor GamesInProgress.selectedClass (Java's
 //                               switch on the null enum throws);
 //   * rejuvenating-no-hero   -- the fade reads Dungeon.hero.pointsInTalent;
-//   * food-focused-duelist   -- MeleeWeapon$Charger;
 //   * artifact-enhanced-rings -- EnhancedRings;
-//   * attack-sucker-punch    -- the undecidable `enemy instanceof Mob` test;
 //   * talent-value-of-unknown -- Enum.valueOf's IllegalArgumentException;
 //   * armor-ability-icon     -- HeroIcon;
-//   * armor-ability-targeted-pos -- Ballistica;
+//   * armor-ability-use-targeting -- GameScene.selectCell (the targeting flow
+//                               has no ported entry point);
 //   * save-without-talents   -- Talent.storeTalentsInBundle indexes four tiers
 //                               (Java's AIOOBE on an uninitialised hero).
 
@@ -40,6 +39,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/WarriorArmor.h"
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -65,20 +65,16 @@ using buffs::Buff;
 using hero::Hero;
 using hero::Talent;
 
-class FatalChar : public Char {
-public:
-	bool act() override { return false; }
-	const char* javaClassName() const override {
-		return "com.testtalent.FatalChar";
-	}
-};
-
 class FatalArmorAbility : public abilities::ArmorAbility {
 public:
 	const char* javaClassName() const override {
 		return "com.testtalent.FatalArmorAbility";
 	}
 	std::vector<Talent> talents() override { return {Talent::BODY_SLAM}; }
+
+	// Non-empty prompt: ArmorAbility::use takes the targeting branch, whose
+	// GameScene.selectCell entry point is unported.
+	spd::String targetingPrompt() override { return spd::String("target"); }
 
 protected:
 	void activate(items::armor::ClassArmor& armor, Hero& target,
@@ -114,32 +110,12 @@ void caseRejuvenatingNoHero() {
 	b->iconFadePercent();
 }
 
-void caseFoodFocusedDuelist() {
-	const spd::Ref<testhero::TestHero> h = makeHero();
-	h->heroClass = hero::HeroClass::DUELIST;
-	talent::initClassTalents(*h);
-	giveTalent(*h, Talent::FOCUSED_MEAL);
-	const auto food = spd::makeRef<items::Item>();
-	talent::onFoodEaten(*h, 100.0f, *food);
-}
-
 void caseArtifactEnhancedRings() {
 	const spd::Ref<testhero::TestHero> h = makeHero();
 	h->heroClass = hero::HeroClass::ROGUE;
 	talent::initClassTalents(*h);
 	giveTalent(*h, Talent::ENHANCED_RINGS);
 	talent::onArtifactUsed();
-}
-
-void caseAttackSuckerPunch() {
-	const spd::Ref<testhero::TestHero> h = makeHero();
-	h->heroClass = hero::HeroClass::ROGUE;
-	talent::initClassTalents(*h);
-	giveTalent(*h, Talent::SUCKER_PUNCH);
-	const auto enemy = spd::makeRef<FatalChar>();
-	enemy->HP = 10;
-	enemy->alignment = Char::Alignment::ENEMY;
-	talent::onAttackProc(*h, *enemy, 1);
 }
 
 void caseTalentValueOfUnknown() {
@@ -151,10 +127,11 @@ void caseArmorAbilityIcon() {
 	abil->icon();
 }
 
-void caseArmorAbilityTargetedPos() {
+void caseArmorAbilityUseTargeting() {
 	const auto abil = spd::makeRef<FatalArmorAbility>();
+	const auto armor = spd::makeRef<items::armor::WarriorArmor>();
 	const spd::Ref<Hero> h = spd::makeRef<Hero>();
-	abil->targetedPos(*h, 5);
+	abil->use(*armor, *h);
 }
 
 void caseSaveWithoutTalents() {
@@ -171,12 +148,10 @@ struct Case {
 const Case kCases[] = {
 	{"hero-icon-no-hero", caseHeroIconNoHero},
 	{"rejuvenating-no-hero", caseRejuvenatingNoHero},
-	{"food-focused-duelist", caseFoodFocusedDuelist},
 	{"artifact-enhanced-rings", caseArtifactEnhancedRings},
-	{"attack-sucker-punch", caseAttackSuckerPunch},
 	{"talent-value-of-unknown", caseTalentValueOfUnknown},
 	{"armor-ability-icon", caseArmorAbilityIcon},
-	{"armor-ability-targeted-pos", caseArmorAbilityTargetedPos},
+	{"armor-ability-use-targeting", caseArmorAbilityUseTargeting},
 	{"save-without-talents", caseSaveWithoutTalents},
 };
 

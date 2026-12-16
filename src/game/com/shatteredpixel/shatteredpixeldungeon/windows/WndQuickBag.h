@@ -12,8 +12,9 @@
 //
 // PORT NOTES / SEAMS
 //   * The static `bag` field is a Bag* (Java keeps an Item reference).
-//   * QuickSlotButton and WndUseItem are not ported: the click branches that
-//     need them stop at documented TODOs. Executing a usable item still works.
+//   * QuickSlotButton and WndUseItem are ported: the out-of-inventory click
+//     and the long click open WndUseItem, and targeting calls
+//     QuickSlotButton::useTargeting().
 //   * GameScene.uiCamera is not a separate camera in the port; PixelScene's
 //     uiCamera stands in for it.
 //   * Java's Comparator<Item> is a static compare function here (no

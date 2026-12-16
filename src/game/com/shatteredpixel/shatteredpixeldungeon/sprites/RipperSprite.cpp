@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.RipperSprite.
 // See RipperSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/RipperSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 #include "game/com/watabou/utils/Random.h"
@@ -18,8 +19,8 @@ RipperSprite::RipperSprite() {
 	// Java field initializer: private boolean alt = Random.Int(2) == 0;
 	alt = watabou::utils::Random::Int(2) == 0;
 
-	// Java: texture( Assets.Sprites.RIPPER ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(15, 14);
+	// Java: texture( Assets.Sprites.RIPPER );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::RIPPER, 15, 14);
 
 	idle_ = headless::animation(4, true, frames, {1, 0, 1, 2});
 

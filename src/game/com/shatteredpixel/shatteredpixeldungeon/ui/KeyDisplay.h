@@ -19,8 +19,9 @@
 //   * The LinkedHashMap<Class<? extends Key>, Integer> becomes a static table
 //     of JVM binary class names (no RTTI); the order Worn, Crystal, Golden,
 //     Iron is Java's.
-//   * ASSET SEAM: interfaces/menu_button.png is a placeholder texture with the
-//     real 64x16 dimensions, so every uvRect is Java-exact.
+//   * interfaces/menu_button.png resolves through Texture::get; without the
+//     HAL asset loader a placeholder with the real 64x16 dimensions keeps
+//     every uvRect Java-exact.
 #pragma once
 
 #include <vector>

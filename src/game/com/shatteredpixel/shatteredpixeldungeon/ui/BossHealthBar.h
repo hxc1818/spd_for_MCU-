@@ -14,9 +14,9 @@
 //   * boss is `spd::Ref<Mob>` instead of Java's raw static reference: the
 //     level owns the mob, and the Ref is how the port keeps it alive across
 //     the assignBoss() callbacks (same ownership decision as Level::mobs).
-//   * Assets.Interfaces.BOSSHP is not ported; a placeholder Texture with the
-//     real 128x64 atlas dimensions is used so every frame rectangle is
-//     Java-exact (pixels are placeholders, same policy as Icons).
+//   * Assets.Interfaces.BOSSHP resolves through Texture::get; without the HAL
+//     asset loader a placeholder with the real 128x64 atlas dimensions keeps
+//     every frame rectangle Java-exact (same policy as Icons).
 //   * boss.sprite() is a loud refusal in the ported Mob and the concrete mob
 //     sprites are not ported; the skull stays the small atlas frame. TODO when
 //     the sprite batch lands.

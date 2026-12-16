@@ -2,6 +2,7 @@
 // com.shatteredpixel.shatteredpixeldungeon.sprites.PhantomPiranhaSprite.
 // See PhantomPiranhaSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/PhantomPiranhaSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
@@ -19,8 +20,8 @@ PhantomPiranhaSprite::PhantomPiranhaSprite() {
 	renderShadow = false;
 	perspectiveRaise = 0.2f;
 
-	// Java: texture( Assets.Sprites.PIRANHA ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 16);
+	// Java: texture( Assets.Sprites.PIRANHA );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::PIRANHA, 12, 16);
 
 	const int c = 21;
 

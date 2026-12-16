@@ -10,10 +10,10 @@
 // tracked in `all`, so showing a new one kills the old.
 //
 // PORT NOTES
-//   * Assets is not ported: the spell-icon sheet is injected with
-//     setTexture() (Java: Assets.Effects.SPELL_ICONS). The static TextureFilm
-//     is built once from the first texture, exactly like Java's `if (film ==
-//     null)`.
+//   * The spell-icon sheet is Assets.Effects.SPELL_ICONS, resolved through
+//     Texture::get (BitmapCache HAL loader); setTexture() still injects one
+//     explicitly (tests). The static TextureFilm is built once from the first
+//     texture, exactly like Java's `if (film == null)`.
 //   * CharSprite is not ported. update()'s sprite-tracking block is guarded at
 //     run time (see the .cpp); with the headless null sprite Java skips it too.
 //   * GameScene.spellSprite() is not ported, so show() gets its sprite from a

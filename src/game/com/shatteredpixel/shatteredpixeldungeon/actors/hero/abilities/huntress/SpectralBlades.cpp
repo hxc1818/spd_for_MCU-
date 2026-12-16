@@ -6,9 +6,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
@@ -28,6 +31,23 @@ namespace {
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress."
 	"SpectralBlades";
+const char* const kSpiritBladesTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"SpiritBladesTracker";
+
+// Buff::affect takes a Ref<Char> (Char is Ref-owned); an unmanaged Hero has no
+// shared owner, so refuse first -- the FrostBomb.cpp convention.
+spd::Ref<Char> requireCharRef(Char& ch, const char* where) {
+	spd::Ref<Char> ref = ch.weak_from_this().lock();
+	if (!ref) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"%s: %s has no shared owner, so Buff::affect cannot take a "
+			"Ref<Char>",
+			where, ch.javaClassName());
+	}
+	return ref;
+}
 
 // Java dereferences Dungeon.level directly; a missing level is Java's NPE.
 levels::Level& requireLevel() {
@@ -117,16 +137,30 @@ void SpectralBlades::activate(items::armor::ClassArmor& armor, Hero& hero,
 		}
 	}
 
-	// Java (:101-102): armor.charge -= chargeUse(hero); Item.updateQuickslot();
-	// LOUD STUB: ClassArmor is unported and is never dereferenced here.
-	(void)armor;
-	items::unportedMethod("SpectralBlades::activate", "ClassArmor");
+	// Java (:101-102).
+	armor.charge -= chargeUse(hero);
+	items::Item::updateQuickslot();
 
-	// Java (:104-135): the Shuriken prototype, the per-target Callback set
-	// and MissileSprite resets, then hero.attack(ch, dmgMulti, 0, accmulti)
-	// and (once every callback ran) Invisibility.dispel() +
-	// hero.spendAndNext(hero.attackDelay()) -- all behind the unported
-	// missile sprite/callback machinery, unreachable after the stub above.
+	// Java (:104-135): the Shuriken prototype and the MissileSprite resets are
+	// animation-only. Each per-target Callback body runs inline, in the
+	// port's deterministic (insertion-ordered) HashSet order; once every
+	// callback has run, the completion tail runs too.
+	for (Char* ch : targets) {
+		const float dmgMulti = ch == enemy ? 1.0f : 0.5f;
+		const float accmulti =
+			1.0f + 0.25f *
+			           hero.pointsInTalent(Talent::PROJECTING_BLADES);
+		if (hero.hasTalent(Talent::SPIRIT_BLADES)) {
+			buffs::Buff::affect<talent::SpiritBladesTracker>(
+				requireCharRef(hero, "SpectralBlades::activate"),
+				kSpiritBladesTracker, 0.0f);
+		}
+		hero.attack(ch, dmgMulti, 0.0f, accmulti);
+	}
+	buffs::Invisibility::dispel();
+	hero.spendAndNext(hero.attackDelay());
+
+	hero.busy();
 }
 
 // Java (:138-156).

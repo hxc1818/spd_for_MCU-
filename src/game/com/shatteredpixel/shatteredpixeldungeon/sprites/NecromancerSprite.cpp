@@ -2,6 +2,7 @@
 // com.shatteredpixel.shatteredpixeldungeon.sprites.NecromancerSprite.
 // See NecromancerSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/NecromancerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cstring>
 
@@ -59,8 +60,8 @@ levels::Level& requireLevel(const char* where) {
 
 // Java: public NecromancerSprite() (:39-63)
 NecromancerSprite::NecromancerSprite() {
-	// Java: texture( Assets.Sprites.NECRO ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm film = headless::film(16, 16);
+	// Java: texture( Assets.Sprites.NECRO );
+	const watabou::noosa::TextureFilm film = sheet(Assets::Sprites::NECRO, 16, 16);
 
 	idle_ = headless::animation(1, true, film, {0, 0, 0, 1, 0, 0, 0, 0, 1});
 

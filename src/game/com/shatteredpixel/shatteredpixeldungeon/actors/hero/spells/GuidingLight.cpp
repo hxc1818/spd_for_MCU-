@@ -57,13 +57,6 @@ GuidingLight& guidingLightInstance() {
 	return instance;
 }
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 Hero& requireHero(const char* where) {
 	if (Dungeon::hero == nullptr) {
 		spd::throwJavaException("NullPointerException",
@@ -93,17 +86,10 @@ int32_t collisionCell(const mechanics::Ballistica& aim, const char* where) {
 	return *aim.collisionPos;
 }
 
-// Java: Hero.heroDamageIntRange(min, max) (Hero.java:713-719). The
-// ThirteenLeafClover branch is unported, but alterHeroDamageChance() is 0
-// without the trinket, so the Random.Float() draw is kept and the branch is
-// unreachable in this build.
+// Java: Hero.heroDamageIntRange(min, max) (Hero.java:713-719), delegated to
+// the real Hero port (the Thirteen Leaf Clover branch included).
 int32_t heroDamageIntRange(int32_t min, int32_t max) {
-	const float roll = wu::Random::Float();
-	if (roll < 0.0f) {
-		unportedMethod("GuidingLight::onTargetSelected(damage)",
-		               "ThirteenLeafClover");
-	}
-	return wu::Random::NormalIntRange(min, max);
+	return Hero::heroDamageIntRange(min, max);
 }
 
 }  // namespace

@@ -4,6 +4,7 @@
 
 #include <cmath>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BadgeBanner.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
@@ -76,9 +77,9 @@ protected:
 		icon->brightness(unlocked ? 1.5f : 0.6f);
 		// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f ).
 		// The C++ Sample has one volume, not left/right, so the shared 0.7
-		// becomes the volume and 1.2 the pitch; 0 is the placeholder sample id
-		// (the sound asset pipeline is not ported).
-		watabou::noosa::Sample::instance().play(0, 0.7f, 1.2f);
+		// becomes the volume and 1.2 the pitch.
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK, 0.7f,
+		                                       1.2f);
 	}
 
 	// Java: @Override protected void onPointerUp()

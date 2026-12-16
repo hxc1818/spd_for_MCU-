@@ -23,23 +23,26 @@
 //     heroInstance: Actor/Group ownership is elsewhere.
 //
 // SEAMS (each marked TODO in the .cpp, naming the missing Java class):
-//   * ItemSelector stands in for windows.WndBag.ItemSelector: the interface is
-//     nested inside the unported WndBag. The four members used by this file
-//     (textPrompt, itemSelectable, onSelect, preferredBag) keep Java's names;
-//     when WndBag lands it will implement/derive from this interface.
-//   * windows.WndBag.Placeholder is not ported: empty equipped slots show
-//     nothing instead of a holder sprite.
-//   * Belongings::getBags() is not ported yet: only the backpack is reachable,
-//     so the bag-button row shows just it.
+//   * ItemSelector stands in for windows.WndBag.ItemSelector (the interface
+//     lives in WndBag.h now). The four members used by this file (textPrompt,
+//     itemSelectable, onSelect, preferredBag) keep Java's names; unifying the
+//     two interfaces is a follow-up because the port's textPrompt returns
+//     spd::String while WndBag's returns std::string.
+//   * Belongings::getBags() is not ported yet (actors/hero is another lane):
+//     only the backpack is reachable, so the bag-button row shows just it.
 //   * items.bags.VelvetPouch/ScrollHolder/MagicalHolster/PotionBandolier are
 //     dispatched by JVM class name through Item::isInstanceOf; no headers are
 //     needed and the icons stay correct once those classes exist.
-//   * QuickSlotButton, WndUseItem and WndInfoItem are not ported: the
-//     corresponding click branches are documented no-ops.
+//   * windows.WndBag.Placeholder is ported and used for empty equipped slots;
+//     its isInstanceOf() answers the JVM nested-class name for the enable
+//     check.
+//   * QuickSlotButton, WndUseItem and WndInfoItem are ported and wired in the
+//     click branches. QuickSlotButton::autoAim() is called, but
+//     GameScene::handleCell() is not ported, so the aimed cell is dropped.
 //   * GameScene::centerNextWndOnInvPane(), toggleInvPane(), cancel() and
 //     handleCell() are not ported; the call sites are marked.
-//   * The concrete bag subclasses, WndBag's selector window and the toolbar
-//     are unported, so no real caller creates an InventoryPane yet.
+//   * The toolbar and GameScene's inventory toggle are unported, so no real
+//     caller creates an InventoryPane yet.
 #pragma once
 
 #include <cstdint>

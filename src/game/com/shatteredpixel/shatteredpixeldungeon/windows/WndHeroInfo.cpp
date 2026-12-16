@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TalentsPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoSubclass.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -224,17 +225,18 @@ protected:
 		    messages::Messages::get(&WND_HERO_INFO, "talents_msg").str(), 6);
 		add(message);
 
-		// TODO: TalentsPane/TalentButton are not ported. Java builds the
-		// class talent list, clears tier 3 (shown with subclasses) and puts
-		// it in a TalentsPane:
-		//   ArrayList<LinkedHashMap<Talent,Integer>> talents;
-		//   Talent.initClassTalents(cls, talents);
-		//   talents.get(2).clear();
-		//   talentPane = new TalentsPane(TalentButton.Mode.INFO, talents);
+		// Java: ArrayList<LinkedHashMap<Talent, Integer>> talents;
+		//       Talent.initClassTalents(cls, talents);
+		//       talents.get(2).clear(); // T3 talents are shown with subclasses
+		//       talentPane = new TalentsPane(TalentButton.Mode.INFO, talents);
 		spd::ArrayList<spd::LinkedHashMap<actors::hero::Talent, int32_t>>
 		    talents;
 		actors::hero::talent::initClassTalents(cls_, talents);
 		if (talents.size() > 2) talents.get(2).clear();
+		talentPane = spd::makeRef<ui::TalentsPane>(
+		    ui::TalentButton::Mode::INFO, talents);
+		talentPane->init();
+		add(talentPane);
 	}
 
 	void layout() override {
@@ -247,15 +249,25 @@ protected:
 		message->y = title->y + title->heightScaled() +
 		             4.0f * static_cast<float>(MARGIN);
 
-		// TODO: talentPane.setRect(0, message.bottom() + 3*MARGIN, width, 85)
-		// and height = max(height, talentPane.bottom()).
-		height_ = std::max(height_, message->y + message->heightScaled());
+		// Java: talentPane.setRect(0, message.bottom() + 3*MARGIN, width, 85);
+		//       height = Math.max(height, talentPane.bottom());
+		if (talentPane != nullptr) {
+			talentPane->setRect(
+			    0.0f,
+			    message->y + message->heightScaled() +
+			        3.0f * static_cast<float>(MARGIN),
+			    width_, 85.0f);
+			height_ = std::max(height_, talentPane->bottom());
+		} else {
+			height_ = std::max(height_, message->y + message->heightScaled());
+		}
 	}
 
 private:
 	actors::hero::HeroClass cls_;
 	spd::Ref<watabou::noosa::BitmapText> title;
 	spd::Ref<watabou::noosa::BitmapText> message;
+	spd::Ref<ui::TalentsPane> talentPane;
 };
 
 class WndHeroInfo::SubclassInfoTab : public watabou::noosa::ui::Component {

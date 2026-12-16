@@ -38,10 +38,8 @@
 //     constant (BuffIndicator.h is outside this batch's files).
 //   * SpectatorFreeze::fx(boolean) -- CharSprite.State add/remove; a null
 //     sprite is a no-op, a real one refuses (the Doom.cpp precedent).
-//   * Challenge::activate stops at `armor.charge -= chargeUse(hero)`:
-//     ClassArmor is unported and never dereferenced. Invisibility.dispel(),
-//     the hero sprite zap, hero.next() and the EliminationMatchTracker detach
-//     that Java runs afterwards are therefore unreachable here (documented in
+//   * the hero sprite zap is visual only; the armor charge, Invisibility
+//     dispel, hero.next() and EliminationMatchTracker detach are real (see
 //     the .cpp).
 //   * GLog.w() validation messages are skipped (GLog is unported, the
 //     Mageroyal precedent); the branches keep Java's control flow.

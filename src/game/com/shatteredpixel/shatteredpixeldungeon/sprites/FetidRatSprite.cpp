@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.FetidRatSprite.
 // See FetidRatSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FetidRatSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public FetidRatSprite() (:29-51)
 FetidRatSprite::FetidRatSprite() {
-	// Java: texture( Assets.Sprites.RAT ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 15);
+	// Java: texture( Assets.Sprites.RAT );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::RAT, 16, 15);
 
 	idle_ = headless::animation(2, true, frames, {32, 32, 32, 33});
 

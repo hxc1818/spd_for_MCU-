@@ -9,14 +9,14 @@
 // PORTED: the constructor's animation table (renderShadow = false,
 // perspectiveRaise = 0.2f), link()'s sparkle emitter creation, update()/die()/
 // kill()'s emitter guards, and onComplete()'s attack ripple branch.
-// REPRESENTATION: texture( Assets.Sprites.PIRANHA ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 12x16 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.PIRANHA ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 12x16 frame size are exact and the UVs are the sheet's when it loads.
 //   * The emitter pool is unported, so sparkles is null without a scene and
 //     the Speck.LIGHT pour is skipped.
 //   * GameScene.ripple is unported; the branch body is a documented no-op.
 //   * link(Char) SHADOWS CharSprite::link (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (texture), emitter pool, Speck particles,
+// UNPORTED DEPENDENCIES: emitter pool, Speck particles,
 // GameScene.ripple.
 #pragma once
 

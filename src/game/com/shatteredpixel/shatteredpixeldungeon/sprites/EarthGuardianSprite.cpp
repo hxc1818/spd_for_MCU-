@@ -2,6 +2,7 @@
 // com.shatteredpixel.shatteredpixeldungeon.sprites.EarthGuardianSprite.
 // See EarthGuardianSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/EarthGuardianSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -15,8 +16,8 @@ namespace sprites {
 
 // Java: public EarthGuardianSprite() (:27-41)
 EarthGuardianSprite::EarthGuardianSprite() {
-	// Java: texture( Assets.Sprites.GUARDIAN ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 15);
+	// Java: texture( Assets.Sprites.GUARDIAN );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::GUARDIAN, 12, 15);
 
 	idle_ = headless::animation(2, true, frames, {0, 0, 0, 0, 0, 1, 1});
 

@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.FistSprite.
 // See FistSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FistSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cmath>
 
@@ -32,8 +33,8 @@ constexpr int kBoltShadow = 5;
 FistSprite::FistSprite(int texOffset) {
 	const int c = texOffset;
 
-	// Java: texture( Assets.Sprites.FISTS ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(24, 17);
+	// Java: texture( Assets.Sprites.FISTS );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::FISTS, 24, 17);
 
 	idle_ = headless::animation(2, true, frames, {c + 0, c + 0, c + 1});
 

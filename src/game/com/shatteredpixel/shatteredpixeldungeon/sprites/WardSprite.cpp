@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.WardSprite.
 // See WardSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WardSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <algorithm>
 #include <cmath>
@@ -79,10 +80,16 @@ private:
 };
 
 // Java: texture.uvRect( left, top, right, bottom ) for the WARDS sheet. The
-// real texture is unported; a 64x16 placeholder keeps every tier frame's exact
-// pixel size (the ids are 1..6, matching the tier index).
-watabou::noosa::TextureFilm wardFilm() {
-	watabou::noosa::TextureFilm film = headless::film(64, 16);
+// ids are 1..6, matching the tier index; when the sheet is unavailable the
+// synthetic 64x16 grid keeps every tier frame's exact pixel size.
+watabou::noosa::TextureFilm wardFilm(
+    const spd::Ref<watabou::noosa::Texture>& texture) {
+	watabou::noosa::TextureFilm film =
+	    texture != nullptr
+	        ? watabou::noosa::TextureFilm(texture, 64, 16)
+	        : watabou::noosa::TextureFilm(
+	              64 * headless::SHEET_CELLS, 16 * headless::SHEET_CELLS, 64,
+	              16);
 	film.add(1, 0, 0, 9, 10);
 	film.add(2, 10, 0, 21, 12);
 	film.add(3, 22, 0, 37, 16);
@@ -92,8 +99,8 @@ watabou::noosa::TextureFilm wardFilm() {
 	return film;
 }
 
-// headless::film's placeholder sheet dimensions for a 64x16 film: the
-// normalized tier frames are expressed against these.
+// The synthetic film's sheet dimensions for a 64x16 grid: the normalized tier
+// frames are expressed against these when no texture is loaded.
 constexpr float kFilmTexWidth =
     64.0f * static_cast<float>(headless::SHEET_CELLS);
 constexpr float kFilmTexHeight =
@@ -103,8 +110,9 @@ constexpr float kFilmTexHeight =
 
 // Java: public WardSprite() (:39-61)
 WardSprite::WardSprite() {
-	// Java: texture(Assets.Sprites.WARDS ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm film = wardFilm();
+	// Java: texture(Assets.Sprites.WARDS );
+	setTexture(watabou::noosa::Texture::get(Assets::Sprites::WARDS));
+	const watabou::noosa::TextureFilm film = wardFilm(texture);
 
 	for (int tier = 1; tier <= 6; ++tier) {
 		tierIdles[tier] = headless::animation(1, true, film, {tier});
@@ -221,12 +229,18 @@ void WardSprite::updateTier(int tier) {
 	}
 	idle();
 
-	// Java's Image.frame derives width/height from the real texture; the
-	// headless placeholder has none, so apply the tier frame's exact pixel
-	// size explicitly (see the header).
+	// Java's Image.frame derives width/height from the real texture. The tier
+	// frames are installed directly (not through Image::frame), so apply the
+	// exact pixel size here: the real sheet's dimensions when it is loaded,
+	// the synthetic film's grid otherwise.
 	const watabou::utils::RectF& frame = idle_->frames[0];
-	width = frame.width() * kFilmTexWidth;
-	height = frame.height() * kFilmTexHeight;
+	const float texWidth =
+	    texture != nullptr ? static_cast<float>(texture->width()) : kFilmTexWidth;
+	const float texHeight = texture != nullptr
+	                            ? static_cast<float>(texture->height())
+	                            : kFilmTexHeight;
+	width = frame.width() * texWidth;
+	height = frame.height() * texHeight;
 
 	if (tier <= 3) {
 		shadowWidth = 1.0f;

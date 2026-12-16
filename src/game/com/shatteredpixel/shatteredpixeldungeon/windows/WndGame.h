@@ -10,11 +10,12 @@
 // when there is no living hero), and main menu. addButton()/addButtons() keep
 // Java's exact stacking arithmetic.
 //
-// PORT NOTES / SEAMS
-//   * SEAM: WndSettings, HeroSelectScene, RankingsScene and InterlevelScene
-//     are not ported. Those buttons keep their label, icon, enabled state and
-//     layout; only the scene switch in onClick() is a TODO.
-//   * The main-menu button uses the ported TitleScene::createScene factory.
+// PORT NOTES
+//   * The settings, start (HeroSelectScene), rankings (InterlevelScene mode +
+//     RankingsScene) and main-menu (TitleScene) buttons all perform their
+//     scene switch through the ported scene factories.
+//   * The start/rankings buttons use watabou::noosa::Game::switchScene (Java's
+//     fading switch); the menu button uses switchNoFade.
 //   * Dungeon::saveAll() is a loud stub in this build, exactly like the other
 //     unported file I/O; it is called from the menu button like Java.
 #pragma once

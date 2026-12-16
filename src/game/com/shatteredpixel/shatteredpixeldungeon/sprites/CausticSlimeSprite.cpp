@@ -2,6 +2,7 @@
 // com.shatteredpixel.shatteredpixeldungeon.sprites.CausticSlimeSprite.
 // See CausticSlimeSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CausticSlimeSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -15,8 +16,8 @@ namespace sprites {
 
 // Java: public CausticSlimeSprite() (:28-50)
 CausticSlimeSprite::CausticSlimeSprite() {
-	// Java: texture( Assets.Sprites.SLIME ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(14, 12);
+	// Java: texture( Assets.Sprites.SLIME );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::SLIME, 14, 12);
 
 	const int c = 9;
 

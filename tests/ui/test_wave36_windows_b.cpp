@@ -197,8 +197,8 @@ int main() {
 		        "landscape multiline uses W_LAND_EXTRA");
 		check(input->height() > 0, "the text input window has a height");
 		check(input->hasButtons(), "copy and paste buttons were created");
-		check(!input->copyActive(), "copy starts disabled (no TextInput)");
-		check(!input->pasteActive(), "paste starts disabled (no TextInput)");
+		check(!input->copyActive(), "copy starts disabled (empty text)");
+		check(!input->pasteActive(), "paste starts disabled (empty clipboard)");
 		input->hide();
 	}
 

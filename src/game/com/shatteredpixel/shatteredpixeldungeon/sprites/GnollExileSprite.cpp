@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.GnollExileSprite.
 // See GnollExileSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollExileSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public GnollExileSprite() (:26-40)
 GnollExileSprite::GnollExileSprite() {
-	// Java: texture( Assets.Sprites.GNOLL ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 15);
+	// Java: texture( Assets.Sprites.GNOLL );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::GNOLL, 12, 15);
 
 	const int c = 21;
 

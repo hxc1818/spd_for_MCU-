@@ -7,9 +7,9 @@
 //
 // PORTED: the constructor's animation table, link()'s emitter setup, update()'s
 // visibility propagation and onComplete()'s forge burst gate.
-// REPRESENTATION: texture( Assets.Sprites.TROLL ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 13x16 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.TROLL ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 13x16 frame size are exact and the UVs are the sheet's when it loads.
 //   * NAME DEVIATION: the `emitter` field is emitter_ (Java's emitter() method
 //     is inherited from CharSprite).
 //   * link(Char) SHADOWS CharSprite::link (non-virtual in this port).
@@ -18,7 +18,7 @@
 //     raw emitter pointer cannot provide, so it is omitted too.
 //   * Speck, Music and Sample are unported: the forge particles and the evok
 //     sound are no-ops.
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), emitter pool, Speck, Music,
+// UNPORTED DEPENDENCIES: emitter pool, Speck, Music,
 // Sample.
 #pragma once
 

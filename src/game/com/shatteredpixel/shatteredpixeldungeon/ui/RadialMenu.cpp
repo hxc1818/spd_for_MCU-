@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Button.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/watabou/input/ControllerHandler.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/ColorBlock.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -31,12 +32,17 @@ using spd::game::com::watabou::noosa::ColorBlock;
 using spd::game::com::watabou::noosa::Image;
 using spd::game::com::watabou::noosa::Texture;
 
-// Java: Assets.Interfaces.RADIAL_MENU. The PNG pipeline is not ported, so the
-// atlas is a deterministic placeholder with Java's four source regions
-// outlined; the region rectangles (and therefore every Image frame) are exact.
+// Java: TextureCache.get( Assets.Interfaces.RADIAL_MENU ). When the HAL asset
+// loader is absent the deterministic placeholder below keeps Java's four
+// source regions outlined; the region rectangles (and therefore every Image
+// frame) are exact either way.
 const spd::Ref<Texture>& radialMenuAtlas() {
-	static spd::Ref<Texture> atlas;
-	if (atlas == nullptr) {
+	static spd::Ref<Texture> atlas =
+	    Texture::get(Assets::Interfaces::RADIAL_MENU);
+	if (atlas != nullptr) return atlas;
+
+	static spd::Ref<Texture> fallback;
+	if (fallback == nullptr) {
 		auto bitmap = spd::makeRef<Bitmap>(440, 220, 0xFF202020u);
 
 		const int rects[4][4] = {
@@ -46,7 +52,6 @@ const spd::Ref<Texture>& radialMenuAtlas() {
 		    {340, 120, 90, 90},  // inner, small
 		};
 		for (int i = 0; i < 4; i++) {
-			const int r = 40 + i * 12;
 			const int x = rects[i][0];
 			const int y = rects[i][1];
 			const int w = rects[i][2];
@@ -57,11 +62,10 @@ const spd::Ref<Texture>& radialMenuAtlas() {
 			bitmap->fillRect(x, y + h - 1, w, 1, 0xFF808080u);
 			bitmap->fillRect(x, y, 1, h, 0xFF808080u);
 			bitmap->fillRect(x + w - 1, y, 1, h, 0xFF808080u);
-			(void)r;
 		}
-		atlas = spd::makeRef<Texture>(bitmap);
+		fallback = spd::makeRef<Texture>(bitmap);
 	}
-	return atlas;
+	return fallback;
 }
 
 }  // namespace

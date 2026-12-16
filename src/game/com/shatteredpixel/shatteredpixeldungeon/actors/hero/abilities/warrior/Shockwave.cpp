@@ -7,12 +7,21 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Combo.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -29,6 +38,44 @@ namespace {
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior."
 	"Shockwave";
+const char* const kMimic =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic";
+const char* const kGoldenMimic =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GoldenMimic";
+const char* const kCrystalMimic =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalMimic";
+const char* const kCombo =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo";
+const char* const kCripple =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple";
+const char* const kParalysis =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis";
+const char* const kStrikingWaveTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"StrikingWaveTracker";
+
+// Java: `ch instanceof Mimic` -- Mimic has three concrete subclasses and no
+// RTTI seam, so the exact class names are compared (the Challenge precedent).
+bool isMimic(const Char& ch) {
+	const char* const n = ch.javaClassName();
+	return std::strcmp(n, kMimic) == 0 || std::strcmp(n, kGoldenMimic) == 0 ||
+	       std::strcmp(n, kCrystalMimic) == 0;
+}
+
+// Buff factories take a Ref<Char> because Char is Ref-owned (the Guard.cpp
+// convention): a Char without a shared owner refuses instead of letting
+// shared_from_this terminate.
+spd::Ref<Char> requireCharRef(Char& ch, const char* where) {
+	spd::Ref<Char> ref = ch.weak_from_this().lock();
+	if (!ref) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"%s: %s has no shared owner, so Buff::affect cannot take a "
+			"Ref<Char>",
+			where, ch.javaClassName());
+	}
+	return ref;
+}
 
 // Java unboxes Ballistica.collisionPos (an Integer) without a check.
 int32_t requireCollisionPos(const mechanics::Ballistica& ray,
@@ -63,14 +110,8 @@ int32_t Shockwave::targetedPos(Char& user, int32_t dst) {
 }
 
 // Java (:66-152).
-//
-// ORDER NOTE: Java charges the armor before the cone effect. ClassArmor is
-// unported, so the armor statements are a loud refusal; it is emitted after
-// the representable hero-side code so that code still runs (Shockwave.h).
 void Shockwave::activate(items::armor::ClassArmor& armor, Hero& hero,
                          int32_t target) {
-	(void)armor;  // only the loud refusal below would touch it.
-
 	// Java's `Integer target` is null or a cell; negative is the port's null.
 	if (target < 0) {
 		return;
@@ -81,6 +122,7 @@ void Shockwave::activate(items::armor::ClassArmor& armor, Hero& hero,
 	}
 	hero.busy();
 
+	armor.charge -= chargeUse(hero);
 	items::Item::updateQuickslot();
 
 	mechanics::Ballistica aim(hero.pos, target,
@@ -109,39 +151,58 @@ void Shockwave::activate(items::armor::ClassArmor& armor, Hero& hero,
 	for (int32_t cell : cone.cells) {
 		Char* const ch = Actor::findChar(cell);
 		if (ch != nullptr && ch->alignment != hero.alignment) {
-			// Java: int scalingStr = hero.STR()-10;
-			// int damage = Hero.heroDamageIntRange(
-			//     5 + scalingStr, 10 + 2*scalingStr);
-			// damage = Math.round(damage * (1f + 0.2f*SHOCK_FORCE points));
-			// damage -= ch.drRoll();
-			// if (STRIKING_WAVE points == 4)
-			//     Buff.affect(hero, Talent.StrikingWaveTracker.class, 0f);
-			// if (Random.Int(10) < 3*STRIKING_WAVE points) {
-			//     boolean wasEnemy = ch.alignment == ENEMY
-			//         || (ch instanceof Mimic && ch.alignment == NEUTRAL);
-			//     damage = hero.attackProc(ch, damage);
-			//     ch.damage(damage, hero);
-			//     if (hero.subClass == GLADIATOR && wasEnemy)
-			//         Buff.affect(hero, Combo.class).hit(ch);
-			// } else ch.damage(damage, hero);
-			// if (ch.isAlive()) {
-			//     if (Random.Int(4) < SHOCK_FORCE points)
-			//         Buff.affect(ch, Paralysis.class, 5f);
-			//     else Buff.affect(ch, Cripple.class, 5f);
-			// }
-			items::unportedMethod("Shockwave::activate(damage roll)",
-			                      "Hero::heroDamageIntRange");
+			const int32_t scalingStr = hero.STR() - 10;
+			int32_t damage = Hero::heroDamageIntRange(
+				5 + scalingStr, 10 + 2 * scalingStr);
+			damage = Math::round(
+				static_cast<float>(damage) *
+				(1.0f +
+				 0.2f *
+				     static_cast<float>(
+				         hero.pointsInTalent(Talent::SHOCK_FORCE))));
+			damage -= ch->drRoll();
+
+			if (hero.pointsInTalent(Talent::STRIKING_WAVE) == 4) {
+				buffs::Buff::affect<talent::StrikingWaveTracker>(
+					requireCharRef(hero, "Shockwave::activate"),
+					kStrikingWaveTracker, 0.0f);
+			}
+
+			if (watabou::utils::Random::Int(10) <
+			    3 * hero.pointsInTalent(Talent::STRIKING_WAVE)) {
+				const bool wasEnemy =
+					ch->alignment == Char::Alignment::ENEMY ||
+					(isMimic(*ch) &&
+					 ch->alignment == Char::Alignment::NEUTRAL);
+				damage = hero.attackProc(ch, damage);
+				ch->damage(damage, Char::DamageSource(hero));
+				if (hero.subClass == HeroSubClass::GLADIATOR && wasEnemy) {
+					buffs::Buff::affect<buffs::Combo>(
+						requireCharRef(hero, "Shockwave::activate(Combo)"),
+						kCombo)
+						->hit(*ch);
+				}
+			} else {
+				ch->damage(damage, Char::DamageSource(hero));
+			}
+			if (ch->isAlive()) {
+				if (watabou::utils::Random::Int(4) <
+				    hero.pointsInTalent(Talent::SHOCK_FORCE)) {
+					buffs::Buff::affect<buffs::Paralysis>(
+						requireCharRef(*ch, "Shockwave::activate"),
+						kParalysis, 5.0f);
+				} else {
+					buffs::Buff::affect<buffs::Cripple>(
+						requireCharRef(*ch, "Shockwave::activate"),
+						kCripple, 5.0f);
+				}
+			}
 		}
 	}
 
-	// Java: Invisibility.dispel(); hero.spendAndNext(Actor.TICK); -- the
-	// callback tail, unreachable while the cone can hold an enemy. Kept in
-	// the comments above; the armor refusal below is the end of the ported
-	// path.
-
-	// LOUD STUB: armor.charge -= chargeUse(hero);
-	items::unportedMethod("Shockwave::activate(armor)",
-	                      "ClassArmor::charge");
+	// Java: Invisibility.dispel(); hero.spendAndNext(Actor.TICK);
+	buffs::Invisibility::dispel();
+	hero.spendAndNext(Actor::TICK);
 }
 
 // Java (:159-162).

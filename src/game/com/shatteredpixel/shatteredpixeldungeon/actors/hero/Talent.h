@@ -50,8 +50,8 @@
 //     the branch cannot be true in this build);
 //   * ProtectiveShadowsTracker::act's Barrier branch -- Barrier is unported;
 //     the detach branch (no talent or not invisible) is real;
-//   * every tintIcon() override -- com.watabou.noosa.Image is unported (the
-//     same refusal Haste.cpp makes);
+//   * (none: every tintIcon() override is ported -- noosa Image/Visual exist
+//     and hardlight() is real);
 //   * the hook branches that need unported classes: ScrollOfRecharging,
 //     Barrier, ScrollEmpower, ArtifactRecharge, EnhancedRings, DivineSense,
 //     RecallInscription, BrokenSeal, ShardOfOblivion, Ring, CloakOfShadows,

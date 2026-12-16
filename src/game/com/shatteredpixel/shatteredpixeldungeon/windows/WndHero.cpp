@@ -9,6 +9,7 @@
 #include <string>
 #include <utility>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -377,10 +378,8 @@ private:
 
 		bool onClick(float px, float py) {
 			if (inside(px, py)) {
-				// Java: Sample.INSTANCE.play(Assets.Sounds.CLICK). The asset
-				// table is not ported, so the placeholder sample id is used
-				// (the StyledButton seam).
-				watabou::noosa::Sample::instance().play(0);
+				// Java: Sample.INSTANCE.play(Assets.Sounds.CLICK).
+				watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK);
 				if (buff_) {
 					showWindow(spd::makeRef<WndInfoBuff>(*buff_));
 				}

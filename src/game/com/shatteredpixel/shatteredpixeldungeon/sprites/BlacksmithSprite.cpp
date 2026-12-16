@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.BlacksmithSprite.
 // See BlacksmithSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/BlacksmithSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public BlacksmithSprite() (:32-51)
 BlacksmithSprite::BlacksmithSprite() {
-	// Java: texture( Assets.Sprites.TROLL ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(13, 16);
+	// Java: texture( Assets.Sprites.TROLL );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::TROLL, 13, 16);
 
 	idle_ = headless::animation(15, true, frames,
 	                            {0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 3});

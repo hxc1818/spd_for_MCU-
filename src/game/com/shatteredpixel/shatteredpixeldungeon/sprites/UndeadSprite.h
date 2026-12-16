@@ -11,15 +11,14 @@
 // PORTED: the constructor's animation table (fps, loop flags and frame ids),
 // die()'s heroFOV-gated bone burst and blood().
 //
-// REPRESENTATION DECISIONS: texture( Assets.Sprites.UNDEAD ) is omitted --
-// Assets/TextureCache are unported. The film comes from SpritesAMFrames.h,
-// so frame ids and the 12x16 frame size are exact and only the UVs are
-// placeholders.
+// REPRESENTATION DECISIONS: texture( Assets.Sprites.UNDEAD ) is resolved through Texture::get --
+// The sheet resolves through Texture::get; the film comes from SpritesAMFrames.h,
+// so frame ids and the 12x16 frame size are exact and the UVs are the sheet's when it loads.
 //   * The emitter pool is unported (emitter() is null headless), so the bone
 //     burst is guarded; the heroFOV read that gates it is real.
 //   * die() SHADOWS MobSprite::die (non-virtual here).
 //
-// UNPORTED DEPENDENCIES: Assets (texture), emitter pool, Speck particles.
+// UNPORTED DEPENDENCIES: emitter pool, Speck particles.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

@@ -9,9 +9,9 @@
 // update()/die()/kill()'s emitter guards, charge(), play()'s charging gate,
 // zap()'s zapPos capture, and onComplete()'s zap/die branches (including
 // Eye::deathGaze() and Actor::next()).
-// REPRESENTATION: texture( Assets.Sprites.EYE ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 16x18 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.EYE ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 16x18 frame size are exact and the UVs are the sheet's when it loads.
 //   * The emitter pool is unported, so chargeParticles is always null and its
 //     branches are inert; MagicMissile.MagicParticle is unported too.
 //   * play(Animation) and zap(int) SHADOW CharSprite members (non-virtual
@@ -20,7 +20,7 @@
 //     onComplete() are no-ops.
 //   * The Eye mob IS ported, so beamCharged/deathGaze() are reached through a
 //     javaClassName check -- the port's -fno-rtti stand-in for Java's cast.
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), emitter pool, MagicMissile,
+// UNPORTED DEPENDENCIES: emitter pool, MagicMissile,
 // Beam, Sample.
 #pragma once
 

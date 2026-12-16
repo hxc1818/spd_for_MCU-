@@ -74,10 +74,9 @@ void SnipersMark::restoreFromBundle(spd::Bundle& bundle) {
 	percentDmgBonus = bundle.getFloat(BONUS);
 }
 
-// Java (:79-82): BuffIndicator.MARK (27) is not in the ported constants, and
-// ui/BuffIndicator.h is read-only in this wave.
+// Java (:79-82).
 int32_t SnipersMark::icon() {
-	return ui::BuffIndicator::NONE;
+	return ui::BuffIndicator::MARK;
 }
 
 // Java (:84-87).

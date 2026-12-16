@@ -85,6 +85,9 @@ public:
 		spd::String name() override;
 		bool isIdentified() override;
 		bool isEquipped(actors::hero::Hero* hero) override;
+		// Port-only: answers the JVM name below for `instanceof` checks
+		// (the class is a permanent registry exclusion, see the header note).
+		bool isInstanceOf(const char* javaClassName) const override;
 	};
 
 	void hide() override;

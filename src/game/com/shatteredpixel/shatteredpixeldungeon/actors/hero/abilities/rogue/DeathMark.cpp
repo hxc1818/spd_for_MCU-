@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Terror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
@@ -252,14 +253,8 @@ float DeathMark::chargeUse(Hero& hero) {
 }
 
 // Java (:75-107).
-//
-// ORDER NOTE: Java charges the armor before hero.next() and the Double Mark
-// swap. ClassArmor is unported, so the refusal is deferred to the end of the
-// method so the representable hero-side statements still run (DeathMark.h).
 void DeathMark::activate(items::armor::ClassArmor& armor, Hero& hero,
                          int32_t target) {
-	(void)armor;  // only the loud refusal below would touch it.
-
 	// Java's `Integer target` is null or a cell; negative is the port's null.
 	if (target < 0) {
 		return;
@@ -282,6 +277,9 @@ void DeathMark::activate(items::armor::ClassArmor& armor, Hero& hero,
 		DeathMarkTracker::DURATION)
 		->setInitialHP(ch->HP);
 
+	armor.charge -= chargeUse(hero);
+	items::Item::updateQuickslot();
+
 	// Java: hero.sprite.zap(target); -- CharSprite is unported, skipped.
 
 	hero.next();
@@ -293,10 +291,6 @@ void DeathMark::activate(items::armor::ClassArmor& armor, Hero& hero,
 			requireCharRef(hero, "DeathMark::activate"), kDoubleMarkTracker,
 			0.01f);
 	}
-
-	// LOUD STUB: armor.charge -= chargeUse(hero); armor.updateQuickslot();
-	items::unportedMethod("DeathMark::activate(armor)",
-	                      "ClassArmor::charge and ClassArmor::updateQuickslot");
 }
 
 // Java (:109-135).

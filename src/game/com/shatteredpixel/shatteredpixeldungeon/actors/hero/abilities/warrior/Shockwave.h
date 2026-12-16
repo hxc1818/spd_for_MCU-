@@ -9,20 +9,17 @@
 //
 // PORTED IN FULL:
 //   * the constructor (baseChargeUse = 35), targetingPrompt(), targetedPos()
-//     (Ballistica IS ported) and talents();
-//   * activate()'s target guards, hero.busy(), Item.updateQuickslot(), the
-//     Ballistica aim, the distance cap, the ConeAOE construction, the
-//     PixelScene shake and the cone-cell scan.
+//     and talents();
+//   * activate(): the target guards, hero.busy(), the armor charge,
+//     Item.updateQuickslot(), the Ballistica aim, the distance cap, the
+//     ConeAOE construction, the PixelScene shake, and the per-enemy damage
+//     roll (Hero::heroDamageIntRange, Shock Force scaling, drRoll, the
+//     Striking Wave tracker/attackProc branch with Combo, and the
+//     Paralysis/Cripple rider), then Invisibility.dispel and spendAndNext.
 //
-// LOUD STUBS / SKIPPED:
-//   * armor.charge -- ClassArmor is unported; the refusal is deferred to the
-//     end of the ported statements (see the .cpp).
-//   * the MagicMissile rays/zap and the Sample audio are effects/audio only
-//     and are skipped; the MagicMissile callback body runs inline.
-//   * the per-enemy damage roll is Hero.heroDamageIntRange, which is not
-//     ported: Shockwave refuses on the first enemy caught in the cone. The
-//     remaining Java lines of that branch (Striking Wave tracker, Combo,
-//     Paralysis/Cripple) are documented there and unreachable until it lands.
+// SKIPPED:
+//   * the MagicMissile rays/zap and the Sample audio are effects/audio only;
+//     the MagicMissile callback body runs inline.
 //   * the GLog self-target message is unported text only; the early return is
 //     kept.
 #pragma once

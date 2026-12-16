@@ -5,6 +5,7 @@
 #include <cmath>
 #include <limits>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/utils/ColorMath.h"
@@ -80,14 +81,16 @@ private:
 
 // Java: public Speck() (:86-95)
 Speck::Speck(const spd::Ref<Texture>& tx) {
-	SPD_ASSERT(tx != nullptr, "Speck: null texture");
+	// Java: texture( Assets.Effects.SPECKS ); -- an injected sheet wins.
+	const spd::Ref<Texture> sheet =
+	    tx != nullptr ? tx : Texture::get(Assets::Effects::SPECKS);
 
-	setTexture(tx);
-	watabou::noosa::Image::setTexture(tx);
+	setTexture(sheet);
+	watabou::noosa::Image::setTexture(sheet);
 
 	// Java: if (film == null) film = new TextureFilm( texture, SIZE, SIZE );
-	if (!film_) {
-		film_ = spd::makeRef<TextureFilm>(tx, SIZE, SIZE);
+	if (!film_ && sheet != nullptr) {
+		film_ = spd::makeRef<TextureFilm>(sheet, SIZE, SIZE);
 	}
 
 	// Java: origin.set( SIZE / 2f );
@@ -116,6 +119,11 @@ void Speck::reset(int index, float posX, float posY, int type) {
 	revive();
 
 	type_ = type;
+	if (film_ == nullptr) {
+		// Headless: no effects sheet, so there is no frame to show. Java would
+		// NPE on the null film; the particle simply stays invisible here.
+		return;
+	}
 	const watabou::utils::RectF* frameRect = nullptr;
 	switch (type) {
 	case DISCOVER:

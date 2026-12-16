@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
@@ -192,7 +193,10 @@ private:
 
 		bool onClick(float px, float py) override {
 			if (inside(px, py) && found_) {
-				watabou::noosa::Sample::instance().play(0, 0.7f, 1.2f);
+				// Java: Sample.INSTANCE.play(Assets.Sounds.CLICK, 0.7f, 0.7f,
+				// 1.2f). One volume in the port, so 0.7 and the 1.2 pitch.
+				watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK,
+				                                       0.7f, 1.2f);
 				addToWindow(spd::makeRef<WndStory>(
 				    nullptr,
 				    journal::Document::pageTitle(

@@ -11,10 +11,9 @@
 // PORTED: the constructor's animation table (fps, loop flags and frame ids),
 // link()'s SHIELDED state and die()'s SHIELDED removal plus emitter start.
 //
-// REPRESENTATION DECISIONS: texture( Assets.Sprites.MAKER ) is omitted --
-// Assets/TextureCache are unported. The film comes from SpritesAMFrames.h,
-// so frame ids and the 12x14 frame size are exact and only the UVs are
-// placeholders.
+// REPRESENTATION DECISIONS: texture( Assets.Sprites.MAKER ) is resolved through Texture::get --
+// The sheet resolves through Texture::get; the film comes from SpritesAMFrames.h,
+// so frame ids and the 12x14 frame size are exact and the UVs are the sheet's when it loads.
 //   * The never-assigned private ShieldHalo field is dropped with the
 //     unported effect.
 //   * The emitter pool is unported (emitter() is null headless), so the Elmo
@@ -22,7 +21,7 @@
 //     skipped.
 //   * link()/die() SHADOW their non-virtual CharSprite members.
 //
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), ShieldHalo, ElmoParticle,
+// UNPORTED DEPENDENCIES: ShieldHalo, ElmoParticle,
 // Sample, emitter pool.
 #pragma once
 

@@ -2,6 +2,7 @@
 // com.shatteredpixel.shatteredpixeldungeon.sprites.TormentedSpiritSprite.
 // See TormentedSpiritSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/TormentedSpiritSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -17,8 +18,8 @@ namespace sprites {
 TormentedSpiritSprite::TormentedSpiritSprite() {
 	const int c = 9;
 
-	// Java: texture( Assets.Sprites.WRAITH ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(14, 15);
+	// Java: texture( Assets.Sprites.WRAITH );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::WRAITH, 14, 15);
 
 	idle_ = headless::animation(5, true, frames, {c + 0, c + 1});
 

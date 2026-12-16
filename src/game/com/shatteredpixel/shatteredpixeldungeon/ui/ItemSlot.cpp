@@ -4,6 +4,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
@@ -52,15 +53,15 @@ T* as(const spd::Ref<items::Item>& item, const char* javaClassName) {
 	return nullptr;
 }
 
-// sprites/item_icons.png is 128x64 in the Java assets; the pixels are a
-// neutral grey placeholder until a PNG decoder lands.
+// Java: TextureCache.get( Assets.Sprites.ITEM_ICONS ). 128x64; the grey
+// placeholder of the same size is the headless fallback.
 const spd::Ref<Texture>& itemIconsAtlas() {
-	static spd::Ref<Texture> atlas;
-	if (atlas == nullptr) {
-		atlas = spd::makeRef<Texture>(
-		    spd::makeRef<Bitmap>(128, 64, 0xFF808080u));
-	}
-	return atlas;
+	static spd::Ref<Texture> atlas =
+	    Texture::get(Assets::Sprites::ITEM_ICONS);
+	if (atlas != nullptr) return atlas;
+	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
+	    spd::makeRef<Bitmap>(128, 64, 0xFF808080u));
+	return fallback;
 }
 
 }  // namespace

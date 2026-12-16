@@ -9,10 +9,11 @@
 // sub-rectangle of the shared banners texture; get() returns an Image framed
 // to exactly that rectangle, with the Java UV coordinates copied verbatim.
 //
-// ASSET SEAM: Assets is not ported, so the caller supplies the banners
-// Texture (Java reads Assets.Interfaces.BANNERS). No PNG decoder is involved:
-// any Texture of the right dimensions works, and the UV rects are normalised
-// by the texture size exactly like SmartTexture.uvRect.
+// ASSETS: Java reads Assets.Interfaces.BANNERS directly. get(Type) resolves it
+// through Texture::get (BitmapCache HAL loader); get(Type, Texture) stays for
+// callers that already hold a texture (and for headless tests). No PNG decoder
+// is involved here: any Texture of the right dimensions works, and the UV
+// rects are normalised by the texture size exactly like SmartTexture.uvRect.
 #pragma once
 
 #include "compat/compat.h"
@@ -40,9 +41,13 @@ public:
 
 	// Java: public static Image get( Type type ) (:38-61).
 	//
-	// Returns a new Image over `banners` framed to the UV rect of `type`.
-	// The caller keeps the texture alive through the Image's shared
-	// reference, exactly like Java's SmartTexture cache.
+	// Returns a new Image over Assets.Interfaces.BANNERS framed to the UV
+	// rect of `type`; the Image is empty when the sheet is unavailable.
+	static spd::Ref<watabou::noosa::Image> get(Type type);
+
+	// Host seam: same, over an explicit banners texture. The caller keeps the
+	// texture alive through the Image's shared reference, exactly like Java's
+	// SmartTexture cache.
 	static spd::Ref<watabou::noosa::Image> get(
 	    Type type, const spd::Ref<watabou::noosa::Texture>& banners);
 };

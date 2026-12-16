@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
@@ -239,9 +240,8 @@ public:
 
 		if (owner_ != nullptr) owner_->hide();
 
-		// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE). No sample bank or
-		// path->id mapping; placeholder id 0.
-		watabou::noosa::Sample::instance().play(0);
+		// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::EVOKE);
 		items::Item::evoke(Dungeon::hero.get());
 
 		if (!actors::mobs::npcs::Blacksmith::Quest::rewardsAvailable()) {
@@ -282,9 +282,8 @@ public:
 
 		if (owner_ != nullptr) owner_->hide();
 
-		// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE). No sample bank or
-		// path->id mapping; placeholder id 0.
-		watabou::noosa::Sample::instance().play(0);
+		// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::EVOKE);
 		actors::hero::Hero* hero = Dungeon::hero.get();
 		if (hero != nullptr) {
 			items::scrolls::ScrollOfUpgrade::upgrade(hero);
@@ -343,9 +342,8 @@ public:
 					        actors::mobs::npcs::Blacksmith::Quest::smithGlyph);
 				}
 				item_->identify(false);
-				// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE). No sample
-				// bank or path->id mapping; placeholder sample id 0.
-				watabou::noosa::Sample::instance().play(0);
+				// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE).
+				watabou::noosa::Sample::instance().play(Assets::Sounds::EVOKE);
 				if (hero_ != nullptr) items::Item::evoke(hero_);
 				if (hero_ != nullptr && item_->doPickUp(hero_)) {
 					utils::GLog::i(
@@ -697,10 +695,8 @@ WndBlacksmith::WndReforge::WndReforge(
 		    item1->trueLevel() >= item2->trueLevel() ? item1 : item2;
 		spd::Ref<items::Item> second = first == item1 ? item2 : item1;
 
-		// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE). The asset path is
-		// declared, but there is no sample bank or path->id mapping, so the
-		// placeholder sample id 0 (a synthesised tone) is played.
-		watabou::noosa::Sample::instance().play(0);
+		// Java: Sample.INSTANCE.play(Assets.Sounds.EVOKE).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::EVOKE);
 
 		actors::hero::Hero* hero = Dungeon::hero.get();
 		if (hero != nullptr) {

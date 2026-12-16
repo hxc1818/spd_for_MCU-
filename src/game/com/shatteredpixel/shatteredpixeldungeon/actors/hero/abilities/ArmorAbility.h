@@ -13,17 +13,18 @@
 // PORTED IN FULL: chargeUse(Hero) (:71-91), name/shortDesc/desc (:95-105),
 // storeInBundle/restoreFromBundle (:113-120, both empty in Java).
 //
-// LOUD, DOCUMENTED STUBS:
-//   * use(ClassArmor, Hero) (:40-56) -- ClassArmor is unported and the
-//     targeting branch needs GameScene/CellSelector; the parameter type is
-//     only forward-declared.
-//   * targetedPos(Char, int) (:67-69) -- Ballistica is unported.
+// PARTIAL:
+//   * use(ClassArmor, Hero) (:40-56) -- the no-targeting branch calls
+//     activate(armor, hero, hero.pos); the targeting branch needs
+//     GameScene::selectCell, which is not ported (CellSelector itself is).
+//   * targetedPos(Char, int) (:67-69) -- real, via mechanics::Ballistica.
+//
+// LOUD, DOCUMENTED STUB:
 //   * icon() (:107-109) -- HeroIcon is unported (Java returns HeroIcon.NONE).
 //
-// NO CONCRETE ABILITY IS PORTED: every subclass in the Java tree needs
-// unported content (sprites, targeting, Char/Level mutations, spells), so
-// only the base is here. Hero.armorAbility therefore stays empty in this
-// build, exactly as Hero.h documents.
+// All concrete abilities in the Java tree have C++ ports under this directory
+// (warrior/, mage/, rogue/, huntress/, duelist/, cleric/); each header lists
+// its own remaining seams.
 #pragma once
 
 #include <cstdint>
@@ -61,8 +62,8 @@ public:
 	ArmorAbility() = default;
 	~ArmorAbility() override = default;
 
-	// Java: public void use(ClassArmor armor, Hero hero) (:40-56) -- LOUD
-	// STUB, see the header note.
+	// Java: public void use(ClassArmor armor, Hero hero) (:40-56) -- PARTIAL,
+	// see the header note.
 	void use(items::armor::ClassArmor& armor, Hero& hero);
 
 	// Java: public String targetingPrompt() (:59-61). Java returns null for
@@ -74,8 +75,7 @@ public:
 	// Java: public boolean useTargeting() (:63-65).
 	bool useTargeting();
 
-	// Java: public int targetedPos(Char user, int dst) (:67-69) -- LOUD STUB
-	// (Ballistica).
+	// Java: public int targetedPos(Char user, int dst) (:67-69).
 	int32_t targetedPos(Char& user, int32_t dst);
 
 	// Java: public float chargeUse(Hero hero) (:71-91). Fully ported: the

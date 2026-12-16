@@ -8,14 +8,14 @@
 // PORTED: the constructor's animation table, place()'s bringToFront, die()'s
 // control flow, zap()'s call order (super.zap(cell)), onComplete()'s zap
 // branch and blood().
-// REPRESENTATION: texture( Assets.Sprites.DM200 ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 21x18 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.DM200 ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 21x18 frame size are exact and the UVs are the sheet's when it loads.
 // MagicMissile, Speck, Sample, Messages and GLog are unported: the bolt (and
 // its ((DM201)ch).onZapComplete() callback), the wool burst, the gas sound and
 // the "vent" log line are no-ops.
 // zap(int)/place(int)/die() SHADOW CharSprite members (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), MagicMissile, Speck, Sample,
+// UNPORTED DEPENDENCIES: MagicMissile, Speck, Sample,
 // Messages, GLog.
 #pragma once
 

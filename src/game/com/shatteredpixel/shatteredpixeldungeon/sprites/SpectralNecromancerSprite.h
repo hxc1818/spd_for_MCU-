@@ -16,10 +16,9 @@
 // cancelSummoning() particle teardown, finishSummoning()'s burst-vs-stop,
 // charge(), zap()'s call order and onComplete()'s zap branch.
 //
-// REPRESENTATION DECISIONS: texture( Assets.Sprites.NECRO ) is omitted --
-// Assets/TextureCache are unported. The film comes from SpritesAMFrames.h,
-// so frame ids and the 16x16 frame size are exact and only the UVs are
-// placeholders.
+// REPRESENTATION DECISIONS: texture( Assets.Sprites.NECRO ) is resolved through Texture::get --
+// The sheet resolves through Texture::get; the film comes from SpritesAMFrames.h,
+// so frame ids and the 16x16 frame size are exact and the UVs are the sheet's when it loads.
 //   * NAME DEVIATION: Java has both the `charging` field and charge(); the
 //     field is charging_.
 //   * `(Necromancer) ch` has no RTTI: the port tests the dotted class name
@@ -32,7 +31,7 @@
 //     particle teardown flags are kept.
 //   * link()/die()/zap(int) SHADOW non-virtual CharSprite members.
 //
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), Sample, GameScene emitter
+// UNPORTED DEPENDENCIES: Sample, GameScene emitter
 // pool.
 #pragma once
 

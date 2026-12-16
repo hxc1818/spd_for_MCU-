@@ -62,24 +62,27 @@ std::string titleCaseMessage(const messages::MessageClass* messageClass,
 	    .str();
 }
 
-// ASSET SEAM: Assets.Interfaces.MENU (interfaces/menu_pane.png) is 32x32.
+// Java: TextureCache.get( Assets.Interfaces.MENU ). 32x32; the grey
+// placeholder of the same size is the headless fallback.
 const spd::Ref<watabou::noosa::Texture>& menuAtlas() {
-	static spd::Ref<watabou::noosa::Texture> atlas;
-	if (atlas == nullptr) {
-		atlas = spd::makeRef<watabou::noosa::Texture>(
-		    spd::makeRef<watabou::noosa::Bitmap>(32, 32, 0xFF808080u));
-	}
-	return atlas;
+	static spd::Ref<watabou::noosa::Texture> atlas =
+	    watabou::noosa::Texture::get(Assets::Interfaces::MENU);
+	if (atlas != nullptr) return atlas;
+	static spd::Ref<watabou::noosa::Texture> fallback =
+	    spd::makeRef<watabou::noosa::Texture>(
+	        spd::makeRef<watabou::noosa::Bitmap>(32, 32, 0xFF808080u));
+	return fallback;
 }
 
-// ASSET SEAM: Assets.Interfaces.MENU_BTN (interfaces/menu_button.png) is 64x16.
+// Java: TextureCache.get( Assets.Interfaces.MENU_BTN ). 64x16.
 const spd::Ref<watabou::noosa::Texture>& menuButtonAtlas() {
-	static spd::Ref<watabou::noosa::Texture> atlas;
-	if (atlas == nullptr) {
-		atlas = spd::makeRef<watabou::noosa::Texture>(
-		    spd::makeRef<watabou::noosa::Bitmap>(64, 16, 0xFF808080u));
-	}
-	return atlas;
+	static spd::Ref<watabou::noosa::Texture> atlas =
+	    watabou::noosa::Texture::get(Assets::Interfaces::MENU_BTN);
+	if (atlas != nullptr) return atlas;
+	static spd::Ref<watabou::noosa::Texture> fallback =
+	    spd::makeRef<watabou::noosa::Texture>(
+	        spd::makeRef<watabou::noosa::Bitmap>(64, 16, 0xFF808080u));
+	return fallback;
 }
 
 // Java's anonymous Button over the depth icon (:96-118).
@@ -242,10 +245,8 @@ protected:
 	// Java: @Override protected void onPointerDown() (:311-315)
 	void onPointerDown() override {
 		bg->brightness(1.5f);
-		// M1 seam: Java plays Assets.Sounds.CLICK. Assets only carries the
-		// path ("sounds/click.mp3"); there is no sound bank or loader in the
-		// port, so 0 is the placeholder sample id.
-		watabou::noosa::Sample::instance().play(0);
+		// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK ).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK);
 	}
 
 	// Java: @Override protected void onPointerUp() (:317-324)
@@ -352,9 +353,8 @@ protected:
 	// Java: @Override protected void onPointerDown() (:395-399)
 	void onPointerDown() override {
 		image->brightness(1.5f);
-		// M1 seam: Assets.Sounds.CLICK is only a path constant here, so 0 is
-		// the placeholder sample id (no sound bank in the port).
-		watabou::noosa::Sample::instance().play(0);
+		// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK ).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK);
 	}
 
 	// Java: @Override protected void onPointerUp() (:401-404)

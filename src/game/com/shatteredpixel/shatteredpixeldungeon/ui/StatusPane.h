@@ -13,9 +13,9 @@
 //     createChildren()), so the C++ constructor does the same. Nothing here
 //     dispatches to a virtual of StatusPane itself, so no init() phase is
 //     needed.
-//   * ASSET SEAM: interfaces/status_pane.png has no PNG decoder yet. A cached
-//     128x128 placeholder Texture (the real sheet size) is used, so every
-//     source rect from the Java file is exact.
+//   * interfaces/status_pane.png resolves through Texture::get. Without the
+//     HAL asset loader a cached 128x128 placeholder Texture (the real sheet
+//     size) keeps every source rect from the Java file exact.
 //   * java.awt-free math: ColorMath::interpolate(p, {colors}) replaces Java's
 //     int... varargs, GameMath::gate() is unchanged.
 //   * BitmapText replaces the GL pixel font (PixelScene.pixelFont has no C++

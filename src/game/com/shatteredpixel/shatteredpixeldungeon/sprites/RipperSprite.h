@@ -8,11 +8,11 @@
 // PORTED: the constructor's animation table (stab/prep/leap included), the
 // random `alt` seed, leapPrep(), jump()'s leap overlay, attack()'s alternating
 // stab and onComplete()'s stab-to-attack remap.
-// REPRESENTATION: texture( Assets.Sprites.RIPPER ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 15x14 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.RIPPER ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 15x14 frame size are exact and the UVs are the sheet's when it loads.
 //   * jump(...)/attack(int) SHADOW CharSprite members (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (texture).
+// UNPORTED DEPENDENCIES: none (the sheet falls back headlessly).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

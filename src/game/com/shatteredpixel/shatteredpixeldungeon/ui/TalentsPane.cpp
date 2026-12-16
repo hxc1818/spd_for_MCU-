@@ -1,5 +1,6 @@
 // SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.ui.TalentsPane.
 // See TalentsPane.h.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TalentsPane.h"
 
 #include <algorithm>
@@ -68,21 +69,27 @@ const char* const kRatmogrifyClassName =
 
 // Java: new Speck().image( Speck.STAR ).
 //
-// ASSET SEAM: effects/specks.png is a 128x8 placeholder with the real sheet's
-// dimensions and Speck.STAR is frame 1 of its 7x7 grid. Speck itself is not
-// constructed here: its static TextureFilm is built once from the first
-// Speck, so building one from this placeholder would silently ignore a later
-// real asset injection.
+// The real effects/specks.png loads through Texture::get when the HAL asset
+// loader is installed; the 128x8 placeholder keeps the real sheet's dimensions
+// and Speck.STAR is frame 1 of its 7x7 grid headlessly. Speck itself is not
+// constructed here: its static TextureFilm is built once from the first Speck,
+// so it cannot see a placeholder either.
 spd::Ref<Image> starImage() {
-	static spd::Ref<Texture> specksAtlas;
+	static spd::Ref<Texture> specksAtlas =
+	    Texture::get(Assets::Effects::SPECKS);
+	static spd::Ref<Texture> specksFallback;
 	static spd::Ref<TextureFilm> specksFilm;
-	if (specksAtlas == nullptr) {
-		specksAtlas = spd::makeRef<Texture>(
+	if (specksAtlas == nullptr && specksFallback == nullptr) {
+		specksFallback = spd::makeRef<Texture>(
 		    spd::makeRef<Bitmap>(128, 8, 0xFF808080u));
-		specksFilm = spd::makeRef<TextureFilm>(specksAtlas, 7, 7);
+	}
+	const spd::Ref<Texture>& atlas =
+	    specksAtlas != nullptr ? specksAtlas : specksFallback;
+	if (specksFilm == nullptr) {
+		specksFilm = spd::makeRef<TextureFilm>(atlas, 7, 7);
 	}
 
-	spd::Ref<Image> star = spd::makeRef<Image>(specksAtlas);
+	spd::Ref<Image> star = spd::makeRef<Image>(atlas);
 	const watabou::utils::RectF* frameRect =
 	    specksFilm->get(effects::Speck::STAR);
 	if (frameRect != nullptr) star->frame(*frameRect);

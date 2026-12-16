@@ -10,13 +10,10 @@
 // and its armor abilities (once the fourth is), each with an icon tab.
 //
 // PORT NOTES / SEAMS
-//   * TalentsPane/TalentButton are not ported: the Talents tab shows Java's
-//     title and message but has no talent pane (TODO); the talent lists are
-//     still built through Talent::initClassTalents.
+//   * TalentsPane/TalentButton are ported: the Talents tab builds the real
+//     TalentsPane(INFO) after clearing tier 3 (shown with subclasses).
 //   * HeroClass::armorAbilities() is not ported, so the Abilities tab lists
 //     nothing (TODO); its title/message are kept.
-//   * WndInfoArmorAbility is not assigned to this worker, so the ability info
-//     buttons cannot be created (TODO).
 //   * RenderedTextBlock is replaced by BitmapText.
 //   * WndHeroInfo::offset SHADOWS the non-virtual Window::offset.
 #pragma once

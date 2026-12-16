@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Random.h"
@@ -107,15 +108,8 @@ spd::String WildMagic::targetingPrompt() {
 }
 
 // Java (:60-131).
-//
-// ORDER NOTE: Java charges the armor after the selection and before the zaps.
-// ClassArmor is unported, so the armor statements are a loud refusal; it is
-// emitted at the end of the method so the representable selection still runs
-// (WildMagic.h).
 void WildMagic::activate(items::armor::ClassArmor& armor, Hero& hero,
                          int32_t target) {
-	(void)armor;  // only the loud refusal below would touch it.
-
 	// Java's `Integer target` is null or a cell; negative is the port's null.
 	if (target < 0) {
 		return;
@@ -200,11 +194,10 @@ void WildMagic::activate(items::armor::ClassArmor& armor, Hero& hero,
 	buffs::Buff::affect<WildMagicTracker>(
 		requireCharRef(hero, "WildMagic::activate"), kWildMagicTracker, 0.0f);
 
-	zapWand(wands, hero, target);
+	armor.charge -= chargeUse(hero);
+	items::Item::updateQuickslot();
 
-	// LOUD STUB: armor.charge -= chargeUse(hero); armor.updateQuickslot();
-	items::unportedMethod("WildMagic::activate(armor)",
-	                      "ClassArmor::charge and ClassArmor::updateQuickslot");
+	zapWand(wands, hero, target);
 }
 
 // Java (:137-216).

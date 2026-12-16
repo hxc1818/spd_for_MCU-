@@ -13,9 +13,9 @@
 //   * Two-phase construction (Component.h): Java's constructor path runs
 //     createChildren(); here the constructor is trivial and create() does
 //     makeRef + init().
-//   * ASSET SEAM: interfaces/menu_pane.png and menu_button.png have no PNG
-//     decoder yet. Cached placeholder Textures with the real sizes
-//     (32x32 and 64x16) keep every Java source rect exact.
+//   * interfaces/menu_pane.png and menu_button.png resolve through
+//     Texture::get. Without the HAL asset loader, placeholder Textures with the
+//     real sizes (32x32 and 64x16) keep every Java source rect exact.
 //   * Game.version (the display string) has no C++ counterpart; Dungeon.version
 //     and SPDSettings.version are save-format integers, not the label. The
 //     version text is just "v".
@@ -31,8 +31,7 @@
 //         click can set last_index = 3 but not CatalogTab.currentItemIdx.
 //       - Button has no hover hook, so the implemented hoverText() methods
 //         are not called by the Button base yet.
-//       - Assets.Sounds.CLICK is played as placeholder sample id 0 (Assets
-//         only carries the sound path; the sound pipeline is not ported).
+//       - Sample ids now come from Assets.Sounds through Sample::play().
 #pragma once
 
 #include <cstdint>

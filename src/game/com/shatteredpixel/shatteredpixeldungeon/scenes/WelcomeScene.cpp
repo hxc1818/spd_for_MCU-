@@ -372,11 +372,14 @@ void WelcomeScene::updateVersion(int previousVersion) {
 		//       latest daily; sort; save(); on failure delete the file.
 		//       Badges.saveGlobal(true); Journal.saveGlobal(true);
 		//
-		// SEAM(Rankings): FileUtils, Badges and Journal are ported now, but
-		// Rankings.INSTANCE.load() is still a loud stub and the block saves
-		// every profile (Badges.saveGlobal(true) / Journal.saveGlobal(true)),
-		// so running half of it could overwrite a real save. The migration
-		// stays dormant; the representable state reset below is kept.
+		// SEAM(Rankings): Rankings::load()/save() are ported now, but this
+		// migration walks every record through
+		// Rankings.saveGameData/loadGameData (still loud stubs: they need
+		// QuickSlotButton, Toolbar and the Scroll/Potion/Ring handlers) and
+		// then rewrites every profile (Badges.saveGlobal(true) /
+		// Journal.saveGlobal(true)), so running half of it could overwrite a
+		// real save. The migration stays dormant; the representable state
+		// reset below is kept.
 		Dungeon::daily = false;
 		Dungeon::dailyReplay = false;
 	}

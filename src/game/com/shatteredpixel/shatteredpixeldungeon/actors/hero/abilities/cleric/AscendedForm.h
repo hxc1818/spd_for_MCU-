@@ -22,12 +22,10 @@
 //   * AscendedForm: baseChargeUse = 50, talents() and messageClass().
 //
 // LOUD, DOCUMENTED STUBS:
-//   * AscendedForm::activate() -- the hero-side Buff.affect + reset() are
-//     real; hero.sprite.operate/Sample/Flare are rendering/audio only and
-//     skipped (the Awareness precedent); the armor.charge/updateQuickslot
-//     lines refuse because ClassArmor is unported. Invisibility.dispel() and
-//     hero.spendAndNext() come after them in Java and are unreachable here
-//     (documented in the .cpp).
+//   * AscendedForm::activate() -- the Buff.affect + reset(), the armor charge
+//     and the Invisibility/spendAndNext tail are real;
+//     hero.sprite.operate/Sample/Flare are rendering/audio only and skipped
+//     (the Awareness precedent).
 //   * AscendBuff::icon() -- BuffIndicator.ASCEND has no ported constant, and
 //     BuffIndicator.h is outside this batch's owned files.
 //   * AscendBuff::fx() -- CharSprite is unported; the headless null sprite is

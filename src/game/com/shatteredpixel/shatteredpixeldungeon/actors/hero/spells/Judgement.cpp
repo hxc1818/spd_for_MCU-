@@ -3,10 +3,18 @@
 // scope and its TODOs.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Judgement.h"
 
+#include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/AscendedForm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/GuidingLight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -21,13 +29,14 @@ namespace spells {
 
 namespace {
 
-namespace wu = spd::game::com::watabou::utils;
-
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.Judgement";
 const char* const kAscendBuff =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric."
 	"AscendedForm$AscendBuff";
+const char* const kIlluminated =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"GuidingLight$Illuminated";
 
 // Java: HeroIcon.JUDGEMENT (:47). HeroIcon is UI-only.
 constexpr int32_t HERO_ICON_JUDGEMENT = 59;
@@ -35,13 +44,6 @@ constexpr int32_t HERO_ICON_JUDGEMENT = 59;
 Judgement& judgementInstance() {
 	static Judgement instance;
 	return instance;
-}
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
 }
 
 Hero& requireHero(const char* where) {
@@ -52,16 +54,44 @@ Hero& requireHero(const char* where) {
 	return *Dungeon::hero;
 }
 
-// Java: Hero.heroDamageIntRange(min, max) (Hero.java:713-719). The
-// ThirteenLeafClover branch is unported, but alterHeroDamageChance() is 0
-// without the trinket, so the Random.Float() draw is kept and the branch is
-// unreachable in this build.
-int32_t heroDamageIntRange(int32_t min, int32_t max) {
-	const float roll = wu::Random::Float();
-	if (roll < 0.0f) {
-		unportedMethod("Judgement::onCast(damage)", "ThirteenLeafClover");
+levels::Level& requireLevel(const char* where) {
+	if (Dungeon::level == nullptr) {
+		spd::throwJavaException("NullPointerException",
+		                        "%s: Dungeon.level is null", where);
 	}
-	return wu::Random::NormalIntRange(min, max);
+	return *Dungeon::level;
+}
+
+spd::Ref<Char> charRef(Char& ch, const char* where) {
+	spd::Ref<Char> ref = ch.weak_from_this().lock();
+	if (!ref) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"%s: %s has no shared owner, so Buff cannot take a Ref<Char>",
+			where, ch.javaClassName());
+	}
+	return ref;
+}
+
+bool boolAt(const spd::game::com::watabou::utils::BoolArray& a, int32_t i,
+            const char* where) {
+	if (i < 0 || static_cast<size_t>(i) >= a.size()) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "%s: index %d, length %d", where, i,
+		                        static_cast<int>(a.size()));
+	}
+	return a[static_cast<size_t>(i)] != 0;
+}
+
+// Java: hero.buff(AscendedForm.AscendBuff.class) -- null is Java's NPE at the
+// call site, so every reader checks first.
+spd::Ref<abilities::cleric::AscendBuff> ascendBuffOf(
+	Hero& hero) {
+	if (hero.buff(kAscendBuff) == nullptr) {
+		return nullptr;
+	}
+	return std::static_pointer_cast<
+		abilities::cleric::AscendBuff>(hero.buff(kAscendBuff));
 }
 
 }  // namespace
@@ -87,39 +117,48 @@ bool Judgement::canCast(Hero& hero) {
 
 // Java (:62-92).
 void Judgement::onCast(items::artifacts::HolyTome& tome, Hero& hero) {
-	(void)tome;
-
-	// hero.sprite.attack(hero.pos, callback) is VFX; its callback body is the
-	// real effect and runs immediately here.
-	// GameScene.flash(0x80FFFFFF) and Sample.INSTANCE.play(Assets.Sounds
-	// .BLAST) are visual/audio only.
+	// Java: hero.sprite.attack(hero.pos, callback) queues the animation and
+	// then hero.busy() runs; the callback body is the real effect and runs
+	// inline here, in that same order. GameScene.flash(0x80FFFFFF) and
+	// Sample.INSTANCE.play(Assets.Sounds.BLAST) are visual/audio only.
+	hero.busy();
 
 	int32_t damageBase = 5 + 5 * hero.pointsInTalent(Talent::JUDGEMENT);
 
-	// Java: hero.buff(AscendedForm.AscendBuff.class).spellCasts -- the buff's
-	// field is unported (see the header). A missing buff is Java's NPE.
-	if (hero.buff(kAscendBuff) == nullptr) {
+	// Java: hero.buff(AscendedForm.AscendBuff.class).spellCasts -- a missing
+	// buff is Java's NPE.
+	const spd::Ref<abilities::cleric::AscendBuff> ascendBuff =
+		ascendBuffOf(hero);
+	if (ascendBuff == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",
 			"Judgement::onCast: hero has no AscendedForm$AscendBuff (Java "
 			"NPE'd at Judgement.java:72)");
 	}
-	unportedMethod("Judgement::onCast", "AscendedForm$AscendBuff.spellCasts");
+	damageBase += Math::round(static_cast<float>(damageBase) *
+	                          static_cast<float>(ascendBuff->spellCasts) /
+	                          3.0f);
 
-	// The untouched remainder of the callback once spellCasts is ported:
-	//   damageBase += Math.round(damageBase * spellCasts / 3f);
-	//   for (Char ch : Actor.chars())
-	//       if (ch.alignment != hero.alignment && Dungeon.level.heroFOV[ch.pos]) {
-	//           ch.damage(heroDamageIntRange(damageBase, 2*damageBase), this);
-	//           if (hero.subClass == PRIEST)
-	//               Buff.affect(ch, GuidingLight.Illuminated.class);
-	//       }
-	//   hero.spendAndNext(1f); onSpellCast(tome, hero); spellCasts = 0;
-	(void)damageBase;
-	(void)heroDamageIntRange;
+	levels::Level& level = requireLevel("Judgement::onCast");
+	for (const spd::Ref<Actor>& actorRef : Actor::chars()) {
+		Char* const ch = actorRef->asChar();
+		if (ch != nullptr && ch->alignment != hero.alignment &&
+		    boolAt(level.heroFOV, ch->pos, "Judgement::onCast(heroFOV)")) {
+			ch->damage(Hero::heroDamageIntRange(damageBase, 2 * damageBase),
+			           Char::DamageSource(kName));
+			if (hero.subClass == HeroSubClass::PRIEST) {
+				buffs::Buff::affect<GuidingLight::Illuminated>(
+					charRef(*ch, "Judgement::onCast(Illuminated)"),
+					kIlluminated);
+			}
+		}
+	}
 
-	// Java (:90): hero.busy();
-	hero.busy();
+	hero.spendAndNext(1.0f);
+	onSpellCast(tome, hero);
+
+	// Java: hero.buff(AscendedForm.AscendBuff.class).spellCasts = 0;
+	ascendBuff->spellCasts = 0;
 }
 
 // Java (:94-103).
@@ -127,8 +166,12 @@ spd::String Judgement::desc() {
 	Hero& hero = requireHero("Judgement::desc");
 	const int32_t baseDmg = 5 + 5 * hero.pointsInTalent(Talent::JUDGEMENT);
 	int32_t totalBaseDmg = baseDmg;
-	if (hero.buff(kAscendBuff) != nullptr) {
-		unportedMethod("Judgement::desc", "AscendedForm$AscendBuff.spellCasts");
+	const spd::Ref<abilities::cleric::AscendBuff> ascendBuff =
+		ascendBuffOf(hero);
+	if (ascendBuff != nullptr) {
+		totalBaseDmg += Math::round(static_cast<float>(baseDmg) *
+		                            static_cast<float>(ascendBuff->spellCasts) /
+		                            3.0f);
 	}
 	return messages::Messages::get(messageClass(), "desc", baseDmg,
 	                               2 * baseDmg, totalBaseDmg,

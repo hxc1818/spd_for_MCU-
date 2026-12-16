@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.PiranhaSprite.
 // See PiranhaSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/PiranhaSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -17,8 +18,8 @@ PiranhaSprite::PiranhaSprite() {
 	renderShadow = false;
 	perspectiveRaise = 0.2f;
 
-	// Java: texture( Assets.Sprites.PIRANHA ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 16);
+	// Java: texture( Assets.Sprites.PIRANHA );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::PIRANHA, 12, 16);
 
 	idle_ = headless::animation(8, true, frames, {0, 1, 2, 1});
 

@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.FungalSentrySprite.
 // See FungalSentrySprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FungalSentrySprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -16,8 +17,8 @@ namespace sprites {
 
 // Java: public FungalSentrySprite() (:26-46)
 FungalSentrySprite::FungalSentrySprite() {
-	// Java: texture( Assets.Sprites.FUNGAL_SENTRY ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(18, 18);
+	// Java: texture( Assets.Sprites.FUNGAL_SENTRY );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::FUNGAL_SENTRY, 18, 18);
 
 	idle_ = headless::animation(0, true, frames, {0});
 

@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "game/com/watabou/input/PointerEvent.h"
+
 namespace spd {
 namespace game {
 namespace com {
@@ -48,9 +50,14 @@ void PixelScene::create() {
 	watabou::noosa::Camera::add(uiCamera);
 }
 
-// Java (:318-327). Pointer-event and fullscreen listeners are not ported.
+// Java (:318-327).
 void PixelScene::destroy() {
 	watabou::noosa::Scene::destroy();
+	// Java: PointerEvent.clearListeners();
+	watabou::input::PointerEvent::clearListeners();
+	// Java also removes the desktop fullscreen key listener and destroys the
+	// cursor; the port has no fullscreen listener (the HAL owns the window)
+	// and no cursor object.
 	uiCamera = nullptr;
 }
 

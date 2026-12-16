@@ -30,9 +30,8 @@
 //     ported: activate() refuses there. Everything after it in the callback
 //     (per-wand char effects, self effects, Reactive Barrier, spendAndNext)
 //     is therefore unreachable and documented in the .cpp.
-//   * hero.sprite.operate, Sample audio and the armor.charge/updateQuickslot
-//     pair (ClassArmor unported) are not represented; the armor refusal is
-//     deferred to the end of the ported statements.
+//   * hero.sprite.operate and Sample audio are not represented (the armor
+//     charge is real).
 //   * the effectTypes map is visual-only (MagicMissile constants) and is not
 //     represented.
 #pragma once

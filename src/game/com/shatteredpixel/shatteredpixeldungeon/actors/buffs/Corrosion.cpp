@@ -2,6 +2,8 @@
 // Corrosion (SPN v4.0.3), implementation. Corrosion.h owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Corrosion.h"
 
+#include "game/com/watabou/noosa/Image.h"
+
 #include <cmath>
 #include <cstring>
 #include <string>
@@ -79,13 +81,9 @@ int32_t Corrosion::icon() {
 	return ui::BuffIndicator::POISON;
 }
 
-// Java (:93-96) -- Image is unported.
+// Java (:93-96).
 void Corrosion::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Corrosion::tintIcon: com.watabou.noosa.Image is not ported (Java: "
-		"icon.hardlight(1f, 0.5f, 0f), Corrosion.java:94-95)");
+	icon.hardlight(1.0f, 0.5f, 0.0f);
 }
 
 // Java (:98-101).

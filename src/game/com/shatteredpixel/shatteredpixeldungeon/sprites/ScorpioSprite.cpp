@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.ScorpioSprite.
 // See ScorpioSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ScorpioSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cstring>
 
@@ -46,8 +47,8 @@ private:
 
 // Java: public ScorpioSprite() (:34-56)
 ScorpioSprite::ScorpioSprite() {
-	// Java: texture( Assets.Sprites.SCORPIO ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(17, 17);
+	// Java: texture( Assets.Sprites.SCORPIO );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::SCORPIO, 17, 17);
 
 	idle_ = headless::animation(
 	    12, true, frames, {0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 2, 1, 2});

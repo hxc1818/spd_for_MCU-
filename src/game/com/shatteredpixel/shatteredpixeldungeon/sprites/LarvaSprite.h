@@ -5,12 +5,12 @@
 // set, blood() and the splashing death.
 //
 // PORTED: the constructor's animation table and blood().
-// REPRESENTATION: texture( Assets.Sprites.LARVA ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 12x8 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.LARVA ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 12x8 frame size are exact and the UVs are the sheet's when it loads.
 // die()'s Splash.at(center(), blood(), 10) is a documented no-op: Splash is
 // unported.
-// UNPORTED DEPENDENCIES: Assets (texture), Splash.
+// UNPORTED DEPENDENCIES: Splash.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

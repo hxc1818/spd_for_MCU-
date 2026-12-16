@@ -8,6 +8,7 @@
 #include <string>
 #include <utility>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
@@ -27,6 +28,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TitleBackground.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndGameInProgress.h"
 #include "game/com/watabou/noosa/Audio.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Camera.h"
@@ -80,32 +82,6 @@ spd::Ref<BitmapText> makePixelText() {
 // Java: Messages.get(StartScene.class, ...).
 const messages::MessageClass START_SCENE = {
     "com.shatteredpixel.shatteredpixeldungeon.scenes.StartScene", nullptr};
-
-// SEAM(GamesInProgress): checkAll() is a loud stub in this build (the
-// per-slot file read). This is its cache-only equivalent: every slot with a
-// cached Info, in slot order. Java additionally sorts by
-// SPDSettings.gamesInProgressSort(); the sort button still edits that setting.
-spd::ArrayList<spd::Ref<GamesInProgress::Info>> cachedGames() {
-	spd::ArrayList<spd::Ref<GamesInProgress::Info>> result;
-	for (int32_t i = 1; i <= GamesInProgress::MAX_SLOTS; i++) {
-		spd::Ref<GamesInProgress::Info> info = GamesInProgress::slotStates.get(i);
-		if (info != nullptr) result.add(info);
-	}
-	return result;
-}
-
-// SEAM(GamesInProgress): firstEmpty() checks every slot on disk. Only a slot
-// explicitly cached as empty is safe to select without the unported file read;
-// -1 means "no new-game button".
-int firstEmptyCached() {
-	for (int32_t i = 1; i <= GamesInProgress::MAX_SLOTS; i++) {
-		if (GamesInProgress::slotStates.containsKey(i) &&
-		    GamesInProgress::slotStates.get(i) == nullptr) {
-			return i;
-		}
-	}
-	return -1;
-}
 
 // windows::IconTitle (the real port of Java's title bar) is used below.
 
@@ -322,7 +298,7 @@ protected:
 	void onPointerDown() override {
 		bg->brightness(1.2f);
 		// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK ).
-		watabou::noosa::Sample::instance().play(0);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK);
 	}
 
 	void onPointerUp() override { bg->resetColor(); }
@@ -333,7 +309,10 @@ protected:
 			GamesInProgress::curSlot = slot_;
 			Game::switchScene(HeroSelectScene::createScene);
 		} else {
-			// TODO(WndGameInProgress): the continue/erase dialog is not ported.
+			// Java: ShatteredPixelDungeon.scene().add( new WndGameInProgress(slot) ).
+			if (parent != nullptr) {
+				parent->add(spd::makeRef<windows::WndGameInProgress>(slot_));
+			}
 		}
 	}
 
@@ -394,8 +373,9 @@ void StartScene::create() {
 	align(title.get());
 	add(title);
 
-	// SEAM(GamesInProgress): cachedGames() replaces the loud checkAll() stub.
-	spd::ArrayList<spd::Ref<GamesInProgress::Info>> games = cachedGames();
+	// Java: ArrayList<Info> games = GamesInProgress.checkAll();
+	spd::ArrayList<spd::Ref<GamesInProgress::Info>> games =
+	    GamesInProgress::checkAll();
 
 	const int slotCount =
 	    std::min(static_cast<int>(GamesInProgress::MAX_SLOTS), games.size() + 1);
@@ -426,7 +406,7 @@ void StartScene::create() {
 		add(existingGame);
 	}
 
-	const int newSlot = firstEmptyCached();
+	const int newSlot = GamesInProgress::firstEmpty();
 	if (games.size() < GamesInProgress::MAX_SLOTS && newSlot != -1) {
 		auto newGame = SaveSlotButton::create();
 		newGame->set(newSlot);

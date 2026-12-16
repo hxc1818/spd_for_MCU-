@@ -9,9 +9,9 @@
 // PORTED: the constructor's animation table, updateIdle()'s HP thresholds,
 // link()'s updateIdle, update()/die()'s DungeonWallsTilemap skip-cell
 // bookkeeping, turnTo()'s no-op and the three variants' offsets and blood().
-// REPRESENTATION: texture( Assets.Sprites.CRYSTAL_SPIRE ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 29x40 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.CRYSTAL_SPIRE ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 29x40 frame size are exact and the UVs are the sheet's when it loads.
 //   * Java's virtual texOffset() is read from a constructor, where C++ cannot
 //     dispatch to a subclass override, so the constructor takes the offset.
 //     texOffset() stays pure virtual (updateIdle() calls it at runtime).
@@ -21,7 +21,7 @@
 //   * play(idle, true) is MovieClip's force overload, called qualified
 //     because CharSprite::play(anim) hides it.
 //   * link(Char)/die()/turnTo() SHADOW CharSprite members (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (texture), RaisedTerrainTilemap, Splash.
+// UNPORTED DEPENDENCIES: RaisedTerrainTilemap, Splash.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

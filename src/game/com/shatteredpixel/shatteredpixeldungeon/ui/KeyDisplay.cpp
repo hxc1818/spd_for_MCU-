@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/watabou/noosa/Bitmap.h"
@@ -45,15 +46,15 @@ const KeySlotEntry kKeyMap[] = {
 constexpr int kKeySlots =
     static_cast<int>(sizeof(kKeyMap) / sizeof(kKeyMap[0]));
 
-// interfaces/menu_button.png is 64x16 in the Java assets; the pixels are a
-// neutral grey placeholder until a PNG decoder lands.
+// Java: TextureCache.get( Assets.Interfaces.MENU_BTN ). 64x16; the grey
+// placeholder of the same size is the headless fallback.
 const spd::Ref<Texture>& menuButtonAtlas() {
-	static spd::Ref<Texture> atlas;
-	if (atlas == nullptr) {
-		atlas = spd::makeRef<Texture>(
-		    spd::makeRef<Bitmap>(64, 16, 0xFF808080u));
-	}
-	return atlas;
+	static spd::Ref<Texture> atlas =
+	    Texture::get(Assets::Interfaces::MENU_BTN);
+	if (atlas != nullptr) return atlas;
+	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
+	    spd::makeRef<Bitmap>(64, 16, 0xFF808080u));
+	return fallback;
 }
 
 }  // namespace

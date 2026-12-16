@@ -26,7 +26,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TitleBackground.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndDailies.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndRanking.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndVictoryCongrats.h"
 #include "game/com/watabou/noosa/Audio.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Camera.h"
@@ -122,7 +125,11 @@ public:
 
 protected:
 	void onClick() override {
-		// TODO(WndDailies): the daily records window is not ported.
+		// Java: ShatteredPixelDungeon.scene().addToFront( new WndDailies() ).
+		// The button's parent is the scene, so adding there is the same.
+		if (parent != nullptr) {
+			parent->add(spd::makeRef<windows::WndDailies>());
+		}
 	}
 
 	void onPointerUp() override {
@@ -281,18 +288,14 @@ protected:
 	}
 
 	void onPointerDown() override {
-		// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK ). Placeholder id 0
-		// until the sound asset pipeline is ported.
-		watabou::noosa::Sample::instance().play(0);
+		// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK ).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK);
 	}
 
 	void onClick() override {
-		if (parent == nullptr) return;
-		// SEAM(WndRanking): the detail window is not ported. The row still
-		// opens the same kind of modal, showing the record's own description.
-		parent->add(spd::makeRef<windows::WndTitledMessage>(
-		    messages::Messages::get(&RANKINGS_SCENE, "title").str(),
-		    rec_ ? rec_->desc().str() : std::string()));
+		if (parent == nullptr || rec_ == nullptr) return;
+		// Java: parent.add( new WndRanking( record ) ).
+		parent->add(spd::makeRef<windows::WndRanking>(*rec_));
 	}
 
 private:
@@ -334,9 +337,8 @@ void RankingsScene::create() {
 	w = static_cast<int>(static_cast<float>(w) - (insets.left + insets.right));
 	h = static_cast<int>(static_cast<float>(h) - (insets.top + insets.bottom));
 
-	// SEAM(Rankings): Rankings.INSTANCE.load() reaches the unported file
-	// layer (a loud stub). The host restores the records before entering the
-	// scene; this renders whatever is already loaded.
+	// Java: Rankings.INSTANCE.load();
+	Rankings::INSTANCE.load();
 
 	auto title = spd::makeRef<windows::IconTitle>(
 	    ui::get(Icons::RANKINGS),
@@ -430,11 +432,13 @@ void RankingsScene::create() {
 	}
 
 	if (Dungeon::daily) {
-		// TODO(WndDailies): addToFront the daily window once it is ported.
+		// Java: addToFront(new WndDailies()).
+		addToFront(spd::makeRef<windows::WndDailies>());
 	} else if (Badges::isUnlocked(Badges::Badge::VICTORY) &&
 	           !SPDSettings::victoryNagged()) {
-		// TODO(WndVictoryCongrats): the nag flag is deliberately not consumed
-		// until the window exists, so the congrats can still appear later.
+		// Java: SPDSettings.victoryNagged(true); add(new WndVictoryCongrats()).
+		SPDSettings::victoryNagged(true);
+		add(spd::makeRef<windows::WndVictoryCongrats>());
 	}
 
 	fadeIn();

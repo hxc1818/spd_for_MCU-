@@ -2,6 +2,8 @@
 // Recharging (SPN v4.0.3), implementation. Recharging.h owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Recharging.h"
 
+#include "game/com/watabou/noosa/Image.h"
+
 #include <cstring>
 
 #include "compat/java_math.h"
@@ -32,13 +34,9 @@ int32_t Recharging::icon() {
 	return ui::BuffIndicator::RECHARGING;
 }
 
-// Java (:41-43): icon.hardlight(1, 1, 0). Image is unported.
+// Java (:41-43).
 void Recharging::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Recharging::tintIcon: com.watabou.noosa.Image is not ported "
-		"(Java: icon.hardlight(1, 1, 0), Recharging.java:42)");
+	icon.hardlight(1.0f, 1.0f, 0.0f);
 }
 
 // Java (:46-48).

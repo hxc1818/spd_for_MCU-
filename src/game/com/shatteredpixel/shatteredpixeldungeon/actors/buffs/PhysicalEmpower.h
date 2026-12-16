@@ -13,7 +13,7 @@
 // Hero::pointsInTalent already returns in this build. With a hero, the real
 // (currently 0) points are read.
 //
-// NOT PORTED: tintIcon(Image&) -- Image is unported; refuses loudly.
+// tintIcon(Image&) is ported (noosa Image/Visual exist).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"

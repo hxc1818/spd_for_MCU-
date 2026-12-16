@@ -8,14 +8,14 @@
 // PORTED: the constructor's animation table (perspectiveRaise = 0.2f),
 // link()'s shadow/cloud setup, turnTo()'s no-op, update()/die()'s emitter
 // guards and blood().
-// REPRESENTATION: texture( Assets.Sprites.ROT_HEART ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 16x16 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.ROT_HEART ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 16x16 frame size are exact and the UVs are the sheet's when it loads.
 //   * The emitter pool is unported, so cloud is null without a scene and the
 //     Speck.TOXIC pour is skipped.
 //   * link(Char)/die()/turnTo(...)/blood() SHADOW CharSprite members
 //     (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (texture), emitter pool, Speck particles.
+// UNPORTED DEPENDENCIES: emitter pool, Speck particles.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

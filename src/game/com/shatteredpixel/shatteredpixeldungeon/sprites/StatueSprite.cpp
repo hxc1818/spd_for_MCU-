@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.StatueSprite.
 // See StatueSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/StatueSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 #include "game/com/watabou/utils/GameMath.h"
@@ -15,8 +16,8 @@ namespace sprites {
 
 // Java: public StatueSprite() (:31-48)
 StatueSprite::StatueSprite() {
-	// Java: texture( Assets.Sprites.STATUE ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 15);
+	// Java: texture( Assets.Sprites.STATUE );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::STATUE, 12, 15);
 
 	idle_ = headless::animation(2, true, frames, {0, 0, 0, 0, 0, 1, 1});
 
@@ -34,7 +35,7 @@ void StatueSprite::setArmor(int tier) {
 	const int c = tierFrames[static_cast<int>(watabou::utils::GameMath::gate(
 	    0, static_cast<float>(tier), 5))];
 
-	const watabou::noosa::TextureFilm frames = headless::film(12, 15);
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::STATUE, 12, 15);
 
 	idle_->setFrames(frames, {0 + c, 0 + c, 0 + c, 0 + c, 0 + c, 1 + c,
 	                          1 + c});

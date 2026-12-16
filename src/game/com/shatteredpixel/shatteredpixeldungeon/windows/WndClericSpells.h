@@ -12,10 +12,9 @@
 // with separators between tiers.
 //
 // PORT NOTES / SEAMS
-//   * SEAM: QuickSlotButton and RightClickMenu are not ported. Casting still
-//     sets tome.targetingSpell and reads the quick slot; only useTargeting()
-//     and the right-click menu are TODOs.
-//   * SEAM: GLog is not ported, so the "no_spell" warning is a TODO.
+//   * QuickSlotButton and RightClickMenu are ported: the right-click menu is
+//     built and useTargeting() is called. GLog is not ported, so the
+//     "no_spell" warning stays a TODO.
 //   * HeroIcon(ClericSpell) is blocked, but ClericSpell::icon() is ported, so
 //     the button uses HeroIcon(spell.icon()) -- the same frame id.
 //   * IconButton::hoverText() has no C++ counterpart; documented omission.
@@ -65,6 +64,10 @@ public:
 		void onRightClick() override;
 
 	private:
+		// Shared by onClick() and the right-click menu's cast entry.
+		void castSpell();
+		void showSpellInfo();
+		void quickCast();
 		WndClericSpells* parent_;
 		actors::hero::spells::ClericSpell* spell_;
 		items::artifacts::HolyTome* tome_;

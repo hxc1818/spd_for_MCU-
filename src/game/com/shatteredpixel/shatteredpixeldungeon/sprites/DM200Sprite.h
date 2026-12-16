@@ -7,16 +7,16 @@
 // PORTED: the constructor's animation table, zap()'s call order
 // (super.zap(cell)), place()'s bringToFront, die()'s control flow,
 // onComplete()'s zap branch, blood(), and the Vault subclass (offset 24).
-// REPRESENTATION: texture( Assets.Sprites.DM200 ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 21x18 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.DM200 ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 21x18 frame size are exact and the UVs are the sheet's when it loads.
 //   * Vault passes 24 to the protected DM200Sprite(int) constructor (Java's
 //     virtual texOffset() cannot dispatch from a C++ constructor).
 //   * MagicMissile, Speck, Sample, Messages and GLog are unported: the bolt
 //     (and its ((DM200)ch).onZapComplete() callback), the wool burst and the
 //     "vent" log line are no-ops.
 //   * zap(int)/place(int)/die() SHADOW CharSprite members (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), MagicMissile, Speck, Sample,
+// UNPORTED DEPENDENCIES: MagicMissile, Speck, Sample,
 // Messages, GLog.
 #pragma once
 

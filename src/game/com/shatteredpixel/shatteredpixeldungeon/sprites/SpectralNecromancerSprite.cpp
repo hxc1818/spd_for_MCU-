@@ -2,6 +2,7 @@
 // com.shatteredpixel.shatteredpixeldungeon.sprites.SpectralNecromancerSprite.
 // See SpectralNecromancerSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpectralNecromancerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cstddef>
 #include <cstring>
@@ -84,8 +85,8 @@ bool flagAt(const watabou::utils::BoolArray& flags, int cell,
 
 // Java: public SpectralNecromancerSprite() (:39-63)
 SpectralNecromancerSprite::SpectralNecromancerSprite() {
-	// Java: texture( Assets.Sprites.NECRO ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm film = headless::film(16, 16);
+	// Java: texture( Assets.Sprites.NECRO );
+	const watabou::noosa::TextureFilm film = sheet(Assets::Sprites::NECRO, 16, 16);
 
 	const int c = 16;
 

@@ -26,11 +26,8 @@
 //     and the "original"/"allied" save keys.
 //
 // LOUD STUBS / SKIPPED:
-//   * armor.charge/updateQuickslot -- ClassArmor is unported; the refusal is
-//     deferred to the end of activate().
-//   * the Ratforcements spawn loop refuses at
-//     AscensionChallenge.AscensionBuffBlocker (unported), after the Rat is
-//     built and its alignment/state are set.
+//   * the Ratforcements spawn loop's GameScene.add sprite half refuses; the
+//     level mob list is written instead (the PowerOfMany precedent).
 //   * Bestiary/Notes in TransmogRat::destroy() are unported journal state and
 //     refuse.
 //   * GameScene.add(Mob) is done as its scheduler half (level.mobs +

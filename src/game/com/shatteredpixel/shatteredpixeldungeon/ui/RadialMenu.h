@@ -12,9 +12,10 @@
 // `alt`.
 //
 // PORT NOTES
-//   * Assets.Interfaces.RADIAL_MENU is not ported (no Assets class, no PNG
-//     pipeline). getBGTexture() frames a cached deterministic placeholder
-//     texture with the exact Java source rectangles, so geometry is final.
+//   * Assets.Interfaces.RADIAL_MENU resolves through Texture::get.
+//     getBGTexture() frames it with the exact Java source rectangles; without
+//     the HAL asset loader a deterministic placeholder keeps the same
+//     geometry.
 //   * Java's String[]/Image[] become std::vector. Java would throw
 //     ArrayIndexOutOfBounds on a short icon array; the port refuses loudly with
 //     the same Java exception name.

@@ -16,7 +16,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ScrollPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndRanking.h"
 #include "game/com/watabou/noosa/ColorBlock.h"
+#include "game/com/watabou/noosa/Game.h"
 
 namespace spd {
 namespace game {
@@ -43,9 +45,13 @@ public:
 protected:
 	void onClick() override {
 		ui::IconButton::onClick();
-		// TODO(WndRanking): ShatteredPixelDungeon.scene().addToFront(
-		//     new WndRanking(Rankings.INSTANCE.latestDailyReplay));
-		// WndRanking is not ported.
+		// Java: ShatteredPixelDungeon.scene().addToFront(
+		//     new WndRanking(Rankings.INSTANCE.latestDailyReplay)).
+		if (Rankings::INSTANCE.latestDailyReplay != nullptr &&
+		    watabou::noosa::Game::scene() != nullptr) {
+			watabou::noosa::Game::scene()->addToFront(spd::makeRef<WndRanking>(
+			    *Rankings::INSTANCE.latestDailyReplay));
+		}
 	}
 
 	void onPointerUp() override {
@@ -63,8 +69,13 @@ public:
 protected:
 	void onClick() override {
 		ui::IconButton::onClick();
-		// TODO(WndRanking): ShatteredPixelDungeon.scene().addToFront(
-		//     new WndRanking(Rankings.INSTANCE.latestDaily));
+		// Java: ShatteredPixelDungeon.scene().addToFront(
+		//     new WndRanking(Rankings.INSTANCE.latestDaily)).
+		if (Rankings::INSTANCE.latestDaily != nullptr &&
+		    watabou::noosa::Game::scene() != nullptr) {
+			watabou::noosa::Game::scene()->addToFront(
+			    spd::makeRef<WndRanking>(*Rankings::INSTANCE.latestDaily));
+		}
 	}
 };
 

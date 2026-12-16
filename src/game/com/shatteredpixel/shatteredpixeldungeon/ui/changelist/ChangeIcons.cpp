@@ -3,6 +3,7 @@
 // (SPN v4.0.3), implementation. ChangeIcons.h owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/changelist/ChangeIcons.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Texture.h"
 
@@ -19,17 +20,21 @@ namespace {
 using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::Texture;
 
-// The change_icons atlas stand-in: same geometry as the Java asset (8 columns
-// of 16x16 cells), neutral grey pixels. See ChangeIcons.h.
+// Java: TextureCache.get( Assets.Interfaces.CHANGE_ICONS ). The grey stand-in
+// keeps the asset's geometry (8 columns of 16x16 cells) when no loader is
+// installed. See ChangeIcons.h.
 const spd::Ref<Texture>& changeIconsAtlas() {
-	static spd::Ref<Texture> atlas;
-	if (atlas == nullptr) {
+	static spd::Ref<Texture> atlas =
+	    Texture::get(Assets::Interfaces::CHANGE_ICONS);
+	if (atlas != nullptr) return atlas;
+	static spd::Ref<Texture> fallback;
+	if (fallback == nullptr) {
 		const int rows = (CHANGE_ICONS_COUNT + CHANGE_ICONS_TEX_COLUMNS - 1) /
 		                 CHANGE_ICONS_TEX_COLUMNS;
-		atlas = spd::makeRef<Texture>(spd::makeRef<Bitmap>(
+		fallback = spd::makeRef<Texture>(spd::makeRef<Bitmap>(
 		    CHANGE_ICONS_TEX_WIDTH, rows * 16, 0xFF808080u));
 	}
-	return atlas;
+	return fallback;
 }
 
 }  // namespace

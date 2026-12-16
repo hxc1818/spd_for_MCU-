@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.SentrySprite.
 // See SentrySprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SentrySprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cmath>
 
@@ -23,13 +24,13 @@ namespace sprites {
 // Java: public SentrySprite() (:44-58). C++ stand-in for the texOffset()
 // virtual call in the Java constructor.
 SentrySprite::SentrySprite(int texOffset) {
-	// Java: texture( Assets.Sprites.SENTRY ); -- TODO(Assets).
+	// Java: texture( Assets.Sprites.SENTRY );
 
 	// Java: idle = new Animation(1, true);
 	//       int ofs = texOffset();
 	//       idle.frames(texture.uvRect(ofs*8, 0, (ofs+1)*8, 15));
 	// The headless 8x15 film's cell `ofs` is exactly that rectangle.
-	const watabou::noosa::TextureFilm frames = headless::film(8, 15);
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::SENTRY, 8, 15);
 	idle_ = headless::animation(1, true, frames, {texOffset});
 
 	run_ = headless::clone(idle_);

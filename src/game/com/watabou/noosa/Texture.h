@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <map>
+#include <string>
 
 #include "compat/compat.h"
 #include "game/com/watabou/noosa/Bitmap.h"
@@ -36,6 +37,21 @@ public:
 	// Java: TextureCache.createSolid( int color ) -- one cached 1x1 texture
 	// per colour, so ColorBlock instances of the same colour share it.
 	static spd::Ref<Texture> solid(uint32_t color);
+
+	// Java: TextureCache.get( Object src ) for the String case: resolve a
+	// logical asset path (sprites/rat.png) through BitmapCache, wrap the decoded
+	// bitmap once and cache it under the same name. Returns nullptr when the
+	// asset is unavailable (no loader installed, missing file or bad PNG) --
+	// the headless-safe stand-in for Java's failed Pixmap decode, which also
+	// never caches a failure.
+	static spd::Ref<Texture> get(const std::string& assetName);
+
+	// Java: TextureCache.contains( Object key ).
+	static bool contains(const std::string& key);
+
+	// Java: TextureCache.clear() -- drops every cached texture. The bitmaps
+	// stay alive while BitmapCache still holds them.
+	static void clear();
 
 	// Java: SmartTexture.uvRect(...) returns normalised UVs. Image keeps its
 	// frame in UV space like the Java code; this converts to texel space for

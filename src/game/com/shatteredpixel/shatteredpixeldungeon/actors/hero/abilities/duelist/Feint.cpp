@@ -9,6 +9,9 @@
 
 #include "compat/compat.h"
 #include "compat/java_math.h"
+// Dungeon.h names GamesInProgress::Info without declaring it; include the
+// declaration first (Dungeon.h is owned by another lane).
+#include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -21,6 +24,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Door.h"
@@ -230,11 +234,9 @@ void Feint::activate(items::armor::ClassArmor& armor, Hero& hero,
 	buffs::Invisibility::dispel();
 	hero.next();
 
-	// Java (:151-152): armor.charge -= chargeUse(hero);
-	// Item.updateQuickslot();
-	// LOUD STUB: ClassArmor is unported and is never dereferenced here.
-	(void)armor;
-	items::unportedMethod("Feint::activate", "ClassArmor");
+	// Java (:151-152).
+	armor.charge -= chargeUse(hero);
+	items::Item::updateQuickslot();
 }
 
 // Java (:155-158), declaration order.

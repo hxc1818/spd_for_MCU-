@@ -9,9 +9,9 @@
 // fps from SLAM_TIME), link()/update()/die()/kill()'s particle guards,
 // attack()'s jump, zap()'s call order, onComplete()'s shake/zap branches, and
 // every variant's offset, blood() and createEmitter().
-// REPRESENTATION: texture( Assets.Sprites.FISTS ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 24x17 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.FISTS ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 24x17 frame size are exact and the UVs are the sheet's when it loads.
 //   * Java's virtual texOffset() is read from a constructor, where C++ cannot
 //     dispatch to a subclass override, so the constructor takes the offset.
 //     texOffset() stays pure virtual for the variants.
@@ -21,7 +21,7 @@
 //   * The emitter pool is unported, so createEmitter() returns null and the
 //     particles are never poured. Sample is unported too.
 //   * attack(int)/zap(int) SHADOW CharSprite members (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), MagicMissile, emitter pool,
+// UNPORTED DEPENDENCIES: MagicMissile, emitter pool,
 // particles, Sample.
 #pragma once
 

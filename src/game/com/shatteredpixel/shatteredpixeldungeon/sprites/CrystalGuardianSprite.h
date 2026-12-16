@@ -9,9 +9,9 @@
 // PORTED: the constructor's animation table, crumple()/endCrumple(), link()'s
 // control flow, and the three variants' offsets and blood().
 // REPRESENTATION: texture( Assets.Sprites.CRYSTAL_GUARDIAN ) is omitted
-// (Assets unported); the film is the headless one from SpritesAMFrames.h, so
-// frame ids and the 12x15 frame size are exact and only the UVs are
-// placeholders.
+// (Texture::get); the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so
+// frame ids and the 12x15 frame size are exact and the UVs are the sheet's when it loads.
 //   * Java's virtual texOffset() is read from a constructor, where C++ cannot
 //     dispatch to a subclass override, so the constructor takes the offset.
 //     texOffset() stays pure virtual for the variants to override.
@@ -19,7 +19,7 @@
 //     `instanceof CrystalGuardian && recovering()` branch is a no-op.
 //   * scale.set(1.25f) is kept (Java's "temporary" 15x19 note).
 //   * link(Char) SHADOWS CharSprite::link (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (texture), CrystalGuardian.
+// UNPORTED DEPENDENCIES: CrystalGuardian.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

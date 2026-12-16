@@ -2,6 +2,7 @@
 // com.shatteredpixel.shatteredpixeldungeon.sprites.VaultTokenDoorSprite.
 // See VaultTokenDoorSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/VaultTokenDoorSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -19,8 +20,8 @@ VaultTokenDoorSprite::VaultTokenDoorSprite() {
 	renderShadow = false;
 	visibleOutOfFFOV = true;
 
-	// Java: texture(Assets.Sprites.VAULT_TOKENS_DOOR ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 16);
+	// Java: texture(Assets.Sprites.VAULT_TOKENS_DOOR );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::VAULT_TOKENS_DOOR, 16, 16);
 
 	idle_ = headless::animation(1, false, frames, {0});
 

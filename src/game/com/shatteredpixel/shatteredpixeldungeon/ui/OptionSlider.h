@@ -20,9 +20,8 @@
 //   * RenderedTextBlock is replaced by BitmapText, the port's text helper.
 //     BitmapText measures in unscaled font pixels, so every Java width()/
 //     height() read becomes widthScaled()/heightScaled().
-//   * Java plays Assets.Sounds.CLICK when the pointer goes down. The sound
-//     asset pipeline is not ported, so the pointer area plays placeholder
-//     sample id 0 -- the same seam StyledButton uses.
+//   * Java plays Assets.Sounds.CLICK when the pointer goes down; the pointer
+//     area does the same through Sample::play(asset).
 //   * The concrete anonymous sliders in WndSettings/HeroSelectScene are not
 //     ported: every one of them reads or writes SPDSettings, which in this
 //     tree is only a stub exposing quickslotWaterskin (see SPDSettings.h).

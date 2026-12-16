@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.BruteSprite.
 // See BruteSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/BruteSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public BruteSprite() (:28-47)
 BruteSprite::BruteSprite() {
-	// Java: texture( Assets.Sprites.BRUTE ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 16);
+	// Java: texture( Assets.Sprites.BRUTE );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::BRUTE, 12, 16);
 
 	idle_ = headless::animation(2, true, frames, {0, 0, 0, 1, 0, 0, 1, 1});
 

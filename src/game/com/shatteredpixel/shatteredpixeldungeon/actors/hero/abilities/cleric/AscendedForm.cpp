@@ -9,8 +9,10 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -191,8 +193,8 @@ AscendedForm::AscendedForm() {
 	baseChargeUse = 50.0f;
 }
 
-// Java (:49-62). The hero-side buff grant is real; the visuals are skipped;
-// the armor lines refuse.
+// Java (:49-62). The hero-side buff grant and the armor charge are real; the
+// visuals are skipped.
 void AscendedForm::activate(items::armor::ClassArmor& armor, Hero& hero,
                             int32_t target) {
 	// Java: Integer target -- unused by this ability's body.
@@ -206,15 +208,13 @@ void AscendedForm::activate(items::armor::ClassArmor& armor, Hero& hero,
 	// Java (:53-55): hero.sprite.operate, Sample CHARGEUP and the Flare burst
 	// -- rendering/audio only, skipped (the Awareness precedent).
 
-	// Java (:57-58): armor.charge -= chargeUse(hero); armor.updateQuickslot();
-	// LOUD STUB: ClassArmor is unported and is never dereferenced here.
-	(void)armor;
-	items::unportedMethod(
-		"AscendedForm::activate",
-		"ClassArmor (armor.charge/updateQuickslot, AscendedForm.java:57-58)");
+	// Java (:57-58).
+	armor.charge -= chargeUse(hero);
+	items::Item::updateQuickslot();
 
-	// Java (:59-60): Invisibility.dispel(); hero.spendAndNext(Actor.TICK);
-	// unreachable after the armor refusal above (documented, not dropped).
+	// Java (:59-60).
+	buffs::Invisibility::dispel();
+	hero.spendAndNext(Actor::TICK);
 }
 
 // Java (:69-72), declaration order.

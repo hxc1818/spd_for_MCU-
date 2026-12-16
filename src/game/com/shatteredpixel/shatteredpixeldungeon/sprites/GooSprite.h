@@ -8,9 +8,10 @@
 // PORTED: the constructor's animation table, link()'s low-HP spray, pumpUp(),
 // pumpAttack(), play()'s pump gate, spray(boolean), update()'s pump position
 // bookkeeping, onComplete()'s pumpAttack/die branches, and blood().
-// REPRESENTATION: texture( Assets.Sprites.GOO ) is omitted (Assets unported);
-// the film is the headless one from SpritesAMFrames.h, so frame ids and the
-// 20x14 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.GOO ) is resolved through Texture::get;
+// the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids and the
+// 20x14 frame size are exact and the UVs are the sheet's when it loads.
 //   * NAME DEVIATIONS: Java has both the `pumpAttack` field and a
 //     pumpAttack() method, and both the `spray` field and spray(boolean);
 //     they are pumpAttack_ and spray_.
@@ -20,7 +21,7 @@
 //     Java's field-of-view/Ballistica walk and its lastPumpUpPos bookkeeping
 //     but pours nothing; clearEmitters()/triggerEmitters() manage the (always
 //     empty) list without particle calls. Sample is unported too.
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), GooParticle, CellEmitter,
+// UNPORTED DEPENDENCIES: GooParticle, CellEmitter,
 // ElmoParticle, Sample.
 #pragma once
 

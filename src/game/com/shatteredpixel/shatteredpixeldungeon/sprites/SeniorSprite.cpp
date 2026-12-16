@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.SeniorSprite.
 // See SeniorSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SeniorSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 #include "game/com/watabou/utils/Random.h"
@@ -15,8 +16,8 @@ namespace sprites {
 
 // Java: public SeniorSprite() (:32-55)
 SeniorSprite::SeniorSprite() {
-	// Java: texture( Assets.Sprites.MONK ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(15, 14);
+	// Java: texture( Assets.Sprites.MONK );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::MONK, 15, 14);
 
 	idle_ = headless::animation(6, true, frames, {18, 17, 18, 19});
 

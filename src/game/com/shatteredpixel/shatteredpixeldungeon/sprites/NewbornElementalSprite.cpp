@@ -2,6 +2,7 @@
 // com.shatteredpixel.shatteredpixeldungeon.sprites.NewbornElementalSprite.
 // See NewbornElementalSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/NewbornElementalSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -15,8 +16,8 @@ namespace sprites {
 
 // Java: public NewbornElementalSprite() (:32-54)
 NewbornElementalSprite::NewbornElementalSprite() {
-	// Java: texture( Assets.Sprites.ELEMENTAL ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 14);
+	// Java: texture( Assets.Sprites.ELEMENTAL );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::ELEMENTAL, 12, 14);
 
 	const int ofs = 21;
 

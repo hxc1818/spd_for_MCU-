@@ -9,16 +9,16 @@
 // split (Level::adjacent) with cellToAttack, onComplete()'s zap branch (it
 // recycles a MissileSprite and resets it with a ScorpioShot and the
 // ch.onAttackComplete() callback), and the nested ScorpioShot item.
-// REPRESENTATION: texture( Assets.Sprites.SCORPIO ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 17x17 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.SCORPIO ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 17x17 frame size are exact and the UVs are the sheet's when it loads.
 //   * Java's inner (non-static) ScorpioShot has an implicit outer reference it
 //     never uses, so the port nests it as a plain nested class.
 //   * Java's `parent.recycle(MissileSprite.class)` has no Class filter in the
 //     port (Group::recycle()); MissileSprite::obtain() owns that -fno-rtti seam.
 //   * ScorpioShot links its Java binary name onto Item::isInstanceOf so
 //     MissileSprite's class-keyed tables can recognise it without RTTI.
-// UNPORTED DEPENDENCIES: Assets (texture).
+// UNPORTED DEPENDENCIES: none (the sheet falls back headlessly).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"

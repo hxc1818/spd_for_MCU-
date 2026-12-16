@@ -7,12 +7,12 @@
 // PORTED: the constructor's animation table (all fps-0 single frames),
 // update()/die()'s DungeonWallsTilemap skip-cell bookkeeping, turnTo()'s no-op
 // and blood().
-// REPRESENTATION: texture( Assets.Sprites.FUNGAL_CORE ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 27x27 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.FUNGAL_CORE ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 27x27 frame size are exact and the UVs are the sheet's when it loads.
 // RaisedTerrainTilemap is unported, so its skipCells lines are omitted;
 // GameScene.updateMap is ported and kept.
-// UNPORTED DEPENDENCIES: Assets (texture), RaisedTerrainTilemap.
+// UNPORTED DEPENDENCIES: RaisedTerrainTilemap.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

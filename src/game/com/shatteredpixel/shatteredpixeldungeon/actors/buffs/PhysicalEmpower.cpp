@@ -2,6 +2,8 @@
 // PhysicalEmpower (SPN v4.0.3), implementation. The header owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PhysicalEmpower.h"
 
+#include "game/com/watabou/noosa/Image.h"
+
 #include <cstdint>
 #include <cstring>
 
@@ -57,13 +59,9 @@ int32_t PhysicalEmpower::icon() {
 	return ui::BuffIndicator::UPGRADE;
 }
 
-// Java (:42-45): icon.hardlight(1, 0.5f, 0). Image is unported.
+// Java (:42-45).
 void PhysicalEmpower::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"PhysicalEmpower::tintIcon: com.watabou.noosa.Image is not ported "
-		"(Java: icon.hardlight(1, 0.5f, 0), PhysicalEmpower.java:44)");
+	icon.hardlight(1.0f, 0.5f, 0.0f);
 }
 
 // Java (:47-51), with the no-hero reduction documented in the header.

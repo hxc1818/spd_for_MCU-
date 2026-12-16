@@ -2,6 +2,8 @@
 // Poison (SPN v4.0.3), implementation. Poison.h owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Poison.h"
 
+#include "game/com/watabou/noosa/Image.h"
+
 #include <cmath>
 #include <cstring>
 #include <string>
@@ -68,13 +70,9 @@ int32_t Poison::icon() {
 	return ui::BuffIndicator::POISON;
 }
 
-// Java (:77-80) -- Image is unported; refuse loudly like the other buffs.
+// Java (:77-80).
 void Poison::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Poison::tintIcon: com.watabou.noosa.Image is not ported (Java: "
-		"icon.hardlight(0.6f, 0.2f, 0.6f), Poison.java:78-79)");
+	icon.hardlight(0.6f, 0.2f, 0.6f);
 }
 
 // Java (:82-85).

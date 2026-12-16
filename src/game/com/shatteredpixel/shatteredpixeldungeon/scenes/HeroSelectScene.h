@@ -20,15 +20,19 @@
 //     DeviceCompat::isDebug (WARRIOR always unlocked).
 //   * Intervention-dependent windows that are not ported keep their Java
 //     position/flow with a documented TODO: WndHeroInfo is replaced by a
-//     WndTitledMessage with the class text, WndChallenges and WndTextInput are
-//     TODO, and the daily dialog uses the ported WndOptions.
-//   * Dungeon.initSeed() and ActionIndicator are not ported. The start/daily
-//     buttons perform every representable state change and switch scenes
-//     through the startSceneFactory() seam when a host installs one (Java goes
-//     to InterlevelScene); otherwise they continue through Dungeon::newGame()
-//     + GameScene. Dungeon.h documents initSeed() as a loud stub.
-//   * GamesInProgress.checkAll() is a loud stub; the daily duplicate check is
-//     skipped with a documented seam.
+//     WndTitledMessage with the class text, WndTextInput is TODO (its
+//     TextInput is unported), and the daily dialog uses the ported WndOptions.
+//     WndChallenges IS ported and wired (the challenge button and the
+//     randomize summary open it).
+//   * Dungeon.initSeed() is ported but not called from the start button (the
+//     headless composition keeps the caller's deterministic seed), and
+//     ActionIndicator is not ported. The start/daily buttons perform every
+//     representable state change and switch scenes through the
+//     startSceneFactory() seam when a host installs one (Java goes to
+//     InterlevelScene); otherwise they continue through Dungeon::newGame()
+//     + GameScene.
+//   * GamesInProgress.checkAll() is real now: the daily duplicate check is
+//     ported.
 //   * TextureCache.createGradient()/createSolid() are not ported:
 //     gradientTexture() builds the same 1 x N ARGB stops directly and
 //     Texture::solid() backs the background colour.

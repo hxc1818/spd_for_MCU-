@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.ElementalSprite.
 // See ElementalSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ElementalSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -29,8 +30,8 @@ constexpr int kBoltRainbow = 4;
 ElementalSprite::ElementalSprite(int texOffset) {
 	const int c = texOffset;
 
-	// Java: texture( Assets.Sprites.ELEMENTAL ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 14);
+	// Java: texture( Assets.Sprites.ELEMENTAL );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::ELEMENTAL, 12, 14);
 
 	idle_ = headless::animation(10, true, frames, {c + 0, c + 1, c + 2});
 

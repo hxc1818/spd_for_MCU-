@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.KingSprite.
 // See KingSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/KingSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public KingSprite() (:28-47)
 KingSprite::KingSprite() {
-	// Java: texture( Assets.Sprites.KING ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 16);
+	// Java: texture( Assets.Sprites.KING );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::KING, 16, 16);
 
 	idle_ = headless::animation(12, true, frames,
 	                            {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2});

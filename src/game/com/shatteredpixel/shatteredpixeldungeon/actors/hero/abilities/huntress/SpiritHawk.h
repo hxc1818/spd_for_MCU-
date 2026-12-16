@@ -31,9 +31,9 @@
 //     and the "defend_pos"/"moving_to_defend" save keys), copied from
 //     DirectableAlly.java:33-115. DirectableAlly's own AI states are not
 //     reproduced: the Mob states stay in place (documented in the .cpp).
-//   * activate()'s armor.charge/updateQuickslot, GameScene.add and the
-//     ScrollOfTeleportation appear refuse (ClassArmor, GameScene and the
-//     scroll are unported). GLog's "no_space" is skipped.
+//   * activate()'s GameScene.add sprite half refuses (the level mob list is
+//     written instead, the PowerOfMany precedent). GLog's "no_space" is
+//     skipped.
 //   * spriteClass/HawkSprite are not ported; sprite() stays Mob's refusal.
 //   * Math.ceil(speed()) fog update in act() is rendering only, skipped.
 //   * icon() is NOT declared: Java returns HeroIcon.SPIRIT_HAWK (unported),

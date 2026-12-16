@@ -6,9 +6,8 @@
 //   buffs/Haste.java (51 lines): a POSITIVE FlavourBuff with a 20-turn
 //   DURATION, BuffIndicator.HASTE and the remaining-time fade.
 //
-// NOT PORTED: tintIcon(Image&) -- com.watabou.noosa.Image is unported, so
-//   Java's icon.hardlight(1f, 0.8f, 0f) cannot run; the override refuses
-//   loudly.
+// tintIcon(Image&) is ported: noosa Image/Visual exist and hardlight() is
+//   real (Java's icon.hardlight(1f, 0.8f, 0f)).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"

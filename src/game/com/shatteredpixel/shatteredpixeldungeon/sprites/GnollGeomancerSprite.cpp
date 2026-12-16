@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.GnollGeomancerSprite.
 // See GnollGeomancerSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollGeomancerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,7 +15,7 @@ namespace sprites {
 
 // Java: public GnollGeomancerSprite() (:31-39)
 GnollGeomancerSprite::GnollGeomancerSprite() {
-	// Java: texture( Assets.Sprites.GNOLL_GEOMANCER ); -- TODO(Assets).
+	// Java: texture( Assets.Sprites.GNOLL_GEOMANCER );
 	updateAnims();
 	scale.set(1.25f);
 }
@@ -32,7 +33,7 @@ void GnollGeomancerSprite::link(Char& ch) {
 
 // Java: private void updateAnims() (:52-63)
 void GnollGeomancerSprite::updateAnims() {
-	const watabou::noosa::TextureFilm frames = headless::film(12, 16);
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::GNOLL_GEOMANCER, 12, 16);
 
 	const int ofs = isStatue ? 21 : 0;
 

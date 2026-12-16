@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.GooSprite.
 // See GooSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GooSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -18,8 +19,8 @@ namespace sprites {
 
 // Java: public GooSprite() (:44-76)
 GooSprite::GooSprite() {
-	// Java: texture( Assets.Sprites.GOO ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(20, 14);
+	// Java: texture( Assets.Sprites.GOO );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::GOO, 20, 14);
 
 	idle_ = headless::animation(10, true, frames, {2, 1, 0, 0, 1});
 

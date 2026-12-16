@@ -12,8 +12,8 @@
 //
 // PORT NOTES / SEAMS
 //   * Java's varargs `String...` becomes std::vector<std::string>.
-//   * Java plays Assets.Sounds.CLICK on click. The sound asset pipeline is not
-//     ported, so 0 is the placeholder sample id (the StyledButton convention).
+//   * Java plays Assets.Sounds.CLICK on click; the port does the same through
+//     Sample::play(asset).
 //   * Java's protected onClick() is public here: ChangeInfo is a different
 //     class and C++ protected access is not package-wide like Java's.
 #pragma once

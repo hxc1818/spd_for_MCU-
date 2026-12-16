@@ -2,6 +2,7 @@
 // See TalentButton.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TalentButton.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -28,15 +29,15 @@ namespace {
 using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::Texture;
 
-// interfaces/talent_button.png is 128x32 in the Java assets; the pixels are a
-// neutral grey placeholder until a PNG decoder lands.
+// Java: TextureCache.get( Assets.Interfaces.TALENT_BUTTON ). 128x32; the grey
+// placeholder of the same size is the headless fallback.
 const spd::Ref<Texture>& talentButtonAtlas() {
-	static spd::Ref<Texture> atlas;
-	if (atlas == nullptr) {
-		atlas = spd::makeRef<Texture>(
-		    spd::makeRef<Bitmap>(128, 32, 0xFF808080u));
-	}
-	return atlas;
+	static spd::Ref<Texture> atlas =
+	    Texture::get(Assets::Interfaces::TALENT_BUTTON);
+	if (atlas != nullptr) return atlas;
+	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
+	    spd::makeRef<Bitmap>(128, 32, 0xFF808080u));
+	return fallback;
 }
 
 }  // namespace
@@ -174,9 +175,8 @@ void TalentButton::onClick() {
 void TalentButton::onPointerDown() {
 	if (icon) icon->brightness(1.5f);
 	if (bg) bg->brightness(1.5f);
-	// M1 seam: Java plays Assets.Sounds.CLICK here. The sound asset pipeline
-	// is not ported, so 0 is the placeholder sample id.
-	watabou::noosa::Sample::instance().play(0);
+	// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK ).
+	watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK);
 }
 
 // Java: @Override protected void onPointerUp()
@@ -210,8 +210,9 @@ void TalentButton::upgradeTalent() {
 		pointsInTalent++;
 		layout();
 
-		// M1 seam: Java plays Assets.Sounds.LEVELUP here (placeholder id 0).
-		watabou::noosa::Sample::instance().play(0, 0.7f, 1.2f);
+		// Java: Sample.INSTANCE.play( Assets.Sounds.LEVELUP, 0.7f, 1.2f ).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::LEVELUP, 0.7f,
+		                                       1.2f);
 
 		// Java: Emitter emitter = (Emitter) parent.recycle(Emitter.class);
 		// Group::recycle() has no Class filter and C++ has no RTTI, so the

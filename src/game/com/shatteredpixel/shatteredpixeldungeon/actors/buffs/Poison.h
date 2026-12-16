@@ -16,8 +16,8 @@
 //
 // NOT PORTED: onDeath() -- Java's Hero.Doom hook is called from Hero::die,
 // which is a loud stub, and its body needs Badges, Dungeon.fail and GLog.
-// tintIcon(Image&) refuses loudly (Image unported); fx() is Java's no-op
-// default here.
+// tintIcon(Image&) is ported (noosa Image/Visual exist); fx() is Java's
+// no-op default here.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"

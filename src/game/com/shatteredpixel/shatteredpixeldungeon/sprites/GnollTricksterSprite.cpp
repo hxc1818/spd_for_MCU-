@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.GnollTricksterSprite.
 // See GnollTricksterSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollTricksterSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -16,8 +17,8 @@ namespace sprites {
 
 // Java: public GnollTricksterSprite() (:30-51)
 GnollTricksterSprite::GnollTricksterSprite() {
-	// Java: texture( Assets.Sprites.GNOLL ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 15);
+	// Java: texture( Assets.Sprites.GNOLL );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::GNOLL, 12, 15);
 
 	const int c = 42;
 

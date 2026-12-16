@@ -16,10 +16,10 @@
 // default), updateTier()'s animation rebuild/flags/shadow geometry, place()'s
 // baseY capture, update()'s bob and blood().
 //
-// REPRESENTATION DECISIONS: texture( Assets.Sprites.WARDS ) is omitted --
-// Assets/TextureCache are unported. Java's `texture.uvRect(...)` frames are
-// rebuilt on a headless placeholder film (64x16 cells), so each tier frame's
-// exact pixel size is preserved and only the absolute UVs are placeholders.
+// REPRESENTATION DECISIONS: texture( Assets.Sprites.WARDS ) is resolved
+// through Texture::get; Java's `texture.uvRect(...)` tier frames are added to a
+// film over that sheet (a synthetic 64x16 grid stands in when it is
+// unavailable), so each tier frame keeps its exact pixel size.
 //   * Image::frame only derives width/height from a real texture, so
 //     updateTier() applies the tier frame's pixel size explicitly; Java's
 //     `height()` in the perspectiveRaise expression therefore keeps its value.
@@ -36,7 +36,7 @@
 //   * zap(int)/turnTo(int,int)/die()/resetColor()/place(int) SHADOW their
 //     non-virtual CharSprite members.
 //
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), Sample, MagicMissile
+// UNPORTED DEPENDENCIES: Sample, MagicMissile
 // particles, emitter pool, GameScene.effect.
 #pragma once
 

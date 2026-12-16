@@ -9,9 +9,9 @@
 // PORTED: updateAnims()'s two animation tables (statue offset 21), link(),
 // setupArmor()/loseArmor(), update(), die(), kill(), onComplete(), idle() and
 // blood().
-// REPRESENTATION: texture( Assets.Sprites.GNOLL_GEOMANCER ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 12x16 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.GNOLL_GEOMANCER ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 12x16 frame size are exact and the UVs are the sheet's when it loads.
 //   * The GnollGeomancer mob (and GnollGeomancer.RockArmor) is unported, so
 //     link()'s sapper/rock-armor checks and idle()'s armor check are
 //     documented no-ops; the isStatue state and its animation swap stay.
@@ -19,7 +19,7 @@
 //     shadow too.
 //   * The emitter pool is unported, so earthArmor is always null and its
 //     branches are inert; EarthParticle is unported too.
-// UNPORTED DEPENDENCIES: Assets (texture), GnollGeomancer, emitter pool,
+// UNPORTED DEPENDENCIES: GnollGeomancer, emitter pool,
 // EarthParticle.
 #pragma once
 

@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
@@ -386,8 +387,8 @@ protected:
 	void onPointerDown() override {
 		ItemSlot::onPointerDown();
 		if (owner_.bg != nullptr) owner_.bg->brightness(1.2f);
-		// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK ) -- placeholder id.
-		watabou::noosa::Sample::instance().play(0);
+		// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK ).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK);
 	}
 	void onPointerUp() override {
 		ItemSlot::onPointerUp();
@@ -1183,8 +1184,8 @@ void AlchemyScene::craftItem(
 	// smokeEmitter.burst( Speck.factory( Speck.WOOL ), 10 ); -- Speck is not
 	// ported, so the emitters stay inert.
 	//
-	// Java: Sample.INSTANCE.play( Assets.Sounds.PUFF ) -- placeholder id.
-	watabou::noosa::Sample::instance().play(0);
+	// Java: Sample.INSTANCE.play( Assets.Sounds.PUFF ).
+	watabou::noosa::Sample::instance().play(Assets::Sounds::PUFF);
 
 	const int resultQuantity = result->quantity();
 	if (!result->collect()) {
@@ -1292,8 +1293,8 @@ void AlchemyScene::createEnergy() {
 
 	// Java: bubbleEmitter.start( Speck.BUBBLE ); sparkEmitter.burst(
 	// SparkParticle.FACTORY, 20 ); Sample.INSTANCE.play( LIGHTNING ) --
-	// particles are not ported; the sound uses the placeholder id.
-	watabou::noosa::Sample::instance().play(0);
+	// particles are not ported, the sound is.
+	watabou::noosa::Sample::instance().play(Assets::Sounds::LIGHTNING);
 
 	// queue a save here, as items may be in the input windows and we don't
 	// want to clear them, but if the game becomes paused we do this to

@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMagicMapping.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -261,12 +262,10 @@ spd::String ElementalBlast::desc() {
 // Java (:130-441).
 //
 // TIMING NOTE: the MagicMissile animation is unported, so its callback body
-// runs inline (WandOfBlastWave's Pushing precedent). Java charges the armor
-// before the callback; ClassArmor is unported, so that refusal is deferred to
-// the end of the method so the representable effects still run.
+// runs inline (WandOfBlastWave's Pushing precedent) after the armor charge,
+// exactly where Java queues it.
 void ElementalBlast::activate(items::armor::ClassArmor& armor, Hero& hero,
                               int32_t target) {
-	(void)armor;  // only the loud refusal below would touch it.
 	(void)target; // Java ignores the target: the aim is chosen by direction.
 
 	levels::Level& level = requireLevel("ElementalBlast::activate");
@@ -318,6 +317,11 @@ void ElementalBlast::activate(items::armor::ClassArmor& armor, Hero& hero,
 	// Java: hero.sprite.operate(hero.pos); -- sprite only, skipped.
 	buffs::Invisibility::dispel();
 	hero.busy();
+
+	armor.charge -= chargeUse(hero);
+	items::Item::updateQuickslot();
+
+	// Java: Sample.INSTANCE.play(Assets.Sounds.CHARGEUP); -- audio only.
 
 	// The inline callback body (:202-429).
 	{
@@ -425,11 +429,6 @@ void ElementalBlast::activate(items::armor::ClassArmor& armor, Hero& hero,
 			                      "Hero::heroDamageIntRange");
 		}
 	}
-
-	// LOUD STUB: armor.charge -= chargeUse(hero); armor.updateQuickslot();
-	items::unportedMethod(
-		"ElementalBlast::activate(armor)",
-		"ClassArmor::charge and ClassArmor::updateQuickslot");
 }
 
 // Java (:465-468).

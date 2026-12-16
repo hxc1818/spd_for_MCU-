@@ -5,8 +5,10 @@
 
 #include <algorithm>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/SupporterScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
@@ -150,7 +152,12 @@ WndVictoryCongrats::WndVictoryCongrats() : Window() {
 	spd::Ref<ui::RedButton> btnSupport = ui::RedButton::create(
 	    messages::Messages::get(&WND_VICTORY_CONGRATS, "support").str());
 	btnSupport->icon(ui::get(ui::Icons::GOLD));
-	// TODO: SupporterScene is not ported; Java switches to it here.
+	// Java: ShatteredPixelDungeon.switchScene(SupporterScene). The port only
+	// has switchNoFade; the destination is the same.
+	btnSupport->setOnClick([]() {
+		ShatteredPixelDungeon::switchNoFade(
+		    &scenes::SupporterScene::createScene);
+	});
 	btnSupport->setRect(0.0f, static_cast<float>(height),
 	                    static_cast<float>(width) / 2.0f, 18.0f);
 	add(btnSupport);

@@ -10,6 +10,9 @@
 
 #include "compat/compat.h"
 #include "compat/java_math.h"
+// Dungeon.h names GamesInProgress::Info without declaring it; include the
+// declaration first (Dungeon.h is owned by another lane).
+#include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -20,6 +23,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
@@ -344,15 +349,17 @@ void Challenge::activate(items::armor::ClassArmor& armor, Hero& hero,
 	scenes::GameScene::flash(0x80FFFFFF);
 	// Java: Sample.INSTANCE.play(Assets.Sounds.DESCEND); -- audio only.
 
-	// Java (:183-184): armor.charge -= chargeUse(hero);
-	// armor.updateQuickslot();
-	// LOUD STUB: ClassArmor is unported and is never dereferenced here.
-	(void)armor;
-	items::unportedMethod("Challenge::activate", "ClassArmor");
+	// Java (:183-184).
+	armor.charge -= chargeUse(hero);
+	items::Item::updateQuickslot();
 
-	// Java (:185-192): Invisibility.dispel(); hero.sprite.zap(target);
-	// hero.next(); then `hero.buff(EliminationMatchTracker).detach()` --
-	// unreachable after the refusal above (documented, not dropped).
+	// Java (:185-192): the sprite zap is visual only.
+	buffs::Invisibility::dispel();
+	hero.next();
+
+	if (hero.buff(kEliminationMatchTracker) != nullptr) {
+		hero.buff(kEliminationMatchTracker)->detach();
+	}
 }
 
 // Java (:195-198), declaration order.
@@ -403,13 +410,9 @@ DuelParticipant::DuelParticipant() {
 	left = Math::toInt(DURATION);
 }
 
-// Java (:209-212): BuffIndicator.CHALLENGE. The constant has no ported reader
-// and BuffIndicator.h is not owned by this batch.
+// Java (:209-212).
 int32_t DuelParticipant::icon() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"DuelParticipant::icon: BuffIndicator.CHALLENGE is not ported "
-		"(Challenge.java:211)");
+	return ui::BuffIndicator::CHALLENGE;
 }
 
 // Java (:214-217).

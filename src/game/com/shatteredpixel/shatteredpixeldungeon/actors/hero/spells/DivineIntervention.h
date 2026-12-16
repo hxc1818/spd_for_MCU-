@@ -7,22 +7,20 @@
 //
 // PORTED:
 //   * INSTANCE, icon() (:44-47), chargeUse() = 5 (:49-52) and canCast()
-//     (:54-60) up to the unported AscendBuff fields;
+//     (:54-60), including AscendBuff.divineInverventionCast;
 //   * onCast() (:62-85): DivineShield on every other ALLY, its
-//     spendAndNext/onSpellCast sequence, then the Ascended Form tail;
+//     spendAndNext/onSpellCast sequence, then the Ascended Form tail
+//     (setShield/divineInverventionCast/extend);
 //   * desc() (:87-92);
 //   * the nested DivineShield (:94-124): shieldUsePriority = 1, act()'s
 //     detach-when-Ascended-Form-is-gone, shielding()'s same gate.
 //
 // REPRESENTATION DECISIONS:
 //   * HeroIcon is UI-only; icon() returns the Java id 58 with a comment.
-//   * AscendedForm$AscendBuff is unported. Its class is queried by name (a
-//     Buff is a Bundlable); its spellCasts/flashCasts/divineInverventionCast
-//     fields cannot be read, so those branches refuse loudly.
+//   * AscendedForm$AscendBuff is queried by name (a Buff is a Bundlable).
 //
-// UNPORTED DEPENDENCIES / TODOs (named at the call site):
-//   * Sample/Assets audio, Flare VFX and hero.sprite.operate();
-//   * AscendedForm$AscendBuff's fields in canCast()/chargeUse()/onCast().
+// UNPORTED DEPENDENCIES: Sample/Assets audio, Flare VFX and
+// hero.sprite.operate() only.
 #pragma once
 
 #include <cstdint>

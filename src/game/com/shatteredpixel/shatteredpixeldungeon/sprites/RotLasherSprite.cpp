@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.RotLasherSprite.
 // See RotLasherSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/RotLasherSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -13,8 +14,8 @@ namespace actors {
 namespace sprites {
 
 RotLasherSprite::RotLasherSprite() {
-	// Java: texture( Assets.Sprites.* ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 16);
+	// Java: texture( Assets.Sprites.ROT_LASH ); 
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::ROT_LASH, 12, 16);
 
 	idle_ = headless::animation(0, true, frames, {0});
 

@@ -2,6 +2,8 @@
 // AdrenalineSurge (SPN v4.0.3), implementation. The header owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AdrenalineSurge.h"
 
+#include "game/com/watabou/noosa/Image.h"
+
 #include <cstring>
 
 #include "compat/java_math.h"
@@ -71,13 +73,9 @@ int32_t AdrenalineSurge::icon() {
 	return ui::BuffIndicator::UPGRADE;
 }
 
-// Java (:70-73): icon.hardlight(1f, 0.5f, 0). Image is unported.
+// Java (:70-73).
 void AdrenalineSurge::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"AdrenalineSurge::tintIcon: com.watabou.noosa.Image is not ported "
-		"(Java: icon.hardlight(1f, 0.5f, 0), AdrenalineSurge.java:72)");
+	icon.hardlight(1.0f, 0.5f, 0.0f);
 }
 
 // Java (:75-78).

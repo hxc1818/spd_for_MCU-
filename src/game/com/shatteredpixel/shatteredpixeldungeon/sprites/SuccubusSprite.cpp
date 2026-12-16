@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.SuccubusSprite.
 // See SuccubusSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SuccubusSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
@@ -17,8 +18,8 @@ namespace sprites {
 
 // Java: public SuccubusSprite() (:31-44)
 SuccubusSprite::SuccubusSprite() {
-	// Java: texture( Assets.Sprites.SUCCUBUS ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 15);
+	// Java: texture( Assets.Sprites.SUCCUBUS );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::SUCCUBUS, 12, 15);
 
 	idle_ = headless::animation(
 	    8, true, frames,

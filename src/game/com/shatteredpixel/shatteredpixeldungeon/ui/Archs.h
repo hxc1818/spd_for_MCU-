@@ -9,10 +9,9 @@
 // different speeds and a vertical gradient darkens the lower edge.
 //
 // PORT NOTES
-//   * Assets.Interfaces.ARCS_BG / ARCS_FG are not ported (no Assets class and
-//     no PNG pipeline): each SkinnedBlock gets a cached, deterministic
-//     placeholder Texture with the same tiling role. Replacing the placeholder
-//     with the real bitmap later changes no caller.
+//   * Assets.Interfaces.ARCS_BG / ARCS_FG resolve through Texture::get.
+//     Without the HAL asset loader each SkinnedBlock gets a cached,
+//     deterministic placeholder Texture with the same tiling role.
 //   * TextureCache.createGradient() is not ported: the darkness overlay is a
 //     1 x N texture holding the exact ARGB stops (same helper as
 //     TitleBackground). The software renderer samples it nearest, so the

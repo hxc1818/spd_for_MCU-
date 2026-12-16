@@ -9,9 +9,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Combo.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
@@ -222,16 +224,9 @@ Endure::Endure() {
 }
 
 // Java (:51-69).
-//
-// ORDER NOTE: Java charges the armor before the Invisibility dispel and the
-// turn advance. ClassArmor is unported, so the armor statements are a loud
-// refusal; it is emitted after the representable hero-side statements so they
-// still run (see Endure.h). The trailing hero.spendAndNext(3f) is therefore
-// unreachable until ClassArmor lands.
 void Endure::activate(items::armor::ClassArmor& armor, Hero& hero,
                       int32_t target) {
 	(void)target;  // Java never reads the Integer target.
-	(void)armor;   // only the loud refusal below would touch it.
 
 	if (hero.buff(kEndureTracker) != nullptr) {
 		hero.buff(kEndureTracker)->detach();
@@ -240,20 +235,19 @@ void Endure::activate(items::armor::ClassArmor& armor, Hero& hero,
 	                                    kEndureTracker, 12.0f);
 
 	if (hero.buff(kCombo) != nullptr) {
-		// Java: combo.addTime(3f). Combo is unported; nothing in this build
-		// can attach it, but a test double could, so the branch refuses.
-		items::unportedMethod("Endure::activate(Combo)", "Combo::addTime");
+		// Java: Combo combo = hero.buff(Combo.class); combo.addTime(3f).
+		std::static_pointer_cast<buffs::Combo>(hero.buff(kCombo))
+			->addTime(3.0f);
 	}
 	// Java: hero.sprite.operate(hero.pos); -- CharSprite is unported, the
 	// only representable sprite state is null, so the visual is skipped.
 
+	armor.charge -= chargeUse(hero);
+	items::Item::updateQuickslot();
+
 	buffs::Invisibility::dispel();
 
-	// LOUD STUB: armor.charge -= chargeUse(hero); armor.updateQuickslot();
-	items::unportedMethod("Endure::activate(armor)",
-	                      "ClassArmor::charge and ClassArmor::updateQuickslot");
-
-	// Java: hero.spendAndNext(3f); -- unreachable until ClassArmor lands.
+	hero.spendAndNext(3.0f);
 }
 
 // Java (:186-188).

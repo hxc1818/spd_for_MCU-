@@ -20,8 +20,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventorySlot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
 #include "game/com/watabou/noosa/BitmapText.h"
+#include "game/com/watabou/noosa/Game.h"
 
 namespace spd {
 namespace game {
@@ -37,6 +40,13 @@ namespace {
 const messages::MessageClass WND_QUICK_BAG = {
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndQuickBag", nullptr};
 
+// Java: Game.scene().addToFront(...). The scene owns the window.
+void showWindow(const spd::Ref<ui::Window>& w) {
+	if (watabou::noosa::Game::scene() != nullptr) {
+		watabou::noosa::Game::scene()->addToFront(w);
+	}
+}
+
 }  // namespace
 
 class WndQuickBag::QuickBagSlot : public ui::InventorySlot {
@@ -49,8 +59,9 @@ protected:
 		spd::Ref<actors::hero::Hero> hero = Dungeon::hero;
 		if (!hero || !hero->isAlive() ||
 		    !hero->belongings.contains(item_.get())) {
-			// TODO: Game.scene().addToFront(new WndUseItem(...)) -- WndUseItem
-			// is not ported.
+			// Java: Game.scene().addToFront(new WndUseItem(WndQuickBag.this,
+			//                                             item)).
+			showWindow(spd::makeRef<WndUseItem>(owner_, item_));
 			return;
 		}
 
@@ -61,15 +72,16 @@ protected:
 			    spd::Ref<items::Item>(spd::Ref<items::Item>(),
 			                          WndQuickBag::bag_));
 			if (idx != -1) {
-				// TODO: QuickSlotButton::useTargeting(idx) is not ported.
+				ui::QuickSlotButton::useTargeting(idx);
 				WndQuickBag::bag_->quickUseItem = item_;
 			}
 		}
 	}
 
 	bool onLongClick() override {
-		// TODO: Game.scene().addToFront(new WndUseItem(...)) -- WndUseItem
-		// is not ported.
+		// Java: Game.scene().addToFront(new WndUseItem(WndQuickBag.this,
+		//                                             item)).
+		showWindow(spd::makeRef<WndUseItem>(owner_, item_));
 		return true;
 	}
 

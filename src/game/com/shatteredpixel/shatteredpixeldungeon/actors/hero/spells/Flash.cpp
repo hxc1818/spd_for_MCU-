@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/AscendedForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -39,13 +40,6 @@ Flash& flashInstance() {
 	return instance;
 }
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Java indexes boolean[] unchecked; the port refuses out of range.
 bool boolAt(const spd::game::com::watabou::utils::BoolArray& a, int32_t i,
             const char* where) {
@@ -69,7 +63,11 @@ int32_t Flash::icon() {
 // Java (:43-50).
 float Flash::chargeUse(Hero& hero) {
 	if (hero.buff(kAscendBuff) != nullptr) {
-		unportedMethod("Flash::chargeUse", "AscendedForm$AscendBuff.flashCasts");
+		return 2.0f +
+		       static_cast<float>(
+		           std::static_pointer_cast<abilities::cleric::AscendBuff>(
+		               hero.buff(kAscendBuff))
+		               ->flashCasts);
 	}
 	return 2.0f;
 }
@@ -113,7 +111,18 @@ void Flash::onTargetSelected(items::artifacts::HolyTome& tome, Hero& hero,
 	if (items::scrolls::ScrollOfTeleportation::teleportToLocation(hero, cell)) {
 		hero.spendAndNext(1.0f);
 		onSpellCast(tome, hero);
-		unportedMethod("Flash::onTargetSelected", "AscendedForm$AscendBuff");
+
+		// Java: hero.buff(AscendedForm.AscendBuff.class).flashCasts++ -- a
+		// missing buff is Java's NPE.
+		if (hero.buff(kAscendBuff) == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Flash::onTargetSelected: hero has no "
+				"AscendedForm$AscendBuff (Java NPE'd at Flash.java:81)");
+		}
+		std::static_pointer_cast<abilities::cleric::AscendBuff>(
+			hero.buff(kAscendBuff))
+			->flashCasts++;
 	}
 }
 

@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -193,14 +194,8 @@ float SmokeBomb::chargeUse(Hero& hero) {
 }
 
 // Java (:86-153).
-//
-// ORDER NOTE: Java charges the armor before the smoke effects.
-// ClassArmor is unported, so the refusal is deferred to the end of the method
-// so the representable hero-side effects still run (SmokeBomb.h).
 void SmokeBomb::activate(items::armor::ClassArmor& armor, Hero& hero,
                          int32_t target) {
-	(void)armor;  // only the loud refusal below would touch it.
-
 	// Java's `Integer target` is null or a cell; negative is the port's null.
 	if (target >= 0) {
 		if (target != hero.pos && hero.rooted) {
@@ -222,6 +217,7 @@ void SmokeBomb::activate(items::armor::ClassArmor& armor, Hero& hero,
 			return;
 		}
 
+		armor.charge -= chargeUse(hero);
 		items::Item::updateQuickslot();
 
 		const bool shadowStepping =
@@ -284,10 +280,6 @@ void SmokeBomb::activate(items::armor::ClassArmor& armor, Hero& hero,
 		} else {
 			hero.next();
 		}
-
-		// LOUD STUB: armor.charge -= chargeUse(hero);
-		items::unportedMethod("SmokeBomb::activate(armor)",
-		                      "ClassArmor::charge");
 	}
 }
 

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -154,7 +155,7 @@ protected:
 	// Java: @Override protected void onPointerDown() (:389-393)
 	void onPointerDown() override {
 		// Don't affect the buff color; just play the click.
-		watabou::noosa::Sample::instance().play(0);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK);
 	}
 
 	// Java: @Override protected void onPointerUp() (:394-398)

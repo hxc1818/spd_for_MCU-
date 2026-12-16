@@ -8,25 +8,18 @@
 // PORTED:
 //   * INSTANCE (:43), icon() (:45-48), chargeUse() = 3 (:50-53), canCast()'s
 //     talent + Ascended-Form gate (:55-60);
-//   * desc() (:94-103), including the Ascended-Form total when its buff is
-//     absent (the only representable state in this build);
-//   * onCast()'s hero.busy() (:90) and the real prelude of the attack
-//     callback (:65-71): the damage base from the talent.
+//   * desc() (:94-103), including the Ascended-Form total;
+//   * onCast() (:62-92): hero.busy(), the spellCasts-boosted damage base,
+//     the heroFOV damage loop with GuidingLight.Illuminated for Priests,
+//     spendAndNext, onSpellCast and the spellCasts reset.
 //
 // REPRESENTATION DECISIONS:
 //   * HeroIcon is UI-only; icon() returns the Java id 59 with a comment.
-//   * AscendedForm$AscendBuff is unported. Its class can be queried by name
-//     (a Buff is a Bundlable), but its `spellCasts` field cannot be read, so
-//     the callback refuses loudly after the damage base is computed -- the
-//     same policy Flash.cpp uses for `flashCasts`.
-//   * Hero.heroDamageIntRange is reproduced locally: the ThirteenLeafClover
-//     branch is unported but its chance is 0 without the trinket, so the
-//     Random.Float() draw is kept and the branch is unreachable.
+//   * AscendedForm$AscendBuff is queried by name (a Buff is a Bundlable) and
+//     its ported spellCasts field is read and reset.
 //
-// UNPORTED DEPENDENCIES / TODOs (named at the call site):
-//   * GameScene.flash, Sample/Assets audio, hero.sprite.attack() and the
-//     CharSprite burst;
-//   * AscendedForm$AscendBuff.spellCasts (the damage bonus and the reset).
+// UNPORTED DEPENDENCIES: GameScene.flash, Sample/Assets audio, the
+// hero.sprite.attack animation and the CharSprite burst only.
 #pragma once
 
 #include <cstdint>

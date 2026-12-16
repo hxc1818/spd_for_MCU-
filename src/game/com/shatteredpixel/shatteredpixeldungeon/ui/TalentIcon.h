@@ -8,10 +8,10 @@
 // WHAT THIS IS: the 16x16 talent icon, one frame of the talent_icons sheet
 // selected by a Talent's icon id (or a raw icon id).
 //
-// ASSET SEAM: interfaces/talent_icons.png is a 512x128 placeholder texture
-// carrying the real sheet's dimensions, so every TextureFilm frame is
-// Java-exact; only the pixels are placeholders until a PNG decoder lands (the
-// same seam BuffIcon and Icons use).
+// interfaces/talent_icons.png resolves through Texture::get; without the HAL
+// asset loader a 512x128 placeholder carries the real sheet's dimensions, so
+// every TextureFilm frame is Java-exact (the same policy as BuffIcon and
+// Icons).
 #pragma once
 
 #include <cstdint>

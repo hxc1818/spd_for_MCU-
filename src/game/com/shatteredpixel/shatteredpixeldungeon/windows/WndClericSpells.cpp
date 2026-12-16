@@ -3,7 +3,9 @@
 // See WndClericSpells.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndClericSpells.h"
 
+#include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
@@ -17,11 +19,16 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RightClickMenu.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/watabou/input/PointerEvent.h"
 #include "game/com/watabou/noosa/ColorBlock.h"
+#include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/DeviceCompat.h"
+#include "game/com/watabou/utils/PointF.h"
 
 namespace spd {
 namespace game {
@@ -71,6 +78,24 @@ private:
 	items::artifacts::HolyTome* tome_;
 	actors::hero::Hero* cleric_;
 	bool info_;
+};
+
+// Java's anonymous RightClickMenu inside SpellButton::onRightClick(). The
+// action switch is a callback so the menu stays independent of SpellButton's
+// private state.
+class SpellCastMenu : public ui::RightClickMenu {
+public:
+	SpellCastMenu(spd::Ref<watabou::noosa::Image> icon,
+	              const std::string& title,
+	              const std::vector<std::string>& options)
+	    : RightClickMenu(std::move(icon), title, options) {}
+
+	std::function<void(int)> onSelectCallback;
+
+	void onSelect(int index) override {
+		RightClickMenu::onSelect(index);
+		if (onSelectCallback) onSelectCallback(index);
+	}
 };
 
 }  // namespace
@@ -283,46 +308,59 @@ void WndClericSpells::SpellButton::layout() {
 
 // Java: @Override protected void onClick()
 void WndClericSpells::SpellButton::onClick() {
-	actors::hero::Hero* hero = Dungeon::hero.get();
-
 	if (info_) {
-		// Java: GameScene.show(new WndTitledMessage(
-		//           new HeroIcon(spell), Messages.titleCase(spell.name()),
-		//           spell.desc()));
-		scenes::GameScene::show(spd::makeRef<WndTitledMessage>(
-		    spd::makeRef<ui::HeroIcon>(spell_->icon()),
-		    messages::Messages::titleCase(spell_->name()).str(),
-		    spell_->desc().str()));
+		showSpellInfo();
 	} else {
+		castSpell();
 		// See the header: act first, hide last.
-		if (hero == nullptr) {
-			spd::throwJavaException(
-			    "NullPointerException",
-			    "WndClericSpells::SpellButton::onClick: Dungeon.hero is null");
-		}
-		if (!tome_->canCast(hero, spell_)) {
-			// TODO(GLog): GLog.w(Messages.get(HolyTome.class, "no_spell"));
-		} else {
-			// Java: spell.onCast(tome, Dungeon.hero);
-			spell_->onCast(*tome_, *hero);
-
-			// Java: if (spell.targetingFlags() != -1
-			//           && Dungeon.quickslot.contains(tome)) {
-			//           tome.targetingSpell = spell;
-			//           QuickSlotButton.useTargeting(
-			//               Dungeon.quickslot.getSlot(tome)); }
-			if (spell_->targetingFlags() != -1) {
-				spd::Ref<items::Item> tomeRef = tome_->shared_from_this();
-				if (Dungeon::quickslot.contains(tomeRef)) {
-					tome_->targetingSpell = spell_;
-					// TODO(QuickSlotButton): useTargeting(
-					//     Dungeon.quickslot.getSlot(tomeRef));
-					(void)Dungeon::quickslot.getSlot(tomeRef);
-				}
-			}
-		}
 		parent_->hide();
 	}
+}
+
+// The cast branch shared by onClick() and the right-click menu.
+void WndClericSpells::SpellButton::castSpell() {
+	actors::hero::Hero* hero = Dungeon::hero.get();
+	if (hero == nullptr) {
+		spd::throwJavaException(
+		    "NullPointerException",
+		    "WndClericSpells::SpellButton: Dungeon.hero is null");
+		return;
+	}
+	if (!tome_->canCast(hero, spell_)) {
+		// TODO(GLog): GLog.w(Messages.get(HolyTome.class, "no_spell"));
+	} else {
+		// Java: spell.onCast(tome, Dungeon.hero);
+		spell_->onCast(*tome_, *hero);
+
+		// Java: if (spell.targetingFlags() != -1
+		//           && Dungeon.quickslot.contains(tome)) {
+		//           tome.targetingSpell = spell;
+		//           QuickSlotButton.useTargeting(
+		//               Dungeon.quickslot.getSlot(tome)); }
+		if (spell_->targetingFlags() != -1) {
+			spd::Ref<items::Item> tomeRef = tome_->shared_from_this();
+			if (Dungeon::quickslot.contains(tomeRef)) {
+				tome_->targetingSpell = spell_;
+				ui::QuickSlotButton::useTargeting(
+				    Dungeon::quickslot.getSlot(tomeRef));
+			}
+		}
+	}
+}
+
+// Java: GameScene.show(new WndTitledMessage(
+//           new HeroIcon(spell), Messages.titleCase(spell.name()),
+//           spell.desc()));
+void WndClericSpells::SpellButton::showSpellInfo() {
+	scenes::GameScene::show(spd::makeRef<WndTitledMessage>(
+	    spd::makeRef<ui::HeroIcon>(spell_->icon()),
+	    messages::Messages::titleCase(spell_->name()).str(),
+	    spell_->desc().str()));
+}
+
+// Java: hide(); tome.setQuickSpell(spell); -- the caller hides.
+void WndClericSpells::SpellButton::quickCast() {
+	tome_->setQuickSpell(spell_);
 }
 
 // Java: @Override protected boolean onLongClick()
@@ -337,8 +375,59 @@ bool WndClericSpells::SpellButton::onLongClick() {
 // Java: @Override protected void onRightClick()
 void WndClericSpells::SpellButton::onRightClick() {
 	IconButton::onRightClick();
-	// TODO(RightClickMenu): Java opens the cast/info/quick-cast menu here;
-	// RightClickMenu is not ported.
+
+	// Java: new RightClickMenu(new Image(icon), Messages.titleCase(
+	//     spell.name()), cast, info, quick_cast).
+	std::vector<std::string> options = {
+	    messages::Messages::get(&kWndClericSpellsClass, "cast").str(),
+	    messages::Messages::get(&kWndClericSpellsClass, "info").str(),
+	    messages::Messages::get(&kWndClericSpellsClass, "quick_cast")
+	        .str()};
+
+	spd::Ref<watabou::noosa::Image> menuIcon =
+	    icon() != nullptr ? spd::makeRef<watabou::noosa::Image>(*icon())
+	                      : ui::get(ui::Icons::INFO);
+
+	auto menu = spd::makeRef<SpellCastMenu>(
+	    menuIcon, messages::Messages::titleCase(spell_->name()).str(),
+	    options);
+	SpellButton* self = this;
+	menu->onSelectCallback = [self](int index) {
+		switch (index) {
+			default:
+				// do nothing
+				break;
+			case 0:
+				// Java also hides the enclosing WndClericSpells here. The
+				// port cannot: ActionButton destroys the menu right after
+				// onSelect() returns, and hiding the window would free the
+				// running button first (the WndOptions rule).
+				self->castSpell();
+				break;
+			case 1:
+				self->showSpellInfo();
+				break;
+			case 2:
+				self->quickCast();
+				break;
+		}
+	};
+
+	if (parent != nullptr) {
+		parent->addToFront(menu);
+	}
+	menu->camera_ = camera();
+	const watabou::utils::PointF hover =
+	    watabou::input::PointerEvent::currentHoverPos();
+	watabou::utils::PointF mousePos(hover);
+	if (menu->camera_ != nullptr) {
+		const watabou::utils::PointF cameraPos =
+		    menu->camera_->screenToCamera(static_cast<int>(hover.x),
+		                                 static_cast<int>(hover.y));
+		mousePos.x = cameraPos.x;
+		mousePos.y = cameraPos.y;
+	}
+	menu->setPos(mousePos.x - 3.0f, mousePos.y - 3.0f);
 }
 
 }  // namespace windows

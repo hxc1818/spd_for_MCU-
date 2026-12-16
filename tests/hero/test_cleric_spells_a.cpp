@@ -529,8 +529,10 @@ void testSpellLists() {
 
 	const spd::ArrayList<spells::ClericSpell*> allSpells =
 		spells::ClericSpell::getAllSpells();
-	checkEq(allSpells.size(), 14,
-	        "getAllSpells lists the 14 spells ported in this worktree");
+	// Wave 39 lane D wired the 13 spells that existed but were still TODO
+	// comments into the lists, so Java's full 27-entry list is complete.
+	checkEq(allSpells.size(), 27,
+	        "getAllSpells lists all 27 spells");
 
 	const spd::ArrayList<spells::ClericSpell*> tier1 =
 		spells::ClericSpell::getSpellList(h, 1);

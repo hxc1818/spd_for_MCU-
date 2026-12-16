@@ -7,14 +7,14 @@
 //
 // PORTED: the constructor's animation table, link()'s armor setup,
 // setupArmor()/loseArmor(), update(), die() and kill().
-// REPRESENTATION: texture( Assets.Sprites.GNOLL_GUARD ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 12x16 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.GNOLL_GUARD ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 12x16 frame size are exact and the UVs are the sheet's when it loads.
 // link(Char) SHADOWS CharSprite::link (non-virtual here). The GnollGuard mob is
 // unported, so link()'s `instanceof GnollGuard && hasSapper()` branch is a
 // documented no-op. The emitter pool is unported, so earthArmor is always null
 // and its branches are inert; EarthParticle is unported too.
-// UNPORTED DEPENDENCIES: Assets (texture), GnollGuard, emitter pool,
+// UNPORTED DEPENDENCIES: GnollGuard, emitter pool,
 // EarthParticle.
 #pragma once
 

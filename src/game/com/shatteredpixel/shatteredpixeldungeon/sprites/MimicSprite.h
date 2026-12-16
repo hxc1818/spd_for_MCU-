@@ -10,9 +10,9 @@
 // hideMimic()'s stealthy split, play()'s visibleOutOfFFOV reset, showSleep()'s
 // hiding guard, and the Golden/Crystal/Ebony subclasses (including Ebony's
 // alpha overrides).
-// REPRESENTATION: texture( Assets.Sprites.MIMIC ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 16x16 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.MIMIC ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 16x16 frame size are exact and the UVs are the sheet's when it loads.
 //   * Java's virtual texOffset() is read from a constructor, where C++ cannot
 //     dispatch to a subclass override. Each variant therefore passes its
 //     offset to the protected MimicSprite(int) constructor; texOffset() is
@@ -21,7 +21,7 @@
 //     non-virtual base members; each forwards explicitly.
 //   * Mimic::stealthy() is reached through a javaClassName check (the port's
 //     -fno-rtti stand-in for Java's instanceof + cast).
-// UNPORTED DEPENDENCIES: Assets (texture).
+// UNPORTED DEPENDENCIES: none (the sheet falls back headlessly).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

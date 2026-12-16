@@ -2,6 +2,8 @@
 // Adrenaline (SPN v4.0.3), implementation. Adrenaline.h owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Adrenaline.h"
 
+#include "game/com/watabou/noosa/Image.h"
+
 #include <cstring>
 
 #include "compat/java_math.h"
@@ -33,13 +35,9 @@ int32_t Adrenaline::icon() {
 	return ui::BuffIndicator::UPGRADE;
 }
 
-// Java (:42-45): icon.hardlight(1, 0, 0). Image is unported.
+// Java (:42-45).
 void Adrenaline::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Adrenaline::tintIcon: com.watabou.noosa.Image is not ported "
-		"(Java: icon.hardlight(1, 0, 0), Adrenaline.java:44)");
+	icon.hardlight(1.0f, 0.0f, 0.0f);
 }
 
 // Java (:47-50).

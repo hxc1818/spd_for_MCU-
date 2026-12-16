@@ -7,9 +7,9 @@
 // PORTED: the constructor's animation table, link()/update()/kill()'s emitter
 // bookkeeping, teleParticles(boolean), play(Animation, boolean)'s emitter
 // reset, onComplete()'s die burst guard and zap branch, and blood().
-// REPRESENTATION: texture( Assets.Sprites.GOLEM ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 17x19 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.GOLEM ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 17x19 frame size are exact and the UVs are the sheet's when it loads.
 //   * NAME DEVIATION: Java has both the `teleParticles` field and a
 //     teleParticles(boolean) method; the field is teleParticles_.
 //   * play(Animation, boolean) SHADOWS MovieClip::play(anim, force); a using
@@ -19,7 +19,7 @@
 //     always null and the particle branches are inert; MagicMissile and Sample
 //     in zap() are unported too, and ((Golem)ch).onZapComplete() is the bolt's
 //     callback, so it is not called here.
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), ElmoParticle, emitter pool,
+// UNPORTED DEPENDENCIES: ElmoParticle, emitter pool,
 // MagicMissile, Sample.
 #pragma once
 

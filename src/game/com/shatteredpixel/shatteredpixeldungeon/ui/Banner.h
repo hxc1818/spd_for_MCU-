@@ -11,10 +11,9 @@
 // The timing is copied literally: every phase lasts the given duration and
 // counts down with Game.elapsed.
 //
-// ASSET SEAM: Java loads a banner PNG through BannerSprites. The PNG pipeline
-// is not ported, so the port constructs the image from any Texture (a solid
-// colour works, exactly like Chrome's procedural placeholders) or copies an
-// existing Image, matching Java's two constructors.
+// BannerSprites is ported and resolves portraits through Texture::get; Banner
+// itself takes the resulting Texture (or copies an existing Image), matching
+// Java's two constructors.
 #pragma once
 
 #include "compat/compat.h"

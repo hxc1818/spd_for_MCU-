@@ -91,8 +91,10 @@ public:
 	static constexpr int YELLOW_LIGHT = 120;
 	static constexpr int BLUE_LIGHT = 121;
 
-	// Java: public Speck() -- the texture comes from the caller (see header).
-	explicit Speck(const spd::Ref<watabou::noosa::Texture>& tx);
+	// Java: public Speck() -- texture( Assets.Effects.SPECKS ). An explicit
+	// texture still wins (host seam); null resolves the real sheet through
+	// Texture::get and leaves the Speck textureless when it is unavailable.
+	explicit Speck(const spd::Ref<watabou::noosa::Texture>& tx = nullptr);
 
 	// Java: public Speck image( int type ) (:97-111)
 	Speck& image(int type);

@@ -257,6 +257,15 @@ public:
 	bool isMoving = false;
 
 protected:
+	// Port-only: the two Java lines every concrete sprite constructor starts
+	// with -- `texture( <asset> )` followed by `new TextureFilm( texture, w, h )`.
+	// The asset name is resolved through Texture::get (BitmapCache HAL loader),
+	// so the film slices the real sheet. Headless-safe: when the sheet is not
+	// available the texture stays null and the synthetic SpritesAMFrames grid
+	// keeps every frame id and the exact frame size.
+	watabou::noosa::TextureFilm sheet(const char* assetName, int frameWidth,
+	                                 int frameHeight);
+
 	// Java: protected float perspectiveRaise = 6 / 16f; (:77)
 	float perspectiveRaise = 6 / 16.0f;
 

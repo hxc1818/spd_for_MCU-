@@ -24,8 +24,6 @@
 //     arithmetic and the tracker/Invisibility/turn tail.
 //
 // LOUD STUBS / SKIPPED:
-//   * armor.charge/updateQuickslot -- ClassArmor is unported; the refusal is
-//     deferred to the end of activate() so the selection still runs.
 //   * Wand.fx() is the port's loud stub (MagicMissile/Sample/Callback): the
 //     zap animation and its callback are unported, so a non-cursed zap
 //     refuses there. The cursed branch needs CursedWand (unported).

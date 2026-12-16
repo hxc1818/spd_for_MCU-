@@ -50,16 +50,18 @@ const messages::MessageClass kWndKeyBindingsClass{
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndKeyBindings",
     &kWindowClass};
 
-// ASSET SEAM: Assets.Interfaces.STATUS (interfaces/status_pane.png) is a PNG
-// path; no PNG decoder is ported yet. The real sheet is 128x128, so a cached
-// placeholder of exactly that size keeps every Java source rect valid.
+// Java: TextureCache.get( Assets.Interfaces.STATUS ). The real 128x128 sheet
+// loads through BitmapCache when the HAL asset loader is installed; the
+// placeholder of exactly that size keeps every Java source rect valid
+// headlessly.
 const spd::Ref<watabou::noosa::Texture>& statusAtlas() {
-	static spd::Ref<watabou::noosa::Texture> atlas;
-	if (atlas == nullptr) {
-		atlas = spd::makeRef<watabou::noosa::Texture>(
-		    spd::makeRef<watabou::noosa::Bitmap>(128, 128, 0xFF808080u));
-	}
-	return atlas;
+	static spd::Ref<watabou::noosa::Texture> atlas =
+	    watabou::noosa::Texture::get(Assets::Interfaces::STATUS);
+	if (atlas != nullptr) return atlas;
+	static spd::Ref<watabou::noosa::Texture> fallback =
+	    spd::makeRef<watabou::noosa::Texture>(
+	        spd::makeRef<watabou::noosa::Bitmap>(128, 128, 0xFF808080u));
+	return fallback;
 }
 
 // Java: private static final int[] warningColors = new int[]{0x660000,
@@ -76,7 +78,8 @@ public:
 
 protected:
 	void onPointerDown() override {
-		watabou::noosa::Sample::instance().play(0);
+		// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK ).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK);
 		if (owner_->bg) owner_->bg->brightness(1.2f);
 		if (owner_->heroPaneCutout) owner_->heroPaneCutout->brightness(1.2f);
 	}
@@ -123,7 +126,8 @@ public:
 
 protected:
 	void onPointerDown() override {
-		watabou::noosa::Sample::instance().play(0);
+		// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK ).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK);
 		if (owner_->bg) owner_->bg->brightness(1.2f);
 		if (owner_->heroPaneCutout) owner_->heroPaneCutout->brightness(1.2f);
 	}

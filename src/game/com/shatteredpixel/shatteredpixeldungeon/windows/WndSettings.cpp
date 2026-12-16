@@ -9,6 +9,7 @@
 #include <string>
 #include <utility>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -32,6 +33,7 @@
 #include "game/com/watabou/noosa/NoosaScript.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/DeviceCompat.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -1052,11 +1054,18 @@ protected:
 		sfx->init();
 		sfx->setOnChange([sliderPtr = sfx.get()]() {
 			SPDSettings::SFXVol(sliderPtr->getSelectedValue());
-			// Java plays a random Assets.Sounds clip here. Assets::Sounds
-			// is ported, but the HAL has no sample-loading entry point and
-			// Sample::play() takes a numeric id, so the placeholder id 0
-			// (a synthesised tone) is played.
-			watabou::noosa::Sample::instance().play(0);
+			// Java: if (Random.Int(100) == 0) play(MIMIC); else
+			// play(Random.oneOf(GOLD, HIT, ITEM, SHATTER, EVOKE, SECRET)).
+			if (watabou::utils::Random::Int(100) == 0) {
+				watabou::noosa::Sample::instance().play(Assets::Sounds::MIMIC);
+			} else {
+				const char* options[] = {
+				    Assets::Sounds::GOLD,   Assets::Sounds::HIT,
+				    Assets::Sounds::ITEM,   Assets::Sounds::SHATTER,
+				    Assets::Sounds::EVOKE,  Assets::Sounds::SECRET};
+				watabou::noosa::Sample::instance().play(
+				    watabou::utils::Random::oneOf(options, 6));
+			}
 		});
 		optSFX = sfx;
 		optSFX->setSelectedValue(SPDSettings::SFXVol());
@@ -1068,7 +1077,8 @@ protected:
 		chkMuteSFX = chkS;
 		chkS->setOnChange([chkPtr = chkS.get()]() {
 			SPDSettings::soundFx(!chkPtr->checked());
-			watabou::noosa::Sample::instance().play(0);
+			// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK ).
+			watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK);
 		});
 		chkS->init();
 		chkS->checked(!SPDSettings::soundFx());

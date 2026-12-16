@@ -13,8 +13,8 @@
 //   * onSpellCast() (:76-102): Invisibility.dispel(), the Satiated Spells
 //     barrier, tome.spendCharge(), Talent.onArtifactUsed(), the Paladin
 //     HolyWeapon/HolyWard extensions and the Ascended Form hook;
-//   * getSpellList() (:104-207) and getAllSpells() (:209-239) for every spell
-//     class that exists in this worktree.
+//   * getSpellList() (:104-207) and getAllSpells() (:209-239) with every
+//     concrete spell wired, in Java's order.
 //
 // REPRESENTATION DECISIONS:
 //   * ClericSpell is standalone in Java (it extends nothing). Here it is a
@@ -32,15 +32,9 @@
 //   * HeroIcon is UI-only. icon() returns the Java constant's numeric id with
 //     a comment (ClericSpell's default is HeroIcon.NONE = 127).
 //
-// UNPORTED DEPENDENCIES / TODOs (each named at its call site in the .cpp):
-//   * PowerOfMany.getPoweredAlly() and LifeLinkSpell$LifeLinkSpellBuff in
-//     onSpellCast();
-//   * AscendedForm$AscendBuff (spellCasts / incShield) in onSpellCast();
-//   * the spell classes that belong to other workers or batches
-//     (ShieldOfLight, RecallInscription, Sunray, Radiance, Smite,
-//     MnemonicPrayer, LayOnHands, WallOfLight, Judgement, MindForm,
-//     SpiritForm, LifeLinkSpell, Stasis): their getSpellList()/
-//     getAllSpells() entries are TODO comments until those classes land.
+// UNPORTED DEPENDENCIES: none of onSpellCast()'s branches; the individual
+// spell classes list their own remaining seams in their headers (mostly UI
+// windows and sprite/audio tails).
 #pragma once
 
 #include <cstdint>

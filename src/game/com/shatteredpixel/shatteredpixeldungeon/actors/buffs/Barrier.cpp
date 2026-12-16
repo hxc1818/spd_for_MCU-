@@ -2,6 +2,8 @@
 // Barrier (SPN v4.0.3), implementation. Barrier.h owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
 
+#include "game/com/watabou/noosa/Image.h"
+
 #include <cstring>
 #include <string>
 
@@ -96,13 +98,9 @@ int32_t Barrier::icon() {
 	return ui::BuffIndicator::ARMOR;
 }
 
-// Java (:84-87) -- Image is unported.
+// Java (:84-87).
 void Barrier::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Barrier::tintIcon: com.watabou.noosa.Image is not ported (Java: "
-		"icon.hardlight(0.5f, 1f, 2f), Barrier.java:86)");
+	icon.hardlight(0.5f, 1.0f, 2.0f);
 }
 
 // Java (:89-92).

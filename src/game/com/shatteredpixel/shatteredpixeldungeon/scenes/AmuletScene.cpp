@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/RankingsScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
@@ -109,8 +110,8 @@ public:
 protected:
 	void onComplete() override {
 		Delayer::onComplete();
-		// Java: Game.switchScene( RankingsScene.class ); -- not ported.
-		watabou::noosa::Game::switchScene(TitleScene::createScene);
+		// Java: Game.switchScene( RankingsScene.class ).
+		watabou::noosa::Game::switchScene(RankingsScene::createScene);
 	}
 };
 
@@ -126,9 +127,8 @@ protected:
 		if (effects::BadgeBanner::isShowingBadges()) {
 			scene_->add(spd::makeRef<RankingsDelayer>());
 		} else {
-			// Java: Game.switchScene( RankingsScene.class );
-			// RankingsScene is not ported (documented factory seam).
-			watabou::noosa::Game::switchScene(TitleScene::createScene);
+			// Java: Game.switchScene( RankingsScene.class ).
+			watabou::noosa::Game::switchScene(RankingsScene::createScene);
 		}
 	}
 

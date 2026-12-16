@@ -18,7 +18,7 @@
 //     tier-0 set: Java's virtual dispatch would pick this armTier overload.
 //     That is the accepted shadow limitation (MirrorImage's own tier path is
 //     unported too), not a new one.
-// UNPORTED DEPENDENCIES: Assets (textures), MirrorImage (for MirrorSprite's
+// UNPORTED DEPENDENCIES: MirrorImage (for MirrorSprite's
 // own armTier path).
 #pragma once
 

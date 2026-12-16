@@ -26,8 +26,6 @@
 //     immunities.
 //
 // LOUD STUBS / SKIPPED:
-//   * armor.charge/updateQuickslot -- ClassArmor is unported; the refusal is
-//     deferred to the end of activate().
 //   * Dungeon.observe() is a loud stub in this build; GameScene.updateFog()
 //     after it is rendering-only and skipped.
 //   * sprite/particle/audio work (hero.sprite, CellEmitter, Sample,

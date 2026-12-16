@@ -116,6 +116,13 @@ public:
 	static void init(const spd::Ref<watabou::noosa::Texture>& items,
 	                 const spd::Ref<watabou::noosa::Texture>& icons);
 
+	// Port-only: init() with the Java asset names, resolved through
+	// Texture::get (Assets.Sprites.ITEMS / ITEM_ICONS). Headless-safe: a
+	// missing sheet leaves that part unset instead of asserting.
+	// TODO(Wave 39 lane A): GameMain should call this at boot (GameMain.cpp is
+	// outside lane A's ownership).
+	static void initFromAssets();
+
 	// Java: Assets.Sprites.ITEMS, as installed by init(). Null before init().
 	static const spd::Ref<watabou::noosa::Texture>& itemsTexture();
 

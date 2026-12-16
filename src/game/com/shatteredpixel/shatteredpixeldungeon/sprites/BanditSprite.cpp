@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.BanditSprite.
 // See BanditSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/BanditSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public BanditSprite() (:28-46)
 BanditSprite::BanditSprite() {
-	// Java: texture( Assets.Sprites.THIEF ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 13);
+	// Java: texture( Assets.Sprites.THIEF );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::THIEF, 12, 13);
 
 	idle_ = headless::animation(1, true, frames,
 	                            {21, 21, 21, 22, 21, 21, 21, 21, 22});

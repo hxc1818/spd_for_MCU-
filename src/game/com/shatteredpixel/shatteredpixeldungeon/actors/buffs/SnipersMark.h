@@ -60,7 +60,7 @@ public:
 	void storeInBundle(spd::Bundle& bundle) const override;
 	void restoreFromBundle(spd::Bundle& bundle) override;
 
-	// Java (:79-82) -- BuffIndicator.MARK is not ported, see the header note.
+	// Java (:79-82) -- BuffIndicator.MARK.
 	int32_t icon() override;
 	// Java (:84-87).
 	float iconFadePercent() override;

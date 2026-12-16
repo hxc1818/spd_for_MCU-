@@ -31,8 +31,6 @@
 //     directing helpers, interact()'s warp swap, and the "def_skill" save key.
 //
 // LOUD STUBS / SKIPPED:
-//   * armor.charge/updateQuickslot -- ClassArmor is unported; the refusal is
-//     deferred to the end of the spawn branch.
 //   * ShadowSprite and every sprite/particle/audio call -- skipped.
 //   * canInteract() refuses: Char.canInteract is not ported at all.
 //   * useTargeting() is a SHADOW, not an override: ArmorAbility.h declares it

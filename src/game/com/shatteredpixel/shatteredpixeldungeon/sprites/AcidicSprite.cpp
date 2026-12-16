@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.AcidicSprite.
 // See AcidicSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/AcidicSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public AcidicSprite() (:29-51)
 AcidicSprite::AcidicSprite() : ScorpioSprite() {
-	// Java: texture( Assets.Sprites.SCORPIO ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(17, 17);
+	// Java: texture( Assets.Sprites.SCORPIO );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::SCORPIO, 17, 17);
 
 	idle_ = headless::animation(
 	    12, true, frames,

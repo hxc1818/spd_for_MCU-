@@ -27,12 +27,13 @@
 //   a RegularLevel built directly (see Dungeon.cpp). resetRun() drops the run
 //   again; it is a port addition, not a Java method.
 //
-// WHAT IS A STUB (loud, documented, naming the missing classes):
-//   initSeed(), init(), observe(), switchLevel(), saveGame(), saveLevel(),
-//   saveAll(), loadGame(), loadLevel(), deleteGame(), preview().
-//   Items' identification tables, the full SPDSettings (only its
-//   quickslotWaterskin seam is ported), DungeonSeed, GamesInProgress, Notes,
-//   Badges, the quest NPCs and the UI toolbar are unported; a silent no-op
+// WHAT IS STILL A STUB (loud, documented, naming the missing classes):
+//   The save/load stack (saveGame/saveLevel/saveAll/loadGame/loadLevel/
+//   deleteGame/preview) is now ported on top of Bundle/FileUtils; the few
+//   bundle members whose owning system is unported are skipped with a TODO
+//   at the call site (scroll/potion/ring identification handlers).
+//   Items' identification tables (the Scroll/Potion/Ring handlers),
+//   QuickSlotButton and the Toolbar are unported; a silent no-op
 //   would look like a working save/observe, which is exactly the failure mode
 //   the stubs exist to prevent. See each declaration.
 //
@@ -50,7 +51,8 @@
 //
 // NOT PORTED (no ported caller and every one needs unported classes):
 //   QuickSlotButton/Toolbar state (:259-261), fail()/win()
-//   (:872-888), updateLevelExplored() (:890-894).
+//   (:872-888). updateLevelExplored() (:890-894) is ported except the
+//   RegularLevel::levelExplorePercent() call (a loud stub outside this file).
 //   findPassable()/findPath()/findStep()/flee() (:1034-1094) ARE ported now
 //   (the Mob batch landed): they need Char.modifyPassable(), Char.hasProp(),
 //   the Amok/Terror/Dread name queries and PathFinder, all of which exist.
@@ -65,6 +67,7 @@
 #include "compat/java_list.h"
 #include "compat/java_map.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/QuickSlot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/watabou/utils/BArray.h"
@@ -229,8 +232,10 @@ public:
 	// A daily run derives its seed through initSeed(); a custom seed text is
 	// converted with DungeonSeed. Otherwise the caller's Dungeon::seed is
 	// used. The starter floor is still built directly (RegularLevel) rather
-	// than through newLevel(), because level generation's item/mob passes are
-	// not all wired; see Dungeon.cpp for every deviation.
+	// than through newLevel(), because full level generation still aborts on
+	// unported steps (Level::findPrizeItem); its save identity is the real
+	// SewerLevel class name, so a saved floor 1 restores through the
+	// registered SewerLevel. See Dungeon.cpp for every deviation.
 	//
 	// Returns the built starter level, the same object as Dungeon::level.
 	static spd::Ref<levels::RegularLevel> newGame(
@@ -388,8 +393,21 @@ public:
 	static bool labRoomNeeded();
 
 	// ------------------------------------------------------------ save/load
-	// All LOUD STUBS. Java signatures that mention unported types are reduced
-	// to what can be declared (same policy as Statistics::preview()).
+	// Ported from Dungeon.java:624-870 on top of the Bundle/FileUtils layer.
+	// The slot layout is GamesInProgress' (game%d/game.dat,
+	// depth%d[-branch%d].dat) and docs/SAVES.md documents the bundle format.
+	//
+	// Java throws IOException; this build has no exceptions, so a failing
+	// read/write is recorded in saveLoadError (a port addition) and the
+	// caller decides what to do -- InterlevelScene shows Java's error window.
+	// Individual Bundle members whose owning system is still unported are
+	// skipped with a TODO at the call site (scrolls/potions/rings
+	// identification handlers today).
+
+	// PORT ADDITION: the message of the last save/load failure ("" on
+	// success). Java throws IOException; the no-exceptions port records it
+	// here so InterlevelScene can show Java's WndError.
+	static spd::String saveLoadError;
 
 	// Java: public static void saveGame(int save) (:624-697)
 	static void saveGame(int save);
@@ -404,16 +422,26 @@ public:
 	// (:723-824)
 	static void loadGame(int save, bool fullLoad);
 	// Java: public static Level loadLevel(int save) throws IOException
-	// (:826-840)
+	// (:826-840). Returns null when the file or the level member is missing
+	// (Java throws IOException).
 	static spd::Ref<levels::Level> loadLevel(int save);
 	// Java: public static void deleteGame(int save, boolean deleteLevels)
 	// (:842-856)
 	static void deleteGame(int save, bool deleteLevels);
 
 	// Java: public static void preview(GamesInProgress.Info, Bundle)
-	// (:858-870). GamesInProgress.Info is unported; the parameter is reduced
-	// to nothing (the stub names the dependency).
+	// (:858-870).
+	static void preview(GamesInProgress::Info& info, spd::Bundle& bundle);
+	// PORT-ONLY reduced overload, pinned as a fatal path by tests/dungeon/
+	// test_dungeon_fatal.cpp: the real preview needs a GamesInProgress::Info,
+	// so this no-argument form keeps refusing loudly instead of silently
+	// doing nothing.
 	static void preview();
+
+	// Java: public static void updateLevelExplored() (:890-894). The
+	// RegularLevel::levelExplorePercent() call is a documented seam (a loud
+	// stub in RegularLevel.cpp), so only the guard is ported.
+	static void updateLevelExplored();
 
 	// -------------------------------------------------------------- observe
 	// Java: public static void observe() (:897-906) and

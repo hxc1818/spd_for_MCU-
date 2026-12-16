@@ -4,6 +4,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -23,16 +26,16 @@ const char* const kName =
 
 }  // namespace
 
-// Java: use() (:40-56) -- ClassArmor is unported and the targeting branch
-// needs GameScene/CellSelector.
+// Java: use() (:40-56). The no-targeting branch is real; the targeting branch
+// needs GameScene::selectCell, which is not ported (CellSelector itself is).
 void ArmorAbility::use(items::armor::ClassArmor& armor, Hero& hero) {
-	(void)armor;
-	(void)hero;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"ArmorAbility::use is not implemented yet: it needs ClassArmor, "
-		"GameScene and CellSelector, which are not ported (ArmorAbility.java:"
-		"40-56)");
+	if (targetingPrompt().isEmpty()) {
+		activate(armor, hero, hero.pos);
+	} else {
+		items::unportedMethod("ArmorAbility::use",
+		                      "GameScene::selectCell (the CellSelector.Listener "
+		                      "prompt/onSelect flow)");
+	}
 }
 
 // Java (:59-61): null for no targeting; the empty String is the port's null
@@ -48,12 +51,15 @@ bool ArmorAbility::useTargeting() {
 
 // Java (:67-69): new Ballistica(user.pos, dst, PROJECTILE).collisionPos.
 int32_t ArmorAbility::targetedPos(Char& user, int32_t dst) {
-	(void)user;
-	(void)dst;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"ArmorAbility::targetedPos is not implemented yet: it needs "
-		"Ballistica, which is not ported (ArmorAbility.java:68)");
+	mechanics::Ballistica ray(user.pos, dst,
+	                          mechanics::Ballistica::PROJECTILE);
+	if (!ray.collisionPos.has_value()) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"ArmorAbility::targetedPos: Ballistica.collisionPos is null "
+			"(Java unboxed it, ArmorAbility.java:68)");
+	}
+	return *ray.collisionPos;
 }
 
 // Java (:71-91), verbatim float arithmetic.

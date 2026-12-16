@@ -6,11 +6,11 @@
 //
 // PORTED: the constructor's animation table (including the private kick
 // animation), attack()'s 50% kick and onComplete()'s kick remap.
-// REPRESENTATION: texture( Assets.Sprites.MONK ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 15x14 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.MONK ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 15x14 frame size are exact and the UVs are the sheet's when it loads.
 //   * attack(int) SHADOWS CharSprite::attack (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (texture).
+// UNPORTED DEPENDENCIES: none (the sheet falls back headlessly).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

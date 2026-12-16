@@ -4,6 +4,7 @@
 
 #include <utility>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/watabou/noosa/Audio.h"
 
@@ -48,9 +49,8 @@ void IconButton::layout() {
 
 void IconButton::onPointerDown() {
 	if (icon_) icon_->brightness(1.5f);
-	// M1 seam: Java plays Assets.Sounds.CLICK here. The sound asset pipeline
-	// is not ported, so 0 is the placeholder sample id.
-	watabou::noosa::Sample::instance().play(0);
+	// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK ).
+	watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK);
 }
 
 void IconButton::onPointerUp() {

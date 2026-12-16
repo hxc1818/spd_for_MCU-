@@ -10,9 +10,9 @@
 // CharSprite, link(), die(), kill(), onComplete()'s zap branch, place()/point()
 // baseY tracking, update()'s sine bob and shadow offset, turnTo()'s no-op and
 // the variants' offsets and blood().
-// REPRESENTATION: texture( Assets.Sprites.CRYSTAL_WISP ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 12x14 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.CRYSTAL_WISP ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 12x14 frame size are exact and the UVs are the sheet's when it loads.
 //   * Java's virtual texOffset() is read from a constructor, where C++ cannot
 //     dispatch to a subclass override, so the constructor takes the offset.
 //     texOffset() stays pure virtual for the variants.
@@ -20,7 +20,7 @@
 //     so no halo field exists and those branches are omitted.
 //   * point(PointF) SHADOWS Visual::point (non-virtual); link(Char)/zap(int)/
 //     attack(int)/die()/turnTo() shadow CharSprite members too.
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), TorchHalo, Beam, Sample.
+// UNPORTED DEPENDENCIES: TorchHalo, Beam, Sample.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

@@ -2,6 +2,8 @@
 // Haste (SPN v4.0.3), implementation. Haste.h owns the port's scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Haste.h"
 
+#include "game/com/watabou/noosa/Image.h"
+
 #include <cstring>
 
 #include "compat/java_math.h"
@@ -32,13 +34,9 @@ int32_t Haste::icon() {
 	return ui::BuffIndicator::HASTE;
 }
 
-// Java (:41-43): icon.hardlight(1f, 0.8f, 0f). Image is unported.
+// Java (:41-43).
 void Haste::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Haste::tintIcon: com.watabou.noosa.Image is not ported (Java: "
-		"icon.hardlight(1f, 0.8f, 0f), Haste.java:42)");
+	icon.hardlight(1.0f, 0.8f, 0.0f);
 }
 
 // Java (:46-48).

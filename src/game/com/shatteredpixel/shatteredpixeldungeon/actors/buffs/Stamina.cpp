@@ -2,6 +2,8 @@
 // Stamina (SPN v4.0.3), implementation. Stamina.h owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Stamina.h"
 
+#include "game/com/watabou/noosa/Image.h"
+
 #include <cstring>
 
 #include "compat/java_math.h"
@@ -32,13 +34,9 @@ int32_t Stamina::icon() {
 	return ui::BuffIndicator::HASTE;
 }
 
-// Java (:40-43): icon.hardlight(0.5f, 1f, 0.5f). Image is unported.
+// Java (:40-43).
 void Stamina::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Stamina::tintIcon: com.watabou.noosa.Image is not ported "
-		"(Java: icon.hardlight(0.5f, 1f, 0.5f), Stamina.java:42)");
+	icon.hardlight(0.5f, 1.0f, 0.5f);
 }
 
 // Java (:45-48).

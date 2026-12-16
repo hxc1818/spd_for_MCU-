@@ -17,9 +17,9 @@
 //     ActionIndicator is HUD-only and out of scope for this wave, and
 //     ClericSpell does not exist in the C++ tree yet. A later wave calls
 //     HeroIcon(subCls.icon()) instead.
-//   * ASSET SEAM: interfaces/hero_icons.png is a placeholder texture with the
-//     real 128x256 dimensions, so the TextureFilm frame rectangles are
-//     Java-exact; only the pixels are placeholders.
+//   * interfaces/hero_icons.png resolves through Texture::get; without the HAL
+//     asset loader a placeholder with the real 128x256 dimensions keeps the
+//     TextureFilm frame rectangles Java-exact.
 #pragma once
 
 #include "compat/compat.h"

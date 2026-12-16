@@ -26,8 +26,6 @@
 //     on-death Barrier shield math, and the "initial_hp" save key.
 //
 // LOUD STUBS / SKIPPED:
-//   * armor.charge/updateQuickslot -- ClassArmor is unported; the refusal is
-//     deferred to the end of activate().
 //   * hero.sprite.zap / flash / bloodBurstA / showStatusWithIcon, Sample
 //     audio -- sprite/audio work, skipped (CharSprite is unported).
 //   * targetedPos() is a SHADOW, not an override: ArmorAbility.h declares it

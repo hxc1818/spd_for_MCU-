@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.GuardSprite.
 // See GuardSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GuardSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public GuardSprite() (:28-43)
 GuardSprite::GuardSprite() {
-	// Java: texture( Assets.Sprites.GUARD ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 16);
+	// Java: texture( Assets.Sprites.GUARD );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::GUARD, 12, 16);
 
 	idle_ = headless::animation(2, true, frames, {0, 0, 0, 1, 0, 0, 1, 1});
 

@@ -69,8 +69,9 @@ spd::Ref<RenderedTextBlock> renderText(const std::string& str, int pxSize) {
 const messages::MessageClass JOURNAL_SCENE = {
     "com.shatteredpixel.shatteredpixeldungeon.scenes.JournalScene", nullptr};
 
-// Java: Messages.get(WndJournal.BadgesTab.class, ...) and friends. The tabs
-// themselves are not ported; the titles come from the same baked bundles.
+// Java: Messages.get(WndJournal.BadgesTab.class, ...) and friends. WndJournal's
+// tab classes are only forward-declared in WndJournal.h (their definitions are
+// private to WndJournal.cpp), so this scene keeps a placeholder per tab.
 const messages::MessageClass WND_JOURNAL_BADGES = {
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal$BadgesTab",
     nullptr};
@@ -85,8 +86,7 @@ const messages::MessageClass WND_JOURNAL_ALCHEMY = {
     nullptr};
 
 // Local stand-in for WndJournal's tabs: the Java tab title plus a placeholder
-// line. The real tabs are scroll panes of badges/catalog/guide/alchemy content,
-// which needs WndJournal (not ported).
+// line. The tab classes are not constructible outside WndJournal.cpp.
 class JournalTabPlaceholder : public Component {
 public:
 	JournalTabPlaceholder(const messages::MessageClass* cls,
@@ -202,8 +202,10 @@ void JournalScene::create() {
 	panel->y = insets.top + top;
 	add(panel);
 
-	// SEAM(WndJournal): each Java tab is a WndJournal.*Tab. The local
-	// placeholder keeps the tab identity and its Messages title.
+	// SEAM(WndJournal): each Java tab is a WndJournal.*Tab, but those classes
+	// are only forward-declared in WndJournal.h (defined in WndJournal.cpp), so
+	// they cannot be constructed here. The local placeholder keeps the tab
+	// identity and its Messages title.
 	spd::Ref<Component> tab;
 	switch (lastIDX) {
 	case 1:

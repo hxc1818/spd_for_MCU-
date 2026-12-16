@@ -5,8 +5,10 @@
 
 #include <algorithm>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HealthBar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
@@ -21,6 +23,19 @@ namespace shatteredpixeldungeon {
 namespace windows {
 
 namespace {
+
+// The owning Ref of a live Char from Actor::chars(). MobTitle gets a Mob& from
+// the window constructor, while BuffIndicator stores a Ref<Char> (Java stores
+// the strong reference too), so the owning shared_ptr is aliased here.
+spd::Ref<actors::Char> charRef(actors::Char* target) {
+	if (target == nullptr) return nullptr;
+	for (const spd::Ref<actors::Actor>& actor : actors::Actor::chars()) {
+		if (actor.get() == target) {
+			return spd::Ref<actors::Char>(actor, target);
+		}
+	}
+	return nullptr;
+}
 
 // Java's private static MobTitle extends Component. Kept file-local here:
 // only WndInfoMob's constructor uses it.
@@ -54,10 +69,16 @@ public:
 			add(health);
 		}
 
-		// TODO(BuffIndicator): Java creates
-		//   buffs = new BuffIndicator( mob, false );
-		//   if (!Char.hasProp(mob, Char.Property.OBJECT)) add( buffs );
-		// BuffIndicator needs a Ref<Char> and the buff UI plumbing.
+		// Java: buffs = new BuffIndicator( mob, false );
+		//       if (!Char.hasProp(mob, Char.Property.OBJECT)) add( buffs );
+		spd::Ref<actors::Char> ch = charRef(&mob);
+		if (ch != nullptr) {
+			buffs = spd::makeRef<ui::BuffIndicator>(ch, false);
+			if (!actors::Char::hasProp(&mob,
+			                           actors::Char::Property::OBJECT)) {
+				add(buffs);
+			}
+		}
 	}
 
 protected:
@@ -92,16 +113,35 @@ protected:
 		                name->bottom() + static_cast<float>(GAP), w,
 		                health->height());
 
-		// Java: buffs.maxBuffs = 50;
-		//       buffs.setRect(...);
-		//       if (!buffs.allBuffsVisible()) { ... } else { ... }
-		// TODO(BuffIndicator): the buff row is not built (see the ctor).
-
-		// Java: height = Math.max(image.y + image.height(),
-		//                         health.bottom());
+		// Java: buffs.maxBuffs = 50; //infinite, effectively
+		//       buffs.setRect(name.right(), name.bottom() - SIZE_SMALL-2,
+		//                     w - name.width(), 8);
+		//       if (!buffs.allBuffsVisible()) { buffs.setRect(0,
+		//           health.bottom(), width, 8);
+		//           height = Math.max(image.y + image.height(),
+		//                             buffs.bottom());
+		//       } else { height = Math.max(image.y + image.height(),
+		//                                 health.bottom()); }
 		const float imageBottom =
 		    image != nullptr ? image->y + imageHeight : 0.0f;
-		height_ = std::max(imageBottom, health->bottom());
+		if (buffs != nullptr) {
+			buffs->maxBuffs = 50;
+			buffs->setRect(
+			    name->right(),
+			    name->bottom() -
+			        static_cast<float>(ui::BuffIndicator::SIZE_SMALL) - 2.0f,
+			    w - name->width(), 8.0f);
+
+			// If the buff bar doesn't have enough room, move it below.
+			if (!buffs->allBuffsVisible()) {
+				buffs->setRect(0.0f, health->bottom(), width_, 8.0f);
+				height_ = std::max(imageBottom, buffs->bottom());
+			} else {
+				height_ = std::max(imageBottom, health->bottom());
+			}
+		} else {
+			height_ = std::max(imageBottom, health->bottom());
+		}
 	}
 
 private:
@@ -111,8 +151,10 @@ private:
 	// Java: private CharSprite image;
 	watabou::noosa::Image* image = nullptr;
 	// Java: private RenderedTextBlock name; private HealthBar health;
+	//         private BuffIndicator buffs;
 	spd::Ref<ui::RenderedTextBlock> name;
 	spd::Ref<ui::HealthBar> health;
+	spd::Ref<ui::BuffIndicator> buffs;
 };
 
 }  // namespace

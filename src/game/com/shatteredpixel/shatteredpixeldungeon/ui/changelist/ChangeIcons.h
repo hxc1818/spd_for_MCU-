@@ -11,11 +11,10 @@
 // get() turns a constant into an Image framed at that cell.
 //
 // PORT NOTES / SEAMS
-//   * Assets.Interfaces.CHANGE_ICONS is not declared in the ported Assets.h
-//     (that file is outside this wave), so the atlas is a local placeholder
-//     Texture with the real Java layout: 128 px wide (texW = 128/16 = 8
-//     columns) and one 16 px row per 8 constants. Only the pixels are a
-//     placeholder; every frame rectangle is Java-exact.
+//   * Assets.Interfaces.CHANGE_ICONS resolves through Texture::get; without
+//     the HAL asset loader a local placeholder keeps the real Java layout:
+//     128 px wide (texW = 128/16 = 8 columns) and one 16 px row per 8
+//     constants, so every frame rectangle is Java-exact.
 //   * Every Java constant uses the default enum constructor, so w = h = 16;
 //     iconWidth()/iconHeight() keep that per-constant API for when a constant
 //     with a custom size appears.

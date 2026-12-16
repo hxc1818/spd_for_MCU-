@@ -3,9 +3,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/FileUtils.h"
 
 namespace spd {
 namespace game {
@@ -18,13 +21,6 @@ namespace {
 // Java: (int)Math.signum(x).
 int signum(int64_t x) {
 	return x > 0 ? 1 : (x < 0 ? -1 : 0);
-}
-
-[[noreturn]] void unportedFileIo(const char* method) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"GamesInProgress::%s() needs com.watabou.utils.FileUtils, which is "
-		"not ported yet", method);
 }
 
 // Statistics.reset() reads GamesInProgress.randomizedClass through its
@@ -48,10 +44,10 @@ std::optional<actors::hero::HeroClass> GamesInProgress::selectedClass;
 bool GamesInProgress::randomizedClass = false;
 
 bool GamesInProgress::gameExists(int slot) {
-	(void)slot;
 	// Java: FileUtils.dirExists(gameFolder(slot))
 	//       && FileUtils.fileLength(gameFile(slot)) > 1;
-	unportedFileIo("gameExists");
+	return watabou::utils::FileUtils::dirExists(gameFolder(slot)) &&
+	       watabou::utils::FileUtils::fileLength(gameFile(slot)) > 1;
 }
 
 spd::String GamesInProgress::gameFolder(int slot) {
@@ -90,12 +86,18 @@ GamesInProgress::checkAll() {
 		spd::Ref<Info> curr = check(i);
 		if (curr != nullptr) result.add(curr);
 	}
-	// Java then sorts by SPDSettings.gamesInProgressSort(); that key is not
-	// ported (the partial SPDSettings only has quickslotWaterskin).
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"GamesInProgress::checkAll() needs SPDSettings.gamesInProgressSort() "
-		"and a ported GamesInProgress::check(), neither of which exists yet");
+	// Java switches on SPDSettings.gamesInProgressSort(): "level" (default)
+	// sorts by level then last played, "last_played" by last played.
+	if (SPDSettings::gamesInProgressSort() == "last_played") {
+		result.sort([](const spd::Ref<Info>& lhs, const spd::Ref<Info>& rhs) {
+			return compareLastPlayed(*lhs, *rhs);
+		});
+	} else {
+		result.sort([](const spd::Ref<Info>& lhs, const spd::Ref<Info>& rhs) {
+			return compareLevel(*lhs, *rhs);
+		});
+	}
+	return result;
 }
 
 spd::Ref<GamesInProgress::Info> GamesInProgress::check(int slot) {
@@ -106,17 +108,26 @@ spd::Ref<GamesInProgress::Info> GamesInProgress::check(int slot) {
 		slotStates.put(slot, nullptr);
 		return nullptr;
 	}
-	// Java: Bundle bundle = FileUtils.bundleFromFile(gameFile(slot));
-	//       if (bundle.getInt("version") < ShatteredPixelDungeon.v3_1_1)
-	//           info = null;
-	//       else { info = new Info(); info.slot = slot;
-	//              Dungeon.preview(info, bundle); }
-	// Both the file read and Dungeon.preview (a documented stub) are
-	// unported, and so is the version constant.
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"GamesInProgress::check(%d) needs FileUtils, Dungeon::preview, "
-		"GamesInProgress::Info and ShatteredPixelDungeon::v3_1_1", slot);
+
+	// Java: try { Bundle bundle = FileUtils.bundleFromFile(gameFile(slot));
+	//   if (bundle.getInt("version") < ShatteredPixelDungeon.v3_1_1) info = null;
+	//   else { info = new Info(); info.slot = slot; Dungeon.preview(info, bundle); } }
+	// catch (IOException e) { info = null; } catch (Exception e) { report; info = null; }
+	spd::Ref<Info> info;
+	spd::Bundle bundle;
+	if (watabou::utils::FileUtils::bundleFromFile(gameFile(slot), bundle)) {
+		if (bundle.getInt("version") <
+		    ShatteredPixelDungeon::v3_1_1) {
+			info = nullptr;
+		} else {
+			info = spd::makeRef<Info>();
+			info->slot = slot;
+			Dungeon::preview(*info, bundle);
+		}
+	}
+
+	slotStates.put(slot, info);
+	return info;
 }
 
 void GamesInProgress::set(int slot) {
@@ -146,8 +157,12 @@ void GamesInProgress::set(int slot) {
 	info->shld = Dungeon::hero->shielding();
 	info->heroClass = Dungeon::hero->heroClass;
 	info->subClass = Dungeon::hero->subClass;
-	// Java: info.armorTier = Dungeon.hero.tier();
-	// Hero::tier() is not ported; armorTier keeps 0 (documented in the .h).
+	// Java: info.armorTier = Dungeon.hero.tier(); -- Hero::tier() is not
+	// ported as a method, but its whole body is this armor lookup
+	// (Hero.java: armor() != null ? armor().tier : 0).
+	info->armorTier = Dungeon::hero->belongings.armor() != nullptr
+	                      ? Dungeon::hero->belongings.armor()->tier
+	                      : 0;
 
 	info->goldCollected = Statistics::goldCollected;
 	info->maxDepth = Statistics::deepestFloor;

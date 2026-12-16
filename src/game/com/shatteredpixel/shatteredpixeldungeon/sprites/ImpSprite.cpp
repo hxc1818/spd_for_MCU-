@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.ImpSprite.
 // See ImpSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ImpSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public ImpSprite() (:28-47)
 ImpSprite::ImpSprite() {
-	// Java: texture( Assets.Sprites.IMP ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 14);
+	// Java: texture( Assets.Sprites.IMP );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::IMP, 12, 14);
 
 	idle_ = headless::animation(
 	    10, true, frames,

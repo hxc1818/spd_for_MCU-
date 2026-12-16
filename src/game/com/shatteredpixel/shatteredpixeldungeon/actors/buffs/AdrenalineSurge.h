@@ -10,7 +10,7 @@
 // DURATION is a mutable public static in Java (:31), so it stays a mutable
 // static here -- not constexpr.
 //
-// NOT PORTED: tintIcon(Image&) -- Image is unported; refuses loudly.
+// tintIcon(Image&) is ported (noosa Image/Visual exist).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"

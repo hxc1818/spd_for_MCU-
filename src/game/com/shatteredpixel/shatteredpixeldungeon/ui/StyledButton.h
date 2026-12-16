@@ -14,8 +14,8 @@
 //     a virtual from a constructor, so createChildren() builds them and the
 //     create() factory calls init() after construction (see Component.h).
 //   * RenderedTextBlock is replaced by BitmapText, the port's text helper.
-//   * Java plays Assets.Sounds.CLICK on pointer down. The sound asset pipeline
-//     is not ported, so onPointerDown() plays placeholder sample id 0.
+//   * Java plays Assets.Sounds.CLICK on pointer down; onPointerDown() does the
+//     same through Sample::play(asset).
 //
 // NAME NOTE: Java has fields `text`/`icon` AND methods `text()`/`icon()`.
 // C++ cannot have both, so the fields are `text_`/`icon_` and the methods keep

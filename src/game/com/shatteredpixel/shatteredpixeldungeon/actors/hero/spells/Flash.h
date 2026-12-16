@@ -13,13 +13,10 @@
 //
 // REPRESENTATION DECISIONS:
 //   * HeroIcon is UI-only; icon() returns the Java id 60 with a comment.
-//   * AscendedForm$AscendBuff is unported. Its class can still be queried by
-//     name (a Buff is a Bundlable), but its flashCasts field cannot be read,
-//     so the branches that read or increment it refuse loudly.
+//   * AscendedForm$AscendBuff is queried by name and its ported flashCasts
+//     field is read/incremented.
 //
-// UNPORTED DEPENDENCIES / TODOs (named at the call site):
-//   * GLog warning text;
-//   * AscendedForm$AscendBuff.flashCasts.
+// UNPORTED DEPENDENCIES: GLog warning text only.
 #pragma once
 
 #include <cstdint>

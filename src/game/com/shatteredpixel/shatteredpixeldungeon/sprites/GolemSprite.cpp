@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.GolemSprite.
 // See GolemSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GolemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public GolemSprite() (:40-59)
 GolemSprite::GolemSprite() {
-	// Java: texture( Assets.Sprites.GOLEM ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(17, 19);
+	// Java: texture( Assets.Sprites.GOLEM );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::GOLEM, 17, 19);
 
 	idle_ = headless::animation(4, true, frames, {0, 1});
 

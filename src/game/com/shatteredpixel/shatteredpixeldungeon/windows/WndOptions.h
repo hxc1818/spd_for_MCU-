@@ -16,11 +16,9 @@
 //     (there is no null std::string and no caller distinguishes them).
 //   * RenderedTextBlock is replaced by BitmapText; wrap widths are converted
 //     from screen pixels to unscaled font pixels.
-//   * SEAM: the (Image icon, ...) constructor drops the icon because IconTitle
-//     is not ported; the title text is still laid out.
-//   * SEAM: hasInfo()/onInfo() keep their Java contract, but the INFO
-//     IconButton cannot be built (IconButton and Icons are not ported). The
-//     option button keeps the FULL width instead; onInfo() has no trigger yet.
+//   * The (Image icon, ...) constructor builds the real IconTitle, and
+//     hasInfo()/onInfo() get the real INFO IconButton (IconButton and Icons
+//     are ported); the option button shrinks by BUTTON_HEIGHT like Java.
 //   * PORT-ONLY LIFECYCLE: Java's constructor calls the overridable
 //     layoutBody()/enabled()/hasInfo()/hasIcon(), so subclass overrides shape
 //     the first layout. C++ never dispatches to a subclass from a base

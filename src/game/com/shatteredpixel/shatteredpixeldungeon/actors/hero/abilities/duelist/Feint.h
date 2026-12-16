@@ -37,9 +37,6 @@
 // everything that runs synchronously (documented in the .cpp).
 //
 // LOUD, DOCUMENTED STUBS:
-//   * activate() stops at `armor.charge -= chargeUse(hero)` (ClassArmor is
-//     unported and never dereferenced); Item.updateQuickslot() is
-//     rendering-only and unreachable after it.
 //   * the purely visual afterimage attack (TargetHealthIndicator,
 //     Delayer, sprite.attack) is skipped -- no headless state.
 //   * AfterImage::sprite() refuses loudly: AfterImageSprite (a MirrorSprite)

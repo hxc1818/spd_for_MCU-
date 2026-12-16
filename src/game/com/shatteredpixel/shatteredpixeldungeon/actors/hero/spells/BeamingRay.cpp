@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LifeLink.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Stasis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
@@ -63,13 +64,6 @@ BeamingRay& beamingRayInstance() {
 	return instance;
 }
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 levels::Level& requireLevel(const char* where) {
 	if (Dungeon::level == nullptr) {
 		spd::throwJavaException("NullPointerException",
@@ -118,16 +112,8 @@ spd::Ref<Char> poweredAlly() {
 	return nullptr;
 }
 
-// Java: Stasis.getStasisAlly() (Stasis.java:121-126) returns the stasisAlly
-// field of the hero's StasisBuff. Stasis$StasisBuff is unported, so the field
-// cannot be read: with no such buff the answer is Java's null, with one the
-// question is unanswerable here.
-bool stasisBuffPresent() {
-	if (Dungeon::hero == nullptr) {
-		return false;
-	}
-	return Dungeon::hero->buff(kStasisBuff) != nullptr;
-}
+const char* const kLifeLink =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LifeLink";
 
 }  // namespace
 
@@ -216,13 +202,8 @@ bool BeamingRay::canCast(Hero& hero) {
 	if (!ClericSpell::canCast(hero) || !hero.hasTalent(Talent::BEAMING_RAY)) {
 		return false;
 	}
-	if (poweredAlly() != nullptr) {
-		return true;
-	}
-	if (stasisBuffPresent()) {
-		unportedMethod("BeamingRay::canCast", "Stasis$StasisBuff.stasisAlly");
-	}
-	return false;
+	return poweredAlly() != nullptr ||
+	       spells::Stasis::getStasisAlly() != nullptr;
 }
 
 // Java (:77-184).
@@ -240,11 +221,12 @@ void BeamingRay::onTargetSelected(items::artifacts::HolyTome& tome, Hero& hero,
 	if (ally == nullptr) {
 		// Java: ally = Stasis.getStasisAlly(); if (ally == null) return;
 		//      ally.pos = Dungeon.hero.pos;
-		if (stasisBuffPresent()) {
-			unportedMethod("BeamingRay::onTargetSelected",
-			               "Stasis$StasisBuff.stasisAlly");
+		Char* const stasisAlly = spells::Stasis::getStasisAlly();
+		if (stasisAlly == nullptr) {
+			return;
 		}
-		return;
+		ally = charRef(*stasisAlly, "BeamingRay::onTargetSelected(stasis)");
+		ally->pos = requireHero("BeamingRay::onTargetSelected").pos;
 	}
 
 	int32_t telePos = targetCell;
@@ -301,17 +283,37 @@ void BeamingRay::onTargetSelected(items::artifacts::HolyTome& tome, Hero& hero,
 	}
 
 	// Java: if (ally == Stasis.getStasisAlly()) { ... } else { ... }
-	// The stasisAlly field is unreadable without Stasis$StasisBuff; when that
-	// buff is present the comparison is unanswerable and refuses.
-	if (stasisBuffPresent()) {
-		unportedMethod("BeamingRay::onTargetSelected",
-		               "Stasis$StasisBuff.stasisAlly");
+	if (ally.get() == spells::Stasis::getStasisAlly()) {
+		ally->pos = telePos;
+		// Java: GameScene.add((Mob) ally) -- headlessly the level's mob list
+		// (the PowerOfMany precedent; the sprite half is unported).
+		level.mobs.add(std::static_pointer_cast<mobs::Mob>(ally));
+		// Java: hero.buff(Stasis.StasisBuff.class).detach();
+		if (requireHero("BeamingRay::onTargetSelected(StasisBuff)")
+		        .buff(kStasisBuff) == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"BeamingRay::onTargetSelected: hero has no Stasis$StasisBuff "
+				"(Java NPE'd at .detach(), BeamingRay.java:135)");
+		}
+		requireHero("BeamingRay::onTargetSelected(StasisBuff)")
+			.buff(kStasisBuff)
+			->detach();
+		// Java: Beam.SunRay + Sample RAY -- VFX/audio only.
+
+		// Java: if (ally.buff(LifeLink.class) != null) Buff.prolong(
+		//   Dungeon.hero, LifeLink.class, ...cooldown()).object = ally.id();
+		if (ally->buff(kLifeLink) != nullptr) {
+			buffs::Buff::prolong<buffs::LifeLink>(
+				charRef(requireHero("BeamingRay::onTargetSelected(LifeLink)"),
+				        "BeamingRay::onTargetSelected(LifeLink)"),
+				kLifeLink, ally->buff(kLifeLink)->cooldown())
+				->object = ally->id();
+		}
+	} else {
+		// Java: Beam.SunRay + Sample RAY -- VFX/audio only.
 	}
-	// The else branch: Beam.SunRay + Sample audio are VFX/audio only.
-	// The stasis branch (unreachable here) would also set ally.pos, add the
-	// mob back to the scene, detach StasisBuff and move a LifeLink onto the
-	// hero; each of those needs the unported Stasis class.
-	// hero.sprite.zap(telePos) -- the sprite layer.
+	// Java: hero.sprite.zap(telePos); -- the sprite layer.
 	items::scrolls::ScrollOfTeleportation::appear(*ally, telePos);
 
 	if (chTarget == nullptr) {

@@ -38,8 +38,9 @@
 //     cannot drive it yet.
 //   * GameScene.cancel() is not in the port: the Java guard is omitted and
 //     marked with a TODO at the call sites.
-//   * Assets.Interfaces.TOOLBAR is only a path constant, so the toolbar atlas
-//     is a cached 256x32 placeholder Texture (the same approach Icons uses).
+//   * Assets.Interfaces.TOOLBAR resolves through Texture::get; without the
+//     HAL asset loader a cached 256x32 placeholder Texture stands in (the
+//     same policy as Icons).
 //   * KeyBindings.getKeyName is not ported: KeyBindings.h exposes the binding
 //     maps and getFirstKeyForAction; WndKeyBindings computes its own key name.
 //   * Game.reportException has no counterpart, but
@@ -119,6 +120,11 @@ public:
 	class SlotSwapTool;
 	// Java: public static SlotSwapTool SWAP_INSTANCE;
 	inline static SlotSwapTool* SWAP_INSTANCE = nullptr;
+
+	// Port-only: QuickSlotButton::refresh() calls
+	// SWAP_INSTANCE.updateVisuals() when non-null, but SlotSwapTool is only
+	// forward-declared here (its definition lives in Toolbar.cpp).
+	static void updateSwapVisuals();
 
 	// Java: public static class PickedUpItem extends ItemSprite (:970-1030).
 	// MenuPane::pickup() constructs this, so the class is complete here; the

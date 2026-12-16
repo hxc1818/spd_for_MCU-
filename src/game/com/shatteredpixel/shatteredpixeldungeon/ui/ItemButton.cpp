@@ -4,6 +4,7 @@
 
 #include <utility>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
 #include "game/com/watabou/noosa/Audio.h"
 
@@ -29,9 +30,8 @@ protected:
 		if (owner_ != nullptr && owner_->bg != nullptr) {
 			owner_->bg->brightness(1.2f);
 		}
-		// M1 seam: Java plays Assets.Sounds.CLICK. The sound asset pipeline
-		// is not ported, so 0 is the placeholder sample id.
-		watabou::noosa::Sample::instance().play(0);
+		// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK ).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK);
 	}
 
 	void onPointerUp() override {

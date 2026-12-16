@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.UndeadSprite.
 // See UndeadSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/UndeadSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cstddef>
 
@@ -46,8 +47,8 @@ bool flagAt(const watabou::utils::BoolArray& flags, int cell,
 
 // Java: public UndeadSprite() (:30-45)
 UndeadSprite::UndeadSprite() {
-	// Java: texture( Assets.Sprites.UNDEAD ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 16);
+	// Java: texture( Assets.Sprites.UNDEAD );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::UNDEAD, 12, 16);
 
 	idle_ = headless::animation(
 	    12, true, frames,

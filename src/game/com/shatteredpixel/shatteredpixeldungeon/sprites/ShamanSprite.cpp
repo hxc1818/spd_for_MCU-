@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.ShamanSprite.
 // See ShamanSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ShamanSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cstring>
 
@@ -73,8 +74,8 @@ private:
 ShamanSprite::ShamanSprite(int texOffset) {
 	const int c = texOffset;
 
-	// Java: texture( Assets.Sprites.SHAMAN ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 15);
+	// Java: texture( Assets.Sprites.SHAMAN );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::SHAMAN, 12, 15);
 
 	idle_ = headless::animation(
 	    2, true, frames,

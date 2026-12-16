@@ -63,7 +63,7 @@ public:
 	WndTitledMessage(const std::string& title, const std::string& message);
 
 	// Java: WndTitledMessage( Image icon, String title, String message )
-	// SEAM: the icon is not drawn because IconTitle is not ported.
+	// The icon is drawn through the ported IconTitle.
 	WndTitledMessage(spd::Ref<watabou::noosa::Image> icon,
 	                 const std::string& title, const std::string& message);
 

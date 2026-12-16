@@ -6,10 +6,10 @@
 // guardian's animation set plus blood().
 //
 // PORTED: the constructor's animation table and blood().
-// REPRESENTATION: texture( Assets.Sprites.GUARDIAN ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 12x15 frame size are exact and only the UVs are placeholders.
-// UNPORTED DEPENDENCIES: Assets (texture).
+// REPRESENTATION: texture( Assets.Sprites.GUARDIAN ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 12x15 frame size are exact and the UVs are the sheet's when it loads.
+// UNPORTED DEPENDENCIES: none (the sheet falls back headlessly).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

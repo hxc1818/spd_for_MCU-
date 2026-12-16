@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.CrystalWispSprite.
 // See CrystalWispSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CrystalWispSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cmath>
 
@@ -19,10 +20,10 @@ namespace sprites {
 CrystalWispSprite::CrystalWispSprite(int texOffset) {
 	const int c = texOffset;
 
-	// Java: texture( Assets.Sprites.CRYSTAL_WISP ); -- TODO(Assets).
+	// Java: texture( Assets.Sprites.CRYSTAL_WISP );
 
 	// Java: TextureFilm frames = new TextureFilm( texture, 12, 14 );
-	const watabou::noosa::TextureFilm frames = headless::film(12, 14);
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::CRYSTAL_WISP, 12, 14);
 
 	idle_ = headless::animation(1, true, frames, {c + 0});
 

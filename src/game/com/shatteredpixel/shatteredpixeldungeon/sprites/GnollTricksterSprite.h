@@ -7,13 +7,13 @@
 //
 // PORTED: the constructor's animation table and attack()'s adjacency split
 // (Level::adjacent), including play(cast) and turnTo in the ranged branch.
-// REPRESENTATION: texture( Assets.Sprites.GNOLL ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 12x15 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.GNOLL ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 12x15 frame size are exact and the UVs are the sheet's when it loads.
 // MissileSprite and ParalyticDart are unported (the ItemSprite family belongs
 // to another batch), so the ranged branch fires no dart and its
 // ch.onAttackComplete() callback never runs; the animation still plays.
-// UNPORTED DEPENDENCIES: Assets (texture), MissileSprite, ParalyticDart.
+// UNPORTED DEPENDENCIES: MissileSprite, ParalyticDart.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

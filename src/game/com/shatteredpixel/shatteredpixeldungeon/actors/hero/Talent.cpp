@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/watabou/noosa/Image.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -27,6 +28,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/WandEmpower.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/DivineSense.h"
@@ -102,6 +104,19 @@ Hero& asHero(Char& c) {
 			"Talent: %s cannot be cast to Hero", c.javaClassName());
 	}
 	return static_cast<Hero&>(c);
+}
+
+// Java: `ch instanceof Mob`. Hero and Mob are the only direct Char subclasses
+// in the Java tree and Hero has none, so on a non-null Char this is exactly
+// "not a Hero" -- Char::asHero() is the port's hierarchy seam (Blindweed).
+bool isMob(Char& c) {
+	return c.asHero() == nullptr;
+}
+
+// The `(Mob)ch` cast that follows `ch instanceof Mob`; sound for the same
+// hierarchy reason.
+mobs::Mob& asMob(Char& c) {
+	return static_cast<mobs::Mob&>(c);
 }
 
 // Java: Reflection.newInstance(Class<? extends Item>): the registry entry is
@@ -194,6 +209,9 @@ constexpr const char* kRechargingName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Recharging";
 constexpr const char* kWandEmpowerName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.WandEmpower";
+constexpr const char* kMeleeWeaponCharger =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+	"MeleeWeapon$Charger";
 
 // The Java binary-name prefix every Talent$X class shares.
 #define TALENT_BUFF_NAME(simple) \
@@ -581,13 +599,9 @@ int32_t ImprovisedProjectileCooldown::icon() {
 	return ui::BuffIndicator::TIME;
 }
 
-// Java: icon.hardlight(0.15f, 0.2f, 0.5f). Image is unported.
+// Java: icon.hardlight(0.15f, 0.2f, 0.5f).
 void ImprovisedProjectileCooldown::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Talent$ImprovisedProjectileCooldown::tintIcon: com.watabou.noosa."
-		"Image is not ported (Talent.java:207)");
+	icon.hardlight(0.15f, 0.2f, 0.5f);
 }
 
 float ImprovisedProjectileCooldown::iconFadePercent() {
@@ -767,11 +781,7 @@ int32_t RejuvenatingStepsCooldown::icon() {
 
 // Java: icon.hardlight(0f, 0.35f, 0.15f).
 void RejuvenatingStepsCooldown::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Talent$RejuvenatingStepsCooldown::tintIcon: com.watabou.noosa.Image "
-		"is not ported (Talent.java:257)");
+	icon.hardlight(0.0f, 0.35f, 0.15f);
 }
 
 // Java (:258): GameMath.gate(0, visualcooldown() / (15 - 5*points), 1).
@@ -837,11 +847,7 @@ int32_t SeerShotCooldown::icon() {
 
 // Java: icon.hardlight(0.7f, 0.4f, 0.7f).
 void SeerShotCooldown::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Talent$SeerShotCooldown::tintIcon: com.watabou.noosa.Image is not "
-		"ported (Talent.java:263)");
+	icon.hardlight(0.7f, 0.4f, 0.7f);
 }
 
 float SeerShotCooldown::iconFadePercent() {
@@ -905,11 +911,7 @@ int32_t PatientStrikeTracker::icon() {
 
 // Java: icon.hardlight(0.5f, 0f, 1f).
 void PatientStrikeTracker::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Talent$PatientStrikeTracker::tintIcon: com.watabou.noosa.Image is "
-		"not ported (Talent.java:271)");
+	icon.hardlight(0.5f, 0.0f, 1.0f);
 }
 
 // Java: private static final String POS = "pos"; (:281).
@@ -949,11 +951,7 @@ int32_t AggressiveBarrierCooldown::icon() {
 
 // Java: icon.hardlight(0.35f, 0f, 0.7f).
 void AggressiveBarrierCooldown::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Talent$AggressiveBarrierCooldown::tintIcon: com.watabou.noosa.Image "
-		"is not ported (Talent.java:295)");
+	icon.hardlight(0.35f, 0.0f, 0.7f);
 }
 
 float AggressiveBarrierCooldown::iconFadePercent() {
@@ -1008,11 +1006,7 @@ int32_t LiquidAgilACCTracker::icon() {
 
 // Java: icon.hardlight(0.5f, 0f, 1f).
 void LiquidAgilACCTracker::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Talent$LiquidAgilACCTracker::tintIcon: com.watabou.noosa.Image is "
-		"not ported (Talent.java:309)");
+	icon.hardlight(0.5f, 0.0f, 1.0f);
 }
 
 float LiquidAgilACCTracker::iconFadePercent() {
@@ -1056,11 +1050,7 @@ int32_t LethalHasteCooldown::icon() {
 
 // Java: icon.hardlight(0.35f, 0f, 0.7f).
 void LethalHasteCooldown::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Talent$LethalHasteCooldown::tintIcon: com.watabou.noosa.Image is not "
-		"ported (Talent.java:326)");
+	icon.hardlight(0.35f, 0.0f, 0.7f);
 }
 
 float LethalHasteCooldown::iconFadePercent() {
@@ -1091,13 +1081,13 @@ int32_t SwiftEquipCooldown::icon() {
 	return ui::BuffIndicator::TIME;
 }
 
-// Java (:336-339): the tint depends on hasSecondUse(); Image is unported.
+// Java (:336-339): the tint depends on hasSecondUse().
 void SwiftEquipCooldown::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Talent$SwiftEquipCooldown::tintIcon: com.watabou.noosa.Image is not "
-		"ported (Talent.java:337-338)");
+	if (hasSecondUse()) {
+		icon.hardlight(0.85f, 0.0f, 1.0f);
+	} else {
+		icon.hardlight(0.35f, 0.0f, 0.7f);
+	}
 }
 
 float SwiftEquipCooldown::iconFadePercent() {
@@ -1145,11 +1135,7 @@ int32_t DeadlyFollowupTracker::icon() {
 
 // Java: icon.hardlight(0.5f, 0f, 1f).
 void DeadlyFollowupTracker::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Talent$DeadlyFollowupTracker::tintIcon: com.watabou.noosa.Image is "
-		"not ported (Talent.java:358)");
+	icon.hardlight(0.5f, 0.0f, 1.0f);
 }
 
 float DeadlyFollowupTracker::iconFadePercent() {
@@ -1201,11 +1187,7 @@ int32_t PreciseAssaultTracker::icon() {
 
 // Java: icon.hardlight(1f, 1f, 0f).
 void PreciseAssaultTracker::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Talent$PreciseAssaultTracker::tintIcon: com.watabou.noosa.Image is "
-		"not ported (Talent.java:375)");
+	icon.hardlight(1.0f, 1.0f, 0.0f);
 }
 
 float PreciseAssaultTracker::iconFadePercent() {
@@ -1358,11 +1340,7 @@ int32_t SearingLightCooldown::icon() {
 
 // Java: icon.hardlight(0f, 0f, 1f).
 void SearingLightCooldown::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Talent$SearingLightCooldown::tintIcon: com.watabou.noosa.Image is "
-		"not ported (Talent.java:428)");
+	icon.hardlight(0.0f, 0.0f, 1.0f);
 }
 
 float SearingLightCooldown::iconFadePercent() {
@@ -1455,11 +1433,7 @@ int32_t ProvokedAngerTracker::icon() {
 
 // Java: icon.hardlight(1.43f, 1.43f, 1.43f).
 void ProvokedAngerTracker::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Talent$ProvokedAngerTracker::tintIcon: com.watabou.noosa.Image is "
-		"not ported (Talent.java:932)");
+	icon.hardlight(1.43f, 1.43f, 1.43f);
 }
 
 float ProvokedAngerTracker::iconFadePercent() {
@@ -1492,11 +1466,7 @@ int32_t LingeringMagicTracker::icon() {
 
 // Java: icon.hardlight(1.43f, 1.43f, 0f).
 void LingeringMagicTracker::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Talent$LingeringMagicTracker::tintIcon: com.watabou.noosa.Image is "
-		"not ported (Talent.java:938)");
+	icon.hardlight(1.43f, 1.43f, 0.0f);
 }
 
 float LingeringMagicTracker::iconFadePercent() {
@@ -1545,11 +1515,7 @@ int32_t FollowupStrikeTracker::icon() {
 
 // Java: icon.hardlight(0f, 0.75f, 1f).
 void FollowupStrikeTracker::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Talent$FollowupStrikeTracker::tintIcon: com.watabou.noosa.Image is "
-		"not ported (Talent.java:946)");
+	icon.hardlight(0.0f, 0.75f, 1.0f);
 }
 
 float FollowupStrikeTracker::iconFadePercent() {
@@ -2213,11 +2179,15 @@ void onFoodEaten(Hero& hero, float foodVal, items::Item& foodSource) {
 	}
 	if (hero.hasTalent(Talent::FOCUSED_MEAL)) {
 		if (hero.heroClass == HeroClass::DUELIST) {
-			// 0.67/1 charge for the duelist. ScrollOfRecharging is ported and
-			// already runs in the EMPOWERING_MEAL branch above; only the
-			// MeleeWeapon.Charger buff is missing.
-			unportedMethod("Talent::onFoodEaten(FOCUSED_MEAL)",
-			               "MeleeWeapon$Charger");
+			// 0.67/1 charge for the duelist
+			buffs::Buff::affect<
+				items::weapon::melee::MeleeWeapon::Charger>(
+				refOf(hero), kMeleeWeaponCharger)
+				->gainCharge(
+					static_cast<float>(hero.pointsInTalent(
+						Talent::FOCUSED_MEAL) + 1) /
+					3.0f);
+			items::scrolls::ScrollOfRecharging::charge(hero);
 		} else {
 			// lvl/3 / lvl/2 bonus dmg on next hit for other classes
 			buffs::Buff::affect<buffs::PhysicalEmpower>(refOf(hero),
@@ -2612,14 +2582,12 @@ int32_t onAttackProc(Hero& hero, Char& enemy, int32_t dmg) {
 		hero.buff(kLingeringMagicTracker)->detach();
 	}
 
-	if (hero.hasTalent(Talent::SUCKER_PUNCH)) {
-		// Java: enemy instanceof Mob && ((Mob)enemy).surprisedBy(hero) &&
-		// enemy.buff(SuckerPunchTracker.class) == null. The port has no
-		// -fno-rtti stand-in for `instanceof Mob` on Char (only Buff/Item
-		// carry isInstanceOf), so the test cannot be decided here.
-		unportedMethod("Talent::onAttackProc(SUCKER_PUNCH)",
-		               "Mob type test (no RTTI seam on Char) and "
-		               "Mob::surprisedBy");
+	if (hero.hasTalent(Talent::SUCKER_PUNCH) && isMob(enemy) &&
+	    asMob(enemy).surprisedBy(&hero) &&
+	    enemy.buff(kSuckerPunchTracker) == nullptr) {
+		dmg += Random::IntRange(hero.pointsInTalent(Talent::SUCKER_PUNCH), 2);
+		buffs::Buff::affect<SuckerPunchTracker>(refOf(enemy),
+		                                       kSuckerPunchTracker);
 	}
 
 	if (hero.hasTalent(Talent::FOLLOWUP_STRIKE) && enemy.isAlive() &&

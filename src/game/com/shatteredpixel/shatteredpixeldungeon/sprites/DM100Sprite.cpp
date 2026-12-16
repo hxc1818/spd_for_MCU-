@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.DM100Sprite.
 // See DM100Sprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/DM100Sprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -19,8 +20,8 @@ DM100Sprite::DM100Sprite() : DM100Sprite(0) {}
 DM100Sprite::DM100Sprite(int texOffset) {
 	const int c = texOffset;
 
-	// Java: texture( Assets.Sprites.DM100 ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 14);
+	// Java: texture( Assets.Sprites.DM100 );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::DM100, 16, 14);
 
 	idle_ = headless::animation(1, true, frames, {0 + c, 1 + c});
 

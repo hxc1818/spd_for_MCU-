@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.RatSprite.
 // See RatSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/RatSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -13,8 +14,8 @@ namespace actors {
 namespace sprites {
 
 RatSprite::RatSprite() {
-	// Java: texture( Assets.Sprites.* ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 15);
+	// Java: texture( Assets.Sprites.RAT ); 
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::RAT, 16, 15);
 
 	idle_ = headless::animation(2, true, frames, {0, 0, 0, 1});
 

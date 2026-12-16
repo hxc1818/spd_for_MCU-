@@ -21,10 +21,9 @@
 //   * talents().
 //
 // LOUD, DOCUMENTED STUBS:
-//   * activate() stops at `armor.charge -= chargeUse(hero)` (ClassArmor is
-//     unported). The Shuriken prototype, MissileSprite callbacks and the
-//     hero.attack()/Invisibility/spendAndNext tail that Java runs from those
-//     callbacks are therefore unported (documented in the .cpp).
+//   * the Shuriken prototype and MissileSprite animation are unported; the
+//     per-target callback bodies (hero.attack, the Invisibility/spendAndNext
+//     completion tail) run inline (documented in the .cpp).
 //   * icon() is NOT declared: Java returns HeroIcon.SPECTRAL_BLADES, and
 //     HeroIcon is unported, so the inherited ArmorAbility::icon() loud stub
 //     is the port's answer.

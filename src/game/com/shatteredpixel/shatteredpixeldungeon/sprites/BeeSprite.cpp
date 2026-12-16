@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.BeeSprite.
 // See BeeSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/BeeSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public BeeSprite() (:28-47)
 BeeSprite::BeeSprite() {
-	// Java: texture( Assets.Sprites.BEE ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 16);
+	// Java: texture( Assets.Sprites.BEE );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::BEE, 16, 16);
 
 	idle_ = headless::animation(12, true, frames, {0, 1, 1, 0, 2, 2});
 

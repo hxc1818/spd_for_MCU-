@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.RatKingSprite.
 // See RatKingSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/RatKingSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -32,8 +33,8 @@ void RatKingSprite::resetAnims() {
 	//       Ratmogrify) { c = 8; if (parent != null) aura(0xFFFF00, 5); }
 	// Ratmogrify is unported (see the header).
 
-	// Java: texture( Assets.Sprites.RATKING ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, height);
+	// Java: texture( Assets.Sprites.RATKING );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::RATKING, 16, height);
 
 	idle_ = headless::animation(2, true, frames, {c + 0, c + 0, c + 0, c + 1});
 

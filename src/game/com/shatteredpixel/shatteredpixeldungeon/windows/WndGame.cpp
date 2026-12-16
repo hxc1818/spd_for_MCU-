@@ -10,9 +10,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/HeroSelectScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/RankingsScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndChallenges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndSettings.h"
 
 namespace spd {
 namespace game {
@@ -43,9 +47,8 @@ WndGame::WndGame() : Window() {
 	    messages::Messages::get(&kWndGameClass, "settings").str());
 	curBtn->setOnClick([this]() {
 		hide();
-		// TODO(WndSettings): WndSettings is owned by the other windows
-		// batch and is not ported here; GameScene.show(new WndSettings())
-		// once it is.
+		// Java: GameScene.show(new WndSettings()).
+		scenes::GameScene::show(spd::makeRef<WndSettings>());
 	});
 	addButton(curBtn);
 	curBtn->icon(ui::get(ui::Icons::PREFS));
@@ -87,7 +90,9 @@ WndGame::WndGame() : Window() {
 				    Dungeon::hero->heroClass;
 			}
 			GamesInProgress::curSlot = GamesInProgress::firstEmpty();
-			// TODO(HeroSelectScene): scene not ported.
+			// Java: ShatteredPixelDungeon.switchScene(HeroSelectScene).
+			watabou::noosa::Game::switchScene(
+			    &scenes::HeroSelectScene::createScene);
 		});
 		addButton(curBtn);
 		curBtn->icon(ui::get(ui::Icons::ENTER));
@@ -101,7 +106,12 @@ WndGame::WndGame() : Window() {
 		curBtn = ui::RedButton::create(
 		    messages::Messages::get(&kWndGameClass, "rankings").str());
 		curBtn->setOnClick([]() {
-			// TODO(InterlevelScene, RankingsScene): neither is ported.
+			// Java: InterlevelScene.mode = Mode.DESCEND;
+			//       Game.switchScene(RankingsScene).
+			scenes::InterlevelScene::mode =
+			    scenes::InterlevelScene::Mode::DESCEND;
+			watabou::noosa::Game::switchScene(
+			    &scenes::RankingsScene::createScene);
 		});
 		addButton(curBtn);
 		curBtn->icon(ui::get(ui::Icons::RANKINGS));

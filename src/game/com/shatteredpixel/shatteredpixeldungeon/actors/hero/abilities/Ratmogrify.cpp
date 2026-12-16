@@ -13,8 +13,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AllyBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
@@ -50,6 +54,9 @@ const char* const kRat =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat";
 const char* const kStatue =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue";
+const char* const kAscensionBuffBlocker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+	"AscensionChallenge$AscensionBuffBlocker";
 
 // Java: ORIGINAL/ALLIED (:319-320).
 const char* const ORIGINAL = "original";
@@ -339,14 +346,8 @@ int32_t Ratmogrify::targetedPos(Char& user, int32_t dst) {
 }
 
 // Java (:78-179).
-//
-// ORDER NOTE: Java charges the armor after the branches and before the final
-// Invisibility.dispel/spendAndNext. ClassArmor is unported, so the refusal is
-// deferred to the end of the ported part (Ratmogrify.h).
 void Ratmogrify::activate(items::armor::ClassArmor& armor, Hero& hero,
                           int32_t target) {
-	(void)armor;  // only the loud refusal below would touch it.
-
 	// Java's `Integer target` is null or a cell; negative is the port's null.
 	if (target < 0) {
 		return;
@@ -379,22 +380,22 @@ void Ratmogrify::activate(items::armor::ClassArmor& armor, Hero& hero,
 				hero.pointsInTalent(Talent::RATFORCEMENTS);
 
 			while (ratsToSpawn > 0 && !spawnPoints.isEmpty()) {
-				// Java draws the index before building the rat; the draw is
-				// kept (RNG order) even though the refusal below makes the
-				// value unreachable.
 				const int32_t index = watabou::utils::Random::index(
 					static_cast<size_t>(spawnPoints.size()));
-				(void)index;
 
 				const spd::Ref<mobs::Rat> rat = spd::makeRef<mobs::Rat>();
 				rat->alignment = Char::Alignment::ALLY;
 				rat->state = rat->HUNTING;
-				// Java: Buff.affect(rat, AscensionChallenge.
-				//     AscensionBuffBlocker.class); GameScene.add(rat);
-				// ScrollOfTeleportation.appear(rat, spawnPoints.get(index));
-				// spawnPoints.remove(index); ratsToSpawn--;
-				items::unportedMethod("Ratmogrify::activate(Ratforcements)",
-				                      "AscensionChallenge::AscensionBuffBlocker");
+				buffs::Buff::affect<
+					buffs::AscensionChallenge::AscensionBuffBlocker>(
+					requireCharRef(*rat, "Ratmogrify::activate(Ratforcements)"),
+					kAscensionBuffBlocker);
+				addMob(rat);
+				items::scrolls::ScrollOfTeleportation::appear(
+					*rat, spawnPoints.get(index));
+
+				spawnPoints.remove(index);
+				ratsToSpawn--;
 			}
 		}
 	} else if (ch->alignment != Char::Alignment::ENEMY ||
@@ -463,12 +464,13 @@ void Ratmogrify::activate(items::armor::ClassArmor& armor, Hero& hero,
 		}
 	}
 
-	// LOUD STUB: armor.charge -= chargeUse(hero); armor.updateQuickslot();
-	items::unportedMethod("Ratmogrify::activate(armor)",
-	                      "ClassArmor::charge and ClassArmor::updateQuickslot");
+	// Java (:172-173).
+	armor.charge -= chargeUse(hero);
+	items::Item::updateQuickslot();
 
-	// Java: Invisibility.dispel(); hero.spendAndNext(Actor.TICK); -- after
-	// the armor, unreachable until ClassArmor lands.
+	// Java (:175-176).
+	buffs::Invisibility::dispel();
+	hero.spendAndNext(Actor::TICK);
 }
 
 // Java (:186-189).

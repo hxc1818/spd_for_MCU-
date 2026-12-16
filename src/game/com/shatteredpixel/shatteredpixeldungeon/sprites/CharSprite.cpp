@@ -7,6 +7,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -64,6 +65,17 @@ const CharSprite::State kAllStates[] = {
 // Java: public CharSprite() (:133-136)
 CharSprite::CharSprite() {
 	listener = this;
+}
+
+// Port-only: texture( assetName ) + new TextureFilm( texture, w, h ). See the
+// header; the fallback keeps the frame geometry exact without a sheet.
+watabou::noosa::TextureFilm CharSprite::sheet(const char* assetName,
+                                             int frameWidth, int frameHeight) {
+	setTexture(watabou::noosa::Texture::get(assetName));
+	if (texture != nullptr) {
+		return watabou::noosa::TextureFilm(texture, frameWidth, frameHeight);
+	}
+	return headless::film(frameWidth, frameHeight);
 }
 
 // Java: @Override public void play(Animation anim) (:138-144)

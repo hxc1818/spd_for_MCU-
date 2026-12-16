@@ -2,6 +2,7 @@
 // See FloatingText.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -39,9 +40,16 @@ void FloatingText::setProvider(FloatingTextProvider provider) {
 }
 
 const TextureFilm* FloatingText::iconFilm() {
-	if (!iconFilm_ && assetTexture_ != nullptr) {
-		iconFilm_ = spd::makeRef<TextureFilm>(assetTexture_, ICON_WIDTH,
-		                                      ICON_HEIGHT);
+	if (!iconFilm_) {
+		// Java: iconFilm = new TextureFilm( Assets.Effects.TEXT_ICONS, ... )
+		// when no host injected a texture first.
+		if (assetTexture_ == nullptr) {
+			assetTexture_ = Texture::get(Assets::Effects::TEXT_ICONS);
+		}
+		if (assetTexture_ != nullptr) {
+			iconFilm_ = spd::makeRef<TextureFilm>(assetTexture_, ICON_WIDTH,
+			                                      ICON_HEIGHT);
+		}
 	}
 	return iconFilm_.get();
 }

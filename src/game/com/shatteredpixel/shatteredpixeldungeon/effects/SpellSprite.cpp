@@ -2,6 +2,7 @@
 // See SpellSprite.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/noosa/Game.h"
 
 #include <unordered_map>
@@ -27,17 +28,26 @@ void SpellSprite::setProvider(SpellSpriteProvider provider) {
 }
 
 // Java: public SpellSprite() (:56-63)
-SpellSprite::SpellSprite() : Image(assetTexture_) {
-	SPD_ASSERT(assetTexture_ != nullptr,
-	           "SpellSprite: no spell-icon texture injected");
+SpellSprite::SpellSprite()
+    : Image(assetTexture_ != nullptr
+                ? assetTexture_
+                : Texture::get(Assets::Effects::SPELL_ICONS)) {
+	// Java: texture( Assets.Effects.SPELL_ICONS ); -- an injected sheet wins.
+	if (assetTexture_ == nullptr && texture != nullptr) {
+		assetTexture_ = texture;
+	}
 
-	if (!film_) {
+	if (!film_ && texture != nullptr) {
 		film_ = spd::makeRef<TextureFilm>(texture, SIZE);
 	}
 }
 
 // Java: public void reset( int index ) (:65-73)
 void SpellSprite::reset(int index) {
+	if (film_ == nullptr) {
+		// Headless: no spell-icon sheet, so there is no frame to show.
+		return;
+	}
 	const watabou::utils::RectF* frameRect = film_->get(index);
 	SPD_ASSERT(frameRect != nullptr, "SpellSprite::reset: no such frame");
 	if (frameRect != nullptr) {

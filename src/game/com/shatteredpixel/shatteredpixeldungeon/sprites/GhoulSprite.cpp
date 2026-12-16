@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.GhoulSprite.
 // See GhoulSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GhoulSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public GhoulSprite() (:28-52)
 GhoulSprite::GhoulSprite() {
-	// Java: texture( Assets.Sprites.GHOUL ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 14);
+	// Java: texture( Assets.Sprites.GHOUL );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::GHOUL, 12, 14);
 
 	idle_ = headless::animation(2, true, frames, {0, 0, 0, 1});
 

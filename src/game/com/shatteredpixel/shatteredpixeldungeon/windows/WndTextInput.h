@@ -10,11 +10,11 @@
 // with copy/paste buttons, and positive/negative buttons that pass the entered
 // text to onSelect(). Back is ignored so writing is never lost.
 //
-// PORT NOTES / SEAMS
-//   * com.watabou.noosa.TextInput is NOT ported: `textBox` is forward-declared
-//     and stays empty. The window chrome, title/body and buttons are laid out
-//     exactly, but reading/writing/clipboard operations on the box are TODOs
-//     until TextInput lands.
+// PORT NOTES
+//   * com.watabou.noosa.TextInput is ported: the text box, its enter/change/
+//     clipboard callbacks and the copy/paste buttons are wired like Java. The
+//     OS clipboard has no HAL entry point, so TextInput::clipboard() is the
+//     port's in-memory stand-in (documented in TextInput.h).
 //   * RenderedTextBlock is replaced by BitmapText.
 //   * Java's `title != null` / `body != null` / `negTxt != null` become
 //     non-empty-string checks (the port's null-String convention).
@@ -72,7 +72,7 @@ protected:
 	static constexpr int MARGIN = 1;
 	static constexpr int BUTTON_HEIGHT = 16;
 
-	// Java: protected TextInput textBox; -- TextInput is not ported yet.
+	// Java: protected TextInput textBox;
 	spd::Ref<watabou::noosa::TextInput> textBox;
 
 	spd::Ref<ui::RedButton> btnCopy;

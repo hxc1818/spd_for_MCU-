@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.WandmakerSprite.
 // See WandmakerSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WandmakerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
@@ -16,8 +17,8 @@ namespace sprites {
 
 // Java: public WandmakerSprite() (:37-48)
 WandmakerSprite::WandmakerSprite() {
-	// Java: texture( Assets.Sprites.MAKER ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 14);
+	// Java: texture( Assets.Sprites.MAKER );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::MAKER, 12, 14);
 
 	idle_ = headless::animation(
 	    10, true, frames,

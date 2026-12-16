@@ -8,16 +8,16 @@
 // clones; perspectiveRaise = 5/16, renderShadow = false), link()'s enemy
 // activation, place()'s bringToFront, activate()'s idle swap, play()'s die
 // branch (turn right, blast burst), onComplete()'s attack flash and blood().
-// REPRESENTATION: texture( Assets.Sprites.PYLON ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 10x20 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.PYLON ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 10x20 frame size are exact and the UVs are the sheet's when it loads.
 //   * Java tests `ch instanceof Pylon`; the port has -fno-rtti and keys off
 //     Char::javaClassName() (MimicSprite's pattern). Pylon has no subclasses.
 //   * The emitter pool is unported, so emitter() is null without a scene and
 //     the BlastParticle burst is skipped. Sample is unported too.
 //   * link(Char)/place(int)/play(Animation)/blood() SHADOW CharSprite members
 //     (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), emitter pool, Sample.
+// UNPORTED DEPENDENCIES: emitter pool, Sample.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

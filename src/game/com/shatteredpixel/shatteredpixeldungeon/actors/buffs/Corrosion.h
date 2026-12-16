@@ -16,8 +16,8 @@
 // port has no C++ counterpart for.
 //
 // NOT PORTED: onDeath() -- Hero.Doom is called from Hero::die (a loud stub);
-// its body needs Badges, Dungeon.fail and GLog. tintIcon(Image&) refuses
-// loudly (Image unported).
+// its body needs Badges, Dungeon.fail and GLog. tintIcon(Image&) is ported
+// (noosa Image/Visual exist).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"

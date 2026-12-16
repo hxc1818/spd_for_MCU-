@@ -24,8 +24,8 @@
 //   * GameScene.cancel()/selectItem()/handleCell()/centerNextWndOnInvPane()
 //     and WndBag.ItemSelector are not ported; every call site is a TODO naming
 //     it. GameScene.selectItem is why the itemSelector field is omitted.
-//     Toolbar::SlotSwapTool is only forward-declared in Toolbar.h, so
-//     refresh() cannot call SWAP_INSTANCE.updateVisuals() yet.
+//     refresh() reaches SWAP_INSTANCE.updateVisuals() through
+//     Toolbar::updateSwapVisuals() (SlotSwapTool is incomplete in the header).
 //   * ItemSlot keeps `item`/`sprite` protected (Java had them public), so the
 //     nested Slot exposes them to this class.
 //   * Actor.chars().contains(lastTarget) is an iteration here: the Java set

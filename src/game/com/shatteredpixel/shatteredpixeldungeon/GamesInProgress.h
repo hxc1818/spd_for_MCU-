@@ -12,17 +12,14 @@
 //   * the pure helpers: gameFolder/gameFile/depthFile (Messages.format),
 //     setUnknown, delete, set()'s representable fields, and both comparators
 //     (levelComparator falls back to lastPlayedComparator).
+//   * gameExists()/check()/checkAll() read the real save files through the
+//     ported FileUtils layer and fill Info through Dungeon::preview();
 //   * randomizedClass is wired to Statistics::randomizedClassProvider, the
 //     seam Statistics documents for this class.
 //
-// LOUD STUBS
-//   * gameExists(): needs com.watabou.utils.FileUtils (directory/length
-//     queries). check()/firstEmpty() reach it on a cache miss.
-//   * check(): the cached-slot path is ported; the file read (and
-//     Dungeon.preview, itself a stub) is refused.
-//   * checkAll(): needs SPDSettings.gamesInProgressSort().
-//   * set(): Hero::tier() is unported, so armorTier keeps 0; every other field
-//     is Java's.
+// REMAINING SEAM
+//   * none in this file's own scope: set() fills armorTier from the equipped
+//     armor (Hero::tier()'s body inline, since that method is not ported).
 //
 // REPRESENTATION DECISIONS
 //   * Java's `delete(int)` is `deleteSlot(int)` (delete is a C++ keyword).
@@ -94,7 +91,6 @@ public:
 	static bool randomizedClass;
 
 	// Java: public static boolean gameExists(int slot) (:52-55).
-	// LOUD STUB: FileUtils.
 	static bool gameExists(int slot);
 
 	// Java: gameFolder (:57-59), gameFile (:61-63), depthFile (:65-71).

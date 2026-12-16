@@ -9,9 +9,8 @@
 // pointer blocker, so any click dismisses it -- used by the journal and the
 // catalog for entry details.
 //
-// PORT NOTES / SEAMS
-//   * IconTitle is not ported: the icon is dropped by WndTitledMessage's icon
-//     constructor and only the title text is laid out.
+// PORT NOTES
+//   * The icon is drawn through WndTitledMessage's IconTitle path.
 //   * Java's anonymous PointerArea becomes the file-local JournalBlocker.
 #pragma once
 

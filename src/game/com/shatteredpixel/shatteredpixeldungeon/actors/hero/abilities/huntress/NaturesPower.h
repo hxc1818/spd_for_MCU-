@@ -21,12 +21,9 @@
 //
 // LOUD, DOCUMENTED STUBS:
 //   * NaturesPower::activate() -- the hero-side Buff.prolong and the
-//     extensionsLeft reset are real; the sprite/Sample/LeafParticle lines
-//     are rendering only and skipped (the Awareness precedent), then the
-//     armor.charge/updateQuickslot lines refuse because ClassArmor is
-//     unported. Invisibility.dispel() and hero.spendAndNext() come after
-//     them in Java and are unreachable in this build (documented in the
-//     .cpp).
+//     extensionsLeft reset and the armor charge are real; the
+//     sprite/Sample/LeafParticle lines are rendering only and skipped (the
+//     Awareness precedent).
 //   * naturesPowerTracker::icon() -- BuffIndicator.NATURE_POWER has no
 //     ported constant, and BuffIndicator.h is outside this batch's owned
 //     files.

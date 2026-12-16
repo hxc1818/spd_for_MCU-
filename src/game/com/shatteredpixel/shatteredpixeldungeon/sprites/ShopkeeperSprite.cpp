@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.ShopkeeperSprite.
 // See ShopkeeperSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ShopkeeperSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 #include "game/com/watabou/noosa/Group.h"
@@ -15,8 +16,8 @@ namespace sprites {
 
 // Java: public ShopkeeperSprite() (:32-49)
 ShopkeeperSprite::ShopkeeperSprite() {
-	// Java: texture( Assets.Sprites.KEEPER ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm film = headless::film(14, 14);
+	// Java: texture( Assets.Sprites.KEEPER );
+	const watabou::noosa::TextureFilm film = sheet(Assets::Sprites::KEEPER, 14, 14);
 
 	idle_ = headless::animation(10, true, film, {1, 1, 1, 1, 1, 0, 0, 0, 0});
 

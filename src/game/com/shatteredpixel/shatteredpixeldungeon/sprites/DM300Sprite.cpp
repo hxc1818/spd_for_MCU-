@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.DM300Sprite.
 // See DM300Sprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/DM300Sprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cstring>
 
@@ -40,7 +41,7 @@ mobs::DM300* asDM300(Char* ch, const char* where) {
 
 // Java: public DM300Sprite() (:42-49)
 DM300Sprite::DM300Sprite() {
-	// Java: texture( Assets.Sprites.DM300 ); -- TODO(Assets).
+	// Java: texture( Assets.Sprites.DM300 );
 	updateChargeState(false);
 }
 
@@ -52,7 +53,7 @@ void DM300Sprite::updateChargeState(bool enraged) {
 
 	const int c = enraged ? 10 : 0;
 
-	const watabou::noosa::TextureFilm frames = headless::film(25, 22);
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::DM300, 25, 22);
 
 	idle_ = headless::animation(enraged ? 15 : 10, true, frames,
 	                            {c + 0, c + 1});

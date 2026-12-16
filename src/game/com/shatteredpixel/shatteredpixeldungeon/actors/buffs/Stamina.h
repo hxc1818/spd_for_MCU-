@@ -6,8 +6,8 @@
 //   buffs/Stamina.java (51 lines): a POSITIVE FlavourBuff with a 100-turn
 //   DURATION that reuses BuffIndicator.HASTE and the remaining-time fade.
 //
-// NOT PORTED: tintIcon(Image&) -- com.watabou.noosa.Image is unported, so
-//   Java's icon.hardlight(0.5f, 1f, 0.5f) refuses loudly.
+// tintIcon(Image&) is ported: noosa Image/Visual exist and hardlight() is
+//   real (Java's icon.hardlight(0.5f, 1f, 0.5f)).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"

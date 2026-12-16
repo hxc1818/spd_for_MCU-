@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.GnollGuardSprite.
 // See GnollGuardSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollGuardSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public GnollGuardSprite() (:25-44)
 GnollGuardSprite::GnollGuardSprite() {
-	// Java: texture( Assets.Sprites.GNOLL_GUARD ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 16);
+	// Java: texture( Assets.Sprites.GNOLL_GUARD );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::GNOLL_GUARD, 12, 16);
 
 	idle_ = headless::animation(2, true, frames, {0, 0, 0, 1, 0, 0, 1, 1});
 

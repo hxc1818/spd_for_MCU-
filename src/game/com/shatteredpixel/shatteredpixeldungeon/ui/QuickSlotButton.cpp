@@ -27,6 +27,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventoryPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemSlot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TargetHealthIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Toolbar.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -490,8 +491,9 @@ void QuickSlotButton::refresh() {
 		}
 	}
 
-	// TODO(Toolbar): Java calls Toolbar.SWAP_INSTANCE.updateVisuals() when it
-	// is non-null. Toolbar is not ported.
+	// Java: if (Toolbar.SWAP_INSTANCE != null) Toolbar.SWAP_INSTANCE
+	//     .updateVisuals();
+	Toolbar::updateSwapVisuals();
 
 	// Remember if the player removes the waterskin as one of their first
 	// actions.

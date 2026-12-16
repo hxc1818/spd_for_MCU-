@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.RotHeartSprite.
 // See RotHeartSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/RotHeartSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
@@ -17,8 +18,8 @@ namespace sprites {
 RotHeartSprite::RotHeartSprite() {
 	perspectiveRaise = 0.2f;
 
-	// Java: texture( Assets.Sprites.ROT_HEART ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 16);
+	// Java: texture( Assets.Sprites.ROT_HEART );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::ROT_HEART, 16, 16);
 
 	idle_ = headless::animation(1, true, frames, {0});
 

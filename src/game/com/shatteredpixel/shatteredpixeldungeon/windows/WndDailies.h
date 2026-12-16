@@ -17,8 +17,8 @@
 //     headless test can pin it).
 //   * Java's NumberFormat.getInstance(locale) is not ported; scores use
 //     std::to_string (no thousands grouping) -- a documented text deviation.
-//   * SEAM: WndRanking and ShatteredPixelDungeon.scene() are not ported, so
-//     both info buttons only keep their enabled/visual state.
+//   * Both info buttons open the ported WndRanking through Game::scene()
+//     (the replay and latest records, when present).
 //   * ScrollPane needs init() after construction (see ScrollPane.h).
 #pragma once
 

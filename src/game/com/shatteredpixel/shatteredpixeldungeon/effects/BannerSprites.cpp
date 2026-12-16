@@ -2,6 +2,7 @@
 // .BannerSprites (SPN v4.0.3). See BannerSprites.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BannerSprites.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/utils/RectF.h"
 
 namespace spd {
@@ -10,6 +11,11 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace effects {
+
+// Java: Image icon = new Image( Assets.Interfaces.BANNERS ); (:39)
+spd::Ref<watabou::noosa::Image> BannerSprites::get(Type type) {
+	return get(type, watabou::noosa::Texture::get(Assets::Interfaces::BANNERS));
+}
 
 spd::Ref<watabou::noosa::Image> BannerSprites::get(
     Type type, const spd::Ref<watabou::noosa::Texture>& banners) {

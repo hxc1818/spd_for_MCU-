@@ -12,15 +12,14 @@
 // idle/run/attack/die clone table, place()'s baseY capture, update()'s
 // sine bob, die()'s splash + killAndErase and bloodBurstA()'s alive guard.
 //
-// REPRESENTATION DECISIONS: texture( Assets.Sprites.SPAWNER ) is omitted --
-// Assets/TextureCache are unported. The film comes from SpritesAMFrames.h,
-// so frame ids and the 16x16 frame size are exact and only the UVs are
-// placeholders.
+// REPRESENTATION DECISIONS: texture( Assets.Sprites.SPAWNER ) is resolved through Texture::get --
+// The sheet resolves through Texture::get; the film comes from SpritesAMFrames.h,
+// so frame ids and the 16x16 frame size are exact and the UVs are the sheet's when it loads.
 //   * place()/die()/bloodBurstA() SHADOW their non-virtual CharSprite members.
 //   * `alive` is Gizmo's flag (the Java field lives on Gizmo too), so the
 //     guard is exact.
 //
-// UNPORTED DEPENDENCIES: Assets (texture).
+// UNPORTED DEPENDENCIES: none (the sheet falls back headlessly).
 #pragma once
 
 #include <limits>

@@ -13,8 +13,9 @@
 // including the texOffset/texHeight shift), die()'s heroFOV-gated bone burst
 // and blood().
 //
-// REPRESENTATION DECISIONS: texture( Assets.Sprites.SKELETON ) is omitted --
-// Assets/TextureCache are unported. The film comes from SpritesAMFrames.h, so
+// REPRESENTATION DECISIONS: texture( Assets.Sprites.SKELETON ) is resolved through Texture::get --
+// The sheet resolves through Texture::get; the film slices it
+// (SpritesAMFrames.h's grid otherwise), so
 // frame ids and the 12x15 (Vault 12x16) frame size are exact and only the UVs
 // are placeholders.
 //   * Java's constructor reads the virtual texOffset()/texHeight(); C++ cannot
@@ -25,7 +26,7 @@
 //     burst is guarded; the heroFOV read that gates it is real.
 //   * die() SHADOWS MobSprite::die (non-virtual here).
 //
-// UNPORTED DEPENDENCIES: Assets (texture), emitter pool, Speck particles.
+// UNPORTED DEPENDENCIES: emitter pool, Speck particles.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

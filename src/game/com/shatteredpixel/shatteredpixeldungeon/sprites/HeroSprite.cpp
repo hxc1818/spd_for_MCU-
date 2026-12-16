@@ -2,8 +2,10 @@
 // See HeroSprite.h for the port notes and the Java line ranges.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/Texture.h"
 #include "game/com/watabou/utils/RectF.h"
 
 namespace spd {
@@ -34,6 +36,29 @@ private:
 
 }  // namespace
 
+// Java: HeroClass.spritesheet() (HeroClass.java:296-311). HeroClass is lane
+// D's file and its spritesheet() is still a documented seam, so the exact Java
+// mapping is kept here.
+// TODO(Wave 39 lane A): move into HeroClass::spritesheet() (actors/hero/
+// HeroClass.cpp) once lane D ports it.
+const char* HeroSprite::sheetFor(hero::HeroClass cls) {
+	switch (cls) {
+	case hero::HeroClass::MAGE:
+		return Assets::Sprites::MAGE;
+	case hero::HeroClass::ROGUE:
+		return Assets::Sprites::ROGUE;
+	case hero::HeroClass::HUNTRESS:
+		return Assets::Sprites::HUNTRESS;
+	case hero::HeroClass::DUELIST:
+		return Assets::Sprites::DUELIST;
+	case hero::HeroClass::CLERIC:
+		return Assets::Sprites::CLERIC;
+	case hero::HeroClass::WARRIOR:
+	default:
+		return Assets::Sprites::WARRIOR;
+	}
+}
+
 // Java: public HeroSprite() (:46-58)
 HeroSprite::HeroSprite() {
 	if (Dungeon::hero == nullptr) {
@@ -43,7 +68,7 @@ HeroSprite::HeroSprite() {
 	}
 
 	// Java: texture( Dungeon.hero.heroClass.spritesheet() );
-	// TODO(Assets): HeroClass::spritesheet() needs Assets/TextureCache.
+	setTexture(watabou::noosa::Texture::get(sheetFor(Dungeon::hero->heroClass)));
 
 	updateArmor();
 
@@ -58,8 +83,8 @@ HeroSprite::HeroSprite() {
 
 // Java: public void disguise(HeroClass cls) (:60-63)
 void HeroSprite::disguise(hero::HeroClass cls) {
-	(void)cls;
-	// Java: texture( cls.spritesheet() ); -- TODO(Assets).
+	// Java: texture( cls.spritesheet() );
+	setTexture(watabou::noosa::Texture::get(sheetFor(cls)));
 	updateArmor();
 }
 
@@ -181,8 +206,18 @@ void HeroSprite::sprint(float speed) {
 watabou::noosa::TextureFilm HeroSprite::tiers() {
 	// Java caches in the static `tiers` field; C++ cannot have both the field
 	// and the method, so the cache is a function-local static.
-	static const watabou::noosa::TextureFilm film_ =
-	    headless::tiersFilm(FRAME_WIDTH, FRAME_HEIGHT);
+	static const watabou::noosa::TextureFilm film_ = [] {
+		// Java: SmartTexture texture = TextureCache.get( Assets.Sprites.ROGUE );
+		//       tiers = new TextureFilm( texture, texture.width, FRAME_HEIGHT );
+		const spd::Ref<watabou::noosa::Texture> texture =
+		    watabou::noosa::Texture::get(Assets::Sprites::ROGUE);
+		if (texture != nullptr) {
+			return watabou::noosa::TextureFilm(texture, texture->width(),
+			                                   FRAME_HEIGHT);
+		}
+		// Headless fallback: one full-width band per tier, exactly the ids.
+		return headless::tiersFilm(FRAME_WIDTH, FRAME_HEIGHT);
+	}();
 	return film_;
 }
 
@@ -196,17 +231,30 @@ spd::Ref<watabou::noosa::Image> HeroSprite::avatar(hero::Hero& hero) {
 // Java: public static Image avatar(HeroClass cl, int armorTier) (:181-193)
 spd::Ref<watabou::noosa::Image> HeroSprite::avatar(hero::HeroClass cl,
                                                   int armorTier) {
-	(void)cl;  // TODO(Assets): cl.spritesheet() needs a texture.
+	// Java: Image avatar = new Image( cl.spritesheet() );
+	spd::Ref<watabou::noosa::Image> avatar = spd::makeRef<watabou::noosa::Image>(
+	    watabou::noosa::Texture::get(sheetFor(cl)));
 
 	const watabou::noosa::TextureFilm film = tiers();
 	const watabou::utils::RectF* const patch = film.get(armorTier);
-	spd::Ref<watabou::noosa::Image> avatar = spd::makeRef<watabou::noosa::Image>();
 	if (patch != nullptr) {
-		// Java: frame = avatar.texture.uvRect(1, 0, FRAME_WIDTH,
-		// FRAME_HEIGHT); frame.shift(patch.left, patch.top);
-		// Without a texture there is no uvRect, so only the tier patch is
-		// applied.
-		avatar->frame(*patch);
+		if (avatar->texture != nullptr) {
+			// Java: RectF frame = avatar.texture.uvRect(1, 0, FRAME_WIDTH,
+			//       FRAME_HEIGHT); frame.shift(patch.left, patch.top);
+			float u0 = 0.0f;
+			float v0 = 0.0f;
+			float u1 = 0.0f;
+			float v1 = 0.0f;
+			avatar->texture->uvRect(1, 0, FRAME_WIDTH, FRAME_HEIGHT, u0, v0, u1,
+			                        v1);
+			watabou::utils::RectF frame(u0, v0, u1, v1);
+			frame.shift(patch->left, patch->top);
+			avatar->frame(frame);
+		} else {
+			// Without a texture there is no uvRect, so only the tier patch is
+			// applied (the headless film still has exact band geometry).
+			avatar->frame(*patch);
+		}
 	}
 	return avatar;
 }

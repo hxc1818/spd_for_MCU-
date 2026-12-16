@@ -20,13 +20,7 @@
 //     tintIcon(), iconFadePercent(), desc(), adjustDamageTaken(),
 //     endEnduring()'s bookkeeping and damageFactor().
 //
-// LOUD STUBS / SKIPPED (each keeps Java's shape where it can):
-//   * activate(): armor.charge/updateQuickslot (ClassArmor is unported). The
-//     refusal is deferred to the end of the method so the ported hero-side
-//     statements (the tracker prolong, the Combo query, Invisibility.dispel)
-//     still run; the trailing hero.spendAndNext(3f) is therefore not reached.
-//   * the Combo branch refuses when a Combo buff is attached (Combo is
-//     unported; nothing in this build can attach it).
+// SKIPPED (sprite/audio only):
 //   * EndureTracker::endEnduring()'s Speck/SpellSprite/Sample visuals are
 //     skipped (sprite-only); the damage bookkeeping before them is real.
 //   * hero.sprite.operate(...) is skipped: CharSprite is unported and the only

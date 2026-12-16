@@ -17,9 +17,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/BlobImmunity.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
@@ -440,13 +443,26 @@ void SpiritHawk::activate(items::armor::ClassArmor& armor, Hero& hero,
 		}
 
 		if (!spawnPoints.isEmpty()) {
-			// Java (:104-115): armor.charge -= chargeUse(hero);
-			// armor.updateQuickslot(); then new HawkAlly(), GameScene.add,
-			// ScrollOfTeleportation.appear, Dungeon.observe, Invisibility
-			// .dispel and hero.spendAndNext.
-			// LOUD STUB: ClassArmor is unported and never dereferenced.
-			(void)armor;
-			items::unportedMethod("SpiritHawk::activate", "ClassArmor");
+			// Java (:104-105).
+			armor.charge -= chargeUse(hero);
+			items::Item::updateQuickslot();
+
+			// Java (:107-110): ally = new HawkAlly(); ally.pos =
+			// Random.element(spawnPoints); GameScene.add(ally). Headlessly the
+			// scene add is the level's mob list (the PowerOfMany precedent);
+			// the sprite half of GameScene.add is unported.
+			const spd::Ref<HawkAlly> allyRef = spd::makeRef<HawkAlly>();
+			allyRef->pos =
+				*watabou::utils::Random::element(spawnPoints.vec());
+			level.mobs.add(spd::Ref<mobs::Mob>(allyRef));
+
+			// Java (:112-115).
+			items::scrolls::ScrollOfTeleportation::appear(*allyRef,
+			                                             allyRef->pos);
+			Dungeon::observe();
+
+			buffs::Invisibility::dispel();
+			hero.spendAndNext(Actor::TICK);
 		} else {
 			// Java: GLog.w(Messages.get(this, "no_space")); -- GLog unported.
 		}

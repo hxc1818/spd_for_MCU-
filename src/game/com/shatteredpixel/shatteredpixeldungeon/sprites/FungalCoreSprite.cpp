@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.FungalCoreSprite.
 // See FungalCoreSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FungalCoreSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -18,8 +19,8 @@ namespace sprites {
 
 // Java: public FungalCoreSprite() (:26-46)
 FungalCoreSprite::FungalCoreSprite() {
-	// Java: texture( Assets.Sprites.FUNGAL_CORE ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(27, 27);
+	// Java: texture( Assets.Sprites.FUNGAL_CORE );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::FUNGAL_CORE, 27, 27);
 
 	idle_ = headless::animation(0, true, frames, {0});
 

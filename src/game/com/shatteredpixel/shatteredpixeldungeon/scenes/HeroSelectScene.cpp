@@ -31,6 +31,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/OptionSlider.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndChallenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMessage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
@@ -625,8 +626,17 @@ protected:
 				return;
 			}
 
-			// SEAM(GamesInProgress): Java refuses a second daily by scanning
-			// GamesInProgress.checkAll(), which is a loud stub here.
+			// Java: for (GamesInProgress.Info game : GamesInProgress.checkAll())
+			//           if (game.daily) { WndMessage("daily_existing"); return; }
+			for (const spd::Ref<GamesInProgress::Info>& game :
+			     GamesInProgress::checkAll()) {
+				if (game != nullptr && game->daily) {
+					scene_->addToFront(spd::makeRef<windows::WndMessage>(
+					    messages::Messages::get(&HERO_SELECT, "daily_existing")
+					        .str()));
+					return;
+				}
+			}
 
 			auto icon = ui::get(Icons::CALENDAR);
 			if (diff <= 0) {
@@ -659,13 +669,14 @@ protected:
 				scene_->addToFront(spd::makeRef<windows::WndTitledMessage>(
 				    ui::get(Icons::CHALLENGE_GREY),
 				    messages::Messages::get(&WND_CHALLENGES, "title").str(),
-				    messages::Messages::get(&HERO_SELECT, "challenges_nowin")
+					messages::Messages::get(&HERO_SELECT, "challenges_nowin")
 				        .str()));
 				return;
 			}
-			// TODO(WndChallenges): not ported. Java opens
-			// WndChallenges(SPDSettings.challenges(), true) and refreshes the
-			// icon when it closes.
+			// Java: ShatteredPixelDungeon.scene().addToFront(
+			//     new WndChallenges(SPDSettings.challenges(), true) { ... });
+			scene_->addToFront(
+			    spd::makeRef<ChallengeWindow>(SPDSettings::challenges(), this));
 		});
 		add(challengeButton);
 		buttons.push_back(challengeButton);
@@ -702,8 +713,9 @@ protected:
 								    chalMasks.erase(chalMasks.begin());
 							    }
 							    applyChallenges(mask);
-							    // TODO(WndChallenges): Java shows the new
-							    // mask in a summary window.
+							    // Java: addToFront(new WndChallenges(mask, false)).
+							    scene_->addToFront(spd::makeRef<windows::WndChallenges>(
+							        mask, false));
 						    }
 
 						    if (randomizeHero) {
@@ -750,6 +762,32 @@ private:
 			challengeButton->icon(ui::get(mask > 0 ? Icons::CHALLENGE_COLOR
 			                                       : Icons::CHALLENGE_GREY));
 		}
+	}
+
+	// Java: the anonymous WndChallenges subclass in the challenge button's
+	// onClick (:...): when the window closes, refresh the icon and the option
+	// colours from the (already stored) SPDSettings mask.
+	class ChallengeWindow : public windows::WndChallenges {
+	public:
+		ChallengeWindow(int checked, GameOptions* pane)
+		    : windows::WndChallenges(checked, true), pane_(pane) {}
+
+		void onBackPressed() override {
+			windows::WndChallenges::onBackPressed();
+			pane_->refreshChallengeButton();
+		}
+
+	private:
+		GameOptions* pane_;
+	};
+
+	void refreshChallengeButton() {
+		if (challengeButton) {
+			challengeButton->icon(
+			    ui::get(SPDSettings::challenges() > 0 ? Icons::CHALLENGE_COLOR
+			                                         : Icons::CHALLENGE_GREY));
+		}
+		scene_->updateOptionsColor();
 	}
 
 	HeroSelectScene* scene_;
@@ -845,14 +883,15 @@ void HeroSelectScene::create() {
 
 		Dungeon::hero = nullptr;
 		Dungeon::daily = Dungeon::dailyReplay = false;
-		// SEAM(Dungeon::initSeed): a documented loud stub (Dungeon.h).
+		// SEAM(Dungeon::initSeed): ported, but not called here -- the headless
+		// composition below must keep the caller's deterministic seed (the
+		// scene tests pin it). Java calls it before InterlevelScene DESCEND.
 		// SEAM(ActionIndicator): not ported.
 		// A host-installed factory keeps Java's InterlevelScene continuation
 		// override. Without one, continue through the working headless
-		// composition: Dungeon::newGame() runs the same init()/newLevel()/
-		// switchLevel() core that InterlevelScene's DESCEND body needs (its
-		// direct Dungeon::switchLevel call is still the loud hero-wiring
-		// stub), then GameScene shows the run.
+		// composition: Dungeon::newGame() builds the starter floor directly
+		// (real level generation still has unported item/step stubs), then
+		// GameScene shows the run.
 		if (startSceneFactory_ != nullptr) {
 			Game::switchScene(startSceneFactory_);
 			return;

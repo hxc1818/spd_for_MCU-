@@ -10,9 +10,9 @@
 // zap = attack.clone()), zap()'s super.zap + MagicMissile.boltFromChar with the
 // onZapComplete callback, onComplete()'s zap branch, and every variant's
 // texOffset() and boltType.
-// REPRESENTATION: texture( Assets.Sprites.SHAMAN ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 12x15 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.SHAMAN ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 12x15 frame size are exact and the UVs are the sheet's when it loads.
 //   * Java's virtual texOffset() is read from the constructor, where C++ cannot
 //     dispatch to a subclass override, so the constructor takes the offset.
 //     texOffset() stays pure virtual for the variants (ElementalSprite's
@@ -24,7 +24,7 @@
 //     target char has a sprite (its destinationCenter seam, see MagicMissile.h);
 //     with a headless target the tile branch runs. Sample is unported.
 //   * zap(int) SHADOWS CharSprite::zap (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), Sample.
+// UNPORTED DEPENDENCIES: Sample.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BitmapCache.h"
 
 namespace spd {
@@ -93,6 +94,13 @@ extern "C" int spd_game_main(int argc, char** argv) {
 	// pointer assignment, nothing is allocated and nothing runs per frame;
 	// every texture and the pixel font then load through the same path.
 	spd::game::com::watabou::utils::BitmapCache::installHalAssetLoader();
+
+	// Boot: resolve the item sheets (sprites/items.png + sprites/item_icons.png)
+	// through the same loader, so ItemSprite and the item-icon film use real
+	// art. Headless-safe: without staged assets both stay unset and the sprite
+	// simply draws nothing, exactly like Image with a null texture.
+	spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::
+	    ItemSpriteSheet::initFromAssets();
 
 	int maxFrames = 0;
 	if (framesSpecified) {

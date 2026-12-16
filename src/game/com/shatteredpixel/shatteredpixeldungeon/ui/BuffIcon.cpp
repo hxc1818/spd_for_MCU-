@@ -2,6 +2,7 @@
 // See BuffIcon.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIcon.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Texture.h"
 #include "game/com/watabou/noosa/TextureFilm.h"
@@ -19,25 +20,25 @@ using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::Texture;
 using spd::game::com::watabou::noosa::TextureFilm;
 
-// interfaces/buffs.png is 128x64 in the Java assets; the pixels are a
-// neutral grey placeholder until a PNG decoder lands.
+// Java: TextureCache.get( Assets.Interfaces.BUFFS_SMALL ). 128x64; the grey
+// placeholder of the same size is the headless fallback.
 const spd::Ref<Texture>& smallAtlas() {
-	static spd::Ref<Texture> atlas;
-	if (atlas == nullptr) {
-		atlas = spd::makeRef<Texture>(
-		    spd::makeRef<Bitmap>(128, 64, 0xFF808080u));
-	}
-	return atlas;
+	static spd::Ref<Texture> atlas =
+	    Texture::get(Assets::Interfaces::BUFFS_SMALL);
+	if (atlas != nullptr) return atlas;
+	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
+	    spd::makeRef<Bitmap>(128, 64, 0xFF808080u));
+	return fallback;
 }
 
-// interfaces/large_buffs.png is 256x128.
+// Java: TextureCache.get( Assets.Interfaces.BUFFS_LARGE ). 256x128.
 const spd::Ref<Texture>& largeAtlas() {
-	static spd::Ref<Texture> atlas;
-	if (atlas == nullptr) {
-		atlas = spd::makeRef<Texture>(
-		    spd::makeRef<Bitmap>(256, 128, 0xFF808080u));
-	}
-	return atlas;
+	static spd::Ref<Texture> atlas =
+	    Texture::get(Assets::Interfaces::BUFFS_LARGE);
+	if (atlas != nullptr) return atlas;
+	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
+	    spd::makeRef<Bitmap>(256, 128, 0xFF808080u));
+	return fallback;
 }
 
 TextureFilm& smallFilm() {

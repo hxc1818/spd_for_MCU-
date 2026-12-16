@@ -36,10 +36,15 @@
 //     and the anonymous IconButton becomes HideStoryButton.
 //   * effects.ShadowBox needs its shadow texture injected: shadowTexture() is
 //     a neutral placeholder (the constructor's documented asset seam).
-//   * The loading functions keep Java's structure, but the Dungeon/Level calls
-//     they make are the port's loud stubs where save/load or hero wiring is
-//     unported (Dungeon.h documents each one); Java's IOException dispatch
-//     collapses to errorMsg_ because the port has no exceptions.
+//   * The loading functions keep Java's structure and now drive the ported
+//     save/load stack (Dungeon::saveAll/loadGame/loadLevel). Java's
+//     IOException dispatch collapses to errorMsg_: the port has no
+//     exceptions, so Dungeon records a failure in Dungeon::saveLoadError and
+//     the loading functions surface it through errorMsg_, which the STATIC
+//     phase shows as Java's WndError would.
+//   * The level containers (mobs/heaps/traps/plants) still refuse to save in
+//     Level.cpp, so a transition out of a populated level aborts there; this
+//     scene is otherwise the real Java flow.
 #pragma once
 
 #include <string>

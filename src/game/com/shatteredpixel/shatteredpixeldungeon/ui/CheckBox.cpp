@@ -3,7 +3,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CheckBox.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
-#include "game/com/watabou/noosa/Bitmap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/Texture.h"
 
@@ -16,41 +16,25 @@ namespace ui {
 
 namespace {
 
-// Icons is not ported: 12x12 placeholder art (the real Icons.UNCHECKED /
-// CHECKED frames are 12x12). The outline is shared; the checked variant adds
-// a check mark. Textures are cached per state like Texture::solid.
-spd::Ref<watabou::noosa::Texture> checkBoxTexture(bool isChecked) {
+// Java: Icons.get( checked ? Icons.CHECKED : Icons.UNCHECKED ). Both frames are
+// 12x12 in the icons atlas. Image::copy carries the texture, so each state
+// keeps its own Texture wrapper over that shared bitmap: the pixels are the
+// real icon either way and the state stays observable on the Image.
+spd::Ref<watabou::noosa::Image> checkBoxIcon(bool isChecked) {
 	static spd::Ref<watabou::noosa::Texture> uncheckedTexture;
 	static spd::Ref<watabou::noosa::Texture> checkedTexture;
 
+	spd::Ref<watabou::noosa::Image> icon =
+	    ui::get(isChecked ? Icons::CHECKED : Icons::UNCHECKED);
+
 	spd::Ref<watabou::noosa::Texture>& slot =
 	    isChecked ? checkedTexture : uncheckedTexture;
-	if (slot != nullptr) {
-		return slot;
+	if (slot == nullptr && icon->texture != nullptr) {
+		slot = spd::makeRef<watabou::noosa::Texture>(
+		    icon->texture->bitmapRef());
 	}
-
-	constexpr int kSize = 12;
-	constexpr uint32_t kInk = 0xFFFFFFFFu;
-	auto bitmap = spd::makeRef<watabou::noosa::Bitmap>(kSize, kSize, 0u);
-	bitmap->fillRect(0, 0, kSize, 1, kInk);
-	bitmap->fillRect(0, kSize - 1, kSize, 1, kInk);
-	bitmap->fillRect(0, 0, 1, kSize, kInk);
-	bitmap->fillRect(kSize - 1, 0, 1, kSize, kInk);
-
-	if (isChecked) {
-		bitmap->fillRect(2, 6, 3, 2, kInk);
-		bitmap->fillRect(4, 8, 3, 2, kInk);
-		bitmap->fillRect(6, 5, 2, 2, kInk);
-		bitmap->fillRect(7, 3, 2, 2, kInk);
-		bitmap->fillRect(8, 2, 2, 2, kInk);
-	}
-
-	slot = spd::makeRef<watabou::noosa::Texture>(bitmap);
-	return slot;
-}
-
-spd::Ref<watabou::noosa::Image> checkBoxIcon(bool isChecked) {
-	return spd::makeRef<watabou::noosa::Image>(checkBoxTexture(isChecked));
+	if (slot != nullptr) icon->texture = slot;
+	return icon;
 }
 
 }  // namespace

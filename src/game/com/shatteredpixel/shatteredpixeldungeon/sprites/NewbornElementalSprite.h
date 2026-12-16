@@ -8,11 +8,11 @@
 //
 // PORTED: the constructor's animation table, link()'s BURNING addition,
 // die()'s BURNING removal and blood().
-// REPRESENTATION: texture( Assets.Sprites.ELEMENTAL ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 12x14 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.ELEMENTAL ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 12x14 frame size are exact and the UVs are the sheet's when it loads.
 //   * link(Char)/die()/blood() SHADOW CharSprite members (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (texture).
+// UNPORTED DEPENDENCIES: none (the sheet falls back headlessly).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

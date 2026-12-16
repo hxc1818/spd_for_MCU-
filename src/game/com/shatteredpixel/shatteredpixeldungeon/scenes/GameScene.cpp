@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/FogOfWar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GameLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
@@ -274,6 +275,43 @@ void GameScene::updateMap(int cell) {
 	}
 }
 
+// Java: public static void updateFog() (:1488-1493)
+void GameScene::updateFog() {
+	if (scene != nullptr && scene->fog_ != nullptr) {
+		scene->fog_->updateFog();
+		// Java also updates scene.wallBlocking here; its occlusion atlas
+		// texture is not wired into the placeholder scene yet.
+	}
+}
+
+// Java: public static void updateFog(int x, int y, int w, int h) (:1495-1500)
+void GameScene::updateFog(int x, int y, int w, int h) {
+	if (scene != nullptr && scene->fog_ != nullptr) {
+		scene->fog_->updateFogArea(x, y, w, h);
+	}
+}
+
+// Java: public static void updateFog(int cell, int radius) (:1502-1507)
+void GameScene::updateFog(int cell, int radius) {
+	if (scene != nullptr && scene->fog_ != nullptr) {
+		scene->fog_->updateFog(cell, radius);
+	}
+}
+
+// Java: public static void afterObserve() (:1509-1523)
+void GameScene::afterObserve() {
+	if (scene == nullptr || Dungeon::level == nullptr) {
+		return;
+	}
+	// Java: for (Mob mob : Dungeon.level.mobs) { if (mob.sprite != null)
+	//           mob.sprite.visible = mob.sprite.visibleOutOfFFOV
+	//               || Dungeon.level.heroFOV[mob.pos];
+	//       if (mob instanceof Ghoul) ...updateVisibility...; }
+	// MobSprite/CharSprite is not ported: spriteField() is always null, so the
+	// visibility update and Ghoul's (also unported) life-link visibility are
+	// skipped exactly as Java skips a null sprite.
+}
+
 watabou::noosa::particles::Emitter* GameScene::emitter() {
 	if (scene == nullptr) {
 		return nullptr;
@@ -327,6 +365,11 @@ void GameScene::create() {
 
 	effects = spd::makeRef<watabou::noosa::Group>();
 	add(effects);
+
+	// Fog of war (Java :340: fog = new FogOfWar( width, height ); add( fog )).
+	fog_ = spd::makeRef<tiles::FogOfWar>(Dungeon::level->width(),
+	                                    Dungeon::level->height());
+	add(fog_);
 
 	uiGroup = spd::makeRef<watabou::noosa::Group>();
 	uiGroup->camera_ = uiCamera.get();
@@ -429,6 +472,9 @@ void GameScene::create() {
 		    (static_cast<float>(p.y) + 0.5f) * static_cast<float>(TILE_PX));
 	}
 
+	// Java updates the fog once the level is in place (:1369/:1384).
+	updateFog();
+
 	fadeIn();
 }
 
@@ -494,6 +540,7 @@ void GameScene::destroy() {
 	cellSelector_ = nullptr;
 	selectorMap_ = nullptr;
 	heroSprite_ = nullptr;
+	fog_ = nullptr;
 
 	// Drop the actor-loop seam installed by create(): later code falls back to
 	// Java's "no hero" default until a live scene installs it again.

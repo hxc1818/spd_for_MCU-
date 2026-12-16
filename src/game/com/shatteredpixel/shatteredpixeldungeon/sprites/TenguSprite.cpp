@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.TenguSprite.
 // See TenguSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/TenguSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cstring>
 
@@ -43,8 +44,8 @@ private:
 
 // Java: public TenguSprite() (:33-56)
 TenguSprite::TenguSprite() {
-	// Java: texture( Assets.Sprites.TENGU ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(14, 16);
+	// Java: texture( Assets.Sprites.TENGU );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::TENGU, 14, 16);
 
 	idle_ = headless::animation(2, true, frames, {0, 0, 0, 1});
 

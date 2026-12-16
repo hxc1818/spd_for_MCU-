@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.SpinnerSprite.
 // See SpinnerSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpinnerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -16,8 +17,8 @@ namespace sprites {
 SpinnerSprite::SpinnerSprite() {
 	perspectiveRaise = 0.0f;
 
-	// Java: texture( Assets.Sprites.SPINNER ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 16);
+	// Java: texture( Assets.Sprites.SPINNER );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::SPINNER, 16, 16);
 
 	idle_ = headless::animation(10, true, frames, {0, 0, 0, 0, 0, 1, 0, 1});
 

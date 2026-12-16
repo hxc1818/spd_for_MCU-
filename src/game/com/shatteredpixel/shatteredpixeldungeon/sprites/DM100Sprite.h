@@ -8,9 +8,9 @@
 // PORTED: the constructor's animation table, zap()'s call order
 // (super.zap(ch.pos), flash()), die()'s control flow, onComplete()'s zap
 // branch, blood(), and the Vault subclass (frame offset 16).
-// REPRESENTATION: texture( Assets.Sprites.DM100 ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 16x14 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.DM100 ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 16x14 frame size are exact and the UVs are the sheet's when it loads.
 //   * Java's virtual texOffset() is read from a constructor, where C++ cannot
 //     dispatch to a subclass override. Vault therefore passes 16 to the
 //     protected DM100Sprite(int) constructor; texOffset() is kept and
@@ -19,7 +19,7 @@
 //     math) and the wool burst are no-ops, so zap() keeps only the animation
 //     half.
 //   * zap(int)/die() SHADOW CharSprite members (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), Lightning, Speck, Sample.
+// UNPORTED DEPENDENCIES: Lightning, Speck, Sample.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

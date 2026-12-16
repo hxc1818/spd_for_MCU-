@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/AscendedForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
@@ -42,13 +43,6 @@ constexpr int32_t HERO_ICON_DIVINE_INTERVENTION = 58;
 DivineIntervention& divineInterventionInstance() {
 	static DivineIntervention instance;
 	return instance;
-}
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
 }
 
 Hero& requireHero(const char* where) {
@@ -146,8 +140,9 @@ bool DivineIntervention::canCast(Hero& hero) {
 	if (hero.buff(kAscendBuff) == nullptr) {
 		return false;
 	}
-	unportedMethod("DivineIntervention::canCast",
-	               "AscendedForm$AscendBuff.divineInverventionCast");
+	return !std::static_pointer_cast<abilities::cleric::AscendBuff>(
+	            hero.buff(kAscendBuff))
+	            ->divineInverventionCast;
 }
 
 // Java (:62-85).
@@ -186,8 +181,14 @@ void DivineIntervention::onCast(items::artifacts::HolyTome& tome, Hero& hero) {
 			"DivineIntervention::onCast: AscendBuff is null (Java NPE'd at "
 			"AscendedForm.AscendBuff.setShield, DivineIntervention.java:79)");
 	}
-	unportedMethod("DivineIntervention::onCast(AscendBuff)",
-	               "AscendedForm$AscendBuff");
+	const spd::Ref<abilities::cleric::AscendBuff> ascendBuff =
+		std::static_pointer_cast<abilities::cleric::AscendBuff>(
+			hero.buff(kAscendBuff));
+	ascendBuff->setShield(shield);
+	// new Flare(...).show(hero.sprite, 2f) -- VFX only.
+	ascendBuff->divineInverventionCast = true;
+	ascendBuff->extend(2 + hero.pointsInTalent(
+	                           Talent::DIVINE_INTERVENTION));
 }
 
 // Java (:87-92).

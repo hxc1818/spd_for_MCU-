@@ -20,16 +20,12 @@
 //   * the jump callback body, INLINED (the sprite jump is an animation; the
 //     port has no sprite -- the same inline treatment WandOfBlastWave gives
 //     Pushing): hero.move(dest), occupyCell, the neighbour damage/push loop
-//     (Body Slam's heroDamageIntRange is the only refusal there),
+//     (Body Slam's heroDamageIntRange, drRoll and damage are real),
 //     Invisibility.dispel, spendAndNext and the double-jump tracker swap.
 //
-// LOUD STUBS / SKIPPED:
-//   * armor.charge/updateQuickslot -- ClassArmor is unported; the refusal is
-//     deferred to the end of activate() so the representable hero-side code
-//     still runs (see the .cpp).
+// SKIPPED:
 //   * Dungeon.observe() -- a loud stub in this build (it can be replaced by a
 //     test hook; GameScene.updateFog() after it is rendering-only and skipped).
-//   * Hero.heroDamageIntRange -- not ported; the Body Slam branch refuses.
 //   * hero.sprite.jump / zap visuals, WandOfBlastWave.BlastWave.blast and
 //     PixelScene shake -- sprite/effect work. PixelScene::shake IS ported and
 //     is called where Java calls it.

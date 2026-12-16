@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <string>
 #include <utility>
 #include <vector>
@@ -267,6 +268,18 @@ bool WndBag::Placeholder::isIdentified() { return true; }
 bool WndBag::Placeholder::isEquipped(actors::hero::Hero* hero) {
 	(void)hero;
 	return true;
+}
+
+bool WndBag::Placeholder::isInstanceOf(const char* javaClassName) const {
+	// The nested class is not in the save registry (permanent exclusion), so
+	// its JVM name is spelled here for the port's instanceof checks.
+	static constexpr const char* kPlaceholder =
+	    "com.shatteredpixel.shatteredpixeldungeon.windows.WndBag$Placeholder";
+	if (javaClassName != nullptr &&
+	    std::strcmp(javaClassName, kPlaceholder) == 0) {
+		return true;
+	}
+	return items::Item::isInstanceOf(javaClassName);
 }
 
 WndBag::WndBag(items::bags::Bag* bag) : WndBag(bag, nullptr) {}

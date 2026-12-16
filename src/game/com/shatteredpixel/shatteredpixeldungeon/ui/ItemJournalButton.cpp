@@ -3,6 +3,8 @@
 // See ItemJournalButton.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemJournalButton.h"
 
+#include <functional>
+#include <string>
 #include <utility>
 
 #include "compat/Bundle.h"
@@ -10,9 +12,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CustomNoteButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTextInput.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
 
 namespace spd {
 namespace game {
@@ -48,32 +53,77 @@ const messages::MessageClass* customNoteMessageClass() {
 	return &cls;
 }
 
+// Java: Messages.get(CustomNoteButton.CustomNoteWindow.class, ...).
+const messages::MessageClass* customNoteWindowMessageClass() {
+	static const messages::MessageClass cls = {
+	    "com.shatteredpixel.shatteredpixeldungeon.ui.CustomNoteButton$"
+	    "CustomNoteWindow",
+	    nullptr};
+	return &cls;
+}
+
+// Java's anonymous WndTextInput in addNote(): the positive action passes the
+// entered text to the callback.
+class NoteInputWindow : public windows::WndTextInput {
+public:
+	NoteInputWindow(const std::string& title, const std::string& body,
+	                std::function<void(const std::string&)> onConfirmed)
+	    : WndTextInput(
+	          title, body, "", 50, false,
+	          messages::Messages::get(customNoteWindowMessageClass(),
+	                                  "confirm")
+	              .str(),
+	          messages::Messages::get(customNoteWindowMessageClass(), "cancel")
+	              .str()),
+	      onConfirmed_(std::move(onConfirmed)) {}
+
+	void onSelect(bool positive, const std::string& text) override {
+		if (positive && !text.empty() && onConfirmed_) {
+			onConfirmed_(text);
+		}
+	}
+
+private:
+	std::function<void(const std::string&)> onConfirmed_;
+};
+
 // Java: private static void addNote( Window parentWindow,
 //     Notes.CustomRecord note, String promptTitle, String prompttext ).
-// File-local because its parameter type belongs to Notes.h. Unused until
-// WndTextInput lands (the call site is a TODO), hence maybe_unused.
-[[maybe_unused]] void addNote(Window* parentWindow,
-                              spd::Ref<journal::Notes::CustomRecord> note,
-                              const std::string& promptTitle,
-                              const std::string& prompttext) {
-	(void)parentWindow;
-	(void)note;
-	(void)promptTitle;
-	(void)prompttext;
-	// TODO(WndTextInput): Java opens a WndTextInput whose onSelect() adds the
-	// note, edits its text, hides the parent windows and re-opens the journal.
-	// windows.WndTextInput is not ported.
-	spd::javaLog("ItemJournalButton.addNote: WndTextInput is not ported");
+void addNote(Window* parentWindow, windows::WndUseItem* parentUseItem,
+             spd::Ref<journal::Notes::CustomRecord> note,
+             const std::string& promptTitle, const std::string& prompttext) {
+	// The WndTextInput hides itself after onSelect(), so this callback never
+	// destroys the window that is running it.
+	scenes::GameScene::show(spd::makeRef<NoteInputWindow>(
+	    promptTitle, prompttext,
+	    [parentWindow, parentUseItem, note](const std::string& text) {
+		    journal::Notes::add(note);
+		    note->editText(spd::String(text), spd::String());
+		    ui::Window* useOwner =
+		        parentUseItem != nullptr ? parentUseItem->owner : nullptr;
+		    spd::Ref<items::Item> useItem =
+		        parentUseItem != nullptr ? parentUseItem->item : nullptr;
+		    if (parentWindow != nullptr) {
+			    parentWindow->hide();
+		    }
+		    if (parentUseItem != nullptr) {
+			    // Java: GameScene.show(new WndUseItem(owner, item)).
+			    scenes::GameScene::show(
+			        spd::makeRef<windows::WndUseItem>(useOwner, useItem));
+		    }
+	    }));
 }
 
 }  // namespace
 
 // Java: public ItemJournalButton( Item item, Window parentWnd ) (:40-44)
 ItemJournalButton::ItemJournalButton(spd::Ref<items::Item> itemArg,
-                                     Window* parentWndArg)
+                                     Window* parentWndArg,
+                                     windows::WndUseItem* parentUseItemArg)
     : IconButton(ui::get(Icons::JOURNAL)),
       item(std::move(itemArg)),
-      parentWnd(parentWndArg) {
+      parentWnd(parentWndArg),
+      parentUseItem(parentUseItemArg) {
 	// Java's constructor chain already ran createChildren(); init() is the
 	// C++ stand-in (see the header note).
 	init();
@@ -127,18 +177,46 @@ void ItemJournalButton::customNote() {
 			        .str());
 			scenes::GameScene::show(wnd);
 		} else {
-			// TODO(WndTextInput): Java creates a Notes.CustomRecord for the
-			// item (instance-keyed for EquipableItem/Wand/Trinket,
-			// class-keyed otherwise), calls assignID(), stores the id on the
-			// item and opens WndTextInput via addNote(). WndTextInput is not
-			// ported.
+			// Java: instance-keyed for EquipableItem/Wand/Trinket,
+			// class-keyed otherwise; assignID() then store the id on the
+			// item; finally addNote().
+			if (item->isInstanceOf(kEquipableItem) ||
+			    item->isInstanceOf(kWand) ||
+			    item->isInstanceOf(kTrinket)) {
+				note = spd::makeRef<journal::Notes::CustomRecord>(
+				    *item, spd::String(), spd::String());
+				note->assignID();
+				item->customNoteID = note->id();
+			} else {
+				const spd::Class* cls = spd::findClass(item->javaClassName());
+				if (cls == nullptr) {
+					// Java always has a Class object; the port's registry
+					// may not know an unported class.
+					spd::javaLog("ItemJournalButton.customNote: %s is not "
+					             "registered",
+					             item->javaClassName());
+					return;
+				}
+				note = spd::makeRef<journal::Notes::CustomRecord>(
+				    cls, spd::String(), spd::String());
+				note->assignID();
+			}
+
+			addNote(parentWnd, parentUseItem, note,
+			        messages::Messages::get(customNoteMessageClass(),
+			                                "new_inv")
+			            .str(),
+			        messages::Messages::get(
+			            customNoteMessageClass(), "new_item_title",
+			            messages::Messages::titleCase(item->name()).str())
+			            .str());
 		}
 	} else {
-		// TODO(WndJournalItem): Java opens
-		// `new CustomNoteButton.CustomNoteWindow(note, parentWnd)`.
-		// CustomNoteWindow extends windows.WndJournalItem, which is not
-		// ported.
-		(void)parentWnd;
+		// Java: GameScene.show(new CustomNoteButton.CustomNoteWindow(note,
+		// parentWnd));
+		scenes::GameScene::show(spd::makeRef<
+		                        CustomNoteButton::CustomNoteWindow>(
+		    note, parentWnd, parentUseItem));
 	}
 }
 

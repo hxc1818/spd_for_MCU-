@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.MimicSprite.
 // See MimicSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MimicSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cstring>
 
@@ -46,8 +47,8 @@ MimicSprite::MimicSprite(int texOffset) {
 	// Java: int c = texOffset(); -- the variant value, see the header.
 	const int c = texOffset;
 
-	// Java: texture( Assets.Sprites.MIMIC ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 16);
+	// Java: texture( Assets.Sprites.MIMIC );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::MIMIC, 16, 16);
 
 	advancedHiding = headless::animation(1, true, frames, {0 + c});
 

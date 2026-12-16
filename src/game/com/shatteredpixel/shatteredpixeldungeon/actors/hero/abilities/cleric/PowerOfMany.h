@@ -57,10 +57,8 @@
 //   * PowerOfMany::activate() -- the ally selection/direction, the LightAlly
 //     creation (GameScene.add reduced to level.mobs.add in a headless world,
 //     the CavesBossLevel::seal precedent), the PowerBuff and Barrier
-//     applications are real; GLog messages are skipped (GLog unported,
-//     Mageroyal precedent); armor.charge/updateQuickslot refuse because
-//     ClassArmor is unported, so the sprite/Sample/Invisibility/spendAndNext
-//     tail is unreachable.
+//     applications and the armor charge are real; GLog messages and the
+//     sprite/Sample calls are skipped (GLog unported, Mageroyal precedent).
 //   * PowerBuff::icon() and LightAlly's state visuals -- BuffIndicator.
 //     MANY_POWER has no ported constant (BuffIndicator.h is outside this
 //     batch), CharSprite/LightAllySprite are unported.

@@ -11,11 +11,8 @@
 // icon.
 //
 // PORT NOTES
-//   * Icons is not ported. The two states are drawn as deterministic
-//     procedural 12x12 placeholder textures (an outlined box, plus a check
-//     mark when checked) -- the same asset seam Chrome uses. The real
-//     unchecked/checked icons are 12x12 in Icons.java (:244-249), so layout
-//     and hit geometry already match the asset-backed version.
+//   * The two states are the real Icons.UNCHECKED / CHECKED frames (12x12 in
+//     Icons.java :244-249), from the icons atlas.
 //   * Java's constructor calls icon(...), which cannot run before C++'s
 //     virtual createChildren(). createChildren() installs the icon after
 //     RedButton's children instead, preserving the Java child order.

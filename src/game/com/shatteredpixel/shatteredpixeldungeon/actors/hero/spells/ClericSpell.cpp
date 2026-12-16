@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/AscendedForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/AuraOfProtection.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BeamingRay.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BlessSpell.h"
@@ -26,6 +27,19 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyLance.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Judgement.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/LayOnHands.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/LifeLinkSpell.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/MindForm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/MnemonicPrayer.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Radiance.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/RecallInscription.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/ShieldOfLight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Smite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/SpiritForm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Stasis.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Sunray.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/WallOfLight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
@@ -63,15 +77,6 @@ const char* const kPowerBuff =
 const char* const kLifeLinkSpellBuff =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
 	"LifeLinkSpell$LifeLinkSpellBuff";
-
-// Loud refusal for a dependency that has no port yet (same policy as the
-// registry's unportedClass()).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Java dereferences Dungeon.hero directly; the port keeps that NPE loud.
 Hero& requireHero(const char* where) {
@@ -214,8 +219,11 @@ void ClericSpell::onSpellCast(items::artifacts::HolyTome& tome, Hero& hero) {
 
 	// Java (:98-101).
 	if (hero.buff(kAscendBuff) != nullptr) {
-		unportedMethod("ClericSpell::onSpellCast(AscendBuff)",
-		               "AscendedForm$AscendBuff");
+		const spd::Ref<abilities::cleric::AscendBuff> ascend =
+			std::static_pointer_cast<abilities::cleric::AscendBuff>(
+				hero.buff(kAscendBuff));
+		ascend->spellCasts++;
+		ascend->incShield(static_cast<int32_t>(10.0f * chargeUse(hero)));
 	}
 }
 
@@ -223,8 +231,7 @@ void ClericSpell::onSpellCast(items::artifacts::HolyTome& tome, Hero& hero) {
 // The spell lists (:104-239).
 // ---------------------------------------------------------------------------
 
-// Java (:104-207). Every entry that exists in this worktree is added; the
-// ones that do not are TODO comments at the exact Java branch.
+// Java (:104-207). Every branch is wired to its concrete spell.
 spd::ArrayList<ClericSpell*> ClericSpell::getSpellList(Hero& cleric,
                                                       int32_t tier) {
 	spd::ArrayList<ClericSpell*> spells;
@@ -239,16 +246,16 @@ spd::ArrayList<ClericSpell*> ClericSpell::getSpellList(Hero& cleric,
 		}
 
 		if (cleric.hasTalent(Talent::SHIELD_OF_LIGHT)) {
-			// TODO(ShieldOfLight): not ported at this commit.
+			spells.add(&ShieldOfLight::INSTANCE);
 		}
 
 	} else if (tier == 2) {
 		if (cleric.hasTalent(Talent::RECALL_INSCRIPTION)) {
-			// TODO(RecallInscription): not ported at this commit.
+			spells.add(&RecallInscription::INSTANCE);
 		}
 
 		if (cleric.hasTalent(Talent::SUNRAY)) {
-			// TODO(Sunray): not ported at this commit.
+			spells.add(&Sunray::INSTANCE);
 		}
 
 		if (cleric.hasTalent(Talent::DIVINE_SENSE)) {
@@ -261,9 +268,9 @@ spd::ArrayList<ClericSpell*> ClericSpell::getSpellList(Hero& cleric,
 
 	} else if (tier == 3) {
 		if (cleric.subClass == HeroSubClass::PRIEST) {
-			// TODO(Radiance): not ported at this commit.
+			spells.add(&Radiance::INSTANCE);
 		} else if (cleric.subClass == HeroSubClass::PALADIN) {
-			// TODO(Smite): not ported at this commit.
+			spells.add(&Smite::INSTANCE);
 		}
 
 		if (cleric.hasTalent(Talent::CLEANSE)) {
@@ -277,17 +284,17 @@ spd::ArrayList<ClericSpell*> ClericSpell::getSpellList(Hero& cleric,
 			spells.add(&HallowedGround::INSTANCE);
 		}
 		if (cleric.hasTalent(Talent::MNEMONIC_PRAYER)) {
-			// TODO(MnemonicPrayer): not ported at this commit.
+			spells.add(&MnemonicPrayer::INSTANCE);
 		}
 
 		if (cleric.hasTalent(Talent::LAY_ON_HANDS)) {
-			// TODO(LayOnHands): not ported at this commit.
+			spells.add(&LayOnHands::INSTANCE);
 		}
 		if (cleric.hasTalent(Talent::AURA_OF_PROTECTION)) {
 			spells.add(&AuraOfProtection::INSTANCE);
 		}
 		if (cleric.hasTalent(Talent::WALL_OF_LIGHT)) {
-			// TODO(WallOfLight): not ported at this commit.
+			spells.add(&WallOfLight::INSTANCE);
 		}
 
 	} else if (tier == 4) {
@@ -295,7 +302,7 @@ spd::ArrayList<ClericSpell*> ClericSpell::getSpellList(Hero& cleric,
 			spells.add(&DivineIntervention::INSTANCE);
 		}
 		if (cleric.hasTalent(Talent::JUDGEMENT)) {
-			// TODO(Judgement): not ported at this commit.
+			spells.add(&Judgement::INSTANCE);
 		}
 		if (cleric.hasTalent(Talent::FLASH)) {
 			spells.add(&Flash::INSTANCE);
@@ -305,20 +312,20 @@ spd::ArrayList<ClericSpell*> ClericSpell::getSpellList(Hero& cleric,
 			spells.add(&BodyForm::INSTANCE);
 		}
 		if (cleric.hasTalent(Talent::MIND_FORM)) {
-			// TODO(MindForm): not ported at this commit.
+			spells.add(&MindForm::INSTANCE);
 		}
 		if (cleric.hasTalent(Talent::SPIRIT_FORM)) {
-			// TODO(SpiritForm): not ported at this commit.
+			spells.add(&SpiritForm::INSTANCE);
 		}
 
 		if (cleric.hasTalent(Talent::BEAMING_RAY)) {
 			spells.add(&BeamingRay::INSTANCE);
 		}
 		if (cleric.hasTalent(Talent::LIFE_LINK)) {
-			// TODO(LifeLinkSpell): not ported at this commit.
+			spells.add(&LifeLinkSpell::INSTANCE);
 		}
 		if (cleric.hasTalent(Talent::STASIS)) {
-			// TODO(Stasis): not ported at this commit.
+			spells.add(&Stasis::INSTANCE);
 		}
 	}
 
@@ -332,29 +339,29 @@ spd::ArrayList<ClericSpell*> ClericSpell::getAllSpells() {
 	spells.add(&HolyWeapon::INSTANCE);
 	spells.add(&HolyWard::INSTANCE);
 	spells.add(&HolyIntuition::INSTANCE);
-	// TODO(ShieldOfLight): not ported at this commit.
-	// TODO(RecallInscription): not ported at this commit.
-	// TODO(Sunray): not ported at this commit.
+	spells.add(&ShieldOfLight::INSTANCE);
+	spells.add(&RecallInscription::INSTANCE);
+	spells.add(&Sunray::INSTANCE);
 	spells.add(&DivineSense::INSTANCE);
 	spells.add(&BlessSpell::INSTANCE);
 	spells.add(&Cleanse::INSTANCE);
-	// TODO(Radiance): not ported at this commit.
-	// TODO(Smite): not ported at this commit.
-	// TODO(LayOnHands): not ported at this commit.
+	spells.add(&Radiance::INSTANCE);
+	spells.add(&Smite::INSTANCE);
+	spells.add(&LayOnHands::INSTANCE);
 	spells.add(&AuraOfProtection::INSTANCE);
-	// TODO(WallOfLight): not ported at this commit.
+	spells.add(&WallOfLight::INSTANCE);
 	spells.add(&HolyLance::INSTANCE);
 	spells.add(&HallowedGround::INSTANCE);
-	// TODO(MnemonicPrayer): not ported at this commit.
+	spells.add(&MnemonicPrayer::INSTANCE);
 	spells.add(&DivineIntervention::INSTANCE);
-	// TODO(Judgement): not ported at this commit.
+	spells.add(&Judgement::INSTANCE);
 	spells.add(&Flash::INSTANCE);
 	spells.add(&BodyForm::INSTANCE);
-	// TODO(MindForm): not ported at this commit.
-	// TODO(SpiritForm): not ported at this commit.
+	spells.add(&MindForm::INSTANCE);
+	spells.add(&SpiritForm::INSTANCE);
 	spells.add(&BeamingRay::INSTANCE);
-	// TODO(LifeLinkSpell): not ported at this commit.
-	// TODO(Stasis): not ported at this commit.
+	spells.add(&LifeLinkSpell::INSTANCE);
+	spells.add(&Stasis::INSTANCE);
 	return spells;
 }
 

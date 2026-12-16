@@ -11,7 +11,7 @@
 // Assets). MirrorImage is unported, so link()'s updateArmor() reads no armTier;
 // it keeps the tier-0 animations instead, documented at the call site.
 // bloodBurstA SHADOWS CharSprite::bloodBurstA (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (textures), MirrorImage.
+// UNPORTED DEPENDENCIES: MirrorImage.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

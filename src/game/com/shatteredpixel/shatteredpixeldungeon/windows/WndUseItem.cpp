@@ -79,7 +79,7 @@ WndUseItem::WndUseItem(ui::Window* ownerArg, spd::Ref<items::Item> itemArg)
 		// Java: ItemJournalButton btn = new ItemJournalButton(item, this);
 		//       btn.setRect(width - 16, 0, 16, 16); add(btn);
 		spd::Ref<ui::ItemJournalButton> journalButton =
-		    spd::makeRef<ui::ItemJournalButton>(item, this);
+		    spd::makeRef<ui::ItemJournalButton>(item, this, this);
 		journalButton->setRect(static_cast<float>(width()) - 16.0f, 0.0f, 16.0f,
 		                       16.0f);
 		add(journalButton);

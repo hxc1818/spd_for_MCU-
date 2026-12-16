@@ -7,13 +7,14 @@
 //
 // PORTED: the constructor's animation table and link()/update()/kill()'s
 // cloud bookkeeping.
-// REPRESENTATION: texture( Assets.Sprites.RAT ) is omitted (Assets unported);
-// the film is the headless one from SpritesAMFrames.h, so frame ids and the
-// 16x15 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.RAT ) is resolved through Texture::get;
+// the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids and the
+// 16x15 frame size are exact and the UVs are the sheet's when it loads.
 // link(Char) SHADOWS CharSprite::link (non-virtual here). The emitter pool is
 // unported, so CharSprite::emitter() is null and the cloud is inert; Speck is
 // unported too.
-// UNPORTED DEPENDENCIES: Assets (texture), emitter pool, Speck.
+// UNPORTED DEPENDENCIES: emitter pool, Speck.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

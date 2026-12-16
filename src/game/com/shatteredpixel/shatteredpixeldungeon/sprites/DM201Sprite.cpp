@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.DM201Sprite.
 // See DM201Sprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/DM201Sprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public DM201Sprite() (:30-50)
 DM201Sprite::DM201Sprite() {
-	// Java: texture( Assets.Sprites.DM200 ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(21, 18);
+	// Java: texture( Assets.Sprites.DM200 );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::DM200, 21, 18);
 
 	const int c = 12;
 

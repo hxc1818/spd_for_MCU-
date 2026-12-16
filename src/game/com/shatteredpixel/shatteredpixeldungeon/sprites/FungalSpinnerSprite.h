@@ -9,13 +9,13 @@
 // PORTED: the constructor's animation table (perspectiveRaise = 0 included),
 // link()'s sendToBack and renderShadow=false, onComplete()'s zap branch and
 // blood().
-// REPRESENTATION: texture( Assets.Sprites.FUNGAL_SPINNER ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 16x16 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.FUNGAL_SPINNER ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 16x16 frame size are exact and the UVs are the sheet's when it loads.
 // MagicMissile and Sample are unported, and CharSprite has no `aura` field, so
 // zap() only runs the animation half: the foliage bolt, its sound and
 // Spinner.shootWeb() callback have no counterpart here.
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), MagicMissile, Sample, aura.
+// UNPORTED DEPENDENCIES: MagicMissile, Sample, aura.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

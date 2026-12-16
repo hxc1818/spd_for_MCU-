@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.CrystalSpireSprite.
 // See CrystalSpireSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CrystalSpireSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -18,8 +19,8 @@ namespace sprites {
 
 // Java: public CrystalSpireSprite() (:28-42)
 CrystalSpireSprite::CrystalSpireSprite(int texOffset) {
-	// Java: texture( Assets.Sprites.CRYSTAL_SPIRE ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(29, 40);
+	// Java: texture( Assets.Sprites.CRYSTAL_SPIRE );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::CRYSTAL_SPIRE, 29, 40);
 
 	const int c = texOffset;
 
@@ -41,7 +42,7 @@ void CrystalSpireSprite::updateIdle() {
 		hpPercent = ch->HP / static_cast<float>(ch->HT);
 	}
 
-	const watabou::noosa::TextureFilm frames = headless::film(29, 40);
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::CRYSTAL_SPIRE, 29, 40);
 
 	if (hpPercent > 0.9f) {
 		idle_ = headless::animation(1, true, frames, {0 + texOffset()});

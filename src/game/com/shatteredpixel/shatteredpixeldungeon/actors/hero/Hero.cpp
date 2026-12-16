@@ -95,6 +95,7 @@
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ThirteenLeafClover.h"
 
 namespace spd {
 namespace game {
@@ -1835,6 +1836,17 @@ int32_t Hero::maxExp() const {
 
 int32_t Hero::maxExp(int32_t lvl) {
 	return 5 + lvl * 5;
+}
+
+// Java (:713-719). The Random.Float() draw happens before the branch, so the
+// RNG order is Java's even when the clover is absent.
+int32_t Hero::heroDamageIntRange(int32_t min, int32_t max) {
+	if (watabou::utils::Random::Float() <
+	    items::trinkets::ThirteenLeafClover::alterHeroDamageChance()) {
+		return items::trinkets::ThirteenLeafClover::alterDamageRoll(min, max);
+	} else {
+		return watabou::utils::Random::NormalIntRange(min, max);
+	}
 }
 
 // ---------------------------------------------------------------------------

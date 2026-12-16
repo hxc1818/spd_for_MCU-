@@ -3,6 +3,9 @@
 // See ItemSpriteSheet.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/watabou/noosa/Texture.h"
+
 namespace spd {
 namespace game {
 namespace com {
@@ -370,12 +373,22 @@ watabou::noosa::TextureFilm ItemSpriteSheet::buildFilm() {
 	return f;
 }
 
-// Java: textures come from Assets, which is not ported; the caller supplies
-// the same two sheets once.
+// Java: textures come from Assets; the caller supplies the same two sheets
+// once (or initFromAssets resolves them).
 void ItemSpriteSheet::init(const spd::Ref<watabou::noosa::Texture>& items,
                            const spd::Ref<watabou::noosa::Texture>& icons) {
 	itemsTexture_ = items;
 	Icons::init(icons);
+}
+
+// Port-only: Assets.Sprites.ITEMS / ITEM_ICONS through the texture cache.
+void ItemSpriteSheet::initFromAssets() {
+	itemsTexture_ = watabou::noosa::Texture::get(Assets::Sprites::ITEMS);
+	const spd::Ref<watabou::noosa::Texture> icons =
+	    watabou::noosa::Texture::get(Assets::Sprites::ITEM_ICONS);
+	if (icons != nullptr) {
+		Icons::init(icons);
+	}
 }
 
 const spd::Ref<watabou::noosa::Texture>& ItemSpriteSheet::itemsTexture() {

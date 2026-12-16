@@ -11,9 +11,9 @@
 // die()/kill()/cancelSummoning()/finishSummoning()/charge(), zap()'s emitter
 // setup and onComplete()'s zap branch (charge while summoning, otherwise
 // onZapComplete + idle).
-// REPRESENTATION: texture( Assets.Sprites.NECRO ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 16x16 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.NECRO ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 16x16 frame size are exact and the UVs are the sheet's when it loads.
 //   * Java tests `ch instanceof Necromancer`; the port has -fno-rtti and keys
 //     off Char::javaClassName() (MimicSprite's pattern), accepting both
 //     Necromancer and its ported subclass SpectralNecromancer, exactly like
@@ -21,7 +21,7 @@
 //   * The emitter pool is unported, so CellEmitter::get() returns null without
 //     a scene and the particle pour/burst are skipped. Sample is unported too.
 //   * link()/die()/zap(int) SHADOW CharSprite members (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), Speck particles (the types
+// UNPORTED DEPENDENCIES: Speck particles (the types
 // exist, the scene emitter pool does not), Sample.
 #pragma once
 

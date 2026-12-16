@@ -13,8 +13,7 @@
 //     hero class enum, optional date/version and nested gameData Bundle);
 //   * scoreComparator, including the custom-seed ordering and the
 //     gameID.hashCode tie-break;
-//   * the bundle-level halves of save()/load() and unload(), exposed as
-//     store(Bundle)/restore(Bundle) seams (see below).
+//   * save()/load() through the ported FileUtils layer, plus unload().
 //
 // LOUD STUBS
 //   * submit(): needs the hero, EscapeCrystal, SimpleDateFormat and Badges.
@@ -22,19 +21,16 @@
 //     EscapeCrystal (the pre-1.3.0 branch included).
 //   * saveGameData()/loadGameData(): need QuickSlotButton, Toolbar and the
 //     Scroll/Potion/Ring handlers.
-//   * save()/load(): need com.watabou.utils.FileUtils.
 //
 // PORT ADDITIONS (documented seams)
 //   * store(Bundle)/restore(Bundle): the exact bundle body of save()/load().
-//   * load() is also the point where SPDSettings.lastDaily() would be
-//     updated; that SPDSettings key is unported and is skipped.
+//   * gameID's UUID.randomUUID() fallback is not reproducible: a record
+//     restored without an id keeps "".
 //
 // REPRESENTATION DECISIONS
 //   * Java nullable String date/version and Bundle gameData are
 //     std::optional. customSeed/gameID keep Java's ""-when-missing Bundle
 //     behaviour.
-//   * gameID's UUID.randomUUID() fallback is not reproducible and is not
-//     ported: a record restored without an id keeps "". Documented.
 //   * HeroClass in a Record is nullable in Java; std::optional models it.
 #pragma once
 
@@ -158,12 +154,13 @@ public:
 	void loadGameData(Record& rec);
 
 	// Java: public void save() (:399-425) / public void load() (:427-476).
-	// LOUD STUBS at the FileUtils read/write; the bundle bodies are the port
-	// additions below.
+	// The file read/write goes through the ported FileUtils layer; the bundle
+	// body is store()/restore() below.
 	void save();
 	void load();
 
-	// PORT ADDITIONS: the bundle body of save()/load().
+	// The bundle body of save()/load(), kept public so tests can pin the
+	// format without touching the filesystem.
 	void store(spd::Bundle& bundle);
 	void restore(spd::Bundle& bundle);
 

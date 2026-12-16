@@ -6,9 +6,12 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
 namespace game {
@@ -61,13 +64,9 @@ void naturesPowerTracker::extend(int32_t turns) {
 	}
 }
 
-// Java (:87-90): BuffIndicator.NATURE_POWER. The constant has no ported
-// reader and BuffIndicator.h is not owned by this batch.
+// Java (:87-90).
 int32_t naturesPowerTracker::icon() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"naturesPowerTracker::icon: BuffIndicator.NATURE_POWER is not ported "
-		"(NaturesPower.java:89)");
+	return ui::BuffIndicator::NATURE_POWER;
 }
 
 // Java (:92-95), float arithmetic end to end.
@@ -125,13 +124,13 @@ void NaturesPower::activate(items::armor::ClassArmor& armor, Hero& hero,
 	// LeafParticle burst -- rendering/audio only, skipped (the Awareness
 	// precedent: a visual-only call is not game state).
 
-	// Java (:53-54): armor.charge -= chargeUse(hero); armor.updateQuickslot();
-	// LOUD STUB: ClassArmor is unported and is never dereferenced here.
-	(void)armor;
-	items::unportedMethod("NaturesPower::activate", "ClassArmor");
+	// Java (:53-54).
+	armor.charge -= chargeUse(hero);
+	items::Item::updateQuickslot();
 
-	// Java (:55-56): Invisibility.dispel(); hero.spendAndNext(Actor.TICK);
-	// unreachable after the armor refusal above (documented, not dropped).
+	// Java (:55-56).
+	buffs::Invisibility::dispel();
+	hero.spendAndNext(Actor::TICK);
 }
 
 // Java (:66-68), declaration order.

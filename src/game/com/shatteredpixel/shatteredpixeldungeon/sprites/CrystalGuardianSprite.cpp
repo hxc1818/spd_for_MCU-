@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.CrystalGuardianSprite.
 // See CrystalGuardianSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CrystalGuardianSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public CrystalGuardianSprite() (:34-62)
 CrystalGuardianSprite::CrystalGuardianSprite(int texOffset) {
-	// Java: texture( Assets.Sprites.CRYSTAL_GUARDIAN ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 15);
+	// Java: texture( Assets.Sprites.CRYSTAL_GUARDIAN );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::CRYSTAL_GUARDIAN, 12, 15);
 
 	const int c = texOffset;
 

@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
+#include <map>
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
@@ -18,6 +19,87 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/AcidicSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/AlbinoSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/BanditSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/BatSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/BeeSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/BlacksmithSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/BruteSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CausticSlimeSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CrabSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CrystalGuardianSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CrystalSpireSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CrystalWispSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/DM100Sprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/DM200Sprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/DM201Sprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/DM300Sprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/EarthGuardianSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ElementalSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/EyeSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FetidRatSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FistSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FungalCoreSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FungalSentrySprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FungalSpinnerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GhostSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GhoulSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollExileSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollGeomancerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollGuardSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollSapperSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollTricksterSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GolemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GooSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GreatCrabSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GuardSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HermitCrabSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ImpSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/KingSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/LarvaSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/LotusSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MimicSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MirrorSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MonkSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/NecromancerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/PhantomPiranhaSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/PiranhaSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/PrismaticSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/PylonSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/RatKingSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/RatSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/RipperSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/RotHeartSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/RotLasherSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ScorpioSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SeniorSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SentrySprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ShamanSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SheepSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ShieldedSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ShopkeeperSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SkeletonSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SlimeSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SnakeSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpawnerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpectralNecromancerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpinnerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/StatueSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SuccubusSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SwarmSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/TenguSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ThiefSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/TormentedSpiritSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/VaultBossElementalSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/VaultMirrorSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/VaultTokenDoorSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WandmakerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WardSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WarlockSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WraithSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/YogSprite.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/PointF.h"
@@ -368,16 +450,220 @@ void Mob::restoreEnemy() {
 }
 
 // ---------------------------------------------------------------------------
-// Sprite (:258-260) -- LOUD REFUSAL.
+// Sprite (:258-260).
 // ---------------------------------------------------------------------------
 
+namespace {
+
+// Java's Reflection.newInstance( spriteClass ) needs the Class object; the
+// C++ port has no RTTI, so the exact dotted binary name carried by
+// Mob::spriteClass is matched against a registry of the ported sprite
+// classes. The simple name (after the last '.') is unique because every
+// entry lives in one Java package.
+const char* simpleClassName(const char* dottedName) {
+	if (dottedName == nullptr) return "";
+	const char* simple = dottedName;
+	for (const char* p = dottedName; *p != '\0'; ++p) {
+		if (*p == '.') simple = p + 1;
+	}
+	return simple;
+}
+
+using SpriteFactory = spd::Ref<actors::sprites::CharSprite> (*)();
+
+template <class T>
+spd::Ref<actors::sprites::CharSprite> createSprite() {
+	return spd::makeRef<T>();
+}
+
+struct SpriteEntry {
+	const char* simpleName;
+	SpriteFactory create;
+};
+
+// One entry per C++ sprite class a mob's spriteClass can name (the Java
+// nested classes keep their '$' spelling). Classes with no C++ port
+// (sprites.GuardianSprite, Necromancer$NecroSkeleton$NecroSkeletonSprite,
+// Feint$AfterImage$AfterImageSprite) stay out, and so do the abstract Java
+// bases (CrystalGuardianSprite/CrystalSpireSprite/CrystalWispSprite: their
+// spriteClass value is only a pre-changeForm placeholder), so sprite() keeps
+// the loud refusal for them - exactly Reflection.newInstance's outcome.
+const SpriteEntry kSpriteRegistry[] = {
+	{"AcidicSprite", &createSprite<actors::sprites::AcidicSprite>},
+	{"AlbinoSprite", &createSprite<actors::sprites::AlbinoSprite>},
+	{"BanditSprite", &createSprite<actors::sprites::BanditSprite>},
+	{"BatSprite", &createSprite<actors::sprites::BatSprite>},
+	{"BeeSprite", &createSprite<actors::sprites::BeeSprite>},
+	{"BlacksmithSprite", &createSprite<actors::sprites::BlacksmithSprite>},
+	{"BruteSprite", &createSprite<actors::sprites::BruteSprite>},
+	{"CausticSlimeSprite",
+	 &createSprite<actors::sprites::CausticSlimeSprite>},
+	{"CrabSprite", &createSprite<actors::sprites::CrabSprite>},
+	// CrystalGuardianSprite itself is abstract (pure texOffset()), like Java;
+	// only the nested variants can be instantiated.
+	{"CrystalGuardianSprite$Blue",
+	 &createSprite<actors::sprites::CrystalGuardianSprite::Blue>},
+	{"CrystalGuardianSprite$Green",
+	 &createSprite<actors::sprites::CrystalGuardianSprite::Green>},
+	{"CrystalGuardianSprite$Red",
+	 &createSprite<actors::sprites::CrystalGuardianSprite::Red>},
+	{"CrystalSpireSprite$Blue",
+	 &createSprite<actors::sprites::CrystalSpireSprite::Blue>},
+	{"CrystalSpireSprite$Green",
+	 &createSprite<actors::sprites::CrystalSpireSprite::Green>},
+	{"CrystalSpireSprite$Red",
+	 &createSprite<actors::sprites::CrystalSpireSprite::Red>},
+	{"CrystalWispSprite$Blue",
+	 &createSprite<actors::sprites::CrystalWispSprite::Blue>},
+	{"CrystalWispSprite$Green",
+	 &createSprite<actors::sprites::CrystalWispSprite::Green>},
+	{"CrystalWispSprite$Red",
+	 &createSprite<actors::sprites::CrystalWispSprite::Red>},
+	{"DM100Sprite", &createSprite<actors::sprites::DM100Sprite>},
+	{"DM100Sprite$Vault", &createSprite<actors::sprites::DM100Sprite::Vault>},
+	{"DM200Sprite", &createSprite<actors::sprites::DM200Sprite>},
+	{"DM200Sprite$Vault", &createSprite<actors::sprites::DM200Sprite::Vault>},
+	{"DM201Sprite", &createSprite<actors::sprites::DM201Sprite>},
+	{"DM300Sprite", &createSprite<actors::sprites::DM300Sprite>},
+	{"EarthGuardianSprite",
+	 &createSprite<actors::sprites::EarthGuardianSprite>},
+	{"ElementalSprite$Fire",
+	 &createSprite<actors::sprites::ElementalSprite::Fire>},
+	{"ElementalSprite$NewbornFire",
+	 &createSprite<actors::sprites::ElementalSprite::NewbornFire>},
+	{"ElementalSprite$Frost",
+	 &createSprite<actors::sprites::ElementalSprite::Frost>},
+	{"ElementalSprite$Shock",
+	 &createSprite<actors::sprites::ElementalSprite::Shock>},
+	{"ElementalSprite$Chaos",
+	 &createSprite<actors::sprites::ElementalSprite::Chaos>},
+	{"EyeSprite", &createSprite<actors::sprites::EyeSprite>},
+	{"FetidRatSprite", &createSprite<actors::sprites::FetidRatSprite>},
+	{"FistSprite$Burning", &createSprite<actors::sprites::FistSprite::Burning>},
+	{"FistSprite$Soiled", &createSprite<actors::sprites::FistSprite::Soiled>},
+	{"FistSprite$Rotting", &createSprite<actors::sprites::FistSprite::Rotting>},
+	{"FistSprite$Rusted", &createSprite<actors::sprites::FistSprite::Rusted>},
+	{"FistSprite$Bright", &createSprite<actors::sprites::FistSprite::Bright>},
+	{"FistSprite$Dark", &createSprite<actors::sprites::FistSprite::Dark>},
+	{"FungalCoreSprite", &createSprite<actors::sprites::FungalCoreSprite>},
+	{"FungalSentrySprite", &createSprite<actors::sprites::FungalSentrySprite>},
+	{"FungalSpinnerSprite",
+	 &createSprite<actors::sprites::FungalSpinnerSprite>},
+	{"GhostSprite", &createSprite<actors::sprites::GhostSprite>},
+	{"GhoulSprite", &createSprite<actors::sprites::GhoulSprite>},
+	{"GnollExileSprite", &createSprite<actors::sprites::GnollExileSprite>},
+	{"GnollGeomancerSprite",
+	 &createSprite<actors::sprites::GnollGeomancerSprite>},
+	{"GnollGuardSprite", &createSprite<actors::sprites::GnollGuardSprite>},
+	{"GnollSapperSprite", &createSprite<actors::sprites::GnollSapperSprite>},
+	{"GnollSprite", &createSprite<actors::sprites::GnollSprite>},
+	{"GnollTricksterSprite",
+	 &createSprite<actors::sprites::GnollTricksterSprite>},
+	{"GolemSprite", &createSprite<actors::sprites::GolemSprite>},
+	{"GooSprite", &createSprite<actors::sprites::GooSprite>},
+	{"GreatCrabSprite", &createSprite<actors::sprites::GreatCrabSprite>},
+	{"GuardSprite", &createSprite<actors::sprites::GuardSprite>},
+	{"HermitCrabSprite", &createSprite<actors::sprites::HermitCrabSprite>},
+	{"ImpSprite", &createSprite<actors::sprites::ImpSprite>},
+	{"KingSprite", &createSprite<actors::sprites::KingSprite>},
+	{"LarvaSprite", &createSprite<actors::sprites::LarvaSprite>},
+	{"LotusSprite", &createSprite<actors::sprites::LotusSprite>},
+	{"MimicSprite", &createSprite<actors::sprites::MimicSprite>},
+	{"MimicSprite$Golden", &createSprite<actors::sprites::MimicSprite::Golden>},
+	{"MimicSprite$Crystal", &createSprite<actors::sprites::MimicSprite::Crystal>},
+	{"MimicSprite$Ebony", &createSprite<actors::sprites::MimicSprite::Ebony>},
+	{"MirrorSprite", &createSprite<actors::sprites::MirrorSprite>},
+	{"MonkSprite", &createSprite<actors::sprites::MonkSprite>},
+	{"NecromancerSprite", &createSprite<actors::sprites::NecromancerSprite>},
+	{"PhantomPiranhaSprite",
+	 &createSprite<actors::sprites::PhantomPiranhaSprite>},
+	{"PiranhaSprite", &createSprite<actors::sprites::PiranhaSprite>},
+	{"PrismaticSprite", &createSprite<actors::sprites::PrismaticSprite>},
+	{"PylonSprite", &createSprite<actors::sprites::PylonSprite>},
+	{"RatKingSprite", &createSprite<actors::sprites::RatKingSprite>},
+	{"RatSprite", &createSprite<actors::sprites::RatSprite>},
+	{"RipperSprite", &createSprite<actors::sprites::RipperSprite>},
+	{"RotHeartSprite", &createSprite<actors::sprites::RotHeartSprite>},
+	{"RotLasherSprite", &createSprite<actors::sprites::RotLasherSprite>},
+	{"ScorpioSprite", &createSprite<actors::sprites::ScorpioSprite>},
+	{"SeniorSprite", &createSprite<actors::sprites::SeniorSprite>},
+	{"SentrySprite$Red", &createSprite<actors::sprites::SentrySprite::Red>},
+	{"SentrySprite$VaultScan",
+	 &createSprite<actors::sprites::SentrySprite::VaultScan>},
+	{"SentrySprite$VaultLaser",
+	 &createSprite<actors::sprites::SentrySprite::VaultLaser>},
+	{"ShamanSprite$Red", &createSprite<actors::sprites::ShamanSprite::Red>},
+	{"ShamanSprite$Blue", &createSprite<actors::sprites::ShamanSprite::Blue>},
+	{"ShamanSprite$Purple",
+	 &createSprite<actors::sprites::ShamanSprite::Purple>},
+	{"ShamanSprite$Vault", &createSprite<actors::sprites::ShamanSprite::Vault>},
+	{"SheepSprite", &createSprite<actors::sprites::SheepSprite>},
+	{"ShieldedSprite", &createSprite<actors::sprites::ShieldedSprite>},
+	{"ShopkeeperSprite", &createSprite<actors::sprites::ShopkeeperSprite>},
+	{"SkeletonSprite", &createSprite<actors::sprites::SkeletonSprite>},
+	{"SkeletonSprite$Vault",
+	 &createSprite<actors::sprites::SkeletonSprite::Vault>},
+	{"SlimeSprite", &createSprite<actors::sprites::SlimeSprite>},
+	{"SnakeSprite", &createSprite<actors::sprites::SnakeSprite>},
+	{"SpawnerSprite", &createSprite<actors::sprites::SpawnerSprite>},
+	{"SpectralNecromancerSprite",
+	 &createSprite<actors::sprites::SpectralNecromancerSprite>},
+	{"SpinnerSprite", &createSprite<actors::sprites::SpinnerSprite>},
+	{"StatueSprite", &createSprite<actors::sprites::StatueSprite>},
+	{"SuccubusSprite", &createSprite<actors::sprites::SuccubusSprite>},
+	{"SwarmSprite", &createSprite<actors::sprites::SwarmSprite>},
+	{"TenguSprite", &createSprite<actors::sprites::TenguSprite>},
+	{"ThiefSprite", &createSprite<actors::sprites::ThiefSprite>},
+	{"TormentedSpiritSprite",
+	 &createSprite<actors::sprites::TormentedSpiritSprite>},
+	{"VaultBossElementalSprite",
+	 &createSprite<actors::sprites::VaultBossElementalSprite>},
+	{"VaultMirrorSprite", &createSprite<actors::sprites::VaultMirrorSprite>},
+	{"VaultTokenDoorSprite",
+	 &createSprite<actors::sprites::VaultTokenDoorSprite>},
+	{"WandmakerSprite", &createSprite<actors::sprites::WandmakerSprite>},
+	{"WardSprite", &createSprite<actors::sprites::WardSprite>},
+	{"WarlockSprite", &createSprite<actors::sprites::WarlockSprite>},
+	{"WraithSprite", &createSprite<actors::sprites::WraithSprite>},
+	{"YogSprite", &createSprite<actors::sprites::YogSprite>},
+};
+
+// Sprite ownership seam. Java's GameScene.addMobSprite() puts the instance in
+// the `mobs` group, which owns it. The C++ GameScene has no mob-sprite group
+// yet (lane C) and Char::sprite is a raw pointer, so the factory keeps each
+// mob's sprite alive for the session, keyed by the actor id so repeated
+// sprite() calls return the same instance.
+// TODO(Wave 39 lane C): let GameScene own mob sprites and erase them on mob
+// removal; drop this pool then.
+std::map<int32_t, spd::Ref<actors::sprites::CharSprite>>& spritePool() {
+	static std::map<int32_t, spd::Ref<actors::sprites::CharSprite>> pool;
+	return pool;
+}
+
+}  // namespace
+
 // Java: public CharSprite sprite() { return Reflection.newInstance(
-//     spriteClass); } -- the sprite package is unported and the class registry
-// has no CharSprite entries, so this always refuses.
+//     spriteClass); } (Mob.java:258-260).
 actors::sprites::CharSprite* Mob::sprite() {
-	unportedMethod("Mob::sprite()",
-	               "CharSprite and Reflection.newInstance(spriteClass) "
-	               "(Mob.java:258-260)");
+	std::map<int32_t, spd::Ref<actors::sprites::CharSprite>>& pool =
+	    spritePool();
+	const int32_t actorId = id();
+	const auto existing = pool.find(actorId);
+	if (existing != pool.end()) {
+		return existing->second.get();
+	}
+
+	const char* const name = simpleClassName(spriteClass);
+	for (const SpriteEntry& entry : kSpriteRegistry) {
+		if (std::strcmp(entry.simpleName, name) == 0) {
+			spd::Ref<actors::sprites::CharSprite> created = entry.create();
+			pool.emplace(actorId, created);
+			return created.get();
+		}
+	}
+	unportedMethod("Mob::sprite()", name[0] != '\0'
+	                                    ? spriteClass
+	                                    : "(spriteClass is null)");
 }
 
 // ---------------------------------------------------------------------------

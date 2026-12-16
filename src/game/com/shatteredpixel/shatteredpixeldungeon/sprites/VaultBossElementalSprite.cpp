@@ -2,6 +2,7 @@
 // com.shatteredpixel.shatteredpixeldungeon.sprites.VaultBossElementalSprite.
 // See VaultBossElementalSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/VaultBossElementalSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/FlameParticle.h"
@@ -22,7 +23,7 @@ VaultBossElementalSprite::VaultBossElementalSprite() {
 	// Java instance initializer: it's already huge and floats, so tiny raise.
 	perspectiveRaise = 2 / 16.0f;
 
-	// Java: texture( Assets.Sprites.VAULT_BOSS_ELEMENTAL ); -- TODO(Assets).
+	// Java: texture( Assets.Sprites.VAULT_BOSS_ELEMENTAL );
 	updateAnimations();
 }
 
@@ -69,7 +70,7 @@ void VaultBossElementalSprite::updateAnimations() {
 
 	const int c = 16 * static_cast<int>(*form);
 
-	const watabou::noosa::TextureFilm frames = headless::film(31, 30);
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::VAULT_BOSS_ELEMENTAL, 31, 30);
 
 	idle_ = headless::animation(10, true, frames, {c + 0, c + 1, c + 2, c + 3});
 

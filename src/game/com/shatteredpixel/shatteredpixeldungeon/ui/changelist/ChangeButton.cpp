@@ -5,6 +5,7 @@
 
 #include <utility>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/ChangesScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
@@ -39,8 +40,10 @@ ChangeButton::ChangeButton(spd::Ref<watabou::noosa::Image> iconArg,
 // Java: protected void onClick()
 void ChangeButton::onClick() {
 	// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f ).
-	// M1 seam: the sound asset pipeline is not ported; 0 is the placeholder id.
-	watabou::noosa::Sample::instance().play(0);
+	// The C++ Sample has one volume, not left/right, so the shared 0.7 becomes
+	// the volume and 1.2 the pitch.
+	watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK, 0.7f,
+	                                       1.2f);
 
 	// Java passes `new Image(icon)`: a copy, so the window keeps its own.
 	scenes::ChangesScene::showChangeInfo(

@@ -5,13 +5,13 @@
 // animation set plus a shadow burst when the death animation starts.
 //
 // PORTED: the constructor's animation table and play()'s die branch.
-// REPRESENTATION: texture( Assets.Sprites.GUARD ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 12x16 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.GUARD ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 12x16 frame size are exact and the UVs are the sheet's when it loads.
 // ShadowParticle and the emitter pool are unported, so the burst is a no-op.
 // play() SHADOWS CharSprite::play (non-virtual in this port); it forwards to
 // CharSprite::play explicitly.
-// UNPORTED DEPENDENCIES: Assets (texture), ShadowParticle, emitter.
+// UNPORTED DEPENDENCIES: ShadowParticle, emitter.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

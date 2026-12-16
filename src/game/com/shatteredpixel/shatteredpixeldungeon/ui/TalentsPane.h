@@ -25,8 +25,8 @@
 //     virtual javaClassName() with Ratmogrify's exact binary name (the same
 //     seam Ratmogrify.h documents for `ch instanceof Rat`).
 //   - The stars are Speck.STAR images in Java. Speck cannot be built here
-//     without pinning its static TextureFilm to a placeholder, so a plain 7x7
-//     placeholder Image over the effects sheet's real dimensions stands in
+//     without pinning its static TextureFilm to one texture, so a plain 7x7
+//     Image over effects/specks.png (real sheet or placeholder) stands in
 //     (documented at starImage() in the .cpp).
 #pragma once
 

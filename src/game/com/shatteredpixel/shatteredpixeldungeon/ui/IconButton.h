@@ -14,9 +14,8 @@
 //     chain. C++ cannot dispatch to a virtual from a constructor, so
 //     createChildren() builds the children and create() calls init() after
 //     construction (see Component.h).
-//   * Java plays Assets.Sounds.CLICK on pointer down. The sound asset pipeline
-//     is not ported, so onPointerDown() plays placeholder sample id 0 -- the
-//     same seam StyledButton uses.
+//   * Java plays Assets.Sounds.CLICK on pointer down; onPointerDown() does the
+//     same through Sample::play(asset).
 //
 // NAME NOTE: Java has the field `icon` AND the methods `icon()`. C++ cannot
 // have both, so the field is `icon_` and the methods keep Java's name. The

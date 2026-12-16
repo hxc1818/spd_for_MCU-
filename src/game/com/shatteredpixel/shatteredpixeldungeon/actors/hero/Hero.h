@@ -75,9 +75,9 @@
 //     init/save/restore code are ported (Talent.h). The hook branches that
 //     need unported items/buffs refuse loudly, and Hero::bonusTalentPoints
 //     refuses when a Divine Inspiration tracker is attached.
-//   * armorAbility: the ArmorAbility BASE is ported (ArmorAbility.h), but no
-//     concrete ability is, so the slot stays empty; a save entry is restored
-//     through the registry, which aborts for the unported concrete class.
+//   * armorAbility: the ArmorAbility base and every concrete ability are
+//     ported (abilities/); each ability's remaining seams are listed in its
+//     own header. The slot is restored through the save registry.
 //   * Dungeon.hero: Dungeon::heroChar() is the Char-level seam (Dungeon.h).
 //     This class does not install it -- the owner of the hero (a test today,
 //     Dungeon::init later) does. Tests also install Actor::setHeroProvider /
@@ -327,6 +327,11 @@ public:
 	int32_t maxExp() const;
 	// Java: public static int maxExp(int lvl) (:2126-2128)
 	static int32_t maxExp(int32_t lvl);
+
+	// Java: public static int heroDamageIntRange(int min, int max)
+	// (:713-719): the Thirteen Leaf Clover roll, else NormalIntRange. The
+	// Random.Float() draw always happens, exactly like Java.
+	static int32_t heroDamageIntRange(int32_t min, int32_t max);
 
 	// Java: public boolean search(boolean intentional) (:2502-2651). Wired:
 	// the talent radius/shape, Foresight's scan, the trap/secret probability

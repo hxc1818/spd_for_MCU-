@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.GnollSapperSprite.
 // See GnollSapperSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollSapperSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public GnollSapperSprite() (:27-44)
 GnollSapperSprite::GnollSapperSprite() {
-	// Java: texture( Assets.Sprites.GNOLL_SAPPER ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 15);
+	// Java: texture( Assets.Sprites.GNOLL_SAPPER );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::GNOLL_SAPPER, 12, 15);
 
 	idle_ = headless::animation(2, true, frames, {0, 0, 0, 1, 0, 0, 1, 1});
 

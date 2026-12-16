@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.PylonSprite.
 // See PylonSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/PylonSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cstring>
 
@@ -38,8 +39,8 @@ PylonSprite::PylonSprite() {
 	perspectiveRaise = 5 / 16.0f;  // 1 pixel less
 	renderShadow = false;
 
-	// Java: texture( Assets.Sprites.PYLON ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(10, 20);
+	// Java: texture( Assets.Sprites.PYLON );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::PYLON, 10, 20);
 
 	idle_ = headless::animation(1, false, frames, {0});
 

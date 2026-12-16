@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Vulnerable.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfBlastWave.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
@@ -116,14 +117,8 @@ float HeroicLeap::chargeUse(Hero& hero) {
 }
 
 // Java (:66-134).
-//
-// ORDER NOTE: Java charges the armor before the jump callback. ClassArmor is
-// unported, so the armor statements are a loud refusal; it is emitted after
-// the representable hero-side code so that code still runs (see HeroicLeap.h).
 void HeroicLeap::activate(items::armor::ClassArmor& armor, Hero& hero,
                           int32_t target) {
-	(void)armor;  // only the loud refusal below would touch it.
-
 	// Java's `Integer target` is null or a cell; the port's sentinel for
 	// null is a negative value (cell indexes are non-negative).
 	if (target >= 0) {
@@ -145,6 +140,9 @@ void HeroicLeap::activate(items::armor::ClassArmor& armor, Hero& hero,
 			backTrace--;
 		}
 
+		armor.charge -= chargeUse(hero);
+		items::Item::updateQuickslot();
+
 		hero.busy();
 
 		// Java: hero.sprite.jump(hero.pos, cell, new Callback() {...}) -- the
@@ -161,13 +159,14 @@ void HeroicLeap::activate(items::armor::ClassArmor& armor, Hero& hero,
 			if (mob != nullptr && mob != &hero &&
 			    mob->alignment != Char::Alignment::ALLY) {
 				if (hero.hasTalent(Talent::BODY_SLAM)) {
-					// Java: int damage = Hero.heroDamageIntRange(
-					//     points, 4*points);
-					// damage += Math.round(hero.drRoll()*0.25f*points);
-					// damage -= mob.drRoll();
-					// mob.damage(damage, hero);
-					items::unportedMethod("HeroicLeap::activate(Body Slam)",
-					                      "Hero::heroDamageIntRange");
+					const int32_t points =
+						hero.pointsInTalent(Talent::BODY_SLAM);
+					int32_t damage = Hero::heroDamageIntRange(
+						points, 4 * points);
+					damage += Math::round(static_cast<float>(hero.drRoll()) *
+					                      0.25f * static_cast<float>(points));
+					damage -= mob->drRoll();
+					mob->damage(damage, Char::DamageSource(hero));
 				}
 				if (mob->pos == hero.pos + i &&
 				    hero.hasTalent(Talent::IMPACT_WAVE)) {
@@ -202,11 +201,6 @@ void HeroicLeap::activate(items::armor::ClassArmor& armor, Hero& hero,
 				requireCharRef(hero, "HeroicLeap::activate"),
 				kDoubleJumpTracker, 3.0f);
 		}
-
-		// LOUD STUB: armor.charge -= chargeUse(hero); armor.updateQuickslot();
-		items::unportedMethod(
-			"HeroicLeap::activate(armor)",
-			"ClassArmor::charge and ClassArmor::updateQuickslot");
 	}
 }
 

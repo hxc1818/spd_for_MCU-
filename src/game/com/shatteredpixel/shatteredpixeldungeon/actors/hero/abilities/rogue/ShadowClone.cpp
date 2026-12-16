@@ -6,11 +6,15 @@
 #include <cstring>
 
 #include "compat/java_math.h"
+// Dungeon.h names GamesInProgress::Info without declaring it; include the
+// declaration first (Dungeon.h is owned by another lane).
+#include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -389,8 +393,6 @@ float ShadowClone::chargeUse(Hero& hero) {
 // Java (:86-123).
 void ShadowClone::activate(items::armor::ClassArmor& armor, Hero& hero,
                            int32_t target) {
-	(void)armor;  // only the loud refusal below would touch it.
-
 	ShadowAlly* const ally = getShadowAlly();
 
 	if (ally != nullptr) {
@@ -411,6 +413,9 @@ void ShadowClone::activate(items::armor::ClassArmor& armor, Hero& hero,
 		}
 
 		if (!spawnPoints.isEmpty()) {
+			armor.charge -= chargeUse(hero);
+			items::Item::updateQuickslot();
+
 			const spd::Ref<ShadowAlly> shadow =
 				spd::makeRef<ShadowAlly>(hero.lvl);
 			shadow->pos = spawnPoints.get(watabou::utils::Random::index(
@@ -421,12 +426,6 @@ void ShadowClone::activate(items::armor::ClassArmor& armor, Hero& hero,
 
 			buffs::Invisibility::dispel();
 			hero.spendAndNext(Actor::TICK);
-
-			// LOUD STUB: armor.charge -= chargeUse(hero);
-			// armor.updateQuickslot();
-			items::unportedMethod(
-				"ShadowClone::activate(armor)",
-				"ClassArmor::charge and ClassArmor::updateQuickslot");
 		} else {
 			// Java: GLog.w(Messages.get(SpiritHawk.class, "no_space")); --
 			// unported log.

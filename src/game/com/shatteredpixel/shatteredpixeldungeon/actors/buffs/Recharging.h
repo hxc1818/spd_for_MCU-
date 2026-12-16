@@ -8,8 +8,8 @@
 //   remainder() (:55-57) -- min(1, cooldown()), the partial-turn charge the
 //   wand/staff recharge code reads.
 //
-// NOT PORTED: tintIcon(Image&) -- com.watabou.noosa.Image is unported, so
-//   Java's icon.hardlight(1, 1, 0) refuses loudly.
+// tintIcon(Image&) is ported: noosa Image/Visual exist and hardlight() is
+//   real (Java's icon.hardlight(1, 1, 0)).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"

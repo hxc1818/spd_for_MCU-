@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.EyeSprite.
 // See EyeSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/EyeSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cstring>
 
@@ -39,8 +40,8 @@ mobs::Eye* asEye(Char* ch, const char* where) {
 
 // Java: public EyeSprite() (:39-62)
 EyeSprite::EyeSprite() {
-	// Java: texture( Assets.Sprites.EYE ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 18);
+	// Java: texture( Assets.Sprites.EYE );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::EYE, 16, 18);
 
 	idle_ = headless::animation(8, true, frames, {0, 1, 2});
 

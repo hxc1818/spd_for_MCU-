@@ -13,8 +13,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Stasis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -147,8 +150,10 @@ spd::String PowerOfMany::targetingPrompt() {
 			"WandOfLivingEarth$RockArmor::isEmpowered "
 			"(PowerOfMany.java:83-86)");
 	}
-	// Java: if (Stasis.getStasisAlly() != null) allyExists = true; -- Stasis is
-	// unported and no instance can exist in this build, so the value is null.
+	// Java: if (Stasis.getStasisAlly() != null) allyExists = true;
+	if (spells::Stasis::getStasisAlly() != nullptr) {
+		allyExists = true;
+	}
 
 	if (ally != nullptr &&
 	    std::strcmp(ally->javaClassName(), kLightAllyName) == 0) {
@@ -185,8 +190,10 @@ void PowerOfMany::activate(items::armor::ClassArmor& armor, Hero& hero,
 			"WandOfLivingEarth$RockArmor::isEmpowered "
 			"(PowerOfMany.java:117-120)");
 	}
-	// Java: if (Stasis.getStasisAlly() != null) allyExists = true; -- Stasis is
-	// unported and no instance can exist in this build.
+	// Java: if (Stasis.getStasisAlly() != null) allyExists = true;
+	if (spells::Stasis::getStasisAlly() != nullptr) {
+		allyExists = true;
+	}
 
 	if (ally != nullptr &&
 	    std::strcmp(ally->javaClassName(), kLightAllyName) == 0) {
@@ -210,10 +217,8 @@ void PowerOfMany::activate(items::armor::ClassArmor& armor, Hero& hero,
 			return;
 		}
 
-		// pre-calculate as cost becomes 0 if light ally starts to exist. The
-		// value's only reader is the unported armor line below.
+		// pre-calculate as cost becomes 0 if light ally starts to exist.
 		const float chargeCost = chargeUse(hero);
-		(void)chargeCost;
 
 		Char* ch = Actor::findChar(target);
 		if (ch != nullptr) {
@@ -251,16 +256,13 @@ void PowerOfMany::activate(items::armor::ClassArmor& armor, Hero& hero,
 		                                    kBarrierName)
 			->setShield(25);
 
-		// Java (:169-170): armor.charge -= chargeUse; armor.updateQuickslot();
-		// LOUD STUB: ClassArmor is unported and is never dereferenced here.
-		(void)armor;
-		items::unportedMethod(
-			"PowerOfMany::activate",
-			"ClassArmor (armor.charge/updateQuickslot, PowerOfMany.java:169-170)");
+		// Java (:169-170).
+		armor.charge -= chargeCost;
+		items::Item::updateQuickslot();
 
-		// Java (:172-176): hero.sprite.zap, Sample CHARGEUP, Invisibility.dispel
-		// and hero.spendAndNext(Actor.TICK) -- unreachable after the refusal
-		// above (documented, not dropped).
+		// Java (:172-176): hero.sprite.zap and Sample CHARGEUP are visual/audio.
+		buffs::Invisibility::dispel();
+		hero.spendAndNext(Actor::TICK);
 	}
 }
 

@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.SwarmSprite.
 // See SwarmSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SwarmSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -13,8 +14,8 @@ namespace actors {
 namespace sprites {
 
 SwarmSprite::SwarmSprite() {
-	// Java: texture( Assets.Sprites.* ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 16);
+	// Java: texture( Assets.Sprites.SWARM ); 
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::SWARM, 16, 16);
 
 	idle_ = headless::animation(15, true, frames, {0, 1, 2, 3, 4, 5});
 

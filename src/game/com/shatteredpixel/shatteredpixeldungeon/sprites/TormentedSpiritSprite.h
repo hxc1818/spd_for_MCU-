@@ -12,12 +12,11 @@
 // PORTED: the constructor's animation table (frame offset c = 9, fps, loop
 // flags and frame ids) and blood().
 //
-// REPRESENTATION DECISIONS: texture( Assets.Sprites.WRAITH ) is omitted --
-// Assets/TextureCache are unported. The film comes from SpritesAMFrames.h,
-// so frame ids and the 14x15 frame size are exact and only the UVs are
-// placeholders.
+// REPRESENTATION DECISIONS: texture( Assets.Sprites.WRAITH ) is resolved through Texture::get --
+// The sheet resolves through Texture::get; the film comes from SpritesAMFrames.h,
+// so frame ids and the 14x15 frame size are exact and the UVs are the sheet's when it loads.
 //
-// UNPORTED DEPENDENCIES: Assets (texture).
+// UNPORTED DEPENDENCIES: none (the sheet falls back headlessly).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

@@ -5,6 +5,7 @@
 
 #include <utility>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
@@ -193,10 +194,10 @@ void WndTabbed::Tab::select(bool value) {
 void WndTabbed::Tab::onClick() {
 	if (!selected) {
 		// Java: Sample.INSTANCE.play(Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f).
-		// The Assets sound table is not ported, so this plays the placeholder
-		// sample id 0 (the StyledButton seam); the pan argument is dropped
-		// because the port's Sample has no pan parameter.
-		watabou::noosa::Sample::instance().play(0, 0.7f, 1.2f);
+		// The port's Sample has one volume (not left/right), so 0.7 is the
+		// volume and 1.2 the pitch.
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK, 0.7f,
+		                                       1.2f);
 		if (owner_ != nullptr) owner_->onClick(this);
 	}
 }

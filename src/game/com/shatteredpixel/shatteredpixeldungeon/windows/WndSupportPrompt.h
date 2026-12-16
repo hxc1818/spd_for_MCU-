@@ -12,11 +12,9 @@
 // the buttons.
 //
 // PORT NOTES / SEAMS
-//   * IconTitle is not ported: WndTitledMessage's TextTitleBar renders the
-//     title text without the SHPX icon.
-//   * SupporterScene is not ported, so its patreon_msg/patreon_english/
-//     supporter_link messages cannot be looked up yet (TODO at the call
-//     site); the WndSupportPrompt messages are used.
+//   * The title is the real IconTitle with the SHPX icon.
+//   * SupporterScene is ported: its patreon_msg/patreon_english/supporter_link
+//     messages are looked up through the same MessageClass chain.
 //   * ShatteredPixelDungeon.platform.openURI is not ported: the link button
 //     keeps its layout and records the nag, but opening the URI is a TODO.
 //   * Messages.lang()/Languages is not ported; the English-only branch uses

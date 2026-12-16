@@ -14,8 +14,8 @@
 //   * IconTitle is not ported: WndTitledMessage's TextTitleBar renders the
 //     title text without the amulet sprite.
 //   * RenderedTextBlock is replaced by BitmapText.
-//   * SupporterScene is not ported: the Support button is laid out exactly as
-//     in Java but its scene switch is a documented TODO (no callback).
+//   * The Support button switches to the ported SupporterScene through
+//     ShatteredPixelDungeon::switchNoFade (the port has no fading switch).
 #pragma once
 
 #include "compat/compat.h"

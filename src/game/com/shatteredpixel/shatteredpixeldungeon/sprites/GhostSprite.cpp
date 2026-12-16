@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.GhostSprite.
 // See GhostSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GhostSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public GhostSprite() (:28-49)
 GhostSprite::GhostSprite() {
-	// Java: texture( Assets.Sprites.GHOST ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(14, 15);
+	// Java: texture( Assets.Sprites.GHOST );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::GHOST, 14, 15);
 
 	idle_ = headless::animation(5, true, frames, {0, 1});
 

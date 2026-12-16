@@ -7,7 +7,7 @@
 //   boost and a number of remaining zaps, saved under "boost"/"left".
 //   Wand::use() reads it (wands are unported; the buff is complete).
 //
-// NOT PORTED: tintIcon(Image&) -- Image is unported; refuses loudly.
+// tintIcon(Image&) is ported (noosa Image/Visual exist).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"

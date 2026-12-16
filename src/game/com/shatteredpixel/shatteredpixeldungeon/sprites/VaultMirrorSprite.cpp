@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.VaultMirrorSprite.
 // See VaultMirrorSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/VaultMirrorSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -17,8 +18,8 @@ VaultMirrorSprite::VaultMirrorSprite() {
 	renderShadow = false;
 	visibleOutOfFFOV = true;
 
-	// Java: texture( Assets.Sprites.VAULT_MIRROR ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 23);
+	// Java: texture( Assets.Sprites.VAULT_MIRROR );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::VAULT_MIRROR, 16, 23);
 
 	// 4 seconds of nothing, then shine animation.
 	idle_ = headless::animation(

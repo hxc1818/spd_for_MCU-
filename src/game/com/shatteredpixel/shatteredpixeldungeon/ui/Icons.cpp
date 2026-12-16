@@ -2,6 +2,7 @@
 // See Icons.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
@@ -23,15 +24,17 @@ using spd::game::com::watabou::noosa::Image;
 using spd::game::com::watabou::noosa::Texture;
 using spd::game::com::watabou::utils::RectF;
 
-// The interfaces/icons.png atlas. The dimensions are the real ones; the
-// pixels are a neutral grey placeholder until a PNG decoder lands.
+// Java: TextureCache.get( Assets.Interfaces.ICONS ). The real 256x128 sheet
+// loads through BitmapCache when the HAL asset loader is installed; without it
+// (headless tests) a grey placeholder of exactly that size keeps every
+// normalised UV rect valid.
 const spd::Ref<Texture>& iconAtlas() {
-	static spd::Ref<Texture> atlas;
-	if (atlas == nullptr) {
-		atlas = spd::makeRef<Texture>(
-		    spd::makeRef<Bitmap>(256, 128, 0xFF808080u));
-	}
-	return atlas;
+	static spd::Ref<Texture> atlas =
+	    Texture::get(Assets::Interfaces::ICONS);
+	if (atlas != nullptr) return atlas;
+	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
+	    spd::makeRef<Bitmap>(256, 128, 0xFF808080u));
+	return fallback;
 }
 
 // Java: SmartTexture.uvRectBySize( x, y, w, h ).

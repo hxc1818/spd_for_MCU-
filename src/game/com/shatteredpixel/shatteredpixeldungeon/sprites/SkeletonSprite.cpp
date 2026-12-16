@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.SkeletonSprite.
 // See SkeletonSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SkeletonSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cstddef>
 
@@ -51,8 +52,8 @@ SkeletonSprite::SkeletonSprite() : SkeletonSprite(0, 15) {}
 SkeletonSprite::SkeletonSprite(int texOffset, int texHeight) {
 	const int c = texOffset;
 
-	// Java: texture( Assets.Sprites.SKELETON ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, texHeight);
+	// Java: texture( Assets.Sprites.SKELETON );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::SKELETON, 12, texHeight);
 
 	idle_ = headless::animation(
 	    12, true, frames,

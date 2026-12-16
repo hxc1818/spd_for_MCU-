@@ -12,10 +12,9 @@
 // table with zap cloned from attack, link()'s sendToBack and renderShadow
 // reset, zap()'s call order, onComplete()'s zap->run transition and blood().
 //
-// REPRESENTATION DECISIONS: texture( Assets.Sprites.SPINNER ) is omitted --
-// Assets/TextureCache are unported. The film comes from SpritesAMFrames.h,
-// so frame ids and the 16x16 frame size are exact and only the UVs are
-// placeholders.
+// REPRESENTATION DECISIONS: texture( Assets.Sprites.SPINNER ) is resolved through Texture::get --
+// The sheet resolves through Texture::get; the film comes from SpritesAMFrames.h,
+// so frame ids and the 16x16 frame size are exact and the UVs are the sheet's when it loads.
 //   * CharSprite has no `aura` field (the Aura gizmo is unported), so the
 //     second sendToBack is skipped.
 //   * MagicMissile bolt spawning (and with it the ((Spinner)ch).shootWeb()
@@ -23,7 +22,7 @@
 //     do; the animation half of zap() is preserved.
 //   * link()/zap(int) SHADOW their non-virtual CharSprite members.
 //
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), MagicMissile, Sample, aura.
+// UNPORTED DEPENDENCIES: MagicMissile, Sample, aura.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

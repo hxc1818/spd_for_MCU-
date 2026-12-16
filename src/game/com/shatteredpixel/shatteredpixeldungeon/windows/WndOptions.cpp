@@ -4,9 +4,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 
 #include <cmath>
+#include <functional>
+#include <utility>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 
 namespace spd {
@@ -23,6 +28,24 @@ int wrapWidth(const watabou::noosa::BitmapText& text, int screenWidth) {
 	return static_cast<int>(
 	    std::lround(static_cast<float>(screenWidth) / sx));
 }
+
+// Java's anonymous IconButton(Icons.INFO) next to an option with info.
+class OptionsInfoButton : public ui::IconButton {
+public:
+	explicit OptionsInfoButton(std::function<void()> onClick)
+	    : IconButton(ui::get(ui::Icons::INFO)), onClick_(std::move(onClick)) {
+		init();
+	}
+
+protected:
+	void onClick() override {
+		ui::IconButton::onClick();
+		if (onClick_) onClick_();
+	}
+
+private:
+	std::function<void()> onClick_;
+};
 
 }  // namespace
 
@@ -56,12 +79,25 @@ WndOptions::WndOptions(spd::Ref<watabou::noosa::Image> icon,
                        const std::string& title,
                        const std::string& message,
                        const std::vector<std::string>& options)
-    : WndOptions(title, message, options) {
-	// SEAM: Java builds an IconTitle(icon, title) here. IconTitle is not
-	// ported, so the icon is dropped; the title text is laid out by the
-	// delegating constructor (which keeps the MARGIN top offset instead of
-	// IconTitle's 0).
-	(void)icon;
+    : Window() {
+	// Java's icon constructor does not delegate: pos starts at 0 and the
+	// title is an IconTitle (which reports its own height).
+	const int widthPx =
+	    scenes::PixelScene::landscape() ? WIDTH_L : WIDTH_P;
+
+	float pos = 0.0f;
+	if (!title.empty()) {
+		spd::Ref<IconTitle> tfTitle =
+		    spd::makeRef<IconTitle>(std::move(icon), title);
+		tfTitle->setRect(0.0f, pos, static_cast<float>(widthPx), 0.0f);
+		add(tfTitle);
+
+		pos = tfTitle->bottom() + 2.0f * static_cast<float>(MARGIN);
+	}
+
+	bodyPos_ = pos;
+	bodyStart_ = length;
+	layoutBody(pos, message, options);
 }
 
 void WndOptions::layoutBody(float pos, const std::string& message,
@@ -94,14 +130,22 @@ void WndOptions::layoutBody(float pos, const std::string& message,
 		btn->multiline = true;
 		add(btn);
 
-		btn->setRect(0.0f, pos, static_cast<float>(widthPx),
-		             static_cast<float>(BUTTON_HEIGHT));
-
-		if (hasInfo(index)) {
-			// SEAM: Java shrinks this button by BUTTON_HEIGHT and adds an
-			// IconButton(Icons.INFO). Neither IconButton nor Icons is
-			// ported, so the button keeps the full width and onInfo() has
-			// no trigger yet.
+		if (!hasInfo(index)) {
+			btn->setRect(0.0f, pos, static_cast<float>(widthPx),
+			             static_cast<float>(BUTTON_HEIGHT));
+		} else {
+			// Java: btn.setRect(0, pos, width-BUTTON_HEIGHT,
+			//                   BUTTON_HEIGHT); plus an
+			//       IconButton(Icons.INFO) whose click runs onInfo(index).
+			btn->setRect(0.0f, pos,
+			             static_cast<float>(widthPx - BUTTON_HEIGHT),
+			             static_cast<float>(BUTTON_HEIGHT));
+			auto info = spd::makeRef<OptionsInfoButton>(
+			    [this, index]() { onInfo(index); });
+			info->setRect(static_cast<float>(widthPx - BUTTON_HEIGHT), pos,
+			              static_cast<float>(BUTTON_HEIGHT),
+			              static_cast<float>(BUTTON_HEIGHT));
+			add(info);
 		}
 
 		btn->enable(enabled(index));

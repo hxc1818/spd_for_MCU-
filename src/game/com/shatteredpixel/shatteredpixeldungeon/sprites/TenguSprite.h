@@ -10,16 +10,16 @@
 // update()'s paused non-looping frame advance, attack()'s adjacency split
 // (MissileSprite + TenguShuriken + ch.onAttackComplete()), onComplete()'s run
 // branch and the nested TenguShuriken item.
-// REPRESENTATION: texture( Assets.Sprites.TENGU ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 14x16 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.TENGU ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 14x16 frame size are exact and the UVs are the sheet's when it loads.
 //   * Java's synchronized blocks and notifyAll() are dropped: the port is
 //     single-threaded, so the bodies keep the state changes only.
 //   * Java's `parent.recycle(MissileSprite.class)` has no Class filter in the
 //     port (Group::recycle()); MissileSprite::obtain() owns that -fno-rtti seam.
 //   * TenguShuriken links its Java binary name onto Item::isInstanceOf so
 //     MissileSprite's class-keyed tables can recognise it without RTTI.
-// UNPORTED DEPENDENCIES: Assets (texture), GameScene.ripple.
+// UNPORTED DEPENDENCIES: GameScene.ripple.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"

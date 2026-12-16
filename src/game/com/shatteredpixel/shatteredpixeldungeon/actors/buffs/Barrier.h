@@ -12,7 +12,7 @@
 // HoldFast.buffDecayFactor(target) is unported; if a HoldFast buff is ever
 // attached the decay refuses loudly, otherwise the factor is exactly 1.
 // fx() needs CharSprite and Blocking.BlockBuff (both unported, guarded).
-// tintIcon(Image&) refuses loudly.
+// tintIcon(Image&) is ported (noosa Image/Visual exist).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ShieldBuff.h"

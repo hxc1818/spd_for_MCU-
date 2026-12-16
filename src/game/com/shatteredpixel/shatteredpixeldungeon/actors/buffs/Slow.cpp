@@ -2,6 +2,8 @@
 // Slow (SPN v4.0.3), implementation. Slow.h owns the port's scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Slow.h"
 
+#include "game/com/watabou/noosa/Image.h"
+
 #include <cstring>
 
 #include "compat/java_math.h"
@@ -33,14 +35,9 @@ int32_t Slow::icon() {
 	return ui::BuffIndicator::TIME;
 }
 
-// Java (:42-44): icon.hardlight(1f, 0.33f, 0.2f). Image is unported, so the
-// visual tint has no representable effect; refusing keeps it visible.
+// Java (:42-44).
 void Slow::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Slow::tintIcon: com.watabou.noosa.Image is not ported (Java: "
-		"icon.hardlight(1f, 0.33f, 0.2f), Slow.java:43)");
+	icon.hardlight(1.0f, 0.33f, 0.2f);
 }
 
 // Java (:47-49): Math.max(0, (DURATION - visualcooldown()) / DURATION),

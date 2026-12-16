@@ -2,6 +2,8 @@
 // WandEmpower (SPN v4.0.3), implementation. WandEmpower.h owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/WandEmpower.h"
 
+#include "game/com/watabou/noosa/Image.h"
+
 #include <cstring>
 
 #include "compat/java_math.h"
@@ -43,13 +45,9 @@ int32_t WandEmpower::icon() {
 	return ui::BuffIndicator::WAND;
 }
 
-// Java (:40-43): icon.hardlight(1, 1, 0). Image is unported.
+// Java (:40-43).
 void WandEmpower::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"WandEmpower::tintIcon: com.watabou.noosa.Image is not ported "
-		"(Java: icon.hardlight(1, 1, 0), WandEmpower.java:42)");
+	icon.hardlight(1.0f, 1.0f, 0.0f);
 }
 
 // Java (:45-48).

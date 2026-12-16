@@ -67,6 +67,7 @@ class HeroSprite;
 
 namespace tiles {
 class DungeonTilemap;
+class FogOfWar;
 }  // namespace tiles
 
 namespace scenes {
@@ -148,6 +149,19 @@ public:
 	static void updateMap();
 	static void updateMap(int cell);
 
+	// Java: public static void updateFog() (:1488-1493),
+	// updateFog(int x, int y, int w, int h) (:1495-1500) and
+	// updateFog(int cell, int radius) (:1502-1507). The fog layer is ported
+	// (tiles::FogOfWar); Java's matching wallBlocking updates are a seam (the
+	// occlusion atlas texture is not wired).
+	static void updateFog();
+	static void updateFog(int x, int y, int w, int h);
+	static void updateFog(int cell, int radius);
+
+	// Java: public static void afterObserve() (:1509-1523). Mob sprite
+	// visibility is a sprite-layer seam (CharSprite is not ported).
+	static void afterObserve();
+
 	// Java: public static synchronized Emitter emitter() (:1258-1266) and
 	// floorEmitter() (:1268-1276). Each recycles a dead Emitter of its own
 	// kind or creates one, revives it and returns it.
@@ -187,6 +201,9 @@ private:
 	spd::Ref<watabou::noosa::Image> tilemap_;
 	spd::Ref<watabou::noosa::ColorBlock> heroMarker_;
 	spd::Ref<watabou::noosa::BitmapText> hudText_;
+
+	// Java: private FogOfWar fog (:170).
+	spd::Ref<tiles::FogOfWar> fog_;
 
 	// Java: private static CellSelector cellSelector (:180) and the tiles it
 	// wraps. The tilemap is hidden: the placeholder Image above is the visible

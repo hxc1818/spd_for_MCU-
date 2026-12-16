@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.SpawnerSprite.
 // See SpawnerSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpawnerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cmath>
 
@@ -23,8 +24,8 @@ SpawnerSprite::SpawnerSprite() {
 	shadowHeight = 0.4f;
 	shadowWidth = 1.0f;
 
-	// Java: texture( Assets.Sprites.SPAWNER ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 16);
+	// Java: texture( Assets.Sprites.SPAWNER );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::SPAWNER, 16, 16);
 
 	idle_ = headless::animation(8, true, frames,
 	                           {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,

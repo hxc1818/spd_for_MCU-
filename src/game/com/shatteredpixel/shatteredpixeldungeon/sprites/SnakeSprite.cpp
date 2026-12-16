@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.SnakeSprite.
 // See SnakeSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SnakeSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -13,8 +14,8 @@ namespace actors {
 namespace sprites {
 
 SnakeSprite::SnakeSprite() {
-	// Java: texture( Assets.Sprites.* ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 11);
+	// Java: texture( Assets.Sprites.SNAKE ); 
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::SNAKE, 12, 11);
 
 	idle_ = headless::animation(10, true, frames, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3, 2, 1, 1});
 

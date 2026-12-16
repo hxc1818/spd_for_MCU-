@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.ShieldedSprite.
 // See ShieldedSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ShieldedSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -13,8 +14,8 @@ namespace actors {
 namespace sprites {
 
 ShieldedSprite::ShieldedSprite() {
-	// Java: texture( Assets.Sprites.* ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(12, 16);
+	// Java: texture( Assets.Sprites.BRUTE ); 
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::BRUTE, 12, 16);
 
 	idle_ = headless::animation(2, true, frames, {21, 21, 21, 22, 21, 21, 22, 22});
 

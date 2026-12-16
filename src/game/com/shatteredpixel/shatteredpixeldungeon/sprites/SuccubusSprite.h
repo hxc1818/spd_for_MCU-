@@ -10,15 +10,14 @@
 // PORTED: the constructor's animation table (fps, loop flags and frame ids)
 // and die()'s two particle bursts.
 //
-// REPRESENTATION DECISIONS: texture( Assets.Sprites.SUCCUBUS ) is omitted --
-// Assets/TextureCache are unported. The film comes from SpritesAMFrames.h,
-// so frame ids and the 12x15 frame size are exact and only the UVs are
-// placeholders.
+// REPRESENTATION DECISIONS: texture( Assets.Sprites.SUCCUBUS ) is resolved through Texture::get --
+// The sheet resolves through Texture::get; the film comes from SpritesAMFrames.h,
+// so frame ids and the 12x15 frame size are exact and the UVs are the sheet's when it loads.
 //   * The emitter pool is unported (emitter() is null headless), so the
 //     bursts are guarded.
 //   * die() SHADOWS MobSprite::die (non-virtual here).
 //
-// UNPORTED DEPENDENCIES: Assets (texture), emitter pool, Speck and
+// UNPORTED DEPENDENCIES: emitter pool, Speck and
 // ShadowParticle particles.
 #pragma once
 

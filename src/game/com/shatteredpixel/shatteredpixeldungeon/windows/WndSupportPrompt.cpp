@@ -9,8 +9,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 
 namespace spd {
@@ -26,6 +27,16 @@ const messages::MessageClass WND_SUPPORT_PROMPT = {
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndSupportPrompt",
     nullptr};
 
+// Java: Messages.get(SupporterScene.class, ...). SupporterScene is ported but
+// its message chain is file-local there, so the same chain is spelled here.
+const messages::MessageClass GROUP = {"com.watabou.noosa.Group", nullptr};
+const messages::MessageClass SCENE = {"com.watabou.noosa.Scene", &GROUP};
+const messages::MessageClass PIXEL_SCENE = {
+    "com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene", &SCENE};
+const messages::MessageClass SUPPORTER_SCENE = {
+    "com.shatteredpixel.shatteredpixeldungeon.scenes.SupporterScene",
+    &PIXEL_SCENE};
+
 int wrapWidth(const watabou::noosa::BitmapText& text, int screenWidth) {
 	const float sx = text.scale.x > 0.0f ? text.scale.x : 1.0f;
 	return static_cast<int>(
@@ -37,20 +48,22 @@ int wrapWidth(const watabou::noosa::BitmapText& text, int screenWidth) {
 WndSupportPrompt::WndSupportPrompt() : Window() {
 	const int width = scenes::PixelScene::landscape() ? WIDTH_L : WIDTH_P;
 
-	// IconTitle(Icons.get(Icons.SHPX), title): the icon is dropped.
-	spd::Ref<TextTitleBar> title = spd::makeRef<TextTitleBar>(
+	// Java: IconTitle title = new IconTitle(Icons.get(Icons.SHPX),
+	//     Messages.get(WndSupportPrompt.class, "title"));
+	spd::Ref<IconTitle> title = spd::makeRef<IconTitle>(
+	    ui::get(ui::Icons::SHPX),
 	    messages::Messages::get(&WND_SUPPORT_PROMPT, "title").str());
 	title->setRect(0.0f, 0.0f, static_cast<float>(width), 0.0f);
 	add(title);
 
 	std::string message =
 	    messages::Messages::get(&WND_SUPPORT_PROMPT, "intro").str();
-	// TODO: SupporterScene is not ported, so its "patreon_msg" and (for
-	// non-English) "patreon_english" messages cannot be looked up.
-	// message += "\n\n" + Messages.get(SupporterScene.class, "patreon_msg");
+	message += "\n\n" +
+	           messages::Messages::get(&SUPPORTER_SCENE, "patreon_msg").str();
 	if (!messages::Messages::languageCode().equals("en")) {
-		// message += "\n" + Messages.get(SupporterScene.class,
-		//                                 "patreon_english");
+		message += "\n" + messages::Messages::get(&SUPPORTER_SCENE,
+		                                          "patreon_english")
+		                        .str();
 	}
 	message += "\n- Evan";
 
@@ -61,11 +74,10 @@ WndSupportPrompt::WndSupportPrompt() : Window() {
 	text->y = title->bottom() + 4.0f;
 	add(text);
 
-	// TODO: SupporterScene's "supporter_link" message is unavailable; the
-	// English key is used through the class-less lookup.
+	// Java: new RedButton(Messages.get(SupporterScene.class,
+	//                                  "supporter_link")).
 	spd::Ref<ui::RedButton> link = ui::RedButton::create(
-	    messages::Messages::get("windows.WndSupportPrompt.supporter_link")
-	        .str());
+	    messages::Messages::get(&SUPPORTER_SCENE, "supporter_link").str());
 	link->setOnClick([this]() {
 		// TODO: ShatteredPixelDungeon.platform.openURI(link) is not ported.
 		// The tracking-code URL from Java:

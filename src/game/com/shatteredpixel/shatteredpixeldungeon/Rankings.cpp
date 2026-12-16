@@ -5,7 +5,10 @@
 #include <cstring>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/FileUtils.h"
 
 namespace spd {
 namespace game {
@@ -18,13 +21,6 @@ namespace {
 const char* const kRecordClass =
 	"com.shatteredpixel.shatteredpixeldungeon.Rankings$Record";
 const messages::MessageClass kRecordMessageClass = {kRecordClass, nullptr};
-
-[[noreturn]] void unportedFileIo(const char* method) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Rankings::%s() needs com.watabou.utils.FileUtils, which is not "
-		"ported yet", method);
-}
 
 // Java: (int)Math.signum(x).
 int signum(int64_t x) {
@@ -226,7 +222,9 @@ void Rankings::restore(spd::Bundle& bundle) {
 		}
 		// Java: if (latestDate > SPDSettings.lastDaily())
 		//           SPDSettings.lastDaily(latestDate);
-		// That SPDSettings key is not ported (see Rankings.h).
+		if (latestDate > SPDSettings::lastDaily()) {
+			SPDSettings::lastDaily(latestDate);
+		}
 	}
 }
 
@@ -237,14 +235,28 @@ void Rankings::restore(spd::Bundle& bundle) {
 void Rankings::save() {
 	spd::Bundle bundle;
 	store(bundle);
-	unportedFileIo("save");
+
+	if (!watabou::utils::FileUtils::bundleToFile(RANKINGS_FILE, bundle)) {
+		// Java: catch (IOException e) { reportException(e); }
+		ShatteredPixelDungeon::reportException(
+			"Rankings::save: could not write rankings.dat");
+	}
 }
 
 void Rankings::load() {
 	if (recordsLoaded) {
 		return;
 	}
-	unportedFileIo("load");
+
+	// Java: records = new ArrayList<>(); then try to read. A failed read
+	// leaves the empty list (the IOException is swallowed).
+	records.clear();
+	recordsLoaded = true;
+
+	spd::Bundle bundle;
+	if (watabou::utils::FileUtils::bundleFromFile(RANKINGS_FILE, bundle)) {
+		restore(bundle);
+	}
 }
 
 void Rankings::unload() {

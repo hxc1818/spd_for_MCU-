@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.YogSprite.
 // See YogSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/YogSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Splash.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
@@ -17,8 +18,8 @@ namespace sprites {
 YogSprite::YogSprite() {
 	perspectiveRaise = 5 / 16.0f;
 
-	// Java: texture( Assets.Sprites.YOG ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(20, 19);
+	// Java: texture( Assets.Sprites.YOG );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::YOG, 20, 19);
 
 	idle_ = headless::animation(10, true, frames,
 	                           {0, 1, 2, 2, 1, 0, 3, 4, 4, 3, 0, 5, 6, 6, 5});

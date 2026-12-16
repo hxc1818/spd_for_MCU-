@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.AlbinoSprite.
 // See AlbinoSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/AlbinoSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public AlbinoSprite() (:28-46)
 AlbinoSprite::AlbinoSprite() {
-	// Java: texture( Assets.Sprites.RAT ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(16, 15);
+	// Java: texture( Assets.Sprites.RAT );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::RAT, 16, 15);
 
 	idle_ = headless::animation(2, true, frames, {16, 16, 16, 17});
 

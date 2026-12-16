@@ -2,8 +2,11 @@
 // See MirrorSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MirrorSprite.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/Texture.h"
 
 namespace spd {
 namespace game {
@@ -17,7 +20,9 @@ namespace sprites {
 MirrorSprite::MirrorSprite() {
 	// Java: texture( Dungeon.hero != null ? Dungeon.hero.heroClass
 	//                    .spritesheet() : HeroClass.WARRIOR.spritesheet() );
-	// TODO(Assets).
+	setTexture(watabou::noosa::Texture::get(
+	    Dungeon::hero != nullptr ? HeroSprite::sheetFor(Dungeon::hero->heroClass)
+	                             : HeroSprite::sheetFor(hero::HeroClass::WARRIOR)));
 	updateArmor(0);
 	idle();
 }

@@ -11,17 +11,16 @@
 // PORTED: the constructor's animation table (fps, loop flags and frame ids,
 // zap cloned from attack), zap()'s call order and onComplete()'s zap branch.
 //
-// REPRESENTATION DECISIONS: texture( Assets.Sprites.WARLOCK ) is omitted --
-// Assets/TextureCache are unported. The film comes from SpritesAMFrames.h,
-// so frame ids and the 12x15 frame size are exact and only the UVs are
-// placeholders.
+// REPRESENTATION DECISIONS: texture( Assets.Sprites.WARLOCK ) is resolved through Texture::get --
+// The sheet resolves through Texture::get; the film comes from SpritesAMFrames.h,
+// so frame ids and the 12x15 frame size are exact and the UVs are the sheet's when it loads.
 //   * MagicMissile bolt spawning, the ((Warlock)ch).onZapComplete() callback
 //     and Sample are effect/audio wiring the sprites batch does not do (the
 //     same split every existing sprite port documents). The animation half of
 //     zap() is preserved.
 //   * zap(int) SHADOWS CharSprite::zap (non-virtual here).
 //
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), MagicMissile, Sample.
+// UNPORTED DEPENDENCIES: MagicMissile, Sample.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

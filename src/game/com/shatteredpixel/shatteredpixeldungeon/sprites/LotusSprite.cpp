@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.LotusSprite.
 // See LotusSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/LotusSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -16,8 +17,8 @@ namespace sprites {
 LotusSprite::LotusSprite() {
 	perspectiveRaise = 0.0f;
 
-	// Java: texture( Assets.Sprites.LOTUS ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(19, 16);
+	// Java: texture( Assets.Sprites.LOTUS );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::LOTUS, 19, 16);
 
 	idle_ = headless::animation(1, true, frames, {0});
 

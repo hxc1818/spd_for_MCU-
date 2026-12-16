@@ -29,38 +29,44 @@ using spd::game::com::watabou::noosa::Texture;
 using spd::game::com::watabou::noosa::TextureFilm;
 using spd::game::com::watabou::utils::Random;
 
-// Placeholder atlases with the real Java dimensions, so the TextureFilms below
-// slice exactly the same frames.
+// Java: TextureCache.get( Assets.Splashes.Title.* ). Each real atlas loads
+// through BitmapCache when the HAL asset loader is installed; the placeholder
+// keeps the real Java dimensions so the TextureFilms below slice exactly the
+// same frames headlessly.
 const spd::Ref<Texture>& archAtlas() {
-	static spd::Ref<Texture> tx;
-	if (tx == nullptr) {
-		tx = spd::makeRef<Texture>(spd::makeRef<Bitmap>(1024, 256, 0xFF808080u));
-	}
-	return tx;
+	static spd::Ref<Texture> tx =
+	    Texture::get(Assets::Splashes::Title::ARCHS);
+	if (tx != nullptr) return tx;
+	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
+	    spd::makeRef<Bitmap>(1024, 256, 0xFF808080u));
+	return fallback;
 }
 
 const spd::Ref<Texture>& clusterAtlas() {
-	static spd::Ref<Texture> tx;
-	if (tx == nullptr) {
-		tx = spd::makeRef<Texture>(spd::makeRef<Bitmap>(512, 512, 0xFF808080u));
-	}
-	return tx;
+	static spd::Ref<Texture> tx =
+	    Texture::get(Assets::Splashes::Title::BACK_CLUSTERS);
+	if (tx != nullptr) return tx;
+	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
+	    spd::makeRef<Bitmap>(512, 512, 0xFF808080u));
+	return fallback;
 }
 
 const spd::Ref<Texture>& smallAtlas() {
-	static spd::Ref<Texture> tx;
-	if (tx == nullptr) {
-		tx = spd::makeRef<Texture>(spd::makeRef<Bitmap>(1024, 512, 0xFF808080u));
-	}
-	return tx;
+	static spd::Ref<Texture> tx =
+	    Texture::get(Assets::Splashes::Title::FRONT_SMALL);
+	if (tx != nullptr) return tx;
+	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
+	    spd::makeRef<Bitmap>(1024, 512, 0xFF808080u));
+	return fallback;
 }
 
 const spd::Ref<Texture>& midAtlas() {
-	static spd::Ref<Texture> tx;
-	if (tx == nullptr) {
-		tx = spd::makeRef<Texture>(spd::makeRef<Bitmap>(2048, 1024, 0xFF808080u));
-	}
-	return tx;
+	static spd::Ref<Texture> tx =
+	    Texture::get(Assets::Splashes::Title::MID_MIXED);
+	if (tx != nullptr) return tx;
+	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
+	    spd::makeRef<Bitmap>(2048, 1024, 0xFF808080u));
+	return fallback;
 }
 
 // Java:

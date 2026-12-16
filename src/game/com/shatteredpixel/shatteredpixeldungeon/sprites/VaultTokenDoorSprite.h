@@ -14,12 +14,12 @@
 // reset.
 //
 // REPRESENTATION DECISIONS: texture( Assets.Sprites.VAULT_TOKENS_DOOR ) is
-// omitted -- Assets/TextureCache are unported. The film comes from
-// SpritesAMFrames.h, so frame ids and the 16x16 frame size are exact and
-// only the UVs are placeholders.
+// omitted -- The sheet resolves through Texture::get; the film slices it
+// (SpritesAMFrames.h's grid otherwise), so frame ids and the 16x16 frame size are exact and
+// the UVs are the sheet's when it loads.
 //   * link() SHADOWS its non-virtual CharSprite member.
 //
-// UNPORTED DEPENDENCIES: Assets (texture).
+// UNPORTED DEPENDENCIES: none (the sheet falls back headlessly).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

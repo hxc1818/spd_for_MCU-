@@ -8,15 +8,15 @@
 // PORTED: the constructor's animation table, place()'s sendToBack,
 // turnTo()'s no-op, update()'s forced visibility, and die()/kill()'s emitter
 // shutdown loop.
-// REPRESENTATION: texture( Assets.Sprites.LOTUS ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 19x16 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.LOTUS ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 19x16 frame size are exact and the UVs are the sheet's when it loads.
 //   * WandOfRegrowth::Lotus is only forward-declared in the ported header, so
 //     link()'s `instanceof`/inRange grass-emitter setup is a documented no-op.
 //   * link(Char) and place(int) SHADOW CharSprite members (non-virtual here).
 //   * CellEmitter, LeafParticle and the emitter pool are unported, so
 //     grassVfx stays empty.
-// UNPORTED DEPENDENCIES: Assets (texture), WandOfRegrowth::Lotus, CellEmitter,
+// UNPORTED DEPENDENCIES: WandOfRegrowth::Lotus, CellEmitter,
 // LeafParticle.
 #pragma once
 

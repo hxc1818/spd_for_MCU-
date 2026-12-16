@@ -6,6 +6,7 @@
 #include <string>
 #include <utility>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -92,9 +93,8 @@ protected:
 
 	void onPointerDown() override {
 		if (sprite) sprite->brightness(1.5f);
-		// M1 seam: Java plays Assets.Sounds.CLICK; the sound pipeline is not
-		// ported, so 0 is the placeholder sample id.
-		watabou::noosa::Sample::instance().play(0);
+		// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK ).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK);
 	}
 
 	void onPointerUp() override {
@@ -122,7 +122,8 @@ public:
 protected:
 	void onPointerDown() override {
 		if (sprite) sprite->brightness(1.5f);
-		watabou::noosa::Sample::instance().play(0);
+		// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK ).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK);
 	}
 
 	void onPointerUp() override {

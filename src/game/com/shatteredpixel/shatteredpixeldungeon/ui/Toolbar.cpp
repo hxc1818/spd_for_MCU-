@@ -5,6 +5,7 @@
 #include <cmath>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
@@ -42,17 +43,17 @@ using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::Image;
 using spd::game::com::watabou::noosa::Texture;
 
-// Java loads Assets.Interfaces.TOOLBAR here. Assets is only a path table in
-// this tree and the PNG pipeline is not ported, so the atlas is a cached
-// placeholder with the real texture's usable extent (every frame Toolbar.java
-// asks for is inside x=208, y=26). Same approach as Icons.
+// Java: TextureCache.get( Assets.Interfaces.TOOLBAR ). The real sheet loads
+// through BitmapCache when the HAL asset loader is installed; the placeholder
+// keeps the real texture's 256x32 extent (every frame Toolbar.java asks for is
+// inside x=208, y=26) for headless runs.
 const spd::Ref<Texture>& toolbarTexture() {
-	static spd::Ref<Texture> texture;
-	if (texture == nullptr) {
-		texture = spd::makeRef<Texture>(
-		    spd::makeRef<Bitmap>(256, 32, 0xFF808080u));
-	}
-	return texture;
+	static spd::Ref<Texture> texture =
+	    Texture::get(Assets::Interfaces::TOOLBAR);
+	if (texture != nullptr) return texture;
+	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
+	    spd::makeRef<Bitmap>(256, 32, 0xFF808080u));
+	return fallback;
 }
 
 // Icons.get is a free function in this namespace, and an unqualified call
@@ -292,6 +293,12 @@ Toolbar::SlotSwapTool::SlotSwapTool(int x, int y, int width, int height)
 void Toolbar::SlotSwapTool::destroy() {
 	Button::destroy();
 	if (Toolbar::SWAP_INSTANCE == this) Toolbar::SWAP_INSTANCE = nullptr;
+}
+
+// Port-only: exposes SWAP_INSTANCE.updateVisuals() to QuickSlotButton (the
+// nested type is incomplete in Toolbar.h).
+void Toolbar::updateSwapVisuals() {
+	if (SWAP_INSTANCE != nullptr) SWAP_INSTANCE->updateVisuals();
 }
 
 void Toolbar::SlotSwapTool::onClick() {

@@ -12,10 +12,9 @@
 // bookkeeping, die()/kill(), charge(), play()'s charging gate, place()'s baseY
 // capture, turnTo()'s no-op, update()'s sine bob/shadow offset, and each
 // variant's texOffset().
-// REPRESENTATION: texture( Assets.Sprites.SENTRY ) is omitted (Assets
-// unported). Java slices `texture.uvRect(ofs*8, 0, (ofs+1)*8, 15)` directly;
+// REPRESENTATION: texture( Assets.Sprites.SENTRY ) is omitted (Texture::get). Java slices `texture.uvRect(ofs*8, 0, (ofs+1)*8, 15)` directly;
 // the headless film of 8x15 cells has exactly that cell for id ofs, so frame
-// ids and the 8x15 frame size are exact and only the UVs are placeholders.
+// ids and the 8x15 frame size are exact and the UVs are the sheet's when it loads.
 //   * Java's virtual texOffset() is read from the constructor, where C++ cannot
 //     dispatch to a subclass override, so the constructor takes the offset.
 //     texOffset() stays pure virtual for the variants (ElementalSprite's
@@ -26,7 +25,7 @@
 //     and the pour/burst are skipped. Sample is unported too.
 //   * zap(int)/die()/link(Char)/play/place/turnTo SHADOW CharSprite members
 //     (non-virtual here).
-// UNPORTED DEPENDENCIES: Assets (texture/sounds), SentryRoom, emitter pool,
+// UNPORTED DEPENDENCIES: SentryRoom, emitter pool,
 // Sample.
 #pragma once
 

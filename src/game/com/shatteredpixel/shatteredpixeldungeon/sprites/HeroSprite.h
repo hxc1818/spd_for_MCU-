@@ -17,9 +17,12 @@
 // sprint(), and the avatar() helpers' frame lookup.
 //
 // REPRESENTATION DECISIONS:
-//   * texture( HeroClass.spritesheet() ) is skipped: Assets/TextureCache are
-//     unported. updateArmor() slices the headless film from
-//     SpritesAMFrames.h, so frame ids and geometry are exact.
+//   * texture( HeroClass.spritesheet() ) resolves through Texture::get
+//     (BitmapCache HAL loader). HeroClass::spritesheet() itself is still a seam
+//     in lane D's HeroClass, so HeroSprite.cpp keeps the exact Java mapping in
+//     a local heroSheet() helper (TODO names the move). updateArmor() slices
+//     the real tier film; without a sheet the SpritesAMFrames grid stands in,
+//     so frame ids and geometry are exact either way.
 //   * Java's `tiers` static field is a function-local static in tiers(): the
 //     class has a method of the same name and C++ cannot have both.
 //   * NAME DEVIATION: the `read` Animation field is `read_` because Java also
@@ -32,8 +35,8 @@
 //     Java everything is virtual); calls through HeroSprite* behave like
 //     Java, calls through CharSprite* bind the base version.
 //
-// UNPORTED DEPENDENCIES: Assets/TextureCache (textures), HeroDisguise,
-// Camera panning, GameScene check.
+// UNPORTED DEPENDENCIES: HeroClass::spritesheet() (mapped locally),
+// HeroDisguise, Camera panning, GameScene check.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -95,6 +98,12 @@ public:
 
 	// Java: public static TextureFilm tiers() (:162-171).
 	static watabou::noosa::TextureFilm tiers();
+
+	// Port-only stand-in for Java's HeroClass.spritesheet()
+	// (HeroClass.java:296-311): the hero class's sheet asset path. Lives here
+	// until lane D ports HeroClass::spritesheet().
+	// TODO(Wave 39 lane A): move into HeroClass::spritesheet().
+	static const char* sheetFor(hero::HeroClass cl);
 
 	// Java: public static Image avatar(Hero hero) (:173-179) and
 	// avatar(HeroClass cl, int armorTier) (:181-193).

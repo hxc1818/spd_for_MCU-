@@ -13,10 +13,10 @@
 // instead of rebuilding.
 //
 // PORT NOTES
-//   * ASSET SEAM: the four title atlases are placeholder textures with the
-//     REAL dimensions (archs 1024x256, back_clusters 512x512, front_small
-//     1024x512, mid_mixed 2048x1024), so every TextureFilm frame is
-//     Java-exact; only the pixels are placeholders.
+//   * The four title atlases resolve through Texture::get. Without the HAL
+//     asset loader, placeholders with the REAL dimensions (archs 1024x256,
+//     back_clusters 512x512, front_small 1024x512, mid_mixed 2048x1024) keep
+//     every TextureFilm frame Java-exact.
 //   * TextureCache.createGradient() is not ported. The darkness overlay is a
 //     1 x N texture whose rows are the exact Java ARGB stops (no interpolation;
 //     the software renderer samples nearest), used with the same angle/scale.

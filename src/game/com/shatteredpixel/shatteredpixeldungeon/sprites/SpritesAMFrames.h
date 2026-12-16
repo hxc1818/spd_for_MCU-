@@ -1,23 +1,22 @@
-// SPD C++17 port -- headless sprite-frame helpers for the wave 34B A-M batch.
+// SPD C++17 port -- sprite-frame helpers.
 //
 // WHY THIS EXISTS
 //   Every Java mob sprite builds its animations from a TextureFilm sliced out
-//   of a texture in Assets.Sprites.*. Neither Assets nor TextureCache exists in
-//   this build, so a sprite cannot obtain a texture. What IS portable is the
-//   animation data: frame rate, looping, and the exact frame ids each
-//   animation lists. These helpers keep those ids and their frame geometry,
-//   slicing a synthetic texture instead of the real atlas.
+//   of a texture in Assets.Sprites.*. The real sheet now resolves through
+//   CharSprite::sheet() (Texture::get -> BitmapCache -> HAL asset loader), and
+//   these helpers carry the parts that do not depend on the sheet being
+//   present: the animation data (frame rate, looping, exact frame ids) and the
+//   synthetic fallback film for headless runs.
 //
 // WHAT IS EXACT / WHAT IS A PLACEHOLDER
 //   * exact: the frame ids of every animation, the frame width/height of each
-//     film, the fps and the loop flag;
-//   * placeholder: the texture dimensions, and therefore the normalized UV
-//     rectangle each id resolves to. Tests pin the ids through the film, never
-//     the absolute UVs.
+//     film, the fps and the loop flag - with or without the sheet;
+//   * the normalized UV rectangle each id resolves to is the real sheet's when
+//     it loads, and the synthetic grid's otherwise. Tests that run without
+//     assets pin the ids through the film, never the absolute UVs.
 //
 // This is NOT an Assets stub: nothing here pretends to be a texture, and no
-// sprite calls it as one. When Assets lands, each call site gets its real
-// `new TextureFilm(texture, w, h)` back and this header goes away.
+// sprite calls it as one. film()/tiersFilm() are only the no-sheet fallback.
 #pragma once
 
 #include <initializer_list>

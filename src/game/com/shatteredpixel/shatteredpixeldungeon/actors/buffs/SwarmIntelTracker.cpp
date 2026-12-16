@@ -2,6 +2,8 @@
 // SwarmIntelTracker (SPN v4.0.3), implementation. The header owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/SwarmIntelTracker.h"
 
+#include "game/com/watabou/noosa/Image.h"
+
 #include <cstring>
 
 #include "compat/java_math.h"
@@ -83,14 +85,13 @@ float SwarmIntelTracker::iconFadePercent() {
 	return (12.0f - static_cast<float>(alertRange)) / 12.0f;
 }
 
-// Java (:77-84): brightness(0.5f) or resetColor(). Image is unported.
+// Java (:77-84).
 void SwarmIntelTracker::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"SwarmIntelTracker::tintIcon: com.watabou.noosa.Image is not ported "
-		"(Java: icon.%s, SwarmIntelTracker.java:80-82)",
-		alertRange == 0 ? "brightness(0.5f)" : "resetColor()");
+	if (alertRange == 0) {
+		icon.brightness(0.5f);
+	} else {
+		icon.resetColor();
+	}
 }
 
 // Java (:86-89).

@@ -6,13 +6,13 @@
 //
 // PORTED: the constructor's animation table, draw()'s call order and
 // blood().
-// REPRESENTATION: texture( Assets.Sprites.GHOST ) is omitted (Assets
-// unported); the film is the headless one from SpritesAMFrames.h, so frame ids
-// and the 14x15 frame size are exact and only the UVs are placeholders.
+// REPRESENTATION: texture( Assets.Sprites.GHOST ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
+// grid otherwise), so frame ids
+// and the 14x15 frame size are exact and the UVs are the sheet's when it loads.
 // Blending (watabou.glwrap) is unported, so draw()'s setLightMode()/
 // setNormalMode() pair is a no-op around super.draw(). The death emitters are
 // no-ops too (ShaftParticle, Speck and the emitter pool are unported).
-// UNPORTED DEPENDENCIES: Assets (texture), Blending, particles.
+// UNPORTED DEPENDENCIES: Blending, particles.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

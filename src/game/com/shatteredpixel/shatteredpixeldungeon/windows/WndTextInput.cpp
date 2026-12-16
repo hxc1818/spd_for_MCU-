@@ -4,8 +4,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTextInput.h"
 
 #include <cmath>
+#include <functional>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
@@ -13,6 +15,7 @@
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/TextInput.h"
 #include "game/com/watabou/utils/DeviceCompat.h"
 
 namespace spd {
@@ -29,6 +32,63 @@ int wrapWidth(const watabou::noosa::BitmapText& text, int screenWidth) {
 	return static_cast<int>(
 	    std::lround(static_cast<float>(screenWidth) / sx));
 }
+
+// Java's anonymous TextInput inside the constructor. The callbacks are
+// std::function members because a file-local class cannot reach WndTextInput's
+// protected button fields.
+class TextInputBox : public watabou::noosa::TextInput {
+public:
+	TextInputBox(const spd::Ref<watabou::noosa::NinePatch>& bg, bool multiline,
+	             int size)
+	    : TextInput(bg, multiline, size) {}
+
+	std::function<void()> onEnter;
+	std::function<void()> onChangedCallback;
+	std::function<void()> onClipboardCallback;
+
+	// Java: @Override public void enterPressed()
+	void enterPressed() override {
+		TextInput::enterPressed();
+		if (onEnter) onEnter();
+	}
+
+	// Java: @Override public void onChanged()
+	void onChanged() override {
+		TextInput::onChanged();
+		if (onChangedCallback) onChangedCallback();
+	}
+
+	// Java: @Override public void onClipBoardUpdate()
+	void onClipBoardUpdate() override {
+		TextInput::onClipBoardUpdate();
+		if (onClipboardCallback) onClipboardCallback();
+	}
+};
+
+// Java's anonymous RedButton for the copy/paste icons: both pointer hooks
+// clear PointerEvent.clearKeyboardThisPress so tapping the button does not
+// dismiss the text box's keyboard.
+class TextInputButton : public ui::RedButton {
+public:
+	explicit TextInputButton(const std::string& label) : RedButton(label) {}
+
+	std::function<void()> clickCallback;
+
+protected:
+	void onPointerDown() override {
+		RedButton::onPointerDown();
+		watabou::input::PointerEvent::clearKeyboardThisPress = false;
+	}
+
+	void onPointerUp() override {
+		RedButton::onPointerUp();
+		watabou::input::PointerEvent::clearKeyboardThisPress = false;
+	}
+
+	void onClick() override {
+		if (clickCallback) clickCallback();
+	}
+};
 
 }  // namespace
 
@@ -74,12 +134,29 @@ WndTextInput::WndTextInput(const std::string& title,
 	}
 
 	// Java: int textSize = (int)PixelScene.uiCamera.zoom * (multiLine ? 6 : 9);
-	// then textBox = new TextInput(...). TextInput is not ported:
-	//   textBox = ...; textBox.setText(initialValue);
-	//   textBox.setMaxLength(maxLength);
-	(void)initialValue;
-	(void)maxLength;
-	(void)posTxt;
+	const float zoom = scenes::PixelScene::uiCamera
+	                       ? scenes::PixelScene::uiCamera->zoom
+	                       : scenes::PixelScene::defaultZoom;
+	const int textSize =
+	    static_cast<int>(zoom) * (multiLine ? 6 : 9);
+
+	spd::Ref<TextInputBox> box = spd::makeRef<TextInputBox>(
+	    Chrome::get(Chrome::Type::TOAST_WHITE), multiLine, textSize);
+	textBox = box;
+	box->onEnter = [this]() {
+		// Triggers the positive action on enter, only when single-line
+		// (TextInput only fires enterPressed in that mode).
+		onSelect(true, textBox->getText());
+		hide();
+	};
+	box->onChangedCallback = [this]() {
+		if (btnCopy != nullptr) btnCopy->enable(!textBox->getText().empty());
+	};
+	box->onClipboardCallback = [this]() {
+		btnPaste->enable(!watabou::noosa::TextInput::clipboard().empty());
+	};
+	if (!initialValue.empty()) textBox->setText(initialValue);
+	textBox->setMaxLength(maxLength);
 
 	// Different height for single- or multi-line input.
 	const float inputHeight = multiLine ? 64.0f : 16.0f;
@@ -88,26 +165,28 @@ WndTextInput::WndTextInput(const std::string& title,
 	    static_cast<float>(width) - 3.0f * static_cast<float>(MARGIN) -
 	    static_cast<float>(BUTTON_HEIGHT);
 
-	// TODO: add(textBox); textBox.setRect(MARGIN, pos, textBoxWidth,
-	// inputHeight); -- needs com.watabou.noosa.TextInput.
+	add(textBox);
+	textBox->setRect(static_cast<float>(MARGIN), pos, textBoxWidth,
+	                 inputHeight);
 
-	btnCopy = ui::RedButton::create("");
-	btnCopy->icon(ui::get(ui::Icons::COPY));
-	// TODO: btnCopy->enable(!textBox->getText().empty());
-	btnCopy->enable(false);
-	btnCopy->setOnClick([]() {
-		// TODO: textBox->copyToClipboard(); -- TextInput not ported.
-	});
+	spd::Ref<TextInputButton> copy = spd::makeRef<TextInputButton>("");
+	copy->icon(ui::get(ui::Icons::COPY));
+	copy->enable(!textBox->getText().empty());
+	copy->clickCallback = [this]() { textBox->copyToClipboard(); };
+	btnCopy = copy;
 	add(btnCopy);
 
-	btnPaste = ui::RedButton::create("");
-	btnPaste->icon(ui::get(ui::Icons::PASTE));
-	// TODO: btnPaste->enable(clipboard has contents) -- Gdx clipboard and
-	// TextInput are not ported.
-	btnPaste->enable(false);
-	btnPaste->setOnClick([]() {
-		// TODO: textBox->pasteFromClipboard(); -- TextInput not ported.
-	});
+	spd::Ref<TextInputButton> paste = spd::makeRef<TextInputButton>("");
+	paste->icon(ui::get(ui::Icons::PASTE));
+	paste->enable(!watabou::noosa::TextInput::clipboard().empty());
+	paste->clickCallback = [this, pastePtr = paste.get()]() {
+		if (!watabou::noosa::TextInput::clipboard().empty()) {
+			textBox->pasteFromClipboard();
+		} else {
+			pastePtr->enable(false);
+		}
+	};
+	btnPaste = paste;
 	add(btnPaste);
 
 	btnCopy->setRect(textBoxWidth + 2.0f * static_cast<float>(MARGIN), pos,
@@ -123,8 +202,7 @@ WndTextInput::WndTextInput(const std::string& title,
 	spd::Ref<ui::RedButton> positiveBtn =
 	    ui::RedButton::create(posTxt);
 	positiveBtn->setOnClick([this]() {
-		// TODO: pass textBox->getText(); TextInput is not ported.
-		onSelect(true, std::string());
+		onSelect(true, textBox->getText());
 		hide();
 	});
 
@@ -132,8 +210,7 @@ WndTextInput::WndTextInput(const std::string& title,
 	if (!negTxt.empty()) {
 		negativeBtn = ui::RedButton::create(negTxt);
 		negativeBtn->setOnClick([this]() {
-			// TODO: pass textBox->getText(); TextInput is not ported.
-			onSelect(false, std::string());
+			onSelect(false, textBox->getText());
 			hide();
 		});
 	}
@@ -166,23 +243,26 @@ WndTextInput::WndTextInput(const std::string& title,
 
 	// Offset 50% up to give space for the soft keyboard.
 	if (!watabou::utils::DeviceCompat::hasHardKeyboard()) {
-		const float zoom =
+		const float camZoom =
 		    camera_ ? camera_->zoom : scenes::PixelScene::defaultZoom;
 		offset(0, -static_cast<int>(
 		              static_cast<float>(watabou::noosa::Game::height) /
-		              (4.0f * (zoom > 0.0f ? zoom : 1.0f))));
+		              (4.0f * (camZoom > 0.0f ? camZoom : 1.0f))));
 		boundOffsetWithMargin(0);
 	}
 
-	// TODO: textBox.setRect(MARGIN, textBox.top(), textBoxWidth, inputHeight);
+	textBox->setRect(static_cast<float>(MARGIN), textBox->top(),
+	                 textBoxWidth, inputHeight);
 
 	watabou::input::PointerEvent::clearKeyboardThisPress = false;
 }
 
 void WndTextInput::offset(int xOffset, int yOffset) {
 	ui::Window::offset(xOffset, yOffset);
-	// TODO: if (textBox != null) textBox.setRect(textBox.left(), textBox.top(),
-	// textBox.width(), textBox.height()); -- TextInput is not ported.
+	if (textBox != nullptr) {
+		textBox->setRect(textBox->left(), textBox->top(), textBox->width(),
+		                 textBox->height());
+	}
 }
 
 void WndTextInput::onSelect(bool positive, const std::string& text) {

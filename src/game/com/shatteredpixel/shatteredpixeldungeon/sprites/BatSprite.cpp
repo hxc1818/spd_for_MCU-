@@ -1,6 +1,7 @@
 // SPD C++17 port -- com.shatteredpixel.shatteredpixeldungeon.sprites.BatSprite.
 // See BatSprite.h for the port notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/BatSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
@@ -14,8 +15,8 @@ namespace sprites {
 
 // Java: public BatSprite() (:28-47)
 BatSprite::BatSprite() {
-	// Java: texture( Assets.Sprites.BAT ); -- TODO(Assets).
-	const watabou::noosa::TextureFilm frames = headless::film(15, 15);
+	// Java: texture( Assets.Sprites.BAT );
+	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::BAT, 15, 15);
 
 	idle_ = headless::animation(8, true, frames, {0, 1});
 
