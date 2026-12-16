@@ -1,31 +1,33 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`fd3bcd3` (2026-12-15), after Waves 5-29. The Playable Shell, the SDL2 PC
-Desktop HAL, the hero starting loadout, the headless new-game flow, all five
-main dungeon region levels with their complete regular mob rosters, all five
-main dungeon bosses (`Goo`, `Tengu`, `DM300`, `DwarfKing`, `YogDzewa`), a full
-`Ballistica` raycast, the wells, NPC/flock mechanics, boss/trap prerequisite
-buffs, the special mobs and miniboss units that unlock the next bosses, the
-region `MobSpawner`, `Chasm`/`PitfallTrap`, the
-`ScrollOfTeleportation`/`Bomb`/`Honeypot`/combat-wand batch, the live
-level/trap wiring with bosses #3-#5 (`DM300`, `DwarfKing`, `YogDzewa`,
-`YogFist`) and their items, boss #2 `Tengu`, the final traps (completing
-`levels/traps/`), boss rewards and unique wands, all five Boss Levels
-(`SewerBossLevel`, `PrisonBossLevel`, `CavesBossLevel`, `CityBossLevel`,
-`HallsBossLevel`), 18 core buffs, all 10 specialized bombs, all 13 armor
-glyphs, all 8 armor curses, all 10 weapon curses, weapon enchantments batch A,
-and (Wave 29) the last 6 weapon enchantments (completing
-`items/weapon/enchantments/`), the last wands (every concrete `WandOf*` is now
-ported), every base potion and scroll, the keys and quest items, and 7 more
-artifacts. Read this first when resuming work.
+`000d936` (2026-12-16), after Waves 5-37. Wave 36B-Core finished the central
+wiring (rooms/generator/dungeon/levels/MobSpawner and
+Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
+batch, and Wave 37 completed the playable-shell branches (scenes flow, unified
+windows/UI, zero-gaps custom tilemaps and bundlable registry parity) plus the
+PC SDL2 and RP2350/Pico HALs. All five main dungeon region levels and bosses,
+every trap, all bombs, all armor glyphs/curses, all weapon curses/enchantments,
+every base potion/scroll, all five Boss Levels and the UI/window/scene shell
+are ported; 1106 bundlable classes are restorable and 10 are still aborting
+stubs. Read this first when resuming work.
 
 ## Where things stand
 
-- **PC build and tests are green.** 218/218 ctest executables pass in
-  `windows-ninja` (`Debug`, ASan+UBSan, `--target spd_core spd_pc spd_tests -j8`
-  + `ctest -j8`, 68.75s). The `SPD_NO_EXCEPTIONS=ON` build (`-fno-exceptions
-  -fno-rtti`) passes the verified subsets: Wave 21 10/10 at `6ac125d`, Wave 22
+- **Final gate at `000d936`** (Wave 37 landed; `W37_LANDED_SHA`): source list
+  **1309** core source files; class registry **1106 restorable** bundlable
+  classes (**10 unported stubs**, 1129 hand-registered), 1 alias; and the
+  `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`).
+- **PC runtime smoke test passes at `000d936`:** `spd_pc.exe --selftest`
+  exits 0 (`backend=pc_sdl2 display=480x320 band=320 fps=60 t=113ms`) and
+  `spd_pc.exe --frames 2` exits 0. (`final_gate_summary.txt` left its
+  `SPD_PC_SELFTEST`/`SPD_PC_FRAMES` fields blank; these are direct re-runs.)
+- **CTest/noexcept counts are not recorded at `000d936`.** The suite
+  registers 314 ctest tests, but the final gate summary captured neither a
+  pass/total count nor a `noexcept` result, so none is claimed. Last recorded
+  full numbers were Wave 29 at `fd3bcd3`: 218/218 ASan+UBSan and 17/17
+  `noexcept` subsets. Historical `noexcept` subsets: Wave 21 10/10 at
+  `6ac125d`, Wave 22
   9/9 at `3d76fbe` (`actors.wave22_blobs`, `levels.wave22_traps`,
   `buffs.utility_buffs`, `mobs.dm200`, `mobs.necromancer`, `mobs.elemental`,
   `mobs.halls_mobs_a`, `mobs.eye`, `mobs.ripper_spawner`), Wave 23 8/8 at
@@ -54,21 +56,19 @@ artifacts. Read this first when resuming work.
   Wave 29 and modified targets). `spd_pc`
   links `spd_game_main` and runs
   on the `pc_sdl2` HAL (SDL2 2.32.10 in `D:\temp\toolchain`).
-- **PC runtime smoke test passes.** `spd_pc.exe --selftest` exits 0
-  (`backend=pc_sdl2 display=480x320 band=320 fps=60 t=220ms`) and
-  `spd_pc.exe --frames 2` exits 0.
-- **The RP2350 firmware is deliberately deprioritized.** The board has not been
-  prototyped. `pico.yml` may be red; do not spend time on it unless asked.
-  The C++ port is the deliverable.
-- The generated artifacts are all up to date (`--check` clean):
-  - class registry: 1103 restorable bundlable classes (556 by hand, 575 hand
-    names seen, 51 abstract bundlable skipped), 1 alias
-  - explicit source list: 498 core source files (`cmake/spd_sources.cmake`)
-  - messages data: 4996 English entries
-- The source-scanning static checks pass: `check_includes` (7876 quoted
-  includes, 16 allowlisted), `check_shadowing` (1009 files),
-  `check_alias_collision`, `check_no_rtti`, `check_unconstrained_ctor`, and
-  `check_hash_comments` across 1240 C/C++ files.
+- **The RP2350 target builds but has no real board behind it yet.** The
+  `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
+  `boards/spd_rp2350.h` is unassigned (`0xFF`) until the schematic is fixed,
+  and the HAL music path decodes RIFF/WAVE only (the game ships OGG, which
+  returns `HAL_ERR_UNSUPPORTED`). Hardware bring-up stays deprioritized; the
+  C++ port is the deliverable.
+- Generated artifacts are `--check` clean at the counts above
+  (`python tools/gen_source_list.py --check` verified locally; run
+  `python tools/verify_all.py` for the full aggregate).
+- The source-scanning static checks pass; `check_hash_comments` is clean over
+  **2971** C/C++ files in this tree, and `python tools/verify_all.py` is the
+  aggregate gate for includes, shadowing, alias collision, no-RTTI,
+  unconstrained constructors, presets, CMake and the generator tests.
 
 ## What is ported (headless core)
 
@@ -85,7 +85,7 @@ artifacts. Read this first when resuming work.
 | Text | `Messages` with baked `.properties` data and a language seam |
 | Video | noosa core (`Game`, `Scene`, `Group`, `Camera`, `Visual`, `Image`, `Texture`, `Bitmap`, `Color`, `Renderer`) and input framework |
 | PC desktop | `pc_sdl2` SDL2 HAL (`src/hal/pc_sdl2/sdl_hal.cpp`), `src/main_pc.cpp`, `cmake/spd_pc.cmake` (`spd_pc` -> `spd_game_main`) |
-| UI & Scenes (Playable Shell) | `Component`, `NinePatch`, `BitmapText` (built-in 5x7 ASCII font), `Chrome` (procedural placeholder seam), `Button`, `Window`, `StyledButton`, `RedButton`, `PixelScene` (`Fader`), `TitleScene`, `GameScene` skeleton (placeholder tilemap + hero marker + HUD + modal window lifecycle), `GameMain` (`spd_game_main`) |
+| UI & Scenes (Playable Shell) | `Component`, `NinePatch`, `BitmapText` (built-in 5x7 ASCII font), `Chrome` (procedural placeholder seam), `Button`, `Window` + the concrete `windows/` classes, `StyledButton`, `RedButton`, `PixelScene` (`Fader`), and the full `scenes/` set (`TitleScene`, `GameScene`, `InterlevelScene`, `HeroSelectScene`, `JournalScene`, `RankingsScene`, `StartScene`, `WelcomeScene`, `NewsScene`, `ChangesScene`, `AboutScene`, `SupporterScene`, `SurfaceScene`, `AlchemyScene`, `AmuletScene`), `GameMain` (`spd_game_main`) |
 
 ### Completed since the Playable Shell
 
@@ -362,6 +362,34 @@ artifacts. Read this first when resuming work.
   `HornOfPlenty`, `MasterThievesArmband`, `LloydsBeacon` plus
   `Dungeon::interfloorTeleportAllowed()` in `Dungeon.cpp`
   (`tests/items/test_artifacts_b.cpp`).
+- **Waves 30-36A - content completion and the UI/window shell.** `main` gained
+  263 commits between Wave 29 and Wave 37. Wave 36A merged four disjoint
+  branches (`05308ae` UI HUD, `8925782`/`c6ffc44` windows A/B, `810d75f`
+  scenes + changelist) on a unified base, filling in the HUD widgets, window
+  classes and the scene/changelist layer. This document does not enumerate
+  Waves 30-35 in detail; the commit history is the record.
+- **Wave 36B-Core - core audit and central wiring** (merges `8740dd2`,
+  `fa7190e`, `28c9039`). Three disjoint branches audited the remaining core
+  Java classes and completed the central wiring in
+  `Rooms`/`Generator`/`Dungeon`/`Level`/`MobSpawner` and
+  `Hero`/`Char`/`HeroClass`/`Talent`/`Belongings`, then integrated and fixed
+  the resulting test/link failures on the playable tree.
+- **Wave 37 - playable-shell branches and the PC/Pico HALs** (merges
+  `26ef164` scenes flow, `5ccf2e3` UI unify, `7a1f9a7` zero-gaps, `c8eab59`
+  HAL; final `000d936`).
+  - Scenes flow and UI unification advanced the interactive shell: window
+    selectors/slot actions, journal alchemy/notes/badges, hero/ranking
+    talent+badge tabs, settings backup, blacksmith reforge/upgrade and
+    `WndUseItem` journal wiring (`c7a7faf`), plus remaining Windows wiring
+    fixes (`6198913`, `c9e154d`).
+  - Zero-gaps: `Level` custom-tilemap save/restore and `setCellToWater`
+    (`d275999`), nested `PrisonBossLevel` custom tilemaps (`392d898`), and
+    `tests/bundle/test_wave37_registry_parity.cpp`, which pins every registry
+    stub to a documented exclusion and every relocated Java class to its C++
+    home.
+  - The PC SDL2 and RP2350/Pico HALs were completed (merge `c8eab59`),
+    followed by the last playable-flow fixes in `MeleeWeapon`, `Item`,
+    `Badges` and `Journal` (`000d936`).
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -386,26 +414,34 @@ Coverage report: `tools/item_conversion_report.txt`.
 
 Everything below is a loud stub or a documented seam, never a silent no-op:
 
-- **Scenes / UI / sprites / effects**: `InterlevelScene`, concrete gameplay
-  `Window` subclasses, sprites (`CharSprite`, `ItemSprite`), particles,
-  gameplay HUD panes, `HeroIcon`, `BuffIndicator` component (only the icon-id
-  constants exist). `PixelScene`, `TitleScene`, the `GameScene` skeleton and
-  basic `Window`/`Button`/`StyledButton`/`RedButton`/`Chrome` are now ported.
-- **Hero subclasses and abilities**: 19 concrete armour abilities, spells,
-  most talents' gameplay effects. `initHero()` and the new-game flow are
-  ported (`Dungeon::newGame()` + `TitleScene` PLAY), but the in-game loop is
-  still the `GameScene` skeleton.
-- **Remaining content classes**: 547 unported registry stubs among the 1103
-  restorable classes (556 are hand-registered) - most items (6 artifacts,
-  brews/elixirs/exotic potions and scrolls, remaining missiles and darts,
-  remaining runestones, most melee weapons and trinkets, 12 rings), the
-  remaining quest minibosses/special mobs and NPCs, blobs and level features
-  (`SacrificialFire`, `VaultFlameTraps`, `Alchemy`), most
-  standard/special/secret/quest/vault room variants and `MiningLevel`/
-  `VaultLevel`, hero armor abilities and all priest spells, both `Hero`'s and
-  `Mob`'s full death/loot paths, `Journal`/`Badges`/`Notes`/`Catalog`,
-  `GamesInProgress`/`Rankings`, and the full `SPDSettings` (only its
-  quickslot seam is ported).
+- **UI / scenes / sprites / effects**: the scene and window shell is ported
+  (all scenes including `InterlevelScene`, and the concrete `Window`
+  subclasses), but individual windows keep documented TODO seams where a
+  Java sub-window or helper is missing (each names the missing class at its
+  call site), and `windows.WndBag$Placeholder` is still a registry stub.
+  Sprites (`CharSprite`, `ItemSprite`), particles and most HUD/buff art are
+  placeholder or missing.
+- **Hero subclasses and abilities**: armour abilities, spells and many
+  talents' gameplay effects remain incomplete (each gap is a documented seam
+  in the owning file). `initHero()` and the new-game flow are ported
+  (`Dungeon::newGame()` + `TitleScene` PLAY).
+- **Remaining registry stubs**: 10 of the 1106 restorable bundlable classes
+  are still aborting stubs (1129 hand-registered): `effects.Pushing`,
+  `effects.Swap`, `items.KindOfWeapon`, `items.armor.Armor`,
+  `items.armor.ClassArmor`, `items.weapon.Weapon`,
+  `items.weapon.melee.Sai$ComboStrikeTracker`,
+  `items.weapon.missiles.MissileWeapon`,
+  `items.weapon.missiles.MissileWeapon$UpgradedSetTracker` and
+  `windows.WndBag$Placeholder`. Unported Java dependencies elsewhere keep
+  loud `UnsupportedOperationException` guards or documented seams.
+- **GL layer (`glwrap`/`glscripts`)**: replaced by design, not ported - the
+  noosa renderer plus the HAL cover it. The registry-parity test records
+  `glwrap.Texture` -> `noosa/Texture.h`, `Matrix` -> `noosa/Transform2D.h`,
+  `glscripts.Script`/`Program`/`Shader` -> `noosa/NoosaScript.h`,
+  `Attribute`/`Blending`/`Quad`/`Vertexbuffer` -> `noosa/Renderer.h`,
+  `Uniform` -> `noosa/Visual.h`, and `Framebuffer`/`Renderbuffer` ->
+  `hal/hal.h`. The tilemap classes (`GridTileMap`, `TerrainFeaturesTilemap`,
+  `WallBlockingTilemap`) are rendering-only and genuinely unported.
 - **Blob persistence and cell flags**: all six real seams are wired.
   `Level::storeInBundle(blobs)`/`restoreFromBundle(blobs)` round-trip the blob
   map, `buildFlagMaps()`/`updateCellFlags()` dispatch to
@@ -413,7 +449,14 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   `destroy()` -> `Web::clear` / `occupyCell()` -> `Web::affectChar` handle the
   Web blob (as does `pressCell()`); the SacrificialFire block stays a loud
   refusal until it is ported.
-- **Audio**: stubbed behind the HAL.
+- **Audio**: both HALs decode RIFF/WAVE only. The game ships OGG music, so
+  `hal_audio_music_stream_open()` returns `HAL_ERR_UNSUPPORTED` (the noosa
+  facade treats it as "not playing"); the PC mixer synthesizes placeholder
+  tones because no sample bank is shipped, and the RP2350 has no I2S output
+  wired yet.
+- **RP2350 board**: `boards/spd_rp2350.h` has LCD/touch/SD/I2S/PSRAM pins
+  unassigned and has never been compiled against a real pico-sdk; it models a
+  480x320 panel with 16 MB flash and 8 MB PSRAM.
 - **Assets**: no asset pipeline (`assets/generated` is ignored); image and
   sound ids are documented placeholders.
 
@@ -438,6 +481,12 @@ the porting policy.
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
    `5f55962` and never reproduced (two full green runs after). Watch for flakes.
+7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
+   against the real pico-sdk; hardware bring-up is untested.
+8. OGG music is unsupported by both HALs (RIFF/WAVE only) and the PC mixer
+   has no sample bank - audio is placeholder until a codec and assets land.
+9. 10 bundlable registry classes are still aborting stubs; a save that
+   references one cannot load.
 
 ### C++17 conventions / pitfalls
 
@@ -500,16 +549,18 @@ After adding sources or registering classes, regenerate (never hand-edit):
 
 ## Suggested next steps
 
-1. **Wave 30** - finish the remaining generated item families and the
-   biggest item gaps: rings, brews/elixirs, spells, food and plants, exotic
-   potions/scrolls, the 6 remaining artifacts, missiles and darts, and the
-   armor subclasses (plus deleting the empty `generated_wands` umbrella).
-2. **Beyond Wave 30** - melee weapons (`generated_melee_weapons`), stones
-   (`generated_stones`), standard rooms (`generated_standard_rooms`),
-   trinkets, hero armor abilities and priest spells, NPCs, quest/vault levels
-   and rooms, special/secret rooms, remains/journal, remaining buffs and
-   blobs, boss drops and enchantment runtime wiring.
-3. **Full HUD/sprite rendering layer** - sprites, particles, and gameplay HUD
-   panes (see the not-ported list above).
+1. **Re-verify the gate and record the counts.** The Wave 37 final gate
+   summary did not capture CTest pass/total, `noexcept` or the `spd_pc` smoke
+   output; run both presets and write the numbers into this document.
+2. **Close the last registry stubs** (the 10 listed above) or document each
+   as unreachable, keeping `tests/bundle/test_wave37_registry_parity.cpp`
+   exhaustive.
+3. **Real assets and audio** - PNG/font pipeline, a sample bank and an OGG
+   decoder (or convert the shipped music to WAV).
+4. **RP2350 hardware bring-up** - settle the schematic pinout, compile
+   `boards/spd_rp2350.h` against the real SDK, wire I2S output and validate
+   the Pico HAL on a board.
+5. **Remaining UI seams and game-loop polish** - the documented per-window
+   TODOs (e.g. `WndBag$Placeholder`), sprites, particles and HUD panes.
 
 Java reference tree (read-only): `E:\整合\项目\spn\shattered-pixel-dungeon`.
