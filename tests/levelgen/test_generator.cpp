@@ -7,7 +7,7 @@
 //
 // Traces use Generator's test-only selection observer: it reports which class
 // was selected and stops before constructing it, so the RNG stream can be
-// compared even though most of the Java item classes are unported.
+// compared without each item constructor's own draws.
 //
 // No gtest: plain checks and a nonzero exit.
 
@@ -277,10 +277,10 @@ int main() {
 
 	Generator::setSelectionObserverForTest(nullptr);
 
-	// Production path (no observer): SEED is the one category whose whole
-	// Java table is ported (the generated plant seed classes). Constructing
-	// one anchor forces the generated plants TU into the link, where all of
-	// their SPD_REGISTER_CLASS entries live.
+	// Production path (no observer): SEED's production path is safe -- every
+	// plant seed class is ported and Seed::random() is implemented -- so a
+	// real draw can be asserted. Constructing one anchor forces the generated
+	// plants TU into the link, where all their SPD_REGISTER_CLASS entries live.
 	{
 		// One hand-ported seed (Sungrass) and one generated seed force both
 		// registration TUs into the link.

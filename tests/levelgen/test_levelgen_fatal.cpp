@@ -14,7 +14,8 @@
 //     positive depth constructs a room instead of aborting.
 //   * RegularLevel.initRooms() at depth 0: EntranceRoom.createEntrance() has
 //     no chance-table row for depth 0 (Java's chances[0] is null).
-//   * Level::reset() with a mob in the level: Mob::reset() is a loud stub.
+//   * Level::reset() with a mob in the level: Level's mob loop is still a
+//     loud stub.
 
 #include <cstdio>
 #include <cstdlib>
@@ -126,8 +127,8 @@ void caseRegularLevelInitRooms() {
 }
 
 void caseLevelResetMob() {
-	// Level::reset() calls Mob::reset() for every mob in the level; that
-	// method is still a loud stub.
+	// Level::reset() still refuses at its mob loop (the ported Mob::reset()
+	// is not wired there yet).
 	PreludeLevel level;
 	level.mobs.add(spd::makeRef<spdn::actors::mobs::Rat>());
 	level.reset();

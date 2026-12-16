@@ -1,8 +1,8 @@
 // Stage test for the RegularLevel build pipeline.
 //
-// RegularLevel.initRooms() now wires EntranceRoom, ExitRoom, ShopRoom,
-// SpecialRoom and SecretRoom (the concrete special/secret rooms are still
-// unported). This test checks that wiring through a subclass that calls the
+// RegularLevel.initRooms() wires EntranceRoom, ExitRoom, ShopRoom,
+// SpecialRoom and SecretRoom (the concrete special/secret rooms are ported).
+// This test checks that wiring through a subclass that calls the
 // real initRooms(), and separately drives the rest of the pipeline -- shuffle,
 // builder retry loop, painter, door placement, room painting -- through a
 // subclass that supplies a ported room list and the real LoopBuilder. The
@@ -130,9 +130,10 @@ protected:
 	}
 };
 
-// Registry names used by the initRooms() wiring test. The concrete rooms are
-// unported, so the test registers factory stand-ins under real registry names
-// (the same seam tests/levels/test_special_secret_rooms.cpp uses).
+// Registry names used by the initRooms() wiring test. The test clears the
+// real factory table and registers stand-ins under real registry names so the
+// special/secret queues resolve to rooms it controls (the same seam
+// tests/levels/test_special_secret_rooms.cpp uses).
 constexpr const char* kInitSpecialName =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.GardenRoom";
 constexpr const char* kInitSecretName =
