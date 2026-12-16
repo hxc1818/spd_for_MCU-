@@ -23,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/watabou/noosa/Tilemap.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -33,6 +34,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using spd::game::com::watabou::noosa::Tilemap;
 using spd::game::com::watabou::utils::BoolArray;
 using spd::game::com::watabou::utils::PathFinder;
 using spd::game::com::watabou::utils::Random;
@@ -56,6 +58,15 @@ const char* const kAmulet =
 const char* const kAscensionChallenge =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
 	"AscensionChallenge";
+
+// The nested CustomTilemap classes' JVM binary names (used for the -fno-rtti
+// `instanceof` tests in unseal() and as the registry identities).
+const char* const kCenterPieceVisuals =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel$"
+	"CenterPieceVisuals";
+const char* const kCenterPieceWalls =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel$"
+	"CenterPieceWalls";
 
 // Messages.get(HallsLevel.class, key): the class chain Java walks on a miss
 // (HallsLevel -> RegularLevel -> Level -> Object), as MessageClass links.
@@ -82,6 +93,36 @@ bool boolAt(const BoolArray& a, int32_t cell, const char* where) {
 		                        static_cast<int>(a.size()));
 	}
 	return a[static_cast<size_t>(cell)] != 0;
+}
+
+// Java indexes int[] unchecked and throws ArrayIndexOutOfBoundsException;
+// std::vector would be undefined behaviour.
+int32_t javaGet(const std::vector<int32_t>& a, int32_t i, const char* where) {
+	if (i < 0 || static_cast<size_t>(i) >= a.size()) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "%s: index %d, length %d", where, i,
+		                        static_cast<int>(a.size()));
+	}
+	return a[static_cast<size_t>(i)];
+}
+
+void javaSet(std::vector<int32_t>& a, int32_t i, int32_t value,
+             const char* where) {
+	if (i < 0 || static_cast<size_t>(i) >= a.size()) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "%s: index %d, length %d", where, i,
+		                        static_cast<int>(a.size()));
+	}
+	a[static_cast<size_t>(i)] = value;
+}
+
+// Dungeon.level for Java's direct dereference.
+Level& levelOrThrow(const char* method) {
+	if (!Dungeon::level) {
+		spd::throwJavaException("NullPointerException",
+		                        "%s: Dungeon.level is null", method);
+	}
+	return *Dungeon::level;
 }
 
 // Registered by hand, so the generated registry drops its stub. The literal
@@ -215,9 +256,15 @@ bool HallsBossLevel::build() {
 	exitTransition->right++;
 	transitions.add(exitTransition);
 
-	// unported: customTiles.add(new CenterPieceVisuals()) and
-	// customWalls.add(new CenterPieceWalls()) -- CustomTilemap and the noosa
-	// tilemap layer are not ported (the nested classes stay unported).
+	// Java (:176-182): the central-room custom tilemaps of the arena.
+	spd::Ref<tiles::CustomTilemap> vis =
+		spd::makeRef<CenterPieceVisuals>();
+	vis->pos(ROOM_LEFT, ROOM_TOP + 1);
+	customTiles.add(vis);
+
+	vis = spd::makeRef<CenterPieceWalls>();
+	vis->pos(ROOM_LEFT, ROOM_TOP);
+	customWalls.add(vis);
 
 	for (int32_t i = 0; i < length(); i++) {
 		if (map[static_cast<size_t>(i)] == Terrain::REGION_DECO &&
@@ -347,9 +394,24 @@ void HallsBossLevel::unseal() {
 	set(exit(), Terrain::EXIT);
 	scenes::GameScene::updateMap(exit());
 
-	// unported: the three CellEmitter ShadowParticle bursts, the
-	// CenterPieceVisuals/CenterPieceWalls updateState() calls and the Music
-	// fadeOut/play callback -- VFX, CustomTilemap and audio are not ported.
+	// unported: the three CellEmitter ShadowParticle bursts and the Music
+	// fadeOut/play callback -- VFX and audio are not ported.
+
+	// Java (:298-307): refresh the central piece overlays now that the exit
+	// is a real EXIT tile. Each class has no subclasses, so the exact dotted
+	// name is the -fno-rtti equivalent of `instanceof`.
+	for (const spd::Ref<tiles::CustomTilemap>& t : customTiles.vec()) {
+		if (t != nullptr &&
+		    std::strcmp(t->javaClassName(), kCenterPieceVisuals) == 0) {
+			static_cast<CenterPieceVisuals*>(t.get())->updateState();
+		}
+	}
+	for (const spd::Ref<tiles::CustomTilemap>& t : customWalls.vec()) {
+		if (t != nullptr &&
+		    std::strcmp(t->javaClassName(), kCenterPieceWalls) == 0) {
+			static_cast<CenterPieceWalls*>(t.get())->updateState();
+		}
+	}
 
 	Dungeon::observe();
 }
@@ -457,6 +519,131 @@ spd::String HallsBossLevel::tileDesc(int tile) {
 		return Level::tileDesc(tile);
 	}
 }
+
+// ---------------------------------------------------------------------------
+// CenterPieceVisuals (:411-448)
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:413-418):
+//   texture = Assets.Environment.HALLS_SP; tileW = 9; tileH = 8;
+HallsBossLevel::CenterPieceVisuals::CenterPieceVisuals() {
+	// TODO(Assets.Environment.HALLS_SP): Assets is not ported, so the halls
+	// tile texture cannot be loaded. `texture` keeps its null default and
+	// CustomTilemap::create() refuses loudly if it is reached.
+	tileW = 9;
+	tileH = 8;
+}
+
+// Java: private static final int[] map (:420-429), 9 columns by 8 rows.
+const std::vector<int32_t> HallsBossLevel::CenterPieceVisuals::map = {
+	8,  9,  10, 11, 11, 11, 12, 13, 14,
+	16, 17, 18, 27, 19, 27, 20, 21, 22,
+	24, 25, 26, 19, 19, 19, 28, 29, 30,
+	24, 25, 26, 19, 19, 19, 28, 29, 30,
+	24, 25, 26, 19, 19, 19, 28, 29, 30,
+	24, 25, 34, 35, 35, 35, 34, 29, 30,
+	40, 41, 36, 36, 36, 36, 36, 40, 41,
+	48, 49, 36, 36, 36, 36, 36, 48, 49};
+
+const char* HallsBossLevel::CenterPieceVisuals::javaClassName() const {
+	return kCenterPieceVisuals;
+}
+
+// Java: @Override public Tilemap create() (:431-436)
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+HallsBossLevel::CenterPieceVisuals::create() {
+	// Java: Tilemap v = super.create();
+	// TODO(Assets): the base create() asserts on the missing texture; the
+	// call is kept so the refusal names the real site.
+	spd::Ref<Tilemap> v = CustomTilemap::create();
+	updateState();
+	return v;
+}
+
+// Java: private void updateState() (:438-447)
+void HallsBossLevel::CenterPieceVisuals::updateState() {
+	if (vis != nullptr) {
+		std::vector<int32_t> data = map;
+		Level& level =
+			levelOrThrow("HallsBossLevel$CenterPieceVisuals::updateState");
+		if (javaGet(level.map, level.exit(),
+		            "CenterPieceVisuals::updateState(map)") == Terrain::EXIT) {
+			javaSet(data, 4, 19, "CenterPieceVisuals::updateState(data)");
+			javaSet(data, 12, 31, "CenterPieceVisuals::updateState(data)");
+			javaSet(data, 14, 31, "CenterPieceVisuals::updateState(data)");
+		}
+		vis->map(data, tileW);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// CenterPieceWalls (:450-490)
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:452-457):
+//   texture = Assets.Environment.HALLS_SP; tileW = 9; tileH = 9;
+HallsBossLevel::CenterPieceWalls::CenterPieceWalls() {
+	// TODO(Assets.Environment.HALLS_SP): see CenterPieceVisuals.
+	tileW = 9;
+	tileH = 9;
+}
+
+// Java: private static final int[] map (:459-468). The literal holds 8 rows
+// even though tileH is 9; that is Java's exact data and is kept verbatim.
+const std::vector<int32_t> HallsBossLevel::CenterPieceWalls::map = {
+	-1, -1, -1, -1, -1, -1, -1, -1, -1,
+	-1, -1, -1, -1, -1, -1, -1, -1, -1,
+	-1, -1, -1, -1, -1, -1, -1, -1, -1,
+	-1, -1, -1, -1, -1, -1, -1, -1, -1,
+	-1, -1, -1, -1, -1, -1, -1, -1, -1,
+	-1, -1, -1, -1, -1, -1, -1, -1, -1,
+	32, 33, -1, -1, -1, -1, -1, 32, 33,
+	40, 41, -1, -1, -1, -1, -1, 40, 41};
+
+const char* HallsBossLevel::CenterPieceWalls::javaClassName() const {
+	return kCenterPieceWalls;
+}
+
+// Java: @Override public Tilemap create() (:470-475)
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+HallsBossLevel::CenterPieceWalls::create() {
+	spd::Ref<Tilemap> v = CustomTilemap::create();
+	updateState();
+	return v;
+}
+
+// Java: private void updateState() (:477-488)
+void HallsBossLevel::CenterPieceWalls::updateState() {
+	if (vis != nullptr) {
+		std::vector<int32_t> data = map;
+		Level& level =
+			levelOrThrow("HallsBossLevel$CenterPieceWalls::updateState");
+		if (javaGet(level.map, level.exit(),
+		            "CenterPieceWalls::updateState(map)") == Terrain::EXIT) {
+			javaSet(data, 3, 1, "CenterPieceWalls::updateState(data)");
+			javaSet(data, 4, 0, "CenterPieceWalls::updateState(data)");
+			javaSet(data, 5, 2, "CenterPieceWalls::updateState(data)");
+			javaSet(data, 13, 23, "CenterPieceWalls::updateState(data)");
+		}
+		vis->map(data, tileW);
+	}
+}
+
+// The generated registry drops its unportedClass() stubs for these names once
+// these registrations exist (tools/gen_class_registry.py).
+namespace {
+
+const bool kRegisteredCenterPieceVisuals = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel$"
+	"CenterPieceVisuals",
+	HallsBossLevel::CenterPieceVisuals);
+
+const bool kRegisteredCenterPieceWalls = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel$"
+	"CenterPieceWalls",
+	HallsBossLevel::CenterPieceWalls);
+
+}  // namespace
 
 }  // namespace levels
 }  // namespace shatteredpixeldungeon

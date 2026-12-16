@@ -12,6 +12,7 @@
 #include "compat/Bundle.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
@@ -20,6 +21,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTileSheet.h"
+#include "game/com/watabou/noosa/Tilemap.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -30,6 +33,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using spd::game::com::watabou::noosa::Tilemap;
 using spd::game::com::watabou::utils::BoolArray;
 using spd::game::com::watabou::utils::PathFinder;
 using spd::game::com::watabou::utils::Random;
@@ -63,6 +67,48 @@ bool boolAt(const BoolArray& a, int32_t cell, const char* where) {
 		                        static_cast<int>(a.size()));
 	}
 	return a[static_cast<size_t>(cell)] != 0;
+}
+
+// Java indexes int[] unchecked and throws ArrayIndexOutOfBoundsException;
+// std::vector would be undefined behaviour.
+int32_t javaGet(const std::vector<int32_t>& a, int32_t i, const char* where) {
+	if (i < 0 || static_cast<size_t>(i) >= a.size()) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "%s: index %d, length %d", where, i,
+		                        static_cast<int>(a.size()));
+	}
+	return a[static_cast<size_t>(i)];
+}
+
+void javaSet(std::vector<int32_t>& a, int32_t i, int32_t value,
+             const char* where) {
+	if (i < 0 || static_cast<size_t>(i) >= a.size()) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "%s: index %d, length %d", where, i,
+		                        static_cast<int>(a.size()));
+	}
+	a[static_cast<size_t>(i)] = value;
+}
+
+// DungeonTileSheet.tileVariance is a byte[]: Java indexes it unchecked.
+int8_t tileVarianceAt(int32_t cell, const char* where) {
+	const std::vector<int8_t>& variance =
+		tiles::DungeonTileSheet::tileVariance;
+	if (cell < 0 || static_cast<size_t>(cell) >= variance.size()) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "%s: tileVariance index %d, length %d", where,
+		                        cell, static_cast<int>(variance.size()));
+	}
+	return variance[static_cast<size_t>(cell)];
+}
+
+// Dungeon.level for Java's direct dereference.
+Level& levelOrThrow(const char* method) {
+	if (!Dungeon::level) {
+		spd::throwJavaException("NullPointerException",
+		                        "%s: Dungeon.level is null", method);
+	}
+	return *Dungeon::level;
 }
 
 // Registered by hand, so the generated registry drops its stub. The literal
@@ -197,10 +243,18 @@ bool LastLevel::build() {
 	feeling = Feeling::NONE;
 	viewDistance = 4;
 
-	// unported: customTiles.add(new CustomFloor()) with
-	// setRect(5, 0, 7, height - ROOM_TOP), then CenterPieceVisuals /
-	// CenterPieceWalls -- CustomTilemap and the noosa tilemap layer are not
-	// ported (the nested classes stay unported).
+	// Java (:159-169): the custom tilemaps of the final hall.
+	spd::Ref<tiles::CustomTilemap> vis = spd::makeRef<CustomFloor>();
+	vis->setRect(5, 0, 7, height() - ROOM_TOP);
+	customTiles.add(vis);
+
+	vis = spd::makeRef<CenterPieceVisuals>();
+	vis->pos(0, height() - ROOM_TOP);
+	customTiles.add(vis);
+
+	vis = spd::makeRef<CenterPieceWalls>();
+	vis->pos(0, height() - ROOM_TOP - 1);
+	customWalls.add(vis);
 
 	return true;
 }
@@ -311,6 +365,208 @@ spd::String LastLevel::tileDesc(int tile) {
 		return Level::tileDesc(tile);
 	}
 }
+
+// ---------------------------------------------------------------------------
+// CustomFloor (:256-325)
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:258-260): texture = HALLS_SP (tileW/tileH are
+// set later by build()'s setRect(5, 0, 7, height - ROOM_TOP)).
+LastLevel::CustomFloor::CustomFloor() {
+	// TODO(Assets.Environment.HALLS_SP): Assets is not ported, so the halls
+	// tile texture cannot be loaded. `texture` keeps its null default and
+	// CustomTilemap::create() refuses loudly if it is reached.
+}
+
+// Java: private static final int[] CANDLES (:262-270), 7 columns by 7 rows.
+const std::vector<int32_t> LastLevel::CustomFloor::CANDLES = {
+	-1, 42, 46, 46, 46, 43, -1,
+	42, 46, 46, 46, 46, 46, 43,
+	46, 46, 45, 19, 44, 46, 46,
+	46, 46, 19, 19, 19, 46, 46,
+	46, 46, 43, 19, 42, 46, 46,
+	44, 46, 46, 19, 46, 46, 45,
+	-1, 44, 45, 19, 44, 45, -1};
+
+const char* LastLevel::CustomFloor::javaClassName() const {
+	return "com.shatteredpixel.shatteredpixeldungeon.levels.LastLevel$"
+	       "CustomFloor";
+}
+
+// Java: @Override public Tilemap create() (:272-323)
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+LastLevel::CustomFloor::create() {
+	// Java: Tilemap v = super.create();
+	// TODO(Assets): the base create() asserts on the missing texture; the
+	// call is kept so the refusal names the real site.
+	spd::Ref<Tilemap> v = CustomTilemap::create();
+	if (v == nullptr) {
+		return nullptr;
+	}
+
+	Level& level = levelOrThrow("LastLevel$CustomFloor::create");
+	const int candlesStart = LastLevel::AMULET_POS - 3 - 3 * level.width();
+
+	int cell = tileX + tileY * level.width();
+	const std::vector<int32_t>& map = level.map;
+	std::vector<int32_t> data(
+		static_cast<size_t>(tileW) * static_cast<size_t>(tileH), 0);
+
+	for (int i = 0; i < static_cast<int>(data.size()); i++) {
+		if (i % tileW == 0) {
+			cell = tileX + (tileY + i / tileW) * level.width();
+		}
+		if (cell == candlesStart) {
+			for (const int32_t candle : CANDLES) {
+				if (javaGet(data, i, "CustomFloor::create") == 0) {
+					javaSet(data, i, candle, "CustomFloor::create");
+				}
+
+				if (javaGet(data, i, "CustomFloor::create") == 46 &&
+				    tileVarianceAt(cell, "CustomFloor::create") >= 50) {
+					javaSet(data, i,
+					        javaGet(data, i, "CustomFloor::create") + 1,
+					        "CustomFloor::create");
+				}
+
+				if (Statistics::amuletObtained &&
+				    javaGet(data, i, "CustomFloor::create") > 40) {
+					javaSet(data, i,
+					        javaGet(data, i, "CustomFloor::create") + 8,
+					        "CustomFloor::create");
+				}
+
+				if (javaGet(map, cell, "CustomFloor::create") !=
+				        Terrain::CHASM &&
+				    javaGet(map, cell + level.width(), "CustomFloor::create") ==
+				        Terrain::CHASM) {
+					javaSet(data, i + tileW, 6, "CustomFloor::create");
+				}
+
+				i++;
+				cell++;
+				if (i % tileW == 0) {
+					cell = tileX + (tileY + i / tileW) * level.width();
+				}
+			}
+		}
+		if (javaGet(map, cell, "CustomFloor::create") ==
+		    Terrain::EMPTY_DECO) {
+			if (Statistics::amuletObtained) {
+				javaSet(data, i, 31, "CustomFloor::create");
+			} else {
+				javaSet(data, i, 27, "CustomFloor::create");
+			}
+		} else if (javaGet(map, cell, "CustomFloor::create") ==
+		           Terrain::EMPTY) {
+			javaSet(data, i, 19, "CustomFloor::create");
+		} else if (javaGet(data, i, "CustomFloor::create") == 0) {
+			javaSet(data, i, -1, "CustomFloor::create");
+		}
+		cell++;
+	}
+	v->map(data, tileW);
+	return v;
+}
+
+// ---------------------------------------------------------------------------
+// CenterPieceVisuals (:327-355)
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:329-334):
+//   texture = Assets.Environment.HALLS_SP; tileW = 16; tileH = 10;
+LastLevel::CenterPieceVisuals::CenterPieceVisuals() {
+	// TODO(Assets.Environment.HALLS_SP): see CustomFloor.
+	tileW = 16;
+	tileH = 10;
+}
+
+// Java: private static final int[] map (:336-347), 16 columns by 10 rows.
+const std::vector<int32_t> LastLevel::CenterPieceVisuals::map = {
+	-1, -1, -1, -1, -1, -1, -1, -1, 19, -1, -1, -1, -1, -1, -1, -1,
+	0,  0,  0,  0,  8,  9,  10, 11, 19, 11, 12, 13, 14, 0,  0,  0,
+	0,  0,  0,  0,  16, 17, 18, 31, 19, 31, 20, 21, 22, 0,  0,  0,
+	0,  0,  0,  0,  24, 25, 26, 19, 19, 19, 28, 29, 30, 0,  0,  0,
+	0,  0,  0,  0,  24, 25, 26, 19, 19, 19, 28, 29, 30, 0,  0,  0,
+	0,  0,  0,  0,  24, 25, 26, 19, 19, 19, 28, 29, 30, 0,  0,  0,
+	0,  0,  0,  0,  24, 25, 34, 35, 35, 35, 34, 29, 30, 0,  0,  0,
+	0,  0,  0,  0,  40, 41, 36, 36, 36, 36, 36, 40, 41, 0,  0,  0,
+	0,  0,  0,  0,  48, 49, 36, 36, 36, 36, 36, 48, 49, 0,  0,  0,
+	0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0};
+
+const char* LastLevel::CenterPieceVisuals::javaClassName() const {
+	return "com.shatteredpixel.shatteredpixeldungeon.levels.LastLevel$"
+	       "CenterPieceVisuals";
+}
+
+// Java: @Override public Tilemap create() (:349-354)
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+LastLevel::CenterPieceVisuals::create() {
+	spd::Ref<Tilemap> v = CustomTilemap::create();
+	if (v != nullptr) {
+		v->map(map, tileW);
+	}
+	return v;
+}
+
+// ---------------------------------------------------------------------------
+// CenterPieceWalls (:357-384)
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:359-364):
+//   texture = Assets.Environment.HALLS_SP; tileW = 16; tileH = 9;
+LastLevel::CenterPieceWalls::CenterPieceWalls() {
+	// TODO(Assets.Environment.HALLS_SP): see CustomFloor.
+	tileW = 16;
+	tileH = 9;
+}
+
+// Java: private static final int[] map (:366-376), 16 columns by 9 rows.
+const std::vector<int32_t> LastLevel::CenterPieceWalls::map = {
+	4,  4,  4,  4,  4,  4,  4,  5,  7,  3,  4,  4,  4,  4,  4,  4,
+	0,  0,  0,  0,  0,  0,  0,  1,  15, 2,  0,  0,  0,  0,  0,  0,
+	-1, -1, -1, -1, -1, -1, -1, -1, 23, -1, -1, -1, -1, -1, -1, -1,
+	-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+	-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+	-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+	-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+	-1, -1, -1, -1, 32, 33, -1, -1, -1, -1, -1, 32, 33, -1, -1, -1,
+	-1, -1, -1, -1, 40, 41, -1, -1, -1, -1, -1, 40, 41, -1, -1, -1};
+
+const char* LastLevel::CenterPieceWalls::javaClassName() const {
+	return "com.shatteredpixel.shatteredpixeldungeon.levels.LastLevel$"
+	       "CenterPieceWalls";
+}
+
+// Java: @Override public Tilemap create() (:378-383)
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+LastLevel::CenterPieceWalls::create() {
+	spd::Ref<Tilemap> v = CustomTilemap::create();
+	if (v != nullptr) {
+		v->map(map, tileW);
+	}
+	return v;
+}
+
+// The generated registry drops its unportedClass() stubs for these names once
+// these registrations exist (tools/gen_class_registry.py).
+namespace {
+
+const bool kRegisteredCustomFloor = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.LastLevel$CustomFloor",
+	LastLevel::CustomFloor);
+
+const bool kRegisteredCenterPieceVisuals = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.LastLevel$"
+	"CenterPieceVisuals",
+	LastLevel::CenterPieceVisuals);
+
+const bool kRegisteredCenterPieceWalls = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.LastLevel$"
+	"CenterPieceWalls",
+	LastLevel::CenterPieceWalls);
+
+}  // namespace
 
 }  // namespace levels
 }  // namespace shatteredpixeldungeon
