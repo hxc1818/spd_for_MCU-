@@ -8,19 +8,32 @@
 //
 // WHAT THIS IS: the abstract base of the four Goo boss arenas. It forces the
 // LARGE size category (a single sizeCat draw, exactly Java's virtual instance
-// initialiser), refuses to merge with other rooms, and picks one of the four
-// concrete arenas for SewerBossLevel.
+// initialiser), refuses to merge with other rooms, picks one of the four
+// concrete arenas for SewerBossLevel, and adds the GooNest visual to the level.
 //
-// GUARDED (unported dependency, no silent skip)
-//   * GooNest (:70-125) and setupGooNest (:62-68): GooNest is a nested
-//   CustomTilemap whose only purpose is drawing the nest texture. CustomTilemap
-//   and the noosa Tilemap/Image layer are unported, so the class is not
-//   invented here and setupGooNest stays a documented no-op.
+// PORTED
+//   * sizeCatProbs(), canMerge(), randomGooRoom().
+//   * setupGooNest(Level) (:59-64): the nest rectangle and the customTiles add.
+//   * the nested GooNest CustomTilemap (:66-124): its instance initialiser
+//     (tileW/tileH stay at the base default 1), create()'s full data loop and
+//     image().
+//
+// UNPORTED DEPENDENCIES (TODO at each site in the .cpp):
+//   * Assets.Environment.SEWER_BOSS -- there is no C++ texture pipeline, so
+//     GooNest::texture stays null and CustomTilemap::create() refuses loudly
+//     when it is reached. The data loop after it is kept for fidelity.
+//
+// REPRESENTATION DECISIONS
+//   * CustomTilemap::create() is virtual in the port, so GooNest::create()
+//     overrides it. CustomTilemap::image() is NOT virtual, so GooNest::image()
+//     SHADOWS it (the Mob::beckon rule): calls through a CustomTilemap& use the
+//     base, direct calls on a GooNest use this one.
 #pragma once
 
 #include <array>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
 
 namespace spd {
 namespace game {
@@ -50,9 +63,27 @@ public:
 	// returned reference.
 	static spd::Ref<GooBossRoom> randomGooRoom();
 
+	// Java: public static class GooNest extends CustomTilemap (:66-124)
+	class GooNest : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:68-70): texture = SEWER_BOSS (TODO:
+		// see the .cpp); tileW/tileH keep the base default 1.
+		GooNest();
+		~GooNest() override = default;
+
+		// Java: @Override public Tilemap create() (:72-118)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+		// Java: @Override public Image image(int tileX, int tileY) (:120-123).
+		// SHADOW of the non-virtual CustomTilemap::image (see the header note).
+		spd::Ref<spd::game::com::watabou::noosa::Image> image(int x, int y);
+
+		// Registry identity.
+		const char* javaClassName() const override;
+	};
+
 protected:
-	// Java: protected void setupGooNest(Level level) (:62-68). No-op while
-	// CustomTilemap is unported (see the header note).
+	// Java: protected void setupGooNest(Level level) (:59-64)
 	void setupGooNest(Level& level);
 };
 
