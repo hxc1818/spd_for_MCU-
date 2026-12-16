@@ -692,20 +692,12 @@ void Char::destroy() {
 // Java: die(Object src) (:1122-1134). The src parameter picked between two
 // falling visuals; the visual tail (:1128-1133) is unported (sprite.die,
 // MobSprite.fall, Terrain.CHASM), so the parameter is gone -- Char.h
-// documents the omission. The DeathMarkTracker block (:1123-1126) cannot be
-// ported half-way: detachOnDeath() (DeathMark.java:210-224) mixes the two
-// portable lines (super.detach(); target.deathMarked = false;) with sprite
-// flashes, sounds and a talent lookup. FATAL ON MATCH -- a tracker attached
-// in the headless port means the unported gameplay leaked in, and the
-// refusal names what to port.
+// documents the omission. The DeathMarkTracker block (:1123-1126) now runs
+// the ported detachOnDeath() (DeathMark.java:210-224).
 void Char::die() {
-	if (this->buff(kDeathMarkTracker) != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Char::die(): DeathMark.DeathMarkTracker is attached; its "
-			"detachOnDeath() (DeathMark.java:210-224) needs sprites, "
-			"Sample sounds and Talent points, none ported. Port "
-			"DeathMark's batch to make die() take this branch.");
+	if (const spd::Ref<buffs::Buff> mark = this->buff(kDeathMarkTracker)) {
+		static_cast<hero::abilities::rogue::DeathMarkTracker*>(mark.get())
+			->detachOnDeath();
 	}
 	destroy();
 }
