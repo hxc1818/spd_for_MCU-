@@ -14,11 +14,13 @@
 //     quickslot/toolbar/handlers), so the constructor takes Java's catch path:
 //     Dungeon.hero is cleared and the error StatsTab is shown (TODO at the
 //     load). Badges::loadGlobal() is a file stub and is not called.
-//   * TalentsPane, BadgesList/BadgesGrid, QuickSlotButton, EscapeCrystal and
-//     WndInfoItem are not ported: those tabs are reduced with documented
-//     TODOs; the challenges tab is fully ported.
-//   * IconTitle is not ported (TextTitleBar stands in) and RenderedTextBlock
-//     is replaced by BitmapText.
+//   * StatsTab, TalentsTab (TalentsPane), BadgesTab (BadgesList/BadgesGrid) and
+//     the item-slot info window (WndInfoItem) are wired. The ItemsTab quickslot
+//     row and the EscapeCrystal vault button stay TODOs: Java's row uses its
+//     OWN inner QuickSlotButton (an ItemSlot subclass), not ui::QuickSlotButton,
+//     and it also needs Dungeon.quickslot data that only loadGameData()
+//     restores -- that load is the loud stub above, so the tab is never built.
+//   * StatsTab uses IconTitle; RenderedTextBlock is replaced by BitmapText.
 //   * java.text.NumberFormat is replaced by an English-grouped integer helper.
 #pragma once
 

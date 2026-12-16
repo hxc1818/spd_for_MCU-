@@ -11,19 +11,20 @@
 //
 // PORT NOTES / SEAMS
 //   * The Guide tab is fully ported (ScrollingListPane + Document text); page
-//     sprites are not representable (pageSprite() is not declared), so its
-//     list items have no icon.
-//   * The Alchemy tab keeps the page buttons, page title/body and scrolling;
-//     QuickRecipe is not ported, so the recipe grid is a TODO.
-//   * The Notes tab keeps the grid headers; Notes' record icon() is a loud
-//     stub and CustomNoteButton is not ported, so record entries are a TODO.
+//     sprites are not representable (Document::pageSprite() is not declared in
+//     the headless Document port), so its list items have no icon.
+//   * The Alchemy tab keeps the page buttons, IconTitle page title, body,
+//     QuickRecipe rows with Java's row layout, and scrolling.
+//   * The Notes tab keeps the grid headers and adds the real CustomNoteButton;
+//     Notes::Record::icon() is a loud stub, so record entries are still a TODO.
 //   * The Catalog tab keeps the four category buttons and the summary
-//     headers; the per-entry grid items need Reflection/ItemSprite creation
-//     and are a TODO. Bestiary entries are a TODO for the same reason.
-//   * The Badges tab is a title/message shell: BadgesList/BadgesGrid are not
-//     ported.
-//   * IconTitle is not ported (TextTitleBar stands in) and RenderedTextBlock
-//     is replaced by BitmapText.
+//     headers; the per-entry grid items need Reflection.newInstance (no C++
+//     equivalent) and are a TODO. Bestiary and Document are ported, but the
+//     same reflection/sprite gap keeps their entries out.
+//   * The Badges tab uses the real BadgesList/BadgesGrid (local/global split
+//     with the two RedButtons when a hero exists).
+//   * AlchemyTab's title is the real IconTitle; RenderedTextBlock is replaced
+//     by BitmapText elsewhere (PixelScene::renderTextBlock returns BitmapText).
 //   * INSTANCE is a raw pointer like Java's static reference; hide() clears it
 //     (port safety addition -- Java relies on the next constructor's null
 //     check and GC).

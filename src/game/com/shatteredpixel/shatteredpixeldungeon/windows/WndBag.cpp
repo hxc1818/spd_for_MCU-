@@ -21,7 +21,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventorySlot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RightClickMenu.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoItem.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
 #include "game/com/watabou/input/GameAction.h"
+#include "game/com/watabou/input/PointerEvent.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Game.h"
 
@@ -45,6 +50,29 @@ namespace {
 const char* const BAG_CLASS =
     "com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag";
 
+// Java: Game.scene().addToFront(...). The scene owns the window.
+void showWindow(const spd::Ref<ui::Window>& w) {
+	if (watabou::noosa::Game::scene() != nullptr) {
+		watabou::noosa::Game::scene()->addToFront(w);
+	}
+}
+
+// Java's anonymous RightClickMenu subclass in BagSlot::onRightClick():
+// selecting an action closes the bag window too.
+class BagRightClickMenu : public ui::RightClickMenu {
+public:
+	BagRightClickMenu(WndBag* owner, spd::Ref<items::Item> item)
+	    : RightClickMenu(std::move(item)), owner_(owner) {}
+
+	void onSelect(int index) override {
+		ui::RightClickMenu::onSelect(index);
+		if (owner_ != nullptr) owner_->hide();
+	}
+
+private:
+	WndBag* owner_;
+};
+
 }  // namespace
 
 // Java's anonymous InventorySlot inside placeItem().
@@ -57,61 +85,86 @@ protected:
 	void onClick() override {
 		if (owner_ == nullptr) return;
 
-		const bool isLastBag = owner_->lastBag_ == item_.get();
+		// Copy everything the branches need: hiding the WndBag destroys its
+		// children (this slot included) right away, so the members must not
+		// be read after hide().
+		WndBag* owner = owner_;
+		spd::Ref<items::Item> item = item_;
+		spd::Ref<WndBag::ItemSelector> selector = owner->selector_;
+
+		const bool isLastBag = owner->lastBag_ == item.get();
 		const bool contained =
-		    item_ && owner_->lastBag_ &&
-		    owner_->lastBag_->contains(item_.get());
+		    item && owner->lastBag_ &&
+		    owner->lastBag_->contains(item.get());
 		const bool equipped =
-		    item_ && Dungeon::hero && item_->isEquipped(Dungeon::hero.get());
+		    item && Dungeon::hero && item->isEquipped(Dungeon::hero.get());
 
 		if (!isLastBag && !contained && !equipped) {
-			owner_->hide();
-		} else if (owner_->selector_) {
-			if (owner_->selector_->hideAfterSelecting()) {
-				owner_->hide();
+			owner->hide();
+		} else if (selector) {
+			if (selector->hideAfterSelecting()) {
+				owner->hide();
 			}
-			owner_->selector_->onSelect(item_);
-		} else {
-			// TODO: Game.scene().addToFront(new WndUseItem(WndBag.this,
-			// item)) -- WndUseItem is not ported.
+			selector->onSelect(item);
+		} else if (item) {
+			showWindow(spd::makeRef<WndUseItem>(owner, item));
 		}
 	}
 
 	void onRightClick() override {
 		if (owner_ == nullptr) return;
 
-		const bool isLastBag = owner_->lastBag_ == item_.get();
+		WndBag* owner = owner_;
+		spd::Ref<items::Item> item = item_;
+		spd::Ref<WndBag::ItemSelector> selector = owner->selector_;
+
+		const bool isLastBag = owner->lastBag_ == item.get();
 		const bool contained =
-		    item_ && owner_->lastBag_ &&
-		    owner_->lastBag_->contains(item_.get());
+		    item && owner->lastBag_ &&
+		    owner->lastBag_->contains(item.get());
 		const bool equipped =
-		    item_ && Dungeon::hero && item_->isEquipped(Dungeon::hero.get());
+		    item && Dungeon::hero && item->isEquipped(Dungeon::hero.get());
 
 		if (!isLastBag && !contained && !equipped) {
-			owner_->hide();
-		} else if (owner_->selector_) {
-			if (owner_->selector_->hideAfterSelecting()) {
-				owner_->hide();
+			owner->hide();
+		} else if (selector) {
+			if (selector->hideAfterSelecting()) {
+				owner->hide();
 			}
-			owner_->selector_->onSelect(item_);
-		} else {
-			// TODO: RightClickMenu is not ported. Java builds
-			// new RightClickMenu(item), adds it to the parent and positions
-			// it at the pointer.
+			selector->onSelect(item);
+		} else if (item) {
+			spd::Ref<BagRightClickMenu> menu =
+			    spd::makeRef<BagRightClickMenu>(owner, item);
+			if (owner->parent != nullptr) {
+				owner->parent->addToFront(menu);
+			}
+			menu->camera_ = owner->camera();
+			watabou::utils::PointF mousePos =
+			    watabou::input::PointerEvent::currentHoverPos();
+			if (menu->camera_ != nullptr) {
+				mousePos = menu->camera_->screenToCamera(
+				    static_cast<int>(mousePos.x),
+				    static_cast<int>(mousePos.y));
+			}
+			menu->setPos(mousePos.x - 3.0f, mousePos.y - 3.0f);
 		}
 	}
 
 	bool onLongClick() override {
 		if (owner_ == nullptr) return false;
 
-		if (!owner_->selector_ && item_ &&
-		    !item_->defaultAction().empty()) {
-			owner_->hide();
-			// TODO: QuickSlotButton::set(item) is not ported.
+		WndBag* owner = owner_;
+		spd::Ref<items::Item> item = item_;
+		spd::Ref<WndBag::ItemSelector> selector = owner->selector_;
+
+		if (!selector && item && !item->defaultAction().empty()) {
+			// State first, hide last (the WndOptions rule): hide() destroys
+			// this slot while its callback is still running.
+			ui::QuickSlotButton::set(item);
+			owner->hide();
 			return true;
-		} else if (owner_->selector_) {
-			// TODO: WndInfoItem is not ported (the other windows worker owns
-			// it), so the item info window cannot be shown.
+		} else if (selector) {
+			showWindow(spd::makeRef<WndInfoItem>(item));
 			return true;
 		}
 		return false;
@@ -464,6 +517,14 @@ void WndBag::hide() {
 	if (INSTANCE == this) {
 		INSTANCE = nullptr;
 	}
+}
+
+void WndBag::onBackPressed() {
+	// Java: if (selector != null) selector.onSelect( null );
+	//       super.onBackPressed();
+	spd::Ref<ItemSelector> selector = selector_;
+	if (selector) selector->onSelect(nullptr);
+	ui::Window::onBackPressed();
 }
 
 spd::Ref<watabou::noosa::Image> WndBag::icon(items::bags::Bag* bag) {

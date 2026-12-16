@@ -12,12 +12,12 @@
 // an item from the inventory.
 //
 // PORT NOTES / SEAMS
-//   * Java's ArrayList<Bag> getBags() on Belongings is not ported: no bag tabs
-//     are created yet (TODO at the constructor loop). Everything else of the
-//     grid layout is ported.
-//   * WndUseItem, RightClickMenu, QuickSlotButton and WndInfoItem are not
-//     ported (the other windows worker owns some of them): the slot click
-//     branches that need them stop at a documented TODO.
+//   * Belongings::getBags() is still not ported (the concrete bag classes are
+//     not either), so no bag tabs are created yet (TODO at the constructor
+//     loop). Everything else of the grid layout is ported.
+//   * The slot click branches are wired to the real windows: WndUseItem for
+//     left click, RightClickMenu for right click, QuickSlotButton::set() and
+//     WndInfoItem for long click.
 //   * BagSlot/BagTab are nested classes defined in the .cpp so they can reach
 //     WndBag's private state (Java's inner classes do this implicitly).
 //   * WndBag::INSTANCE is a raw Window* (Java keeps a plain reference). It is
@@ -83,6 +83,10 @@ public:
 	};
 
 	void hide() override;
+
+	// Java: @Override public void onBackPressed() -- tells the selector that
+	// nothing was picked, then hides.
+	void onBackPressed() override;
 
 protected:
 	static constexpr int COLS_P = 5;

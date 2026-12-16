@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/services/news/News.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/services/updates/Updates.h"
@@ -19,12 +20,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/OptionSlider.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndAndroidLocalBackupRestore.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndError.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndKeyBindings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
 #include "game/com/watabou/input/ControllerHandler.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/ColorBlock.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/NoosaScript.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/DeviceCompat.h"
 
@@ -212,11 +216,12 @@ protected:
 		    messages::Messages::get(&DISPLAY_TAB, "dark").str(),
 		    messages::Messages::get(&DISPLAY_TAB, "bright").str(), -2, 2,
 		    [this]() {
-			    SPDSettings::brightness(
-			        optBrightness->getSelectedValue());
-			    // TODO: NoosaScript::brightness(1/(1-v/10)) -- NoosaScript
-			    // is not ported.
-			    // TODO: GameScene::updateFog() is not declared.
+			    const int value = optBrightness->getSelectedValue();
+			    SPDSettings::brightness(value);
+			    // Java: NoosaScript.brightness(1f/(1f-getSelectedValue()/10f))
+			    watabou::noosa::NoosaScript::brightness(
+			        1.0f / (1.0f - static_cast<float>(value) / 10.0f));
+			    // TODO: GameScene::updateFog() is not declared in the port.
 		    });
 		optBrightness->setSelectedValue(SPDSettings::brightness());
 		add(optBrightness);
@@ -413,8 +418,12 @@ protected:
 			        .str(),
 			    9);
 			btnToolbarSettings->setOnClick([]() {
-				// TODO: Toolbar is not ported, so the toolbar-mode
-				// settings window cannot be built.
+				// TODO: Toolbar and Toolbar::updateLayout() ARE ported,
+				// but this sub-window is not rebuilt here. Java builds a
+				// Window of quick-swapper / flip-toolbar / flip-tags
+				// checkboxes and three mode buttons writing
+				// SPDSettings::quickSwapper/flipToolbar/flipTags/
+				// toolbarMode.
 			});
 			add(btnToolbarSettings);
 		} else {
@@ -748,8 +757,22 @@ protected:
 			btnBackupRestore = ui::RedButton::create(
 			    messages::Messages::get(&DATA_TAB, "backup").str());
 			btnBackupRestore->setOnClick([]() {
-				// TODO: WndError/WndAndroidLocalBackupRestore are not
-				// ported.
+				// Java: if (scene instanceof GameScene) GameScene.show(
+				//   new WndError(Messages.get(DataTab.this,
+				//   "backup_main_menu"))); else scene.addToFront(
+				//   new WndAndroidLocalBackupRestore());
+				if (scenes::GameScene::scene != nullptr &&
+				    watabou::noosa::Game::scene() ==
+				        static_cast<watabou::noosa::Scene*>(
+				            scenes::GameScene::scene)) {
+					scenes::GameScene::show(spd::makeRef<WndError>(
+					    messages::Messages::get(&DATA_TAB,
+					                            "backup_main_menu")
+					        .str()));
+				} else {
+					addToWindow(
+					    spd::makeRef<WndAndroidLocalBackupRestore>());
+				}
 			});
 			add(btnBackupRestore);
 		}

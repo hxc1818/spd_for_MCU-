@@ -14,8 +14,9 @@
 //   * layoutButtons() is private static in Java; it is public here so the
 //     headless test can exercise the row-packing geometry (port-only
 //     visibility).
-//   * SEAM: InventoryPane and ItemJournalButton are not ported. The targeting
-//     call and the journal button are TODOs; every other branch is real.
+//   * SEAM: InventoryPane's targeting entry point still has no GameScene hook,
+//     so the targeting call remains a TODO. ItemJournalButton is ported and
+//     is added to the title row exactly like Java.
 //   * Java hides the window first in the click handler. The port performs the
 //     state changes first and hides last, because hide() destroys the window
 //     and the button running the callback (the WndOptions.cpp rule).

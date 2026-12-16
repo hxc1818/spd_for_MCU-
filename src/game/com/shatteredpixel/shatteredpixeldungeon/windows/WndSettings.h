@@ -10,13 +10,16 @@
 // the language warning tab icon and the Arabic-support warning window.
 //
 // PORT NOTES / SEAMS
-//   * Languages and ArabicUtils are not ported: the Languages tab keeps its
-//     title/info shell (using Messages::languageCode()) but has no language
-//     buttons or credits window (TODO), and the tab icon status tint is
-//     skipped.
-//   * Toolbar, GameLog, NoosaScript, GameScene.updateFog/layoutTags and the
-//     Android backup/restore windows are not ported; each setting that needs
-//     them keeps the SPDSettings write and stops at a documented TODO.
+//   * WndKeyBindings, WndAndroidLocalBackupRestore, WndError, ArabicUtils,
+//     Toolbar, GameLog and NoosaScript exist in this tree. Languages does NOT:
+//     its header is a documented refusal (English message bundle only). Wired
+//     here: the key/controller binding buttons, backup/restore (WndError on the
+//     main menu, the local backup window otherwise) and brightness through
+//     NoosaScript.
+//   * Still a documented TODO at its call site: GameScene::updateFog() and
+//     GameScene::layoutTags() are not declared; the toolbar-mode sub-window is
+//     not rebuilt (Toolbar::updateLayout() does exist); the language picker and
+//     credits window stay out with Languages and SPDSettings::language().
 //   * Device/platform capability checks (fullscreen support, MIN_*_FULL) have
 //     no exact port; the closest available constants/assumptions are used and
 //     noted at the call site.

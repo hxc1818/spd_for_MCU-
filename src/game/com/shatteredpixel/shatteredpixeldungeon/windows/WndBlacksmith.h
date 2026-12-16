@@ -13,11 +13,15 @@
 // and WndSmith windows are declared too.
 //
 // PORT NOTES / SEAMS
-//   * SEAM: ItemButton and WndBag are not ported, so WndReforge's two item
-//     slots and every item-selector flow are TODOs; both nested windows keep
-//     their titles, messages and button geometry.
-//   * SEAM: GLog, Sample and Item.evoke() are not ported; those lines are
-//     TODOs and the surrounding state changes are real.
+//   * ui::ItemButton, WndBag and WndInfoItem ARE ported. WndReforge builds the
+//     two item buttons and opens the real WndBag selector; GameScene's
+//     selectItem() itself is not ported, so the WndBag fallback path
+//     (WndBag::getBag + GameScene::show) is inlined.
+//   * ui::GameLog, Sample and Item::evoke() ARE ported: the pickaxe message and
+//     the EVOKE sound are wired (the sound asset table is not, so the
+//     placeholder sample id is played).
+//   * CharSprite for troll.sprite() is still a loud refusal in the port; the
+//     IconTitle keeps the text half.
 //   * The troll's name comes through the Messages class chain built from
 //     troll.javaClassName(): Char::name() is not declared in the port.
 //   * Java's anonymous WndOptions bodies become the file-local
@@ -27,6 +31,7 @@
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 
@@ -60,6 +65,9 @@ public:
 		static constexpr float GAP = 2.0f;
 		static constexpr float BTN_GAP = 5.0f;
 
+		spd::Ref<ui::ItemButton> btnPressed;
+		spd::Ref<ui::ItemButton> btnItem1;
+		spd::Ref<ui::ItemButton> btnItem2;
 		spd::Ref<ui::RedButton> btnReforge;
 	};
 
