@@ -473,14 +473,15 @@ int hal_files_list(const char* dir, HalDirVisitor visit, void* user) {
 		size_t n = strlen(de->d_name);
 		if (n >= sizeof(e.name)) n = sizeof(e.name) - 1;
 		memcpy(e.name, de->d_name, n);
-		e.is_dir = (de->d_type == DT_DIR) ? 1 : 0;
-		if (e.is_dir) {
-			FILE* probe = NULL;
-			char child[1200];
-			snprintf(child, sizeof(child), "%s/%s/.", hp, de->d_name);
-			probe = fopen(child, "rb");
-			if (!probe) e.is_dir = 0;
-			else fclose(probe);
+		/* stat is the portable source for both fields: d_type can be
+		 * DT_UNKNOWN and never carries a size, while callers (e.g.
+		 * FileUtils::cleanTempFiles) treat size == 0 as an empty file. */
+		char child[1200];
+		snprintf(child, sizeof(child), "%s/%s", hp, de->d_name);
+		struct stat st;
+		if (stat(child, &st) == 0) {
+			e.is_dir = S_ISDIR(st.st_mode) ? 1 : 0;
+			e.size = (uint32_t)st.st_size;
 		}
 		if (visit(user, &e) != 0) break;
 	}

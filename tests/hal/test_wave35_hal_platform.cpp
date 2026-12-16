@@ -54,6 +54,7 @@ spd::String dir() {
 		base = std::filesystem::current_path(ec);
 	}
 	base /= "spd_wave35_hal_platform";
+	std::filesystem::remove_all(base, ec);
 	std::filesystem::create_directories(base, ec);
 	std::string path = base.generic_string();
 	if (!path.empty() && path.back() != '/') path += '/';

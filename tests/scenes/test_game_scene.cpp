@@ -31,6 +31,7 @@
 #include "game/com/watabou/noosa/Scene.h"
 
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::Dungeon;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::Char;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::hero::Hero;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::levels::Level;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::levels::Terrain;
@@ -64,6 +65,14 @@ void checkEq(int got, int want, const char* what) {
 }
 
 spd::Ref<Scene> g_fallbackScene;
+
+// Dungeon.hero as a Char: Actor::init() (GameScene::create seeds the scheduler
+// now) adds the hero, and Mob::onAdd() asks for the hero through
+// Dungeon::heroChar(). A live run installs this provider in Dungeon::newGame();
+// this test builds its hero directly, so it installs the same seam.
+Char* heroAsChar() {
+	return Dungeon::hero.get();
+}
 
 // Consumes PixelScene::noFade exactly like a real scene's first fadeIn() so
 // the next test starts from a clean fade state.
@@ -170,6 +179,7 @@ int main() {
 	Dungeon::level = level;
 	Dungeon::hero = spd::makeRef<Hero>();
 	Dungeon::hero->pos = 4 * 10 + 5;
+	Dungeon::setHeroCharProvider(&heroAsChar);
 	Dungeon::depth = 1;
 
 	Game game(&GameScene::createScene, 480, 320);
@@ -191,6 +201,7 @@ int main() {
 	if (GameScene::scene == nullptr || renderer == nullptr) {
 		game.destroy();
 		Dungeon::hero = nullptr;
+		Dungeon::setHeroCharProvider(nullptr);
 		Dungeon::level = nullptr;
 		GameScene::setFallbackSceneFactory(nullptr);
 		return finish();
@@ -259,6 +270,7 @@ int main() {
 	check(!GameScene::isReady(), "destroy() clears the ready flag");
 
 	Dungeon::hero = nullptr;
+	Dungeon::setHeroCharProvider(nullptr);
 	Dungeon::level = nullptr;
 	GameScene::setFallbackSceneFactory(nullptr);
 

@@ -354,12 +354,10 @@ int main() {
 	check(wav_name_for("music/theme_1.ogg", name, sizeof(name)) == true,
 	      "ogg maps to wav");
 	checkStr(name, "music/theme_1.wav", "ogg keeps the relative path");
-	std::memset(name, 'Z', sizeof(name));
-	name[sizeof(name) - 1] = 0;
+	std::strcpy(name, "keep me");
 	check(wav_name_for("music/theme_1.wav", name, sizeof(name)) == false,
 	      "already-wav has nothing to map");
-	checkStr(name, "music/theme_1.wav",
-	         "a refused mapping leaves the output untouched");
+	checkStr(name, "keep me", "a refused mapping leaves the output untouched");
 	check(wav_name_for("sounds/click.txt", name, sizeof(name)) == false,
 	      "unknown extension is refused");
 	check(wav_name_for(nullptr, name, sizeof(name)) == false,

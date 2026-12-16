@@ -188,25 +188,31 @@ int main() {
 
 	// ------------------------------------------- 4: one hero turn
 	if (Dungeon::hero != nullptr) {
-		// Java's Actor.init() puts the hero (and its buffs) in the scheduler;
-		// the headless Dungeon::newGame documents that it does not run the
-		// still-fatal Actor::init(), so the test seeds the hero itself.
+		// GameScene::create() now seeds the scheduler with Actor::init()
+		// (the hero and its buffs); this add is the explicit Java
+		// add(Dungeon.hero) and a no-op for an already scheduled actor.
 		Actor::add(Dungeon::hero);
 
-		// A full rest is a complete turn: Hero::act spends TIME_TO_REST and
-		// schedules the next one without touching the unported observe path.
-		// Java's resting branch returns false from act() (no follow-up
-		// action), so the observable result is the advanced clock/cooldown
-		// and a parked scheduler, not a true return from processOne().
+		// A full rest spends TIME_TO_REST and pushes the hero's next turn
+		// forward; the loop then runs whichever actor is earliest.
 		const float before = Dungeon::hero->cooldown();
 		Dungeon::hero->rest(true);
-		Actor::processOne();
+		const float heroTime = Actor::now() + Dungeon::hero->cooldown();
+
+		// GameScene::update() drives the real actor loop and create()
+		// installs the hero-alive seam, so one processOne() step is the
+		// loop's next step, not necessarily the hero's: the rest pushed the
+		// hero to TIME_TO_REST, while its shield buff (scheduled with the
+		// hero) still sits at time 0.
+		const bool stepped = Actor::processOne();
 		check(Dungeon::hero->cooldown() > before,
 		      "the rest consumed the hero's turn");
-		// The exact scheduler clock is not pinned: equal-time actors have a
-		// documented deterministic pick order (Actor.h), so which actor's
-		// time becomes Actor::now() depends on insertion order.
-		check(!Actor::processing(), "the turn finished and parked the hero");
+		check(stepped, "the loop keeps processing after the hero's rest");
+		check(Actor::processing(), "the step kept the next actor current");
+		check(Actor::curActorPriority() < Actor::HERO_PRIO,
+		      "the step ran the hero's shield buff, not the hero");
+		check(Actor::now() + Dungeon::hero->cooldown() == heroTime,
+		      "the step did not consume the hero's rest twice");
 	}
 
 	// ------------------------------------- 5: bag / game / settings windows
