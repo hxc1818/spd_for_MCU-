@@ -23,6 +23,10 @@
 // 14. speed() applies the ported buff factors; stealth() is 0 with no glyph.
 // 15. spendConstant routes time into Swiftthistle.TimeBubble.
 // 16. ChampionEnemy.Giant (the '$' binary name) adds Property.LARGE.
+// 17. Hero::actInteract interacts with an adjacent char and walks one step
+//     toward a visible, reachable one.
+// 18. Talent's RECALL_INSCRIPTION hooks fill RecallInscription's tracker for a
+//     Cleric and exclude ScrollOfUpgrade.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -44,8 +48,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Dread.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/RecallInscription.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Tengu.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
@@ -541,6 +547,93 @@ void testThrowItems() {
 	testhero::resetWorld();
 }
 
+// 17. Hero::actInteract through the public act() dispatch: an adjacent char is
+// swapped through Char::interact; a visible char out of reach is walked toward
+// one step (getCloser).
+void testActInteract() {
+	testhero::resetWorld();
+	const spd::Ref<testhero::TestLevel> level = testhero::makeOpenLevel(8, 8);
+
+	WaveChar other;
+	other.pos = 1;
+	other.HP = other.HT = 10;
+
+	Hero h;
+	h.pos = 0;
+	h.ready_ = true;
+	h.curAction = spd::makeRef<hero::HeroAction::Interact>(&other);
+	check(h.act(), "act dispatches actInteract and reports the interaction");
+	checkEq(h.pos, 1, "actInteract: hero moved onto the other char's cell");
+	checkEq(other.pos, 0, "actInteract: the other char took the hero's cell");
+
+	// Visible but not adjacent: the walk branch runs getCloser for one step
+	// (mark every cell visited so the fixture's open floor is pathable).
+	other.pos = 20;
+	h.pos = 0;
+	h.ready_ = true;
+	h.curAction = spd::makeRef<hero::HeroAction::Interact>(&other);
+	level->heroFOV.assign(64, 0);
+	level->heroFOV[20] = 1;
+	level->visited.assign(64, 1);
+	check(h.act(), "actInteract walks toward a visible char and returns true");
+	check(h.pos != 0, "actInteract moved the hero one step");
+	checkEq(other.pos, 20, "actInteract did not swap from a distance");
+
+	testhero::resetWorld();
+}
+
+// 18. Talent's RECALL_INSCRIPTION hooks: for a Cleric the used scroll or
+// runestone class lands in RecallInscription.UsedItemTracker, and the scroll
+// hook excludes ScrollOfUpgrade (Java's `cls != ScrollOfUpgrade.class`).
+void testTalentRecallInscription() {
+	testhero::resetWorld();
+	const spd::Ref<Hero> h = spd::makeRef<Hero>();
+	h->heroClass = HeroClass::CLERIC;
+	h->talents.add(spd::LinkedHashMap<hero::Talent, int32_t>());
+	h->talents.get(0).put(hero::Talent::RECALL_INSCRIPTION, 1);
+
+	const char* const kTracker =
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+		"RecallInscription$UsedItemTracker";
+
+	const spd::Class* const scroll = spd::findClass(
+		"com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+		"ScrollOfIdentify");
+	check(scroll != nullptr, "ScrollOfIdentify is registered");
+	hero::talent::onScrollUsed(*h, 0, 1.0f, scroll);
+	const spd::Ref<hero::spells::RecallInscription::UsedItemTracker> tracker =
+		std::static_pointer_cast<
+			hero::spells::RecallInscription::UsedItemTracker>(h->buff(kTracker));
+	check(tracker != nullptr, "onScrollUsed attaches the recall tracker");
+	check(tracker->item == scroll, "the tracker remembers the scroll class");
+	check(tracker->cooldown() > 0.0f, "the tracker has a duration");
+
+	const spd::Class* const upgrade = spd::findClass(
+		"com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+		"ScrollOfUpgrade");
+	check(upgrade != nullptr, "ScrollOfUpgrade is registered");
+	tracker->detach();
+	hero::talent::onScrollUsed(*h, 0, 1.0f, upgrade);
+	check(h->buff(kTracker) == nullptr,
+	      "onScrollUsed ignores ScrollOfUpgrade");
+
+	const spd::Class* const stone = spd::findClass(
+		"com.shatteredpixel.shatteredpixeldungeon.items.stones."
+		"StoneOfAugmentation");
+	check(stone != nullptr, "StoneOfAugmentation is registered");
+	hero::talent::onRunestoneUsed(*h, 0, stone);
+	const spd::Ref<hero::spells::RecallInscription::UsedItemTracker>
+		stoneTracker = std::static_pointer_cast<
+			hero::spells::RecallInscription::UsedItemTracker>(
+			h->buff(kTracker));
+	check(stoneTracker != nullptr,
+	      "onRunestoneUsed attaches the recall tracker");
+	check(stoneTracker->item == stone,
+	      "the tracker remembers the runestone class");
+
+	testhero::resetWorld();
+}
+
 }  // namespace
 
 int main() {
@@ -560,6 +653,8 @@ int main() {
 	testCharSpeedStealth();
 	testSpendConstantTimeBubble();
 	testChampionGiantProperty();
+	testActInteract();
+	testTalentRecallInscription();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "%d/%d checks failed\n", g_failures, g_checks);
