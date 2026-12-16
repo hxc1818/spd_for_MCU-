@@ -9,8 +9,9 @@
 //   crashed as expected".
 //
 // WHAT IS FATAL ON PURPOSE (all documented in the owning headers)
-//   * StandardRoom::createRoom() -- the whole concrete standard-room table is
-//     unported.
+//   * StandardRoom::createRoom() at depth 0 -- Java has no chance-table row
+//     for depth 0 (chances[0] is null). Every room entry is ported now, so a
+//     positive depth constructs a room instead of aborting.
 //   * ExitRoom::createExit() at depth 0 -- Java has no chance-table row for
 //     depth 0 (chances[0] is null).
 //   * Room::edges() with a connected room that has no Door -- Java NPE.
@@ -26,6 +27,7 @@
 #include <vector>
 
 #include "TestLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
@@ -59,6 +61,7 @@ public:
 // -- the cases: each one MUST abort ------------------------------------------
 
 void caseStandardCreateRoom() {
+	spdn::Dungeon::depth = 0;
 	standard::StandardRoom::createRoom();
 }
 
