@@ -1,135 +1,201 @@
 // SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator
-// (SPN v4.0.3), surface: the icon-id constants.
+// (SPN v4.0.3).
 //
 // Faithful port of
 //   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/ui/
 //   BuffIndicator.java
-// reduced to the members the headless actor/buff code reads:
 //
-//   public static final int NONE = 127;   (BuffIndicator.java:49)
+// WHAT THIS IS: the row of buff icons shown over the hero (and over bosses).
+// Every active buff whose icon() is not NONE gets a BuffButton; the buttons are
+// laid out in rows that wrap at the component width (or a per-row limit),
+// squish together when the last row overflows, and fade out with an
+// AlphaTweener when the buff ends. refreshHero()/refreshBoss() are the static
+// hooks the game calls when the buff set changes.
 //
-// Buff.java's icon() (:94-96) returns NONE, and every buff subclass that
-// draws an icon overrides icon() with a different constant from the same
-// class. The constants below land with their first ported reader (each
-// value is Java's verbatim id, so a save/UI consumer can never see a
-// shifted number):
-//
-//   PARALYSIS   4   (Paralysis)          TIME        7   (Slow)
-//   ROOTS       11  (Roots)
-//   TERROR      10  (Terror/Dread)      INVISIBLE   12  (Invisibility)
-//   WEAKNESS    14  (Weakness)          FROST       15  (Chill)
-//   BLINDNESS   16  (Blindness)
-//   FURY        18  (Fury)              HEART       21  (Charm)
-//   CRIPPLE     23  (Cripple)
-//   MAGIC_SLEEP 30  (MagicalSleep)      FORESIGHT   32  (Foresight)
-//   VERTIGO     33  (Vertigo)
-//   RECHARGING  34  (Recharging)        LOCKED_FLOOR 35 (LockedFloor)
-//   CORRUPT     36  (Doom)              BLESS       37  (Bless)
-//   HASTE       41  (Haste/Stamina)     WEAPON      45  (Talent$ProvokedAnger
-//                                                       Tracker/...LingeringMagic)
-//   VULNERABLE  46  (Vulnerable)        HEX         47  (Hex)
-//   DEGRADE     48  (Degrade)
-//   UPGRADE     50  (Adrenaline/...)    ANKH        52  (Invulnerability)
-//   TARGETED    54  (SwarmIntelTracker) INVERT_MARK 57  (SoulMark/...)
-//   DAZE        70  (Daze)             WAND        72  (WandEmpower)
-//   SPELL_FOOD  75  (Talent$SatiatedSpellsTracker)
-//   MIND_VISION 0   (Monk$Focus)
-//
-// NOT PORTED (needs the noosa UI layer, which is a later batch):
-//   * the BuffIndicator noosa Component itself, its layout, and the
-//     per-instance icon cache;
-//   * refreshHeroIcons()/refreshHero(), the static instance plumbing, and
-//     every icon constant with no ported reader yet;
-//   * BuffIndicator.iconColor()/tint() -- the Image/Icon layer.
-//
-// A class with constexpr ints inside a header is the whole port; adding the
-// UI later fills this same file out without touching any caller.
+// PORT NOTES
+//   * BuffButton's icon is a BuffIcon stored in IconButton::icon_; with no RTTI
+//     a static_cast is used at the one place Java writes (BuffIcon)icon.
+//   * WndInfoBuff is not ported, so BuffButton::onClick() is a documented seam.
+//   * Sample.INSTANCE.play( Assets.Sounds.CLICK ) is the placeholder sample id
+//     0, like IconButton.
+//   * Java's static heroInstance/bossInstance are raw non-owning pointers here
+//     (Java's references keep the instance alive; the owning Group does that
+//     in the port). destroy() clears them exactly like Java.
+//   * The header keeps the constants light for the ~40 files that only read an
+//     icon id: the Buff and nested BuffButton types are only forward-declared.
 #pragma once
 
 #include <cstdint>
+#include <utility>
+#include <vector>
+
+#include "compat/compat.h"
+#include "game/com/watabou/noosa/ui/Component.h"
 
 namespace spd {
 namespace game {
 namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
+
+namespace actors {
+class Char;
+namespace buffs {
+class Buff;
+}  // namespace buffs
+}  // namespace actors
+
 namespace ui {
 
-class BuffIndicator {
+class BuffIndicator : public watabou::noosa::ui::Component {
 public:
-	// Java: public static final int NONE = 127; (:49). An icon id meaning
-	// "this buff draws nothing".
+	// The icon ids, Java's declaration order (:49-138). An id is a column of
+	// the buffs sheets; values are kept verbatim so save/UI consumers never
+	// see a shifted number.
+
+	// transparent icon
 	static constexpr int32_t NONE = 127;
-	// The constants with a ported reader. Values are BuffIndicator.java's.
+
+	static constexpr int32_t MIND_VISION = 0;
+	static constexpr int32_t LEVITATION = 1;
+	static constexpr int32_t FIRE = 2;
+	static constexpr int32_t POISON = 3;
 	static constexpr int32_t PARALYSIS = 4;
+	static constexpr int32_t HUNGER = 5;
+	static constexpr int32_t STARVATION = 6;
 	static constexpr int32_t TIME = 7;
+	static constexpr int32_t OOZE = 8;
+	static constexpr int32_t AMOK = 9;
 	static constexpr int32_t TERROR = 10;
 	static constexpr int32_t ROOTS = 11;
 	static constexpr int32_t INVISIBLE = 12;
+	static constexpr int32_t SHADOWS = 13;
 	static constexpr int32_t WEAKNESS = 14;
 	static constexpr int32_t FROST = 15;
 	static constexpr int32_t BLINDNESS = 16;
+	static constexpr int32_t COMBO = 17;
 	static constexpr int32_t FURY = 18;
+	static constexpr int32_t HERB_HEALING = 19;
+	static constexpr int32_t ARMOR = 20;
+	static constexpr int32_t HEART = 21;
+	static constexpr int32_t LIGHT = 22;
 	static constexpr int32_t CRIPPLE = 23;
+	static constexpr int32_t BARKSKIN = 24;
+	static constexpr int32_t IMMUNITY = 25;
+	static constexpr int32_t BLEEDING = 26;
+	static constexpr int32_t MARK = 27;
+	static constexpr int32_t DEFERRED = 28;
+	static constexpr int32_t DROWSY = 29;
+	static constexpr int32_t MAGIC_SLEEP = 30;
+	static constexpr int32_t THORNS = 31;
 	static constexpr int32_t FORESIGHT = 32;
 	static constexpr int32_t VERTIGO = 33;
 	static constexpr int32_t RECHARGING = 34;
 	static constexpr int32_t LOCKED_FLOOR = 35;
 	static constexpr int32_t CORRUPT = 36;
 	static constexpr int32_t BLESS = 37;
+	static constexpr int32_t RAGE = 38;
+	static constexpr int32_t SACRIFICE = 39;
+	static constexpr int32_t BERSERK = 40;
 	static constexpr int32_t HASTE = 41;
+	static constexpr int32_t PREPARATION = 42;
+	static constexpr int32_t WELL_FED = 43;
+	static constexpr int32_t HEALING = 44;
 	static constexpr int32_t WEAPON = 45;
 	static constexpr int32_t VULNERABLE = 46;
 	static constexpr int32_t HEX = 47;
 	static constexpr int32_t DEGRADE = 48;
+	static constexpr int32_t PINCUSHION = 49;
 	static constexpr int32_t UPGRADE = 50;
+	static constexpr int32_t MOMENTUM = 51;
 	static constexpr int32_t ANKH = 52;
 	static constexpr int32_t NOINV = 53;
 	static constexpr int32_t TARGETED = 54;
+	static constexpr int32_t IMBUE = 55;
+	static constexpr int32_t ENDURE = 56;
 	static constexpr int32_t INVERT_MARK = 57;
+	static constexpr int32_t NATURE_POWER = 58;
+	static constexpr int32_t AMULET = 59;
+	static constexpr int32_t DUEL_CLEAVE = 60;
+	static constexpr int32_t DUEL_GUARD = 61;
+	static constexpr int32_t DUEL_SPIN = 62;
+	static constexpr int32_t DUEL_EVASIVE = 63;
+	static constexpr int32_t DUEL_DANCE = 64;
+	static constexpr int32_t DUEL_BRAWL = 65;
+	static constexpr int32_t DUEL_XBOW = 66;
+	static constexpr int32_t CHALLENGE = 67;
+	static constexpr int32_t MONK_ENERGY = 68;
+	static constexpr int32_t DUEL_COMBO = 69;
 	static constexpr int32_t DAZE = 70;
+	static constexpr int32_t DISGUISE = 71;
 	static constexpr int32_t WAND = 72;
+	static constexpr int32_t HOLY_WEAPON = 73;
+	static constexpr int32_t HOLY_ARMOR = 74;
 	static constexpr int32_t SPELL_FOOD = 75;
+	static constexpr int32_t LIGHT_SHIELD = 76;
+	static constexpr int32_t HOLY_SIGHT = 77;
+	static constexpr int32_t GLYPH_RECALL = 78;
+	static constexpr int32_t ASCEND = 79;
+	static constexpr int32_t PROT_AURA = 80;
+	static constexpr int32_t ILLUMINATED = 81;
+	static constexpr int32_t TRINITY_FORM = 82;
+	static constexpr int32_t MANY_POWER = 83;
+	static constexpr int32_t SEAL_SHIELD = 84;
+	static constexpr int32_t THROWN_WEP = 85;
 
-	// Java: public static final int MIND_VISION = 0; (BuffIndicator.java:53),
-	// read by Monk$Focus::icon().
-	static constexpr int32_t MIND_VISION = 0;
+	// Java: public static final int SIZE_SMALL = 7; SIZE_LARGE = 16;
+	static constexpr int SIZE_SMALL = 7;
+	static constexpr int SIZE_LARGE = 16;
 
-	// The combat/DOT batch's readers.
-	static constexpr int32_t FIRE = 2;       // Burning
-	static constexpr int32_t POISON = 3;     // Poison, Corrosion
-	static constexpr int32_t OOZE = 8;       // Ooze
-	static constexpr int32_t ARMOR = 20;     // Barrier, Berserk, PrismaticGuard
-	static constexpr int32_t BLEEDING = 26;  // Bleeding
-	static constexpr int32_t WELL_FED = 43;  // WellFed
-	static constexpr int32_t HEALING = 44;   // Healing
-	static constexpr int32_t SEAL_SHIELD = 84;  // BrokenSeal$WarriorShield
+	// Java: public BuffIndicator( Char ch, boolean large )
+	BuffIndicator(spd::Ref<actors::Char> ch, bool large);
 
-	// The status/control batch's readers.
-	static constexpr int32_t HEART = 21;        // Charm
-	static constexpr int32_t MAGIC_SLEEP = 30;  // MagicalSleep
-	// Dread draws TERROR (10), Java's own icon choice (Dread.java:104).
+	// Java: @Override public void destroy()
+	void destroy() override;
+	// Java: @Override public synchronized void update()
+	void update() override;
 
-	// The sight/movement batch's readers.
-	static constexpr int32_t LEVITATION = 1;  // Levitation
-	static constexpr int32_t LIGHT = 22;      // Light
+	// Java: public boolean allBuffsVisible()
+	bool allBuffsVisible() const;
 
-	// The stealth/amok batch's readers.
-	static constexpr int32_t AMOK = 9;     // Amok
-	static constexpr int32_t SHADOWS = 13;  // Shadows
+	// Java: public static void refreshHero() / refreshBoss()
+	static void refreshHero();
+	static void refreshBoss();
+	// Java: public static void setBossInstance( BuffIndicator boss )
+	static void setBossInstance(BuffIndicator* boss);
 
-	// The Wave 24A buffs' readers. Values are BuffIndicator.java's:
-	// HERB_HEALING 19 (:72), IMMUNITY 25 (:78), PINCUSHION 49 (:102).
-	static constexpr int32_t HERB_HEALING = 19;  // LifeLink
-	static constexpr int32_t IMMUNITY = 25;      // BlobImmunity
-	static constexpr int32_t PINCUSHION = 49;    // PinCushion
+	// Java: public float[] rowWidthLimits = new float[9]; (0 = no limit)
+	float rowWidthLimits[9] = {};
+	// Java: public float[] rowHeightAdjusts = new float[9]; (0 = default 1)
+	float rowHeightAdjusts[9] = {};
 
-	// The Wave 28A buffs' readers. Values are BuffIndicator.java's:
-	// HUNGER 5 (:54), STARVATION 6 (:55), COMBO 17 (:66), DROWSY 29 (:78).
-	static constexpr int32_t HUNGER = 5;      // Hunger (below STARVING)
-	static constexpr int32_t STARVATION = 6;  // Hunger (starving)
-	static constexpr int32_t COMBO = 17;      // MagicImmune
-	static constexpr int32_t DROWSY = 29;     // Drowsy
+	// Java: public int maxBuffs = 14;
+	int maxBuffs = 14;
+
+protected:
+	// Java: @Override protected void layout()
+	void layout() override;
+
+private:
+	class BuffButton;
+
+	// Java: private static BuffIndicator heroInstance; bossInstance;
+	static BuffIndicator* heroInstance;
+	static BuffIndicator* bossInstance;
+
+	// Java: private LinkedHashMap<Buff, BuffButton> buffButtons
+	// Insertion order is kept (Java's LinkedHashMap); lookups scan.
+	std::vector<std::pair<spd::Ref<actors::buffs::Buff>,
+	                       spd::Ref<BuffButton>>>
+	    buffButtons;
+	// Java: private boolean needsRefresh;
+	bool needsRefresh = false;
+	// Java: private Char ch;
+	spd::Ref<actors::Char> ch;
+	// Java: private boolean large = false;
+	bool large = false;
+	// Java: private boolean buffsHidden = false;
+	bool buffsHidden = false;
 };
 
 }  // namespace ui
