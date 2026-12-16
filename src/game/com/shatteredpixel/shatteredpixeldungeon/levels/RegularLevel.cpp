@@ -3,6 +3,7 @@
 // (SPN v4.0.3). See RegularLevel.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <string>
@@ -311,13 +312,73 @@ void RegularLevel::createMobs() {
 
 	PathFinder::buildDistanceMap(entrance(), entranceWalkable, 8);
 
-	// Java: while (spawning.size() < mobsToSpawn) { Mob mob = createMob(); ... }
-	// Level::createMob() aborts loudly: MobSpawner and the mob tables are
-	// unported. No RNG has been consumed by this method yet beyond the room
-	// weights and the two PathFinder calls above, which are Java's.
-	(void)mobsToSpawn;
-	(void)stdRoomIndex;
-	createMob();
+	std::vector<spd::Ref<actors::mobs::Mob>> spawning;
+	while (static_cast<int>(spawning.size()) < mobsToSpawn) {
+		spd::Ref<actors::mobs::Mob> mob = createMob();
+		rollForChampion(mob);
+		spawning.push_back(mob);
+	}
+
+	while (!spawning.empty()) {
+		spd::Ref<actors::mobs::Mob> mob = spawning.front();
+		if (stdRoomIndex >= stdRooms.size()) {
+			stdRoomIndex = 0;
+		}
+		const RoomRef roomToSpawn = stdRooms.get(static_cast<int>(stdRoomIndex++));
+
+		int tries = 30;
+		do {
+			mob->pos = pointToCell(roomToSpawn->random());
+			tries--;
+		} while (tries >= 0 &&
+		         (findMob(mob->pos) != nullptr || entranceFOV[static_cast<size_t>(mob->pos)] ||
+		          PathFinder::distance[static_cast<size_t>(mob->pos)] != INT32_MAX ||
+		          !passable[static_cast<size_t>(mob->pos)] ||
+		          solid[static_cast<size_t>(mob->pos)] ||
+		          !roomToSpawn->canPlaceCharacter(cellToPoint(mob->pos), *this) ||
+		          mob->pos == exit() ||
+		          traps.get(mob->pos) != nullptr || plants.get(mob->pos) != nullptr ||
+		          (!openSpace[static_cast<size_t>(mob->pos)] &&
+		           mob->properties().contains(actors::Char::Property::LARGE))));
+
+		if (tries >= 0) {
+			mobs.add(mob);
+			spawning.erase(std::find(spawning.begin(), spawning.end(), mob));
+
+			// chance to add a second mob to this room, except on floor 1
+			if (Dungeon::depth > 1 && !spawning.empty() && Random::Int(4) == 0) {
+				mob = spawning.front();
+
+				tries = 30;
+				do {
+					mob->pos = pointToCell(roomToSpawn->random());
+					tries--;
+				} while (tries >= 0 &&
+				         (findMob(mob->pos) != nullptr || entranceFOV[static_cast<size_t>(mob->pos)] ||
+				          PathFinder::distance[static_cast<size_t>(mob->pos)] != INT32_MAX ||
+				          !passable[static_cast<size_t>(mob->pos)] ||
+				          solid[static_cast<size_t>(mob->pos)] ||
+				          !roomToSpawn->canPlaceCharacter(cellToPoint(mob->pos), *this) ||
+				          mob->pos == exit() ||
+				          traps.get(mob->pos) != nullptr || plants.get(mob->pos) != nullptr ||
+				          (!openSpace[static_cast<size_t>(mob->pos)] &&
+				           mob->properties().contains(actors::Char::Property::LARGE))));
+
+				if (tries >= 0) {
+					mobs.add(mob);
+					spawning.erase(std::find(spawning.begin(), spawning.end(), mob));
+				}
+			}
+		}
+	}
+
+	for (const spd::Ref<actors::mobs::Mob>& m : mobs) {
+		if (map[static_cast<size_t>(m->pos)] == Terrain::HIGH_GRASS ||
+		    map[static_cast<size_t>(m->pos)] == Terrain::FURROWED_GRASS) {
+			map[static_cast<size_t>(m->pos)] = Terrain::GRASS;
+			losBlocking[static_cast<size_t>(m->pos)] = 0;
+		}
+	}
 }
 
 // Java: @Override public int randomRespawnCell( Char ch ) (:323-351)

@@ -19,17 +19,20 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Web.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/MobSpawner.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/PhantomPiranha.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Piranha.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Sheep.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/DimensionalSundial.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Chasm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Door.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -784,8 +787,11 @@ spd::Ref<actors::mobs::Mob> Level::createMob() {
 }
 
 void Level::rollForChampion(spd::Ref<actors::mobs::Mob> m) {
-	(void)m;
-	unportedMethod("Level::rollForChampion", "ChampionEnemy");
+	if (!m) {
+		spd::throwJavaException("NullPointerException",
+		                        "Level::rollForChampion(null)");
+	}
+	actors::buffs::ChampionEnemy::rollForChampion(*m);
 }
 
 // ---------------------------------------------------------------------------
@@ -926,14 +932,39 @@ spd::Ref<actors::mobs::Mob> Level::findMob(int pos) {
 
 // Java: public Actor addRespawner() (:745-756)
 spd::Ref<actors::Actor> Level::addRespawner() {
-	unportedMethod("Level::addRespawner",
-	               "MobSpawner, Actor::addDelayed and Actor::add");
+	if (!respawner) {
+		respawner = spd::makeRef<actors::mobs::MobSpawner>();
+		actors::Actor::addDelayed(respawner, respawnCooldown());
+	} else {
+		actors::Actor::add(respawner);
+		if (respawner->cooldown() > respawnCooldown()) {
+			respawner->resetCooldown();
+		}
+	}
+	return respawner;
 }
 
 // Java: public float respawnCooldown() (:758-774)
 float Level::respawnCooldown() {
-	unportedMethod("Level::respawnCooldown",
-	               "DimensionalSundial and Mob count");
+	float cooldown;
+	if (Statistics::amuletObtained) {
+		if (Dungeon::depth == 1) {
+			// very fast spawns on floor 1! 0/2/4/6/8/10/12, etc.
+			cooldown = static_cast<float>(mobCount()) * (TIME_TO_RESPAWN / 25.0f);
+		} else {
+			// respawn time is 5/5/10/15/20/25/25, etc.
+			cooldown = static_cast<float>(spd::Math::round(spd::game::com::watabou::utils::GameMath::gate(
+				TIME_TO_RESPAWN / 10.0f,
+				static_cast<float>(mobCount()) * (TIME_TO_RESPAWN / 10.0f),
+				TIME_TO_RESPAWN / 2.0f)));
+		}
+	} else if (feeling == Feeling::DARK) {
+		cooldown = 2 * TIME_TO_RESPAWN / 3.0f;
+	} else {
+		cooldown = TIME_TO_RESPAWN;
+	}
+	return cooldown /
+	       items::trinkets::DimensionalSundial::spawnMultiplierAtCurrentTime();
 }
 
 // Java: public boolean spawnMob(int disLimit) (:776-800)

@@ -15,8 +15,8 @@
 //   * `Class<? extends SecretRoom>` is `const spd::Class*`; the queue is
 //     compared by identity and serialised with Bundle's class arrays.
 //   * createRoom() constructs through SpecialRoom's C++ factory table
-//     (Reflection replacement). None of the twelve concrete secret rooms is
-//     ported yet, so a real run aborts loudly by Java name until they land.
+//     (Reflection replacement). All twelve concrete secret rooms are ported
+//     and registered in SecretRoom.cpp.
 //   * regionSecretsThisRun is a fixed int[5] like Java. Restore requires the
 //     saved array to have at least the five region entries; a shorter array
 //     would be an ArrayIndexOutOfBoundsException later in Java, so it is

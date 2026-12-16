@@ -11,7 +11,38 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/AquariumRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/BurnedRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CaveRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CavesFissureRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CellBlockRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/ChasmBridgeRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/ChasmRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CircleBasinRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CirclePitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/FissureRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/GrassyGraveRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/HallwayRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/LibraryHallRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/LibraryRingRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/MinefieldRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/PillarsRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/PlantsRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/PlatformRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RegionDecoBridgeRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RegionDecoLineRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RegionDecoPatchRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RingRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RitualRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RuinsRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/SegmentedLibraryRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/SegmentedRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/SewerPipeRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StatuesRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StripedRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StudyRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/SuspiciousChestRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/WaterBridgeRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/generated_standard_rooms.generated.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -352,28 +383,54 @@ StandardRoom* StandardRoom::createRoom() {
 	}
 	const char* const javaName = kRoomNames[index];
 
-	// Ported entries are constructed DIRECTLY (not through the registry):
-	// a registry lookup is not a symbol reference, so the static library would
-	// prune their registration TUs. Unported entries still abort by name.
+	// Every entry is constructed DIRECTLY (not through the registry): a
+	// registry lookup is not a symbol reference, so the static library would
+	// prune the room registration TUs. The switch follows the Java list order.
 	StandardRoom* room = nullptr;
 	switch (index) {
-	case 13:
-		room = new CirclePitRoom();
-		break;
-	case 14:
-		room = new CircleWallRoom();
-		break;
-	case 23:
-		room = new SkullsRoom();
-		break;
+	case 0: room = new SewerPipeRoom(); break;
+	case 1: room = new RingRoom(); break;
+	case 2: room = new WaterBridgeRoom(); break;
+	case 3: room = new RegionDecoPatchRoom(); break;
+	case 4: room = new CircleBasinRoom(); break;
+	case 5: room = new RegionDecoLineRoom(); break;
+	case 6: room = new SegmentedRoom(); break;
+	case 7: room = new PillarsRoom(); break;
+	case 8: room = new ChasmBridgeRoom(); break;
+	case 9: room = new CellBlockRoom(); break;
+	case 10: room = new CaveRoom(); break;
+	case 11: room = new RegionDecoBridgeRoom(); break;
+	case 12: room = new CavesFissureRoom(); break;
+	case 13: room = new CirclePitRoom(); break;
+	case 14: room = new CircleWallRoom(); break;
+	case 15: room = new HallwayRoom(); break;
+	case 16: room = new LibraryHallRoom(); break;
+	case 17: room = new LibraryRingRoom(); break;
+	case 18: room = new StatuesRoom(); break;
+	case 19: room = new SegmentedLibraryRoom(); break;
+	case 20: room = new RuinsRoom(); break;
+	case 21: room = new RegionDecoPatchRoom(); break;
+	case 22: room = new ChasmRoom(); break;
+	case 23: room = new SkullsRoom(); break;
+	case 24: room = new RitualRoom(); break;
+	case 25: room = new PlantsRoom(); break;
+	case 26: room = new AquariumRoom(); break;
+	case 27: room = new PlatformRoom(); break;
+	case 28: room = new BurnedRoom(); break;
+	case 29: room = new FissureRoom(); break;
+	case 30: room = new GrassyGraveRoom(); break;
+	case 31: room = new StripedRoom(); break;
+	case 32: room = new StudyRoom(); break;
+	case 33: room = new SuspiciousChestRoom(); break;
+	case 34: room = new MinefieldRoom(); break;
 	default:
 		break;
 	}
 	if (room == nullptr) {
 		spd::throwJavaException(
 			"UnsupportedOperationException",
-			"StandardRoom::createRoom() selected unported room class %s "
-			"(depth %d, index %d)", javaName, depth, index);
+			"StandardRoom::createRoom() selected unknown room index %d "
+			"(depth %d, class %s)", index, depth, javaName);
 	}
 	if (std::strcmp(room->javaClassName(), javaName) != 0) {
 		spd::throwJavaException(

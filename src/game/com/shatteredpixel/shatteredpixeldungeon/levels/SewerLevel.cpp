@@ -6,8 +6,20 @@
 #include <cstdint>
 #include <vector>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/SewerPainter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/AlarmTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ChillingTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ConfusionTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/FlockTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GatewayTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/OozeTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ShockingTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/SummoningTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/TeleportationTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ToxicTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WornDartTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -21,6 +33,68 @@ namespace levels {
 using spd::game::com::watabou::utils::Random;
 
 namespace {
+
+// Static-archive linkage anchors (Armor.cpp/Food.cpp kLink* pattern): the trap
+// classes are named by trapClasses() only as strings, so a static library would
+// drop their translation units and SPD_REGISTER_CLASS initialisers. These
+// never-invoked thunks supply the missing constructor references; the volatile
+// reads in trapClass() keep them alive.
+spd::Ref<traps::AlarmTrap> (*volatile const kLinkAlarmTrap)() = []() {
+	return spd::makeRef<traps::AlarmTrap>();
+};
+spd::Ref<traps::ChillingTrap> (*volatile const kLinkChillingTrap)() = []() {
+	return spd::makeRef<traps::ChillingTrap>();
+};
+spd::Ref<traps::ConfusionTrap> (*volatile const kLinkConfusionTrap)() = []() {
+	return spd::makeRef<traps::ConfusionTrap>();
+};
+spd::Ref<traps::FlockTrap> (*volatile const kLinkFlockTrap)() = []() {
+	return spd::makeRef<traps::FlockTrap>();
+};
+spd::Ref<traps::GatewayTrap> (*volatile const kLinkGatewayTrap)() = []() {
+	return spd::makeRef<traps::GatewayTrap>();
+};
+spd::Ref<traps::OozeTrap> (*volatile const kLinkOozeTrap)() = []() {
+	return spd::makeRef<traps::OozeTrap>();
+};
+spd::Ref<traps::ShockingTrap> (*volatile const kLinkShockingTrap)() = []() {
+	return spd::makeRef<traps::ShockingTrap>();
+};
+spd::Ref<traps::SummoningTrap> (*volatile const kLinkSummoningTrap)() = []() {
+	return spd::makeRef<traps::SummoningTrap>();
+};
+spd::Ref<traps::TeleportationTrap> (*volatile const kLinkTeleportationTrap)() =
+	[]() { return spd::makeRef<traps::TeleportationTrap>(); };
+spd::Ref<traps::ToxicTrap> (*volatile const kLinkToxicTrap)() = []() {
+	return spd::makeRef<traps::ToxicTrap>();
+};
+spd::Ref<traps::WornDartTrap> (*volatile const kLinkWornDartTrap)() = []() {
+	return spd::makeRef<traps::WornDartTrap>();
+};
+
+// Java's Class literal in the trap tables; a missing registry entry is a port
+// wiring bug, never game data.
+const spd::Class* trapClass(const char* javaName) {
+	(void)kLinkAlarmTrap;
+	(void)kLinkChillingTrap;
+	(void)kLinkConfusionTrap;
+	(void)kLinkFlockTrap;
+	(void)kLinkGatewayTrap;
+	(void)kLinkOozeTrap;
+	(void)kLinkShockingTrap;
+	(void)kLinkSummoningTrap;
+	(void)kLinkTeleportationTrap;
+	(void)kLinkToxicTrap;
+	(void)kLinkWornDartTrap;
+
+	const spd::Class* cls = spd::findClass(javaName);
+	if (cls == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"SewerLevel: trap class %s is not in the save registry", javaName);
+	}
+	return cls;
+}
 
 // Messages.get(SewerLevel.class, key): the class chain Java would walk on a
 // miss (SewerLevel -> RegularLevel -> Level -> Object), as MessageClass links.
@@ -96,21 +170,43 @@ spd::Ref<painters::Painter> SewerLevel::painter() {
 
 // Java: @Override protected Class<?>[] trapClasses() (:119-127)
 std::vector<const spd::Class*> SewerLevel::trapClasses() {
-	// unported: every Trap subclass. Java has two branches:
-	//   depth == 1 -> { WornDartTrap }
-	//   otherwise  -> { ChillingTrap, ShockingTrap, ToxicTrap, WornDartTrap,
-	//                   AlarmTrap, OozeTrap, ConfusionTrap, FlockTrap,
-	//                   SummoningTrap, TeleportationTrap, GatewayTrap }
-	// Returning empty keeps setTraps(0, {}, {}) safe: no trap is placed.
-	return {};
+	if (Dungeon::depth == 1) {
+		return {trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		                  "WornDartTrap")};
+	}
+	return {
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "ChillingTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "ShockingTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "ToxicTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "WornDartTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "AlarmTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "OozeTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "ConfusionTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "FlockTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "SummoningTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "TeleportationTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "GatewayTrap"),
+	};
 }
 
 // Java: @Override protected float[] trapChances() (:129-137)
 std::vector<float> SewerLevel::trapChances() {
-	// unported: matched to the empty trapClasses(). Java:
-	//   depth == 1 -> { 1 }
-	//   otherwise  -> { 4, 4, 4, 4, 2, 2, 1, 1, 1, 1, 1 }
-	return {};
+	if (Dungeon::depth == 1) {
+		return {1.0f};
+	}
+	return {4.0f, 4.0f, 4.0f, 4.0f, 2.0f, 2.0f,
+	        1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
 }
 
 // Java: @Override protected void createMobs() (:139-143)
@@ -205,6 +301,16 @@ spd::String SewerLevel::tileDesc(int tile) {
 // addVisuals() (:179-184), addSewerVisuals() (:210-216), Sink (:246-286) and
 // WaterParticle (:288-310) are not ported: VFX need the noosa emitter/particle
 // layer, and Level has no `visuals` Group yet (Level.h lists it as unported).
+
+// Hand registration: the generated registry drops SewerLevel's unported stub
+// once it sees this literal (tools/gen_class_registry.py). The class is also
+// referenced by Dungeon's level table through its registry name, so
+// Dungeon.cpp carries a link anchor for this TU.
+namespace {
+const bool kRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel",
+	SewerLevel);
+}  // namespace
 
 }  // namespace levels
 }  // namespace shatteredpixeldungeon

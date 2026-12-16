@@ -21,17 +21,16 @@
 //   * destroy()'s REGION_DECO -> WATER and REGION_DECO_ALT -> EMPTY_SP
 //     remapping, then the base behaviour (:196-208);
 //   * tileName()/tileDesc() via the class's message bundle entries
-//     (:218-244).
+//     (:218-244);
+//   * trapClasses()/trapChances() (:119-137) with the depth-1 and deeper
+//     lists, and the hand registration in the save registry.
 //
 // GUARDED (unported dependency, no silent skip)
-//   * trapClasses()/trapChances() (:119-137): the Trap subclasses are not
-//     ported, so both return empty. painter() then calls setTraps(0, {}, {}),
-//     which RegularPainter accepts without placing anything.
 //   * tilesTex()/waterTex() (:109-117): Assets is not ported; both return
 //     nullptr, the base class's safe value.
 //   * playLevelMusic() (:75-85): Music/Assets are not ported.
 //   * createMobs() (:139-143): Ghost.Quest.spawn() is not ported; the base
-//     pass (which itself stops at Level::createMob, still a loud stub) runs.
+//     pass (whose MobSpawner rotation and placement are now wired) runs.
 //   * activateTransition() (:145-177): the SURFACE branch needs Hero
 //     belongings/Amulet, UI and endgame state; the other types delegate to
 //     Level::activateTransition().

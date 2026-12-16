@@ -130,6 +130,47 @@ const spd::Class* roomClass(const char* javaName) {
 	return cls;
 }
 
+// createRoom() instantiates through SpecialRoom's factory table
+// (Reflection.newInstance in Java). Every concrete secret room is ported, so
+// register them all; the lambdas return special::SpecialRoom* because the
+// table's function type has no covariant returns.
+const bool kSecretFactoriesRegistered = []() {
+	struct Entry {
+		const char* name;
+		special::SpecialRoom* (*factory)();
+	};
+	static const Entry kEntries[] = {
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretArtilleryRoom",
+		 []() -> special::SpecialRoom* { return new SecretArtilleryRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretChestChasmRoom",
+		 []() -> special::SpecialRoom* { return new SecretChestChasmRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretGardenRoom",
+		 []() -> special::SpecialRoom* { return new SecretGardenRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretHoardRoom",
+		 []() -> special::SpecialRoom* { return new SecretHoardRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretHoneypotRoom",
+		 []() -> special::SpecialRoom* { return new SecretHoneypotRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretLaboratoryRoom",
+		 []() -> special::SpecialRoom* { return new SecretLaboratoryRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretLarderRoom",
+		 []() -> special::SpecialRoom* { return new SecretLarderRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretLibraryRoom",
+		 []() -> special::SpecialRoom* { return new SecretLibraryRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretMazeRoom",
+		 []() -> special::SpecialRoom* { return new SecretMazeRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretRunestoneRoom",
+		 []() -> special::SpecialRoom* { return new SecretRunestoneRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretSummoningRoom",
+		 []() -> special::SpecialRoom* { return new SecretSummoningRoom(); }},
+		{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretWellRoom",
+		 []() -> special::SpecialRoom* { return new SecretWellRoom(); }},
+	};
+	for (const Entry& e : kEntries) {
+		special::SpecialRoom::registerRoomFactory(e.name, e.factory);
+	}
+	return true;
+}();
+
 }  // namespace
 
 // Java: public static ArrayList<Class<? extends SecretRoom>> runSecrets

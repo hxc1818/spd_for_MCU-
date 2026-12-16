@@ -84,9 +84,9 @@
 //   * activateTransition()/beforeTransition() (:596-649) -- Hero and the
 //     buffs; seal()/unseal() keep their `locked` no-op branches and abort
 //     where Buff.affect / the hero would run.
-//   * spawnMob()/respawnCooldown()/addRespawner() (:745-800) -- MobSpawner,
-//     ChampionEnemy, GameScene, DimensionalSundial. mobCount() returns 0 for
-//     an empty mobs set (faithful) and aborts on an element.
+//   * spawnMob() (:776-800) -- the actual placement calls GameScene.add(),
+//     which is UI and unported. respawnCooldown()/addRespawner() ARE ported
+//     (DimensionalSundial, MobSpawner, Actor::add( Delayed)).
 //   * drop() (:1010-1055) -- Item and Heap are unported; the method exists
 //     with Java's signature and aborts naming them.
 //   The 15 concrete Level subclasses -- SewerLevel, SewerBossLevel,
@@ -363,15 +363,14 @@ public:
 	// Java: public Mob findMob(int pos) (:734-741)
 	spd::Ref<actors::mobs::Mob> findMob(int pos);
 
-	// Java: public Actor addRespawner() (:745-756). LOUD STUB: MobSpawner.
+	// Java: public Actor addRespawner() (:745-756). Ported.
 	spd::Ref<actors::Actor> addRespawner();
 
-	// Java: public float respawnCooldown() (:758-774). LOUD STUB:
-	// DimensionalSundial, Mob count.
+	// Java: public float respawnCooldown() (:758-774). Ported.
 	float respawnCooldown();
 
-	// Java: public boolean spawnMob(int disLimit) (:776-800). LOUD STUB:
-	// Mob/ChampionEnemy/GameScene.
+	// Java: public boolean spawnMob(int disLimit) (:776-800). LOUD STUB: the
+	// actual placement needs GameScene.add() (UI, not ported).
 	bool spawnMob(int disLimit);
 
 	// Java: public int randomRespawnCell(Char ch) (:802-818). `ch` may be

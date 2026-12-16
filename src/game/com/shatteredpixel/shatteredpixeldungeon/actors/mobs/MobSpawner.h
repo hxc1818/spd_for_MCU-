@@ -34,10 +34,9 @@
 //     as Char::buffs(<the class's dotted name>) -- the assignable-version the
 //     Java Class argument means. With no hero it is Java's "hero has nothing"
 //     value (no duel), and no ported buff can match the name.
-//   * RatSkull.exoticChanceMultiplier() in swapMobAlts(): unported. With no
-//     RatSkull equipped Java returns 1f, the only state this port can
-//     represent, so the factor is written as 1f with a TODO (the Elemental
-//     precedent).
+//   * RatSkull.exoticChanceMultiplier() in swapMobAlts() is wired: the
+//     trinket is ported, and with none equipped the multiplier is 1f, exactly
+//     like Java.
 //
 // TEST VISIBILITY: standardMobRotation/addRareMobs/swapMobAlts are private in
 // Java. They are public here so the rotation pools, rare insertions and alt

@@ -44,6 +44,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Swarm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Thief.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Warlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/RatSkull.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -481,10 +482,10 @@ void MobSpawner::addRareMobs(int depth,
 // Java: private static void swapMobAlts(ArrayList<Class<? extends Mob>>
 //         rotation) (:245-257)
 void MobSpawner::swapMobAlts(spd::ArrayList<const spd::Class*>& rotation) {
-	// TODO(RatSkull): Java multiplies by RatSkull.exoticChanceMultiplier().
-	// RatSkull is unported; with none equipped the multiplier is exactly 1f,
-	// the only state this port can represent (the Elemental precedent).
-	const float altChance = 1 / 50.0f;
+	// Java: float altChance = 1/50f * RatSkull.exoticChanceMultiplier();
+	// With no RatSkull equipped the multiplier is exactly 1f.
+	const float altChance =
+		(1 / 50.0f) * items::trinkets::RatSkull::exoticChanceMultiplier();
 	for (int i = 0; i < rotation.size(); i++) {
 		if (Random::Float() < altChance) {
 			const spd::Class* const cl = rotation.get(i);
