@@ -15,8 +15,7 @@
 // (the one-argument overload reads hero.heroClass, like Java's `this`).
 //
 // NOT PORTED (each needs unported classes and has no ported caller):
-//   * masteryBadge() (:156-172) -- Badges.
-//   * armorAbilities() (:279-294) -- the armor-ability classes.
+//   * masteryBadge() (:156-172) -- Badges' mastery badges.
 //   * spritesheet()/splashArt() (:296-328) -- Assets.
 //   * isUnlocked() (:330-348) -- DeviceCompat and Badges.
 //   * unlockMsg() (:350-352) -- shortDesc() is ported, the Messages tail is
@@ -44,6 +43,10 @@ struct MessageClass;
 namespace actors {
 namespace hero {
 
+namespace abilities {
+class ArmorAbility;
+}  // namespace abilities
+
 class Hero;
 
 // Java's declaration order (HeroClass.java:87-92).
@@ -70,6 +73,11 @@ HeroClass heroClassValueOf(const char* name);
 // Java: public HeroSubClass[] subClasses() (:275-277). Two entries, in the
 // order the enum constructor passed them (:87-92).
 std::array<HeroSubClass, 2> subClasses(HeroClass c);
+
+// Java: public ArmorAbility[] armorAbilities() (:279-294). Three entries per
+// class, in Java's order. The concrete abilities are all ported; the array
+// holds the shared references the registry constructs.
+std::array<spd::Ref<abilities::ArmorAbility>, 3> armorAbilities(HeroClass c);
 
 // Java: HeroClass.title() (:263-265).
 spd::String heroClassTitle(HeroClass c);

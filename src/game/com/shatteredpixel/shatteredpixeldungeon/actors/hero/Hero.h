@@ -127,6 +127,10 @@ namespace mobs {
 class Mob;
 }
 
+namespace buffs {
+class Berserk;
+}  // namespace buffs
+
 namespace hero {
 
 namespace abilities {
@@ -229,8 +233,12 @@ public:
 	void restoreFromBundle(spd::Bundle& bundle) override;
 
 	// Java: public static void preview(GamesInProgress.Info info, Bundle
-	// bundle) (:354-365) -- LOUD STUB: GamesInProgress.Info is unported, so
-	// the parameter is reduced to the bundle.
+	// bundle) (:354-365), now that GamesInProgress::Info is ported.
+	static void preview(GamesInProgress::Info& info, spd::Bundle& bundle);
+
+	// Port-only reduced overload kept for the existing fatal-path test: it
+	// has no Info to fill, so it keeps the loud refusal. Prefer the overload
+	// above, which is Java's method.
 	static void preview(spd::Bundle& bundle);
 
 	// -----------------------------------------------------------------
@@ -384,6 +392,10 @@ public:
 	bool shoot(Char* enemy, items::KindOfWeapon* wep);
 
 private:
+	// Java: private Berserk berserk; (:2326) -- cached by isAlive(); mutable
+	// because the port's isAlive() is const while Java's method is not.
+	mutable spd::Ref<buffs::Berserk> berserk_;
+
 	// Java: private boolean canSelfTrample = false; (:1014)
 	bool canSelfTrample_ = false;
 

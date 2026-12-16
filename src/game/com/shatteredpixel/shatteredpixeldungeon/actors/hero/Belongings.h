@@ -44,6 +44,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_list.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.h"
@@ -126,6 +127,10 @@ public:
 
 	// Java (:216-223): the equipped slots and the backpack list.
 	void clear();
+
+	// Java (:225-236): fills the preview's armor tier from the saved armor
+	// slot (ClassArmor counts as tier 6).
+	static void preview(GamesInProgress::Info& info, spd::Bundle& bundle);
 
 	// Java (:176-214). The represented subset; see Belongings.cpp for every
 	// key and every refusal.

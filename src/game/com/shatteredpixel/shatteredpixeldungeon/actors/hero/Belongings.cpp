@@ -28,8 +28,6 @@ constexpr const char* ARTIFACT = "artifact";
 constexpr const char* MISC = "misc";
 constexpr const char* RING = "ring";
 constexpr const char* SECOND_WEP = "second_wep";
-// Item.java's backpack list key (Bag.java:160 `bundle.put(ITEMS, items)`).
-constexpr const char* ITEMS = "items";
 // Java's `item instanceof Bag`.
 constexpr const char* BAG_NAME =
 	"com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag";
@@ -208,6 +206,25 @@ void Belongings::clear() {
 	ring_ = nullptr;
 }
 
+// Java (:225-236). The bundle read constructs the saved armor through the
+// registry, exactly like Java's deserialization; a wrong saved class was a
+// ClassCastException there and is the static_cast's precondition here.
+void Belongings::preview(GamesInProgress::Info& info, spd::Bundle& bundle) {
+	if (bundle.contains(ARMOR)) {
+		const spd::Ref<items_ns::armor::Armor> armor(
+			static_cast<items_ns::armor::Armor*>(bundle.get(ARMOR)));
+		if (armor->isInstanceOf(
+				"com.shatteredpixel.shatteredpixeldungeon.items.armor."
+				"ClassArmor")) {
+			info.armorTier = 6;
+		} else {
+			info.armorTier = armor->tier;
+		}
+	} else {
+		info.armorTier = 0;
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Iterator (:417-481).
 // ---------------------------------------------------------------------------
@@ -279,17 +296,12 @@ Belongings::ItemIterator Belongings::iterator() {
 // Save (:176-214).
 // ---------------------------------------------------------------------------
 
-// Java writes the Backpack bundle first (Bag/Item superclass fields plus the
-// item list), then the six slots. The Backpack's Item superclass block is the
-// remaining unported part, so this port writes none of it: an empty backpack
-// is the only representable state and a non-empty one refuses loudly. The six
-// slot keys are Java's verbatim; a null slot writes nothing, exactly like
-// Java's put(key, null).
+// Java (:176-186): the Backpack bundle first (Bag/Item superclass fields plus
+// the item list), then the six slots. Bag's save block is ported, so the
+// backpack round-trips. A null slot writes nothing, exactly like Java's
+// put(key, null).
 void Belongings::storeInBundle(spd::Bundle& bundle) const {
-	if (!backpack.items.isEmpty()) {
-		items_ns::unportedMethod("Belongings::storeInBundle(backpack)",
-		                         "Bag/Item superclass save block");
-	}
+	backpack.storeInBundle(bundle);
 
 	bundle.putBundlable(WEAPON, weapon_.get());
 	bundle.putBundlable(ARMOR, armor_.get());
@@ -300,18 +312,11 @@ void Belongings::storeInBundle(spd::Bundle& bundle) const {
 }
 
 void Belongings::restoreFromBundle(spd::Bundle& bundle) {
-	// Java: Belongings.bundleRestoring = true; backpack.clear();
-	// backpack.restoreFromBundle(bundle); -- the Bag superclass block is
-	// unported; backpack contents are refused.
+	// Java (:190-193): set bundleRestoring, clear, restore the backpack. The
+	// port's Bag::restoreFromBundle adds the saved items directly (Item::collect
+	// is a loud stub), so the flag has no reader here and is omitted.
 	backpack.clear();
-	if (bundle.contains(ITEMS)) {
-		const std::vector<spd::Bundlable*> contents =
-			bundle.getCollection(ITEMS);
-		if (!contents.empty()) {
-			items_ns::unportedMethod("Belongings::restoreFromBundle(backpack)",
-			                         "Bag::collect");
-		}
-	}
+	backpack.restoreFromBundle(bundle);
 
 	// Java blindly casts the bundle result like this; a save naming the wrong
 	// class was a ClassCastException there and is a corrupt save here.
@@ -345,6 +350,17 @@ void Belongings::restoreFromBundle(spd::Bundle& bundle) {
 
 	// Java: bundleRestoring = false;
 }
+
+// The registry drops its unportedClass() stub for this name when this
+// registration exists (tools/gen_class_registry.py).
+namespace {
+
+const bool kBackpackRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$"
+	"Backpack",
+	Belongings::Backpack);
+
+}  // namespace
 
 }  // namespace hero
 }  // namespace actors

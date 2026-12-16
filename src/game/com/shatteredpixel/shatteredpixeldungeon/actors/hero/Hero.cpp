@@ -14,12 +14,48 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AdrenalineSurge.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Berserk.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bless.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Combo.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/GreaterHaste.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HoldFast.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Levitation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PhysicalEmpower.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/ElementalStrike.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/Endure.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BodyForm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HallowedGround.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Smite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/AlchemistsToolkit.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WornShortsword.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/EtherealChains.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HornOfPlenty.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/MasterThievesArmband.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TalismanOfForesight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfMight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfDivineInspiration.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Stone.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfAccuracy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfEvasion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfForce.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfMight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Chasm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/WeakFloorRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -42,6 +78,20 @@ namespace utils = spd::game::com::watabou::utils;
 		"UnsupportedOperationException",
 		"%s is not implemented yet: it needs %s, which is not ported", method,
 		dependency);
+}
+
+// The shared reference Java passed around freely. Char is Ref-owned (Char.h);
+// an unmanaged char is outside the ownership contract and refuses loudly
+// rather than fabricate a dangling reference (Buff::selfRef's rule, and the
+// same helper Talent.cpp uses).
+spd::Ref<Char> refOf(Char& c) {
+	if (c.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"Hero: an unmanaged Char (%s) cannot be passed where Java passed "
+			"`this`; construct it with spd::makeRef", c.javaClassName());
+	}
+	return c.shared_from_this();
 }
 
 // --- Java class names the guarded branches name ------------------------------
@@ -87,6 +137,19 @@ constexpr const char* kTalismanForesight =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight$Foresight";
 constexpr const char* kWandPreservationCounter =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$WandPreservationCounter";
+constexpr const char* kSnake =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Snake";
+constexpr const char* kWellID =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special."
+	"WeakFloorRoom$WellID";
+
+// Mob::landmark()/Blob::landmark() return the dotted enum constant
+// ("...Notes$Landmark.WELL_OF_HEALTH", the Mob.h convention); Notes::add
+// takes the enum, so strip the prefix.
+journal::Notes::Landmark landmarkOf(const char* dotted) {
+	const char* dot = std::strrchr(dotted, '.');
+	return journal::Notes::landmarkValueOf(dot != nullptr ? dot + 1 : dotted);
+}
 
 // --- the combat batch's class names -----------------------------------------
 constexpr const char* kMonkUnarmedTracker =
@@ -100,6 +163,8 @@ constexpr const char* kSwordDance =
 	"SwordDance";
 constexpr const char* kComboParryTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo$ParryTracker";
+constexpr const char* kComboRiposteTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo$RiposteTracker";
 constexpr const char* kRoundShieldGuardTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield$"
 	"GuardTracker";
@@ -204,6 +269,16 @@ int32_t javaCeilToInt(double v) {
 	return static_cast<int32_t>(std::ceil(v));
 }
 
+// Java's Math.round(float) -> int: NaN -> 0, saturation at the int range, else
+// floor(x + 0.5). spd::Math::round has the rounding but not the saturation,
+// and the accuracy math can reach infinity (a 3-point talent multiplier).
+int32_t javaRoundToInt(float v) {
+	if (std::isnan(v)) return 0;
+	if (v >= 2147483647.0f) return INT32_MAX;
+	if (v <= -2147483648.0f) return INT32_MIN;
+	return spd::Math::round(v);
+}
+
 const bool kHeroRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero", Hero);
 
@@ -233,21 +308,23 @@ const char* Hero::javaClassName() const {
 
 // Java: public void updateHT(boolean boostHP) (:260-275).
 //
-// RingOfMight.HTMultiplier(this) is gear-dependent: with no ring equipped its
-// factor is exactly 1, so Math.round(multiplier*HT) is HT. A non-null ring
-// refuses. ElixirOfMight.HTBoost is a buff; a non-null one refuses because its
-// boost() belongs to the unported class.
+// RingOfMight.HTMultiplier(this) is the real ring formula (1.05 per buffed
+// level, 1 with no ring), and the ElixirOfMight.HTBoost buff is ported.
 void Hero::updateHT(bool boostHP) {
 	const int32_t curHT = HT;
 
 	HT = 20 + 5 * (lvl - 1) + HTBoost;
 
-	if (belongings.ring() != nullptr) {
-		unportedMethod("Hero::updateHT(RingOfMight)", "RingOfMight");
-	}
+	const float multiplier =
+		items::rings::RingOfMight::HTMultiplier(*this);
+	HT = spd::Math::round(multiplier * static_cast<float>(HT));
 
-	if (buff(kElixirHTBoost) != nullptr) {
-		unportedMethod("Hero::updateHT(ElixirOfMight)", "ElixirOfMight$HTBoost");
+	const spd::Ref<items::potions::elixirs::ElixirOfMight::HTBoost> htBoost =
+		std::static_pointer_cast<
+			items::potions::elixirs::ElixirOfMight::HTBoost>(
+			buff(kElixirHTBoost));
+	if (htBoost != nullptr) {
+		HT += htBoost->boost();
 	}
 
 	if (boostHP) {
@@ -256,19 +333,22 @@ void Hero::updateHT(bool boostHP) {
 	HP = std::min(HP, HT);
 }
 
-// Java: public int STR() (:277-292). RingOfMight's bonus needs a ring
-// (refused when one exists) and AdrenalineSurge's boost is a buff (refused
-// when attached); the STRONGMAN talent is real now and adds Java's exact
-// floor(STR * (0.03 + 0.05*points)).
+// Java: public int STR() (:277-292). RingOfMight's bonus, AdrenalineSurge's
+// boost and the STRONGMAN talent (Java's exact
+// floor(STR * (0.03 + 0.05*points))).
 int32_t Hero::STR() const {
 	int32_t strBonus = 0;
 
-	if (belongings.ring() != nullptr) {
-		unportedMethod("Hero::STR(RingOfMight)", "RingOfMight");
-	}
+	// Java's STR() is non-const; the port's is const, so the Char& the ring
+	// helper takes is a const_cast of the same object (no mutation).
+	strBonus += items::rings::RingOfMight::strengthBonus(
+		const_cast<Hero&>(*this));
 
-	if (buff(kAdrenalineSurge) != nullptr) {
-		unportedMethod("Hero::STR(AdrenalineSurge)", "AdrenalineSurge");
+	const spd::Ref<actors::buffs::AdrenalineSurge> adrenaline =
+		std::static_pointer_cast<actors::buffs::AdrenalineSurge>(
+			buff(kAdrenalineSurge));
+	if (adrenaline != nullptr) {
+		strBonus += adrenaline->boost();
 	}
 
 	if (hasTalent(Talent::STRONGMAN)) {
@@ -353,13 +433,32 @@ void Hero::restoreFromBundle(spd::Bundle& bundle) {
 }
 
 // Java: public static void preview(GamesInProgress.Info info, Bundle bundle)
-// (:354-365) -- LOUD STUB; GamesInProgress.Info is unported, so the parameter
-// is reduced to the bundle.
+// (:354-365).
+void Hero::preview(GamesInProgress::Info& info, spd::Bundle& bundle) {
+	info.level = bundle.getInt(LEVEL);
+	info.str = bundle.getInt(STRENGTH);
+	info.strBonus = bundle.getInt(STR_BONUS);
+	info.exp = bundle.getInt(EXPERIENCE);
+	// Char.TAG_HP/TAG_HT/TAG_SHLD (Char.java:334-336). The port's Char keeps
+	// the first two file-local and never writes SHLD, exactly like Java's
+	// storeInBundle, so a missing SHLD reads as 0.
+	info.hp = bundle.getInt("HP");
+	info.ht = bundle.getInt("HT");
+	info.shld = bundle.getInt("SHLD");
+	info.heroClass = static_cast<HeroClass>(
+		bundle.getEnum(CLASS, HERO_CLASS_NAMES, HERO_CLASS_COUNT));
+	info.subClass = static_cast<HeroSubClass>(
+		bundle.getEnum(SUBCLASS, HERO_SUB_CLASS_NAMES, HERO_SUB_CLASS_COUNT));
+	Belongings::preview(info, bundle);
+}
+
+// Port-only reduced overload for the existing fatal-path test; no Info exists
+// to fill, so the original refusal stays.
 void Hero::preview(spd::Bundle& bundle) {
 	(void)bundle;
-	unportedMethod("Hero::preview",
-	               "GamesInProgress::Info, Char, HeroClass, HeroSubClass and "
-	               "Belongings::preview");
+	unportedMethod("Hero::preview(Bundle)",
+	               "a GamesInProgress::Info to fill; use "
+	               "Hero::preview(GamesInProgress::Info&, Bundle&)");
 }
 
 // ---------------------------------------------------------------------------
@@ -418,9 +517,7 @@ int32_t Hero::talentPointsAvailable(int32_t tier) const {
 	}
 }
 
-// Java (:409-419). The Divine Inspiration tracker is unported: with one
-// attached the isBoosted() read cannot be answered, so it refuses; otherwise
-// Java's answer is 0.
+// Java (:409-419): +2 for a tier the Divine Inspiration tracker boosts.
 int32_t Hero::bonusTalentPoints(int32_t tier) const {
 	const int32_t* const thresholds = talent::TALENT_TIER_LEVEL_THRESHOLDS;
 	if (lvl < (thresholds[tier] - 1) ||
@@ -428,11 +525,16 @@ int32_t Hero::bonusTalentPoints(int32_t tier) const {
 	    (tier == 4 && armorAbility == nullptr)) {
 		return 0;
 	}
-	if (buff("com.shatteredpixel.shatteredpixeldungeon.items.potions."
-	         "exotic.PotionOfDivineInspiration$DivineInspirationTracker") !=
-	    nullptr) {
-		unportedMethod("Hero::bonusTalentPoints",
-		               "PotionOfDivineInspiration$DivineInspirationTracker");
+	const spd::Ref<
+		items::potions::exotic::PotionOfDivineInspiration::
+			DivineInspirationTracker>
+		tracker = std::static_pointer_cast<
+			items::potions::exotic::PotionOfDivineInspiration::
+				DivineInspirationTracker>(
+			buff("com.shatteredpixel.shatteredpixeldungeon.items.potions."
+			     "exotic.PotionOfDivineInspiration$DivineInspirationTracker"));
+	if (tracker != nullptr && tracker->isBoosted(tier)) {
+		return 2;
 	}
 	return 0;
 }
@@ -493,15 +595,18 @@ void Hero::next() {
 }
 
 bool Hero::isAlive() const {
-	// Java (:2328-2338): a Berserk buff can keep a 0-HP hero alive. Berserk
-	// is unported; a non-null one refuses, and with none the answer is
-	// HP > 0 (Char::isAlive).
+	// Java (:2328-2338): a Berserk buff can keep a 0-HP hero alive. The
+	// cached reference is Java's `berserk` field, kept even after the buff
+	// detaches until HP rises above 0 again (mutable only because isAlive is
+	// const in the port; Java's field is plain).
 	if (HP <= 0) {
-		if (buff(kBerserk) != nullptr) {
-			unportedMethod("Hero::isAlive(Berserk)", "Berserk");
+		if (berserk_ == nullptr) {
+			berserk_ = std::static_pointer_cast<actors::buffs::Berserk>(
+				buff(kBerserk));
 		}
-		return false;
+		return berserk_ != nullptr && berserk_->berserking();
 	}
+	berserk_ = nullptr;
 	return Char::isAlive();
 }
 
@@ -553,8 +658,11 @@ bool Hero::act() {
 	// Java: fieldOfView = Dungeon.level.heroFOV; (:848)
 	fieldOfView = level.heroFOV;
 
-	if (buff(kEndureTracker) != nullptr) {
-		unportedMethod("Hero::act(Endure)", "Endure$EndureTracker");
+	const spd::Ref<abilities::warrior::EndureTracker> endure =
+		std::static_pointer_cast<abilities::warrior::EndureTracker>(
+			buff(kEndureTracker));
+	if (endure != nullptr) {
+		endure->endEnduring();
 	}
 
 	if (!ready_) {
@@ -574,9 +682,13 @@ bool Hero::act() {
 
 	checkVisibleMobs();
 
-	if (buff(kTalismanForesight) != nullptr) {
-		unportedMethod("Hero::act(TalismanOfForesight)",
-		               "TalismanOfForesight$Foresight");
+	const spd::Ref<items::artifacts::TalismanOfForesight::Foresight>
+		talismanForesight =
+			std::static_pointer_cast<
+				items::artifacts::TalismanOfForesight::Foresight>(
+				buff(kTalismanForesight));
+	if (talismanForesight != nullptr) {
+		talismanForesight->checkAwareness();
 	}
 
 	// Java: BuffIndicator.refreshHero(); BuffIndicator.refreshBoss(); --
@@ -602,8 +714,12 @@ bool Hero::act() {
 			if (buff(kForesight) != nullptr) {
 				search(false);
 			} else if (buff(kTalismanForesight) != nullptr) {
-				unportedMethod("Hero::act(load-time foresight)",
-				               "TalismanOfForesight$Foresight");
+				// Re-queried like Java: checkAwareness() above may have
+				// detached the buff.
+				std::static_pointer_cast<
+					items::artifacts::TalismanOfForesight::Foresight>(
+					buff(kTalismanForesight))
+					->checkAwareness();
 			}
 		}
 
@@ -731,8 +847,11 @@ bool Hero::getCloser(int32_t target) {
 			}
 			if (walkingToVisibleTrapInFog &&
 			    level.traps.get(target) != nullptr) {
-				// Java reads trap.visible && trap.active; Trap is unported.
-				unportedMethod("Hero::getCloser(visible trap)", "Trap");
+				const spd::Ref<levels::traps::Trap> trap =
+					level.traps.get(target);
+				if (trap->visible && trap->active) {
+					return false;
+				}
 			}
 		}
 	} else {
@@ -784,27 +903,48 @@ bool Hero::getCloser(int32_t target) {
 	}
 
 	if (step != -1) {
-		// Java: GreaterHaste grants delay = 0 and is spent after the pit
-		// check; the buff is unported, so a non-null one refuses.
-		if (buff(kGreaterHaste) != nullptr) {
-			unportedMethod("Hero::getCloser(GreaterHaste)", "GreaterHaste");
+		float delay = 1.0f;
+
+		const spd::Ref<actors::buffs::GreaterHaste> greaterHaste =
+			std::static_pointer_cast<actors::buffs::GreaterHaste>(
+				buff(kGreaterHaste));
+		if (greaterHaste != nullptr) {
+			delay = 0.0f;
 		}
 
 		if (level.pit[static_cast<size_t>(step)] &&
 		    !level.solid[static_cast<size_t>(step)]) {
-			if (!flying) {
-				// Java: Chasm.heroJump/heroFall.
-				unportedMethod("Hero::getCloser(Chasm)", "Chasm");
-			} else if (buff(kLevitation) != nullptr) {
-				// Java: Levitation.detachesWithinDelay(delay / speed()).
+			bool fall = !flying;
+			if (!fall && buff(kLevitation) != nullptr) {
+				// Java: Levitation.detachesWithinDelay(delay / speed()) --
+				// reads Swiftthistle.TimeBubble and TimekeepersHourglass's
+				// timeFreeze, neither ported.
 				unportedMethod("Hero::getCloser(Levitation)",
 				               "Levitation::detachesWithinDelay");
 			}
+			if (fall) {
+				if (!levels::features::Chasm::jumpConfirmed) {
+					levels::features::Chasm::heroJump(
+						std::static_pointer_cast<Hero>(refOf(*this)));
+					interrupt();
+				} else {
+					flying = false;
+					remove(buff(kLevitation));  // Java: remove(...)
+					levels::features::Chasm::heroFall(target);
+				}
+				canSelfTrample_ = false;
+				return false;
+			}
+		}
+
+		if (greaterHaste != nullptr) {
+			greaterHaste->spendMove();
 		}
 
 		if (subClass == HeroSubClass::FREERUNNER) {
-			// Java: Buff.affect(this, Momentum.class).gainStack().
-			unportedMethod("Hero::getCloser(Momentum)", "Momentum");
+			buffs::Buff::affect<actors::buffs::Momentum>(
+				refOf(*this), kMomentum)
+				->gainStack();
 		}
 
 		const int32_t oldPos = pos;
@@ -815,7 +955,7 @@ bool Hero::getCloser(int32_t target) {
 		}
 		(void)oldPos;
 
-		spend(1.0f / speed());
+		spend(delay / speed());
 
 		search(false);
 
@@ -861,10 +1001,29 @@ bool Hero::actMine(HeroAction::Mine& action) {
 }
 
 bool Hero::actTransition(HeroAction::LvlTransition& action) {
-	(void)action;
-	unportedMethod("Hero::actTransition",
-	               "LevelTransition, Level::activateTransition and "
-	               "PixelScene");
+	levels::Level& level = requireLevel();
+	const spd::Ref<levels::features::LevelTransition> transition =
+		level.getTransition(action.dst);
+
+	if (rooted) {
+		// Java: PixelScene.shake(1, 1f) -- rendering-only.
+		ready();
+		return false;
+	} else if (!level.locked && transition != nullptr &&
+	           transition->inside(pos)) {
+		if (level.activateTransition(
+				std::static_pointer_cast<Hero>(refOf(*this)), transition)) {
+			curAction = nullptr;
+		} else {
+			ready();
+		}
+		return false;
+	} else if (getCloser(action.dst)) {
+		return true;
+	} else {
+		ready();
+		return false;
+	}
 }
 
 bool Hero::actAttack(HeroAction::Attack& action) {
@@ -908,21 +1067,22 @@ spd::ArrayList<spd::Ref<mobs::Mob>> Hero::getVisibleEnemies() const {
 
 // Java: public void checkVisibleMobs() (:1726-1803).
 //
-// Ported for the representable state -- no mobs, or mobs outside the field of
-// view. Every branch that needs an unported class refuses:
-//   * a visible mob's target selection needs QuickSlotButton.autoAim or
-//     Ballistica (:1744-1757), and it is entered for every visible enemy;
-//   * a visible mob's landmark needs Notes (:1733-1735);
-//   * blob landmarks need Blob (:1778-1802).
+// Real: landmark recording, the visible-enemy list, the interrupt, and the
+// blob-landmark scan (Notes and Blob are ported). The remaining seam is the
+// QuickSlotButton target selection for normally-seen enemies: autoAim() is a
+// UI query with no headless answer, so that branch keeps its loud refusal.
+// The mind-visioned half is wired through Ballistica, including the Snake
+// guide-page read.
 void Hero::checkVisibleMobs() {
 	levels::Level& level = requireLevel();
 
 	spd::ArrayList<spd::Ref<mobs::Mob>> visible;
 	bool newMob = false;
 
+	mobs::Mob* target = nullptr;
 	for (const spd::Ref<mobs::Mob>& m : level.mobs.toArray()) {
 		if (fovAt(m->pos) && m->landmark() != nullptr) {
-			unportedMethod("Hero::checkVisibleMobs(landmark)", "Notes");
+			journal::Notes::add(landmarkOf(m->landmark()));
 		}
 
 		if (fovAt(m->pos) && m->alignment == Alignment::ENEMY) {
@@ -931,19 +1091,49 @@ void Hero::checkVisibleMobs() {
 				newMob = true;
 			}
 
-			// Java (:1744-1757): both sides of the target-selection
-			// condition need unported classes (QuickSlotButton.autoAim
-			// for a normally-seen mob, Ballistica for a mind-visioned
-			// one), and the Snake/Document block follows it.
-			unportedMethod(
-				"Hero::checkVisibleMobs(target)",
-				"QuickSlotButton, Ballistica, Snake and Document");
+			// Java (:1744-1757): the condition is
+			//   (!mindVisionEnemies.contains(m) && QuickSlotButton.autoAim(m) != -1)
+			//   || (mindVisionEnemies.contains(m) && new Ballistica(...).collisionPos == m.pos)
+			// The first half is the QuickSlotButton seam; the second is real.
+			bool targeted = false;
+			if (!mindVisionEnemies.contains(m)) {
+				// QuickSlotButton.autoAim(m) is a UI query with no headless
+				// answer; keep the loud refusal (the seam) instead of
+				// silently pretending it returned -1.
+				unportedMethod("Hero::checkVisibleMobs(target)",
+				               "QuickSlotButton::autoAim");
+			} else {
+				mechanics::Ballistica b(pos, m->pos,
+				                        mechanics::Ballistica::PROJECTILE);
+				targeted = b.collisionPos.has_value() &&
+				           *b.collisionPos == m->pos;
+			}
+
+			if (targeted) {
+				if (target == nullptr) {
+					target = m.get();
+				} else if (distance(*target) > distance(*m)) {
+					target = m.get();
+				}
+				// Java: m instanceof Snake. -fno-rtti: the exact runtime
+				// class name (Snake has no subclasses in this tree).
+				if (std::strcmp(m->javaClassName(), kSnake) == 0 &&
+				    level.distance(m->pos, pos) <= 4 &&
+				    !journal::Document::isPageRead(
+					    journal::Document::ADVENTURERS_GUIDE,
+					    journal::Document::GUIDE_EXAMINING)) {
+					// Java: GameScene.flashForDocument(...) -- UI only.
+					journal::Document::readPage(
+						journal::Document::ADVENTURERS_GUIDE,
+						journal::Document::GUIDE_EXAMINING);
+				}
+			}
 		}
 	}
 
 	// Java: Char lastTarget = QuickSlotButton.lastTarget; if (target != null
-	// && ...) QuickSlotButton.target(target); -- the target branch above
-	// never returns, so `target` is always null here, exactly as in Java.
+	// && ...) QuickSlotButton.target(target); -- UI-only (the target computed
+	// above only feeds the quickslot crosshair).
 
 	if (newMob) {
 		if (resting) {
@@ -954,8 +1144,38 @@ void Hero::checkVisibleMobs() {
 
 	visibleEnemies_ = visible;
 
-	if (!level.blobs.isEmpty()) {
-		unportedMethod("Hero::checkVisibleMobs(blob landmarks)", "Blob");
+	// Java (:1778-1802): scan the blobs for landmarks.
+	for (const spd::Ref<blobs::Blob>& b : level.blobs.values()) {
+		if (b->volume > 0 && b->landmark() != nullptr &&
+		    !journal::Notes::contains(landmarkOf(b->landmark()))) {
+			int32_t cell;
+			bool found = false;
+			for (int i = b->area.top; i < b->area.bottom; i++) {
+				for (int j = b->area.left; j < b->area.right; j++) {
+					cell = j + i * level.width();
+					if (cell < 0 ||
+					    static_cast<size_t>(cell) >= b->cur.size()) {
+						spd::throwJavaException(
+							"ArrayIndexOutOfBoundsException",
+							"Hero::checkVisibleMobs(): blob cell %d is "
+							"outside its cur array (Blob.cur[cell], "
+							"Hero.java:1787)",
+							cell);
+					}
+					if (fovAt(cell) && b->cur[static_cast<size_t>(cell)] > 0) {
+						journal::Notes::add(landmarkOf(b->landmark()));
+						found = true;
+						break;
+					}
+				}
+				if (found) break;
+			}
+
+			// Clear blobs that only exist for landmarks.
+			if (found && b->isInstanceOf(kWellID)) {
+				b->fullyClear();
+			}
+		}
 	}
 }
 
@@ -977,25 +1197,33 @@ void Hero::earnExp(int32_t amount, const char* sourceClassName) {
 		static_cast<float>(amount) / static_cast<float>(maxExp());
 
 	// Java (:2030-2043): artifact/buff charge gains.
-	if (buff(kEtherealChainsChainsRecharge) != nullptr) {
-		unportedMethod("Hero::earnExp(EtherealChains)",
-		               "EtherealChains$chainsRecharge");
-	}
-	if (buff(kHornOfPlentyHornRecharge) != nullptr) {
-		unportedMethod("Hero::earnExp(HornOfPlenty)",
-		               "HornOfPlenty$hornRecharge");
-	}
-	if (buff(kAlchemistsToolkitKitEnergy) != nullptr) {
-		unportedMethod("Hero::earnExp(AlchemistsToolkit)",
-		               "AlchemistsToolkit$kitEnergy");
-	}
-	if (buff(kMasterThievesArmbandThievery) != nullptr) {
-		unportedMethod("Hero::earnExp(MasterThievesArmband)",
-		               "MasterThievesArmband$Thievery");
-	}
-	if (buff(kBerserk) != nullptr) {
-		unportedMethod("Hero::earnExp(Berserk)", "Berserk");
-	}
+	const spd::Ref<items::artifacts::EtherealChains::chainsRecharge> chains =
+		std::static_pointer_cast<
+			items::artifacts::EtherealChains::chainsRecharge>(
+			buff(kEtherealChainsChainsRecharge));
+	if (chains != nullptr) chains->gainExp(percent);
+
+	const spd::Ref<items::artifacts::HornOfPlenty::hornRecharge> horn =
+		std::static_pointer_cast<
+			items::artifacts::HornOfPlenty::hornRecharge>(
+			buff(kHornOfPlentyHornRecharge));
+	if (horn != nullptr) horn->gainCharge(percent);
+
+	const spd::Ref<items::artifacts::AlchemistsToolkit::kitEnergy> kit =
+		std::static_pointer_cast<
+			items::artifacts::AlchemistsToolkit::kitEnergy>(
+			buff(kAlchemistsToolkitKitEnergy));
+	if (kit != nullptr) kit->gainCharge(percent);
+
+	const spd::Ref<items::artifacts::MasterThievesArmband::Thievery>
+		armband = std::static_pointer_cast<
+			items::artifacts::MasterThievesArmband::Thievery>(
+			buff(kMasterThievesArmbandThievery));
+	if (armband != nullptr) armband->gainCharge(percent);
+
+	const spd::Ref<actors::buffs::Berserk> berserk =
+		std::static_pointer_cast<actors::buffs::Berserk>(buff(kBerserk));
+	if (berserk != nullptr) berserk->recover(percent);
 
 	if (sourceClassName == nullptr ||
 	    std::strcmp(sourceClassName, kPotionOfExperience) != 0) {
@@ -1021,15 +1249,29 @@ void Hero::earnExp(int32_t amount, const char* sourceClassName) {
 				counter->detach();
 			}
 		}
-		if (buff("com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.ElementalStrike$ElementalStrikeFurrowCounter") !=
-		    nullptr) {
-			unportedMethod("Hero::earnExp(ElementalStrikeFurrowCounter)",
-			               "ElementalStrike$ElementalStrikeFurrowCounter");
+		const spd::Ref<
+			abilities::duelist::ElementalStrikeFurrowCounter>
+			elementalFurrow = std::static_pointer_cast<
+				abilities::duelist::ElementalStrikeFurrowCounter>(
+				buff("com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+				     "abilities.duelist.ElementalStrike$"
+				     "ElementalStrikeFurrowCounter"));
+		if (elementalFurrow != nullptr) {
+			elementalFurrow->countDown(percent * 20.0f);
+			if (elementalFurrow->count() <= 0.0f) {
+				elementalFurrow->detach();
+			}
 		}
-		if (buff("com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HallowedGround$HallowedFurrowTracker") !=
-		    nullptr) {
-			unportedMethod("Hero::earnExp(HallowedFurrowTracker)",
-			               "HallowedGround$HallowedFurrowTracker");
+		const spd::Ref<spells::HallowedGround::HallowedFurrowTracker>
+			hallowedFurrow = std::static_pointer_cast<
+				spells::HallowedGround::HallowedFurrowTracker>(
+				buff("com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+				     "spells.HallowedGround$HallowedFurrowTracker"));
+		if (hallowedFurrow != nullptr) {
+			hallowedFurrow->countDown(percent * 100.0f);
+			if (hallowedFurrow->count() <= 0.0f) {
+				hallowedFurrow->detach();
+			}
 		}
 	}
 
@@ -1048,19 +1290,27 @@ void Hero::earnExp(int32_t amount, const char* sourceClassName) {
 			lvl++;
 			levelUp = true;
 
-			if (buff(kElixirHTBoost) != nullptr) {
-				unportedMethod("Hero::earnExp(ElixirOfMight)",
-				               "ElixirOfMight$HTBoost");
+			const spd::Ref<
+				items::potions::elixirs::ElixirOfMight::HTBoost>
+				htBoost = std::static_pointer_cast<
+					items::potions::elixirs::ElixirOfMight::HTBoost>(
+					buff(kElixirHTBoost));
+			if (htBoost != nullptr) {
+				htBoost->onLevelUp();
 			}
 
 			updateHT(true);
 			attackSkill_++;
 			defenseSkill_++;
 		} else {
-			// Java: Buff.prolong(Bless), exp = 0, GLog, Sample.
+			// Java: Buff.prolong(this, Bless.class, Bless.DURATION).
+			buffs::Buff::prolong<actors::buffs::Bless>(
+				refOf(*this), "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless",
+				actors::buffs::Bless::DURATION);
 			exp = 0;
-			unportedMethod("Hero::earnExp(level cap)",
-			               "Bless, GLog and Sample");
+
+			// Java: GLog.newLine(); GLog.p(level_cap); Sample LEVELUP --
+			// GLog is unported and the audio id is an unported asset id.
 		}
 	}
 
@@ -1072,8 +1322,9 @@ void Hero::earnExp(int32_t amount, const char* sourceClassName) {
 			               "CharSprite, GLog, StatusPane and WndHero");
 		}
 		items::Item::updateQuickslot();
-		unportedMethod("Hero::earnExp(level-up tail)",
-		               "Badges::validateLevelReached");
+		// Java also shows the sprite status and the new-talent hints; those
+		// are UI and run only with a non-null sprite.
+		Badges::validateLevelReached();
 	}
 }
 
@@ -1094,86 +1345,134 @@ int32_t Hero::maxExp(int32_t lvl) {
 // ported; the gear/talent branches refuse loudly when they would contribute.
 // ---------------------------------------------------------------------------
 
-// Java: RingOfForce.fightingUnarmed(Hero) (RingOfForce.java:285-...).
-// Exact for the no-weapon case (the port's only fully representable gear
-// state); the weapon tables are unported, so any attacking weapon that is not
-// a monk ability or a thrown/ability weapon refuses.
+// Java: RingOfForce.fightingUnarmed(Hero) (RingOfForce.java:285-...). The
+// ring's method is fully ported, so this is a direct forward.
 bool Hero::fightingUnarmed() {
-	if (belongings.attackingWeapon() == nullptr) {
-		return true;
-	}
-	if (buff(kMonkUnarmedTracker) != nullptr) {
-		return true;
-	}
-	if (belongings.thrownWeapon != nullptr || belongings.abilityWeapon != nullptr) {
-		return false;
-	}
-	unportedMethod("Hero::fightingUnarmed()",
-	               "RingOfForce::fightingUnarmed's weapon-type table");
+	return items::rings::RingOfForce::fightingUnarmed(*this);
 }
 
-// Java: public int attackSkill(Char target) (:515-570).
-// PORTED with no ring/talent/Scimitar/buff attached: accuracy is 1 and the
-// result is max(1, round(attackSkill * accuracy [* wep.accuracyFactor])).
+// Java: public int attackSkill(Char target) (:515-570). The Scimitar
+// SwordDance tracker is not ported (its class cannot exist in this build);
+// every other factor is wired.
 int32_t Hero::attackSkill(Char* target) {
 	const spd::Ref<items::KindOfWeapon> wep = belongings.attackingWeapon();
 
 	float accuracy = 1.0f;
-	// RingOfAccuracy.accuracyMultiplier(this): no ring slot contents exist.
-	if (belongings.ring() != nullptr) {
-		unportedMethod("Hero::attackSkill(RingOfAccuracy)", "RingOfAccuracy");
-	}
+	accuracy *= items::rings::RingOfAccuracy::accuracyMultiplier(
+		const_cast<Hero&>(*this));
 
+	// precise assault and liquid agility
 	if (wep == nullptr || !wep->isInstanceOf(kMissileWeapon)) {
-		// PRECISE_ASSAULT / LIQUID_AGILITY block: hasTalent is exactly false
-		// in this build, so nothing runs (and the Flail/Crossbow/tracker
-		// reads inside are never reached).
+		if ((hasTalent(Talent::PRECISE_ASSAULT) ||
+		     hasTalent(Talent::LIQUID_AGILITY))
+		    // does not trigger on ability attacks
+		    && belongings.abilityWeapon != wep &&
+		    buff(kMonkUnarmedTracker) == nullptr) {
+
+			// non-duelist benefit for precise assault, can stack with
+			// liquid agility
+			if (heroClass != HeroClass::DUELIST) {
+				// persistent +10%/20%/30% ACC for other heroes
+				accuracy *= 1.0f +
+				            0.1f *
+				                static_cast<float>(
+					                pointsInTalent(Talent::PRECISE_ASSAULT));
+			}
+
+			// Java's Flail.SpinAbilityTracker / Crossbow.ChargedShot
+			// branches are unreachable here: those trackers are not ported
+			// and nothing in this build can attach them.
+			const spd::Ref<talent::PreciseAssaultTracker> precise =
+				std::static_pointer_cast<talent::PreciseAssaultTracker>(
+					buff("com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+					     "Talent$PreciseAssaultTracker"));
+			const spd::Ref<talent::LiquidAgilACCTracker> liquidAcc =
+				std::static_pointer_cast<talent::LiquidAgilACCTracker>(
+					buff("com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+					     "Talent$LiquidAgilACCTracker"));
+			if (precise != nullptr) {
+				// 2x/5x/inf. ACC for duelist if she just used a weapon ability
+				switch (pointsInTalent(Talent::PRECISE_ASSAULT)) {
+				default:
+				case 1:
+					accuracy *= 2.0f;
+					break;
+				case 2:
+					accuracy *= 5.0f;
+					break;
+				case 3:
+					accuracy *= std::numeric_limits<float>::infinity();
+					break;
+				}
+			} else if (liquidAcc != nullptr) {
+				// 3x/inf. ACC, depending on talent level
+				accuracy *= pointsInTalent(Talent::LIQUID_AGILITY) == 2
+					? std::numeric_limits<float>::infinity()
+					: 3.0f;
+				liquidAcc->uses--;
+			}
+		}
 	} else {
-		// Momentum.freerunning() needs the unported Momentum buff.
-		if (buff(kMomentum) != nullptr) {
-			unportedMethod("Hero::attackSkill(Momentum)", "Momentum");
+		const spd::Ref<actors::buffs::Momentum> momentum =
+			std::static_pointer_cast<actors::buffs::Momentum>(
+				buff(kMomentum));
+		if (momentum != nullptr && momentum->freerunning()) {
+			accuracy *= 1.0f +
+			            static_cast<float>(
+				            pointsInTalent(Talent::PROJECTILE_MOMENTUM)) /
+			                2.0f;
 		}
 	}
 
 	if (buff(kSwordDance) != nullptr) {
+		// Scimitar.SwordDance is not ported, so this state cannot exist in
+		// this build; keep the loud refusal rather than fake the 1.5x.
 		unportedMethod("Hero::attackSkill(SwordDance)",
 		               "Scimitar.SwordDance");
 	}
 
 	if (!fightingUnarmed()) {
 		return spd::Math::max(
-			1, spd::Math::round(static_cast<float>(attackSkill_) * accuracy *
-			                    wep->accuracyFactor(this, target)));
+			1, javaRoundToInt(
+				static_cast<float>(attackSkill_) * accuracy *
+				wep->accuracyFactor(this, target)));
 	} else {
 		return spd::Math::max(
-			1, spd::Math::round(static_cast<float>(attackSkill_) * accuracy));
+			1, javaRoundToInt(static_cast<float>(attackSkill_) * accuracy));
 	}
 }
 
-// Java: public int defenseSkill(Char enemy) (:572-616).
-// PORTED with no Combo/RoundShield/Quarterstaff buff, no ring, no armor:
-// max(1, round(evasion)) with the paralysed halving.
+// Java: public int defenseSkill(Char enemy) (:572-616). Combo, RingOfEvasion
+// and Liquid Agility are wired; RoundShield's GuardTracker and Quarterstaff's
+// DefensiveStance are not ported (their nested classes cannot exist here).
 int32_t Hero::defenseSkill(Char* enemy) {
-	(void)enemy;
-
 	if (buff(kComboParryTracker) != nullptr) {
-		unportedMethod("Hero::defenseSkill(Combo)", "Combo$ParryTracker");
+		if (canAttack(enemy) && enemy != nullptr &&
+		    !isCharmedBy(*enemy)) {
+			buffs::Buff::affect<buffs::Combo::RiposteTracker>(
+				refOf(*this), kComboRiposteTracker)
+				->enemy = enemy;
+		}
+		return Char::INFINITE_EVASION;
 	}
+
 	if (buff(kRoundShieldGuardTracker) != nullptr) {
-		unportedMethod("Hero::defenseSkill(RoundShield)",
-		               "RoundShield$GuardTracker");
+		return Char::INFINITE_EVASION;
 	}
 
 	float evasion = static_cast<float>(defenseSkill_);
 
-	// RingOfEvasion.evasionMultiplier(this): no ring contents exist.
-	if (belongings.ring() != nullptr) {
-		unportedMethod("Hero::defenseSkill(RingOfEvasion)", "RingOfEvasion");
-	}
+	evasion *= items::rings::RingOfEvasion::evasionMultiplier(*this);
 
-	if (buff(kLiquidAgilEVATracker) != nullptr) {
-		unportedMethod("Hero::defenseSkill(LiquidAgility)",
-		               "Talent$LiquidAgilEVATracker");
+	const spd::Ref<talent::LiquidAgilEVATracker> liquidEva =
+		std::static_pointer_cast<talent::LiquidAgilEVATracker>(
+			buff(kLiquidAgilEVATracker));
+	if (liquidEva != nullptr) {
+		if (pointsInTalent(Talent::LIQUID_AGILITY) == 1) {
+			evasion *= 3.0f;
+		} else if (pointsInTalent(Talent::LIQUID_AGILITY) == 2) {
+			return Char::INFINITE_EVASION;
+		}
 	}
 
 	if (buff(kQuarterstaffDefensiveStance) != nullptr) {
@@ -1187,9 +1486,15 @@ int32_t Hero::defenseSkill(Char* enemy) {
 
 	if (belongings.armor() != nullptr) {
 		evasion = belongings.armor()->evasionFactor(*this, evasion);
-		// The Stone glyph's guaranteed-hit override reads Stone's static
-		// test flag; Armor::evasionFactor already refuses for a Hero, so
-		// this point is unreachable until that is ported.
+
+		// stone specifically overrides to 0 always, guaranteed hit
+		if (belongings.armor()->hasGlyph(
+				"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+				"Stone",
+				this) &&
+		    !items::armor::glyphs::Stone::testingEvasion()) {
+			return 0;
+		}
 	}
 
 	return spd::Math::max(1, spd::Math::round(evasion));
@@ -1209,56 +1514,167 @@ int32_t Hero::drRoll() {
 		}
 		if (armDr > 0) dr += armDr;
 	}
-	if (belongings.weapon() != nullptr) {
-		// Java: !RingOfForce.fightingUnarmed(this) then the weapon's
-		// defenseFactor and STRReq. RingOfForce is unported.
-		unportedMethod("Hero::drRoll(weapon)",
-		               "RingOfForce::fightingUnarmed and Weapon::defenseFactor");
+	if (belongings.weapon() != nullptr &&
+	    !items::rings::RingOfForce::fightingUnarmed(*this)) {
+		int wepDr = spd::game::com::watabou::utils::Random::NormalIntRange(
+			0, belongings.weapon()->defenseFactor(this));
+		if (STR() <
+		    static_cast<items::weapon::Weapon*>(belongings.weapon().get())
+		        ->STRReq()) {
+			wepDr -= 2 * (static_cast<items::weapon::Weapon*>(
+			                  belongings.weapon().get())
+			                  ->STRReq() -
+			              STR());
+		}
+		if (wepDr > 0) dr += wepDr;
 	}
 
-	if (buff(kHoldFast) != nullptr) {
-		unportedMethod("Hero::drRoll(HoldFast)", "HoldFast::armorBonus");
+	const spd::Ref<actors::buffs::HoldFast> holdFast =
+		std::static_pointer_cast<actors::buffs::HoldFast>(buff(kHoldFast));
+	if (holdFast != nullptr) {
+		dr += holdFast->armorBonus();
 	}
 
 	return dr;
 }
 
-// Java: public int damageRoll() (:673-717) -- LOUD STUB: every path goes
-// through RingOfForce (unarmed) or RingOfForce.armedDamageBonus + the weapon
-// augment; none of those is ported.
+// Java: public int damageRoll() (:673-717). Every term is ported; the weapon
+// and RingOfForce paths refuse only where their own guards say so.
 int32_t Hero::damageRoll() {
-	unportedMethod("Hero::damageRoll",
-	               "KindOfWeapon, RingOfForce, MeleeWeapon, PhysicalEmpower, "
-	               "talents and Recharging");
+	const spd::Ref<items::KindOfWeapon> wep = belongings.attackingWeapon();
+	int dmg;
+
+	if (!items::rings::RingOfForce::fightingUnarmed(*this)) {
+		dmg = wep->damageRoll(this);
+
+		int forceDmg =
+			items::rings::RingOfForce::armedDamageBonus(*this, wep.get());
+		// Java: wep instanceof MeleeWeapon && ((MeleeWeapon)wep).augment !=
+		// null. The C++ Augment is a value whose default is NONE (Java's
+		// non-null default), so only the instanceof remains.
+		if (wep->isInstanceOf(
+				"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+				"MeleeWeapon")) {
+			forceDmg =
+				static_cast<items::weapon::Weapon*>(wep.get())
+					->augment.damageFactor(forceDmg);
+		}
+		dmg += forceDmg;
+	} else {
+		dmg = items::rings::RingOfForce::damageRoll(*this);
+		if (items::rings::RingOfForce::unarmedGetsWeaponAugment(*this)) {
+			dmg = static_cast<items::weapon::Weapon*>(
+			          belongings.attackingWeapon().get())
+			          ->augment.damageFactor(dmg);
+		}
+	}
+
+	const spd::Ref<actors::buffs::PhysicalEmpower> empower =
+		std::static_pointer_cast<actors::buffs::PhysicalEmpower>(
+			buff("com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+			     "PhysicalEmpower"));
+	if (empower != nullptr) {
+		dmg += empower->dmgBoost;
+		empower->left--;
+		if (empower->left <= 0) {
+			empower->detach();
+		}
+		// Java: Sample HIT_STRONG -- audio only.
+	}
+
+	if (heroClass != HeroClass::DUELIST &&
+	    hasTalent(Talent::WEAPON_RECHARGING) &&
+	    (buff("com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+	          "Recharging") != nullptr ||
+	     buff("com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+	          "ArtifactRecharge") != nullptr)) {
+		dmg = spd::Math::round(
+			static_cast<float>(dmg) *
+			(1.025f +
+			 0.025f *
+			     static_cast<float>(
+			         pointsInTalent(Talent::WEAPON_RECHARGING))));
+	}
+
+	if (dmg < 0) dmg = 0;
+	return dmg;
 }
 
 // Java: public int attackProc(Char enemy, int damage) (:1534-1594).
-// PORTED for the unarmed, no-buff case: super's proc, then the (empty)
-// talent/weapon branches. A weapon refuses (RingOfForce's selection), as do
-// BodyForm/HolyWeapon/Smite trackers.
+// Wired: super's proc, the weapon selection, Talent.onAttackProc,
+// KindOfWeapon.proc, BodyForm's enchantment, Smite. The HolyWeapon branch
+// still refuses at Weapon.Enchantment.genericProcChanceMultiplier (itself an
+// unported loud stub), and the SNIPER VFX actor is documented below.
 int32_t Hero::attackProc(Char* enemy, int32_t damage) {
+	if (enemy == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Hero::attackProc(): enemy is null (Java NPEs at "
+			"enemy.isAlive, Hero.java:1554)");
+	}
+
 	damage = Char::attackProc(enemy, damage);
 
-	if (belongings.attackingWeapon() != nullptr) {
-		unportedMethod("Hero::attackProc(weapon)",
-		               "RingOfForce::fightingUnarmed/unarmedGetsWeaponEnchantment "
-		               "and KindOfWeapon::proc");
-	}
-	// Talent.onAttackProc: no talent state exists in this build, so the
-	// damage is unchanged.
-
-	// wep is null here (unarmed, no weapon enchantment).
-	if (buff(kBodyForm) != nullptr) {
-		unportedMethod("Hero::attackProc(BodyForm)", "BodyForm$BodyFormBuff");
-	}
-	if (enemy != nullptr && enemy->isAlive() && buff(kHolyWep) != nullptr) {
-		unportedMethod("Hero::attackProc(HolyWeapon)", "HolyWeapon$HolyWepBuff");
-	}
-	if (enemy != nullptr && enemy->isAlive() && buff(kSmiteTracker) != nullptr) {
-		unportedMethod("Hero::attackProc(Smite)", "Smite$SmiteTracker");
+	spd::Ref<items::KindOfWeapon> wep;
+	if (items::rings::RingOfForce::fightingUnarmed(*this) &&
+	    !items::rings::RingOfForce::unarmedGetsWeaponEnchantment(*this)) {
+		wep = nullptr;
+	} else {
+		wep = belongings.attackingWeapon();
 	}
 
-	// The SNIPER branch needs a missile weapon; wep is null here.
+	damage = talent::onAttackProc(*this, *enemy, damage);
+
+	if (wep != nullptr) {
+		damage = wep->proc(this, enemy, damage);
+	} else {
+		const spd::Ref<actors::hero::spells::BodyForm::BodyFormBuff>
+			bodyForm = std::static_pointer_cast<
+				actors::hero::spells::BodyForm::BodyFormBuff>(
+				buff(kBodyForm));
+		if (bodyForm != nullptr && bodyForm->enchant() != nullptr) {
+			damage = bodyForm->enchant()->proc(
+				*spd::makeRef<items::weapon::melee::WornShortsword>(), *this,
+				*enemy, damage);
+		}
+		if (enemy->isAlive() && buff(kHolyWep) != nullptr) {
+			// Java: int dmg = subClass == PALADIN ? 6 : 2; then the
+			// genericProcChanceMultiplier, which is an unported stub.
+			unportedMethod(
+				"Hero::attackProc(HolyWeapon)",
+				"Weapon.Enchantment.genericProcChanceMultiplier "
+				"(HolyWeapon$HolyWepBuff is ported, its multiplier is not)");
+		}
+		if (enemy->isAlive() && buff(kSmiteTracker) != nullptr) {
+			enemy->damage(
+				actors::hero::spells::Smite::bonusDmg(*this, *enemy),
+				Char::DamageSource(
+					"com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+					"spells.Smite"));
+		}
+	}
+
+	switch (subClass) {
+	case HeroSubClass::SNIPER:
+		if (wep != nullptr && wep->isInstanceOf(kMissileWeapon) &&
+		    !wep->isInstanceOf(
+				"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+				"SpiritBow$SpiritArrow") &&
+		    enemy != this) {
+			// Java adds an anonymous VFX-priority Actor that applies
+			// SnipersMark and then removes itself. The port's Actor has no
+			// self-reference (no enable_shared_from_this), so the anonymous
+			// actor cannot hand Actor::remove its own Ref; kept as a
+			// documented seam instead of leaking a self-owning actor.
+			unportedMethod(
+				"Hero::attackProc(SNIPER)",
+				"an Actor self-reference for the anonymous SnipersMark actor "
+				"(SnipersMark itself is ported)");
+		}
+		break;
+	default:
+		break;
+	}
 
 	return damage;
 }
@@ -1712,9 +2128,12 @@ void Hero::rest(bool fullRest) {
 
 	// Java: the HOLD_FAST and PATIENT_STRIKE talent blocks.
 	if (hasTalent(Talent::HOLD_FAST)) {
-		// Java: if (heroClass != WARRIOR || buff(WarriorShield) != null)
-		// Buff.affect(this, HoldFast.class).pos = pos;
-		unportedMethod("Hero::rest(HOLD_FAST)", "HoldFast and BrokenSeal");
+		if (heroClass != HeroClass::WARRIOR ||
+		    buff("com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal$"
+		         "WarriorShield") != nullptr) {
+			buffs::Buff::affect<actors::buffs::HoldFast>(refOf(*this), kHoldFast)
+				->pos = pos;
+		}
 	}
 	if (hasTalent(Talent::PATIENT_STRIKE)) {
 		// Java: Buff.affect(Dungeon.hero, PatientStrikeTracker.class).pos =
@@ -1734,6 +2153,7 @@ void Hero::rest(bool fullRest) {
 
 	if (!fullRest) {
 		if (sprite != nullptr) {
+			// Java: sprite.showStatus(DEFAULT, Messages.get(this, "wait")).
 			unportedMethod("Hero::rest(wait status)", "CharSprite");
 		}
 	}
