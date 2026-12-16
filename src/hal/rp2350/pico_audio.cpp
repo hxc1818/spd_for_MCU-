@@ -7,8 +7,10 @@
  * pins for it are unassigned today (boards/spd_rp2350.h), so nothing is written
  * to a peripheral yet. Music is RIFF/WAVE through the HAL Files group, which is
  * the only format the port can decode without a codec - the Java game ships
- * OGG, so hal_audio_music_stream_open() honestly returns HAL_ERR_UNSUPPORTED
- * for those files instead of pretending to play them.
+ * OGG, so hal_audio_music_stream_open() retries the `.wav` staged by
+ * tools/convert_audio.py and only reports HAL_ERR_UNSUPPORTED when neither
+ * exists. One-shot SFX play from the bounded sample bank (hal_audio_load_-
+ * sample); a missing id is silence, never a synthesized tone.
  *
  * No mutex: the RP2350 build has no threads and no audio callback - the game
  * calls hal_audio_pump from its own loop.
@@ -16,25 +18,22 @@
 #include "hal/rp2350/pico_hal.h"
 
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 
 namespace {
 
 /* ------------------------------------------------------------- voices --- */
 
-const int kToneCount = 16;
-const uint16_t kToneHz[kToneCount] = {
-	220, 247, 262, 294, 330, 349, 392, 440,
-	494, 523, 587, 659, 698, 784, 880, 988
-};
-
+/* One-shot voice over the sample bank: `pos` is a fractional source frame,
+ * `step` source frames per HAL output frame (file rate + pitch). */
 struct Voice {
 	int active;
 	uint32_t serial;
-	uint32_t phase;
-	uint32_t step;
-	int32_t remaining;
-	int32_t length;
+	int32_t sampleId;
+	double pos;
+	double step;
+	int32_t played;
 	float gain;
 };
 
@@ -43,20 +42,32 @@ uint32_t g_voice_serial = 0;
 int g_enabled = 1;
 float g_volume = 1.0f;
 
-/* Same triangle wave as the desktop mixer (hal/pc_sdl2/audio_mix.h). */
-int32_t triangle_wave(uint32_t phase) {
-	int32_t x = (int32_t)(phase >> 16);
-	if (x >= 32768) x = 65535 - x;
-	return x - 16384;
-}
+/* ---------------------------------------------------------- sample bank --- */
 
-uint32_t phase_increment(uint32_t freq, float pitch) {
-	if (!(pitch > 0.0f)) pitch = 1.0f;
-	double step = (double)freq * (double)pitch * 4294967296.0 /
-	              (double)HAL_AUDIO_RATE;
-	if (step < 1.0) step = 1.0;
-	if (step > 4294967295.0) step = 4294967295.0;
-	return (uint32_t)step;
+struct SampleEntry {
+	const int16_t* pcm;
+	int32_t frames;
+	uint32_t rate;
+};
+
+SampleEntry g_samples[HAL_AUDIO_MAX_SAMPLES];
+uint8_t g_sampleWarned[HAL_AUDIO_MAX_SAMPLES];
+
+/* Bounded PCM arena: 520 KB of RAM cannot hold the whole Java sound set, so
+ * hal_audio_load_sample() refuses with HAL_ERR_NOMEM once this is full
+ * instead of overcommitting. 16K mono frames = 32 KB, ~0.75 s of audio.
+ * Entries are never reclaimed: ids are loaded once at boot, and reloading an
+ * id leaks its previous frames until hal_audio_shutdown(). */
+int16_t g_sampleArena[16384];
+int32_t g_sampleArenaUsed = 0;
+
+const SampleEntry* find_sample(int32_t id) {
+	if (id < 0 || id >= HAL_AUDIO_MAX_SAMPLES) return nullptr;
+	const SampleEntry& entry = g_samples[id];
+	if (entry.pcm == nullptr || entry.frames <= 0 || entry.rate == 0) {
+		return nullptr;
+	}
+	return &entry;
 }
 
 int16_t clamp16(int32_t value) {
@@ -161,9 +172,9 @@ void close_music(void) {
 	g_cacheLen = 0;
 }
 
-float decode_sample(const uint8_t* p) {
-	if (g_music.format != 1) return 0.0f;
-	switch (g_music.bits) {
+float decode_pcm(const uint8_t* p, uint16_t format, uint16_t bits) {
+	if (format != 1) return 0.0f;  /* PCM only (parse_wav rejects the rest) */
+	switch (bits) {
 	case 8:
 		return ((float)p[0] - 128.0f) / 128.0f;
 	case 16:
@@ -179,6 +190,10 @@ float decode_sample(const uint8_t* p) {
 	default:
 		return 0.0f;
 	}
+}
+
+float decode_sample(const uint8_t* p) {
+	return decode_pcm(p, g_music.format, g_music.bits);
 }
 
 void refill_cache(uint32_t first) {
@@ -236,24 +251,118 @@ void mix_music(int32_t* acc, int frames) {
 	}
 }
 
+/* ------------------------------------------------------- sample loading --- */
+
+/* Decode one staged WAV into the bounded arena (see g_sampleArena). */
+int load_sample(int32_t id, const char* path) {
+	if (id < 0 || id >= HAL_AUDIO_MAX_SAMPLES || path == nullptr) {
+		return HAL_ERR_INVAL;
+	}
+	HalFile* file = hal_files_open(path, "rb");
+	if (file == nullptr) return HAL_ERR_NOENT;
+
+	WavInfo info;
+	if (!parse_wav(file, info)) {
+		hal_files_close(file);
+		return HAL_ERR_UNSUPPORTED;
+	}
+	const int64_t fileSize = hal_files_seek(file, 0, 2);
+	if (fileSize < 0 || (int64_t)info.dataOffset > fileSize) {
+		hal_files_close(file);
+		return HAL_ERR_IO;
+	}
+	uint32_t available = (uint32_t)(fileSize - (int64_t)info.dataOffset);
+	if (info.dataBytes > available) info.dataBytes = available;
+	const uint32_t frames = info.dataBytes / info.blockAlign;
+	if (frames == 0) {
+		hal_files_close(file);
+		return HAL_ERR_UNSUPPORTED;
+	}
+	const int32_t arenaFrames =
+	    (int32_t)(sizeof(g_sampleArena) / sizeof(g_sampleArena[0]));
+	if (frames > (uint32_t)arenaFrames ||
+	    g_sampleArenaUsed + (int32_t)frames > arenaFrames) {
+		hal_files_close(file);
+		return HAL_ERR_NOMEM;
+	}
+	const int64_t offset = (int64_t)info.dataOffset;
+	if (hal_files_seek(file, offset, 0) != offset) {
+		hal_files_close(file);
+		return HAL_ERR_IO;
+	}
+
+	int16_t* dst = g_sampleArena + g_sampleArenaUsed;
+	const uint32_t sampleBytes = (info.bits + 7u) / 8u;
+	static uint8_t raw[128 * 8];  /* static: MCU stack budget */
+	uint32_t done = 0;
+	while (done < frames) {
+		uint32_t want = frames - done;
+		if (want > 128) want = 128;
+		const int32_t bytes = (int32_t)(want * info.blockAlign);
+		const int32_t got = hal_files_read_at(file, raw, bytes);
+		if (got <= 0) break;
+		const uint32_t n = (uint32_t)got / info.blockAlign;
+		if (n == 0) break;
+		for (uint32_t i = 0; i < n; ++i) {
+			const uint8_t* frame = raw + (size_t)i * info.blockAlign;
+			float sum = 0.0f;
+			for (uint16_t c = 0; c < info.channels; ++c) {
+				sum += decode_pcm(frame + (size_t)c * sampleBytes,
+				                  info.format, info.bits);
+			}
+			dst[done + i] =
+			    clamp16((int32_t)(sum / (float)info.channels * 32768.0f));
+		}
+		done += n;
+	}
+	hal_files_close(file);
+	if (done != frames) return HAL_ERR_IO;
+
+	g_samples[id].pcm = dst;
+	g_samples[id].frames = (int32_t)frames;
+	g_samples[id].rate = info.rate;
+	g_sampleArenaUsed += (int32_t)frames;
+	return HAL_OK;
+}
+
 /* -------------------------------------------------------------- mixing --- */
 
 const int kChunkFrames = 512;
 
 void mix_voices(int32_t* acc, int frames) {
+	const int32_t kFadeFrames = 64;  /* ~3 ms at 22050 Hz: de-click only */
 	for (int v = 0; v < HAL_AUDIO_MAX_VOICES; ++v) {
 		Voice& voice = g_voices[v];
 		if (!voice.active) continue;
+		const SampleEntry* sample = find_sample(voice.sampleId);
+		if (sample == nullptr) {
+			voice.active = 0;
+			continue;
+		}
 		for (int f = 0; f < frames; ++f) {
-			const float envelope =
-			    (float)voice.remaining / (float)voice.length;
-			acc[f] += (int32_t)((float)triangle_wave(voice.phase) *
-			                    voice.gain * envelope);
-			voice.phase += voice.step;
-			if (--voice.remaining <= 0) {
+			const uint32_t i0 = (uint32_t)voice.pos;
+			if (i0 >= (uint32_t)sample->frames) {
 				voice.active = 0;
 				break;
 			}
+			const float frac = (float)(voice.pos - (double)i0);
+			uint32_t i1 = i0 + 1;
+			if (i1 >= (uint32_t)sample->frames) i1 = i0;  /* one-shot: hold */
+			const float a = (float)sample->pcm[i0] / 32768.0f;
+			const float b = (float)sample->pcm[i1] / 32768.0f;
+			float env = 1.0f;
+			if (voice.played < kFadeFrames) {
+				env = (float)voice.played / (float)kFadeFrames;
+			}
+			const double left = (double)sample->frames - voice.pos;
+			if (left < (double)kFadeFrames) {
+				const float tail = (float)left / (float)kFadeFrames;
+				if (tail < env) env = tail;
+			}
+			acc[f] += (int32_t)((a + (b - a) * frac) * env * voice.gain *
+			                    32767.0f);
+			voice.pos += voice.step;
+			++voice.played;
 		}
 	}
 }
@@ -276,14 +385,32 @@ void render_chunk(int16_t* out, int frames) {
  * hal.h Audio group
  * ====================================================================== */
 
+extern "C" int hal_audio_load_sample(int32_t id, const char* path) {
+	return load_sample(id, path);
+}
+
 extern "C" int32_t hal_audio_play_sample(int32_t id, float vol, float pitch) {
 	if (!g_enabled || !(g_volume > 0.0f)) return HAL_ERR_UNSUPPORTED;
-	if (id < 0) return HAL_ERR_INVAL;
+	if (id < 0 || id >= HAL_AUDIO_MAX_SAMPLES) return HAL_ERR_INVAL;
 	if (!(vol > 0.0f)) return HAL_ERR_INVAL;
 	if (!(pitch > 0.0f)) pitch = 1.0f;
 	if (pitch < 0.5f) pitch = 0.5f;
 	if (pitch > 2.0f) pitch = 2.0f;
 	if (vol > 1.0f) vol = 1.0f;
+
+	const SampleEntry* sample = find_sample(id);
+	if (sample == nullptr) {
+		/* Missing id = silence. Never a synthesized fallback tone. */
+#ifndef NDEBUG
+		if (!g_sampleWarned[id]) {
+			g_sampleWarned[id] = 1;
+			std::fprintf(stderr,
+			             "[pico audio] sample id %d has no PCM (silence)\n",
+			             (int)id);
+		}
+#endif
+		return HAL_ERR_NOENT;
+	}
 
 	int slot = -1;
 	int oldestSlot = 0;
@@ -303,19 +430,30 @@ extern "C" int32_t hal_audio_play_sample(int32_t id, float vol, float pitch) {
 	Voice& voice = g_voices[slot];
 	voice.active = 1;
 	voice.serial = ++g_voice_serial;
-	voice.phase = 0x40000000u;
-	voice.step = phase_increment(kToneHz[id % kToneCount], pitch);
-	int32_t length = (int32_t)(0.22f * (float)HAL_AUDIO_RATE / pitch);
-	if (length < 256) length = 256;
-	if (length > HAL_AUDIO_RATE) length = HAL_AUDIO_RATE;
-	voice.length = length;
-	voice.remaining = length;
+	voice.sampleId = id;
+	voice.pos = 0.0;
+	voice.step = (double)sample->rate / (double)HAL_AUDIO_RATE * (double)pitch;
+	voice.played = 0;
 	voice.gain = vol;
 	return slot;
 }
 
-extern "C" int hal_audio_music_stream_open(const char* path) {
-	if (path == nullptr) return hal_audio_music_stop();
+/* ".ogg"/".mp3" -> the ".wav" sibling staged by tools/convert_audio.py.
+ * False when the name is already WAV or unknown. */
+bool wav_sibling(const char* path, char* out, size_t cap) {
+	if (path == nullptr) return false;
+	const size_t len = std::strlen(path);
+	if (len < 4 || len >= cap) return false;
+	const char* tail = path + len - 4;
+	if (std::strcmp(tail, ".ogg") != 0 && std::strcmp(tail, ".mp3") != 0) {
+		return false;
+	}
+	std::memcpy(out, path, len - 4);
+	std::memcpy(out + (len - 4), ".wav", 5);  /* includes the NUL */
+	return true;
+}
+
+int open_music(const char* path) {
 	close_music();
 	g_music_file = hal_files_open(path, "rb");
 	if (g_music_file == nullptr) return HAL_ERR_IO;
@@ -341,6 +479,16 @@ extern "C" int hal_audio_music_stream_open(const char* path) {
 	g_cacheFirst = 0;
 	g_cacheLen = 0;
 	return HAL_OK;
+}
+
+extern "C" int hal_audio_music_stream_open(const char* path) {
+	if (path == nullptr) return hal_audio_music_stop();
+	int rc = open_music(path);
+	char candidate[512];
+	if (rc != HAL_OK && wav_sibling(path, candidate, sizeof(candidate))) {
+		rc = open_music(candidate);  /* converted track, if staged */
+	}
+	return rc;
 }
 
 extern "C" int hal_audio_music_stop(void) {
@@ -385,6 +533,9 @@ extern "C" float hal_audio_volume(void) { return g_volume; }
 extern "C" void hal_audio_shutdown(void) {
 	close_music();
 	std::memset(g_voices, 0, sizeof(g_voices));
+	std::memset(g_samples, 0, sizeof(g_samples));
+	std::memset(g_sampleWarned, 0, sizeof(g_sampleWarned));
+	g_sampleArenaUsed = 0;
 	g_voice_serial = 0;
 	g_enabled = 0;
 }

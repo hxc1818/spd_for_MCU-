@@ -79,6 +79,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfLivingEarth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sai.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
@@ -178,6 +179,17 @@ constexpr const char* kSnake =
 constexpr const char* kWellID =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special."
 	"WeakFloorRoom$WellID";
+// Hero::handle's MiningLevel/Pickaxe branch: the level is compared by its
+// dotted class name (-fno-rtti) and the Pickaxe is looked up in the backpack by
+// the same name. Neither class is ported yet, so the branch never fires.
+constexpr const char* kMiningLevel =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel";
+constexpr const char* kPickaxe =
+	"com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe";
+// Sai's nested Duelist hit-streak buff (Hero.java:493, :2388).
+constexpr const char* kSaiComboStrikeTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+	"Sai$ComboStrikeTracker";
 
 // Mob::landmark()/Blob::landmark() return the dotted enum constant
 // ("...Notes$Landmark.WELL_OF_HEALTH", the Mob.h convention); Notes::add
@@ -784,7 +796,7 @@ bool Hero::act() {
 		// Awareness.
 		if (!resting || buff(kMindVision) != nullptr ||
 		    buff(kAwareness) != nullptr) {
-			Dungeon::observe();  // loud stub (Dungeon.cpp)
+			Dungeon::observe();
 		} else {
 			level.updateFieldOfView(*this, fieldOfView);
 			// Java's fieldOfView IS Dungeon.level.heroFOV (one array); the
@@ -930,8 +942,8 @@ bool Hero::canSelfTrample() {
 //
 // Headless port of the decision logic. Refused branches (each guarded, so the
 // representable world is Java-exact): PixelScene.shake (rendering-only),
-// walkingToVisibleTrapInFog (always false: handle() is unported), GreaterHaste,
-// Chasm (pit), Levitation.detachesWithinDelay, Momentum, and the sprite move.
+// GreaterHaste, Chasm (pit), Levitation.detachesWithinDelay, Momentum, and the
+// sprite move. walkingToVisibleTrapInFog is set by handle().
 bool Hero::getCloser(int32_t target) {
 	levels::Level& level = requireLevel();
 
@@ -1077,6 +1089,126 @@ bool Hero::getCloser(int32_t target) {
 	}
 
 	return false;
+}
+
+// Java: public boolean handle( int cell ) (:1932-2020). The selected cell
+// becomes the queued HeroAction; the getCloser()/actMove() machinery above
+// then executes it on the hero's next turn.
+bool Hero::handle(int32_t cell) {
+	if (cell == -1) {
+		return false;
+	}
+
+	levels::Level& level = requireLevel();
+	if (cell < 0 || cell >= level.length()) {
+		// Java indexes Dungeon.level arrays unchecked (AIOOBE).
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"Hero::handle(): cell %d is outside the %d-cell level", cell,
+			level.length());
+	}
+	const size_t at = static_cast<size_t>(cell);
+
+	if (fieldOfView.empty() ||
+	    fieldOfView.size() != static_cast<size_t>(level.length())) {
+		// Java: fieldOfView = new boolean[Dungeon.level.length()];
+		//       Dungeon.level.updateFieldOfView( this, fieldOfView );
+		// SEAM(Wave 38 D): Level::updateFieldOfView refuses for the hero
+		// (Level.cpp:1718-1723), so refresh through Dungeon::observe(), which
+		// mirrors the base sight cast, and alias the level's array -- the
+		// same write-back Hero::act does.
+		Dungeon::observe();
+		fieldOfView = level.heroFOV;
+	}
+
+	// Java: if (!visited && !mapped && trap != null && trap.visible
+	//           && trap.active) walkingToVisibleTrapInFog = true;
+	const spd::Ref<levels::traps::Trap> trap = level.traps.get(cell);
+	walkingToVisibleTrapInFog =
+		level.visited[at] == 0 && level.mapped[at] == 0 && trap != nullptr &&
+		trap->visible && trap->active;
+
+	// Java: Char ch = Actor.findChar( cell ); Heap heap = ...
+	Char* const ch = Actor::findChar(cell);
+	const spd::Ref<items::Heap> heap = level.heaps.get(cell);
+
+	if (level.map[at] == levels::Terrain::ALCHEMY && cell != pos) {
+		curAction = spd::makeRef<HeroAction::Alchemy>(cell);
+		return true;
+	}
+
+	// Java: ch instanceof Mob. -fno-rtti: membership in the level's mob set is
+	// the identity test (the same technique CellSelector::onClick uses).
+	mobs::Mob* mob = nullptr;
+	for (const spd::Ref<mobs::Mob>& m : level.mobs) {
+		if (m.get() == ch) {
+			mob = m.get();
+			break;
+		}
+	}
+
+	if (mob != nullptr &&
+	    (fieldOfView[at] != 0 ||
+	     Char::hasProp(ch, Char::Property::OBJECT))) {
+		if (mob->heroShouldInteract()) {
+			curAction = spd::makeRef<HeroAction::Interact>(ch);
+		} else {
+			curAction = spd::makeRef<HeroAction::Attack>(ch);
+		}
+	} else if (std::strcmp(level.javaClassName(), kMiningLevel) == 0 &&
+	           belongings.getItem(kPickaxe) != nullptr &&
+	           (level.map[at] == levels::Terrain::WALL ||
+	            level.map[at] == levels::Terrain::WALL_DECO ||
+	            level.map[at] == levels::Terrain::MINE_CRYSTAL ||
+	            level.map[at] == levels::Terrain::MINE_BOULDER)) {
+		curAction = spd::makeRef<HeroAction::Mine>(cell);
+	} else if (heap != nullptr &&
+	           // moving to an item doesn't auto-pickup when enemies are near...
+	           (visibleEnemies_.isEmpty() || cell == pos ||
+	            // ...but only for standard heaps. Chests and similar open as
+	            // normal.
+	            (heap->type != items::Heap::Type::HEAP &&
+	             heap->type != items::Heap::Type::FOR_SALE))) {
+		switch (heap->type) {
+		case items::Heap::Type::HEAP:
+			curAction = spd::makeRef<HeroAction::PickUp>(cell);
+			break;
+		case items::Heap::Type::FOR_SALE:
+			if (heap->size() == 1 && heap->peek()->value() > 0) {
+				curAction = spd::makeRef<HeroAction::Buy>(cell);
+			} else {
+				curAction = spd::makeRef<HeroAction::PickUp>(cell);
+			}
+			break;
+		default:
+			curAction = spd::makeRef<HeroAction::OpenChest>(cell);
+			break;
+		}
+	} else if (level.map[at] == levels::Terrain::LOCKED_DOOR ||
+	           level.map[at] == levels::Terrain::HERO_LKD_DR ||
+	           level.map[at] == levels::Terrain::CRYSTAL_DOOR ||
+	           level.map[at] == levels::Terrain::LOCKED_EXIT) {
+		curAction = spd::makeRef<HeroAction::Unlock>(cell);
+	} else {
+		const spd::Ref<levels::features::LevelTransition> transition =
+			level.getTransition(cell);
+		if (transition != nullptr &&
+		    // moving to a transition doesn't automatically trigger it when
+		    // enemies are near
+		    (visibleEnemies_.isEmpty() || cell == pos) && !level.locked &&
+		    !level.plants.containsKey(cell) &&
+		    (Dungeon::depth < 26 ||
+		     transition->type ==
+		         levels::features::LevelTransition::Type::
+		             REGULAR_ENTRANCE)) {
+			curAction = spd::makeRef<HeroAction::LvlTransition>(cell);
+		} else {
+			curAction = spd::makeRef<HeroAction::Move>(cell);
+			lastAction = nullptr;
+		}
+	}
+
+	return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -2199,9 +2331,9 @@ float Hero::speed() {
 
 // Java: @Override public void onAttackComplete() (:2366-2395).
 //
-// PORTED: the attack, Invisibility.dispel, the attackDelay spend and the
-// Gladiator Combo. SEAMS: AttackIndicator.target is UI-only, and the Duelist's
-// Sai.ComboStrikeTracker is unported (Sai keeps its registry stub).
+// PORTED: the attack, Invisibility.dispel, the attackDelay spend, the
+// Gladiator Combo and the Duelist's Sai.ComboStrikeTracker.
+// SEAM: AttackIndicator.target is UI-only.
 void Hero::onAttackComplete() {
 	if (attackTarget_ == nullptr) {
 		curAction = nullptr;
@@ -2233,8 +2365,9 @@ void Hero::onAttackComplete() {
 	}
 
 	if (hit && heroClass == HeroClass::DUELIST && wasEnemy) {
-		unportedMethod("Hero::onAttackComplete(Sai)",
-		               "Sai$ComboStrikeTracker (Sai is unported)");
+		buffs::Buff::affect<items::weapon::melee::Sai::ComboStrikeTracker>(
+			refOf(*this), kSaiComboStrikeTracker)
+			->addHit(*attackTarget_);
 	}
 
 	curAction = nullptr;
@@ -2830,8 +2963,7 @@ float Hero::attackDelay() {
 // Java: public boolean shoot(Char enemy, MissileWeapon wep) (:475-498).
 // The ported MissileWeapon is a KindOfWeapon, so the reduced signature keeps
 // Java's flow. PORTED: the thrown-weapon swap, Char::attack, Invisibility
-// dispel and the Gladiator Combo. SEAM: the Duelist's Sai.ComboStrikeTracker
-// is unported (Sai keeps its registry stub).
+// dispel, the Gladiator Combo and the Duelist's Sai.ComboStrikeTracker.
 bool Hero::shoot(Char* enemy, items::KindOfWeapon* wep) {
 	if (enemy == nullptr) {
 		spd::throwJavaException(
@@ -2871,8 +3003,9 @@ bool Hero::shoot(Char* enemy, items::KindOfWeapon* wep) {
 	}
 
 	if (hit && heroClass == HeroClass::DUELIST && wasEnemy) {
-		unportedMethod("Hero::shoot(Sai)",
-		               "Sai$ComboStrikeTracker (Sai is unported)");
+		buffs::Buff::affect<items::weapon::melee::Sai::ComboStrikeTracker>(
+			refOf(*this), kSaiComboStrikeTracker)
+			->addHit(*attackTarget_);
 	}
 
 	attackTarget_ = nullptr;

@@ -2,19 +2,25 @@
 """Stage the Shattered Pixel Dungeon art/sound assets and index them.
 
 The Java game ships its assets as loose files under core/src/main/assets.
-spd_mcu wants the same tree staged verbatim (so a loader can address a file by
-its original relative path) plus a checked-in index that both C++ and the tests
+spd_mcu wants the same tree staged (so a loader can address a file by its
+original relative path) plus a checked-in index that both C++ and the tests
 can look at without touching the filesystem:
 
     assets/manifest.json          path + size of every staged file
     src/compat/asset_manifest.h   the same table as constexpr C++
 
-Binary payloads (PNG/OGG/MP3/WAV/...) are copied into assets/generated/, which
+Binary payloads (PNG/OGG/MP3/WAV/...) are staged into assets/generated/, which
 .gitignore already excludes. Only the two index files are ever committed.
+
+JPEG images are re-encoded as PNG while staging (Pillow): the C++ runtime only
+has a PNG decoder, so the staged payload must be PNG even for the Java .jpg
+splashes. The Java relative path is kept so Assets.h and callers keep
+addressing splashes/warrior.jpg; only the bytes change format.
 
 Everything is deterministic: files are walked and emitted sorted by their
 forward-slash relative path, with no timestamps and no absolute paths, so the
-same input tree always produces byte-identical outputs.
+same input tree always produces byte-identical outputs (Pillow's PNG encoder
+writes no time chunk).
 
 Usage
     python tools/stage_assets.py                 # stage + regenerate indexes
@@ -27,6 +33,7 @@ Exit codes: 0 ok, 1 drift (--check) or staging failure, 2 bad arguments.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import shutil
@@ -42,6 +49,11 @@ DEFAULT_HEADER = os.path.join("src", "compat", "asset_manifest.h")
 # Junk that occasionally ends up in asset trees and must never be staged.
 SKIP_NAMES = {".DS_Store", "Thumbs.db", "desktop.ini"}
 
+# Image formats re-encoded as PNG at staging time. The Java .jpg path is kept
+# (the manifest and callers address the original name); only the payload
+# format changes, because the C++ runtime only decodes PNG.
+CONVERT_TO_PNG = {".jpg", ".jpeg"}
+
 # Sizes go into a std::int32_t, so refuse anything that would not fit.
 MAX_SIZE = 0x7FFFFFFF
 
@@ -49,11 +61,53 @@ CHUNK = 1 << 16
 
 
 # ---------------------------------------------------------------------------
+# staging payloads (JPEG -> PNG)
+# ---------------------------------------------------------------------------
+
+def needs_png_conversion(rel):
+    return os.path.splitext(rel)[1].lower() in CONVERT_TO_PNG
+
+
+def convert_to_png(path):
+    """Decode an image and return deterministic PNG bytes."""
+    try:
+        from PIL import Image
+    except ImportError:
+        raise SystemExit(
+            "error: Pillow is required to stage JPEG assets as PNG "
+            "(pip install Pillow)")
+    with Image.open(path) as image:
+        rgb = image.convert("RGB")
+        buffer = io.BytesIO()
+        rgb.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def staged_payload(src, rel, cache):
+    """Bytes to stage for `rel`, or None to copy the source file verbatim.
+
+    Converted payloads are memoised per run so collect/stage/check share one
+    decode of each JPEG.
+    """
+    if not needs_png_conversion(rel):
+        return None
+    if rel not in cache:
+        cache[rel] = convert_to_png(host_path(src, rel))
+    return cache[rel]
+
+
+# ---------------------------------------------------------------------------
 # walking / manifest
 # ---------------------------------------------------------------------------
 
-def collect(src):
-    """Return [(relative_path, size)] sorted by forward-slash path."""
+def collect(src, cache=None):
+    """Return [(relative_path, size)] sorted by forward-slash path.
+
+    The path is the staged (Java) path; the size is the staged size, so a
+    JPEG indexed here carries the size of its converted PNG payload.
+    """
+    if cache is None:
+        cache = {}
     entries = []
     for root, dirs, names in os.walk(src):
         dirs.sort()
@@ -66,7 +120,9 @@ def collect(src):
             rel = os.path.relpath(full, src).replace(os.sep, "/")
             if rel.startswith("../") or rel == "..":
                 raise SystemExit("error: walked outside %s: %s" % (src, rel))
-            size = os.path.getsize(full)
+            payload = staged_payload(src, rel, cache)
+            size = len(payload) if payload is not None \
+                else os.path.getsize(full)
             if size > MAX_SIZE:
                 raise SystemExit("error: %s is too large for int32 (%d bytes)"
                                  % (rel, size))
@@ -176,7 +232,7 @@ def host_path(root, rel):
     return os.path.join(root, *rel.split("/"))
 
 
-def stage(src, dst, entries, quiet=False):
+def stage(src, dst, entries, cache, quiet=False):
     copied = 0
     kept = 0
     for rel, size in entries:
@@ -185,7 +241,19 @@ def stage(src, dst, entries, quiet=False):
         parent = os.path.dirname(target)
         if parent:
             os.makedirs(parent, exist_ok=True)
-        if os.path.exists(target) and same_contents(source, target):
+        payload = staged_payload(src, rel, cache)
+        if payload is not None:
+            current = None
+            if os.path.exists(target):
+                with open(target, "rb") as handle:
+                    current = handle.read()
+            if current == payload:
+                kept += 1
+            else:
+                with open(target, "wb") as handle:
+                    handle.write(payload)
+                copied += 1
+        elif os.path.exists(target) and same_contents(source, target):
             kept += 1
         else:
             shutil.copyfile(source, target)
@@ -221,7 +289,7 @@ def read_manifest(path):
         return {"__error__": str(exc)}
 
 
-def check(src, dst, manifest_path, header_path, entries):
+def check(src, dst, manifest_path, header_path, entries, cache):
     problems = []
 
     expected = build_manifest(entries)
@@ -268,6 +336,14 @@ def check(src, dst, manifest_path, header_path, entries):
         elif os.path.getsize(target) != size:
             problems.append("  staged size %s: %d != %d"
                             % (rel, os.path.getsize(target), size))
+        else:
+            payload = staged_payload(src, rel, cache)
+            if payload is not None:
+                with open(target, "rb") as handle:
+                    if handle.read() != payload:
+                        problems.append(
+                            "  staged content %s is not the converted PNG"
+                            % rel)
 
     expected_paths = {rel for rel, _size in entries}
     if os.path.isdir(dst):
@@ -329,15 +405,17 @@ def main(argv):
               file=sys.stderr)
         return 2
 
-    entries = collect(src)
+    payload_cache = {}
+    entries = collect(src, payload_cache)
     if not entries:
         print("error: no asset files found under %s" % src, file=sys.stderr)
         return 2
 
     if args.check:
-        return check(src, dst, manifest_path, header_path, entries)
+        return check(src, dst, manifest_path, header_path, entries,
+                     payload_cache)
 
-    stage(src, dst, entries, quiet=args.quiet)
+    stage(src, dst, entries, payload_cache, quiet=args.quiet)
 
     manifest = build_manifest(entries)
     wrote_manifest = write_if_changed(manifest_path,

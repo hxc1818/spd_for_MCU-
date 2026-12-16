@@ -303,10 +303,11 @@ public:
 	static bool interfloorTeleportAllowed();
 
 	// Java: public static void switchLevel(Level, int pos) (:464-518).
-	// PARTIAL: the transition-based position resolution and map-size setup are
-	// ported; it aborts where `hero.pos = pos` would run (Hero is unported),
-	// and the rest (buffs, Mob::restoreAllies, Actor::init, addRespawner, Light,
-	// observe, saveAll) is named in the abort message.
+	// Ported: the transition-based position resolution, map-size setup, hero
+	// placement, AscensionChallenge and ally restore, Actor::init,
+	// addRespawner, the mob displacement loop, Light's view distance, the
+	// hero action reset and observe(). saveAll() stays a documented seam
+	// (the save stack is unported). A null hero refuses loudly (Java NPEs).
 	static void switchLevel(spd::Ref<levels::Level> level, int32_t pos);
 
 	// Java: public static void dropToChasm(Item item) (:520-527).
@@ -416,15 +417,19 @@ public:
 
 	// -------------------------------------------------------------- observe
 	// Java: public static void observe() (:897-906) and
-	// public static void observe(int dist) (:908-1022). LOUD STUBS: Hero,
-	// GameScene and the mob/effect sight family.
+	// public static void observe(int dist) (:908-1022). Ported: the sight
+	// radius (FARSIGHT/MagicalSight), the field-of-view refresh (the base
+	// sight cast is mirrored in the .cpp while Level's hero branch is a
+	// seam), the visited union, adjacent cells and the Awareness heap
+	// reveal. GameScene.updateFog and the remaining buff-driven reveals are
+	// documented seams. A null hero refuses loudly (Java NPEs).
 	static void observe();
 	static void observe(int dist);
 
-	// TEST SEAM: observe() is a loud stub in this build, so a caller that
-	// must run it (Light::attachTo/detach) cannot be exercised end to end.
-	// Tests install a recording no-op here; nullptr (the default) restores
-	// the stub. The same pattern as setHeroCharProvider().
+	// TEST SEAM: a caller that must not run the sight bookkeeping
+	// (Light::attachTo/detach in a world without a hero) installs a recording
+	// no-op here. nullptr (the default) runs the ported body. The same
+	// pattern as setHeroCharProvider().
 	typedef void (*ObserveHook)();
 	static void setObserveHookForTest(ObserveHook hook);
 };

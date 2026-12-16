@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "hal/hal.h"
@@ -167,6 +168,143 @@ inline float wav_decode_sample(const uint8_t* p, uint16_t format_tag,
 	}
 }
 
+// ---- one-shot sample bank ---------------------------------------------
+
+// One decoded mono sample at its source rate. `pcm` is owned by whoever
+// filled the struct in; SamplePcm itself never allocates or frees.
+struct SamplePcm {
+	int16_t* pcm;
+	int32_t  frames;
+	uint32_t rate;    // source frames per second (voices resample)
+};
+
+// Free the PCM and zero the struct. Safe on a zeroed or already-freed value.
+inline void sample_pcm_free(SamplePcm* s) {
+	if (!s) return;
+	free(s->pcm);
+	s->pcm = nullptr;
+	s->frames = 0;
+	s->rate = 0;
+}
+
+// Decode a whole RIFF/WAVE file held in memory to one mono int16 buffer at its
+// source rate (stereo is averaged, every bit depth goes through
+// wav_decode_sample). On HAL_OK *out owns a malloc'd buffer the caller frees
+// with sample_pcm_free(). Refuses the same formats wav_parse_header refuses,
+// plus zero-frame data. The declared data size is clamped to what `len`
+// actually holds, so a truncated file decodes the frames it really has.
+inline int decode_wav_to_pcm(const uint8_t* buf, size_t len, SamplePcm* out) {
+	if (out) {
+		out->pcm = nullptr;
+		out->frames = 0;
+		out->rate = 0;
+	}
+	if (!buf || !out) return HAL_ERR_INVAL;
+	WavInfo info;
+	if (!wav_parse_header(buf, len, &info)) return HAL_ERR_UNSUPPORTED;
+	if ((size_t)info.data_offset > len) return HAL_ERR_IO;
+	const size_t available = len - (size_t)info.data_offset;
+	uint32_t data_bytes = info.data_bytes;
+	if ((size_t)data_bytes > available) data_bytes = (uint32_t)available;
+	const uint32_t frames = data_bytes / info.block_align;
+	if (frames == 0) return HAL_ERR_UNSUPPORTED;
+	// int32 frame count and int16 samples: keep the byte count in size_t range.
+	if (frames > (uint32_t)0x3FFFFFFFu) return HAL_ERR_NOSPACE;
+
+	int16_t* pcm = (int16_t*)malloc((size_t)frames * sizeof(int16_t));
+	if (!pcm) return HAL_ERR_NOMEM;
+
+	const size_t sample_bytes = (size_t)((info.bits + 7u) / 8u);
+	const uint8_t* data = buf + info.data_offset;
+	for (uint32_t i = 0; i < frames; ++i) {
+		const uint8_t* frame = data + (size_t)i * (size_t)info.block_align;
+		float sum = 0.0f;
+		for (uint16_t c = 0; c < info.channels; ++c) {
+			sum += wav_decode_sample(frame + (size_t)c * sample_bytes,
+			                         info.format_tag, info.bits);
+		}
+		// *32768 (not 32767) is the exact inverse of wav_decode_sample's
+		// /32768, so 16-bit input round-trips bit-exactly; clamp16 handles
+		// the +1.0 end that then overflows int16.
+		const float mono = sum / (float)info.channels;
+		pcm[i] = clamp16((int32_t)(mono * 32768.0f));
+	}
+
+	out->pcm = pcm;
+	out->frames = (int32_t)frames;
+	out->rate = info.rate;
+	return HAL_OK;
+}
+
+// Fixed-bank lookup by id. A slot is "missing" when it holds no PCM, zero
+// frames or a zero rate; callers play silence for a missing id instead of
+// falling back to a tone. Out-of-range ids are missing too.
+inline const SamplePcm* sample_bank_find(const SamplePcm* bank, int count,
+                                        int32_t id) {
+	if (!bank || id < 0 || id >= count) return nullptr;
+	const SamplePcm& slot = bank[id];
+	if (!slot.pcm || slot.frames <= 0 || slot.rate == 0) return nullptr;
+	return &slot;
+}
+
+// Source frames consumed per HAL output frame for a sample voice: the file's
+// rate brought to HAL_AUDIO_RATE, scaled by the HAL pitch (0.5..2.0). Invalid
+// pitch falls back to 1.0 so a bad caller cannot stall or reverse a voice.
+inline double sample_voice_step(uint32_t source_rate, float pitch) {
+	if (source_rate == 0) source_rate = HAL_AUDIO_RATE;
+	if (!(pitch > 0.0f)) pitch = 1.0f;
+	return (double)source_rate / (double)HAL_AUDIO_RATE * (double)pitch;
+}
+
+// Short linear fade at both ends of a one-shot so it never clicks: `played`
+// output frames since the attack, `left` source frames until the end. The
+// fade length is in output frames.
+inline float sample_voice_envelope(int32_t played, double left,
+                                   int32_t fade_frames) {
+	if (fade_frames <= 0) return 1.0f;
+	float env = 1.0f;
+	if (played < fade_frames) env = (float)played / (float)fade_frames;
+	if (left < (double)fade_frames) {
+		const float tail = (float)left / (float)fade_frames;
+		if (tail < env) env = tail;
+	}
+	if (env < 0.0f) env = 0.0f;
+	if (env > 1.0f) env = 1.0f;
+	return env;
+}
+
+// ---- staged audio names ------------------------------------------------
+
+// Swap a trailing ".ogg"/".mp3" for ".wav" (the format tools/convert_audio.py
+// stages). Returns false - leaving `out` untouched - when the name already
+// ends in .wav or has an extension this port does not convert. Case matters:
+// the Java asset names are lower case.
+inline bool wav_name_for(const char* name, char* out, size_t cap) {
+	if (!name || !out || cap == 0) return false;
+	size_t len = strlen(name);
+	if (len >= cap) return false;
+	const char* ext = nullptr;
+	if (len >= 4 && strcmp(name + len - 4, ".ogg") == 0) ext = ".ogg";
+	else if (len >= 4 && strcmp(name + len - 4, ".mp3") == 0) ext = ".mp3";
+	if (!ext) return false;
+	memcpy(out, name, len - 4);
+	memcpy(out + (len - 4), ".wav", 5);  // includes the NUL
+	return true;
+}
+
+// "<root>/<name with .ogg/.mp3 swapped to .wav>". Empty root = the name alone.
+// Returns false on overflow or an unconvertible name.
+inline bool staged_wav_path(const char* name, const char* root, char* out,
+                            size_t cap) {
+	if (!out || cap == 0) return false;
+	char wav[512];
+	if (!wav_name_for(name, wav, sizeof(wav))) return false;
+	const int n = snprintf(out, cap, "%s%s%s",
+	                      (root && root[0]) ? root : "",
+	                      (root && root[0]) ? "/" : "", wav);
+	return n > 0 && (size_t)n < cap;
+}
+
 // Incremental WAV reader: decodes the file to one mono float stream at the
 // source rate and linearly resamples it to HAL_AUDIO_RATE, looping at the end
 // of the data chunk. The whole file is never loaded: a 512-frame cache is
@@ -185,7 +323,10 @@ public:
 
 	// Open and parse a WAV file, replacing any current stream (a failed open
 	// leaves none, mirroring the Java facade's reset-before-play). The path is
-	// handed to stdio unchanged. Blocking file I/O, exactly like
+	// handed to stdio unchanged; when it does not open or is not WAV, a `.ogg`
+	// /`.mp3` name is retried with the extension swapped to `.wav` (same
+	// directory, then $SPD_AUDIO_STAGE_DIR) - the layout
+	// tools/convert_audio.py stages. Blocking file I/O, exactly like
 	// hal_audio_music_stream_open() is documented to be.
 	int open(const char* path);
 	void close();
@@ -200,6 +341,7 @@ public:
 private:
 	static constexpr uint32_t kCacheFrames = 512;
 
+	int open_one(const char* path);
 	void refill(uint32_t first);
 	float sample_at(uint32_t idx);
 
@@ -213,9 +355,8 @@ private:
 	uint32_t cache_len_;
 };
 
-inline int WavStream::open(const char* path) {
+inline int WavStream::open_one(const char* path) {
 	close();
-	if (!path) return HAL_ERR_INVAL;
 	fp_ = fopen(path, "rb");
 	if (!fp_) return HAL_ERR_IO;
 
@@ -248,6 +389,28 @@ inline int WavStream::open(const char* path) {
 	cache_first_ = 0;
 	cache_len_ = 0;
 	return HAL_OK;
+}
+
+inline int WavStream::open(const char* path) {
+	close();
+	if (!path) return HAL_ERR_INVAL;
+	const int first = open_one(path);
+	if (first == HAL_OK) return HAL_OK;
+
+	// The Java assets are OGG/MP3; tools/convert_audio.py stages WAV copies
+	// with the same relative name. Try the sibling, then the staging dir
+	// ($SPD_AUDIO_STAGE_DIR, default "assets/audio" - the same contract as
+	// noosa/audio/audio_pump.h).
+	char candidate[512];
+	if (wav_name_for(path, candidate, sizeof(candidate))) {
+		if (open_one(candidate) == HAL_OK) return HAL_OK;
+	}
+	const char* stage = getenv("SPD_AUDIO_STAGE_DIR");
+	if (!stage || !stage[0]) stage = "assets/audio";
+	if (staged_wav_path(path, stage, candidate, sizeof(candidate))) {
+		if (open_one(candidate) == HAL_OK) return HAL_OK;
+	}
+	return first;
 }
 
 inline void WavStream::close() {

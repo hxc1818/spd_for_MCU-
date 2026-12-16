@@ -85,9 +85,9 @@
 //         loop (:315). Default: false, i.e. Java's hero == null.
 //
 //   * Dungeon.level.mobs / .blobs / Mob.restoreEnemy -- init() (:204).
-//     NOT seamable: there is nothing meaningful to inject (no Dungeon, no
-//     Level, no Mob). init() is a loud fatal stub that names the missing
-//     classes; seed the scheduler with add()/addDelayed() until they land.
+//     No seam is needed any more: Dungeon, Level, Mob and Blob are ported, so
+//     init() reads the live Dungeon statics directly (guarding the headless
+//     no-hero/no-level state instead of Java's NPE).
 //
 // OWNERSHIP: Java's scheduler holds GC references. The port's all/chars/ids
 // hold spd::Ref<Actor> (shared_ptr, per compat.h: actors are Ref-owned),
@@ -236,11 +236,10 @@ public:
 	// when the hero seam says the hero is scheduled, and pulls now back.
 	static void fixTime();
 
-	// Java: public static void init() (:204). FATAL STUB -- see header
-	// comment; needs Dungeon.hero, Dungeon.level.mobs (each followed by
-	// Mob.restoreEnemy()) and Dungeon.level.blobs, none of which exist yet.
-	// A silent no-op would look like a seeded scheduler, which is exactly
-	// the failure mode the stub exists to prevent.
+	// Java: public static void init() (:204). Seeds the scheduler from
+	// Dungeon.hero, Dungeon.level.mobs (each followed by Mob.restoreEnemy())
+	// and Dungeon.level.blobs, then clears `current`. A null Dungeon.hero
+	// still refuses loudly (Java NPEs on add(null)); a null level is skipped.
 	static void init();
 
 	// Java: storeNextID/restoreNextID/resetNextID (:226-236)

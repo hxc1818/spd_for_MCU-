@@ -13,6 +13,7 @@
 #include <SDL.h>
 
 #include <mutex>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -271,36 +272,32 @@ void pump_events(void) {
  * Audio
  * ====================================================================== */
 
-// SEAM - sample ids. hal.h has no sample-loading entry point (nothing like
-// "load this wav under id N"), and this backend ships no sample bank: assets/
-// is empty and there is no PCM reachable from pc_sdl2. A sample id therefore
-// cannot be resolved to real audio, so every id is synthesised as a
-// deterministic 220 ms triangle-wave "blip": the pitch class is
-// kToneHz[id % kToneCount] and the HAL `pitch` argument scales it. The voice
-// pool, envelope, mixing, saturation and device path below are all real and
-// testable; when the asset pipeline grows a sample bank, replace only
-// start_voice()'s tone lookup (and add the loading call to hal.h) - the mixer
-// stays untouched.
-const int kToneCount = 16;
-const uint16_t kToneHz[kToneCount] = {
-	220, 247, 262, 294, 330, 349, 392, 440,
-	494, 523, 587, 659, 698, 784, 880, 988
-};
+// One-shot voices play from the sample bank below. The bank is filled by
+// hal_audio_load_sample() (the game registers its sound table at boot) and is
+// indexed by the same id hal_audio_play_sample() receives. An id with no PCM
+// is silence: there is deliberately no synthesized fallback tone, so a
+// missing asset can never masquerade as a played sound.
 
-// One-shot voice. `phase` is a 32-bit fixed-point accumulator; `remaining`
-// counts down to 0 over `length` frames, which is also the linear envelope.
+// One-shot voice. `pos` is a fractional source frame; `step` is source frames
+// per HAL output frame (file rate + pitch).
 struct Voice {
 	int      active;
 	uint32_t serial;     // monotonically increasing; oldest voice is stolen
-	uint32_t phase;
-	uint32_t step;
-	int32_t  remaining;
-	int32_t  length;
+	int32_t  sample_id;  // looked up in g_sample_bank every frame
+	double   pos;
+	double   step;
+	int32_t  played;     // output frames since the attack (fade-in)
 	float    gain;       // per-sample volume, 0..1
 };
 
 Voice g_voices[HAL_AUDIO_MAX_VOICES];
 uint32_t g_voice_serial = 0;
+
+// Static PCM bank: one decoded mono sample per id, owned here until
+// hal_audio_shutdown(). g_sample_missing_warned keeps the debug log to one
+// line per id instead of one per shot.
+spd::hal::pc_audio::SamplePcm g_sample_bank[HAL_AUDIO_MAX_SAMPLES];
+uint8_t g_sample_missing_warned[HAL_AUDIO_MAX_SAMPLES];
 
 // Guards every mixer field above plus the music stream, master state and the
 // device id. The SDL device is opened in QUEUE mode (no callback), so no SDL
@@ -362,12 +359,28 @@ void stop_all_voices(void) {
 
 int32_t start_voice(int32_t id, float vol, float pitch) {
 	if (!g_audio_enabled || !(g_audio_volume > 0.0f)) return HAL_ERR_UNSUPPORTED;
-	if (id < 0) return HAL_ERR_INVAL;
+	if (id < 0 || id >= HAL_AUDIO_MAX_SAMPLES) return HAL_ERR_INVAL;
 	if (!(vol > 0.0f)) return HAL_ERR_INVAL;  // also rejects NaN
 	if (!(pitch > 0.0f)) pitch = 1.0f;         // also rejects NaN
 	if (pitch < 0.5f) pitch = 0.5f;
 	if (pitch > 2.0f) pitch = 2.0f;
 	if (vol > 1.0f) vol = 1.0f;
+
+	const spd::hal::pc_audio::SamplePcm* sample =
+	    spd::hal::pc_audio::sample_bank_find(g_sample_bank,
+	                                        HAL_AUDIO_MAX_SAMPLES, id);
+	if (!sample) {
+#ifndef NDEBUG
+		if (!g_sample_missing_warned[id]) {
+			g_sample_missing_warned[id] = 1;
+			fprintf(stderr,
+			        "[spd audio] sample id %d has no PCM - run "
+			        "tools/convert_audio.py (silence)\n",
+			        (int)id);
+		}
+#endif
+		return HAL_ERR_NOENT;
+	}
 
 	int slot = -1;
 	int oldest_slot = 0;
@@ -387,32 +400,45 @@ int32_t start_voice(int32_t id, float vol, float pitch) {
 	Voice& voice = g_voices[slot];
 	voice.active = 1;
 	voice.serial = ++g_voice_serial;
-	voice.phase = 0x40000000u;  // zero crossing: no click at the attack
-	voice.step = spd::hal::pc_audio::phase_increment(kToneHz[id % kToneCount],
-	                                                 pitch);
-	int32_t len = (int32_t)(0.22f * (float)HAL_AUDIO_RATE / pitch);
-	if (len < 256) len = 256;
-	if (len > HAL_AUDIO_RATE) len = HAL_AUDIO_RATE;
-	voice.length = len;
-	voice.remaining = len;
+	voice.sample_id = id;
+	voice.pos = 0.0;
+	voice.step = spd::hal::pc_audio::sample_voice_step(sample->rate, pitch);
+	voice.played = 0;
 	voice.gain = vol;
 	return slot;
 }
 
 void mix_voices(int32_t* acc, int frames) {
+	const int kFadeFrames = 64;  // ~3 ms at 22050 Hz: de-click, not audible
 	for (int vi = 0; vi < HAL_AUDIO_MAX_VOICES; ++vi) {
 		Voice& voice = g_voices[vi];
 		if (!voice.active) continue;
+		// Re-lookup every chunk: a sample unloaded under a playing voice
+		// ends the voice instead of dangling.
+		const spd::hal::pc_audio::SamplePcm* sample =
+		    spd::hal::pc_audio::sample_bank_find(
+		        g_sample_bank, HAL_AUDIO_MAX_SAMPLES, voice.sample_id);
+		if (!sample) {
+			voice.active = 0;
+			continue;
+		}
 		for (int f = 0; f < frames; ++f) {
-			const float env = (float)voice.remaining / (float)voice.length;
-			acc[f] += (int32_t)(
-			    (float)spd::hal::pc_audio::triangle_wave(voice.phase) *
-			    voice.gain * env);
-			voice.phase += voice.step;
-			if (--voice.remaining <= 0) {
+			const uint32_t i0 = (uint32_t)voice.pos;
+			if (i0 >= (uint32_t)sample->frames) {
 				voice.active = 0;
 				break;
 			}
+			const float frac = (float)(voice.pos - (double)i0);
+			uint32_t i1 = i0 + 1;
+			if (i1 >= (uint32_t)sample->frames) i1 = i0;  // one-shot: hold
+			const float a = (float)sample->pcm[i0] / 32768.0f;
+			const float b = (float)sample->pcm[i1] / 32768.0f;
+			const float env = spd::hal::pc_audio::sample_voice_envelope(
+			    voice.played, (double)sample->frames - voice.pos, kFadeFrames);
+			acc[f] += (int32_t)((a + (b - a) * frac) * env * voice.gain *
+			                    32767.0f);
+			voice.pos += voice.step;
+			++voice.played;
 		}
 	}
 }
@@ -737,12 +763,40 @@ int32_t hal_audio_play_sample(int32_t id, float vol, float pitch) {
 	return start_voice(id, vol, pitch);
 }
 
+// Decode a staged WAV once into the static bank. The bytes go through the HAL
+// Files group (same path semantics as every other asset), then the pure
+// decoder in audio_mix.h. Re-loading an id replaces its PCM.
+int hal_audio_load_sample(int32_t id, const char* path) {
+	if (id < 0 || id >= HAL_AUDIO_MAX_SAMPLES || !path) return HAL_ERR_INVAL;
+	const int32_t size = hal_files_size(path);
+	if (size < 0) return (int)size;
+	if (size == 0) return HAL_ERR_IO;
+	uint8_t* bytes = (uint8_t*)malloc((size_t)size);
+	if (!bytes) return HAL_ERR_NOMEM;
+	const int32_t got = hal_files_read(path, bytes, size);
+	if (got != size) {
+		free(bytes);
+		return HAL_ERR_IO;
+	}
+	spd::hal::pc_audio::SamplePcm decoded;
+	const int rc = spd::hal::pc_audio::decode_wav_to_pcm(bytes, (size_t)size,
+	                                                    &decoded);
+	free(bytes);
+	if (rc != HAL_OK) return rc;
+
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	spd::hal::pc_audio::sample_pcm_free(&g_sample_bank[id]);
+	g_sample_bank[id] = decoded;
+	g_sample_missing_warned[id] = 0;
+	return HAL_OK;
+}
+
 // Music formats: this decodes RIFF/WAVE only (PCM 8/16/24/32-bit or IEEE
 // float32, mono/stereo, any rate). The Java game ships OGG music, which this
-// backend cannot decode without SDL2_mixer / a codec -
-// hal_audio_music_stream_open() returns HAL_ERR_UNSUPPORTED for it, and the
-// noosa facade treats that as "not playing". Converting assets to WAV is the
-// supported path for now.
+// backend cannot decode without SDL2_mixer / a codec. WavStream::open()
+// therefore retries a `.ogg`/`.mp3` name as the `.wav` staged by
+// tools/convert_audio.py (sibling first, then $SPD_AUDIO_STAGE_DIR), so
+// converted music plays and an unconverted track still reports UNSUPPORTED.
 int hal_audio_music_stream_open(const char* path) {
 	if (!path) return hal_audio_music_stop();
 	std::lock_guard<std::mutex> guard(g_audio_lock);
@@ -811,6 +865,10 @@ void hal_audio_shutdown(void) {
 	std::lock_guard<std::mutex> guard(g_audio_lock);
 	g_music.close();
 	stop_all_voices();
+	for (int i = 0; i < HAL_AUDIO_MAX_SAMPLES; ++i) {
+		spd::hal::pc_audio::sample_pcm_free(&g_sample_bank[i]);
+		g_sample_missing_warned[i] = 0;
+	}
 	g_voice_serial = 0;
 	g_audio_enabled = 0;
 	if (g_audio_dev) {

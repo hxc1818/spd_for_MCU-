@@ -14,17 +14,20 @@
 //   * damageRoll() (:534-549), reset() (:551-555), isIdentified() (:650-653),
 //     statsInfo() (:724-726), value() (:728-744) and the full deposit format
 //     storeInBundle()/restoreFromBundle() (:746-790) with Java's exact keys;
-//   * the nested PlaceHolder (:792-813), registered with the save registry.
+//   * the nested PlaceHolder (:792-813), registered with the save registry;
+//   * the nested UpgradedSetTracker Buff (:816-903), registered with the save
+//     registry: per-set level thresholds and applied-enchantment tracking
+//     (HashMap<Long,Integer>/HashMap<Long,Class> over the port's
+//     spd::HashMap), pickupValid()/filterEnchantOnPickup() and the full
+//     storeInBundle()/restoreFromBundle() (Bundle::getClassArray).
 //
 // WHAT IS A LOUD STUB (aborts naming the missing classes, never a silent
 // no-op): the throw/targeting path (throwPos, doThrow, onThrow, proc,
-// rangedHit/rangedMiss, castDelay's actor branch is real), random(), enchant(),
+// rangedHit/rangedMiss, castDelay's actor branch is real), random(),
 // decrementDurability's message-only branches are skipped (GLog is unported,
 // the durability arithmetic is real), merge()/split()'s Explosive tail,
-// doPickUp() (Item's own stub), info()'s enchantment text is real but its Hero
-// branch aborts through min(), and the nested UpgradedSetTracker is NOT
-// ported (it needs the Buff save graph and the hero's inventory) -- every
-// reference to it aborts with its Java name.
+// doPickUp() (Item's own doPickUp is the unported tail), and info()'s
+// enchantment text is real but its Hero branch aborts through min().
 //
 // RING OF SHARPSHOOTING: RingOfSharpshooting is a generated identity-only stub
 // (no levelDamageBonus/durabilityMultiplier), so min()/max()/durabilityPerUse()
@@ -45,8 +48,8 @@
 // It is abstract in Java; the generator only reads the modifier run directly
 // before `class`, so it misses `abstract` in `abstract public class`, and
 // Java's Bundle.newInstance() could not construct an abstract class either.
-// The stub is a generator artifact, not a porting gap. The nested
-// UpgradedSetTracker's stub is a real porting gap (see above).
+// The stub is a generator artifact, not a porting gap. PlaceHolder and
+// UpgradedSetTracker are registered by hand in the .cpp.
 #pragma once
 
 #include <cstdint>
@@ -54,7 +57,9 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_list.h"
+#include "compat/java_map.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 
 namespace spd {
@@ -191,7 +196,8 @@ public:
 	// Java (:611-632).
 	spd::Ref<Item> split(int32_t amount) override;
 
-	// Java (:634-648). The UpgradedSetTracker branch is a loud stub.
+	// Java (:634-648). The tracker dust branch is real; the accepted path
+	// ends in Item's own doPickUp stub.
 	bool doPickUp(actors::hero::Hero* hero, int32_t pos) override;
 
 	// Java (:650-653).
@@ -214,6 +220,11 @@ public:
 	// save registry because it is concrete (MissileWeapon itself is abstract
 	// in Java and is deliberately not registered).
 	class PlaceHolder;
+
+	// Java (:816-903): the nested UpgradedSetTracker Buff -- also used by
+	// liquid metal crafting and the shop/reforge windows to retire a set.
+	// Registered with the save registry; defined after this class.
+	class UpgradedSetTracker;
 
 	// -fno-rtti seams (see Item.h).
 	const char* javaClassName() const override;
@@ -256,6 +267,42 @@ public:
 	static const messages::MessageClass* staticMessageClass();
 	const messages::MessageClass* messageClass() const override;
 	bool isInstanceOf(const char* javaClassName) const override;
+};
+
+// Java (:816-903): public static class UpgradedSetTracker extends Buff.
+// A STATIC member class (no outer reference), like MeleeWeapon::Charger.
+class MissileWeapon::UpgradedSetTracker : public actors::buffs::Buff {
+public:
+	UpgradedSetTracker();
+
+	// Java: public HashMap<Long, Integer> levelThresholds = new HashMap<>();
+	// (:822)
+	spd::HashMap<int64_t, int32_t> levelThresholds;
+	// Java: public HashMap<Long, Class<? extends Enchantment>>
+	//         appliedEnchants = new HashMap<>(); (:823). Java's Class object is
+	// the registry entry of the same name; a null entry means the class has
+	// no registry entry (Java's map could hold null too).
+	spd::HashMap<int64_t, const spd::Class*> appliedEnchants;
+
+	// Java (:825-834).
+	static bool pickupValid(actors::hero::Hero& h, MissileWeapon& w);
+	// Java (:838-846).
+	static void filterEnchantOnPickup(actors::hero::Hero& h, MissileWeapon& w);
+
+	// Java (:848-852).
+	static constexpr const char* SET_IDS = "set_ids";
+	static constexpr const char* SET_LEVELS = "set_levels";
+	static constexpr const char* SET_IDS_ENCHANTS = "set_ids_enchants";
+	static constexpr const char* SET_ENCHANTS = "set_enchants";
+
+	// Java (:854-902).
+	void storeInBundle(spd::Bundle& bundle) const override;
+	void restoreFromBundle(spd::Bundle& bundle) override;
+
+	// -fno-rtti / Messages seams (see Item.h).
+	const char* javaClassName() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+	const messages::MessageClass* messageClass() const override;
 };
 
 }  // namespace missiles

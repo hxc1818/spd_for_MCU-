@@ -1506,43 +1506,43 @@
     },
     {
       "path": "splashes/caves.jpg",
-      "size": 193438
+      "size": 498329
     },
     {
       "path": "splashes/city.jpg",
-      "size": 286910
+      "size": 654448
     },
     {
       "path": "splashes/cleric.jpg",
-      "size": 245302
+      "size": 576354
     },
     {
       "path": "splashes/duelist.jpg",
-      "size": 223447
+      "size": 537539
     },
     {
       "path": "splashes/halls.jpg",
-      "size": 172282
+      "size": 458571
     },
     {
       "path": "splashes/huntress.jpg",
-      "size": 209130
+      "size": 520127
     },
     {
       "path": "splashes/mage.jpg",
-      "size": 190989
+      "size": 435802
     },
     {
       "path": "splashes/prison.jpg",
-      "size": 219784
+      "size": 555164
     },
     {
       "path": "splashes/rogue.jpg",
-      "size": 152491
+      "size": 378760
     },
     {
       "path": "splashes/sewers.jpg",
-      "size": 190104
+      "size": 529457
     },
     {
       "path": "splashes/title/archs.png",
@@ -1562,7 +1562,7 @@
     },
     {
       "path": "splashes/warrior.jpg",
-      "size": 197751
+      "size": 486791
     },
     {
       "path": "sprites/amulet.png",
@@ -1889,5 +1889,5 @@
     "splashes": 15,
     "sprites": 78
   },
-  "total_bytes": 40678083
+  "total_bytes": 44027797
 }

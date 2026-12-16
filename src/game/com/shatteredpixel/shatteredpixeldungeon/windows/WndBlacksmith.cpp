@@ -5,12 +5,14 @@
 
 #include <cstring>
 #include <functional>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
@@ -20,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfUpgrade.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -78,6 +81,11 @@ const messages::MessageClass kHeroClass{
 // Belongings.Backpack's registry key (hand-registered in Belongings.cpp).
 const char* const kBackpackClass =
     "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack";
+
+// The missile-set tracker (registered in MissileWeapon.cpp).
+const char* const kUpgradedSetTrackerName =
+    "com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
+    "MissileWeapon$UpgradedSetTracker";
 
 // Port-only helper replacing Java's anonymous WndOptions subclasses.
 class LambdaOptions : public WndOptions {
@@ -719,15 +727,23 @@ WndBlacksmith::WndReforge::WndReforge(
 			}
 		}
 		// Java: else if (second instanceof MissileWeapon) Buff.affect(hero,
-		//   MissileWeapon.UpgradedSetTracker.class).levelThresholds.put(...).
-		// The tracker is an unported stub in MissileWeapon.h, so refuse loudly
-		// instead of silently skipping the branch.
+		//   MissileWeapon.UpgradedSetTracker.class).levelThresholds.put(
+		//   ((MissileWeapon) second).setID, Integer.MAX_VALUE);
 		if (second->isInstanceOf(
 		        "com.shatteredpixel.shatteredpixeldungeon.items.weapon."
 		        "missiles.MissileWeapon")) {
-			items::unportedMethod(
-			    "WndReforge::btnReforge",
-			    "MissileWeapon$UpgradedSetTracker (WndBlacksmith.java:282-284)");
+			// Java assumes Dungeon.hero is non-null; keep this file's guard.
+			if (hero != nullptr) {
+				actors::buffs::Buff::affect<
+					items::weapon::missiles::MissileWeapon::
+						UpgradedSetTracker>(Dungeon::hero,
+				                            kUpgradedSetTrackerName)
+					->levelThresholds.put(
+						static_cast<
+							items::weapon::missiles::MissileWeapon&>(*second)
+							.setID,
+						std::numeric_limits<int32_t>::max());
+			}
 		}
 
 		// Java: preserves enchant/glyphs if present.

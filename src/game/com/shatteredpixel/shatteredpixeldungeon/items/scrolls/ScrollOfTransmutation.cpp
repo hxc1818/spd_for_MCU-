@@ -7,12 +7,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <string>
 
 #include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.h"
@@ -52,6 +54,9 @@ const char* const kMeleeWeaponName =
 const char* const kMissileWeaponName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
 	"MissileWeapon";
+const char* const kUpgradedSetTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
+	"MissileWeapon$UpgradedSetTracker";
 const char* const kMagesStaffName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff";
 const char* const kScrollName =
@@ -204,12 +209,20 @@ spd::Ref<Item> changeWeapon(const spd::Ref<weapon::Weapon>& w) {
 
 	// Technically a new set, ensure the old one is destroyed (except darts).
 	if (w->isInstanceOf(kMissileWeaponName) && w->isUpgradable()) {
-		// Buff.affect(Dungeon.hero, MissileWeapon.UpgradedSetTracker.class)
-		//   .levelThresholds.put(((MissileWeapon) w).setID, MAX_VALUE);
-		// and ((MissileWeapon) n).damage(100 - w.durabilityLeft()).
-		// UpgradedSetTracker is unported (MissileWeapon.h documents it).
-		unportedMethod("ScrollOfTransmutation::changeWeapon",
-		               "MissileWeapon$UpgradedSetTracker and Dungeon.hero");
+		// Java assumes Dungeon.hero is non-null (it NPEs otherwise).
+		if (Dungeon::hero != nullptr) {
+			actors::buffs::Buff::affect<
+				weapon::missiles::MissileWeapon::UpgradedSetTracker>(
+				Dungeon::hero, kUpgradedSetTrackerName)
+				->levelThresholds.put(
+					static_cast<weapon::missiles::MissileWeapon&>(*w).setID,
+					std::numeric_limits<int32_t>::max());
+		}
+		// also extra missile weapon properties
+		static_cast<weapon::missiles::MissileWeapon&>(*replacement)
+			.damage(100.0f -
+			        static_cast<weapon::missiles::MissileWeapon&>(*w)
+			            .durabilityLeft());
 	}
 
 	return replacement;

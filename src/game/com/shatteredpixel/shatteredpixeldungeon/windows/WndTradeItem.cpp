@@ -4,6 +4,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTradeItem.h"
 
 #include <cstring>
+#include <limits>
 #include <string>
 #include <utility>
 
@@ -11,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Shopkeeper.h"
@@ -48,6 +50,9 @@ constexpr const char* kEquipableItemName =
     "com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem";
 constexpr const char* kGoldName =
     "com.shatteredpixel.shatteredpixeldungeon.items.Gold";
+constexpr const char* kUpgradedSetTrackerName =
+    "com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
+    "MissileWeapon$UpgradedSetTracker";
 
 // Messages.get(this, ...) chain: WndTradeItem -> WndInfoItem -> Window ->
 // Object. The WndUpgrade key is looked up on that class directly.
@@ -292,7 +297,15 @@ void WndTradeItem::sell(items::Item& item,
 	//           Buff.affect(hero, UpgradedSetTracker.class)
 	//               .levelThresholds.put(((MissileWeapon) item).setID,
 	//                                    Integer.MAX_VALUE);
-	// TODO(MissileWeapon::UpgradedSetTracker): not ported.
+	if (item.isInstanceOf(kMissileWeaponName) && item.isUpgradable()) {
+		actors::buffs::Buff::affect<
+			items::weapon::missiles::MissileWeapon::UpgradedSetTracker>(
+			Dungeon::hero, kUpgradedSetTrackerName)
+			->levelThresholds.put(
+				static_cast<items::weapon::missiles::MissileWeapon&>(item)
+					.setID,
+				std::numeric_limits<int32_t>::max());
+	}
 
 	// Java: hero.spend(-hero.cooldown());
 	hero->spend(-hero->cooldown());

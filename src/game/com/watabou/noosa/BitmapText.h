@@ -1,25 +1,37 @@
-// SPD C++17 port -- self-contained 5x7 ASCII bitmap text Visual.
+// SPD C++17 port -- bitmap text Visual.
 //
-// There is no Java counterpart in SPD-classes: the original draws text with the
-// GLFont/SmartTexture pair loaded from a PNG. The MCU port cannot depend on an
-// external font image, so BitmapText carries a deterministic 5x7 ASCII font
-// table compiled into the binary and rasterises the string itself.
+// Java: com.watabou.noosa.BitmapText + BitmapText.Font (SPD-classes). The
+// original draws text from a SmartTexture glyph sheet with a GL quad set; the
+// port rasterises the same glyphs into a software Bitmap and draws it through
+// the noosa Renderer.
 //
-// Metrics (all in unscaled font pixels; `scale` is applied by Visual's matrix):
-//   * glyph cell   : 5 px wide x 7 px tall,
-//   * advance      : 6 px (5 px glyph + 1 px gap)  -> 6 px pitch,
-//   * line pitch   : 8 px (7 px glyph + 1 px gap),
-// so a line of N characters is N * 6 - 1 px wide and L lines are L * 8 - 1 px
-// tall (the trailing gap of the last glyph/line is not counted).
+// FONT SOURCE (first match wins)
+//   1. the real sheet, fonts/pixel_font.png, loaded through BitmapCache (the
+//      game boot installs the HAL loader; tests may install it explicitly).
+//      It is split exactly like Java's
+//      Font.colorMarked( tex, 0x00000000, LATIN_FULL ): 8 px tall cells of
+//      variable width (3..7 px), one transparent separator column between
+//      glyphs, space = the leading transparent run. Java overrides the metrics
+//      in PixelScene: baseLine = 6, tracking = -1.
+//   2. the built-in 5x7 ASCII table below, when the asset is unavailable
+//      (no loader installed, no staging tree, or a decode failure). It keeps
+//      the pre-asset-pipeline behaviour: 5 px glyphs, 1 px gap (6 px advance),
+//      8 px line pitch.
 //
-// BitmapText is a Visual, not an Image: the cached white-on-transparent texture
-// is an implementation detail rebuilt lazily in draw(). Everything a Visual
+// Metrics (unscaled font pixels; `scale` is applied by Visual's matrix):
+//   * line pitch   : 8 px,
+//   * baseline     : row 6,
+//   * text width   : sum(advance(ch)) - tracking.
+//
+// BitmapText is a Visual, not an Image: the cached glyph texture is an
+// implementation detail rebuilt lazily in draw(). Everything a Visual
 // exposes (tint, hardlight, alpha, scaling, origin, camera) therefore works
 // exactly as it does for Image, because draw() feeds the same matrix and
 // lighting floats to Renderer::drawTexture().
 //
-// Printable ASCII 0x20..0x7E is covered; every other character (including
-// control characters other than '\n') is drawn as '?'.
+// The 5x7 fallback covers printable ASCII 0x20..0x7E; the pixel sheet covers
+// Java's LATIN_FULL (0x20..0x7F). Every other character (including control
+// characters other than '\n') is drawn as '?'.
 #pragma once
 
 #include <string>
@@ -38,6 +50,15 @@ namespace noosa {
 
 class BitmapText : public Visual {
 public:
+	// One glyph of the pixel-font sheet, in sheet pixels: columns
+	// [left, right) of the 8 px tall cell. Port-only (Java keeps a RectF of
+	// normalised UVs).
+	struct GlyphRect {
+		int left = 0;
+		int right = 0;
+		int width() const { return right - left; }
+	};
+
 	explicit BitmapText(const std::string& str = "");
 
 	// Replaces the string and re-measures. Marking the cached texture dirty is
@@ -51,8 +72,8 @@ public:
 	void maxWidth(int maxW);
 	int maxWidth() const { return maxWidth_; }
 
-	// Sets scale.x/scale.y to max(1, pxSize) / 7.0f, i.e. the glyph height in
-	// screen pixels. The layout (width/height) itself stays unscaled.
+	// Sets scale.x/scale.y to max(1, pxSize) / glyphHeight(), i.e. the glyph
+	// height in screen pixels. The layout (width/height) itself stays unscaled.
 	void setPixelSize(int pxSize);
 
 	// Recomputes the wrapped lines and writes Visual::width/height (unscaled
@@ -60,9 +81,33 @@ public:
 	// public so callers can force it after changing state by hand.
 	void measure();
 
-	// Baseline row inside a 7 px glyph cell.
+	// Baseline row inside the glyph cell (Java PixelScene: pixelFont.baseLine
+	// = 6).
 	float baseLine() const { return 6.0f; }
 	int lineCount() const { return nLines_; }
+
+	// ---- port-only font metrics (shared by drawing and tests) ------------
+
+	// Java: BitmapText.Font.LATIN_FULL -- 0x20..0x7F in code point order.
+	static const char* LATIN_FULL();
+
+	// Java Font.splitBy() for the single-row, colour-marked sheet: fills `out`
+	// with one GlyphRect per LATIN_FULL character. Entry 0 (space) is the
+	// leading transparent run; the others are the maximal non-transparent
+	// column runs, in order. Pure function of the sheet, exposed for tests.
+	static void splitGlyphSheet(const Bitmap& sheet,
+	                            std::vector<GlyphRect>& out);
+
+	// True when fonts/pixel_font.png is loaded through BitmapCache.
+	static bool pixelFontLoaded();
+
+	// Unscaled metrics of the active font (sheet when loaded, else 5x7).
+	static int glyphWidth(char ch);
+	static int advance(char ch);
+	static int tracking();   // -1 for the pixel sheet, +1 for the 5x7 table
+	static int glyphHeight();  // 8 for the sheet, 7 for the 5x7 table
+	static int linePitch();    // 8, both fonts
+	static int textWidth(const std::string& line);
 
 	void draw() override;
 	void destroy() override;

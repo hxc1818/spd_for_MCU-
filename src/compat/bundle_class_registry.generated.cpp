@@ -843,6 +843,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RunicBlade
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RunicBlade$RunicSlashTracker
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sai
+//     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sai$ComboStrikeTracker
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar$SwordDance
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Shortsword
@@ -863,6 +864,7 @@ const bool kAliasRegistered = []() {
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Javelin
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Kunai
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon$PlaceHolder
+//     com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon$UpgradedSetTracker
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Shuriken
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Shuriken$ShurikenInstantTracker
 //     com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingClub
@@ -1218,20 +1220,10 @@ const bool kRegistered_0690 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon"); });
 
-// class: com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sai$ComboStrikeTracker (Sai.java:133)
-const bool kRegistered_0758 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sai$ComboStrikeTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sai$ComboStrikeTracker"); });
-
 // class: com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon (MissileWeapon.java:65)
 const bool kRegistered_0778 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon"); });
-
-// class: com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon$UpgradedSetTracker (MissileWeapon.java:816)
-const bool kRegistered_0780 = spd::registerClassWithFactory(
-    "com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon$UpgradedSetTracker",
-    []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon$UpgradedSetTracker"); });
 
 // class: com.shatteredpixel.shatteredpixeldungeon.windows.WndBag$Placeholder (WndBag.java:456)
 const bool kRegistered_1105 = spd::registerClassWithFactory(

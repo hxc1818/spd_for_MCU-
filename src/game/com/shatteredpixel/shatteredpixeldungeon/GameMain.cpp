@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
+#include "game/com/watabou/utils/BitmapCache.h"
 
 namespace spd {
 namespace game {
@@ -86,6 +87,12 @@ extern "C" int spd_game_main(int argc, char** argv) {
 		std::fprintf(stderr, "[spd_game_main] hal_init_all failed\n");
 		return 1;
 	}
+
+	// Boot: make the HAL-backed loader (asset_manifest -> HAL files -> PNG
+	// decode) the process-wide BitmapCache source. This is one function-
+	// pointer assignment, nothing is allocated and nothing runs per frame;
+	// every texture and the pixel font then load through the same path.
+	spd::game::com::watabou::utils::BitmapCache::installHalAssetLoader();
 
 	int maxFrames = 0;
 	if (framesSpecified) {

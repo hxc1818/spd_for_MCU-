@@ -27,6 +27,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Trident.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -237,8 +239,12 @@ Item& MissileWeapon::upgrade(bool enchant) {
 		durability = MAX_DURABILITY;
 		extraThrownLeft = false;
 		quantity(defaultQuantity());
+		// Java assumes Dungeon.hero is non-null (it NPEs otherwise); the port
+		// keeps the existing null guard.
 		if (Dungeon::hero != nullptr) {
-			unportedMethod("MissileWeapon::upgrade", "UpgradedSetTracker");
+			actors::buffs::Buff::affect<UpgradedSetTracker>(
+				Dungeon::hero, kUpgradedSetTrackerName)
+				->levelThresholds.put(setID, trueLevel() + 1);
 		}
 	}
 	// thrown weapons don't get curse weakened
@@ -258,7 +264,9 @@ Item& MissileWeapon::upgrade() {
 		extraThrownLeft = false;
 		quantity(defaultQuantity());
 		if (Dungeon::hero != nullptr) {
-			unportedMethod("MissileWeapon::upgrade", "UpgradedSetTracker");
+			actors::buffs::Buff::affect<UpgradedSetTracker>(
+				Dungeon::hero, kUpgradedSetTrackerName)
+				->levelThresholds.put(setID, trueLevel() + 1);
 		}
 	}
 	return Weapon::upgrade();
@@ -543,8 +551,19 @@ Weapon& MissileWeapon::enchant(spd::Ref<Enchantment> ench) {
 	if (ench != nullptr && ench->isInstanceOf(kCrystalName)) {
 		unportedMethod("MissileWeapon::enchant", "Crystal and CrystalRepair");
 	}
+	// Java assumes Dungeon.hero is non-null (it NPEs otherwise); the port
+	// keeps the existing null guard. Java's ench.getClass() is the registry
+	// entry of the same dotted name.
 	if (Dungeon::hero != nullptr) {
-		unportedMethod("MissileWeapon::enchant", "UpgradedSetTracker");
+		spd::Ref<UpgradedSetTracker> tracker =
+			actors::buffs::Buff::affect<UpgradedSetTracker>(
+				Dungeon::hero, kUpgradedSetTrackerName);
+		if (ench == nullptr) {
+			tracker->appliedEnchants.remove(setID);
+		} else {
+			tracker->appliedEnchants.put(
+				setID, spd::findClass(ench->javaClassName()));
+		}
 	}
 	return Weapon::enchant(ench);
 }
@@ -678,14 +697,25 @@ spd::Ref<Item> MissileWeapon::split(int32_t amount) {
 	return split;
 }
 
-// Java (:634-648). The tracker-dependent dust branch is a loud stub; the rest
-// ends in Item's own doPickUp stub.
+// Java (:634-648). The dust branch is real; the accepted path ends in Item's
+// own doPickUp stub. Java has no null-hero check (it would NPE in
+// pickupValid); the port keeps the existing lenient guard.
 bool MissileWeapon::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 	parent = nullptr;
-	if (hero != nullptr && hero->buff(kUpgradedSetTrackerName) != nullptr) {
-		unportedMethod("MissileWeapon::doPickUp", "UpgradedSetTracker");
+	if (hero == nullptr) {
+		extraThrownLeft = false;
+		return Item::doPickUp(hero, pos);
+	}
+	if (!UpgradedSetTracker::pickupValid(*hero, *this)) {
+		// Assets.Sounds.ITEM has no sample id in the port; placeholder 0.
+		watabou::noosa::Sample::instance().play(0);
+		hero->spendAndNext(pickupDelay());
+		utils::GLog::w(messages::Messages::get(messageClass(), "dust"));
+		quantity(0);
+		return true;
 	}
 	extraThrownLeft = false;
+	UpgradedSetTracker::filterEnchantOnPickup(*hero, *this);
 	return Item::doPickUp(hero, pos);
 }
 
@@ -888,6 +918,147 @@ spd::String MissileWeapon::PlaceHolder::info() {
 }
 
 // ---------------------------------------------------------------------------
+// UpgradedSetTracker (:816-903).
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:818-820): survives an ankh revive.
+MissileWeapon::UpgradedSetTracker::UpgradedSetTracker() {
+	revivePersists = true;
+}
+
+// Java (:825-834).
+bool MissileWeapon::UpgradedSetTracker::pickupValid(actors::hero::Hero& h,
+                                                    MissileWeapon& w) {
+	spd::Ref<actors::buffs::Buff> buff = h.buff(kUpgradedSetTrackerName);
+	if (buff != nullptr) {
+		UpgradedSetTracker* const tracker =
+			static_cast<UpgradedSetTracker*>(buff.get());
+		// Java: levelThresholds.get(...) after containsKey -- the port's
+		// HashMap.get returns 0 for an absent key, so the containsKey test
+		// above is the one that matters.
+		if (tracker->levelThresholds.containsKey(w.setID)) {
+			return w.trueLevel() >= tracker->levelThresholds.get(w.setID);
+		}
+		return true;
+	}
+	return true;
+}
+
+// Java (:838-846).
+void MissileWeapon::UpgradedSetTracker::filterEnchantOnPickup(
+	actors::hero::Hero& h, MissileWeapon& w) {
+	spd::Ref<actors::buffs::Buff> buff = h.buff(kUpgradedSetTrackerName);
+	if (buff != nullptr) {
+		UpgradedSetTracker* const tracker =
+			static_cast<UpgradedSetTracker*>(buff.get());
+		// Java: Class<? extends Enchantment> enchantCLS =
+		//   appliedEnchants.get(w.setID); -- null when absent.
+		const spd::Class* const enchantCLS =
+			tracker->appliedEnchants.get(w.setID);
+		if (enchantCLS != nullptr && w.enchantment != nullptr &&
+		    spd::findClass(w.enchantment->javaClassName()) != enchantCLS) {
+			w.enchantment = nullptr;
+			w.curseInfusionBonus = false;  // must be false as no enchantment
+		}
+	}
+}
+
+// Java (:854-878).
+void MissileWeapon::UpgradedSetTracker::storeInBundle(
+	spd::Bundle& bundle) const {
+	actors::buffs::Buff::storeInBundle(bundle);
+
+	std::vector<int64_t> ids;
+	std::vector<int> levels;
+	for (const auto& entry : levelThresholds) {
+		ids.push_back(entry.key);
+		levels.push_back(entry.value);
+	}
+	bundle.putLongArray(SET_IDS, ids.data(), ids.size());
+	bundle.putIntArray(SET_LEVELS, levels);
+
+	ids.clear();
+	std::vector<const spd::Class*> enchants;
+	for (const auto& entry : appliedEnchants) {
+		if (entry.value == nullptr) {
+			// Java's map cannot hold null here (ench.getClass()), and its
+			// Class[] writer NPEs on one; refuse the same way instead of a
+			// null dereference.
+			spd::throwJavaException(
+				"NullPointerException",
+				"MissileWeapon$UpgradedSetTracker::storeInBundle: no registry "
+				"entry for the enchantment class recorded for set %lld (Java "
+				"NPE'd at Class.getName())",
+				static_cast<long long>(entry.key));
+		}
+		ids.push_back(entry.key);
+		enchants.push_back(entry.value);
+	}
+	bundle.putLongArray(SET_IDS_ENCHANTS, ids.data(), ids.size());
+	bundle.putClassArray(SET_ENCHANTS, enchants.data(), enchants.size());
+}
+
+// Java (:880-902). Array lengths are parallel by construction; a short array
+// is Java's ArrayIndexOutOfBoundsException, reported here.
+void MissileWeapon::UpgradedSetTracker::restoreFromBundle(
+	spd::Bundle& bundle) {
+	actors::buffs::Buff::restoreFromBundle(bundle);
+
+	std::vector<int64_t> ids = bundle.getLongArray(SET_IDS);
+	const std::vector<int> levels = bundle.getIntArray(SET_LEVELS);
+	if (levels.size() < ids.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"MissileWeapon$UpgradedSetTracker::restoreFromBundle: %d set ids "
+			"but %d levels (Java read levels[i], MissileWeapon.java:887)",
+			static_cast<int>(ids.size()), static_cast<int>(levels.size()));
+	}
+	levelThresholds.clear();
+	for (size_t i = 0; i < ids.size(); ++i) {
+		levelThresholds.put(ids[i], levels[i]);
+	}
+
+	// pre-v4.0.0 saves
+	if (!bundle.contains(SET_IDS_ENCHANTS)) {
+		appliedEnchants = spd::HashMap<int64_t, const spd::Class*>();
+	} else {
+		ids = bundle.getLongArray(SET_IDS_ENCHANTS);
+		const std::vector<spd::Class*> enchants =
+			bundle.getClassArray(SET_ENCHANTS);
+		if (enchants.size() < ids.size()) {
+			spd::throwJavaException(
+				"ArrayIndexOutOfBoundsException",
+				"MissileWeapon$UpgradedSetTracker::restoreFromBundle: %d "
+				"enchant ids but %d enchant classes (Java read enchants[i], "
+				"MissileWeapon.java:898)",
+				static_cast<int>(ids.size()),
+				static_cast<int>(enchants.size()));
+		}
+		appliedEnchants.clear();
+		for (size_t i = 0; i < ids.size(); ++i) {
+			appliedEnchants.put(ids[i], enchants[i]);
+		}
+	}
+}
+
+const char* MissileWeapon::UpgradedSetTracker::javaClassName() const {
+	return kUpgradedSetTrackerName;
+}
+
+bool MissileWeapon::UpgradedSetTracker::isInstanceOf(
+	const char* javaClassName) const {
+	return std::strcmp(javaClassName, kUpgradedSetTrackerName) == 0 ||
+	       actors::buffs::Buff::isInstanceOf(javaClassName);
+}
+
+const messages::MessageClass*
+MissileWeapon::UpgradedSetTracker::messageClass() const {
+	static const messages::MessageClass kChain{
+		kUpgradedSetTrackerName, actors::buffs::Buff::messageClass()};
+	return &kChain;
+}
+
+// ---------------------------------------------------------------------------
 // -fno-rtti / Messages seams.
 // ---------------------------------------------------------------------------
 
@@ -938,6 +1109,11 @@ const bool kRegisteredPlaceHolder = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
 	"MissileWeapon$PlaceHolder",
 	MissileWeapon::PlaceHolder);
+
+const bool kRegisteredUpgradedSetTracker = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
+	"MissileWeapon$UpgradedSetTracker",
+	MissileWeapon::UpgradedSetTracker);
 
 }  // namespace
 

@@ -15,15 +15,13 @@
 //   * The tilemap is a Ref and the ScrollArea Ref overload keeps it alive; Java
 //     stores the same strong reference. `target` is always the DungeonTilemap
 //     this selector was built for, so the Java cast is a static_cast.
-//   * `Hero::handle(int)` is NOT ported (Hero.h: UI input; tests set curAction
-//     directly). requestHeroMove() in the .cpp is the documented seam: it keeps
-//     Java's call structure, logs the first ignored cell and returns false.
-//   * GameScene.cancel()/cancelCellSelector()/interfaceBlockingHero() are not
-//     declared by the ported GameScene. The .cpp ports the representable parts
-//     (hero curAction/resting reset, showingWindow()) as documented local
-//     helpers; cancelCellSelector() has no GameScene-owned selector to cancel
-//     and answers false.
-//   * Dungeon.observe() keeps Java's calls; it is a loud stub in this build.
+//   * requestHeroMove() calls the ported Hero::handle(int) and keeps Java's
+//     bookkeeping (the caller calls hero.next() on true).
+//   * GameScene now owns the selector: cancelCellSelector() forwards to
+//     GameScene::cancelCellSelector(), and the .cpp keeps the representable
+//     parts of GameScene.cancel() (hero curAction/resting reset).
+//   * Dungeon.observe() runs the ported sight bookkeeping; the hero's
+//     field-of-view refresh still mirrors Level's base cast (see Dungeon.cpp).
 //   * Dungeon.hero is a Ref: Java's bare dereferences become documented null
 //     guards (Java would NPE in the headless state).
 //   * PointerArea::reset() is not virtual in C++, so reset() here HIDES it

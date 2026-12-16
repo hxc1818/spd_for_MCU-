@@ -19,11 +19,12 @@
 // (:77). The WndBag.ItemSelector inner class (:115-189) belongs to the
 // unported window layer and is NOT ported; the selection stub names it.
 //
-// NOT PORTED: the nested Recipe (:191-243). Its brew() calls
-// MissileWeapon.UpgradedSetTracker, which MissileWeapon.h documents as not
-// ported (every reference to it refuses), and its sampleOutput() shares the
-// alchemy table that Recipe.h documents as unported. The class is omitted
-// rather than half-ported; a caller cannot silently get a wrong result.
+// NOT PORTED: the nested Recipe (:191-243). MissileWeapon$UpgradedSetTracker
+// is ported now (MissileWeapon.h), but Recipe itself (the base class and the
+// alchemy table sampleOutput() shares) is still unported, and this class's
+// implementation lives in LiquidMetal.cpp. The class is omitted rather than
+// half-ported; a caller cannot silently get a wrong result. The tracker put
+// its brew() does is available for the future port.
 #pragma once
 
 #include <cstdint>

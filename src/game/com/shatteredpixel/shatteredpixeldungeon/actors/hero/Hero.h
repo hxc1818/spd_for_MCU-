@@ -59,8 +59,6 @@
 //   * rest() -- wired; only the sprite status line is skipped.
 //
 // NOT PORTED AT ALL (no ported caller; documented rather than half-ported):
-//   * handle(int cell) (:1932-2020) -- UI input, Heap, traps, level
-//     transitions and the visible-enemy list. Tests set curAction directly.
 //   * move(int, boolean) (:2341-2363) -- a sound-only override (Sample,
 //     Assets); the inherited Char::move is behaviourally identical headless.
 //   * add(Buff)/remove(Buff) (:2135-2181) -- hero messages and sprite state;
@@ -294,6 +292,15 @@ public:
 	// Java: public void rest(boolean fullRest) (:1516-1532). Wired: the time
 	// spend, HOLD_FAST and PATIENT_STRIKE; the wait status is a sprite seam.
 	void rest(bool fullRest);
+
+	// Java: public boolean handle( int cell ) (:1932-2020). Turns a selected
+	// cell into the hero's queued HeroAction: alchemy, mob interact/attack,
+	// mine, heap pickup/chest/buy, locked door, level transition, or move.
+	// `cell == -1` is Java's "nothing selected" sentinel and returns false.
+	// The stale-fieldOfView refresh goes through Dungeon::observe() (see the
+	// .cpp seam); the MiningLevel/Pickaxe branch keeps Java's condition but
+	// never fires while Pickaxe is unported.
+	bool handle(int32_t cell);
 
 	// -----------------------------------------------------------------
 	// Visible enemies (:1726-1815).

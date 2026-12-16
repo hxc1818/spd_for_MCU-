@@ -125,10 +125,11 @@ const Exclusion kExclusions[] = {
 	 "no-no-arg-ctor",
 	 "Transient visual actor; ctor takes two Chars. Documented in Swap.h."},
 
-	// -- another Wave 37 worker's lane --------------------------------------
+	// -- concrete in Java, but unrestorable by Java's own Bundle.newInstance --
 	{"com.shatteredpixel.shatteredpixeldungeon.windows.WndBag$Placeholder",
-	 "other-worker-lane",
-	 "UI class owned by the ui-unify worker (WndBag is in windows/)."},
+	 "no-no-arg-ctor",
+	 "Only Placeholder(int image) exists (WndBag.java:458); it is a transient "
+	 "UI stand-in and no save can contain it. Documented in WndBag.h."},
 
 	// -- ported by hand, generated file awaiting regeneration ---------------
 	{"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special."
@@ -202,17 +203,19 @@ const Exclusion kExclusions[] = {
 	 "SewerBossExitRoom$SewerExitOverhang",
 	 "regen-pending", "Registered in SewerBossExitRoom.cpp."},
 
-	// -- remaining Buff trackers -------------------------------------------
+	// -- Wave 38 nested Buff trackers (registered in their owner .cpp) ------
+	// Ported and registered by hand; the Wave 37 stub stays in the generated
+	// file until the coordinator regenerates the registry.
 	{"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
 	 "Sai$ComboStrikeTracker",
-	 "port-backlog",
-	 "Buff needs the duelist combo pipeline (Gloves/Gauntlet, BuffIndicator, "
-	 "GLog); not ported in Wave 37."},
+	 "regen-pending",
+	 "Registered in Sai.cpp (Wave 38); dropped by the next registry "
+	 "regeneration."},
 	{"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
 	 "MissileWeapon$UpgradedSetTracker",
-	 "port-backlog",
-	 "Buff needs enchantment class identity and the missile-set pipeline; "
-	 "not ported in Wave 37."},
+	 "regen-pending",
+	 "Registered in MissileWeapon.cpp (Wave 38); dropped by the next registry "
+	 "regeneration."},
 };
 
 // ---------------------------------------------------------------------------

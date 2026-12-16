@@ -98,8 +98,8 @@ static_assert(sizeof(HalPointer) == 8, "HalPointer stays compact");
 
 // The rp2350 backend declares the whole hal.h surface in one table; the count
 // is pinned so a new hal.h entry forces a deliberate update (pico_hal.h).
-static_assert(spd::pico::kParityEntryCount == 45,
-              "rp2350 parity table must cover all 45 hal.h entry points");
+static_assert(spd::pico::kParityEntryCount == 46,
+              "rp2350 parity table must cover all 46 hal.h entry points");
 
 // Representative signatures, including the awkward ones (opaque handle,
 // 64-bit seek, pointer return). std::is_same compares the exact function
@@ -120,6 +120,10 @@ static_assert(
     std::is_same<decltype(spd::pico::kParityTable.hal_files_root),
                  decltype(&hal_files_root)>::value,
     "files root signature (const char*)");
+static_assert(
+    std::is_same<decltype(spd::pico::kParityTable.hal_audio_load_sample),
+                 decltype(&hal_audio_load_sample)>::value,
+    "audio sample bank signature");
 static_assert(
     std::is_same<decltype(spd::pico::kParityTable.hal_audio_pump),
                  decltype(&hal_audio_pump)>::value,

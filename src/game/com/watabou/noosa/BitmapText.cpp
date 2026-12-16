@@ -1,14 +1,16 @@
-// SPD C++17 port -- self-contained 5x7 ASCII bitmap text Visual.
+// SPD C++17 port -- bitmap text Visual.
 // See BitmapText.h.
 #include "game/com/watabou/noosa/BitmapText.h"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Renderer.h"
+#include "game/com/watabou/utils/BitmapCache.h"
 #include "game/com/watabou/utils/RectF.h"
 
 namespace spd {
@@ -26,6 +28,14 @@ constexpr int kGlyphWidth = 5;
 constexpr int kGlyphHeight = 7;
 constexpr int kAdvance = 6;
 constexpr int kLinePitch = 8;
+
+// Java LATIN_FULL covers 0x20..0x7F (96 characters, DEL included).
+constexpr int kLatinCount = 0x7F - 0x20 + 1;
+constexpr int kLatinFirst = 0x20;
+
+// Same asset as Assets.Fonts.PIXELFONT in the game layer; noosa cannot include
+// that header (it lives on the game package, which depends on noosa).
+constexpr const char* kFontAsset = "fonts/pixel_font.png";
 
 // 5x7 glyphs for printable ASCII 0x20..0x7E, one entry per character in code
 // point order. Each row is a 5-bit mask: bit 4 is the leftmost column, bit 0 the
@@ -244,11 +254,54 @@ const uint8_t* glyphFor(char ch) {
 	return kFont[index];
 }
 
-// Unscaled pixel width of a line holding `chars` characters: N glyphs of 5 px
-// with a 1 px gap between them (the trailing gap is not part of the text box).
-int linePixelWidth(std::size_t chars) {
-	if (chars == 0) return 0;
-	return static_cast<int>(chars) * kAdvance - 1;
+// Does column x of the sheet contain any non-transparent texel? Java's
+// colorNotMatch( pixmap, x, y, 0 ) treats alpha 0 as background.
+bool columnHasInk(const Bitmap& sheet, int x) {
+	const int h = sheet.height();
+	for (int y = 0; y < h; ++y) {
+		if ((sheet.get(x, y) >> 24) != 0) return true;
+	}
+	return false;
+}
+
+// LATIN_FULL index of a character; anything outside the sheet falls back to
+// '?' exactly like Java Font.get().
+int glyphIndex(char ch) {
+	int index = static_cast<int>(static_cast<unsigned char>(ch)) - kLatinFirst;
+	if (index < 0 || index >= kLatinCount) index = '?' - kLatinFirst;
+	return index;
+}
+
+// The pixel-font sheet, loaded once through BitmapCache. Until the game boot
+// installs the HAL loader there is no asset source, so this is null and the
+// 5x7 table is used. A failed load with a loader installed is remembered:
+// the staging tree does not appear mid-run, and retrying per glyph would hit
+// the filesystem for every character of every label.
+std::shared_ptr<Bitmap> fontSheet() {
+	static std::shared_ptr<Bitmap> sheet;
+	static bool failed = false;
+	if (!sheet && !failed && utils::BitmapCache::hasLoader()) {
+		sheet = utils::BitmapCache::get(kFontAsset);
+		if (!sheet) failed = true;
+	}
+	return sheet;
+}
+
+// Glyph runs of the active sheet, or fixed 5 px cells for the fallback font.
+const std::vector<BitmapText::GlyphRect>& glyphTable() {
+	static std::vector<BitmapText::GlyphRect> glyphs;
+	static const Bitmap* source = nullptr;
+	const std::shared_ptr<Bitmap> sheet = fontSheet();
+	if (sheet.get() != source) {
+		source = sheet.get();
+		if (sheet) {
+			BitmapText::splitGlyphSheet(*sheet, glyphs);
+		} else {
+			glyphs.assign(kLatinCount,
+			              BitmapText::GlyphRect{0, kGlyphWidth});
+		}
+	}
+	return glyphs;
 }
 
 }  // namespace
@@ -256,6 +309,75 @@ int linePixelWidth(std::size_t chars) {
 BitmapText::BitmapText(const std::string& str) : Visual(0, 0, 0, 0) {
 	text_ = str;
 	measure();
+}
+
+// Java: BitmapText.Font.LATIN_FULL.
+const char* BitmapText::LATIN_FULL() {
+	static constexpr const char kLatin[] =
+	    " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`"
+	    "abcdefghijklmnopqrstuvwxyz{|}~\x7F";
+	static_assert(sizeof(kLatin) - 1 == kLatinCount,
+	              "LATIN_FULL must be 0x20..0x7F (96 characters)");
+	static_assert(kLatin[0] == ' ' && kLatin[kLatinCount - 1] == '\x7F',
+	              "LATIN_FULL starts at space and ends at DEL");
+	return kLatin;
+}
+
+// Java: Font.splitBy( bitmap, height, color, chars ) for a single-row sheet.
+void BitmapText::splitGlyphSheet(const Bitmap& sheet,
+                                std::vector<GlyphRect>& out) {
+	const int w = sheet.width();
+	out.assign(kLatinCount, GlyphRect{w, w});
+	if (w <= 0 || sheet.height() <= 0) return;
+
+	int separator = 0;
+	while (separator < w && !columnHasInk(sheet, separator)) ++separator;
+	// Java: add( ' ', rect( 0, 0, pos / width, ... ) ) -- space is the
+	// leading transparent run.
+	out[0] = GlyphRect{0, separator};
+
+	for (int i = 1; i < kLatinCount; ++i) {
+		while (separator < w && !columnHasInk(sheet, separator)) ++separator;
+		const int start = separator;
+		while (separator < w && columnHasInk(sheet, separator)) ++separator;
+		out[static_cast<std::size_t>(i)] = GlyphRect{start, separator};
+		if (separator < w) ++separator;  // Java skips one separator column.
+	}
+}
+
+bool BitmapText::pixelFontLoaded() {
+	return fontSheet() != nullptr;
+}
+
+int BitmapText::glyphWidth(char ch) {
+	if (!pixelFontLoaded()) return kGlyphWidth;
+	return glyphTable()[static_cast<std::size_t>(glyphIndex(ch))].width();
+}
+
+int BitmapText::advance(char ch) {
+	return glyphWidth(ch) + tracking();
+}
+
+int BitmapText::tracking() {
+	// Java PixelScene: pixelFont.tracking = -1. The fallback table keeps the
+	// original port metrics: 5 px glyph + 1 px gap.
+	return pixelFontLoaded() ? -1 : (kAdvance - kGlyphWidth);
+}
+
+int BitmapText::glyphHeight() {
+	const std::shared_ptr<Bitmap> sheet = fontSheet();
+	return sheet ? sheet->height() : kGlyphHeight;
+}
+
+int BitmapText::linePitch() {
+	return kLinePitch;
+}
+
+int BitmapText::textWidth(const std::string& line) {
+	if (line.empty()) return 0;
+	int width = 0;
+	for (char ch : line) width += advance(ch);
+	return width - tracking();
 }
 
 void BitmapText::text(const std::string& str) {
@@ -274,7 +396,7 @@ void BitmapText::maxWidth(int maxW) {
 
 void BitmapText::setPixelSize(int pxSize) {
 	const float s = static_cast<float>(pxSize > 1 ? pxSize : 1) /
-	                static_cast<float>(kGlyphHeight);
+	                static_cast<float>(glyphHeight());
 	scale.x = s;
 	scale.y = s;
 }
@@ -287,11 +409,14 @@ void BitmapText::measure() {
 
 	int widest = 0;
 	for (const std::string& line : lines_) {
-		widest = std::max(widest, linePixelWidth(line.size()));
+		widest = std::max(widest, textWidth(line));
 	}
 	width = static_cast<float>(widest);
+	// The pixel sheet's ink can reach the bottom of its 8 px cell; the 5x7
+	// table keeps the original "-1" (no trailing gap of the last line).
 	height = nLines_ > 0
-	             ? static_cast<float>(nLines_ * kLinePitch - 1)
+	             ? static_cast<float>(nLines_ * kLinePitch -
+	                                  (kLinePitch - glyphHeight()))
 	             : 0.0f;
 
 	layoutDirty_ = false;
@@ -322,7 +447,7 @@ std::vector<std::string> BitmapText::wrapLines() const {
 
 void BitmapText::wrapParagraph(const std::string& para, int maxW,
                                std::vector<std::string>& out) const {
-	if (maxW <= 0 || linePixelWidth(para.size()) <= maxW) {
+	if (maxW <= 0 || textWidth(para) <= maxW) {
 		out.push_back(para);
 		return;
 	}
@@ -337,9 +462,12 @@ void BitmapText::wrapParagraph(const std::string& para, int maxW,
 	while (start < para.size()) {
 		// Longest prefix that fits. At least one character is always taken so
 		// the loop makes progress even when maxW is narrower than a glyph.
+		int prefixSum = 0;
 		std::size_t count = 0;
-		while (start + count < para.size() &&
-		       linePixelWidth(count + 1) <= maxW) {
+		while (start + count < para.size()) {
+			const int nextSum = prefixSum + advance(para[start + count]);
+			if (count > 0 && nextSum - tracking() > maxW) break;
+			prefixSum = nextSum;
 			++count;
 		}
 		if (count == 0) count = 1;
@@ -375,17 +503,44 @@ void BitmapText::buildTexture() {
 	}
 
 	bitmap_ = spd::makeRef<Bitmap>(w, h);
-	for (int li = 0; li < nLines_; ++li) {
-		const std::string& line = lines_[static_cast<std::size_t>(li)];
-		for (std::size_t ci = 0; ci < line.size(); ++ci) {
-			const uint8_t* glyph = glyphFor(line[ci]);
-			const int gx = static_cast<int>(ci) * kAdvance;
+	const std::shared_ptr<Bitmap> sheet = fontSheet();
+	if (sheet) {
+		// Java draws the sheet glyphs as textured quads; the port copies the
+		// texels (colour + alpha) one by one. Pen x accumulates the variable
+		// widths, exactly like Java's `width += w + font.tracking`.
+		const std::vector<GlyphRect>& glyphs = glyphTable();
+		for (int li = 0; li < nLines_; ++li) {
+			const std::string& line = lines_[static_cast<std::size_t>(li)];
 			const int gy = li * kLinePitch;
-			for (int row = 0; row < kGlyphHeight; ++row) {
-				const uint8_t bits = glyph[row];
-				for (int col = 0; col < kGlyphWidth; ++col) {
-					if (((bits >> (kGlyphWidth - 1 - col)) & 1u) != 0) {
-						bitmap_->set(gx + col, gy + row, 0xFFFFFFFFu);
+			int pen = 0;
+			for (std::size_t ci = 0; ci < line.size(); ++ci) {
+				const GlyphRect& glyph =
+				    glyphs[static_cast<std::size_t>(glyphIndex(line[ci]))];
+				for (int row = 0; row < sheet->height(); ++row) {
+					for (int col = 0; col < glyph.width(); ++col) {
+						const uint32_t texel =
+						    sheet->get(glyph.left + col, row);
+						if ((texel >> 24) != 0) {
+							bitmap_->set(pen + col, gy + row, texel);
+						}
+					}
+				}
+				pen += glyph.width() + tracking();
+			}
+		}
+	} else {
+		for (int li = 0; li < nLines_; ++li) {
+			const std::string& line = lines_[static_cast<std::size_t>(li)];
+			for (std::size_t ci = 0; ci < line.size(); ++ci) {
+				const uint8_t* glyph = glyphFor(line[ci]);
+				const int gx = static_cast<int>(ci) * kAdvance;
+				const int gy = li * kLinePitch;
+				for (int row = 0; row < kGlyphHeight; ++row) {
+					const uint8_t bits = glyph[row];
+					for (int col = 0; col < kGlyphWidth; ++col) {
+						if (((bits >> (kGlyphWidth - 1 - col)) & 1u) != 0) {
+							bitmap_->set(gx + col, gy + row, 0xFFFFFFFFu);
+						}
 					}
 				}
 			}

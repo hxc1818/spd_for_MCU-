@@ -17,15 +17,19 @@
 //     seam (setFallbackSceneFactory) with no dependency on a concrete scene.
 //   * The tilemap is one Image over a procedurally filled Bitmap. Java's
 //     DungeonTerrainTilemap / walls / fog / occlusion stack is not ported;
-//     updateMap() rebuilds the placeholder from Level::map. CellSelector
-//     therefore has no DungeonTilemap to attach to yet (documented seam in
-//     the .cpp).
+//     updateMap() rebuilds the placeholder from Level::map. The CellSelector
+//     is attached to a hidden placeholder DungeonTilemap that mirrors the level
+//     grid for its screen<->cell math (the visible layer stays the Image).
 //   * flash() records the colour and counts calls instead of fading: Java
 //     posts the fade to the render thread, and the visual layer has no flash
 //     overlay yet.
-//   * Java's ready() touches the cell selector and quickslots. The port has
-//     the quickslots (Toolbar) but no GameScene-owned selector, so ready()
-//     marks the scene input-ready and isReady() reports that flag.
+//   * ready() now resets the cell selector to its default listener and clears
+//     the held movement keys, like Java's selectCell(defaultCellListener) body;
+//     isReady() still reports the port's ready flag.
+//   * The actor loop is pumped from update() (Java runs Actor.process() on a
+//     dedicated thread): bounded single-threaded steps while the hero has an
+//     action in flight. Actor::init() seeds the scheduler from the live hero
+//     and level on create().
 //   * onBackPressed() keeps the shell fallback (return to the title scene)
 //     instead of Java's WndGame because the existing playable-shell tests pin
 //     that behaviour; WndGame is reachable through openGameWindow().
@@ -55,7 +59,19 @@ class StatusPane;
 class Toolbar;
 }  // namespace ui
 
+namespace actors {
+namespace sprites {
+class HeroSprite;
+}  // namespace sprites
+}  // namespace actors
+
+namespace tiles {
+class DungeonTilemap;
+}  // namespace tiles
+
 namespace scenes {
+
+class CellSelector;
 
 class GameScene : public PixelScene {
 public:
@@ -105,11 +121,21 @@ public:
 	static void openGameWindow();
 	static void openSettingsWindow();
 
-	// Java: public static void ready() (:1707-1716). M1 seam: the cell
-	// selector, quickslots and toolbar of the Java body are unported, so this
-	// only flips the ready flag that isReady() reports.
+	// Java: public static void ready() (:1707-1716) -> selectCell(
+	// defaultCellListener ). Resets the active scene's cell selector to the
+	// default listener, clears held movement keys and sets the enabled flag;
+	// also flips the ready flag that isReady() reports.
 	static void ready();
 	static bool isReady();
+
+	// Java: static CellSelector cellSelector (:180). The active scene's
+	// selector, or null when no GameScene is active.
+	static spd::Ref<CellSelector> cellSelector();
+
+	// Java: public static boolean cancelCellSelector() (:1627-1635). Cancels
+	// a non-default selector (resetKeyHold + cancel) and reports whether one
+	// was cancelled.
+	static bool cancelCellSelector();
 
 	// Java: public static void flash(int color) (:1524-1545). M1 visual
 	// seam: records the colour and counts the request; no fade is added.
@@ -161,6 +187,14 @@ private:
 	spd::Ref<watabou::noosa::Image> tilemap_;
 	spd::Ref<watabou::noosa::ColorBlock> heroMarker_;
 	spd::Ref<watabou::noosa::BitmapText> hudText_;
+
+	// Java: private static CellSelector cellSelector (:180) and the tiles it
+	// wraps. The tilemap is hidden: the placeholder Image above is the visible
+	// terrain, this one only feeds the selector's screen<->cell conversions.
+	spd::Ref<CellSelector> cellSelector_;
+	spd::Ref<tiles::DungeonTilemap> selectorMap_;
+	// Java: private HeroSprite hero (:171). Kept for per-frame placement.
+	spd::Ref<actors::sprites::HeroSprite> heroSprite_;
 
 	// Real HUD panes (Java GameScene fields status/log/toolbar/attack).
 	spd::Ref<ui::StatusPane> statusPane_;

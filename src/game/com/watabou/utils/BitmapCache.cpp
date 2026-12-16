@@ -21,6 +21,10 @@ void BitmapCache::setLoader(Loader loader) {
 	BitmapCache::loader = loader;
 }
 
+bool BitmapCache::hasLoader() {
+	return BitmapCache::loader != nullptr;
+}
+
 std::shared_ptr<noosa::Bitmap> BitmapCache::loadHalAsset(
     const std::string& assetName) {
 	spd::hal::asset::Image image;

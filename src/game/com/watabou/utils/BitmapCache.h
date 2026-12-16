@@ -51,6 +51,11 @@ public:
 	// Port-only: install the asset loader (nullptr disables loading).
 	static void setLoader(Loader loader);
 
+	// Port-only: true when a loader is installed. Callers that would only
+	// fall back on a failed load (the bitmap font) use this to skip the
+	// lookup entirely before boot installs the HAL loader.
+	static bool hasLoader();
+
 	// Port-only: the HAL-backed loader - asset_manifest.h resolves the name,
 	// the HAL Files group reads the staged bytes and the PNG decoder in
 	// hal/asset_io.h turns them into ARGB32 pixels. Returns null (and lets the

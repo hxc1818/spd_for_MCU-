@@ -7,7 +7,12 @@
 #include <cmath>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 
 namespace spd {
 namespace game {
@@ -308,21 +313,40 @@ void Actor::fixTime() {
 }
 
 // ---------------------------------------------------------------------------
-// init() (:204-222). FATAL STUB -- see Actor.h. Java seeds the scheduler
-// from Dungeon.hero, Dungeon.level.mobs (calling mob.restoreEnemy() after
-// each) and Dungeon.level.blobs.values(); none of Dungeon/Level/Mob/Blob is
-// ported. Java's first line would already have NPE'd without a hero, so
-// "refuse loudly" is the faithful failure mode, and the message says what to
-// do instead.
+// init() (:204-222). Seeds the scheduler from the live game: the hero, every
+// mob on the current level (then each mob's restoreEnemy(), because mobs need
+// to remember their targets only after every actor is added), and every blob.
+//
+// A null hero still refuses loudly: Java's first line is add(Dungeon.hero),
+// which NPEs on actor.id(), and a silent no-op would look like a seeded
+// scheduler (pinned by tests/actors/test_actor_fatal.cpp). A null level is
+// guarded -- Java would NPE in the mob loop, but there is simply nothing more
+// to seed.
 // ---------------------------------------------------------------------------
 
 void Actor::init() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Actor::init() is not implemented yet: it seeds the scheduler from "
-		"Dungeon.hero, Dungeon.level.mobs (with Mob.restoreEnemy()) and "
-		"Dungeon.level.blobs, none of which are ported. Add actors with "
-		"Actor::add()/addDelayed() instead.");
+	if (Dungeon::hero == nullptr) {
+		spd::throwJavaException("NullPointerException",
+		                        "Actor::init(): Dungeon.hero is null");
+	}
+	add(std::static_pointer_cast<Actor>(Dungeon::hero));
+
+	if (Dungeon::level != nullptr) {
+		for (const spd::Ref<mobs::Mob>& mob : Dungeon::level->mobs) {
+			add(mob);
+		}
+
+		// mobs need to remember their targets after every actor is added
+		for (const spd::Ref<mobs::Mob>& mob : Dungeon::level->mobs) {
+			mob->restoreEnemy();
+		}
+
+		for (const auto& entry : Dungeon::level->blobs) {
+			add(entry.value);
+		}
+	}
+
+	current_ = nullptr;
 }
 
 // ---------------------------------------------------------------------------

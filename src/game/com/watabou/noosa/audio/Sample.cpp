@@ -13,17 +13,48 @@ namespace com {
 namespace watabou {
 namespace noosa {
 
+namespace {
+
+// Java loads Assets.Sounds.all into Sample at boot; the port has no boot hook
+// of its own here, so the first play registers the bank once. Each id is the
+// Sounds.all index and each path is the converted WAV (tools/convert_audio.py
+// under audioStageRoot()). A missing staged file simply leaves that id silent.
+bool g_bankRequested = false;
+
+void ensureSampleBank() {
+	if (g_bankRequested) return;
+	g_bankRequested = true;
+	int count = 0;
+	const char* const* all =
+	    spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets::Sounds::
+	        all(&count);
+	char path[512];
+	for (int i = 0; i < count; ++i) {
+		if (!audio_detail::stagedAudioPath(all[i], path, sizeof(path))) {
+			continue;
+		}
+		hal_audio_load_sample(i, path);
+	}
+}
+
+}  // namespace
+
 Sample& Sample::instance() {
 	static Sample sample;
 	return sample;
 }
 
 int Sample::play(int id, float volume, float pitch) {
-	if (!enabled_) return -1;
+	if (!enabled_ || id < 0) return -1;
+	ensureSampleBank();
 	const int handle = static_cast<int>(hal_audio_play_sample(id, volume, pitch));
-	// The HAL may also refuse (muted master, bad id, no voice): Java's caller
-	// only expects a handle or -1, so collapse every failure to -1.
+	// The HAL may also refuse (muted master, unknown id, no voice): Java's
+	// caller only expects a handle or -1, so collapse every failure to -1.
 	return handle >= 0 ? handle : -1;
+}
+
+int Sample::play(const char* asset, float volume, float pitch) {
+	return play(idFor(asset), volume, pitch);
 }
 
 void Sample::playDelayed(int id, float delay, float volume, float pitch) {

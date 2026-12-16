@@ -416,7 +416,10 @@ protected:
 			int64_t time = Game::realTime - (Game::realTime % DAY);
 			// earliest possible daily for v4.0 is Apr 01 2026, which is
 			// 20,544 days after Jan 1 1970
-			time = std::max(time, 20544LL * DAY);
+			// The explicit template argument keeps the comparison portable:
+			// on LP64 int64_t is `long` while 20544LL is `long long`, and
+			// std::max cannot deduce a common type from the two.
+			time = std::max<int64_t>(time, 20544LL * DAY);
 			SPDSettings::lastDaily(time);
 			Dungeon::dailyReplay = false;
 		} else {

@@ -24,10 +24,13 @@
  * simply absent is the normal developer state (binary assets are git-ignored),
  * so it is reported once, not per asset.
  *
- * PNG support: 8-bit-per-channel, non-interlaced, colour types 0 (grey),
- * 2 (RGB), 3 (palette), 6 (RGBA), all five scanline filters. Deflate comes from
- * miniz when SPD_HAVE_MINIZ is defined (every spd_core build links it); without
- * a deflate implementation the decoder reports NoDecoder instead of guessing.
+ * PNG support: non-interlaced, colour types 0 (grey), 2 (RGB), 3 (palette),
+ * 6 (RGBA), all five scanline filters. Bit depths 1/2/4 are supported for grey
+ * and palette (the packed samples are expanded to one byte each before the
+ * pixel loop, exactly as the PNG spec's sample-depth scaling says); the other
+ * colour types are 8-bit-per-channel only. Deflate comes from miniz when
+ * SPD_HAVE_MINIZ is defined (every spd_core build links it); without a deflate
+ * implementation the decoder reports NoDecoder instead of guessing.
  */
 #ifndef SPD_HAL_ASSET_IO_H
 #define SPD_HAL_ASSET_IO_H
@@ -258,6 +261,16 @@ inline int paeth(int a, int b, int c) {
 	return c;
 }
 
+/* One sample of an unfiltered scanline. 8-bit samples are plain bytes; 1/2/4-bit
+ * samples are packed MSB-first (PNG's big-endian bit order), which is only ever
+ * used by the single-channel grey and palette colour types. */
+inline int pngSample(const std::uint8_t* row, int x, int bitDepth) {
+	if (bitDepth == 8) return row[x];
+	const int perByte = 8 / bitDepth;
+	const int shift = 8 - bitDepth * (x % perByte + 1);
+	return (row[x / perByte] >> shift) & ((1 << bitDepth) - 1);
+}
+
 /* Undo one scanline filter in place. `bpp` is bytes per pixel (1 for palette
  * and grey, 3 for RGB, 4 for RGBA), `prev` the already-unfiltered previous row
  * or null for the first one. */
@@ -355,10 +368,16 @@ inline bool pngDecode(const std::uint8_t* data, std::size_t len, Image& out) {
 
 	if (!haveHeader || compressed.empty()) return false;
 	if (width <= 0 || height <= 0) return false;
-	if (bitDepth != 8 || interlace != 0) return false;
+	if (interlace != 0) return false;
 	if (colorType != 0 && colorType != 2 && colorType != 3 && colorType != 6) {
 		return false;
 	}
+	if (bitDepth != 1 && bitDepth != 2 && bitDepth != 4 && bitDepth != 8) {
+		return false;
+	}
+	// Packed samples exist only for the single-channel types; RGB/RGBA are
+	// 8-bit here (16-bit PNGs are refused above).
+	if (bitDepth != 8 && colorType != 0 && colorType != 3) return false;
 	if (colorType == 3 && palette.empty()) return false;
 	const std::int64_t pixels =
 	    static_cast<std::int64_t>(width) * static_cast<std::int64_t>(height);
@@ -368,8 +387,15 @@ inline bool pngDecode(const std::uint8_t* data, std::size_t len, Image& out) {
 	                     : (colorType == 2) ? 3
 	                     : (colorType == 3) ? 1
 	                                       : 4;
+	const int bitsPerPixel = channels * bitDepth;
+	// PNG packs rows at the sample depth; a row is ceil(bits / 8) bytes.
 	const std::size_t rowBytes =
-	    static_cast<std::size_t>(width) * static_cast<std::size_t>(channels);
+	    (static_cast<std::size_t>(width) *
+	         static_cast<std::size_t>(bitsPerPixel) + 7u) / 8u;
+	// Filters work on whole bytes, so bpp is the byte-rounded pixel size
+	// (1 for every packed 1/2/4-bit format).
+	const std::size_t bpp =
+	    static_cast<std::size_t>((bitsPerPixel + 7) / 8);
 	const std::size_t expected =
 	    static_cast<std::size_t>(height) * (rowBytes + 1);
 
@@ -383,6 +409,7 @@ inline bool pngDecode(const std::uint8_t* data, std::size_t len, Image& out) {
 	out.height = height;
 	out.pixels.assign(static_cast<std::size_t>(pixels), 0u);
 
+	const int maxSample = (1 << bitDepth) - 1;
 	const std::uint8_t* prev = nullptr;
 	for (int y = 0; y < height; ++y) {
 		const std::size_t rowStart =
@@ -393,8 +420,7 @@ inline bool pngDecode(const std::uint8_t* data, std::size_t len, Image& out) {
 			return false;
 		}
 		std::uint8_t* row = raw.data() + rowStart + 1;
-		unfilterRow(filter, row, prev, rowBytes,
-		            static_cast<std::size_t>(channels));
+		unfilterRow(filter, row, prev, rowBytes, bpp);
 		prev = row;
 
 		for (int x = 0; x < width; ++x) {
@@ -402,13 +428,21 @@ inline bool pngDecode(const std::uint8_t* data, std::size_t len, Image& out) {
 			                                static_cast<std::size_t>(channels);
 			std::uint32_t argb = 0;
 			if (colorType == 0) {
-				argb = 0xFF000000u | (static_cast<std::uint32_t>(p[0]) << 16) |
-				       (static_cast<std::uint32_t>(p[0]) << 8) | p[0];
+				int grey = pngSample(row, x, bitDepth);
+				if (bitDepth < 8) {
+					// PNG sample-depth expansion: 1 -> 255, 2-bit -> *85,
+					// 4-bit -> *17.
+					grey = grey * 255 / maxSample;
+				}
+				argb = 0xFF000000u | (static_cast<std::uint32_t>(grey) << 16) |
+				       (static_cast<std::uint32_t>(grey) << 8) | grey;
 			} else if (colorType == 2) {
 				argb = 0xFF000000u | (static_cast<std::uint32_t>(p[0]) << 16) |
 				       (static_cast<std::uint32_t>(p[1]) << 8) | p[2];
 			} else if (colorType == 3) {
-				const std::size_t index = p[0];
+				// Palette indices are raw samples, never scaled.
+				const std::size_t index =
+				    static_cast<std::size_t>(pngSample(row, x, bitDepth));
 				if (index * 3 + 2 >= palette.size()) {
 					out = Image();
 					return false;

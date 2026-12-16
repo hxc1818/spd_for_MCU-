@@ -503,6 +503,14 @@ int32_t hal_audio_play_sample(int32_t id, float vol, float pitch) {
 	return (int32_t)(g_samples++ % HAL_AUDIO_MAX_VOICES);
 }
 
+/* No real sample bank in the stub: loading is honestly unsupported, which
+ * leaves every id silent while play_sample() keeps its accounting. */
+int hal_audio_load_sample(int32_t id, const char* path) {
+	(void)id;
+	(void)path;
+	return HAL_ERR_UNSUPPORTED;
+}
+
 int hal_audio_music_stream_open(const char* path) {
 	if (!path) { g_music[0] = 0; return HAL_OK; }
 	size_t n = strlen(path);

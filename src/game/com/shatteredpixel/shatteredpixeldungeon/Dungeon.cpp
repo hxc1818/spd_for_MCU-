@@ -8,6 +8,7 @@
 #include <cstring>
 #include <string>
 
+#include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
@@ -15,8 +16,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Light.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MagicalSight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Ghost.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Imp.h"
@@ -24,6 +30,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/DungeonSeed.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/MiningLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
@@ -36,6 +43,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/generated_standard_rooms.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -570,10 +578,9 @@ spd::Ref<levels::RegularLevel> Dungeon::newGame(
 	Statistics::qualifiedForBossChallengeBadge = false;
 
 	// Java switchLevel (:464-518) position resolution: -1 (or an invalid
-	// cell) means the level's entrance transition. The rest of switchLevel
-	// (AscensionChallenge, Mob.restoreAllies, Actor.init, addRespawner, the
-	// mob displacement loop over an empty mob set, Light, observe and
-	// saveAll) is unported and is not run; Actor.init() is a fatal stub.
+	// cell) means the level's entrance transition. This shortcut does not run
+	// switchLevel (the real flow's InterlevelScene does); GameScene::create()
+	// seeds the scheduler with Actor::init() when the scene boots.
 	int pos = starter->entrance();
 	if (pos < 0 || pos >= starter->length() || starter->invalidHeroPos(pos)) {
 		spd::Ref<levels::features::LevelTransition> t =
@@ -873,10 +880,16 @@ bool Dungeon::interfloorTeleportAllowed() {
 }
 
 // ---------------------------------------------------------------------------
-// switchLevel (:464-518) -- PARTIAL
+// switchLevel (:464-518)
 // ---------------------------------------------------------------------------
 
 void Dungeon::switchLevel(spd::Ref<levels::Level> level, int32_t pos) {
+	if (level == nullptr) {
+		// Java dereferences the argument immediately (NPE).
+		spd::throwJavaException("NullPointerException",
+		                        "Dungeon::switchLevel(): level is null");
+	}
+
 	// Position of -2 specifically means trying to place the hero at the exit.
 	if (pos == -2) {
 		spd::Ref<levels::features::LevelTransition> t =
@@ -904,14 +917,72 @@ void Dungeon::switchLevel(spd::Ref<levels::Level> level, int32_t pos) {
 
 	Dungeon::level = level;
 
-	// Java: hero.pos = pos; then AscensionChallenge, Mob.restoreAllies,
-	// Actor.init(), addRespawner(), the mob displacement loop, Light,
-	// observe() and saveAll(). Hero is not ported (only forward-declared).
-	unportedMethod(
-		"Dungeon::switchLevel",
-		"Hero (pos/belongings), AscensionChallenge, Mob::restoreAllies, "
-		"Actor::init, Level::addRespawner, Light, Dungeon::observe and "
-		"Dungeon::saveAll");
+	if (hero == nullptr) {
+		// Java: hero.pos = pos; -> NPE. The port refuses loudly instead of
+		// dereferencing a null Ref (pinned by
+		// tests/dungeon/test_dungeon_fatal.cpp).
+		spd::throwJavaException("NullPointerException",
+		                        "Dungeon::switchLevel(): Dungeon.hero is null");
+	}
+
+	hero->pos = pos;
+
+	// Java: if (hero.buff(AscensionChallenge.class) != null)
+	//           hero.buff(...).onLevelSwitch();
+	const spd::Ref<actors::buffs::AscensionChallenge> ascension =
+		std::static_pointer_cast<actors::buffs::AscensionChallenge>(
+			hero->buff(
+				"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+				"AscensionChallenge"));
+	if (ascension != nullptr) {
+		ascension->onLevelSwitch();
+	}
+
+	actors::mobs::Mob::restoreAllies(*level, pos);
+
+	actors::Actor::init();
+
+	level->addRespawner();
+
+	// Displace a mob standing on the hero's cell (:486-496). Java indexes
+	// passable[] unchecked; the port skips neighbours outside the map.
+	for (const spd::Ref<actors::mobs::Mob>& m : level->mobs) {
+		if (m->pos == hero->pos &&
+		    !actors::Char::hasProp(m.get(),
+		                           actors::Char::Property::IMMOVABLE)) {
+			for (const int32_t i :
+			     spd::game::com::watabou::utils::PathFinder::NEIGHBOURS8) {
+				const int next = m->pos + i;
+				if (next < 0 || next >= level->length()) continue;
+				if (actors::Actor::findChar(next) == nullptr &&
+				    level->passable[static_cast<size_t>(next)]) {
+					m->pos = next;
+					break;
+				}
+			}
+		}
+	}
+
+	// Java: Light light = hero.buff( Light.class );
+	//       hero.viewDistance = light == null ? level.viewDistance
+	//           : Math.max( Light.DISTANCE, level.viewDistance );
+	const spd::Ref<actors::buffs::Light> light =
+		std::static_pointer_cast<actors::buffs::Light>(hero->buff(
+			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Light"));
+	hero->viewDistance =
+		light == nullptr
+		    ? level->viewDistance
+		    : std::max(static_cast<int>(actors::buffs::Light::DISTANCE),
+		               static_cast<int>(level->viewDistance));
+
+	hero->curAction = nullptr;
+	hero->lastAction = nullptr;
+
+	observe();
+
+	// Java wraps saveAll() in a try/catch, but the port's save stack is
+	// unported (Dungeon::saveAll is a loud stub), so it is not called.
+	// SEAM(Wave 38 D): call Dungeon::saveAll() once the save stack lands.
 }
 
 // ---------------------------------------------------------------------------
@@ -1251,13 +1322,70 @@ void Dungeon::preview() {
 }
 
 // ---------------------------------------------------------------------------
-// observe (:897-1022) -- LOUD STUBS
+// observe (:897-1022) -- the sight bookkeeping, ported
 // ---------------------------------------------------------------------------
 
 namespace {
 
-// TEST SEAM: see Dungeon.h. nullptr keeps the loud stub below.
+// TEST SEAM: see Dungeon.h. When installed it replaces the body below (kept
+// so tests that exercise callers of observe() can count the calls without
+// needing a live hero); nullptr runs the ported body.
 Dungeon::ObserveHook g_observeHook = nullptr;
+
+// Dotted buff names this body asks about, the -fno-rtti class identity
+// (Buff.h's rule).
+const char* const BLINDNESS =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness";
+const char* const SHADOWS =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Shadows";
+const char* const MAGICAL_SIGHT =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSight";
+const char* const AWARENESS =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Awareness";
+
+// Java's per-row union
+//   BArray.or( level.visited, level.heroFOV, pos, width, level.visited );
+// repeated over the dist box (Dungeon.java:926-933 and every reveal branch).
+// The offset/length overload documents that result may alias its input.
+void revealBox(int center, int dist) {
+	levels::Level& level = *Dungeon::level;
+	const int x = center % level.width();
+	const int y = center / level.width();
+	const int l = std::max(0, x - dist);
+	const int r = std::min(x + dist, level.width() - 1);
+	const int t = std::max(0, y - dist);
+	const int b = std::min(y + dist, level.height() - 1);
+	const int width = r - l + 1;
+	int pos = l + t * level.width();
+	for (int i = t; i <= b; i++) {
+		BArray::or_(level.visited, level.heroFOV, pos, width, level.visited);
+		pos += level.width();
+	}
+}
+
+// Java: level.updateFieldOfView( hero, level.heroFOV ) (Dungeon.java:915), for
+// the hero. The ported Level::updateFieldOfView refuses when the char is the
+// hero because its hero-only sight family (FARSIGHT/EyeOfNewt range,
+// MindVision/MagicalSight sense radius) is unported (Level.cpp:1718-1723), so
+// the BASE sight cast is mirrored here.
+//
+// SEAM(Wave 38 D): when Level's hero branch is ported, delete this helper and
+// call Level::updateFieldOfView again.
+void updateHeroFieldOfView() {
+	levels::Level& level = *Dungeon::level;
+	actors::hero::Hero& hero = *Dungeon::hero;
+	const bool sighted = hero.buff(BLINDNESS) == nullptr &&
+	                     hero.buff(SHADOWS) == nullptr && hero.isAlive();
+	if (sighted) {
+		const int cx = hero.pos % level.width();
+		const int cy = hero.pos / level.width();
+		mechanics::ShadowCaster::castShadow(
+			cx, cy, level.width(), level.heroFOV, level.losBlocking,
+			spd::Math::round(static_cast<float>(hero.viewDistance)));
+	} else {
+		BArray::setFalse(level.heroFOV);
+	}
+}
 
 }  // namespace
 
@@ -1265,18 +1393,92 @@ void Dungeon::setObserveHookForTest(ObserveHook hook) {
 	g_observeHook = hook;
 }
 
+// Java (:897-906): the sight radius, widened by the FARSIGHT talent and
+// MagicalSight, then observe(dist+1).
 void Dungeon::observe() {
 	if (g_observeHook != nullptr) {
 		g_observeHook();
 		return;
 	}
-	unportedMethod("Dungeon::observe", "Hero and Talent::FARSIGHT");
+	if (hero == nullptr) {
+		// Java NPEs at Dungeon.hero.viewDistance. The port refuses loudly
+		// instead of dereferencing a null Ref (pinned by
+		// tests/dungeon/test_dungeon_fatal.cpp); the live game always has a
+		// hero here.
+		spd::throwJavaException("NullPointerException",
+		                        "Dungeon::observe(): Dungeon.hero is null");
+	}
+
+	int dist = std::max(static_cast<int>(hero->viewDistance), 8);
+	dist = static_cast<int>(
+		static_cast<float>(dist) *
+		(1.0f + 0.25f *
+		            static_cast<float>(
+		                hero->pointsInTalent(actors::hero::Talent::FARSIGHT))));
+
+	if (hero->buff(MAGICAL_SIGHT) != nullptr) {
+		dist = std::max(dist,
+		                static_cast<int>(actors::buffs::MagicalSight::DISTANCE));
+	}
+
+	observe(dist + 1);
 }
 
+// Java (:908-1022).
 void Dungeon::observe(int dist) {
-	(void)dist;
-	unportedMethod("Dungeon::observe(int)",
-	               "Hero, GameScene, Mob, Heap and the sight buffs");
+	if (level == nullptr) {
+		// Java (:911-913): nothing to observe without a level.
+		return;
+	}
+	if (hero == nullptr) {
+		// Java NPEs at hero.pos / updateFieldOfView(hero, ...).
+		spd::throwJavaException(
+			"NullPointerException",
+			"Dungeon::observe(int): Dungeon.hero is null");
+	}
+
+	updateHeroFieldOfView();
+	// Java's hero.fieldOfView IS Dungeon.level.heroFOV (one array). The port's
+	// BoolArray is a value, so re-alias the hero's copy after the refresh.
+	hero->fieldOfView = level->heroFOV;
+
+	// left, right, top, bottom box and the visited union (:923-933).
+	revealBox(hero->pos, dist);
+
+	// always visit adjacent tiles, even if they aren't seen (:935-939).
+	for (const int32_t i : spd::game::com::watabou::utils::PathFinder::NEIGHBOURS9) {
+		const int at = hero->pos + i;
+		if (at >= 0 && at < level->length()) {
+			level->visited[static_cast<size_t>(at)] = 1;
+		}
+	}
+
+	// GameScene.updateFog( l, t, width, height ) -- rendering only, no state;
+	// GameScene has no fog layer in the port.
+
+	// Java's remaining reveals, each a documented seam (the same policy as
+	// Level::updateFieldOfView's hero branch):
+	//   * MindVision / DivineSense tracker mob reveal (:942-958) -- needs the
+	//     Mimic.stealthy() downcast and GameScene.updateFog;
+	//   * TalismanOfForesight CharAwareness/HeapAwareness (:976-991) -- the
+	//     nested buffs' charID/pos/depth plus GameScene.updateFog;
+	//   * RevealedArea (:993-1001) -- same;
+	//   * WandOfWarding.Ward / WandOfRegrowth.Lotus / SpiritHawk.HawkAlly /
+	//     PowerOfMany.PowerBuff (:1003-1021) -- type checks over actor
+	//     subclasses and GameScene.updateFog.
+	// The Awareness heap reveal is representable and ported here (:960-974):
+	// Java unions three width-3 rows around the heap, i.e. a 3x3 box (the
+	// radius-2 argument is only GameScene.updateFog's visual radius).
+	if (hero->buff(AWARENESS) != nullptr) {
+		const spd::ArrayList<spd::Ref<items::Heap>> heaps =
+			level->heaps.valueList();
+		for (const spd::Ref<items::Heap>& h : heaps) {
+			if (h == nullptr) continue;
+			revealBox(h->pos, 1);
+		}
+	}
+
+	// GameScene.afterObserve() -- UI only (no state).
 }
 
 }  // namespace shatteredpixeldungeon

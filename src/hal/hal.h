@@ -48,6 +48,11 @@ extern "C" {
 /* Maximum number of simultaneous one-shot samples. */
 #define HAL_AUDIO_MAX_VOICES 8
 
+/* Size of the one-shot sample id space: ids passed to hal_audio_load_sample()
+ * and hal_audio_play_sample() are 0..HAL_AUDIO_MAX_SAMPLES-1. The game keys
+ * this by its sound-table index, so it must stay >= the number of sounds. */
+#define HAL_AUDIO_MAX_SAMPLES 96
+
 /* Mono sample rate of the pull model. */
 #define HAL_AUDIO_RATE 22050
 
@@ -287,8 +292,23 @@ const char* hal_files_root(void);
  * disabled or out of voices (callers must tolerate failure silently). */
 int32_t hal_audio_play_sample(int32_t id, float vol, float pitch);
 
+/* SAMPLE BANK: load a WAV file into the one-shot bank under `id`
+ * (0..HAL_AUDIO_MAX_SAMPLES-1). The backend decodes it once - RIFF/WAVE PCM
+ * 8/16/24/32-bit (float32 where the backend decodes it), mono/stereo, any rate
+ * (voices resample to HAL_AUDIO_RATE) - and hal_audio_play_sample() then only
+ * looks the id up. Loading an id again replaces it; the bank lives until
+ * hal_audio_shutdown().
+ * Returns HAL_OK, HAL_ERR_INVAL (bad id / null path), HAL_ERR_NOENT (missing
+ * file), HAL_ERR_IO (short read), HAL_ERR_UNSUPPORTED (not a decodable WAV) or
+ * HAL_ERR_NOMEM (the backend's bank is full - RP2350 has a bounded arena).
+ * An id that was never loaded is SILENT: play_sample() returns a negative
+ * HalResult, never a synthesized fallback tone and never a crash. */
+int hal_audio_load_sample(int32_t id, const char* path);
+
 /* Start looping background music from a file. Opening is blocking (SD may take
- * tens of ms). Pass NULL to stop. Returns HAL_OK or a negative HalResult. */
+ * tens of ms). Pass NULL to stop. Returns HAL_OK or a negative HalResult.
+ * Backends decode RIFF/WAVE only; a `.ogg` name is retried as the matching
+ * `.wav` staged by tools/convert_audio.py, so converted music plays. */
 int hal_audio_music_stream_open(const char* path);
 int hal_audio_music_stop(void);
 

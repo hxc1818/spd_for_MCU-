@@ -4,12 +4,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 
 #include <cstddef>
+#include <optional>
 #include <string>
+#include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GameLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
@@ -84,6 +90,60 @@ watabou::noosa::particles::Emitter* acquireEmitter(
 	return emitter.get();
 }
 
+// CellSelector's target. Java wraps the real DungeonTerrainTilemap; the port's
+// visible terrain is the placeholder Image, so this map only mirrors Level::map
+// with one visual and is added hidden. Its 16px cells do not coincide with the
+// placeholder's 8px rendering, so pointer selection can land on a neighbouring
+// cell -- SEAM(Wave 38 D): a real DungeonTerrainTilemap renderer makes the two
+// agree. Movement keys never go through this conversion.
+class PlaceholderTilemap : public tiles::DungeonTilemap {
+public:
+	explicit PlaceholderTilemap(const spd::Ref<watabou::noosa::Texture>& tex)
+	    : tiles::DungeonTilemap(tex) {}
+
+protected:
+	int getTileVisual(int pos, int tile, bool flat) override {
+		(void)pos;
+		(void)tile;
+		(void)flat;
+		return 0;
+	}
+};
+
+// Java: GameScene.defaultCellListener (:1818-...). onSelect hands the picked
+// cell to Hero::handle and schedules the hero's turn; onRightClick (the cell
+// examine window) is UI and keeps Listener's no-op.
+class DefaultCellListener : public CellSelector::Listener {
+public:
+	void onSelect(std::optional<int32_t> cell) override {
+		// Java passes null on cancel; handle(int) would unbox it to an NPE.
+		if (!cell.has_value()) return;
+		if (Dungeon::hero == nullptr) return;
+		if (Dungeon::hero->handle(*cell)) {
+			Dungeon::hero->next();
+		}
+	}
+
+	std::string prompt() override { return std::string(); }
+};
+
+spd::Ref<CellSelector::Listener>& defaultCellListener() {
+	static spd::Ref<CellSelector::Listener> listener =
+	    spd::makeRef<DefaultCellListener>();
+	return listener;
+}
+
+// Actor::setHeroAliveCheck seam: Actor.process() keeps the turn going only
+// while the hero is alive (Java reads Dungeon.hero directly, Actor.java:315).
+bool heroAlive() {
+	return Dungeon::hero != nullptr && Dungeon::hero->isAlive();
+}
+
+// Upper bound on actor steps per frame. Java's actor thread runs until the
+// hero parks; one frame here must stay bounded even if an actor keeps
+// returning true without spending time.
+constexpr int kMaxActorStepsPerFrame = 256;
+
 }  // namespace
 
 spd::Ref<watabou::noosa::Scene> GameScene::createScene() {
@@ -147,12 +207,49 @@ void GameScene::openSettingsWindow() {
 	show(spd::makeRef<windows::WndSettings>());
 }
 
+// Java (:1707-1716) -> selectCell( defaultCellListener ): hand a pending
+// custom selection its cancel callback, restore the default listener, clear
+// the held movement keys and re-enable the selector with the hero's state.
 void GameScene::ready() {
+	if (scene != nullptr && scene->cellSelector_ != nullptr) {
+		CellSelector& selector = *scene->cellSelector_;
+		if (selector.listener != nullptr &&
+		    selector.listener != defaultCellListener()) {
+			selector.listener->onSelect(std::nullopt);
+		}
+		selector.listener = defaultCellListener();
+		selector.resetKeyHold();
+		if (Dungeon::hero != nullptr) {
+			selector.enabled = Dungeon::hero->ready_;
+		}
+	}
 	ready_ = true;
 }
 
 bool GameScene::isReady() {
 	return ready_;
+}
+
+spd::Ref<CellSelector> GameScene::cellSelector() {
+	if (scene == nullptr) {
+		return nullptr;
+	}
+	return scene->cellSelector_;
+}
+
+// Java: public static boolean cancelCellSelector() (:1627-1635).
+bool GameScene::cancelCellSelector() {
+	if (scene == nullptr || scene->cellSelector_ == nullptr) {
+		return false;
+	}
+	CellSelector& selector = *scene->cellSelector_;
+	if (selector.listener != nullptr &&
+	    selector.listener != defaultCellListener()) {
+		selector.resetKeyHold();
+		selector.cancel();
+		return true;
+	}
+	return false;
 }
 
 void GameScene::flash(int col) {
@@ -240,12 +337,24 @@ void GameScene::create() {
 	rebuildTilemap();
 	terrain->add(tilemap_);
 
-	// Hero marker (Java adds a HeroSprite to mobs).
+	// Hero marker (the placeholder stand-in for Java's HeroSprite).
 	heroMarker_ = spd::makeRef<watabou::noosa::ColorBlock>(
 	    static_cast<float>(TILE_PX), static_cast<float>(TILE_PX),
 	    kHeroMarkerColor);
 	updateHeroMarker();
 	mobs->add(heroMarker_);
+
+	// HeroSprite (Java :304-308: hero = new HeroSprite(); hero.place(...);
+	// hero.updateArmor(); mobs.add(hero)).
+	//
+	// SEAM(Wave 38 D): Char::move() and Char::moveSprite() refuse while
+	// Char.sprite is non-null (Char.cpp), so keeping the back-reference would
+	// freeze the hero's turn. The sprite keeps its own link to the hero (for
+	// placement/update) but the hero's `sprite` field is cleared again; restore
+	// it when Char's sprite branches are ported.
+	heroSprite_ = spd::makeRef<actors::sprites::HeroSprite>();
+	Dungeon::hero->sprite = nullptr;
+	mobs->add(heroSprite_);
 
 	// HUD. Java GameScene.create (:464-533): StatusPane on top, GameLog
 	// bottom-left, AttackIndicator bottom-right and the Toolbar along the
@@ -283,6 +392,34 @@ void GameScene::create() {
 	attackIndicator_->camera_ = uiCamera.get();
 	uiGroup->add(attackIndicator_);
 
+	// CellSelector (Java :380: add( cellSelector = new CellSelector( tiles ) )).
+	// The target is a hidden DungeonTilemap mirroring Level::map (see
+	// PlaceholderTilemap above); CellSelector's constructor also installs the
+	// movement key listener and its pointer area.
+	auto selectorTexture = spd::makeRef<watabou::noosa::Texture>(
+	    spd::makeRef<watabou::noosa::Bitmap>(tiles::DungeonTilemap::SIZE,
+	                                        tiles::DungeonTilemap::SIZE,
+	                                        0xFF777777u));
+	selectorMap_ = spd::makeRef<PlaceholderTilemap>(selectorTexture);
+	selectorMap_->map(
+	    std::vector<int>(Dungeon::level->map.begin(),
+	                     Dungeon::level->map.end()),
+	    Dungeon::level->width());
+	selectorMap_->visible = false;
+	terrain->add(selectorMap_);
+
+	cellSelector_ = spd::makeRef<CellSelector>(selectorMap_);
+	cellSelector_->listener = defaultCellListener();
+	cellSelector_->enabled = Dungeon::hero->ready_;
+	add(cellSelector_);
+
+	// Java gets the scheduler seeded by Dungeon::switchLevel before the scene
+	// boots. The port's newGame path does not go through switchLevel, so the
+	// live scene seeds it here; Actor::init() is idempotent for actors already
+	// scheduled. The hero-alive seam is what Java reads directly (:315).
+	actors::Actor::setHeroAliveCheck(&heroAlive);
+	actors::Actor::init();
+
 	// Java snaps Camera.main to the hero after the sprites exist (:594-606).
 	if (watabou::noosa::Camera::main != nullptr) {
 		const watabou::utils::Point p =
@@ -295,8 +432,9 @@ void GameScene::create() {
 	fadeIn();
 }
 
-// Java (:851-946). Only the guard and the map/hero refresh are ported; the
-// actor thread, tags, cell selector and queued destruction are not.
+// Java (:851-946). Ported: the guard, the map/hero refresh, the actor loop
+// (single-threaded pump instead of the actor thread) and the cell selector's
+// enabled flag. Tags and queued destruction are UI seams.
 void GameScene::update() {
 	if (Dungeon::hero == nullptr || Dungeon::level == nullptr ||
 	    scene == nullptr) {
@@ -310,6 +448,22 @@ void GameScene::update() {
 	}
 	updateHeroMarker();
 	updateHud();
+
+	// Java (:879-903) notifies the actor thread while the hero is alive and
+	// the loop is not parked (`!Actor.processing()`). Single-threaded port:
+	// pump bounded steps, stopping where the Java thread would park (an act
+	// returning false). Hero::next() unparks, exactly like Java.
+	if (Dungeon::hero->isAlive() && !actors::Actor::processing()) {
+		int steps = 0;
+		while (steps < kMaxActorStepsPerFrame && actors::Actor::processOne()) {
+			++steps;
+		}
+	}
+
+	// Java (:938): cellSelector.enable( Dungeon.hero.ready );
+	if (cellSelector_ != nullptr) {
+		cellSelector_->enable(Dungeon::hero->ready_);
+	}
 }
 
 // Java (:781-797).
@@ -337,6 +491,13 @@ void GameScene::destroy() {
 	toolbar_ = nullptr;
 	gameLog_ = nullptr;
 	attackIndicator_ = nullptr;
+	cellSelector_ = nullptr;
+	selectorMap_ = nullptr;
+	heroSprite_ = nullptr;
+
+	// Drop the actor-loop seam installed by create(): later code falls back to
+	// Java's "no hero" default until a live scene installs it again.
+	actors::Actor::setHeroAliveCheck(nullptr);
 
 	PixelScene::destroy();
 }
@@ -384,14 +545,20 @@ void GameScene::rebuildTilemap() {
 }
 
 void GameScene::updateHeroMarker() {
-	if (heroMarker_ == nullptr || Dungeon::hero == nullptr ||
-	    Dungeon::level == nullptr) {
+	if (Dungeon::hero == nullptr || Dungeon::level == nullptr) {
 		return;
 	}
 	const watabou::utils::Point p =
 	    Dungeon::level->cellToPoint(Dungeon::hero->pos);
-	heroMarker_->x = static_cast<float>(p.x * TILE_PX);
-	heroMarker_->y = static_cast<float>(p.y * TILE_PX);
+	if (heroMarker_ != nullptr) {
+		heroMarker_->x = static_cast<float>(p.x * TILE_PX);
+		heroMarker_->y = static_cast<float>(p.y * TILE_PX);
+	}
+	// The HeroSprite follows the hero; its own move tween is a Char.seam, so
+	// the scene re-places it each frame (the placeholder visual is the marker).
+	if (heroSprite_ != nullptr) {
+		heroSprite_->place(Dungeon::hero->pos);
+	}
 }
 
 void GameScene::updateHud() {

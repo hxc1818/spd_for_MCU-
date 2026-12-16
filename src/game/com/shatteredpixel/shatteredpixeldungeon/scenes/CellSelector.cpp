@@ -55,10 +55,9 @@ bool interfaceBlockingHero() {
 }
 
 // Java: GameScene.cancelCellSelector() (GameScene.java:1627-1635). GameScene
-// does not own a CellSelector in this port, so there is no selector (and no
-// defaultCellListener) to cancel; the documented answer is false.
+// owns the selector now and implements the Java body.
 bool cancelCellSelector() {
-	return false;
+	return GameScene::cancelCellSelector();
 }
 
 // Java: GameScene.cancel() (GameScene.java:1692-1704), the part that exists.
@@ -74,20 +73,9 @@ bool gameSceneCancel(CellSelector& selector) {
 	return cancelCellSelector();
 }
 
-// Java: Dungeon.hero.handle( cell ) (Hero.java:1932-2020). Hero::handle is not
-// ported (Hero.h: UI input; tests set curAction directly), so the move is not
-// applied. The first ignored cell is logged once; the caller keeps Java's
-// bookkeeping around the call.
+// Java: Dungeon.hero.handle( cell ) (Hero.java:1932-2020), ported in Hero.cpp.
 bool requestHeroMove(actors::hero::Hero& hero, int32_t cell) {
-	static bool logged = false;
-	if (!logged) {
-		logged = true;
-		spd::javaLog(
-		    "CellSelector: Hero::handle(%d) is not ported; cell input ignored",
-		    cell);
-	}
-	(void)hero;
-	return false;
+	return hero.handle(cell);
 }
 
 }  // namespace
@@ -543,7 +531,7 @@ void CellSelector::processKeyHold() {
 	watabou::utils::Point stickDir = directionFromAction(leftStickAction);
 	if (!stickDir.isZero() && heldDelay < 0) {
 		enabled = Dungeon::hero->ready_ = true;
-		Dungeon::observe();  // loud stub in this build
+		Dungeon::observe();
 		if (moveFromActions({leftStickAction})) {
 			Dungeon::hero->ready_ = false;
 		}
@@ -552,7 +540,7 @@ void CellSelector::processKeyHold() {
 		dir.offset(directionFromAction(heldAction2));
 		if (!dir.isZero() && heldDelay <= 0) {
 			enabled = Dungeon::hero->ready_ = true;
-			Dungeon::observe();  // loud stub in this build
+			Dungeon::observe();
 			if (moveFromActions({heldAction1, heldAction2})) {
 				Dungeon::hero->ready_ = false;
 			}
