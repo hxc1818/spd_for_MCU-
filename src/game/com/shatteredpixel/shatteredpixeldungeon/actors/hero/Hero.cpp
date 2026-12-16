@@ -29,8 +29,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MonkEnergy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HoldFast.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Levitation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LostInventory.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PhysicalEmpower.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/AscendedForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/Challenge.h"
@@ -46,7 +49,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/AlchemistsToolkit.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CapeOfThorns.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CloakOfShadows.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/MagicalHolster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/CrystalKey.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/GoldenKey.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/IronKey.h"
@@ -68,7 +75,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfMight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfTenacity.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfChallenge.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfLivingEarth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
@@ -2276,14 +2285,85 @@ void Hero::reallyDie(const char* causeClassName) {
 	               "(GamesInProgress/Rankings) (Hero.java:2273-2320)");
 }
 
+// Java: public void resurrect() (:2653-2685).
 void Hero::resurrect() {
-	unportedMethod("Hero::resurrect",
-	               "live(), MagicalHolster, LostInventory, Invisibility and "
-	               "item activation");
+	HP = HT;
+	live();
+
+	const spd::Ref<items::Item> holsterItem =
+		belongings.getItem(
+			"com.shatteredpixel.shatteredpixeldungeon.items.bags."
+			"MagicalHolster");
+	const spd::Ref<items::bags::MagicalHolster> holster =
+		std::static_pointer_cast<items::bags::MagicalHolster>(holsterItem);
+
+	buffs::Buff::affect<actors::buffs::LostInventory>(
+		refOf(*this),
+		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory");
+	buffs::Buff::affect<actors::buffs::Invisibility>(
+		refOf(*this),
+		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility",
+		3.0f);
+	// lost inventory is dropped in interlevelscene
+
+	// activate items that persist after lost inventory
+	for (Belongings::ItemIterator it = belongings.iterator(); it.hasNext();) {
+		const spd::Ref<items::Item> i = it.next();
+		if (i->isInstanceOf(
+				"com.shatteredpixel.shatteredpixeldungeon.items."
+				"EquipableItem") &&
+		    i->isEquipped(this)) {
+			static_cast<items::EquipableItem*>(i.get())->activate(this);
+		} else if (i->isInstanceOf(
+			           "com.shatteredpixel.shatteredpixeldungeon.items."
+			           "artifacts.CloakOfShadows") &&
+		           i->keptThroughLostInventory() &&
+		           hasTalent(Talent::LIGHT_CLOAK)) {
+			static_cast<items::artifacts::CloakOfShadows*>(i.get())
+				->activate(this);
+		} else if (i->isInstanceOf(
+			           "com.shatteredpixel.shatteredpixeldungeon.items."
+			           "artifacts.HolyTome") &&
+		           i->keptThroughLostInventory() &&
+		           hasTalent(Talent::LIGHT_READING)) {
+			static_cast<items::artifacts::HolyTome*>(i.get())
+				->activate(this);
+		} else if (i->isInstanceOf(
+			           "com.shatteredpixel.shatteredpixeldungeon.items.wands."
+			           "Wand") &&
+		           i->keptThroughLostInventory()) {
+			items::wands::Wand* const wand =
+				static_cast<items::wands::Wand*>(i.get());
+			if (holster != nullptr && holster->contains(i.get())) {
+				wand->charge(this,
+				             items::bags::MagicalHolster::
+				                 HOLSTER_SCALE_FACTOR);
+			} else {
+				wand->charge(this);
+			}
+		} else if (i->isInstanceOf(
+			           "com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+			           "melee.MagesStaff") &&
+		           i->keptThroughLostInventory()) {
+			static_cast<items::weapon::melee::MagesStaff*>(i.get())
+				->applyWandChargeBuff(this);
+		}
+	}
+
+	updateHT(false);
 }
 
+// Java: public void live() (:456-462).
 void Hero::live() {
-	unportedMethod("Hero::live", "Regeneration, Hunger and Buff::detach");
+	for (const spd::Ref<buffs::Buff>& b : buffs()) {
+		if (!b->revivePersists) b->detach();
+	}
+	buffs::Buff::affect<actors::buffs::Regeneration>(
+		refOf(*this),
+		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Regeneration");
+	buffs::Buff::affect<actors::buffs::Hunger>(
+		refOf(*this),
+		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger");
 }
 
 // ---------------------------------------------------------------------------
