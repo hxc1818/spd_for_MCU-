@@ -373,6 +373,9 @@ WndHero::WndHero() : WndTabbed() {
 
 	buffs = spd::makeRef<BuffsTab>();
 	add(buffs);
+	// Two-phase construction: setupList() reads the ScrollPane that
+	// createChildren() builds, so init() must run first.
+	buffs->init();
 	buffs->setRect(0.0f, 0.0f, static_cast<float>(WIDTH),
 	               static_cast<float>(HEIGHT));
 	buffs->setupList();

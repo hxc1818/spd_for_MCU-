@@ -167,7 +167,9 @@ int main() {
 		wnd->layoutTabs();
 		checkEq(wnd->tabHeight(), 25, "tabHeight is 25");
 		checkNear(t1->height(), 25.0f, "layoutTabs sets the tab height");
-		checkNear(t2->left(), t1->right() + 1.0f,
+		// layoutTabs aligns each tab after positioning it, so the gap is
+		// one pixel before PixelScene::align rounds the position.
+		checkNear(t2->left(), PixelScene::align(t1->right() + 1.0f),
 		          "layoutTabs keeps a one-pixel gap");
 		const float expectedWidth =
 		    (static_cast<float>(100 + wnd->chromeHor() - 2) - 1.0f) / 2.0f;

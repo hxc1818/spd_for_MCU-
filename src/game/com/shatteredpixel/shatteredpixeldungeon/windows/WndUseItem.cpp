@@ -18,7 +18,7 @@ namespace windows {
 
 // Java: public WndUseItem( final Window owner, final Item item )
 WndUseItem::WndUseItem(ui::Window* ownerArg, spd::Ref<items::Item> itemArg)
-    : WndInfoItem(itemArg), owner(ownerArg), item(std::move(itemArg)) {
+    : WndInfoItem(itemArg, true), owner(ownerArg), item(std::move(itemArg)) {
 	// Java: float y = height;
 	float y = static_cast<float>(height());
 

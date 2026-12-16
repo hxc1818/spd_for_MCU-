@@ -150,8 +150,10 @@ int main() {
 		checkNear(title->imIcon->x, 8.0f, "icon centred in the 16px column");
 		check(title->height() >= 16.0f, "the title is at least 16px tall");
 
-		auto* label = static_cast<RenderedTextBlock*>(title->get(1).get());
-		check(label != nullptr, "the label is the second child");
+		// Java's icon() removes imIcon and re-adds it, so the child order
+		// after the constructor is [tfLabel, health, imIcon].
+		auto* label = static_cast<RenderedTextBlock*>(title->get(0).get());
+		check(label != nullptr, "the label is the first child");
 		if (label != nullptr) {
 			checkStr(label->text(), "Hello", "the label keeps its text");
 			checkNear(title->reqWidth(),
@@ -233,9 +235,23 @@ int main() {
 		checkEq(static_cast<int>(wnd->boxes.size()),
 		        static_cast<int>(Challenges::NAME_IDS.size()),
 		        "one checkbox per challenge");
-		check(wnd->boxes[0]->checked(), "NO_FOOD checks box 0");
-		check(!wnd->boxes[1]->checked(), "an unset challenge stays unchecked");
-		check(wnd->boxes[5]->checked(), "DARKNESS checks box 5");
+		// Boxes follow Challenges.NAME_IDS / MASKS order (Java's UI order,
+		// not ascending bit order).
+		int noFood = -1, darkness = -1;
+		for (int i = 0; i < static_cast<int>(Challenges::NAME_IDS.size());
+		     ++i) {
+			const std::string name = Challenges::NAME_IDS[i];
+			if (name == "no_food") noFood = i;
+			if (name == "darkness") darkness = i;
+		}
+		check(noFood >= 0 && darkness >= 0, "the challenge ids are known");
+		if (noFood >= 0 && darkness >= 0) {
+			check(wnd->boxes[noFood]->checked(), "NO_FOOD checks its box");
+			check(wnd->boxes[darkness]->checked(),
+			      "DARKNESS checks its box");
+		}
+		check(!wnd->boxes[0]->checked(),
+		      "an unset challenge stays unchecked");
 		checkEq(wnd->selectedChallenges(), mask,
 		        "the checked boxes spell the mask back");
 		checkEq(wnd->width(), 120, "WndChallenges is WIDTH wide");
@@ -247,8 +263,8 @@ int main() {
 		// Editable: closing writes the mask.
 		SPDSettings::challenges(0);
 		auto editable = spd::makeRef<WndChallenges>(0, true);
-		editable->boxes[0]->checked(true);
-		editable->boxes[5]->checked(true);
+		editable->boxes[noFood]->checked(true);
+		editable->boxes[darkness]->checked(true);
 		editable->onBackPressed();
 		checkEq(SPDSettings::challenges(),
 		        Challenges::NO_FOOD | Challenges::DARKNESS,
@@ -305,14 +321,19 @@ int main() {
 		check(trade->isSelling(), "the item constructor is the selling mode");
 		checkEq(trade->width(), 120, "WndTradeItem keeps the base width");
 		auto* sellBtn = static_cast<RedButton*>(trade->get(5).get());
+		auto* tradeInfo = static_cast<RenderedTextBlock*>(trade->get(4).get());
 		check(sellBtn != nullptr, "the sell button follows title and info");
-		if (sellBtn != nullptr) {
-			checkNear(sellBtn->top(),
-			          static_cast<float>(trade->height()) + 2.0f -
-			              18.0f,
-			          "the sell button sits GAP under the info height");
+		if (sellBtn != nullptr && tradeInfo != nullptr) {
+			// Java starts at `height`, which is already info.bottom()+2,
+			// and then adds GAP before placing the button.
+			checkNear(sellBtn->top(), tradeInfo->bottom() + 4.0f,
+			          "the sell button sits GAP under the window height");
 		}
 
+		// WndInfoItem::INSTANCE hides the previous window when a new one is
+		// built; hiding a selling WndTradeItem calls the unported
+		// Shopkeeper.sell(), so release it first.
+		trade = nullptr;
 		auto energize = spd::makeRef<WndEnergizeItem>(item, nullptr);
 		checkEq(energize->width(), 120, "WndEnergizeItem keeps the base width");
 		auto* energizeBtn = static_cast<RedButton*>(energize->get(5).get());

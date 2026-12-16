@@ -12,8 +12,10 @@
 // hides the old one (Java's static INSTANCE).
 //
 // PORT NOTES
-//   * Java's `this instanceof WndUseItem` becomes the isUseItem() virtual:
-//     WndUseItem reserves 16 px for its journal button.
+//   * Java's `this instanceof WndUseItem` cannot be a virtual call in C++:
+//     layoutFields() runs from the base constructor, where the dynamic type is
+//     still WndInfoItem. WndUseItem passes useItemLayout=true to the protected
+//     constructor instead, so it reserves 16 px for its journal button.
 //   * INSTANCE is a non-owning raw pointer here. Java's static field keeps the
 //     window alive; in C++ the scene owns it, so the pointer is cleared by
 //     hide() and by the destructor (never left dangling).
@@ -48,6 +50,10 @@ public:
 	void hide() override;
 
 protected:
+	// Port-only: the WndUseItem constructor passes true so layoutFields()
+	// reserves the journal button's 16 px (Java's `this instanceof WndUseItem`).
+	WndInfoItem(spd::Ref<items::Item> item, bool useItemLayout);
+
 	// Java: private static final float GAP = 2;
 	static constexpr float GAP = 2.0f;
 	// Java: private static final int WIDTH_MIN = 120; WIDTH_MAX = 220;
@@ -58,13 +64,12 @@ protected:
 	void layoutFields(spd::Ref<IconTitle> title,
 	                  spd::Ref<ui::RenderedTextBlock> info);
 
-	// Port-only (no RTTI): Java tests `this instanceof WndUseItem` inside
-	// layoutFields(). WndUseItem overrides this to true.
-	virtual bool isUseItem() const { return false; }
-
 private:
 	void fillFields(items::Heap& heap);
 	void fillFields(spd::Ref<items::Item> item);
+
+	// Port-only: true when the window is (or is constructed as) WndUseItem.
+	bool useItemLayout_ = false;
 
 	// Java: private static WndInfoItem INSTANCE;
 	static WndInfoItem* INSTANCE;

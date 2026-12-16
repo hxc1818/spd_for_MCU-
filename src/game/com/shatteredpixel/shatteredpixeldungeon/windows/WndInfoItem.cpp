@@ -35,7 +35,13 @@ WndInfoItem::WndInfoItem(items::Heap& heap) : Window() {
 }
 
 // Java: public WndInfoItem( Item item )
-WndInfoItem::WndInfoItem(spd::Ref<items::Item> item) : Window() {
+WndInfoItem::WndInfoItem(spd::Ref<items::Item> item)
+    : WndInfoItem(std::move(item), false) {}
+
+// Port-only: WndUseItem passes true (Java's `this instanceof WndUseItem`).
+WndInfoItem::WndInfoItem(spd::Ref<items::Item> item, bool useItemLayout)
+    : Window() {
+	useItemLayout_ = useItemLayout;
 	if (INSTANCE != nullptr) {
 		INSTANCE->hide();
 	}
@@ -121,7 +127,7 @@ void WndInfoItem::layoutFields(spd::Ref<IconTitle> title,
 
 	// Java: if (this instanceof WndUseItem) title.setRect( 0, 0, width-16, 0 );
 	//       else title.setRect( 0, 0, width, 0 );
-	if (isUseItem()) {
+	if (useItemLayout_) {
 		title->setRect(0.0f, 0.0f, static_cast<float>(width - 16), 0.0f);
 	} else {
 		title->setRect(0.0f, 0.0f, static_cast<float>(width), 0.0f);

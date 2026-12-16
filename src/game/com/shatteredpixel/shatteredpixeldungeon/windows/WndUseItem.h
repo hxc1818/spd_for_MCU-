@@ -56,9 +56,6 @@ public:
 	static float layoutButtons(std::vector<spd::Ref<ui::RedButton>>& buttons,
 	                           float widthArg, float y);
 
-protected:
-	bool isUseItem() const override { return true; }
-
 private:
 	void addActionButton(const spd::String& action);
 };

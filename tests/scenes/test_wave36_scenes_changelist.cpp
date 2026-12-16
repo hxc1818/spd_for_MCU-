@@ -171,7 +171,9 @@ int main() {
 	checkFile("v1_X_Changes", &v1_X_Changes::addAllChanges, 25, 81);
 	checkFile("v2_X_Changes", &v2_X_Changes::addAllChanges, 29, 74);
 	checkFile("v3_X_Changes", &v3_X_Changes::addAllChanges, 20, 48);
-	checkFile("v4_X_Changes", &v4_X_Changes::addAllChanges, 10, 29);
+	// 28 buttons: the iOS-only Coming Soon button is skipped off-iOS, and
+	// Java's v4_X_Changes adds 28 unconditionally reachable ChangeButtons.
+	checkFile("v4_X_Changes", &v4_X_Changes::addAllChanges, 10, 28);
 
 	// Known entries, so a shifted but equally-sized table still fails.
 	{
