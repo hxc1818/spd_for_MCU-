@@ -17,30 +17,22 @@
 //   * resist()/isImmune() (:1352-1394) over the ported subset of sources,
 //   * storeInBundle/restoreFromBundle (:339-366) with Java's exact keys.
 //
-// NOT PORTED (each entry: why it is omitted, and what to do when its batch
-// lands). All of them are gameplay that needs Dungeon/Level/gear/sprites,
-// none has a ported call site, and the class stays useful without them --
-// omitting beats stubbing, because a stub would invite callers the port
-// cannot serve yet:
-//   * interact()'s sprite moves, Dungeon.observe()/GameScene.updateFog() and
-//     the hero's busy() window tail are seams (see Char.cpp); throwItems(),
-//     name() and canInteract() are now fully ported.
-//   * the combat family's sprite/audio/sound tails and every branch that reads
-//     unported gear, glyphs or talents. What IS ported (this batch): attack()
-//     including hit(), attackProc(), defenseProc(), damage() with the shield
-//     and DOT bookkeeping, incomingDOT(), shielding(), defenseVerb() and
-//     glyphLevel(). Each unported branch inside them is a loud refusal that
-//     names the missing class; the guarded branches with no representable
-//     trigger (no gear, no talents, no trinkets) take Java's no-effect value
-//     and are documented inline.
-//   * onMotionComplete/onOperateComplete's sprite work: the base bodies are
-//     ported (motion does nothing, operate calls next()); onAttackComplete is
-//     ported too (next()) and Mob overrides it.
-//   * speed()'s buff/glyph factors and stealth()'s Obfuscation factor are
-//     all wired now (Swiftness/Flow/Bulk/Obfuscation are ported).
-//   * properties()' resistance/immunity tables (:1413-1463) are wired as
-//     dotted-name lists (propertyResistances/propertyImmunities below);
-//     resist()/isImmune() consult them and RingOfElements.
+// REMAINING SEAMS (everything else is ported; each seam is a loud refusal or
+// a documented no-op, never a silent half-apply):
+//   * the sprite/audio/UI layer: CharSprite work in add()'s announce block,
+//     move()/moveSprite(), attack()'s hit/miss visuals and sounds, and the
+//     floating-damage icon block. A non-null sprite refuses loudly.
+//   * interact()'s sprite moves, Dungeon.observe() (a loud stub unless a
+//     test hook is installed) and GameScene.updateFog() (rendering only).
+//   * Sickle$HarvestBleedTracker and Kinetic's nested trackers (defined out
+//     of line in their .cpp files, so Char.cpp cannot name their members),
+//     plus the Dungeon.fail/GLog death tails and TargetHealthIndicator.
+// Wired in this wave: throwItems(), name(), canInteract(), interact(),
+// speed()'s glyph factors, stealth(), the Property resistance/immunity
+// tables + RingOfElements, every attack()/hit()/defenseProc() gameplay
+// factor, and damage()'s LifeLink split, ChampionEnemy factors,
+// Charm/Dread recover, Frost/MagicalSleep detach, AntiMagic, BrokenSeal,
+// Vorpal bleed, Grim and the DeathMark hook.
 //
 // REPRESENTATION DECISIONS (each pinned where it happens):
 //   * `sprite` stays a field with its Java name but an opaque pointer type;
