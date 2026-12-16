@@ -28,6 +28,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/DivineSense.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/RecallInscription.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
@@ -101,6 +102,28 @@ Hero& asHero(Char& c) {
 	return static_cast<Hero&>(c);
 }
 
+// Java: Reflection.newInstance(Class<? extends Item>): the registry entry is
+// the class, the result is an Item. Java returned null for an unknown class
+// and the caller NPE'd; the port refuses with the class's name (the same
+// helper shape RecallInscription.cpp uses).
+spd::Ref<items::Item> newItemOf(const spd::Class* cls, const char* where) {
+	if (cls == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"%s: item class is null (Java NPE'd in Reflection.newInstance)",
+			where);
+	}
+	spd::Bundlable* const raw = spd::newInstance(cls->name);
+	if (raw == nullptr) {
+		spd::throwJavaException(
+			"ClassNotFoundException",
+			"%s: no C++ class is registered under the Java name \"%s\"",
+			where, cls->name);
+	}
+	// Java's generic (Item) cast: the registry entry names an Item subclass.
+	return spd::Ref<items::Item>(static_cast<items::Item*>(raw));
+}
+
 int32_t talentIndex(Talent t) {
 	const int32_t i = static_cast<int32_t>(t);
 	if (i < 0 || i >= TALENT_COUNT) {
@@ -141,6 +164,22 @@ constexpr const char* kRevealedAreaName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RevealedArea";
 constexpr const char* kLostInventoryName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory";
+
+// Item families and trackers the RECALL_INSCRIPTION hooks compare against.
+constexpr const char* kScrollName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll";
+constexpr const char* kScrollOfUpgradeName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade";
+constexpr const char* kRunestoneName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone";
+constexpr const char* kStoneOfIntuitionName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfIntuition";
+constexpr const char* kRecallUsedItemTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"RecallInscription$UsedItemTracker";
+constexpr const char* kIntuitionUseTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.stones."
+	"StoneOfIntuition$IntuitionUseTracker";
 
 // Ported buffs the hooks attach by name (Buff statics take the class name).
 constexpr const char* kHasteName =
@@ -2074,14 +2113,17 @@ void onTalentUpgraded(Hero& hero, Talent talent) {
 		toGive->identify();
 		if (!toGive->collect()) {
 			// Java: Dungeon.level.drop(toGive, hero.pos).sprite.drop().
-			// Heap::drop is ported; the ItemSprite animation is not.
+			// Level::drop is still a loud stub in Level.cpp (the level batch
+			// owns it) and the ItemSprite animation is unported.
 			unportedMethod("Talent::onTalentUpgraded(UNENCUMBERED_SPIRIT)",
+			               "Level::drop (a loud stub in Level.cpp) and "
 			               "ItemSprite (the heap drop animation)");
 		}
 		toGive = spd::makeRef<items::weapon::melee::Gloves>();
 		toGive->identify();
 		if (!toGive->collect()) {
 			unportedMethod("Talent::onTalentUpgraded(UNENCUMBERED_SPIRIT)",
+			               "Level::drop (a loud stub in Level.cpp) and "
 			               "ItemSprite (the heap drop animation)");
 		}
 	}
@@ -2162,9 +2204,11 @@ void onFoodEaten(Hero& hero, float foodVal, items::Item& foodSource) {
 	}
 	if (hero.hasTalent(Talent::FOCUSED_MEAL)) {
 		if (hero.heroClass == HeroClass::DUELIST) {
-			// 0.67/1 charge for the duelist
+			// 0.67/1 charge for the duelist. ScrollOfRecharging is ported and
+			// already runs in the EMPOWERING_MEAL branch above; only the
+			// MeleeWeapon.Charger buff is missing.
 			unportedMethod("Talent::onFoodEaten(FOCUSED_MEAL)",
-			               "MeleeWeapon$Charger and ScrollOfRecharging");
+			               "MeleeWeapon$Charger");
 		} else {
 			// lvl/3 / lvl/2 bonus dmg on next hit for other classes
 			buffs::Buff::affect<buffs::PhysicalEmpower>(refOf(hero),
@@ -2398,10 +2442,29 @@ void onScrollUsed(Hero& hero, int32_t pos, float factor,
 				"NullPointerException",
 				"Talent::onScrollUsed: cls is null");
 		}
-		// The Scroll.class.isAssignableFrom(cls) && cls !=
-		// ScrollOfUpgrade.class test needs the unported Scroll hierarchy.
-		unportedMethod("Talent::onScrollUsed(RECALL_INSCRIPTION)",
-		               "Scroll, ScrollOfUpgrade and RecallInscription");
+		// Java: Scroll.class.isAssignableFrom(cls) && cls !=
+		// ScrollOfUpgrade.class. spd::Class has no hierarchy table, so the
+		// port instantiates the registry entry and asks its isInstanceOf
+		// chain (the RecallInscription::chargeUse precedent).
+		const spd::Ref<items::Item> used =
+			newItemOf(cls, "Talent::onScrollUsed");
+		if (used->isInstanceOf(kScrollName) &&
+		    std::strcmp(cls->name, kScrollOfUpgradeName) != 0) {
+			if (hero.heroClass == HeroClass::CLERIC) {
+				buffs::Buff::prolong<
+					spells::RecallInscription::UsedItemTracker>(
+					refOf(hero), kRecallUsedItemTrackerName,
+					hero.pointsInTalent(Talent::RECALL_INSCRIPTION) == 2
+						? 300.0f
+						: 10.0f)
+					->item = cls;
+			} else if (Random::Int(20) <
+			           1 + hero.pointsInTalent(Talent::RECALL_INSCRIPTION)) {
+				// 10/15%: refund one fresh copy. Java then GLog.p's the
+				// "refunded" message -- UI only.
+				used->collect();
+			}
+		}
 	}
 }
 
@@ -2414,10 +2477,33 @@ void onRunestoneUsed(Hero& hero, int32_t pos, const spd::Class* cls) {
 				"NullPointerException",
 				"Talent::onRunestoneUsed: cls is null");
 		}
-		// Runestone.class.isAssignableFrom(cls), StoneOfIntuition's tracker
-		// and RecallInscription are all unported.
-		unportedMethod("Talent::onRunestoneUsed(RECALL_INSCRIPTION)",
-		               "Runestone, StoneOfIntuition and RecallInscription");
+		// Same assignability technique as onScrollUsed: instantiate the
+		// registry entry and ask the instance.
+		const spd::Ref<items::Item> used =
+			newItemOf(cls, "Talent::onRunestoneUsed");
+		if (used->isInstanceOf(kRunestoneName)) {
+			if (hero.heroClass == HeroClass::CLERIC) {
+				buffs::Buff::prolong<
+					spells::RecallInscription::UsedItemTracker>(
+					refOf(hero), kRecallUsedItemTrackerName,
+					hero.pointsInTalent(Talent::RECALL_INSCRIPTION) == 2
+						? 300.0f
+						: 10.0f)
+					->item = cls;
+			} else {
+				// don't trigger on 1st intuition use
+				if (std::strcmp(cls->name, kStoneOfIntuitionName) == 0 &&
+				    hero.buff(kIntuitionUseTrackerName) != nullptr) {
+					return;
+				}
+				// 10/15%: refund one fresh copy. Java then GLog.p's the
+				// "refunded" message -- UI only.
+				if (Random::Int(20) <
+				    1 + hero.pointsInTalent(Talent::RECALL_INSCRIPTION)) {
+					used->collect();
+				}
+			}
+		}
 	}
 }
 

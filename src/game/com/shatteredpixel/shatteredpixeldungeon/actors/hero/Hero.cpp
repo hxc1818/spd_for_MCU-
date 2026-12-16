@@ -239,6 +239,27 @@ constexpr const char* kWeapon =
 constexpr const char* kMissileWeapon =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
 	"MissileWeapon";
+constexpr const char* kCombo =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo";
+
+// Java's `x instanceof Mimic`: Mimic has four concrete subclasses in the port
+// and each reports its own exact javaClassName(), so the -fno-rtti stand-in
+// lists all four instead of matching only the base name.
+bool isMimic(const Char& ch) {
+	const char* const n = ch.javaClassName();
+	return std::strcmp(n,
+	                  "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	                  "Mimic") == 0 ||
+	       std::strcmp(n,
+	                   "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	                   "GoldenMimic") == 0 ||
+	       std::strcmp(n,
+	                   "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	                   "CrystalMimic") == 0 ||
+	       std::strcmp(n,
+	                   "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	                   "EbonyMimic") == 0;
+}
 
 // --- the damage/death batch's class names -----------------------------------
 constexpr const char* kAnkh =
@@ -487,8 +508,9 @@ void Hero::preview(GamesInProgress::Info& info, spd::Bundle& bundle) {
 	Belongings::preview(info, bundle);
 }
 
-// Port-only reduced overload for the existing fatal-path test; no Info exists
-// to fill, so the original refusal stays.
+// Port-only reduced overload pinned by tests/hero/test_hero_fatal.cpp
+// ("preview"): Java has only the Info overload above, so there is no Info to
+// fill here and the loud refusal stays.
 void Hero::preview(spd::Bundle& bundle) {
 	(void)bundle;
 	unportedMethod("Hero::preview(Bundle)",
@@ -1002,13 +1024,43 @@ bool Hero::getCloser(int32_t target) {
 }
 
 // ---------------------------------------------------------------------------
-// The remaining curAction handlers (:1043-1467) -- LOUD STUBS.
+// The remaining curAction handlers (:1043-1467): each body is ported where
+// its headless semantics are representable; every unported tail names its
+// exact seam at the call site.
 // ---------------------------------------------------------------------------
 
+// Java: private boolean actInteract(HeroAction.Interact action) (:1043-1065).
+//
+// PORTED: the alive/canInteract gate, the interaction itself (Char::interact
+// swaps or ally-warps) and the walk-toward branch, including the OBJECT
+// property exception to the field-of-view test.
+// SEAM: sprite.turnTo(pos, ch.pos) is CharSprite-only -- skipped headlessly
+// and refused for a non-null sprite. NPC dialogue lives in NPC::interact,
+// which names its own unported window.
 bool Hero::actInteract(HeroAction::Interact& action) {
-	(void)action;
-	unportedMethod("Hero::actInteract",
-	               "Char::canInteract/canInteract, NPC dialogue and windows");
+	Char* const ch = action.ch;
+	if (ch == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Hero::actInteract(): action.ch is null (Java NPEs at "
+			"ch.isAlive, Hero.java:1047)");
+	}
+
+	if (ch->isAlive() && ch->canInteract(this)) {
+		ready();
+		if (sprite != nullptr) {
+			unportedMethod("Hero::actInteract(turnTo)",
+			               "CharSprite::turnTo");
+		}
+		return ch->interact(this);
+	}
+
+	if ((fovAt(ch->pos) || Char::hasProp(ch, Char::Property::OBJECT)) &&
+	    getCloser(ch->pos)) {
+		return true;
+	}
+	ready();
+	return false;
 }
 
 bool Hero::actBuy(HeroAction::Buy& action) {
@@ -1050,9 +1102,10 @@ bool Hero::actPickUp(HeroAction::PickUp& action) {
 				// allow the hero to move between levels even if they can't
 				// collect the item
 				if (level.getTransition(pos) != nullptr) {
-					// Java: throwItems().
-					unportedMethod("Hero::actPickUp(throwItems)",
-					               "Hero::throwItems");
+					// Java: throwItems(). Char's body is ported; its final
+					// drop still refuses while Level::drop is the level
+					// batch's loud stub.
+					throwItems();
 				} else if (heap->sprite != nullptr) {
 					// Java: heap.sprite.drop().
 					unportedMethod("Hero::actPickUp(drop)", "ItemSprite");
@@ -1189,7 +1242,17 @@ bool Hero::actUnlock(HeroAction::Unlock& action) {
 
 bool Hero::actMine(HeroAction::Mine& action) {
 	(void)action;
-	unportedMethod("Hero::actMine", "MiningLevel, Pickaxe, Level and GameScene");
+	// Java (:1323-1438) does all of its work inside sprite.attack(dst,
+	// callback). The callback edits the level (Level::set), grants DarkGold,
+	// spends Hunger and ends with Dungeon.observe(); its presentation needs
+	// CellEmitter/Splash/Sample/PixelScene/Delayer and GameScene.updateMap.
+	// Headless there is no sprite to fire it, and Dungeon.observe() is still a
+	// loud stub, so the action stays a documented seam rather than running
+	// half the callback and aborting at its tail.
+	unportedMethod("Hero::actMine",
+	               "the CharSprite::attack callback (CellEmitter/Splash/"
+	               "Sample/PixelScene/Delayer and GameScene::updateMap) and "
+	               "Dungeon::observe (Hero.java:1323-1438)");
 }
 
 bool Hero::actTransition(HeroAction::LvlTransition& action) {
@@ -1257,9 +1320,14 @@ bool Hero::actAttack(HeroAction::Attack& action) {
 				50.0f);
 		}
 		// Java: sprite.attack(attackTarget.pos); the strike itself runs from
-		// the sprite callback (onAttackComplete), so headless there is no
-		// attack to perform.
-		unportedMethod("Hero::actAttack(sprite)", "CharSprite::attack");
+		// the sprite callback (onAttackComplete). Headless there is no
+		// sprite, so the callback the sprite would fire runs directly; a real
+		// sprite still refuses.
+		if (sprite != nullptr) {
+			unportedMethod("Hero::actAttack(sprite)", "CharSprite::attack");
+		}
+		onAttackComplete();
+		return false;
 	} else {
 		if (fovAt(attackTarget_->pos) && getCloser(attackTarget_->pos)) {
 			attackTarget_ = nullptr;
@@ -1272,9 +1340,15 @@ bool Hero::actAttack(HeroAction::Attack& action) {
 	}
 }
 
+// Java: private boolean actAlchemy(HeroAction.Alchemy action) (:1095-1119).
+// The distance gate and getCloser branches are portable, but the in-range
+// branch needs AlchemyScene (UI) and AlchemistsToolkit$kitEnergy::isCursed
+// (Artifact::ArtifactBuff's isCursed is not ported).
 bool Hero::actAlchemy(HeroAction::Alchemy& action) {
 	(void)action;
-	unportedMethod("Hero::actAlchemy", "AlchemyScene and items");
+	unportedMethod("Hero::actAlchemy",
+	               "AlchemyScene (UI) and "
+	               "AlchemistsToolkit$kitEnergy::isCursed");
 }
 
 // ---------------------------------------------------------------------------
@@ -2065,15 +2139,64 @@ float Hero::speed() {
 	return speed;
 }
 
+// Java: @Override public void onAttackComplete() (:2366-2395).
+//
+// PORTED: the attack, Invisibility.dispel, the attackDelay spend and the
+// Gladiator Combo. SEAMS: AttackIndicator.target is UI-only, and the Duelist's
+// Sai.ComboStrikeTracker is unported (Sai keeps its registry stub).
 void Hero::onAttackComplete() {
-	unportedMethod("Hero::onAttackComplete",
-	               "attack, AttackIndicator, Mimic, Invisibility, Combo, Sai "
-	               "and attackDelay");
+	if (attackTarget_ == nullptr) {
+		curAction = nullptr;
+		Char::onAttackComplete();
+		return;
+	}
+
+	// Keep the target alive across attack(): a killed Mob can leave the
+	// scheduler during the hit, while Java's reference (and the Combo call
+	// below) still uses it. A stack-allocated test Char has no weak ref and
+	// stays alive by scope.
+	const spd::Ref<Char> targetRef = attackTarget_->weak_from_this().lock();
+
+	// Java: AttackIndicator.target(attackTarget); -- UI-only.
+
+	const bool wasEnemy =
+		attackTarget_->alignment == Alignment::ENEMY ||
+		(isMimic(*attackTarget_) &&
+		 attackTarget_->alignment == Alignment::NEUTRAL);
+
+	const bool hit = attack(attackTarget_);
+
+	buffs::Invisibility::dispel();
+	spend(attackDelay());
+
+	if (hit && subClass == HeroSubClass::GLADIATOR && wasEnemy) {
+		buffs::Buff::affect<buffs::Combo>(refOf(*this), kCombo)
+			->hit(*attackTarget_);
+	}
+
+	if (hit && heroClass == HeroClass::DUELIST && wasEnemy) {
+		unportedMethod("Hero::onAttackComplete(Sai)",
+		               "Sai$ComboStrikeTracker (Sai is unported)");
+	}
+
+	curAction = nullptr;
+	attackTarget_ = nullptr;
+
+	Char::onAttackComplete();
+	(void)targetRef;
 }
 
 void Hero::onOperateComplete() {
+	// Java (:2403-2500): the Unlock and OpenChest branches use ported pieces
+	// (Notes, Level::set, SkeletonKey's trackers, Hunger, Heap::open, spend),
+	// but the flow also needs GLog plus GameScene.updateKeyDisplay/updateMap,
+	// and tests/hero/test_hero_fatal.cpp pins the bare call ("operate-
+	// complete", no curAction) as a refusal. Kept whole until the key/chest
+	// flow and its UI are wired together.
 	unportedMethod("Hero::onOperateComplete",
-	               "keys, Notes, Level::set, SkeletonKey, GLog and buffs");
+	               "GLog and GameScene::updateKeyDisplay/updateMap for the "
+	               "key/chest flow (Hero.java:2403-2500); the bare call is "
+	               "pinned by test_hero_fatal");
 }
 
 // Java: public boolean search(boolean intentional) (:2502-2651).
@@ -2252,14 +2375,16 @@ void Hero::die() {
 
 	if (hasAnkh) {
 		// Java (:2196-2246): interrupt, then either the blessed-ankh revive
-		// (PotionOfHealing, Invulnerability, SpellSprite, GameScene, Sample,
-		// GLog, Statistics/Catalog, detach, DriedRose.GhostHero) or the
-		// WndResurrect window (+ Hero.Doom, SacrificialFire.Marked).
+		// (PotionOfHealing::cure and Invulnerability ARE ported; SpellSprite,
+		// GameScene, Sample, GLog, Statistics/Catalog, the ankh detach path
+		// and DriedRose.GhostHero are not) or the WndResurrect window (+
+		// Hero.Doom, SacrificialFire.Marked). WndResurrect is the gate: it
+		// owns the whole unblessed branch, so the ankh path stays one seam.
 		unportedMethod(
 			"Hero::die(Ankh)",
-			"Ankh, WndResurrect, PotionOfHealing, Invulnerability, "
-			"SpellSprite, GameScene, Sample, Statistics/Catalog, "
-			"DriedRose::GhostHero and SacrificialFire::Marked "
+			"WndResurrect for the unblessed ankh, and for the blessed one "
+			"SpellSprite, GameScene::flash, Sample, GLog, "
+			"Statistics/Catalog, the ankh detach and DriedRose::GhostHero "
 			"(Hero.java:2196-2246)");
 	}
 
@@ -2320,10 +2445,12 @@ void Hero::reallyDie(const char* causeClassName) {
 	}
 
 	unportedMethod("Hero::reallyDie",
-	               "Bones::leave, Dungeon::observe, GameScene, "
-	               "Belongings::identify, the Heap-drop item scatter, "
-	               "DriedRose::GhostHero, Hero::Doom and Dungeon::deleteGame "
-	               "(GamesInProgress/Rankings) (Hero.java:2273-2320)");
+	               "Dungeon::observe (a loud stub in Dungeon.cpp), "
+	               "GameScene::updateFog/gameOver, Belongings::identify, the "
+	               "Level::drop item scatter (a loud stub), DriedRose::"
+	               "GhostHero, Hero::Doom and Dungeon::deleteGame "
+	               "(GamesInProgress/Rankings); Bones::leave itself IS ported "
+	               "(Hero.java:2273-2320)");
 }
 
 // Java: public void resurrect() (:2653-2685).
@@ -2536,9 +2663,14 @@ void Hero::damage(int32_t dmg, const Char::DamageSource& src) {
 		0.25f * (percentDMG * percentDMG) / percentHP;
 	// if the intensity is very low don't flash at all
 	if (flashIntensity >= 0.05f) {
-		unportedMethod("Hero::damage(flash)",
-		               "GameScene::flash, Assets/Sample sounds and interrupt "
-		               "(Hero.java:1710-1723)");
+		// Java (:1710-1723): the capped intensity drives GameScene.flash
+		// (red screen) and the HEALTH_WARN/HEALTH_CRITICAL Sample calls --
+		// UI and audio, both unported. The semantic tail (interrupt on
+		// serious damage) is kept.
+		if (isAlive()) {
+			interrupt();
+			damageInterrupt = true;
+		}
 	}
 }
 
@@ -2583,15 +2715,25 @@ spd::String Hero::defenseVerb() {
 	return Char::defenseVerb();
 }
 
+// Java: public void hitSound(float pitch) (:435-445). Audio-only: the branches
+// pick a Sample and a pitch. The port has no audio backend (Sample/Assets are
+// unported) and KindOfWeapon does not declare hitSound here, so there is no
+// headless effect to run.
 void Hero::hitSound(float pitch) {
 	(void)pitch;
-	unportedMethod("Hero::hitSound", "RingOfForce, KindOfWeapon and Sample");
+	unportedMethod("Hero::hitSound",
+	               "the audio backend (Sample/Assets); KindOfWeapon::hitSound "
+	               "is not declared in the port");
 }
 
+// Java: public boolean blockSound(float pitch) (:447-454). Audio-only: a
+// HIT_PARRY Sample plus pitch when the equipped weapon's defenseFactor >= 4,
+// else super's sound. defenseFactor IS ported, but the return value only
+// reports whether a sound played, so the seam stays until audio exists.
 bool Hero::blockSound(float pitch) {
 	(void)pitch;
 	unportedMethod("Hero::blockSound",
-	               "Belongings weapon, Armor::defenseFactor and Sample");
+	               "the audio backend (Sample/Assets)");
 }
 
 // Java: public float attackDelay() (:790-820). The Scimitar SwordDance
@@ -2627,12 +2769,56 @@ float Hero::attackDelay() {
 	}
 }
 
+// Java: public boolean shoot(Char enemy, MissileWeapon wep) (:475-498).
+// The ported MissileWeapon is a KindOfWeapon, so the reduced signature keeps
+// Java's flow. PORTED: the thrown-weapon swap, Char::attack, Invisibility
+// dispel and the Gladiator Combo. SEAM: the Duelist's Sai.ComboStrikeTracker
+// is unported (Sai keeps its registry stub).
 bool Hero::shoot(Char* enemy, items::KindOfWeapon* wep) {
-	(void)enemy;
-	(void)wep;
-	unportedMethod("Hero::shoot",
-	               "MissileWeapon (reduced to KindOfWeapon), attack, "
-	               "Invisibility, Combo and Sai");
+	if (enemy == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Hero::shoot(): enemy is null (Java NPEs at enemy.alignment, "
+			"Hero.java:478)");
+	}
+
+	attackTarget_ = enemy;
+	const bool wasEnemy =
+		enemy->alignment == Alignment::ENEMY ||
+		(isMimic(*enemy) && enemy->alignment == Alignment::NEUTRAL);
+
+	// Java: belongings.thrownWeapon = wep; ... belongings.thrownWeapon = null.
+	// The port's slot is a Ref, so recover the shared owner the way Item's
+	// selfRef() rule does (an unmanaged item refuses loudly).
+	spd::Ref<items::KindOfWeapon> wepRef;
+	if (wep != nullptr) {
+		wepRef = std::static_pointer_cast<items::KindOfWeapon>(
+			wep->weak_from_this().lock());
+		if (wepRef == nullptr) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"Hero::shoot(): an unmanaged weapon (%s) cannot be passed "
+				"where Java passed a live reference; construct it with "
+				"spd::makeRef",
+				wep->javaClassName());
+		}
+	}
+	belongings.thrownWeapon = wepRef;
+	const bool hit = attack(enemy);
+	buffs::Invisibility::dispel();
+	belongings.thrownWeapon = nullptr;
+
+	if (hit && subClass == HeroSubClass::GLADIATOR && wasEnemy) {
+		buffs::Buff::affect<buffs::Combo>(refOf(*this), kCombo)->hit(*enemy);
+	}
+
+	if (hit && heroClass == HeroClass::DUELIST && wasEnemy) {
+		unportedMethod("Hero::shoot(Sai)",
+		               "Sai$ComboStrikeTracker (Sai is unported)");
+	}
+
+	attackTarget_ = nullptr;
+	return hit;
 }
 
 // ---------------------------------------------------------------------------

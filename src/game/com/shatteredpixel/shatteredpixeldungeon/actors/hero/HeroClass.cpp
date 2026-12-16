@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/QuickSlot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/AscendedForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/PowerOfMany.h"
@@ -289,8 +290,11 @@ void initWarrior(Hero& hero) {
 
 	if (hero.belongings.armor_ != nullptr) {
 		hero.belongings.armor_->affixSeal(spd::makeRef<items::BrokenSeal>());
-		// TODO: Catalog::setSeen(BrokenSeal.class) once Catalog is ported --
-		// the seal is not added to the inventory.
+		// Java: Catalog.setSeen(BrokenSeal.class) -- the seal is not added to
+		// the inventory, only to the catalog.
+		journal::Catalog::setSeen(
+			spd::findClass("com.shatteredpixel.shatteredpixeldungeon.items."
+			               "BrokenSeal"));
 	}
 
 	spd::makeRef<items::potions::PotionOfHealing>()->identify(false);
