@@ -79,6 +79,10 @@ public:
 	void create() override;
 	void update() override;
 
+	// Headless test accessor: the start button is only visible/active once a
+	// hero class is selected (Java's startBtn field).
+	spd::Ref<ui::StyledButton> startButton() const;
+
 protected:
 	// Java: protected void onBackPressed()
 	void onBackPressed() override;

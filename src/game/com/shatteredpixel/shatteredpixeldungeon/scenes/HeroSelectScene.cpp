@@ -768,6 +768,10 @@ spd::Ref<watabou::noosa::Scene> HeroSelectScene::createScene() {
 	return spd::makeRef<HeroSelectScene>();
 }
 
+spd::Ref<StyledButton> HeroSelectScene::startButton() const {
+	return startBtn;
+}
+
 // Java: public void create()
 void HeroSelectScene::create() {
 	PixelScene::create();
