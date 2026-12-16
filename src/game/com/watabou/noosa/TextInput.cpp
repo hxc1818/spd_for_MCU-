@@ -5,6 +5,7 @@
 
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "hal/hal.h"
 
 namespace spd {
 namespace game {
@@ -78,6 +79,29 @@ void TextInput::setMaxLength(int maxLength) {
 
 std::string TextInput::getText() const {
 	return text_;
+}
+
+bool TextInput::handleAction(int action) {
+	// The HAL's semantic actions are the only keyboard input the port has.
+	// Mapping mirrors libGDX's TextField listener: ENTER commits (or inserts a
+	// line break in a text area), BACKSPACE edits, TAB-like CYCLE selects all.
+	switch (action) {
+	case HAL_ACT_CONFIRM:
+		if (multiline_) {
+			insertText("\n");
+		} else {
+			enterPressed();
+		}
+		return true;
+	case HAL_ACT_BACK:
+		backspace();
+		return true;
+	case HAL_ACT_CYCLE:
+		selectAll();
+		return true;
+	default:
+		return false;
+	}
 }
 
 void TextInput::insertText(const std::string& text) {

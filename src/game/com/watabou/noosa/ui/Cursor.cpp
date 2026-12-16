@@ -2,8 +2,10 @@
 #include "game/com/watabou/noosa/ui/Cursor.h"
 
 #include "game/com/watabou/input/ControllerHandler.h"
+#include "game/com/watabou/input/PointerEvent.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/utils/DeviceCompat.h"
+#include "hal/asset_io.h"
 
 namespace spd {
 namespace game {
@@ -19,6 +21,11 @@ bool Cursor::hasLastCursor_ = false;
 
 // Java: private static boolean cursorCaptured = false;
 bool Cursor::cursorCaptured_ = false;
+
+// Port-only: delta bookkeeping for getCursorDelta().
+float Cursor::lastPointerX_ = 0.0f;
+float Cursor::lastPointerY_ = 0.0f;
+bool Cursor::pointerDeltaValid_ = false;
 
 const char* Cursor::file(Type type) {
 	// Java enum constants: DEFAULT("gdx/cursor_mouse.png"),
@@ -57,10 +64,16 @@ void Cursor::setCustomCursor(Type type, int zoom) {
 	}
 
 	// Java: scaledWidth = cursorImg.getWidth()*zoom; width2 = pow2 >= that.
-	// The source pixmaps are not decoded here (no cursor backend), so the
-	// pure rounding is applied to the zoomed logical size the caller gave.
-	// TODO: load `file(type)`, scale it with nearest-neighbour and install it
-	// once the HAL grows a cursor API. The asset pipeline is not ported.
+	// The HAL has no cursor-install entry, so the pixmap can only be resolved:
+	// when it is staged we still cannot install it, and when it is not the
+	// fallback is loud but harmless. The pure rounding is applied either way.
+	const char* assetName = file(type);
+	if (!spd::hal::asset::assetExists(assetName)) {
+		spd::hal::asset::warnOnce(
+		    assetName,
+		    "cursor pixmap is not staged - keeping the OS default cursor "
+		    "(the HAL has no cursor-install entry yet)");
+	}
 	(void)cursorTextureSize(zoom);
 
 	lastType_ = type;
@@ -86,8 +99,22 @@ void Cursor::captureCursor(bool captured) {
 
 utils::PointF Cursor::getCursorDelta() {
 	// Java: return new PointF(Gdx.input.getDeltaX(), Gdx.input.getDeltaY());
-	// TODO: no pointer-delta source is exposed by the HAL or InputHandler.
-	return utils::PointF(0, 0);
+	// The HAL pointer snapshot has no delta, but InputHandler publishes the
+	// current hover position from it (PointerEvent::currentHoverPos), so the
+	// delta since the previous call is the closest honest equivalent. The
+	// first call primes the baseline and reports 0 instead of the distance
+	// from the origin.
+	const utils::PointF now = input::PointerEvent::currentHoverPos();
+	if (!pointerDeltaValid_) {
+		pointerDeltaValid_ = true;
+		lastPointerX_ = now.x;
+		lastPointerY_ = now.y;
+		return utils::PointF(0, 0);
+	}
+	const utils::PointF delta(now.x - lastPointerX_, now.y - lastPointerY_);
+	lastPointerX_ = now.x;
+	lastPointerY_ = now.y;
+	return delta;
 }
 
 bool Cursor::isCursorCaptured() {

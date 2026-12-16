@@ -51,6 +51,19 @@ public:
 	// Port-only: install the asset loader (nullptr disables loading).
 	static void setLoader(Loader loader);
 
+	// Port-only: the HAL-backed loader - asset_manifest.h resolves the name,
+	// the HAL Files group reads the staged bytes and the PNG decoder in
+	// hal/asset_io.h turns them into ARGB32 pixels. Returns null (and lets the
+	// asset layer print its one-line loud fallback) when the asset is absent,
+	// stale or undecodable - exactly Java's null Pixmap outcome.
+	static std::shared_ptr<noosa::Bitmap> loadHalAsset(
+	    const std::string& assetName);
+
+	// Port-only: make loadHalAsset() the process-wide loader. The game's
+	// Assets bootstrap should call this once; until Assets is ported, callers
+	// (tests, tools) install it explicitly.
+	static void installHalAssetLoader();
+
 	// Java: public static Pixmap get( String assetName )
 	static std::shared_ptr<noosa::Bitmap> get(const std::string& assetName);
 

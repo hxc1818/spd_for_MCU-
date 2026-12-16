@@ -1,6 +1,10 @@
 // SPD C++17 port -- com.watabou.utils.BitmapCache. See BitmapCache.h.
 #include "game/com/watabou/utils/BitmapCache.h"
 
+#include <cstddef>
+
+#include "hal/asset_io.h"
+
 namespace spd {
 namespace game {
 namespace com {
@@ -15,6 +19,30 @@ BitmapCache::Loader BitmapCache::loader = nullptr;
 
 void BitmapCache::setLoader(Loader loader) {
 	BitmapCache::loader = loader;
+}
+
+std::shared_ptr<noosa::Bitmap> BitmapCache::loadHalAsset(
+    const std::string& assetName) {
+	spd::hal::asset::Image image;
+	const spd::hal::asset::Status status =
+	    spd::hal::asset::loadPng(assetName.c_str(), image);
+	if (status != spd::hal::asset::Status::Ok) {
+		// The asset layer already printed the one-line loud fallback for this
+		// failure; the cache reports the same null Java gets from a failed
+		// Pixmap decode.
+		return nullptr;
+	}
+	std::shared_ptr<noosa::Bitmap> bitmap =
+	    std::make_shared<noosa::Bitmap>(image.width, image.height);
+	std::uint32_t* dst = bitmap->data();
+	for (std::size_t i = 0; i < image.pixels.size(); ++i) {
+		dst[i] = image.pixels[i];
+	}
+	return bitmap;
+}
+
+void BitmapCache::installHalAssetLoader() {
+	BitmapCache::setLoader(&BitmapCache::loadHalAsset);
 }
 
 std::shared_ptr<noosa::Bitmap> BitmapCache::get(const std::string& assetName) {
