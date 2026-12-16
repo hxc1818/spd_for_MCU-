@@ -19,20 +19,34 @@
 //   * Java's local `Door entrance = entrance()` collides with the method in
 //     C++ (the local name would hide it inside its own initialiser), so the
 //     local is `entranceDoor`.
+//   * The nested visuals' `image()` overrides are C++ SHADOWS: the frozen
+//     CustomTilemap declares image() non-virtual. A direct call on the nested
+//     object behaves exactly like Java; a call through CustomTilemap& binds
+//     the base (the documented limitation of the frozen base).
 //
-// UNPORTED: the Carpet / MarkerTiles / FinalRoomDoor / FinalRoomDoorOverhang /
-// VaultTreasure custom visuals (Assets, noosa, DungeonTileSheet), the item
-// drops (Level::drop is a loud stub; Imp.Quest and the Imp NPC are unported),
-// the elemental-boss spawn and door locking (VaultBossElemental is a Wave 33A
-// stub, GameScene.updateMap does not exist in the headless port), and the
-// render-thread preparation warning (ShatteredPixelDungeon/ImpSprite/Sample).
+// PORTED: the nested MarkerTiles, FinalRoomDoor, FinalRoomDoorOverhang and
+// VaultTreasure CustomTilemaps (registered on customTiles/customWalls exactly
+// like Java), the Carpet over the entry corridor with its pedestal overrides,
+// and the treasure-spot list construction.
+//
+// UNPORTED (TODO at each site in the .cpp): the item drops (Level::drop is a
+// loud stub; Imp.Quest.rewardOptions is cleared only after its drops), the
+// elemental-boss spawn and door locking in processHeroStep (VaultBossElemental
+// is ported but GameScene.updateMap does not exist in the headless port), and
+// the render-thread preparation warning (ShatteredPixelDungeon/ImpSprite).
 // Java's canConnect(Point)/canConnect(Room) overrides cannot be represented:
 // Room::canConnect is non-virtual in the C++ base.
+//
+// The nested visuals' `texture` is Assets.Environment.CITY_QUEST, which is
+// unported: it stays null, so CustomTilemap::create() refuses loudly when
+// reached (the WeakFloorRoom::HiddenWell policy).
 #pragma once
 
 #include <optional>
+#include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SpecialRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
 #include "game/com/watabou/utils/Point.h"
 
 namespace spd {
@@ -104,6 +118,106 @@ public:
 
 	// Registry identity.
 	const char* javaClassName() const override;
+
+	// Java: public static class MarkerTiles extends CustomTilemap (:420-472)
+	class MarkerTiles : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:422-425).
+		MarkerTiles();
+		~MarkerTiles() override = default;
+
+		// Java: final int TEX_WIDTH = 256; (:427). An instance final field
+		// with no per-object state; the port keeps it as a class constant.
+		static constexpr int TEX_WIDTH = 256;
+
+		// Java: @Override public Tilemap create() (:429-434)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+		// Java: @Override public Image image(int tileX, int tileY) (:436-447).
+		// C++ SHADOW: CustomTilemap::image is non-virtual (see the .h note).
+		spd::Ref<spd::game::com::watabou::noosa::Image> image(int x, int y);
+
+		// Java: @Override public String name(int tileX, int tileY) (:449-452)
+		const char* name(int x, int y) override;
+		// Java: @Override public String desc(int tileX, int tileY) (:454-457)
+		const char* desc(int x, int y) override;
+
+		// Java: @Override public void restoreFromBundle(Bundle bundle)
+		// (:459-470)
+		void restoreFromBundle(spd::Bundle& bundle) override;
+
+		const char* javaClassName() const override;
+	};
+
+	// Java: public static class FinalRoomDoor extends CustomTilemap
+	// (:473-555)
+	class FinalRoomDoor : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:475-478).
+		FinalRoomDoor();
+		~FinalRoomDoor() override = default;
+
+		// Java: @Override public Tilemap create() (:480-487)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+		// Java: @Override public Image image(int tileX, int tileY) (:527-540).
+		// C++ SHADOW: CustomTilemap::image is non-virtual.
+		spd::Ref<spd::game::com::watabou::noosa::Image> image(int x, int y);
+
+		// Java: @Override public String desc(int tileX, int tileY) (:542-553)
+		const char* desc(int x, int y) override;
+
+		const char* javaClassName() const override;
+
+	protected:
+		// Java: @Override protected boolean updateCell(int cell, int[] data)
+		// (:489-493)
+		bool updateCell(int cell, std::vector<int>& data) override;
+		// Java: @Override protected void updateAll(int[] data) (:495-525)
+		void updateAll(std::vector<int>& data) override;
+	};
+
+	// Java: public static class FinalRoomDoorOverhang extends CustomTilemap
+	// (:556-618)
+	class FinalRoomDoorOverhang : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:558-562).
+		FinalRoomDoorOverhang();
+		~FinalRoomDoorOverhang() override = default;
+
+		// Java: @Override public Tilemap create() (:564-571)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+		const char* javaClassName() const override;
+
+	protected:
+		// Java: @Override protected boolean updateCell(int cell, int[] data)
+		// (:573-577)
+		bool updateCell(int cell, std::vector<int>& data) override;
+		// Java: @Override protected void updateAll(int[] data) (:579-615)
+		void updateAll(std::vector<int>& data) override;
+	};
+
+	// Java: public static class VaultTreasure extends CustomTilemap
+	// (:619-683)
+	class VaultTreasure : public tiles::CustomTilemap {
+	public:
+		// Java's instance initializer (:621-623).
+		VaultTreasure();
+		~VaultTreasure() override = default;
+
+		// Java: @Override public Tilemap create() (:625-663)
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create() override;
+
+		// Java: @Override public Image image(int tileX, int tileY) (:665-671).
+		// C++ SHADOW: CustomTilemap::image is non-virtual.
+		spd::Ref<spd::game::com::watabou::noosa::Image> image(int x, int y);
+
+		// Java: @Override public String desc(int tileX, int tileY) (:673-681)
+		const char* desc(int x, int y) override;
+
+		const char* javaClassName() const override;
+	};
 
 private:
 	// Java: private int warnState = 0; private boolean lockTriggered = false;

@@ -10,6 +10,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/AmbitiousImpRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/custom/Carpet.h"
+#include "game/com/watabou/noosa/Tilemap.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -27,6 +31,14 @@ using spd::game::com::watabou::utils::Point;
 using spd::game::com::watabou::utils::Random;
 
 using painters::Painter;
+
+namespace {
+
+const char* const kQuestEntranceInternalName =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault."
+	"VaultEntranceRoom$QuestEntranceInternal";
+
+}  // namespace
 
 void VaultEntranceRoom::paint(Level& level) {
 	Painter::fill(level, *this, Terrain::WALL);
@@ -57,17 +69,33 @@ void VaultEntranceRoom::paint(Level& level) {
 	Painter::fill(level, left + 2, top + 4, 7, 3, Terrain::CUSTOM_DECO_EMPTY);
 	Painter::fill(level, left + 4, top + 2, 3, 7, Terrain::CUSTOM_DECO_EMPTY);
 
-	// UNPORTED: Carpet carpet = new Carpet(); carpet.setRect(left+2, top+4, 7,
-	// 3); level.customTiles.add(carpet); (and the 3x7 carpet). Carpet
-	// (tiles.custom) is a registry stub with no C++ header.
+	// Java: Carpet carpet = new Carpet(); carpet.setRect(left+2, top+4, 7, 3);
+	//       level.customTiles.add(carpet);
+	spd::Ref<tiles::custom::Carpet> carpet =
+		spd::makeRef<tiles::custom::Carpet>();
+	carpet->setRect(left + 2, top + 4, 7, 3);
+	level.customTiles.add(carpet);
 
-	// UNPORTED: QuestEntranceInternal vis = new QuestEntranceInternal();
-	// vis.pos(c.x-1, c.y-1); level.customTiles.add(vis). The nested
-	// CustomTilemap needs Assets.Environment.CITY_QUEST and Tilemap visuals.
+	// Java: carpet = new Carpet(); carpet.setRect(left+4, top+2, 3, 7);
+	//       level.customTiles.add(carpet);
+	carpet = spd::makeRef<tiles::custom::Carpet>();
+	carpet->setRect(left + 4, top + 2, 3, 7);
+	level.customTiles.add(carpet);
 
-	// UNPORTED: AmbitiousImpRoom.WallBanners vis2 = new
-	// AmbitiousImpRoom.WallBanners(); vis2.pos(left+2, top+1);
-	// level.customTerrain.add(vis2). AmbitiousImpRoom is unported.
+	// Java: QuestEntranceInternal vis = new QuestEntranceInternal();
+	//       vis.pos(c.x-1, c.y-1); level.customTiles.add(vis);
+	spd::Ref<QuestEntranceInternal> vis =
+		spd::makeRef<QuestEntranceInternal>();
+	vis->pos(c.x - 1, c.y - 1);
+	level.customTiles.add(vis);
+
+	// Java: AmbitiousImpRoom.WallBanners vis2 = new
+	//       AmbitiousImpRoom.WallBanners(); vis2.pos(left+2, top+1);
+	//       level.customTerrain.add(vis2);
+	spd::Ref<AmbitiousImpRoom::WallBanners> vis2 =
+		spd::makeRef<AmbitiousImpRoom::WallBanners>();
+	vis2->pos(left + 2, top + 1);
+	level.customTerrain.add(vis2);
 
 	spd::ArrayList<Point> pedestalCandidates;
 	pedestalCandidates.add(Point(left + 2, c.y));
@@ -116,8 +144,8 @@ void VaultEntranceRoom::paint(Level& level) {
 	}
 
 	const bool addTorch = Dungeon::isChallenged(Challenges::DARKNESS);
-	// The Torch/VaultBeacon drops are unported (VaultBeacon, Torch and
-	// Level::drop); the draw is kept for RNG parity.
+	// The Torch/VaultBeacon drops are unported (Level::drop is a loud stub);
+	// the draw is kept for RNG parity.
 	switch (Random::Int(3)) {
 	case 0:
 		// if (addTorch) level.drop(new Torch(), level.pointToCell(furthest)-ofs);
@@ -155,12 +183,76 @@ bool VaultEntranceRoom::isEntrance() const { return true; }
 
 const char* VaultEntranceRoom::javaClassName() const { return JAVA_CLASS_NAME; }
 
+// ---------------------------------------------------------------------------
+// QuestEntranceInternal (:160-190)
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:162-166):
+//   texture = Assets.Environment.CITY_QUEST; tileW = tileH = 3;
+VaultEntranceRoom::QuestEntranceInternal::QuestEntranceInternal() {
+	// TODO(Assets): Assets.Environment.CITY_QUEST is not ported, so `texture`
+	// stays null; CustomTilemap::create() then refuses loudly (see the .h).
+	tileW = 3;
+	tileH = 3;
+}
+
+// Java: @Override public Tilemap create() (:171-175)
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+VaultEntranceRoom::QuestEntranceInternal::create() {
+	// Java: Tilemap v = super.create();
+	spd::Ref<spd::game::com::watabou::noosa::Tilemap> v =
+		tiles::CustomTilemap::create();
+	// Java: v.map(mapSimpleImage(8, 1, TEX_WIDTH), 3);
+	if (v != nullptr) {
+		v->map(mapSimpleImage(8, 1, TEX_WIDTH), 3);
+	}
+	return v;
+}
+
+const messages::MessageClass*
+VaultEntranceRoom::QuestEntranceInternal::messageClass() const {
+	// CustomTilemap has no Messages surface of its own, so the chain is just
+	// this class (the WeakFloorRoom::HiddenWell idiom).
+	static const messages::MessageClass kChain{kQuestEntranceInternalName,
+	                                           nullptr};
+	return &kChain;
+}
+
+// Java: @Override public String name(int tileX, int tileY) (:180-183)
+const char* VaultEntranceRoom::QuestEntranceInternal::name(int x, int y) {
+	(void)x;
+	(void)y;
+	// Java: Messages.get(this, "name"). The text must outlive the call, so the
+	// lookup is cached in a function-local static.
+	static const spd::String kName =
+		messages::Messages::get(messageClass(), "name");
+	return kName.c_str();
+}
+
+// Java: @Override public String desc(int tileX, int tileY) (:185-187)
+const char* VaultEntranceRoom::QuestEntranceInternal::desc(int x, int y) {
+	(void)x;
+	(void)y;
+	static const spd::String kDesc =
+		messages::Messages::get(messageClass(), "desc");
+	return kDesc.c_str();
+}
+
+const char* VaultEntranceRoom::QuestEntranceInternal::javaClassName() const {
+	return kQuestEntranceInternalName;
+}
+
 namespace {
 
 const bool kRegisteredVaultEntranceRoom = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault."
 	"VaultEntranceRoom",
 	VaultEntranceRoom);
+
+const bool kRegisteredQuestEntranceInternal = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault."
+	"VaultEntranceRoom$QuestEntranceInternal",
+	VaultEntranceRoom::QuestEntranceInternal);
 
 }  // namespace
 
