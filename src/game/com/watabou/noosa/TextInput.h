@@ -64,6 +64,13 @@ public:
 	// Port-only: the in-memory stand-in for Gdx.app.getClipboard().
 	static std::string& clipboard();
 
+	// Port-only: feed one semantic HAL action (hal.h enum HalAction) into the
+	// buffer. The HAL has no text-event group, so this is the whole keyboard
+	// glue: CONFIRM enters (or inserts a newline when multiline), BACK deletes
+	// backwards, CYCLE selects all. Returns true when the action was consumed;
+	// pointer/scroll/movement actions are not text editing and return false.
+	bool handleAction(int action);
+
 	// Port-only buffer operations (libGDX's TextField owned these).
 	void insertText(const std::string& text);
 	void backspace();

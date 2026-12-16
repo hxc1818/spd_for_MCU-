@@ -73,6 +73,12 @@ private:
 
 	// Java: private static boolean cursorCaptured = false;
 	static bool cursorCaptured_;
+
+	// Port-only: last hover position handed out by getCursorDelta(), so the
+	// HAL pointer stream (PointerEvent::currentHoverPos) becomes a real delta.
+	static float lastPointerX_;
+	static float lastPointerY_;
+	static bool pointerDeltaValid_;
 };
 
 }  // namespace ui
