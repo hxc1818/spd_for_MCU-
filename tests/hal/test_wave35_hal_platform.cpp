@@ -39,7 +39,16 @@ void check(bool ok, const char* what) {
 	}
 }
 
-spd::String dir() { return spd::String(hal_stub_files_reset("w35_fileutils")) + "/"; }
+// FileUtils resolves names against its own base path and the HAL resolves
+// relative paths against its writable root, so the two layers must not both
+// include the sandbox directory. The HAL root is the working directory and
+// FileUtils owns w35_fileutils/.
+spd::String dir() {
+	hal_stub_files_reset(".");
+	const spd::String root("w35_fileutils/");
+	hal_files_mkdirs(root.c_str());
+	return root;
+}
 
 bool hasFile(const spd::ArrayList<spd::String>& list, const char* name) {
 	for (int i = 0; i < list.size(); ++i) {
@@ -92,7 +101,8 @@ int main() {
 	      "deleting a missing file reports failure");
 
 	// ------------------------------------------- 3: directories
-	check(FileUtils::dirExists(root), "the writable root is a directory");
+	check(FileUtils::dirExists(spd::String("")),
+	      "the writable root is a directory");
 	check(!FileUtils::dirExists(spd::String("nope")),
 	      "a missing directory is not a directory");
 	hal_files_mkdirs((root + "sub/deep").c_str());

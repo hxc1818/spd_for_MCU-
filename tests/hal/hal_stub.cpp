@@ -251,6 +251,12 @@ bool resolve(const char* path, char* out, size_t cap) {
 	}
 	/* normalise backslashes to forward slashes for the host */
 	for (char* c = out; *c; ++c) if (*c == '\\') *c = '/';
+	/* a trailing separator names the same entry; drop it (keep "/" and "X:/") */
+	size_t len = strlen(out);
+	while (len > 1 && out[len - 1] == '/' &&
+	       !(len == 3 && out[1] == ':')) {
+		out[--len] = 0;
+	}
 	return true;
 }
 
@@ -288,14 +294,13 @@ const char* hal_files_root(void) {
 int hal_files_exists(const char* path) {
 	char hp[1024];
 	if (!resolve(path, hp, sizeof(hp))) return 0;
-	FILE* f = fopen(hp, "rb");
-	if (f) { fclose(f); return 1; }
-	/* might be a directory */
-	char probe[1100];
-	snprintf(probe, sizeof(probe), "%s/.", hp);
-	f = fopen(probe, "rb");
-	if (f) { fclose(f); return 1; }
-	return 0;
+#ifdef _WIN32
+	/* fopen() cannot open a directory on Windows; the real HAL uses stat(). */
+	return GetFileAttributesA(hp) != INVALID_FILE_ATTRIBUTES ? 1 : 0;
+#else
+	struct stat st;
+	return stat(hp, &st) == 0 ? 1 : 0;
+#endif
 }
 
 int32_t hal_files_size(const char* path) {
@@ -434,7 +439,12 @@ int hal_files_list(const char* dir, HalDirVisitor visit, void* user) {
 	if (!resolve(dir, hp, sizeof(hp))) return HAL_ERR_INVAL;
 
 	char prefix[1100];
-	snprintf(prefix, sizeof(prefix), "%s/", hp);
+	size_t hp_len = strlen(hp);
+	if (hp_len && (hp[hp_len - 1] == '/' || hp[hp_len - 1] == '\\')) {
+		snprintf(prefix, sizeof(prefix), "%s*", hp);
+	} else {
+		snprintf(prefix, sizeof(prefix), "%s/*", hp);
+	}
 
 #ifdef _WIN32
 	WIN32_FIND_DATAA fd;

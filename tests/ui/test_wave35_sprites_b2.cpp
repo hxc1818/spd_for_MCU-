@@ -495,8 +495,14 @@ int main() {
 		check(static_cast<unsigned>(s.blood()) == 0xFFCC33FFu,
 		      "WardSprite blood");
 		s.flipHorizontal = true;
+		// WardSprite.turnTo is a no-op (WardSprite.java:79-82): a call that
+		// would flip the base CharSprite (0 -> 1 sets flip false) must leave
+		// the flag untouched.
 		s.turnTo(0, 1);
-		check(!s.flipHorizontal, "WardSprite never flips");
+		check(s.flipHorizontal, "WardSprite never flips");
+		s.flipHorizontal = false;
+		s.turnTo(1, 0);
+		check(!s.flipHorizontal, "WardSprite never flips (reverse)");
 	}
 
 	// WarlockSprite.java: 12x15, idle 2, run 15, attack 12, die 15; zap is an

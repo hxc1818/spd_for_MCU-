@@ -39,6 +39,25 @@ int64_t pow26(int exponent) {
 	return result;
 }
 
+// Java: code.replaceAll("[-\\s]", "") and input.replaceAll("\\s", "").
+// String::replaceAll is a literal replace in this tree (no regex engine), so
+// strip the character classes by hand. Java's \s is [ \t\n\x0B\f\r]; all of
+// those and '-' are ASCII, so byte-wise removal is exact even for UTF-8 text.
+std::string stripChars(const spd::String& in, bool dashes) {
+	const std::string& s = in.str();
+	std::string out;
+	out.reserve(s.size());
+	for (char c : s) {
+		const bool space = c == ' ' || c == '\t' || c == '\n' || c == '\v' ||
+		                   c == '\f' || c == '\r';
+		if (space || (dashes && c == '-')) {
+			continue;
+		}
+		out.push_back(c);
+	}
+	return out;
+}
+
 }  // namespace
 
 // Java: public static long randomSeed()
@@ -63,7 +82,7 @@ int64_t DungeonSeed::convertFromCode(const spd::String& codeIn) {
 	}
 
 	// Ignore whitespace characters and dashes.
-	code = code.replaceAll(spd::String("[-\\s]"), spd::String(""));
+	code = spd::String(stripChars(code, true));
 
 	if (code.length() != 9) {
 		spd::throwJavaException("IllegalArgumentException",
@@ -129,8 +148,7 @@ int64_t DungeonSeed::convertFromText(const spd::String& inputText) {
 
 	// Then see if input is a number (ignoring spaces), if so parse as a long
 	// seed (with overflow).
-	const spd::String numeric =
-	    inputText.replaceAll(spd::String("\\s"), spd::String(""));
+	const spd::String numeric(stripChars(inputText, false));
 	int64_t parsed = 0;
 	if (tryParseLong(numeric, parsed)) {
 		return parsed % TOTAL_SEEDS;
@@ -159,9 +177,13 @@ spd::String DungeonSeed::formatText(const spd::String& inputText) {
 
 // Port-only: the predicate of the first try/catch in convertFromText. Java's
 // convertFromCode accepts dashes/whitespace anywhere and then requires 9 A-Z.
-bool DungeonSeed::isCode(const spd::String& code) {
-	const spd::String stripped =
-	    code.replaceAll(spd::String("[-\\s]"), spd::String(""));
+bool DungeonSeed::isCode(const spd::String& codeIn) {
+	spd::String code = codeIn;
+	// convertFromCode uppercases properly formatted codes before validating.
+	if (code.length() == 11 && code.charAt(3) == '-' && code.charAt(7) == '-') {
+		code = code.toUpperCase();
+	}
+	const spd::String stripped(stripChars(code, true));
 	if (stripped.length() != 9) {
 		return false;
 	}

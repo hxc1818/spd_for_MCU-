@@ -31,6 +31,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIcon.h"
@@ -55,6 +56,7 @@
 #include "game/com/watabou/utils/RectF.h"
 
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::Dungeon;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::journal::Notes;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::PixelScene;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::ui::BuffIcon;
@@ -224,8 +226,10 @@ int main() {
 		tk.tokens({"ab", "cd"});
 		check(tk.text() == "abcd", "tokens() concatenates the full text");
 		check(tk.wordList().size() == 2, "tokens() makes one visual per token");
-		checkNear(tk.wordList()[1]->x, 11.0f - 0.667f,
-		          "next token starts after the word minus the gap");
+		// Layout advances 11 - 0.667 = 10.333, then PixelScene.align rounds
+		// the visual's x to the pixel grid (zoom 1): 10.
+		checkNear(tk.wordList()[1]->x, 10.0f,
+		          "next token starts after the word minus the gap, aligned");
 		checkNear(tk.width(), 11.0f + 11.0f - 0.667f,
 		          "block width spans both tokens");
 
@@ -420,6 +424,9 @@ int main() {
 
 	// ------------------------------------------------------ 10: KeyDisplay
 	{
+		// KeyDisplay.updateKeys() reads Notes' journal records; Java would
+		// NPE until the journal is initialised (Notes.reset/restoreFromBundle).
+		Notes::reset();
 		KeyDisplay keys;
 		check(keys.keyCount() == 0, "no keys before updateKeys()");
 		keys.updateKeys();

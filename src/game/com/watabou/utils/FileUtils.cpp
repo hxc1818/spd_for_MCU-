@@ -40,6 +40,15 @@ bool listDir(const spd::String& path, std::vector<ListedEntry>& out) {
 
 int stopListing(void*, const HalDirEntry*) { return 1; }
 
+// Java: new FileHandle( dir, name ) -- File(parent, child) joins with the
+// platform separator when the parent does not already end in one.
+spd::String joinPath(const spd::String& dir, const spd::String& name) {
+	if (dir.isEmpty() || dir.endsWith("/") || dir.endsWith("\\")) {
+		return dir + name;
+	}
+	return dir + "/" + name;
+}
+
 // The HAL has no stat/is-dir call; a directory is exactly a path that can be
 // listed.
 bool isDirectory(const spd::String& path) {
@@ -75,7 +84,7 @@ bool removeDirRecursive(const spd::String& path) {
 	std::vector<ListedEntry> entries;
 	if (listDir(path, entries)) {
 		for (const ListedEntry& e : entries) {
-			const spd::String child = path + e.name;
+			const spd::String child = joinPath(path, e.name);
 			if (e.isDir) {
 				removeDirRecursive(child);
 			} else {
@@ -143,7 +152,7 @@ bool FileUtils::cleanTempFiles(const spd::String& dirName) {
 		return false;
 	}
 	for (const ListedEntry& file : entries) {
-		const spd::String path = dirName + file.name;
+		const spd::String path = joinPath(dirName, file.name);
 		if (file.isDir) {
 			foundTemp = cleanTempFiles(path) || foundTemp;
 		} else if (file.size == 0) {
@@ -175,7 +184,7 @@ bool FileUtils::cleanTempFiles(const spd::String& dirName) {
 // Java: public static boolean fileExists( String name ) (:102-105)
 bool FileUtils::fileExists(const spd::String& name) {
 	const spd::String path = getFileHandle(name);
-	return hal_files_exists(path.c_str()) > 0 &&
+	return hal_files_exists(path.c_str()) > 0 && !isDirectory(path) &&
 	       hal_files_size(path.c_str()) > 0;
 }
 
