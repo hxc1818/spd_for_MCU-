@@ -30,6 +30,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/watabou/noosa/Tilemap.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
@@ -55,6 +56,18 @@ const char* const kName =
 const char* const kPylonEnergyName =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel$"
 	"PylonEnergy";
+const char* const kCityEntranceName =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel$"
+	"CityEntrance";
+const char* const kEntranceTerrainName =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel$"
+	"EntranceTerrain";
+const char* const kEntranceOverhangName =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel$"
+	"EntranceOverhang";
+const char* const kArenaVisualsName =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel$"
+	"ArenaVisuals";
 
 // Classes this file names only as strings (or through templates).
 const char* const kDM300Name =
@@ -169,6 +182,30 @@ void blobSet(std::vector<int32_t>& array, int32_t cell, int32_t value,
 		                        static_cast<int>(array.size()));
 	}
 	array[static_cast<size_t>(cell)] = value;
+}
+
+// The CustomTilemap data loops index Java arrays unchecked. Same checked
+// access as blobAt/blobSet above, under the names the other tilemap ports use
+// (DemonSpawnerRoom).
+void javaSet(std::vector<int32_t>& array, int32_t index, int32_t value,
+             const char* where) {
+	if (index < 0 || static_cast<size_t>(index) >= array.size()) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "%s: index %d, length %d", where, index,
+		                        static_cast<int>(array.size()));
+	}
+	array[static_cast<size_t>(index)] = value;
+}
+
+template <size_t N>
+int16_t javaGet(const std::array<int16_t, N>& array, int32_t index,
+                const char* where) {
+	if (index < 0 || static_cast<size_t>(index) >= N) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "%s: index %d, length %d", where, index,
+		                        static_cast<int>(N));
+	}
+	return array[static_cast<size_t>(index)];
 }
 
 // Buff::prolong takes a Ref<Char> because Char is Ref-owned. A null target is
@@ -457,10 +494,23 @@ bool CavesBossLevel::build() {
 	exitTransition->set(14, 0, 18, 2);
 	transitions.add(exitTransition);
 
-	// Java also builds CityEntrance, EntranceTerrain, EntranceOverhang and
-	// ArenaVisuals CustomTilemaps here (:165-179). CustomTilemap and the noosa
-	// tilemap/emitter layer are unported; no fake tilemap is invented and the
-	// level's customTiles/customTerrain/customWalls lists stay empty.
+	const spd::Ref<CityEntrance> cityEntrance = spd::makeRef<CityEntrance>();
+	cityEntrance->setRect(0, 0, width(), 11);
+	customTiles.add(cityEntrance);
+
+	const spd::Ref<EntranceTerrain> entranceTerrain =
+		spd::makeRef<EntranceTerrain>();
+	entranceTerrain->setRect(WIDTH / 2 - 2, 0, 5, 11);
+	customTerrain.add(entranceTerrain);
+
+	const spd::Ref<EntranceOverhang> entranceOverhang =
+		spd::makeRef<EntranceOverhang>();
+	entranceOverhang->setRect(0, 0, width(), 11);
+	customWalls.add(entranceOverhang);
+
+	customArenaVisuals = spd::makeRef<ArenaVisuals>();
+	customArenaVisuals->setRect(0, 12, width(), 27);
+	customTiles.add(customArenaVisuals);
 
 	// ensures that all pylons can be reached without stepping over water or
 	// wires
@@ -748,8 +798,9 @@ void CavesBossLevel::unseal() {
 	}
 	scenes::GameScene::updateMap();
 
-	// Java: if (customArenaVisuals != null) customArenaVisuals.updateState();
-	// ArenaVisuals is an unported visual CustomTilemap; there is no instance.
+	if (customArenaVisuals != nullptr) {
+		customArenaVisuals->updateState();
+	}
 
 	Dungeon::observe();
 
@@ -801,8 +852,9 @@ void CavesBossLevel::activatePylon() {
 
 // Java: public void eliminatePylon() (:411-426)
 void CavesBossLevel::eliminatePylon() {
-	// Java: if (customArenaVisuals != null) customArenaVisuals.updateState();
-	// ArenaVisuals is unported.
+	if (customArenaVisuals != nullptr) {
+		customArenaVisuals->updateState();
+	}
 	int pylonsRemaining = 0;
 	for (const spd::Ref<actors::mobs::Mob>& m : mobs) {
 		if (isNamed(m.get(), kDM300Name)) {
@@ -894,9 +946,353 @@ spd::String CavesBossLevel::tileDesc(int tile) {
 // Java: @Override public void restoreFromBundle(Bundle bundle) (:196-205)
 void CavesBossLevel::restoreFromBundle(spd::Bundle& bundle) {
 	Level::restoreFromBundle(bundle);
-	// Java re-finds ArenaVisuals in customTiles. CustomTilemap is unported and
-	// Level::restoreFromBundle refuses a non-empty customTiles collection, so
-	// no visual can be present and customArenaVisuals stays null.
+
+	for (const spd::Ref<tiles::CustomTilemap>& c : customTiles) {
+		if (c != nullptr &&
+		    std::strcmp(c->javaClassName(), kArenaVisualsName) == 0) {
+			// Java: `c instanceof ArenaVisuals` then a cast. With -fno-rtti the
+			// exact class name is the identity (ArenaVisuals has no
+			// subclasses).
+			customArenaVisuals = std::static_pointer_cast<ArenaVisuals>(c);
+		}
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Nested CustomTilemap visuals (:652-886)
+// ---------------------------------------------------------------------------
+
+// Java's instance initializer (:654-656): texture = Assets.Environment.
+// CAVES_BOSS.
+CavesBossLevel::CityEntrance::CityEntrance() {
+	// TODO(Assets): Assets.Environment.CAVES_BOSS is not ported, so the
+	// texture stays null (CustomTilemap::create() then asserts, faithfully).
+}
+
+const char* CavesBossLevel::CityEntrance::javaClassName() const {
+	return kCityEntranceName;
+}
+
+// Java: private static short[] entryWay (:658-670).
+const std::array<int16_t, 55> CavesBossLevel::CityEntrance::entryWay = {{
+	-1,  7,  7,  7, -1,
+	-1,  1,  2,  3, -1,
+	 8,  1,  2,  3, 12,
+	16,  9, 10, 11, 20,
+	16, 16, 22, 20, 20,
+	16, 17, 18, 19, 20,
+	16, 16, 18, 20, 20,
+	16, 17, 18, 19, 20,
+	16, 16, 18, 20, 20,
+	16, 17, 18, 19, 20,
+	24, 25, 26, 27, 28,
+}};
+
+// Java: @Override public Tilemap create() (:672-706)
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+CavesBossLevel::CityEntrance::create() {
+	// Java: Tilemap v = super.create();
+	// TODO(Assets): the base create() asserts on the missing texture (see the
+	// constructor); the call is kept so the refusal names the real site.
+	spd::Ref<spd::game::com::watabou::noosa::Tilemap> v =
+		CustomTilemap::create();
+
+	const char* const where = "CavesBossLevel$CityEntrance::create";
+	if (tileW < 0 || tileH < 0) {
+		// Java: new int[tileW*tileH] throws NegativeArraySizeException.
+		spd::throwJavaException("NegativeArraySizeException", "%s: %dx%d",
+		                        where, tileW, tileH);
+	}
+	std::vector<int32_t> data(
+		static_cast<size_t>(tileW) * static_cast<size_t>(tileH), 0);
+	int entryPos = 0;
+	for (int i = 0; i < static_cast<int>(data.size()); i++) {
+		// override the entryway
+		if (i % tileW == tileW / 2 - 2) {
+			// Java's post-increments are kept literally: i and entryPos are
+			// distinct objects, so C++17 argument sequencing cannot change
+			// the result.
+			javaSet(data, i++, javaGet(entryWay, entryPos++, where), where);
+			javaSet(data, i++, javaGet(entryWay, entryPos++, where), where);
+			javaSet(data, i++, javaGet(entryWay, entryPos++, where), where);
+			javaSet(data, i++, javaGet(entryWay, entryPos++, where), where);
+			javaSet(data, i, javaGet(entryWay, entryPos++, where), where);
+
+			// otherwise check if we are on row 2 or 3, in which case we need
+			// to override walls
+		} else {
+			if (i / tileW == 2) {
+				javaSet(data, i, 13, where);
+			} else if (i / tileW == 3) {
+				// except on two columns specifically, where we have metal
+				// structures
+				if (i % tileW == 9 || i % tileW == 23) {
+					javaSet(data, i, -1, where);
+				} else {
+					javaSet(data, i, 21, where);
+				}
+			} else {
+				javaSet(data, i, -1, where);
+			}
+		}
+	}
+
+	if (v != nullptr) {
+		v->map(data, tileW);
+	}
+	return v;
+}
+
+// Java's instance initializer (:712-714): texture = Assets.Environment.
+// CAVES_BOSS.
+CavesBossLevel::EntranceTerrain::EntranceTerrain() {
+	// TODO(Assets): Assets.Environment.CAVES_BOSS is not ported (see
+	// CityEntrance).
+}
+
+const char* CavesBossLevel::EntranceTerrain::javaClassName() const {
+	return kEntranceTerrainName;
+}
+
+// Java: private static short[] entryWay (:716-728).
+const std::array<int16_t, 55> CavesBossLevel::EntranceTerrain::entryWay = {{
+	-1, -1, -1, -1, -1,
+	-1, -1, -1, -1, -1,
+	 8, -1, -1, -1, 12,
+	30, -1, -1, -1, 31,
+	-1, -1, -1, -1, -1,
+	-1, 17, -1, 19, -1,
+	-1, -1, -1, -1, -1,
+	-1, 17, -1, 19, -1,
+	-1, -1, -1, -1, -1,
+	-1, 17, -1, 19, -1,
+	-1, -1, -1, -1, -1,
+}};
+
+// Java: @Override public Tilemap create() (:730-741)
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+CavesBossLevel::EntranceTerrain::create() {
+	// Java: Tilemap v = super.create();
+	// TODO(Assets): the base create() asserts on the missing texture.
+	spd::Ref<spd::game::com::watabou::noosa::Tilemap> v =
+		CustomTilemap::create();
+
+	const char* const where = "CavesBossLevel$EntranceTerrain::create";
+	if (tileW < 0 || tileH < 0) {
+		spd::throwJavaException("NegativeArraySizeException", "%s: %dx%d",
+		                        where, tileW, tileH);
+	}
+	std::vector<int32_t> data(
+		static_cast<size_t>(tileW) * static_cast<size_t>(tileH), 0);
+	int entryPos = 0;
+	for (int i = 0; i < static_cast<int>(data.size()); i++) {
+		javaSet(data, i, javaGet(entryWay, entryPos++, where), where);
+	}
+
+	if (v != nullptr) {
+		v->map(data, tileW);
+	}
+	return v;
+}
+
+// Java: @Override public Image image(int tileX, int tileY) (:743-746).
+// C++ SHADOW of CustomTilemap's non-virtual image(): a call through a
+// CustomTilemap& still uses the base. Java returns null for every cell.
+spd::Ref<spd::game::com::watabou::noosa::Image>
+CavesBossLevel::EntranceTerrain::image(int x, int y) {
+	(void)x;
+	(void)y;
+	return nullptr;
+}
+
+// Java's instance initializer (:751-753): texture = Assets.Environment.
+// CAVES_BOSS.
+CavesBossLevel::EntranceOverhang::EntranceOverhang() {
+	// TODO(Assets): Assets.Environment.CAVES_BOSS is not ported (see
+	// CityEntrance).
+}
+
+const char* CavesBossLevel::EntranceOverhang::javaClassName() const {
+	return kEntranceOverhangName;
+}
+
+// Java: private static short[] entryWay (:755-767).
+const std::array<int16_t, 55> CavesBossLevel::EntranceOverhang::entryWay = {{
+	 0,  7,  7,  7,  4,
+	 0, 15, 15, 15,  4,
+	-1, 23, 23, 23, -1,
+	-1, -1, -1, -1, -1,
+	-1,  6, -1, 14, -1,
+	-1, -1, -1, -1, -1,
+	-1,  6, -1, 14, -1,
+	-1, -1, -1, -1, -1,
+	-1,  6, -1, 14, -1,
+	-1, -1, -1, -1, -1,
+	-1, -1, -1, -1, -1,
+}};
+
+// Java: @Override public Tilemap create() (:769-789)
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+CavesBossLevel::EntranceOverhang::create() {
+	// Java: Tilemap v = super.create();
+	// TODO(Assets): the base create() asserts on the missing texture.
+	spd::Ref<spd::game::com::watabou::noosa::Tilemap> v =
+		CustomTilemap::create();
+
+	const char* const where = "CavesBossLevel$EntranceOverhang::create";
+	if (tileW < 0 || tileH < 0) {
+		spd::throwJavaException("NegativeArraySizeException", "%s: %dx%d",
+		                        where, tileW, tileH);
+	}
+	std::vector<int32_t> data(
+		static_cast<size_t>(tileW) * static_cast<size_t>(tileH), 0);
+	int entryPos = 0;
+	for (int i = 0; i < static_cast<int>(data.size()); i++) {
+		// copy over this row of the entryway
+		if (i % tileW == tileW / 2 - 2) {
+			javaSet(data, i++, javaGet(entryWay, entryPos++, where), where);
+			javaSet(data, i++, javaGet(entryWay, entryPos++, where), where);
+			javaSet(data, i++, javaGet(entryWay, entryPos++, where), where);
+			javaSet(data, i++, javaGet(entryWay, entryPos++, where), where);
+			javaSet(data, i, javaGet(entryWay, entryPos++, where), where);
+		} else {
+			javaSet(data, i, -1, where);
+		}
+	}
+
+	if (v != nullptr) {
+		v->map(data, tileW);
+	}
+	return v;
+}
+
+// Java's instance initializer (:795-797): texture = Assets.Environment.
+// CAVES_BOSS.
+CavesBossLevel::ArenaVisuals::ArenaVisuals() {
+	// TODO(Assets): Assets.Environment.CAVES_BOSS is not ported (see
+	// CityEntrance).
+}
+
+const char* CavesBossLevel::ArenaVisuals::javaClassName() const {
+	return kArenaVisualsName;
+}
+
+// Java: @Override public Tilemap create() (:799-805)
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+CavesBossLevel::ArenaVisuals::create() {
+	// Java: Tilemap v = super.create();
+	// TODO(Assets): the base create() asserts on the missing texture.
+	spd::Ref<spd::game::com::watabou::noosa::Tilemap> v =
+		CustomTilemap::create();
+	updateState();
+	return v;
+}
+
+// Java: public void updateState() (:807-845)
+void CavesBossLevel::ArenaVisuals::updateState() {
+	if (vis == nullptr) {
+		return;
+	}
+
+	const char* const where = "CavesBossLevel$ArenaVisuals::updateState";
+	if (tileW < 0 || tileH < 0) {
+		spd::throwJavaException("NegativeArraySizeException", "%s: %dx%d",
+		                        where, tileW, tileH);
+	}
+	std::vector<int32_t> data(
+		static_cast<size_t>(tileW) * static_cast<size_t>(tileH), 0);
+	Level& level = levelOrThrow(where);
+	int j = level.width() * tileY;
+	for (int i = 0; i < static_cast<int>(data.size()); i++) {
+		if (mapAt(level, j, where) == Terrain::EMPTY_SP) {
+			for (const int32_t k : pylonPositions) {
+				if (k == j) {
+					const actors::Char* const ch = actors::Actor::findChar(k);
+					if (level.locked && !isNamed(ch, kPylonName)) {
+						javaSet(data, i, 38, where);
+					} else {
+						javaSet(data, i, -1, where);
+					}
+				} else if (level.adjacent(k, j)) {
+					const int w = level.width();
+					javaSet(data, i,
+					        54 + (j % w + 8 * (j / w)) -
+					            (k % w + 8 * (k / w)),
+					        where);
+				}
+			}
+		} else if (mapAt(level, j, where) == Terrain::INACTIVE_TRAP) {
+			javaSet(data, i, 37, where);
+		} else if (gate.inside(level.cellToPoint(j))) {
+			int idx = flagAt(level.solid, j, where) ? 40 : 32;
+			javaSet(data, i++, idx++, where);
+			javaSet(data, i++, idx++, where);
+			javaSet(data, i++, idx++, where);
+			javaSet(data, i++, idx++, where);
+			javaSet(data, i, idx, where);
+			j += 4;
+		} else {
+			javaSet(data, i, -1, where);
+		}
+
+		j++;
+	}
+	vis->map(data, tileW);
+}
+
+// Java: @Override public String name(int tileX, int tileY) (:847-857)
+const char* CavesBossLevel::ArenaVisuals::name(int x, int y) {
+	const int i = x + tileW * (y + tileY);
+	Level& level = levelOrThrow("CavesBossLevel$ArenaVisuals::name");
+	if (mapAt(level, i, "ArenaVisuals::name") == Terrain::INACTIVE_TRAP) {
+		static const spd::String kText =
+			messages::Messages::get(cavesBossMessageClass(), "wires_name");
+		return kText.c_str();
+	} else if (gate.inside(level.cellToPoint(i))) {
+		static const spd::String kText =
+			messages::Messages::get(cavesBossMessageClass(), "gate_name");
+		return kText.c_str();
+	}
+
+	return CustomTilemap::name(x, y);
+}
+
+// Java: @Override public String desc(int tileX, int tileY) (:859-872)
+const char* CavesBossLevel::ArenaVisuals::desc(int x, int y) {
+	const int i = x + tileW * (y + tileY);
+	Level& level = levelOrThrow("CavesBossLevel$ArenaVisuals::desc");
+	if (mapAt(level, i, "ArenaVisuals::desc") == Terrain::INACTIVE_TRAP) {
+		static const spd::String kText =
+			messages::Messages::get(cavesBossMessageClass(), "wires_desc");
+		return kText.c_str();
+	} else if (gate.inside(level.cellToPoint(i))) {
+		if (flagAt(level.solid, i, "ArenaVisuals::desc")) {
+			static const spd::String kText =
+				messages::Messages::get(cavesBossMessageClass(), "gate_desc");
+			return kText.c_str();
+		} else {
+			static const spd::String kText = messages::Messages::get(
+				cavesBossMessageClass(), "gate_desc_broken");
+			return kText.c_str();
+		}
+	}
+
+	return CustomTilemap::desc(x, y);
+}
+
+// Java: @Override public Image image(int tileX, int tileY) (:874-885).
+// C++ SHADOW of CustomTilemap's non-virtual image().
+spd::Ref<spd::game::com::watabou::noosa::Image>
+CavesBossLevel::ArenaVisuals::image(int x, int y) {
+	const int i = x + tileW * (y + tileY);
+	Level& level = levelOrThrow("CavesBossLevel$ArenaVisuals::image");
+	for (const int32_t k : pylonPositions) {
+		if (level.distance(i, k) <= 1) {
+			return nullptr;
+		}
+	}
+
+	return CustomTilemap::image(x, y);
 }
 
 // ---------------------------------------------------------------------------
@@ -1022,6 +1418,35 @@ void CavesBossLevel::PylonEnergy::evolve() {
 		}
 	}
 }
+
+// The generated registry drops its unportedClass() stub for these names when
+// these registrations exist (tools/gen_class_registry.py). The names are
+// LITERALS on purpose: the generator only recognises string-literal
+// registrations. CavesBossLevel and CavesBossLevel$PylonEnergy are registered
+// at the top of this file.
+namespace {
+
+const bool kRegisteredCityEntrance = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel$"
+	"CityEntrance",
+	CavesBossLevel::CityEntrance);
+
+const bool kRegisteredEntranceTerrain = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel$"
+	"EntranceTerrain",
+	CavesBossLevel::EntranceTerrain);
+
+const bool kRegisteredEntranceOverhang = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel$"
+	"EntranceOverhang",
+	CavesBossLevel::EntranceOverhang);
+
+const bool kRegisteredArenaVisuals = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel$"
+	"ArenaVisuals",
+	CavesBossLevel::ArenaVisuals);
+
+}  // namespace
 
 }  // namespace levels
 }  // namespace shatteredpixeldungeon
