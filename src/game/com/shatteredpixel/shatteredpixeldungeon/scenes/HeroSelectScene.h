@@ -1,0 +1,129 @@
+// SPD-MCU -- port of
+// com.shatteredpixel.shatteredpixeldungeon.scenes.HeroSelectScene
+// (SPN v4.0.3).
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/
+//   HeroSelectScene.java
+//
+// WHAT THIS IS: the hero-selection screen between the saved-games list and a
+// new run. It paints a colour backdrop with edge fades, one button per hero
+// class, a start button, an info button, an exit button and a collapsible
+// options pane (custom seed, daily, challenges, randomised run).
+//
+// PORT NOTES / SEAMS
+//   * HeroClass.spritesheet()/splashArt() are not ported. The class interface
+//     icon (Icons::get) stands in for the button/hero art, and the splash
+//     background keeps its solid colour.
+//   * HeroClass.isUnlocked() is not ported; heroClassUnlocked() in the .cpp
+//     reproduces the Java body from Badges::isUnlocked and
+//     DeviceCompat::isDebug (WARRIOR always unlocked).
+//   * Intervention-dependent windows that are not ported keep their Java
+//     position/flow with a documented TODO: WndHeroInfo is replaced by a
+//     WndTitledMessage with the class text, WndChallenges and WndTextInput are
+//     TODO, and the daily dialog uses the ported WndOptions.
+//   * Dungeon.initSeed(), ActionIndicator and InterlevelScene are not ported.
+//     The start/daily buttons perform every representable state change and
+//     switch scenes only through the startSceneFactory() seam (nullptr by
+//     default); Dungeon.h documents initSeed() as a loud stub.
+//   * GamesInProgress.checkAll() is a loud stub; the daily duplicate check is
+//     skipped with a documented seam.
+//   * TextureCache.createGradient()/createSolid() are not ported:
+//     gradientTexture() builds the same 1 x N ARGB stops directly and
+//     Texture::solid() backs the background colour.
+//   * SkinnedBlock is not ported; the portrait inset bar is a ColorBlock.
+//   * PixelScene.getCommonInsets() is not declared in the ported PixelScene;
+//     commonInsets() is an empty rect (the HAL has no system bars/cutouts).
+//   - Window.offset(Point) exists; the info windows are offset by a sixth of
+//     the screen width in landscape exactly like Java.
+//   * PointerArea's onSignal() is not virtual in the port, so the full-screen
+//     fade resetter overrides the virtual onPointerUp() hook instead and sets
+//     NEVER_BLOCK to keep Java's "never consume the event" behaviour.
+//   * BitmapText(PixelScene.pixelFont) and hoverText() have no counterparts;
+//     the port's BitmapText/font seam and the tooltip layer are documented in
+//     the .cpp.
+#pragma once
+
+#include <vector>
+
+#include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
+#include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/utils/RectF.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace scenes {
+
+class HeroSelectScene : public PixelScene {
+public:
+	// Game::SceneFactory entry point (Java switches by class token).
+	static spd::Ref<watabou::noosa::Scene> createScene();
+
+	// Port seam: what the start button switches to once the run is set up.
+	// Java goes to InterlevelScene, which is not ported; nullptr means the
+	// representable state changes still run and the switch is a documented
+	// no-op. The host installs a factory to continue the flow.
+	static void setStartSceneFactory(watabou::noosa::Game::SceneFactory factory);
+	static watabou::noosa::Game::SceneFactory startSceneFactory();
+
+	// Java: public void create() / public void update()
+	void create() override;
+	void update() override;
+
+protected:
+	// Java: protected void onBackPressed()
+	void onBackPressed() override;
+
+private:
+	// Java: private class HeroBtn extends StyledButton
+	class HeroBtn;
+	// Java: private class GameOptions extends Component
+	class GameOptions;
+
+	void updateOptionsColor();
+	void setSelectedHero(actors::hero::HeroClass cl);
+	void showHeroInfo(actors::hero::HeroClass cl);
+	void updateFade();
+	void resetFade();
+
+	// Java fields (:80-98), same names and roles.
+	spd::Ref<watabou::noosa::Image> background;
+	spd::Ref<watabou::noosa::Image> fadeLeft;
+	spd::Ref<watabou::noosa::Image> fadeRight;
+	spd::Ref<ui::IconButton> btnFade;  // only on landscape
+
+	// fading UI elements
+	spd::Ref<ui::RenderedTextBlock> title;
+	std::vector<spd::Ref<ui::StyledButton>> heroBtns;
+	spd::Ref<ui::RenderedTextBlock> heroName;  // only on landscape
+	spd::Ref<ui::RenderedTextBlock> heroDesc;  // only on landscape
+	spd::Ref<ui::StyledButton> startBtn;
+	spd::Ref<ui::IconButton> infoButton;
+	spd::Ref<ui::IconButton> btnOptions;
+	spd::Ref<GameOptions> optionsPane;
+	spd::Ref<ui::IconButton> btnExit;
+
+	watabou::utils::RectF insets;
+
+	// Java: private float uiAlpha;
+	float uiAlpha = 0.0f;
+
+	inline static watabou::noosa::Game::SceneFactory startSceneFactory_ =
+	    nullptr;
+};
+
+}  // namespace scenes
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd
