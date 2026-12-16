@@ -34,6 +34,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LostInventory.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/SnipersMark.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PhysicalEmpower.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/AscendedForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/Challenge.h"
@@ -241,6 +242,11 @@ constexpr const char* kMissileWeapon =
 	"MissileWeapon";
 constexpr const char* kCombo =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo";
+constexpr const char* kSnipersMark =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SnipersMark";
+constexpr const char* kSpiritArrow =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow$"
+	"SpiritArrow";
 
 // Java's `x instanceof Mimic`: Mimic has four concrete subclasses in the port
 // and each reports its own exact javaClassName(), so the -fno-rtti stand-in
@@ -260,6 +266,56 @@ bool isMimic(const Char& ch) {
 	                   "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
 	                   "EbonyMimic") == 0;
 }
+
+// Java: the anonymous VFX-priority Actor Hero.attackProc adds for the Sniper
+// (Hero.java:1566-1587): it applies SnipersMark on the next actor tick and
+// removes itself. The port's Actor has no self-reference, so this named
+// subclass owns one (the MonkEnergy precedent) instead of leaking a self-owning
+// actor.
+class SnipersMarkActor : public Actor,
+                         public std::enable_shared_from_this<SnipersMarkActor> {
+public:
+	SnipersMarkActor(const spd::Ref<Hero>& hero,
+	                 const spd::Ref<Char>& enemy,
+	                 const spd::Ref<items::KindOfWeapon>& wep)
+		: hero_(hero), enemy_(enemy), wep_(wep) {
+		actPriority_ = Actor::VFX_PRIO;
+	}
+
+	const char* javaClassName() const override {
+		return "com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+		       "Hero$SnipersMarkActor";
+	}
+
+	bool act() override {
+		if (enemy_->isAlive()) {
+			if (hero_->hasTalent(Talent::SHARED_UPGRADES)) {
+				const int32_t levelBonus = std::min(
+					2 * hero_->pointsInTalent(Talent::SHARED_UPGRADES),
+					wep_->buffedLvl());
+				// bonus dmg is 16.67% x weapon level, max of 2/4/6
+				const float bonusDmg =
+					static_cast<float>(levelBonus) / 6.0f;
+				buffs::Buff::prolong<buffs::SnipersMark>(
+					hero_, kSnipersMark,
+					buffs::SnipersMark::DURATION +
+						static_cast<float>(levelBonus))
+					->set(enemy_->id(), bonusDmg);
+			} else {
+				buffs::Buff::prolong<buffs::SnipersMark>(
+					hero_, kSnipersMark, buffs::SnipersMark::DURATION)
+					->set(enemy_->id(), 0.0f);
+			}
+		}
+		Actor::remove(std::static_pointer_cast<Actor>(shared_from_this()));
+		return true;
+	}
+
+private:
+	spd::Ref<Hero> hero_;
+	spd::Ref<Char> enemy_;
+	spd::Ref<items::KindOfWeapon> wep_;
+};
 
 // --- the damage/death batch's class names -----------------------------------
 constexpr const char* kAnkh =
@@ -1970,19 +2026,21 @@ int32_t Hero::attackProc(Char* enemy, int32_t damage) {
 	switch (subClass) {
 	case HeroSubClass::SNIPER:
 		if (wep != nullptr && wep->isInstanceOf(kMissileWeapon) &&
-		    !wep->isInstanceOf(
-				"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
-				"SpiritBow$SpiritArrow") &&
-		    enemy != this) {
-			// Java adds an anonymous VFX-priority Actor that applies
-			// SnipersMark and then removes itself. The port's Actor has no
-			// self-reference (no enable_shared_from_this), so the anonymous
-			// actor cannot hand Actor::remove its own Ref; kept as a
-			// documented seam instead of leaking a self-owning actor.
-			unportedMethod(
-				"Hero::attackProc(SNIPER)",
-				"an Actor self-reference for the anonymous SnipersMark actor "
-				"(SnipersMark itself is ported)");
+		    !wep->isInstanceOf(kSpiritArrow) && enemy != this) {
+			// Java adds a VFX-priority Actor that applies SnipersMark on its
+			// next tick and then removes itself; the named local actor owns
+			// the strong references Java's anonymous class captured.
+			const spd::Ref<Char> enemyRef = enemy->weak_from_this().lock();
+			if (enemyRef == nullptr) {
+				spd::throwJavaException(
+					"IllegalStateException",
+					"Hero::attackProc(SNIPER): an unmanaged enemy (%s) cannot "
+					"be captured by the delayed SnipersMark actor; construct "
+					"it with spd::makeRef",
+					enemy->javaClassName());
+			}
+			Actor::add(spd::makeRef<SnipersMarkActor>(
+				std::static_pointer_cast<Hero>(refOf(*this)), enemyRef, wep));
 		}
 		break;
 	default:
