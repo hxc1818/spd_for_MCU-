@@ -2434,18 +2434,16 @@ int32_t Hero::glyphLevel(const char* glyphClassName) {
 
 // Java: public void damage(int dmg, Object src) (:1639-1724).
 //
-// PORTED: the interrupt gate (src instanceof Hunger/Viscosity.DeferedDamage
-// by class name), the HP/shield bookkeeping and the flash-threshold test.
-// REFUSED when an unported buff/ring would contribute (timeStasis/TimeStasis,
-// Drowsy, Endure, ScrollOfChallenge, Meditate, CapeOfThorns, WarriorFoodImmunity,
-// RingOfTenacity, DuelParticipant) or when the hit would flash the screen
-// (GameScene/Sample).
+// Wired: the time-stasis gate, the interrupt gate (src instanceof
+// Hunger/Viscosity.DeferedDamage by class name), Drowsy, Endure, the challenge
+// and meditate reductions, CapeOfThorns, WarriorFoodImmunity, RingOfTenacity,
+// the HP/shield bookkeeping and DuelParticipant. Only the red screen flash
+// (GameScene/Sample) still refuses.
 void Hero::damage(int32_t dmg, const Char::DamageSource& src) {
 	if (buff(kTimekeepersHourglassTimeStasis) != nullptr ||
 	    buff(kTimeStasis) != nullptr) {
-		unportedMethod("Hero::damage(TimeStasis)",
-		               "TimekeepersHourglass$timeStasis and TimeStasis "
-		               "(Hero.java:1640-1643)");
+		// Java (:1640-1643): frozen in time, the hit is ignored entirely.
+		return;
 	}
 
 	// regular damage interrupt, triggers on any damage except specific mild
