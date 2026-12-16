@@ -40,22 +40,23 @@
 //
 // LOUD, DOCUMENTED STUBS (each aborts naming the missing classes, never a
 // silent no-op):
-//   * the combat family: attackSkill/defenseSkill/drRoll/damageRoll/
-//     defenseProc canSurpriseAttack attackDelay attackProc glyphLevel
-//     defenseVerb hitSound blockSound shoot onAttackComplete -- they need
-//     rings, gear, glyphs, talents, buffs and the RNG composition of
-//     Hero.java. damage() is PARTIAL: the plain-damage path is ported and
-//     every unported buff/ring/UI branch refuses (see Hero.cpp). speed() is a
-//     SEAM instead: every unported factor is guarded and with no gear/buffs
-//     it is Java's exact result. Char::attack itself is not even declared in
-//     the port, so there is no base to override; the unported family is
-//     documented in Char.h.
+//   * the combat family is now wired where its dependencies exist:
+//     attackSkill/defenseSkill/drRoll/damageRoll/defenseProc/attackDelay/
+//     attackProc/glyphLevel/defenseVerb/speed are Java's logic with only the
+//     named refusals left (Scimitar$SwordDance, Quarterstaff$DefensiveStance,
+//     RoundShield$GuardTracker, Weapon.Enchantment's proc multiplier, the
+//     sprite/audio tails -- see Hero.cpp). hitSound/blockSound/shoot/
+//     onAttackComplete still refuse: audio ids, MissileWeapon's attack flow
+//     and Char::attack (not declared in the port).
 //   * death/revival: die/reallyDie are PARTIAL (the ankh scan, the scheduler
-//     fix and the level secret-discovery loop are real; Ankh/WndResurrect and
-//     Bones/GamesInProgress refuse); resurrect/live are LOUD STUBS.
-//   * search() -- talents, buffs, traps, GameScene and ScrollOfMagicMapping.
-//   * onOperateComplete() -- keys, notes, level edits and GLog.
-//   * rest() -- talents, buffs and the sprite.
+//     fix and the level secret-discovery loop are real; an Ankh and
+//     Bones/GamesInProgress refuse). resurrect/live are wired up to the
+//     ownership guard (an unmanaged Hero refuses).
+//   * search() is wired except the Talisman's unported isCursed()/charge()
+//     and UI-only calls.
+//   * onOperateComplete() -- keys, notes, level edits and GLog (pinned by the
+//     existing fatal test, see the wave 36B report).
+//   * rest() -- wired; only the sprite status line is skipped.
 //
 // NOT PORTED AT ALL (no ported caller; documented rather than half-ported):
 //   * handle(int cell) (:1932-2020) -- UI input, Heap, traps, level
@@ -153,9 +154,10 @@ public:
 	HeroClass heroClass = HeroClass::ROGUE;
 	HeroSubClass subClass = HeroSubClass::NONE;
 
-	// Java: public ArmorAbility armorAbility = null; (:215). The base class is
-	// ported (abilities/ArmorAbility.h) but no concrete ability is, so this
-	// is always empty in this build.
+	// Java: public ArmorAbility armorAbility = null; (:215). The base and all
+	// concrete abilities are ported (HeroClass::armorAbilities() returns
+	// them), but nothing selects one yet, so the slot stays empty until a
+	// selection flow sets it.
 	spd::Ref<abilities::ArmorAbility> armorAbility;
 
 	// Java: public ArrayList<LinkedHashMap<Talent, Integer>> talents = new

@@ -5,7 +5,12 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 
 namespace spd {
 namespace game {
@@ -65,10 +70,38 @@ spd::String heroSubClassShortDesc(HeroSubClass c) {
 }
 
 spd::String heroSubClassDesc(HeroSubClass c) {
-	// Java (:67-82): the BATTLEMAGE branch appends the staff's wand text only
-	// when Game.scene() is a GameScene -- headless it is not, so Java returns
-	// the plain desc exactly as below. The staff-append branch is unported
-	// (MagesStaff, Dungeon.hero, GameScene).
+	// Java (:67-82). The BATTLEMAGE branch appends the equipped staff's wand
+	// text only when Game.scene() is a GameScene. -fno-rtti: the active
+	// GameScene, if any, is the scene's own static (the ElementalBlast::desc
+	// precedent). Headless (no GameScene) Java returns the plain desc.
+	if (c == HeroSubClass::BATTLEMAGE) {
+		spd::String desc = messages::Messages::get(
+			heroSubClassMessageClass(),
+			spd::String(heroSubClassName(c)) + "_desc");
+		if (scenes::GameScene::scene != nullptr) {
+			if (Dungeon::hero == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"heroSubClassDesc(BATTLEMAGE): Dungeon.hero is null");
+			}
+			const spd::Ref<items::Item> staffItem =
+				Dungeon::hero->belongings.getItem(
+					"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+					"melee.MagesStaff");
+			if (staffItem != nullptr) {
+				const items::weapon::melee::MagesStaff& staff =
+					static_cast<items::weapon::melee::MagesStaff&>(
+						*staffItem);
+				if (staff.wandClass() != nullptr) {
+					desc = desc + "\n\n" +
+					       messages::Messages::get(staff.wandClass(),
+					                               "bmage_desc");
+					desc = desc.replaceAll("_", "");
+				}
+			}
+		}
+		return desc;
+	}
 	return messages::Messages::get(heroSubClassMessageClass(),
 	                               spd::String(heroSubClassName(c)) + "_desc");
 }

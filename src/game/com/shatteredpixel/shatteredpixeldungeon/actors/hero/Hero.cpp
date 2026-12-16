@@ -2231,9 +2231,11 @@ bool Hero::search(bool intentional) {
 // Java: @Override public void die(Object cause) (:2183-2249).
 //
 // PORTED: curAction = null, the ankh scan over belongings, Actor.fixTime(),
-// super.die() and the call into reallyDie(). REFUSED: any ankh (Ankh itself,
-// WndResurrect and the blessed-ankh tail are unported). The cause Object is
-// gone with Char's parameterless die(); reallyDie receives nullptr.
+// super.die() and the call into reallyDie(). REFUSED: any ankh. The blessed
+// branch would need WndResurrect's absence handling, GameScene/Sample/GLog,
+// Catalog::countUse and Item::detachAll (the ankh consume is a loud stub); the
+// unblessed branch is the WndResurrect window. The cause Object is gone with
+// Char's parameterless die(); reallyDie receives nullptr.
 void Hero::die() {
 	curAction = nullptr;
 
