@@ -10,6 +10,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GameLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Toolbar.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndGame.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndSettings.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Texture.h"
@@ -113,6 +120,33 @@ bool GameScene::showingWindow() {
 	return false;
 }
 
+// Java: GameScene.show( new WndBag( Dungeon.hero.belongings.backpack, ...) ) at
+// the Toolbar inventory call site. The item selector is optional there; the
+// plain backpack window is the representable core.
+void GameScene::openBagWindow() {
+	if (scene == nullptr || Dungeon::hero == nullptr) {
+		return;
+	}
+	show(spd::makeRef<windows::WndBag>(&Dungeon::hero->belongings.backpack));
+}
+
+// Java: onBackPressed() -> add( new WndGame() ) (and GameScene.show from the
+// menu key). Kept as a helper because the BACK key keeps the shell fallback.
+void GameScene::openGameWindow() {
+	if (scene == nullptr) {
+		return;
+	}
+	show(spd::makeRef<windows::WndGame>());
+}
+
+// Java: WndGame's settings button -> add( new WndSettings() ).
+void GameScene::openSettingsWindow() {
+	if (scene == nullptr) {
+		return;
+	}
+	show(spd::makeRef<windows::WndSettings>());
+}
+
 void GameScene::ready() {
 	ready_ = true;
 }
@@ -213,13 +247,41 @@ void GameScene::create() {
 	updateHeroMarker();
 	mobs->add(heroMarker_);
 
-	// HUD (Java has StatusPane/Toolbar/GameLog instead).
+	// HUD. Java GameScene.create (:464-533): StatusPane on top, GameLog
+	// bottom-left, AttackIndicator bottom-right and the Toolbar along the
+	// bottom edge. The debug line below them is the port's leftover
+	// placeholder text (no Java counterpart) kept for headless inspection.
 	hudText_ = spd::makeRef<watabou::noosa::BitmapText>(std::string());
 	hudText_->camera_ = uiCamera.get();
 	hudText_->x = 2.0f;
 	hudText_->y = 2.0f;
 	updateHud();
 	uiGroup->add(hudText_);
+
+	const float uiW =
+	    uiCamera != nullptr ? uiCamera->width
+	                        : static_cast<float>(watabou::noosa::Game::width);
+	const float uiH =
+	    uiCamera != nullptr ? uiCamera->height
+	                        : static_cast<float>(watabou::noosa::Game::height);
+
+	statusPane_ = spd::makeRef<ui::StatusPane>(false);
+	statusPane_->camera_ = uiCamera.get();
+	statusPane_->setRect(0, 0, uiW, 0);
+	uiGroup->add(statusPane_);
+
+	toolbar_ = ui::Toolbar::create();
+	toolbar_->camera_ = uiCamera.get();
+	toolbar_->setRect(0, uiH - toolbar_->height(), uiW, toolbar_->height());
+	uiGroup->add(toolbar_);
+
+	gameLog_ = spd::makeRef<ui::GameLog>();
+	gameLog_->camera_ = uiCamera.get();
+	uiGroup->add(gameLog_);
+
+	attackIndicator_ = ui::AttackIndicator::create();
+	attackIndicator_->camera_ = uiCamera.get();
+	uiGroup->add(attackIndicator_);
 
 	// Java snaps Camera.main to the hero after the sprites exist (:594-606).
 	if (watabou::noosa::Camera::main != nullptr) {
@@ -271,6 +333,10 @@ void GameScene::destroy() {
 	tilemap_ = nullptr;
 	heroMarker_ = nullptr;
 	hudText_ = nullptr;
+	statusPane_ = nullptr;
+	toolbar_ = nullptr;
+	gameLog_ = nullptr;
+	attackIndicator_ = nullptr;
 
 	PixelScene::destroy();
 }

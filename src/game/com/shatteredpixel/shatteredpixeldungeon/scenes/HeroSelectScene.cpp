@@ -23,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CheckBox.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
@@ -423,11 +424,16 @@ protected:
 
 		Dungeon::hero = nullptr;
 		Dungeon::daily = true;
-		// SEAM(Dungeon::initSeed, ActionIndicator, InterlevelScene): all three
-		// are unported; initSeed() is a documented loud stub in Dungeon.h.
-		// The start-scene factory is the only continuation seam.
+		// SEAM(ActionIndicator): not ported. The factory keeps Java's
+		// InterlevelScene continuation override; otherwise the headless
+		// Dungeon::newGame() + GameScene path runs the same core.
 		if (HeroSelectScene::startSceneFactory() != nullptr) {
 			Game::switchScene(HeroSelectScene::startSceneFactory());
+			return;
+		}
+		if (GamesInProgress::selectedClass.has_value()) {
+			Dungeon::newGame(*GamesInProgress::selectedClass);
+			Game::switchScene(GameScene::createScene);
 		}
 	}
 
@@ -821,10 +827,18 @@ void HeroSelectScene::create() {
 		Dungeon::daily = Dungeon::dailyReplay = false;
 		// SEAM(Dungeon::initSeed): a documented loud stub (Dungeon.h).
 		// SEAM(ActionIndicator): not ported.
-		// SEAM(InterlevelScene): not ported; continue through the factory.
+		// A host-installed factory keeps Java's InterlevelScene continuation
+		// override. Without one, continue through the working headless
+		// composition: Dungeon::newGame() runs the same init()/newLevel()/
+		// switchLevel() core that InterlevelScene's DESCEND body needs (its
+		// direct Dungeon::switchLevel call is still the loud hero-wiring
+		// stub), then GameScene shows the run.
 		if (startSceneFactory_ != nullptr) {
 			Game::switchScene(startSceneFactory_);
+			return;
 		}
+		Dungeon::newGame(*GamesInProgress::selectedClass);
+		Game::switchScene(GameScene::createScene);
 	});
 	startBtn->icon(ui::get(Icons::ENTER));
 	startBtn->setSize(80, 21);
