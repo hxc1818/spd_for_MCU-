@@ -63,8 +63,9 @@ using spd::game::com::watabou::utils::Random;
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.MobSpawner";
 
-// Java: Challenge.DuelParticipant's binary name. Challenge is unported; the
-// name is all Char::buffs(Class.isInstance) needs.
+// Java: Challenge.DuelParticipant's binary name. The class is ported
+// (abilities/duelist/Challenge.h); Char::buffs(Class.isInstance) is name-based
+// in this port, so the binary name is all the check needs.
 const char* const kDuelParticipantName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist."
 	"Challenge$DuelParticipant";
@@ -213,8 +214,10 @@ bool isDuelParticipant(Char* hero) {
 	return !hero->buffs(kDuelParticipantName).isEmpty();
 }
 
-// SEAM defaults: the Level methods are loud stubs today (Level.cpp is owned
-// elsewhere), so act()/resetCooldown() route through these.
+// SEAM defaults: Level::respawnCooldown() is wired; Level::spawnMob() is still
+// a loud stub because its placement calls GameScene.add() (UI). act() and
+// resetCooldown() route through these so a test (or the UI wave) can install
+// the scene-backed pair.
 bool defaultSpawnMob(int disLimit) {
 	return currentLevel("MobSpawner::act").spawnMob(disLimit);
 }

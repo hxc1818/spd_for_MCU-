@@ -29,11 +29,11 @@
 //     Level.cpp (owned by another worker). act()/resetCooldown() call them
 //     through two seams so the spawning logic is testable now and Level can
 //     install the real calls when it is wired.
-//   * Challenge.DuelParticipant is unported. The check is Java's
-//     `Dungeon.hero.buff(Challenge.DuelParticipant.class) == null`, expressed
-//     as Char::buffs(<the class's dotted name>) -- the assignable-version the
-//     Java Class argument means. With no hero it is Java's "hero has nothing"
-//     value (no duel), and no ported buff can match the name.
+//   * Challenge.DuelParticipant is ported (abilities/duelist/Challenge.h).
+//     The check is Java's `Dungeon.hero.buff(Challenge.DuelParticipant.class)
+//     == null`, expressed as Char::buffs(<the class's binary name>) -- the
+//     assignable-version the Java Class argument means. With no hero it is
+//     Java's "hero has nothing" value (no duel).
 //   * RatSkull.exoticChanceMultiplier() in swapMobAlts() is wired: the
 //     trinket is ported, and with none equipped the multiplier is 1f, exactly
 //     like Java.
