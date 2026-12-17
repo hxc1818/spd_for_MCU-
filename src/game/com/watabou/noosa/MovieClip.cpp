@@ -3,6 +3,7 @@
 
 #include <cmath>
 
+#include "compat/java_math.h"
 #include "game/com/watabou/noosa/Game.h"
 
 namespace spd {
@@ -41,7 +42,10 @@ MovieClip::Animation& MovieClip::Animation::setFrames(
 
 MovieClip::Animation MovieClip::Animation::clone() const {
 	// Java: new Animation( Math.round( 1 / delay ), looped ).frames( frames )
-	const int fps = static_cast<int>(std::lround(1.0f / delay));
+	// Math.round is floor(x + 0.5), not C's round-half-away-from-zero: the
+	// negative half and the NaN/Infinity saturation matter here because
+	// delay can be any float (0 gives fps Integer.MAX_VALUE, NaN gives 0).
+	const int fps = spd::Math::round(1.0f / delay);
 	Animation copy(fps, looped);
 	copy.frames = frames;
 	return copy;
