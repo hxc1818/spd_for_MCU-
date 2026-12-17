@@ -315,8 +315,10 @@ void testAttackSkillAndDrRoll() {
 	const std::vector<int32_t> got =
 		replay(seed, kDraws, [&] { return brute->drRoll(); });
 	const std::vector<int32_t> want = replay(seed, kDraws, [] {
-		return watabou::Random::NormalIntRange(0, 0) +
-		       watabou::Random::NormalIntRange(0, 8);
+		// Java evaluates the operands left to right; C++ does not.
+		const int32_t charRoll = watabou::Random::NormalIntRange(0, 0);
+		const int32_t bruteRoll = watabou::Random::NormalIntRange(0, 8);
+		return charRoll + bruteRoll;
 	});
 	check(got == want, "Brute drRoll draws Char::drRoll then (0,8)");
 
@@ -324,8 +326,10 @@ void testAttackSkillAndDrRoll() {
 	const std::vector<int32_t> armoredGot =
 		replay(seed, kDraws, [&] { return armored->drRoll(); });
 	const std::vector<int32_t> armoredWant = replay(seed, kDraws, [] {
-		return watabou::Random::NormalIntRange(0, 0) +
-		       watabou::Random::NormalIntRange(0, 8) + 4;
+		// Java evaluates the operands left to right; C++ does not.
+		const int32_t charRoll = watabou::Random::NormalIntRange(0, 0);
+		const int32_t bruteRoll = watabou::Random::NormalIntRange(0, 8);
+		return charRoll + bruteRoll + 4;
 	});
 	check(armoredGot == armoredWant,
 	      "ArmoredBrute drRoll = Brute::drRoll() + 4");

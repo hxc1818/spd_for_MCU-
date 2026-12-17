@@ -154,6 +154,20 @@ def mut_rtti(repo: Path) -> None:
         encoding='utf-8')
 
 
+def mut_rng_order(repo: Path) -> None:
+    """Two RNG draws as operands of `+` in one full-expression.
+
+    C++ leaves operand order unspecified, so gcc and clang may consume the two
+    draws in either order - the exact class of bug that made the painters
+    golden fail on gcc only (wave45). The checker must reject it.
+    """
+    p = repo / 'src/game/com/watabou/utils/ColorMath.cpp'
+    p.write_text(
+        p.read_text(encoding='utf-8') +
+        '\nint unsequencedDraw() { return Random::Int(2) + Random::Int(3); }\n',
+        encoding='utf-8')
+
+
 CHECKS = [
     ('check_presets.py', mut_preset_schema, 'schema field in wrong section'),
     ('check_cmake.py', mut_preset_schema, 'schema field in wrong section'),
@@ -166,6 +180,7 @@ CHECKS = [
     ('check_shadowing.py', mut_shadowing, 'param shadows method'),
     ('check_no_rtti.py', mut_rtti, 'typeid under -fno-rtti'),
     ('check_hash_comments.py', mut_hash_comments, 'python # comment in C++'),
+    ('check_rng_order.py', mut_rng_order, 'unsequenced RNG draws'),
 ]
 
 # Pairs whose finding is a WARNING, not an error: the checker must still name

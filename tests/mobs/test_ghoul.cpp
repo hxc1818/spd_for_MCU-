@@ -264,8 +264,10 @@ void testCombatNumbers() {
 	const std::vector<int32_t> dr =
 		replay(seed, kDraws, [&] { return ghoul->drRoll(); });
 	const std::vector<int32_t> drExpected = replay(seed, kDraws, [] {
-		return watabou::Random::NormalIntRange(0, 0) +
-		       watabou::Random::NormalIntRange(0, 4);
+		// Java evaluates the operands left to right; C++ does not.
+		const int32_t charRoll = watabou::Random::NormalIntRange(0, 0);
+		const int32_t ghoulRoll = watabou::Random::NormalIntRange(0, 4);
+		return charRoll + ghoulRoll;
 	});
 	check(dr == drExpected, "drRoll draws Char::drRoll then (0,4)");
 

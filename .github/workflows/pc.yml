@@ -60,8 +60,9 @@ jobs:
           fail=0
           total=0
           for t in check_presets check_cmake check_includes check_shadowing \
-                   check_alias_collision check_no_rtti
-                   check_unconstrained_ctor check_hash_comments check_workflows; do
+                   check_alias_collision check_no_rtti \
+                   check_unconstrained_ctor check_hash_comments check_workflows \
+                   check_rng_order; do
             total=$((total + 1))
             printf '\n=== %s ===\n' "$t"
             if python3 "tools/$t.py"; then
