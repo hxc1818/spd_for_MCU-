@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -600,18 +601,42 @@ bool Ghoul::GhoulLifeLink::act() {
 }
 
 // Java: public void updateVisibility() (:308-312)
+//   if (ghoul != null && ghoul.sprite != null){
+//       ghoul.sprite.visible = Dungeon.level.heroFOV[ghoul.pos];
+//   }
+// The link's host sprite is hidden while the downed Ghoul is outside the
+// hero's FOV; GameScene.afterObserve calls this for every Ghoul's links.
 void Ghoul::GhoulLifeLink::updateVisibility() {
 	if (ghoul == nullptr) return;
-	// Java: ghoul.sprite != null
-	if (static_cast<Char&>(*ghoul).sprite == nullptr) return;
+	actors::sprites::CharSprite* const sprite =
+		static_cast<Char&>(*ghoul).sprite;
+	if (sprite == nullptr) return;
 	if (!Dungeon::level) {
 		spd::throwJavaException(
 			"NullPointerException",
 			"GhoulLifeLink::updateVisibility(): Dungeon.level is null (Java "
 			"NPEs at Dungeon.level.heroFOV, Ghoul.java:310)");
 	}
-	unportedMethod("GhoulLifeLink::updateVisibility()",
-	               "CharSprite visible/heroFOV (Ghoul.java:308-312)");
+	levels::Level& level = *Dungeon::level;
+	requireLevelCell(level, ghoul->pos, "GhoulLifeLink::updateVisibility()");
+	sprite->visible =
+		level.heroFOV[static_cast<std::size_t>(ghoul->pos)] != 0;
+}
+
+// Port-only: the Ghoul half of GameScene.afterObserve() (GameScene.java:
+// 1513-1520). The scene owns the sprite loop there; this helper owns the
+// Ghoul-specific part so the scene only needs one call.
+void Ghoul::updateLifeLinkVisibility(levels::Level& level) {
+	for (const spd::Ref<Mob>& mob : level.mobs) {
+		if (mob == nullptr) continue;
+		// Java: mob instanceof Ghoul. The exact name is the -fno-rtti form;
+		// the two unported subclasses cannot exist, so an unknown name is
+		// skipped instead of refusing (this runs on every observe).
+		if (std::strcmp(mob->javaClassName(), kName) != 0) continue;
+		for (const spd::Ref<buffs::Buff>& b : mob->buffs(kLifeLinkName)) {
+			static_cast<GhoulLifeLink*>(b.get())->updateVisibility();
+		}
+	}
 }
 
 // Java: public void set(int turns, Ghoul ghoul) (:314-317)

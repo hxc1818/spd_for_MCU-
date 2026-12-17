@@ -13,6 +13,46 @@ namespace com {
 namespace watabou {
 namespace noosa {
 
+namespace {
+
+// One directed screen-space edge a->b of a triangle, stored as the affine
+// edge function w(p) = a * p.x + b * p.y + c.
+struct Edge {
+	float a = 0;
+	float b = 0;
+	float c = 0;
+	bool topLeft = false;
+};
+
+inline Edge makeEdge(float ax, float ay, float bx, float by) {
+	Edge e;
+	// w(p) is cross(b - a, p - a), the same orientation as the signed area
+	// below, so the triangle interior is the w >= 0 side.
+	e.a = ay - by;
+	e.b = bx - ax;
+	e.c = ax * by - ay * bx;
+	// GL's top-left fill rule in screen space (y grows downward): of two
+	// triangles sharing an edge, the one whose directed edge goes down (or
+	// left along a horizontal edge) owns the pixels exactly on it. The two
+	// triangles sharing an edge evaluate exactly opposite w values (IEEE
+	// negation is exact and rounding is symmetric), so exactly one claims a
+	// seam pixel: no gap and no double blend.
+	const float dx = bx - ax;
+	const float dy = by - ay;
+	e.topLeft = dy > 0.0f || (dy == 0.0f && dx < 0.0f);
+	return e;
+}
+
+inline float edgeValue(const Edge& e, float px, float py) {
+	return e.a * px + e.b * py + e.c;
+}
+
+inline bool insideEdge(float w, bool topLeft) {
+	return w > 0.0f || (w == 0.0f && topLeft);
+}
+
+}  // namespace
+
 Renderer::Renderer(int width, int height)
     : width_(width > 0 ? width : 0),
       height_(height > 0 ? height : 0),
@@ -161,6 +201,145 @@ void Renderer::drawTexture(const Texture& texture, const utils::RectF& frame,
 			                                 lighting.rm, lighting.gm, lighting.bm, lighting.am,
 			                                 lighting.ra, lighting.ga, lighting.ba, lighting.aa);
 			blendPixel(px, py, lit);
+		}
+	}
+}
+
+void Renderer::drawTriangles(const Texture& texture,
+                             const float* vertexData, int vertexCount,
+                             const uint16_t* indexData, int indexCount,
+                             const Transform2D& model, const Camera& camera,
+                             const Lighting& lighting) {
+	const Bitmap& bitmap = texture.bitmap();
+	if (bitmap.isEmpty() || vertexData == nullptr || indexData == nullptr) return;
+	if (vertexCount <= 0 || indexCount < 3) return;
+
+	// screen = camera( model( local ) ), the same composition drawTexture uses.
+	const Transform2D full = camera.renderTransform().multiply(model);
+
+	const float texW = static_cast<float>(bitmap.width());
+	const float texH = static_cast<float>(bitmap.height());
+
+	// Float copies of the scissor bounds: the bbox is clamped in float space
+	// before it is cast to int (same reasoning as drawTexture).
+	const float clipLeft = static_cast<float>(clip_.left);
+	const float clipTop = static_cast<float>(clip_.top);
+	const float clipRight = static_cast<float>(clip_.right);
+	const float clipBottom = static_cast<float>(clip_.bottom);
+
+	// GL_TRIANGLES: complete triples only, like glDrawElements.
+	for (int i = 0; i + 2 < indexCount; i += 3) {
+		const int i0 = static_cast<int>(indexData[i]);
+		const int i1 = static_cast<int>(indexData[i + 1]);
+		const int i2 = static_cast<int>(indexData[i + 2]);
+		if (i0 >= vertexCount || i1 >= vertexCount || i2 >= vertexCount) continue;
+
+		const float* v0 = vertexData + static_cast<size_t>(i0) * 4;
+		const float* v1 = vertexData + static_cast<size_t>(i1) * 4;
+		const float* v2 = vertexData + static_cast<size_t>(i2) * 4;
+
+		float sx0 = 0, sy0 = 0, sx1 = 0, sy1 = 0, sx2 = 0, sy2 = 0;
+		full.transformPoint(v0[0], v0[1], sx0, sy0);
+		full.transformPoint(v1[0], v1[1], sx1, sy1);
+		full.transformPoint(v2[0], v2[1], sx2, sy2);
+
+		// Skip non-finite vertices (NaN/inf would make the int cast below
+		// undefined behaviour), then clamp the survivors into a guard band
+		// around the framebuffer: a vertex at 1e30 would otherwise overflow
+		// the edge-function products to inf/NaN even though the visible part
+		// of the triangle is tiny. 1024 screens is far enough out that the
+		// clamped edges are indistinguishable inside the clip rect.
+		if (!std::isfinite(sx0) || !std::isfinite(sy0) ||
+		    !std::isfinite(sx1) || !std::isfinite(sy1) ||
+		    !std::isfinite(sx2) || !std::isfinite(sy2)) {
+			continue;
+		}
+		const float guard =
+		    static_cast<float>(std::max(width_, height_) + 1) * 1024.0f;
+		const auto guardCoord = [guard](float value) {
+			return value < -guard ? -guard : (value > guard ? guard : value);
+		};
+		sx0 = guardCoord(sx0); sy0 = guardCoord(sy0);
+		sx1 = guardCoord(sx1); sy1 = guardCoord(sy1);
+		sx2 = guardCoord(sx2); sy2 = guardCoord(sy2);
+
+		float tu0 = v0[2], tv0 = v0[3];
+		float tu1 = v1[2], tv1 = v1[3];
+		float tu2 = v2[2], tv2 = v2[3];
+
+		// Signed area (twice the triangle area). Degenerate triangles cover
+		// no pixel.
+		float area = (sx1 - sx0) * (sy2 - sy0) - (sy1 - sy0) * (sx2 - sx0);
+		if (area == 0.0f) continue;
+
+		// Normalise the winding so the interior is always w >= 0.
+		if (area < 0.0f) {
+			std::swap(sx1, sx2);
+			std::swap(sy1, sy2);
+			std::swap(tu1, tu2);
+			std::swap(tv1, tv2);
+			area = -area;
+		}
+
+		const Edge e0 = makeEdge(sx1, sy1, sx2, sy2);
+		const Edge e1 = makeEdge(sx2, sy2, sx0, sy0);
+		const Edge e2 = makeEdge(sx0, sy0, sx1, sy1);
+		const float invArea = 1.0f / area;
+
+		// Bounding box of the transformed triangle, clipped to the scissor.
+		const float minX = std::min(sx0, std::min(sx1, sx2));
+		const float maxX = std::max(sx0, std::max(sx1, sx2));
+		const float minY = std::min(sy0, std::min(sy1, sy2));
+		const float maxY = std::max(sy0, std::max(sy1, sy2));
+
+		const float bx0 = std::max(minX, clipLeft);
+		const float by0 = std::max(minY, clipTop);
+		const float bx1 = std::min(maxX, clipRight);
+		const float by1 = std::min(maxY, clipBottom);
+		if (!(bx0 < bx1) || !(by0 < by1)) continue;
+
+		const int x0 = static_cast<int>(std::floor(bx0));
+		const int y0 = static_cast<int>(std::floor(by0));
+		const int x1 = static_cast<int>(std::ceil(bx1));
+		const int y1 = static_cast<int>(std::ceil(by1));
+		if (x0 >= x1 || y0 >= y1) continue;
+
+		for (int py = y0; py < y1; py++) {
+			const float fy = static_cast<float>(py) + 0.5f;
+			for (int px = x0; px < x1; px++) {
+				const float fx = static_cast<float>(px) + 0.5f;
+
+				const float w0 = edgeValue(e0, fx, fy);
+				if (!insideEdge(w0, e0.topLeft)) continue;
+				const float w1 = edgeValue(e1, fx, fy);
+				if (!insideEdge(w1, e1.topLeft)) continue;
+				const float w2 = edgeValue(e2, fx, fy);
+				if (!insideEdge(w2, e2.topLeft)) continue;
+
+				// Barycentric weights: affine in screen space, so no
+				// perspective division is needed (the transform is 2D).
+				const float l0 = w0 * invArea;
+				const float l1 = w1 * invArea;
+				const float l2 = w2 * invArea;
+
+				const float u = l0 * tu0 + l1 * tu1 + l2 * tu2;
+				const float v = l0 * tv0 + l1 * tv1 + l2 * tv2;
+				// Interior pixels are convex combinations of the vertex
+				// UVs; this guard only rejects rounding blow-ups and keeps
+				// the float -> int casts below defined.
+				if (!(u >= 0.0f && u <= 1.0f && v >= 0.0f && v <= 1.0f)) continue;
+
+				const uint32_t texel = bitmap.get(static_cast<int>(u * texW),
+				                                  static_cast<int>(v * texH));
+				if (Color::alpha(texel) == 0) continue;
+
+				blendPixel(px, py,
+				           Color::light(texel,
+				                        lighting.rm, lighting.gm,
+				                        lighting.bm, lighting.am,
+				                        lighting.ra, lighting.ga,
+				                        lighting.ba, lighting.aa));
+			}
 		}
 	}
 }

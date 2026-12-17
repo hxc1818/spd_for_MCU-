@@ -3,7 +3,9 @@
 // implementation. GameScene.h owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 
+#include <cmath>
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -11,16 +13,24 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Ghoul.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Ripple.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/FogOfWar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CharHealthIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GameLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Toolbar.h"
@@ -103,8 +113,24 @@ watabou::noosa::particles::Emitter* acquireEmitter(
 	return emitter.get();
 }
 
-// CellSelector's target. Java wraps the real DungeonTerrainTilemap; the port's
-// visible terrain is the placeholder Image, so this map only mirrors Level::map
+// Java's `group.recycle(Class)`: reuse the first dead member or create a new
+// one. The port's Group::recycle() has no class filter (-fno-rtti); every group
+// passed here is homogeneous by construction, so the first dead member IS the
+// requested type (the same seam MagicMissile::boltFromChar documents).
+template <class T>
+spd::Ref<T> acquireTyped(const spd::Ref<watabou::noosa::Group>& group) {
+	if (group == nullptr) {
+		return nullptr;
+	}
+	if (spd::Ref<watabou::noosa::Gizmo> member = group->recycle()) {
+		return std::static_pointer_cast<T>(member);
+	}
+	spd::Ref<T> fresh = spd::makeRef<T>();
+	group->add(fresh);
+	return fresh;
+}
+
+// CellSelector's target. Java wraps the real DungeonTerrainTilemap; the port's// visible terrain is the placeholder Image, so this map only mirrors Level::map
 // with one visual and is added hidden. Its 16px cells do not coincide with the
 // placeholder's 8px rendering, so pointer selection can land on a neighbouring
 // cell -- SEAM(Wave 38 D): a real DungeonTerrainTilemap renderer makes the two
@@ -353,9 +379,9 @@ void GameScene::afterObserve() {
 	if (scene == nullptr || Dungeon::level == nullptr) {
 		return;
 	}
-	// Java iterates Dungeon.level.mobs and reads mob.sprite. The port's
-	// back-reference is a seam (Char::sprite stays null), so the scene's
-	// tracked sprite list stands in for it: same visibility formula.
+	// Java iterates Dungeon.level.mobs and reads mob.sprite. The port's tracked
+	// list holds the same scene-owned sprites (addMobSprite links each one), so
+	// it stands in for the level walk: same visibility formula.
 	for (const MobSpriteEntry& entry : scene->mobSprites_) {
 		if (entry.mob == nullptr || entry.sprite == nullptr) {
 			continue;
@@ -367,8 +393,10 @@ void GameScene::afterObserve() {
 		    Dungeon::level->heroFOV[static_cast<size_t>(pos)] != 0;
 		entry.sprite->visible = entry.sprite->visibleOutOfFFOV || inFov;
 	}
-	// Java also updates Ghoul's life-link visibility for every Ghoul mob; the
-	// Ghoul sprite helper is still a mob seam (Ghoul::updateVisibility).
+	// Java (:1515-1519): every Ghoul's life links update their visibility
+	// inside the same mob loop. The port's loop walks the tracked sprites, so
+	// lane B's level-wide helper does the Ghoul half.
+	actors::mobs::Ghoul::updateLifeLinkVisibility(*Dungeon::level);
 }
 
 watabou::noosa::particles::Emitter* GameScene::emitter() {
@@ -398,12 +426,93 @@ void GameScene::emoIcon(const spd::Ref<watabou::noosa::Gizmo>& icon) {
 	if (scene == nullptr || icon == nullptr) {
 		return;
 	}
-	watabou::noosa::Group* group = scene->emoicons_ != nullptr
-	                                  ? scene->emoicons_.get()
+	watabou::noosa::Group* group = scene->emoicons != nullptr
+	                                  ? scene->emoicons.get()
 	                                  : scene->effects.get();
 	if (group != nullptr) {
 		group->add(icon);
 	}
+}
+
+// Java: public static void add( Blob gas ) (:1147-1152)
+void GameScene::add(const spd::Ref<actors::blobs::Blob>& gas) {
+	if (gas == nullptr) {
+		spd::throwJavaException("NullPointerException",
+			"GameScene::add(Blob): gas is null");
+	}
+	actors::Actor::add(gas);
+	if (scene != nullptr) {
+		scene->addBlobSprite(gas);
+	}
+}
+
+// Java: public static void add( Heap heap ) (:1154-1160)
+void GameScene::add(const spd::Ref<items::Heap>& heap) {
+	if (scene != nullptr) {
+		if (heap == nullptr) {
+			spd::throwJavaException("NullPointerException",
+				"GameScene::add(Heap): heap is null");
+		}
+		// heaps that aren't added as part of levelgen don't count for the
+		// exploration bonus
+		heap->autoExplored = true;
+		scene->addHeapSprite(heap);
+	}
+}
+
+// Java: public static void add( Mob mob ) (:1168-1170)
+void GameScene::add(const spd::Ref<actors::mobs::Mob>& mob) {
+	add(mob, 0.0f);
+}
+
+// Java: public static void add( Mob mob, float delay ) (:1176-1185)
+void GameScene::add(const spd::Ref<actors::mobs::Mob>& mob, float delay) {
+	if (mob == nullptr || Dungeon::level == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"GameScene::add(Mob): mob or Dungeon.level is null");
+	}
+	Dungeon::level->mobs.add(mob);
+	// mobs added on partial turns wait until next full turn to act
+	// Java: delay = (float)Math.ceil(Actor.now() + delay) - Actor.now();
+	delay = static_cast<float>(
+	            std::ceil(static_cast<double>(actors::Actor::now() + delay))) -
+	        actors::Actor::now();
+	if (scene != nullptr) {
+		scene->addMobSprite(mob);
+		actors::Actor::addDelayed(mob, delay);
+		mob->spendToWhole();
+	}
+}
+
+// Java: public static void add( CharHealthIndicator indicator )
+// (:1191-1193)
+void GameScene::add(const spd::Ref<ui::CharHealthIndicator>& indicator) {
+	if (scene != nullptr && indicator != nullptr &&
+	    scene->healthIndicators != nullptr) {
+		scene->healthIndicators->add(indicator);
+	}
+}
+
+// Java: public static Ripple ripple( int pos ) (:1244-1250)
+effects::Ripple* GameScene::ripple(int pos) {
+	if (scene == nullptr) {
+		return nullptr;
+	}
+	spd::Ref<effects::Ripple> ripple = acquireTyped<effects::Ripple>(
+		scene->ripples);
+	if (ripple != nullptr) {
+		ripple->reset(pos);
+	}
+	return ripple.get();
+}
+
+// Java: public static FloatingText status() (:1278-1280)
+spd::Ref<effects::FloatingText> GameScene::status() {
+	if (scene == nullptr) {
+		return nullptr;
+	}
+	return acquireTyped<effects::FloatingText>(scene->statuses);
 }
 
 int GameScene::flashCount() const {
@@ -465,8 +574,19 @@ void GameScene::create() {
 	terrain = spd::makeRef<watabou::noosa::Group>();
 	add(terrain);
 
+	// Java :258-260: ripples = new Group(); terrain.add( ripples ).
+	ripples = spd::makeRef<watabou::noosa::Group>();
+	terrain->add(ripples);
+
 	heaps = spd::makeRef<watabou::noosa::Group>();
 	add(heaps);
+
+	// Java :291-293: every heap on the level gets its ItemSprite.
+	for (const spd::Ref<items::Heap>& heap : Dungeon::level->heaps.valueList()) {
+		if (heap != nullptr) {
+			addHeapSprite(heap);
+		}
+	}
 
 	mobs = spd::makeRef<watabou::noosa::Group>();
 	add(mobs);
@@ -488,6 +608,22 @@ void GameScene::create() {
 	uiGroup->camera_ = uiCamera.get();
 	add(uiGroup);
 
+	// Java (:296-346, :371-378): the late groups. The port appends them after
+	// uiGroup so the group indices pinned by tests/scenes/test_game_scene.cpp
+	// stay valid: emoicons is 6, then gases, statuses and healthIndicators.
+	// They exist before the mob sprites are linked (link() adds health bars).
+	emoicons = spd::makeRef<watabou::noosa::Group>();
+	add(emoicons);
+
+	gases = spd::makeRef<watabou::noosa::Group>();
+	add(gases);
+
+	statuses = spd::makeRef<watabou::noosa::Group>();
+	add(statuses);
+
+	healthIndicators = spd::makeRef<watabou::noosa::Group>();
+	add(healthIndicators);
+
 	// Placeholder tilemap (Java's DungeonTerrainTilemap and friends).
 	mapDirty_ = true;
 	rebuildTilemap();
@@ -501,20 +637,14 @@ void GameScene::create() {
 	mobs->add(heroMarker_);
 
 	// HeroSprite (Java :304-308: hero = new HeroSprite(); hero.place(...);
-	// hero.updateArmor(); mobs.add(hero)).
-	//
-	// SEAM(Wave 42 lane A): HeroSprite's constructor links itself to the hero
-	// (ch.sprite = this) and Char::move() still refuses while Char.sprite is
-	// non-null (Char.cpp), so the back-reference is cleared again right after.
-	// The sprite keeps its own link to the hero for placement/update. Restore
-	// it when Char's sprite branches are ported.
+	// hero.updateArmor(); mobs.add(hero)). HeroSprite::link() sets the
+	// Char.sprite back-reference; Char::move()/moveSprite() now honour it.
 	heroSprite_ = spd::makeRef<actors::sprites::HeroSprite>();
-	Dungeon::hero->sprite = nullptr;
 	mobs->add(heroSprite_);
 
 	// Java (:309-311): for (Mob mob : Dungeon.level.mobs) addMobSprite(mob).
-	// Same back-reference seam: the sprites are scene-owned and linked
-	// visually only (CharSprite::linkVisual), then kept placed in update().
+	// addMobSprite links the sprite (Char.sprite back-reference) and the
+	// scene keeps the list for placement/afterObserve.
 	spriteLevel_ = Dungeon::level;
 	for (const spd::Ref<actors::mobs::Mob>& mob : Dungeon::level->mobs) {
 		if (mob != nullptr) {
@@ -558,12 +688,18 @@ void GameScene::create() {
 	attackIndicator_->camera_ = uiCamera.get();
 	uiGroup->add(attackIndicator_);
 
-	// Java (:371-378): the statuses/healthIndicators/emoicons groups are added
-	// just before the cell selector. The port keeps only the emoicon layer;
-	// it is appended after uiGroup so the earlier scene tests' pinned group
-	// indices stay valid.
-	emoicons_ = spd::makeRef<watabou::noosa::Group>();
-	add(emoicons_);
+	// Java :334-337: attach the blob emitters now that the gases group exists.
+	for (const spd::Ref<actors::blobs::Blob>& blob :
+	     Dungeon::level->blobs.values()) {
+		if (blob != nullptr) {
+			blob->emitter = nullptr;
+			addBlobSprite(blob);
+		}
+	}
+
+	// FloatingText::show asks GameScene::status() for a pooled text; install
+	// the provider for the lifetime of this scene (cleared in destroy()).
+	effects::FloatingText::setProvider(&GameScene::status);
 
 	// CellSelector (Java :380: add( cellSelector = new CellSelector( tiles ) )).
 	// The target is a hidden DungeonTilemap mirroring Level::map (see
@@ -652,7 +788,8 @@ void GameScene::update() {
 
 // Java (:781-797).
 void GameScene::destroy() {
-	if (scene == this) {
+	const bool wasActive = scene == this;
+	if (wasActive) {
 		scene = nullptr;
 		// No live GameScene any more: Level's default check (Java's guard is
 		// false whenever the scene is not a GameScene) comes back.
@@ -665,7 +802,36 @@ void GameScene::destroy() {
 	// back to the mobs Group (Java's scene teardown destroys them with it).
 	clearMobSprites();
 	spriteLevel_ = nullptr;
-	emoicons_ = nullptr;
+
+	// The heaps/blobs outlive the scene: their non-owning sprite/emitter
+	// borrows must not dangle once the groups below are released.
+	if (Dungeon::level != nullptr) {
+		for (const spd::Ref<items::Heap>& heap :
+		     Dungeon::level->heaps.valueList()) {
+			if (heap != nullptr) {
+				heap->sprite = nullptr;
+			}
+		}
+		for (const spd::Ref<actors::blobs::Blob>& blob :
+		     Dungeon::level->blobs.values()) {
+			if (blob != nullptr) {
+				blob->emitter = nullptr;
+			}
+		}
+	}
+
+	emoicons = nullptr;
+	gases = nullptr;
+	statuses = nullptr;
+	healthIndicators = nullptr;
+	ripples = nullptr;
+
+	// The floating-text provider is this scene's; with the scene gone
+	// FloatingText::show falls back to a no-op like Java's null status().
+	// A newer scene may already have installed its own provider.
+	if (wasActive) {
+		effects::FloatingText::setProvider(nullptr);
+	}
 
 	// Release the recycling pools before the effects group destroys its
 	// children, so no emitter outlives the scene that owned it.
@@ -686,6 +852,12 @@ void GameScene::destroy() {
 	attackIndicator_ = nullptr;
 	cellSelector_ = nullptr;
 	selectorMap_ = nullptr;
+	// The groups above are released without Group::destroy(), so the hero
+	// sprite's destroy() never runs: clear the hero's back-reference here.
+	if (Dungeon::hero != nullptr && heroSprite_ != nullptr &&
+	    Dungeon::hero->sprite == heroSprite_.get()) {
+		Dungeon::hero->sprite = nullptr;
+	}
 	heroSprite_ = nullptr;
 	fog_ = nullptr;
 
@@ -748,9 +920,9 @@ void GameScene::updateHeroMarker() {
 		heroMarker_->x = static_cast<float>(p.x * TILE_PX);
 		heroMarker_->y = static_cast<float>(p.y * TILE_PX);
 	}
-	// The HeroSprite follows the hero; its own move tween is a Char.seam, so
-	// the scene re-places it each frame (the placeholder visual is the marker).
-	if (heroSprite_ != nullptr) {
+	// The HeroSprite follows the hero; a moving sprite is left to its own
+	// PosTweener (Char::moveSprite started it), otherwise re-place it.
+	if (heroSprite_ != nullptr && !heroSprite_->isMoving) {
 		heroSprite_->place(Dungeon::hero->pos);
 	}
 }
@@ -765,6 +937,35 @@ void GameScene::updateHud() {
 	    std::to_string(static_cast<int>(Dungeon::hero->HT));
 	if (hudText_->text() != text) {
 		hudText_->text(text);
+	}
+}
+
+// Java: private void addHeapSprite( Heap heap ) (:1057-1062)
+void GameScene::addHeapSprite(const spd::Ref<items::Heap>& heap) {
+	if (heap == nullptr || heaps == nullptr) {
+		return;
+	}
+	// Java recycles an ItemSprite from the heaps group; the port's group is
+	// homogeneous (only heap sprites are ever added), see acquireTyped.
+	const spd::Ref<sprites::ItemSprite> sprite =
+		acquireTyped<sprites::ItemSprite>(heaps);
+	if (sprite == nullptr) {
+		return;
+	}
+	sprite->revive();
+	sprite->link(heap.get());
+	heap->sprite = sprite.get();
+}
+
+// Java: private void addBlobSprite( final Blob gas ) (:1071-1075)
+void GameScene::addBlobSprite(const spd::Ref<actors::blobs::Blob>& gas) {
+	if (gas == nullptr || gases == nullptr) {
+		return;
+	}
+	if (gas->emitter == nullptr) {
+		// The BlobEmitter constructor calls gas.use(this), which stores the
+		// non-owning back-pointer on the blob (Blob.cpp).
+		gases->add(spd::makeRef<effects::BlobEmitter>(gas.get()));
 	}
 }
 
@@ -801,9 +1002,9 @@ void GameScene::addMobSprite(const spd::Ref<actors::mobs::Mob>& mob) {
 	if (mobs != nullptr) {
 		mobs->add(sprite);
 	}
-	// Java: sprite.link( mob ). linkVisual() is link() minus the
-	// Char::sprite back-reference that Char::move still refuses.
-	sprite->linkVisual(*mob);
+	// Java: sprite.link( mob ). Sets the Char.sprite back-reference and runs
+	// updateSpriteState() (Char::move()/moveSprite() now honour it).
+	sprite->link(*mob);
 	mobSprites_.push_back(MobSpriteEntry{mob, sprite});
 
 	// Java: sortMobSprites();
@@ -839,17 +1040,29 @@ void GameScene::syncMobSprites() {
 		}
 
 		if (mob != nullptr && !mob->isAlive()) {
-			// Java: Char.die -> sprite.die(); the fade tweener later erases
-			// the sprite from the mobs group. Drop the raw char pointer first
-			// so the fading sprite can never touch a destroyed mob.
+			// Java: Char.die -> sprite.die(). Char::die already forwards to the
+			// sprite when the back-reference exists; only a mob killed by a
+			// plain HP write still needs the death visual (isDying() keeps a
+			// subclass die() from running twice). Drop both raw links so the
+			// fading sprite can never touch a destroyed mob.
 			if (sprite != nullptr) {
-				sprite->die();
+				if (!sprite->isDying()) {
+					sprite->die();
+				}
 				sprite->ch = nullptr;
 			}
+			static_cast<actors::Char&>(*mob).sprite = nullptr;
 			mobSprites_.erase(mobSprites_.begin() +
 			                  static_cast<std::ptrdiff_t>(i));
 		} else if (!present) {
+			// Departed while alive (teleport, level change): both links die
+			// with the sprite. killAndErase() does not call destroy(), so the
+			// back-references are cleared here.
+			if (entry.mob != nullptr) {
+				static_cast<actors::Char&>(*entry.mob).sprite = nullptr;
+			}
 			if (sprite != nullptr) {
+				sprite->ch = nullptr;
 				sprite->killAndErase();
 			}
 			mobSprites_.erase(mobSprites_.begin() +
@@ -870,14 +1083,17 @@ void GameScene::syncMobSprites() {
 	}
 }
 
-// Follows the mobs: Char::moveSprite is still refused for a linked sprite, so
-// the scene re-places the tracked sprites every frame instead.
+// Follows the mobs: a sprite that is not tweening is re-placed on its mob
+// (teleports and instant moves); a moving sprite is left to its PosTweener,
+// which Char::moveSprite started.
 void GameScene::updateMobSprites() {
 	for (const MobSpriteEntry& entry : mobSprites_) {
 		if (entry.mob == nullptr || entry.sprite == nullptr) {
 			continue;
 		}
-		entry.sprite->place(entry.mob->pos);
+		if (!entry.sprite->isMoving) {
+			entry.sprite->place(entry.mob->pos);
+		}
 	}
 }
 
@@ -916,6 +1132,12 @@ void GameScene::clearMobSprites() {
 		// Stop a running move first: its PosTweener lives in the group and
 		// holds a raw pointer to the sprite.
 		entry.sprite->interruptMotion();
+		// Both raw links must die before the sprite does (killAndErase() does
+		// not call destroy(), and the vector's Ref is the last owner).
+		if (entry.mob != nullptr) {
+			static_cast<actors::Char&>(*entry.mob).sprite = nullptr;
+		}
+		entry.sprite->ch = nullptr;
 		entry.sprite->killAndErase();
 	}
 	mobSprites_.clear();

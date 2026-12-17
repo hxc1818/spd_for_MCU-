@@ -19,11 +19,12 @@
 //
 // REMAINING SEAMS (everything else is ported; each seam is a loud refusal or
 // a documented no-op, never a silent half-apply):
-//   * the sprite/audio/UI layer: CharSprite work in add()'s announce block,
-//     move()/moveSprite(), attack()'s hit/miss visuals and sounds, and the
-//     floating-damage icon block. A non-null sprite refuses loudly.
-//   * interact()'s sprite moves, Dungeon.observe() (a loud stub unless a
-//     test hook is installed) and GameScene.updateFog() (rendering only).
+//   * the sprite/audio/UI layer: CharSprite work in attack()'s hit/miss
+//     visuals and sounds, the damage() status/icon block, and the MobSprite
+//     falling tail of die(). move()/moveSprite()/interact()/die() and add()'s
+//     announce block are ported against the real CharSprite back-reference.
+//   * interact()'s Dungeon.observe() (a loud stub unless a test hook is
+//     installed) and GameScene.updateFog() (rendering only).
 //   * Sickle$HarvestBleedTracker and Kinetic's nested trackers (defined out
 //     of line in their .cpp files, so Char.cpp cannot name their members),
 //     plus the Dungeon.fail/GLog death tails and TargetHealthIndicator.
@@ -35,9 +36,10 @@
 // Vorpal bleed, Grim and the DeathMark hook.
 //
 // REPRESENTATION DECISIONS (each pinned where it happens):
-//   * `sprite` stays a field with its Java name but an opaque pointer type;
-//     every dereference in this batch is behind `sprite != nullptr`, and
-//     the announce block in add() refuses loudly if a sprite ever exists.
+//   * `sprite` keeps its Java name and type (CharSprite*): a non-owning
+//     back-reference. The sprite's owner is the scene's mobs group; the
+//     sprite clears this pointer in destroy(), and Java's Char.die forwards
+//     to sprite.die(). A null sprite means the headless world (no scene).
 //   * `Alignment` defaults to NEUTRAL: Java's field default is null, which
 //     an enum class cannot express, and NEUTRAL is what every char that
 //     never assigns one behaves as.
@@ -140,8 +142,9 @@ public:
 	// Java: public int pos = 0; (:168).
 	int32_t pos = 0;
 
-	// Java: public CharSprite sprite; (:170). Null until the sprites batch;
-	// see the header comment's representation decisions.
+	// Java: public CharSprite sprite; (:170). Non-owning: the scene's mobs
+	// group owns the sprite, the sprite clears this back-reference when it is
+	// destroyed.
 	sprites::CharSprite* sprite = nullptr;
 
 	// Java: public int HT; (:172) / public int HP; (:173).
@@ -253,9 +256,10 @@ public:
 
 	// -----------------------------------------------------------------
 	// Death (:1094-1147). Java's die takes the damage source to pick a
-	// falling visual; the visual tail is unported, so the parameter is
-	// gone -- see die() in Char.cpp. Virtual: Mob overrides both
-	// (Mob.java:967 destroy, :1023 die).
+	// falling visual and to skip the sprite death for a Chasm source; the
+	// port has no source token and no MobSprite cast, so the sprite tail is
+	// ported up to sprite.die() -- see die() in Char.cpp. Virtual: Mob
+	// overrides both (Mob.java:967 destroy, :1023 die).
 	// -----------------------------------------------------------------
 	virtual void destroy();
 	virtual void die();
@@ -372,8 +376,9 @@ public:
 	virtual void onOperateComplete();
 
 	// Java: protected boolean moveSprite(int from, int to) (:312-322).
-	// LOUD REFUSAL when a sprite exists; with the headless null sprite it
-	// returns true without a visual (Java would NPE), the same policy
+	// With a linked sprite this is the exact Java port (visible/parent/FOV
+	// test, then move() or turnTo()+place()); with the headless null sprite
+	// it returns true without a visual (Java would NPE), the same policy
 	// Char::move documents.
 	virtual bool moveSprite(int from, int to);
 

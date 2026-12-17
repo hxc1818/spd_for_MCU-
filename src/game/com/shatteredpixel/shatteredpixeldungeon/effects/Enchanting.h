@@ -9,15 +9,11 @@
 // enchanted: fade in, hold (tinting toward the glyph colour), fade out.
 //
 // UNPORTED DEPENDENCIES
-//   * ItemSprite is not ported. Java's constructor is `super( item.image(),
+//   * ItemSprite's glowing colour: Java's constructor is `super( item.image(),
 //     null )` and reads item.glowing().color; the port constructor takes the
-//     icon texture and colour directly (the asset seam), and show() refuses
-//     while ItemSprite/CharSprite are missing.
-//   * Char.sprite, the back-reference: CharSprite exists, but Char::move()/
-//     moveSprite() still refuse a non-null Char.sprite, so update()'s
-//     positioning block stays guarded and show() is a no-op headless.
-//     TODO(Wave 42 lane A): Char::move()/moveSprite() sprite branches
-//     (Char.cpp) -- then show() can add the glow to ch.sprite.parent.
+//     icon texture and colour directly (the asset seam). show() therefore
+//     refuses once the Char.sprite half says the glow should appear.
+//   * Assets is not ported: the item icon comes from the caller.
 #pragma once
 
 #include "compat/compat.h"
@@ -46,8 +42,8 @@ public:
 	void update() override;
 
 	// Java: public static void show( Char ch, Item item ) (:109-118).
-	// UNPORTED (ItemSprite and CharSprite); with the headless null sprite it
-	// is a no-op, with a real sprite it refuses.
+	// The Char.sprite half is ported; the ItemSprite asset half refuses (see
+	// the .cpp).
 	static void show(actors::Char& ch, items::Item& item);
 
 private:

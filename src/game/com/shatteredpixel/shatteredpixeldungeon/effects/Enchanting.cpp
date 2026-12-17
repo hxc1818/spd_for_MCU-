@@ -4,6 +4,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/noosa/Game.h"
 
 namespace spd {
@@ -31,18 +32,12 @@ Enchanting::Enchanting(const spd::Ref<watabou::noosa::Texture>& icon, int color)
 void Enchanting::update() {
 	Image::update();
 
-	if (target != nullptr) {
-		if (target->sprite != nullptr) {
-			// Java:
-			//   x = target.sprite.center().x - width() / 2;
-			//   y = target.sprite.y - 8 - height()/2;
-			// TODO(Wave 42 lane A): Char::move()/moveSprite() sprite branches
-			// (Char.cpp) must land before Char.sprite can be non-null.
-			spd::throwJavaException(
-			    "UnsupportedOperationException",
-			    "Enchanting::update: Char.sprite back-reference is a Wave 42 "
-			    "seam (Enchanting.java:70-71)");
-		}
+	if (target != nullptr && target->sprite != nullptr) {
+		// Java:
+		//   x = target.sprite.center().x - width() / 2;
+		//   y = target.sprite.y - 8 - height()/2;
+		x = target->sprite->center().x - widthScaled() / 2.0f;
+		y = target->sprite->y - 8 - heightScaled() / 2.0f;
 	}
 
 	switch (phase) {
@@ -83,17 +78,19 @@ void Enchanting::update() {
 // Java: public static void show( Char ch, Item item ) (:109-118)
 void Enchanting::show(Char& ch, Item& item) {
 	(void)item;
-	// Java: if (!ch.sprite.visible) return; ... ch.sprite.parent.add( sprite );
-	// TODO(Wave 42 lane A): Char::move()/moveSprite() sprite branches
-	// (Char.cpp) must land before Char.sprite can be non-null; the ItemSprite
-	// constructor stays the other seam.
-	if (ch.sprite == nullptr) {
+	if (ch.sprite == nullptr || !ch.sprite->visible) {
+		// Java NPEs on a null sprite; an invisible one is Java's early return.
 		return;
 	}
+	// Java: Enchanting sprite = new Enchanting( item );
+	//       sprite.target = ch; ch.sprite.parent.add( sprite );
+	// The Char.sprite half is live; the asset half is not: the port's
+	// Enchanting(icon, color) needs the item's icon texture and glowing colour,
+	// and Item::glowing()/ItemSprite::Glowing are unported.
 	spd::throwJavaException(
 	    "UnsupportedOperationException",
-	    "Enchanting::show: Char.sprite back-reference and ItemSprite are "
-	    "Wave 42 seams (Enchanting.java:111-117)");
+	    "Enchanting::show: needs ItemSprite::Glowing/Item::glowing() "
+	    "(Enchanting.java:111-117)");
 }
 
 }  // namespace effects

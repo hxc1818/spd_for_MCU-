@@ -38,7 +38,9 @@
 //   * sprite/VFX: GhoulSprite, CharSprite::crumple/idle/showStatusWithIcon,
 //     FloatingText, Pushing and GameScene.addSprite are unported. Every
 //     visual site is skipped while the headless sprite is null and refuses
-//     loudly if a sprite ever exists.
+//     loudly if a sprite ever exists. GhoulLifeLink::updateVisibility() is
+//     fully ported (it only sets CharSprite::visible from the hero FOV);
+//     GameScene.afterObserve still has to call it (a scene seam).
 //   * SacrificialFire.Marked (:184-186): the blob is unported, so prolonging
 //     its Marked buff is a loud refusal; revivePersists buffs are kept and
 //     every other buff is detached exactly like Java.
@@ -107,6 +109,12 @@ public:
 	// an override: the frozen Char.h declares isActive() non-virtual; see the
 	// header note.
 	bool isActive() const;
+
+	// Port-only entry point for the Ghoul half of GameScene.afterObserve()
+	// (GameScene.java:1513-1520): for every Ghoul in level.mobs, update every
+	// GhoulLifeLink's visibility. GameScene.cpp belongs to another lane, so
+	// the one-line call site stays a documented seam there.
+	static void updateLifeLinkVisibility(levels::Level& level);
 
 	// Java: @Override public void storeInBundle(Bundle bundle) (:90-95)
 	void storeInBundle(spd::Bundle& bundle) const override;

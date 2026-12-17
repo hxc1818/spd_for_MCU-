@@ -47,6 +47,10 @@ public:
 
 	// Java: @Override public void onComplete(Animation anim) (:43-56).
 	// The using keeps CharSprite's Tweener overload visible, like Java.
+	// This is the die side: when the die animation completes (once
+	// Char::die -> sprite.die() is wired; that is the Char lane's seam) the
+	// parent group receives the 3s AlphaTweener that finally killAndErase()s
+	// the sprite. The group owns the tweener, exactly like Java's GC did.
 	using CharSprite::onComplete;
 	void onComplete(Animation& anim) override;
 

@@ -12,12 +12,14 @@
 //
 // PORT NOTES
 //   * Java's constructor adds itself to the GameScene (GameScene.add(this)).
-//     GameScene has no add(Component) in this build, so the constructor only
-//     stores the target; the owning scene must add the indicator (TODO: port
-//     GameScene.add, then call it here).
+//     A C++ constructor has no Ref to itself yet, so the constructor only
+//     stores the target and the creator adds it: CharSprite::link() calls
+//     GameScene::add(health) right after constructing the indicator.
 //   * HealthBar's constructor already calls init(), so createChildren() runs
 //     once from the base and once from this class's constructor body; the base
 //     guard makes the second call cheap and height is then lowered to 1.
+//   * update() reads target.sprite (the back-reference), so it only draws once
+//     the char is linked to a live sprite.
 //
 // NAME NOTE: Java has the field `target` AND the method `target(Char)`, so the
 // field is `target_` here and the method keeps Java's name.

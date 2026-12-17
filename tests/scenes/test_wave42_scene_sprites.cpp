@@ -2,8 +2,8 @@
 //
 // WHAT THIS PINS
 //  1. A live GameScene creates a HeroSprite and one CharSprite per mob, adds
-//     them to the mobs group and keeps the Char::sprite back-reference a seam
-//     (Char::move still refuses a non-null sprite).
+//     them to the mobs group and links them through Char::sprite; the
+//     back-reference is cleared again when the sprite is dropped.
 //  2. Mob sprites are placed at their mob and are dropped when the mob dies or
 //     leaves the level.
 //  3. CharSprite::emitter()/centerEmitter()/bottomEmitter() borrow from the
@@ -229,12 +229,12 @@ int main() {
 			CharSprite* const ratSprite = scene->charSprite(rat.get());
 			check(ratSprite != nullptr && ratSprite->ch == rat.get(),
 			      "the mob sprite knows its mob");
-			check(static_cast<Char&>(*rat).sprite == nullptr,
-			      "the mob back-reference stays a seam");
-			check(Dungeon::hero->sprite == nullptr,
-			      "the hero back-reference stays a seam");
+			check(static_cast<Char&>(*rat).sprite == ratSprite,
+			      "the mob back-reference points at its sprite while alive");
+			check(Dungeon::hero->sprite == scene->heroSprite(),
+			      "the hero back-reference points at the scene HeroSprite");
 
-			// linkVisual placed it on the mob's cell.
+			// link() placed it on the mob's cell.
 			if (ratSprite != nullptr) {
 				const PointF expected = ratSprite->worldToCamera(rat->pos);
 				checkNear(ratSprite->x, expected.x, "mob sprite x follows pos");
@@ -251,6 +251,8 @@ int main() {
 
 			check(ratSprite != nullptr && ratSprite->ch == nullptr,
 			      "a dead mob's sprite is detached from the raw char");
+			check(static_cast<Char&>(*rat).sprite == nullptr,
+			      "a dead mob's back-reference is cleared");
 			checkEq(scene->mobSpriteCount(), 1,
 			        "a dead mob's sprite stops being tracked");
 
@@ -260,12 +262,16 @@ int main() {
 			Dungeon::hero->HP = 0;
 			scene->update();
 			Dungeon::hero->HP = heroHP2;
+			check(static_cast<Char&>(*rat2).sprite == nullptr,
+			      "a departed mob's back-reference is cleared");
 			checkEq(scene->mobSpriteCount(), 0,
 			        "a departed mob's sprite stops being tracked");
 		}
 
 		game.destroy();
 		check(GameScene::scene == nullptr, "destroy clears the scene");
+		check(Dungeon::hero->sprite == nullptr,
+		      "destroy clears the hero's back-reference");
 		Actor::clear();
 	}
 

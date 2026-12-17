@@ -15,14 +15,15 @@
 //   * perspectiveRaise / shadow fields / visibleOutOfFFOV (:77-86);
 //   * the State enum (:88-90) and the animation slots (:92-97);
 //   * play()'s dying-animation gate (:138-144);
-//   * link()/destroy()/linkVisuals() (:146-179), minus the health indicator;
+//   * link()/destroy()/linkVisuals() (:146-179), including the
+//     CharHealthIndicator (created and added to GameScene's group);
 //   * worldToCamera()/place() (:181-193);
 //   * idle()/move()/setMoveInterval()/destinationCenter()/interruptMotion()
 //     (:215-254);
 //   * attack()/operate()/zap() (:256-284);
 //   * turnTo() (:286-294);
 //   * jump() and JumpTweener (:296-309, :866-891);
-//   * die() (:311-321), minus the health indicator;
+//   * die() (:311-321);
 //   * flash() (:359-362);
 //   * the State queue: add()/aura()/remove()/clearAura() and both process
 //     methods (:364-386, :470-486, :488-572);
@@ -33,12 +34,17 @@
 //   * draw(), including the shadow quad (:766-812).
 //
 // STUBBED HOOKS (each hook is a documented no-op or a guarded seam):
-//   * FloatingText -- showStatus()/showStatusWithIcon() do nothing; Java's
-//     Messages.format varargs are dropped with it.
-//   * CharHealthIndicator -- link()/die()/kill() skip it.
-//   * Splash -- burst()/bloodBurstA() do nothing; blood() is ported.
-//   * GameScene.ripple -- a no-op in move()/jump()/onComplete(); GameScene has
-//     no ripple method in this build.
+//   * FloatingText -- showStatus()/showStatusWithIcon() format the final text
+//     (Java's varargs are folded at the call site) and go through
+//     FloatingText::show, whose provider GameScene installs; with no scene the
+//     call is a no-op like Java's null GameScene.status().
+//   * Messages.format's varargs -- the port passes the already-formatted text.
+//
+// WIRED IN WAVE 43 (the sprite back-reference now exists):
+//   * CharHealthIndicator -- link() creates/retargets it and GameScene owns it;
+//     die()/kill() erase it.
+//   * Splash -- burst()/bloodBurstA() place the splash on the scene emitter.
+//   * GameScene.ripple -- move() and the jump completion call it.
 //
 // WIRED IN WAVE 42 (the emitter layer now exists):
 //   * emitter()/centerEmitter()/bottomEmitter() ask the scene's bounded
@@ -118,6 +124,10 @@ class ShieldHalo;
 class TorchHalo;
 }  // namespace effects
 
+namespace ui {
+class CharHealthIndicator;
+}  // namespace ui
+
 namespace actors {
 namespace sprites {
 
@@ -161,14 +171,6 @@ public:
 
 	// Java: public void link(Char ch) (:146-166).
 	void link(Char& ch);
-	// Port-only: link() minus the `ch.sprite = this` back-reference and
-	// ch.updateSpriteState(). Char::move()/moveSprite() still refuse a non-null
-	// Char::sprite (Char.cpp), so a scene-owned mob sprite cannot take the
-	// back-reference without freezing its mob's turn. The sprite keeps its own
-	// `ch` link (update/sleeping/animations work) and GameScene places it.
-	// TODO(Wave 42 lane A seam): drop this and call link() once Char's sprite
-	// branches are ported.
-	void linkVisual(Char& ch);
 	void destroy() override;
 	// Java: public void linkVisuals(Char ch) (:176-179) -- do nothing.
 	virtual void linkVisuals(Char& ch);
@@ -179,8 +181,8 @@ public:
 	void place(int cell);
 
 	// Java: public void showStatus(int, String, Object...) (:195-197) and
-	// showStatusWithIcon(...) (:199-213). FloatingText is unported, so both
-	// are documented no-ops; the varargs formatting is dropped with it.
+	// showStatusWithIcon(...) (:199-213). Java's varargs are already folded
+	// into `text` by the caller; the icon id is FloatingText's.
 	void showStatus(int color, const spd::String& text);
 	void showStatusWithIcon(int color, const spd::String& text, int icon);
 
@@ -215,8 +217,14 @@ public:
 	void jump(int from, int to, float height, float duration,
 	          const spd::Ref<watabou::utils::Callback>& callback);
 
-	// Java: public void die() (:311-321).
-	void die();
+	// Java: public void die() (:311-321). Virtual like every Java method;
+	// MobSprite/HeroSprite subclasses may override the death visual.
+	virtual void die();
+
+	// Port-only: true once die() started the dying animation. The scene
+	// reconcile uses it so a subclass die() with side effects is not replayed
+	// after Char::die already forwarded.
+	bool isDying() const { return curAnim != nullptr && curAnim == die_; }
 
 	// Java: public Emitter emitter()/centerEmitter()/bottomEmitter()
 	// (:323-339). Each borrows from the scene's bounded emitter pool and
@@ -226,10 +234,12 @@ public:
 	watabou::noosa::particles::Emitter* centerEmitter();
 	watabou::noosa::particles::Emitter* bottomEmitter();
 
-	// Java: public void burst(int color, int n) (:341-345) -- Splash no-op.
+	// Java: public void burst(int color, int n) (:341-345).
 	void burst(int color, int n);
 	// Java: public void bloodBurstA(PointF from, int damage) (:347-353).
-	void bloodBurstA(const watabou::utils::PointF& from, int damage);
+	// Virtual like every Java method: HeroSprite/MirrorSprite/SpawnerSprite
+	// override it (HeroSprite's is intentionally empty: content rating).
+	virtual void bloodBurstA(const watabou::utils::PointF& from, int damage);
 	// Java: public int blood() (:355-357).
 	int blood();
 
@@ -274,6 +284,11 @@ public:
 
 	// Java: public Char ch; (:128). Non-owning, see the header comment.
 	Char* ch = nullptr;
+
+	// Java: protected CharHealthIndicator health; (:119). Owned while it lives
+	// in the scene's healthIndicators group; the constructor cannot add itself
+	// (a C++ constructor has no Ref to itself), so link() adds it.
+	spd::Ref<ui::CharHealthIndicator> health;
 
 	// Java: public volatile boolean isMoving = false; (:131). No threads in
 	// the port, so the volatile qualifier is dropped.

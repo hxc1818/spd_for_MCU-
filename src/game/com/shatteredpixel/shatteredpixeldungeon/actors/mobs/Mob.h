@@ -38,9 +38,12 @@
 //   * Buff classes -- the exact dotted Java names via Char::buff(name)
 //     (Buff.h's -fno-rtti rule). Unported buffs can only be attached by test
 //     doubles; branches that need their unported members refuse loudly.
-//   * sprite -- CharSprite is unported. Every visual call site is guarded by
-//     `sprite == nullptr` (the only representable state) and a non-null
-//     sprite refuses loudly. sprite() itself is a loud refusal.
+//   * sprite -- CharSprite is ported (sprites/CharSprite.*). The port never
+//     lets a mob set Char::sprite itself: GameScene owns the scene sprites and
+//     links them visually, while Mob::sprite() keeps a session instance per
+//     mob for callers outside the scene (released when the mob is destroyed).
+//     Visual call sites still guard `sprite == nullptr` and refuse loudly with
+//     a non-null sprite whose method is not ported.
 //   * Object parameters (damage src, die cause) -- -fno-rtti has no
 //     getClass(); damage() takes the dotted class name. die() keeps Char's
 //     parameterless signature (Char.h documents the same drop) and the
@@ -51,11 +54,10 @@
 //     the Item-instance form is not represented (createLoot() refuses it).
 //
 // LOUD, DOCUMENTED STUBS (each names the Java lines and what to port):
-//   sprite(), lootChance() with a hero, createLoot()'s Item-instance form,
-//   rollToDropLoot()'s drop / ring / lucky / soul-eater tails, defenseProc(),
-//   doAttack(), onAttackComplete(), damage(), yell(), destroy()'s hero tail,
-//   die()'s cause-dependent and Wraith tails, info(), description(), and
-//   every branch that mutates the hero.
+//   createLoot()'s Item-instance form, rollToDropLoot()'s drop / ring / lucky /
+//   soul-eater tails, defenseProc(), doAttack(), onAttackComplete(), damage(),
+//   yell(), destroy()'s hero tail, die()'s cause-dependent and Wraith tails,
+//   info(), description(), and every branch that mutates the hero.
 //
 // NOT PORTED AT ALL, because nothing can call them yet and a half port would
 // be worse than the refusal:
@@ -121,7 +123,9 @@ public:
 	};
 
 	Mob();
-	~Mob() override = default;
+	// Releases this mob's session sprite from the sprite pool (see sprite()),
+	// clearing the sprite's Char back-pointer first so no ref outlives its mob.
+	~Mob() override;
 
 	// -----------------------------------------------------------------
 	// Fields (:119-143).
@@ -141,7 +145,8 @@ public:
 	spd::Ref<AiState> state;
 
 	// Java: public Class<? extends CharSprite> spriteClass; (:127). The
-	// dotted Java class name; the sprite package is unported.
+	// dotted Java class name; Mob::newSprite() resolves it through the sprite
+	// registry in Mob.cpp.
 	const char* spriteClass = nullptr;
 
 	// Java: protected int target = -1; (:129)
@@ -192,9 +197,23 @@ public:
 	void restoreEnemy();
 
 	// -----------------------------------------------------------------
-	// Sprite (:258-260) -- LOUD REFUSAL.
+	// Sprite (:258-260).
 	// -----------------------------------------------------------------
+	// Java: public CharSprite sprite() { return Reflection.newInstance(
+	//     spriteClass); } -- a NEW instance on every call. The scene owns the
+	// mob's real sprite through Char::sprite (GameScene links it), so when
+	// that field is set this returns it -- Java's single sprite field stays
+	// authoritative. Otherwise the port keeps one session instance alive per
+	// mob, keyed by the mob object, so repeated calls return the same
+	// instance. The Mob destructor erases that entry (and clears its
+	// back-pointer), so no pooled sprite outlives its mob. With no C++ sprite
+	// for spriteClass the call refuses loudly, exactly like the unported-class
+	// policy.
 	virtual actors::sprites::CharSprite* sprite();
+
+	// Port-only: number of live session sprites held by the pool. Lets tests
+	// pin reuse and release-on-destruction without reaching into Mob.cpp.
+	static int sessionSpriteCount();
 
 	// Port-only: Java's sprite() is Reflection.newInstance(spriteClass), i.e.
 	// a NEW instance on every call. The port's sprite() instead hands out one
@@ -310,8 +329,10 @@ public:
 
 	// Java: public float lootChance() (:1076-1095). With no hero, the
 	// ring/talent/trinket multipliers are all 1 (no belongings can exist),
-	// so the raw field is exact; with a hero the body refuses. Virtual like
-	// Java: a subclass may override it and rollToDropLoot() dispatches.
+	// so the raw field is exact. With a live hero the full multiplier chain
+	// runs: RingOfWealth's Wealth buff, the BountyHunter/Preparation talent
+	// bonus and ShardOfOblivion. Virtual like Java: a subclass may override
+	// it and rollToDropLoot() dispatches.
 	virtual float lootChance();
 
 	// Java: public void rollToDropLoot() (:1097-1134). The level gate and

@@ -76,6 +76,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Earthroot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -185,6 +187,18 @@ void addAllDistinct(spd::ArrayList<spd::String>& dst,
 			dst.add(s);
 		}
 	}
+}
+
+// Char's message chain (Object -> Actor -> Char) for Messages.get(this, ...).
+// Shared by name() and the sprite status lines.
+const messages::MessageClass* charMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                 nullptr};
+	static const messages::MessageClass kActorClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObjectClass};
+	static const messages::MessageClass kCharClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
+	return &kCharClass;
 }
 
 // ---------------------------------------------------------------------------
@@ -371,14 +385,7 @@ bool Char::act() {
 // Char. A subclass whose Java message chain differs overrides name() (Mimic
 // does); there is no RTTI to pick the runtime class here.
 spd::String Char::name() {
-	static const messages::MessageClass kObjectClass{"java.lang.Object",
-	                                                 nullptr};
-	static const messages::MessageClass kActorClass{
-		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor",
-		&kObjectClass};
-	static const messages::MessageClass kCharClass{
-		"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
-	return messages::Messages::get(&kCharClass, "name");
+	return messages::Messages::get(charMessageClass(), "name");
 }
 
 // Java: canInteract(Char c) (:232-243). Both branches are fully ported: the
@@ -415,9 +422,8 @@ bool Char::canInteract(Char* c) {
 //
 // PORTED: the hazard/room/immovable gates, the ALLY_WARP warp branch up to
 // Dungeon.observe(), the paralysis/root/Vertigo gate and the swap (moveSprite,
-// both moves, the spend and the Freerunner Momentum stack).
-// SEAMS: c.sprite.move (:296) is sprite-only (a non-null sprite refuses);
-// Dungeon.observe() (:280) is still a loud stub unless a test hook is
+// both moves, both sprite moves, the spend and the Freerunner Momentum stack).
+// SEAMS: Dungeon.observe() (:280) is still a loud stub unless a test hook is
 // installed; GameScene.updateFog() (:281) is rendering-only and skipped, the
 // same policy as DisplacingDart.
 bool Char::interact(Char* c) {
@@ -488,10 +494,8 @@ bool Char::interact(Char* c) {
 
 	c->pos = newPos;
 	if (c->sprite != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Char::interact(): c.sprite.move (Char.java:296) needs "
-			"CharSprite, which is not ported");
+		// Java: c.sprite.move( newPos, oldPos );
+		c->sprite->move(newPos, oldPos);
 	}
 	c->move(oldPos);
 
@@ -582,8 +586,7 @@ bool Char::add(const spd::Ref<buffs::Buff>& buff) {
 	}
 
 	// Gate 2 (:1230-1232), verbatim: the freeze only bites when the game
-	// is loaded (sprite != null). The port's sprite is only ever
-	// null-tested; nothing dereferences it here.
+	// is loaded (sprite != null).
 	if (sprite != nullptr && this->buff(kSpectatorFreeze) != nullptr) {
 		return false;  // can't add buffs while frozen and game is loaded
 	}
@@ -597,19 +600,25 @@ bool Char::add(const spd::Ref<buffs::Buff>& buff) {
 	}
 
 	// The announce block (:1237-1250): showStatus + Messages.titleCase on
-	// the sprite. Unreachable in the headless port (sprite is null until
-	// the sprites batch) -- and Java's condition also reads sprite.alive,
-	// which has no ported equivalent. A non-null sprite with an announced
-	// buff is therefore a loud refusal, not a silent skip: the visual
-	// semantics do not exist here yet.
-	if (sprite != nullptr && buff->announced) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Char::add(%s): announced buffs need the sprite path "
-			"(CharSprite.showStatus + Messages.titleCase, Char.java:"
-			"1237-1250), which the headless port does not have. Port "
-			"CharSprite/Messages.titleCase first, or clear `announced`.",
-			buff->javaClassName());
+	// the sprite, exactly like Java. A sprite-less char (headless world)
+	// skips it, same as Java's null check; the actual floating text needs
+	// GameScene's statuses group (CharSprite::showStatus is a no-op without
+	// a scene, like Java's null GameScene.status()).
+	if (sprite != nullptr && sprite->alive && buff->announced) {
+		const spd::String title =
+			messages::Messages::titleCase(buff->name());
+		switch (buff->type) {
+		case buffs::Buff::buffType::POSITIVE:
+			sprite->showStatus(sprites::CharSprite::POSITIVE, title);
+			break;
+		case buffs::Buff::buffType::NEGATIVE:
+			sprite->showStatus(sprites::CharSprite::WARNING, title);
+			break;
+		case buffs::Buff::buffType::NEUTRAL:
+		default:
+			sprite->showStatus(sprites::CharSprite::NEUTRAL, title);
+			break;
+		}
 	}
 
 	return true;
@@ -692,16 +701,24 @@ void Char::destroy() {
 }
 
 // Java: die(Object src) (:1122-1134). The src parameter picked between two
-// falling visuals; the visual tail (:1128-1133) is unported (sprite.die,
-// MobSprite.fall, Terrain.CHASM), so the parameter is gone -- Char.h
-// documents the omission. The DeathMarkTracker block (:1123-1126) now runs
-// the ported detachOnDeath() (DeathMark.java:210-224).
+// falling visuals and skipped the sprite death for a Chasm source; the port
+// has no source token, so it always runs sprite.die() when a sprite is linked
+// (a Chasm death would skip it in Java -- documented divergence until die()
+// grows a source token). The DeathMarkTracker block (:1123-1126) runs the
+// ported detachOnDeath() (DeathMark.java:210-224).
 void Char::die() {
 	if (const spd::Ref<buffs::Buff> mark = this->buff(kDeathMarkTracker)) {
 		static_cast<hero::abilities::rogue::DeathMarkTracker*>(mark.get())
 			->detachOnDeath();
 	}
 	destroy();
+	if (sprite != nullptr) {
+		sprite->die();
+		// TODO(Wave 43 lane A): Java then calls MobSprite.fall() when the
+		// sprite is a MobSprite over a chasm (:1130-1132). -fno-rtti cannot
+		// answer `instanceof MobSprite`; add a virtual isMobSprite() to
+		// CharSprite and override it in MobSprite (lane B owns that file).
+	}
 }
 
 // Java: isAlive() (:1141-1143) -- HP > 0 || deathMarked, with the flag
@@ -1363,10 +1380,11 @@ bool Char::attack(Char* enemy) {
 // Remaining seams, each guarded by its exact Java condition:
 //   * the hero's MissileWeapon check (:394) goes through the item's
 //     isInstanceOf chain;
-//   * sprite/sound/status work (:376, :381-383, :500-504, :529-531, :550-552,
-//     :557-560, :562-579, :585-602) -- guarded by sprite == nullptr as
-//     everywhere; Dungeon::fail/GLog (:573-577) stay loud refusals (Berserk's
-//     precedent).
+//   * sprite/sound/status work: the invulnerable, blood/flash and miss status
+//     lines (:376, :557-560, :585-602) are ported; the remaining ones
+//     (:381-383, :500-504, :529-531, :550-552) are audio-only or rare status
+//     texts and stay documented skips. Dungeon::fail/GLog (:573-577) stay loud
+//     refusals (Berserk's precedent).
 bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
                   float accMulti) {
 	if (enemy == nullptr) return false;
@@ -1392,8 +1410,15 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 		level.heroFOV[static_cast<size_t>(enemy->pos)] != 0;
 
 	if (enemy->isInvulnerable(javaClassName())) {
-		// Java shows a status line and plays a sound when visibleFight; both
-		// are sprite/audio-only, so the headless path just refuses the attack.
+		// Java :376-383 shows a status line and plays a parry sound when
+		// visibleFight; the sound is audio-only and omitted like the other
+		// sounds in this file. The sprite null-check is the headless policy
+		// (Java would NPE on an unlinked enemy).
+		if (visibleFight && enemy->sprite != nullptr) {
+			enemy->sprite->showStatus(
+				sprites::CharSprite::POSITIVE,
+				messages::Messages::get(charMessageClass(), "invulnerable"));
+		}
 		return false;
 	} else if (hit(this, enemy, accMulti, false)) {
 
@@ -1640,9 +1665,15 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 			}
 		}
 
-		if (sprite != nullptr) {
-			unportedCombat("Char::attack()",
-			               "CharSprite::bloodBurstA/flash (Char.java:557-560)");
+		// Java :557-560: if (enemy.sprite != null) {
+		//     enemy.sprite.bloodBurstA( sprite.center(), effectiveDamage );
+		//     enemy.sprite.flash();
+		// }
+		// Java dereferences the attacker's sprite; the port draws only when
+		// both sprites exist (headless has neither).
+		if (sprite != nullptr && enemy->sprite != nullptr) {
+			enemy->sprite->bloodBurstA(sprite->center(), effectiveDamage);
+			enemy->sprite->flash();
 		}
 
 		if (!enemy->isAlive() && visibleFight) {
@@ -1665,12 +1696,12 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 		return true;
 
 	} else if (!hasProp(enemy, Property::OBJECT)) {
-		// Java shows the defense verb and plays a miss sound when visible
-		// (:585-602); the sprite block is guarded and the sound is audio-only.
-		if (sprite != nullptr) {
-			unportedCombat("Char::attack()",
-			               "CharSprite::showStatus/showStatusWithIcon and "
-			               "defenseVerb (Char.java:585-598)");
+		// Java :585-602: the defense verb goes to the sprite status line and
+		// the miss sound plays. hitMissIcon is not tracked by the port's hit(),
+		// so the plain status line is used; the sound is audio-only.
+		if (enemy->sprite != nullptr) {
+			enemy->sprite->showStatus(sprites::CharSprite::NEUTRAL,
+			                          enemy->defenseVerb());
 		}
 		return false;
 	} else {
@@ -2028,10 +2059,10 @@ void Char::move(int step) {
 // Java: public void move(int step, boolean travelling) (:1299-1327).
 //
 // PORTED: Vertigo's random-step redirection (:1301-1309, all guards intact),
-// previousPos bookkeeping, pos assignment.
+// previousPos bookkeeping, pos assignment, the sprite visibility update
+// (:1322-1324) and occupyCell.
 // LOUD REFUSALS: Door.leave (:1311-1313) and occupyCell()'s unported parts
-// (Level.cpp documents which). A non-null sprite is refused too: `sprite.
-// visible = Dungeon.level.heroFOV[pos]` needs CharSprite.
+// (Level.cpp documents which).
 void Char::move(int step, bool travelling) {
 	if (!Dungeon::level) {
 		spd::throwJavaException("NullPointerException",
@@ -2074,12 +2105,17 @@ void Char::move(int step, bool travelling) {
 	pos = step;
 
 	// Java: if (this != Dungeon.hero) sprite.visible = heroFOV[pos];
-	// No hero and no sprite are representable here; a sprite refuses loudly.
-	if (sprite != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Char::move(): setting sprite.visible (Char.java:1322-1324) "
-			"needs CharSprite, which is not ported");
+	// The hero's sprite is not fogged; every other linked sprite follows the
+	// hero FOV exactly. Without a sprite (headless world) the visual is
+	// skipped -- Java would NPE -- the same policy Char.h documents.
+	if (this != Dungeon::hero.get() && sprite != nullptr) {
+		if (pos < 0 || static_cast<size_t>(pos) >= level.heroFOV.size()) {
+			spd::throwJavaException(
+				"ArrayIndexOutOfBoundsException",
+				"Char::move(): heroFOV[%d] outside the %d-cell level", pos,
+				static_cast<int>(level.heroFOV.size()));
+		}
+		sprite->visible = level.heroFOV[static_cast<size_t>(pos)] != 0;
 	}
 
 	level.occupyCell(*this);
@@ -2115,17 +2151,45 @@ void Char::onOperateComplete() {
 	next();
 }
 
-// Java: protected boolean moveSprite(int from, int to) (:312-322). Needs
-// CharSprite.isVisible/parent/move/turnTo/place and the hero FOV; the headless
-// no-sprite case returns true without a visual (Java would NPE) and a real
-// sprite refuses.
+// Java: protected boolean moveSprite(int from, int to) (:312-322):
+//
+//   if (sprite.isVisible() && sprite.parent != null &&
+//       (Dungeon.level.heroFOV[from] || Dungeon.level.heroFOV[to])) {
+//       sprite.move( from, to );
+//   } else {
+//       sprite.turnTo( from, to );
+//       sprite.place( to );
+//   }
+//   return true;
+//
+// A linked sprite runs the exact branch. With the headless null sprite the
+// method returns true without a visual (Java would NPE).
 bool Char::moveSprite(int from, int to) {
-	(void)from;
-	(void)to;
-	if (sprite != nullptr) {
+	if (sprite == nullptr) {
+		return true;
+	}
+	if (!Dungeon::level) {
 		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Char::moveSprite(): CharSprite is not ported (Char.java:312-322)");
+			"NullPointerException",
+			"Char::moveSprite(): Dungeon.level is null (Char.java:314)");
+	}
+	levels::Level& level = *Dungeon::level;
+	const auto inFov = [&level](int cell) {
+		if (cell < 0 || static_cast<size_t>(cell) >= level.heroFOV.size()) {
+			spd::throwJavaException(
+				"ArrayIndexOutOfBoundsException",
+				"Char::moveSprite(): heroFOV[%d] outside the %d-cell level",
+				cell, static_cast<int>(level.heroFOV.size()));
+		}
+		return level.heroFOV[static_cast<size_t>(cell)] != 0;
+	};
+
+	if (sprite->isVisible() && sprite->parent != nullptr &&
+	    (inFov(from) || inFov(to))) {
+		sprite->move(from, to);
+	} else {
+		sprite->turnTo(from, to);
+		sprite->place(to);
 	}
 	return true;
 }
@@ -2200,11 +2264,11 @@ void Char::throwItems() {
 	}
 	const spd::Ref<items::Heap> dropped = level.drop(
 		heap->pickUp(), *Random::element(candidates));
-	if (dropped->sprite != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Char::throwItems(): heap.sprite.drop (Char.java:223) needs "
-			"ItemSprite, which is not ported");
+	// Java: ...drop( ... ).sprite.drop( pos ) -- the new heap's ItemSprite is
+	// created by GameScene.add(Heap) (GameScene.cpp owns the heap sprite
+	// layer), so the visual drop only runs when a scene made one.
+	if (dropped != nullptr && dropped->sprite != nullptr) {
+		dropped->sprite->drop(pos);
 	}
 }
 

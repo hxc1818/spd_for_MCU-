@@ -14,6 +14,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 
 namespace spd {
@@ -115,12 +117,9 @@ bool AscendBuff::act() {
 	return true;
 }
 
-// Java (:85-88): BuffIndicator.ASCEND. The constant has no ported value in
-// ui/BuffIndicator.h, which is outside this batch's owned files.
+// Java (:85-88).
 int32_t AscendBuff::icon() {
-	items::unportedMethod(
-		"AscendBuff::icon",
-		"BuffIndicator.ASCEND (AscendedForm.java:87)");
+	return ui::BuffIndicator::ASCEND;
 }
 
 // Java (:90-93): Math.max(0, (DURATION - left) / DURATION), float arithmetic.
@@ -134,18 +133,17 @@ spd::String AscendBuff::iconTextDisplay() {
 	return spd::String(std::to_string(left));
 }
 
-// Java (:100-104): CharSprite add/remove(GLOWING). CharSprite is unported; a
-// null sprite is a no-op (Java would NPE), a real one refuses loudly.
+// Java (:100-104): CharSprite add/remove(GLOWING). Headless has no sprite
+// (Java would NPE there); a real one gets the state.
 void AscendBuff::fx(bool on) {
 	if (target == nullptr || target->sprite == nullptr) {
 		return;
 	}
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"AscendBuff::fx(%s): com.shatteredpixel.shatteredpixeldungeon.sprites."
-		"CharSprite is not ported (Java: sprite.%s(State.GLOWING), "
-		"AscendedForm.java:102-103)",
-		on ? "true" : "false", on ? "add" : "remove");
+	if (on) {
+		target->sprite->add(sprites::CharSprite::State::GLOWING);
+	} else {
+		target->sprite->remove(sprites::CharSprite::State::GLOWING);
+	}
 }
 
 // Java (:137-140).

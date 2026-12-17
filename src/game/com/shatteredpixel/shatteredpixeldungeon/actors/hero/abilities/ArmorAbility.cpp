@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 
 namespace spd {
 namespace game {
@@ -135,15 +136,10 @@ spd::String ArmorAbility::desc() {
 	                               static_cast<int32_t>(baseChargeUse));
 }
 
-// Java (:107-109): HeroIcon.NONE. HeroIcon is ported, but the base body stays
-// a loud stub: every concrete ability overrides icon(), and
-// tests/hero/test_talent_fatal.cpp pins a bare ArmorAbility::icon() call as a
-// refusal.
+// Java (:107-109): HeroIcon.NONE. The base ability has no icon of its own;
+// every concrete ability overrides this with its HeroIcon constant.
 int32_t ArmorAbility::icon() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"ArmorAbility::icon is not implemented yet: the base ability has no "
-		"icon, every concrete ability overrides it (ArmorAbility.java:108)");
+	return ui::HeroIcon::NONE;
 }
 
 // Java (:113-120): both methods are empty.

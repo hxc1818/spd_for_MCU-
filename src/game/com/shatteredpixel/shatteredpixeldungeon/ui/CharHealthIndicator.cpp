@@ -15,7 +15,7 @@ namespace ui {
 
 // Java: public CharHealthIndicator( Char c ) (:34-37)
 CharHealthIndicator::CharHealthIndicator(actors::Char* c) : target_(c) {
-	// Java: GameScene.add(this); -- GameScene has no add(Component) yet.
+	// Java: GameScene.add(this); -- the creator adds it (see the header note).
 	init();
 }
 

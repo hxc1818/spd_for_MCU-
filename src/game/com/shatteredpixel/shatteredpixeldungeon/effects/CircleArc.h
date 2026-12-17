@@ -16,9 +16,11 @@
 //     literally.
 //   * TextureCache.createSolid( 0xFFFFFFFF ) is Texture::solid, the ported
 //     equivalent (Texture.h).
-//   * DRAWING IS DEFERRED: there is no triangle primitive in the software
-//     Renderer, so draw() only updates the matrix and regenerates the
-//     geometry; the submission is a documented no-op.
+//   * draw() submits the fan through Renderer::drawTriangles(), the port of
+//     NoosaScript.drawElements(): the vertices are (x, y, u, v) and the solid
+//     texture + the Visual's lighting uniforms supply the colour, exactly
+//     like the noosa shader (there is no per-vertex colour attribute). The
+//     lightMode blend switch is applied and restored like Java.
 //   * show() adds `this` to a parent group in Java; the port derives from
 //     std::enable_shared_from_this and hands the parent shared_from_this()
 //     (construct CircleArcs with spd::makeRef), keeping Java's signatures.

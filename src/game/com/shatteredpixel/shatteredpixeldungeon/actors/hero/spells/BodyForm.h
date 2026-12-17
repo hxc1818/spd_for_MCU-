@@ -14,20 +14,22 @@
 //     accessors and their description.
 //
 // REPRESENTATION DECISIONS:
-//   * HeroIcon is UI-only; icon() returns the Java id 61 with a comment.
+//   * HeroIcon and BuffIndicator are ported: icon() returns
+//     HeroIcon::BODY_FORM and the buff's icon BuffIndicator::TRINITY_FORM.
 //   * Java's `Bundlable effect` is a Ref<Bundlable> (a saved object with
 //     identity). The save key "effect" is Java's.
 //   * `effect instanceof Weapon.Enchantment / Armor.Glyph`: Bundlable has no
 //     isInstanceOf seam in this tree (-fno-rtti) and the two candidate types
-//     are unrelated bases, so the test cannot be expressed on the stored
-//     reference. No concrete enchantment or glyph is ported at this commit,
-//     so a non-null effect can only come from a save (which aborts in the
-//     registry) or from a test; enchant()/glyph() refuse loudly for a
-//     non-null effect instead of guessing.
+//     are unrelated bases, so the family test is Catalog membership
+//     (Catalog.ENCHANTMENTS / Catalog.GLYPHS are exactly those families --
+//     the same assignability information WndItemtypeSelect uses), followed by
+//     the base's own isInstanceOf chain on the downcast reference. A
+//     non-cataloged Enchantment/Glyph subclass (a test double) reads as null.
 //
 // UNPORTED DEPENDENCIES / TODOs (named at the call site):
-//   * the `instanceof` test described above (the onCast window is
-//     windows::WndItemtypeSelect).
+//   * none: the enchant/glyph accessors are the catalog seam above. The
+//     onCast window is windows::WndItemtypeSelect and the application itself
+//     lives in windows::WndUseTrinity.
 #pragma once
 
 #include <cstdint>

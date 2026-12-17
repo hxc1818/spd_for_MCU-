@@ -2,7 +2,9 @@
 // See CircleArc.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CircleArc.h"
 
+#include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Renderer.h"
 
 #include <cmath>
 
@@ -145,12 +147,26 @@ void CircleArc::draw() {
 		updateTriangles();
 	}
 
-	// Java (lightMode) Blending.setLightMode() is expressible now
-	// (Renderer::BlendMode), but there is nothing to draw in that mode yet:
-	// the fan needs a triangle primitive.
+	// Java: if (lightMode) Blending.setLightMode(); ... submit ...
+	//       if (lightMode) Blending.setNormalMode();
+	// A non-light arc leaves whatever mode is current untouched (Java does
+	// not reset it), exactly like Flare.
+	watabou::noosa::Renderer* renderer = Game::renderer();
+	watabou::noosa::Camera* cam = camera();
+	if (renderer == nullptr || cam == nullptr || !texture) return;
 
-	// Java submits the triangle fan through NoosaScript.drawElements( ... ).
-	// SEAM: the software Renderer has no triangle primitive (see CircleArc.h).
+	if (lightMode) renderer->setLightMode();
+
+	// Java: script.uModel.valueM4( matrix ); script.lighting( ... );
+	//       script.camera( camera );
+	//       script.drawElements( verticesBuffer, indices, nTris * 3 );
+	renderer->drawTriangles(*texture,
+	                        verticesBuffer.data(),
+	                        static_cast<int>(verticesBuffer.size() / 4),
+	                        indices.data(), nTris * 3,
+	                        matrix_, *cam, lighting());
+
+	if (lightMode) renderer->setNormalMode();
 }
 
 }  // namespace effects

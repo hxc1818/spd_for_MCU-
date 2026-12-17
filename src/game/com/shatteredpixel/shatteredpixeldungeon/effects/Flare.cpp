@@ -3,7 +3,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Flare.h"
 
 #include "game/com/watabou/noosa/Bitmap.h"
+#include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Renderer.h"
 
 #include <array>
 #include <cmath>
@@ -24,15 +26,17 @@ using watabou::utils::PointF;
 
 namespace {
 
-// Java: TextureCache.createGradient( gradient ) -- a 1xN texture whose rows
-// are the given ARGB colours. The port builds the same pixels directly (the
-// texture cache is not part of the software renderer).
+// Java: TextureCache.createGradient( gradient ) -- a Pixmap( colors.length,
+// 1 ), i.e. an Nx1 texture whose columns are the given ARGB colours (Flare's
+// UVs run u = 0.25 at the centre to 0.75 at the ray tips, v = 0, so the
+// gradient is sampled horizontally). The port builds the same pixels
+// directly (the texture cache is not part of the software renderer).
 spd::Ref<Texture> createGradientTexture(const uint32_t* gradient, int count) {
-	auto bitmap = spd::makeRef<Bitmap>(1, count);
+	auto bitmap = spd::makeRef<Bitmap>(count, 1);
 	for (int i = 0; i < count; i++) {
 		// Java packs 0xAARRGGBB and Pixmap wants RGBA8888; Bitmap stores
 		// 0xAARRGGBB (Bitmap.h), so the Java literal goes in unchanged.
-		bitmap->set(0, i, gradient[i]);
+		bitmap->set(i, 0, gradient[i]);
 	}
 	return spd::makeRef<Texture>(bitmap);
 }
@@ -148,12 +152,19 @@ void Flare::draw() {
 
 // Java: private void drawRays() (:166-181)
 void Flare::drawRays() {
-	// Java binds the gradient texture and submits the triangle fan through
-	// NoosaScript.drawElements( vertices, indices, nRays * 3 ).
-	// SEAM: the software Renderer only rasterises textured quads
-	// (Renderer::drawTexture) -- there is no triangle primitive, so the fan is
-	// not drawn. The vertex/index data above is the ported part.
-	(void)nRays;
+	// Java: NoosaScript script = NoosaScript.get(); texture.bind();
+	//       script.uModel.valueM4( matrix ); script.lighting( ... );
+	//       script.camera( camera );
+	//       script.drawElements( vertices, indices, nRays * 3 );
+	watabou::noosa::Renderer* renderer = Game::renderer();
+	watabou::noosa::Camera* cam = camera();
+	if (renderer == nullptr || cam == nullptr || !texture) return;
+
+	renderer->drawTriangles(*texture,
+	                        vertices.data(),
+	                        static_cast<int>(vertices.size() / 4),
+	                        indices.data(), nRays * 3,
+	                        matrix_, *cam, lighting());
 }
 
 }  // namespace effects

@@ -6,26 +6,34 @@
 //   spells/MindForm.java (176 lines)
 //
 // PORTED:
-//   * INSTANCE, icon() (:51-54), desc() (:56-59), chargeUse() = 3
-//     (:61-64), canCast()'s talent gate (:66-69), effectLevel() (:71-73),
-//     itemLevel() (:82-84) and onCast()'s window hook (:75-80);
-//   * the nested targetSelector's state: setEffect() (:90-92) and its
-//     `effect` field (:88).
+//   * INSTANCE, icon() (:51-54, HeroIcon::MIND_FORM), desc() (:56-59),
+//     chargeUse() = 3 (:61-64), canCast()'s talent gate (:66-69),
+//     effectLevel() (:71-73), itemLevel() (:82-84) and onCast()'s window hook
+//     (:75-80);
+//   * the nested targetSelector (:86-174): the `effect` slot and
+//     setEffect() (:88-92), the wand()/thrown() effect preparation
+//     (:94-113) and onSelect()/prompt() (:115-173).
 //
 // REPRESENTATION DECISIONS:
-//   * HeroIcon is UI-only; icon() returns the Java id 62 with a comment.
+//   * HeroIcon is ported: icon() returns HeroIcon::MIND_FORM.
 //   * onCast() shows windows::WndItemtypeSelect (the former
 //     Trinity$WndItemtypeSelect), which owns the option list.
-//   * targetSelector extends CellSelector.Listener, which is unported. The
-//     class keeps its identity and its effect slot; onSelect()/prompt() -- and
-//     the private wand()/thrown() helpers, which need Java's instanceof over
-//     Wand/MissileWeapon plus the Trinity charge bookkeeping -- refuse loudly
-//     on the documented dependency.
+//   * targetSelector extends CellSelector.Listener in Java. The port keeps it
+//     standalone: Listener::prompt() returns std::string while the public
+//     MindForm contract (WndUseTrinity's adapter) returns spd::String.
+//     WndUseTrinity::MindSelectorListener restores Java's
+//     GameScene.selectCell(mindEffect) call shape.
+//   * `effect instanceof Wand / MissileWeapon`: Bundlable has no isInstanceOf
+//     seam (-fno-rtti), so the downcast goes through the item package prefix
+//     and Item's own isInstanceOf chain, the Trinity::itemOrNull rule.
+//   * Java's wand.fx(shot, callback) is split: Wand::fx() lost both
+//     parameters (the visual layer is unported), so onSelect runs the
+//     callback body synchronously after the target checks, the
+//     CursedWand::RandomWand::FX convention.
 //
 // UNPORTED DEPENDENCIES / TODOs (named at the call site):
-//   * CellSelector.Listener, Wand/MissileWeapon
-//     instanceof dispatch, WondrousResin, CursedWand and the Trinity armor
-//     charge.
+//   * Hero.sprite.zap() is called only when a sprite exists (headless null);
+//   * Wand::fx()/onZap() remain the wand family's own effect seams.
 #pragma once
 
 #include <cstdint>
@@ -34,6 +42,8 @@
 #include "compat/Bundle.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/ClericSpell.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
 
 namespace spd {
 namespace game {
@@ -48,7 +58,7 @@ namespace spells {
 class MindForm : public ClericSpell {
 public:
 	// Java (:86-174): public static class targetSelector extends
-	// CellSelector.Listener.
+	// CellSelector.Listener (see the header note for the port's shape).
 	class targetSelector;
 
 	// Java: public static MindForm INSTANCE = new MindForm(); (:49).
@@ -81,8 +91,8 @@ public:
 	const messages::MessageClass* messageClass() const override;
 };
 
-// Java (:86-174). The selector's real logic is the unported UI/wand flow; the
-// port keeps the effect slot and refuses at the documented dependencies.
+// Java (:86-174). Standalone rather than a CellSelector::Listener (see the
+// header note); WndUseTrinity adapts it back to the Listener call shape.
 class MindForm::targetSelector {
 public:
 	targetSelector() = default;
@@ -101,6 +111,11 @@ public:
 	spd::String prompt();
 
 private:
+	// Java (:94-102) / (:104-113): prepare the effect as a wand or a thrown
+	// weapon; null when the effect is not that type.
+	items::wands::Wand* wand();
+	items::weapon::missiles::MissileWeapon* thrown();
+
 	spd::Ref<spd::Bundlable> effect_;
 };
 

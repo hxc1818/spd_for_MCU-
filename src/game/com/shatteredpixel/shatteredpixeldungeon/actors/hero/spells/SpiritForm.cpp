@@ -35,6 +35,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndItemtypeSelect.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -98,12 +99,8 @@ const char* const kUnstableSpellbook =
 const char* const kSkeletonKey =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts.SkeletonKey";
 
-// Java: HeroIcon.SPIRIT_FORM (:76). HeroIcon is UI-only.
-constexpr int32_t HERO_ICON_SPIRIT_FORM = 63;
-// Java: BuffIndicator.TRINITY_FORM (:121). The UI layer is unported; the id is
-// Java's verbatim.
-constexpr int32_t BUFF_INDICATOR_TRINITY_FORM = 82;
-
+// Java: HeroIcon.SPIRIT_FORM (:76) and BuffIndicator.TRINITY_FORM (:121).
+// Both UIs are ported, so the constants are named rather than copied.
 SpiritForm& spiritFormInstance() {
 	static SpiritForm instance;
 	return instance;
@@ -161,7 +158,7 @@ SpiritForm::SpiritFormBuff::SpiritFormBuff() {
 
 // Java (:119-122).
 int32_t SpiritForm::SpiritFormBuff::icon() {
-	return BUFF_INDICATOR_TRINITY_FORM;
+	return ui::BuffIndicator::TRINITY_FORM;
 }
 
 // Java (:124-127).
@@ -275,7 +272,7 @@ const messages::MessageClass* SpiritForm::SpiritFormBuff::messageClass()
 
 // Java (:74-77).
 int32_t SpiritForm::icon() {
-	return HERO_ICON_SPIRIT_FORM;
+	return ui::HeroIcon::SPIRIT_FORM;
 }
 
 // Java (:79-82).

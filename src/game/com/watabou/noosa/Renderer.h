@@ -1,11 +1,13 @@
 // SPD C++17 port -- software renderer: the bridge between noosa and the HAL.
 //
-// noosa draws GL quads through NoosaScript. The PC port has no GL: the HAL
-// (src/hal/hal.h) hands us a 480x320 RGB565 framebuffer contract with banded
-// commits. Renderer owns that framebuffer, composites textured quads into it
-// in software (nearest-neighbour sampling, noosa's lighting equation, and the
-// two blend functions the game actually requests), and presents it through
-// hal_display_commit_band() + hal_display_present().
+// noosa draws GL geometry through NoosaScript: textured quads for Images and
+// indexed triangle lists for the hand-built fans of Flare/CircleArc. The PC
+// port has no GL: the HAL (src/hal/hal.h) hands us a 480x320 RGB565
+// framebuffer contract with banded commits. Renderer owns that framebuffer,
+// composites that geometry into it in software (nearest-neighbour sampling,
+// noosa's lighting equation, and the two blend functions the game actually
+// requests), and presents it through hal_display_commit_band() +
+// hal_display_present().
 //
 // Deliberate limitations, documented rather than hidden:
 //  * nearest-neighbour filtering (SPD is pixel art and uses NEAREST anyway);
@@ -80,6 +82,24 @@ public:
 	                 const Transform2D& model, const Camera& camera,
 	                 bool flipHorizontal, bool flipVertical,
 	                 const Lighting& lighting);
+
+	// Java: NoosaScript.drawElements( vertices, indices, size ) -- an indexed
+	// triangle list, the primitive Flare and CircleArc submit their fans
+	// through. `vertexData` is 4 floats per vertex (x, y, u, v), the same
+	// interleaved layout as Java's FloatBuffer; `indexData` is a triangle list
+	// and `indexCount` its length (Java's `size`, counted in indices).
+	// Positions go through `model` then `camera` exactly like drawTexture();
+	// u/v are interpolated across each triangle, the texel is sampled
+	// nearest-neighbour and run through the same lighting + blend path, so
+	// Normal/Light and the RGB565 conversion are identical to the quad path.
+	// Degenerate triangles, non-finite vertices and out-of-range indices are
+	// skipped; nothing is allocated. UVs outside [0,1] sample as transparent
+	// border, matching drawTexture's Bitmap::get behaviour.
+	void drawTriangles(const Texture& texture,
+	                   const float* vertexData, int vertexCount,
+	                   const uint16_t* indexData, int indexCount,
+	                   const Transform2D& model, const Camera& camera,
+	                   const Lighting& lighting);
 
 	// Screen-space solid fill (no camera), e.g. scene backgrounds.
 	void fill(const utils::Rect& rect, uint32_t argb);

@@ -13,13 +13,13 @@
 //   * The Java FloatBuffer/ShortBuffer geometry is kept as
 //     std::vector<float> vertices and std::vector<uint16_t> indices; the fan
 //     construction (centre UVs 0.25/0.75, ray angles) is copied literally.
-//   * TextureCache.createGradient() is not ported: the same 1xN gradient
+//   * TextureCache.createGradient() is not ported: the same Nx1 gradient
 //     texture is generated locally from the Java colour array
 //     (createGradientTexture below).
-//   * DRAWING IS DEFERRED: the software renderer has no triangle primitive
-//     (Renderer.h draws textured quads only), so drawRays() is a documented
-//     no-op. The geometry, colours, alpha and lifetime are all real and
-//     testable.
+//   * drawRays() submits the fan through Renderer::drawTriangles(), the port of
+//     NoosaScript.drawElements(): the vertices are (x, y, u, v) and the
+//     gradient texture + the Visual's lighting uniforms supply the colour,
+//     exactly like the noosa shader (there is no per-vertex colour attribute).
 //   * show() in Java is an instance method that adds `this` to the parent
 //     group. The port's Group owns spd::Ref<Gizmo> (no GC) and `this` is not a
 //     Ref, so Flare derives from std::enable_shared_from_this and show() hands
@@ -75,8 +75,8 @@ public:
 	void draw() override;
 
 private:
-	// Java: private void drawRays() (:166-181) -- geometry is ported, the
-	// triangle rasterisation is not (see the header note).
+	// Java: private void drawRays() (:166-181) -- binds the gradient texture
+	// and submits the fan (nRays triangles) through the Renderer.
 	void drawRays();
 
 	// Java: private float duration = 0; private float lifespan; (:29-30)

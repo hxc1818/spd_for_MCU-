@@ -17,20 +17,17 @@
 //   * AscendBuff: the initializer (POSITIVE, detachesAtZero = false,
 //     shieldUsePriority = 1), DURATION, the left/spellCasts/flashCasts/
 //     divineInverventionCast fields, reset()/extend(), act() (the turn timer
-//     and the DivineShield sweep), iconFadePercent(), iconTextDisplay(),
-//     desc() and the four save keys;
-//   * AscendedForm: baseChargeUse = 50, talents() and messageClass().
+//     and the DivineShield sweep), icon() (BuffIndicator::ASCEND),
+//     iconFadePercent(), iconTextDisplay(), fx() (CharSprite GLOWING behind
+//     the headless null-sprite guard), desc() and the four save keys;
+//   * AscendedForm: baseChargeUse = 50, icon() (HeroIcon::ASCENDED_FORM),
+//     talents() and messageClass().
 //
-// LOUD, DOCUMENTED STUBS:
+// SEAMS:
 //   * AscendedForm::activate() -- the Buff.affect + reset(), the armor charge
 //     and the Invisibility/spendAndNext tail are real;
 //     hero.sprite.operate/Sample/Flare are rendering/audio only and skipped
 //     (the Awareness precedent).
-//   * AscendBuff::icon() -- BuffIndicator.ASCEND has no ported constant, and
-//     BuffIndicator.h is outside this batch's owned files.
-//   * AscendBuff::fx() -- CharSprite is unported; the headless null sprite is
-//     a no-op and a real one refuses loudly (the Invisibility::fx policy).
-//   * AscendedForm::icon() is HeroIcon::ASCENDED_FORM (HeroIcon is ported).
 #pragma once
 
 #include <cstdint>
@@ -78,7 +75,7 @@ public:
 	// Java: @Override public boolean act() (:120-135).
 	bool act() override;
 
-	// Java: @Override public int icon() (:85-88) -- LOUD STUB, see the header.
+	// Java: @Override public int icon() (:85-88).
 	int32_t icon() override;
 
 	// Java: @Override public float iconFadePercent() (:90-93).
@@ -87,7 +84,7 @@ public:
 	// Java: @Override public String iconTextDisplay() (:95-98).
 	spd::String iconTextDisplay() override;
 
-	// Java: @Override public void fx(boolean on) (:100-104) -- CharSprite.
+	// Java: @Override public void fx(boolean on) (:100-104).
 	void fx(bool on) override;
 
 	// Java: @Override public String desc() (:137-140).

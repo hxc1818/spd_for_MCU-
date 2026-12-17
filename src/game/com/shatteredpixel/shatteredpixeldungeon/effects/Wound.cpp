@@ -7,8 +7,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Effects.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Group.h"
 
 #include <cmath>
 
@@ -77,17 +79,16 @@ void Wound::hit(Char& ch) {
 
 // Java: public static void hit( Char ch, float angle ) (:77-85)
 void Wound::hit(Char& ch, float angle) {
-	(void)angle;
-	// Java: if (ch.sprite.parent != null) { ...recycle... }
-	// TODO(Wave 42 lane A): Char::move()/moveSprite()'s sprite branches
-	// (Char.cpp) must land before ch.sprite can be non-null. See Wound.h.
-	if (ch.sprite == nullptr) {
+	if (ch.sprite == nullptr || ch.sprite->parent == nullptr) {
 		return;
 	}
-	spd::throwJavaException(
-	    "UnsupportedOperationException",
-	    "Wound::hit(Char): Char.sprite back-reference is a Wave 42 seam "
-	    "(Wound.java:78-83)");
+	// Java recycles from ch.sprite.parent; see the header note on why the
+	// port allocates instead.
+	const spd::Ref<Wound> w = spd::makeRef<Wound>();
+	ch.sprite->parent->add(w);
+	ch.sprite->parent->bringToFront(w.get());
+	w->reset(*ch.sprite);
+	w->angle = angle;
 }
 
 // Java: public static void hit( int pos ) (:87-89)
@@ -97,18 +98,16 @@ void Wound::hit(int pos) {
 
 // Java: public static void hit( int pos, float angle ) (:91-98)
 void Wound::hit(int pos, float angle) {
-	(void)pos;
-	(void)angle;
-	// Java: Group parent = Dungeon.hero.sprite.parent;
-	// TODO(Wave 42 lane A): Char::move()/moveSprite()'s sprite branches
-	// (Char.cpp) must land before Dungeon.hero.sprite can be non-null.
-	if (Dungeon::hero == nullptr || Dungeon::hero->sprite == nullptr) {
+	if (Dungeon::hero == nullptr || Dungeon::hero->sprite == nullptr ||
+	    Dungeon::hero->sprite->parent == nullptr) {
 		return;
 	}
-	spd::throwJavaException(
-	    "UnsupportedOperationException",
-	    "Wound::hit(int): Char.sprite back-reference is a Wave 42 seam "
-	    "(Wound.java:92-97)");
+	watabou::noosa::Group* const parent = Dungeon::hero->sprite->parent;
+	const spd::Ref<Wound> w = spd::makeRef<Wound>();
+	parent->add(w);
+	parent->bringToFront(w.get());
+	w->reset(pos);
+	w->angle = angle;
 }
 
 }  // namespace effects

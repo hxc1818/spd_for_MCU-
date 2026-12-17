@@ -12,8 +12,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndItemtypeSelect.h"
 
 namespace spd {
@@ -33,23 +36,28 @@ const char* const kBuffName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
 	"BodyForm$BodyFormBuff";
 const char* const kEffectKey = "effect";
-
-// Java: HeroIcon.BODY_FORM (:46). HeroIcon is UI-only.
-constexpr int32_t HERO_ICON_BODY_FORM = 61;
-// Java: BuffIndicator.TRINITY_FORM (:85). The UI layer is unported; the id is
-// Java's verbatim.
-constexpr int32_t BUFF_INDICATOR_TRINITY_FORM = 82;
+// The nested family bases (-fno-rtti: Java's instanceof targets).
+const char* const kEnchantmentName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon$Enchantment";
+const char* const kGlyphName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor$Glyph";
 
 BodyForm& bodyFormInstance() {
 	static BodyForm instance;
 	return instance;
 }
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
+// Java's `cls` is a concrete member of Catalog.ENCHANTMENTS / Catalog.GLYPHS;
+// the C++ equivalent is the registry entry with that binary name. Membership
+// is the family test the no-RTTI tree uses (WndItemtypeSelect's assignability
+// rule), because Bundlable has no isInstanceOf to ask the stored object.
+bool inCatalog(journal::Catalog::Type category, const char* javaName) {
+	for (const spd::Class* const cls : journal::Catalog::items(category)) {
+		if (cls != nullptr && std::strcmp(cls->name, javaName) == 0) {
+			return true;
+		}
+	}
+	return false;
 }
 
 Hero& requireHero(const char* where) {
@@ -75,7 +83,7 @@ BodyForm::BodyFormBuff::BodyFormBuff() {
 
 // Java (:83-86).
 int32_t BodyForm::BodyFormBuff::icon() {
-	return BUFF_INDICATOR_TRINITY_FORM;
+	return ui::BuffIndicator::TRINITY_FORM;
 }
 
 // Java (:88-91).
@@ -94,22 +102,41 @@ void BodyForm::BodyFormBuff::setEffect(spd::Ref<spd::Bundlable> newEffect) {
 	effect = newEffect;
 }
 
-// Java (:102-107).
+// Java (:102-107): `effect instanceof Weapon.Enchantment`. See the header's
+// -fno-rtti note: Catalog.ENCHANTMENTS is the family, then the base's own
+// isInstanceOf chain validates the downcast.
 items::weapon::Weapon::Enchantment* BodyForm::BodyFormBuff::enchant() {
 	if (effect == nullptr) {
 		return nullptr;
 	}
-	unportedMethod("BodyForm$BodyFormBuff::enchant",
-	               "the Bundlable instanceof test (Weapon$Enchantment)");
+	const char* const name = effect->javaClassName();
+	if (!inCatalog(journal::Catalog::Type::ENCHANTMENTS, name)) {
+		return nullptr;
+	}
+	items::weapon::Weapon::Enchantment* const ench =
+		static_cast<items::weapon::Weapon::Enchantment*>(effect.get());
+	if (!ench->isInstanceOf(kEnchantmentName)) {
+		return nullptr;
+	}
+	return ench;
 }
 
-// Java (:109-114).
+// Java (:109-114): `effect instanceof Armor.Glyph`, the glyph half of the same
+// catalog seam.
 items::armor::Armor::Glyph* BodyForm::BodyFormBuff::glyph() {
 	if (effect == nullptr) {
 		return nullptr;
 	}
-	unportedMethod("BodyForm$BodyFormBuff::glyph",
-	               "the Bundlable instanceof test (Armor$Glyph)");
+	const char* const name = effect->javaClassName();
+	if (!inCatalog(journal::Catalog::Type::GLYPHS, name)) {
+		return nullptr;
+	}
+	items::armor::Armor::Glyph* const gl =
+		static_cast<items::armor::Armor::Glyph*>(effect.get());
+	if (!gl->isInstanceOf(kGlyphName)) {
+		return nullptr;
+	}
+	return gl;
 }
 
 // Java (:116-124).
@@ -163,7 +190,7 @@ const messages::MessageClass* BodyForm::BodyFormBuff::messageClass() const {
 
 // Java (:44-47).
 int32_t BodyForm::icon() {
-	return HERO_ICON_BODY_FORM;
+	return ui::HeroIcon::BODY_FORM;
 }
 
 // Java (:49-52).

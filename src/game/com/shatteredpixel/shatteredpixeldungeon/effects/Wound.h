@@ -6,17 +6,14 @@
 //   Wound.java
 //
 // WHAT THIS IS: the red slash drawn when a character is hit. It expands and
-// fades over one second; the static hit() helpers recycle an instance from the
-// target's sprite group and place it either on the char's sprite or on a tile.
+// fades over one second; the static hit() helpers place it either on the
+// char's sprite group or on a tile.
 //
-// UNPORTED DEPENDENCIES
-//   * Char.sprite, the back-reference: CharSprite exists, but Char::move()/
-//     moveSprite() still refuse a non-null Char.sprite, so the scene never
-//     sets it. hit(Char&) / hit(int) keep Java's null guards and are no-ops
-//     headless; a sprite that ever exists refuses loudly instead of
-//     pretending to animate it.
-//     TODO(Wave 42 lane A): Char::move()/moveSprite() sprite branches
-//     (Char.cpp) -- then hit() can recycle the Wound from sprite.parent.
+// PORT NOTES
+//   * Java recycles a Wound from the target's parent Group. The port's
+//     Group::recycle() has no class filter (-fno-rtti) and those groups are
+//     mixed, so hit() creates a fresh Wound and adds it instead; the visual
+//     behaviour is identical, only the pooling is missing.
 //   * Assets is not ported: the effects sheet comes from Effects::setTexture
 //     (Effects.h), so the constructor keeps Java's no-argument signature.
 #pragma once

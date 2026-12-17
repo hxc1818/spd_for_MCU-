@@ -3,6 +3,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/noosa/Game.h"
 
 #include <unordered_map>
@@ -65,17 +66,11 @@ void SpellSprite::reset(int index) {
 void SpellSprite::update() {
 	Image::update();
 
-	if (target != nullptr) {
-		if (target->sprite != nullptr) {
-			// Java: x = target.sprite.center().x - SIZE / 2;
-			//       y = target.sprite.y - SIZE;
-			// TODO(Wave 42 lane A): Char::move()/moveSprite() sprite branches
-			// (Char.cpp) must land before Char.sprite can be non-null.
-			spd::throwJavaException(
-			    "UnsupportedOperationException",
-			    "SpellSprite::update: Char.sprite back-reference is a Wave 42 "
-			    "seam (SpellSprite.java:78-81)");
-		}
+	if (target != nullptr && target->sprite != nullptr) {
+		// Java: x = target.sprite.center().x - SIZE / 2;
+		//       y = target.sprite.y - SIZE;
+		x = target->sprite->center().x - SIZE / 2.0f;
+		y = target->sprite->y - SIZE;
 	}
 
 	if (target == nullptr) {
@@ -127,27 +122,20 @@ void SpellSprite::show(Char& ch, int index) {
 // Java: public static void show( Char ch, int index, float r, float g, float b )
 // (:125-145)
 void SpellSprite::show(Char& ch, int index, float r, float g, float b) {
-	if (ch.sprite == nullptr) {
-		// Java would NPE on ch.sprite.visible; headless there is nothing to
-		// anchor the icon to.
+	if (ch.sprite == nullptr || !ch.sprite->visible) {
+		// Java NPEs on a null sprite; headless there is nothing to anchor to.
+		// An invisible sprite is Java's early return.
 		return;
 	}
-	if (ch.sprite != nullptr) {
-		// Java: if (!ch.sprite.visible) return;
-		// TODO(Wave 42 lane A): Char::move()/moveSprite() sprite branches
-		// (Char.cpp) must land before Char.sprite can be non-null.
-		spd::throwJavaException(
-		    "UnsupportedOperationException",
-		    "SpellSprite::show: Char.sprite back-reference is a Wave 42 seam "
-		    "(SpellSprite.java:128)");
-	}
 
-	auto old = all.find(&ch);
+	const auto old = all.find(&ch);
 	if (old != all.end() && old->second != nullptr) {
 		old->second->kill();
 	}
 
 	if (provider_ == nullptr) {
+		// GameScene.spellSprite() is not ported; a test may install a
+		// provider (see the header).
 		return;
 	}
 	spd::Ref<SpellSprite> sprite = provider_();

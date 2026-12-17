@@ -3,16 +3,20 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 
 #include <algorithm>
+#include <cmath>
+#include <string>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/DarkBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/EmoIcon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Flare.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/GlowBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/IceBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/ShieldHalo.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Splash.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/TorchHalo.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/FlameParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
@@ -22,6 +26,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CharHealthIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -115,23 +120,18 @@ void CharSprite::link(Char& ch) {
 
 	if (Dungeon::heroChar() != &ch) {
 		// Java: if (health == null) health = new CharHealthIndicator(ch);
-		//       else health.target(ch); -- CharHealthIndicator is unported.
+		//       else health.target(ch);
+		// The constructor's GameScene.add(this) cannot run from a C++
+		// constructor (no Ref to itself yet), so link() adds it after.
+		if (health == nullptr) {
+			health = spd::makeRef<ui::CharHealthIndicator>(&ch);
+			scenes::GameScene::add(health);
+		} else {
+			health->target(&ch);
+		}
 	}
 
 	ch.updateSpriteState();
-}
-
-// Port-only: link() minus the back-reference and updateSpriteState(). See the
-// header: Char::move() still refuses a non-null Char::sprite.
-void CharSprite::linkVisual(Char& ch) {
-	linkVisuals(ch);
-
-	this->ch = &ch;
-
-	place(ch.pos);
-	turnTo(ch.pos, watabou::utils::Random::Int(
-	                   requireLevel("CharSprite::linkVisual").length()));
-	renderShadow = true;
 }
 
 // Java: @Override public void destroy() (:168-174)
@@ -172,19 +172,32 @@ void CharSprite::place(int cell) {
 }
 
 // Java: public void showStatus(int color, String text, Object... args)
-// (:195-197). FloatingText is unported: documented no-op.
+// (:195-197). Java's varargs are folded at the call site in the port.
 void CharSprite::showStatus(int color, const spd::String& text) {
-	(void)color;
-	(void)text;
+	showStatusWithIcon(color, text, effects::FloatingText::NO_ICON);
 }
 
 // Java: public void showStatusWithIcon(int color, String text, int icon,
-// Object... args) (:199-213). FloatingText is unported: documented no-op.
+// Object... args) (:199-213)
 void CharSprite::showStatusWithIcon(int color, const spd::String& text,
                                    int icon) {
-	(void)color;
-	(void)text;
-	(void)icon;
+	if (!visible) {
+		return;
+	}
+	// Java formats `text` with the varargs here; the port callers pass the
+	// final text (Messages.format is available for those that need it).
+	const watabou::utils::PointF center = destinationCenter();
+	const float x = center.x;
+	const float y = center.y - heightScaled() / 2.0f;
+	const int pos = tiles::DungeonTilemap::worldToTile(
+	    x, y + heightScaled(), requireLevel("CharSprite::showStatus").width());
+	if (ch != nullptr) {
+		effects::FloatingText::show(x, y, pos, std::string(text.c_str()),
+		                            color, icon, true);
+	} else {
+		effects::FloatingText::show(x, y, -1, std::string(text.c_str()),
+		                            color, icon, true);
+	}
 }
 
 // Java: public void idle() (:215-217)
@@ -221,7 +234,7 @@ void CharSprite::move(int from, int to) {
 		levels::Level& level = requireLevel("CharSprite::move");
 		if (waterAt(level, from, "CharSprite::move") && ch != nullptr &&
 		    !ch->flying) {
-			// Java: GameScene.ripple(from); -- GameScene has no ripple here.
+			scenes::GameScene::ripple(from);
 		}
 	}
 }
@@ -390,7 +403,9 @@ void CharSprite::die() {
 
 	hideEmo();
 
-	// Java: if (health != null) health.killAndErase(); -- unported.
+	if (health != nullptr) {
+		health->killAndErase();
+	}
 }
 
 // Java: public Emitter emitter() (:323-327)
@@ -417,17 +432,38 @@ watabou::noosa::particles::Emitter* CharSprite::bottomEmitter() {
 	return emitter;
 }
 
-// Java: public void burst(int color, int n) (:341-345). Splash is unported.
+// Java: public void burst(final int color, int n) (:341-345)
 void CharSprite::burst(int color, int n) {
-	(void)color;
-	(void)n;
+	if (visible) {
+		effects::Splash::at(center(), color, n);
+	}
 }
 
-// Java: public void bloodBurstA(PointF from, int damage) (:347-353). Splash is
-// unported, so the particle count has no consumer; the method is a no-op.
+// Java: public void bloodBurstA(PointF from, int damage) (:347-353)
 void CharSprite::bloodBurstA(const watabou::utils::PointF& from, int damage) {
-	(void)from;
-	(void)damage;
+	if (visible) {
+		if (ch == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"CharSprite::bloodBurstA(): ch is null (Java NPE'd at ch.HT, "
+				"CharSprite.java:350)");
+		}
+		const watabou::utils::PointF c = center();
+		// Java: (int)Math.min( 9 * Math.sqrt( (double)damage / ch.HT ), 9 ).
+		// A negative damage or zero HT yields NaN/Infinity in Java; the cast of
+		// NaN would be UB in C++, so the Java results (0 and 9) are spelled out.
+		const double ratio =
+		    static_cast<double>(damage) / static_cast<double>(ch->HT);
+		double count = 9.0 * std::sqrt(ratio);
+		if (!(count == count)) {
+			count = 0.0;  // NaN -> (int)NaN == 0 in Java
+		}
+		count = std::min(count, 9.0);
+		const int n = static_cast<int>(count);
+		effects::Splash::at(
+			c, watabou::utils::PointF::angle(from, c),
+			watabou::utils::PointF::PI / 2, blood(), n);
+	}
 }
 
 // Java: public int blood() (:355-357)
@@ -854,7 +890,9 @@ void CharSprite::kill() {
 		processStateRemoval(s);
 	}
 
-	// Java: if (health != null) health.killAndErase(); -- unported.
+	if (health != nullptr) {
+		health->killAndErase();
+	}
 }
 
 // Java: @Override public void draw() (:778-812)
@@ -908,7 +946,7 @@ void CharSprite::onComplete(watabou::noosa::tweeners::Tweener* tweener) {
 		    waterAt(requireLevel("CharSprite::onComplete"), ch->pos,
 		            "CharSprite::onComplete") &&
 		    !ch->flying) {
-			// Java: GameScene.ripple(ch.pos); -- unported no-op.
+			scenes::GameScene::ripple(ch->pos);
 		}
 		if (jumpCallback != nullptr) {
 			jumpCallback->call();

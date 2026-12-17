@@ -14,11 +14,13 @@
 //   * rejuvenating-no-hero   -- the fade reads Dungeon.hero.pointsInTalent;
 //   * artifact-enhanced-rings -- EnhancedRings;
 //   * talent-value-of-unknown -- Enum.valueOf's IllegalArgumentException;
-//   * armor-ability-icon     -- HeroIcon;
 //   * armor-ability-use-targeting -- GameScene.selectCell (the targeting flow
 //                               has no ported entry point);
 //   * save-without-talents   -- Talent.storeTalentsInBundle indexes four tiers
 //                               (Java's AIOOBE on an uninitialised hero).
+//
+// ArmorAbility::icon() is no longer fatal: the base returns HeroIcon.NONE
+// (ArmorAbility.java:107-109) and test_wave43_hero_forms pins that value.
 
 #include <cstdio>
 #include <cstdlib>
@@ -122,11 +124,6 @@ void caseTalentValueOfUnknown() {
 	hero::talentValueOf("NOT_A_TALENT");
 }
 
-void caseArmorAbilityIcon() {
-	const auto abil = spd::makeRef<FatalArmorAbility>();
-	abil->icon();
-}
-
 void caseArmorAbilityUseTargeting() {
 	const auto abil = spd::makeRef<FatalArmorAbility>();
 	const auto armor = spd::makeRef<items::armor::WarriorArmor>();
@@ -150,7 +147,6 @@ const Case kCases[] = {
 	{"rejuvenating-no-hero", caseRejuvenatingNoHero},
 	{"artifact-enhanced-rings", caseArtifactEnhancedRings},
 	{"talent-value-of-unknown", caseTalentValueOfUnknown},
-	{"armor-ability-icon", caseArmorAbilityIcon},
 	{"armor-ability-use-targeting", caseArmorAbilityUseTargeting},
 	{"save-without-talents", caseSaveWithoutTalents},
 };

@@ -17,10 +17,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Preparation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/MasterThievesArmband.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfWealth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Lucky.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/AcidicSprite.h"
@@ -209,6 +211,11 @@ const char* const kLethalHasteCooldown =
 	"LethalHasteCooldown";
 const char* const kWealth =
 	"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth$Wealth";
+const char* const kBountyHunterTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"BountyHunterTracker";
+const char* const kPreparation =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Preparation";
 // Every ExoticPotion/ExoticScroll regToExo key is a regular potion/scroll;
 // without the unported mapping the exact members cannot be named, so any
 // class in these packages refuses (over-refusing is safe; skipping the
@@ -635,33 +642,64 @@ const SpriteEntry kSpriteRegistry[] = {
 };
 
 // Sprite ownership seam. Java's GameScene.addMobSprite() puts the instance in
-// the `mobs` group, which owns it. The C++ GameScene has no mob-sprite group
-// yet (lane C) and Char::sprite is a raw pointer, so the factory keeps each
-// mob's sprite alive for the session, keyed by the actor id so repeated
-// sprite() calls return the same instance.
-// TODO(Wave 39 lane C): let GameScene own mob sprites and erase them on mob
-// removal; drop this pool then.
-std::map<int32_t, spd::Ref<actors::sprites::CharSprite>>& spritePool() {
-	static std::map<int32_t, spd::Ref<actors::sprites::CharSprite>> pool;
-	return pool;
+// the `mobs` group, which owns it. The C++ GameScene owns its mob sprites
+// itself (GameScene::mobSprites_) and links them visually, so Char::sprite
+// stays null there. Callers outside the scene still need an instance behind a
+// raw CharSprite*; this pool keeps one per mob for the mob's lifetime, keyed by
+// the mob object so repeated sprite() calls return the same instance. The Mob
+// destructor erases the entry (and clears the sprite's back-pointer), so the
+// pool never holds a sprite whose mob is gone.
+//
+// The map is deliberately never destroyed: a Mob can be destroyed during
+// static teardown (Dungeon::level and Actor's static sets still hold Refs), and
+// a function-local static would already be gone by then. The allocation is
+// process-lifetime and reachable from this static pointer, so it is not a leak
+// report. The process reclaims it at exit.
+std::map<const Mob*, spd::Ref<actors::sprites::CharSprite>>& spritePool() {
+	static std::map<const Mob*, spd::Ref<actors::sprites::CharSprite>>* pool =
+	    new std::map<const Mob*, spd::Ref<actors::sprites::CharSprite>>();
+	return *pool;
 }
 
 }  // namespace
 
+// Releases this mob's pooled sprite: see spritePool(). A sprite handed out
+// earlier can still be owned by a caller (BossHealthBar, a scene); clearing its
+// Char back-pointer keeps it usable without pointing at the destroyed mob.
+Mob::~Mob() {
+	std::map<const Mob*, spd::Ref<actors::sprites::CharSprite>>& pool =
+	    spritePool();
+	const auto entry = pool.find(this);
+	if (entry == pool.end()) {
+		return;
+	}
+	// The pooled sprite is alive here (the pool owns it): if it was linked to
+	// this mob, cut the raw back-pointer before the mob goes away.
+	if (entry->second != nullptr && entry->second->ch == this) {
+		entry->second->ch = nullptr;
+	}
+	pool.erase(entry);
+}
+
 // Java: public CharSprite sprite() { return Reflection.newInstance(
 //     spriteClass); } (Mob.java:258-260).
 actors::sprites::CharSprite* Mob::sprite() {
-	std::map<int32_t, spd::Ref<actors::sprites::CharSprite>>& pool =
+	// Java has ONE sprite field. When the scene linked this mob's sprite, return
+	// it instead of creating a second instance (Char::sprite is that field).
+	if (spriteField() != nullptr) {
+		return spriteField();
+	}
+
+	std::map<const Mob*, spd::Ref<actors::sprites::CharSprite>>& pool =
 	    spritePool();
-	const int32_t actorId = id();
-	const auto existing = pool.find(actorId);
+	const auto existing = pool.find(this);
 	if (existing != pool.end()) {
 		return existing->second.get();
 	}
 
 	spd::Ref<actors::sprites::CharSprite> created = newSprite();
 	if (created != nullptr) {
-		pool.emplace(actorId, created);
+		pool.emplace(this, created);
 		return created.get();
 	}
 
@@ -669,6 +707,11 @@ actors::sprites::CharSprite* Mob::sprite() {
 	unportedMethod("Mob::sprite()", name[0] != '\0'
 	                                    ? spriteClass
 	                                    : "(spriteClass is null)");
+}
+
+// Port-only: the live session sprites, one per mob that called sprite().
+int Mob::sessionSpriteCount() {
+	return static_cast<int>(spritePool().size());
 }
 
 // Port-only: the factory half of sprite(), shared with callers that own their
@@ -1678,18 +1721,44 @@ void Mob::die() {
 // ---------------------------------------------------------------------------
 
 // Java: public float lootChance() (:1076-1095).
+//   float lootChance = this.lootChance;
 //   float dropBonus = RingOfWealth.dropChanceMultiplier(Dungeon.hero);
 //   ... BountyHunter/Preparation, ShardOfOblivion ...
 //   return lootChance * dropBonus;
 // With no hero there are no belongings, talents or trinkets: every factor is
-// 1 (their no-gear values), so the raw field is exact. With a hero, refuse.
+// 1 (their no-gear values), so the raw field is exact (Java would NPE on a null
+// hero; the port's query policy takes the "hero has nothing" answer).
 float Mob::lootChance() {
-	if (Dungeon::heroChar() == nullptr) {
+	if (Dungeon::hero == nullptr) {
 		return lootChance_;
 	}
-	unportedMethod("Mob::lootChance()",
-	               "RingOfWealth, BountyHunter/Preparation and ShardOfOblivion "
-	               "(Mob.java:1079-1094)");
+
+	// Java (:1079): RingOfWealth.dropChanceMultiplier( Dungeon.hero ). The
+	// Wealth buff carries the ring's buffed bonus; no ring -> bonus 0 -> 1x.
+	float dropBonus =
+		items::rings::RingOfWealth::dropChanceMultiplier(*Dungeon::hero);
+
+	// Java (:1081-1090): the BountyHunter tracker only pays out while a
+	// Preparation buff is active; 2/4/8/16% per prep level times talent points.
+	if (Dungeon::hero->buff(kBountyHunterTracker) != nullptr) {
+		const spd::Ref<buffs::Buff> prepBuff =
+			Dungeon::hero->buff(kPreparation);
+		if (prepBuff != nullptr) {
+			auto* const prep = static_cast<buffs::Preparation*>(prepBuff.get());
+			float bhBonus = 0.02f * static_cast<float>(spd::Math::pow(
+				2.0, static_cast<double>(prep->attackLevel() - 1)));
+			bhBonus *= static_cast<float>(
+				Dungeon::hero->pointsInTalent(hero::Talent::BOUNTY_HUNTER));
+			dropBonus += bhBonus;
+		}
+	}
+
+	// Java (:1092): dropBonus += ShardOfOblivion.lootChanceMultiplier()-1f;
+	dropBonus +=
+		items::trinkets::ShardOfOblivion::lootChanceMultiplier() - 1.0f;
+
+	// Java (:1094): return lootChance * dropBonus;
+	return lootChance_ * dropBonus;
 }
 
 // Java: public void rollToDropLoot() (:1097-1134).

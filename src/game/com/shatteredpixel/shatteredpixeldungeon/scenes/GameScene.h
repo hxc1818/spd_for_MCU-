@@ -56,6 +56,7 @@ namespace shatteredpixeldungeon {
 
 namespace ui {
 class AttackIndicator;
+class CharHealthIndicator;
 class GameLog;
 class StatusPane;
 class Toolbar;
@@ -63,6 +64,9 @@ class Toolbar;
 
 namespace actors {
 class Char;
+namespace blobs {
+class Blob;
+}  // namespace blobs
 namespace mobs {
 class Mob;
 }  // namespace mobs
@@ -71,6 +75,15 @@ class CharSprite;
 class HeroSprite;
 }  // namespace sprites
 }  // namespace actors
+
+namespace effects {
+class FloatingText;
+class Ripple;
+}  // namespace effects
+
+namespace items {
+class Heap;
+}  // namespace items
 
 namespace tiles {
 class DungeonTilemap;
@@ -114,13 +127,29 @@ public:
 	static void setFallbackSceneFactory(watabou::noosa::Game::SceneFactory factory);
 	static watabou::noosa::Game::SceneFactory fallbackSceneFactory();
 
-	// The ordered draw layers, back to front. Java has many more groups; M1
-	// keeps exactly the ones the skeleton uses.
+	// The ordered draw layers, back to front. Java has many more groups; the
+	// port keeps the ones the scene uses. The first six indices are pinned by
+	// tests/scenes/test_game_scene.cpp, so every group added later is appended
+	// at the end (the same policy emoicons followed).
 	spd::Ref<watabou::noosa::Group> terrain;
 	spd::Ref<watabou::noosa::Group> heaps;
 	spd::Ref<watabou::noosa::Group> mobs;
 	spd::Ref<watabou::noosa::Group> effects;
 	spd::Ref<watabou::noosa::Group> uiGroup;
+
+	// Java: private Group ripples; (:188) -- a child of terrain, drawn with the
+	// water layer. GameScene::ripple() recycles from it.
+	spd::Ref<watabou::noosa::Group> ripples;
+	// Java: private Group gases; (:196) -- the BlobEmitter layer.
+	spd::Ref<watabou::noosa::Group> gases;
+	// Java: private Group statuses; (:198) -- the FloatingText pool behind
+	// GameScene::status().
+	spd::Ref<watabou::noosa::Group> statuses;
+	// Java: private Group healthIndicators; (:202) -- CharHealthIndicator bars.
+	spd::Ref<watabou::noosa::Group> healthIndicators;
+	// Java: private Group emoicons; (:199). Appended after the ui group by the
+	// port to keep the pinned group order of the earlier scene tests.
+	spd::Ref<watabou::noosa::Group> emoicons;
 
 	// Java: public static void show(Window wnd) (:1416-1438). The offset
 	// inheritance from an inventory pane is not ported.
@@ -184,8 +213,8 @@ public:
 	static void updateFog(int cell, int radius);
 
 	// Java: public static void afterObserve() (:1509-1523). Updates the
-	// visibility of every scene-owned mob sprite from heroFOV; the Ghoul
-	// life-link visibility is still a mob seam.
+	// visibility of every mob sprite from heroFOV; the Ghoul life-link
+	// visibility is still a mob seam.
 	static void afterObserve();
 
 	// Java: public static void effect( Visual effect ) (:1204-1206) -- adds a
@@ -194,6 +223,34 @@ public:
 
 	// Java: GameScene.add( EmoIcon icon ) (:1187-1189) -- the emoicon group.
 	static void emoIcon(const spd::Ref<watabou::noosa::Gizmo>& icon);
+
+	// The inherited Group::add stays visible next to the static overloads
+	// below (C++ name hiding would otherwise shadow it inside this class).
+	using watabou::noosa::Group::add;
+
+	// Java: public static void add( Blob gas ) (:1147-1152) -- schedule the
+	// blob and attach its BlobEmitter to the gases group.
+	static void add(const spd::Ref<actors::blobs::Blob>& gas);
+	// Java: public static void add( Heap heap ) (:1154-1160) -- mark it
+	// explored and add/recycle its ItemSprite in the heaps group.
+	static void add(const spd::Ref<items::Heap>& heap);
+	// Java: public static void add( Mob mob ) (:1168-1174) and
+	// add( Mob mob, float delay ) (:1176-1185) -- add to the level, sprite the
+	// mob and schedule it a whole turn out when the scene is live.
+	static void add(const spd::Ref<actors::mobs::Mob>& mob);
+	static void add(const spd::Ref<actors::mobs::Mob>& mob, float delay);
+	// Java: public static void add( CharHealthIndicator indicator )
+	// (:1191-1193) -- the healthIndicators group.
+	static void add(const spd::Ref<ui::CharHealthIndicator>& indicator);
+
+	// Java: public static Ripple ripple( int pos ) (:1244-1250) -- recycle a
+	// Ripple from the ripples group; null without a scene.
+	static effects::Ripple* ripple(int pos);
+
+	// Java: public static FloatingText status() (:1278-1280) -- recycle a
+	// FloatingText from the statuses group; null without a scene. Also the
+	// provider CharSprite::showStatus installs through FloatingText.
+	static spd::Ref<effects::FloatingText> status();
 
 	// Java: public static synchronized Emitter emitter() (:1258-1266) and
 	// floorEmitter() (:1268-1276). Each recycles a dead Emitter of its own
@@ -217,8 +274,8 @@ public:
 
 	// Port-only test accessors for the sprite layer: the tracked mob sprite
 	// for a char (null when none), how many mob sprites are tracked, and the
-	// hero sprite. Char::sprite stays null (see mobSprites_ below), so these
-	// are the only way to observe the scene-owned sprites.
+	// hero sprite. Char::sprite also points at these now; the accessors keep
+	// the scene-owned iteration observable.
 	actors::sprites::CharSprite* charSprite(actors::Char* ch) const;
 	int mobSpriteCount() const;
 	actors::sprites::HeroSprite* heroSprite() const;
@@ -246,6 +303,10 @@ private:
 	void updateMobSprites();
 	void sortMobSprites();
 	void clearMobSprites();
+	// Java: private void addHeapSprite( Heap heap ) (:1057-1062) and
+	// private void addBlobSprite( Blob gas ) (:1071-1075).
+	void addHeapSprite(const spd::Ref<items::Heap>& heap);
+	void addBlobSprite(const spd::Ref<actors::blobs::Blob>& gas);
 
 	inline static watabou::noosa::Game::SceneFactory fallbackSceneFactory_ =
 	    nullptr;
@@ -266,15 +327,11 @@ private:
 	// Java: private HeroSprite hero (:171). Kept for per-frame placement.
 	spd::Ref<actors::sprites::HeroSprite> heroSprite_;
 
-	// Java: emoicons Group (:199, added :378). Appended after the port's ui
-	// group to keep the pinned group order of the earlier scene tests.
-	spd::Ref<watabou::noosa::Group> emoicons_;
-
 	// Java: every Mob owns its sprite through the Char.sprite back-reference.
-	// The port cannot set that reference (Char::move refuses a non-null
-	// sprite), so the scene owns the mob sprites here and keeps them placed.
-	// The Mob Ref keeps the key alive while tracked; a dying sprite is handed
-	// to the mobs Group and erased from this list.
+	// The list stays as the scene's iteration order for afterObserve()/
+	// placement; the mobs Group is the sprite's owner. The Mob Ref keeps the
+	// key alive while tracked; a dying sprite is handed to the mobs Group and
+	// erased from this list.
 	struct MobSpriteEntry {
 		spd::Ref<actors::mobs::Mob> mob;
 		spd::Ref<actors::sprites::CharSprite> sprite;
