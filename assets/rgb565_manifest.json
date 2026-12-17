@@ -1,0 +1,1416 @@
+{
+  "format": "rgb565-le+1bpp-mask",
+  "alpha_threshold": 128,
+  "images": [
+    {
+      "path": "effects/effects.png",
+      "width": 32,
+      "height": 64,
+      "rgb_offset": 0,
+      "rgb_bytes": 4096,
+      "mask_offset": 4096,
+      "mask_bytes": 256
+    },
+    {
+      "path": "effects/fireball-short.png",
+      "width": 256,
+      "height": 256,
+      "rgb_offset": 4352,
+      "rgb_bytes": 131072,
+      "mask_offset": 135424,
+      "mask_bytes": 8192
+    },
+    {
+      "path": "effects/fireball-tall.png",
+      "width": 256,
+      "height": 512,
+      "rgb_offset": 143616,
+      "rgb_bytes": 262144,
+      "mask_offset": 405760,
+      "mask_bytes": 16384
+    },
+    {
+      "path": "effects/specks.png",
+      "width": 128,
+      "height": 8,
+      "rgb_offset": 422144,
+      "rgb_bytes": 2048,
+      "mask_offset": 424192,
+      "mask_bytes": 128
+    },
+    {
+      "path": "effects/spell_icons.png",
+      "width": 128,
+      "height": 16,
+      "rgb_offset": 424320,
+      "rgb_bytes": 4096,
+      "mask_offset": 428416,
+      "mask_bytes": 256
+    },
+    {
+      "path": "effects/text_icons.png",
+      "width": 128,
+      "height": 64,
+      "rgb_offset": 428672,
+      "rgb_bytes": 16384,
+      "mask_offset": 445056,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "environment/custom_tiles/carpet.png",
+      "width": 256,
+      "height": 128,
+      "rgb_offset": 446080,
+      "rgb_bytes": 65536,
+      "mask_offset": 511616,
+      "mask_bytes": 4096
+    },
+    {
+      "path": "environment/custom_tiles/caves_boss.png",
+      "width": 128,
+      "height": 128,
+      "rgb_offset": 515712,
+      "rgb_bytes": 32768,
+      "mask_offset": 548480,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "environment/custom_tiles/caves_quest.png",
+      "width": 64,
+      "height": 128,
+      "rgb_offset": 550528,
+      "rgb_bytes": 16384,
+      "mask_offset": 566912,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "environment/custom_tiles/city_boss.png",
+      "width": 128,
+      "height": 256,
+      "rgb_offset": 567936,
+      "rgb_bytes": 65536,
+      "mask_offset": 633472,
+      "mask_bytes": 4096
+    },
+    {
+      "path": "environment/custom_tiles/city_quest.png",
+      "width": 256,
+      "height": 256,
+      "rgb_offset": 637568,
+      "rgb_bytes": 131072,
+      "mask_offset": 768640,
+      "mask_bytes": 8192
+    },
+    {
+      "path": "environment/custom_tiles/halls_special.png",
+      "width": 128,
+      "height": 128,
+      "rgb_offset": 776832,
+      "rgb_bytes": 32768,
+      "mask_offset": 809600,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "environment/custom_tiles/prison_exit.png",
+      "width": 256,
+      "height": 512,
+      "rgb_offset": 811648,
+      "rgb_bytes": 262144,
+      "mask_offset": 1073792,
+      "mask_bytes": 16384
+    },
+    {
+      "path": "environment/custom_tiles/prison_quest.png",
+      "width": 256,
+      "height": 256,
+      "rgb_offset": 1090176,
+      "rgb_bytes": 131072,
+      "mask_offset": 1221248,
+      "mask_bytes": 8192
+    },
+    {
+      "path": "environment/custom_tiles/rat_king_room.png",
+      "width": 128,
+      "height": 16,
+      "rgb_offset": 1229440,
+      "rgb_bytes": 4096,
+      "mask_offset": 1233536,
+      "mask_bytes": 256
+    },
+    {
+      "path": "environment/custom_tiles/sewer_boss.png",
+      "width": 256,
+      "height": 32,
+      "rgb_offset": 1233792,
+      "rgb_bytes": 16384,
+      "mask_offset": 1250176,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "environment/custom_tiles/weak_floor.png",
+      "width": 128,
+      "height": 16,
+      "rgb_offset": 1251200,
+      "rgb_bytes": 4096,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "environment/occlusion_shadows.png",
+      "width": 128,
+      "height": 128,
+      "rgb_offset": 1255296,
+      "rgb_bytes": 32768,
+      "mask_offset": 1288064,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "environment/raised_terrain.png",
+      "width": 128,
+      "height": 128,
+      "rgb_offset": 1290112,
+      "rgb_bytes": 32768,
+      "mask_offset": 1322880,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "environment/terrain_features.png",
+      "width": 256,
+      "height": 256,
+      "rgb_offset": 1324928,
+      "rgb_bytes": 131072,
+      "mask_offset": 1456000,
+      "mask_bytes": 8192
+    },
+    {
+      "path": "environment/tiles_caves.png",
+      "width": 256,
+      "height": 256,
+      "rgb_offset": 1464192,
+      "rgb_bytes": 131072,
+      "mask_offset": 1595264,
+      "mask_bytes": 8192
+    },
+    {
+      "path": "environment/tiles_caves_crystal.png",
+      "width": 256,
+      "height": 256,
+      "rgb_offset": 1603456,
+      "rgb_bytes": 131072,
+      "mask_offset": 1734528,
+      "mask_bytes": 8192
+    },
+    {
+      "path": "environment/tiles_caves_gnoll.png",
+      "width": 256,
+      "height": 256,
+      "rgb_offset": 1742720,
+      "rgb_bytes": 131072,
+      "mask_offset": 1873792,
+      "mask_bytes": 8192
+    },
+    {
+      "path": "environment/tiles_city.png",
+      "width": 256,
+      "height": 256,
+      "rgb_offset": 1881984,
+      "rgb_bytes": 131072,
+      "mask_offset": 2013056,
+      "mask_bytes": 8192
+    },
+    {
+      "path": "environment/tiles_halls.png",
+      "width": 256,
+      "height": 256,
+      "rgb_offset": 2021248,
+      "rgb_bytes": 131072,
+      "mask_offset": 2152320,
+      "mask_bytes": 8192
+    },
+    {
+      "path": "environment/tiles_prison.png",
+      "width": 256,
+      "height": 256,
+      "rgb_offset": 2160512,
+      "rgb_bytes": 131072,
+      "mask_offset": 2291584,
+      "mask_bytes": 8192
+    },
+    {
+      "path": "environment/tiles_sewers.png",
+      "width": 256,
+      "height": 256,
+      "rgb_offset": 2299776,
+      "rgb_bytes": 131072,
+      "mask_offset": 2430848,
+      "mask_bytes": 8192
+    },
+    {
+      "path": "environment/visual_grid.png",
+      "width": 64,
+      "height": 64,
+      "rgb_offset": 2439040,
+      "rgb_bytes": 8192,
+      "mask_offset": 2447232,
+      "mask_bytes": 512
+    },
+    {
+      "path": "environment/wall_blocking.png",
+      "width": 64,
+      "height": 16,
+      "rgb_offset": 2447744,
+      "rgb_bytes": 2048,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "environment/water0.png",
+      "width": 32,
+      "height": 32,
+      "rgb_offset": 2449792,
+      "rgb_bytes": 2048,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "environment/water1.png",
+      "width": 32,
+      "height": 32,
+      "rgb_offset": 2451840,
+      "rgb_bytes": 2048,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "environment/water2.png",
+      "width": 32,
+      "height": 32,
+      "rgb_offset": 2453888,
+      "rgb_bytes": 2048,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "environment/water3.png",
+      "width": 32,
+      "height": 32,
+      "rgb_offset": 2455936,
+      "rgb_bytes": 2048,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "environment/water4.png",
+      "width": 32,
+      "height": 32,
+      "rgb_offset": 2457984,
+      "rgb_bytes": 2048,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "fonts/pixel_font.png",
+      "width": 1024,
+      "height": 8,
+      "rgb_offset": 2460032,
+      "rgb_bytes": 16384,
+      "mask_offset": 2476416,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "gdx/cursor_controller.png",
+      "width": 16,
+      "height": 16,
+      "rgb_offset": 2477440,
+      "rgb_bytes": 512,
+      "mask_offset": 2477952,
+      "mask_bytes": 32
+    },
+    {
+      "path": "gdx/cursor_mouse.png",
+      "width": 16,
+      "height": 16,
+      "rgb_offset": 2477984,
+      "rgb_bytes": 512,
+      "mask_offset": 2478496,
+      "mask_bytes": 32
+    },
+    {
+      "path": "gdx/textfield.png",
+      "width": 4,
+      "height": 4,
+      "rgb_offset": 2478528,
+      "rgb_bytes": 32,
+      "mask_offset": 2478560,
+      "mask_bytes": 2
+    },
+    {
+      "path": "interfaces/arcs1.png",
+      "width": 32,
+      "height": 32,
+      "rgb_offset": 2478564,
+      "rgb_bytes": 2048,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "interfaces/arcs2.png",
+      "width": 64,
+      "height": 64,
+      "rgb_offset": 2480612,
+      "rgb_bytes": 8192,
+      "mask_offset": 2488804,
+      "mask_bytes": 512
+    },
+    {
+      "path": "interfaces/badges.png",
+      "width": 128,
+      "height": 256,
+      "rgb_offset": 2489316,
+      "rgb_bytes": 65536,
+      "mask_offset": 2554852,
+      "mask_bytes": 4096
+    },
+    {
+      "path": "interfaces/banners.png",
+      "width": 512,
+      "height": 256,
+      "rgb_offset": 2558948,
+      "rgb_bytes": 262144,
+      "mask_offset": 2821092,
+      "mask_bytes": 16384
+    },
+    {
+      "path": "interfaces/boss_hp.png",
+      "width": 128,
+      "height": 64,
+      "rgb_offset": 2837476,
+      "rgb_bytes": 16384,
+      "mask_offset": 2853860,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "interfaces/buffs.png",
+      "width": 128,
+      "height": 64,
+      "rgb_offset": 2854884,
+      "rgb_bytes": 16384,
+      "mask_offset": 2871268,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "interfaces/change_icons.png",
+      "width": 128,
+      "height": 1024,
+      "rgb_offset": 2872292,
+      "rgb_bytes": 262144,
+      "mask_offset": 3134436,
+      "mask_bytes": 16384
+    },
+    {
+      "path": "interfaces/chrome.png",
+      "width": 128,
+      "height": 64,
+      "rgb_offset": 3150820,
+      "rgb_bytes": 16384,
+      "mask_offset": 3167204,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "interfaces/hero_icons.png",
+      "width": 128,
+      "height": 256,
+      "rgb_offset": 3168228,
+      "rgb_bytes": 65536,
+      "mask_offset": 3233764,
+      "mask_bytes": 4096
+    },
+    {
+      "path": "interfaces/icons.png",
+      "width": 256,
+      "height": 128,
+      "rgb_offset": 3237860,
+      "rgb_bytes": 65536,
+      "mask_offset": 3303396,
+      "mask_bytes": 4096
+    },
+    {
+      "path": "interfaces/large_buffs.png",
+      "width": 256,
+      "height": 128,
+      "rgb_offset": 3307492,
+      "rgb_bytes": 65536,
+      "mask_offset": 3373028,
+      "mask_bytes": 4096
+    },
+    {
+      "path": "interfaces/locked_badge.png",
+      "width": 16,
+      "height": 16,
+      "rgb_offset": 3377124,
+      "rgb_bytes": 512,
+      "mask_offset": 3377636,
+      "mask_bytes": 32
+    },
+    {
+      "path": "interfaces/menu_button.png",
+      "width": 64,
+      "height": 16,
+      "rgb_offset": 3377668,
+      "rgb_bytes": 2048,
+      "mask_offset": 3379716,
+      "mask_bytes": 128
+    },
+    {
+      "path": "interfaces/menu_pane.png",
+      "width": 32,
+      "height": 32,
+      "rgb_offset": 3379844,
+      "rgb_bytes": 2048,
+      "mask_offset": 3381892,
+      "mask_bytes": 128
+    },
+    {
+      "path": "interfaces/radial_menu.png",
+      "width": 512,
+      "height": 256,
+      "rgb_offset": 3382020,
+      "rgb_bytes": 262144,
+      "mask_offset": 3644164,
+      "mask_bytes": 16384
+    },
+    {
+      "path": "interfaces/shadow.png",
+      "width": 4,
+      "height": 4,
+      "rgb_offset": 3660548,
+      "rgb_bytes": 32,
+      "mask_offset": 3660580,
+      "mask_bytes": 2
+    },
+    {
+      "path": "interfaces/status_pane.png",
+      "width": 128,
+      "height": 128,
+      "rgb_offset": 3660584,
+      "rgb_bytes": 32768,
+      "mask_offset": 3693352,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "interfaces/surface.png",
+      "width": 256,
+      "height": 128,
+      "rgb_offset": 3695400,
+      "rgb_bytes": 65536,
+      "mask_offset": 3760936,
+      "mask_bytes": 4096
+    },
+    {
+      "path": "interfaces/talent_button.png",
+      "width": 128,
+      "height": 32,
+      "rgb_offset": 3765032,
+      "rgb_bytes": 8192,
+      "mask_offset": 3773224,
+      "mask_bytes": 512
+    },
+    {
+      "path": "interfaces/talent_icons.png",
+      "width": 512,
+      "height": 128,
+      "rgb_offset": 3773736,
+      "rgb_bytes": 131072,
+      "mask_offset": 3904808,
+      "mask_bytes": 8192
+    },
+    {
+      "path": "interfaces/toolbar.png",
+      "width": 256,
+      "height": 32,
+      "rgb_offset": 3913000,
+      "rgb_bytes": 16384,
+      "mask_offset": 3929384,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "splashes/caves.jpg",
+      "width": 800,
+      "height": 450,
+      "rgb_offset": 3930408,
+      "rgb_bytes": 720000,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "splashes/city.jpg",
+      "width": 800,
+      "height": 450,
+      "rgb_offset": 4650408,
+      "rgb_bytes": 720000,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "splashes/cleric.jpg",
+      "width": 800,
+      "height": 450,
+      "rgb_offset": 5370408,
+      "rgb_bytes": 720000,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "splashes/duelist.jpg",
+      "width": 800,
+      "height": 450,
+      "rgb_offset": 6090408,
+      "rgb_bytes": 720000,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "splashes/halls.jpg",
+      "width": 800,
+      "height": 450,
+      "rgb_offset": 6810408,
+      "rgb_bytes": 720000,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "splashes/huntress.jpg",
+      "width": 800,
+      "height": 450,
+      "rgb_offset": 7530408,
+      "rgb_bytes": 720000,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "splashes/mage.jpg",
+      "width": 800,
+      "height": 450,
+      "rgb_offset": 8250408,
+      "rgb_bytes": 720000,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "splashes/prison.jpg",
+      "width": 800,
+      "height": 450,
+      "rgb_offset": 8970408,
+      "rgb_bytes": 720000,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "splashes/rogue.jpg",
+      "width": 800,
+      "height": 450,
+      "rgb_offset": 9690408,
+      "rgb_bytes": 720000,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "splashes/sewers.jpg",
+      "width": 800,
+      "height": 450,
+      "rgb_offset": 10410408,
+      "rgb_bytes": 720000,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "splashes/title/archs.png",
+      "width": 1024,
+      "height": 256,
+      "rgb_offset": 11130408,
+      "rgb_bytes": 524288,
+      "mask_offset": 11654696,
+      "mask_bytes": 32768
+    },
+    {
+      "path": "splashes/title/back_clusters.png",
+      "width": 512,
+      "height": 512,
+      "rgb_offset": 11687464,
+      "rgb_bytes": 524288,
+      "mask_offset": 12211752,
+      "mask_bytes": 32768
+    },
+    {
+      "path": "splashes/title/front_small.png",
+      "width": 1024,
+      "height": 512,
+      "rgb_offset": 12244520,
+      "rgb_bytes": 1048576,
+      "mask_offset": 13293096,
+      "mask_bytes": 65536
+    },
+    {
+      "path": "splashes/title/mid_mixed.png",
+      "width": 2048,
+      "height": 1024,
+      "rgb_offset": 13358632,
+      "rgb_bytes": 4194304,
+      "mask_offset": 17552936,
+      "mask_bytes": 262144
+    },
+    {
+      "path": "splashes/warrior.jpg",
+      "width": 800,
+      "height": 450,
+      "rgb_offset": 17815080,
+      "rgb_bytes": 720000,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "sprites/amulet.png",
+      "width": 32,
+      "height": 32,
+      "rgb_offset": 18535080,
+      "rgb_bytes": 2048,
+      "mask_offset": 18537128,
+      "mask_bytes": 128
+    },
+    {
+      "path": "sprites/avatars.png",
+      "width": 256,
+      "height": 32,
+      "rgb_offset": 18537256,
+      "rgb_bytes": 16384,
+      "mask_offset": 18553640,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "sprites/bat.png",
+      "width": 128,
+      "height": 16,
+      "rgb_offset": 18554664,
+      "rgb_bytes": 4096,
+      "mask_offset": 18558760,
+      "mask_bytes": 256
+    },
+    {
+      "path": "sprites/bee.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 18559016,
+      "rgb_bytes": 8192,
+      "mask_offset": 18567208,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/blacksmith.png",
+      "width": 64,
+      "height": 16,
+      "rgb_offset": 18567720,
+      "rgb_bytes": 2048,
+      "mask_offset": 18569768,
+      "mask_bytes": 128
+    },
+    {
+      "path": "sprites/brute.png",
+      "width": 256,
+      "height": 32,
+      "rgb_offset": 18569896,
+      "rgb_bytes": 16384,
+      "mask_offset": 18586280,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "sprites/cleric.png",
+      "width": 256,
+      "height": 128,
+      "rgb_offset": 18587304,
+      "rgb_bytes": 65536,
+      "mask_offset": 18652840,
+      "mask_bytes": 4096
+    },
+    {
+      "path": "sprites/crab.png",
+      "width": 256,
+      "height": 64,
+      "rgb_offset": 18656936,
+      "rgb_bytes": 32768,
+      "mask_offset": 18689704,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "sprites/crystal_guardian.png",
+      "width": 256,
+      "height": 64,
+      "rgb_offset": 18691752,
+      "rgb_bytes": 32768,
+      "mask_offset": 18724520,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "sprites/crystal_spire.png",
+      "width": 256,
+      "height": 128,
+      "rgb_offset": 18726568,
+      "rgb_bytes": 65536,
+      "mask_offset": 18792104,
+      "mask_bytes": 4096
+    },
+    {
+      "path": "sprites/crystal_wisp.png",
+      "width": 512,
+      "height": 16,
+      "rgb_offset": 18796200,
+      "rgb_bytes": 16384,
+      "mask_offset": 18812584,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "sprites/dm100.png",
+      "width": 256,
+      "height": 32,
+      "rgb_offset": 18813608,
+      "rgb_bytes": 16384,
+      "mask_offset": 18829992,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "sprites/dm200.png",
+      "width": 256,
+      "height": 64,
+      "rgb_offset": 18831016,
+      "rgb_bytes": 32768,
+      "mask_offset": 18863784,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "sprites/dm300.png",
+      "width": 256,
+      "height": 64,
+      "rgb_offset": 18865832,
+      "rgb_bytes": 32768,
+      "mask_offset": 18898600,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "sprites/duelist.png",
+      "width": 256,
+      "height": 128,
+      "rgb_offset": 18900648,
+      "rgb_bytes": 65536,
+      "mask_offset": 18966184,
+      "mask_bytes": 4096
+    },
+    {
+      "path": "sprites/elemental.png",
+      "width": 512,
+      "height": 32,
+      "rgb_offset": 18970280,
+      "rgb_bytes": 32768,
+      "mask_offset": 19003048,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "sprites/eye.png",
+      "width": 256,
+      "height": 32,
+      "rgb_offset": 19005096,
+      "rgb_bytes": 16384,
+      "mask_offset": 19021480,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "sprites/fungal_core.png",
+      "width": 128,
+      "height": 32,
+      "rgb_offset": 19022504,
+      "rgb_bytes": 8192,
+      "mask_offset": 19030696,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/fungal_sentry.png",
+      "width": 128,
+      "height": 32,
+      "rgb_offset": 19031208,
+      "rgb_bytes": 8192,
+      "mask_offset": 19039400,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/fungal_spinner.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 19039912,
+      "rgb_bytes": 8192,
+      "mask_offset": 19048104,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/ghost.png",
+      "width": 128,
+      "height": 16,
+      "rgb_offset": 19048616,
+      "rgb_bytes": 4096,
+      "mask_offset": 19052712,
+      "mask_bytes": 256
+    },
+    {
+      "path": "sprites/ghoul.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 19052968,
+      "rgb_bytes": 8192,
+      "mask_offset": 19061160,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/gnoll.png",
+      "width": 256,
+      "height": 64,
+      "rgb_offset": 19061672,
+      "rgb_bytes": 32768,
+      "mask_offset": 19094440,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "sprites/gnoll_geomancer.png",
+      "width": 256,
+      "height": 32,
+      "rgb_offset": 19096488,
+      "rgb_bytes": 16384,
+      "mask_offset": 19112872,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "sprites/gnoll_guard.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 19113896,
+      "rgb_bytes": 8192,
+      "mask_offset": 19122088,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/gnoll_sapper.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 19122600,
+      "rgb_bytes": 8192,
+      "mask_offset": 19130792,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/golem.png",
+      "width": 256,
+      "height": 32,
+      "rgb_offset": 19131304,
+      "rgb_bytes": 16384,
+      "mask_offset": 19147688,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "sprites/goo.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 19148712,
+      "rgb_bytes": 8192,
+      "mask_offset": 19156904,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/guard.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 19157416,
+      "rgb_bytes": 8192,
+      "mask_offset": 19165608,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/guardian.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 19166120,
+      "rgb_bytes": 8192,
+      "mask_offset": 19174312,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/huntress.png",
+      "width": 256,
+      "height": 128,
+      "rgb_offset": 19174824,
+      "rgb_bytes": 65536,
+      "mask_offset": 19240360,
+      "mask_bytes": 4096
+    },
+    {
+      "path": "sprites/imp.png",
+      "width": 64,
+      "height": 16,
+      "rgb_offset": 19244456,
+      "rgb_bytes": 2048,
+      "mask_offset": 19246504,
+      "mask_bytes": 128
+    },
+    {
+      "path": "sprites/item_icons.png",
+      "width": 128,
+      "height": 64,
+      "rgb_offset": 19246632,
+      "rgb_bytes": 16384,
+      "mask_offset": 19263016,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "sprites/items.png",
+      "width": 256,
+      "height": 512,
+      "rgb_offset": 19264040,
+      "rgb_bytes": 262144,
+      "mask_offset": 19526184,
+      "mask_bytes": 16384
+    },
+    {
+      "path": "sprites/king.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 19542568,
+      "rgb_bytes": 8192,
+      "mask_offset": 19550760,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/larva.png",
+      "width": 128,
+      "height": 8,
+      "rgb_offset": 19551272,
+      "rgb_bytes": 2048,
+      "mask_offset": 19553320,
+      "mask_bytes": 128
+    },
+    {
+      "path": "sprites/lotus.png",
+      "width": 32,
+      "height": 16,
+      "rgb_offset": 19553448,
+      "rgb_bytes": 1024,
+      "mask_offset": 19554472,
+      "mask_bytes": 64
+    },
+    {
+      "path": "sprites/mage.png",
+      "width": 256,
+      "height": 128,
+      "rgb_offset": 19554536,
+      "rgb_bytes": 65536,
+      "mask_offset": 19620072,
+      "mask_bytes": 4096
+    },
+    {
+      "path": "sprites/mimic.png",
+      "width": 256,
+      "height": 64,
+      "rgb_offset": 19624168,
+      "rgb_bytes": 32768,
+      "mask_offset": 19656936,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "sprites/monk.png",
+      "width": 256,
+      "height": 32,
+      "rgb_offset": 19658984,
+      "rgb_bytes": 16384,
+      "mask_offset": 19675368,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "sprites/necromancer.png",
+      "width": 256,
+      "height": 64,
+      "rgb_offset": 19676392,
+      "rgb_bytes": 32768,
+      "mask_offset": 19709160,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "sprites/ninja_log.png",
+      "width": 64,
+      "height": 16,
+      "rgb_offset": 19711208,
+      "rgb_bytes": 2048,
+      "mask_offset": 19713256,
+      "mask_bytes": 128
+    },
+    {
+      "path": "sprites/pet.png",
+      "width": 128,
+      "height": 16,
+      "rgb_offset": 19713384,
+      "rgb_bytes": 4096,
+      "mask_offset": 19717480,
+      "mask_bytes": 256
+    },
+    {
+      "path": "sprites/piranha.png",
+      "width": 256,
+      "height": 32,
+      "rgb_offset": 19717736,
+      "rgb_bytes": 16384,
+      "mask_offset": 19734120,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "sprites/pylon.png",
+      "width": 32,
+      "height": 32,
+      "rgb_offset": 19735144,
+      "rgb_bytes": 2048,
+      "mask_offset": 19737192,
+      "mask_bytes": 128
+    },
+    {
+      "path": "sprites/rat.png",
+      "width": 256,
+      "height": 64,
+      "rgb_offset": 19737320,
+      "rgb_bytes": 32768,
+      "mask_offset": 19770088,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "sprites/ratking.png",
+      "width": 128,
+      "height": 128,
+      "rgb_offset": 19772136,
+      "rgb_bytes": 32768,
+      "mask_offset": 19804904,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "sprites/ripper.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 19806952,
+      "rgb_bytes": 8192,
+      "mask_offset": 19815144,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/rogue.png",
+      "width": 256,
+      "height": 128,
+      "rgb_offset": 19815656,
+      "rgb_bytes": 65536,
+      "mask_offset": 19881192,
+      "mask_bytes": 4096
+    },
+    {
+      "path": "sprites/rot_heart.png",
+      "width": 128,
+      "height": 16,
+      "rgb_offset": 19885288,
+      "rgb_bytes": 4096,
+      "mask_offset": 19889384,
+      "mask_bytes": 256
+    },
+    {
+      "path": "sprites/rot_lasher.png",
+      "width": 128,
+      "height": 16,
+      "rgb_offset": 19889640,
+      "rgb_bytes": 4096,
+      "mask_offset": 19893736,
+      "mask_bytes": 256
+    },
+    {
+      "path": "sprites/scorpio.png",
+      "width": 256,
+      "height": 64,
+      "rgb_offset": 19893992,
+      "rgb_bytes": 32768,
+      "mask_offset": 19926760,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "sprites/sentry.png",
+      "width": 32,
+      "height": 16,
+      "rgb_offset": 19928808,
+      "rgb_bytes": 1024,
+      "mask_offset": 19929832,
+      "mask_bytes": 64
+    },
+    {
+      "path": "sprites/shaman.png",
+      "width": 256,
+      "height": 64,
+      "rgb_offset": 19929896,
+      "rgb_bytes": 32768,
+      "mask_offset": 19962664,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "sprites/sheep.png",
+      "width": 64,
+      "height": 16,
+      "rgb_offset": 19964712,
+      "rgb_bytes": 2048,
+      "mask_offset": 19966760,
+      "mask_bytes": 128
+    },
+    {
+      "path": "sprites/shopkeeper.png",
+      "width": 32,
+      "height": 16,
+      "rgb_offset": 19966888,
+      "rgb_bytes": 1024,
+      "mask_offset": 19967912,
+      "mask_bytes": 64
+    },
+    {
+      "path": "sprites/skeleton.png",
+      "width": 256,
+      "height": 32,
+      "rgb_offset": 19967976,
+      "rgb_bytes": 16384,
+      "mask_offset": 19984360,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "sprites/slime.png",
+      "width": 128,
+      "height": 32,
+      "rgb_offset": 19985384,
+      "rgb_bytes": 8192,
+      "mask_offset": 19993576,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/snake.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 19994088,
+      "rgb_bytes": 8192,
+      "mask_offset": 20002280,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/spawner.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 20002792,
+      "rgb_bytes": 8192,
+      "mask_offset": 20010984,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/spinner.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 20011496,
+      "rgb_bytes": 8192,
+      "mask_offset": 20019688,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/spirit_hawk.png",
+      "width": 128,
+      "height": 16,
+      "rgb_offset": 20020200,
+      "rgb_bytes": 4096,
+      "mask_offset": 20024296,
+      "mask_bytes": 256
+    },
+    {
+      "path": "sprites/statue.png",
+      "width": 256,
+      "height": 64,
+      "rgb_offset": 20024552,
+      "rgb_bytes": 32768,
+      "mask_offset": 20057320,
+      "mask_bytes": 2048
+    },
+    {
+      "path": "sprites/succubus.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 20059368,
+      "rgb_bytes": 8192,
+      "mask_offset": 20067560,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/swarm.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 20068072,
+      "rgb_bytes": 8192,
+      "mask_offset": 20076264,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/tengu.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 20076776,
+      "rgb_bytes": 8192,
+      "mask_offset": 20084968,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/thief.png",
+      "width": 256,
+      "height": 32,
+      "rgb_offset": 20085480,
+      "rgb_bytes": 16384,
+      "mask_offset": 20101864,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "sprites/undead.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 20102888,
+      "rgb_bytes": 8192,
+      "mask_offset": 20111080,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/vault_boss_elemental.png",
+      "width": 512,
+      "height": 128,
+      "rgb_offset": 20111592,
+      "rgb_bytes": 131072,
+      "mask_offset": 20242664,
+      "mask_bytes": 8192
+    },
+    {
+      "path": "sprites/vault_mirror.png",
+      "width": 256,
+      "height": 32,
+      "rgb_offset": 20250856,
+      "rgb_bytes": 16384,
+      "mask_offset": 20267240,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "sprites/vault_tokens_door.png",
+      "width": 16,
+      "height": 16,
+      "rgb_offset": 20268264,
+      "rgb_bytes": 512,
+      "mask_offset": -1,
+      "mask_bytes": 0
+    },
+    {
+      "path": "sprites/wandmaker.png",
+      "width": 64,
+      "height": 16,
+      "rgb_offset": 20268776,
+      "rgb_bytes": 2048,
+      "mask_offset": 20270824,
+      "mask_bytes": 128
+    },
+    {
+      "path": "sprites/wards.png",
+      "width": 64,
+      "height": 16,
+      "rgb_offset": 20270952,
+      "rgb_bytes": 2048,
+      "mask_offset": 20273000,
+      "mask_bytes": 128
+    },
+    {
+      "path": "sprites/warlock.png",
+      "width": 256,
+      "height": 16,
+      "rgb_offset": 20273128,
+      "rgb_bytes": 8192,
+      "mask_offset": 20281320,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/warrior.png",
+      "width": 256,
+      "height": 128,
+      "rgb_offset": 20281832,
+      "rgb_bytes": 65536,
+      "mask_offset": 20347368,
+      "mask_bytes": 4096
+    },
+    {
+      "path": "sprites/wraith.png",
+      "width": 128,
+      "height": 32,
+      "rgb_offset": 20351464,
+      "rgb_bytes": 8192,
+      "mask_offset": 20359656,
+      "mask_bytes": 512
+    },
+    {
+      "path": "sprites/yog.png",
+      "width": 256,
+      "height": 32,
+      "rgb_offset": 20360168,
+      "rgb_bytes": 16384,
+      "mask_offset": 20376552,
+      "mask_bytes": 1024
+    },
+    {
+      "path": "sprites/yog_fists.png",
+      "width": 256,
+      "height": 128,
+      "rgb_offset": 20377576,
+      "rgb_bytes": 65536,
+      "mask_offset": 20443112,
+      "mask_bytes": 4096
+    }
+  ],
+  "counts": {
+    "images": 152,
+    "with_alpha": 132
+  },
+  "top_level_bytes": {
+    "effects": {
+      "images": 6,
+      "rgb_bytes": 419840,
+      "mask_bytes": 26240
+    },
+    "environment": {
+      "images": 28,
+      "rgb_bytes": 1896448,
+      "mask_bytes": 117504
+    },
+    "fonts": {
+      "images": 1,
+      "rgb_bytes": 16384,
+      "mask_bytes": 1024
+    },
+    "gdx": {
+      "images": 3,
+      "rgb_bytes": 1056,
+      "mask_bytes": 66
+    },
+    "interfaces": {
+      "images": 21,
+      "rgb_bytes": 1366560,
+      "mask_bytes": 85282
+    },
+    "splashes": {
+      "images": 15,
+      "rgb_bytes": 14211456,
+      "mask_bytes": 393216
+    },
+    "sprites": {
+      "images": 78,
+      "rgb_bytes": 1799680,
+      "mask_bytes": 112448
+    }
+  },
+  "blob_bytes": 20447208
+}
