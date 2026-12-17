@@ -9,17 +9,18 @@
 //   crashed as expected".
 //
 // WHAT IS FATAL ON PURPOSE (all documented in the owning headers)
-//   * RegularPainter::paintTraps() -- Trap, its subclasses, Reflection,
-//     TrapMechanism and Level::setTrap are unported.
-//   * MiningLevelPainter::generateGold() -- counting DarkGold in a heap needs
-//     Heap/Item/DarkGold. Heap cannot be constructed yet, so the case inserts
-//     a null heap Ref: the Java loop body would run for it (and NPE on
-//     h.items), the port refuses loudly instead.
+//   * RegularPainter::paintTraps() selecting a null trap class --
+//     Reflection.newInstance(null) is a NullPointerException in Java too.
+//     The pass itself is ported now: a normal level paints its traps.
+//   * MiningLevelPainter::generateGold() walking a null heap Ref -- Java NPEs
+//     on h.items. The DarkGold counting itself is ported; the case keeps the
+//     null heap as its fatal input.
 //   * RegularPainter::paintDoors() casting a merged room to StandardRoom --
 //     Java ClassCastException for a non-standard room.
 //   * RegularPainter::paintDoors() dereferencing a connected room's null Door
 //     -- Java NullPointerException.
 
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -28,6 +29,7 @@
 #include "TestLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/MiningLevelPainter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/RegularPainter.h"
@@ -99,11 +101,21 @@ public:
 void caseRegularTraps() {
 	testpainters::TestLevel level;
 	level.makeLevel(10, 10);
+	// The trap pass only places traps on EMPTY cells (and clamps to one per
+	// five). Open a 3x3 area so the one configured trap is actually selected;
+	// on an all-WALL level nTraps would clamp to 0 and nothing would abort --
+	// which is also what Java does.
+	for (int y = 4; y <= 6; y++) {
+		for (int x = 4; x <= 6; x++) {
+			level.map[static_cast<std::size_t>(x + y * 10)] =
+				levels::Terrain::EMPTY;
+		}
+	}
 	ExposedPainter p;
 	std::vector<const spd::Class*> classes{nullptr};
 	std::vector<float> chances{1.0f};
 	p.setTraps(1, classes, chances);
-	p.paint(level);  // paintTraps aborts
+	p.paint(level);  // paintTraps: Reflection.newInstance(null) -> NPE
 }
 
 void caseMiningDarkGoldHeap() {

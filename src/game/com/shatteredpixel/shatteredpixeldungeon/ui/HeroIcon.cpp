@@ -48,6 +48,14 @@ HeroIcon::HeroIcon(int icon) : watabou::noosa::Image(heroIconsAtlas()) {
 HeroIcon::HeroIcon(actors::hero::abilities::ArmorAbility& abil)
     : HeroIcon(abil.icon()) {}
 
+// Java: public HeroIcon( ActionIndicator.Action action )
+HeroIcon::HeroIcon(ActionIndicator::Action& action)
+    : HeroIcon(action.actionIcon()) {}
+
+// Java: public HeroIcon( ClericSpell spell )
+HeroIcon::HeroIcon(actors::hero::spells::ClericSpell& spell)
+    : HeroIcon(spell.icon()) {}
+
 }  // namespace ui
 }  // namespace shatteredpixeldungeon
 }  // namespace shatteredpixel

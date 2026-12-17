@@ -103,6 +103,22 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/miniz/miniz.c")
     message(STATUS " spd_core: vendored miniz linked (gzip/deflate)")
 endif()
 
+# -------------------------------------------------------- stb_vorbis ----
+# Vendored OGG Vorbis decoder (third_party/stb_vorbis) for the PC audio path,
+# following the miniz convention above: code includes it by basename
+# (#include "stb_vorbis.c") through this target's PUBLIC include directory.
+# INTERFACE, not STATIC: the implementation is compiled by the pc_sdl2 backend
+# (src/hal/pc_sdl2/stb_vorbis_impl.cpp) and by the OGG test, never by this core
+# library, so the RP2350 firmware does not carry the decoder's ~172 KB of
+# setup state.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb_vorbis/stb_vorbis.c")
+    add_library(spd_stb_vorbis INTERFACE)
+    target_include_directories(spd_stb_vorbis INTERFACE
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb_vorbis")
+    target_link_libraries(spd_core PUBLIC spd_stb_vorbis)
+    message(STATUS " spd_core: vendored stb_vorbis include dir (OGG decode)")
+endif()
+
 # -------------------------------------------------------------- zlib ----
 # Optional: if the host has zlib we expose it too, so the save layer can pick.
 find_package(ZLIB QUIET)

@@ -11,12 +11,10 @@
 // PORT NOTES
 //   * Java's four constructors all do the same thing -- slice the shared film
 //     and take X.icon(). The port exposes that shared core as HeroIcon(int)
-//     and keeps the ArmorAbility overload (its icon() exists as a stub).
-//   * HeroIcon(HeroSubClass), HeroIcon(ActionIndicator.Action) and
-//     HeroIcon(ClericSpell) are BLOCKED: HeroSubClass::icon() is not ported,
-//     ActionIndicator is HUD-only and out of scope for this wave, and
-//     ClericSpell does not exist in the C++ tree yet. A later wave calls
-//     HeroIcon(subCls.icon()) instead.
+//     and keeps the ArmorAbility, Action and ClericSpell overloads (those
+//     classes exist in the C++ tree now).
+//   * HeroIcon(HeroSubClass) is BLOCKED: HeroSubClass::icon() is not ported.
+//     A later wave calls HeroIcon(subCls.icon()) instead.
 //   * interfaces/hero_icons.png resolves through Texture::get; without the HAL
 //     asset loader a placeholder with the real 128x256 dimensions keeps the
 //     TextureFilm frame rectangles Java-exact.
@@ -24,6 +22,8 @@
 
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/ClericSpell.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ActionIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/TextureFilm.h"
 
@@ -123,6 +123,10 @@ public:
 	explicit HeroIcon(int icon);
 	// Java: public HeroIcon( ArmorAbility abil )
 	explicit HeroIcon(actors::hero::abilities::ArmorAbility& abil);
+	// Java: public HeroIcon( ActionIndicator.Action action )
+	explicit HeroIcon(ActionIndicator::Action& action);
+	// Java: public HeroIcon( ClericSpell spell )
+	explicit HeroIcon(actors::hero::spells::ClericSpell& spell);
 
 private:
 	static watabou::noosa::TextureFilm& film();

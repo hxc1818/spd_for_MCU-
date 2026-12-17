@@ -9,10 +9,9 @@
 // REPRESENTATION: texture( Assets.Sprites.GHOST ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 14x15 frame size are exact and the UVs are the sheet's when it loads.
-// Blending (watabou.glwrap) is unported, so draw()'s setLightMode()/
-// setNormalMode() pair is a no-op around super.draw(). The death emitters are
-// no-ops too (ShaftParticle, Speck and the emitter pool are unported).
-// UNPORTED DEPENDENCIES: Blending, particles.
+// The light-mode draw now sets Renderer's additive blend (Renderer::BlendMode);
+// the death emitters stay no-ops (ShaftParticle, Speck and the emitter pool).
+// UNPORTED DEPENDENCIES: particles (emitter pool).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

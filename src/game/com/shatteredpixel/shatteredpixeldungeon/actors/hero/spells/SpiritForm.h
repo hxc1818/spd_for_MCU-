@@ -28,14 +28,12 @@
 //   * The UI branches of applyActiveArtifactEffect (AlchemyScene,
 //     GameScene.selectCell, QuickSlotButton) are skipped with a comment at
 //     the call site; they change no headless state.
-//   * Artifact::transferUpgrade() is not ported yet (lane B owns
-//     items/artifacts/), so artifact() refuses only when the artifact is
-//     below the target level (otherwise the Java branch does nothing and the
-//     artifact is returned).
+//   * Artifact::transferUpgrade() is ported (Artifact.h); artifact() calls it
+//     when the artifact is below the target level, exactly like Java.
 //
 // UNPORTED DEPENDENCIES / TODOs (named at the call site):
 //   * AlchemyScene, GameScene.selectCell, QuickSlotButton, SandalsOfNature
-//     seed selection and the scene calls; Artifact::transferUpgrade (lane B).
+//     seed selection and the scene calls.
 #pragma once
 
 #include <cstdint>

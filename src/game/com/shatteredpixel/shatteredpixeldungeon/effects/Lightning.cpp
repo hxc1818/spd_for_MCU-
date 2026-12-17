@@ -80,8 +80,10 @@ void Lightning::update() {
 // Java: @Override public void draw() (:87-92)
 void Lightning::draw() {
 	// Java: Blending.setLightMode(); super.draw(); Blending.setNormalMode();
-	// SEAM: no blend modes in the software renderer (see Lightning.h).
+	watabou::noosa::Renderer* renderer = Game::renderer();
+	if (renderer != nullptr) renderer->setLightMode();
 	Group::draw();
+	if (renderer != nullptr) renderer->setNormalMode();
 }
 
 // Java: public Arc(int from, int to) (:104-107)

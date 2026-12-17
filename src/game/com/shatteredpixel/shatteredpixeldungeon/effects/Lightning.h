@@ -14,8 +14,8 @@
 //     is also added to the group exactly like Java.
 //   * Callback is held as spd::Ref<Callback> (Callback.h ownership).
 //   * BLENDING: Java's draw() switches to additive light mode. The software
-//     renderer has no blend modes (Renderer.h), so draw() is Group::draw()
-//     with the switch documented as a no-op.
+//     Renderer carries the same two blend functions (Renderer::BlendMode), so
+//     the switch is honoured exactly like Java.
 #pragma once
 
 #include "compat/compat.h"

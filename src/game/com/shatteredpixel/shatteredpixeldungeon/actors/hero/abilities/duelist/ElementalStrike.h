@@ -30,16 +30,9 @@
 //     (empty Buff) and ElementalStrikeFurrowCounter (revivePersists = true).
 //
 // SEAMS (documented at the call site in the .cpp, never silently dropped):
-//   * hero.attack(enemy, 1, 0, INFINITE_ACCURACY) -- Char::attack is not
-//     declared in the port; the branch refuses loudly.
 //   * the static effectTypes map (:117-149) maps enchantment classes to
 //     MagicMissile constants; MagicMissile is unported and the map is only
 //     read by the visual reset loop, so it is not represented.
-//   * Crystal's repair(null, ...) call: the ported Crystal::repair takes a
-//     Weapon reference and Java passes null there.
-//   * icon() is NOT declared: Java returns the unported
-//     HeroIcon.ELEMENTAL_STRIKE, so the inherited ArmorAbility::icon() loud
-//     stub is the port's answer (ArmorAbility.h's own policy).
 //
 // TESTABILITY: preAttackEffect/perCellEffect/perCharEffect are private in
 // Java and public here so the headless test can pin each enchantment branch
@@ -106,6 +99,9 @@ public:
 
 	// Java (:676-679), declaration order.
 	std::vector<Talent> talents() override;
+
+	// Java: public int icon() -- HeroIcon.ELEMENTAL_STRIKE.
+	int32_t icon() override;
 
 	const messages::MessageClass* messageClass() const override;
 

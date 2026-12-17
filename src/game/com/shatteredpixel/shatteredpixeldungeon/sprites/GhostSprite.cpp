@@ -4,6 +4,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/Game.h"
 
 namespace spd {
 namespace game {
@@ -32,8 +33,10 @@ GhostSprite::GhostSprite() {
 // Java: @Override public void draw() (:51-55)
 void GhostSprite::draw() {
 	// Java: Blending.setLightMode(); super.draw(); Blending.setNormalMode();
-	// Blending (watabou.glwrap) is unported.
+	watabou::noosa::Renderer* renderer = watabou::noosa::Game::renderer();
+	if (renderer != nullptr) renderer->setLightMode();
 	MobSprite::draw();
+	if (renderer != nullptr) renderer->setNormalMode();
 }
 
 // Java: @Override public void die() (:57-61)

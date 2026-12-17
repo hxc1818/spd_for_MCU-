@@ -109,13 +109,6 @@ SpiritForm& spiritFormInstance() {
 	return instance;
 }
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 Hero& requireHero(const char* where) {
 	if (Dungeon::hero == nullptr) {
 		spd::throwJavaException("NullPointerException",
@@ -218,12 +211,9 @@ items::artifacts::Artifact* SpiritForm::SpiritFormBuff::artifact() {
 		const spd::Ref<items::artifacts::Artifact> a =
 			std::static_pointer_cast<items::artifacts::Artifact>(effect);
 		if (a->visiblyUpgraded() < artifactLevel()) {
-			// TODO(Wave 40 lane C): Artifact::transferUpgrade() lives in
-			// items/artifacts/Artifact.h, which lane B owns in this wave;
-			// call a->transferUpgrade(artifactLevel() - a->visiblyUpgraded())
-			// here once it lands.
-			unportedMethod("SpiritForm$SpiritFormBuff::artifact",
-			               "Artifact::transferUpgrade()");
+			// Java (:160-162): transferUpgrade(artifactLevel() -
+			// visiblyUpgraded()).
+			a->transferUpgrade(artifactLevel() - a->visiblyUpgraded());
 		}
 		return a.get();
 	}

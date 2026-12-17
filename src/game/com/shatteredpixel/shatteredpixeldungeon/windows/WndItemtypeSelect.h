@@ -20,9 +20,9 @@
 //   * buildOptions() is the constructor's filtering/sorting half, split out so
 //     it is testable without a display. Java's `Reflection.newInstance(cls)`
 //     is spd::newInstance(cls->name) through the class registry.
-//   * The ItemButton click handler (Java opens WndItemConfirm, which writes
-//     the choice into Trinity's form fields) is a documented seam: the
-//     confirm window is not this lane's window.
+//   * The ItemButton click handler opens WndItemConfirm, which writes the
+//     choice into Trinity's form fields; the write itself is documented as a
+//     seam in WndItemConfirm (Trinity's form fields are private).
 //   * The anonymous WornShortsword/ClothArmor subclasses only override
 //     name() for button tooltips -- a UI string, skipped.
 //   * `btn.item(item).slot().textVisible(false)` and the 20px grid are real;
@@ -48,7 +48,7 @@ namespace windows {
 class WndItemtypeSelect : public WndTitledMessage {
 public:
 	// Java (:320-431). `tome` is only used by the confirm window; the port
-	// keeps it for that seam.
+	// keeps it for that click handler.
 	WndItemtypeSelect(items::artifacts::HolyTome& tome,
 	                  actors::hero::spells::ClericSpell& spell);
 	~WndItemtypeSelect() override = default;
@@ -67,6 +67,9 @@ public:
 	static const messages::MessageClass* itemtypeMessageClass();
 
 private:
+	// Java's constructor parameter, kept for the item button click handler
+	// (Java's anonymous ItemButton opens WndItemConfirm with it).
+	items::artifacts::HolyTome* tome_ = nullptr;
 	spd::ArrayList<spd::Ref<items::Item>> options_;
 };
 

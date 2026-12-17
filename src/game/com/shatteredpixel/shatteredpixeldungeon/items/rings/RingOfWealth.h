@@ -96,6 +96,9 @@ public:
 	static spd::ArrayList<spd::Ref<Item>> tryForBonusDrop(
 		actors::Char& target, int32_t tries);
 
+	// Java (:210-225): the consumable roll, also used by Lucky.genLoot().
+	static spd::Ref<Item> genConsumableDrop(int32_t level);
+
 	// Java (:189-208). The Flare VFX layer is unported; the tier bookkeeping
 	// (latestDropTier is consumed and reset) is real.
 	static void showFlareForBonusDrop(watabou::noosa::Visual* vis);

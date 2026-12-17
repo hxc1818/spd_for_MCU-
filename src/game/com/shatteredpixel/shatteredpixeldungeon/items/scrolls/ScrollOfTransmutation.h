@@ -39,8 +39,6 @@
 //     an object that cannot exist here.
 //   * MissileWeapon.UpgradedSetTracker -- changeWeapon refuses when an
 //     upgradable missile weapon reaches that branch.
-//   * Artifact::transferUpgrade -- not ported in Artifact.h; changeArtifact
-//     refuses at that line (the identity state before it is copied).
 //   * DriedRose -- no C++ port; its ghostWeapon()/ghostArmor() branch is
 //     guarded by name like VaultTreasureRoom in ScrollOfTeleportation.
 //

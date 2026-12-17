@@ -12,12 +12,11 @@
 // next to floor, tapers doors into walls (90% hidden, merged when empty), and
 // removes every CHASM the Caves pass left behind.
 //
-// WHAT IS A LOUD STUB: counting DarkGold in heaps (:61-65) needs Heap/Item and
-// the DarkGold subclass, which are unported. Empty heaps (the only kind this
-// build can hold) count nothing and continue; a non-empty heap aborts naming
-// the missing classes. `r instanceof MineSecretRoom` (:72) is an unported
-// concrete room: the -fno-rtti isInstanceOf() chain answers false, exactly
-// because no such object can exist here.
+// SEAM: `r instanceof MineSecretRoom` (:72) is an unported concrete room: the
+// -fno-rtti isInstanceOf() chain answers false, exactly because no such
+// object can exist here. Counting DarkGold in heaps (:61-65) is real: Heap,
+// Item and DarkGold are all ported, so a heap's items are walked and
+// DarkGold::quantity() is subtracted from goldToAdd.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/CavesPainter.h"

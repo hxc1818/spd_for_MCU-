@@ -16,8 +16,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WornShortsword.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemSlot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndItemConfirm.h"
 
 namespace spd {
 namespace game {
@@ -70,6 +72,27 @@ void removeClass(spd::ArrayList<DiscoveredClass>& list,
 	}
 }
 
+// Java's anonymous ItemButton (:406-411): its onClick opens WndItemConfirm
+// for this window, the item and the spell's tome.
+class ItemtypeOptionButton : public ui::ItemButton {
+public:
+	ItemtypeOptionButton(WndItemtypeSelect& parent,
+	                     items::artifacts::HolyTome& tome,
+	                     actors::hero::spells::ClericSpell& spell)
+	    : parent_(parent), tome_(tome), spell_(spell) {}
+
+protected:
+	void onClick() override {
+		scenes::GameScene::show(spd::makeRef<WndItemConfirm>(
+			&parent_, item(), tome_, spell_));
+	}
+
+private:
+	WndItemtypeSelect& parent_;
+	items::artifacts::HolyTome& tome_;
+	actors::hero::spells::ClericSpell& spell_;
+};
+
 }  // namespace
 
 // Java (:320-431).
@@ -78,23 +101,21 @@ WndItemtypeSelect::WndItemtypeSelect(items::artifacts::HolyTome& tome,
     : WndTitledMessage(
           messages::Messages::titleCase(spell.name()).str(),
           messages::Messages::get(itemtypeMessageClass(), "text").str()),
+      tome_(&tome),
       options_(buildOptions(spell)) {
 	// Java's ItemButton grid (:402-429).
-	(void)tome;  // only WndItemConfirm uses it
 	int top = height() + 2;
 	int left = 0;
 
 	for (const spd::Ref<items::Item>& item : options_) {
-		const spd::Ref<ui::ItemButton> btn = ui::ItemButton::create();
+		const spd::Ref<ItemtypeOptionButton> btn =
+			spd::makeRef<ItemtypeOptionButton>(*this, *tome_, spell);
+		btn->init();
 		btn->item(item);
 		btn->slot()->textVisible(false);
 		btn->setRect(static_cast<float>(left), static_cast<float>(top), 19.0f,
 		             19.0f);
 		add(btn);
-		// Java's anonymous ItemButton onClick opens WndItemConfirm; the
-		// confirm window is not this lane's window, so the button is
-		// display-only here.
-		// TODO(Wave 40 lane C): Trinity$WndItemConfirm (the click handler).
 
 		left += 20;
 		if (left >= width() - 19) {

@@ -3,13 +3,14 @@
 // noosa draws GL quads through NoosaScript. The PC port has no GL: the HAL
 // (src/hal/hal.h) hands us a 480x320 RGB565 framebuffer contract with banded
 // commits. Renderer owns that framebuffer, composites textured quads into it
-// in software (nearest-neighbour sampling, source-over alpha, noosa's
-// lighting equation), and presents it through hal_display_commit_band() +
-// hal_display_present().
+// in software (nearest-neighbour sampling, noosa's lighting equation, and the
+// two blend functions the game actually requests), and presents it through
+// hal_display_commit_band() + hal_display_present().
 //
 // Deliberate limitations, documented rather than hidden:
 //  * nearest-neighbour filtering (SPD is pixel art and uses NEAREST anyway);
-//  * no GL blend modes beyond the default SRC_ALPHA/ONE_MINUS_SRC_ALPHA;
+//  * only the two blend functions com.watabou.glwrap.Blending exposes
+//    (Normal and Light, see BlendMode) -- SPD never disables GL blending;
 //  * no shader programs -- the only lighting path is Visual's eight floats.
 //
 // The rasteriser is deterministic: integer destination walks, float source
@@ -34,11 +35,25 @@ namespace noosa {
 
 class Renderer {
 public:
+	// Java: com.watabou.glwrap.Blending -- the blend functions the game
+	// requests. Normal is GL_SRC_ALPHA/GL_ONE_MINUS_SRC_ALPHA (source-over);
+	// Light is GL_SRC_ALPHA/GL_ONE (additive, used by Emitter light-mode
+	// particles and the halo/beam/lightning effects).
+	enum class BlendMode { Normal, Light };
+
 	Renderer(int width, int height);
 
 	int width() const { return width_; }
 	int height() const { return height_; }
 	void resize(int width, int height);
+
+	// Java: Blending.setNormalMode() / setLightMode(). The state is global,
+	// exactly like the GL state it stands in for: it applies to every draw
+	// until it is changed again.
+	void setBlendMode(BlendMode mode) { blendMode_ = mode; }
+	BlendMode blendMode() const { return blendMode_; }
+	void setNormalMode() { setBlendMode(BlendMode::Normal); }
+	void setLightMode() { setBlendMode(BlendMode::Light); }
 
 	// Fills the framebuffer and resets the clip rectangle (Java: glClear at
 	// the start of Game.render()).
@@ -82,6 +97,7 @@ private:
 	int height_;
 	std::vector<uint16_t> fb_;
 	utils::Rect clip_;
+	BlendMode blendMode_ = BlendMode::Normal;
 };
 
 }  // namespace noosa

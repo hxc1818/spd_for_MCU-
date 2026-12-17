@@ -97,8 +97,10 @@ void TorchHalo::update() {
 // Java: @Override public void draw() (:63-68)
 void TorchHalo::draw() {
 	// Java: Blending.setLightMode(); super.draw(); Blending.setNormalMode();
-	// SEAM: no blend modes in the software renderer (Renderer.h).
+	watabou::noosa::Renderer* renderer = Game::renderer();
+	if (renderer != nullptr) renderer->setLightMode();
 	Image::draw();
+	if (renderer != nullptr) renderer->setNormalMode();
 }
 
 // Java: public void putOut() (:70-72)

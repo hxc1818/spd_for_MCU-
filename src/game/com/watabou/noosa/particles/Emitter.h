@@ -10,23 +10,10 @@
 // spawned particle is gone. burst() is the one-shot form (quantity, interval 0),
 // pour() the continuous one (interval, no quantity limit).
 //
-// SEAMS (deviations forced by the C++ port, documented rather than hidden):
-//
-//  * BLENDING -- Java's draw() switches to Blending.Add ("light mode") around
-//    super.draw() when the factory asked for it, and back to normal mode after.
-//    The software Renderer has NO blend modes at all: it composites every quad
-//    with the default SRC_ALPHA/ONE_MINUS_SRC_ALPHA path (see Renderer.h). So
-//    both Java branches collapse to the same call here: Group::draw(). The
-//    `lightMode` flag is still captured from Factory::lightMode() because it is
-//    part of the emitter's state contract and later renderers may honour it.
-//
-//  * REVIVE -- Java overrides Gizmo.revive(). In this port Gizmo::revive() is
-//    not virtual (Gizmo.h), so Emitter::revive() HIDES it instead of overriding
-//    it: calls through an Emitter* get the emitter reset, calls through a
-//    Gizmo* do not. TODO(Wave 40 lane D): noosa/Gizmo.h could make revive()
-//    virtual, which would turn this into a real override; Gizmo.h is outside
-//    this lane's files. The behaviour matches Java for every normal call site
-//    (they all hold an Emitter*).
+// BLENDING: Java's draw() switches to Blending's additive "light mode" around
+// super.draw() when the factory asked for it, and back to normal mode after.
+// The software Renderer carries the same two blend functions
+// (Renderer::BlendMode), so the switch is honoured here exactly like Java.
 //
 // Ownership: `target` and `factory` are non-owning pointers, exactly like the
 // Java references (the same convention as PointerArea::target and Tweener's
@@ -116,15 +103,14 @@ public:
 	void update() override;
 
 	// Java: @Override public void revive()
-	// Hides Gizmo::revive(); see the REVIVE seam note above.
-	void revive();
+	// A real override now that Gizmo::revive() is virtual (Gizmo.h).
+	void revive() override;
 
 	void draw() override;
 
 protected:
 	// Java: protected boolean lightMode = false;
-	// Recorded from the factory; the software renderer cannot apply it (see
-	// the BLENDING seam note above).
+	// Recorded from the factory; draw() applies it to the Renderer.
 	bool lightMode = false;
 
 	// Java: protected Visual target;

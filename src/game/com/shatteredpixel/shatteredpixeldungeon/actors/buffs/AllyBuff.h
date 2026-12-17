@@ -7,11 +7,13 @@
 //   an enemy into an ally.
 //
 //   * revivePersists = true (instance initializer);
-//   * attachTo() flips the target's alignment to ALLY and detaches
-//     PinCushion (unported: an attached PinCushion refuses loudly);
-//   * affectAndLoot(Mob, Hero, Class) is a LOUD REFUSAL: it needs
-//     rollToDropLoot, Statistics/Badges/Bestiary, AscensionChallenge, Hero
-//     exp and MonkEnergy, none ported.
+//   * attachTo() flips the target's alignment to ALLY and detaches an attached
+//     PinCushion;
+//   * affectAndLoot(Mob, Hero, Class) (:58-83): apply the ally buff through
+//     the registry, and if it attached to a former enemy grant the death
+//     rewards -- rollToDropLoot(), Statistics/Badges/Bestiary,
+//     AscensionChallenge, Hero exp and MonkEnergy. Only the floating exp text
+//     (a sprite effect) is skipped.
 //
 // ABSTRACTNESS: Java marks the class abstract although it has no abstract
 // method. C++ has no such modifier, so the constructor is protected -- no
@@ -42,7 +44,8 @@ public:
 	// Java (:44-56): super, then the alignment flip and PinCushion detach.
 	bool attachTo(Char& target) override;
 
-	// Java (:58-77) -- LOUD REFUSAL, see the header comment.
+	// Java (:58-83): apply the ally buff and grant the death rewards if it
+	// attached to a former enemy. See the header comment.
 	static void affectAndLoot(mobs::Mob& enemy, hero::Hero& hero,
 	                          const char* buffCls);
 

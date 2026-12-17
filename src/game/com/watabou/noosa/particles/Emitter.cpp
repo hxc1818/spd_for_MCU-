@@ -132,12 +132,14 @@ void Emitter::draw() {
 	//   if (lightMode) { Blending.setLightMode(); super.draw();
 	//                    Blending.setNormalMode(); }
 	//   else super.draw();
-	//
-	// SEAM: the software Renderer has no blend modes (it always composites
-	// with SRC_ALPHA/ONE_MINUS_SRC_ALPHA -- see Renderer.h), so there is no
-	// additive "light mode" to switch to. Both branches are the same call
-	// here; the flag is kept for renderers that can honour it later.
-	Group::draw();
+	Renderer* renderer = Game::renderer();
+	if (lightMode && renderer != nullptr) {
+		renderer->setLightMode();
+		Group::draw();
+		renderer->setNormalMode();
+	} else {
+		Group::draw();
+	}
 }
 
 }  // namespace particles

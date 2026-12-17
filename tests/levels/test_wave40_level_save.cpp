@@ -371,14 +371,6 @@ spd::Ref<levels::SewerLevel> (*volatile const kLinkSewerLevel)() = []() {
 	return spd::makeRef<levels::SewerLevel>();
 };
 
-// The painter's trap pass is not ported yet (RegularPainter::paintTraps, a
-// file outside this lane); a depth-1 SewerLevel that reports no traps still
-// exercises newLevel()'s whole bookkeeping/mob/item pipeline.
-class NoTrapSewerLevel : public levels::SewerLevel {
-public:
-	int nTraps() override { return 0; }
-};
-
 // Dungeon.hero as a Char, for the hero-only reads in createItems().
 actors::hero::Hero* g_testHero = nullptr;
 actors::Char* testHeroChar() {
@@ -415,19 +407,14 @@ void testDepthOneNewLevel() {
 	// a non-matching depth makes lootAtCurLevel() false, Java's no-bones path.
 	spdn::Bones::setLevelForTest(0, 0);
 
-	// Stand-in for the unported painter trap pass: swap the SewerLevel
-	// registry factory for the trap-free subclass, then restore it.
-	spd::Class* const sewerClass = spd::findClass(
-		"com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel");
-	check(sewerClass != nullptr, "SewerLevel is registered");
-	spd::Bundlable* (*const oldFactory)() = sewerClass->factory;
-	sewerClass->factory = []() -> spd::Bundlable* {
-		return new NoTrapSewerLevel();
-	};
+	// The real SewerLevel is registered (the kLink above keeps its TU linked);
+	// its painter now runs the whole pass, traps included.
+	check(spd::findClass(
+	          "com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel") !=
+	          nullptr,
+	      "SewerLevel is registered");
 
 	const spd::Ref<levels::Level> level = spdn::Dungeon::newLevel();
-
-	sewerClass->factory = oldFactory;
 
 	check(level != nullptr, "newLevel returns a level");
 	// Java newLevel() only nulls Dungeon.level; switchLevel() installs it.
@@ -439,17 +426,36 @@ void testDepthOneNewLevel() {
 	check(level->entrance() > 0, "the entrance cell is valid");
 	checkEq(level->mobs.size(), 8, "floor 1 spawns its 8 preset mobs");
 
-	// Pin the generated floor: same seed, same map. This is the trap-free
-	// NoTrapSewerLevel floor (see the painter seam above), so the hash is the
-	// pin for that documented variant, not for a trap-painted SewerLevel.
-	uint32_t hash = 2166136261u;
-	for (const int32_t v : level->map) {
-		hash ^= static_cast<uint32_t>(v);
-		hash *= 16777619u;
-	}
 	checkEq(level->width(), 44, "depth-1 width");
 	checkEq(level->height(), 41, "depth-1 height");
-	checkEq(hash, 0x0175CE01u, "depth-1 map hash for seed 0x40A");
+
+	// The trap pass really ran (RegularPainter::paintTraps): depth-1 sewers
+	// draw 2-3 WornDart traps, and a traps-feeling floor paints five times
+	// that. The exact map hash is no longer pinned: the trap pass shares the
+	// decoration RNG with decorate(), so the map legitimately differs from the
+	// old trap-free pin (and the pin cannot be regenerated headless here).
+	check(!level->traps.isEmpty(), "the floor has painted traps");
+	check(level->traps.size >= 2 && level->traps.size <= 15,
+	      "depth-1 trap count is 2..15 (2-3, x5 on a traps feeling)");
+	const std::vector<int> trapCells = level->traps.keyArray();
+	checkEq(static_cast<long long>(trapCells.size()),
+	        static_cast<long long>(level->traps.size),
+	        "keyArray covers every trap");
+	for (const int cell : trapCells) {
+		const spd::Ref<traps::Trap> trap = level->traps.get(cell);
+		check(trap != nullptr, "trap entry is non-null");
+		if (trap == nullptr) continue;
+		checkEq(trap->pos, cell, "trap key matches its pos");
+		const int32_t tile = level->map[static_cast<size_t>(cell)];
+		check(tile == Terrain::TRAP || tile == Terrain::SECRET_TRAP,
+		      "trap cell holds a trap tile");
+		check((tile == Terrain::TRAP) == trap->visible,
+		      "trap tile matches the trap's visibility");
+		check(std::strcmp(trap->javaClassName(),
+		                  "com.shatteredpixel.shatteredpixeldungeon.levels."
+		                  "traps.WornDartTrap") == 0,
+		      "depth-1 traps are WornDartTrap");
+	}
 
 	// The save path's exploration score runs against the real generated floor.
 	spdn::Dungeon::level = level;

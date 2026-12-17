@@ -54,8 +54,10 @@ void Beam::update() {
 // Java: @Override public void draw() (:84-89)
 void Beam::draw() {
 	// Java: Blending.setLightMode(); super.draw(); Blending.setNormalMode();
-	// SEAM: no blend modes in the software renderer (see Beam.h).
+	watabou::noosa::Renderer* renderer = Game::renderer();
+	if (renderer != nullptr) renderer->setLightMode();
 	Image::draw();
+	if (renderer != nullptr) renderer->setNormalMode();
 }
 
 // Java: public DeathRay(PointF s, PointF e) (:44-48)

@@ -2,8 +2,12 @@
 // See BadgeBanner.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BadgeBanner.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Group.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PointF.h"
 
 #include <algorithm>
@@ -58,7 +62,8 @@ void BadgeBanner::setup(int badgeIndex) {
 	state = State::FADE_IN;
 	time = FADE_IN_TIME;
 
-	// Java: Sample.INSTANCE.play( Assets.Sounds.BADGE ); -- audio not ported.
+	// Java: Sample.INSTANCE.play( Assets.Sounds.BADGE );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::BADGE);
 }
 
 // Java: @Override public void update() (:84-128)
@@ -185,8 +190,15 @@ void BadgeBanner::highlight(Image& image, int badgeIndex) {
 
 	// Java: Speck star = new Speck(); star.reset( 0, p.x, p.y, Speck.DISCOVER );
 	// star.camera = image.camera(); image.parent.add( star );
-	// TODO(effects): the Speck needs the effects sheet and a parent group; the
-	// highlight position above is the ported part.
+	// The Speck's effects sheet is the same host seam as the rest of Speck
+	// (injected, or resolved through Texture::get); with no sheet it stays
+	// textureless. A parentless image would NPE in Java, so it is skipped.
+	if (image.parent != nullptr) {
+		auto star = spd::makeRef<Speck>();
+		star->reset(0, p.x, p.y, Speck::DISCOVER);
+		star->camera_ = image.camera();
+		image.parent->add(star);
+	}
 }
 
 // Java: public static BadgeBanner show( int image ) (:206-210)

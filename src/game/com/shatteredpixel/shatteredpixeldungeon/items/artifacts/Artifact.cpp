@@ -129,6 +129,12 @@ int Artifact::buffedLvl() {
 	return level();
 }
 
+// Java (:146-149): upgrade(Math.round((transferLvl*levelCap)/10f)).
+void Artifact::transferUpgrade(int transferLvl) {
+	upgrade(javaRoundToInt(static_cast<float>(transferLvl * levelCap) /
+	                       10.0f));
+}
+
 // ---------------------------------------------------------------------------
 // Buff factories and charge (:251-273).
 // ---------------------------------------------------------------------------

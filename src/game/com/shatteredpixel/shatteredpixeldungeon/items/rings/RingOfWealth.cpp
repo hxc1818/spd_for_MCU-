@@ -309,8 +309,11 @@ spd::Ref<Item> genEquipmentDrop(int32_t level) {
 	return result;
 }
 
-// Java (:210-225): the consumable roll.
-spd::Ref<Item> genConsumableDrop(int32_t level) {
+}  // namespace
+
+// Java (:210-225): the consumable roll. Public so Lucky.genLoot() can call it
+// (the tables below stay file-local).
+spd::Ref<Item> RingOfWealth::genConsumableDrop(int32_t level) {
 	const float roll = wu::Random::Float();
 	// 60% chance - 4% per level. Starting from +15: 0%
 	if (roll < (0.6f - 0.04f * static_cast<float>(level))) {
@@ -328,8 +331,6 @@ spd::Ref<Item> genConsumableDrop(int32_t level) {
 		return genHighValueConsumable();
 	}
 }
-
-}  // namespace
 
 // Java (:58-61): the instance initializer. icon is an unported asset id (see
 // the header), so only the buffClass assignment is representable.

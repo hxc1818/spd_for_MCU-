@@ -89,8 +89,8 @@ void ItemSprite::link(items::Heap* heapArg) {
 	place(heapArg->pos);
 }
 
-// Java (:114-127). Hides Gizmo::revive, which is not virtual in C++ (the same
-// seam as Emitter::revive); calls through an ItemSprite* match Java.
+// Java (:114-127). Gizmo::revive() is virtual now, so this is a real override
+// (it was a hide seam before).
 void ItemSprite::revive() {
 	watabou::noosa::Gizmo::revive();
 

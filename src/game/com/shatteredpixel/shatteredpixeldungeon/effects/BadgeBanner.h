@@ -17,15 +17,15 @@
 //     `Badge.image`; the port takes the same integer index, and the one
 //     hard-coded highlight entry is spelled with its value:
 //     MASTERY_COMBO.image == 68 (Badges.java).
-//   * Sample.INSTANCE.play( Assets.Sounds.BADGE ) is audio, not ported: the
-//     setup() line is a documented no-op.
+//   * Sample.INSTANCE.play( Assets.Sounds.BADGE ) is wired through the ported
+//     Sample facade (Assets.Sounds.BADGE).
 //   * `showing` holds non-owning pointers: Java's ArrayList pinned the
 //     banners, but a C++ kill() removing the last Ref would destroy the object
 //     mid-call. The scene's group owns the banner; this list is only a
 //     registry (documented at the field).
-//   * The Speck star at the end of highlight() needs the effects sheet; the
-//     position computation (the real logic) is ported and the spawn is a
-//     documented TODO.
+//   * The Speck star at the end of highlight() is spawned when the image has a
+//     parent group (Java would NPE otherwise); its effects sheet is Speck's
+//     usual host seam.
 #pragma once
 
 #include "compat/compat.h"

@@ -2,6 +2,7 @@
 // .Identification. See Identification.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Identification.h"
 
+#include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/utils/Random.h"
 
 #include <cmath>
@@ -37,8 +38,10 @@ void Identification::update() {
 // Java: @Override public void draw() (:67-72)
 void Identification::draw() {
 	// Java: Blending.setLightMode(); super.draw(); Blending.setNormalMode();
-	// SEAM: no blend modes in the software renderer (see Identification.h).
+	watabou::noosa::Renderer* renderer = watabou::noosa::Game::renderer();
+	if (renderer != nullptr) renderer->setLightMode();
 	Group::draw();
+	if (renderer != nullptr) renderer->setNormalMode();
 }
 
 // Java: public Speck( float x0, float y0, int mx, int my ) (:81-105)

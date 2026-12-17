@@ -10,8 +10,8 @@
 // fly out to it, decelerating, and the group kills itself once all are dead.
 //
 // BLENDING: Java's draw() switches to additive light mode. The software
-// renderer has no blend modes (Renderer.h), so draw() is Group::draw() and the
-// switch is a documented no-op -- same decision as Emitter::draw.
+// Renderer carries the same two blend functions (Renderer::BlendMode), so the
+// switch is honoured exactly like Java.
 #pragma once
 
 #include "compat/compat.h"

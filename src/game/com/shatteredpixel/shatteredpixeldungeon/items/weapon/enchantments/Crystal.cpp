@@ -187,24 +187,37 @@ void Crystal::repair(Weapon& w, bool inRose, float amount) {
 			}
 		}
 	} else {
-		durability = spd::Math::min(100.0f, durability + amount);
-		const float prevHeuristicDur = visualDurability;
-		visualDurability = spd::Math::max(visualDurability, durability - 10.0f);
-
-		if (durability == 100.0f) {
-			if (visualDurability == 90.0f) {
-				// Java: GLog.p(alert_fixed / alert_fixed_ghost) (:139-144).
-				(void)inRose;
-			}
-			visualDurability = 100.0f;
-		} else if (prevHeuristicDur < 50.0f && visualDurability >= 50.0f) {
-			// Java: GLog.p(alert_noflaw / alert_noflaw_ghost) (:146-151).
-		} else if (prevHeuristicDur < 10.0f && visualDurability >= 10.0f) {
-			// Java: GLog.p(alert_nocrack / alert_nocrack_ghost) (:152-157).
-		}
+		repairDurability(inRose, amount);
 	}
 	// Java: Item.updateQuickslot(); (:169)
 	Item::updateQuickslot();
+}
+
+// Java's null argument: `null instanceof MissileWeapon` is false, so Java's
+// single repair() method runs its else branch.
+void Crystal::repair(std::nullptr_t, bool inRose, float amount) {
+	repairDurability(inRose, amount);
+	// Java: Item.updateQuickslot(); (:169)
+	Item::updateQuickslot();
+}
+
+// Java (:136-165): the non-missile durability repair.
+void Crystal::repairDurability(bool inRose, float amount) {
+	durability = spd::Math::min(100.0f, durability + amount);
+	const float prevHeuristicDur = visualDurability;
+	visualDurability = spd::Math::max(visualDurability, durability - 10.0f);
+
+	if (durability == 100.0f) {
+		if (visualDurability == 90.0f) {
+			// Java: GLog.p(alert_fixed / alert_fixed_ghost) (:139-144).
+			(void)inRose;
+		}
+		visualDurability = 100.0f;
+	} else if (prevHeuristicDur < 50.0f && visualDurability >= 50.0f) {
+		// Java: GLog.p(alert_noflaw / alert_noflaw_ghost) (:146-151).
+	} else if (prevHeuristicDur < 10.0f && visualDurability >= 10.0f) {
+		// Java: GLog.p(alert_nocrack / alert_nocrack_ghost) (:152-157).
+	}
 }
 
 // Java (:183-195).

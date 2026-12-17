@@ -14,7 +14,8 @@
 // spd::Ref<Degradation>; the caller adds it to a group exactly like Java.
 //
 // BLENDING: Java's draw() switches to additive light mode; the software
-// renderer has no blend modes, so it is Group::draw() with a documented no-op.
+// Renderer carries the same two blend functions (Renderer::BlendMode), so the
+// switch is honoured exactly like Java.
 #pragma once
 
 #include "compat/compat.h"

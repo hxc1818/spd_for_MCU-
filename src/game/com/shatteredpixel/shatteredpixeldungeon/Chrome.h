@@ -10,17 +10,23 @@
 // Callers own the returned patch: as in Java every call constructs a fresh
 // NinePatch, so sizing or flipping one caller's patch never disturbs another.
 //
-// ASSET SEAM: Java slices one shared chrome.png at fixed source rectangles.
-// The PNG pipeline is not ported yet, so the port generates a deterministic
-// procedural placeholder Bitmap/Texture per Type instead: a border band
-// exactly as thick as the 9-patch margins, a one-pixel rim and an interior
-// fill. Textures are cached lazily by Type and dropped by resetCache().
-// Replacing the placeholder builder with a PNG decoder later changes no
-// caller -- the margins are the contract and are copied verbatim from
-// Chrome.java (:47-83), including the asymmetric SCROLL (5,11,5,11) and
-// TAB_* (3,7,3,5) patches and the zero-margin BLANK.
+// REAL ATLAS: like Java, the patch slices one shared interfaces/chrome.png
+// (Assets.Interfaces.CHROME) at the fixed source rectangles Chrome.java uses
+// (:47-83) through Texture::get(). Chrome.java's 128x64 sheet has one region
+// per style, and several styles share a region (TOAST_TR and GREY_BUTTON_TR
+// are the same 9x9 slice; WINDOW/TAB_SET and TAB_SELECTED/TAB_UNSELECTED
+// differ only by offset).
 //
-// The procedural texture is always at least marginHor + 2 by marginVer + 2,
+// HEADLESS FALLBACK: when the asset is unavailable (no asset loader
+// installed, or the staged PNG is missing/corrupt -- Texture::get returns
+// null, the same null Java gets from a failed Pixmap decode) a deterministic
+// procedural Bitmap/Texture per Type stands in: a border band exactly as
+// thick as the 9-patch margins, a one-pixel rim and an interior fill. Those
+// fallback textures are cached lazily by Type and dropped by resetCache().
+// The real atlas is cached by Texture itself, exactly like Java's
+// TextureCache.
+//
+// The procedural fallback is always at least marginHor + 2 by marginVer + 2,
 // so every 9-slice region exists even for GEM (13px margins).
 #pragma once
 
@@ -57,14 +63,16 @@ public:
 
 	// Java: public static NinePatch get( Type type ) (:47-84).
 	//
-	// Returns a new NinePatch over the cached texture for `type`. Never null:
-	// Type is a closed enum and every enumerator has a style, so the Java
-	// default branch (:81-82) is unreachable here.
+	// Returns a new NinePatch over interfaces/chrome.png (or over the cached
+	// procedural fallback when the asset is unavailable). Never null: Type is
+	// a closed enum and every enumerator has a style, so the Java default
+	// branch (:81-82) is unreachable here.
 	static spd::Ref<spd::game::com::watabou::noosa::NinePatch> get(Type type);
 
-	// Port-only: drop the cached placeholder textures; the next get()
+	// Port-only: drop the cached procedural fallback textures; the next get()
 	// rebuilds them. Live NinePatches keep their own shared reference to the
-	// old textures, so nothing dangles.
+	// old textures, so nothing dangles. The real atlas is owned by Texture's
+	// cache (Texture::clear() drops that one).
 	static void resetCache();
 };
 

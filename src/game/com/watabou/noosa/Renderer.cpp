@@ -55,11 +55,29 @@ bool Renderer::inClip(int x, int y) const {
 
 void Renderer::blendPixel(int x, int y, uint32_t argb) {
 	if (!inClip(x, y)) return;
-	if (Color::alpha(argb) == 0) return;
+	const int sa = Color::alpha(argb);
+	if (sa == 0) return;
 	const size_t i = static_cast<size_t>(y) * static_cast<size_t>(width_) +
 	                 static_cast<size_t>(x);
 	const uint32_t dst = Color::fromRgb565(fb_[i]);
-	fb_[i] = Color::toRgb565(Color::blend(argb, dst));
+
+	if (blendMode_ == BlendMode::Normal) {
+		// GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA (Blending.setNormalMode).
+		fb_[i] = Color::toRgb565(Color::blend(argb, dst));
+	} else {
+		// GL_SRC_ALPHA, GL_ONE (Blending.setLightMode): the source contributes
+		// src.rgb * src.a, the destination passes through unchanged, and the
+		// sum saturates (GL clamps to 1.0). 8-bit integer math, same rounding
+		// as Color::blend. The destination is always opaque (RGB565), so the
+		// result's alpha is opaque too.
+		const int r = std::min(255, (Color::red(argb) * sa + 127) / 255 +
+		                            Color::red(dst));
+		const int g = std::min(255, (Color::green(argb) * sa + 127) / 255 +
+		                            Color::green(dst));
+		const int b = std::min(255, (Color::blue(argb) * sa + 127) / 255 +
+		                            Color::blue(dst));
+		fb_[i] = Color::toRgb565(Color::rgba(r, g, b, 255));
+	}
 }
 
 void Renderer::drawTexture(const Texture& texture, const utils::RectF& frame,

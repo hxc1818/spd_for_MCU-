@@ -7,6 +7,7 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfWealth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/EnchantmentProc.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Random.h"
@@ -30,12 +31,6 @@ const char* const kName =
 const char* const kLuckProc =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
 	"Lucky$LuckProc";
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s: %s is not ported", method, dependency);
-}
 
 }  // namespace
 
@@ -73,9 +68,10 @@ float Lucky::procChanceMultiplier(actors::Char& attacker) {
 	return enchantProcChanceMultiplier(attacker);
 }
 
-// Java (:63-66). LOUD STUB: RingOfWealth is unported.
+// Java (:63-66).
 spd::Ref<Item> Lucky::genLoot() {
-	unportedMethod("Lucky::genLoot", "RingOfWealth::genConsumableDrop");
+	// 80% common, 20% uncommon, 0% rare
+	return rings::RingOfWealth::genConsumableDrop(-5);
 }
 
 const char* Lucky::javaClassName() const {
@@ -103,11 +99,10 @@ bool Lucky::LuckProc::act() {
 	return true;
 }
 
-// Java (:87-90). LOUD STUB: RingOfWealth is unported.
+// Java (:87-90).
 spd::Ref<Item> Lucky::LuckProc::genLoot() {
 	detach();
-	unportedMethod("Lucky$LuckProc::genLoot",
-	               "RingOfWealth::genConsumableDrop");
+	return rings::RingOfWealth::genConsumableDrop(ringLevel);
 }
 
 const char* Lucky::LuckProc::javaClassName() const {

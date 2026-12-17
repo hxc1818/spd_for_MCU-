@@ -6,6 +6,9 @@
 #include <climits>
 #include <cstdint>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/DarkGold.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
@@ -53,6 +56,17 @@ constexpr const char* kMineSecretRoom =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest."
 	"MineSecretRoom";
 
+constexpr const char* kDarkGold =
+	"com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold";
+
+// Keep DarkGold's TU (and its SPD_REGISTER_CLASS initializer) linked:
+// generateGold names it only by its Java name through isInstanceOf(), and the
+// generated registry drops the stub of every hand-registered class (the
+// kLink pattern SewerLevel/Dungeon use). Never called.
+spd::Ref<items::quest::DarkGold> (*volatile const kLinkDarkGold)() = []() {
+	return spd::makeRef<items::quest::DarkGold>();
+};
+
 }  // namespace
 
 // Java: @Override protected int padding(Level level) (:41-44)
@@ -78,14 +92,20 @@ void MiningLevelPainter::generateGold(Level& level,
 			goldToAdd--;
 		}
 	}
+	(void)kLinkDarkGold;
 	for (const spd::Ref<items::Heap>& h : level.heaps.valueList()) {
-		(void)h;
-		// Java: for (Item i : h.items) if (i instanceof DarkGold)
-		//             goldToAdd -= i.quantity();
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"MiningLevelPainter::generateGold cannot count DarkGold: Heap, "
-			"Item and DarkGold are not ported (found a non-empty heap)");
+		if (h == nullptr) {
+			// Java: h.items on a null heap -> NullPointerException.
+			spd::throwJavaException(
+				"NullPointerException",
+				"MiningLevelPainter::generateGold: heaps holds a null heap");
+		}
+		for (const spd::Ref<items::Item>& i : h->items) {
+			// Java: if (i instanceof DarkGold) goldToAdd -= i.quantity();
+			if (i != nullptr && i->isInstanceOf(kDarkGold)) {
+				goldToAdd -= i->quantity();
+			}
+		}
 	}
 
 	std::vector<int32_t>& map = level.map;

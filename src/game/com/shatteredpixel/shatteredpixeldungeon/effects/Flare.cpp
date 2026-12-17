@@ -137,8 +137,10 @@ void Flare::draw() {
 
 	if (lightMode) {
 		// Java: Blending.setLightMode(); drawRays(); setNormalMode();
-		// SEAM: no blend modes in the software renderer.
+		watabou::noosa::Renderer* renderer = Game::renderer();
+		if (renderer != nullptr) renderer->setLightMode();
 		drawRays();
+		if (renderer != nullptr) renderer->setNormalMode();
 	} else {
 		drawRays();
 	}

@@ -14,9 +14,8 @@
 // signature; the public nested rays have the same signatures as Java.
 //
 // BLENDING: Java's draw() switches to additive light mode around super.draw().
-// The software Renderer has no blend modes (Renderer.h), so draw() is just
-// Image::draw() and the light-mode switch is a documented no-op -- same
-// decision as Emitter::draw.
+// The software Renderer carries the same two blend functions
+// (Renderer::BlendMode), so the switch is honoured exactly like Java.
 #pragma once
 
 #include "compat/compat.h"

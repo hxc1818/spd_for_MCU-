@@ -8,25 +8,25 @@ pilot; this batch adds `RegularPainter` and the six region painters.
 
 | Java | C++ | Notes |
 |---|---|---|
-| `levels/painters/RegularPainter.java` | `src/game/.../levels/painters/RegularPainter.{h,cpp}` | room shifting/sizing, door placement, merge seams, hidden-door graph logic, water/grass patches, the pushed decoration generator |
+| `levels/painters/RegularPainter.java` | `src/game/.../levels/painters/RegularPainter.{h,cpp}` | room shifting/sizing, door placement, merge seams, hidden-door graph logic, water/grass patches, trap painting, the pushed decoration generator |
 | `levels/painters/SewerPainter.java` | `.../painters/SewerPainter.{h,cpp}` | full |
 | `levels/painters/PrisonPainter.java` | `.../painters/PrisonPainter.{h,cpp}` | full; `instanceof SpecialRoom/FissureRoom/ChasmBridgeRoom` via the `isInstanceOf` chain |
 | `levels/painters/CavesPainter.java` | `.../painters/CavesPainter.{h,cpp}` | full; `generateGold()` is virtual for the Mining override |
 | `levels/painters/CityPainter.java` | `.../painters/CityPainter.{h,cpp}` | full; `Random.Int(21 - depth)` keeps Java's negative-bound behaviour |
 | `levels/painters/HallsPainter.java` | `.../painters/HallsPainter.{h,cpp}` | full |
-| `levels/painters/MiningLevelPainter.java` | `.../painters/MiningLevelPainter.{h,cpp}` | full geometry/gold placement; DarkGold counting is a loud stub |
+| `levels/painters/MiningLevelPainter.java` | `.../painters/MiningLevelPainter.{h,cpp}` | full geometry/gold placement, including DarkGold counting from heap items |
 | `levels/Patch.java` | `src/game/.../levels/Patch.{h,cpp}` | full; needed by water/grass painting |
 | `tiles/DungeonTileSheet.java` | `src/game/.../tiles/DungeonTileSheet.{h,cpp}` | level-generation subset only: `floorTile`, `wallStitcheable` |
 
 ## Loud stubs (never silent)
 
-* `RegularPainter::paintTraps()` -- `Trap`, its subclasses,
-  `Reflection.newInstance`, `TrapMechanism` and `Level::setTrap` are unported.
-  `setTraps()` records the configuration; the first `paint()` that would place a
-  trap aborts naming them. No golden sets traps.
-* `MiningLevelPainter::generateGold()` -- counting `DarkGold` in heaps needs
-  `Heap`/`Item`/`DarkGold`. Empty heaps (the only kind this build can hold)
-  count nothing and continue; a non-empty heap aborts naming the classes.
+* `RegularPainter::paintTraps()` is ported and places real traps. It aborts
+  loudly only when the level's `trapClasses()`/`trapChances()` are empty:
+  `CityLevel`, `PrisonLevel`, `CavesLevel` and `HallsLevel` still return `{}`
+  because their trap tables were never wired in (their own files). Java always
+  has a table there. No golden sets traps.
+* `MiningLevelPainter::generateGold()` walks heap items and counts `DarkGold`
+  (ported). A null heap entry is Java's NPE and aborts loudly.
 
 ## Seams (function pointers, like `Level::CharLargeCheck`)
 
@@ -57,8 +57,9 @@ cast is guarded by the chain and raises Java's `ClassCastException` otherwise.
   Patch edge fills/determinism, DungeonTileSheet predicates, the
   `isInstanceOf` chain, Door type monotonicity, and the empty-level no-rooms
   path.
-* `test_painters_fatal.cpp` -- subprocess death tests for the trap stub, the
-  DarkGold heap stub, the StandardRoom cast and a null Door.
+* `test_painters_fatal.cpp` -- subprocess death tests for a null trap class
+  (the trap pass is ported), a null heap entry in the DarkGold count, the
+  StandardRoom cast and a null Door.
 
 ## Regenerating the Java golden
 

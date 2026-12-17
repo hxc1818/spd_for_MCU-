@@ -2,6 +2,7 @@
 // See Degradation.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Degradation.h"
 
+#include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/utils/Random.h"
 
 #include <cmath>
@@ -62,8 +63,10 @@ void Degradation::update() {
 // Java: @Override public void draw() (:99-104)
 void Degradation::draw() {
 	// Java: Blending.setLightMode(); super.draw(); Blending.setNormalMode();
-	// SEAM: no blend modes in the software renderer (see Degradation.h).
+	watabou::noosa::Renderer* renderer = watabou::noosa::Game::renderer();
+	if (renderer != nullptr) renderer->setLightMode();
 	Group::draw();
+	if (renderer != nullptr) renderer->setNormalMode();
 }
 
 // Java: public Speck( float x0, float y0, int mx, int my ) (:113-137)

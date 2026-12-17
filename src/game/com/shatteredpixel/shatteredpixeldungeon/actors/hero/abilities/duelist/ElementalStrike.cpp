@@ -64,6 +64,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -214,13 +215,6 @@ bool isMob(Char& ch) {
 
 mobs::Mob& asMob(Char& ch) {
 	return static_cast<mobs::Mob&>(ch);
-}
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
 }
 
 Hero& requireHero(const char* where) {
@@ -433,7 +427,10 @@ void ElementalStrike::activate(items::armor::ClassArmor& armor, Hero& hero,
 		//       if (hero.attack(enemy, 1, 0, Char.INFINITE_ACCURACY))
 		//           Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG);
 		oldEnemyPos = enemy->pos;
-		unportedMethod("ElementalStrike::activate", "Char::attack");
+		if (hero.attack(enemy, 1.0f, 0.0f,
+		                static_cast<float>(Char::INFINITE_ACCURACY))) {
+			// The HIT_STRONG sample is audio-only (unported).
+		}
 	}
 
 	perCellEffect(cone, enchantment);
@@ -737,8 +734,9 @@ void ElementalStrike::perCharEffect(mechanics::ConeAOE& cone, Hero& hero,
 			    ch->buff(kLuckyTracker) == nullptr) {
 				// Java: Dungeon.level.drop(Lucky.genLoot(), ch.pos)
 				//           .sprite.drop(); Lucky.showFlare(ch.sprite);
-				// genLoot() is a loud refusal (RingOfWealth unported), so the
-				// drop and the flare are unreachable until it lands.
+				// genLoot() still refuses: RingOfWealth's drop tables are
+				// file-local (see Lucky.h), so the drop and the flare are
+				// unreachable until they are exposed.
 				items::weapon::enchantments::Lucky::genLoot();
 				buffs::Buff::affect<ElementalStrikeLuckyTracker>(
 					charRef(*ch, "ElementalStrike::perCharEffect"),
@@ -813,11 +811,11 @@ void ElementalStrike::perCharEffect(mechanics::ConeAOE& cone, Hero& hero,
 					                                Hero::heroDamageIntRange(
 					                                    10, 20))),
 				           Char::DamageSource(kName));
-				// TODO(Wave 40 lane C): Crystal::repair takes a Weapon& and
-				// Java passes null here
-				// (((Crystal)ench).repair(null, false, 4f*powerMulti)); the
-				// durability repair is skipped until the signature can
-				// represent Java's null.
+				// Java: ((Crystal)ench).repair(null, false, 4f*powerMulti);
+				// Crystal is the exact class the branch tested (-fno-rtti
+				// isInstanceOf), so the downcast is Java's checked cast.
+				static_cast<items::weapon::enchantments::Crystal*>(ench)
+					->repair(nullptr, false, 4.0f * powerMulti);
 			}
 		}
 
@@ -1023,6 +1021,11 @@ spd::String ElementalStrike::desc() {
 std::vector<Talent> ElementalStrike::talents() {
 	return {Talent::ELEMENTAL_REACH, Talent::STRIKING_FORCE,
 	        Talent::DIRECTED_POWER, Talent::HEROIC_ENERGY};
+}
+
+// Java (:671-674): HeroIcon.ELEMENTAL_STRIKE.
+int32_t ElementalStrike::icon() {
+	return ui::HeroIcon::ELEMENTAL_STRIKE;
 }
 
 const messages::MessageClass* ElementalStrike::messageClass() const {

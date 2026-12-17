@@ -96,8 +96,10 @@ void ShieldHalo::update() {
 // Java: @Override public void draw() (:68-73)
 void ShieldHalo::draw() {
 	// Java: Blending.setLightMode(); super.draw(); Blending.setNormalMode();
-	// SEAM: no blend modes in the software renderer (Renderer.h).
+	watabou::noosa::Renderer* renderer = Game::renderer();
+	if (renderer != nullptr) renderer->setLightMode();
 	Image::draw();
+	if (renderer != nullptr) renderer->setNormalMode();
 }
 
 // Java: public void putOut() (:75-77)

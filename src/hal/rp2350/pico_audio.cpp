@@ -5,9 +5,14 @@
  * pump. The mixer is real and independent of the hardware, so hal_audio_pump
  * always produces PCM; driving an I2S/PWM DAC is a separate seam and the board
  * pins for it are unassigned today (boards/spd_rp2350.h), so nothing is written
- * to a peripheral yet. Music is RIFF/WAVE through the HAL Files group, which is
- * the only format the port can decode without a codec - the Java game ships
- * OGG, so hal_audio_music_stream_open() retries the `.wav` staged by
+ * to a peripheral yet. Music is RIFF/WAVE through the HAL Files group. The
+ * Java game ships OGG music and the PC HAL now decodes it with stb_vorbis, but
+ * this HAL deliberately does not: decoding one shipped 44.1 kHz stereo track
+ * needs ~172 KB of setup state (stb_vorbis v1.22 reports
+ * setup_memory_required = 176296 bytes, plus 4 KB temp and the output buffers)
+ * out of 520 KB of SRAM, before the game's own heap. The board's 8 MB PSRAM
+ * could hold it, but no PSRAM allocator is wired into the decoder here, so OGG
+ * stays unsupported: hal_audio_music_stream_open() retries the `.wav` staged by
  * tools/convert_audio.py and only reports HAL_ERR_UNSUPPORTED when neither
  * exists. One-shot SFX play from the bounded sample bank (hal_audio_load_-
  * sample); a missing id is silence, never a synthesized tone.
@@ -459,7 +464,9 @@ int open_music(const char* path) {
 	if (g_music_file == nullptr) return HAL_ERR_IO;
 	if (!parse_wav(g_music_file, g_music)) {
 		close_music();
-		return HAL_ERR_UNSUPPORTED;  /* OGG/MP3 need a codec */
+		/* OGG is refused on purpose (memory - see the file comment); the
+		 * caller then retries the converted WAV. */
+		return HAL_ERR_UNSUPPORTED;
 	}
 
 	const int64_t fileSize = hal_files_seek(g_music_file, 0, 2);

@@ -20,11 +20,8 @@
 //
 // LOUD, DOCUMENTED STUBS:
 //   * activate()'s else branch -- GameScene.show(new WndUseTrinity(armor)) is
-//     the unported UI. WndUseTrinity and WndItemConfirm are not ported at all
-//     (they need noosa Window/RedButton, the Catalog, Statistics, ItemSprite
-//     and the item class hierarchy); WndItemtypeSelect now lives in
-//     windows/WndItemtypeSelect. The assignment says Trinity has no nested
-//     helpers, and these are UI.
+//     wired to windows/WndUseTrinity; the window itself is partial (its
+//     per-form click bodies still refuse, see WndUseTrinity.h).
 //   * targetedPos() -- the base ArmorAbility::targetedPos and Item::
 //     targetingPos are both loud stubs (Ballistica/cell selector); nothing
 //     here can return a real cell.
@@ -32,9 +29,7 @@
 //     ask `X.class.isAssignableFrom(cls)` over the unported item/enchantment/
 //     glyph/artifact families and read Dungeon.hero.armorAbility -- -fno-rtti
 //     has no class hierarchy metadata for a bare spd::Class.
-//   * icon() is NOT declared: Java returns the unported HeroIcon.TRINITY
-//     constant, so the inherited ArmorAbility::icon() loud stub is the port's
-//     answer (ArmorAbility.h's own policy).
+//   * icon() is ported (HeroIcon::TRINITY).
 //
 // SHADOW NOTES (frozen bases): ArmorAbility::targetedPos is non-virtual in the
 // port, so Trinity::targetedPos is a C++ SHADOW, not an override -- a
@@ -72,12 +67,23 @@ public:
 	// -- see the header note.
 	int32_t targetedPos(Char& user, int32_t dst);
 
+	// Java (:307-310): HeroIcon.TRINITY.
+	int32_t icon() override;
+
 	// Java (:312-315), declaration order.
 	std::vector<Talent> talents() override;
 
 	// Java (:291-305).
 	void storeInBundle(spd::Bundle& bundle) const override;
 	void restoreFromBundle(spd::Bundle& bundle) override;
+
+	// Port-only accessors for the private form fields: Java's WndUseTrinity
+	// and WndItemConfirm are Trinity's nested classes and read/write them
+	// directly, but in C++ they are separate classes in windows/. Java has no
+	// such methods.
+	enum class Form { BODY, MIND, SPIRIT };
+	spd::Ref<spd::Bundlable> formAt(Form form) const;
+	void setForm(Form form, spd::Ref<spd::Bundlable> value);
 
 	const char* javaClassName() const override;
 	const messages::MessageClass* messageClass() const override;

@@ -12,7 +12,7 @@
 //   * activate(Char) (:98-105) and doUnequip(Hero,boolean,boolean)
 //     (:107-123);
 //   * isUpgradable()/visiblyUpgraded()/buffedVisiblyUpgraded()/buffedLvl()
-//     (:125-144);
+//     (:125-144) and transferUpgrade(int) (:146-149);
 //   * passiveBuff()/activeBuff() (:251-255), charge(Hero,float) (:257-259)
 //     and rechargeSpeedMultiplier(Char) (:261-273);
 //   * status() (:196-223) -- the charge display, the only public charge seam;
@@ -33,9 +33,8 @@
 //   * doEquip() (:66-96) -- CloakOfShadows inherits KindofMisc::doEquip(),
 //     whose artifact-slot branches are still loud stubs from the earlier
 //     batch (KindofMisc was frozen before Artifact landed).
-//   * transferUpgrade() (:146-149), resetForTrinity() (:151-156),
-//     artifactProc() (:158-180), info() (:182-194), random() (:225-234),
-//     value() (:236-248);
+//   * resetForTrinity() (:151-156), artifactProc() (:158-180), info()
+//     (:182-194), random() (:225-234), value() (:236-248);
 //   * ArtifactBuff::itemLevel()/isCursed()/charge() (:289-299) -- nothing in
 //     CloakOfShadows calls them.
 //
@@ -98,6 +97,11 @@ public:
 	int visiblyUpgraded();
 	int buffedVisiblyUpgraded();
 	int buffedLvl() override;
+
+	// Java (:146-149): transfers upgrades from another artifact; the
+	// transferred level is on the same 0..10 display scale as
+	// visiblyUpgraded().
+	void transferUpgrade(int transferLvl);
 
 	// Java (:251-255). Base bodies return null; a concrete artifact overrides.
 	virtual spd::Ref<ArtifactBuff> passiveBuff();

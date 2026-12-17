@@ -4,11 +4,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/Trinity.h"
 
 #include <cstring>
+#include <utility>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseTrinity.h"
 
 namespace spd {
 namespace game {
@@ -63,10 +67,9 @@ Trinity::Trinity() {
 }
 
 // Java (:90-99). The no-imbue branch is a GLog message (GLog unported,
-// skipped); the other branch is the unported window.
+// skipped); the other branch shows WndUseTrinity.
 void Trinity::activate(items::armor::ClassArmor& armor, Hero& hero,
                        int32_t target) {
-	(void)armor;
 	(void)hero;
 	(void)target;
 
@@ -74,11 +77,9 @@ void Trinity::activate(items::armor::ClassArmor& armor, Hero& hero,
 		// Java: GLog.w(Messages.get(this, "no_imbue")); -- message-only
 		// branch, control flow kept (Mageroyal precedent).
 	} else {
-		// Java: GameScene.show(new WndUseTrinity(armor)); -- the nested
-		// window class and GameScene's window stack are unported UI.
-		items::unportedMethod(
-			"Trinity::activate",
-			"WndUseTrinity and GameScene::show (Trinity.java:96)");
+		// Java: GameScene.show(new WndUseTrinity(armor));
+		scenes::GameScene::show(
+			spd::makeRef<windows::WndUseTrinity>(*this, armor));
 	}
 }
 
@@ -141,6 +142,38 @@ const messages::MessageClass* Trinity::messageClass() const {
 	static const messages::MessageClass kChain{kName,
 	                                            ArmorAbility::messageClass()};
 	return &kChain;
+}
+
+// Java (:307-310).
+int32_t Trinity::icon() {
+	return ui::HeroIcon::TRINITY;
+}
+
+// Port-only accessors for the private form fields, see Trinity.h.
+spd::Ref<spd::Bundlable> Trinity::formAt(Form form) const {
+	switch (form) {
+	case Form::BODY:
+		return bodyForm;
+	case Form::MIND:
+		return mindForm;
+	case Form::SPIRIT:
+		return spiritForm;
+	}
+	return nullptr;
+}
+
+void Trinity::setForm(Form form, spd::Ref<spd::Bundlable> value) {
+	switch (form) {
+	case Form::BODY:
+		bodyForm = std::move(value);
+		break;
+	case Form::MIND:
+		mindForm = std::move(value);
+		break;
+	case Form::SPIRIT:
+		spiritForm = std::move(value);
+		break;
+	}
 }
 
 // Java's getClass().getName() for this concrete ability.

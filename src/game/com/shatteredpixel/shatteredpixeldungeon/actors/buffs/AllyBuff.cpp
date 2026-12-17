@@ -4,6 +4,15 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MonkEnergy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
+
 namespace spd {
 namespace game {
 namespace com {
@@ -18,6 +27,37 @@ const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff";
 const char* const kPinCushion =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PinCushion";
+const char* const kMimic =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic";
+const char* const kGoldenMimic =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GoldenMimic";
+const char* const kCrystalMimic =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalMimic";
+const char* const kMonkEnergy =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MonkEnergy";
+
+// Java: enemy instanceof Mimic. -fno-rtti has no class hierarchy metadata, so
+// this is the exact-name compare against every ported Mimic class (the
+// hasJavaClass convention, Frost.cpp).
+bool isMimic(const Char& ch) {
+	const char* const name = ch.javaClassName();
+	return std::strcmp(name, kMimic) == 0 ||
+	       std::strcmp(name, kGoldenMimic) == 0 ||
+	       std::strcmp(name, kCrystalMimic) == 0;
+}
+
+// Buff::affect takes a Ref<Char> because Char is Ref-owned. A char without a
+// shared owner cannot yield one (shared_from_this would hit bad_weak_ptr and
+// terminate), so refuse first -- the Shaman.cpp convention.
+spd::Ref<Char> refOf(Char& ch, const char* where) {
+	if (ch.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"%s: %s has no shared owner, so Buff cannot take a Ref<Char>",
+			where, ch.javaClassName());
+	}
+	return ch.shared_from_this();
+}
 
 }  // namespace
 
@@ -31,32 +71,54 @@ AllyBuff::AllyBuff() {
 bool AllyBuff::attachTo(Char& target) {
 	if (Buff::attachTo(target)) {
 		target.alignment = Char::Alignment::ALLY;
-		if (target.buff(kPinCushion) != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"AllyBuff::attachTo(): PinCushion is attached and unported "
-				"(AllyBuff.java:48-50)");
+		const spd::Ref<Buff> pinCushion = target.buff(kPinCushion);
+		if (pinCushion != nullptr) {
+			pinCushion->detach();
 		}
 		return true;
 	}
 	return false;
 }
 
-// Java: public static void affectAndLoot(Mob enemy, Hero hero,
-// Class<?extends AllyBuff> buffCls) (:58-77) -- LOUD REFUSAL: every statement
-// after the attach reads unported state (loot, Badges, Bestiary, Ascension,
-// Hero exp, MonkEnergy).
+// Java (:56-83): apply the ally buff, and if it attached to what was an enemy,
+// grant that enemy's death rewards (loot, statistics, bestiary, exp, monk
+// energy) as if it had died.
+//
+// PORTED: every gameplay statement. The one visual line (the floating "+exp"
+// over the hero, :74-76) is skipped: the sprite layer is unported.
 void AllyBuff::affectAndLoot(mobs::Mob& enemy, hero::Hero& hero,
                              const char* buffCls) {
-	(void)enemy;
-	(void)hero;
-	(void)buffCls;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"AllyBuff::affectAndLoot() is not implemented yet: it needs "
-		"Mob::rollToDropLoot, Badges, Bestiary, AscensionChallenge, "
-		"Hero::earnExp and MonkEnergy (AllyBuff.java:58-77), none of which "
-		"is ported");
+	const bool wasEnemy =
+		enemy.alignment == Char::Alignment::ENEMY || isMimic(enemy);
+
+	// Java: Buff.affect(enemy, buffCls); -- the runtime-class factory.
+	Buff::affect<Buff>(refOf(enemy, "AllyBuff::affectAndLoot"), buffCls);
+
+	if (enemy.buff(buffCls) != nullptr && wasEnemy) {
+		enemy.rollToDropLoot();
+
+		Statistics::enemiesSlain++;
+		Badges::validateMonstersSlain();
+		Statistics::qualifiedForNoKilling = false;
+		const spd::Class* const enemyClass =
+			spd::findClass(enemy.javaClassName());
+		journal::Bestiary::setSeen(enemyClass);
+		journal::Bestiary::countEncounter(enemyClass);
+
+		AscensionChallenge::processEnemyKill(enemy);
+
+		const int32_t exp = hero.lvl <= enemy.maxLvl ? enemy.EXP : 0;
+		// Java: if (exp > 0) hero.sprite.showStatusWithIcon(...) -- the
+		// floating exp text is a sprite effect (unported).
+		hero.earnExp(exp, enemy.javaClassName());
+
+		if (hero.subClass == hero::HeroSubClass::MONK) {
+			// Java: Buff.affect(hero, MonkEnergy.class).gainEnergy(enemy);
+			Buff::affect<MonkEnergy>(refOf(hero, "AllyBuff::affectAndLoot"),
+			                        kMonkEnergy)
+				->gainEnergy(enemy);
+		}
+	}
 }
 
 const char* AllyBuff::javaClassName() const {

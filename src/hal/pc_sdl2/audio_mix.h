@@ -1,13 +1,22 @@
 // Pure, SDL-free helpers for the pc_sdl2 audio mixer.
 //
 // Split out of sdl_hal.cpp so the deterministic parts - tone synthesis, the
-// int16 saturator and WAV decoding - can be exercised by a headless test that
-// links the HAL stub instead of the SDL backend (tests link spd_hal_stub, not
-// pc_sdl2; see tests/hal/test_pc_audio_mix.cpp). Nothing here touches SDL or
-// any HAL audio state: sdl_hal.cpp owns the device, the voices and the stream.
+// int16 saturator, WAV and OGG Vorbis decoding - can be exercised by a headless
+// test that links the HAL stub instead of the SDL backend (tests link
+// spd_hal_stub, not pc_sdl2; see tests/hal/test_pc_audio_mix.cpp and
+// tests/hal/test_wave41_ogg.cpp). Nothing here touches SDL or any HAL audio
+// state: sdl_hal.cpp owns the device, the voices and the stream.
 //
 // Everything is inline in one header on purpose: the test includes it with
 // include root src/ ("hal/pc_sdl2/audio_mix.h") and needs no extra .cpp.
+//
+// stb_vorbis comes from the vendored decoder in third_party/stb_vorbis,
+// reached through the spd_stb_vorbis include directory (cmake/spd_core.cmake)
+// like miniz.h: never a parent-relative path. The declarations are included
+// header-only below; exactly one TU per binary compiles the implementation
+// (src/hal/pc_sdl2/stb_vorbis_impl.cpp for spd_pc, the OGG test itself for the
+// test binary), so a TU that only uses the WAV helpers never pulls the decoder
+// in.
 #ifndef SPD_HAL_PC_SDL2_AUDIO_MIX_H
 #define SPD_HAL_PC_SDL2_AUDIO_MIX_H
 
@@ -18,6 +27,10 @@
 #include <string.h>
 
 #include "hal/hal.h"
+
+#define STB_VORBIS_HEADER_ONLY
+#include "stb_vorbis.c"
+#undef STB_VORBIS_HEADER_ONLY
 
 namespace spd {
 namespace hal {
@@ -168,6 +181,25 @@ inline float wav_decode_sample(const uint8_t* p, uint16_t format_tag,
 	}
 }
 
+// ---- container sniffing ------------------------------------------------
+
+// What kind of audio file a byte prefix holds. Detection is by magic, never by
+// file extension: the Java asset names are .ogg/.mp3, but a staged copy is
+// .wav, and a caller may point at any of them.
+enum class AudioContainer { Unknown, Wav, Ogg };
+
+// Classify the first bytes of a file. `buf` may be shorter than a full header:
+// only the magic is inspected (RIFF + WAVE at offset 8 needs 12 bytes).
+inline AudioContainer audio_container_of(const uint8_t* buf, size_t len) {
+	if (!buf) return AudioContainer::Unknown;
+	if (len >= 4 && memcmp(buf, "OggS", 4) == 0) return AudioContainer::Ogg;
+	if (len >= 12 && memcmp(buf, "RIFF", 4) == 0 &&
+	    memcmp(buf + 8, "WAVE", 4) == 0) {
+		return AudioContainer::Wav;
+	}
+	return AudioContainer::Unknown;
+}
+
 // ---- one-shot sample bank ---------------------------------------------
 
 // One decoded mono sample at its source rate. `pcm` is owned by whoever
@@ -273,6 +305,68 @@ inline float sample_voice_envelope(int32_t played, double left,
 	return env;
 }
 
+// Decode a whole OGG Vorbis file held in memory to one mono int16 buffer at its
+// source rate: the OGG twin of decode_wav_to_pcm, for the one-shot sample bank
+// (music streams instead of loading the whole track - see OggStream). Every
+// channel is averaged, matching the WAV downmix. On HAL_OK *out owns a
+// malloc'd buffer the caller frees with sample_pcm_free(). The stream length
+// comes from the Ogg granule position, so a truncated file decodes what it has.
+inline int decode_ogg_to_pcm(const uint8_t* buf, size_t len, SamplePcm* out) {
+	if (out) {
+		out->pcm = nullptr;
+		out->frames = 0;
+		out->rate = 0;
+	}
+	if (!buf || !out) return HAL_ERR_INVAL;
+	if (len == 0 || len > 0x7fffffffu) return HAL_ERR_UNSUPPORTED;
+
+	int error = 0;
+	stb_vorbis* v = stb_vorbis_open_memory(buf, (int)len, &error, nullptr);
+	if (!v) return HAL_ERR_UNSUPPORTED;  // not OGG, or corrupt
+
+	const stb_vorbis_info info = stb_vorbis_get_info(v);
+	const unsigned int total = stb_vorbis_stream_length_in_samples(v);
+	if (info.channels < 1 || info.channels > 2 || info.sample_rate == 0 ||
+	    total == 0 || total > 0x3fffffffu) {
+		stb_vorbis_close(v);
+		return HAL_ERR_UNSUPPORTED;
+	}
+
+	int16_t* pcm = (int16_t*)malloc((size_t)total * sizeof(int16_t));
+	if (!pcm) {
+		stb_vorbis_close(v);
+		return HAL_ERR_NOMEM;
+	}
+
+	int16_t raw[512 * 2];
+	int32_t done = 0;
+	while (done < (int32_t)total) {
+		int want = (int32_t)total - done;
+		if (want > 512) want = 512;
+		const int got = stb_vorbis_get_samples_short_interleaved(
+		    v, info.channels, raw, want * info.channels);
+		if (got <= 0) break;
+		for (int i = 0; i < got; ++i) {
+			int32_t sum = 0;
+			for (int c = 0; c < info.channels; ++c) {
+				sum += raw[i * info.channels + c];
+			}
+			pcm[done + i] = clamp16(sum / info.channels);
+		}
+		done += got;
+	}
+
+	stb_vorbis_close(v);
+	if (done == 0) {
+		free(pcm);
+		return HAL_ERR_UNSUPPORTED;
+	}
+	out->pcm = pcm;
+	out->frames = done;
+	out->rate = info.sample_rate;
+	return HAL_OK;
+}
+
 // ---- staged audio names ------------------------------------------------
 
 // Swap a trailing ".ogg"/".mp3" for ".wav" (the format tools/convert_audio.py
@@ -302,6 +396,27 @@ inline bool staged_wav_path(const char* name, const char* root, char* out,
 	const int n = snprintf(out, cap, "%s%s%s",
 	                      (root && root[0]) ? root : "",
 	                      (root && root[0]) ? "/" : "", wav);
+	return n > 0 && (size_t)n < cap;
+}
+
+// Root of the ORIGINAL (unconverted) game assets. Mirrors
+// hal/asset_io.h's stageRoot(): $SPD_ASSET_STAGE_DIR wins, "assets/generated"
+// is the default. This is where the manifest's music/*.ogg live, so it is the
+// first place the music open looks for the original before any converted WAV.
+inline const char* asset_audio_root() {
+	const char* env = getenv("SPD_ASSET_STAGE_DIR");
+	if (env && env[0]) return env;
+	return "assets/generated";
+}
+
+// "<root>/<name>" for an original asset (path unchanged - the extension stays
+// .ogg). Empty root = the name alone. False only on overflow.
+inline bool original_asset_path(const char* name, const char* root, char* out,
+                                size_t cap) {
+	if (!name || !out || cap == 0) return false;
+	const int n = snprintf(out, cap, "%s%s%s",
+	                      (root && root[0]) ? root : "",
+	                      (root && root[0]) ? "/" : "", name);
 	return n > 0 && (size_t)n < cap;
 }
 
@@ -478,6 +593,277 @@ inline void WavStream::mix_into(int32_t* acc, int frames, float gain) {
 		pos_ += ratio_;
 		while (pos_ >= total) pos_ -= total;
 	}
+}
+
+// ---- OGG Vorbis streaming ----------------------------------------------
+
+// Incremental OGG Vorbis reader, the OGG twin of WavStream: stb_vorbis
+// decodes the stream in bounded chunks (a track is never loaded whole), the
+// frames are downmixed to one mono float stream at the source rate and
+// linearly resampled to HAL_AUDIO_RATE, looping at the end of the stream.
+// The decoder needs ~172 KB of setup state for a shipped music track, so this
+// is a PC-only path - the RP2350 HAL deliberately refuses OGG
+// (src/hal/rp2350/pico_audio.cpp).
+class OggStream {
+public:
+	OggStream()
+	    : v_(nullptr), channels_(0), rate_(0), total_frames_(0), decoded_(0),
+	      pos_(0.0), ratio_(1.0), cache_first_(0), cache_len_(0),
+	      head_len_(0) {
+		memset(cache_, 0, sizeof(cache_));
+		memset(head_cache_, 0, sizeof(head_cache_));
+	}
+	~OggStream() { close(); }
+
+	OggStream(const OggStream&) = delete;
+	OggStream& operator=(const OggStream&) = delete;
+
+	// Open `path` only when it really is OGG Vorbis: the OggS magic is checked
+	// first (so a WAV/MP3/garbage file fails fast instead of being scanned),
+	// then stb_vorbis parses it. Blocking file I/O, like WavStream::open.
+	// Mono/stereo only - the HAL's pull format is mono.
+	int open(const char* path);
+	void close();
+
+	bool is_open() const { return v_ != nullptr; }
+	uint32_t rate() const { return rate_; }
+	int channels() const { return channels_; }
+	uint32_t total_frames() const { return total_frames_; }  // per channel
+
+	// Same contract as WavStream::mix_into: add `frames` mono samples into
+	// acc[0..frames), looping at the end of the stream.
+	void mix_into(int32_t* acc, int frames, float gain);
+
+private:
+	static constexpr uint32_t kCacheFrames = 512;
+
+	void refill(uint32_t first);
+	void fill_head();
+	float sample_at(uint32_t idx);
+
+	stb_vorbis* v_;
+	int         channels_;
+	uint32_t    rate_;
+	uint32_t    total_frames_;  // samples per channel (Ogg granule position)
+	uint32_t    decoded_;       // source frame index the decoder will return next
+	double      pos_;           // fractional source frame position
+	double      ratio_;         // source frames per HAL output frame
+	float       cache_[kCacheFrames];
+	uint32_t    cache_first_;
+	uint32_t    cache_len_;
+	// The window at frame 0, kept for the whole stream. stb_vorbis can only
+	// decode forwards, so without it every output frame at the loop point
+	// would seek back and forth between the end and the start.
+	float       head_cache_[kCacheFrames];
+	uint32_t    head_len_;
+};
+
+inline int OggStream::open(const char* path) {
+	close();
+	if (!path) return HAL_ERR_INVAL;
+
+	// Magic first: stb_vorbis_open_filename would scan a non-OGG file for a
+	// page and can read the whole thing before giving up.
+	FILE* fp = fopen(path, "rb");
+	if (!fp) return HAL_ERR_IO;
+	uint8_t magic[4] = {0, 0, 0, 0};
+	const size_t got = fread(magic, 1, sizeof(magic), fp);
+	fclose(fp);
+	if (got != sizeof(magic) ||
+	    audio_container_of(magic, sizeof(magic)) != AudioContainer::Ogg) {
+		return HAL_ERR_UNSUPPORTED;
+	}
+
+	int error = 0;
+	v_ = stb_vorbis_open_filename(path, &error, nullptr);
+	if (!v_) return HAL_ERR_UNSUPPORTED;  // corrupt OGG, honestly refused
+
+	const stb_vorbis_info info = stb_vorbis_get_info(v_);
+	channels_ = info.channels;
+	rate_ = info.sample_rate;
+	total_frames_ = stb_vorbis_stream_length_in_samples(v_);
+	// 0xffffffff is stb's SAMPLE_unknown (truncated / no final page): a
+	// stream we cannot loop over is refused rather than played once.
+	if (channels_ < 1 || channels_ > 2 || rate_ == 0 || total_frames_ == 0 ||
+	    total_frames_ == 0xffffffffu) {
+		close();
+		return HAL_ERR_UNSUPPORTED;
+	}
+	decoded_ = 0;
+	pos_ = 0.0;
+	ratio_ = (double)rate_ / (double)HAL_AUDIO_RATE;
+	cache_first_ = 0;
+	cache_len_ = 0;
+	head_len_ = 0;
+	// Prime the first window while the decoder is already at frame 0, so the
+	// first mix needs no seek.
+	refill(0);
+	return HAL_OK;
+}
+
+inline void OggStream::close() {
+	if (v_) {
+		stb_vorbis_close(v_);
+		v_ = nullptr;
+	}
+	channels_ = 0;
+	rate_ = 0;
+	total_frames_ = 0;
+	decoded_ = 0;
+	pos_ = 0.0;
+	ratio_ = 1.0;
+	cache_first_ = 0;
+	cache_len_ = 0;
+	head_len_ = 0;
+}
+
+// Decode source frames [first, first + kCacheFrames) into cache_. stb_vorbis is
+// sequential, so a refill for the next range is a plain decode; only a jump
+// costs a seek.
+inline void OggStream::refill(uint32_t first) {
+	cache_first_ = first;
+	cache_len_ = 0;
+	if (!v_ || first >= total_frames_) return;
+
+	if (first != decoded_) {
+		if (first == 0) {
+			if (!stb_vorbis_seek_start(v_)) return;
+		} else if (!stb_vorbis_seek(v_, first)) {
+			return;
+		}
+		decoded_ = first;
+	}
+
+	uint32_t want = total_frames_ - first;
+	if (want > kCacheFrames) want = kCacheFrames;
+	int16_t raw[kCacheFrames * 2];  // channels_ is 1 or 2 (checked at open)
+	const int got = stb_vorbis_get_samples_short_interleaved(
+	    v_, channels_, raw, (int)(want * (uint32_t)channels_));
+	if (got <= 0) return;
+	for (int i = 0; i < got; ++i) {
+		int32_t sum = 0;
+		for (int c = 0; c < channels_; ++c) sum += raw[i * channels_ + c];
+		cache_[i] = (float)sum / (float)(channels_ * 32768);
+	}
+	cache_len_ = (uint32_t)got;
+	decoded_ = first + (uint32_t)got;
+}
+
+// Decode the window at frame 0 once. Seeks (that is the cost), so it only runs
+// the first time the loop point is reached.
+inline void OggStream::fill_head() {
+	head_len_ = 0;
+	if (!v_ || !stb_vorbis_seek_start(v_)) return;
+	decoded_ = 0;
+	uint32_t want = total_frames_;
+	if (want > kCacheFrames) want = kCacheFrames;
+	int16_t raw[kCacheFrames * 2];
+	const int got = stb_vorbis_get_samples_short_interleaved(
+	    v_, channels_, raw, (int)(want * (uint32_t)channels_));
+	if (got <= 0) return;
+	for (int i = 0; i < got; ++i) {
+		int32_t sum = 0;
+		for (int c = 0; c < channels_; ++c) sum += raw[i * channels_ + c];
+		head_cache_[i] = (float)sum / (float)(channels_ * 32768);
+	}
+	head_len_ = (uint32_t)got;
+	decoded_ = head_len_;
+}
+
+inline float OggStream::sample_at(uint32_t idx) {
+	if (idx >= total_frames_) return 0.0f;
+	if (idx >= cache_first_ && idx < cache_first_ + cache_len_) {
+		return cache_[idx - cache_first_];
+	}
+	// The loop point asks for low indices while the main cache holds the end
+	// of the stream: serve those from the fixed head window.
+	if (idx < kCacheFrames) {
+		if (idx >= head_len_) fill_head();
+		if (idx < head_len_) return head_cache_[idx];
+	}
+	refill(idx);
+	if (idx >= cache_first_ && idx < cache_first_ + cache_len_) {
+		return cache_[idx - cache_first_];
+	}
+	return 0.0f;
+}
+
+inline void OggStream::mix_into(int32_t* acc, int frames, float gain) {
+	if (!acc || frames <= 0 || !v_ || total_frames_ == 0) return;
+	const double total = (double)total_frames_;
+	for (int f = 0; f < frames; ++f) {
+		const uint32_t i0 = (uint32_t)pos_;
+		const float frac = (float)(pos_ - (double)i0);
+		uint32_t i1 = i0 + 1;
+		if (i1 >= total_frames_) i1 = 0;  // loop point
+		const float a = sample_at(i0);
+		const float b = sample_at(i1);
+		acc[f] += (int32_t)((a + (b - a) * frac) * gain * 32767.0f);
+		pos_ += ratio_;
+		while (pos_ >= total) pos_ -= total;
+	}
+}
+
+// ---- music stream facade ------------------------------------------------
+
+// The music stream the HAL pumps: the ORIGINAL OGG when it exists, else the
+// converted WAV. For a Java asset name ("music/caves_1.ogg") the order is:
+//   1. the name itself (an absolute path or an already-resolved file),
+//   2. "<asset root>/<name>" - the original manifest asset
+//      (asset_audio_root(): $SPD_ASSET_STAGE_DIR or assets/generated),
+//   3. WavStream::open(name) - the ".wav" sibling, then the WAV staged under
+//      $SPD_AUDIO_STAGE_DIR ("assets/audio"), i.e. tools/convert_audio.py.
+// So with both trees staged the original OGG wins; with only the converted
+// WAV present the old behaviour is unchanged.
+class MusicStream {
+public:
+	MusicStream() = default;
+	~MusicStream() { close(); }
+
+	MusicStream(const MusicStream&) = delete;
+	MusicStream& operator=(const MusicStream&) = delete;
+
+	// `asset_root` overrides asset_audio_root() (tests pass a temp tree).
+	int open(const char* path, const char* asset_root = nullptr);
+	void close() {
+		ogg_.close();
+		wav_.close();
+	}
+
+	bool is_open() const { return ogg_.is_open() || wav_.is_open(); }
+	// Which decoder the last successful open picked (OGG preferred).
+	bool ogg_active() const { return ogg_.is_open(); }
+
+	void mix_into(int32_t* acc, int frames, float gain) {
+		if (ogg_.is_open()) {
+			ogg_.mix_into(acc, frames, gain);
+		} else {
+			wav_.mix_into(acc, frames, gain);
+		}
+	}
+
+private:
+	WavStream wav_;
+	OggStream ogg_;
+};
+
+inline int MusicStream::open(const char* path, const char* asset_root) {
+	close();
+	if (!path) return HAL_ERR_INVAL;
+
+	// 1/2. the original OGG, first at the given path, then in the manifest tree.
+	int rc = ogg_.open(path);
+	if (rc != HAL_OK) {
+		char candidate[512];
+		const char* root = asset_root ? asset_root : asset_audio_root();
+		if (original_asset_path(path, root, candidate, sizeof(candidate))) {
+			rc = ogg_.open(candidate);
+		}
+	}
+	if (rc == HAL_OK) return HAL_OK;
+
+	// 3. the converted WAV (sibling, then the audio staging tree).
+	return wav_.open(path);
 }
 
 }  // namespace pc_audio

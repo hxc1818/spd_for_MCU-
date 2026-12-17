@@ -58,7 +58,9 @@ public:
 	virtual void kill();
 
 	// Java: public void revive() { alive = true; exists = true; }
-	void revive();
+	// Virtual because Emitter (and sprites.ItemSprite) override it, exactly
+	// like every Java method.
+	virtual void revive();
 
 	// Java: public Camera camera()
 	// Caches the parent's camera in camera_ exactly like the Java version.

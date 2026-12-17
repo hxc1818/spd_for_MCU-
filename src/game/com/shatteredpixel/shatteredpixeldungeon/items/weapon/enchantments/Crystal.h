@@ -12,7 +12,8 @@
 //     delayFactor), the visual-durability gate and its flawed/cracked/
 //     shattered thresholds, the CrystalRepair refresh, and the 33% magic
 //     damage every proc deals;
-//   * setThrownWep()/setDurability()/repair() (:115-171);
+//   * setThrownWep()/setDurability()/repair() (:115-171), including the
+//     nullptr overload that stands in for Java's `repair(null, ...)`;
 //   * desc() (:183-195) with the perfect/fine/flawed/cracked/thrown suffix;
 //   * CrystalRepair (:215-240): the revive-persisting buff that repairs every
 //     Crystal-enchanted weapon in a hero's belongings while regeneration is
@@ -32,6 +33,8 @@
 //     hero branch is still a loud stub (Hero::STR); the arithmetic around it
 //     is Java's.
 #pragma once
+
+#include <cstddef>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
@@ -64,6 +67,11 @@ public:
 	// Java (:123-171). `inRose` is the DriedRose.GhostHero path.
 	void repair(Weapon& w, bool inRose, float amount);
 
+	// Java's null argument (ElementalStrike calls repair(null, false, ...)):
+	// `null instanceof MissileWeapon` is false, so only the durability branch
+	// runs.
+	void repair(std::nullptr_t w, bool inRose, float amount);
+
 	// Java (:183-195).
 	spd::String desc() override;
 
@@ -85,6 +93,12 @@ public:
 	float durability = 100.0f;
 	float visualDurability = 100.0f;
 	bool thrownWeapon = false;
+
+private:
+	// The shared else branch of repair() (:136-165): Java's durability
+	// heuristic. Called by both repair() overloads when the weapon is not a
+	// MissileWeapon (including null).
+	void repairDurability(bool inRose, float amount);
 };
 
 // Out of line after Crystal's closing brace (the C++ nested-class rule).

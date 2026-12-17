@@ -6,16 +6,19 @@
 
 #include <climits>
 #include <cstdint>
+#include <cstring>
 
 #include "compat/java_list.h"
 #include "compat/java_string.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/TrapMechanism.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Patch.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/Graph.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -107,6 +110,53 @@ bool boolAt(const BoolArray& a, int i) {
 		                        i, static_cast<int>(a.size()));
 	}
 	return a[static_cast<size_t>(i)] != 0;
+}
+
+// Java: Terrain.flags[l.map[i]] -- a checked read of the 256-entry table.
+int32_t terrainFlagsAt(Level& l, int cell) {
+	const int32_t terrain = mapAt(l, cell);
+	if (terrain < 0 || terrain >= 256) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"RegularPainter: terrain id %d is outside Terrain.flags[256]",
+			terrain);
+	}
+	return Terrain::flags[static_cast<size_t>(terrain)];
+}
+
+// Java: ArrayList<Integer>.remove( Integer ) -- removes the first equal
+// *value*, not the element at that index (remove(int) would be the index).
+void removeValue(spd::ArrayList<int>& list, int value) {
+	const int index = list.indexOf(value);
+	if (index >= 0) {
+		list.remove(index);
+	}
+}
+
+// Java: Reflection.newInstance( trapClasses[...] ) with the `(Trap)` cast.
+// The registry constructs the object; the name check is the -fno-rtti
+// ClassCastException the Level::createMob path already uses.
+spd::Ref<traps::Trap> newTrapInstance(const spd::Class* cls) {
+	if (cls == nullptr) {
+		// Java: Reflection.newInstance(null) -> NullPointerException.
+		spd::throwJavaException(
+			"NullPointerException",
+			"RegularPainter::paintTraps: trap class is null");
+	}
+	spd::Bundlable* const raw = cls->factory();
+	if (raw == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"RegularPainter::paintTraps: registry factory for %s returned null",
+			cls->name);
+	}
+	if (std::strcmp(raw->javaClassName(), cls->name) != 0) {
+		spd::throwJavaException(
+			"ClassCastException",
+			"RegularPainter::paintTraps: registry entry %s constructed %s",
+			cls->name, raw->javaClassName());
+	}
+	return spd::Ref<traps::Trap>(static_cast<traps::Trap*>(raw));
 }
 
 }  // namespace
@@ -571,15 +621,126 @@ void RegularPainter::paintGrass(Level& l, spd::ArrayList<Room*>& rooms) {
 
 // Java: protected void paintTraps(Level l, ArrayList<Room> rooms) (:429-506)
 void RegularPainter::paintTraps(Level& l, spd::ArrayList<Room*>& rooms) {
-	(void)l;
-	(void)rooms;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"RegularPainter::paintTraps is not implemented yet: it needs Trap and "
-		"its subclasses (Reflection.newInstance), TrapMechanism and "
-		"Level::setTrap, none of which are ported (configured: %d trap(s), "
-		"%d class(es))",
-		nTraps, static_cast<int>(trapClasses.size()));
+	spd::ArrayList<int> validCells;
+
+	if (!rooms.isEmpty()) {
+		for (Room* r : rooms) {
+			for (const Point& p : r->trapPlaceablePoints()) {
+				const int i = l.pointToCell(p);
+				if (mapAt(l, i) == Terrain::EMPTY) {
+					validCells.add(i);
+				}
+			}
+		}
+	} else {
+		for (int i = 0; i < l.length(); i++) {
+			if (mapAt(l, i) == Terrain::EMPTY) {
+				validCells.add(i);
+			}
+		}
+	}
+
+	// no more than one trap every 5 valid tiles.
+	nTraps = spd::Math::min(nTraps, validCells.size() / 5);
+
+	// for traps that want to avoid being in enclosed spaces
+	spd::ArrayList<int> validOpenSpace;
+
+	// temporarily use the passable array for the next step
+	for (int i = 0; i < l.length(); i++) {
+		l.passable[static_cast<size_t>(i)] =
+		    (terrainFlagsAt(l, i) & Terrain::PASSABLE) != 0 ? 1 : 0;
+	}
+
+	// basically an open space calculation
+	for (const int i : validCells) {
+		if ((boolAt(l.passable, i + PathFinder::CIRCLE4[0]) ||
+		     boolAt(l.passable, i + PathFinder::CIRCLE4[2])) &&
+		    (boolAt(l.passable, i + PathFinder::CIRCLE4[1]) ||
+		     boolAt(l.passable, i + PathFinder::CIRCLE4[3]))) {
+			validOpenSpace.add(i);
+		}
+	}
+
+	// no more than one trap every 5 valid tiles. (Java repeats the line)
+	nTraps = spd::Math::min(nTraps, validCells.size() / 5);
+
+	if (trapClasses.empty() || trapChances.empty()) {
+		// SEAM: this level's trap table is still unported (CityLevel,
+		// PrisonLevel, CavesLevel and HallsLevel return empty vectors because
+		// their Trap subclasses were not wired in). Java always has a table
+		// here, so there is nothing to select from.
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"RegularPainter::paintTraps: trapClasses()/trapChances() are "
+			"empty (City/Prison/Caves/HallsLevel still return {}); %d "
+			"trap(s) were requested",
+			nTraps);
+	}
+
+	const float revealedChance =
+	    items::trinkets::TrapMechanism::revealHiddenTrapChance();
+	float revealInc = 0;
+
+	// 5x traps on traps level feeling, but the extra traps are all visible
+	for (int i = 0; i < (l.feeling == Level::Feeling::TRAPS
+	                        ? wrapMul(5, nTraps)
+	                        : nTraps);
+	     i++) {
+		const int classIndex = Random::chances(trapChances);
+		if (classIndex < 0 ||
+		    static_cast<size_t>(classIndex) >= trapClasses.size()) {
+			// Java: trapClasses[Random.chances(trapChances)] -- a bad index is
+			// an ArrayIndexOutOfBoundsException there.
+			spd::throwJavaException(
+				"ArrayIndexOutOfBoundsException",
+				"RegularPainter::paintTraps: trap chances index %d, %d "
+				"class(es)",
+				classIndex, static_cast<int>(trapClasses.size()));
+		}
+		const spd::Ref<traps::Trap> trap =
+		    newTrapInstance(trapClasses[static_cast<size_t>(classIndex)]);
+
+		int trapPos;
+		if (trap->avoidsClosedSpaces && !validOpenSpace.isEmpty()) {
+			const int* const chosen = Random::element(validOpenSpace.vec());
+			if (chosen == nullptr) {
+				spd::throwJavaException(
+					"IndexOutOfBoundsException",
+					"RegularPainter::paintTraps: no open-space cell to pick");
+			}
+			trapPos = *chosen;
+		} else {
+			const int* const chosen = Random::element(validCells.vec());
+			if (chosen == nullptr) {
+				spd::throwJavaException(
+					"IndexOutOfBoundsException",
+					"RegularPainter::paintTraps: no valid cell to pick");
+			}
+			trapPos = *chosen;
+		}
+		// removes the integer object, not at the index
+		removeValue(validCells, trapPos);
+		removeValue(validOpenSpace, trapPos);
+
+		// open space traps cannot be adjacent
+		for (const int offset : PathFinder::CIRCLE4) {
+			removeValue(validOpenSpace, wrapAdd(trapPos, offset));
+		}
+
+		revealInc += revealedChance;
+		if (i >= nTraps || revealInc >= 1.0f) {
+			trap->reveal();
+			revealInc -= 1.0f;
+		} else {
+			trap->hide();
+		}
+
+		l.setTrap(trap, trapPos);
+		// some traps will not be hidden
+		mapAt(l, trapPos) =
+		    trap->visible ? Terrain::TRAP : Terrain::SECRET_TRAP;
+	}
 }
 
 }  // namespace painters

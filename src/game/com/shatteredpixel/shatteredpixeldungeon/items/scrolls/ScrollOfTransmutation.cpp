@@ -274,10 +274,9 @@ spd::Ref<Item> changeArtifact(const spd::Ref<artifacts::Artifact>& a) {
 		replacement->cursedKnown = a->cursedKnown;
 		replacement->cursed = a->cursed;
 		replacement->levelKnown = a->levelKnown;
-		// n.transferUpgrade(a.visiblyUpgraded()) -- Artifact::transferUpgrade is
-		// not ported (Artifact.h lists it as deliberately not ported).
-		unportedMethod("ScrollOfTransmutation::changeArtifact",
-		               "Artifact::transferUpgrade");
+		// Java (:315): n.transferUpgrade(a.visiblyUpgraded()).
+		replacement->transferUpgrade(a->visiblyUpgraded());
+		return replacement;
 	}
 	return nullptr;
 }

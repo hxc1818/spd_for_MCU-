@@ -68,6 +68,12 @@ public:
 
 	spd::Ref<Texture> texture() const { return texture_; }
 
+	// Port-only: the outer source rect in normalised UV space (Java's
+	// protected `outterF` field, see updateVertices()). Exposed so tests that
+	// pin an atlas slice can check the exact source region a patch samples;
+	// game code never needs it.
+	const utils::RectF& sourceRect() const { return outterF_; }
+
 	void draw() override;
 	void destroy() override;
 

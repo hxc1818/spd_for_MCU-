@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <map>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Texture.h"
 
@@ -26,65 +27,106 @@ struct Margins {
 	int bottom;
 };
 
-// One placeholder style: the 9-patch margins (Chrome.java's contract) plus
-// the three colours the procedural bitmap paints -- outer border, one-pixel
-// rim, interior fill.
+// One chrome.png slice: Java's `new NinePatch( Asset, x, y, w, h, ... )`
+// source rectangle in the 128x64 interfaces/chrome.png.
+struct Slice {
+	int x;
+	int y;
+	int w;
+	int h;
+};
+
+// One style: the 9-patch margins and the chrome.png slice (Chrome.java's
+// contract) plus the three colours the procedural fallback paints -- outer
+// border, one-pixel rim, interior fill.
 struct Style {
 	Margins margins;
+	Slice slice;
 	uint32_t border;
 	uint32_t rim;
 	uint32_t fill;
 };
 
+// Chrome.java :47-83, one row per Type in enum order: the exact source
+// rectangle and margins from each `new NinePatch( Asset, ... )` call, plus
+// the fallback colours the headless build paints.
 Style styleOf(Chrome::Type type) {
 	switch (type) {
 	case Chrome::Type::TOAST:
-		// translucent dark toast
-		return {{4, 4, 4, 4}, 0xFF1A1A1A, 0xFF3A3A3A, 0xB0101010};
+		// Java: new NinePatch( Asset, 20, 0, 9, 9, 4 )
+		return {{4, 4, 4, 4}, {20, 0, 9, 9},
+		        0xFF1A1A1A, 0xFF3A3A3A, 0xB0101010};
 	case Chrome::Type::TOAST_TR:
-		return {{4, 4, 4, 4}, 0xFF1A1A1A, 0xFF343434, 0x90101010};
+		// Java: case TOAST_TR: case GREY_BUTTON_TR:
+		//       new NinePatch( Asset, 20, 9, 9, 9, 4 )
+		return {{4, 4, 4, 4}, {20, 9, 9, 9},
+		        0xFF1A1A1A, 0xFF343434, 0x90101010};
 	case Chrome::Type::TOAST_TR_HEAVY:
-		return {{4, 4, 4, 4}, 0xFF0E0E0E, 0xFF2A2A2A, 0xD0101010};
+		// Java: new NinePatch( Asset, 29, 9, 9, 9, 4 )
+		return {{4, 4, 4, 4}, {29, 9, 9, 9},
+		        0xFF0E0E0E, 0xFF2A2A2A, 0xD0101010};
 	case Chrome::Type::TOAST_WHITE:
-		return {{4, 4, 4, 4}, 0xFFE8E8E8, 0xFFFFFFFF, 0xC0F0F0F0};
+		// Java: new NinePatch( Asset, 29, 0, 9, 9, 4 )
+		return {{4, 4, 4, 4}, {29, 0, 9, 9},
+		        0xFFE8E8E8, 0xFFFFFFFF, 0xC0F0F0F0};
 	case Chrome::Type::WINDOW:
-		// dark slate panel with a warm gold border
-		return {{6, 6, 6, 6}, 0xFFC8A24A, 0xFF8A6A2A, 0xFF2B2F3A};
+		// Java: new NinePatch( Asset, 0, 0, 20, 20, 6 )
+		return {{6, 6, 6, 6}, {0, 0, 20, 20},
+		        0xFFC8A24A, 0xFF8A6A2A, 0xFF2B2F3A};
 	case Chrome::Type::WINDOW_SILVER:
-		// slate panel with a silver border
-		return {{7, 7, 7, 7}, 0xFFC0C4CC, 0xFF80858D, 0xFF33373D};
+		// Java: new NinePatch( Asset, 86, 0, 22, 22, 7 )
+		return {{7, 7, 7, 7}, {86, 0, 22, 22},
+		        0xFFC0C4CC, 0xFF80858D, 0xFF33373D};
 	case Chrome::Type::RED_BUTTON:
-		// crimson body with a lighter rim
-		return {{2, 2, 2, 2}, 0xFFE05050, 0xFFFF9090, 0xFF8B1A1A};
+		// Java: new NinePatch( Asset, 38, 0, 6, 6, 2 )
+		return {{2, 2, 2, 2}, {38, 0, 6, 6},
+		        0xFFE05050, 0xFFFF9090, 0xFF8B1A1A};
 	case Chrome::Type::GREY_BUTTON:
-		return {{2, 2, 2, 2}, 0xFF9A9A9A, 0xFFC0C0C0, 0xFF5A5A5A};
+		// Java: new NinePatch( Asset, 38, 6, 6, 6, 2 )
+		return {{2, 2, 2, 2}, {38, 6, 6, 6},
+		        0xFF9A9A9A, 0xFFC0C0C0, 0xFF5A5A5A};
 	case Chrome::Type::GREY_BUTTON_TR:
-		return {{4, 4, 4, 4}, 0xFF8A8A8A, 0xFFB0B0B0, 0xA05A5A5A};
+		// Java: shares the TOAST_TR slice (20, 9, 9, 9) with margin 4.
+		return {{4, 4, 4, 4}, {20, 9, 9, 9},
+		        0xFF8A8A8A, 0xFFB0B0B0, 0xA05A5A5A};
 	case Chrome::Type::TAG:
-		return {{3, 3, 3, 3}, 0xFF6A5A3A, 0xFF8A7A4A, 0xFF3A3226};
+		// Java: new NinePatch( Asset, 22, 18, 16, 14, 3 )
+		return {{3, 3, 3, 3}, {22, 18, 16, 14},
+		        0xFF6A5A3A, 0xFF8A7A4A, 0xFF3A3226};
 	case Chrome::Type::GEM:
-		return {{13, 13, 13, 13}, 0xFF3A6A8A, 0xFF6AAAD0, 0xFF1A2A3A};
+		// Java: new NinePatch( Asset, 0, 32, 32, 32, 13 )
+		return {{13, 13, 13, 13}, {0, 32, 32, 32},
+		        0xFF3A6A8A, 0xFF6AAAD0, 0xFF1A2A3A};
 	case Chrome::Type::SCROLL:
-		// parchment: horizontal margins 5, vertical margins 11
-		return {{5, 11, 5, 11}, 0xFF8A6A3A, 0xFFC8A870, 0xFFE8D8B0};
+		// Java: new NinePatch( Asset, 32, 32, 32, 32, 5, 11, 5, 11 )
+		// -- the one asymmetric-margin row: horizontal 5, vertical 11.
+		return {{5, 11, 5, 11}, {32, 32, 32, 32},
+		        0xFF8A6A3A, 0xFFC8A870, 0xFFE8D8B0};
 	case Chrome::Type::TAB_SET:
-		return {{6, 6, 6, 6}, 0xFF4A4A4A, 0xFF6A6A6A, 0xFF2A2A2A};
+		// Java: new NinePatch( Asset, 64, 0, 20, 20, 6 )
+		return {{6, 6, 6, 6}, {64, 0, 20, 20},
+		        0xFF4A4A4A, 0xFF6A6A6A, 0xFF2A2A2A};
 	case Chrome::Type::TAB_SELECTED:
-		return {{3, 7, 3, 5}, 0xFFC8A24A, 0xFFE8C870, 0xFF3A3428};
+		// Java: new NinePatch( Asset, 65, 22, 8, 13, 3, 7, 3, 5 )
+		return {{3, 7, 3, 5}, {65, 22, 8, 13},
+		        0xFFC8A24A, 0xFFE8C870, 0xFF3A3428};
 	case Chrome::Type::TAB_UNSELECTED:
-		return {{3, 7, 3, 5}, 0xFF5A5A5A, 0xFF7A7A7A, 0xFF262626};
+		// Java: new NinePatch( Asset, 75, 22, 8, 13, 3, 7, 3, 5 )
+		return {{3, 7, 3, 5}, {75, 22, 8, 13},
+		        0xFF5A5A5A, 0xFF7A7A7A, 0xFF262626};
 	case Chrome::Type::BLANK:
-		// fully transparent overlay
-		return {{0, 0, 0, 0}, 0x00000000, 0x00000000, 0x00000000};
+		// Java: new NinePatch( Asset, 45, 0, 1, 1, 0, 0, 0, 0 )
+		return {{0, 0, 0, 0}, {45, 0, 1, 1},
+		        0x00000000, 0x00000000, 0x00000000};
 	}
-	return {{0, 0, 0, 0}, 0x00000000, 0x00000000, 0x00000000};
+	return {{0, 0, 0, 0}, {0, 0, 1, 1}, 0x00000000, 0x00000000, 0x00000000};
 }
 
-// Deterministic placeholder for one chrome.png slice: the whole margin band
-// is border, then one rim ring, then fill. Sizing keeps two interior pixels
-// per axis beyond the margins (w = marginHor + 4), which satisfies the
-// NinePatch requirement w >= marginLeft + marginRight + 2 and leaves a fill
-// pixel that is not rim.
+// Deterministic fallback for one chrome.png slice: the whole margin band is
+// border, then one rim ring, then fill. Sizing keeps two interior pixels per
+// axis beyond the margins (w = marginHor + 4), which satisfies the NinePatch
+// requirement w >= marginLeft + marginRight + 2 and leaves a fill pixel that
+// is not rim.
 spd::Ref<Texture> buildTexture(const Style& style) {
 	const Margins& m = style.margins;
 	const int w = m.left + m.right + 4;
@@ -125,6 +167,17 @@ std::map<Chrome::Type, spd::Ref<Texture>>& textureCache() {
 spd::Ref<watabou::noosa::NinePatch> Chrome::get(Type type) {
 	const Style style = styleOf(type);
 
+	// Java: NinePatch( Asset, ... ) -> TextureCache.get( Asset ). The real
+	// interfaces/chrome.png, when the asset pipeline is available.
+	const spd::Ref<Texture> atlas = Texture::get(Assets::Interfaces::CHROME);
+	if (atlas != nullptr) {
+		const Slice& s = style.slice;
+		return spd::makeRef<watabou::noosa::NinePatch>(
+		    atlas, s.x, s.y, s.w, s.h, style.margins.left, style.margins.top,
+		    style.margins.right, style.margins.bottom);
+	}
+
+	// Headless fallback: a deterministic procedural texture per Type.
 	auto& cache = textureCache();
 	auto it = cache.find(type);
 	if (it == cache.end()) {

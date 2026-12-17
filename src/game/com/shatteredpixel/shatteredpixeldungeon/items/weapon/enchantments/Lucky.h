@@ -13,11 +13,11 @@
 //   * LuckProc (:80-90): the one-shot buff; act() detaches and returns true,
 //     genLoot() detaches and rolls a consumable drop.
 //
-// LOUD STUBS (RingOfWealth is not ported):
-//   * Lucky::genLoot() (:63-66) and LuckProc::genLoot() (:87-90) refuse,
-//     naming RingOfWealth.genConsumableDrop;
-//   * showFlare(Visual) (:68-70) is not declared at all: Visual and the flare
-//     are visual-only and have no port.
+// genLoot() (:63-66) and LuckProc::genLoot() (:87-90) delegate to
+// RingOfWealth::genConsumableDrop, now public.
+//
+// showFlare(Visual) (:68-70) is not declared at all: Visual and the flare are
+// visual-only and have no port.
 //
 // procChanceMultiplier() is overridden with the headless subset of Java's
 // generic multiplier; see EnchantmentProc.h.
@@ -48,7 +48,7 @@ public:
 	// Java (:42), through the headless generic multiplier.
 	float procChanceMultiplier(actors::Char& attacker) override;
 
-	// Java (:63-66). LOUD STUB -- RingOfWealth is unported.
+	// Java (:63-66).
 	static spd::Ref<Item> genLoot();
 
 	// Java (:80-90): public static class LuckProc extends Buff.
@@ -74,7 +74,7 @@ public:
 	// Java (:85-88): detach + true.
 	bool act() override;
 
-	// Java (:90): detach, then roll the consumable drop. LOUD STUB.
+	// Java (:90): detach, then roll the consumable drop.
 	spd::Ref<Item> genLoot();
 
 	const char* javaClassName() const override;

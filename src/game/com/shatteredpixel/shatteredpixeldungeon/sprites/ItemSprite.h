@@ -107,8 +107,8 @@ public:
 	void link();
 	void link(items::Heap* heapArg);
 
-	// Java (:114-127): @Override public void revive(). Hides Gizmo::revive.
-	void revive();
+	// Java (:114-127): @Override public void revive().
+	void revive() override;
 
 	// Java (:129-137): @Override public void copy(Image other).
 	void copy(const watabou::noosa::Image& other);

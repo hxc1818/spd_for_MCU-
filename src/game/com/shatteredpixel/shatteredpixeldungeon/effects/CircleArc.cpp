@@ -145,8 +145,9 @@ void CircleArc::draw() {
 		updateTriangles();
 	}
 
-	// Java (lightMode) Blending.setLightMode();
-	// SEAM: no blend modes in the software renderer.
+	// Java (lightMode) Blending.setLightMode() is expressible now
+	// (Renderer::BlendMode), but there is nothing to draw in that mode yet:
+	// the fan needs a triangle primitive.
 
 	// Java submits the triangle fan through NoosaScript.drawElements( ... ).
 	// SEAM: the software Renderer has no triangle primitive (see CircleArc.h).

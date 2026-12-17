@@ -44,11 +44,12 @@ inline bool& pumpClockValid() {
 // The mixer pump. hal_audio_pump() is a PULL model: the game must ask for
 // audio every frame or nothing is heard.
 //
-// THE MISSING SEAM: the HAL backends currently return silence from
-// hal_audio_pump() -- there is no SDL audio device, no music decoder and no
-// voice mixer behind it. Pumping is still the honest thing to do (it keeps the
-// queue drained and the accounting correct), but it must NOT be described as
-// audible playback until that seam exists.
+// What is real today: the PC HAL mixes voices and music (the original OGG
+// via stb_vorbis, or a staged WAV) into the frames pulled here, and the
+// RP2350 HAL mixes voices and WAV music. What is still missing is hardware
+// output on the RP2350 (no I2S/PWM DAC is wired yet), so on that board the
+// pulled PCM has nowhere to go - pumping is still correct, but it must not be
+// described as audible playback there.
 inline void pumpAudioFrame() {
 	const uint64_t now = hal_time_ms();
 	if (!pumpClockValid()) {
@@ -102,22 +103,33 @@ inline float clampVolume(float value) {
 
 // ---- staged audio names ------------------------------------------------
 //
-// The Java game ships OGG music and MP3 sound effects; the HAL decodes
-// RIFF/WAVE only. tools/convert_audio.py transcodes both trees to mono
-// 16-bit 22050 Hz WAV under the audio staging root, keeping the relative
-// path. These helpers mirror exactly that layout so Sample/Music can address
-// a converted file without hard-coding names:
+// The Java game ships OGG music and MP3 sound effects. Two trees can serve
+// them: the ORIGINAL assets, staged verbatim ("<asset root>/music/x.ogg", see
+// hal/asset_io.h), and the CONVERTED WAVs that tools/convert_audio.py writes
+// under the audio staging root ("<audio root>/music/x.wav"). The music stream
+// prefers the original OGG when it exists and falls back to the WAV, so these
+// helpers mirror exactly that layout:
 //
-//     "sounds/click.mp3"  -> "<root>/sounds/click.wav"
-//     "music/caves_1.ogg" -> "<root>/music/caves_1.wav"
+//     "sounds/click.mp3"  -> "<audio root>/sounds/click.wav"
+//     "music/caves_1.ogg" -> "<audio root>/music/caves_1.wav"
+//     "music/caves_1.ogg" -> "<asset root>/music/caves_1.ogg"  (original)
 //
 // ROOT (first match wins): $SPD_AUDIO_STAGE_DIR, then "assets/audio"
-// (relative, resolved under the HAL files root like every other asset).
+// (relative, resolved under the HAL files root like every other asset). The
+// asset root mirrors hal/asset_io.h: $SPD_ASSET_STAGE_DIR, then
+// "assets/generated".
 
 inline const char* audioStageRoot() {
 	const char* env = std::getenv("SPD_AUDIO_STAGE_DIR");
 	if (env != nullptr && env[0] != '\0') return env;
 	return "assets/audio";
+}
+
+// Root of the original (unconverted) assets - the tree holding the .ogg files.
+inline const char* audioAssetRoot() {
+	const char* env = std::getenv("SPD_ASSET_STAGE_DIR");
+	if (env != nullptr && env[0] != '\0') return env;
+	return "assets/generated";
 }
 
 // Swap a trailing ".ogg"/".mp3" for ".wav". Returns false - leaving `out`
@@ -152,6 +164,22 @@ inline bool stagedAudioPath(const char* javaRel, const char* root, char* out,
 // stagedAudioPath() with the default/env root.
 inline bool stagedAudioPath(const char* javaRel, char* out, std::size_t cap) {
 	return stagedAudioPath(javaRel, audioStageRoot(), out, cap);
+}
+
+// "<root>/<javaRel>" with the extension unchanged: the ORIGINAL asset the
+// manifest names (an .ogg stays .ogg). False on overflow.
+inline bool originalAudioPath(const char* javaRel, const char* root, char* out,
+                              std::size_t cap) {
+	if (javaRel == nullptr || out == nullptr || cap == 0) return false;
+	const bool hasRoot = root != nullptr && root[0] != '\0';
+	const int n = std::snprintf(out, cap, "%s%s%s", hasRoot ? root : "",
+	                           hasRoot ? "/" : "", javaRel);
+	return n > 0 && static_cast<std::size_t>(n) < cap;
+}
+
+// originalAudioPath() with the default/env asset root.
+inline bool originalAudioPath(const char* javaRel, char* out, std::size_t cap) {
+	return originalAudioPath(javaRel, audioAssetRoot(), out, cap);
 }
 
 }  // namespace audio_detail

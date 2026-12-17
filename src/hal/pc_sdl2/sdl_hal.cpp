@@ -304,7 +304,7 @@ uint8_t g_sample_missing_warned[HAL_AUDIO_MAX_SAMPLES];
 // audio thread ever touches this state; the lock exists only so two game-side
 // callers cannot race, and pump's hold time is one chunk mix + queue copy.
 std::mutex g_audio_lock;
-spd::hal::pc_audio::WavStream g_music;
+spd::hal::pc_audio::MusicStream g_music;
 SDL_AudioDeviceID g_audio_dev = 0;
 int g_audio_dev_tried = 0;
 int g_audio_enabled = 1;
@@ -763,9 +763,10 @@ int32_t hal_audio_play_sample(int32_t id, float vol, float pitch) {
 	return start_voice(id, vol, pitch);
 }
 
-// Decode a staged WAV once into the static bank. The bytes go through the HAL
-// Files group (same path semantics as every other asset), then the pure
-// decoder in audio_mix.h. Re-loading an id replaces its PCM.
+// Decode a staged sample once into the static bank. The bytes go through the
+// HAL Files group (same path semantics as every other asset), then the pure
+// decoders in audio_mix.h: OGG Vorbis (the stb_vorbis path the music stream
+// also uses) or RIFF/WAVE. Re-loading an id replaces its PCM.
 int hal_audio_load_sample(int32_t id, const char* path) {
 	if (id < 0 || id >= HAL_AUDIO_MAX_SAMPLES || !path) return HAL_ERR_INVAL;
 	const int32_t size = hal_files_size(path);
@@ -779,8 +780,15 @@ int hal_audio_load_sample(int32_t id, const char* path) {
 		return HAL_ERR_IO;
 	}
 	spd::hal::pc_audio::SamplePcm decoded;
-	const int rc = spd::hal::pc_audio::decode_wav_to_pcm(bytes, (size_t)size,
-	                                                    &decoded);
+	int rc;
+	if (spd::hal::pc_audio::audio_container_of(bytes, (size_t)size) ==
+	    spd::hal::pc_audio::AudioContainer::Ogg) {
+		rc = spd::hal::pc_audio::decode_ogg_to_pcm(bytes, (size_t)size,
+		                                          &decoded);
+	} else {
+		rc = spd::hal::pc_audio::decode_wav_to_pcm(bytes, (size_t)size,
+		                                          &decoded);
+	}
 	free(bytes);
 	if (rc != HAL_OK) return rc;
 
@@ -791,12 +799,14 @@ int hal_audio_load_sample(int32_t id, const char* path) {
 	return HAL_OK;
 }
 
-// Music formats: this decodes RIFF/WAVE only (PCM 8/16/24/32-bit or IEEE
-// float32, mono/stereo, any rate). The Java game ships OGG music, which this
-// backend cannot decode without SDL2_mixer / a codec. WavStream::open()
-// therefore retries a `.ogg`/`.mp3` name as the `.wav` staged by
-// tools/convert_audio.py (sibling first, then $SPD_AUDIO_STAGE_DIR), so
-// converted music plays and an unconverted track still reports UNSUPPORTED.
+// Music formats: the stream decodes the ORIGINAL OGG Vorbis with stb_vorbis
+// (third_party/stb_vorbis) and RIFF/WAVE (PCM 8/16/24/32-bit or IEEE float32,
+// mono/stereo, any rate); both are resampled to HAL_AUDIO_RATE. For a Java
+// asset name ("music/caves_1.ogg") MusicStream::open() prefers the original
+// under $SPD_ASSET_STAGE_DIR / "assets/generated" and only then retries the
+// `.wav` staged by tools/convert_audio.py (sibling first, then
+// $SPD_AUDIO_STAGE_DIR), so converted music still plays when the original is
+// absent and an unconverted MP3 still reports UNSUPPORTED.
 int hal_audio_music_stream_open(const char* path) {
 	if (!path) return hal_audio_music_stop();
 	std::lock_guard<std::mutex> guard(g_audio_lock);

@@ -15,17 +15,23 @@
 //   * pushes a *separate* seeded generator for the optional water, grass and
 //     trap passes plus decorate(), so their extra draws cannot perturb the
 //     rest of level generation (:135-153);
-//   * paints water/grass patches from Patch (:366-427).
+//   * paints water/grass patches from Patch (:366-427);
+//   * paints traps (:429-506): collects valid (EMPTY) cells, clamps to one
+//     trap per five cells, selects a Trap subclass by weighted chance from
+//     the registry (Reflection.newInstance), picks a cell (open-space first
+//     for traps that ask for it), reveals or hides it by
+//     TrapMechanism's chance and installs it through Level::setTrap.
 //
 // RNG ORDER IS THE CONTRACT. Every pass is copied statement by statement:
 // shuffle order, Random.element on door spots, the two-int Rect.center() draws
-// in mergeRooms, Graph's BFS, the push/pop around the decoration passes.
+// in mergeRooms, Graph's BFS, the push/pop around the decoration passes, and
+// the trap pass's chances/element draws.
 //
-// WHAT IS A LOUD STUB
-//   * paintTraps() (:429-506): Trap, its subclasses, Reflection.newInstance,
-//     TrapMechanism and Level.setTrap are unported. setTraps() records the
-//     configuration, and the first paint() that would place a trap aborts with
-//     a message naming them. No golden exercises it (nTraps stays 0).
+// SEAM
+//   * paintTraps() aborts loudly when the level's trapClasses()/trapChances()
+//     are empty: CityLevel, PrisonLevel, CavesLevel and HallsLevel still
+//     return {} because their Trap subclass tables were never wired in
+//     (their own files, outside this lane). Java always has a table there.
 //
 // SEAMS (function pointers, like Level's CharLargeCheck):
 //   * SPDSettings.intro() (:271) and Document.ADVENTURERS_GUIDE.isPageFound(
