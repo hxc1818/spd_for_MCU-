@@ -7,6 +7,9 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -38,6 +41,10 @@ const char* const kProjectingName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Projecting";
 const char* const kMissileWeaponName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon";
+// HolyWeapon.HolyWepBuff.class (HolyWeapon.java:75).
+const char* const kHolyWepBuffName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"HolyWeapon$HolyWepBuff";
 
 // Java (:218-224) save keys, private in Java.
 const char* const USES_LEFT_TO_ID = "uses_left_to_id";
@@ -283,13 +290,27 @@ Item& Weapon::upgrade(bool enchant) {
 	return Item::upgrade();
 }
 
-// Java (:410-419).
+// Java (:410-419):
+//   if (isEquipped(Dungeon.hero) && !hasCurseEnchant()
+//       && Dungeon.hero.buff(HolyWeapon.HolyWepBuff.class) != null
+//       && (Dungeon.hero.subClass != HeroSubClass.PALADIN || enchantment == null))
+//       return Messages.get(HolyWeapon.class, "ench_name", super.name());
+//   return enchantment != null && (cursedKnown || !enchantment.curse())
+//       ? enchantment.name(super.name()) : super.name();
+// super.name() is Item::name() (KindOfWeapon does not override it); calling it
+// qualified keeps the virtual dispatch from re-entering Weapon::name.
 spd::String Weapon::name() {
-	if (Dungeon::hero != nullptr) {
-		unportedMethod("Weapon::name(Hero)", "Hero, Belongings, HolyWeapon and HeroSubClass");
+	actors::hero::Hero* const hero = Dungeon::hero.get();
+	if (isEquipped(hero) && !hasCurseEnchant() &&
+	    hero->buff(kHolyWepBuffName) != nullptr &&
+	    (hero->subClass != actors::hero::HeroSubClass::PALADIN ||
+	     enchantment == nullptr)) {
+		return messages::Messages::get(
+			actors::hero::spells::HolyWeapon::INSTANCE.messageClass(),
+			"ench_name", Item::name());
 	}
-	if (enchantment != nullptr) {
-		unportedMethod("Weapon::name(Enchantment)", "Enchantment");
+	if (enchantment != nullptr && (cursedKnown || !enchantment->curse())) {
+		return enchantment->name(Item::name());
 	}
 	return Item::name();
 }

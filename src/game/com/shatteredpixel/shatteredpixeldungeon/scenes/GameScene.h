@@ -16,11 +16,13 @@
 // PORT NOTES
 //   * Java bails out through TitleScene.class. The fallback is a factory
 //     seam (setFallbackSceneFactory) with no dependency on a concrete scene.
-//   * The tilemap is one Image over a procedurally filled Bitmap. Java's
-//     DungeonTerrainTilemap / walls / fog / occlusion stack is not ported;
-//     updateMap() rebuilds the placeholder from Level::map. The CellSelector
-//     is attached to a hidden placeholder DungeonTilemap that mirrors the level
-//     grid for its screen<->cell math (the visible layer stays the Image).
+//   * The visible tilemap is one Image over a procedurally filled Bitmap.
+//     The real DungeonTerrainTilemap IS constructed (hidden) because its
+//     static instance backs WndInfoCell's tile() lookup; Java's walls /
+//     occlusion stack is not ported. updateMap() rebuilds the placeholder
+//     from Level::map. The CellSelector is attached to a hidden placeholder
+//     DungeonTilemap that mirrors the level grid for its screen<->cell math
+//     (the visible layer stays the Image).
 //   * flash() records the colour and counts calls instead of fading: Java
 //     posts the fade to the render thread, and the visual layer has no flash
 //     overlay yet.
@@ -93,6 +95,7 @@ class Heap;
 }  // namespace items
 
 namespace tiles {
+class DungeonTerrainTilemap;
 class DungeonTilemap;
 class FogOfWar;
 }  // namespace tiles
@@ -377,6 +380,11 @@ private:
 	inline static bool ready_ = false;
 
 	spd::Ref<watabou::noosa::Image> tilemap_;
+	// Java: private DungeonTerrainTilemap tiles (:..); the real terrain layer.
+	// The port keeps the placeholder Image as the visible terrain (header
+	// note) but still constructs this layer, hidden, because its static
+	// instance backs DungeonTerrainTilemap::tile() (WndInfoCell).
+	spd::Ref<tiles::DungeonTerrainTilemap> terrainTilemap_;
 	spd::Ref<watabou::noosa::ColorBlock> heroMarker_;
 	spd::Ref<watabou::noosa::BitmapText> hudText_;
 

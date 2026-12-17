@@ -34,6 +34,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTerrainTilemap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTileSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/FogOfWar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
@@ -967,6 +969,37 @@ void GameScene::create() {
 	ripples = spd::makeRef<watabou::noosa::Group>();
 	terrain->add(ripples);
 
+	// Java :262-265: DungeonTileSheet.setupVariance(...); tiles = new
+	// DungeonTerrainTilemap(); terrain.add( tiles ).
+	// The variance table is global state the terrain visuals (and the
+	// examine window's tile lookup) read; DungeonTileSheet::getVisualWithAlts
+	// refuses without it.
+	tiles::DungeonTileSheet::setupVariance(Dungeon::level->length(),
+	                                      Dungeon::seedCurDepth());
+
+	// The real terrain layer. Java's is the visible terrain renderer; the
+	// port's visible terrain is the placeholder Image added further below
+	// (header note), so this instance stays hidden. It is still created
+	// because DungeonTerrainTilemap::tile() -- used by WndInfoCell's image --
+	// reads the class's static instance, which Java always has in a game
+	// scene.
+	spd::Ref<watabou::noosa::Texture> terrainTexture;
+	const char* const tilesTex = Dungeon::level->tilesTex();
+	if (tilesTex != nullptr) {
+		terrainTexture = watabou::noosa::Texture::get(tilesTex);
+	}
+	if (terrainTexture == nullptr) {
+		// Headless fallback: the sheet's real 16-column grid, five rows.
+		// Every flat visual id the examine lookup can produce is < 80.
+		const int cell = tiles::DungeonTilemap::SIZE;
+		terrainTexture = spd::makeRef<watabou::noosa::Texture>(
+		    spd::makeRef<watabou::noosa::Bitmap>(16 * cell, 5 * cell,
+		                                        0xFF808080u));
+	}
+	terrainTilemap_ = spd::makeRef<tiles::DungeonTerrainTilemap>(terrainTexture);
+	terrainTilemap_->visible = false;
+	terrain->add(terrainTilemap_);
+
 	heaps = spd::makeRef<watabou::noosa::Group>();
 	add(heaps);
 
@@ -1265,6 +1298,14 @@ void GameScene::destroy() {
 	// teardown destroys it with the scene); its destructor unregisters the
 	// static instance.
 	inventory = nullptr;
+
+	// The terrain layer's static instance points into this scene. Java's
+	// static keeps the last instance alive; the port's raw pointer would
+	// dangle once the group below releases the tilemap.
+	if (tiles::DungeonTerrainTilemap::instance == terrainTilemap_.get()) {
+		tiles::DungeonTerrainTilemap::instance = nullptr;
+	}
+	terrainTilemap_ = nullptr;
 
 	terrain = nullptr;
 	heaps = nullptr;

@@ -16,8 +16,11 @@
 //     centerNextWndOnInvPane()/nextWndOffset() record the next window offset
 //     that show() applies, and update() clears it.
 //  6. GameScene::examineCell(): unseen/null cells are ignored, an empty seen
-//     cell opens WndInfoCell, the hero cell opens WndHero, and a cell with two
-//     objects opens the multi-object WndOptions.
+//     cell opens WndInfoCell (which needs a live DungeonTerrainTilemap), the
+//     hero cell opens WndHero, and a cell with two objects opens the
+//     multi-object WndOptions.
+//  7. GameScene installs the DungeonTerrainTilemap instance behind the static
+//     tile() lookup and clears it on destroy.
 
 #include <cstdint>
 #include <cstdio>
@@ -42,6 +45,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTerrainTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIcon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventoryPane.h"
@@ -67,6 +71,7 @@ using spd::game::com::shatteredpixel::shatteredpixeldungeon::levels::Terrain;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::CellSelector;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::GameScene;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::PixelScene;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::tiles::DungeonTerrainTilemap;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::ui::BuffIcon;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::ui::BuffIndicator;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::ui::InventoryPane;
@@ -301,6 +306,11 @@ int main() {
 	check(GameScene::scene != nullptr, "GameScene is live");
 	check(PixelScene::inGameScene, "GameScene is the in-game scene");
 
+	// WndInfoCell's tile image reads the static terrain instance; Java's
+	// GameScene always has one, so the port's scene must install it too.
+	check(DungeonTerrainTilemap::instance != nullptr,
+	      "the scene backs the terrain tile lookup");
+
 	GameScene* const active = GameScene::scene;
 	if (active == nullptr) {
 		Dungeon::hero = nullptr;
@@ -467,6 +477,8 @@ int main() {
 
 	game.destroy();
 	check(GameScene::scene == nullptr, "destroy() clears GameScene::scene");
+	check(DungeonTerrainTilemap::instance == nullptr,
+	      "destroy() clears the terrain tilemap instance");
 
 	// The pane's static lastBag is an aliasing Ref that would keep the hero
 	// alive past Dungeon::hero = nullptr.

@@ -11,11 +11,14 @@
 //  5. Hero::reallyDie plays the DEATH sample and runs Dungeon::deleteGame's
 //     run-end path (game.dat overwritten, depth files removed, slot cleared).
 //  6. Hero::preview fills GamesInProgress.Info from a saved hero bundle.
+//  7. Weapon::name: the HolyWeapon HolyWepBuff rename branch (the scene
+//     tests' "Weapon::name(Hero) is not implemented yet" abort).
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 #include <cstdint>
 #include <cstdio>
 #include <memory>
+#include <string>
 
 #include "HeroFixture.h"
 #include "compat/Bundle.h"
@@ -30,8 +33,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndResurrect.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -105,8 +111,33 @@ public:
 	}
 };
 
+// A concrete Weapon (STRReq(int) is the one abstract member).
+class ProbeBaseWeapon : public items::weapon::Weapon {
+public:
+	int min(int32_t lvl) override {
+		(void)lvl;
+		return 1;
+	}
+	int max(int32_t lvl) override {
+		(void)lvl;
+		return 3;
+	}
+	int STRReq(int32_t lvl) override {
+		(void)lvl;
+		return 10;
+	}
+	const char* javaClassName() const override {
+		return "com.testhero.ProbeBaseWeapon";
+	}
+};
+
+// A bare Hero has four empty talent-tier maps; Java's Hero always gets them
+// from Talent.initClassTalents() during HeroClass.initHero() (HeroClass.java:
+// 211), and Hero::storeInBundle reads talents.get(0..3) unconditionally. The
+// fixture installs the same invariant (the test_hero.cpp pattern).
 spd::Ref<Hero> makeHero() {
 	const spd::Ref<Hero> h = spd::makeRef<Hero>();
+	hero_ns::talent::initClassTalents(*h);
 	game::Dungeon::hero = h;
 	return h;
 }
@@ -271,6 +302,33 @@ void testPreview() {
 	checkEq(info.armorTier, 0, "preview has no armor to read");
 }
 
+// ---------------------------------------------------------------------------
+// 7. Weapon::name -- the holy-weapon rename (the scene tests' abort)
+// ---------------------------------------------------------------------------
+void testWeaponName() {
+	testhero::resetWorld();
+	const spd::Ref<Hero> h = makeHero();
+	const spd::Ref<ProbeBaseWeapon> w = spd::makeRef<ProbeBaseWeapon>();
+	h->belongings.weapon_ = w;
+
+	const std::string plain = w->Item::name().str();
+	check(w->name().str() == plain,
+	      "an equipped weapon with no holy buff keeps the plain name");
+
+	// HolyWeapon.HolyWepBuff attached: name() prefixes the HolyWeapon text.
+	// Direct construction, not Buff::affect: the generated registry still
+	// lists HolyWeapon$HolyWepBuff as an unported stub, but the C++ class is
+	// complete (the MagicImmune precedent in test_wave44_hero_item_tails).
+	spd::makeRef<hero_ns::spells::HolyWeapon::HolyWepBuff>()->attachTo(*h);
+	const std::string named = w->name().str();
+	check(named != plain, "a holy weapon is renamed");
+	check(named.rfind("holy ", 0) == 0, "the holy name keeps HolyWeapon's text");
+	check(named.find(plain) != std::string::npos,
+	      "the holy name wraps the weapon's own name");
+
+	h->belongings.weapon_ = nullptr;
+}
+
 }  // namespace
 
 int main() {
@@ -300,6 +358,7 @@ int main() {
 	testAnkhWindow();
 	testReallyDie();
 	testPreview();
+	testWeaponName();
 
 	windows::WndResurrect::instance = nullptr;
 	game.destroy();
