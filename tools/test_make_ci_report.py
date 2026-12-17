@@ -488,6 +488,7 @@ def main():
         (art / 'pc-windows').mkdir(parents=True)
         (art / 'pc-windows' / 'spd_pc.exe').write_bytes(b'MZ')
         (art / 'pc-windows' / 'SDL2.dll').write_bytes(b'dll')
+        (art / 'pc-windows' / 'SDL3.dll').write_bytes(b'dll')
         (art / 'pc-windows' / 'build.log').write_text('windows configure ok\n')
         st = Path(t) / 'status.json'
         r = subprocess.run([sys.executable, str(TOOL), str(art),
@@ -501,6 +502,11 @@ def main():
              doc.get('inferred', {}).get('pc_windows_binary') is True),
             ('windows: exe is a payload file',
              'spd_pc.exe' in doc.get('payload_files', [])),
+            # sdl2-compat needs SDL3.dll too; every shipped file must be
+            # inventoried so "empty artifact" cannot be confused with "only
+            # the exe was downloaded".
+            ('windows: SDL3.dll inventoried',
+             'pc-windows/SDL3.dll' in doc.get('all_published_files', [])),
             ('windows: linux binary still reported missing',
              '| `pc/spd_pc` | **missing** |' in r.stdout),
         ]

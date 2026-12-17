@@ -64,14 +64,15 @@ git fetch origin ci-artifacts
 git show origin/ci-artifacts:report.md      # start here
 git show origin/ci-artifacts:status.json    # machine readable
 git show origin/ci-artifacts:pc/build.log   # full log
-# the Windows binary, when the windows job produced one:
-git show origin/ci-artifacts:pc-windows/spd_pc.exe > spd_pc.exe
-git show origin/ci-artifacts:pc-windows/SDL2.dll > SDL2.dll
+# the Windows bundle, when the windows job produced one - take the whole dir:
+git archive origin/ci-artifacts pc-windows | tar -x
 ```
 
-`pc-windows/` also carries the mingw runtime DLLs (`libgcc_s_seh-1.dll`,
-`libstdc++-6.dll`, `libwinpthread-1.dll`), which must sit next to the exe. Keep
-all of them in one directory and run `spd_pc.exe` from there.
+`pc-windows/` carries `spd_pc.exe` plus its **complete runtime DLL closure**
+(SDL2.dll, SDL3.dll because MSYS2's SDL2 is sdl2-compat, the mingw runtime
+`libgcc_s_seh-1.dll`/`libstdc++-6.dll`/`libwinpthread-1.dll`, and anything else
+the closure finds). Every file must stay next to the exe; run `spd_pc.exe`
+from that directory. No SDL or MinGW install is needed on the target machine.
 
 `report.md` carries the head SHA, per-item present/missing status, and every
 compiler error **deduplicated and grouped by file**, with runner paths and
@@ -94,8 +95,8 @@ pc/build.log         configure + build, concatenated across matrix legs
 pc/ctest.log         ctest output (may be empty)
 pc/logs/<leg>/*.log  per-leg logs
 pc-windows/spd_pc.exe  only when the Windows build produced a binary
-pc-windows/*.dll     SDL2 + mingw runtime DLLs the exe needs
-pc-windows/README.txt  how to run
+pc-windows/*.dll     complete runtime closure (SDL2/SDL3 + mingw) the exe loads
+pc-windows/README.txt  how to run + the shipped DLL list
 pc-windows/build.log   configure + build
 pc-windows/ldd.txt     DLL resolution check
 pico/spd_pico.uf2    only on success
@@ -175,7 +176,7 @@ belonging to the artifact SHA, not the report SHA.
 | `tools/check_flags.py` | reads `compile_commands.json`, rejects any command line that actually receives `-ffast-math`/`-Ofast`/`/fp:fast` | `tools/test_check_flags.py` (8 fixtures) |
 | `tools/check_workflows.py` | the workflows' own contract: no `pull_request` trigger, `permissions: contents: write`, `persist-credentials: false`, shared publish script, disjoint owned paths | run locally |
 | `tools/make_ci_report.py` | builds `report.md` + `status.json`; never raises, tolerates zero artifacts | `tools/test_make_ci_report.py` |
-| `tools/publish_ci_artifacts.sh` | merges into the orphan branch and force-pushes it | `tools/test_publish_ci_artifacts.sh` (26 checks) |
+| `tools/publish_ci_artifacts.sh` | merges into the orphan branch and force-pushes it | `tools/test_publish_ci_artifacts.sh` (27 checks) |
 
 Local run of all of them:
 

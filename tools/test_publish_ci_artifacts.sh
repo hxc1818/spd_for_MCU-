@@ -96,10 +96,13 @@ fi
 mkdir -p "$WORK/a4/pc-windows"
 echo exe    > "$WORK/a4/pc-windows/spd_pc.exe"
 echo dll    > "$WORK/a4/pc-windows/SDL2.dll"
+# sdl2-compat: SDL2.dll itself loads SDL3.dll, so the artifact must carry both.
+echo dll3   > "$WORK/a4/pc-windows/SDL3.dll"
 echo readme > "$WORK/a4/pc-windows/README.txt"
 ( cd "$WORK" && bash "$SCRIPT" a4 pc-windows ) >/dev/null 2>&1
 check "run4: pc-windows exe published"    yes "$(remote_has pc-windows/spd_pc.exe)"
 check "run4: pc-windows SDL2.dll published" yes "$(remote_has pc-windows/SDL2.dll)"
+check "run4: pc-windows SDL3.dll published" yes "$(remote_has pc-windows/SDL3.dll)"
 check "run4: pc ctest.log preserved"      yes "$(remote_has pc/ctest.log)"
 check "run4: pico uf2 preserved"          yes "$(remote_has pico/spd_pico.uf2)"
 if remote_show report.md | grep -q 'pc-windows/spd_pc.exe.*present'; then
