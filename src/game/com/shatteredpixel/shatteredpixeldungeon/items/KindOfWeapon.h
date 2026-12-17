@@ -51,8 +51,8 @@ public:
 	// everything else falls through to EquipableItem::execute().
 	void execute(actors::hero::Hero* hero, const spd::String& action) override;
 
-	// Java (:94-97). Null hero -> false (Java's first conjunct); a real hero
-	// needs Belongings, which is unported -> loud abort.
+	// Java (:94-97). Null hero -> false (Java's first conjunct); otherwise
+	// the equipped weapon or second weapon identity test.
 	bool isEquipped(actors::hero::Hero* hero) override;
 
 	// Java (:101-103).

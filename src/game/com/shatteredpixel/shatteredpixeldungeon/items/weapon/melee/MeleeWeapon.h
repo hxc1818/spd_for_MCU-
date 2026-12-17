@@ -21,7 +21,7 @@
 //
 // WHAT IS A LOUD STUB: defaultAction(), the ability family (execute,
 // beforeAbilityUsed, afterAbilityUsed, onAbilityKill) and the Hero-dependent
-// halves of actions()/info()/buffedLvl().
+// halves of actions()/info().
 //
 // The Hero checks use an exact-class-name test (Hero has no subclasses in the
 // Java tree); the helper is file-local and documented in the .cpp.
@@ -118,7 +118,8 @@ public:
 	// Java (:261-267).
 	int STRReq(int32_t lvl) override;
 
-	// Java (:269-291). LOUD STUB when a hero exists (Twin Upgrades).
+	// Java (:269-291). Twin Upgrades reads the other equipped melee weapon's
+	// buffed level; the recursion guard lives in the .cpp.
 	int buffedLvl() override;
 
 	// Java (:293-304).

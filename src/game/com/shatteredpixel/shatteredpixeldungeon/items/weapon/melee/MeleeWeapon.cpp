@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/generated_melee_weapons.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
@@ -55,6 +56,10 @@ bool isHero(const actors::Char* ch) {
 	return ch != nullptr &&
 	       std::strcmp(ch->javaClassName(), kHeroName) == 0;
 }
+
+// Java: private static boolean evaluatingTwinUpgrades = false; (MeleeWeapon.java
+// :269). Guards the recursive buffedLvl() query against itself.
+bool g_evaluatingTwinUpgrades = false;
 
 // Static-archive linkage anchors (Armor.cpp/Food.cpp kLink* pattern): every
 // melee weapon lives in its own TU whose only global effect is its
@@ -332,8 +337,30 @@ int MeleeWeapon::STRReq(int32_t lvl) {
 
 // Java (:269-291).
 int MeleeWeapon::buffedLvl() {
-	if (Dungeon::hero != nullptr) {
-		unportedMethod("MeleeWeapon::buffedLvl", "Hero, Belongings and Talent");
+	if (!g_evaluatingTwinUpgrades && Dungeon::hero != nullptr &&
+	    isEquipped(Dungeon::hero.get()) &&
+	    Dungeon::hero->hasTalent(actors::hero::Talent::TWIN_UPGRADES)) {
+		spd::Ref<items::KindOfWeapon> other;
+		if (Dungeon::hero->belongings.weapon().get() != this) {
+			other = Dungeon::hero->belongings.weapon();
+		}
+		if (Dungeon::hero->belongings.secondWep().get() != this) {
+			other = Dungeon::hero->belongings.secondWep();
+		}
+
+		if (other != nullptr && other->isInstanceOf(kName)) {
+			g_evaluatingTwinUpgrades = true;
+			const int otherLevel = other->buffedLvl();
+			g_evaluatingTwinUpgrades = false;
+
+			// weaker weapon needs to be 2/1/0 tiers lower, based on talent level
+			if ((tier + (3 - Dungeon::hero->pointsInTalent(
+			                      actors::hero::Talent::TWIN_UPGRADES))) <=
+			        static_cast<MeleeWeapon&>(*other).tier &&
+			    otherLevel > Item::buffedLvl()) {
+				return otherLevel;
+			}
+		}
 	}
 	return Item::buffedLvl();
 }

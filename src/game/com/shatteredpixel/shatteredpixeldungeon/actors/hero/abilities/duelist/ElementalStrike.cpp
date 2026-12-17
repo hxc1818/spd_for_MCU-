@@ -279,7 +279,18 @@ int32_t terrainAt(const levels::Level& level, int32_t cell,
 
 bool enchIs(const items::weapon::Weapon::Enchantment* ench,
             const char* javaName) {
-	return ench != nullptr && ench->isInstanceOf(javaName);
+	if (ench == nullptr) {
+		return false;
+	}
+	if (ench->isInstanceOf(javaName)) {
+		return true;
+	}
+	// Some concrete enchantments/curses (e.g. Sacrificial) do not override
+	// isInstanceOf, so the base only answers for Weapon$Enchantment itself.
+	// Every concrete enchantment and curse in the Java tree extends
+	// Weapon.Enchantment directly -- none extends another enchantment -- so
+	// Java's `ench instanceof X` on them is exactly this class-name equality.
+	return std::strcmp(ench->javaClassName(), javaName) == 0;
 }
 
 // GameScene.add(Blob) is Actor.add plus the blob sprite; the actor half is

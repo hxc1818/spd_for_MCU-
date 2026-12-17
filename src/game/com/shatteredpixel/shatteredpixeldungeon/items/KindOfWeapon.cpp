@@ -7,6 +7,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/BArray.h"
@@ -54,7 +55,8 @@ bool KindOfWeapon::isEquipped(actors::hero::Hero* hero) {
 	if (hero == nullptr) {
 		return false;
 	}
-	unportedMethod("KindOfWeapon::isEquipped", "Hero::belongings");
+	return hero->belongings.weapon().get() == this ||
+	       hero->belongings.secondWep().get() == this;
 }
 
 // Java (:101-103).

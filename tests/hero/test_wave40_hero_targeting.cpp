@@ -19,6 +19,8 @@
 //     Body Form lists discovered enchantments/glyphs, Mind Form lists
 //     wands, Spirit Form removes the HolyTome -- plus Body Form's onCast
 //     showing the window in a live GameScene.
+//  4. MeleeWeapon::buffedLvl's Twin Upgrades branch (the other equipped melee
+//     weapon's buffed level), which the Projecting check above depends on.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 #include <cstdint>
@@ -262,15 +264,17 @@ void testPreAttackEffects() {
 		checkEq(w.hero->HP, 13, "Vampiric heals 2.5 per enemy, rounded");
 	}
 
-	// Sacrificial: the hero bleeds for 10.
+	// Sacrificial: the hero bleeds, for NormalFloat(5, 10) (Bleeding::set rolls
+	// Random.NormalFloat(level/2f, level)).
 	{
 		items::weapon::curses::Sacrificial sacrificial;
 		strike.preAttackEffect(cone, *w.hero, &sacrificial);
 		const spd::Ref<buffs::Bleeding> bleed =
 			std::static_pointer_cast<buffs::Bleeding>(w.hero->buff(kBleeding));
 		check(bleed != nullptr, "Sacrificial bleeds the hero");
-		checkBits(bleed != nullptr ? bleed->level() : -1.0f, 10.0f,
-		          "Sacrificial hero bleed is 10");
+		const float lvl = bleed != nullptr ? bleed->level() : -1.0f;
+		check(lvl >= 5.0f && lvl <= 10.0f,
+		      "Sacrificial hero bleed is NormalFloat(5, 10)");
 	}
 
 	// Kinetic: the conserved damage is read into storedKineticDamage.
@@ -420,22 +424,26 @@ void testPerCharEffects() {
 		check(w.rat->HP < before, "Projecting damages the rat");
 	}
 
-	// Vorpal then Sacrificial: the bleed level is replaced.
+	// Vorpal then Sacrificial: Bleeding::set rolls NormalFloat(level/2, level)
+	// and only raises the level, so the ranges are the contract.
 	{
 		items::weapon::enchantments::Vorpal vorpal;
 		strike.perCharEffect(cone, *w.hero, nullptr, &vorpal);
 		spd::Ref<buffs::Bleeding> bleed =
 			std::static_pointer_cast<buffs::Bleeding>(w.rat->buff(kBleeding));
 		check(bleed != nullptr, "Vorpal bleeds the rat");
-		checkBits(bleed != nullptr ? bleed->level() : -1.0f, 10.0f,
-		          "Vorpal bleed is 10");
+		const float vorpalLvl = bleed != nullptr ? bleed->level() : -1.0f;
+		check(vorpalLvl >= 5.0f && vorpalLvl <= 10.0f,
+		      "Vorpal bleed is NormalFloat(5, 10)");
 
 		items::weapon::curses::Sacrificial sacrificial;
 		strike.perCharEffect(cone, *w.hero, nullptr, &sacrificial);
 		bleed = std::static_pointer_cast<buffs::Bleeding>(
 			w.rat->buff(kBleeding));
-		checkBits(bleed != nullptr ? bleed->level() : -1.0f, 12.0f,
-		          "Sacrificial bleed is 12");
+		const float sacLvl = bleed != nullptr ? bleed->level() : -1.0f;
+		check(sacLvl >= 6.0f && sacLvl <= 12.0f,
+		      "Sacrificial bleed is NormalFloat(6, 12)");
+		check(sacLvl >= vorpalLvl, "Sacrificial never lowers the bleed level");
 	}
 
 	// Kinetic: the stored damage splashes and is cleared, and the conserved
@@ -456,7 +464,31 @@ void testPerCharEffects() {
 }
 
 // ---------------------------------------------------------------------------
-// 4. WndItemtypeSelect option lists
+// 4. MeleeWeapon::buffedLvl (the Twin Upgrades branch)
+// ---------------------------------------------------------------------------
+
+void testMeleeWeaponBuffedLvl() {
+	World w = makeWorld();
+
+	const spd::Ref<items::weapon::melee::WornShortsword> main =
+		spd::makeRef<items::weapon::melee::WornShortsword>();
+	const spd::Ref<items::weapon::melee::WornShortsword> off =
+		spd::makeRef<items::weapon::melee::WornShortsword>();
+	off->level(4);
+	w.hero->belongings.weapon_ = main;
+	w.hero->belongings.secondWep_ = off;
+
+	checkEq(main->buffedLvl(), 0,
+	        "buffedLvl without Twin Upgrades is the item level");
+
+	giveTalent(*w.hero, Talent::TWIN_UPGRADES, 3);
+	// tier 1 + (3 - 3) <= off's tier 1 and off's level 4 > main's 0.
+	checkEq(main->buffedLvl(), 4,
+	        "Twin Upgrades reads the other equipped melee weapon");
+}
+
+// ---------------------------------------------------------------------------
+// 5. WndItemtypeSelect option lists
 // ---------------------------------------------------------------------------
 
 void testItemtypeOptions() {
@@ -523,7 +555,7 @@ void testItemtypeOptions() {
 }
 
 // ---------------------------------------------------------------------------
-// 5. ArmorAbility::use through GameScene::selectCell, and the form-cast window
+// 6. ArmorAbility::use through GameScene::selectCell, and the form-cast window
 // ---------------------------------------------------------------------------
 
 class RecordingAbility : public abilities::ArmorAbility {
@@ -648,6 +680,7 @@ int main() {
 	testPreAttackEffects();
 	testPerCellEffects();
 	testPerCharEffects();
+	testMeleeWeaponBuffedLvl();
 	testItemtypeOptions();
 	testTargetedAbilityUseAndFormCast();
 

@@ -233,12 +233,16 @@ void GameScene::selectCell(const spd::Ref<CellSelector::Listener>& listener) {
 	    selector->listener != defaultCellListener()) {
 		selector->listener->onSelect(std::nullopt);
 	}
-	selector->listener = listener;
+	// Java assigns the argument as-is (it is never null from ready()); the
+	// port falls back to the default so a null argument can never leave the
+	// selector unusable.
+	selector->listener = listener != nullptr ? listener
+	                                         : defaultCellListener();
 	if (Dungeon::hero != nullptr) {
 		selector->enabled = Dungeon::hero->ready_;
 	}
-	if (scene != nullptr && listener != nullptr) {
-		scene->prompt_ = spd::String(listener->prompt());
+	if (scene != nullptr && selector->listener != nullptr) {
+		scene->prompt_ = spd::String(selector->listener->prompt());
 	}
 }
 
@@ -250,10 +254,14 @@ spd::String GameScene::cellSelectorPrompt() {
 }
 
 // Java (:1707-1716) -> selectCell( defaultCellListener ): hand a pending
-// custom selection its cancel callback, restore the default listener, clear
-// the held movement keys and re-enable the selector with the hero's state.
+// custom selection its cancel callback and restore the default listener.
+// The port also clears the held movement keys here (the pre-Wave-40 behaviour;
+// Java clears them from CellSelector's cancel paths).
 void GameScene::ready() {
 	selectCell(defaultCellListener());
+	if (scene != nullptr && scene->cellSelector_ != nullptr) {
+		scene->cellSelector_->resetKeyHold();
+	}
 	ready_ = true;
 }
 
