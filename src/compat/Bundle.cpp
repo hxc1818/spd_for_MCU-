@@ -169,18 +169,62 @@ bool parseJavaLong(const std::string& s, int64_t* out) {
     return true;
 }
 
-// Double.parseDouble via strtod, requiring the whole string to be consumed and
-// the first character to be a real number character (strtod would otherwise
-// accept leading whitespace that Java rejects).
-bool parseJavaDouble(const std::string& s, double* out) {
+// Java String.trim: strips every char <= ' ' (U+0020) from both ends.
+std::string trimJavaSpace(const std::string& s) {
+    size_t begin = 0, end = s.size();
+    while (begin < end && (unsigned char)s[begin] <= ' ') ++begin;
+    while (end > begin && (unsigned char)s[end - 1] <= ' ') --end;
+    return s.substr(begin, end - begin);
+}
+
+// Double.parseDouble. strtod does the numeric core (and is correctly rounded
+// on every target we build for), but Java's grammar differs around it:
+//   * whitespace is trimmed first (strtod would also skip leading blanks, but
+//     not trailing ones);
+//   * the exact names "NaN", "Infinity" and "-Infinity" are accepted (with a
+//     leading '+' too), and nothing else alphabetic is: strtod would accept
+//     lowercase "nan"/"inf" as well;
+//   * the numeric forms accept one trailing float/double suffix, f F d or D;
+//   * a hexadecimal float needs the binary exponent ("0x1p3"): strtod accepts
+//     "0x10" as 16.0, Java rejects it.
+// The first character must be a digit or '.', which keeps strtod away from its
+// "nan"/"inf(inity)" spellings after the two exact names were handled.
+bool parseJavaDouble(const std::string& raw, double* out) {
+    const std::string s = trimJavaSpace(raw);
     if (s.empty()) return false;
-    char c = s[0];
-    bool numberish = (c >= '0' && c <= '9') || c == '-' || c == '+' || c == '.';
-    if (!numberish) return false;
-    const char* begin = s.c_str();
+    const size_t first = (s[0] == '-' || s[0] == '+') ? 1 : 0;
+    const std::string body = s.substr(first);
+    if (body == "NaN") {
+        *out = std::nan("");
+        return true;
+    }
+    if (body == "Infinity") {
+        *out = (s[0] == '-') ? -HUGE_VAL : HUGE_VAL;
+        return true;
+    }
+    if (body.empty()) return false;
+    const char c0 = body[0];
+    if ((c0 < '0' || c0 > '9') && c0 != '.') return false;
+
+    const char* const begin = s.c_str();
     char* end = nullptr;
-    double d = std::strtod(begin, &end);
-    if (!end || *end != '\0') return false;
+    const double d = std::strtod(begin, &end);
+    if (end == begin) return false;
+    if ((*end == 'f' || *end == 'F' || *end == 'd' || *end == 'D') &&
+        end[1] == '\0') {
+        ++end;
+    }
+    if (*end != '\0') return false;
+
+    const char* num = begin;
+    if (*num == '-' || *num == '+') ++num;
+    if (num[0] == '0' && (num[1] == 'x' || num[1] == 'X')) {
+        bool hasBinaryExponent = false;
+        for (const char* q = num + 2; q < end; ++q) {
+            if (*q == 'p' || *q == 'P') { hasBinaryExponent = true; break; }
+        }
+        if (!hasBinaryExponent) return false;
+    }
     *out = d;
     return true;
 }
@@ -891,17 +935,14 @@ void Bundle::putEnum(const char* key, const char* const* names, int index) {
         javaLog("Bundle::putEnum(%s): index %d out of range", key, index);
         return;
     }
-    for (int i = 0; i < index; ++i) {
+    // Walk from 0 and stop at the terminator: reading names[index] first would
+    // be an out-of-bounds read whenever index is past the end of the list.
+    for (int i = 0; i <= index; ++i) {
         if (names[i] == nullptr) {
             javaLog("Bundle::putEnum(%s): index %d past the end of the name "
                     "list", key, index);
             return;
         }
-    }
-    if (names[index] == nullptr) {
-        javaLog("Bundle::putEnum(%s): index %d past the end of the name list",
-                key, index);
-        return;
     }
     putEnum(key, names[index]);
 }

@@ -17,14 +17,6 @@
 namespace spd {
 namespace json {
 
-namespace {
-
-// Decimal digit count for an integer spelling, used only to decide how many
-// bytes a number token may occupy.
-bool isDigitChar(char c) { return c >= '0' && c <= '9'; }
-
-}  // namespace
-
 // ---------------------------------------------------------------------------
 // Value: lifetime
 // ---------------------------------------------------------------------------
@@ -94,9 +86,14 @@ bool Value::asBool() const { return type_ == Type::BOOL ? b_ : false; }
 int64_t Value::asLong() const {
     if (type_ != Type::NUMBER) return 0;
     if (integral_) return i_;
-    // C++ casts truncate toward zero, which is what Java's (long) cast and
-    // optLong() do; NaN/Inf are undefined in both, so guard them to 0.
-    if (std::isnan(d_) || std::isinf(d_)) return 0;
+    // Java's (long) cast of a double (Number.longValue(), optLong) truncates
+    // toward zero, maps NaN to 0 and SATURATES at Long.MIN/MAX. The C++ cast is
+    // truncating too, but out-of-range values are undefined behaviour there,
+    // so the saturation bounds are spelled out: 2^63 is the first double at or
+    // above Long.MAX_VALUE and -2^63 is exactly Long.MIN_VALUE.
+    if (std::isnan(d_)) return 0;
+    if (d_ >= 9223372036854775808.0) return 9223372036854775807LL;
+    if (d_ <= -9223372036854775808.0) return (-9223372036854775807LL - 1);
     return (int64_t)d_;
 }
 
@@ -251,6 +248,58 @@ bool floatRoundTrips(const char* buf, float v) {
     return std::memcmp(&back, &v, sizeof(float)) == 0;
 }
 
+// %g flips to exponent notation as soon as the exponent does not fit the
+// precision, so precision 1 prints 100.0 as "1e+02". Both spellings read back
+// identically, but json.h promises the plain form ("100") and it is usually
+// shorter for the magnitudes saves contain. Expand the exponent form and keep
+// it only when it is no longer than the original.
+std::string preferPlainSpelling(const std::string& s) {
+    size_t e = s.find_first_of("eE");
+    if (e == std::string::npos) return s;
+
+    bool neg = false;
+    size_t i = 0;
+    if (i < e && (s[i] == '-' || s[i] == '+')) {
+        neg = s[i] == '-';
+        ++i;
+    }
+    std::string digits;
+    for (; i < e; ++i) {
+        if (s[i] != '.') digits.push_back(s[i]);
+    }
+    if (digits.empty()) return s;
+
+    int exp = 0;
+    bool expNeg = false;
+    size_t j = e + 1;
+    if (j < s.size() && (s[j] == '-' || s[j] == '+')) {
+        expNeg = s[j] == '-';
+        ++j;
+    }
+    for (; j < s.size() && s[j] >= '0' && s[j] <= '9'; ++j) {
+        exp = exp * 10 + (s[j] - '0');
+    }
+    if (expNeg) exp = -exp;
+
+    // digits * 10^exp, with the decimal point after the first digit.
+    long long point = 1 + (long long)exp;
+    std::string fixed;
+    if (neg) fixed.push_back('-');
+    if (point <= 0) {
+        fixed += "0.";
+        fixed.append((size_t)(-point), '0');
+        fixed += digits;
+    } else if ((size_t)point >= digits.size()) {
+        fixed += digits;
+        fixed.append((size_t)point - digits.size(), '0');
+    } else {
+        fixed.append(digits, 0, (size_t)point);
+        fixed.push_back('.');
+        fixed.append(digits, (size_t)point, std::string::npos);
+    }
+    return fixed.size() <= s.size() ? fixed : s;
+}
+
 }  // namespace
 
 std::string formatDouble(double v) {
@@ -258,10 +307,10 @@ std::string formatDouble(double v) {
     char buf[40];
     for (int p = 1; p <= 17; ++p) {
         std::snprintf(buf, sizeof(buf), "%.*g", p, v);
-        if (doubleRoundTrips(buf, v)) return std::string(buf);
+        if (doubleRoundTrips(buf, v)) return preferPlainSpelling(buf);
     }
     std::snprintf(buf, sizeof(buf), "%.17g", v);
-    return std::string(buf);
+    return preferPlainSpelling(buf);
 }
 
 std::string formatFloat(float v) {
@@ -269,10 +318,10 @@ std::string formatFloat(float v) {
     char buf[40];
     for (int p = 1; p <= 9; ++p) {
         std::snprintf(buf, sizeof(buf), "%.*g", p, (double)v);
-        if (floatRoundTrips(buf, v)) return std::string(buf);
+        if (floatRoundTrips(buf, v)) return preferPlainSpelling(buf);
     }
     std::snprintf(buf, sizeof(buf), "%.9g", (double)v);
-    return std::string(buf);
+    return preferPlainSpelling(buf);
 }
 
 // ---------------------------------------------------------------------------
@@ -366,6 +415,7 @@ std::string Value::dump() const {
 namespace {
 
 struct Parser {
+    const char* start = nullptr;  // first byte of the caller's buffer (for offsets)
     const char* p = nullptr;
     const char* end = nullptr;
     ParseError* err = nullptr;
@@ -373,7 +423,9 @@ struct Parser {
 
     bool fail(const char* msg) {
         if (err && err->message.empty()) {
-            err->offset = (size_t)(p - end);
+            // Offset from the start of the input, never a negative difference:
+            // p is always within [start, end].
+            err->offset = start ? (size_t)(p - start) : 0;
             err->message = msg;
         }
         return false;
@@ -631,6 +683,7 @@ Value* parse(const char* text, size_t len, ParseError* err) {
         len -= 3;
     }
     Parser ps;
+    ps.start = text;
     ps.p = start;
     ps.end = start + len;
     ps.err = err;
@@ -644,7 +697,7 @@ Value* parse(const char* text, size_t len, ParseError* err) {
     ps.skipWs();
     if (ps.p != ps.end) {
         if (err && err->message.empty()) {
-            err->offset = (size_t)(ps.p - start);
+            err->offset = (size_t)(ps.p - text);
             err->message = "trailing data after JSON value";
         }
         delete v;
