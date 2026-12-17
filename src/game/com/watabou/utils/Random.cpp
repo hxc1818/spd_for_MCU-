@@ -183,7 +183,11 @@ float Random::Float(float min, float max) {
 
 float Random::NormalFloat(float min, float max) {
 	// Java: min + ((Float(max - min) + Float(max - min)) / 2f)
-	return min + ((Float(max - min) + Float(max - min)) / 2.0f);
+	// Java evaluates the two Float calls left to right; the operands of `+`
+	// are unsequenced in C++, so sequence the draws.
+	const float roll1 = Float(max - min);
+	const float roll2 = Float(max - min);
+	return min + ((roll1 + roll2) / 2.0f);
 }
 
 // ---------------------------------------------------------------------------
@@ -221,7 +225,11 @@ int32_t Random::NormalIntRange(int32_t min, int32_t max) {
 	// Java: min + (int)((Float() + Float()) * (max - min + 1) / 2f)
 	// Float (not double) throughout, and (int) is Java's saturating cast.
 	const float span = static_cast<float>(wrapAdd(wrapSub(max, min), 1));
-	const float v = (Float() + Float()) * span / 2.0f;
+	// Java draws the two Float()s left to right; C++ leaves the order of the
+	// `+` operands unspecified, so sequence the draws.
+	const float roll1 = Float();
+	const float roll2 = Float();
+	const float v = (roll1 + roll2) * span / 2.0f;
 	return wrapAdd(min, javaFtoi(v));
 }
 

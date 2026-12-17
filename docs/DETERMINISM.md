@@ -47,11 +47,42 @@ This document states the rules the build enforces.
   128-bit) and that alone breaks portability. Use `float` or `double`.
 * **The RNG is integer-based** (`java.util.Random`: a 48-bit LCG), so gameplay
   randomness has no floating-point dependency at all. Float determinism matters
-  for the arithmetic *downstream* of a roll, not for the roll itself.
+  for the arithmetic *downstream* of a roll, not for the roll itself. The
+  *order* of the rolls is a separate contract - see "RNG draw order" below.
 * **`sqrtf`, `sinf`, `cosf`** differ between libms. Where a result must be
   bit-identical across hosts, it has to come from a table or from our own
   implementation in `src/compat/`, not from the platform libm. This is a known
   open risk, tracked in the compat layer's notes.
+
+## RNG draw order
+
+The RNG is one shared 48-bit LCG, so the *order* of draws is game state. Java
+evaluates operands and arguments left to right; C++ leaves the order of most
+operators' operands and of function arguments unspecified. A single expression
+with two draws is therefore a portability bug, not a style question:
+
+```cpp
+// Java draws Int(a) then Int(b); gcc and clang may disagree.
+int x = Random::Int(a, b) + Random::Int(c, d) * w;
+
+// The fix: one named local per draw, in Java's order. Draw count unchanged.
+const int roll1 = Random::Int(a, b);
+const int roll2 = Random::Int(c, d);
+int x = roll1 + roll2 * w;
+```
+
+The same applies to sibling arguments (`f(Random::Float(), Random::Float())`),
+to `X[Random::Int(n)] = Random::Int(m)` (C++17 sequences the right operand
+first; Java does the left first) and to draws inside `Random`'s own
+implementation (`NormalFloat` and `NormalIntRange` each draw twice).
+
+Shapes that are already ordered and must **not** be "fixed": draws separated by
+`&&`, `||` or the ternary `?:` (Java's short-circuit order is C++'s), draws in
+different branches of one ternary (only one runs), draws in a braced
+initializer list, and a draw nested as another draw's argument.
+
+`tools/check_rng_order.py` enforces this over `src/`; `tools/test_check_rng_order.py`
+proves it bites on each shape above. Run both before sending a wave.
 
 ## Verifying
 
