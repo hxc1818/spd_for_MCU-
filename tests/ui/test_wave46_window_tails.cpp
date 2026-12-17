@@ -116,6 +116,13 @@ int finish() {
 	return 0;
 }
 
+// Step markers: a crash with no assertion line still names the last step in
+// the CI log (the earlier waves' convention).
+void step(const char* what) {
+	std::printf("[wave46d] %s\n", what);
+	std::fflush(stdout);
+}
+
 }  // namespace
 
 int main() {
@@ -162,6 +169,7 @@ int main() {
 	}
 
 	// ---------------------------------------------------- 1: the tag strip
+	step("tag strip: accessors");
 	check(active->attackTag() != nullptr, "the attack tag exists");
 	check(active->lootTag() != nullptr, "the loot tag exists");
 
@@ -177,6 +185,7 @@ int main() {
 
 	// A heap under the hero makes the loot tag visible; Java stacks it above
 	// the attack tag (attack, loot, action, resume).
+	step("tag strip: loot tag with a heap under the hero");
 	spd::Ref<Heap> heap = spd::makeRef<Heap>();
 	heap->items.add(spd::makeRef<Gold>());
 	Dungeon::hero->ready_ = true;
@@ -189,6 +198,7 @@ int main() {
 	checkNear(loot->left(), attack->left(), "the tags share the same edge");
 
 	// flipTags(true) mirrors the strip to the left edge.
+	step("tag strip: flipTags");
 	SPDSettings::flipTags(true);
 	GameScene::updateTags = true;
 	Dungeon::hero->ready_ = true;
@@ -203,6 +213,7 @@ int main() {
 
 	// ------------------------------------------- 2: the examine menu
 	// A visited cell with one seen heap. Cell 46 = (6,4).
+	step("examine menu: right-click a heap cell");
 	const int heapCell = Dungeon::hero->pos + 1;
 	level->visited[static_cast<std::size_t>(heapCell)] = true;
 	spd::Ref<Heap> seenHeap = spd::makeRef<Heap>();
@@ -234,6 +245,7 @@ int main() {
 	}
 
 	// Picking "Examine" opens the heap's info window.
+	step("examine menu: select Examine");
 	const int lengthBeforeExamine = active->length;
 	menu->onSelect(1);
 	checkEq(active->length, lengthBeforeExamine + 1,
@@ -241,6 +253,7 @@ int main() {
 	check(GameScene::showingWindow(), "the examine window is shown");
 
 	// -------------------------------------- 3: one catalog grid entry
+	step("catalog: tab construction");
 	checkEq(WndJournal::catalogItemIdx(), 0,
 	        "the catalog starts on the equipment tab");
 	WndJournal::catalogItemIdx(3);
@@ -277,6 +290,7 @@ int main() {
 		check(entryCount > 0, "the lore catalog draws grid entries");
 
 		if (firstEntry != nullptr) {
+			step("catalog: click one grid entry");
 			const int lengthBeforeClick = active->length;
 			firstEntry->onClick(firstEntry->left() + 8.5f,
 			                    firstEntry->top() + 8.5f);
@@ -287,6 +301,7 @@ int main() {
 	WndJournal::catalogItemIdx(0);
 
 	// ------------------------------------------------------- cleanup
+	step("cleanup: destroy");
 	game.destroy();
 	check(GameScene::scene == nullptr, "destroy() clears GameScene::scene");
 

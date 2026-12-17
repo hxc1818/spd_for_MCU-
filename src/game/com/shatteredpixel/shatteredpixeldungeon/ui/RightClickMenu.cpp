@@ -171,12 +171,17 @@ void RightClickMenu::setup(spd::Ref<watabou::noosa::Image> iconArg,
 	if (item != nullptr && Dungeon::hero != nullptr &&
 	    Dungeon::hero->belongings.contains(item.get())) {
 		topRightButton = spd::makeRef<JournalButton>(this, item);
+		// Java's constructor runs createChildren(); the port is two-phase.
+		topRightButton->init();
 		topRightButton->setSize(16.0f, 16.0f);
 		add(topRightButton);
 	}
 
 	for (int i = 0; i < static_cast<int>(options.size()); i++) {
 		auto button = spd::makeRef<ActionButton>(this, options[i], i);
+		// Java's constructor runs createChildren(); the port is two-phase,
+		// and text()/layout() below expect the label and background.
+		button->init();
 		if (item != nullptr) {
 			if (item->defaultAction().equals(options[i])) {
 				button->textColor(Window::TITLE_COLOR);

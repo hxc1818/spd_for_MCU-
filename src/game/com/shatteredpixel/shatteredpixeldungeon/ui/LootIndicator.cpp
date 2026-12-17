@@ -76,6 +76,11 @@ void LootIndicator::createChildren() {
 	Tag::createChildren();
 
 	auto lootSlot = spd::makeRef<LootSlot>(this);
+	// Java's anonymous ItemSlot constructor runs Component's
+	// createChildren(); the port is two-phase, so the slot's sprite/status/
+	// extra/level children must exist before showExtraInfo() and item() use
+	// them (ItemSlot::item and ItemSlot::layout dereference sprite).
+	lootSlot->init();
 	slot = lootSlot;
 	slot->showExtraInfo(false);
 	add(slot);
