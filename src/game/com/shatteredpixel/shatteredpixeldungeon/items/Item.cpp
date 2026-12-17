@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -608,10 +609,36 @@ const sprites::ItemSprite::Glowing* Item::glowing() const {
 	return nullptr;
 }
 
-// Java (:517-538). The Notes/custom-note block only runs with a hero.
+// Java (:517-538). A custom note from the journal is shown above the item's
+// description; a live hero only gates the lookup, exactly like Java (no hero,
+// no note). Notes IS ported, so the whole body runs.
 spd::String Item::info() {
 	if (Dungeon::hero != nullptr) {
-		unportedMethod("Item::info(custom notes)", "Hero and Notes");
+		// Java: Notes.CustomRecord note =
+		//           Notes.findCustomRecord( customNoteID );
+		spd::Ref<journal::Notes::CustomRecord> note =
+			journal::Notes::findCustomRecord(customNoteID);
+		if (note != nullptr) {
+			// Java swaps '_' (0x5F) with the low macron (0x2CD) so the note
+			// title cannot toggle the item window's highlighting.
+			return messages::Messages::get(
+			           messageClass(), "custom_note",
+			           note->title().replace('_', static_cast<jchar>(0x2CD))) +
+			       "\n\n" + desc();
+		}
+		// Java: note = Notes.findCustomRecord( getClass() ). No RTTI: the
+		// registry entry for the runtime class name is the Class object.
+		const spd::Class* const cls = spd::findClass(javaClassName());
+		if (cls != nullptr) {
+			note = journal::Notes::findCustomRecord(cls);
+			if (note != nullptr) {
+				return messages::Messages::get(
+				           messageClass(), "custom_note_type",
+				           note->title().replace(
+				               '_', static_cast<jchar>(0x2CD))) +
+				       "\n\n" + desc();
+			}
+		}
 	}
 	return desc();
 }

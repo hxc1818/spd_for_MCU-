@@ -4,7 +4,8 @@
 //  1. The HUD tag strip: Tag::SIZE geometry, right-edge placement, the loot
 //     tag stacking above the attack tag, and the flipTags(true) mirroring.
 //  2. The right-click examine menu: the heap cell's title and option labels,
-//     and that picking "Examine" opens the info window.
+//     and that picking "Examine" opens WndInfoItem with a live hero; the
+//     Item::info() custom-note prefix is pinned separately.
 //  3. One catalog grid entry: WndJournal::catalogItemIdx round-trips and the
 //     lore catalog tab builds clickable GridItems.
 
@@ -24,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -46,6 +48,7 @@ using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::Char;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::hero::Hero;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::items::Gold;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::items::Heap;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::journal::Notes;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::levels::Level;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::levels::Terrain;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::messages::Messages;
@@ -148,6 +151,9 @@ int main() {
 	Dungeon::hero->pos = 4 * 10 + 5;
 	Dungeon::setHeroCharProvider(&heroAsChar);
 	Dungeon::depth = 1;
+	// Dungeon::init resets the journal notes at the start of a run; Item::info
+	// reads them for custom notes, so the headless run does the same.
+	Notes::reset();
 	Dungeon::observe();
 
 	Game game(&GameScene::createScene, 480, 320);
@@ -244,13 +250,48 @@ int main() {
 		check(options[1] == "_Examine_", "the second option is Examine");
 	}
 
-	// Picking "Examine" opens the heap's info window.
+	// Picking "Examine" opens the heap's info window (WndInfoItem). With a
+	// live hero Item::info() reads the journal's custom notes; Notes was
+	// reset above exactly like Dungeon::init does.
 	step("examine menu: select Examine");
 	const int lengthBeforeExamine = active->length;
 	menu->onSelect(1);
+	step("examine menu: info window added");
 	checkEq(active->length, lengthBeforeExamine + 1,
 	        "Examine opens one window");
 	check(GameScene::showingWindow(), "the examine window is shown");
+
+	// ------------------------------- 2b: Item::info() custom-note path
+	step("item info: custom notes");
+	{
+		const spd::Ref<Gold> noteItem = spd::makeRef<Gold>();
+		const spd::Ref<Notes::CustomRecord> note =
+		    spd::makeRef<Notes::CustomRecord>(spd::String("My_Note"),
+		                                     spd::String("note body"));
+		Notes::add(note);
+		noteItem->customNoteID = note->ID;
+
+		// Java swaps '_' for the low macron so the note title does not
+		// toggle the text block's highlighting.
+		const spd::String macronTitle = spd::String("My_Note").replace(
+		    '_', static_cast<spd::jchar>(0x2CD));
+		check(noteItem->info().contains(macronTitle),
+		      "a specific item's custom note prefixes info()");
+		check(noteItem->info().endsWith(noteItem->desc()),
+		      "info() keeps the description after the note");
+
+		const spd::Class* const goldClass =
+		    spd::findClass(noteItem->javaClassName());
+		check(goldClass != nullptr, "Gold is in the class registry");
+		if (goldClass != nullptr) {
+			Notes::add(spd::makeRef<Notes::CustomRecord>(
+			    goldClass, spd::String("Gold note"),
+			    spd::String("type body")));
+			noteItem->customNoteID = -1;
+			check(noteItem->info().contains(spd::String("Gold note")),
+			      "a class-wide custom note prefixes info()");
+		}
+	}
 
 	// -------------------------------------- 3: one catalog grid entry
 	step("catalog: tab construction");

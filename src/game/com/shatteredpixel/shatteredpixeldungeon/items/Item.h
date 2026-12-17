@@ -340,8 +340,8 @@ public:
 	// Java (:515): public Emitter emitter() { return null; } -- NOT ported:
 	// the particle Emitter is not part of the headless core.
 
-	// Java (:517-538). PARTIAL: the custom-note block only runs when a Hero
-	// exists (Notes is unported), so with no hero this is Java's desc().
+	// Java (:517-538). Complete: with a hero, the journal's custom note for
+	// this item (or its type) prefixes desc(); otherwise this is desc().
 	virtual spd::String info();
 	virtual spd::String desc();
 
