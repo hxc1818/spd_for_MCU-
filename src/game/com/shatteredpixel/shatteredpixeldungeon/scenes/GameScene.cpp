@@ -860,7 +860,11 @@ void GameScene::syncMobSprites() {
 	}
 
 	for (const spd::Ref<actors::mobs::Mob>& mob : Dungeon::level->mobs) {
-		if (mob != nullptr) {
+		// Only living mobs get a sprite here. Java's addMobSprite is fed by
+		// GameScene.add(Mob) for new spawns; a dead mob is normally gone from
+		// level.mobs (Mob.destroy), but while it lingers it must not get the
+		// sprite back that the loop above just dropped.
+		if (mob != nullptr && mob->isAlive()) {
 			addMobSprite(mob);
 		}
 	}
