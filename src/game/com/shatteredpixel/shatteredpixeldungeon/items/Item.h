@@ -42,8 +42,7 @@
 //
 // WHAT IS A LOUD STUB (aborts naming the missing classes, never a silent
 // no-op): doPickUp, doDrop, doThrow, execute (the possession checks need
-// Belongings), collect(Bag) and collect(), cast, throwPos/targetingPos
-// (Ballistica), throwSound, evoke, and the
+// Belongings), collect(Bag) and collect(), cast, evoke, and the
 // identify()/info() branches that only run when a Hero exists (buffedLvl() is
 // now fully ported against Hero/Belongings/Degrade).
 // The exact list is on each declaration. Dungeon.hero is null in this build,
@@ -362,9 +361,10 @@ public:
 	void storeInBundle(spd::Bundle& bundle) const override;
 	void restoreFromBundle(spd::Bundle& bundle) override;
 
-	// Java (:629-706). targetingPos/throwPos need Ballistica (LOUD STUB);
-	// throwSound needs Sample (LOUD STUB); cast needs the whole sprite/callback
-	// machinery (LOUD STUB); castDelay/pickupDelay are fully ported.
+	// Java (:629-706). targetingPos/throwPos are fully ported over
+	// Ballistica; throwSound plays Assets.Sounds.MISS through Sample; cast
+	// needs the whole sprite/callback machinery (LOUD STUB);
+	// castDelay/pickupDelay are fully ported.
 	virtual int32_t targetingPos(actors::hero::Hero* user, int32_t dst);
 	virtual int32_t throwPos(actors::hero::Hero* user, int32_t dst);
 	virtual void throwSound();

@@ -10,12 +10,13 @@
 // WndTitledMessage with a HeroIcon title and the ability description; Java
 // then appends the tier-4 talent pane and shrinks the target height by 40.
 //
-// PORT NOTES / SEAMS
-//   * SEAM: TalentsPane/TalentButton are not ported, so the talent pane block
-//     is a TODO; the title/message layout and the targetHeight() override are
-//     the real port.
-//   * The `cls` parameter and the Ratmogrify static flag are UI-state only
-//     once the talent pane is gone; both are marked with the same TODO.
+// PORT NOTES
+//   * The tier-4 talent pane is the real TalentsPane::TalentTierPane
+//     (TalentButton::Mode::INFO), fed by Talent::initArmorTalents(ability,
+//     list); `Ratmogrify.useRatroicEnergy` is set from the ability's exact
+//     binary class name (no RTTI).
+//   * `cls` is unused by the Java constructor itself (the pane reads the
+//     ability), kept for signature fidelity.
 #pragma once
 
 #include "compat/compat.h"

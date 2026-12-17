@@ -92,6 +92,16 @@
 namespace spd {
 namespace game {
 namespace com {
+
+// com.watabou.noosa.tweeners.AlphaTweener -- the stealth shadow's fade-out.
+namespace watabou {
+namespace noosa {
+namespace tweeners {
+class AlphaTweener;
+}  // namespace tweeners
+}  // namespace noosa
+}  // namespace watabou
+
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 
@@ -261,8 +271,16 @@ public:
 	bool getFurther(int target);
 
 	// Java: @Override public void move(int step, boolean travelling)
-	// (:732-780) -- the stealth movement-shadow visuals are refused.
+	// (:732-780) -- the stealth movement-shadow visuals (a second sprite of
+	// this mob's class plus its alpha fade) are ported; see Mob.cpp.
 	void move(int step, bool travelling) override;
+
+	// Port-only accessors for Java's `CharSprite movementShadow;
+	// AlphaTweener shadowFade;` fields (:729-730). The state lives in a side
+	// table in Mob.cpp keyed by this mob (a data member would change the
+	// class layout every other mob TU is compiled against); ~Mob releases it.
+	actors::sprites::CharSprite* movementShadow() const;
+	watabou::noosa::tweeners::AlphaTweener* shadowFade() const;
 
 	// Java: @Override public void updateSpriteState() (:782-788)
 	void updateSpriteState() override;
@@ -270,9 +288,11 @@ public:
 	// Java: public float attackDelay() (:790-794)
 	virtual float attackDelay();
 
-	// Java: protected boolean doAttack(Char enemy) (:796-808). The sprite
-	// animation branch needs CharSprite; the headless branch is
-	// attack(enemy) + Invisibility.dispel(this) + spend(attackDelay()).
+	// Java: protected boolean doAttack(Char enemy) (:796-808). With a linked
+	// sprite and either sprite visible, the attack animation plays and the
+	// action completes later through onAttackComplete(); otherwise (or
+	// headless) it is attack(enemy) + Invisibility.dispel(this) +
+	// spend(attackDelay()).
 	bool doAttack(Char* enemy);
 
 	// Java: @Override public void onAttackComplete() (:810-816)

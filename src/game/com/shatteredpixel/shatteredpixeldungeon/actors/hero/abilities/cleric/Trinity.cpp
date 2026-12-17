@@ -217,10 +217,8 @@ int32_t Trinity::targetedPos(Char& user, int32_t dst) {
 				user.javaClassName());
 		}
 		items::Item* const item = asItem(*mindForm, "Trinity::targetedPos");
-		// Java: ((Item)mindForm).targetingPos((Hero)user, dst).
-		// TODO(Wave 43 lane C): Wand::targetingPos is still a loud stub in
-		// items/wands/Wand.cpp even though Ballistica is ported; that file is
-		// outside this lane's scope.
+		// Java: ((Item)mindForm).targetingPos((Hero)user, dst). The form is a
+		// Wand, whose targetingPos is ported (Ballistica).
 		return item->targetingPos(userHero, dst);
 	}
 	return ArmorAbility::targetedPos(user, dst);

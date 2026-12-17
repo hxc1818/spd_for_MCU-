@@ -24,11 +24,29 @@ namespace noosa {
 
 class Texture {
 public:
+	// Java: com.watabou.glwrap.Texture.NEAREST / LINEAR, kept per SmartTexture.
+	// SmartTexture(Pixmap) defaults to NEAREST; TextureCache.createGradient()
+	// and TextureCache.create() switch to LINEAR (the gradients Flare/Archs/
+	// TitleBackground sample).
+	enum class Filter { NEAREST, LINEAR };
+
 	Texture() = default;
 	explicit Texture(const spd::Ref<Bitmap>& bitmap);
 
 	int width() const;
 	int height() const;
+
+	// Java: SmartTexture.filter( int minMode, int maxMode ). The game always
+	// passes the same mode twice, so one flag is enough; the software renderer
+	// (Renderer) reads it to choose nearest vs bilinear sampling.
+	void filter(Filter mode) { filter_ = mode; }
+	Filter filter() const { return filter_; }
+	// TODO(Wave 44 lane C): the Java call sites that request LINEAR are
+	// outside this lane's files and should call filter(Filter::LINEAR) on the
+	// textures they build -- effects/Flare.cpp's gradient fan,
+	// ui/GradientTexture.h (Archs/TitleBackground), scenes/SurfaceScene,
+	// scenes/InterlevelScene, scenes/HeroSelectScene, scenes/AlchemyScene,
+	// tiles/FogOfWar and noosa/Halo. The renderer side is implemented.
 
 	const Bitmap& bitmap() const;
 	Bitmap& bitmap();
@@ -61,6 +79,7 @@ public:
 
 private:
 	spd::Ref<Bitmap> bitmap_;
+	Filter filter_ = Filter::NEAREST;
 };
 
 }  // namespace noosa

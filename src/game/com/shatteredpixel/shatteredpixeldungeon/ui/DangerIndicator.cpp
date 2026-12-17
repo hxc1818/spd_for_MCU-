@@ -8,10 +8,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndKeyBindings.h"
 
 namespace spd {
 namespace game {
@@ -120,9 +122,11 @@ void DangerIndicator::onClick() {
 
 // Java: @Override protected String hoverText() (:136-139)
 std::string DangerIndicator::hoverText() {
-	// TODO: Messages.titleCase(Messages.get(WndKeyBindings.class,
-	// "tag_danger")) -- WndKeyBindings is not ported.
-	return std::string();
+	return messages::Messages::titleCase(
+	           messages::Messages::get(
+	               windows::WndKeyBindings::staticMessageClass(),
+	               "tag_danger"))
+	    .str();
 }
 
 }  // namespace ui

@@ -10,13 +10,12 @@
 // subclass icon, title and description, plus a T3 talent pane, and a shorter
 // target height so the pane fits in landscape.
 //
-// PORT NOTES / SEAMS
-//   * HeroIcon(HeroSubClass) is not ported (HeroSubClass::icon() is missing),
-//     so the icon is dropped and the text path is used.
-//   * TalentsPane and TalentButton are not ported; the T3 talent pane is left
-//     as a documented TODO. The talent lists it would show are built with
-//     Talent::initClassTalents(cls, list) and
-//     Talent::initSubclassTalents(subCls, list), which DO exist.
+// PORT NOTES
+//   * HeroIcon(HeroSubClass) is ported: the title bar carries the real
+//     subclass icon.
+//   * The T3 talent pane is the real TalentsPane::TalentTierPane
+//     (TalentButton::Mode::INFO), fed by Talent::initClassTalents(cls, list)
+//     and Talent::initSubclassTalents(subCls, list).
 //   * C++ cannot dispatch to targetHeight() from WndTitledMessage's
 //     constructor, so the -40 adjustment does not shape the initial layout
 //     (Java's does); the override is kept for a future re-layout.

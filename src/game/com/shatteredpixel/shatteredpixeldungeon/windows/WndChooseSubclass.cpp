@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoSubclass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/utils/Random.h"
@@ -80,8 +81,9 @@ protected:
 		actors::hero::HeroSubClass cls =
 		    watabou::utils::Random::oneOf(subs.data(), subs.size());
 		if (tome_ != nullptr) tome_->choose(cls);
-		// TODO(WndInfoSubclass): the info window is owned by the other
-		// windows batch and is not in this tree yet.
+		// Java: GameScene.show(new WndInfoSubclass(hero.heroClass, cls));
+		scenes::GameScene::show(
+		    spd::makeRef<WndInfoSubclass>(hero_->heroClass, cls));
 	}
 
 private:
@@ -173,15 +175,25 @@ private:
 // Java's anonymous IconButton for Icons.INFO next to a subclass button.
 class SubclassInfoButton : public ui::IconButton {
 public:
-	SubclassInfoButton() : IconButton(ui::get(ui::Icons::INFO)) { init(); }
+	SubclassInfoButton(actors::hero::HeroClass cls,
+	                   actors::hero::HeroSubClass subCls)
+	    : IconButton(ui::get(ui::Icons::INFO)), cls_(cls), subCls_(subCls) {
+		init();
+	}
 
 protected:
 	void onClick() override {
 		ui::IconButton::onClick();
-		// TODO(WndInfoSubclass): GameScene.show(
-		//     new WndInfoSubclass(Dungeon.hero.heroClass, subCls));
-		// The info window is owned by the other windows batch.
+		// Java: GameScene.show(
+		//     new WndInfoSubclass(WndChooseSubclass.this.hero.heroClass,
+		//                         subCls));
+		scenes::GameScene::show(
+		    spd::makeRef<WndInfoSubclass>(cls_, subCls_));
 	}
+
+private:
+	actors::hero::HeroClass cls_;
+	actors::hero::HeroSubClass subCls_;
 };
 
 }  // namespace
@@ -271,7 +283,7 @@ WndChooseSubclass::WndChooseSubclass(items::TengusMask& tome,
 		//           btnCls.top() + (btnCls.height()-20)/2, 20, 20);
 		//       add(clsInfo);
 		spd::Ref<SubclassInfoButton> clsInfo =
-		    spd::makeRef<SubclassInfoButton>();
+		    spd::makeRef<SubclassInfoButton>(hero.heroClass, subCls);
 		clsInfo->setRect(static_cast<float>(WIDTH - 20),
 		                 btnCls->top() + (btnCls->height() - 20.0f) / 2.0f,
 		                 20.0f, 20.0f);

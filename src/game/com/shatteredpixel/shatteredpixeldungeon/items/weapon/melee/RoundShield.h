@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
 
 namespace spd {
@@ -66,6 +67,12 @@ public:
 	// Java (:101-143): public static class GuardTracker extends FlavourBuff.
 	// Defined out of line in RoundShield.cpp.
 	class GuardTracker;
+
+	// Java Hero.defenseVerb (:628-633): set GuardTracker.hasBlocked, refresh the
+	// indicator, play HIT_PARRY and return GuardTracker's "guarded" message.
+	// GuardTracker is complete only in RoundShield.cpp, so the whole branch
+	// lives there; `guard` is the hero's attached GuardTracker buff.
+	static spd::String guardDefenseVerb(actors::buffs::Buff& guard);
 
 protected:
 	// Java (:74-77).

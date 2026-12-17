@@ -28,6 +28,15 @@ const char* const kName =
 const char* const kRootsName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots";
 
+// Java: Swiftthistle.TimeBubble.class and TimekeepersHourglass.timeFreeze.class
+// in detachesWithinDelay (:65-71). Both are ported; Char::buff keys on the
+// exact binary name (-fno-rtti).
+const char* const kTimeBubble =
+	"com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle$TimeBubble";
+const char* const kTimeFreeze =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"TimekeepersHourglass$timeFreeze";
+
 // Roots is named here only as a dotted string (Buff::detach resolves it
 // through the registry), so a static library could drop Roots.cpp and its
 // SPD_REGISTER_CLASS initializer. This never-called thunk supplies the missing
@@ -97,6 +106,26 @@ void Levitation::detach() {
 		}
 		Dungeon::level->occupyCell(*target);
 	}
+}
+
+// Java (:64-74): "used to determine if levitation is about to end".
+//   if (target.buff(Swiftthistle.TimeBubble.class) != null) return false;
+//   if (target.buff(TimekeepersHourglass.timeFreeze.class) != null) return false;
+//   return cooldown() < delay;
+bool Levitation::detachesWithinDelay(float delay) {
+	if (target == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Levitation::detachesWithinDelay(): target is null (Java "
+			"dereferenced target.buff, Levitation.java:65)");
+	}
+	if (target->buff(kTimeBubble) != nullptr) {
+		return false;
+	}
+	if (target->buff(kTimeFreeze) != nullptr) {
+		return false;
+	}
+	return cooldown() < delay;
 }
 
 // Java (:77-79).

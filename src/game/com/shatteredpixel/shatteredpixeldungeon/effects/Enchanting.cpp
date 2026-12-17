@@ -75,7 +75,7 @@ void Enchanting::update() {
 	}
 }
 
-// Java: public static void show( Char ch, Item item ) (:109-118)
+// Java: public static void show( Char ch, Item item ) (:106-115)
 void Enchanting::show(Char& ch, Item& item) {
 	(void)item;
 	if (ch.sprite == nullptr || !ch.sprite->visible) {
@@ -84,13 +84,31 @@ void Enchanting::show(Char& ch, Item& item) {
 	}
 	// Java: Enchanting sprite = new Enchanting( item );
 	//       sprite.target = ch; ch.sprite.parent.add( sprite );
-	// The Char.sprite half is live; the asset half is not: the port's
-	// Enchanting(icon, color) needs the item's icon texture and glowing colour,
-	// and Item::glowing()/ItemSprite::Glowing are unported.
+	// The Char.sprite half is live (showGlow below); the asset half is not:
+	// the port's Enchanting(icon, color) needs the item's icon frame from
+	// Assets.Sprites.ITEM_ICONS and item.glowing().color.
+	// TODO(Wave 44 lane A): Item::glowing() is not ported (items/Item.h:331,
+	// items/** belongs to another lane). Once it lands, build the icon from
+	// ItemSpriteSheet::film.get(item.image()) and call
+	// showGlow(ch, icon, glowing != nullptr ? glowing->color : -1).
 	spd::throwJavaException(
 	    "UnsupportedOperationException",
-	    "Enchanting::show: needs ItemSprite::Glowing/Item::glowing() "
-	    "(Enchanting.java:111-117)");
+	    "Enchanting::show: needs Item::glowing() (Enchanting.java:112-114)");
+}
+
+// Port-only: Java show()'s sprite half (:112-114), with the caller supplying
+// the constructor's asset seam (icon texture + glowing colour, -1 for none).
+void Enchanting::showGlow(Char& ch,
+                         const spd::Ref<watabou::noosa::Texture>& icon,
+                         int color) {
+	if (ch.sprite == nullptr || !ch.sprite->visible ||
+	    ch.sprite->parent == nullptr) {
+		// Java NPEs on a null sprite or parent; headless there is no scene.
+		return;
+	}
+	const spd::Ref<Enchanting> glow = spd::makeRef<Enchanting>(icon, color);
+	glow->target = &ch;
+	ch.sprite->parent->add(glow);
 }
 
 }  // namespace effects

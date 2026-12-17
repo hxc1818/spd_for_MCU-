@@ -14,8 +14,8 @@
 // PORT NOTES
 //   * Game.elapsed is the frame delta, so update() counts down exactly like
 //     Java's.
-//   * The (Image icon, ...) constructor keeps the text path: IconTitle is not
-//     ported, so the icon is dropped (see WndTitledMessage.h).
+//   * The (Image icon, ...) constructor builds the real IconTitle(icon, title),
+//     exactly like Java's delegating constructor.
 //   * btnOkay is protected (Java's field is package-private) so subclasses can
 //     observe the countdown.
 #pragma once
@@ -40,7 +40,6 @@ public:
 	                    const std::string& btnMessageText, int time);
 
 	// Java: WndHardNotification( Image icon, String title, ... )
-	// SEAM: the icon is not drawn because IconTitle is not ported.
 	WndHardNotification(spd::Ref<watabou::noosa::Image> icon,
 	                    const std::string& title,
 	                    const std::string& message,

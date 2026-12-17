@@ -60,7 +60,7 @@ public:
 	// Java: @Override protected String hoverText() (:75-78). Button has no
 	// hover hook in the C++ port, so this is a plain method (the MenuPane
 	// convention).
-	std::string hoverText();
+	std::string hoverText() override;
 
 	// Java: public static class CustomNoteWindow extends WndJournalItem
 	// (:273-380).

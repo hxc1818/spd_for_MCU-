@@ -41,10 +41,17 @@ public:
 	// Java: @Override public void update() (:65-107)
 	void update() override;
 
-	// Java: public static void show( Char ch, Item item ) (:109-118).
-	// The Char.sprite half is ported; the ItemSprite asset half refuses (see
-	// the .cpp).
+	// Java: public static void show( Char ch, Item item ) (:106-115).
+	// The Char.sprite half is ported; the ItemSprite asset half is the
+	// documented Item::glowing() seam (see the .cpp).
 	static void show(actors::Char& ch, items::Item& item);
+
+	// Port-only: Java show()'s sprite half (:112-114) with the icon texture
+	// and glowing colour the caller supplies (the constructor's asset seam).
+	// show() will delegate here once Item::glowing() is ported.
+	static void showGlow(actors::Char& ch,
+	                     const spd::Ref<watabou::noosa::Texture>& icon,
+	                     int color);
 
 private:
 	// Java: private enum Phase { FADE_IN, STATIC, FADE_OUT } (:33-35)

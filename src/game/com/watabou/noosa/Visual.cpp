@@ -3,6 +3,7 @@
 
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/NoosaScript.h"
 
 namespace spd {
 namespace game {
@@ -233,8 +234,17 @@ bool Visual::isVisible() {
 }
 
 Lighting Visual::lighting() const {
+	// Java has no Visual.lighting(); every drawable calls
+	// NoosaScript.lighting(rm, gm, bm, am, ra, ga, ba, aa), which scales the
+	// three colour multipliers by the global brightnessMulti before pushing
+	// the uniforms (NoosaScript.java:156-163). Applying it here makes both
+	// the quad and the triangle path see exactly the Java uniform values:
+	// the additive terms and the alphas are not scaled.
 	Lighting l;
-	l.rm = rm; l.gm = gm; l.bm = bm; l.am = am;
+	l.rm = rm * NoosaScript::brightnessMulti;
+	l.gm = gm * NoosaScript::brightnessMulti;
+	l.bm = bm * NoosaScript::brightnessMulti;
+	l.am = am;
 	l.ra = ra; l.ga = ga; l.ba = ba; l.aa = aa;
 	return l;
 }

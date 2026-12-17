@@ -122,10 +122,10 @@ protected:
 	watabou::input::GameAction keyAction() override;
 	// Java: @Override public GameAction secondaryTooltipAction(). Button has
 	// no such method in the port (see the header note).
-	virtual watabou::input::GameAction secondaryTooltipAction();
+	watabou::input::GameAction secondaryTooltipAction() override;
 
-	// Java: @Override protected String hoverText(). Same note as above.
-	virtual std::string hoverText();
+	// Java: @Override protected String hoverText().
+	std::string hoverText() override;
 
 	// Java: @Override protected void onClick()/onRightClick()/onMiddleClick()/
 	// onLongClick()

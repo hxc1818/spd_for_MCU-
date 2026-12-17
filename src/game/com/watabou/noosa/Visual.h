@@ -100,6 +100,9 @@ public:
 
 	bool isVisible() override;
 
+	// The eight shader uniforms exactly as NoosaScript.lighting() would push
+	// them: rm/gm/bm already scaled by NoosaScript::brightnessMulti, the rest
+	// unchanged. Consumed by Renderer's quad and triangle paths.
 	Lighting lighting() const;
 
 protected:

@@ -22,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RightClickMenu.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
 #include "game/com/watabou/input/PointerEvent.h"
@@ -327,7 +328,9 @@ void WndClericSpells::SpellButton::castSpell() {
 		return;
 	}
 	if (!tome_->canCast(hero, spell_)) {
-		// TODO(GLog): GLog.w(Messages.get(HolyTome.class, "no_spell"));
+		// Java: GLog.w(Messages.get(HolyTome.class, "no_spell"));
+		utils::GLog::w(
+		    messages::Messages::get(tome_->messageClass(), "no_spell"));
 	} else {
 		// Java: spell.onCast(tome, Dungeon.hero);
 		spell_->onCast(*tome_, *hero);

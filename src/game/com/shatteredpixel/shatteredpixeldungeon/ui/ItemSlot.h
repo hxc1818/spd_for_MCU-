@@ -104,7 +104,7 @@ protected:
 	void layout() override;
 
 	// Java: @Override protected String hoverText()
-	virtual std::string hoverText();
+	std::string hoverText() override;
 
 private:
 	// Java: private static final float ENABLED = 1.0f; DISABLED = 0.3f;

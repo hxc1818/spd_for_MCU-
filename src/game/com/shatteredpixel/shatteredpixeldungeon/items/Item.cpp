@@ -6,6 +6,7 @@
 #include <cstring>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Degrade.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -14,7 +15,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -626,20 +629,32 @@ void Item::restoreFromBundle(spd::Bundle& bundle) {
 // Targeting/throwing (:629-706).
 // ---------------------------------------------------------------------------
 
+// Java (:629-631).
 int32_t Item::targetingPos(actors::hero::Hero* user, int32_t dst) {
-	(void)user;
-	(void)dst;
-	unportedMethod("Item::targetingPos", "Ballistica");
+	return throwPos(user, dst);
 }
 
+// Java (:633-635): new Ballistica(user.pos, dst, PROJECTILE).collisionPos.
 int32_t Item::throwPos(actors::hero::Hero* user, int32_t dst) {
-	(void)user;
-	(void)dst;
-	unportedMethod("Item::throwPos", "Ballistica");
+	if (user == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Item::throwPos: user is null (Java NPE'd at user.pos, "
+			"Item.java:634)");
+	}
+	const mechanics::Ballistica bolt(user->pos, dst,
+	                                 mechanics::Ballistica::PROJECTILE);
+	// The constructor always sets collisionPos (Java unboxes the Integer, so
+	// a null would NPE there too).
+	return *bolt.collisionPos;
 }
 
+// Java (:637-639): Sample.INSTANCE.play(Assets.Sounds.MISS, 0.6f, 0.6f, 1.5f).
+// The 4-arg Java overload derives volume = max(left, right) = 0.6f and
+// pan = right - left = 0; the port's Sample has no pan parameter, so the
+// volume/pitch pair is exact.
 void Item::throwSound() {
-	unportedMethod("Item::throwSound", "Sample and Assets.Sounds");
+	watabou::noosa::Sample::instance().play(Assets::Sounds::MISS, 0.6f, 1.5f);
 }
 
 void Item::cast(actors::hero::Hero* user, int32_t dst) {

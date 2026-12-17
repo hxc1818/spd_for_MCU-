@@ -51,6 +51,56 @@ inline bool insideEdge(float w, bool topLeft) {
 	return w > 0.0f || (w == 0.0f && topLeft);
 }
 
+// Bilinear texel fetch for a LINEAR-filtered texture, in texel space (fx/fy
+// are exactly what the nearest path feeds to Bitmap::get). GL maps texel i to
+// the window [i, i+1) with its centre at i + 0.5, so the fractional position
+// is (f - 0.5). Edges clamp (CLAMP_TO_EDGE): every texture the game creates
+// wraps CLAMP (SmartTexture's default and TextureCache's explicit gradient
+// wrap), so a sample can never fall off the bitmap.
+//
+// The channels are interpolated independently (the game's textures are not
+// premultiplied), horizontally first and then vertically, with round-half-up
+// quantization -- the same rounding Color::light uses. Nearest sampling and
+// the final RGB565 conversion (Color::toRgb565) are untouched.
+uint32_t sampleBilinear(const Bitmap& bitmap, float fx, float fy) {
+	const int w = bitmap.width();
+	const int h = bitmap.height();
+
+	const float x = fx - 0.5f;
+	const float y = fy - 0.5f;
+	const int xi = static_cast<int>(std::floor(x));
+	const int yi = static_cast<int>(std::floor(y));
+	const float tx = x - static_cast<float>(xi);
+	const float ty = y - static_cast<float>(yi);
+
+	const int x0 = std::min(std::max(xi, 0), w - 1);
+	const int x1 = std::min(std::max(xi + 1, 0), w - 1);
+	const int y0 = std::min(std::max(yi, 0), h - 1);
+	const int y1 = std::min(std::max(yi + 1, 0), h - 1);
+
+	const uint32_t c00 = bitmap.get(x0, y0);
+	const uint32_t c10 = bitmap.get(x1, y0);
+	const uint32_t c01 = bitmap.get(x0, y1);
+	const uint32_t c11 = bitmap.get(x1, y1);
+
+	const auto lerp = [tx, ty](int a00, int a10, int a01, int a11) {
+		const float top = static_cast<float>(a00) +
+		                  (static_cast<float>(a10) - static_cast<float>(a00)) * tx;
+		const float bottom = static_cast<float>(a01) +
+		                     (static_cast<float>(a11) - static_cast<float>(a01)) * tx;
+		return static_cast<int>(top + (bottom - top) * ty + 0.5f);
+	};
+
+	return Color::rgba(
+	    lerp(Color::red(c00), Color::red(c10), Color::red(c01), Color::red(c11)),
+	    lerp(Color::green(c00), Color::green(c10), Color::green(c01),
+	         Color::green(c11)),
+	    lerp(Color::blue(c00), Color::blue(c10), Color::blue(c01),
+	         Color::blue(c11)),
+	    lerp(Color::alpha(c00), Color::alpha(c10), Color::alpha(c01),
+	         Color::alpha(c11)));
+}
+
 }  // namespace
 
 Renderer::Renderer(int width, int height)
@@ -179,6 +229,10 @@ void Renderer::drawTexture(const Texture& texture, const utils::RectF& frame,
 	const float du = frame.right - frame.left;
 	const float dv = frame.bottom - frame.top;
 
+	// Java samples through GL_LINEAR for textures created by
+	// TextureCache.createGradient()/create(); everything else stays NEAREST.
+	const bool linear = texture.filter() == Texture::Filter::LINEAR;
+
 	for (int py = y0; py < y1; py++) {
 		for (int px = x0; px < x1; px++) {
 			float lx = 0, ly = 0;
@@ -192,9 +246,14 @@ void Renderer::drawTexture(const Texture& texture, const utils::RectF& frame,
 			const float fx = (u0 + (flipHorizontal ? (1.0f - u) : u) * du) * texW;
 			const float fy = (v0 + (flipVertical ? (1.0f - v) : v) * dv) * texH;
 
-			const int sx = static_cast<int>(std::floor(fx));
-			const int sy = static_cast<int>(std::floor(fy));
-			const uint32_t texel = bitmap.get(sx, sy);
+			uint32_t texel = 0;
+			if (linear) {
+				texel = sampleBilinear(bitmap, fx, fy);
+			} else {
+				const int sx = static_cast<int>(std::floor(fx));
+				const int sy = static_cast<int>(std::floor(fy));
+				texel = bitmap.get(sx, sy);
+			}
 			if (Color::alpha(texel) == 0) continue;
 
 			const uint32_t lit = Color::light(texel,
@@ -219,6 +278,10 @@ void Renderer::drawTriangles(const Texture& texture,
 
 	const float texW = static_cast<float>(bitmap.width());
 	const float texH = static_cast<float>(bitmap.height());
+
+	// Same filter flag as the quad path (Flare's gradient fan is the main
+	// LINEAR user here).
+	const bool linear = texture.filter() == Texture::Filter::LINEAR;
 
 	// Float copies of the scissor bounds: the bbox is clamped in float space
 	// before it is cast to int (same reasoning as drawTexture).
@@ -329,8 +392,10 @@ void Renderer::drawTriangles(const Texture& texture,
 				// the float -> int casts below defined.
 				if (!(u >= 0.0f && u <= 1.0f && v >= 0.0f && v <= 1.0f)) continue;
 
-				const uint32_t texel = bitmap.get(static_cast<int>(u * texW),
-				                                  static_cast<int>(v * texH));
+				const uint32_t texel =
+				    linear ? sampleBilinear(bitmap, u * texW, v * texH)
+				           : bitmap.get(static_cast<int>(u * texW),
+				                        static_cast<int>(v * texH));
 				if (Color::alpha(texel) == 0) continue;
 
 				blendPixel(px, py,

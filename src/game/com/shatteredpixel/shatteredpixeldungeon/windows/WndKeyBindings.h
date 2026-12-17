@@ -33,6 +33,7 @@
 
 #include "compat/compat.h"
 #include "compat/java_map.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/watabou/input/GameAction.h"
 #include "game/com/watabou/noosa/ui/Component.h"
@@ -52,6 +53,10 @@ public:
 	void offset(int xOffset, int yOffset);
 
 	void onBackPressed() override;
+
+	// -fno-rtti message seam (the Item/Buff pattern): the class record for
+	// Messages.get(WndKeyBindings.class, ...) used by Toolbar and the HUD tags.
+	static const messages::MessageClass* staticMessageClass();
 
 private:
 	class BindingItem;

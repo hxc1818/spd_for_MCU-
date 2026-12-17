@@ -47,14 +47,17 @@
 //     RoundShield$GuardTracker, Weapon.Enchantment's proc multiplier, the
 //     sprite/audio tails -- see Hero.cpp). attack() is Hero's override of
 //     Char's virtual 4-arg entry, with its talent-tracker cleanup tails.
-//     hitSound/blockSound/shoot still refuse: audio ids and MissileWeapon's
+//     hitSound/blockSound are ported up to Char::hitSound/blockSound (not
+//     declared in this port's Char.h) and shoot still refuses: MissileWeapon's
 //     attack flow.
-//   * death/revival: die/reallyDie are PARTIAL (the ankh scan, the scheduler
-//     fix and the level secret-discovery loop are real; an Ankh and
-//     Bones/GamesInProgress refuse). resurrect/live are wired up to the
-//     ownership guard (an unmanaged Hero refuses).
-//   * search() is wired except the Talisman's unported isCursed()/charge()
-//     and UI-only calls.
+//   * death/revival: die/reallyDie are PARTIAL (the ankh scan, the blessed-ankh
+//     revive, the scheduler fix, the level secret-discovery loop, Bones, the
+//     identify pass, the item scatter and GhostHero are real; the unblessed
+//     WndResurrect branch, GameScene::gameOver, Hero.Doom and deleteGame
+//     refuse). resurrect/live are wired up to the ownership guard (an unmanaged
+//     Hero refuses).
+//   * search() is wired except UI-only calls (the cursed talisman modifiers
+//     are real).
 //   * onOperateComplete() -- keys, notes, level edits and GLog (pinned by the
 //     existing fatal test, see the wave 36B report).
 //   * rest() -- wired; only the sprite status line is skipped.
@@ -310,9 +313,9 @@ public:
 	spd::Ref<mobs::Mob> visibleEnemy(int32_t index) const;
 	spd::ArrayList<spd::Ref<mobs::Mob>> getVisibleEnemies() const;
 
-	// Java: public void checkVisibleMobs() (:1726-1803). Ported for an empty
-	// or fully invisible mob set; a visible mob hits QuickSlotButton/Ballistica
-	// or Notes and refuses (see Hero.cpp).
+	// Java: public void checkVisibleMobs() (:1726-1803). Ported except the
+	// UI-only QuickSlotButton.target crosshair update; target selection runs
+	// through autoAim/Ballistica.
 	void checkVisibleMobs();
 
 	// -----------------------------------------------------------------
@@ -336,8 +339,8 @@ public:
 
 	// Java: public boolean search(boolean intentional) (:2502-2651). Wired:
 	// the talent radius/shape, Foresight's scan, the trap/secret probability
-	// table, level.discover, hunger and the interrupt; GameScene and the
-	// sprite status are seams (Talisman/MagicMapping guarded). Virtual like
+	// table, the cursed-talisman modifiers, level.discover, hunger and the
+	// interrupt; GameScene and the sprite status are seams. Virtual like
 	// Java, so a test double can replace it while exercising getCloser().
 	virtual bool search(bool intentional);
 
@@ -374,9 +377,9 @@ public:
 	void onOperateComplete() override;
 
 	// Java: @Override public void die(Object cause) (:2183-2249). PARTIAL:
-	// the ankh scan, Actor.fixTime() and super.die() are real; an Ankh in the
-	// inventory refuses (WndResurrect is unported), and the tail reaches the
-	// reallyDie refusal. The cause is gone with Char's parameterless die().
+	// the ankh scan and the blessed-ankh revive are real; the unblessed ankh
+	// (WndResurrect posted to the render thread) refuses, and the tail reaches
+	// reallyDie. The cause is gone with Char's parameterless die().
 	void die() override;
 
 	// Java: @Override public boolean isAlive() (:2328-2338) -- now a real
@@ -384,9 +387,10 @@ public:
 	bool isAlive() const override;
 
 	// Java: public static void reallyDie(Object cause) (:2253-2327). PARTIAL:
-	// the level secret-discovery loop is real; Bones/GamesInProgress and the
-	// rest of the tail refuse. The cause is the dotted class name (nullptr ==
-	// Java's null).
+	// the level secret-discovery loop, Bones, observe/updateFog, the identify
+	// pass, the item scatter and GhostHero are real; GameScene::gameOver,
+	// Hero.Doom and deleteGame refuse. The cause is the dotted class name
+	// (nullptr == Java's null).
 	static void reallyDie(const char* causeClassName);
 
 	// Java: public void resurrect() (:2653-2685). Wired against the ported
@@ -403,9 +407,12 @@ public:
 	// refuses (see Hero.cpp).
 	// -----------------------------------------------------------------
 	void damage(int32_t dmg, const Char::DamageSource& src) override;
-	// Java: public void hitSound(float pitch) (:435-445)
+	// Java: public void hitSound(float pitch) (:435-445). PARTIAL: the weapon
+	// branch is real; the unarmed branches refuse (Char::hitSound is not
+	// declared in the port's Char.h).
 	void hitSound(float pitch);
-	// Java: public boolean blockSound(float pitch) (:447-454)
+	// Java: public boolean blockSound(float pitch) (:447-454). PARTIAL: the
+	// parry branch is real; the fallback refuses (Char::blockSound absent).
 	bool blockSound(float pitch);
 	// Java: public float attackDelay() (:790-820)
 	float attackDelay();

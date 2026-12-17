@@ -47,7 +47,7 @@ protected:
 
 	// Java: @Override protected String hoverText() (:56-59). Port-only
 	// declaration: Button has no hover hook yet.
-	virtual std::string hoverText();
+	std::string hoverText() override;
 };
 
 }  // namespace ui

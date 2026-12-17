@@ -20,7 +20,7 @@
 //   * TextureCache.createGradient() is ported as GradientTexture (header
 //     only): the darkness overlay keeps Java's N x 1 orientation and stop
 //     colours, with the linear ramp baked across GradientTexture::kRows texels
-//     because the software renderer samples nearest. scale.x divides by kRows
+//     and the texture marked Texture::Filter::LINEAR. scale.x divides by kRows
 //     where Java divides by the stop count, so the quad stays Java's size.
 //   * Java's `ArrayList<Image> ... = null` statics become vectors plus a
 //     `wasInitialized` flag that stands in for Java's null checks.

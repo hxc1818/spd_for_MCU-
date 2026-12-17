@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Ripple.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -515,6 +516,15 @@ spd::Ref<effects::FloatingText> GameScene::status() {
 	return acquireTyped<effects::FloatingText>(scene->statuses);
 }
 
+// Java: public static synchronized SpellSprite spellSprite() (:1254-1256)
+spd::Ref<effects::SpellSprite> GameScene::spellSprite() {
+	if (scene == nullptr) {
+		// Java dereferences scene here; null is the headless no-op.
+		return nullptr;
+	}
+	return acquireTyped<effects::SpellSprite>(scene->spells);
+}
+
 int GameScene::flashCount() const {
 	return flashCount_;
 }
@@ -610,8 +620,9 @@ void GameScene::create() {
 
 	// Java (:296-346, :371-378): the late groups. The port appends them after
 	// uiGroup so the group indices pinned by tests/scenes/test_game_scene.cpp
-	// stay valid: emoicons is 6, then gases, statuses and healthIndicators.
-	// They exist before the mob sprites are linked (link() adds health bars).
+	// stay valid: emoicons is 6, then gases, statuses, healthIndicators and
+	// spells. They exist before the mob sprites are linked (link() adds
+	// health bars).
 	emoicons = spd::makeRef<watabou::noosa::Group>();
 	add(emoicons);
 
@@ -623,6 +634,11 @@ void GameScene::create() {
 
 	healthIndicators = spd::makeRef<watabou::noosa::Group>();
 	add(healthIndicators);
+
+	// Java (:343-344): spells = new Group(); add( spells ). Appended after
+	// the earlier groups to keep the pinned indices of the scene tests.
+	spells = spd::makeRef<watabou::noosa::Group>();
+	add(spells);
 
 	// Placeholder tilemap (Java's DungeonTerrainTilemap and friends).
 	mapDirty_ = true;
@@ -824,6 +840,7 @@ void GameScene::destroy() {
 	gases = nullptr;
 	statuses = nullptr;
 	healthIndicators = nullptr;
+	spells = nullptr;
 	ripples = nullptr;
 
 	// The floating-text provider is this scene's; with the scene gone

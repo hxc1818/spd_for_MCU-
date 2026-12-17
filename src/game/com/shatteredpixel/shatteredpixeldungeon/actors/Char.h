@@ -255,11 +255,12 @@ public:
 	virtual void updateSpriteState();
 
 	// -----------------------------------------------------------------
-	// Death (:1094-1147). Java's die takes the damage source to pick a
-	// falling visual and to skip the sprite death for a Chasm source; the
-	// port has no source token and no MobSprite cast, so the sprite tail is
-	// ported up to sprite.die() -- see die() in Char.cpp. Virtual: Mob
-	// overrides both (Mob.java:967 destroy, :1023 die).
+	// Death (:1094-1147). Java's die takes the damage source to skip the
+	// sprite death for a Chasm source; the port has no source token, so that
+	// skip stays a documented divergence. The `sprite instanceof MobSprite`
+	// check runs through MobSprite::asMobSprite() (the -fno-rtti identity
+	// stand-in) and the MobSprite.fall() tail is ported -- see die() in
+	// Char.cpp. Virtual: Mob overrides both (Mob.java:967 destroy, :1023 die).
 	// -----------------------------------------------------------------
 	virtual void destroy();
 	virtual void die();

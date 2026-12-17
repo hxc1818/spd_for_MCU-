@@ -89,11 +89,22 @@ void Wand::execute(actors::hero::Hero* hero, const spd::String& action) {
 	}
 }
 
-// Java (:129-136). LOUD STUB: Ballistica.
+// Java (:129-136). A cursed, known wand always uses the magic-bolt profile;
+// otherwise the wand's collisionProperties field decides.
 int32_t Wand::targetingPos(actors::hero::Hero* user, int32_t dst) {
-	(void)user;
-	(void)dst;
-	unportedMethod("Wand::targetingPos", "Ballistica");
+	if (user == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Wand::targetingPos: user is null (Java NPE'd at user.pos, "
+			"Wand.java:131)");
+	}
+	if (cursed && cursedKnown) {
+		const mechanics::Ballistica bolt(
+			user->pos, dst, mechanics::Ballistica::MAGIC_BOLT);
+		return *bolt.collisionPos;
+	}
+	const mechanics::Ballistica bolt(user->pos, dst, collisionProperties_);
+	return *bolt.collisionPos;
 }
 
 // Java (:138). The effect seam.

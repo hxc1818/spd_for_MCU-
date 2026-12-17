@@ -8,9 +8,12 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -201,6 +204,21 @@ const messages::MessageClass* RoundShield::GuardTracker::messageClass() const {
 	static const messages::MessageClass kChain{
 		kGuardTrackerName, actors::buffs::FlavourBuff::messageClass()};
 	return &kChain;
+}
+
+// Java Hero.defenseVerb (:628-633), the RoundShield half:
+//   buff(GuardTracker.class).hasBlocked = true;
+//   BuffIndicator.refreshHero();
+//   Sample.INSTANCE.play(Assets.Sounds.HIT_PARRY, 1, Random.Float(0.96f, 1.05f));
+//   return Messages.get(GuardTracker.class, "guarded");
+spd::String RoundShield::guardDefenseVerb(actors::buffs::Buff& guard) {
+	GuardTracker* const tracker = static_cast<GuardTracker*>(&guard);
+	tracker->hasBlocked = true;
+	ui::BuffIndicator::refreshHero();
+	watabou::noosa::Sample::instance().play(
+		Assets::Sounds::HIT_PARRY, 1.0f,
+		watabou::utils::Random::Float(0.96f, 1.05f));
+	return messages::Messages::get(tracker->messageClass(), "guarded");
 }
 
 // The registry drops its unportedClass() stub for this name when this

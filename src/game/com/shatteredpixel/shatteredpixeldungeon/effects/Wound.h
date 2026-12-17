@@ -10,10 +10,11 @@
 // char's sprite group or on a tile.
 //
 // PORT NOTES
-//   * Java recycles a Wound from the target's parent Group. The port's
-//     Group::recycle() has no class filter (-fno-rtti) and those groups are
-//     mixed, so hit() creates a fresh Wound and adds it instead; the visual
-//     behaviour is identical, only the pooling is missing.
+//   * Java recycles a Wound from the target's parent Group
+//     (`(Wound) parent.recycle( Wound.class )`). The port's typed
+//     Group::recycle<Wound>() does the same: it reuses a dead member created
+//     as exactly Wound, or creates and adds one (no reflection, -fno-rtti;
+//     see Group.h).
 //   * Assets is not ported: the effects sheet comes from Effects::setTexture
 //     (Effects.h), so the constructor keeps Java's no-argument signature.
 #pragma once

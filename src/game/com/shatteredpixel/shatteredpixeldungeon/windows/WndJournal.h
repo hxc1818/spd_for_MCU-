@@ -10,19 +10,20 @@
 // their headers and controls while the per-record grid items remain TODOs.
 //
 // PORT NOTES / SEAMS
-//   * The Guide tab is fully ported (ScrollingListPane + Document text); page
-//     sprites are not built because Document::pageSprite() is not declared in
-//     the headless Document port, so its list items have no icon.
+//   * The Guide tab is fully ported (ScrollingListPane + Document text); its
+//     list items use the region/guide page sprite.
 //   * The Alchemy tab keeps the page buttons, IconTitle page title, body,
 //     QuickRecipe rows with Java's row layout, and scrolling.
 //   * The Notes tab keeps the grid headers and adds the real CustomNoteButton;
 //     Notes::Record::icon()/secondIcon() are not ported, so record entries are
 //     still a TODO.
-//   * The Catalog tab keeps the four category buttons and the summary
-//     headers; per-entry grid items are a TODO because the item classes are
-//     instantiated through the registry (spd::newInstance exists) and many are
-//     unported loud stubs. Bestiary entity items additionally need
-//     Mob::sprite(), and Document has no pageSprite().
+//   * The Catalog tab keeps the four category buttons and the real
+//     equipment/consumable summary headers; lore documents now render their
+//     page grid (found/read states, page-number second icon, story/info
+//     windows) with locally built page sprites. Per-entry grid items for
+//     equipment/consumables are a TODO (many item classes are unported loud
+//     stubs and Item::glowing() is missing), and the bestiary entries need
+//     Mob::sprite() plus TerrainFeaturesTilemap trap/plant visuals.
 //   * The Badges tab uses the real BadgesList/BadgesGrid (local/global split
 //     with the two RedButtons when a hero exists).
 //   * AlchemyTab's title is the real IconTitle; PixelScene::renderTextBlock

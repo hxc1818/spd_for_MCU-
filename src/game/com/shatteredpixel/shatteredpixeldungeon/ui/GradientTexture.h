@@ -7,12 +7,13 @@
 // whole component (Image width = N, height = 1; scale.x = height/N and
 // scale.y = width with angle 90 -- see Archs.layout()).
 //
-// The port's software renderer always samples nearest-neighbour (Renderer.h
-// has no filter modes), so the linear ramp is BAKED into the texture instead:
-// the stops are interpolated per channel -- straight alpha, which is exactly
-// what GL_LINEAR does -- across kRows texels. The texture keeps Java's N x 1
-// orientation, so the overlays' layout math is unchanged apart from dividing
-// by kRows where Java divides by the stop count.
+// The port keeps Java's N x 1 orientation but bakes the ramp: the stops are
+// interpolated per channel -- straight alpha, which is exactly what GL_LINEAR
+// does -- across kRows texels, and the texture is then marked
+// Texture::Filter::LINEAR so the renderer's bilinear sampling matches Java's
+// upload. The higher resolution keeps nearest sampling band-free too, and the
+// overlays' layout math is unchanged apart from dividing by kRows where Java
+// divides by the stop count.
 //
 // The interpolation is piecewise linear with the stops evenly spaced over
 // [0, 1] (GL's texel-centre mapping over N texels), rounded half up per
@@ -66,8 +67,13 @@ public:
 			}
 		}
 
-		return spd::makeRef<watabou::noosa::Image>(
-		    spd::makeRef<watabou::noosa::Texture>(bitmap));
+		spd::Ref<watabou::noosa::Texture> texture =
+		    spd::makeRef<watabou::noosa::Texture>(bitmap);
+		// Java: TextureCache.createGradient uploads with LINEAR filtering
+		// (the software Renderer does bilinear sampling when the texture
+		// asks for it).
+		texture->filter(watabou::noosa::Texture::Filter::LINEAR);
+		return spd::makeRef<watabou::noosa::Image>(texture);
 	}
 
 private:

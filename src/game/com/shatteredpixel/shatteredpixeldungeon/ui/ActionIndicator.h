@@ -100,7 +100,7 @@ protected:
 
 	// Java: @Override protected String hoverText() (:154-162). Port-only
 	// declaration: Button has no hover hook in this build.
-	virtual std::string hoverText();
+	std::string hoverText() override;
 
 private:
 	// Java: Visual primaryVis; Visual secondVis; (:34-35)

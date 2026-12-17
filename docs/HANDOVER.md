@@ -1,39 +1,43 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`3cda179` (2026-12-16), after Waves 5-38. Wave 36B-Core finished the central
+`37d8f44` (2026-12-17), after Waves 5-43. Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
 batch, Wave 37 completed the playable-shell branches (scenes flow, unified
 windows/UI, zero-gaps custom tilemaps and bundlable registry parity) plus the
 PC SDL2 and RP2350/Pico HALs, and Wave 38 bridged the playable loop (hero
 movement and turn pumping in `GameScene`), installed the real asset/font
-pipeline and staged audio, and cleared the last two real registry stubs. All
-five main dungeon region levels and bosses, every trap, all bombs, all armor
-glyphs/curses, all weapon curses/enchantments, every base potion/scroll, all
-five Boss Levels and the UI/window/scene shell are ported; 1106 bundlable
-classes are restorable and 8 are still aborting stubs. Read this first when
-resuming work.
+pipeline and staged audio, and cleared the last two real registry stubs.
+Waves 39-43 then turned the shell into a running game: real sprite/UI atlases
+and the save/load stack (39), complete level and item serialisation plus hero
+targeting and render completion (40), the real Chrome nine-patch, the trap
+painter, OGG decode and blend modes (41), live scene sprites, MP3 decode and
+hero/world sprite tails (42), and the CharSprite back-reference, mob tails,
+hero forms and the triangle rasteriser (43). All five main dungeon region
+levels and bosses, every trap, all bombs, all armor glyphs/curses, all weapon
+curses/enchantments, every base potion/scroll, all five Boss Levels and the
+UI/window/scene shell are ported; 1106 bundlable classes are restorable and 8
+are still aborting stubs. Read this first when resuming work.
 
 ## Where things stand
 
-- **CI is green at `3cda179`** (Wave 38 landed on `main`): **317/317** ctest
-  tests pass on both `pc.yml` legs (`gcc-release` and `gcc-debug-noexcept`;
-  build wall time 460-620s per leg). This is the first recorded full green run
-  since Wave 29 (`fd3bcd3`: 218/218 ASan+UBSan and 17/17 `noexcept` subsets).
-- **Counts at `3cda179`:** source list **1309** core source files
-  (`cmake/spd_sources.cmake`, unchanged this wave); class registry **1106
-  restorable** bundlable classes with **8 unported stubs** (permanent
-  Java-semantics exclusions - see "What is not ported yet"), 1 alias; and the
-  `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last recorded at the Wave 37
-  gate).
+- **CI is green at `37d8f44`** (Wave 43 landed on `main`): **337/337** ctest
+  tests pass on both `pc.yml` legs (`gcc-release` and `gcc-debug-noexcept`).
+  The previous recorded full green run was Wave 38 at `3cda179` (317/317).
+- **Counts at `37d8f44`:** source list **1315** core source files
+  (`cmake/spd_sources.cmake`, 6 more than at `3cda179`); class registry
+  **1106 restorable** bundlable classes with **8 unported stubs** (unchanged
+  since `3cda179`; permanent Java-semantics exclusions - see "What is not
+  ported yet"), 1 alias; and the `-DSPD_PICO=ON` build **exits 0**
+  (`PICO_EC=0`, last recorded at the Wave 37 gate).
 - **PC runtime smoke test passes:** `spd_pc.exe --selftest` exits 0
   (`backend=pc_sdl2 display=480x320 band=320 fps=60 t=113ms`) and
   `spd_pc.exe --frames 2` exits 0 (last recorded at `000d936`; the green
   `pc.yml` legs at `3cda179` build and test the same binary). `spd_pc` links
   `spd_game_main` and runs on the `pc_sdl2` HAL (SDL2 2.32.10 in
   `D:\temp\toolchain`).
-- **CTest/noexcept history.** The Wave 38 run above supersedes the per-wave
+- **CTest/noexcept history.** The Wave 43 run above supersedes the per-wave
   counts that follow. Historical `noexcept` subsets: Wave 21 10/10 at
   `6ac125d`, Wave 22
   9/9 at `3d76fbe` (`actors.wave22_blobs`, `levels.wave22_traps`,
@@ -65,9 +69,9 @@ resuming work.
 - **The RP2350 target builds but has no real board behind it yet.** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `boards/spd_rp2350.h` is unassigned (`0xFF`) until the schematic is fixed,
-  and the HAL music path decodes RIFF/WAVE only (the game ships OGG, which
-  returns `HAL_ERR_UNSUPPORTED`). Hardware bring-up stays deprioritized; the
-  C++ port is the deliverable.
+  and the RP2350 HAL keeps the WAV-only audio path while the PC HAL now
+  decodes OGG (Wave 41) and MP3 (Wave 42). Hardware bring-up stays
+  deprioritized; the C++ port is the deliverable.
 - Generated artifacts are `--check` clean at the counts above
   (`python tools/gen_source_list.py --check` verified locally; run
   `python tools/verify_all.py` for the full aggregate).
@@ -424,6 +428,112 @@ resuming work.
     `hal_files_list` in `hal_stub` fills `HalDirEntry.size`/`is_dir`; test
     corrections in `test_wave35_hal_platform`, `test_wave38_audio`,
     `test_game_scene` and `test_wave37_playable_flow`.
+- **Wave 39 - real sprite/UI atlases, save-load stack, hero powers**
+  (`909c0a4`; fixes `2bdc6c3`).
+  - Sprites: `TextureCache.get` on the HAL loader; `CharSprite.sheet()` with
+    the real Java sheet geometry across 86 sprite classes; `HeroSprite` class
+    sheets + tiers/avatar; `Mob::sprite()` registry switch (113 names); effects
+    sheets; `ItemSpriteSheet::initFromAssets` wired in `GameMain`.
+  - UI/windows: 19 atlases wired through `Texture::get` with headless
+    fallbacks; `WndTextInput`, `WndOptions` info rows, `WndQuickBag`,
+    `WndClericSpells`, `WndHeroInfo` talents, `WndInfoMob` buffs,
+    `WndGame`/`WndRanking`/`InterlevelScene` switches,
+    `InventoryPane`/`CustomNoteButton`/`ItemJournalButton` interactions; named
+    sound ids.
+  - Save/load: real `Dungeon` `saveGame`/`saveLevel`/`saveAll`/`loadGame`/
+    `loadLevel`/`deleteGame`/`preview`; `GamesInProgress` and `Rankings`
+    file-backed; `InterlevelScene` descend/ascend/fall/return with error
+    surfacing; `GameScene` fog; `HeroSelectScene` challenges/dailies;
+    Start/Rankings/Alchemy/Amulet scenes.
+  - Hero powers: 13 cleric spells wired, Judgement/Flash/DivineIntervention/
+    BeamingRay/GuidingLight/HolyLance/Smite/Sunray; armor charge completion
+    for warrior/mage/cleric/huntress/rogue/duelist abilities + Ratmogrify;
+    `Hero::heroDamageIntRange`; 14 talent `tintIcon` overrides, FOCUSED_MEAL,
+    SUCKER_PUNCH; 13 buffs' `tintIcon`.
+  - Tests: `test_wave39_sprites` (69), `test_wave39_ui_windows`,
+    `test_wave39_save_load` (47), `test_wave39_hero_powers` (~90); updated
+    cleric/talent/wave36 windows tests.
+- **Wave 40 - level save completeness, item handlers/rankings, hero targeting,
+  render completion** (`277acf0`; fixes `79cafea`, `2f08e64`, `66b30e6`,
+  `3fba73a`).
+  - Levels: `Level` mobs/heaps/traps/plants/respawner serialization,
+    `findPrizeItem`, hero FOV branch, `levelExplorePercent`, `RegularLevel`
+    item creation, `Dungeon::switchLevel` trailing `saveAll` + observe via
+    `updateFieldOfView` + identification init/save wiring.
+  - Items/meta: real Scroll/Potion/Ring `ItemStatusHandler` save/restore,
+    `Item` quickslotpos + `detachAll`, `Rankings` submit/calculateScore/
+    save-loadGameData (EscapeCrystal).
+  - Hero: `ElementalStrike` all enchantment/curse effect helpers,
+    `ArmorAbility` targeting through `GameScene::selectCell`,
+    `WndItemtypeSelect` + form spells, `Stasis` desc.
+  - Render: Guardian/NecroSkeleton/AfterImage sprites + Mob registry/
+    `newSprite` + `BossHealthBar` skull, real Window shadow, `GradientTexture`
+    for Archs/TitleBackground, sprite state poses, Emitter seams.
+  - Tests: `test_wave40_level_save` (39), `test_wave40_item_save` (75),
+    `test_wave40_hero_targeting`, `test_wave40_render` (93).
+- **Wave 41 - real Chrome nine-patch, trap painter, OGG decode, blend modes,
+  gameplay seams** (`5294282`).
+  - Chrome: all 16 types use Java's exact `chrome.png` slices/margins with the
+    procedural headless fallback; `RegularPainter::paintTraps` fully ported
+    (weighted trap selection, reveal, `setTrap`); `MiningLevelPainter`
+    DarkGold counting.
+  - Audio: `stb_vorbis` v1.22 vendored via the `spd_stb_vorbis` include target;
+    OGG sniffing + streaming (loop-optimized) on PC, original OGG preferred
+    over staged WAV; RP2350 keeps WAV-only with the measured memory rationale;
+    the sample bank accepts OGG or WAV.
+  - Noosa/effects: Renderer Normal/Light blend modes; `Gizmo::revive` virtual
+    + real `Emitter::revive`; light-mode effects honored; `BadgeBanner`
+    highlight + badge sound.
+  - Gameplay: `Artifact::transferUpgrade` consumed by SpiritForm and
+    ScrollOfTransmutation; `Char::attack` used by the ElementalStrike cone;
+    `Crystal::repair(null)`; `RingOfWealth::genConsumableDrop` ->
+    `Lucky::genLoot`; `AllyBuff::affectAndLoot`; `WndItemConfirm`/
+    `WndUseTrinity` + Trinity form accessors and activation;
+    `HeroIcon(ActionIndicator/ClericSpell)`.
+  - Tests: `test_wave41_chrome` (453), `test_wave41_ogg` (64),
+    `test_wave41_particles`, `test_wave41_gameplay_seams`; painters fatal/
+    README and the wave40 level-save test updated.
+- **Wave 42 - live scene sprites, MP3 decode, hero tails, world tails**
+  (`9b031b3`; fixes `87c14a6`, `bfd533d`).
+  - Scenes/sprites: `GameScene` owns hero+mob sprites (reconciled/sorted per
+    frame), emoicon group, `effect()`/`emoIcon()`, FOV-driven visibility,
+    bounded emitter pools; `CharSprite` emitter borrow + full state tails;
+    `GhostSprite` die emitters; CharSprite-dependent effects (`EmoIcon`,
+    `ShieldHalo`, `TorchHalo`, `IceBlock`, `DarkBlock`, `GlowBlock`)
+    implemented.
+  - Audio: `dr_mp3` v0.7.3 vendored via the `spd_dr_mp3` include target; MP3
+    magic sniffing, sample-bank and streaming music decode, OGG > MP3 > WAV
+    asset preference; the sample bank resolves originals first.
+  - Hero: `Hero::attack` override with tracker cleanup tails and the virtual
+    `Char::attack` entry; `Weapon::Enchantment::rare()`; Trinity use-text/
+    charge math and `WndUseTrinity` click bodies; `Artifact::resetForTrinity`;
+    `HeroSubClass::icon()` + 17 ability `icon()` overrides; `WndItemConfirm`
+    full Java `getText`.
+  - World: City/Prison/Caves/Halls trap tables; `Mob::rollToDropLoot` tail
+    (stolen gate, heap drop, Ring of Wealth, Lucky, Soul Eater); real Bones
+    file IO; `WndJournal` scene tabs wired into `JournalScene`; the DriedRose
+    guard closed.
+  - Tests: `test_wave42_scene_sprites`, `test_wave42_mp3` (33),
+    `test_wave42_hero_tails`, `test_wave42_world_tails` (104); region-level
+    and wave41 seam tests updated.
+- **Wave 43 - char sprite back-reference, scene groups, mob tails, hero
+  forms, triangle primitives** (`27f4ec1`; fixes `37d8f44`).
+  - Char/Scene: `Char::move`/`moveSprite` sprite branches ported, the sprite
+    back-reference restored for hero and mobs, `Char::die` -> `sprite.die()`;
+    `GameScene` gains ripples/gases/statuses/healthIndicators groups,
+    `add(Blob/Heap/Mob)`, a FloatingText provider and Ghoul life-link
+    visibility; `CharSprite` link/showStatus/burst/die are now real.
+  - Mobs: live-hero `lootChance` (Wealth, BountyHunter/Preparation,
+    ShardOfOblivion), a session sprite pool keyed by mob with destruction
+    cleanup, Ghoul life-link visibility.
+  - Hero: MindForm targetSelector (wand/thrown `onSelect`/prompt), BodyForm
+    enchant/glyph, `ArmorAbility::icon` base (`HeroIcon::NONE`), form icons
+    and `AscendBuff` fx.
+  - Renderer: an allocation-free indexed triangle rasteriser sharing the quad
+    blend/RGB565 path; Flare rays and CircleArc submit real geometry.
+  - Tests: `test_wave43_char_sprite`, `test_wave43_mob_tails`,
+    `test_wave43_hero_forms`, `test_wave43_triangles` (91); the wave42 sprite
+    test and talent fatal updated.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -452,13 +562,17 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   (all scenes including `InterlevelScene`, and the concrete `Window`
   subclasses), but individual windows keep documented TODO seams where a
   Java sub-window or helper is missing (each names the missing class at its
-  call site), and `windows.WndBag$Placeholder` is still a registry stub.
-  Sprites (`CharSprite`, `ItemSprite`), particles and most HUD/buff art are
-  placeholder or missing.
-- **Hero subclasses and abilities**: armour abilities, spells and many
-  talents' gameplay effects remain incomplete (each gap is a documented seam
-  in the owning file). `initHero()` and the new-game flow are ported
-  (`Dungeon::newGame()` + `TitleScene` PLAY).
+  call site), and `windows.WndBag$Placeholder` is still a registry stub (its
+  C++ class exists in `WndBag.cpp`; the stub is a no-no-arg-ctor exclusion).
+  Sprites (`CharSprite`, `ItemSprite`, `MobSprite`, `HeroSprite`) are ported
+  and live in `GameScene` (Waves 39/42/43), and the main sprite/UI atlases
+  load through the HAL asset loader; some HUD/buff art and particle sheets
+  remain partial.
+- **Hero subclasses and abilities**: armour abilities now complete their
+  charge flow for all six classes (Wave 39) and the cleric spells are wired,
+  but many talents' gameplay effects remain incomplete (each gap is a
+  documented seam in the owning file). `initHero()` and the new-game flow are
+  ported (`Dungeon::newGame()` + `TitleScene` PLAY).
 - **Remaining registry stubs**: 8 of the 1106 restorable bundlable classes
   are still aborting stubs: `effects.Pushing`, `effects.Swap`,
   `items.KindOfWeapon`, `items.armor.Armor`, `items.armor.ClassArmor`,
@@ -483,23 +597,24 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   `destroy()` -> `Web::clear` / `occupyCell()` -> `Web::affectChar` handle the
   Web blob (as does `pressCell()`); the SacrificialFire block stays a loud
   refusal until it is ported.
-- **Audio**: both HALs decode RIFF/WAVE only, so OGG/MP3 runtime decode is
-  still missing: the game ships OGG music and MP3 sound effects, and
-  `hal_audio_music_stream_open()` returns `HAL_ERR_UNSUPPORTED` for them (the
-  noosa facade treats it as "not playing"). The current path is offline:
-  `tools/convert_audio.py` converts the shipped audio to mono 16-bit 22050 Hz
-  WAV in the gitignored `assets/audio`, `hal_audio_load_sample()` loads the
-  sample bank in both HALs, `Sample` maps `Assets.Sounds` ids and `WavStream`
-  retries `.ogg` as `.wav`. The RP2350 has no I2S output wired yet.
+- **Audio**: the PC HAL decodes OGG (stb_vorbis, Wave 41) and MP3 (dr_mp3,
+  Wave 42) in addition to RIFF/WAVE, preferring the original OGG/MP3 over the
+  staged WAV; the RP2350 HAL keeps the WAV-only path with a documented memory
+  rationale and has no I2S output wired yet. `tools/convert_audio.py`'s WAV
+  staging remains the portable fallback, `hal_audio_load_sample()` loads the
+  sample bank, `Sample` maps `Assets.Sounds` ids and `WavStream` retries
+  `.ogg` as `.wav`.
 - **RP2350 board**: `boards/spd_rp2350.h` has LCD/touch/SD/I2S/PSRAM pins
   unassigned and has never been compiled against a real pico-sdk; it models a
   480x320 panel with 16 MB flash and 8 MB PSRAM.
-- **Assets**: the PNG pipeline exists - `tools/stage_assets.py` stages the
-  Java asset tree (JPEG splashes re-encoded as PNG) and writes the manifest,
-  `pngDecode` handles 1/2/4-bit grey and palette PNGs, the `BitmapCache` HAL
-  loader is installed at boot, and `BitmapText` uses the real 8x8
-  `pixel_font.png`. Sprites, particles and most HUD/buff art are still
-  placeholder, and some sound call sites still pass id 0.
+- **Assets**: the real pipeline is installed - `tools/stage_assets.py` stages
+  the Java asset tree (JPEG splashes re-encoded as PNG while keeping the Java
+  `.jpg` names) and writes the manifest, `pngDecode` handles 1/2/4-bit grey
+  and palette PNGs, the `BitmapCache` HAL loader is installed at boot,
+  `BitmapText` uses the real 8x8 `pixel_font.png`, and the sprite/UI atlases
+  load through `Texture::get` (Wave 39 wired 19 UI atlases; Wave 41 added the
+  real Chrome nine-patch). Some HUD/buff art and particle sheets remain
+  partial, and some sound call sites still pass id 0.
 
 `docs/SAVES.md` documents the save-compatibility contract, `docs/BUFFS.md`
 the buff inventory, `docs/DETERMINISM.md` the float rules, `docs/PORTING.md`
@@ -521,14 +636,13 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 317/317 in CI
-   at `3cda179`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 337/337 in CI
+   at `37d8f44`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
-8. OGG/MP3 are still not decoded at runtime (both HALs are RIFF/WAVE only);
-   `tools/convert_audio.py` stages WAV conversions and both HALs now load a
-   sample bank, but the shipped music needs an OGG decoder (or the offline
-   conversion) to play.
+8. The RP2350 HAL is still WAV-only (no OGG/MP3 decode and no I2S output);
+   the PC HAL now decodes OGG/MP3 and prefers the original assets, while
+   `tools/convert_audio.py`'s WAV staging remains the portable fallback.
 9. 8 bundlable registry classes are still aborting stubs (permanent
    Java-semantics exclusions); a save that references one cannot load.
 
@@ -593,16 +707,16 @@ After adding sources or registering classes, regenerate (never hand-edit):
 
 ## Suggested next steps
 
-1. **Remaining UI seams, sprites and particles** - the documented per-window
-   TODOs (e.g. `WndBag$Placeholder`), the sprite classes, particle effects and
-   the HUD panes.
+1. **Remaining UI seams and art** - the documented per-window TODOs (journal
+   catalog equipment/bestiary grids, `WndBag$Placeholder` registry exclusion),
+   the last placeholder HUD/buff art and the particle sheets.
 2. **RP2350 hardware bring-up** - settle the schematic pinout, compile
    `boards/spd_rp2350.h` against the real SDK, wire I2S output and validate
    the Pico HAL on a board.
 3. **id-0 sound call sites** - replace the remaining placeholder sound ids
    with real `Assets.Sounds` entries.
-4. **OGG decode** - a runtime OGG/MP3 decoder for the HALs; until then
-   `tools/convert_audio.py`'s WAV staging is the only playable path.
+4. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
+   path (or keep the offline staging) once the board has I2S output.
 5. **Docs** - keep this file, `docs/ASSETS.md`, `docs/SAVES.md` and
    `docs/PORTING.md` current as the tree moves.
 

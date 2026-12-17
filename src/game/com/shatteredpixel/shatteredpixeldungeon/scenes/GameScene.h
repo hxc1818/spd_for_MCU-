@@ -79,6 +79,7 @@ class HeroSprite;
 namespace effects {
 class FloatingText;
 class Ripple;
+class SpellSprite;
 }  // namespace effects
 
 namespace items {
@@ -150,6 +151,9 @@ public:
 	// Java: private Group emoicons; (:199). Appended after the ui group by the
 	// port to keep the pinned group order of the earlier scene tests.
 	spd::Ref<watabou::noosa::Group> emoicons;
+	// Java: private Group spells; (:197) -- the SpellSprite pool behind
+	// spellSprite(). Appended after healthIndicators for the same reason.
+	spd::Ref<watabou::noosa::Group> spells;
 
 	// Java: public static void show(Window wnd) (:1416-1438). The offset
 	// inheritance from an inventory pane is not ported.
@@ -251,6 +255,11 @@ public:
 	// FloatingText from the statuses group; null without a scene. Also the
 	// provider CharSprite::showStatus installs through FloatingText.
 	static spd::Ref<effects::FloatingText> status();
+
+	// Java: public static synchronized SpellSprite spellSprite()
+	// (:1254-1256) -- recycle a SpellSprite from the spells group; null
+	// without a scene (Java NPEs there).
+	static spd::Ref<effects::SpellSprite> spellSprite();
 
 	// Java: public static synchronized Emitter emitter() (:1258-1266) and
 	// floorEmitter() (:1268-1276). Each recycles a dead Emitter of its own

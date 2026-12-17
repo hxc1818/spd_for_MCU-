@@ -20,9 +20,10 @@
 //     through an Emitter* (including Emitter::update's own isFrozen() call)
 //     do not. Documented like DungeonTilemap::overlapsPoint, since Emitter is
 //     outside this wave's ownership.
-//   * boltFromChar(): Actor.findChar(to) is ported, but CharSprite's
-//     destinationCenter() is not. With the headless null sprite the tile
-//     branch is used (documented); a real sprite refuses loudly.
+//   * boltFromChar() recycles through Group::recycle<MagicMissile>() (the
+//     reflection-free typed path, see Group.h) and uses
+//     CharSprite::destinationCenter() when the target has a sprite. With the
+//     headless null sprite it falls back to the tile branch (Java NPE'd).
 #pragma once
 
 #include "compat/compat.h"

@@ -88,7 +88,7 @@ protected:
 	// Java: @Override protected String hoverText() (:200-203). Port-only
 	// declaration: Button has no hover hook yet, and WndKeyBindings is not
 	// ported.
-	virtual std::string hoverText();
+	std::string hoverText() override;
 
 private:
 	// Java: private static float delay; (:45)

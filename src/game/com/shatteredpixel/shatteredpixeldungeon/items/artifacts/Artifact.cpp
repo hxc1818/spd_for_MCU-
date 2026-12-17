@@ -36,6 +36,9 @@ const char* const kArtifactBuffName =
 // Ring::getBuffedBonus keys on (RingOfEnergy.java:33, :44).
 const char* const kRingOfEnergyEnergy =
 	"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy$Energy";
+// Java's MagicImmune.class in ArtifactBuff::isCursed() (:294).
+const char* const kMagicImmune =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
 
 // Java (:303-305): private save keys.
 const char* const EXP = "exp";
@@ -81,6 +84,8 @@ void Artifact::activate(actors::Char* ch) {
 			"Artifact::activate: passiveBuff() returned null (Java NPE'd at "
 			"passiveBuff.attachTo, Artifact.java:104)");
 	}
+	// Java's implicit outer reference for ArtifactBuff::isCursed().
+	passiveBuff_->artifact_ = this;
 	if (ch == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",
@@ -273,6 +278,27 @@ bool Artifact::ArtifactBuff::attachTo(actors::Char& target) {
 		return true;
 	}
 	return false;
+}
+
+// Java (:293-295): target.buff(MagicImmune.class) == null && cursed.
+// `cursed` is the enclosing Artifact's Item.cursed (Java's implicit outer
+// reference), reached here through artifact_.
+bool Artifact::ArtifactBuff::isCursed() {
+	if (target == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"ArtifactBuff::isCursed: target is null (Java NPE'd at "
+			"target.buff, Artifact.java:294)");
+	}
+	if (artifact_ == nullptr) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"ArtifactBuff::isCursed: this %s has no Artifact owner; Java's "
+			"inner class always had one. Construct it through the "
+			"artifact's passiveBuff()/activeBuff() and Artifact::activate()",
+			javaClassName());
+	}
+	return target->buff(kMagicImmune) == nullptr && artifact_->cursed;
 }
 
 const char* Artifact::ArtifactBuff::javaClassName() const {

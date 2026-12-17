@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 
 namespace spd {
 namespace game {
@@ -42,12 +43,9 @@ WndHardNotification::WndHardNotification(
 WndHardNotification::WndHardNotification(
     spd::Ref<watabou::noosa::Image> icon, const std::string& title,
     const std::string& message, const std::string& btnMessageText, int time)
-    : WndHardNotification(spd::makeRef<TextTitleBar>(title), message,
-                          btnMessageText, time) {
-	// SEAM: Java wraps the icon in IconTitle(icon, title). IconTitle is not
-	// ported, so the title is rendered as text and the icon is dropped.
-	(void)icon;
-}
+    // Java: this(new IconTitle(icon, title), message, btnMessage, time);
+    : WndHardNotification(spd::makeRef<IconTitle>(std::move(icon), title),
+                          message, btnMessageText, time) {}
 
 void WndHardNotification::update() {
 	WndTitledMessage::update();

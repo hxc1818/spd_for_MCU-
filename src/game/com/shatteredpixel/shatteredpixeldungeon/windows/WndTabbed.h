@@ -77,7 +77,7 @@ public:
 		void onClick() override;
 
 		// Local seam for Java's Button.hoverText() (Tooltip unported).
-		virtual std::string hoverText();
+		std::string hoverText() override;
 
 	protected:
 		// Java: protected final int CUT = 5;

@@ -4,13 +4,15 @@
 // indexed triangle lists for the hand-built fans of Flare/CircleArc. The PC
 // port has no GL: the HAL (src/hal/hal.h) hands us a 480x320 RGB565
 // framebuffer contract with banded commits. Renderer owns that framebuffer,
-// composites that geometry into it in software (nearest-neighbour sampling,
-// noosa's lighting equation, and the two blend functions the game actually
-// requests), and presents it through hal_display_commit_band() +
-// hal_display_present().
+// composites that geometry into it in software (nearest or bilinear sampling
+// driven by Texture::filter, noosa's lighting equation, and the two blend
+// functions the game actually requests), and presents it through
+// hal_display_commit_band() + hal_display_present().
 //
 // Deliberate limitations, documented rather than hidden:
-//  * nearest-neighbour filtering (SPD is pixel art and uses NEAREST anyway);
+//  * sampling is NEAREST by default (SPD is pixel art); textures flagged
+//    Texture::Filter::LINEAR -- the gradients Java creates through
+//    TextureCache -- get bilinear interpolation with CLAMP_TO_EDGE;
 //  * only the two blend functions com.watabou.glwrap.Blending exposes
 //    (Normal and Light, see BlendMode) -- SPD never disables GL blending;
 //  * no shader programs -- the only lighting path is Visual's eight floats.
@@ -89,8 +91,9 @@ public:
 	// interleaved layout as Java's FloatBuffer; `indexData` is a triangle list
 	// and `indexCount` its length (Java's `size`, counted in indices).
 	// Positions go through `model` then `camera` exactly like drawTexture();
-	// u/v are interpolated across each triangle, the texel is sampled
-	// nearest-neighbour and run through the same lighting + blend path, so
+	// u/v are interpolated across each triangle, the texel is sampled with
+	// Texture::filter (nearest or bilinear) and run through the same
+	// lighting + blend path, so
 	// Normal/Light and the RGB565 conversion are identical to the quad path.
 	// Degenerate triangles, non-finite vertices and out-of-range indices are
 	// skipped; nothing is allocated. UVs outside [0,1] sample as transparent

@@ -2,8 +2,12 @@
 // Button.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Button.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Tooltip.h"
+#include "game/com/watabou/input/ControllerHandler.h"
 #include "game/com/watabou/input/KeyBindings.h"
 #include "game/com/watabou/input/PointerEvent.h"
+#include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
 
 namespace spd {
@@ -36,6 +40,7 @@ protected:
 
 	void onClick(const spd::Ref<watabou::input::PointerEvent>& event) override {
 		if (owner_ == nullptr || !event) return;
+		owner_->killTooltip();
 		// Java's switch has `case LEFT: default:` first, so an unset button
 		// (NONE) behaves like a left click.
 		switch (event->button) {
@@ -51,6 +56,45 @@ protected:
 			owner_->onClick();
 			break;
 		}
+	}
+
+	void onHoverStart(const spd::Ref<watabou::input::PointerEvent>&) override {
+		if (owner_ == nullptr) return;
+		std::string text = owner_->hoverText();
+		if (text.empty()) return;
+
+		int key = 0;
+		if (owner_->keyAction() != watabou::input::GameAction::none()) {
+			key = watabou::input::KeyBindings::getFirstKeyForAction(
+			    owner_->keyAction(),
+			    watabou::input::ControllerHandler::controllerActive);
+		}
+		if (key == 0 &&
+		    owner_->secondaryTooltipAction() !=
+		        watabou::input::GameAction::none()) {
+			key = watabou::input::KeyBindings::getFirstKeyForAction(
+			    owner_->secondaryTooltipAction(),
+			    watabou::input::ControllerHandler::controllerActive);
+		}
+		if (key != 0) {
+			// TODO(KeyBindings::getKeyName): Java appends " _(<key name>)_"
+			// here; the port's KeyBindings does not expose a key-name lookup,
+			// so the hint is omitted.
+		}
+
+		owner_->hoverTip = spd::makeRef<Tooltip>(owner_, text, 80);
+		watabou::noosa::Group* root = owner_->parent;
+		while (root != nullptr && root->parent != nullptr) {
+			root = root->parent;
+		}
+		if (root != nullptr) root->addToFront(owner_->hoverTip);
+		owner_->hoverTip->camera_ = owner_->camera();
+		owner_->alignTooltip(owner_->hoverTip);
+	}
+
+	void onHoverEnd(const spd::Ref<watabou::input::PointerEvent>&) override {
+		if (owner_ == nullptr) return;
+		owner_->killTooltip();
 	}
 
 private:
@@ -131,8 +175,8 @@ void Button::update() {
 				if (hotArea) hotArea->reset();
 				onPointerUp();
 
-				// M1 seam: Java vibrates here when SPDSettings.vibration()
-				// is on. SPDSettings is not ported yet.
+				// TODO(Game::vibrate): Java vibrates for 50ms when
+				// SPDSettings.vibration() is on; Game::vibrate is not ported.
 			}
 		}
 	}
@@ -143,8 +187,35 @@ void Button::destroy() {
 		watabou::input::KeyEvent::removeKeyListener(keyListener_);
 		keyListener_ = nullptr;
 	}
+	killTooltip();
 	pressed_ = false;
 	Component::destroy();
+}
+
+// Java: private void alignTooltip( Tooltip tip )
+void Button::alignTooltip(const spd::Ref<Tooltip>& tip) {
+	if (!tip) return;
+	tip->setPos(x_, y_ - tip->height() - 1.0f);
+	watabou::noosa::Camera* cam = camera();
+	if (cam == nullptr) return;
+	// Shift left if there's no room on the right.
+	if (tip->right() > (cam->width + cam->scroll.x)) {
+		tip->setPos(
+		    tip->left() - (tip->right() - (cam->width + cam->scroll.x)),
+		    tip->top());
+	}
+	// Move to the bottom if there's no room on top.
+	if (tip->top() < 0.0f) {
+		tip->setPos(tip->left(), bottom() + 1.0f);
+	}
+}
+
+// Java: public void killTooltip()
+void Button::killTooltip() {
+	if (hoverTip) {
+		hoverTip->killAndErase();
+		hoverTip = nullptr;
+	}
 }
 
 void Button::givePointerPriority() {

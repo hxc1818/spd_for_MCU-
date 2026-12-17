@@ -18,6 +18,11 @@
 //     Blindweed.cpp, Char::asHero()) is that Hero and Mob are the only direct
 //     Char subclasses, so a non-Hero Char is a Mob; a Hero refuses loudly with
 //     Java's ClassCastException instead of a silent bad cast.
+//   * `sprite instanceof MobSprite` (Char.java:1130) has no RTTI counterpart
+//     either: every MobSprite registers its identity in a process-lifetime
+//     table from this base constructor, and asMobSprite() answers the exact
+//     question. HeroSprite -- the only other direct CharSprite subclass in the
+//     port -- never registers, exactly like Java's separate hierarchy.
 //   * In the fade/fall tweeners, Java's `parent.erase(this)` is omitted for the
 //     FallTweener: erasing the group's last reference from inside
 //     Tweener::update would destroy the tweener before its trailing kill()
@@ -42,6 +47,15 @@ namespace sprites {
 
 class MobSprite : public CharSprite {
 public:
+	MobSprite();
+	~MobSprite() override;
+
+	// Port-only: the -fno-rtti stand-in for Java's
+	// `sprite instanceof MobSprite` (Char.java:1130). Every MobSprite subclass
+	// registers through the base constructor above, so the answer is exact;
+	// a null or non-Mob sprite returns null.
+	static MobSprite* asMobSprite(CharSprite* sprite);
+
 	// Java: @Override public void update() (:38-41)
 	void update() override;
 

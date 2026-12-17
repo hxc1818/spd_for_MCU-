@@ -16,11 +16,12 @@
 //     texture, exactly like Java's `if (film == null)`.
 //   * update() positions the icon over the target's sprite (the Char.sprite
 //     back-reference is live since Wave 43).
-//   * GameScene.spellSprite() is not ported, so show() gets its sprite from a
-//     provider seam (Actor's set* pattern). Without a provider show() is a
-//     no-op, like Java when the scene has no spell sprite.
-//   * `all` holds non-owning pointers: Java's HashMap pinned the sprites, the
-//     C++ scene group owns them (same decision as TargetedCell::cells).
+//   * show() gets its sprite from GameScene::spellSprite() (the scene's
+//     spells group, GameScene.cpp), exactly like Java. Without an active
+//     scene it is a no-op where Java NPEs.
+//   * `all` holds weak references: Java's HashMap pinned the sprites, the C++
+//     scene group owns them, and a weak_ptr keeps the map from dangling after
+//     the scene (the spells group) is destroyed.
 #pragma once
 
 #include "compat/compat.h"
@@ -72,11 +73,6 @@ public:
 	//                                float b ) (:125-145)
 	static void show(actors::Char& ch, int index, float r, float g, float b);
 
-	// Port seam standing in for GameScene.spellSprite(): returns a fresh or
-	// recycled sprite, or nullptr when there is no scene.
-	using SpellSpriteProvider = spd::Ref<SpellSprite> (*)();
-	static void setProvider(SpellSpriteProvider provider);
-
 private:
 	// Java: private enum Phase { FADE_IN, STATIC, FADE_OUT } (:40-42)
 	enum class Phase { FADE_IN, STATIC, FADE_OUT };
@@ -105,9 +101,9 @@ private:
 
 	// Java: private static HashMap<Char, SpellSprite> all = new HashMap<>();
 	// (:56) -- non-owning, see the header note.
-	inline static std::unordered_map<actors::Char*, SpellSprite*> all;
-
-	inline static SpellSpriteProvider provider_ = nullptr;
+	inline static std::unordered_map<actors::Char*,
+	                                 std::weak_ptr<SpellSprite>>
+		all;
 };
 
 }  // namespace effects

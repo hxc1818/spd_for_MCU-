@@ -47,8 +47,9 @@
 //     ShatteredPixelDungeon::reportException(message) is the port's
 //     diagnostic sink: layout() reports an invalid toolbar-mode string there
 //     before falling back to the Java catch default.
-//   * Button's hoverText()/secondaryTooltipAction() are not virtual in the
-//     C++ Button, so the Tool overrides stay TODO comments.
+//   * Button's hoverText()/secondaryTooltipAction() are virtual now and the
+//     Tool overrides are wired (Tooltip shows on hover; the key-name suffix is
+//     still a TODO because KeyBindings.getKeyName is not ported).
 //   * Toolbar.PickedUpItem is defined in this header (Java declares it public
 //     static) because MenuPane::pickup() constructs it; its methods stay in
 //     the .cpp.

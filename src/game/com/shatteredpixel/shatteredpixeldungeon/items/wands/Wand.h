@@ -24,7 +24,6 @@
 //     signatures take Ballistica, MagesStaff and Callback, none ported; the
 //     parameter is reduced to nothing (the Dungeon::preview policy) and the
 //     base body refuses. A generated wand inherits these and documents it.
-//   * targetingPos() -- Ballistica.
 //   * collect(Bag) -- Bag.
 //   * wandProc() -- hero subclasses, TalismanOfForesight, SoulMark, GuidingLight.
 //   * wandUsed()'s buff/talent tail -- MagicCharge, ScrollEmpower, ShardOfOblivion,
@@ -94,7 +93,7 @@ public:
 	// Java (:115-127). LOUD STUB at the CellSelector call.
 	void execute(actors::hero::Hero* hero, const spd::String& action) override;
 
-	// Java (:129-136). LOUD STUB: Ballistica.
+	// Java (:129-136).
 	int32_t targetingPos(actors::hero::Hero* user, int32_t dst) override;
 
 	// Java (:138): public abstract void onZap(Ballistica attack); -- the

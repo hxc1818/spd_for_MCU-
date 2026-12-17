@@ -8,12 +8,16 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/StartScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ActionIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
@@ -56,8 +60,8 @@ protected:
 		if (index == 0) {
 			// Java: Dungeon.deleteGame(slot, true);
 			Dungeon::deleteGame(slot_, true);
-			// TODO(StartScene): ShatteredPixelDungeon.switchNoFade(
-			//     StartScene.class); StartScene is not ported.
+			// Java: ShatteredPixelDungeon.switchNoFade(StartScene.class);
+			ShatteredPixelDungeon::switchNoFade(scenes::StartScene::createScene);
 		}
 	}
 
@@ -246,9 +250,14 @@ WndGameInProgress::WndGameInProgress(int slot) : Window() {
 		Dungeon::hero = nullptr;
 		Dungeon::daily = false;
 		Dungeon::dailyReplay = false;
-		// TODO(ActionIndicator): ActionIndicator.clearAction();
-		// TODO(InterlevelScene): InterlevelScene.mode = CONTINUE;
-		//                        switchScene(InterlevelScene.class);
+		// Java: ActionIndicator.clearAction();
+		ui::ActionIndicator::clearAction();
+		// Java: InterlevelScene.mode = InterlevelScene.Mode.CONTINUE;
+		//       ShatteredPixelDungeon.switchScene(InterlevelScene.class);
+		scenes::InterlevelScene::mode =
+		    scenes::InterlevelScene::Mode::CONTINUE;
+		watabou::noosa::Game::switchScene(
+		    scenes::InterlevelScene::createScene);
 	});
 
 	// Java: RedButton erase = new RedButton(Messages.get(this, "erase")) {

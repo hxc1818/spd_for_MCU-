@@ -15,7 +15,7 @@
 //   * TextureCache.createGradient() is ported as GradientTexture (header
 //     only): the darkness overlay keeps Java's N x 1 orientation and stop
 //     colours, with the linear ramp baked across GradientTexture::kRows texels
-//     because the software renderer samples nearest. The layout divides by
+//     and the texture marked Texture::Filter::LINEAR. The layout divides by
 //     kRows where Java divides by the stop count, so the quad stays Java's
 //     size.
 //   * Java's Component constructor calls the virtual createChildren(). C++

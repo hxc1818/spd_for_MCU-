@@ -21,12 +21,12 @@
 // port adds no keys.
 //
 // NOT PORTED:
-//   * detachesWithinDelay(float) (:64-74) -- reads the unported
-//     Swiftthistle.TimeBubble and TimekeepersHourglass.timeFreeze buffs;
-//     Hero.cpp still refuses at that call site.
 //   * fx(boolean) (:92-95) -- CharSprite is unported. A null sprite is a
 //     no-op (Java only reaches fx with a sprite), a real one refuses loudly.
 //   * tintIcon(Image) (:82-84) IS ported: noosa::Image exists.
+//
+// detachesWithinDelay(float) (:64-74) is ported: the TimeBubble/timeFreeze
+// buffs are queried by their exact binary names (-fno-rtti) on the target.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
@@ -49,6 +49,10 @@ public:
 
 	bool attachTo(Char& target) override;
 	void detach() override;
+
+	// Java (:64-74): true when this levitation runs out within `delay` turns
+	// of game time (a TimeBubble or timeFreeze on the target suspends it).
+	bool detachesWithinDelay(float delay);
 
 	int32_t icon() override;
 	void tintIcon(watabou::noosa::Image& icon) override;

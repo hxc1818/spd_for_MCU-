@@ -82,10 +82,8 @@ void Wound::hit(Char& ch, float angle) {
 	if (ch.sprite == nullptr || ch.sprite->parent == nullptr) {
 		return;
 	}
-	// Java recycles from ch.sprite.parent; see the header note on why the
-	// port allocates instead.
-	const spd::Ref<Wound> w = spd::makeRef<Wound>();
-	ch.sprite->parent->add(w);
+	// Java: Wound w = (Wound) ch.sprite.parent.recycle( Wound.class );
+	const spd::Ref<Wound> w = ch.sprite->parent->recycle<Wound>();
 	ch.sprite->parent->bringToFront(w.get());
 	w->reset(*ch.sprite);
 	w->angle = angle;
@@ -103,8 +101,8 @@ void Wound::hit(int pos, float angle) {
 		return;
 	}
 	watabou::noosa::Group* const parent = Dungeon::hero->sprite->parent;
-	const spd::Ref<Wound> w = spd::makeRef<Wound>();
-	parent->add(w);
+	// Java: Wound w = (Wound)parent.recycle( Wound.class );
+	const spd::Ref<Wound> w = parent->recycle<Wound>();
 	parent->bringToFront(w.get());
 	w->reset(pos);
 	w->angle = angle;

@@ -18,6 +18,7 @@ void Group::destroy() {
 		}
 	}
 	members_.clear();
+	memberTypes_.clear();
 	length = 0;
 }
 
@@ -157,6 +158,7 @@ spd::Ref<Gizmo> Group::erase(Gizmo* g) {
 	if (index != -1) {
 		spd::Ref<Gizmo> removed = members_[static_cast<size_t>(index)];
 		members_[static_cast<size_t>(index)] = nullptr;
+		memberTypes_.erase(g);
 		g->parent = nullptr;
 		return removed;
 	}
@@ -168,6 +170,7 @@ spd::Ref<Gizmo> Group::remove(Gizmo* g) {
 	if (index != -1) {
 		spd::Ref<Gizmo> removed = members_[static_cast<size_t>(index)];
 		members_.erase(members_.begin() + index);
+		memberTypes_.erase(g);
 		length--;
 		g->parent = nullptr;
 		return removed;
@@ -179,6 +182,10 @@ spd::Ref<Gizmo> Group::replace(Gizmo* oldOne, const spd::Ref<Gizmo>& newOne) {
 	const int index = indexOf(oldOne);
 	if (index != -1) {
 		members_[static_cast<size_t>(index)] = newOne;
+		// The replacement arrives untyped (Java keeps its real class; the
+		// port only tags members created by recycle<T>), so drop the old
+		// tag instead of carrying it over to a possibly different type.
+		memberTypes_.erase(oldOne);
 		if (newOne) newOne->parent = this;
 		oldOne->parent = nullptr;
 		return newOne;
@@ -218,6 +225,7 @@ void Group::clear() {
 		if (g) g->parent = nullptr;
 	}
 	members_.clear();
+	memberTypes_.clear();
 	length = 0;
 }
 

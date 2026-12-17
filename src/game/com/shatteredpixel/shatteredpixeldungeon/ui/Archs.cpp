@@ -50,9 +50,9 @@ const spd::Ref<Texture>& archesTexture(bool foreground) {
 	return fallback;
 }
 
-// Java: TextureCache.createGradient( colors... ). The software renderer has no
-// linear filtering, so GradientTexture bakes the ramp into an N x 1 texture
-// (see GradientTexture.h); the layout below divides by its resolution exactly
+// Java: TextureCache.createGradient( colors... ). GradientTexture bakes the
+// ramp into an N x 1 texture and marks it Texture::Filter::LINEAR (see
+// GradientTexture.h); the layout below divides by its resolution exactly
 // where Java divides by the stop count.
 }  // namespace
 

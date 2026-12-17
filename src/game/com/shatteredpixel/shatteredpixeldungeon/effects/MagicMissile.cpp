@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/RainbowParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Gizmo.h"
@@ -392,32 +393,21 @@ void MagicMissile::setSpeed(float newSpeed) {
 MagicMissile* MagicMissile::boltFromChar(
     watabou::noosa::Group& group, int type, Visual* sprite, int to,
     const spd::Ref<Callback>& callback) {
-	// Java: (MagicMissile)group.recycle( MagicMissile.class )
-	spd::Ref<Gizmo> member = group.recycle();
-	MagicMissile* missile = nullptr;
-	if (member) {
-		missile = static_cast<MagicMissile*>(member.get());
-	} else {
-		auto fresh = spd::makeRef<MagicMissile>();
-		group.add(fresh);
-		missile = fresh.get();
-	}
+	// Java: MagicMissile missile = (MagicMissile)group.recycle( MagicMissile.class );
+	const spd::Ref<MagicMissile> missile = group.recycle<MagicMissile>();
 	Char* ch = Actor::findChar(to);
-	if (ch != nullptr) {
+	if (ch != nullptr && ch->sprite != nullptr) {
 		// Java: missile.reset(type, sprite.center(),
 		//                        Actor.findChar(to).sprite.destinationCenter(),
 		//                        callback);
-		// CharSprite is unported. Headless (null sprite) falls back to the tile
-		// branch, which pins the same destination cell; a real sprite refuses.
-		if (ch->sprite != nullptr) {
-			spd::throwJavaException(
-			    "UnsupportedOperationException",
-			    "MagicMissile::boltFromChar: CharSprite is not ported "
-			    "(MagicMissile.java:255)");
-		}
+		missile->reset(type, sprite->center(), ch->sprite->destinationCenter(),
+		               callback);
+	} else {
+		// Headless fallback (no char or no sprite): the tile branch pins the
+		// same destination cell. Java would NPE on a null sprite.
+		missile->reset(type, sprite, to, callback);
 	}
-	missile->reset(type, sprite, to, callback);
-	return missile;
+	return missile.get();
 }
 
 // Java: @Override protected boolean isFrozen() (:263-266)

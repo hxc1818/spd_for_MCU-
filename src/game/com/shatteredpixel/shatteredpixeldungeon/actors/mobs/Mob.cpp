@@ -25,6 +25,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Lucky.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/AcidicSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/AfterImageSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/AlbinoSprite.h"
@@ -110,6 +113,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WarlockSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WraithSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/YogSprite.h"
+#include "game/com/watabou/noosa/tweeners/AlphaTweener.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/PointF.h"
@@ -661,12 +665,43 @@ std::map<const Mob*, spd::Ref<actors::sprites::CharSprite>>& spritePool() {
 	return *pool;
 }
 
+// Java: CharSprite movementShadow; AlphaTweener shadowFade; (Mob.java:729-730)
+// -- package-private fields of the Mob. The port keeps them in a side table
+// keyed by the mob instead of data members: adding members would change Mob's
+// layout, which every mob subclass TU is compiled against. ~Mob() erases the
+// entry (and detaches the fade from its group), so no entry outlives its mob.
+// The table itself is process-lifetime and leaked, like spritePool().
+struct StealthShadow {
+	spd::Ref<actors::sprites::CharSprite> shadow;
+	spd::Ref<watabou::noosa::tweeners::AlphaTweener> fade;
+};
+
+std::map<const Mob*, StealthShadow>& stealthShadowState() {
+	static std::map<const Mob*, StealthShadow>* table =
+	    new std::map<const Mob*, StealthShadow>();
+	return *table;
+}
+
 }  // namespace
 
 // Releases this mob's pooled sprite: see spritePool(). A sprite handed out
 // earlier can still be owned by a caller (BossHealthBar, a scene); clearing its
 // Char back-pointer keeps it usable without pointing at the destroyed mob.
 Mob::~Mob() {
+	// Java's GC kept the shadow fade alive together with the Mob it captured;
+	// the port erases it from its group first so its non-owning Mob* can never
+	// be read after this destructor (see ShadowFadeTweener in this file), then
+	// releases the side-table entry (stealthShadowState()).
+	std::map<const Mob*, StealthShadow>& shadows = stealthShadowState();
+	const auto shadow = shadows.find(this);
+	if (shadow != shadows.end()) {
+		if (shadow->second.fade != nullptr &&
+		    shadow->second.fade->parent != nullptr) {
+			shadow->second.fade->parent->erase(shadow->second.fade.get());
+		}
+		shadows.erase(shadow);
+	}
+
 	std::map<const Mob*, spd::Ref<actors::sprites::CharSprite>>& pool =
 	    spritePool();
 	const auto entry = pool.find(this);
@@ -1326,18 +1361,128 @@ bool Mob::getFurther(int target) {
 	return false;
 }
 
+namespace {
+
+// Java: new AlphaTweener( movementShadow, 0, 1 ) { ... } (Mob.java:760-774).
+// The anonymous inner class captured Mob.this; the port keeps a non-owning
+// Mob* and reads the public Char::sprite field exactly like Java reads the
+// outer `sprite` field. ~Mob() erases this tweener from its group before the
+// pointer can dangle, so updateValues() only ever sees a live Mob.
+class ShadowFadeTweener : public watabou::noosa::tweeners::AlphaTweener {
+public:
+	ShadowFadeTweener(Mob* mob, watabou::noosa::Visual* shadow)
+	    : AlphaTweener(shadow, 0, 1), mob_(mob) {}
+
+protected:
+	void updateValues(float progress) override {
+		sprites::CharSprite* const mobSprite =
+			mob_ != nullptr ? static_cast<Char*>(mob_)->sprite : nullptr;
+		// Java: if (sprite.visible) elapsed = progress = 1;
+		// A dropped sprite also completes: there is nothing left to reveal.
+		if (mobSprite == nullptr || mobSprite->visible) {
+			elapsed = 1;
+			progress = 1;
+		}
+		// Java: progress = (float)Math.pow(progress, 2); -- alpha fades
+		// slowly then quickly.
+		progress = std::pow(progress, 2.0f);
+		AlphaTweener::updateValues(progress);
+	}
+
+private:
+	Mob* mob_;
+};
+
+}  // namespace
+
 // Java: @Override public void move(int step, boolean travelling) (:732-780).
-// The super move runs; the stealth movement-shadow visual then needs
-// CharSprite/Dungeon.hero/GameScene, so a non-null sprite refuses.
+//
+// The super move runs first (so `sprite.visible` is already the new cell's
+// FOV value), then the stealth branch draws the movement shadow: reveal the
+// destination in the fog of war when it is within a 6-tile path of the hero,
+// position a second sprite of this mob's class at the old cell, play its move
+// animation and fade it out. Headless divergences, each where Java would NPE:
+// no hero or no parent sprite skips the visual, and a spriteClass with no C++
+// sprite skips it like Mob::sprite()'s content seam.
 void Mob::move(int step, bool travelling) {
+	const int from = pos;
 	Char::move(step, travelling);
 
-	if (usingStealthGamePlay && travelling && spriteField() != nullptr) {
-		unportedMethod("Mob::move()",
-		               "the stealth movement shadow: CharSprite.visible, "
-		               "Dungeon.hero, GameScene.updateFog, DungeonTilemap and "
-		               "AlphaTweener (Mob.java:736-779)");
+	if (!usingStealthGamePlay || !travelling) {
+		return;
 	}
+
+	sprites::CharSprite* const mobSprite = spriteField();
+	if (mobSprite == nullptr || mobSprite->visible) {
+		return;
+	}
+
+	Char* const hero = Dungeon::heroChar();
+	if (hero == nullptr) {
+		// Java NPEs at Dungeon.hero.pos; headless there is no hero to reveal.
+		return;
+	}
+
+	if (mobSprite->parent == nullptr) {
+		// Java NPEs at sprite.parent.add.
+		return;
+	}
+
+	levels::Level& level = requireLevel();
+	if (level.distance(pos, hero->pos) > 6) {
+		return;
+	}
+
+	if (!level.visited[static_cast<size_t>(pos)] &&
+	    !level.mapped[static_cast<size_t>(pos)]) {
+		// also reveal this cell in the fog of war if it's within a 6 tile path
+		PathFinder::buildDistanceMap(hero->pos, level.passable, 6);
+		if (pathDistanceAt(pos) != INT_MAX) {
+			level.visited[static_cast<size_t>(pos)] = true;
+			scenes::GameScene::updateFog(pos, 1);
+		}
+	}
+
+	StealthShadow& visuals = stealthShadowState()[this];
+
+	if (visuals.shadow == nullptr || visuals.shadow->parent == nullptr) {
+		spd::Ref<sprites::CharSprite> created = newSprite();
+		if (created == nullptr) {
+			return;
+		}
+		visuals.shadow = created;
+		mobSprite->parent->add(visuals.shadow);
+	}
+
+	PointF fromWorld = tiles::DungeonTilemap::raisedTileCenterToWorld(from);
+	visuals.shadow->point(fromWorld);
+	visuals.shadow->x -= visuals.shadow->widthScaled() / 2.0f;
+	visuals.shadow->y -= visuals.shadow->heightScaled() / 2.0f;
+	visuals.shadow->move(from, pos);
+	visuals.shadow->alpha(mobSprite->alpha());
+
+	if (visuals.fade == nullptr || !visuals.fade->exists) {
+		// Java nulls shadowFade in the tweener's onComplete; the port checks
+		// the killed tweener instead, which is the same state one frame later
+		// without a back-pointer into this Mob.
+		visuals.fade = spd::makeRef<ShadowFadeTweener>(this, visuals.shadow.get());
+		mobSprite->parent->add(visuals.fade);
+	} else {
+		visuals.fade->elapsed = 0;
+	}
+}
+
+// Port-only: see Mob.h. The side table is read without creating an entry.
+sprites::CharSprite* Mob::movementShadow() const {
+	const std::map<const Mob*, StealthShadow>& shadows = stealthShadowState();
+	const auto found = shadows.find(this);
+	return found == shadows.end() ? nullptr : found->second.shadow.get();
+}
+
+watabou::noosa::tweeners::AlphaTweener* Mob::shadowFade() const {
+	const std::map<const Mob*, StealthShadow>& shadows = stealthShadowState();
+	const auto found = shadows.find(this);
+	return found == shadows.end() ? nullptr : found->second.fade.get();
 }
 
 // Java: @Override public void updateSpriteState() (:782-788)
@@ -1366,12 +1511,23 @@ float Mob::attackDelay() {
 }
 
 // Java: protected boolean doAttack(Char enemy) (:796-808).
-// The sprite-animation branch is sprite-only; with the headless null sprite
-// Java takes the else branch: attack, dispel invisibility, spend the delay.
+// With a linked sprite and either side visible, the sprite plays its attack
+// animation and the action returns false -- it completes later through
+// onAttackComplete(). Otherwise (Java's else, including the headless null
+// sprite) the attack resolves immediately. A null enemy sprite reads as "not
+// visible" instead of Java's NPE.
 bool Mob::doAttack(Char* enemy) {
-	if (spriteField() != nullptr) {
-		unportedMethod("Mob::doAttack()",
-		               "CharSprite::attack and visibility (Mob.java:798-800)");
+	if (enemy == nullptr) {
+		spd::throwJavaException("NullPointerException",
+			"Mob::doAttack(): enemy is null");
+	}
+	sprites::CharSprite* const mobSprite = spriteField();
+	sprites::CharSprite* const enemySprite = enemy->sprite;
+	if (mobSprite != nullptr &&
+	    (mobSprite->visible ||
+	     (enemySprite != nullptr && enemySprite->visible))) {
+		mobSprite->attack(enemy->pos);
+		return false;
 	}
 	attack(enemy);
 	buffs::Invisibility::dispel(*this);

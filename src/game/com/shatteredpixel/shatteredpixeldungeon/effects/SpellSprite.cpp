@@ -3,6 +3,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/noosa/Game.h"
 
@@ -22,10 +23,6 @@ using watabou::noosa::TextureFilm;
 
 void SpellSprite::setTexture(const spd::Ref<Texture>& icons) {
 	assetTexture_ = icons;
-}
-
-void SpellSprite::setProvider(SpellSpriteProvider provider) {
-	provider_ = provider;
 }
 
 // Java: public SpellSprite() (:56-63)
@@ -129,16 +126,16 @@ void SpellSprite::show(Char& ch, int index, float r, float g, float b) {
 	}
 
 	const auto old = all.find(&ch);
-	if (old != all.end() && old->second != nullptr) {
-		old->second->kill();
+	if (old != all.end()) {
+		if (const spd::Ref<SpellSprite> dying = old->second.lock()) {
+			dying->kill();
+		}
 	}
 
-	if (provider_ == nullptr) {
-		// GameScene.spellSprite() is not ported; a test may install a
-		// provider (see the header).
-		return;
-	}
-	spd::Ref<SpellSprite> sprite = provider_();
+	// Java: SpellSprite sprite = GameScene.spellSprite();
+	// GameScene::spellSprite() returns null when no scene is active, where
+	// Java would NPE on scene.
+	spd::Ref<SpellSprite> sprite = scenes::GameScene::spellSprite();
 	if (sprite == nullptr) {
 		return;
 	}
@@ -146,7 +143,7 @@ void SpellSprite::show(Char& ch, int index, float r, float g, float b) {
 	sprite->reset(index);
 	sprite->hardlight(r, g, b);
 	sprite->revive();
-	all[&ch] = sprite.get();
+	all[&ch] = sprite;
 }
 
 }  // namespace effects

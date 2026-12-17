@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 
 namespace spd {
@@ -32,6 +33,11 @@ const messages::MessageClass kWindowClass{
 const messages::MessageClass kWndImpOldClass{
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndImpOld",
     &kWindowClass};
+// Messages.get(Dungeon.hero, ...) chain: Hero -> Char -> Object.
+const messages::MessageClass kCharClass{
+    "com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kObjectClass};
+const messages::MessageClass kHeroClass{
+    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero", &kCharClass};
 
 }  // namespace
 
@@ -113,7 +119,13 @@ void WndImpOld::takeReward(actors::mobs::npcs::Imp& imp,
 	//           Dungeon.level.drop( reward, imp.pos ).sprite.drop();
 	//       }
 	if (reward->doPickUp(hero)) {
-		// TODO(GLog): GLog.i(...) -- GLog is not ported.
+		// Java: GLog.i( Messages.capitalize(Messages.get(
+		//     Dungeon.hero, "you_now_have", reward.name())) );
+		utils::GLog::i(
+		    messages::Messages::capitalize(
+		        messages::Messages::get(&kHeroClass, "you_now_have",
+		                                reward->name()))
+		        .str());
 	} else {
 		if (Dungeon::level != nullptr) {
 			spd::Ref<items::Heap> dropped =

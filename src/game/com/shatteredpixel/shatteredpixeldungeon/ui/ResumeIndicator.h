@@ -60,7 +60,7 @@ protected:
 	// Java: @Override protected String hoverText() (:86-89). Port-only
 	// declaration: Button has no hover hook yet, and WndKeyBindings (the
 	// message source) is not ported.
-	virtual std::string hoverText();
+	std::string hoverText() override;
 
 private:
 	// Java: private Image icon; (:34)

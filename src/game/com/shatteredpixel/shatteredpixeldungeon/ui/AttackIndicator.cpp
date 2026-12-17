@@ -10,9 +10,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndKeyBindings.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -178,16 +180,20 @@ void AttackIndicator::onClick() {
 	Tag::onClick();
 	if (enabled && Dungeon::hero != nullptr && Dungeon::hero->ready_ &&
 	    lastTarget != nullptr) {
-		// TODO: if (Dungeon.hero.handle(lastTarget.pos)) Dungeon.hero.next();
-		// Hero.handle(int) is not ported yet (see Hero.h).
+		// Java: if (Dungeon.hero.handle(lastTarget.pos)) Dungeon.hero.next();
+		if (Dungeon::hero->handle(lastTarget->pos)) {
+			Dungeon::hero->next();
+		}
 	}
 }
 
 // Java: @Override protected String hoverText() (:200-203)
 std::string AttackIndicator::hoverText() {
-	// TODO: Messages.titleCase(Messages.get(WndKeyBindings.class,
-	// "tag_attack")) -- WndKeyBindings is not ported.
-	return std::string();
+	return messages::Messages::titleCase(
+	           messages::Messages::get(
+	               windows::WndKeyBindings::staticMessageClass(),
+	               "tag_attack"))
+	    .str();
 }
 
 // Java: public static void target( Char target ) (:205-213)

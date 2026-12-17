@@ -78,6 +78,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -714,10 +715,19 @@ void Char::die() {
 	destroy();
 	if (sprite != nullptr) {
 		sprite->die();
-		// TODO(Wave 43 lane A): Java then calls MobSprite.fall() when the
-		// sprite is a MobSprite over a chasm (:1130-1132). -fno-rtti cannot
-		// answer `instanceof MobSprite`; add a virtual isMobSprite() to
-		// CharSprite and override it in MobSprite (lane B owns that file).
+		// Java (:1130-1132): !flying && Dungeon.level != null &&
+		// sprite instanceof MobSprite && Dungeon.level.map[pos] ==
+		// Terrain.CHASM -> ((MobSprite)sprite).fall(). -fno-rtti: the exact
+		// identity lookup stands in for the instanceof (see MobSprite.h).
+		sprites::MobSprite* const mobSprite =
+			sprites::MobSprite::asMobSprite(sprite);
+		if (!flying && Dungeon::level != nullptr && mobSprite != nullptr &&
+		    pos >= 0 &&
+		    static_cast<size_t>(pos) < Dungeon::level->map.size() &&
+		    Dungeon::level->map[static_cast<size_t>(pos)] ==
+		        levels::Terrain::CHASM) {
+			mobSprite->fall();
+		}
 	}
 }
 

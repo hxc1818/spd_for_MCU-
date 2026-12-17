@@ -18,7 +18,8 @@
 //     and rechargeSpeedMultiplier(Char) (:261-273);
 //   * status() (:196-223) -- the charge display, the only public charge seam;
 //   * the Bundle pair (:303-322) with Java's exact keys;
-//   * ArtifactBuff's attachTo() (:277-287) plus its -fno-rtti identity seams.
+//   * ArtifactBuff's attachTo() (:277-287) and isCursed() (:293-295) plus its
+//     -fno-rtti identity seams.
 //
 // FIELD NAME MAP (Java names a field and a method identically; C++ cannot --
 // the field gets the underscore, the method keeps the Java name, Item.h's
@@ -36,8 +37,9 @@
 //     batch (KindofMisc was frozen before Artifact landed).
 //   * artifactProc() (:158-180), info() (:182-194), random() (:225-234),
 //     value() (:236-248);
-//   * ArtifactBuff::itemLevel()/isCursed()/charge() (:289-299) -- nothing in
-//     CloakOfShadows calls them.
+//   * ArtifactBuff::itemLevel()/charge() (:289-291, :297-299) -- nothing in
+//     the ported tree calls them yet. isCursed() (:293-295) IS ported: it reads
+//     the outer Artifact's Item.cursed through `artifact_`.
 //
 // REFUSALS AND REPRESENTABLE REDUCTIONS:
 //   * doUnequip() reaches EquipableItem::doUnequip(), still a loud stub
@@ -154,12 +156,20 @@ protected:
 
 // Java (:275-301), out of line so Artifact is complete when its bodies name it.
 // The Java inner class has an implicit outer reference; the port keeps none
-// because none of the ported members uses it (subclasses that need the outer
-// object, like CloakOfShadows's buffs, hold their own pointer).
+// for the members that do not need it, but `cursed` in isCursed() IS the
+// enclosing Artifact's Item.cursed, so Artifact::activate() hands the owner
+// over (`artifact_`, the same explicit-borrow pattern SkeletonKey's key_ uses).
 class Artifact::ArtifactBuff : public actors::buffs::Buff {
 public:
+	// The implicit outer reference, set by Artifact::activate(). A buff built
+	// directly (registry, tests) has none and isCursed() refuses loudly.
+	Artifact* artifact_ = nullptr;
+
 	// Java (:277-287): the super attach, then the loading-delay branch.
 	bool attachTo(actors::Char& target) override;
+
+	// Java (:293-295): target.buff(MagicImmune.class) == null && cursed.
+	bool isCursed();
 
 	const char* javaClassName() const override;
 	bool isInstanceOf(const char* javaClassName) const override;

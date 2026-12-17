@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
@@ -20,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndKeyBindings.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -59,6 +61,13 @@ const spd::Ref<Texture>& toolbarTexture() {
 // Icons.get is a free function in this namespace, and an unqualified call
 // inside a Group subclass would find Group::get instead.
 spd::Ref<Image> makeIcon(Icons type) { return get(type); }
+
+std::string keyBindingLabel(const char* key) {
+	return messages::Messages::titleCase(
+	           messages::Messages::get(
+	               windows::WndKeyBindings::staticMessageClass(), key))
+	    .str();
+}
 
 // Java: Mode.valueOf( SPDSettings.toolbarMode() ) inside the try/catch.
 bool modeFromString(const std::string& value, Toolbar::Mode& mode) {
@@ -481,8 +490,11 @@ protected:
 		return SPDAction::WAIT();
 	}
 
-	// TODO(Button::hoverText / secondaryTooltipAction): not virtual in the
-	// C++ Button port.
+	watabou::input::GameAction secondaryTooltipAction() override {
+		return SPDAction::WAIT_OR_PICKUP();
+	}
+
+	std::string hoverText() override { return keyBindingLabel("wait"); }
 
 private:
 	Toolbar* owner_;
@@ -511,7 +523,7 @@ protected:
 		return SPDAction::EXAMINE();
 	}
 
-	// TODO(Button::hoverText): not virtual in the C++ Button port.
+	std::string hoverText() override { return keyBindingLabel("examine"); }
 };
 
 // Java: the anonymous Tool for the inventory button (:319-390).
@@ -542,8 +554,11 @@ protected:
 		return SPDAction::INVENTORY();
 	}
 
-	// TODO(Button::hoverText / secondaryTooltipAction): not virtual in the
-	// C++ Button port.
+	watabou::input::GameAction secondaryTooltipAction() override {
+		return SPDAction::INVENTORY_SELECTOR();
+	}
+
+	std::string hoverText() override { return keyBindingLabel("inventory"); }
 
 	void createChildren() override {
 		Tool::createChildren();

@@ -14,8 +14,10 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Bones.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
@@ -32,6 +34,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MonkEnergy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HoldFast.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invulnerability.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Levitation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LostInventory.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
@@ -50,6 +53,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/AlchemistsToolkit.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CapeOfThorns.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CloakOfShadows.h"
@@ -66,9 +70,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HornOfPlenty.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/MasterThievesArmband.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/SkeletonKey.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/DriedRose.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TalismanOfForesight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfMight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfDivineInspiration.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Stone.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfAccuracy.h"
@@ -82,10 +88,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfLivingEarth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/RoundShield.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sai.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Chasm.h"
@@ -108,6 +116,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndHero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTradeItem.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -263,6 +272,9 @@ constexpr const char* kComboRiposteTracker =
 constexpr const char* kRoundShieldGuardTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield$"
 	"GuardTracker";
+// RingOfForce.Force.class (RingOfForce.java:34): the ring buff's JVM name.
+constexpr const char* kRingOfForceForce =
+	"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfForce$Force";
 constexpr const char* kQuarterstaffDefensiveStance =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff$"
 	"DefensiveStance";
@@ -385,6 +397,11 @@ private:
 // --- the damage/death batch's class names -----------------------------------
 constexpr const char* kAnkh =
 	"com.shatteredpixel.shatteredpixeldungeon.items.Ankh";
+constexpr const char* kGhostHero =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"DriedRose$GhostHero";
+constexpr const char* kInvulnerability =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invulnerability";
 constexpr const char* kTimekeepersHourglassTimeStasis =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 	"TimekeepersHourglass$timeStasis";
@@ -1001,10 +1018,10 @@ bool Hero::canSelfTrample() {
 
 // Java: private boolean getCloser(final int target) (:1819-1930).
 //
-// Ported except Levitation.detachesWithinDelay (it needs TimeBubble and the
-// hourglass time freeze, and Levitation.h does not declare it); that branch is
-// guarded so the representable world is Java-exact. walkingToVisibleTrapInFog
-// is set by handle().
+// Ported: the path/adjacency decisions, the pit/Levitation branch
+// (detachesWithinDelay is real), Chasm, GreaterHaste, Momentum and the move.
+// The sprite branch is a guarded seam and search() is the normal virtual call;
+// walkingToVisibleTrapInFog is set by handle().
 bool Hero::getCloser(int32_t target) {
 	levels::Level& level = requireLevel();
 
@@ -1101,14 +1118,15 @@ bool Hero::getCloser(int32_t target) {
 
 		if (level.pit[static_cast<size_t>(step)] &&
 		    !level.solid[static_cast<size_t>(step)]) {
-			bool fall = !flying;
-			if (!fall && buff(kLevitation) != nullptr) {
-				// Java: Levitation.detachesWithinDelay(delay / speed()) --
-				// reads Swiftthistle.TimeBubble and TimekeepersHourglass's
-				// timeFreeze, neither ported.
-				unportedMethod("Hero::getCloser(Levitation)",
-				               "Levitation::detachesWithinDelay");
-			}
+			// Java (:1893): the pit branch runs if the hero is not flying, or
+			// if Levitation is about to run out within this move's delay.
+			const spd::Ref<actors::buffs::Levitation> levitation =
+				std::static_pointer_cast<actors::buffs::Levitation>(
+					buff(kLevitation));
+			const bool fall =
+				!flying ||
+				(levitation != nullptr &&
+				 levitation->detachesWithinDelay(delay / speed()));
 			if (fall) {
 				if (!levels::features::Chasm::jumpConfirmed) {
 					levels::features::Chasm::heroJump(
@@ -1800,9 +1818,8 @@ bool Hero::actAttack(HeroAction::Attack& action) {
 }
 
 // Java: private boolean actAlchemy(HeroAction.Alchemy action) (:1095-1119).
-// The distance gate, the getCloser branch and the AlchemyScene switch are
-// ported. SEAM: kitEnergy::isCursed() (Artifact$ArtifactBuff does not port it),
-// reached only when the hero carries the toolkit buff.
+// The distance gate, the distance check, the cursed-toolkit gate, the
+// getCloser branch and the AlchemyScene switch are ported.
 bool Hero::actAlchemy(HeroAction::Alchemy& action) {
 	const int32_t dst = action.dst;
 	levels::Level& level = requireLevel();
@@ -1815,9 +1832,12 @@ bool Hero::actAlchemy(HeroAction::Alchemy& action) {
 				items::artifacts::AlchemistsToolkit::kitEnergy>(
 				buff(kAlchemistsToolkitKitEnergy));
 		if (kit != nullptr) {
-			// Java: if (kit.isCursed()) { GLog.w(cursed); return false; }
-			unportedMethod("Hero::actAlchemy(kitEnergy)",
-			               "Artifact$ArtifactBuff::isCursed");
+			if (kit->isCursed()) {
+				spd_utils::GLog::w(messages::Messages::get(
+					items::artifacts::AlchemistsToolkit::staticMessageClass(),
+					"cursed"));
+				return false;
+			}
 		}
 
 		scenes::AlchemyScene::clearToolkit();
@@ -1860,12 +1880,11 @@ spd::ArrayList<spd::Ref<mobs::Mob>> Hero::getVisibleEnemies() const {
 
 // Java: public void checkVisibleMobs() (:1726-1803).
 //
-// Real: landmark recording, the visible-enemy list, the interrupt, and the
-// blob-landmark scan (Notes and Blob are ported). The remaining seam is the
-// QuickSlotButton target selection for normally-seen enemies: autoAim() is a
-// UI query with no headless answer, so that branch keeps its loud refusal.
-// The mind-visioned half is wired through Ballistica, including the Snake
-// guide-page read.
+// Real: landmark recording, the visible-enemy list, the autoAim/Ballistica
+// target selection, the interrupt, and the blob-landmark scan (Notes and Blob
+// are ported). The mind-visioned half is wired through Ballistica, including
+// the Snake guide-page read. QuickSlotButton.target(target) and the crosshair
+// refresh are UI-only and stay out (documented below).
 void Hero::checkVisibleMobs() {
 	levels::Level& level = requireLevel();
 
@@ -1887,17 +1906,12 @@ void Hero::checkVisibleMobs() {
 			// Java (:1744-1757): the condition is
 			//   (!mindVisionEnemies.contains(m) && QuickSlotButton.autoAim(m) != -1)
 			//   || (mindVisionEnemies.contains(m) && new Ballistica(...).collisionPos == m.pos)
-			// The first half is the QuickSlotButton seam; the second is real.
+			// Both halves are real now that Item::targetingPos is ported.
 			bool targeted = false;
 			if (!mindVisionEnemies.contains(m)) {
-				// Java: QuickSlotButton.autoAim(m) != -1. autoAim is
-				// ported, but its no-item overload constructs a bare Item
-				// whose targetingPos() is still a loud stub in
-				// items/Item.cpp (outside this file): the call would abort
-				// inside the item, not here.
-				unportedMethod("Hero::checkVisibleMobs(target)",
-				               "Item::targetingPos (QuickSlotButton::"
-				               "autoAim)");
+				// Java: QuickSlotButton.autoAim(m) != -1. The bare Item it
+				// builds uses Item::targetingPos -> throwPos (Ballistica).
+				targeted = ui::QuickSlotButton::autoAim(m.get()) != -1;
 			} else {
 				mechanics::Ballistica b(pos, m->pos,
 				                        mechanics::Ballistica::PROJECTILE);
@@ -2735,12 +2749,10 @@ void Hero::onAttackComplete() {
 // Java: @Override public void onOperateComplete() (:2403-2500).
 //
 // PORTED: the unlock and chest flows -- key removal through Notes, Level::set,
-// the skeleton-key replacement trackers, heap opening, the hunger/spend
-// arithmetic, the named Sample sounds and GLog, then Java's
-// `curAction = null; if (!ready) super.onOperateComplete();`.
-// SEAMS: GameScene.updateKeyDisplay() (the port's GameScene has no MenuPane)
-// and SkeletonKey$keyRecharge::isCursed() (Artifact$ArtifactBuff does not port
-// it) -- a keyRecharge buff refuses by name.
+// the skeleton-key replacement trackers, the cursed-key distraction branch,
+// heap opening, the hunger/spend arithmetic, the named Sample sounds and GLog,
+// then Java's `curAction = null; if (!ready) super.onOperateComplete();`.
+// SEAM: GameScene.updateKeyDisplay() (the port's GameScene has no MenuPane).
 void Hero::onOperateComplete() {
 	if (curAction != nullptr &&
 	    curAction->type() == HeroAction::Type::UNLOCK) {
@@ -2768,12 +2780,14 @@ void Hero::onOperateComplete() {
 				items::artifacts::SkeletonKey::KeyReplacementTracker>(
 				buff(kKeyReplacementTracker));
 
-		if (skele != nullptr) {
-			// Java: skele.isCursed() && Random.Int(6) != 0 -> the
-			// key_distracted branch. isCursed() is
-			// Artifact$ArtifactBuff's, which the port does not implement.
-			unportedMethod("Hero::onOperateComplete(skeleton key)",
-			               "Artifact$ArtifactBuff::isCursed");
+		if (skele != nullptr && skele->isCursed() &&
+		    utils::Random::Int(6) != 0) {
+			// Java (:2413-2416).
+			spd_utils::GLog::n(messages::Messages::get(
+				heroMessages(), "key_distracted"));
+			spendAndNext(2 * items::keys::Key::TIME_TO_UNLOCK);
+			buffs::Buff::affect<actors::buffs::Hunger>(refOf(*this), kHunger)
+				->affectHunger(-4);
 		} else if (level.distance(pos, doorCell) <= 1) {
 			bool hasKey = true;
 			if (Dungeon::branch != 0) {
@@ -2855,13 +2869,16 @@ void Hero::onOperateComplete() {
 				items::artifacts::SkeletonKey::KeyReplacementTracker>(
 				buff(kKeyReplacementTracker));
 
-		if (skele != nullptr &&
+		if (skele != nullptr && skele->isCursed() &&
 		    (heap->type == items::Heap::Type::LOCKED_CHEST ||
-		     heap->type == items::Heap::Type::CRYSTAL_CHEST)) {
-			// Java: skele.isCursed() && Random.Int(6) != 0 -- the
-			// key_distracted branch; isCursed() is unported.
-			unportedMethod("Hero::onOperateComplete(skeleton key)",
-			               "Artifact$ArtifactBuff::isCursed");
+		     heap->type == items::Heap::Type::CRYSTAL_CHEST) &&
+		    utils::Random::Int(6) != 0) {
+			// Java (:2463-2468).
+			spd_utils::GLog::n(messages::Messages::get(
+				heroMessages(), "key_distracted"));
+			spend(2 * items::keys::Key::TIME_TO_UNLOCK);
+			buffs::Buff::affect<actors::buffs::Hunger>(refOf(*this), kHunger)
+				->affectHunger(-4);
 		} else if (level.distance(pos, heap->pos) <= 1) {
 			bool hasKey = true;
 			if (heap->type == items::Heap::Type::SKELETON ||
@@ -2904,11 +2921,10 @@ void Hero::onOperateComplete() {
 // Java: public boolean search(boolean intentional) (:2502-2651).
 //
 // Wired: the talent-derived radius/shape, Foresight's scan, the trap/secret
-// probability table, level.discover, hunger, the interrupt, the sprite
-// status/operate and the SECRET sample. Skipped as UI:
-// GameScene.checkedCell/discoverTile/updateFog and
-// ScrollOfMagicMapping.discover (a CellEmitter burst only). The Talisman's
-// isCursed()/charge() are not ported, so a talisman buff keeps a loud refusal.
+// probability table, the cursed-talisman modifiers (isCursed/charge), level
+// .discover, hunger, the interrupt, the sprite status/operate and the SECRET
+// sample. Skipped as UI: GameScene.checkedCell/discoverTile/updateFog and
+// ScrollOfMagicMapping.discover (a CellEmitter burst only).
 bool Hero::search(bool intentional) {
 	if (!isAlive()) return false;
 
@@ -2937,11 +2953,10 @@ bool Hero::search(bool intentional) {
 		talisman = std::static_pointer_cast<
 			items::artifacts::TalismanOfForesight::Foresight>(
 			buff(kTalismanForesight));
+	// Java (:2527): boolean cursed = talisman != null && talisman.isCursed();
+	bool cursed = false;
 	if (talisman != nullptr) {
-		// Java: talisman.isCursed() -- Artifact::ArtifactBuff does not port
-		// it (Artifact.h says nothing in this build calls it).
-		unportedMethod("Hero::search(talisman)",
-		               "Artifact$ArtifactBuff::isCursed");
+		cursed = talisman->isCursed();
 	}
 
 	const std::vector<int32_t>& rounding =
@@ -2988,6 +3003,12 @@ bool Hero::search(bool intentional) {
 						chance = 0.0f;
 					} else if (intentional) {
 						chance = 1.0f;
+
+					// unintentional searches always fail with a cursed
+					// talisman
+					} else if (cursed) {
+						chance = 0.0f;
+
 					} else if (level.map[static_cast<size_t>(curr)] ==
 					           levels::Terrain::SECRET_TRAP) {
 						chance = 0.4f -
@@ -3017,10 +3038,13 @@ bool Hero::search(bool intentional) {
 						if (fovAt(curr)) smthFound = true;
 
 						if (talisman != nullptr) {
-							// talisman.charge(...) is not ported; the guard
-							// above already refused.
+							if (oldValue == levels::Terrain::SECRET_TRAP) {
+								talisman->charge(2);
+							} else if (oldValue ==
+							           levels::Terrain::SECRET_DOOR) {
+								talisman->charge(10);
+							}
 						}
-						(void)oldValue;
 					}
 				}
 			}
@@ -3037,10 +3061,19 @@ bool Hero::search(bool intentional) {
 			sprite->operate(pos);
 		}
 		if (!level.locked) {
-			buffs::Buff::affect<actors::buffs::Hunger>(
-				refOf(*this),
-				"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger")
-				->affectHunger(TIME_TO_SEARCH - 2 * HUNGER_FOR_SEARCH);
+			if (cursed) {
+				spd_utils::GLog::n(
+					messages::Messages::get(heroMessages(),
+					                        "search_distracted"));
+				buffs::Buff::affect<actors::buffs::Hunger>(refOf(*this),
+				                                           kHunger)
+					->affectHunger(TIME_TO_SEARCH -
+					               2 * HUNGER_FOR_SEARCH);
+			} else {
+				buffs::Buff::affect<actors::buffs::Hunger>(refOf(*this),
+				                                           kHunger)
+					->affectHunger(TIME_TO_SEARCH - HUNGER_FOR_SEARCH);
+			}
 		}
 		spendAndNext(TIME_TO_SEARCH);
 	}
@@ -3064,39 +3097,71 @@ bool Hero::search(bool intentional) {
 
 // Java: @Override public void die(Object cause) (:2183-2249).
 //
-// PORTED: curAction = null, the ankh scan over belongings, Actor.fixTime(),
-// super.die() and the call into reallyDie(). REFUSED: any ankh. The blessed
-// branch would need WndResurrect's absence handling, GameScene/Sample/GLog,
-// Catalog::countUse and Item::detachAll (the ankh consume is a loud stub); the
-// unblessed branch is the WndResurrect window. The cause Object is gone with
+// PORTED: curAction = null, the ankh scan (blessed preferred), the blessed-ankh
+// revive (HP = HT/4, PotionOfHealing::cure, Invulnerability, the TELEPORT
+// sample, the revive message, Statistics/Catalog, the ankh detach and the
+// GhostHero hook), Actor.fixTime(), super.die() and the call into reallyDie().
+// SEAMS: the unblessed ankh shows WndResurrect through Game.runOnRenderThread
+// (the window exists but the render-thread hop and the Hero.Doom /
+// SacrificialFire.Marked tail do not), and SpellSprite::show /
+// GameScene::flash in the blessed branch are UI. The cause Object is gone with
 // Char's parameterless die(); reallyDie receives nullptr.
 void Hero::die() {
 	curAction = nullptr;
 
 	// Java (:2187-2194): look for ankhs, blessed ones preferred. The port's
 	// bag-wide walk is Belongings::ItemIterator (getAllItems' traversal).
-	bool hasAnkh = false;
+	spd::Ref<items::Ankh> ankh;
 	for (Belongings::ItemIterator it = belongings.iterator(); it.hasNext();) {
 		const spd::Ref<items::Item> item = it.next();
 		if (item->isInstanceOf(kAnkh)) {
-			hasAnkh = true;
-			break;
+			const spd::Ref<items::Ankh> candidate =
+				std::static_pointer_cast<items::Ankh>(item);
+			if (ankh == nullptr || candidate->isBlessed()) {
+				ankh = candidate;
+			}
 		}
 	}
 
-	if (hasAnkh) {
-		// Java (:2196-2246): interrupt, then either the blessed-ankh revive
-		// (PotionOfHealing::cure and Invulnerability ARE ported; SpellSprite,
-		// GameScene, Sample, GLog, Statistics/Catalog, the ankh detach path
-		// and DriedRose.GhostHero are not) or the WndResurrect window (+
-		// Hero.Doom, SacrificialFire.Marked). WndResurrect is the gate: it
-		// owns the whole unblessed branch, so the ankh path stays one seam.
-		unportedMethod(
-			"Hero::die(Ankh)",
-			"WndResurrect for the unblessed ankh, and for the blessed one "
-			"SpellSprite, GameScene::flash, Sample, GLog, "
-			"Statistics/Catalog, the ankh detach and DriedRose::GhostHero "
-			"(Hero.java:2196-2246)");
+	if (ankh != nullptr) {
+		interrupt();
+
+		if (ankh->isBlessed()) {
+			// Java (:2199-2219).
+			HP = HT / 4;
+			items::potions::PotionOfHealing::cure(*this);
+			buffs::Buff::prolong<actors::buffs::Invulnerability>(
+				refOf(*this), kInvulnerability,
+				actors::buffs::Invulnerability::DURATION);
+			// Java: SpellSprite.show(this, SpellSprite.ANKH);
+			//       GameScene.flash(0x80FFFF40); -- UI.
+			watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
+			spd_utils::GLog::w(
+				messages::Messages::get(heroMessages(), "revive"));
+			Statistics::ankhsUsed++;
+			if (const spd::Class* ankhClass =
+			        spd::findClass(kAnkh)) {
+				journal::Catalog::countUse(ankhClass);
+			}
+			ankh->detach(&belongings.backpack);
+			for (const spd::Ref<Actor>& a : Actor::chars()) {
+				if (std::strcmp(a->javaClassName(), kGhostHero) == 0) {
+					static_cast<items::artifacts::DriedRose::GhostHero*>(
+						a.get())
+						->sayAnhk();
+					return;
+				}
+			}
+		} else {
+			// Java (:2220-2243): the WndResurrect dialog is posted to the
+			// render thread, and the Hero.Doom / SacrificialFire.Marked
+			// tails follow it.
+			unportedMethod(
+				"Hero::die(Ankh)",
+				"Game::runOnRenderThread + GameScene::show(WndResurrect), "
+				"Hero::Doom and SacrificialFire::Marked (Hero.java:2220-2243)");
+		}
+		return;
 	}
 
 	Actor::fixTime();
@@ -3106,11 +3171,15 @@ void Hero::die() {
 
 // Java: public static void reallyDie(Object cause) (:2253-2327).
 //
-// PORTED: the "reveal every discoverable cell, discover secrets" loop.
-// REFUSED: Bones.leave, Dungeon.observe, GameScene.updateFog,
-// belongings.identify, the item scatter (Heap.drop), DriedRose's GhostHero,
-// Game.runOnRenderThread (GameScene.gameOver + Sample), the Doom cause and
-// Dungeon.deleteGame (GamesInProgress/Rankings).
+// PORTED: the "reveal every discoverable cell, discover secrets" loop,
+// Bones::leave(), Dungeon::observe(), GameScene::updateFog(), the belongings
+// identify pass (Belongings::identify inlined: its only body is
+// item.identify(false) over the iterator, and Belongings.* is outside this
+// lane), the item scatter over the neighbouring passable cells, and the
+// GhostHero sayHeroKilled hook.
+// SEAM: the render-thread callback (GameScene::gameOver + the DEATH sample),
+// the Hero.Doom cause and Dungeon::deleteGame (which Java only reaches after
+// the callback is posted).
 void Hero::reallyDie(const char* causeClassName) {
 	(void)causeClassName;  // the cause Object is gone; Hero.Doom is refused below
 
@@ -3155,13 +3224,83 @@ void Hero::reallyDie(const char* causeClassName) {
 		}
 	}
 
+	// Java (:2273-2276).
+	Bones::leave();
+	Dungeon::observe();
+	scenes::GameScene::updateFog();
+
+	// Java (:2278): Dungeon.hero.belongings.identify() -- Belongings::identify
+	// is `for (Item item : this) item.identify(false);` and is not ported
+	// (Belongings.* is outside this lane), so the exact loop runs here.
+	if (Dungeon::hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Hero::reallyDie(): Dungeon.hero is null (Java NPE'd at "
+			"Dungeon.hero.belongings, Hero.java:2278)");
+	}
+	for (Belongings::ItemIterator it = Dungeon::hero->belongings.iterator();
+	     it.hasNext();) {
+		it.next()->identify(false);
+	}
+
+	// Java (:2280-2300): scatter the backpack over neighbouring cells.
+	const int32_t heroPos = Dungeon::hero->pos;
+	std::vector<int32_t> passableCells;
+	for (const int32_t ofs : com::watabou::utils::PathFinder::NEIGHBOURS8) {
+		const int32_t cell = heroPos + ofs;
+		if (cell < 0 || cell >= length) {
+			spd::throwJavaException(
+				"ArrayIndexOutOfBoundsException",
+				"Hero::reallyDie(): neighbour cell %d is outside the "
+				"%d-cell level (Hero.java:2285)",
+				cell, length);
+		}
+		if ((level.passable[static_cast<size_t>(cell)] ||
+		     level.avoid[static_cast<size_t>(cell)]) &&
+		    level.heaps.get(cell) == nullptr) {
+			passableCells.push_back(cell);
+		}
+	}
+	utils::Random::shuffle(passableCells);
+
+	std::vector<spd::Ref<items::Item>> items(
+		Dungeon::hero->belongings.backpack.items.begin(),
+		Dungeon::hero->belongings.backpack.items.end());
+	for (const int32_t cell : passableCells) {
+		if (items.empty()) {
+			break;
+		}
+		const spd::Ref<items::Item>* const picked = utils::Random::element(items);
+		const spd::Ref<items::Item> item = *picked;
+		const spd::Ref<items::Heap> dropped = level.drop(item, cell);
+		if (dropped != nullptr && dropped->sprite != nullptr) {
+			dropped->sprite->drop(heroPos);
+		}
+		for (size_t i = 0; i < items.size(); i++) {
+			if (items[i] == item) {
+				items.erase(items.begin() + static_cast<long>(i));
+				break;
+			}
+		}
+	}
+
+	// Java (:2302-2306).
+	for (const spd::Ref<Actor>& a : Actor::chars()) {
+		if (std::strcmp(a->javaClassName(), kGhostHero) == 0) {
+			static_cast<items::artifacts::DriedRose::GhostHero*>(a.get())
+				->sayHeroKilled();
+		}
+	}
+
+	// Java (:2308-2320): Game.runOnRenderThread posts
+	//   GameScene.gameOver(); Sample.INSTANCE.play(Assets.Sounds.DEATH);
+	// then Hero.Doom.onDeath() and Dungeon.deleteGame(curSlot, true).
+	// GameScene::gameOver is not ported, so the whole callback and the tail
+	// after it stay one loud seam.
 	unportedMethod("Hero::reallyDie",
-	               "Dungeon::observe (a loud stub in Dungeon.cpp), "
-	               "GameScene::updateFog/gameOver, Belongings::identify, the "
-	               "Level::drop item scatter (a loud stub), DriedRose::"
-	               "GhostHero, Hero::Doom and Dungeon::deleteGame "
-	               "(GamesInProgress/Rankings); Bones::leave itself IS ported "
-	               "(Hero.java:2273-2320)");
+	               "GameScene::gameOver (with the DEATH sample), Hero::Doom "
+	               "and Dungeon::deleteGame's run-end path "
+	               "(GamesInProgress/Rankings; Hero.java:2308-2320)");
 }
 
 // Java: public void resurrect() (:2653-2685).
@@ -3385,10 +3524,9 @@ void Hero::damage(int32_t dmg, const Char::DamageSource& src) {
 	}
 }
 
-// Java: public String defenseVerb() (:617-644). RoundShield's GuardTracker is
-// declared in RoundShield.h but defined in RoundShield.cpp, so its
-// hasBlocked field cannot be set here; the Combo and Monk Focus branches are
-// wired.
+// Java: public String defenseVerb() (:617-644). The Combo, RoundShield and
+// Monk Focus branches are wired; the RoundShield mutation lives in
+// RoundShield::guardDefenseVerb because GuardTracker is complete only there.
 spd::String Hero::defenseVerb() {
 	static const messages::MessageClass kMonkMessages{
 		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Monk", nullptr};
@@ -3409,9 +3547,10 @@ spd::String Hero::defenseVerb() {
 		return messages::Messages::get(&kMonkMessages, "parried");
 	}
 
-	if (buff(kRoundShieldGuardTracker) != nullptr) {
-		unportedMethod("Hero::defenseVerb(RoundShield)",
-		               "RoundShield$GuardTracker");
+	const spd::Ref<actors::buffs::Buff> guard =
+		buff(kRoundShieldGuardTracker);
+	if (guard != nullptr) {
+		return items::weapon::melee::RoundShield::guardDefenseVerb(*guard);
 	}
 
 	const spd::Ref<buffs::MonkEnergy::MonkAbility::Focus::FocusBuff> focus =
@@ -3433,25 +3572,47 @@ spd::String Hero::defenseVerb() {
 	return Char::defenseVerb();
 }
 
-// Java: public void hitSound(float pitch) (:435-445). Audio-only: the branches
-// pick a Sample and a pitch. The port has no audio backend (Sample/Assets are
-// unported) and KindOfWeapon does not declare hitSound here, so there is no
-// headless effect to run.
+// Java: public void hitSound(float pitch) (:435-445).
+// PORTED: the weapon branch (delegates to attackingWeapon()->hitSound, which
+// may itself be a subclass override). SEAM: both unarmed branches end in
+// super.hitSound(), and Char::hitSound is not declared in the port's Char.h
+// (outside this lane).
 void Hero::hitSound(float pitch) {
-	(void)pitch;
-	unportedMethod("Hero::hitSound",
-	               "the audio backend (Sample/Assets); KindOfWeapon::hitSound "
-	               "is not declared in the port");
+	if (!fightingUnarmed()) {
+		const spd::Ref<items::KindOfWeapon> wep = belongings.attackingWeapon();
+		if (wep == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Hero::hitSound: attackingWeapon is null (Java NPE'd at "
+				"belongings.attackingWeapon().hitSound, Hero.java:438)");
+		}
+		wep->hitSound(pitch);
+		return;
+	}
+	if (items::rings::Ring::getBuffedBonus(*this, kRingOfForceForce) > 0) {
+		// Java: super.hitSound(pitch * GameMath.gate(0.75f,
+		//                               1.25f - 0.025f*STR(), 1f));
+		unportedMethod("Hero::hitSound(unarmed, Force ring)",
+		               "Char::hitSound (not declared in the port's Char.h)");
+	}
+	// Java: super.hitSound(pitch * 1.1f);
+	unportedMethod("Hero::hitSound(unarmed)",
+	               "Char::hitSound (not declared in the port's Char.h)");
 }
 
-// Java: public boolean blockSound(float pitch) (:447-454). Audio-only: a
-// HIT_PARRY Sample plus pitch when the equipped weapon's defenseFactor >= 4,
-// else super's sound. defenseFactor IS ported, but the return value only
-// reports whether a sound played, so the seam stays until audio exists.
+// Java: public boolean blockSound(float pitch) (:447-454).
+// PORTED: the parry branch (a weapon with defenseFactor >= 4 plays HIT_PARRY
+// and returns true). SEAM: the fallback is super.blockSound(), which Char.h
+// does not declare in the port (outside this lane).
 bool Hero::blockSound(float pitch) {
-	(void)pitch;
+	if (belongings.weapon() != nullptr &&
+	    belongings.weapon()->defenseFactor(this) >= 4) {
+		watabou::noosa::Sample::instance().play(Assets::Sounds::HIT_PARRY, 1.0f,
+		                                       pitch);
+		return true;
+	}
 	unportedMethod("Hero::blockSound",
-	               "the audio backend (Sample/Assets)");
+	               "Char::blockSound (not declared in the port's Char.h)");
 }
 
 // Java: public float attackDelay() (:790-820). Every factor is wired,

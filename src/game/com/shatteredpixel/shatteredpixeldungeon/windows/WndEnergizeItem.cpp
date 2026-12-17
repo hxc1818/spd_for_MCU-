@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -306,7 +307,8 @@ void WndEnergizeItem::energize(items::Item& item) {
 	crystal->items::Item::doPickUp(hero);
 	// Java: item.identify();
 	item.identify();
-	// TODO(GLog): GLog.h("You energized: " + item.name());
+	// Java: GLog.h("You energized: " + item.name());
+	utils::GLog::h(spd::String("You energized: ") + item.name());
 }
 
 // Java: public static WndBag openItemSelector()

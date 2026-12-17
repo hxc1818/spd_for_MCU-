@@ -9,6 +9,8 @@
 #include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
 
+#include <unordered_map>
+
 namespace spd {
 namespace game {
 namespace com {
@@ -18,6 +20,18 @@ namespace actors {
 namespace sprites {
 
 namespace {
+
+// Java asks the object's runtime class (`instanceof`); -fno-rtti cannot. Every
+// MobSprite registers itself here from the base constructor, keyed by its
+// CharSprite identity, so the lookup below is exact for any subclass depth.
+// Process-lifetime and deliberately leaked, like Mob's sprite pool: sprites
+// may be destroyed during static teardown after a function-local static would
+// already be gone.
+std::unordered_map<const CharSprite*, MobSprite*>& mobSpriteRegistry() {
+	static std::unordered_map<const CharSprite*, MobSprite*>* registry =
+		new std::unordered_map<const CharSprite*, MobSprite*>();
+	return *registry;
+}
 
 // Java: new AlphaTweener(this, 0, FADE_TIME) { onComplete ->
 // MobSprite.this.killAndErase(); } (MobSprite.java:49-54).
@@ -63,6 +77,26 @@ private:
 };
 
 }  // namespace
+
+MobSprite::MobSprite() {
+	mobSpriteRegistry().emplace(static_cast<CharSprite*>(this), this);
+}
+
+MobSprite::~MobSprite() {
+	mobSpriteRegistry().erase(static_cast<CharSprite*>(this));
+}
+
+// Port-only: see the header. The up-cast to CharSprite is always safe; the
+// down-cast is never performed unless the identity lookup already matched.
+MobSprite* MobSprite::asMobSprite(CharSprite* sprite) {
+	if (sprite == nullptr) {
+		return nullptr;
+	}
+	std::unordered_map<const CharSprite*, MobSprite*>& registry =
+		mobSpriteRegistry();
+	const auto found = registry.find(sprite);
+	return found == registry.end() ? nullptr : found->second;
+}
 
 // Java: @Override public void update() (:38-41)
 void MobSprite::update() {

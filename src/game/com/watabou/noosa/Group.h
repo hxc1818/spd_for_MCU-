@@ -14,6 +14,8 @@
 
 #include <algorithm>
 #include <functional>
+#include <map>
+#include <memory>
 #include <vector>
 
 #include "compat/compat.h"
@@ -43,11 +45,38 @@ public:
 	spd::Ref<Gizmo> addToFront(const spd::Ref<Gizmo>& g);
 	spd::Ref<Gizmo> addToBack(const spd::Ref<Gizmo>& g);
 
-	// Reuse the first dead member. Java's recycle(Class) also creates a new
-	// instance via reflection; C++ has no reflection, so callers that need a
-	// fresh object construct it themselves and add() it.
+	// Java: public synchronized Gizmo recycle( Class<? extends Gizmo> c )
+	// without the class argument (Java's recycle(null)): reuse the first dead
+	// member of any type, never create.
 	spd::Ref<Gizmo> recycle();
 	spd::Ref<Gizmo> getFirstAvailable();
+
+	// Java: recycle( Class ) for a concrete type T. C++ has no reflection
+	// (-fno-rtti), so the "new instance" branch is spd::makeRef<T>() and the
+	// exact-class filter (`g.getClass() == c`) is a type token recorded when
+	// this path creates a member: a dead member is reused only if it was
+	// created as exactly T. Members added through the untyped add() are never
+	// reused by the typed path (documented limitation, see Group.cpp).
+	template <class T>
+	spd::Ref<T> recycle() {
+		const void* token = typeToken<T>();
+		for (int i = 0; i < length; i++) {
+			spd::Ref<Gizmo>& g = members_[static_cast<size_t>(i)];
+			if (g && !g->exists) {
+				const auto it = memberTypes_.find(g.get());
+				if (it != memberTypes_.end() && it->second == token) {
+					// The token proves the dynamic type, so the downcast is
+					// checked-by-construction.
+					return std::static_pointer_cast<T>(g);
+				}
+			}
+		}
+
+		spd::Ref<T> fresh = spd::makeRef<T>();
+		add(fresh);
+		memberTypes_[fresh.get()] = token;
+		return fresh;
+	}
 
 	// Fast removal: the slot becomes null, length is unchanged.
 	spd::Ref<Gizmo> erase(Gizmo* g);
@@ -91,6 +120,20 @@ public:
 
 protected:
 	std::vector<spd::Ref<Gizmo>> members_;
+
+private:
+	// One unique address per T: the reflection-free stand-in for Java's
+	// `g.getClass() == c`.
+	template <class T>
+	static const void* typeToken() {
+		static const char token = 0;
+		return &token;
+	}
+
+	// Type tokens of the members created through recycle<T>(), keyed by
+	// member address so reordering (bringToFront, sendToBack, ...) cannot
+	// invalidate them. Java keeps no such table: it asks the object.
+	std::map<const Gizmo*, const void*> memberTypes_;
 };
 
 }  // namespace noosa

@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -105,6 +106,77 @@ spd::Ref<WndTabbed::Tab> lambdaTab(
 	                                  std::move(callback),
 	                                  std::move(hoverText));
 }
+
+// Java: Document.pageSprite(page) -- the UI asset id Document drops. The lore
+// documents use their region's page sprite; INTROS uses Icons.STAIRS.
+spd::Ref<watabou::noosa::Image> lorePageSprite(journal::Document::Type doc) {
+	switch (doc) {
+		case journal::Document::Type::INTROS:
+			return ui::get(ui::Icons::STAIRS);
+		case journal::Document::Type::SEWERS_GUARD:
+			return spd::makeRef<sprites::ItemSprite>(
+			    sprites::ItemSpriteSheet::SEWER_PAGE, nullptr);
+		case journal::Document::Type::PRISON_WARDEN:
+			return spd::makeRef<sprites::ItemSprite>(
+			    sprites::ItemSpriteSheet::PRISON_PAGE, nullptr);
+		case journal::Document::Type::CAVES_EXPLORER:
+			return spd::makeRef<sprites::ItemSprite>(
+			    sprites::ItemSpriteSheet::CAVES_PAGE, nullptr);
+		case journal::Document::Type::CITY_WARLOCK:
+			return spd::makeRef<sprites::ItemSprite>(
+			    sprites::ItemSpriteSheet::CITY_PAGE, nullptr);
+		case journal::Document::Type::HALLS_KING:
+			return spd::makeRef<sprites::ItemSprite>(
+			    sprites::ItemSpriteSheet::HALLS_PAGE, nullptr);
+		default:
+			return spd::makeRef<sprites::ItemSprite>(
+			    sprites::ItemSpriteSheet::TORN_PAGE, nullptr);
+	}
+}
+
+// Java's anonymous GridItem inside addGridDocuments(): opens the page (story
+// when found, "???" info when not) and marks it read.
+class LoreGridItem : public ui::ScrollingGridPane::GridItem {
+public:
+	LoreGridItem(spd::Ref<watabou::noosa::Image> icon,
+	             journal::Document::Type doc, spd::String page, bool seen)
+	    : GridItem(std::move(icon), false),
+	      doc_(doc),
+	      page_(std::move(page)),
+	      seen_(seen) {
+		init();
+	}
+
+	bool onClick(float px, float py) override {
+		if (!inside(px, py)) return false;
+		// Java: Sample.INSTANCE.play(Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK, 0.7f,
+		                                       1.2f);
+		// Java: Image sprite = new Image(icon);
+		spd::Ref<watabou::noosa::Image> sprite =
+		    spd::makeRef<watabou::noosa::Image>();
+		if (icon) sprite->copy(*icon);
+		if (seen_) {
+			addToWindow(spd::makeRef<WndStory>(
+			    sprite,
+			    journal::Document::pageTitle(doc_, page_).str(),
+			    journal::Document::pageBody(doc_, page_).str()));
+			journal::Document::readPage(doc_, page_);
+			hardLightBG(1.0f, 1.0f, 1.0f);
+		} else {
+			addToWindow(spd::makeRef<WndJournalItem>(
+			    sprite, "???",
+			    messages::Messages::get(&CATALOG_TAB, "not_seen_lore").str() +
+			        "\n\n" + journal::Document::discoverHint(doc_).str()));
+		}
+		return true;
+	}
+
+private:
+	journal::Document::Type doc_;
+	spd::String page_;
+	bool seen_;
+};
 
 }  // namespace
 
@@ -572,20 +644,128 @@ public:
 				        "):");
 				// TODO: addGridItems (see above).
 			}
+		} else if (currentItemIdx == BESTIARY_IDX) {
+			int totalItems = 0;
+			int totalSeen = 0;
+			for (const journal::Bestiary::Type bestiary :
+			     journal::Bestiary::values()) {
+				totalItems += journal::Bestiary::totalEntities(bestiary);
+				totalSeen += journal::Bestiary::totalSeen(bestiary);
+			}
+			grid->addHeader("_" +
+			                    messages::Messages::get(
+			                        &CATALOG_TAB, "title_bestiary")
+			                        .str() +
+			                    "_ (" + std::to_string(totalSeen) + "/" +
+			                    std::to_string(totalItems) + ")",
+			                9, true);
+
+			for (const journal::Bestiary::Type bestiary :
+			     journal::Bestiary::values()) {
+				grid->addHeader(
+				    "_" +
+				        messages::Messages::titleCase(
+				            journal::Bestiary::title(bestiary))
+				            .str() +
+				        "_ (" +
+				        std::to_string(
+				            journal::Bestiary::totalSeen(bestiary)) +
+				        "/" +
+				        std::to_string(
+				            journal::Bestiary::totalEntities(bestiary)) +
+				        "):");
+				// TODO: addGridEntities -- entity items need Mob::sprite()
+				// and TerrainFeaturesTilemap trap/plant visuals, which the
+				// headless tree does not provide.
+			}
 		} else {
-			// TODO: Bestiary / lore entries. Bestiary and Document are
-			// ported, but bestiary entity items need Mob::sprite() (a loud
-			// refusal) and Document::pageSprite() is not declared; lore page
-			// sprites would be built locally from ItemSpriteSheet.
-			grid->addHeader(
-			    "_" +
-			        messages::Messages::get(
-			            &CATALOG_TAB,
-			            currentItemIdx == BESTIARY_IDX ? "title_bestiary"
-			                                           : "title_lore")
-			            .str() +
-			        "_",
-			    9, true);
+			// Java: the lore branch of CatalogTab.updateList.
+			int totalItems = 0;
+			int totalSeen = 0;
+			for (const journal::Document::Type doc :
+			     journal::Document::values()) {
+				if (!journal::Document::isLoreDoc(doc)) continue;
+				for (const spd::String& page :
+				     journal::Document::pageNames(doc)) {
+					++totalItems;
+					if (journal::Document::isPageFound(doc, page)) {
+						++totalSeen;
+					}
+				}
+			}
+			grid->addHeader("_" +
+			                    messages::Messages::get(
+			                        &CATALOG_TAB, "title_lore")
+			                        .str() +
+			                    "_ (" + std::to_string(totalSeen) + "/" +
+			                    std::to_string(totalItems) + ")",
+			                9, true);
+
+			for (const journal::Document::Type doc :
+			     journal::Document::values()) {
+				if (!journal::Document::isLoreDoc(doc)) continue;
+
+				int docItems = 0;
+				int docSeen = 0;
+				for (const spd::String& page :
+				     journal::Document::pageNames(doc)) {
+					++docItems;
+					if (journal::Document::isPageFound(doc, page)) {
+						++docSeen;
+					}
+				}
+				if (!journal::Document::anyPagesFound(doc)) {
+					grid->addHeader("_???_ (" + std::to_string(docSeen) +
+					                "/" + std::to_string(docItems) +
+					                "):");
+				} else {
+					grid->addHeader(
+					    "_" +
+					        messages::Messages::titleCase(
+					            journal::Document::title(doc))
+					            .str() +
+					        "_ (" + std::to_string(docSeen) + "/" +
+					        std::to_string(docItems) + "):");
+				}
+
+				// Java: addGridDocuments(grid, doc).
+				for (const spd::String& page :
+				     journal::Document::pageNames(doc)) {
+					const bool seen =
+					    journal::Document::isPageFound(doc, page);
+					const bool read =
+					    journal::Document::isPageRead(doc, page);
+
+					spd::Ref<watabou::noosa::Image> pageSprite =
+					    lorePageSprite(doc);
+					if (!seen) pageSprite->lightness(0.0f);
+
+					spd::Ref<LoreGridItem> gridItem =
+					    spd::makeRef<LoreGridItem>(pageSprite, doc, page,
+					                               seen);
+					if (seen) {
+						// Java: BitmapText text = new BitmapText(
+						//     Integer.toString(doc.pageIdx(page)+1),
+						//     PixelScene.pixelFont);
+						spd::Ref<watabou::noosa::BitmapText> pageNo =
+						    scenes::PixelScene::renderTextBlock(
+						        std::to_string(journal::Document::pageIdx(
+						                           doc, page) +
+						                       1),
+						        6);
+						gridItem->addSecondIcon(pageNo);
+						if (!read) {
+							gridItem->hardLightBG(0.6f, 1.0f, 2.0f);
+						}
+					} else {
+						gridItem->hardLightBG(2.2f, 1.0f, 2.2f);
+					}
+					grid->addItem(gridItem);
+				}
+			}
+			// TODO(ScrollPane camera): Java also restores the per-tab scroll
+			// position (scrollPositions[currentItemIdx]); ScrollPane does not
+			// expose its content camera scroll offset in the port.
 		}
 
 		grid->setRect(x_, itemButtons[NUM_BUTTONS - 1]->bottom() + 1.0f,

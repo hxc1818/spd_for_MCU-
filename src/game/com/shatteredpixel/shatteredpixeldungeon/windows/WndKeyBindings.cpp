@@ -81,6 +81,12 @@ bool mapContainsValue(const std::map<int, GameAction>& map,
 
 }  // namespace
 
+// -fno-rtti message seam: exposes the class record without leaking the other
+// tables defined above.
+const messages::MessageClass* WndKeyBindings::staticMessageClass() {
+	return &WND_KEY_BINDINGS;
+}
+
 // ------------------------------------------------------------ BindingItem
 
 class WndKeyBindings::BindingItem : public watabou::noosa::ui::Component {
