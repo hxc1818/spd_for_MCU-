@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BitmapCache.h"
+#include "game/com/watabou/utils/FileUtils.h"
 
 namespace spd {
 namespace game {
@@ -88,6 +89,15 @@ extern "C" int spd_game_main(int argc, char** argv) {
 		std::fprintf(stderr, "[spd_game_main] hal_init_all failed\n");
 		return 1;
 	}
+
+	// Java's launchers set the save-file root before the game starts
+	// (DesktopLauncher: FileUtils.setDefaultFileProperties(baseFileType,
+	// basePath); Android/iOS use Local). This port's HAL has ONE file
+	// namespace -- relative paths live under its writable root -- so the
+	// libGDX root type is informational and the base path is empty.
+	spd::game::com::watabou::utils::FileUtils::setDefaultFileProperties(
+	    spd::game::com::watabou::utils::FileUtils::FileType::Local,
+	    spd::String(""));
 
 	// Boot: make the HAL-backed loader (asset_manifest -> HAL files -> PNG
 	// decode) the process-wide BitmapCache source. This is one function-

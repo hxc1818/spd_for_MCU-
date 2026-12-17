@@ -36,6 +36,7 @@
 #include "game/com/watabou/input/KeyBindings.h"
 #include "game/com/watabou/input/KeyEvent.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/utils/FileUtils.h"
 
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::Dungeon;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::SPDAction;
@@ -175,6 +176,13 @@ int main() {
 	hal_stub_reset_display();
 	hal_stub_reset_input();
 	hal_display_init(480, 320);
+	// The real launch sets the save-file root in spd_game_main (mirroring the
+	// Java launchers); Dungeon::switchLevel's save tail writes through
+	// FileUtils, so point the stub filesystem and FileUtils at a scratch dir.
+	hal_stub_files_reset("spd_wave38_playable_loop");
+	spd::game::com::watabou::utils::FileUtils::setDefaultFileProperties(
+	    spd::game::com::watabou::utils::FileUtils::FileType::Local,
+	    spd::String(""));
 
 	// ----------------------------------------- 1: Dungeon::observe() body
 	step("1 observe section");
@@ -295,6 +303,12 @@ int main() {
 		step("4b make next level");
 		const spd::Ref<TestLevel> next = makeOpenLevel();
 		const int dest = 6 * kSide + 6;
+
+		// Bisect the switchLevel tail: switchLevel ends in saveAll(), so run
+		// it once here. An abort now is the save stack; a later one at 4c is
+		// the placement/observe part.
+		step("4b2 saveAll smoke");
+		Dungeon::saveAll();
 
 		step("4c switchLevel");
 		Dungeon::switchLevel(next, dest);
