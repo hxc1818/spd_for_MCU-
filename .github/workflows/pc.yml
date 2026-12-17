@@ -447,38 +447,45 @@ jobs:
           missing=""
           if [ -f "$BIN" ]; then
             cp -f "$BIN" out/pc-windows/spd_pc.exe
-            # TRANSITIVE runtime closure, not just the exe's own imports.
-            # Walk every shipped DLL's imports until nothing new appears;
-            # anything resolving inside the UCRT64 prefix is shipped,
-            # kernel/UCRT DLLs come from Windows.
+            # sdl2-compat loads SDL3 at RUNTIME with LoadLibrary, so SDL3.dll
+            # never appears in a PE import table. Ship it explicitly whenever
+            # the MSYS2 prefix provides it; the closure below then walks it
+            # like any other file.
+            if [ -f "$UCRT/bin/SDL3.dll" ]; then
+              if cp -f "$UCRT/bin/SDL3.dll" out/pc-windows/ 2>/dev/null; then
+                echo "shipped SDL3.dll explicitly (sdl2-compat loads it at runtime)" \
+                  >> out/pc-windows/build.log
+              fi
+            fi
+            # TRANSITIVE runtime closure to a FIXED POINT over the FINAL file
+            # set, not just the exe's own imports. Anything resolving inside
+            # the UCRT64 prefix is shipped; kernel/UCRT DLLs come from Windows.
             #
-            # This cannot see everything. MSYS2's SDL2 is sdl2-compat, a shim
-            # over SDL3, and it loads SDL3.dll at RUNTIME with LoadLibrary -
-            # so SDL3 never appears in any PE import table and this walk is
-            # blind to it. (The first run shipped without it and the user got
-            # "SDL3 library is too old".) SDL3 is shipped explicitly below.
-            queue=(out/pc-windows/spd_pc.exe)
+            # It must be a fixed point because DLLs added outside the import
+            # graph have dependencies of their own: SDL3.dll needs
+            # libiconv-2.dll, which a single pass seeded from the exe never
+            # sees. So each pass re-seeds from everything in pc-windows/ and
+            # repeats until a pass adds nothing.
             shipped=" "
-            while [ ${#queue[@]} -gt 0 ]; do
-              cur="${queue[0]}"
-              queue=("${queue[@]:1}")
-              for dep in $(objdump -p "$cur" 2>/dev/null \
-                             | awk '/DLL Name:/ {print $3}'); do
-                case "$shipped" in *" $dep "*) continue ;; esac
-                [ -f "$UCRT/bin/$dep" ] || continue
-                shipped="$shipped$dep "
-                cp -f "$UCRT/bin/$dep" out/pc-windows/ 2>/dev/null || true
-                queue+=("$UCRT/bin/$dep")
+            added=1
+            while [ "$added" -gt 0 ]; do
+              added=0
+              queue=(out/pc-windows/spd_pc.exe out/pc-windows/*.dll)
+              while [ ${#queue[@]} -gt 0 ]; do
+                cur="${queue[0]}"
+                queue=("${queue[@]:1}")
+                [ -f "$cur" ] || continue
+                for dep in $(objdump -p "$cur" 2>/dev/null \
+                               | awk '/DLL Name:/ {print $3}'); do
+                  case "$shipped" in *" $dep "*) continue ;; esac
+                  [ -f "$UCRT/bin/$dep" ] || continue
+                  shipped="$shipped$dep "
+                  cp -f "$UCRT/bin/$dep" out/pc-windows/ 2>/dev/null || true
+                  queue+=("$UCRT/bin/$dep")
+                  added=$((added + 1))
+                done
               done
             done
-            # sdl2-compat's SDL3 dependency is invisible to the import walk:
-            # ship it explicitly whenever the MSYS2 prefix provides it.
-            if [ -f "$UCRT/bin/SDL3.dll" ] \
-               && [ ! -f out/pc-windows/SDL3.dll ]; then
-              cp -f "$UCRT/bin/SDL3.dll" out/pc-windows/ 2>/dev/null || true
-              echo "shipped SDL3.dll explicitly (sdl2-compat loads it at runtime)" \
-                >> out/pc-windows/build.log
-            fi
             # Self-containment check: every dependency that is shipped from
             # UCRT64, or is an SDL library (never a Windows system DLL), must
             # now sit beside the exe. Report it instead of handing the user a
