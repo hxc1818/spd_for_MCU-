@@ -8,6 +8,7 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
@@ -20,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/utils/Random.h"
@@ -417,14 +419,11 @@ spd::String Burning::desc() {
 	                               dispTurns(left));
 }
 
-// Java (:252-259): Hero.Doom is unported; the body's three calls need
-// Badges, Dungeon.fail and GLog, so it refuses loudly (the ToxicGas rule).
+// Java (:252-259): the Hero.Doom body.
 void Burning::onDeath() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Burning::onDeath: Hero.Doom is not ported, and the body needs "
-		"Badges.validateDeathFromFire, Dungeon.fail and GLog.n "
-		"(Burning.java:255-258)");
+	Badges::validateDeathFromFire();
+	Dungeon::fail(spd::findClass(javaClassName()));
+	utils::GLog::n(messages::Messages::get(messageClass(), "ondeath"));
 }
 
 // Java (:261-268).

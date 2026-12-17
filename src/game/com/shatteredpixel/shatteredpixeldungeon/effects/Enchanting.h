@@ -8,17 +8,18 @@
 // WHAT THIS IS: the glow that plays over a character while an item is being
 // enchanted: fade in, hold (tinting toward the glyph colour), fade out.
 //
-// UNPORTED DEPENDENCIES
-//   * ItemSprite's glowing colour: Java's constructor is `super( item.image(),
-//     null )` and reads item.glowing().color; the port constructor takes the
-//     icon texture and colour directly (the asset seam). show() therefore
-//     refuses once the Char.sprite half says the glow should appear.
-//   * Assets is not ported: the item icon comes from the caller.
+// ASSET SEAM
+//   * Java's constructor is `super( item.image(), null )` and reads
+//     item.glowing().color. The port constructor takes the icon texture and
+//     colour directly; show() resolves them from ItemSpriteSheet (the items
+//     texture and the item's film frame) and refuses loudly while the sheet is
+//     not initialized (Assets.Sprites.ITEMS is the missing asset).
 #pragma once
 
 #include "compat/compat.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/Texture.h"
+#include "game/com/watabou/utils/RectF.h"
 
 namespace spd {
 namespace game {
@@ -42,16 +43,19 @@ public:
 	void update() override;
 
 	// Java: public static void show( Char ch, Item item ) (:106-115).
-	// The Char.sprite half is ported; the ItemSprite asset half is the
-	// documented Item::glowing() seam (see the .cpp).
+	// Fully ported: the item's sheet frame and glowing colour feed the
+	// constructor's asset seam. Refuses loudly while ItemSpriteSheet has no
+	// items texture (headless before init), and returns early like Java for an
+	// invisible target sprite (the port also returns for a null one).
 	static void show(actors::Char& ch, items::Item& item);
 
-	// Port-only: Java show()'s sprite half (:112-114) with the icon texture
-	// and glowing colour the caller supplies (the constructor's asset seam).
-	// show() will delegate here once Item::glowing() is ported.
+	// Port-only: Java show()'s sprite half (:112-114), with the caller
+	// supplying the constructor's asset seam (icon texture + glowing colour,
+	// -1 for none) and, optionally, the film frame to slice the icon with.
 	static void showGlow(actors::Char& ch,
 	                     const spd::Ref<watabou::noosa::Texture>& icon,
-	                     int color);
+	                     int color,
+	                     const watabou::utils::RectF* frame = nullptr);
 
 private:
 	// Java: private enum Phase { FADE_IN, STATIC, FADE_OUT } (:33-35)

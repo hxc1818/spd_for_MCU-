@@ -31,8 +31,8 @@
 //     ported and is called for real. The hero's damage() remains the
 //     partial Hero port;
 //   * mobFall(): MobSprite::fall is unported; a non-null sprite refuses.
-//   * Badges/Hero.Doom/GLog from onDeath()/heroJump() are unported: both
-//     methods refuse loudly instead of pretending.
+//   * onDeath(): complete (Badges, Dungeon.fail with the Chasm class token,
+//     GLog with the Chasm message chain).
 //
 // The nested Falling buff registers itself by hand in Chasm.cpp, so the
 // generated save registry drops its stub.
@@ -40,6 +40,7 @@
 
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 
 namespace spd {
 namespace game {
@@ -59,7 +60,7 @@ class Mob;
 namespace levels {
 namespace features {
 
-class Chasm {
+class Chasm : public actors::hero::Hero::Doom {
 public:
 	// The dotted Java name, used for messages and for the damage source.
 	static constexpr const char* JAVA_CLASS_NAME =
@@ -67,6 +68,13 @@ public:
 
 	// Java: public static boolean jumpConfirmed = false; (:54)
 	static bool jumpConfirmed;
+
+	// Java's fall damage passes `new Chasm()` as the cause; the port has no
+	// cause object, so this stateless shared instance stands in.
+	static Chasm& doomCause();
+
+	// Java: @Override public void onDeath() (:123-129).
+	void onDeath() override;
 
 	// Java: public static void heroJump(final Hero hero) (:57-97).
 	// LOUD REFUSAL: the WndOptions confirmation window is unported.

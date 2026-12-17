@@ -16,13 +16,12 @@
 //     * storeInBundle/restoreFromBundle (:50-61) round-trip "level" and
 //       "partialDamage".
 //
+// Hero.Doom is ported (Hero.h): onDeath() is an override with Java's body.
+//
 // NOT PORTED (each named at its site in Hunger.cpp):
-//   * Hero.Doom (:38 + onDeath :212-219) -- the interface does not exist in
-//     the port, so onDeath() keeps its Java name and refuses loudly (the
-//     Burning/ToxicGas rule).
-//   * GLog's onhungry/onstarving messages, Badges.validateDeathFromHunger,
-//     Dungeon.fail, BuffIndicator.refreshHero() and the Adventurer's Guide
-//     popup -- all UI/meta layers this headless port does not have.
+//   * GLog's onhungry/onstarving messages, BuffIndicator.refreshHero() and the
+//     Adventurer's Guide popup -- UI/meta layers this headless port does not
+//     have.
 //
 // The two static constants are part of the public contract: Food reads
 // HUNGRY for its default energy and WellFed reads STARVING for its reset
@@ -30,6 +29,7 @@
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 
 namespace spd {
 namespace game {
@@ -39,7 +39,7 @@ namespace shatteredpixeldungeon {
 namespace actors {
 namespace buffs {
 
-class Hunger : public Buff {
+class Hunger : public Buff, public hero::Hero::Doom {
 public:
 	// Java: public static final float HUNGRY = 300f; (:40) /
 	// public static final float STARVING = 450f; (:41).
@@ -65,9 +65,8 @@ public:
 	spd::String name() override;
 	spd::String desc() override;
 
-	// Java: @Override public void onDeath() (:212-219) -- Hunger implements
-	// Hero.Doom, which is unported; kept as a plain callback.
-	void onDeath();
+	// Java: @Override public void onDeath() (:212-219).
+	void onDeath() override;
 
 	// Java (:50-61).
 	void storeInBundle(spd::Bundle& bundle) const override;

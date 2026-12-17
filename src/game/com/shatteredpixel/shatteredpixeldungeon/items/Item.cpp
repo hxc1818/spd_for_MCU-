@@ -4,6 +4,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 
 #include <cstring>
+#include <map>
 #include <string>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
@@ -11,12 +12,16 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Degrade.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
@@ -506,6 +511,101 @@ spd::String Item::trueName() const {
 // Java (:507-509).
 int32_t Item::image() {
 	return image_;
+}
+
+// ---------------------------------------------------------------------------
+// Glowing (:511-513 and the item-class overrides).
+// ---------------------------------------------------------------------------
+// Java declares glowing() on Item (returning null) and overrides it across the
+// item tree. This lane owns only items/Item.cpp, so the overrides whose colour
+// is decided by state this file can reach are ported here as a class-name
+// table -- the same shape as Mob.cpp's sprite registry, with isInstanceOf() as
+// the -fno-rtti class identity (a subclass inherits the Java override through
+// its isInstanceOf chain).
+//
+// PORTED OVERRIDES
+//   * Embers (:45-48)            Glowing(0x660000, 3f), always.
+//   * VaultBeacon (:51-58)       Glowing(0xFFFFFF), always.
+//   * Ankh (:109-114)            Glowing(0xFFFFCC) while blessed.
+//   * Bomb (:238-241)            Glowing(0xFF0000, 0.6f) while the fuse is lit.
+//   * Wand (:571-575)            Glowing(0xFFFFFF, 1/resinBonus) with resin.
+//
+// REMAINING OVERRIDES (their owning files still document them as not ported;
+// each needs state or a nested type this lane does not own):
+//   * Weapon (:507-515) and Armor (:783-791): the holy buff, or
+//     enchantment.glowing() / glyph.glowing() -- Weapon::Enchantment and
+//     Armor::Glyph do not declare glowing() in C++ yet.
+//   * BrokenSeal (:100-103): glyph.glowing().
+//   * SandalsOfNature (:182-189): the current seed effect.
+//   * Blandfruit (:235-237): the cooked potion's glow field.
+//   * BeaconOfReturning (:242-250): hero belongings and BeaconTracker.
+//   * SummonElemental (:136-144): the summon class.
+//   * ReclaimTrap (:118-124): the reclaimed trap's colour index.
+//   * HolyLance's missile VFX (:163-165).
+
+namespace {
+
+using ItemGlow = sprites::ItemSprite::Glowing;
+
+const char* const kGlowAnkhName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.Ankh";
+const char* const kGlowBombName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb";
+const char* const kGlowEmbersName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.quest.Embers";
+const char* const kGlowVaultBeaconName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.quest.VaultBeacon";
+const char* const kGlowWandName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand";
+
+// Java keeps these in static fields on their classes; the registry owns one
+// for the process lifetime, which matches the borrow policy Item.h documents.
+const ItemGlow kAnkhGlow(0xFFFFCC);           // Ankh.java:41 WHITE
+const ItemGlow kBombFuseGlow(0xFF0000, 0.6f); // Bomb.java:238-241
+const ItemGlow kEmbersGlow(0x660000, 3.0f);   // Embers.java:45-48
+const ItemGlow kVaultBeaconGlow(0xFFFFFF);    // VaultBeacon.java:50
+
+// Wand.java:571-575 returns a NEW Glowing per call because the period is
+// 1/resinBonus. Cache one per resin value so equal wands share a stable
+// pointer; std::map nodes never move. The map is deliberately never destroyed
+// (the Mob.cpp spritePool precedent: items can outlive static teardown).
+std::map<int32_t, ItemGlow>& wandGlowCache() {
+	static std::map<int32_t, ItemGlow>* cache =
+		new std::map<int32_t, ItemGlow>();
+	return *cache;
+}
+
+const ItemGlow* wandResinGlow(int32_t resinBonus) {
+	std::map<int32_t, ItemGlow>& cache = wandGlowCache();
+	const auto entry = cache.find(resinBonus);
+	if (entry != cache.end()) return &entry->second;
+	return &cache
+	            .emplace(resinBonus,
+	                     ItemGlow(0xFFFFFF,
+	                              1.0f / static_cast<float>(resinBonus)))
+	            .first->second;
+}
+
+}  // namespace
+
+// Java (:511-513) plus the overrides listed above.
+const sprites::ItemSprite::Glowing* Item::glowing() const {
+	if (isInstanceOf(kGlowEmbersName)) return &kEmbersGlow;
+	if (isInstanceOf(kGlowVaultBeaconName)) return &kVaultBeaconGlow;
+	if (isInstanceOf(kGlowAnkhName)) {
+		return static_cast<const Ankh&>(*this).isBlessed() ? &kAnkhGlow
+		                                                   : nullptr;
+	}
+	if (isInstanceOf(kGlowBombName)) {
+		return static_cast<const bombs::Bomb&>(*this).fuse != nullptr
+		           ? &kBombFuseGlow
+		           : nullptr;
+	}
+	if (isInstanceOf(kGlowWandName)) {
+		const int32_t resin = static_cast<const wands::Wand&>(*this).resinBonus;
+		return resin == 0 ? nullptr : wandResinGlow(resin);
+	}
+	return nullptr;
 }
 
 // Java (:517-538). The Notes/custom-note block only runs with a hero.

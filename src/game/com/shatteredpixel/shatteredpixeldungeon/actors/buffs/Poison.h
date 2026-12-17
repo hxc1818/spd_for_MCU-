@@ -14,13 +14,13 @@
 //     * totalIncomingDMG() sums the per-turn damage over the remaining turns
 //       (:116-123).
 //
-// NOT PORTED: onDeath() -- Java's Hero.Doom hook is called from Hero::die,
-// which is a loud stub, and its body needs Badges, Dungeon.fail and GLog.
-// tintIcon(Image&) is ported (noosa Image/Visual exist); fx() is Java's
-// no-op default here.
+// The Hero.Doom hook is ported (Hero.h): onDeath() is an override with
+// Java's body. tintIcon(Image&) is ported (noosa Image/Visual exist); fx()
+// is Java's no-op default here.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 
 namespace spd {
 namespace game {
@@ -30,7 +30,7 @@ namespace shatteredpixeldungeon {
 namespace actors {
 namespace buffs {
 
-class Poison : public Buff, public Buff::DOTbuff {
+class Poison : public Buff, public Buff::DOTbuff, public hero::Hero::Doom {
 public:
 	Poison();
 
@@ -49,6 +49,9 @@ public:
 
 	int32_t totalIncomingDMG() override;
 	Buff::DOTbuff* asDOTbuff() override { return this; }
+
+	// Java: @Override public void onDeath() (:125-130).
+	void onDeath() override;
 
 	void storeInBundle(spd::Bundle& bundle) const override;
 	void restoreFromBundle(spd::Bundle& bundle) override;

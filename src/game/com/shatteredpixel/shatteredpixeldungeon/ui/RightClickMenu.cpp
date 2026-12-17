@@ -65,8 +65,9 @@ protected:
 		// button, so the Java order would call a method on freed memory.
 		ItemJournalButton::onClick();
 		if (owner_ == nullptr) return;
-		// TODO: GameScene::centerNextWndOnInvPane() is not ported.
 		owner_->destroy();
+		// Java: GameScene.centerNextWndOnInvPane();
+		scenes::GameScene::centerNextWndOnInvPane();
 		owner_->killAndErase();
 	}
 
@@ -88,8 +89,8 @@ protected:
 		if (owner_ == nullptr) return;
 
 		if (owner_->hasChildOffset) {
-			// TODO: GameScene::nextWndOffset( owner_->childOffset ) is not
-			// ported.
+			// Java: GameScene.nextWndOffset( owner_->childOffset );
+			scenes::GameScene::nextWndOffset(owner_->childOffset);
 		}
 		if (owner_->item != nullptr) {
 			owner_->item->execute(Dungeon::hero.get(),
@@ -198,6 +199,14 @@ void RightClickMenu::setChildWindowOffset(
 // Java: public void onSelect( int index ) {} (:155)
 void RightClickMenu::onSelect(int index) {
 	(void)index;
+}
+
+std::string RightClickMenu::title() const {
+	return titleText != nullptr ? titleText->text() : std::string();
+}
+
+const std::vector<std::string>& RightClickMenu::optionLabels() const {
+	return options_;
 }
 
 // Java: @Override protected void layout() (:157-213)

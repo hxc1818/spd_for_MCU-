@@ -6,8 +6,9 @@
 //   WndJournal.java
 //
 // WHAT THIS IS: the journal window -- five tabs: Notes, Guide, Alchemy, Catalog
-// and Badges. Guide/Alchemy/Badges are populated views; Notes and Catalog keep
-// their headers and controls while the per-record grid items remain TODOs.
+// and Badges. Guide/Alchemy/Badges are populated views; the Catalog draws its
+// equipment/consumable/lore grids (bestiary entries stay a TODO) and the Notes
+// tab keeps its headers while the per-record grid items remain a TODO.
 //
 // PORT NOTES / SEAMS
 //   * The Guide tab is fully ported (ScrollingListPane + Document text); its
@@ -18,12 +19,15 @@
 //     Notes::Record::icon()/secondIcon() are not ported, so record entries are
 //     still a TODO.
 //   * The Catalog tab keeps the four category buttons and the real
-//     equipment/consumable summary headers; lore documents now render their
+//     equipment/consumable/lore grids. The equipment/consumable entries are
+//     built by instantiating their catalog classes through the registry and
+//     drawing ItemSprites (Item::glowing() is real since Wave 46; the
+//     enchantment/glyph glow is still a TODO), and lore documents render their
 //     page grid (found/read states, page-number second icon, story/info
-//     windows) with locally built page sprites. Per-entry grid items for
-//     equipment/consumables are a TODO (many item classes are unported loud
-//     stubs and Item::glowing() is missing), and the bestiary entries need
+//     windows) with locally built page sprites. The bestiary entries need
 //     Mob::sprite() plus TerrainFeaturesTilemap trap/plant visuals.
+//   * Java's CatalogTab.currentItemIdx (public static, written by MenuPane) is
+//     reached through catalogItemIdx()/catalogItemIdx(int).
 //   * The Badges tab uses the real BadgesList/BadgesGrid (local/global split
 //     with the two RedButtons when a hero exists).
 //   * AlchemyTab's title is the real IconTitle; PixelScene::renderTextBlock
@@ -74,6 +78,13 @@ public:
 	static spd::Ref<watabou::noosa::ui::Component> createSceneTab(
 		watabou::noosa::Group& parent, int index, float x, float y, float width,
 		float height);
+
+	// Java: WndJournal.CatalogTab.currentItemIdx is a public static field that
+	// MenuPane's journal button writes before opening the window
+	// (MenuPane.java:294). CatalogTab's body lives in WndJournal.cpp, so the
+	// access is forwarded here (the createSceneTab pattern).
+	static int catalogItemIdx();
+	static void catalogItemIdx(int index);
 
 	// Java makes every tab but NotesTab public.
 	class GuideTab;

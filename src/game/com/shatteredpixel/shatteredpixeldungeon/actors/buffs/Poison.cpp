@@ -9,7 +9,11 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -149,6 +153,13 @@ bool Poison::isInstanceOf(const char* javaClassName) const {
 const messages::MessageClass* Poison::messageClass() const {
 	static const messages::MessageClass kChain{kName, Buff::messageClass()};
 	return &kChain;
+}
+
+// Java (:125-130): the Hero.Doom body.
+void Poison::onDeath() {
+	Badges::validateDeathFromPoison();
+	Dungeon::fail(spd::findClass(javaClassName()));
+	utils::GLog::n(messages::Messages::get(messageClass(), "ondeath"));
 }
 
 namespace {

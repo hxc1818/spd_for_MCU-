@@ -29,8 +29,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/PowerOfMany.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/Challenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/huntress/SpiritHawk.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/DivineSense.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Stasis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mimic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/MobSpawner.h"
@@ -41,16 +43,22 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TalismanOfForesight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TimekeepersHourglass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/DimensionalSundial.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/EyeOfNewt.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Chasm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Door.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -166,6 +174,22 @@ const char* const TIME_FREEZE =
 	"TimekeepersHourglass$timeFreeze";
 const char* const TIME_BUBBLE =
 	"com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle$TimeBubble";
+// beforeTransition()'s per-floor buffs (:624-632).
+const char* const WARRIOR_FOOD_IMMUNITY =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"WarriorFoodImmunity";
+const char* const CHALLENGE_ARENA =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic."
+	"ScrollOfChallenge$ChallengeArena";
+const char* const DUEL_PARTICIPANT =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist."
+	"Challenge$DuelParticipant";
+const char* const STASIS_BUFF =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"Stasis$StasisBuff";
+
+// Java: Messages.get(Stasis.StasisBuff.class, "left_behind") (:638).
+const messages::MessageClass kStasisBuffMessages{STASIS_BUFF, nullptr};
 // -fno-rtti: exact names stand in for instanceof (no subclass can exist yet).
 const char* const HERO_CLASS =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
@@ -1040,17 +1064,94 @@ spd::Ref<features::LevelTransition> Level::getTransition(int cell) {
 }
 
 // Java: public boolean activateTransition(Hero, LevelTransition) (:596-612)
+// `hero` is unused in the base body (the level subclasses use it).
 bool Level::activateTransition(spd::Ref<actors::hero::Hero> hero,
                                spd::Ref<features::LevelTransition> transition) {
 	(void)hero;
-	(void)transition;
-	unportedMethod("Level::activateTransition", "Hero and InterlevelScene");
+	if (locked) {
+		return false;
+	}
+
+	beforeTransition();
+	scenes::InterlevelScene::curTransition = transition;
+	if (transition == nullptr) {
+		// Java NPEs at transition.type (:604).
+		spd::throwJavaException(
+			"NullPointerException",
+			"Level::activateTransition(): transition is null (Java NPEs at "
+			"transition.type, Level.java:604)");
+	}
+	if (transition->type == features::LevelTransition::Type::REGULAR_EXIT ||
+	    transition->type == features::LevelTransition::Type::BRANCH_EXIT) {
+		scenes::InterlevelScene::mode = scenes::InterlevelScene::Mode::DESCEND;
+	} else {
+		scenes::InterlevelScene::mode = scenes::InterlevelScene::Mode::ASCEND;
+	}
+	watabou::noosa::Game::switchScene(&scenes::InterlevelScene::createScene);
+	return true;
 }
 
 // Java: public static void beforeTransition() (:614-649)
 void Level::beforeTransition() {
-	unportedMethod("Level::beforeTransition",
-	                "Hero, the buffs and the Actor loop");
+	if (Dungeon::hero == nullptr) {
+		// Java dereferences Dungeon.hero immediately (:618).
+		spd::throwJavaException(
+			"NullPointerException",
+			"Level::beforeTransition(): Dungeon.hero is null (Java NPEs at "
+			"Dungeon.hero.buff, Level.java:618)");
+	}
+	actors::hero::Hero& hero = *Dungeon::hero;
+
+	// time freeze effects need to resolve their pressed cells before
+	// transitioning (:617-621).
+	const spd::Ref<actors::buffs::Buff> timeFreeze = hero.buff(TIME_FREEZE);
+	if (timeFreeze != nullptr) {
+		static_cast<items::artifacts::TimekeepersHourglass::timeFreeze*>(
+			timeFreeze.get())
+			->disarmPresses();
+	}
+	const spd::Ref<actors::buffs::Buff> timeBubble = hero.buff(TIME_BUBBLE);
+	if (timeBubble != nullptr) {
+		static_cast<plants::Swiftthistle::TimeBubble*>(timeBubble.get())
+			->disarmPresses();
+	}
+
+	// These buffs do not persist between floors (:623-632).
+	const spd::Ref<actors::buffs::Buff> foodImmune = hero.buff(WARRIOR_FOOD_IMMUNITY);
+	if (foodImmune != nullptr) foodImmune->detach();
+	const spd::Ref<actors::buffs::Buff> arena = hero.buff(CHALLENGE_ARENA);
+	if (arena != nullptr) arena->detach();
+	const spd::Ref<actors::buffs::Buff> duel = hero.buff(DUEL_PARTICIPANT);
+	if (duel != nullptr) duel->detach();
+	// awareness also doesn't, honestly it's weird that it's a buff
+	const spd::Ref<actors::buffs::Buff> awareness = hero.buff(AWARENESS);
+	if (awareness != nullptr) awareness->detach();
+
+	// stasis doesn't persist between floors if it is holding an immovable
+	// ally (:634-639).
+	actors::Char* const ally = actors::hero::spells::Stasis::getStasisAlly();
+	if (actors::Char::hasProp(ally, actors::Char::Property::IMMOVABLE)) {
+		const spd::Ref<actors::buffs::Buff> stasisBuff = hero.buff(STASIS_BUFF);
+		if (stasisBuff == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Level::beforeTransition(): Dungeon.hero has no Stasis$"
+				"StasisBuff while its immovable ally is stasised (Java NPEs, "
+				"Level.java:637)");
+		}
+		stasisBuff->act();
+		utils::GLog::w(messages::Messages::get(&kStasisBuffMessages, "left_behind"));
+	}
+
+	// spend the hero's partial turns, so the hero cannot take partial turns
+	// between floors (:641-648).
+	hero.spendToWhole();
+	for (const spd::Ref<actors::Actor>& a : actors::Actor::all()) {
+		// also adjust any other actors that are now ahead of the hero.
+		if (a->cooldown() < hero.cooldown()) {
+			a->spendToWhole();
+		}
+	}
 }
 
 // Java: public void seal() (:651-656)

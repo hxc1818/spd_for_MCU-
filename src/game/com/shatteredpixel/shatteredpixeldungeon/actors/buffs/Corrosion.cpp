@@ -9,8 +9,11 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -155,6 +158,20 @@ bool Corrosion::isInstanceOf(const char* javaClassName) const {
 const messages::MessageClass* Corrosion::messageClass() const {
 	static const messages::MessageClass kChain{kName, Buff::messageClass()};
 	return &kChain;
+}
+
+// Java (:123-131): the Hero.Doom body.
+void Corrosion::onDeath() {
+	// Java: if (source == WandOfCorrosion.class)
+	//             Badges.validateDeathFromFriendlyMagic();
+	static constexpr const char* kWandOfCorrosion =
+		"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorrosion";
+	if (source != nullptr && std::strcmp(source->name, kWandOfCorrosion) == 0) {
+		Badges::validateDeathFromFriendlyMagic();
+	}
+
+	Dungeon::fail(spd::findClass(javaClassName()));
+	utils::GLog::n(messages::Messages::get(messageClass(), "ondeath"));
 }
 
 namespace {

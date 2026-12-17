@@ -1056,10 +1056,11 @@ protected:
 			const bool hasHeap =
 			    Dungeon::level != nullptr &&
 			    Dungeon::level->heaps.get(Dungeon::hero->pos) != nullptr;
-			// TODO(Wave 45 B): Hero::canSelfTrample() is private in Hero.h
-			// (Java: public), so the trample branch is unavailable here;
-			// only a heap under the hero triggers the wait/pickup path.
-			if (hasHeap && Dungeon::hero->handle(Dungeon::hero->pos)) {
+			// Java (:255): a heap to pick up OR a self-trampleable tile
+			// (tall grass, a plant) both route into Hero::handle().
+			// Hero::canSelfTrample() is public since Wave 46 (lane C).
+			if ((hasHeap || Dungeon::hero->canSelfTrample()) &&
+			    Dungeon::hero->handle(Dungeon::hero->pos)) {
 				// trigger hold fast and patient strike here, even if the
 				// hero didn't specifically wait
 				if (Dungeon::hero->hasTalent(

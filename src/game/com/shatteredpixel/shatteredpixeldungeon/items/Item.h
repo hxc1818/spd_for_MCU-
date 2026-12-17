@@ -4,7 +4,9 @@
 // Faithful port of
 //   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/Item.java
 //   (727 lines)
-// for everything that does not need the Hero, the UI or the sprite layer:
+// for everything that does not need the Hero, the UI or the sprite layer --
+// the one exception is glowing() (:511-513), whose Java return type is the
+// nested ItemSprite.Glowing (see the declaration below):
 //
 //   * the complete field set (:73-101) -- see the FIELD NAME MAP below for the
 //     four renames C++ forces;
@@ -73,6 +75,7 @@
 #include "compat/compat.h"
 #include "compat/java_list.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 
 namespace spd {
 namespace game {
@@ -87,9 +90,6 @@ namespace hero {
 class Hero;
 }
 }  // namespace actors
-namespace sprites {
-class ItemSprite;
-}
 namespace messages {
 struct MessageClass;
 }
@@ -327,9 +327,18 @@ public:
 	// Java (:507-509): public int image() -- the field is image_.
 	virtual int32_t image();
 
-	// Java (:511-515) glowing() and emitter() are NOT ported: both return
-	// types belong to the unported sprite/particle layer (ItemSprite.Glowing,
-	// Emitter). Nothing in the headless core calls them.
+	// Java (:511-513): public ItemSprite.Glowing glowing() { return null; }
+	// The base item does not glow; subclasses override. Java's return type is
+	// the nested ItemSprite.Glowing, so Item.h includes the sprite header --
+	// the one deliberate item-model -> sprite-layer dependency, because C++
+	// cannot name a nested type of a forward-declared class and forking the
+	// type would break Java parity. The returned object is borrowed: Java's
+	// overrides keep static Glowing fields, and the port's registry does the
+	// same (see Item.cpp).
+	virtual const sprites::ItemSprite::Glowing* glowing() const;
+
+	// Java (:515): public Emitter emitter() { return null; } -- NOT ported:
+	// the particle Emitter is not part of the headless core.
 
 	// Java (:517-538). PARTIAL: the custom-note block only runs when a Hero
 	// exists (Notes is unported), so with no hero this is Java's desc().

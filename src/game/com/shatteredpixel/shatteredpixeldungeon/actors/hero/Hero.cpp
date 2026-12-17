@@ -22,12 +22,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ToxicGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AdrenalineSurge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Berserk.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bless.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Combo.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Corrosion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Drowsy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Foresight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/GreaterHaste.h"
@@ -42,6 +45,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/SnipersMark.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PhysicalEmpower.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Poison.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/AscendedForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/Challenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/ElementalStrike.h"
@@ -408,6 +412,18 @@ constexpr const char* kInvulnerability =
 constexpr const char* kSacrificialFireMarked =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs."
 	"SacrificialFire$Marked";
+
+// --- the Hero.Doom implementors (doomOf) ------------------------------------
+constexpr const char* kBurning =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning";
+constexpr const char* kPoison =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison";
+constexpr const char* kCorrosion =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corrosion";
+constexpr const char* kToxicGas =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas";
+constexpr const char* kChasm =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm";
 constexpr const char* kTimekeepersHourglassTimeStasis =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 	"TimekeepersHourglass$timeStasis";
@@ -3101,19 +3117,88 @@ bool Hero::search(bool intentional) {
 	return smthFound;
 }
 
+// Port addition: `cause instanceof Hero.Doom` for the cause token the port
+// can carry (-fno-rtti). Java's cause is whatever damage() was handed: a Buff
+// for the DOT sources, a Blob for gas, Chasm for a fall. Char::DamageSource
+// carries the dotted class name and, for buffs, the live instance; each
+// ported implementor is recognised by its Java name chain and cast through its
+// concrete type.
+Hero::Doom* Hero::doomOf(const Char::DamageSource& cause) {
+	if (cause.buff != nullptr) {
+		// Java handed the live Buff; DamageSource stores it const because
+		// damage() only reads it, while onDeath is an ordinary method.
+		buffs::Buff& b = const_cast<buffs::Buff&>(*cause.buff);
+		if (b.isInstanceOf(kBurning)) {
+			return static_cast<Doom*>(static_cast<buffs::Burning*>(&b));
+		}
+		if (b.isInstanceOf(kPoison)) {
+			return static_cast<Doom*>(static_cast<buffs::Poison*>(&b));
+		}
+		if (b.isInstanceOf(kCorrosion)) {
+			return static_cast<Doom*>(static_cast<buffs::Corrosion*>(&b));
+		}
+		if (b.isInstanceOf(kHunger)) {
+			return static_cast<Doom*>(static_cast<buffs::Hunger*>(&b));
+		}
+		return nullptr;
+	}
+	if (cause.character != nullptr) {
+		return nullptr;
+	}
+	if (std::strcmp(cause.className, kToxicGas) == 0) {
+		// The blob instance is not part of the token; the live one in the
+		// level is the object Java passed to damage().
+		if (Dungeon::level != nullptr) {
+			for (const auto& entry : Dungeon::level->blobs) {
+				if (entry.value != nullptr &&
+				    entry.value->isInstanceOf(kToxicGas)) {
+					return static_cast<Doom*>(
+						static_cast<actors::blobs::ToxicGas*>(
+							entry.value.get()));
+				}
+			}
+		}
+		// No live blob to hand over: the cause exists only as a name, so
+		// the death handling cannot run (documented in reallyDie).
+		return nullptr;
+	}
+	if (std::strcmp(cause.className, kChasm) == 0) {
+		// Java's fall damage passes `new Chasm()`; the port has no cause
+		// object, so the stateless shared instance stands in.
+		return &levels::features::Chasm::doomCause();
+	}
+	return nullptr;
+}
+
+// Port addition: `if (cause instanceof Hero.Doom) ((Hero.Doom)cause)
+// .onDeath();` -- Java's test-and-call, shared by die() and reallyDie().
+void Hero::doomOnDeath(Doom* cause) {
+	if (cause != nullptr) {
+		cause->onDeath();
+	}
+}
+
 // Java: @Override public void die(Object cause) (:2183-2249).
 //
 // PORTED: curAction = null, the ankh scan (blessed preferred), the blessed-ankh
 // revive (HP = HT/4, PotionOfHealing::cure, Invulnerability, the TELEPORT
 // sample, the revive message, Statistics/Catalog, the ankh detach and the
 // GhostHero hook), the unblessed-ankh WndResurrect window (shown synchronously;
-// the render-thread hop is a port detail), the SacrificialFire.Marked detach,
-// Actor.fixTime(), super.die() and the call into reallyDie().
-// SEAMS: the Hero.Doom.onDeath() tail (no cause token, no interface in the
-// port) and SpellSprite::show / GameScene::flash in the blessed branch (UI).
-// The cause Object is gone with Char's parameterless die(); reallyDie receives
-// nullptr.
+// the render-thread hop is a port detail), the Doom cause's onDeath(), the
+// SacrificialFire.Marked detach, Actor.fixTime(), super.die() and the call into
+// reallyDie().
+// SEAMS: SpellSprite::show / GameScene::flash in the blessed branch (UI), and
+// the Doom bodies themselves stop at Dungeon::fail (see each implementor).
+// Char::die() has no cause parameter in the port, so this override forwards
+// with the cause of the last damage() (see the overload below).
 void Hero::die() {
+	Doom* const cause = deathCause_;
+	deathCause_ = nullptr;
+	die(cause);
+}
+
+// Port addition: the cause-carrying entry point die() forwards to.
+void Hero::die(Doom* cause) {
 	curAction = nullptr;
 
 	// Java (:2187-2194): look for ankhs, blessed ones preferred. The port's
@@ -3173,11 +3258,9 @@ void Hero::die() {
 			windows::WndResurrect::instance = wnd;
 			scenes::GameScene::show(wnd);
 
-			// Java: if (cause instanceof Hero.Doom) ((Hero.Doom)cause).onDeath();
-			// TODO(Wave 45 lane A): Hero.Doom -- the interface is not ported
-			// and die() has lost the cause token (Char::die is parameterless).
-			// The concrete onDeath() bodies (Burning/Poison/Corrosion/Hunger/
-			// ToxicGas/Chasm) keep their Java names and refuse loudly.
+			// Java (:2235-2237): if (cause instanceof Hero.Doom)
+			// ((Hero.Doom)cause).onDeath();
+			doomOnDeath(cause);
 
 			// Java: SacrificialFire.Marked sacMark = buff(...); if != null detach.
 			const spd::Ref<buffs::Buff> sacMark = buff(kSacrificialFireMarked);
@@ -3190,7 +3273,7 @@ void Hero::die() {
 
 	Actor::fixTime();
 	Char::die();
-	reallyDie(nullptr);
+	reallyDie(nullptr, cause);
 }
 
 // Java: public static void reallyDie(Object cause) (:2253-2327).
@@ -3200,10 +3283,12 @@ void Hero::die() {
 // identify pass (Belongings::identify inlined: its only body is
 // item.identify(false) over the iterator, and Belongings.* is outside this
 // lane), the item scatter over the neighbouring passable cells, the GhostHero
-// sayHeroKilled hook, the DEATH sample and Dungeon::deleteGame's run-end path.
-// SEAMS: GameScene::gameOver (not ported) and the Hero.Doom cause.
-void Hero::reallyDie(const char* causeClassName) {
-	(void)causeClassName;  // the cause Object is gone; Hero.Doom is a seam below
+// sayHeroKilled hook, GameScene::gameOver(), the DEATH sample, the Doom
+// cause's onDeath() and Dungeon::deleteGame's run-end path.
+// SEAMS: the onDeath bodies themselves stop at their own guarded calls (see
+// each implementor).
+void Hero::reallyDie(const char* causeClassName, Doom* cause) {
+	(void)causeClassName;  // only the Doom token is consumed (see the tail)
 
 	if (!Dungeon::level) {
 		spd::throwJavaException(
@@ -3317,13 +3402,15 @@ void Hero::reallyDie(const char* causeClassName) {
 	// Java (:2308-2320): Game.runOnRenderThread posts
 	//   GameScene.gameOver(); Sample.INSTANCE.play(Assets.Sounds.DEATH);
 	// then Hero.Doom.onDeath() and Dungeon.deleteGame(curSlot, true).
-	// The port runs the callback synchronously (the UnstableSpellbook
-	// convention).
-	// TODO(Wave 45 lane A): GameScene::gameOver -- the game-over screen is not
-	// ported (scenes/GameScene.* is outside this lane).
+	// Java posts the callback to the render thread; the port runs such
+	// callbacks synchronously (the UnstableSpellbook convention), so the
+	// calls happen here in Java's order.
+	scenes::GameScene::gameOver();
 	watabou::noosa::Sample::instance().play(Assets::Sounds::DEATH);
 
-	// TODO(Wave 45 lane A): Hero.Doom.onDeath() -- see Hero::die.
+	// Java (:2316-2318): if (cause instanceof Hero.Doom)
+	// ((Hero.Doom)cause).onDeath();
+	doomOnDeath(cause);
 
 	Dungeon::deleteGame(GamesInProgress::curSlot, true);
 }
@@ -3407,6 +3494,23 @@ void Hero::live() {
 	buffs::Buff::affect<actors::buffs::Hunger>(
 		refOf(*this),
 		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger");
+}
+
+// Java: public int tier() (:464-473).
+int32_t Hero::tier() {
+	const spd::Ref<items::armor::Armor> armor = belongings.armor();
+	if (armor != nullptr &&
+	    armor->isInstanceOf(
+	        "com.shatteredpixel.shatteredpixeldungeon.items.armor."
+	        "ClassArmor")) {
+		// Java: armor instanceof ClassArmor -> 6 (the hero's own armor
+		// always shows the top avatar tier).
+		return 6;
+	} else if (armor != nullptr) {
+		return armor->tier;
+	} else {
+		return 0;
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -3513,7 +3617,13 @@ void Hero::damage(int32_t dmg, const Char::DamageSource& src) {
 
 	int preHP = HP + shielding();
 	if (srcIsHunger) preHP -= shielding();
+	// Char::die() has no cause parameter in the port: record the Doom view of
+	// this hit's source so Hero::die() can run Java's `cause instanceof
+	// Hero.Doom` tails. die() clears it; the reset below covers a hit that
+	// was not lethal.
+	deathCause_ = doomOf(src);
 	Char::damage(dmg, src);
+	deathCause_ = nullptr;
 	int postHP = HP + shielding();
 	if (srcIsHunger) postHP -= shielding();
 	const int effectiveDamage = preHP - postHP;

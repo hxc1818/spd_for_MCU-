@@ -15,8 +15,8 @@
 //     * totalIncomingDMG() is the pre-rolled next hit plus the average of the
 //       remaining turns (:261-268).
 //
-// Hero.Doom is NOT ported. onDeath() keeps its Java name and refuses loudly
-// (Badges, Dungeon.fail and GLog are unported), the ToxicGas rule.
+// Hero.Doom is ported (Hero.h): onDeath() is an override and its body is
+// Java's (Badges, Dungeon.fail, GLog).
 //
 // GUARDED, LOUD (each site in Burning.cpp names its Java lines):
 //   * fx(): CharSprite.State.BURNING is unported (CharSprite has no port);
@@ -35,6 +35,7 @@
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 
 namespace spd {
 namespace game {
@@ -44,7 +45,7 @@ namespace shatteredpixeldungeon {
 namespace actors {
 namespace buffs {
 
-class Burning : public Buff, public Buff::DOTbuff {
+class Burning : public Buff, public Buff::DOTbuff, public hero::Hero::Doom {
 public:
 	// Java: private static final float DURATION = 8f; (:54). Public here like
 	// Level's private constants: a compile-time value tests pin, no state.
@@ -75,9 +76,8 @@ public:
 	void fx(bool on) override;
 	spd::String desc() override;
 
-	// Java: @Override public void onDeath() (:252-259) -- Hero.Doom is
-	// unported; kept as a plain method that refuses loudly.
-	void onDeath();
+	// Java: @Override public void onDeath() (:252-259).
+	void onDeath() override;
 
 	int32_t totalIncomingDMG() override;
 	Buff::DOTbuff* asDOTbuff() override { return this; }

@@ -272,8 +272,9 @@ protected:
 					windows::WndJournal::last_index = 1;
 				} else if (journal::Document::isLoreDoc(*flashingDoc)) {
 					windows::WndJournal::last_index = 3;
-					// Java also sets WndJournal.CatalogTab.currentItemIdx = 3;
-					// CatalogTab is a private nested class in WndJournal.h.
+					// Java (:294): the lore page opens on the catalog's
+					// lore tab.
+					windows::WndJournal::catalogItemIdx(3);
 				}
 				auto wnd = spd::makeRef<IntroWndStory>(
 				    spd::Ref<watabou::noosa::Image>(),

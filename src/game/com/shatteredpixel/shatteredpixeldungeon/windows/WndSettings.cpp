@@ -202,7 +202,8 @@ public:
 		    messages::Messages::get(&UI_TAB, "flip_indicators").str());
 		chkFlipTags_->setOnChange([chkPtr = chkFlipTags_.get()]() {
 			SPDSettings::flipTags(chkPtr->checked());
-			// Java: GameScene.layoutTags(); not declared in the port.
+			// Java: GameScene.layoutTags();
+			scenes::GameScene::layoutTags();
 		});
 		chkFlipTags_->init();
 		chkFlipTags_->checked(SPDSettings::flipTags());
@@ -390,7 +391,8 @@ protected:
 			    // Java: NoosaScript.brightness(1f/(1f-getSelectedValue()/10f))
 			    watabou::noosa::NoosaScript::brightness(
 			        1.0f / (1.0f - static_cast<float>(value) / 10.0f));
-			    // TODO: GameScene::updateFog() is not declared in the port.
+			    // Java: GameScene.updateFog();
+			    scenes::GameScene::updateFog();
 		    });
 		optBrightness->setSelectedValue(SPDSettings::brightness());
 		add(optBrightness);
@@ -599,7 +601,8 @@ protected:
 			chkFlipTags = chk;
 			chk->setOnChange([chkPtr = chk.get()]() {
 				SPDSettings::flipTags(chkPtr->checked());
-				// TODO: GameScene::layoutTags() is not declared.
+				// Java: GameScene.layoutTags();
+				scenes::GameScene::layoutTags();
 			});
 			chk->init();
 			chk->checked(SPDSettings::flipTags());

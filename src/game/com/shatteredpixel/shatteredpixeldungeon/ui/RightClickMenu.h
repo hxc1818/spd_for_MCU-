@@ -22,8 +22,8 @@
 //     arrives outside before any hover start is not seen -- a documented
 //     deviation of the non-virtual onSignal.
 //   * InventoryPane.useTargeting() is ported and called on the targeting
-//     branch. GameScene.nextWndOffset() and GameScene.centerNextWndOnInvPane()
-//     are not ported; each call site names them.
+//     branch, and GameScene.centerNextWndOnInvPane()/nextWndOffset() are wired
+//     (Wave 46).
 //   * JournalButton runs ItemJournalButton::onClick() BEFORE destroying the
 //     menu. Java destroys first, but in the port destroy() drops the only
 //     owning reference to the button, so Java's order would call a method on a
@@ -74,6 +74,11 @@ public:
 
 	// Java: public void onSelect( int index ) {}
 	virtual void onSelect(int index);
+
+	// Port-only test accessors: the title and option labels the menu was
+	// built with (Java keeps both as locals of setup()).
+	std::string title() const;
+	const std::vector<std::string>& optionLabels() const;
 
 protected:
 	// Java: @Override protected void layout()

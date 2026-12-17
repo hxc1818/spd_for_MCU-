@@ -6,6 +6,7 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Shadows.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/WellFed.h"
@@ -13,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -233,15 +235,11 @@ spd::String Hunger::desc() {
 	return result;
 }
 
-// Java (:212-219): Hunger implements Hero.Doom, and Doom is unported. The
-// body needs Badges.validateDeathFromHunger, Dungeon.fail and GLog.n, so it
-// refuses loudly (the Burning::onDeath rule).
+// Java (:212-219): the Hero.Doom body.
 void Hunger::onDeath() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Hunger::onDeath: Hero.Doom is not ported, and the body needs "
-		"Badges.validateDeathFromHunger, Dungeon.fail and GLog.n "
-		"(Hunger.java:214-217)");
+	Badges::validateDeathFromHunger();
+	Dungeon::fail(spd::findClass(javaClassName()));
+	utils::GLog::n(messages::Messages::get(messageClass(), "ondeath"));
 }
 
 // Java (:50-61): both keys are written and read unconditionally.

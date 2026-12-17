@@ -44,6 +44,7 @@
 
 #include "compat/compat.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
@@ -62,11 +63,16 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 
 namespace ui {
+class ActionIndicator;
 class AttackIndicator;
+class Banner;
 class CharHealthIndicator;
 class GameLog;
 class InventoryPane;
+class LootIndicator;
+class ResumeIndicator;
 class StatusPane;
+class StyledButton;
 class Toolbar;
 }  // namespace ui
 
@@ -126,6 +132,10 @@ public:
 	// Java: public static boolean tagDisappeared = false; (:845). Tag clears
 	// it on click; the Java update() sets it back when tags stop appearing.
 	inline static bool tagDisappeared = false;
+
+	// Java: public static boolean updateTags = false; (:846). Forces the tag
+	// strip to re-read every indicator state on the next update().
+	inline static bool updateTags = false;
 
 	// Java: private static boolean invVisible = true; (:206) -- survives scene
 	// swaps so the inventory pane keeps its last shown/hidden state.
@@ -188,6 +198,12 @@ public:
 	// inventory pane and repositions the toolbar over or below it.
 	static void toggleInvPane();
 
+	// Java: public static void layoutTags() (:964-1030). Stacks the
+	// attack/loot/action/resume tags along the HUD edge (the left or right
+	// side per SPDSettings::flipTags), flips each one to the edge it is on and
+	// shrinks the game log to the remaining width.
+	static void layoutTags();
+
 	// Java: public static void centerNextWndOnInvPane() (:1475-1480) and
 	// nextWndOffset( Point ofs ) (:1482-1486): record where the next window
 	// should open. show() consumes the recorded offset.
@@ -207,8 +223,15 @@ public:
 	// Java: public static void examineCell( Integer cell ) (:1726-1754). A
 	// null/out-of-range/unseen cell is ignored; otherwise the objects on the
 	// cell are examined (one -> directly, many -> WndOptions). The
-	// RightClickMenu branch of the Java defaultCellListener stays a seam.
+	// RightClickMenu branch of defaultCellListener mirrors it.
 	static void examineCell(std::optional<int32_t> cell);
+
+	// Java: public static void flashForDocument( Document doc, String page )
+	// (:1290-1304): a hint in the game log (guidebook pages) and a status
+	// flash over the hero. Java's menu journal-button blink stays a seam (the
+	// port scene owns no MenuPane yet).
+	static void flashForDocument(journal::Document::Type doc,
+	                             const std::string& page);
 
 	// Java call sites: the inventory window (WndBag), onBackPressed()
 	// (WndGame) and WndGame's settings button (WndSettings). The Toolbar now
@@ -253,6 +276,22 @@ public:
 	// Java: public static void flash(int color) (:1524-1545). M1 visual
 	// seam: records the colour and counts the request; no fade is added.
 	static void flash(int col);
+
+	// Java: public static void gameOver() (:1547-1600): show the GAME_OVER
+	// banner and the restart/menu buttons on the active scene. The run's save
+	// is deleted by Hero::reallyDie (Dungeon::deleteGame), exactly like Java;
+	// the ranking record is submitted by Dungeon::fail on the killing blow.
+	// SEAM: Hero::reallyDie (actors/hero/Hero.cpp, another lane) still has to
+	// call this from its render-thread callback; the port runs such callbacks
+	// synchronously, so a plain call at that site is enough.
+	static void gameOver();
+
+	// Port-only test accessors for the game-over overlay (Java keeps the
+	// banner and both buttons as locals of gameOver()).
+	bool gameOverShown() const;
+	spd::Ref<ui::Banner> gameOverBanner() const;
+	spd::Ref<ui::StyledButton> gameOverRestartButton() const;
+	spd::Ref<ui::StyledButton> gameOverMenuButton() const;
 
 	// Java: public static void updateMap() / updateMap(int cell)
 	// (:1373-1402). Marks the placeholder tilemap for a rebuild on the next
@@ -347,11 +386,24 @@ public:
 	int mobSpriteCount() const;
 	actors::sprites::HeroSprite* heroSprite() const;
 
+	// Port-only test accessors for the HUD strip: the four tags and the
+	// toolbar (Java keeps all of them private).
+	ui::AttackIndicator* attackTag() const;
+	ui::LootIndicator* lootTag() const;
+	ui::ActionIndicator* actionTag() const;
+	ui::ResumeIndicator* resumeTag() const;
+	ui::Toolbar* toolbar() const;
+
 	// Java: public void create() (:221-779) / update() (:851-946) /
 	// destroy() (:781-797) / onBackPressed() (:1032-1037).
 	void create() override;
 	void update() override;
 	void destroy() override;
+
+	// Java: @Override public synchronized void onPause() (:822-831): wait for
+	// the actor thread, then quicksave (Dungeon.saveAll + Badges/Journal
+	// globals). The port is single-threaded, so the wait collapses to nothing.
+	void onPause() override;
 
 protected:
 	void onBackPressed() override;
@@ -370,6 +422,9 @@ private:
 	void updateMobSprites();
 	void sortMobSprites();
 	void clearMobSprites();
+	// Java: private void showBanner( Banner banner ) (:1135-1143) -- centre it
+	// on the UI camera above the hero and put it in front.
+	void showBanner(const spd::Ref<ui::Banner>& banner);
 	// Java: private void addHeapSprite( Heap heap ) (:1057-1062) and
 	// private void addBlobSprite( Blob gas ) (:1071-1075).
 	void addHeapSprite(const spd::Ref<items::Heap>& heap);
@@ -419,6 +474,18 @@ private:
 	spd::Ref<ui::Toolbar> toolbar_;
 	spd::Ref<ui::GameLog> gameLog_;
 	spd::Ref<ui::AttackIndicator> attackIndicator_;
+	// Java: private LootIndicator loot; private ActionIndicator action;
+	// private ResumeIndicator resume; (:212-214) -- the other three tags.
+	spd::Ref<ui::LootIndicator> lootIndicator_;
+	spd::Ref<ui::ActionIndicator> actionIndicator_;
+	spd::Ref<ui::ResumeIndicator> resumeIndicator_;
+
+	// Java: private boolean tagAttack/tagLoot/tagAction/tagResume (:959-962):
+	// the indicator states the last tag layout was computed from.
+	bool tagAttack_ = false;
+	bool tagLoot_ = false;
+	bool tagAction_ = false;
+	bool tagResume_ = false;
 
 	// Java: private InventoryPane inventory; (:205) -- only created when the
 	// interface size is 2 (full desktop UI).
@@ -433,6 +500,13 @@ private:
 	bool mapDirty_ = true;
 	int flashCount_ = 0;
 	int lastFlashColor_ = 0;
+
+	// Port addition: the game-over overlay's pieces (Java keeps them as
+	// locals of the static gameOver()) and the shown flag the tests read.
+	bool gameOverShown_ = false;
+	spd::Ref<ui::Banner> gameOverBanner_;
+	spd::Ref<ui::StyledButton> gameOverRestart_;
+	spd::Ref<ui::StyledButton> gameOverMenu_;
 
 	// Java: scene.prompt(...) installs the targeting prompt on the HUD. The
 	// HUD prompt widget is UI; the last prompt text is kept here instead.

@@ -5,6 +5,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/Game.h"
 
 namespace spd {
@@ -77,36 +79,53 @@ void Enchanting::update() {
 
 // Java: public static void show( Char ch, Item item ) (:106-115)
 void Enchanting::show(Char& ch, Item& item) {
-	(void)item;
 	if (ch.sprite == nullptr || !ch.sprite->visible) {
 		// Java NPEs on a null sprite; an invisible one is Java's early return.
 		return;
 	}
-	// Java: Enchanting sprite = new Enchanting( item );
-	//       sprite.target = ch; ch.sprite.parent.add( sprite );
-	// The Char.sprite half is live (showGlow below); the asset half is not:
-	// the port's Enchanting(icon, color) needs the item's icon frame from
-	// Assets.Sprites.ITEM_ICONS and item.glowing().color.
-	// TODO(Wave 45 lane D): items/Item.cpp Item::glowing() is still not
-	// ported (items/Item.h:330; items/** belongs to another lane). Once it
-	// lands, build the icon from ItemSpriteSheet::film.get(item.image()) and
-	// call showGlow(ch, icon, glowing != nullptr ? glowing->color : -1).
-	spd::throwJavaException(
-	    "UnsupportedOperationException",
-	    "Enchanting::show: needs Item::glowing() (Enchanting.java:112-114)");
+
+	// Java: Enchanting sprite = new Enchanting( item ) -- super( item.image(),
+	// null ), then item.glowing().color. Assets provides the items texture;
+	// the port needs it installed to slice the item's frame.
+	const spd::Ref<watabou::noosa::Texture>& icon =
+	    sprites::ItemSpriteSheet::itemsTexture();
+	if (icon == nullptr) {
+		spd::throwJavaException(
+		    "UnsupportedOperationException",
+		    "Enchanting::show: ItemSpriteSheet is not initialized "
+		    "(Assets.Sprites.ITEMS)");
+	}
+
+	const watabou::utils::RectF* const frame =
+	    sprites::ItemSpriteSheet::film.get(item.image());
+	if (frame == nullptr) {
+		// Java: film.height(image) NPEs when the item image has no rect.
+		spd::throwJavaException(
+		    "NullPointerException",
+		    "Enchanting::show: no film frame for item image %d",
+		    static_cast<int>(item.image()));
+	}
+
+	const sprites::ItemSprite::Glowing* const glowing = item.glowing();
+
+	// Java (:112-114): sprite.target = ch; ch.sprite.parent.add( sprite ).
+	showGlow(ch, icon, glowing != nullptr ? glowing->color : -1, frame);
 }
 
 // Port-only: Java show()'s sprite half (:112-114), with the caller supplying
-// the constructor's asset seam (icon texture + glowing colour, -1 for none).
+// the constructor's asset seam (icon texture + glowing colour, -1 for none)
+// and the film frame to slice the icon with.
 void Enchanting::showGlow(Char& ch,
                          const spd::Ref<watabou::noosa::Texture>& icon,
-                         int color) {
+                         int color,
+                         const watabou::utils::RectF* frame) {
 	if (ch.sprite == nullptr || !ch.sprite->visible ||
 	    ch.sprite->parent == nullptr) {
 		// Java NPEs on a null sprite or parent; headless there is no scene.
 		return;
 	}
 	const spd::Ref<Enchanting> glow = spd::makeRef<Enchanting>(icon, color);
+	if (frame != nullptr) glow->frame(*frame);
 	glow->target = &ch;
 	ch.sprite->parent->add(glow);
 }

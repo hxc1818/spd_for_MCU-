@@ -79,9 +79,10 @@
 //     Web, Chasm, Door and Piranha paths ARE ported.
 //   * updateFieldOfView() (:1321-1535) -- fully ported, hero sight family
 //     included (see the method's note).
-//   * activateTransition()/beforeTransition() (:596-649) -- Hero and the
-//     buffs; seal()/unseal() keep their `locked` no-op branches and abort
-//     where Buff.affect / the hero would run.
+//   * activateTransition()/beforeTransition() (:596-649) -- ported (Hero,
+//     InterlevelScene, the buffs and the Actor loop all exist). seal()/unseal()
+//     keep their `locked` no-op branches and abort where Buff.affect / the hero
+//     would run.
 //   * spawnMob() (:776-800) -- the actual placement calls GameScene.add(),
 //     which is UI and unported. respawnCooldown()/addRespawner() ARE ported
 //     (DimensionalSundial, MobSpawner, Actor::add( Delayed)).
@@ -330,14 +331,18 @@ public:
 	spd::Ref<features::LevelTransition> getTransition(int cell);
 
 	// Java: public boolean activateTransition(Hero, LevelTransition)
-	// (:596-612). LOUD STUB: needs Hero and InterlevelScene. Virtual: SewerLevel
-	// overrides it for the SURFACE transition.
+	// (:596-612). Ported: the locked gate, beforeTransition(), the
+	// InterlevelScene mode/curTransition setup and the scene switch. `hero` is
+	// only used by the level subclasses (their SURFACE/branch branches).
+	// Virtual: SewerLevel/CityLevel/CavesLevel/MiningLevel/HallsBossLevel/
+	// VaultLevel override it in Java and in the port.
 	virtual bool activateTransition(
 		spd::Ref<actors::hero::Hero> hero,
 		spd::Ref<features::LevelTransition> transition);
 
-	// Java: public static void beforeTransition() (:614-649). LOUD STUB:
-	// needs Hero, the buffs and the Actor loop.
+	// Java: public static void beforeTransition() (:614-649). Ported: the
+	// time-freeze/time-bubble press disarm, the non-persistent buff detaches,
+	// the immovable stasis ally, and spending every actor's partial turn.
 	static void beforeTransition();
 
 	// Java: public void seal()/unseal() (:651-665). The `locked` no-op

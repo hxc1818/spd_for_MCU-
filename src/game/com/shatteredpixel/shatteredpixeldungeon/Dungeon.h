@@ -50,9 +50,11 @@
 //     null). customSeedText: spd::String (Java String).
 //
 // NOT PORTED (no ported caller and every one needs unported classes):
-//   QuickSlotButton/Toolbar state (:259-261), fail()/win()
-//   (:872-888). updateLevelExplored() (:890-894) is ported except the
+//   QuickSlotButton/Toolbar state (:259-261).
+//   updateLevelExplored() (:890-894) is ported except the
 //   RegularLevel::levelExplorePercent() call (a loud stub outside this file).
+//   fail()/win() (:872-888) ARE ported now (the cause is reduced to its Class);
+//   their many Java call sites in other files still refuse.
 //   findPassable()/findPath()/findStep()/flee() (:1034-1094) ARE ported now
 //   (the Mob batch landed): they need Char.modifyPassable(), Char.hasProp(),
 //   the Amok/Terror/Dread name queries and PathFinder, all of which exist.
@@ -439,10 +441,17 @@ public:
 	// doing nothing.
 	static void preview();
 
-	// Java: public static void updateLevelExplored() (:890-894). The
-	// RegularLevel::levelExplorePercent() call is a documented seam (a loud
-	// stub in RegularLevel.cpp), so only the guard is ported.
+	// Java: public static void updateLevelExplored() (:890-894). Ported:
+	// only the branch/RegularLevel/boss-level guard remains (levelExplorePercent
+	// is implemented by RegularLevel).
 	static void updateLevelExplored();
+
+	// Java: public static void fail( Object cause ) (:872-878) /
+	// public static void win( Object cause ) (:880-888). The Object cause is
+	// reduced to its Class, which is all Rankings::Record keeps (the same
+	// reduction Rankings::submit documents).
+	static void fail(const spd::Class* cause);
+	static void win(const spd::Class* cause);
 
 	// -------------------------------------------------------------- observe
 	// Java: public static void observe() (:897-906) and

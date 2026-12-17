@@ -126,6 +126,11 @@ public:
 	// Java: Assets.Sprites.ITEMS, as installed by init(). Null before init().
 	static const spd::Ref<watabou::noosa::Texture>& itemsTexture();
 
+	// Java: Assets.Sprites.ITEM_ICONS, as installed by Icons::init(). The
+	// catalog grid's second icon (WndJournal.addGridItems) draws
+	// Icons::film frames from this sheet. Null before Icons::init().
+	static const spd::Ref<watabou::noosa::Texture>& iconsTexture();
+
 	// -------------------------------------------------------------------
 	// Placeholders and default sprite (Java :49-88).
 	// -------------------------------------------------------------------
@@ -746,6 +751,8 @@ public:
 private:
 	// Java: Assets.Sprites.ITEMS, installed by init().
 	inline static spd::Ref<watabou::noosa::Texture> itemsTexture_;
+	// Java: Assets.Sprites.ITEM_ICONS, installed by Icons::init().
+	inline static spd::Ref<watabou::noosa::Texture> iconsTexture_;
 };
 
 }  // namespace sprites

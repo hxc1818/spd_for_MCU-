@@ -481,12 +481,16 @@ void StatusPane::update() {
 		scenes::PixelScene::align(level.get());
 	}
 
-	// Java: int tier = Dungeon.hero.tier();
-	// TODO(Hero::tier): Hero is ported but has no tier() accessor (only the
-	// talent-tier methods), so the avatar is not refreshed when the armor tier
-	// changes. updateAvatar() still does the copy when a caller knows it
-	// changed.
-	(void)lastTier;
+	// Java (:409-413): refresh the avatar when the armor tier changes.
+	const int tier = Dungeon::hero->tier();
+	if (tier != lastTier) {
+		lastTier = tier;
+		// TODO(Wave 46 lane C): sprites/HeroSprite::avatar(Hero&) still
+		// passes armor tier 0 (sprites/HeroSprite.* is outside this lane), so
+		// the copied image only changes once that file forwards
+		// Hero::tier().
+		avatar->copy(*actors::sprites::HeroSprite::avatar(*Dungeon::hero));
+	}
 
 	counter->setSweep(
 	    std::fmod(1.0f - std::fmod(actors::Actor::now(), 1.0f), 1.0f));

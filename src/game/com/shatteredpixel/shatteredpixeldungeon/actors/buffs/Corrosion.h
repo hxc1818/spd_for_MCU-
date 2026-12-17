@@ -10,17 +10,17 @@
 //       damage; extend() adds duration;
 //     * totalIncomingDMG() replays the same growth over ceil(left) turns.
 //
-// The optional `source` Class (used only by the unported onDeath hook) is the
-// port's registry Class pointer: with every source class unported, a save
-// restores it as null, exactly like Java's Class.forName finding a class the
-// port has no C++ counterpart for.
+// The optional `source` Class (read by onDeath) is the port's registry Class
+// pointer: with every source class unported, a save restores it as null,
+// exactly like Java's Class.forName finding a class the port has no C++
+// counterpart for.
 //
-// NOT PORTED: onDeath() -- Hero.Doom is called from Hero::die (a loud stub);
-// its body needs Badges, Dungeon.fail and GLog. tintIcon(Image&) is ported
-// (noosa Image/Visual exist).
+// The Hero.Doom hook is ported (Hero.h): onDeath() is an override with
+// Java's body. tintIcon(Image&) is ported (noosa Image/Visual exist).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 
 namespace spd {
 namespace game {
@@ -30,7 +30,7 @@ namespace shatteredpixeldungeon {
 namespace actors {
 namespace buffs {
 
-class Corrosion : public Buff, public Buff::DOTbuff {
+class Corrosion : public Buff, public Buff::DOTbuff, public hero::Hero::Doom {
 public:
 	Corrosion();
 
@@ -51,6 +51,9 @@ public:
 
 	int32_t totalIncomingDMG() override;
 	Buff::DOTbuff* asDOTbuff() override { return this; }
+
+	// Java: @Override public void onDeath() (:123-131).
+	void onDeath() override;
 
 	const char* javaClassName() const override;
 	bool isInstanceOf(const char* javaClassName) const override;

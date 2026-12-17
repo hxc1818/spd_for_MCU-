@@ -8,11 +8,13 @@
 #include <vector>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -108,16 +110,11 @@ spd::String ToxicGas::tileDesc() {
 	return messages::Messages::get(&kToxicGasClass, "desc");
 }
 
-// Java: @Override public void onDeath() (:70-77). ToxicGas implements
-// Hero.Doom, whose interface is not ported; the body's three calls need
-// unported classes, so it refuses loudly instead of dropping the death
-// handling.
+// Java: @Override public void onDeath() (:70-77). Hero.Doom is ported.
 void ToxicGas::onDeath() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"ToxicGas::onDeath: Hero.Doom is not ported, and the body needs "
-		"Badges.validateDeathFromGas, Dungeon.fail and GLog.n "
-		"(ToxicGas.java:73-76)");
+	Badges::validateDeathFromGas();
+	Dungeon::fail(spd::findClass(javaClassName()));
+	utils::GLog::n(messages::Messages::get(&kToxicGasClass, "ondeath"));
 }
 
 const char* ToxicGas::javaClassName() const {

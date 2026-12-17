@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Rankings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -1684,6 +1685,38 @@ void Dungeon::updateLevelExplored() {
 				depth, regular->levelExplorePercent(depth));
 		}
 	}
+}
+
+// Java: public static void fail( Object cause ) (:872-878)
+void Dungeon::fail(const spd::Class* cause) {
+	if (windows::WndResurrect::instance == nullptr) {
+		updateLevelExplored();
+		Statistics::gameWon = false;
+		Rankings::INSTANCE.submit(false, cause);
+	}
+}
+
+// Java: public static void win( Object cause ) (:880-888)
+void Dungeon::win(const spd::Class* cause) {
+	updateLevelExplored();
+	Statistics::gameWon = true;
+
+	if (hero == nullptr) {
+		// Java NPEs at Dungeon.hero.belongings.
+		spd::throwJavaException(
+			"NullPointerException",
+			"Dungeon::win(): Dungeon.hero is null (Java NPEs at "
+			"Dungeon.hero.belongings, Dungeon.java:885)");
+	}
+	// Java: hero.belongings.identify(); -- Belongings has no identify() yet,
+	// so the exact loop runs here (Hero::reallyDie does the same).
+	for (actors::hero::Belongings::ItemIterator it =
+	         hero->belongings.iterator();
+	     it.hasNext();) {
+		it.next()->identify(false);
+	}
+
+	Rankings::INSTANCE.submit(true, cause);
 }
 
 // ---------------------------------------------------------------------------

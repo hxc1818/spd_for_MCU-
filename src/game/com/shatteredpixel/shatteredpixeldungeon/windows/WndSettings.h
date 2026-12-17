@@ -16,9 +16,9 @@
 //     here: the key/controller binding buttons, the toolbar-settings
 //     sub-window, backup/restore (WndError on the main menu, the local backup
 //     window otherwise) and brightness through NoosaScript.
-//   * Still a documented TODO at its call site: GameScene::updateFog() and
-//     GameScene::layoutTags() are not declared; the language picker and
-//     credits window stay out with Languages and SPDSettings::language().
+//   * Wired since Wave 46: GameScene::updateFog() (brightness slider) and
+//     GameScene::layoutTags() (flip-indicators checkbox). The language picker
+//     and credits window stay out with Languages and SPDSettings::language().
 //   * Device/platform capability checks: PlatformSupport::supportsFullScreen()
 //     exists but no PlatformSupport instance is exposed, and
 //     PixelScene::MIN_WIDTH_FULL/MIN_HEIGHT_FULL are not ported; the closest

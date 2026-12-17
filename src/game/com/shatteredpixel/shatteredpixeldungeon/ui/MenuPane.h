@@ -24,8 +24,6 @@
 //     buttons open them, and the hover texts look up WndKeyBindings' message
 //     class. Toolbar.PickedUpItem is complete in Toolbar.h and wired here.
 //   * REMAINING SEAMS, each marked in the .cpp:
-//       - WndJournal.CatalogTab is private in WndJournal.h, so the lore-page
-//         click can set last_index = 3 but not CatalogTab.currentItemIdx.
 //       - Sample ids now come from Assets.Sounds through Sample::play().
 //   * The intro-ending hide() override calls GameScene::endIntro() (Wave 45).
 #pragma once

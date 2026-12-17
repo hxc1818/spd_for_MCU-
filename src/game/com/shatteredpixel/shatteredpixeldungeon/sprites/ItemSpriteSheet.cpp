@@ -395,11 +395,16 @@ const spd::Ref<watabou::noosa::Texture>& ItemSpriteSheet::itemsTexture() {
 	return itemsTexture_;
 }
 
+const spd::Ref<watabou::noosa::Texture>& ItemSpriteSheet::iconsTexture() {
+	return iconsTexture_;
+}
+
 // Java (:827): the icon film is sliced from Assets.Sprites.ITEM_ICONS.
 void ItemSpriteSheet::Icons::init(
     const spd::Ref<watabou::noosa::Texture>& iconTexture) {
 	SPD_ASSERT(iconTexture != nullptr,
 	           "ItemSpriteSheet::Icons::init: null icon texture");
+	iconsTexture_ = iconTexture;
 	film = std::make_unique<watabou::noosa::TextureFilm>(iconTexture, SIZE, SIZE);
 
 	// Java (:853-866): ring icons.

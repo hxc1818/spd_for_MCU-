@@ -13,11 +13,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
@@ -553,6 +560,267 @@ private:
 
 // ------------------------------------------------------------- CatalogTab
 
+namespace {
+
+// Java: addGridItems() decides the entry family with
+// `Item.class.isAssignableFrom` / `Weapon.Enchantment...` / `Armor.Glyph...`.
+// Without RTTI the catalog the classes come from answers it: only the
+// ENCHANTMENTS and GLYPHS catalogs hold non-Item entries.
+enum class CatalogFamily { ITEM, ENCHANTMENT, GLYPH };
+
+CatalogFamily catalogFamily(journal::Catalog::Type cat) {
+	if (cat == journal::Catalog::Type::ENCHANTMENTS) {
+		return CatalogFamily::ENCHANTMENT;
+	}
+	if (cat == journal::Catalog::Type::GLYPHS) {
+		return CatalogFamily::GLYPH;
+	}
+	return CatalogFamily::ITEM;
+}
+
+// Java: `seen ? ench.glowing() : null` (the glyph branch uses its own). The
+// Enchantment/Glyph glowing() overrides are not declared in C++ yet.
+// TODO(Wave 46 B): return the real Glowing once Weapon::Enchantment::glowing()
+// and Armor::Glyph::glowing() land.
+const sprites::ItemSprite::Glowing* catalogFamilyGlow(bool /*seen*/) {
+	return nullptr;
+}
+
+// Java's anonymous ScrollingGridPane.GridItem inside addGridItems(): a click
+// opens WndJournalItem with the entry's title/description.
+class CatalogGridItem : public ui::ScrollingGridPane::GridItem {
+public:
+	CatalogGridItem(spd::Ref<watabou::noosa::Image> icon, std::string title,
+	                std::string desc)
+	    : GridItem(std::move(icon), true),
+	      title_(std::move(title)),
+	      desc_(std::move(desc)) {
+		init();
+	}
+
+	bool onClick(float px, float py) override {
+		if (!inside(px, py)) return false;
+		// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f ).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK, 0.7f,
+		                                       1.2f);
+		// Java: Image sprite = new ItemSprite(); sprite.copy(icon).
+		spd::Ref<watabou::noosa::Image> sprite =
+		    spd::makeRef<watabou::noosa::Image>();
+		if (icon) sprite->copy(*icon);
+		const spd::Ref<WndJournalItem> wnd =
+		    spd::makeRef<WndJournalItem>(sprite, title_, desc_);
+		// Java: GameScene.show when the active scene is a GameScene, else
+		// addToFront. -fno-rtti: the tracked instance IS the GameScene.
+		if (watabou::noosa::Game::scene() != nullptr &&
+		    watabou::noosa::Game::scene() ==
+		        static_cast<watabou::noosa::Scene*>(scenes::GameScene::scene)) {
+			scenes::GameScene::show(wnd);
+		} else if (watabou::noosa::Game::scene() != nullptr) {
+			watabou::noosa::Game::scene()->addToFront(wnd);
+		}
+		return true;
+	}
+
+private:
+	std::string title_;
+	std::string desc_;
+};
+
+// Java: private static void addGridItems( ScrollingGridPane grid,
+// Collection<Class<?>> classes ) (:749-880).
+void addGridItems(const spd::Ref<ui::ScrollingGridPane>& grid,
+                  journal::Catalog::Type cat) {
+	const CatalogFamily family = catalogFamily(cat);
+	for (const spd::Class* cls : journal::Catalog::items(cat)) {
+		if (cls == nullptr) continue;
+
+		const bool seen = journal::Catalog::isSeen(cls);
+		spd::Ref<sprites::ItemSprite> sprite;
+		spd::Ref<watabou::noosa::Image> secondIcon;
+		std::string title;
+		std::string desc;
+
+		if (family == CatalogFamily::ITEM) {
+			// Java: (Item) Reflection.newInstance(itemClass).
+			spd::Ref<items::Item> item(
+			    static_cast<items::Item*>(spd::newInstance(cls->name)));
+			if (item == nullptr) continue;
+
+			if (seen) {
+				// Java anonymizes these three while they are unidentified.
+				if (item->isInstanceOf(
+				        "com.shatteredpixel.shatteredpixeldungeon.items.rings."
+				        "Ring")) {
+					static_cast<items::rings::Ring&>(*item).anonymize();
+				} else if (item->isInstanceOf(
+				               "com.shatteredpixel.shatteredpixeldungeon.items."
+				               "potions.Potion")) {
+					static_cast<items::potions::Potion&>(*item).anonymize();
+				} else if (item->isInstanceOf(
+				               "com.shatteredpixel.shatteredpixeldungeon.items."
+				               "scrolls.Scroll")) {
+					static_cast<items::scrolls::Scroll&>(*item).anonymize();
+				}
+			}
+
+			sprite = spd::makeRef<sprites::ItemSprite>(
+			    item->image(), seen ? item->glowing() : nullptr);
+
+			if (!seen) {
+				if (item->isInstanceOf(
+				        "com.shatteredpixel.shatteredpixeldungeon.items."
+				        "potions.exotic.ExoticPotion")) {
+					sprite->frame(sprites::ItemSpriteSheet::POTION_CRIMSON);
+				}
+				sprite->lightness(0.0f);
+				title = "???";
+				desc = messages::Messages::get(&CATALOG_TAB, "not_seen_item")
+				           .str();
+				desc += "\n\n" +
+				        messages::Messages::get(item->messageClass(),
+				                                "discover_hint")
+				            .str();
+			} else {
+				title = messages::Messages::titleCase(item->name()).str();
+				// Some items do not include direct stats (ClassArmor,
+				// SpiritBow), Java shows their description instead.
+				if (item->isInstanceOf(
+				        "com.shatteredpixel.shatteredpixeldungeon.items.armor."
+				        "ClassArmor") ||
+				    item->isInstanceOf(
+				        "com.shatteredpixel.shatteredpixeldungeon.items."
+				        "SpiritBow")) {
+					desc += item->desc().str();
+				} else {
+					desc += item->info().str();
+				}
+
+				const int uses = journal::Catalog::useCount(cls);
+				if (uses > 1) {
+					if (item->isUpgradable() ||
+					    item->isInstanceOf(
+					        "com.shatteredpixel.shatteredpixeldungeon.items."
+					        "artifacts.Artifact")) {
+						desc += "\n\n" +
+						        messages::Messages::get(&CATALOG_TAB,
+						                                "upgrade_count", uses)
+						            .str();
+					} else if (item->isInstanceOf(
+					               "com.shatteredpixel.shatteredpixeldungeon."
+					               "items.trinkets.Trinket")) {
+						desc += "\n\n" +
+						        messages::Messages::get(&CATALOG_TAB,
+						                                "trinket_count", uses)
+						            .str();
+					} else if (item->isInstanceOf(
+					               "com.shatteredpixel.shatteredpixeldungeon."
+					               "items.Gold")) {
+						desc += "\n\n" +
+						        messages::Messages::get(&CATALOG_TAB,
+						                                "gold_count", uses)
+						            .str();
+					} else if (item->isInstanceOf(
+					               "com.shatteredpixel.shatteredpixeldungeon."
+					               "items.EnergyCrystal")) {
+						desc += "\n\n" +
+						        messages::Messages::get(&CATALOG_TAB,
+						                                "energy_count", uses)
+						            .str();
+					} else {
+						desc += "\n\n" +
+						        messages::Messages::get(&CATALOG_TAB,
+						                                "use_count", uses)
+						            .str();
+					}
+				}
+
+				// Java: the mage's staff has 2 extra top pixels for its
+				// particle effects; chop them off in the grid.
+				if (item->isInstanceOf(
+				        "com.shatteredpixel.shatteredpixeldungeon.items.staff."
+				        "MagesStaff")) {
+					watabou::utils::RectF frame = sprite->frame();
+					frame.top += frame.height() / 8.0f;
+					sprite->frame(frame);
+				}
+
+				if (item->icon != -1 &&
+				    sprites::ItemSpriteSheet::Icons::film != nullptr) {
+					secondIcon = spd::makeRef<watabou::noosa::Image>(
+					    watabou::noosa::Texture::get(
+					        Assets::Sprites::ITEM_ICONS));
+					if (const watabou::utils::RectF* const film =
+					        sprites::ItemSpriteSheet::Icons::film->get(
+					            item->icon)) {
+						secondIcon->frame(*film);
+					}
+				}
+			}
+		} else if (family == CatalogFamily::ENCHANTMENT) {
+			// Java: (Weapon.Enchantment) Reflection.newInstance(itemClass).
+			spd::Ref<items::weapon::Weapon::Enchantment> ench(
+			    static_cast<items::weapon::Weapon::Enchantment*>(
+			        spd::newInstance(cls->name)));
+			if (ench == nullptr) continue;
+			if (seen) {
+				sprite = spd::makeRef<sprites::ItemSprite>(
+				    sprites::ItemSpriteSheet::WORN_SHORTSWORD,
+				    catalogFamilyGlow(seen));
+				title =
+				    messages::Messages::titleCase(ench->name()).str();
+				desc = ench->desc().str();
+			} else {
+				sprite = spd::makeRef<sprites::ItemSprite>(
+				    sprites::ItemSpriteSheet::WORN_SHORTSWORD);
+				sprite->lightness(0.0f);
+				title = "???";
+				desc =
+				    messages::Messages::get(&CATALOG_TAB,
+				                            "not_seen_enchantment")
+				        .str();
+				desc += "\n\n" +
+				        messages::Messages::get(ench->messageClass(),
+				                                "discover_hint")
+				            .str();
+			}
+		} else {
+			// Java: (Armor.Glyph) Reflection.newInstance(itemClass).
+			spd::Ref<items::armor::Armor::Glyph> glyph(
+			    static_cast<items::armor::Armor::Glyph*>(
+			        spd::newInstance(cls->name)));
+			if (glyph == nullptr) continue;
+			if (seen) {
+				sprite = spd::makeRef<sprites::ItemSprite>(
+				    sprites::ItemSpriteSheet::ARMOR_CLOTH,
+				    catalogFamilyGlow(seen));
+				title =
+				    messages::Messages::titleCase(glyph->name()).str();
+				desc = glyph->desc().str();
+			} else {
+				sprite = spd::makeRef<sprites::ItemSprite>(
+				    sprites::ItemSpriteSheet::ARMOR_CLOTH);
+				sprite->lightness(0.0f);
+				title = "???";
+				desc = messages::Messages::get(&CATALOG_TAB, "not_seen_glyph")
+				           .str();
+				desc += "\n\n" +
+				        messages::Messages::get(glyph->messageClass(),
+				                                "discover_hint")
+				            .str();
+			}
+		}
+
+		if (sprite == nullptr) continue;
+		const spd::Ref<CatalogGridItem> gridItem =
+		    spd::makeRef<CatalogGridItem>(sprite, title, desc);
+		if (secondIcon != nullptr) gridItem->addSecondIcon(secondIcon);
+		if (!seen) gridItem->hardLightBG(2.0f, 1.0f, 2.0f);
+		grid->addItem(gridItem);
+	}
+}
+
+}  // namespace
+
 class WndJournal::CatalogTab : public watabou::noosa::ui::Component {
 public:
 	static constexpr int NUM_BUTTONS = 4;
@@ -607,10 +875,7 @@ public:
 				        std::to_string(
 				            journal::Catalog::totalItems(catalog)) +
 				        "):");
-				// TODO: addGridItems -- entries are instantiated through
-				// the registry (spd::newInstance exists), but many item
-				// classes are unported loud stubs and Item::glowing() is
-				// missing, so the grid stays out.
+				addGridItems(grid, catalog);
 			}
 		} else if (currentItemIdx == CONSUM_IDX) {
 			int totalItems = 0;
@@ -642,7 +907,7 @@ public:
 				        std::to_string(
 				            journal::Catalog::totalItems(catalog)) +
 				        "):");
-				// TODO: addGridItems (see above).
+				addGridItems(grid, catalog);
 			}
 		} else if (currentItemIdx == BESTIARY_IDX) {
 			int totalItems = 0;
@@ -835,6 +1100,15 @@ private:
 };
 
 int WndJournal::CatalogTab::currentItemIdx = 0;
+
+// Java: WndJournal.CatalogTab.currentItemIdx, reached from MenuPane.
+int WndJournal::catalogItemIdx() {
+	return CatalogTab::currentItemIdx;
+}
+
+void WndJournal::catalogItemIdx(int index) {
+	CatalogTab::currentItemIdx = index;
+}
 
 // -------------------------------------------------------------- BadgesTab
 

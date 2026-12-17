@@ -9,6 +9,7 @@
 #include <cstring>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bleeding.h"
@@ -17,7 +18,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -47,6 +50,11 @@ const char* const kHazardAssistTrackerName =
 // token keeps its name and a null factory (only the name is ever read).
 const spd::Class kChasmClass{kChasmName, nullptr};
 
+// Messages.get(Chasm.class, ...): Java's class chain is Chasm -> Object.
+const messages::MessageClass kObjectMessageClass{"java.lang.Object", nullptr};
+const messages::MessageClass kChasmMessageClass{kChasmName,
+                                               &kObjectMessageClass};
+
 // Loud refusal for a dependency that has no port yet (the Trap.cpp policy):
 // a silent skip would act on missing state.
 [[noreturn]] void unportedMethod(const char* method, const char* dependency) {
@@ -74,6 +82,20 @@ spd::Ref<traps::Trap::HazardAssistTracker> (*volatile const
 
 // Java: public static boolean jumpConfirmed = false; (:54)
 bool Chasm::jumpConfirmed = false;
+
+// Java's fall damage passes `new Chasm()` as the cause; this shared stateless
+// instance is the port's stand-in for it.
+Chasm& Chasm::doomCause() {
+	static Chasm instance;
+	return instance;
+}
+
+// Java: @Override public void onDeath() (:123-129).
+void Chasm::onDeath() {
+	Badges::validateDeathFromFalling();
+	Dungeon::fail(&kChasmClass);
+	utils::GLog::n(messages::Messages::get(&kChasmMessageClass, "ondeath"));
+}
 
 // Java: public static void heroJump(final Hero hero) (:57-97)
 void Chasm::heroJump(const spd::Ref<actors::hero::Hero>& hero) {

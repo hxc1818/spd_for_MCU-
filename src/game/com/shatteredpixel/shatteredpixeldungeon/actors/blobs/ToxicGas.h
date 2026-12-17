@@ -15,10 +15,8 @@
 // GUARDED (loud, never a silent state change):
 //   * use(BlobEmitter) (:58-63): effects.BlobEmitter and effects.Speck are
 //     NOT ported (Speck.factory(Speck.TOXIC)).
-//   * onDeath() (:70-77): ToxicGas implements Hero.Doom, but the Doom
-//     interface is not ported and the body needs Badges.validateDeathFromGas,
-//     Dungeon.fail and GLog.n -- all unported. The method keeps Java's shape
-//     and refuses at the first of them.
+//   * onDeath() (:70-77): ToxicGas implements Hero.Doom; the interface is
+//     ported (Hero.h) and the body is Java's.
 //
 // The Blob.h seam note: Blob has no messageClass() virtual, so the "desc"
 // lookup uses a file-local messages::MessageClass chain in the .cpp; Blob.h
@@ -28,6 +26,7 @@
 #include <cstdint>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 
 namespace spd {
 namespace game {
@@ -38,9 +37,10 @@ namespace actors {
 namespace blobs {
 
 // Java: public class ToxicGas extends Blob implements Hero.Doom (:34).
-// Hero.Doom is unported, so the port keeps the onDeath() callback as an
-// ordinary member instead of inheriting an interface that does not exist.
-class ToxicGas : public Blob {
+// Hero.Doom is ported (Hero.h), so onDeath() is an override; its body runs the
+// real Badges call and then refuses loudly at Dungeon.fail, which is not
+// ported yet.
+class ToxicGas : public Blob, public hero::Hero::Doom {
 public:
 	// Java: @Override public void use( BlobEmitter emitter ) (:58-63).
 	void use(effects::BlobEmitter* emitter) override;
@@ -49,7 +49,7 @@ public:
 	spd::String tileDesc() override;
 
 	// Java: @Override public void onDeath() (:70-77).
-	void onDeath();
+	void onDeath() override;
 
 	// -fno-rtti seams (see Blob.h).
 	const char* javaClassName() const override;

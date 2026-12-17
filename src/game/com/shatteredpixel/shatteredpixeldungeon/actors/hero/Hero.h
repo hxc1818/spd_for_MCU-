@@ -52,8 +52,10 @@
 //   * death/revival: die/reallyDie are PARTIAL (the ankh scan, the blessed-ankh
 //     revive, the unblessed-ankh WndResurrect window, the scheduler fix, the
 //     level secret-discovery loop, Bones, the identify pass, the item scatter,
-//     GhostHero, the DEATH sample and Dungeon::deleteGame are real; GameScene::
-//     gameOver and the Hero.Doom onDeath hook remain documented seams).
+//     GhostHero, the DEATH sample and Dungeon::deleteGame are real). The
+//     Hero.Doom interface is ported and die/reallyDie dispatch to it; the
+//     concrete onDeath bodies (Burning, Poison, Corrosion, Hunger, ToxicGas,
+//     Chasm) are ported, and reallyDie calls GameScene::gameOver().
 //     resurrect/live are
 //     wired up to the ownership guard (an unmanaged Hero refuses).
 //   * search() is wired except UI-only calls (the cursed talisman modifiers
@@ -286,6 +288,11 @@ public:
 	// Java: public void resume() (:1007-1012)
 	void resume();
 
+	// Java: public boolean canSelfTrample() (:1015-1023). Public like Java:
+	// Toolbar's trample branch calls it. True only after ready() (or a move)
+	// armed the flag and while standing on trample-able terrain.
+	bool canSelfTrample();
+
 	// Java: @Override public void next() (:2687-2691) -- a SHADOW here (see
 	// the header note).
 	void next();
@@ -376,23 +383,51 @@ public:
 	void onAttackComplete() override;
 	void onOperateComplete() override;
 
+	// Java: public static interface Doom { public void onDeath(); }
+	// (:2693-2695). Implemented by the death causes that carry their own
+	// death handling (Burning, Poison, Corrosion, Hunger, ToxicGas, Chasm).
+	class Doom {
+	public:
+		virtual ~Doom() = default;
+		virtual void onDeath() = 0;
+	};
+
+	// Port addition: `if (cause instanceof Hero.Doom) ((Hero.Doom)
+	// cause).onDeath();` -- Java's test-and-call, shared by die() and
+	// reallyDie(). A null cause is Java's `cause == null` (no call).
+	static void doomOnDeath(Doom* cause);
+
+	// Port addition: `cause instanceof Hero.Doom` for the cause token the
+	// port can carry (Char::DamageSource, dotted class names). -fno-rtti,
+	// so each ported implementor is recognised by its Java name chain and
+	// cast through its concrete type. Returns null for a non-Doom cause.
+	static Doom* doomOf(const Char::DamageSource& cause);
+
 	// Java: @Override public void die(Object cause) (:2183-2249). PARTIAL:
 	// the ankh scan, the blessed revive and the unblessed WndResurrect window
-	// are real; the Hero.Doom tail is a documented seam (no cause token), and
-	// the tail reaches reallyDie. The cause is gone with Char's parameterless
-	// die().
+	// are real, and the unblessed branch calls the Doom cause's onDeath()
+	// exactly like Java; the tail reaches reallyDie. The cause is gone with
+	// Char's parameterless die(), so the override forwards with the cause of
+	// the last damage() (see the overload below).
 	void die() override;
+
+	// Port addition: the cause-carrying entry point die() forwards to.
+	// Char::die() has no parameter in the port; damage() records its source
+	// so the Java body still sees `cause`.
+	void die(Doom* cause);
+
+	// Java: public static void reallyDie(Object cause) (:2253-2327). PARTIAL:
+	// the level secret-discovery loop, Bones, observe/updateFog, the identify
+	// pass, the item scatter, GhostHero, GameScene::gameOver, the DEATH sample,
+	// the Doom cause's onDeath and Dungeon::deleteGame are real. The cause
+	// token is the
+	// dotted class name (nullptr == Java's null) plus the Doom object when the
+	// caller has one.
+	static void reallyDie(const char* causeClassName, Doom* cause = nullptr);
 
 	// Java: @Override public boolean isAlive() (:2328-2338) -- now a real
 	// override (Char::isAlive is virtual in this batch).
 	bool isAlive() const override;
-
-	// Java: public static void reallyDie(Object cause) (:2253-2327). PARTIAL:
-	// the level secret-discovery loop, Bones, observe/updateFog, the identify
-	// pass, the item scatter, GhostHero, the DEATH sample and Dungeon::deleteGame
-	// are real; GameScene::gameOver and Hero.Doom remain documented seams. The
-	// cause is the dotted class name (nullptr == Java's null).
-	static void reallyDie(const char* causeClassName);
 
 	// Java: public void resurrect() (:2653-2685). Wired against the ported
 	// LostInventory/HolyTome/holster activation; the UI tail is a seam.
@@ -400,6 +435,11 @@ public:
 
 	// Java: public void live() (:456-462).
 	void live();
+
+	// Java: public int tier() (:464-473) -- the avatar tier: 6 for class
+	// armor, the armor's own tier otherwise, 0 with no armor. StatusPane
+	// refreshes the avatar when it changes.
+	int32_t tier();
 
 	// -----------------------------------------------------------------
 	// Java: public void damage(int dmg, Object src) (:1639-1724). The source
@@ -429,6 +469,11 @@ private:
 	// Java: private boolean canSelfTrample = false; (:1014)
 	bool canSelfTrample_ = false;
 
+	// The Doom cause of the current death(): Java's die(Object cause)
+	// parameter, which Char::die() no longer carries in the port. damage()
+	// records it; die() consumes it.
+	Doom* deathCause_ = nullptr;
+
 	// Java: RingOfForce.fightingUnarmed(this), reduced to the branches this
 	// build can represent; refuses when a weapon needs RingOfForce's tables.
 	bool fightingUnarmed();
@@ -452,9 +497,6 @@ private:
 	// Java's; the sprite branch is the seam, and search() is the normal
 	// virtual call.
 	bool getCloser(int32_t target);
-
-	// Java: public boolean canSelfTrample() (:1015-1023)
-	bool canSelfTrample();
 
 	// The curAction handlers (:1043-1467). Each is ported up to its
 	// sprite/window seam (see Hero.cpp).

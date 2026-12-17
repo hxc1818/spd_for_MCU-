@@ -14,8 +14,9 @@
 //  * Assets.Sprites.ITEMS is not ported (Assets is another batch). The
 //    texture comes from ItemSpriteSheet::init(); before it the sprite has no
 //    texture and draws nothing, exactly like Image with a null texture.
-//  * Item.glowing() and Item.emitter() are not ported (Item.java:511-515),
-//    so view(Item) uses image() only and no item emitter is attached.
+//  * Item.emitter() is not ported (Item.java:515), so view(Item) attaches no
+//    item emitter. Item.glowing() IS ported (items/Item.h) and view(Item)
+//    passes it to glow(), so the glow pulse below runs for glowing items.
 //  * The gold burst in drop() (CellEmitter, Speck, Assets.Sounds.GOLD) and
 //    the landing sounds/ripple in update() (Sample, Assets.Sounds,
 //    GameScene.ripple) have no ported types; the branches are omitted with
@@ -27,7 +28,8 @@
 //    Gizmo::revive, Image::copy and Visual::updateMatrix are not virtual.
 //    The ItemSprite versions HIDE the base ones; draw() calls updateMatrix()
 //    explicitly, and normal calls through an ItemSprite* match Java. copy()'s
-//    `instanceof ItemSprite` branch is omitted (no RTTI).
+//    `instanceof ItemSprite` branch cannot run through Image& without RTTI,
+//    so the typed copy(const ItemSprite&) overload carries the glow instead.
 //  * The shadow pass is drawn through the software Renderer (same quad, same
 //    black lighting, same shadow matrix); Java's Vertexbuffer/NoosaScript
 //    caching fields (`dirty`, `buffer`, `verticesBuffer`) have no C++
@@ -36,8 +38,9 @@
 //
 // OWNERSHIP: `heap` is a non-owning borrow (Level owns heaps, and Heap::sprite
 // is the matching borrow back), `glowing` borrows the colour object (Java's
-// item subclasses keep them in static fields), and `emitter` borrows the
-// emitter that a parent Group owns. None is deleted here.
+// item subclasses keep them in static fields; the port's Item.cpp registry
+// does the same), and `emitter` borrows the emitter that a parent Group owns.
+// None is deleted here.
 #pragma once
 
 #include <cstdint>
@@ -110,8 +113,13 @@ public:
 	// Java (:114-127): @Override public void revive().
 	void revive() override;
 
-	// Java (:129-137): @Override public void copy(Image other).
+	// Java (:129-137): @Override public void copy(Image other). The Java body
+	// copies the Image state and, for an ItemSprite, propagates its glow. C++
+	// has no RTTI, so the Image overload keeps only the super.copy() half; the
+	// typed ItemSprite overload below is the instanceof branch. Catalog grids
+	// should keep their entry icon typed as ItemSprite and call it.
 	void copy(const watabou::noosa::Image& other);
+	void copy(const ItemSprite& other);
 
 	// Java (:139-145): public void visible(boolean value) -- renamed, see the
 	// header note.
@@ -139,6 +147,10 @@ public:
 
 	// Java (:259-262): public synchronized void glow( Glowing glowing )
 	void glow(const Glowing* glowingArg);
+
+	// Port-only accessor (Java has no getter): the current glow, or null. The
+	// pointer is borrowed, exactly like the field.
+	const Glowing* glowing() const;
 
 	// Java (:264-272).
 	void kill() override;
@@ -172,7 +184,7 @@ protected:
 
 private:
 	// Java (:59): private Glowing glowing;
-	const Glowing* glowing = nullptr;
+	const Glowing* glowing_ = nullptr;
 
 	// Java (:63-64): private float phase; private boolean glowUp;
 	float phase = 0;

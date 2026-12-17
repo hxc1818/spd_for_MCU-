@@ -3,34 +3,45 @@
 // implementation. GameScene.h owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstring>
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Ghoul.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BannerSprites.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Ripple.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/journal/Guidebook.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Journal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/HeroSelectScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
@@ -38,13 +49,20 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTileSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/FogOfWar.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ActionIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Banner.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CharHealthIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GameLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventoryPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/LootIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ResumeIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RightClickMenu.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Tag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Toolbar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
@@ -57,6 +75,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMessage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndResurrect.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndSettings.h"
 #include "game/com/watabou/input/ControllerHandler.h"
 #include "game/com/watabou/input/KeyBindings.h"
@@ -66,6 +85,7 @@
 #include "game/com/watabou/noosa/Texture.h"
 #include "game/com/watabou/noosa/tweeners/Tweener.h"
 #include "game/com/watabou/utils/Point.h"
+#include "game/com/watabou/utils/PointF.h"
 
 namespace spd {
 namespace game {
@@ -174,9 +194,13 @@ protected:
 	}
 };
 
-// Java: GameScene.defaultCellListener (:1818-...). onSelect hands the picked
-// cell to Hero::handle and schedules the hero's turn; onRightClick (the cell
-// examine window) is UI and keeps Listener's no-op.
+// Defined after the examine helpers below; the default listener's right-click
+// opens Java's cell context menu.
+void openCellContextMenu(int cell);
+
+// Java: GameScene.defaultCellListener (:1818-1929). onSelect hands the picked
+// cell to Hero::handle and schedules the hero's turn; onRightClick opens the
+// examine menu (RightClickMenu) for the cell.
 class DefaultCellListener : public CellSelector::Listener {
 public:
 	void onSelect(std::optional<int32_t> cell) override {
@@ -186,6 +210,12 @@ public:
 		if (Dungeon::hero->handle(*cell)) {
 			Dungeon::hero->next();
 		}
+	}
+
+	void onRightClick(std::optional<int32_t> cell) override {
+		// Java: onRightClick( Integer cell ) (:1826-1928).
+		if (!cell.has_value()) return;
+		openCellContextMenu(*cell);
 	}
 
 	std::string prompt() override { return std::string(); }
@@ -217,6 +247,31 @@ bool gameSceneExists() {
 // hero parks; one frame here must stay bounded even if an actor keeps
 // returning true without spending time.
 constexpr int kMaxActorStepsPerFrame = 256;
+
+// Java: Messages.get(StartScene.class, "new") and
+// Messages.get(WndKeyBindings.class, "menu") in gameOver() (:1554, :1579).
+const messages::MessageClass START_SCENE_MESSAGES{
+    "com.shatteredpixel.shatteredpixeldungeon.scenes.StartScene", nullptr};
+const messages::MessageClass WND_KEY_BINDINGS_MESSAGES{
+    "com.shatteredpixel.shatteredpixeldungeon.windows.WndKeyBindings", nullptr};
+
+// Java's two anonymous StyledButton subclasses in gameOver() override update()
+// to tie the button alpha to the banner's fade: alpha(gameOver.am^2). C++
+// keeps the same behaviour in a named subclass.
+class GameOverButton : public ui::StyledButton {
+public:
+	GameOverButton(Chrome::Type type, const std::string& label,
+	               const spd::Ref<ui::Banner>& banner)
+	    : StyledButton(type, label, 9), banner_(banner) {}
+
+	void update() override {
+		alpha(banner_ != nullptr ? banner_->am * banner_->am : 1.0f);
+		StyledButton::update();
+	}
+
+private:
+	spd::Ref<ui::Banner> banner_;
+};
 
 }  // namespace
 
@@ -323,7 +378,97 @@ void GameScene::toggleInvPane() {
 			    scene->inventory->top() - scene->toolbar_->height());
 		}
 	}
-	// Java: layoutTags(); -- the tag strip is not ported.
+	// Java: layoutTags(); -- re-flow the tag strip after the pane moves.
+	layoutTags();
+}
+
+// Java: public static void layoutTags() (:964-1030).
+void GameScene::layoutTags() {
+	updateTags = false;
+
+	if (scene == nullptr) return;
+
+	const float uiW = uiCamera != nullptr
+	                      ? static_cast<float>(uiCamera->width)
+	                      : static_cast<float>(watabou::noosa::Game::width);
+
+	// Java: move the camera centre up a bit while the full inventory pane is
+	// open on a small screen, else restore it.
+	if (scene->inventory != nullptr && scene->inventory->visible &&
+	    uiCamera != nullptr && uiCamera->width < 460 &&
+	    uiCamera->height < 300) {
+		if (watabou::noosa::Camera::main != nullptr) {
+			watabou::noosa::Camera::main->setCenterOffset(
+			    0.0f,
+			    static_cast<float>(std::min(300 - uiCamera->height,
+			                                460 - uiCamera->width)) /
+			        watabou::noosa::Camera::main->zoom);
+		}
+	} else if (watabou::noosa::Camera::main != nullptr) {
+		watabou::noosa::Camera::main->setCenterOffset(0.0f, 0.0f);
+	}
+
+	// Java scales the platform's safe insets by 1/uiCamera.zoom. The HAL has
+	// no system bars or cutouts, so every inset is 0 here.
+	const float insetLeft = 0.0f;
+	const float insetRight = 0.0f;
+
+	const bool tagsOnLeft = SPDSettings::flipTags();
+	const float tagWidth =
+	    static_cast<float>(ui::Tag::SIZE) +
+	    (tagsOnLeft ? insetLeft : insetRight);
+	const float tagLeft = tagsOnLeft ? 0.0f : uiW - tagWidth;
+
+	// Java: y = interfaceSize() == 0 ? toolbar.top()-2 : status.top()-2.
+	// The port keeps StatusPane at the TOP of the screen (GameScene::create),
+	// so status.top() is 0 and Java's desktop formula would stack the tags
+	// off-screen; the toolbar's top edge is the bottom HUD anchor instead.
+	const float y =
+	    scene->toolbar_ != nullptr ? scene->toolbar_->top() - 2.0f : 0.0f;
+
+	if (scene->gameLog_ != nullptr) {
+		if (SPDSettings::interfaceSize() == 0) {
+			if (tagsOnLeft) {
+				scene->gameLog_->setRect(tagWidth, y, uiW - tagWidth - insetRight,
+				                         0.0f);
+			} else {
+				scene->gameLog_->setRect(insetLeft, y, uiW - tagWidth - insetLeft,
+				                         0.0f);
+			}
+		} else {
+			if (tagsOnLeft) {
+				scene->gameLog_->setRect(tagWidth, y, 160.0f - tagWidth, 0.0f);
+			} else {
+				scene->gameLog_->setRect(insetLeft, y, 160.0f - insetLeft, 0.0f);
+			}
+		}
+	}
+
+	float pos = scene->toolbar_ != nullptr ? scene->toolbar_->top() : 0.0f;
+
+	if (scene->tagAttack_ && scene->attackIndicator_ != nullptr) {
+		scene->attackIndicator_->setRect(tagLeft, pos - ui::Tag::SIZE, tagWidth,
+		                                 ui::Tag::SIZE);
+		scene->attackIndicator_->flip(tagsOnLeft);
+		pos = scene->attackIndicator_->top();
+	}
+	if (scene->tagLoot_ && scene->lootIndicator_ != nullptr) {
+		scene->lootIndicator_->setRect(tagLeft, pos - ui::Tag::SIZE, tagWidth,
+		                               ui::Tag::SIZE);
+		scene->lootIndicator_->flip(tagsOnLeft);
+		pos = scene->lootIndicator_->top();
+	}
+	if (scene->tagAction_ && scene->actionIndicator_ != nullptr) {
+		scene->actionIndicator_->setRect(tagLeft, pos - ui::Tag::SIZE,
+		                                 tagWidth, ui::Tag::SIZE);
+		scene->actionIndicator_->flip(tagsOnLeft);
+		pos = scene->actionIndicator_->top();
+	}
+	if (scene->tagResume_ && scene->resumeIndicator_ != nullptr) {
+		scene->resumeIndicator_->setRect(tagLeft, pos - ui::Tag::SIZE,
+		                                 tagWidth, ui::Tag::SIZE);
+		scene->resumeIndicator_->flip(tagsOnLeft);
+	}
 }
 
 // Java: public static void centerNextWndOnInvPane() (:1475-1480).
@@ -453,7 +598,9 @@ void GameScene::ready() {
 	}
 	if (tagDisappeared) {
 		tagDisappeared = false;
-		// Java: updateTags = true; -- the tag strip is not ported.
+		// Java: updateTags = true; -- force the tag strip to re-read the
+		// indicator states on the next update().
+		updateTags = true;
 	}
 	if (scene != nullptr && scene->cellSelector_ != nullptr) {
 		scene->cellSelector_->resetKeyHold();
@@ -631,8 +778,20 @@ void examineObject(const CellObject& o) {
 		if (o.ch != nullptr && o.ch->isActive()) {
 			GameScene::show(spd::makeRef<windows::WndInfoMob>(
 			    static_cast<actors::mobs::Mob&>(*o.ch)));
-			// Java also flashes the Adventurer's Guide for a first Snake;
-			// GameScene::flashForDocument is not ported (MenuPane seam).
+			// Java: a first Snake also flashes the Adventurer's Guide's
+			// surprise-attack page. -fno-rtti: exact runtime class name
+			// (Snake has no subclasses in this tree).
+			if (std::strcmp(
+			        o.ch->javaClassName(),
+			        "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+			        "Snake") == 0 &&
+			    !journal::Document::isPageRead(
+			        journal::Document::ADVENTURERS_GUIDE,
+			        spd::String(journal::Document::GUIDE_SURPRISE_ATKS))) {
+				GameScene::flashForDocument(
+				    journal::Document::ADVENTURERS_GUIDE,
+				    journal::Document::GUIDE_SURPRISE_ATKS);
+			}
 			return;
 		}
 		break;
@@ -672,6 +831,197 @@ void examineObject(const CellObject& o) {
 	    messages::Messages::get(&kGameSceneMessages, "dont_know").str()));
 }
 
+// Java: ((Mob) objects.get(0)).sprite(). The port reads Char::sprite (the
+// scene-linked instance) instead of Mob::sprite(), which refuses when the
+// mob's sprite class has no C++ port; a linked sprite is the same object
+// Java's field holds. The menu gets an Image copy so it never reparents the
+// scene-owned sprite.
+spd::Ref<watabou::noosa::Image> mobImage(actors::Char* ch) {
+	if (ch != nullptr && ch->sprite != nullptr) {
+		return spd::makeRef<watabou::noosa::Image>(
+		    static_cast<const watabou::noosa::Image&>(*ch->sprite));
+	}
+	return ui::get(ui::Icons::INFO);
+}
+
+// Java's anonymous RightClickMenu subclass inside defaultCellListener
+// (:1896-1927): index 0 triggers the cell action, any other index examines the
+// object at index-1 (or opens WndInfoCell when the cell is empty).
+class CellContextMenu : public ui::RightClickMenu {
+public:
+	CellContextMenu(spd::Ref<watabou::noosa::Image> icon,
+	                const std::string& title,
+	                const std::vector<std::string>& options, int cell,
+	                std::vector<CellObject> objects)
+	    : RightClickMenu(std::move(icon), title, options),
+	      cell_(cell),
+	      objects_(std::move(objects)) {}
+
+protected:
+	void onSelect(int index) override {
+		if (index == 0) {
+			GameScene::handleCell(cell_);
+		} else if (objects_.empty()) {
+			GameScene::show(spd::makeRef<windows::WndInfoCell>(cell_));
+		} else if (index - 1 >= 0 &&
+		           index - 1 < static_cast<int>(objects_.size())) {
+			examineObject(objects_[static_cast<size_t>(index - 1)]);
+		}
+	}
+
+private:
+	int cell_;
+	std::vector<CellObject> objects_;
+};
+
+// Java: defaultCellListener.onRightClick( Integer cell ) (:1826-1928).
+void openCellContextMenu(int cell) {
+	if (Dungeon::level == nullptr || Dungeon::hero == nullptr ||
+	    GameScene::scene == nullptr) {
+		return;
+	}
+	if (cell < 0 || cell >= Dungeon::level->length() ||
+	    (!Dungeon::level->visited[static_cast<size_t>(cell)] &&
+	     !Dungeon::level->mapped[static_cast<size_t>(cell)])) {
+		return;
+	}
+
+	const std::vector<CellObject> objects = getObjectsAtCell(cell);
+	std::vector<std::string> textLines = getObjectNames(objects);
+
+	// determine title and image
+	std::string title;
+	spd::Ref<watabou::noosa::Image> image;
+	if (objects.empty()) {
+		title = windows::WndInfoCell::cellName(cell);
+		image = windows::WndInfoCell::cellImage(cell);
+	} else if (objects.size() > 1) {
+		title = messages::Messages::get(&kGameSceneMessages, "multiple").str();
+		image = ui::get(ui::Icons::INFO);
+	} else {
+		title = textLines.front();
+		textLines.erase(textLines.begin());
+		switch (objects.front().type) {
+		case CellObject::Type::HERO:
+			image = actors::sprites::HeroSprite::avatar(*Dungeon::hero);
+			break;
+		case CellObject::Type::CHAR:
+			image = mobImage(objects.front().ch);
+			break;
+		case CellObject::Type::HEAP:
+			image = spd::makeRef<sprites::ItemSprite>(objects.front().heap);
+			break;
+		case CellObject::Type::PLANT:
+		case CellObject::Type::TRAP:
+			// TODO(Wave 46 D): Java uses TerrainFeaturesTilemap.tile(cell,
+			// Dungeon.level.map[cell]); that tilemap is not ported. The base
+			// terrain image stands in.
+			image = windows::WndInfoCell::cellImage(cell);
+			break;
+		}
+	}
+
+	// determine first text line
+	if (objects.empty()) {
+		textLines.insert(
+		    textLines.begin(),
+		    messages::Messages::get(&kGameSceneMessages, "go_here").str());
+	} else {
+		switch (objects.front().type) {
+		case CellObject::Type::HERO:
+			textLines.insert(
+			    textLines.begin(),
+			    messages::Messages::get(&kGameSceneMessages, "cancel").str());
+			break;
+		case CellObject::Type::CHAR:
+			if (objects.front().ch != nullptr &&
+			    objects.front().ch->alignment !=
+			        actors::Char::Alignment::ENEMY) {
+				textLines.insert(
+				    textLines.begin(),
+				    messages::Messages::get(&kGameSceneMessages, "interact")
+				        .str());
+			} else {
+				textLines.insert(
+				    textLines.begin(),
+				    messages::Messages::get(&kGameSceneMessages, "attack")
+				        .str());
+			}
+			break;
+		case CellObject::Type::HEAP: {
+			const items::Heap::Type heapType =
+			    objects.front().heap != nullptr ? objects.front().heap->type
+			                                    : items::Heap::Type::HEAP;
+			switch (heapType) {
+			case items::Heap::Type::HEAP:
+				textLines.insert(
+				    textLines.begin(),
+				    messages::Messages::get(&kGameSceneMessages, "pick_up")
+				        .str());
+				break;
+			case items::Heap::Type::FOR_SALE:
+				textLines.insert(
+				    textLines.begin(),
+				    messages::Messages::get(&kGameSceneMessages, "purchase")
+				        .str());
+				break;
+			default:
+				textLines.insert(
+				    textLines.begin(),
+				    messages::Messages::get(&kGameSceneMessages, "interact")
+				        .str());
+				break;
+			}
+			break;
+		}
+		case CellObject::Type::PLANT:
+			textLines.insert(
+			    textLines.begin(),
+			    messages::Messages::get(&kGameSceneMessages, "trample").str());
+			break;
+		case CellObject::Type::TRAP:
+			textLines.insert(
+			    textLines.begin(),
+			    messages::Messages::get(&kGameSceneMessages, "interact").str());
+			break;
+		}
+	}
+
+	// final text formatting
+	const std::string examine =
+	    messages::Messages::get(&kGameSceneMessages, "examine").str();
+	if (objects.size() > 1) {
+		const std::string first = textLines.front();
+		textLines.erase(textLines.begin());
+		textLines.insert(textLines.begin(),
+		                 "_" + first + ":_ " + textLines.front());
+		for (size_t i = 1; i < textLines.size(); ++i) {
+			const std::string line = textLines[i];
+			textLines.erase(textLines.begin() + static_cast<ptrdiff_t>(i));
+			textLines.insert(textLines.begin() + static_cast<ptrdiff_t>(i),
+			                 "_" + examine + ":_ " + line);
+		}
+	} else {
+		const std::string first = textLines.front();
+		textLines.erase(textLines.begin());
+		textLines.insert(textLines.begin(), "_" + first + "_");
+		textLines.insert(textLines.begin() + 1, "_" + examine + "_");
+	}
+
+	auto menu = spd::makeRef<CellContextMenu>(
+	    std::move(image), title, textLines, cell, objects);
+	GameScene::scene->addToFront(menu);
+	menu->camera_ = PixelScene::uiCamera.get();
+	const watabou::utils::PointF hovered =
+	    watabou::input::PointerEvent::currentHoverPos();
+	const watabou::utils::PointF mousePos =
+	    menu->camera_ != nullptr
+	        ? menu->camera_->screenToCamera(static_cast<int>(hovered.x),
+	                                        static_cast<int>(hovered.y))
+	        : hovered;
+	menu->setPos(mousePos.x - 3.0f, mousePos.y - 3.0f);
+}
+
 }  // namespace
 
 // Java: public static void examineCell( Integer cell ) (:1726-1754).
@@ -707,11 +1057,162 @@ void GameScene::examineCell(std::optional<int32_t> cell) {
 	}
 }
 
+// Java: public static void flashForDocument( Document doc, String page )
+// (:1290-1304): a guidebook hint goes to the log (and the hero's status), and
+// the journal button on the menu pane starts blinking for the page.
+void GameScene::flashForDocument(journal::Document::Type doc,
+                                 const std::string& page) {
+	if (scene == nullptr) {
+		return;
+	}
+	if (doc == journal::Document::ADVENTURERS_GUIDE) {
+		const messages::MessageClass* const guidebook =
+		    items::journal::Guidebook::staticMessageClass();
+		if (page != journal::Document::GUIDE_INTRO) {
+			if (SPDSettings::interfaceSize() == 0) {
+				utils::GLog::p(
+				    messages::Messages::get(guidebook, "hint_mobile"));
+			} else {
+				const std::string keyName =
+				    watabou::input::KeyBindings::getKeyName(
+				        watabou::input::KeyBindings::getFirstKeyForAction(
+				            SPDAction::JOURNAL(),
+				            watabou::input::ControllerHandler::
+				                isControllerConnected()));
+				utils::GLog::p(messages::Messages::get(
+				    guidebook, "hint_desktop", spd::String(keyName)));
+			}
+		}
+		if (Dungeon::hero != nullptr && Dungeon::hero->sprite != nullptr) {
+			Dungeon::hero->sprite->showStatus(
+			    actors::sprites::CharSprite::POSITIVE,
+			    messages::Messages::get(guidebook, "hint_status"));
+		}
+	}
+	// TODO(Wave 46 D): Java also calls scene.menu.flashForPage( doc, page ).
+	// The port's GameScene owns no MenuPane (Java GameScene.java:447 does), and
+	// adding one here would make its BACK-key Button listener consume the key
+	// before an open Window's listener (Signal dispatches in insertion order).
+	// MenuPane::flashForPage() itself is ported and ready.
+}
+
 void GameScene::flash(int col) {
 	if (scene != nullptr) {
 		scene->lastFlashColor_ = col;
 		++scene->flashCount_;
 	}
+}
+
+// Java: private void showBanner( Banner banner ) (:1135-1143).
+void GameScene::showBanner(const spd::Ref<ui::Banner>& banner) {
+	if (banner == nullptr) {
+		return;
+	}
+	banner->camera_ = uiCamera.get();
+
+	const float offset = watabou::noosa::Camera::main != nullptr
+	                         ? watabou::noosa::Camera::main->centerOffset.y
+	                         : 0.0f;
+	const float uiW = uiCamera != nullptr
+	                      ? uiCamera->width
+	                      : static_cast<float>(watabou::noosa::Game::width);
+	const float uiH = uiCamera != nullptr
+	                      ? uiCamera->height
+	                      : static_cast<float>(watabou::noosa::Game::height);
+	banner->x = align(uiCamera.get(),
+	                  (uiW - banner->widthScaled()) / 2.0f);
+	banner->y = align(
+	    uiCamera.get(),
+	    (uiH - banner->heightScaled()) / 2.0f - 32.0f - offset);
+
+	addToFront(banner);
+}
+
+// Java: public static void gameOver() (:1547-1600).
+void GameScene::gameOver() {
+	if (scene == nullptr) {
+		return;
+	}
+
+	const spd::Ref<ui::Banner> gameOverBanner =
+	    spd::makeRef<ui::Banner>(*effects::BannerSprites::get(
+	        effects::BannerSprites::Type::GAME_OVER));
+	gameOverBanner->show(0x000000, 2.0f);
+	scene->showBanner(gameOverBanner);
+
+	const float uiW = uiCamera != nullptr
+	                      ? uiCamera->width
+	                      : static_cast<float>(watabou::noosa::Game::width);
+	const float uiH = uiCamera != nullptr
+	                      ? uiCamera->height
+	                      : static_cast<float>(watabou::noosa::Game::height);
+	const float offset = watabou::noosa::Camera::main != nullptr
+	                         ? watabou::noosa::Camera::main->centerOffset.y
+	                         : 0.0f;
+
+	// Java: new StyledButton(GREY_BUTTON_TR, Messages.get(StartScene.class,
+	// "new"), 9) whose onClick starts a fresh run.
+	spd::Ref<GameOverButton> restart = spd::makeRef<GameOverButton>(
+	    Chrome::Type::GREY_BUTTON_TR,
+	    messages::Messages::get(&START_SCENE_MESSAGES, "new").str(),
+	    gameOverBanner);
+	restart->init();
+	restart->setOnClick([]() {
+		if (Dungeon::hero == nullptr) {
+			return;
+		}
+		GamesInProgress::selectedClass = Dungeon::hero->heroClass;
+		GamesInProgress::curSlot = GamesInProgress::firstEmpty();
+		watabou::noosa::Game::switchScene(&HeroSelectScene::createScene);
+	});
+	restart->icon(ui::get(ui::Icons::ENTER));
+	restart->alpha(0.0f);
+	restart->camera_ = uiCamera.get();
+	restart->setSize(std::max(80.0f, restart->reqWidth()), 20.0f);
+	restart->setPos(
+	    align(uiCamera.get(), (uiW - restart->width()) / 2.0f),
+	    align(uiCamera.get(),
+	          (uiH - restart->height()) / 2.0f + 8.0f - offset));
+	scene->add(restart);
+
+	// Java: new StyledButton(GREY_BUTTON_TR, Messages.get(WndKeyBindings.class,
+	// "menu"), 9) whose onClick opens the in-game menu.
+	spd::Ref<GameOverButton> menu = spd::makeRef<GameOverButton>(
+	    Chrome::Type::GREY_BUTTON_TR,
+	    messages::Messages::get(&WND_KEY_BINDINGS_MESSAGES, "menu").str(),
+	    gameOverBanner);
+	menu->init();
+	menu->setOnClick([]() {
+		GameScene::show(spd::makeRef<windows::WndGame>());
+	});
+	menu->icon(ui::get(ui::Icons::PREFS));
+	menu->alpha(0.0f);
+	menu->camera_ = uiCamera.get();
+	menu->setSize(std::max(80.0f, menu->reqWidth()), 20.0f);
+	menu->setPos(align(uiCamera.get(), (uiW - menu->width()) / 2.0f),
+	             restart->bottom() + 2.0f);
+	scene->add(menu);
+
+	scene->gameOverShown_ = true;
+	scene->gameOverBanner_ = gameOverBanner;
+	scene->gameOverRestart_ = restart;
+	scene->gameOverMenu_ = menu;
+}
+
+bool GameScene::gameOverShown() const {
+	return gameOverShown_;
+}
+
+spd::Ref<ui::Banner> GameScene::gameOverBanner() const {
+	return gameOverBanner_;
+}
+
+spd::Ref<ui::StyledButton> GameScene::gameOverRestartButton() const {
+	return gameOverRestart_;
+}
+
+spd::Ref<ui::StyledButton> GameScene::gameOverMenuButton() const {
+	return gameOverMenu_;
 }
 
 void GameScene::updateMap() {
@@ -938,6 +1439,26 @@ actors::sprites::HeroSprite* GameScene::heroSprite() const {
 	return heroSprite_.get();
 }
 
+ui::AttackIndicator* GameScene::attackTag() const {
+	return attackIndicator_.get();
+}
+
+ui::LootIndicator* GameScene::lootTag() const {
+	return lootIndicator_.get();
+}
+
+ui::ActionIndicator* GameScene::actionTag() const {
+	return actionIndicator_.get();
+}
+
+ui::ResumeIndicator* GameScene::resumeTag() const {
+	return resumeIndicator_.get();
+}
+
+ui::Toolbar* GameScene::toolbar() const {
+	return toolbar_.get();
+}
+
 // Java (:221-779). The guard, the group ordering, the placeholder visuals and
 // the fade are ported; the Java body's actor thread, sprites, panes and
 // interlevel bookkeeping are not.
@@ -1136,6 +1657,22 @@ void GameScene::create() {
 	attackIndicator_->camera_ = uiCamera.get();
 	uiGroup->add(attackIndicator_);
 
+	// Java (:495-509): the other three tags; layoutTags() stacks all four.
+	lootIndicator_ = ui::LootIndicator::create();
+	lootIndicator_->camera_ = uiCamera.get();
+	uiGroup->add(lootIndicator_);
+
+	actionIndicator_ = ui::ActionIndicator::create();
+	actionIndicator_->camera_ = uiCamera.get();
+	uiGroup->add(actionIndicator_);
+
+	resumeIndicator_ = ui::ResumeIndicator::create();
+	resumeIndicator_->camera_ = uiCamera.get();
+	uiGroup->add(resumeIndicator_);
+
+	// Initial tag placement (Java lays them out from update()).
+	layoutTags();
+
 	// Java :334-337: attach the blob emitters now that the gases group exists.
 	for (const spd::Ref<actors::blobs::Blob>& blob :
 	     Dungeon::level->blobs.values()) {
@@ -1193,11 +1730,33 @@ void GameScene::create() {
 	if (!invVisible) toggleInvPane();
 
 	fadeIn();
+
+	// Java (:763-777): re-show WndResurrect if needed, otherwise end the run
+	// on the game-over screen when the loaded hero is dead.
+	if (Dungeon::hero != nullptr && !Dungeon::hero->isAlive()) {
+		// Java iterates belongings.getAllItems(Ankh.class) and keeps the last
+		// unblessed one. Belongings has no getAllItems in the port; getItem
+		// returns the first matching item, so one Ankh behaves exactly like
+		// Java and several Ankhs are a documented seam.
+		spd::Ref<items::Ankh> ankh;
+		const spd::Ref<items::Item> found = Dungeon::hero->belongings.getItem(
+			"com.shatteredpixel.shatteredpixeldungeon.items.Ankh");
+		if (found != nullptr &&
+		    !static_cast<items::Ankh*>(found.get())->isBlessed()) {
+			ankh = std::static_pointer_cast<items::Ankh>(found);
+		}
+		if (ankh != nullptr &&
+		    GamesInProgress::gameExists(GamesInProgress::curSlot)) {
+			add(spd::makeRef<windows::WndResurrect>(ankh));
+		} else {
+			gameOver();
+		}
+	}
 }
 
 // Java (:851-946). Ported: the guard, the map/hero refresh, the actor loop
-// (single-threaded pump instead of the actor thread) and the cell selector's
-// enabled flag. Tags and queued destruction are UI seams.
+// (single-threaded pump instead of the actor thread), the tag strip and the
+// cell selector's enabled flag. Queued destruction is a UI seam.
 void GameScene::update() {
 	// Java (:852): lastOffset = null; -- the window offset only survives the
 	// frame in which a window was erased.
@@ -1235,10 +1794,56 @@ void GameScene::update() {
 	// moved this frame).
 	updateMobSprites();
 
+	// Java (:908-935): keep the tag strip in step with the indicators. A tag
+	// that appears re-lays out immediately; one that disappears waits for the
+	// hero to act (tagDisappeared) so the layout does not jump mid-turn.
+	const bool attackActive =
+	    attackIndicator_ != nullptr && attackIndicator_->active;
+	const bool lootVisible = lootIndicator_ != nullptr && lootIndicator_->visible;
+	const bool actionVisible =
+	    actionIndicator_ != nullptr && actionIndicator_->visible;
+	const bool resumeVisible =
+	    resumeIndicator_ != nullptr && resumeIndicator_->visible;
+	if (updateTags) {
+		tagAttack_ = attackActive;
+		tagLoot_ = lootVisible;
+		tagAction_ = actionVisible;
+		tagResume_ = resumeVisible;
+		layoutTags();
+	} else if (tagAttack_ != attackActive || tagLoot_ != lootVisible ||
+	           tagAction_ != actionVisible || tagResume_ != resumeVisible) {
+		const bool tagAppearing =
+		    (attackActive && !tagAttack_) || (lootVisible && !tagLoot_) ||
+		    (actionVisible && !tagAction_) || (resumeVisible && !tagResume_);
+		tagAttack_ = attackActive;
+		tagLoot_ = lootVisible;
+		tagAction_ = actionVisible;
+		tagResume_ = resumeVisible;
+		if (tagAppearing) {
+			layoutTags();
+		} else {
+			tagDisappeared = true;
+		}
+	}
+
 	// Java (:938): cellSelector.enable( Dungeon.hero.ready );
 	if (cellSelector_ != nullptr) {
 		cellSelector_->enable(Dungeon::hero->ready_);
 	}
+}
+
+// Java: @Override public synchronized void onPause() (:822-831).
+void GameScene::onPause() {
+	// Java waits up to 500ms for the actor thread when the hero is not ready.
+	// The port is single-threaded (Actor::processOne runs inline from
+	// update()), so there is no other thread to wait for.
+	Dungeon::saveAll();
+	if (!Dungeon::saveLoadError.isEmpty()) {
+		// Java: catch (IOException e) -> ShatteredPixelDungeon.reportException.
+		ShatteredPixelDungeon::reportException(Dungeon::saveLoadError.c_str());
+	}
+	Badges::saveGlobal();
+	journal::Journal::saveGlobal();
 }
 
 // Java (:781-797).
@@ -1319,6 +1924,9 @@ void GameScene::destroy() {
 	toolbar_ = nullptr;
 	gameLog_ = nullptr;
 	attackIndicator_ = nullptr;
+	lootIndicator_ = nullptr;
+	actionIndicator_ = nullptr;
+	resumeIndicator_ = nullptr;
 	cellSelector_ = nullptr;
 	selectorMap_ = nullptr;
 	// The groups above are released without Group::destroy(), so the hero

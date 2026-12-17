@@ -108,10 +108,13 @@ void ItemSprite::revive() {
 // Java (:129-137).
 void ItemSprite::copy(const watabou::noosa::Image& other) {
 	watabou::noosa::Image::copy(other);
+}
 
-	// Java: if (other instanceof ItemSprite && ((ItemSprite) other).glowing
-	// != null) glow(...). The port has no RTTI, so the ItemSprite-specific
-	// branch cannot be reproduced; the Image state is copied above.
+// Java (:129-137), the instanceof ItemSprite branch the Image overload cannot
+// reach without RTTI.
+void ItemSprite::copy(const ItemSprite& other) {
+	watabou::noosa::Image::copy(other);
+	if (other.glowing_ != nullptr) glow(other.glowing_);
 }
 
 // Java (:139-145). Renamed from visible(boolean): Gizmo::visible is a field
@@ -201,12 +204,11 @@ ItemSprite& ItemSprite::view(items::Item* itemArg) {
 	SPD_ASSERT(itemArg != nullptr, "ItemSprite::view: null item");
 	if (itemArg == nullptr) return *this;
 
-	// Java: view(item.image(), item.glowing()). Item.glowing() is not ported
-	// (Item.java:511-515), so only the image id reaches the sprite.
-	view(itemArg->image(), nullptr);
+	// Java: view(item.image(), item.glowing()).
+	view(itemArg->image(), itemArg->glowing());
 
 	// Java (:203-208): attach item.emitter() to the parent group.
-	// Item.emitter() is not ported (Item.java:511-515) and no emitter exists.
+	// Item.emitter() is not ported (Item.java:515) and no emitter exists.
 
 	return *this;
 }
@@ -277,8 +279,12 @@ void ItemSprite::frame(int image) {
 
 // Java (:259-262). `synchronized` dropped: the port is single-threaded.
 void ItemSprite::glow(const Glowing* glowingArg) {
-	glowing = glowingArg;
+	glowing_ = glowingArg;
 	if (glowingArg == nullptr) resetColor();
+}
+
+const ItemSprite::Glowing* ItemSprite::glowing() const {
+	return glowing_;
 }
 
 // Java (:264-272).
@@ -367,25 +373,25 @@ void ItemSprite::update() {
 		}
 	}
 
-	if (visible && glowing != nullptr) {
+	if (visible && glowing_ != nullptr) {
 		// The glow pulse (Java :365-384): phase ramps up to `period` and back
 		// down, and the lighting values follow phase/period * 0.6.
 		if (glowUp &&
-		    (phase += watabou::noosa::Game::elapsed) > glowing->period) {
+		    (phase += watabou::noosa::Game::elapsed) > glowing_->period) {
 			glowUp = false;
-			phase = glowing->period;
+			phase = glowing_->period;
 		} else if (!glowUp &&
 		           (phase -= watabou::noosa::Game::elapsed) < 0) {
 			glowUp = true;
 			phase = 0;
 		}
 
-		const float value = phase / glowing->period * 0.6f;
+		const float value = phase / glowing_->period * 0.6f;
 
 		rm = gm = bm = 1 - value;
-		ra = glowing->red * value;
-		ga = glowing->green * value;
-		ba = glowing->blue * value;
+		ra = glowing_->red * value;
+		ga = glowing_->green * value;
+		ba = glowing_->blue * value;
 	}
 }
 
