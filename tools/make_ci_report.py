@@ -178,7 +178,11 @@ def walk_artifacts(root: Path):
                 all_files.append(str(p))
             if low.endswith(('.log', '.txt')) and 'size' not in low:
                 logs.append(p)
-            if low in ('spd_pc', 'spd_pico.uf2', 'spd_pico.elf', 'spd_pico.bin'):
+            # spd_pc.exe is the Windows build of spd_pc: same payload, different
+            # platform spelling. Without it the pc-windows artifact is invisible
+            # to the Outcomes table.
+            if low in ('spd_pc', 'spd_pc.exe',
+                       'spd_pico.uf2', 'spd_pico.elf', 'spd_pico.bin'):
                 payloads[low] = p
             elif low.endswith(('.uf2', '.elf')):
                 payloads.setdefault(low, p)
@@ -200,6 +204,7 @@ def job_status_from_files(files: dict[str, Path], logs: list[Path]) -> dict:
 
     return {
         'pc_binary': 'spd_pc' in files,
+        'pc_windows_binary': 'spd_pc.exe' in files,
         'pc_ctest_log': any_log_matching('ctest'),
         'pico_uf2': 'spd_pico.uf2' in files,
         'pico_elf': 'spd_pico.elf' in files,
@@ -664,6 +669,7 @@ def build_report(root: Path, max_errors: int, max_lines: int,
     add('| --- | --- |')
     for key, val in (
         ('`pc/spd_pc`', inferred['pc_binary']),
+        ('`pc-windows/spd_pc.exe`', inferred['pc_windows_binary']),
         ('`pc/ctest.log`', inferred['pc_ctest_log']),
         ('`pico/spd_pico.uf2`', inferred['pico_uf2']),
         ('`pico/spd_pico.elf`', inferred['pico_elf']),

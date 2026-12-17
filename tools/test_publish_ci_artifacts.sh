@@ -92,6 +92,38 @@ else
     fail=$((fail + 1))
 fi
 
+# ---- run 4: pc-windows publishes; pc/ and pico/ must survive ------------
+mkdir -p "$WORK/a4/pc-windows"
+echo exe    > "$WORK/a4/pc-windows/spd_pc.exe"
+echo dll    > "$WORK/a4/pc-windows/SDL2.dll"
+echo readme > "$WORK/a4/pc-windows/README.txt"
+( cd "$WORK" && bash "$SCRIPT" a4 pc-windows ) >/dev/null 2>&1
+check "run4: pc-windows exe published"    yes "$(remote_has pc-windows/spd_pc.exe)"
+check "run4: pc-windows SDL2.dll published" yes "$(remote_has pc-windows/SDL2.dll)"
+check "run4: pc ctest.log preserved"      yes "$(remote_has pc/ctest.log)"
+check "run4: pico uf2 preserved"          yes "$(remote_has pico/spd_pico.uf2)"
+if remote_show report.md | grep -q 'pc-windows/spd_pc.exe.*present'; then
+    echo "PASS  run4: report knows about pc-windows"
+else
+    echo "FAIL  run4: report does not mention pc-windows"
+    fail=$((fail + 1))
+fi
+
+# ---- run 5: pc publishes again; pc-windows must NOT be clobbered --------
+mkdir -p "$WORK/a5/pc"
+echo binary > "$WORK/a5/pc/spd_pc"
+echo build  > "$WORK/a5/pc/build.log"
+( cd "$WORK" && bash "$SCRIPT" a5 pc ) >/dev/null 2>&1
+check "run5: pc binary republished"       yes "$(remote_has pc/spd_pc)"
+check "run5: pc-windows exe PRESERVED"    yes "$(remote_has pc-windows/spd_pc.exe)"
+
+# ---- run 6: pc-windows produced nothing; its stale payload is cleared --
+mkdir -p "$WORK/a6/pc-windows"
+: > "$WORK/a6/pc-windows/build.log"
+( cd "$WORK" && bash "$SCRIPT" a6 pc-windows ) >/dev/null 2>&1
+check "run6: stale pc-windows exe CLEARED" no "$(remote_has pc-windows/spd_pc.exe)"
+check "run6: pc binary preserved"          yes "$(remote_has pc/spd_pc)"
+
 # ---- invariants --------------------------------------------------------
 check "no build/ in branch"               no  "$(remote_has build)"
 check "no .git/ in branch"                no  "$(remote_has .git/config)"

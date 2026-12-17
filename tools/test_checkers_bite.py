@@ -55,12 +55,27 @@ def mut_workflow_publish_needs(repo: Path) -> None:
     t = p.read_text(encoding='utf-8')
     before = t
     t = t.replace(
-        "    needs: [build-and-test, float-determinism-guard]\n", '', 1)
+        "    needs: [build-and-test, float-determinism-guard, windows-build]\n",
+        '', 1)
     if t == before:
         # The exact string changed; fall back to any publish `needs:` line.
         t = re.sub(r'\n    needs: \[[^\]]*\]\n(?=\s{4}if: always)',
                    '\n', before, count=1)
     p.write_text(t, encoding='utf-8')
+
+
+def mut_workflow_shared_owned_path(repo: Path) -> None:
+    """Make pico.yml claim pc-windows, which pc.yml owns.
+
+    The publish script replaces owned paths wholesale, so a path owned by both
+    workflows means whichever publishes last deletes the other's artifacts -
+    the exact class of bug the ownership model exists to prevent.
+    """
+    p = repo / '.github/workflows/pico.yml'
+    t = p.read_text(encoding='utf-8')
+    p.write_text(t.replace('artifacts pico report.md status.json',
+                           'artifacts pico pc-windows report.md status.json',
+                           1), encoding='utf-8')
 
 
 def mut_cmake_paren(repo: Path) -> None:
@@ -145,6 +160,8 @@ CHECKS = [
     ('check_cmake.py', mut_cmake_paren, 'unbalanced paren'),
     ('check_cmake.py', mut_flag_fastmath, 'forbidden float flag'),
     ('check_workflows.py', mut_workflow_job_key, 'deleted job key'),
+    ('check_workflows.py', mut_workflow_shared_owned_path,
+     'shared owned publish path'),
     ('check_includes.py', mut_include_parent, 'parent-relative include'),
     ('check_shadowing.py', mut_shadowing, 'param shadows method'),
     ('check_no_rtti.py', mut_rtti, 'typeid under -fno-rtti'),

@@ -479,6 +479,36 @@ def main():
         if not ok2:
             failures += 1
 
+    # ---- the third owned path: pc-windows --------------------------------
+    # The Windows exe is `spd_pc.exe`, not `spd_pc`. Without recognising it the
+    # report would only ever say "pc/spd_pc missing" and never mention the
+    # artifact the Windows job actually publishes.
+    with tempfile.TemporaryDirectory() as t:
+        art = Path(t) / 'a'
+        (art / 'pc-windows').mkdir(parents=True)
+        (art / 'pc-windows' / 'spd_pc.exe').write_bytes(b'MZ')
+        (art / 'pc-windows' / 'SDL2.dll').write_bytes(b'dll')
+        (art / 'pc-windows' / 'build.log').write_text('windows configure ok\n')
+        st = Path(t) / 'status.json'
+        r = subprocess.run([sys.executable, str(TOOL), str(art),
+                            '--status-out', str(st)],
+                           capture_output=True, text=True)
+        doc = json.loads(st.read_text())
+        checks = [
+            ('windows: exe outcome present',
+             '| `pc-windows/spd_pc.exe` | present |' in r.stdout),
+            ('windows: exe inferred in status',
+             doc.get('inferred', {}).get('pc_windows_binary') is True),
+            ('windows: exe is a payload file',
+             'spd_pc.exe' in doc.get('payload_files', [])),
+            ('windows: linux binary still reported missing',
+             '| `pc/spd_pc` | **missing** |' in r.stdout),
+        ]
+        for name, ok in checks:
+            print(f"{'PASS' if ok else 'FAIL'}  {name}")
+            if not ok:
+                failures += 1
+
     # truly empty bundle must be called out
     with tempfile.TemporaryDirectory() as t:
         art = Path(t) / 'a'

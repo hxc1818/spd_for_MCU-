@@ -331,6 +331,163 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # ---------------------------------------------------------------------
+  # Windows binary. The Linux matrix proves the code compiles; this job
+  # exists because a runnable spd_pc.exe is what the user actually needs and
+  # they do not build locally. One MinGW-w64 (UCRT64) leg, not a matrix: the
+  # point is one working exe, not compiler coverage.
+  # ---------------------------------------------------------------------
+  windows-build:
+    name: windows-mingw
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSYS2 (UCRT64)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-SDL2
+
+      # Breadcrumb first: if configure dies, the log still names the toolchain
+      # that produced it.
+      - name: Start breadcrumb
+        shell: msys2 {0}
+        run: |
+          mkdir -p out/pc-windows
+          {
+            echo "windows job started"
+            echo "  gcc=$(gcc --version | head -n1)"
+            echo "  cmake=$(cmake --version | head -n1)"
+            echo "  ninja=$(ninja --version)"
+            echo "  commit=${GITHUB_SHA:-unknown}"
+          } | tee out/pc-windows/build.log
+
+      - name: Configure
+        shell: msys2 {0}
+        run: |
+          set -o pipefail
+          echo "=== configure ===" | tee -a out/pc-windows/build.log
+          # SPD_PC_REQUIRE_SDL2=ON: without it a missing SDL2 silently builds
+          # the stub, which does not need SDL2.dll - and we would publish an
+          # exe that prints install instructions instead of running the game.
+          if cmake -S . -B build/windows -G Ninja \
+                -DCMAKE_BUILD_TYPE=Release \
+                -DSPD_PC=ON -DSPD_PICO=OFF -DSPD_TESTS=OFF \
+                -DSPD_PC_REQUIRE_SDL2=ON -DSPD_WERROR=OFF \
+                2>&1 | tee -a out/pc-windows/build.log; then
+            echo "configure ok"
+          else
+            echo "::error::windows configure failed - see pc-windows/build.log"
+            exit 1
+          fi
+
+      - name: Build spd_pc
+        shell: msys2 {0}
+        run: |
+          set -o pipefail
+          echo "=== build spd_pc ===" | tee -a out/pc-windows/build.log
+          if cmake --build build/windows --target spd_pc \
+               2>&1 | tee -a out/pc-windows/build.log; then
+            echo "build ok"
+          else
+            echo "::error::spd_pc build failed - see pc-windows/build.log"
+            exit 1
+          fi
+
+      # The exe is a GUI-subsystem binary (WIN32_EXECUTABLE when SDL2main is
+      # linked), so it can exit 0 while printing nothing. Dependency
+      # resolution is therefore checked with ldd - a real failure when a DLL
+      # is missing - and running it is only advisory.
+      - name: Check DLL dependencies
+        shell: msys2 {0}
+        run: |
+          ldd build/windows/bin/spd_pc.exe > out/pc-windows/ldd.txt 2>&1 || true
+          tee -a out/pc-windows/build.log < out/pc-windows/ldd.txt
+          if grep 'not found' out/pc-windows/ldd.txt > /dev/null; then
+            echo "::error::spd_pc.exe has unresolved DLL dependencies"
+            exit 1
+          fi
+
+      - name: Smoke-run the binary (advisory)
+        continue-on-error: true
+        shell: msys2 {0}
+        run: |
+          set -o pipefail
+          echo "=== smoke (advisory) ===" | tee -a out/pc-windows/build.log
+          if SDL_VIDEODRIVER=dummy ./build/windows/bin/spd_pc.exe --version \
+               2>&1 | tee -a out/pc-windows/build.log; then
+            echo "smoke ok"
+          else
+            echo "::warning::smoke run failed - the exe may need a desktop session"
+          fi
+          exit 0
+
+      - name: Collect artifacts
+        if: always()
+        shell: msys2 {0}
+        run: |
+          set -uo pipefail
+          mkdir -p out/pc-windows
+          # Tagged with the run id for the same reason as the pc legs: a
+          # preserved commit.txt must not describe a later run (docs/CI.md).
+          {
+            printf '%s\n' "${GITHUB_SHA:-unknown}"
+            printf 'run=%s\n' "${GITHUB_RUN_ID:-unknown}"
+          } > out/pc-windows/commit.txt
+          [ -f out/pc-windows/build.log ] || : > out/pc-windows/build.log
+          BIN=build/windows/bin/spd_pc.exe
+          if [ -f "$BIN" ]; then
+            cp -f "$BIN" out/pc-windows/spd_pc.exe
+            # Every non-system DLL the exe loads, resolved by ldd, plus the
+            # known mingw runtime as a fallback in case ldd prints Windows
+            # paths instead of POSIX ones.
+            ldd "$BIN" 2>/dev/null \
+              | awk '/=> \/ucrt64\// {print $3}' \
+              | while read -r dll; do
+                  [ -f "$dll" ] || continue
+                  cp -f "$dll" out/pc-windows/ 2>/dev/null || true
+                done
+            for dll in SDL2.dll libgcc_s_seh-1.dll libstdc++-6.dll \
+                       libwinpthread-1.dll; do
+              [ -f "/ucrt64/bin/$dll" ] \
+                && cp -f "/ucrt64/bin/$dll" out/pc-windows/ 2>/dev/null || true
+            done
+          else
+            echo "no spd_pc.exe produced" >> out/pc-windows/build.log
+          fi
+          {
+            echo 'spd_pc.exe - Windows x86_64 desktop build (MinGW-w64 / UCRT64)'
+            echo
+            if [ -f out/pc-windows/spd_pc.exe ]; then
+              echo 'Run from this directory, keeping the DLLs beside the exe:'
+              echo '    spd_pc.exe'
+              echo
+              echo 'SDL2.dll and the mingw runtime DLLs (libgcc_s_seh-1.dll,'
+              echo 'libstdc++-6.dll, libwinpthread-1.dll) must stay next to it.'
+            else
+              echo 'This run produced NO spd_pc.exe - see build.log.'
+            fi
+            echo
+            echo "Built by the pc workflow from commit ${GITHUB_SHA:-unknown}."
+          } > out/pc-windows/README.txt
+          find out/pc-windows -type f -printf '%10s  %p\n' 2>/dev/null \
+            | sort -k2 || find out/pc-windows -type f | sort
+          exit 0
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pc-windows
+          path: out/pc-windows
+          if-no-files-found: warn
+          retention-days: 14
+
   publish:
     name: publish ci-artifacts
     # DIAGNOSTIC: `needs` removed, `if: always()` KEPT.
@@ -348,7 +505,7 @@ jobs:
     #
     # Downside while this is in place: publish may run before build-and-test has
     # uploaded artifacts, so a run can publish "no artifacts for this commit".
-    needs: [build-and-test, float-determinism-guard]
+    needs: [build-and-test, float-determinism-guard, windows-build]
     # The liveness record and the commit SHA make that unambiguous rather than
     # misleading, and this is a temporary state, not the design.
     if: always() && github.event_name != 'pull_request'
@@ -392,6 +549,7 @@ jobs:
             echo "run_id=${GITHUB_RUN_ID:-unknown}"
             echo "needs.build-and-test.result=${{ needs.build-and-test.result }}"
             echo "needs.float-determinism-guard.result=${{ needs.float-determinism-guard.result }}"
+            echo "needs.windows-build.result=${{ needs.windows-build.result }}"
             echo "needs.static-checks.result=${{ needs.static-checks.result }}"
           } > artifacts/pc-publish-ran.txt
           cat artifacts/pc-publish-ran.txt
@@ -407,6 +565,7 @@ jobs:
             echo "needs.build-and-test.result=${{ needs.build-and-test.result }}"
             echo "needs.build-and-test.outputs=${{ toJSON(needs.build-and-test.outputs) }}"
             echo "needs.float-determinism-guard.result=${{ needs.float-determinism-guard.result }}"
+            echo "needs.windows-build.result=${{ needs.windows-build.result }}"
             echo "needs.static-checks.result=${{ needs.static-checks.result }}"
             echo "matrix-leg-count=${{ strategy.job-total }}"
           } > artifacts/upstream.txt 2>&1 || true
@@ -463,6 +622,15 @@ jobs:
           # these three paths.
           : > artifacts/pc/build.log
           : > artifacts/pc/ctest.log
+          # The Windows artifact is downloaded as artifacts/pc-windows/, which
+          # the pc-* cleanup glob below would delete. Move it out of that
+          # namespace first and restore it after cleanup, so the canonical
+          # owned path pc-windows/ survives with its exe and DLLs.
+          WIN_TMP=artifacts/.win-payload
+          rm -rf "$WIN_TMP"
+          if [ -d artifacts/pc-windows ]; then
+            mv artifacts/pc-windows "$WIN_TMP"
+          fi
           found=0
           for d in artifacts/pc-*; do
             [ -d "$d" ] || continue
@@ -512,7 +680,8 @@ jobs:
           fi
           # Cleanup must NOT use a bare `rm -rf artifacts/pc-*`: the glob matches
           # artifacts/pc-publish-ran.txt and deletes the only record of what the
-          # upstream jobs did. Proven by tools/test_liveness_cleanup.py.
+          # upstream jobs did. Proven by tools/test_liveness_cleanup.py. The
+          # Windows payload is parked in $WIN_TMP and restored right below.
           for d in artifacts/pc-*; do
             case "$d" in
               *-publish-ran.txt|*report.md|*status.json|*download-tree.txt|\
@@ -520,6 +689,10 @@ jobs:
             esac
             [ -e "$d" ] && rm -rf "$d"
           done
+          rm -rf artifacts/pc-windows
+          if [ -d "$WIN_TMP" ]; then
+            mv "$WIN_TMP" artifacts/pc-windows
+          fi
           echo "--- artifacts after cleanup ---"
           ls -l artifacts 2>/dev/null || true
           # Publish the liveness record so it survives in the orphan branch.
@@ -565,7 +738,8 @@ jobs:
           set -uo pipefail
           chmod +x repo/tools/publish_ci_artifacts.sh 2>/dev/null || true
           if bash repo/tools/publish_ci_artifacts.sh \
-               artifacts pc report.md status.json 2>&1 | tee push.log; then
+               artifacts pc pc-windows report.md status.json \
+               2>&1 | tee push.log; then
             echo "pushed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -593,6 +767,7 @@ jobs:
             artifacts/status.json
             artifacts/pc-publish-ran.txt
             artifacts/pc/commit.txt
+            artifacts/pc-windows/commit.txt
             push-error.txt
             push.log
           if-no-files-found: warn

@@ -9,7 +9,7 @@ with a plain `git fetch` and no API token.
 
 | File | Runs on | Does |
 | --- | --- | --- |
-| `pc.yml` | push to `main`, manual | static checks → float-determinism guard → `spd_pc` + tests on gcc/clang |
+| `pc.yml` | push to `main`, manual | static checks → float-determinism guard → `spd_pc` + tests on gcc/clang → `spd_pc.exe` on windows-latest (MinGW-w64/UCRT64) |
 | `pico.yml` | push to `main`, manual | arm-none-eabi + pico-sdk → `spd_pico.uf2` |
 
 **Neither runs on `pull_request`.** That is deliberate: forks must not be able to
@@ -64,7 +64,14 @@ git fetch origin ci-artifacts
 git show origin/ci-artifacts:report.md      # start here
 git show origin/ci-artifacts:status.json    # machine readable
 git show origin/ci-artifacts:pc/build.log   # full log
+# the Windows binary, when the windows job produced one:
+git show origin/ci-artifacts:pc-windows/spd_pc.exe > spd_pc.exe
+git show origin/ci-artifacts:pc-windows/SDL2.dll > SDL2.dll
 ```
+
+`pc-windows/` also carries the mingw runtime DLLs (`libgcc_s_seh-1.dll`,
+`libstdc++-6.dll`, `libwinpthread-1.dll`), which must sit next to the exe. Keep
+all of them in one directory and run `spd_pc.exe` from there.
 
 `report.md` carries the head SHA, per-item present/missing status, and every
 compiler error **deduplicated and grouped by file**, with runner paths and
@@ -86,6 +93,11 @@ pc/spd_pc            only when the desktop build produced a binary
 pc/build.log         configure + build, concatenated across matrix legs
 pc/ctest.log         ctest output (may be empty)
 pc/logs/<leg>/*.log  per-leg logs
+pc-windows/spd_pc.exe  only when the Windows build produced a binary
+pc-windows/*.dll     SDL2 + mingw runtime DLLs the exe needs
+pc-windows/README.txt  how to run
+pc-windows/build.log   configure + build
+pc-windows/ldd.txt     DLL resolution check
 pico/spd_pico.uf2    only on success
 pico/spd_pico.elf
 pico/size.txt        arm-none-eabi-size -A
@@ -96,8 +108,9 @@ README.md            generated index
 ### Two workflows, one branch
 
 `pc` and `pico` both publish here, so the merge code is shared:
-`tools/publish_ci_artifacts.sh`. Each run declares the top-level paths it owns
-(`pc` or `pico`):
+`tools/publish_ci_artifacts.sh`. Each run declares the top-level paths it owns:
+the `pc` workflow owns `pc` **and** `pc-windows` (the Windows exe is built by
+the same workflow), the `pico` workflow owns `pico`:
 
 - **owned paths are replaced wholesale** — if this run did not produce
   `pc/spd_pc`, the previously published binary is *deleted*, because the branch
@@ -162,7 +175,7 @@ belonging to the artifact SHA, not the report SHA.
 | `tools/check_flags.py` | reads `compile_commands.json`, rejects any command line that actually receives `-ffast-math`/`-Ofast`/`/fp:fast` | `tools/test_check_flags.py` (8 fixtures) |
 | `tools/check_workflows.py` | the workflows' own contract: no `pull_request` trigger, `permissions: contents: write`, `persist-credentials: false`, shared publish script, disjoint owned paths | run locally |
 | `tools/make_ci_report.py` | builds `report.md` + `status.json`; never raises, tolerates zero artifacts | `tools/test_make_ci_report.py` |
-| `tools/publish_ci_artifacts.sh` | merges into the orphan branch and force-pushes it | `tools/test_publish_ci_artifacts.sh` (12 checks) |
+| `tools/publish_ci_artifacts.sh` | merges into the orphan branch and force-pushes it | `tools/test_publish_ci_artifacts.sh` (26 checks) |
 
 Local run of all of them:
 

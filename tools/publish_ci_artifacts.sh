@@ -37,7 +37,7 @@ ARTIFACTS="${1:-.}"
 shift || true
 OWNED=("$@")
 if [ ${#OWNED[@]} -eq 0 ]; then
-    OWNED=(pc pico)
+    OWNED=(pc pc-windows pico)
 fi
 
 if [ -z "${GH_TOKEN:-}" ] || [ -z "${GITHUB_REPOSITORY:-}" ]; then
@@ -114,7 +114,7 @@ merge_and_push() {
             || echo "report generation failed" > report.md
         echo "Report regenerated from merged tree ($(wc -l < report.md) lines)."
         echo "--- report says ---"
-        grep -E '^\| `(pc|pico)/|^\s*- (report|artifact) ' report.md 2>/dev/null || true
+        grep -E '^\| `(pc|pc-windows|pico)/|^\s*- (report|artifact) ' report.md 2>/dev/null || true
         echo "--- end ---"
     fi
     [ -s report.md ] || echo "_no report generated_" > report.md
@@ -145,6 +145,10 @@ Do not branch from this ref - it has no history by design.
 | `pc/spd_pc` | linux desktop binary, only when that build succeeded |
 | `pc/build.log` | configure + build log |
 | `pc/ctest.log` | ctest output |
+| `pc-windows/spd_pc.exe` | windows desktop binary, only when that build succeeded |
+| `pc-windows/*.dll` | SDL2 + mingw runtime DLLs the exe needs |
+| `pc-windows/README.txt` | how to run the windows build |
+| `pc-windows/build.log` | configure + build log |
 | `pico/spd_pico.uf2` | firmware, only when that build succeeded |
 | `pico/spd_pico.elf` | firmware ELF |
 | `pico/size.txt` | arm-none-eabi-size output |

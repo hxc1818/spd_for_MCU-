@@ -81,6 +81,18 @@ for name in ('pc.yml', 'pico.yml'):
     if 'float-determinism-guard' not in jobs and 'pc' in name:
         problems.append(f"{name}: float-determinism-guard job is missing")
 
+    # The pc workflow owns the pc-windows publish path, so it must actually
+    # build it on a Windows runner. Without this job the publish step would own
+    # a path nothing produces - and dutifully delete the previous exe.
+    if name == 'pc.yml':
+        windows_jobs = [j for j in jobs.values()
+                        if isinstance(j, dict)
+                        and str(j.get('runs-on', '')).startswith('windows')]
+        if not windows_jobs:
+            problems.append(
+                f"{name}: no job runs on a Windows runner, but the publish "
+                "contract includes the pc-windows path")
+
     pub = jobs['publish']
     steps = pub.get('steps', [])
     flat = yaml.safe_dump(pub)
@@ -247,8 +259,12 @@ for name in ('pc.yml', 'pico.yml'):
 
 # ---- the two workflows must publish disjoint, documented paths ----------
 # Format-tolerant: the invocation is wrapped across lines in both files.
-for name, want in (('pc.yml', ['pc', 'report.md', 'status.json']),
-                   ('pico.yml', ['pico', 'report.md', 'status.json'])):
+WANT = {
+    'pc.yml': ['pc', 'pc-windows', 'report.md', 'status.json'],
+    'pico.yml': ['pico', 'report.md', 'status.json'],
+}
+declared = {}
+for name, want in WANT.items():
     text = (ROOT / '.github' / 'workflows' / name).read_text(encoding='utf-8')
     m = re.search(r'publish_ci_artifacts\.sh\s*\\?\s*\n?\s*artifacts\b([^\n]*)',
                   text)
@@ -256,9 +272,22 @@ for name, want in (('pc.yml', ['pc', 'report.md', 'status.json']),
         problems.append(f"{name}: cannot find the publish script invocation")
         continue
     args = m.group(1).split()
+    declared[name] = args
     for w in want:
         if w not in args:
             problems.append(f"{name}: publish args missing '{w}' (got {args})")
+
+# report.md and status.json are DERIVED from the merged branch, not owned by
+# either workflow (docs/CI.md), so they are excluded here. Everything else a
+# workflow declares is replaced wholesale by that run - a path declared twice
+# means one workflow silently deletes the other's artifacts.
+owned = {name: {a for a in args if a not in ('report.md', 'status.json')}
+         for name, args in declared.items()}
+shared = owned.get('pc.yml', set()) & owned.get('pico.yml', set())
+if shared:
+    problems.append(
+        f"pc.yml and pico.yml both declare owned publish path(s) "
+        f"{sorted(shared)} - one run would delete the other's artifacts")
 
 # ---- the shared script must guard the force push -----------------------
 sh = (ROOT / 'tools' / 'publish_ci_artifacts.sh').read_text(encoding='utf-8')
@@ -292,12 +321,6 @@ for name in ('pc.yml', 'pico.yml'):
             if with_.get('persist-credentials') is not False:
                 problems.append(f"{name}: publish checkout must set "
                                 "persist-credentials: false")
-
-# ---- which files each workflow publishes must be disjoint --------------
-pc_pub = {'pc'}
-pico_pub = {'pico'}
-if pc_pub & pico_pub:
-    problems.append("pc and pico publish overlapping paths")
 
 if problems:
     print("WORKFLOW PROBLEMS:")
