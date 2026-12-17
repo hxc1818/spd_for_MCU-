@@ -37,6 +37,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/ScrollHolder.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/VelvetPouch.h"
@@ -62,6 +63,7 @@ using spd::game::com::shatteredpixel::shatteredpixeldungeon::SPDAction;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::SPDSettings;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::Char;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::hero::Hero;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::items::Gold;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::items::Heap;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::items::bags::Bag;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::items::bags::ScrollHolder;
@@ -464,9 +466,12 @@ int main() {
 		check(!GameScene::showingWindow(), "back closes WndHero");
 
 		// A heap on the hero cell makes two objects -> the WndOptions chooser.
+		// An empty heap is not a normal game state: Heap::title() throws for
+		// it in Java too, so a real item has to be inside before examining.
 		auto heap = spd::makeRef<Heap>();
 		heap->pos = Dungeon::hero->pos;
 		heap->seen = true;
+		heap->items.add(spd::makeRef<Gold>(10));
 		Dungeon::level->heaps.put(Dungeon::hero->pos, heap);
 		GameScene::examineCell(Dungeon::hero->pos);
 		check(GameScene::showingWindow(),

@@ -11,8 +11,8 @@
 //  5. Hero::reallyDie plays the DEATH sample and runs Dungeon::deleteGame's
 //     run-end path (game.dat overwritten, depth files removed, slot cleared).
 //  6. Hero::preview fills GamesInProgress.Info from a saved hero bundle.
-//  7. Weapon::name: the HolyWeapon HolyWepBuff rename branch (the scene
-//     tests' "Weapon::name(Hero) is not implemented yet" abort).
+//  7. Weapon::name / Armor::name: the HolyWeapon/HolyWard rename branches
+//     (the scene tests' "name(Hero) is not implemented yet" aborts).
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 #include <cstdint>
@@ -34,9 +34,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndResurrect.h"
@@ -329,6 +331,32 @@ void testWeaponName() {
 	h->belongings.weapon_ = nullptr;
 }
 
+// ---------------------------------------------------------------------------
+// 8. Armor::name -- the holy-ward rename (the scene tests' second abort)
+// ---------------------------------------------------------------------------
+void testArmorName() {
+	testhero::resetWorld();
+	const spd::Ref<Hero> h = makeHero();
+	const spd::Ref<items::armor::ClothArmor> a =
+		spd::makeRef<items::armor::ClothArmor>();
+	h->belongings.armor_ = a;
+
+	const std::string plain = a->Item::name().str();
+	check(a->name().str() == plain,
+	      "equipped armor with no holy ward keeps the plain name");
+
+	// HolyWard.HolyArmBuff attached: name() wraps the armor name in
+	// HolyWard's "glyph_name" text ("%s of light"). Direct construction, not
+	// Buff::affect: the registry still lists the buff as an unported stub.
+	spd::makeRef<hero_ns::spells::HolyWard::HolyArmBuff>()->attachTo(*h);
+	const std::string named = a->name().str();
+	check(named != plain, "holy ward renames the armor");
+	check(named.rfind(plain, 0) == 0,
+	      "the holy name keeps the armor's own name as its prefix");
+
+	h->belongings.armor_ = nullptr;
+}
+
 }  // namespace
 
 int main() {
@@ -359,6 +387,7 @@ int main() {
 	testReallyDie();
 	testPreview();
 	testWeaponName();
+	testArmorName();
 
 	windows::WndResurrect::instance = nullptr;
 	game.destroy();

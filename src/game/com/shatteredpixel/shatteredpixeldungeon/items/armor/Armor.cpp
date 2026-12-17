@@ -11,6 +11,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClericArmor.h"
@@ -50,6 +52,10 @@ const char* const kStoneName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Stone";
 const char* const kWarriorShieldName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal$WarriorShield";
+// HolyWard.HolyArmBuff.class (HolyWard.java:70).
+const char* const kHolyArmBuffName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"HolyWard$HolyArmBuff";
 
 // Java (:133-140) save keys, private in Java.
 const char* const USES_LEFT_TO_ID = "uses_left_to_id";
@@ -451,14 +457,27 @@ void Armor::onHeroGainExp(float levelPercent, actors::hero::Hero* hero) {
 	unportedMethod("Armor::onHeroGainExp", "Talent");
 }
 
-// Java (:572-581).
+// Java (:572-581):
+//   if (isEquipped(Dungeon.hero) && !hasCurseGlyph()
+//       && Dungeon.hero.buff(HolyWard.HolyArmBuff.class) != null
+//       && (Dungeon.hero.subClass != HeroSubClass.PALADIN || glyph == null))
+//       return Messages.get(HolyWard.class, "glyph_name", super.name());
+//   return glyph != null && (cursedKnown || !glyph.curse())
+//       ? glyph.name(super.name()) : super.name();
+// super.name() is Item::name() (EquipableItem does not override it); calling
+// it qualified keeps the virtual dispatch from re-entering Armor::name.
 spd::String Armor::name() {
-	if (Dungeon::hero != nullptr) {
-		unportedMethod("Armor::name(Hero)",
-		               "Hero, Belongings, HolyWard and HeroSubClass");
+	actors::hero::Hero* const hero = Dungeon::hero.get();
+	if (isEquipped(hero) && !hasCurseGlyph() &&
+	    hero->buff(kHolyArmBuffName) != nullptr &&
+	    (hero->subClass != actors::hero::HeroSubClass::PALADIN ||
+	     glyph == nullptr)) {
+		return messages::Messages::get(
+			actors::hero::spells::HolyWard::INSTANCE.messageClass(),
+			"glyph_name", Item::name());
 	}
-	if (glyph != nullptr) {
-		unportedMethod("Armor::name(Glyph)", "Glyph");
+	if (glyph != nullptr && (cursedKnown || !glyph->curse())) {
+		return glyph->name(Item::name());
 	}
 	return Item::name();
 }
