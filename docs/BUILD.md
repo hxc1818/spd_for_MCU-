@@ -123,6 +123,13 @@ into `build/.../bin/tests/`, and registered with ctest under the name `<suite>`
 files in a suite directory are compiled into the shared `spd_hal_stub` /
 helper libraries, not into a test executable.
 
+One opt-in exception: a test named `test_pico_host_*.cpp` links the REAL
+RP2350 backend (`src/hal/rp2350/*.cpp`, built for the host with its no-SDK
+fallbacks) instead of `spd_hal_stub`. Both implement every `hal.h` symbol, so a
+test links exactly one of them. Use it for pico-specific behaviour (RAM
+filesystem, mixer, input queue) that the stub cannot show; the backend's
+hardware paths still need the pico CI build or a board.
+
 Tests are `EXCLUDE_FROM_ALL` behind the `spd_tests` aggregate target, so a
 half-finished suite never breaks `cmake --build . --target spd_pc`.
 
