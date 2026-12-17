@@ -9,11 +9,13 @@
 //     explicit Random::chances replay, plus the forceMax constants
 //     (city 8/3, halls 9/3);
 //   * painter() consumes exactly one nTraps() NormalIntRange draw, and
-//     trapClasses()/trapChances() are empty, so setTraps(..., {}, {}) is safe;
+//     trapClasses()/trapChances() are the Java tables (City 17, Halls 18), so
+//     the trap pass really runs;
 //   * painter() behaves exactly like a CityPainter/HallsPainter configured with
-//     Java's exact setWater/setGrass/setTraps arguments: both paint the same
-//     rooms with the same seed and the maps must match for NONE/WATER/GRASS.
-//     This is the only way to observe RegularPainter's private fill fields;
+//     Java's exact setWater/setGrass/setTraps arguments (the real trap table,
+//     three traps): both paint the same rooms with the same seed and the maps
+//     must match for NONE/WATER/GRASS. This is the only way to observe
+//     RegularPainter's private fill fields;
 //   * tilesTex()/waterTex() are null (Assets unported);
 //   * tileName()/tileDesc() use the city/halls bundle where Java does and fall
 //     back to Level otherwise;
@@ -91,15 +93,21 @@ public:
 	std::vector<float> exposeTrapChances() { return this->trapChances(); }
 };
 
-// nTraps() is overridden to 0 so painter() can be painted without the trap
-// pass; the real nTraps() draw is pinned separately in testTrapDraw().
+// Places a fixed number of real traps so the paint comparison exercises the
+// trap pass; the real nTraps() draw is pinned separately in testTrapDraw().
 template <class LevelT>
 class PaintableLevel : public LevelT {
 public:
+	static constexpr int kTrapsToPlace = 3;  // inside 2..4 at depth 7
+
 	spd::Ref<painters::Painter> exposePainter() { return this->painter(); }
+	std::vector<const spd::Class*> exposeTrapClasses() {
+		return this->trapClasses();
+	}
+	std::vector<float> exposeTrapChances() { return this->trapChances(); }
 
 protected:
-	int nTraps() override { return 0; }
+	int nTraps() override { return kTrapsToPlace; }
 };
 
 // A plain room: fills itself with EMPTY floor and marks its doors REGULAR.
@@ -117,10 +125,17 @@ public:
 	}
 };
 
-// Paints two connected rooms with `p` on a fixed seed and returns the map.
+// The painted map plus the number of traps the real trap pass placed.
+struct PaintResult {
+	std::vector<int32_t> map;
+	int traps = 0;
+};
+
+// Paints two connected rooms with `p` on a fixed seed and returns the map plus
+// the number of traps the pass placed.
 template <class LevelT>
-std::vector<int32_t> paintMap(painters::Painter& p,
-                              levels::Level::Feeling feeling, int64_t seed) {
+PaintResult paintMap(painters::Painter& p, levels::Level::Feeling feeling,
+                     int64_t seed) {
 	Random::resetGenerators();
 	Random::pushGenerator(seed);
 
@@ -139,7 +154,9 @@ std::vector<int32_t> paintMap(painters::Painter& p,
 	level.feeling = feeling;
 	const bool painted = p.paint(level, roomList);
 
-	std::vector<int32_t> result = level.map;
+	PaintResult result;
+	result.map = level.map;
+	result.traps = level.traps.size;
 	Random::popGenerator();
 	check(painted, "the paint pass succeeds");
 	return result;
@@ -190,10 +207,10 @@ void checkRoomCounts(int forceStandard, int forceSpecial,
 	      "specialRooms(forceMax) is Java's constant");
 }
 
-// painter() must draw exactly the one nTraps() NormalIntRange and return an
-// empty trap table (the Trap subclasses are unported).
+// painter() must draw exactly the one nTraps() NormalIntRange and return the
+// region's real trap table.
 template <class LevelT>
-void checkTrapDraw(int32_t depth) {
+void checkTrapDraw(int32_t depth, int expectedCount, const char* firstName) {
 	const int32_t oldDepth = spdn::Dungeon::depth;
 	spdn::Dungeon::depth = depth;
 
@@ -219,10 +236,28 @@ void checkTrapDraw(int32_t depth) {
 	check(probe == wantProbe,
 	      "painter() consumes exactly one nTraps() NormalIntRange draw");
 
-	check(level.exposeTrapClasses().empty(),
-	      "trapClasses is empty (trap subclasses unported)");
-	check(level.exposeTrapChances().empty(),
-	      "trapChances is empty (trap subclasses unported)");
+	const std::vector<const spd::Class*> classes =
+		level.exposeTrapClasses();
+	const std::vector<float> chances = level.exposeTrapChances();
+	check(static_cast<int>(classes.size()) == expectedCount,
+	      "trapClasses has the Java entry count");
+	check(chances.size() == classes.size(), "trapChances matches trapClasses");
+	bool allNonNull = true;
+	for (const spd::Class* c : classes) allNonNull = allNonNull && c != nullptr;
+	check(allNonNull, "every trap class resolves in the registry");
+	if (!classes.empty() && !chances.empty()) {
+		const char* const pkg =
+			"com.shatteredpixel.shatteredpixeldungeon.levels.traps.";
+		check(std::strcmp(classes[0]->name, (std::string(pkg) + firstName)
+		                                       .c_str()) == 0,
+		      "first trap is the Java table's first entry");
+		check(chances[0] == 4.0f, "first trap chance is 4");
+		const size_t last = classes.size() - 1;
+		check(std::strcmp(classes[last]->name,
+		                  (std::string(pkg) + "GeyserTrap").c_str()) == 0,
+		      "last trap is GeyserTrap");
+		check(chances[last] == 1.0f, "last trap chance is 1");
+	}
 
 	spdn::Dungeon::depth = oldDepth;
 }
@@ -304,9 +339,9 @@ void testHallsRoomCounts() {
 	                                    8, 9, 2, 3);
 }
 
-void testCityTrapDraw() { checkTrapDraw<levels::CityLevel>(16); }
+void testCityTrapDraw() { checkTrapDraw<levels::CityLevel>(16, 17, "FrostTrap"); }
 
-void testHallsTrapDraw() { checkTrapDraw<levels::HallsLevel>(21); }
+void testHallsTrapDraw() { checkTrapDraw<levels::HallsLevel>(21, 18, "FrostTrap"); }
 
 void testCityPainterMatchesJavaSettings() {
 	const int32_t oldDepth = spdn::Dungeon::depth;
@@ -334,15 +369,22 @@ void testCityPainterMatchesJavaSettings() {
 				.setGrass(feeling == levels::Level::Feeling::GRASS ? 0.80f
 				                                                 : 0.20f,
 				          3)
-				.setTraps(0, {}, {});
+				.setTraps(PaintableLevel<levels::CityLevel>::kTrapsToPlace,
+				          level.exposeTrapClasses(),
+				          level.exposeTrapChances());
 
-			const std::vector<int32_t> got =
+			const PaintResult got =
 				paintMap<levels::CityLevel>(*actual, feeling, seed);
-			const std::vector<int32_t> want =
+			const PaintResult want =
 				paintMap<levels::CityLevel>(reference, feeling, seed);
-			check(got == want,
+			check(got.map == want.map,
 			      "city painter() matches CityPainter with Java's exact "
 			      "water/grass/trap settings");
+			// The "one trap every 5 valid tiles" cap can reduce the fixed 3
+			// on a water-heavy map, so both passes must agree on the count
+			// (and place at least one real trap).
+			check(got.traps == want.traps && got.traps > 0,
+			      "city painter() places the same real traps as CityPainter");
 		}
 	}
 
@@ -375,15 +417,22 @@ void testHallsPainterMatchesJavaSettings() {
 				.setGrass(feeling == levels::Level::Feeling::GRASS ? 0.65f
 				                                                 : 0.10f,
 				          3)
-				.setTraps(0, {}, {});
+				.setTraps(PaintableLevel<levels::HallsLevel>::kTrapsToPlace,
+				          level.exposeTrapClasses(),
+				          level.exposeTrapChances());
 
-			const std::vector<int32_t> got =
+			const PaintResult got =
 				paintMap<levels::HallsLevel>(*actual, feeling, seed);
-			const std::vector<int32_t> want =
+			const PaintResult want =
 				paintMap<levels::HallsLevel>(reference, feeling, seed);
-			check(got == want,
+			check(got.map == want.map,
 			      "halls painter() matches HallsPainter with Java's exact "
 			      "water/grass/trap settings");
+			// The "one trap every 5 valid tiles" cap can reduce the fixed 3
+			// on a water-heavy map, so both passes must agree on the count
+			// (and place at least one real trap).
+			check(got.traps == want.traps && got.traps > 0,
+			      "halls painter() places the same real traps as HallsPainter");
 		}
 	}
 

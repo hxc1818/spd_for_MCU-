@@ -184,9 +184,8 @@ spd::String WndItemConfirm::getName(items::Item& item) {
 	return item.name();
 }
 
-// Java (:487-495). The trinityItemUseText(cls) suffix is a documented seam:
-// Trinity.java:499-531 walks the item class hierarchy (no -fno-rtti metadata)
-// and the rare enchantment/glyph lists, neither of which is ported.
+// Java (:487-495): the item's description plus Trinity's use text for its
+// class (trinityItemUseText takes the form object where Java takes its Class).
 spd::String WndItemConfirm::getText(items::Item& item) {
 	if (item.isInstanceOf(kMeleeWeapon)) {
 		const spd::Ref<items::weapon::Weapon::Enchantment>& ench =
@@ -197,7 +196,8 @@ spd::String WndItemConfirm::getText(items::Item& item) {
 				"WndItemConfirm::getText: the melee weapon has no "
 				"enchantment (Trinity.java:489)");
 		}
-		return ench->desc();
+		return ench->desc() + "\n\n" +
+		       cleric::Trinity::trinityItemUseText(*ench);
 	}
 	if (item.isInstanceOf(kArmor)) {
 		const spd::Ref<items::armor::Armor::Glyph>& glyph = asArmor(item).glyph;
@@ -207,9 +207,10 @@ spd::String WndItemConfirm::getText(items::Item& item) {
 				"WndItemConfirm::getText: the armor has no glyph "
 				"(Trinity.java:491)");
 		}
-		return glyph->desc();
+		return glyph->desc() + "\n\n" +
+		       cleric::Trinity::trinityItemUseText(*glyph);
 	}
-	return item.desc();
+	return item.desc() + "\n\n" + cleric::Trinity::trinityItemUseText(item);
 }
 
 const messages::MessageClass* WndItemConfirm::itemConfirmMessageClass() {

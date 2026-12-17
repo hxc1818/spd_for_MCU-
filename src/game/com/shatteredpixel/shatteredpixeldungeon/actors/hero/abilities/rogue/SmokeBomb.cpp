@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -284,6 +285,11 @@ void SmokeBomb::activate(items::armor::ClassArmor& armor, Hero& hero,
 }
 
 // Java (:160-163).
+// Java (:156): HeroIcon::SMOKE_BOMB.
+int32_t SmokeBomb::icon() {
+	return ui::HeroIcon::SMOKE_BOMB;
+}
+
 std::vector<Talent> SmokeBomb::talents() {
 	return {Talent::HASTY_RETREAT, Talent::BODY_REPLACEMENT,
 	        Talent::SHADOW_STEP, Talent::HEROIC_ENERGY};

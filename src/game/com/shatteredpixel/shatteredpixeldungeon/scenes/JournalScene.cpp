@@ -24,6 +24,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TitleBackground.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndJournal.h"
 #include "game/com/watabou/noosa/Audio.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Image.h"
@@ -40,7 +41,6 @@ namespace scenes {
 namespace {
 
 using ui::Icons;
-using ui::RenderedTextBlock;
 using ui::StyledButton;
 using watabou::noosa::Camera;
 using watabou::noosa::Image;
@@ -53,66 +53,11 @@ watabou::utils::RectF commonInsets() {
 	return watabou::utils::RectF(0, 0, 0, 0);
 }
 
-// Port of the helper half of PixelScene.renderTextBlock( text, size ): the
-// RenderedTextBlock widget with Java's default zoom. PixelScene's C++ overload
-// returns BitmapText, which lacks maxWidth()/bottom()/text(String).
-spd::Ref<RenderedTextBlock> renderText(const std::string& str, int pxSize) {
-	auto result = spd::makeRef<RenderedTextBlock>(str, pxSize);
-	result->setPos(0, 0);
-	result->zoom(PixelScene::defaultZoom);
-	return result;
-}
-
 // Java: Messages.get(JournalScene.class, ...). Messages normalises the key to
 // "<binary name minus package>.<key>", so the record only needs the binary
 // name (and its superclass chain when a key lives there).
 const messages::MessageClass JOURNAL_SCENE = {
     "com.shatteredpixel.shatteredpixeldungeon.scenes.JournalScene", nullptr};
-
-// Java: Messages.get(WndJournal.BadgesTab.class, ...) and friends. WndJournal's
-// tab classes are only forward-declared in WndJournal.h (their definitions are
-// private to WndJournal.cpp), so this scene keeps a placeholder per tab.
-const messages::MessageClass WND_JOURNAL_BADGES = {
-    "com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal$BadgesTab",
-    nullptr};
-const messages::MessageClass WND_JOURNAL_CATALOG = {
-    "com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal$CatalogTab",
-    nullptr};
-const messages::MessageClass WND_JOURNAL_GUIDE = {
-    "com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal$GuideTab",
-    nullptr};
-const messages::MessageClass WND_JOURNAL_ALCHEMY = {
-    "com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal$AlchemyTab",
-    nullptr};
-
-// Local stand-in for WndJournal's tabs: the Java tab title plus a placeholder
-// line. The tab classes are not constructible outside WndJournal.cpp.
-class JournalTabPlaceholder : public Component {
-public:
-	JournalTabPlaceholder(const messages::MessageClass* cls,
-	                      const char* titleKey, const char* javaName) {
-		title_ = renderText(messages::Messages::get(cls, titleKey).str(), 9);
-		title_->hardlight(ui::Window::TITLE_COLOR);
-		add(title_);
-
-		note_ = renderText(std::string(javaName) + " is not ported yet.", 6);
-		note_->hardlight(0xCCCCCC);
-		add(note_);
-	}
-
-protected:
-	void layout() override {
-		if (!title_ || !note_) return;
-		title_->maxWidth(static_cast<int>(width_));
-		title_->setPos(x_, y_);
-		note_->maxWidth(static_cast<int>(width_));
-		note_->setPos(x_, title_->bottom() + 4.0f);
-	}
-
-private:
-	spd::Ref<RenderedTextBlock> title_;
-	spd::Ref<RenderedTextBlock> note_;
-};
 
 // windows::IconTitle (the real port of Java's title bar) is used below.
 // Local stand-in for ui.ExitButton (not ported). Java's width is 40 on
@@ -202,35 +147,15 @@ void JournalScene::create() {
 	panel->y = insets.top + top;
 	add(panel);
 
-	// SEAM(WndJournal): each Java tab is a WndJournal.*Tab, but those classes
-	// are only forward-declared in WndJournal.h (defined in WndJournal.cpp), so
-	// they cannot be constructed here. The local placeholder keeps the tab
-	// identity and its Messages title.
-	spd::Ref<Component> tab;
-	switch (lastIDX) {
-	case 1:
-		tab = spd::makeRef<JournalTabPlaceholder>(
-		    &WND_JOURNAL_CATALOG, "title", "WndJournal.CatalogTab");
-		break;
-	case 2:
-		tab = spd::makeRef<JournalTabPlaceholder>(
-		    &WND_JOURNAL_GUIDE, "title", "WndJournal.GuideTab");
-		break;
-	case 3:
-		tab = spd::makeRef<JournalTabPlaceholder>(
-		    &WND_JOURNAL_ALCHEMY, "title", "WndJournal.AlchemyTab");
-		break;
-	case 0:
-	default:
-		tab = spd::makeRef<JournalTabPlaceholder>(
-		    &WND_JOURNAL_BADGES, "title", "WndJournal.BadgesTab");
-		break;
-	}
+	// Java constructs the selected WndJournal tab directly; the tab classes
+	// are private to WndJournal.cpp, so the factory builds, init()s, lays out
+	// and refreshes it (see WndJournal::createSceneTab).
+	spd::Ref<Component> tab = windows::WndJournal::createSceneTab(
+	    lastIDX, panel->x + static_cast<float>(panel->marginLeft()),
+	    panel->y + static_cast<float>(panel->marginTop()),
+	    panel->width - static_cast<float>(panel->marginHor()),
+	    panel->height - static_cast<float>(panel->marginVer()));
 	add(tab);
-	tab->setRect(panel->x + static_cast<float>(panel->marginLeft()),
-	             panel->y + static_cast<float>(panel->marginTop()),
-	             panel->width - static_cast<float>(panel->marginHor()),
-	             panel->height - static_cast<float>(panel->marginVer()));
 
 	// Java's four anonymous StyledButtons differ only in index, icon and
 	// hoverText(); the callback carries the shared body.

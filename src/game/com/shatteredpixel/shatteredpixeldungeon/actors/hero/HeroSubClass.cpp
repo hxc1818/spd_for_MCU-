@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 
 namespace spd {
 namespace game {
@@ -104,6 +105,39 @@ spd::String heroSubClassDesc(HeroSubClass c) {
 	}
 	return messages::Messages::get(heroSubClassMessageClass(),
 	                               spd::String(heroSubClassName(c)) + "_desc");
+}
+
+// Java: HeroSubClass.icon() (:84-86), the per-constant HeroIcon field.
+int32_t heroSubClassIcon(HeroSubClass c) {
+	switch (c) {
+	case HeroSubClass::NONE:
+		return ui::HeroIcon::NONE;
+	case HeroSubClass::BERSERKER:
+		return ui::HeroIcon::BERSERKER;
+	case HeroSubClass::GLADIATOR:
+		return ui::HeroIcon::GLADIATOR;
+	case HeroSubClass::BATTLEMAGE:
+		return ui::HeroIcon::BATTLEMAGE;
+	case HeroSubClass::WARLOCK:
+		return ui::HeroIcon::WARLOCK;
+	case HeroSubClass::ASSASSIN:
+		return ui::HeroIcon::ASSASSIN;
+	case HeroSubClass::FREERUNNER:
+		return ui::HeroIcon::FREERUNNER;
+	case HeroSubClass::SNIPER:
+		return ui::HeroIcon::SNIPER;
+	case HeroSubClass::WARDEN:
+		return ui::HeroIcon::WARDEN;
+	case HeroSubClass::CHAMPION:
+		return ui::HeroIcon::CHAMPION;
+	case HeroSubClass::MONK:
+		return ui::HeroIcon::MONK;
+	case HeroSubClass::PRIEST:
+		return ui::HeroIcon::PRIEST;
+	case HeroSubClass::PALADIN:
+		return ui::HeroIcon::PALADIN;
+	}
+	return ui::HeroIcon::NONE;
 }
 
 }  // namespace hero

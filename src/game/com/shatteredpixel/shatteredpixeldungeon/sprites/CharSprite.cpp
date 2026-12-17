@@ -4,14 +4,29 @@
 
 #include <algorithm>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/DarkBlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/EmoIcon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Flare.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/GlowBlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/IceBlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/ShieldHalo.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/TorchHalo.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/FlameParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SnowParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Renderer.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -104,6 +119,19 @@ void CharSprite::link(Char& ch) {
 	}
 
 	ch.updateSpriteState();
+}
+
+// Port-only: link() minus the back-reference and updateSpriteState(). See the
+// header: Char::move() still refuses a non-null Char::sprite.
+void CharSprite::linkVisual(Char& ch) {
+	linkVisuals(ch);
+
+	this->ch = &ch;
+
+	place(ch.pos);
+	turnTo(ch.pos, watabou::utils::Random::Int(
+	                   requireLevel("CharSprite::linkVisual").length()));
+	renderShadow = true;
 }
 
 // Java: @Override public void destroy() (:168-174)
@@ -367,21 +395,26 @@ void CharSprite::die() {
 
 // Java: public Emitter emitter() (:323-327)
 watabou::noosa::particles::Emitter* CharSprite::emitter() {
-	// Java: Emitter emitter = GameScene.emitter();
-	//       if (emitter != null) emitter.pos(this);
-	// GameScene has no emitter() pool in this build, so the honest result is
-	// Java's own "no emitter" branch.
-	return nullptr;
+	watabou::noosa::particles::Emitter* emitter = scenes::GameScene::emitter();
+	if (emitter != nullptr) emitter->pos(this);
+	return emitter;
 }
 
 // Java: public Emitter centerEmitter() (:329-333)
 watabou::noosa::particles::Emitter* CharSprite::centerEmitter() {
-	return nullptr;
+	watabou::noosa::particles::Emitter* emitter = scenes::GameScene::emitter();
+	if (emitter != nullptr) {
+		watabou::utils::PointF p = center();
+		emitter->pos(p);
+	}
+	return emitter;
 }
 
 // Java: public Emitter bottomEmitter() (:335-339)
 watabou::noosa::particles::Emitter* CharSprite::bottomEmitter() {
-	return nullptr;
+	watabou::noosa::particles::Emitter* emitter = scenes::GameScene::emitter();
+	if (emitter != nullptr) emitter->pos(x, y + height, width, 0);
+	return emitter;
 }
 
 // Java: public void burst(int color, int n) (:341-345). Splash is unported.
@@ -431,10 +464,22 @@ void CharSprite::aura(int color, int nRays) {
 void CharSprite::processStateAddition(State state) {
 	switch (state) {
 	case State::BURNING:
-		// burning emitter + FlameParticle.FACTORY + Sample: unported.
+		if (burning != nullptr) burning->on = false;
+		burning = emitter();
+		if (burning != nullptr) {
+			burning->pour(effects::particles::FlameParticle::FACTORY, 0.06f);
+			if (visible) {
+				watabou::noosa::Sample::instance().play(
+				    Assets::Sounds::BURNING);
+			}
+		}
 		break;
 	case State::LEVITATING:
-		// levitation emitter + Speck.JET: unported.
+		if (levitation != nullptr) levitation->on = false;
+		levitation = emitter();
+		if (levitation != nullptr) {
+			levitation->pour(effects::Speck::factory(effects::Speck::JET), 0.02f);
+		}
 		break;
 	case State::INVISIBLE: {
 		if (invisible != nullptr) {
@@ -453,36 +498,70 @@ void CharSprite::processStateAddition(State state) {
 		paused = true;
 		break;
 	case State::FROZEN:
-		// IceBlock.freeze(this): unported.
+		if (iceBlock != nullptr) iceBlock->killAndErase();
+		iceBlock = effects::IceBlock::freeze(this);
 		break;
 	case State::ILLUMINATED:
-		// TorchHalo + GameScene.effect: unported.
+		if (light != nullptr) light->putOut();
+		light = spd::makeRef<effects::TorchHalo>(this);
+		scenes::GameScene::effect(light);
 		break;
 	case State::CHILLED:
-		// chilled emitter + SnowParticle.FACTORY: unported.
+		if (chilled != nullptr) chilled->on = false;
+		chilled = emitter();
+		if (chilled != nullptr) {
+			chilled->pour(effects::particles::SnowParticle::FACTORY, 0.1f);
+		}
 		break;
 	case State::DARKENED:
-		// DarkBlock.darken(this): unported.
+		if (darkBlock != nullptr) darkBlock->killAndErase();
+		darkBlock = effects::DarkBlock::darken(this);
 		break;
 	case State::MARKED:
-		// marked emitter + ShadowParticle.UP: unported.
+		if (marked != nullptr) marked->on = false;
+		marked = emitter();
+		if (marked != nullptr) {
+			marked->pour(effects::particles::ShadowParticle::UP, 0.1f);
+		}
 		break;
 	case State::HEALING:
-		// healing emitter + Speck.HEALING: unported.
+		if (healing != nullptr) healing->on = false;
+		healing = emitter();
+		if (healing != nullptr) {
+			healing->pour(effects::Speck::factory(effects::Speck::HEALING),
+			              0.5f);
+		}
 		break;
 	case State::SHIELDED:
-		// ShieldHalo + GameScene.effect: unported.
+		if (shield != nullptr) shield->killAndErase();
+		shield = spd::makeRef<effects::ShieldHalo>(this);
+		scenes::GameScene::effect(shield);
 		break;
 	case State::HEARTS:
-		// hearts emitter + Speck.HEART: unported.
+		if (hearts != nullptr) hearts->on = false;
+		hearts = emitter();
+		if (hearts != nullptr) {
+			hearts->pour(effects::Speck::factory(effects::Speck::HEART), 0.5f);
+		}
 		break;
 	case State::GLOWING:
-		// GlowBlock.lighten(this): unported.
+		if (glowBlock != nullptr) glowBlock->killAndErase();
+		glowBlock = effects::GlowBlock::lighten(this);
 		break;
-	case State::AURA:
-		// Flare: unported. auraColor/auraRays are kept by aura() so the data
-		// is ready when Flare lands.
+	case State::AURA: {
+		if (aura_ != nullptr) aura_->killAndErase();
+		float size = std::max(widthScaled(), heightScaled());
+		size = std::max(size + 4, 16.0f);
+		aura_ = spd::makeRef<effects::Flare>(auraRays, size);
+		aura_->angularSpeed = 90;
+		aura_->color(auraColor, true);
+		aura_->visible = visible;
+
+		if (parent != nullptr) {
+			aura_->show(*parent, *this, 0);
+		}
 		break;
+	}
 	}
 }
 
@@ -506,10 +585,16 @@ void CharSprite::clearAura() {
 void CharSprite::processStateRemoval(State state) {
 	switch (state) {
 	case State::BURNING:
-		// burning emitter: unported (no field exists).
+		if (burning != nullptr) {
+			burning->on = false;
+			burning = nullptr;
+		}
 		break;
 	case State::LEVITATING:
-		// levitation emitter: unported.
+		if (levitation != nullptr) {
+			levitation->on = false;
+			levitation = nullptr;
+		}
 		break;
 	case State::INVISIBLE:
 		if (invisible != nullptr) {
@@ -522,34 +607,69 @@ void CharSprite::processStateRemoval(State state) {
 		paused = false;
 		break;
 	case State::FROZEN:
-		// iceBlock.melt(): unported.
+		if (iceBlock != nullptr) {
+			iceBlock->melt();
+			iceBlock = nullptr;
+		}
 		break;
 	case State::ILLUMINATED:
-		// light.putOut(): unported.
+		if (light != nullptr) {
+			light->putOut();
+			light->detachTarget();
+			light = nullptr;
+		}
 		break;
 	case State::CHILLED:
-		// chilled emitter: unported.
+		if (chilled != nullptr) {
+			chilled->on = false;
+			chilled = nullptr;
+		}
 		break;
 	case State::DARKENED:
-		// darkBlock.lighten(): unported.
+		if (darkBlock != nullptr) {
+			darkBlock->lighten();
+			darkBlock = nullptr;
+		}
 		break;
 	case State::MARKED:
-		// marked emitter: unported.
+		if (marked != nullptr) {
+			marked->on = false;
+			marked = nullptr;
+		}
 		break;
 	case State::HEALING:
-		// healing emitter: unported.
+		if (healing != nullptr) {
+			healing->on = false;
+			healing = nullptr;
+		}
 		break;
 	case State::SHIELDED:
-		// shield.putOut(): unported.
+		if (shield != nullptr) {
+			// Java keeps the field until the halo fades out; the port drops it
+			// after detaching (the group still owns the fading halo) so a dead
+			// sprite can never be dereferenced by it.
+			shield->putOut();
+			shield->detachTarget();
+			shield = nullptr;
+		}
 		break;
 	case State::HEARTS:
-		// hearts emitter: unported.
+		if (hearts != nullptr) {
+			hearts->on = false;
+			hearts = nullptr;
+		}
 		break;
 	case State::GLOWING:
-		// glowBlock.darken(): unported.
+		if (glowBlock != nullptr) {
+			glowBlock->darken();
+			glowBlock = nullptr;
+		}
 		break;
 	case State::AURA:
-		// aura.killAndErase(): unported.
+		if (aura_ != nullptr) {
+			aura_->killAndErase();
+			aura_ = nullptr;
+		}
 		break;
 	}
 }
@@ -591,14 +711,36 @@ void CharSprite::update() {
 		stateRemovals.clear();
 	}
 
-	// Java propagates `visible` to burning/levitation/iceBlock/light/chilled/
-	// darkBlock/marked/healing/hearts/aura/glowBlock and the emo icon. None of
-	// those gizmos exists here, so there is nothing to propagate.
+	// Java (:598-646): propagate `visible` to every live gizmo; the aura also
+	// re-anchors on the sprite centre.
+	if (burning != nullptr) burning->visible = visible;
+	if (levitation != nullptr) levitation->visible = visible;
+	if (iceBlock != nullptr) iceBlock->visible = visible;
+	if (light != nullptr) light->visible = visible;
+	if (chilled != nullptr) chilled->visible = visible;
+	if (darkBlock != nullptr) darkBlock->visible = visible;
+	if (marked != nullptr) marked->visible = visible;
+	if (healing != nullptr) healing->visible = visible;
+	if (hearts != nullptr) hearts->visible = visible;
+	// shield fx updates its own visibility
+	if (aura_ != nullptr) {
+		if (aura_->parent == nullptr && parent != nullptr) {
+			// Java calls aura.show(this, 0) here; show() needs the parent.
+			aura_->show(*parent, *this, 0);
+		}
+		aura_->visible = visible;
+		watabou::utils::PointF auraCenter = center();
+		aura_->point(auraCenter);
+	}
+	if (glowBlock != nullptr) glowBlock->visible = visible;
 
 	if (sleeping) {
 		showSleep();
 	} else {
 		hideSleep();
+	}
+	if (emo != nullptr && emo->alive) {
+		emo->visible = visible;
 	}
 }
 
@@ -612,33 +754,95 @@ void CharSprite::resetColor() {
 
 // Java: public void showSleep() (:657-668)
 void CharSprite::showSleep() {
-	// Java: replaces emo with EmoIcon.Sleep (unported) and calls idle().
+	if (emo == nullptr || emo->kind() != effects::EmoIcon::Kind::SLEEP) {
+		hideEmo();
+		const spd::Ref<watabou::noosa::Image> icon = ui::get(ui::Icons::SLEEP);
+		const watabou::utils::RectF iconFrame = icon->frame();
+		emo = spd::makeRef<effects::EmoIcon::Sleep>(this, icon->texture,
+		                                           &iconFrame);
+		emo->visible = visible;
+		scenes::GameScene::emoIcon(emo);
+	}
 	idle();
 }
 
 // Java: public void hideSleep() (:670-677)
-void CharSprite::hideSleep() {}
+void CharSprite::hideSleep() {
+	if (emo != nullptr && emo->kind() == effects::EmoIcon::Kind::SLEEP) {
+		hideEmo();
+	}
+}
 
 // Java: public void showAlert() (:679-689)
-void CharSprite::showAlert() {}
+void CharSprite::showAlert() {
+	if (emo == nullptr || emo->kind() != effects::EmoIcon::Kind::ALERT) {
+		hideEmo();
+		const spd::Ref<watabou::noosa::Image> icon = ui::get(ui::Icons::ALERT);
+		const watabou::utils::RectF iconFrame = icon->frame();
+		emo = spd::makeRef<effects::EmoIcon::Alert>(this, icon->texture,
+		                                           &iconFrame);
+		emo->visible = visible;
+		scenes::GameScene::emoIcon(emo);
+	}
+}
 
 // Java: public void hideAlert() (:691-698)
-void CharSprite::hideAlert() {}
+void CharSprite::hideAlert() {
+	if (emo != nullptr && emo->kind() == effects::EmoIcon::Kind::ALERT) {
+		hideEmo();
+	}
+}
 
 // Java: public void showInvestigate() (:700-710)
-void CharSprite::showInvestigate() {}
+void CharSprite::showInvestigate() {
+	if (emo == nullptr ||
+	    emo->kind() != effects::EmoIcon::Kind::INVESTIGATE) {
+		hideEmo();
+		const spd::Ref<watabou::noosa::Image> icon =
+			ui::get(ui::Icons::INVESTIGATE);
+		const watabou::utils::RectF iconFrame = icon->frame();
+		emo = spd::makeRef<effects::EmoIcon::Investigate>(this, icon->texture,
+		                                                 &iconFrame);
+		emo->visible = visible;
+		scenes::GameScene::emoIcon(emo);
+	}
+}
 
 // Java: public void hideInvestigate() (:712-719)
-void CharSprite::hideInvestigate() {}
+void CharSprite::hideInvestigate() {
+	if (emo != nullptr &&
+	    emo->kind() == effects::EmoIcon::Kind::INVESTIGATE) {
+		hideEmo();
+	}
+}
 
 // Java: public void showLost() (:721-731)
-void CharSprite::showLost() {}
+void CharSprite::showLost() {
+	if (emo == nullptr || emo->kind() != effects::EmoIcon::Kind::LOST) {
+		hideEmo();
+		const spd::Ref<watabou::noosa::Image> icon = ui::get(ui::Icons::LOST);
+		const watabou::utils::RectF iconFrame = icon->frame();
+		emo = spd::makeRef<effects::EmoIcon::Lost>(this, icon->texture,
+		                                          &iconFrame);
+		emo->visible = visible;
+		scenes::GameScene::emoIcon(emo);
+	}
+}
 
 // Java: public void hideLost() (:733-740)
-void CharSprite::hideLost() {}
+void CharSprite::hideLost() {
+	if (emo != nullptr && emo->kind() == effects::EmoIcon::Kind::LOST) {
+		hideEmo();
+	}
+}
 
 // Java: public void hideEmo() (:742-749)
-void CharSprite::hideEmo() {}
+void CharSprite::hideEmo() {
+	if (emo != nullptr) {
+		emo->killAndErase();
+		emo = nullptr;
+	}
+}
 
 // Java: @Override public void kill() (:751-764)
 void CharSprite::kill() {

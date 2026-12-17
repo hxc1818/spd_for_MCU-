@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -351,6 +352,11 @@ void DeathMark::processFearTheReaper(Char& ch) {
 }
 
 // Java (:144-147).
+// Java (:140): HeroIcon::DEATH_MARK.
+int32_t DeathMark::icon() {
+	return ui::HeroIcon::DEATH_MARK;
+}
+
 std::vector<Talent> DeathMark::talents() {
 	return {Talent::FEAR_THE_REAPER, Talent::DEATHLY_DURABILITY,
 	        Talent::DOUBLE_MARK, Talent::HEROIC_ENERGY};

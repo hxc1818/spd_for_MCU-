@@ -18,6 +18,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/MasterThievesArmband.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfWealth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Lucky.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/AcidicSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/AfterImageSprite.h"
@@ -59,6 +63,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GuardianSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HermitCrabSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ImpSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/KingSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/LarvaSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/LotusSprite.h"
@@ -204,11 +209,6 @@ const char* const kLethalHasteCooldown =
 	"LethalHasteCooldown";
 const char* const kWealth =
 	"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth$Wealth";
-const char* const kMagicImmune =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
-const char* const kSpiritForm =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
-	"SpiritForm$SpiritFormBuff";
 // Every ExoticPotion/ExoticScroll regToExo key is a regular potion/scroll;
 // without the unported mapping the exact members cannot be named, so any
 // class in these packages refuses (over-refusing is safe; skipping the
@@ -1694,10 +1694,11 @@ float Mob::lootChance() {
 
 // Java: public void rollToDropLoot() (:1097-1134).
 //
-// PORTED: the level gate, the stolen-tracker gate (refused when the unported
-// tracker is attached), the loot-chance draw and the createLoot() call.
-// REFUSED: the heap drop, the Ring of Wealth bonus, Lucky's enchant and the
-// Soul Eater talent.
+// PORTED: the level gate, the stolen-tracker gate (MasterThievesArmband's
+// StolenTracker is real), the loot-chance draw and the createLoot() heap drop,
+// the Ring of Wealth bonus-drop roll, the Lucky enchant and the Soul Eater
+// talent. The sprite half of each drop is Gui-only: a headless heap has no
+// sprite and skips it, a live sprite runs the real ItemSprite drop.
 void Mob::rollToDropLoot() {
 	// Java (:1098): Dungeon.hero.lvl. A null hero is Java's NPE; a
 	// heroChar-only stand-in cannot answer Hero-level reads, so only the real
@@ -1710,58 +1711,104 @@ void Mob::rollToDropLoot() {
 	}
 	if (Dungeon::hero->lvl > maxLvl + 2) return;
 
-	// Java (:1100-1102)
+	// Java (:1100-1106)
 	const spd::Ref<buffs::Buff> stolen =
 		buff(kMasterThievesArmbandStolenTracker);
-	if (stolen != nullptr) {
-		unportedMethod("Mob::rollToDropLoot()",
-		               "MasterThievesArmband$StolenTracker::itemWasStolen "
-		               "(Mob.java:1100-1102)");
-	}
-
-	if (Random::Float() < lootChance()) {
-		const spd::Ref<items::Item> lootItem = createLoot();
-		if (lootItem != nullptr) {
-			// Java (:1105): Dungeon.level.drop(loot, pos).sprite.drop();
-			if (!Dungeon::level) {
-				spd::throwJavaException(
-					"NullPointerException",
-					"Mob::rollToDropLoot(): Dungeon.level is null (Java "
-					"NPEs at Dungeon.level.drop, Mob.java:1105)");
+	if (stolen == nullptr ||
+	    !static_cast<items::artifacts::MasterThievesArmband::StolenTracker*>(
+	         stolen.get())
+	         ->itemWasStolen()) {
+		if (Random::Float() < lootChance()) {
+			const spd::Ref<items::Item> lootItem = createLoot();
+			if (lootItem != nullptr) {
+				// Java (:1105): Dungeon.level.drop(loot, pos).sprite.drop();
+				if (!Dungeon::level) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"Mob::rollToDropLoot(): Dungeon.level is null (Java "
+						"NPEs at Dungeon.level.drop, Mob.java:1105)");
+				}
+				const spd::Ref<items::Heap> heap =
+					Dungeon::level->drop(lootItem, pos);
+				if (heap->sprite != nullptr) {
+					heap->sprite->drop();
+				}
 			}
-			unportedMethod("Mob::rollToDropLoot()",
-			               "Dungeon.level.drop and Heap.sprite.drop "
-			               "(Mob.java:1105)");
 		}
 	}
 
-	// Java (:1110-1120): Ring.getBuffedBonus(hero, RingOfWealth.Wealth)
-	// > 0. With no Wealth buff the bonus is 0; MagicImmune would force 0
-	// too, but it is unported and cannot legally exist here, so its
-	// presence alongside a Wealth/SpiritForm buff refuses.
-	if (!Dungeon::hero->buffs(kWealth).isEmpty() ||
-	    Dungeon::hero->buff(kMagicImmune) != nullptr ||
-	    Dungeon::hero->buff(kSpiritForm) != nullptr) {
-		unportedMethod("Mob::rollToDropLoot()",
-		               "RingOfWealth::tryForBonusDrop and "
-		               "showFlareForBonusDrop (Mob.java:1110-1120)");
+	// Java (:1110-1120): ring of wealth logic. Ring::getBuffedBonus is Java's
+	// getBuffedBonus (MagicImmune -> 0; a SpiritForm fallback still refuses).
+	const int32_t wealthBonus =
+		items::rings::Ring::getBuffedBonus(*Dungeon::hero, kWealth);
+	if (wealthBonus > 0) {
+		int32_t rolls = 1;
+		if (properties().contains(Char::Property::BOSS)) {
+			rolls = 15;
+		} else if (properties().contains(Char::Property::MINIBOSS)) {
+			rolls = 5;
+		}
+		const spd::ArrayList<spd::Ref<items::Item>> bonusDrops =
+			items::rings::RingOfWealth::tryForBonusDrop(*Dungeon::hero, rolls);
+		// Java tests `bonus != null && !bonus.isEmpty()`; the port's
+		// tryForBonusDrop returns an empty list for Java's null.
+		if (!bonusDrops.isEmpty()) {
+			if (!Dungeon::level) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Mob::rollToDropLoot(): Dungeon.level is null (Java NPEs "
+					"at Dungeon.level.drop, Mob.java:1115)");
+			}
+			for (const spd::Ref<items::Item>& b : bonusDrops) {
+				const spd::Ref<items::Heap> heap =
+					Dungeon::level->drop(b, pos);
+				if (heap->sprite != nullptr) {
+					heap->sprite->drop();
+				}
+			}
+			// Java: RingOfWealth.showFlareForBonusDrop(sprite). The Flare
+			// VFX layer is a documented loud stub inside the helper; a
+			// headless sprite is null and the helper returns exactly like
+			// Java's null check.
+			items::rings::RingOfWealth::showFlareForBonusDrop(spriteField());
+		}
 	}
 
-	// Java (:1122-1126)
-	if (buff(kLuckyLuckProc) != nullptr) {
-		unportedMethod("Mob::rollToDropLoot()",
-		               "Lucky$LuckProc::genLoot and Lucky::showFlare "
-		               "(Mob.java:1122-1126)");
+	// Java (:1122-1126): lucky enchant logic.
+	const spd::Ref<buffs::Buff> luckProc = buff(kLuckyLuckProc);
+	if (luckProc != nullptr) {
+		items::weapon::enchantments::Lucky::LuckProc* const proc =
+			static_cast<items::weapon::enchantments::Lucky::LuckProc*>(
+				luckProc.get());
+		const spd::Ref<items::Item> luckyLoot = proc->genLoot();
+		if (!Dungeon::level) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Mob::rollToDropLoot(): Dungeon.level is null (Java NPEs at "
+				"Dungeon.level.drop, Mob.java:1124)");
+		}
+		const spd::Ref<items::Heap> heap =
+			Dungeon::level->drop(luckyLoot, pos);
+		if (heap->sprite != nullptr) {
+			heap->sprite->drop();
+		}
+		// TODO(Wave 42 lane D): Lucky::showFlare (Lucky.java:68-70) is not
+		// declared in the C++ Lucky, so the Flare VFX is skipped.
 	}
 
-	// Java (:1128-1132): the draw happens whenever SoulMark is attached
-	// (Java's && short-circuits on the buff, not on the talent points).
+	// Java (:1128-1132): soul eater talent. The draw happens whenever
+	// SoulMark is attached (Java's && short-circuits on the buff, not on the
+	// talent points).
 	if (buff(kSoulMark) != nullptr &&
 	    Random::Int(10) <
 		    Dungeon::hero->pointsInTalent(hero::Talent::SOUL_EATER)) {
-		unportedMethod("Mob::rollToDropLoot()",
-		               "Talent::onFoodEaten with a null food source "
-		               "(Mob.java:1128-1132)");
+		// Java passes a null food source; onFoodEaten's only read of it is
+		// `foodSource instanceof HornOfPlenty` (:2258), which is false for
+		// null. C++ has no nullable reference, so a plain Item -- also not a
+		// HornOfPlenty -- stands in with the identical observable result.
+		const spd::Ref<items::Item> noFoodSource =
+			spd::makeRef<items::Item>();
+		hero::talent::onFoodEaten(*Dungeon::hero, 0.0f, *noFoodSource);
 	}
 }
 

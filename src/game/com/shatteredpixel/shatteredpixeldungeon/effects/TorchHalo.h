@@ -15,9 +15,9 @@
 // into this Image subclass instead of creating a shared noosa/Halo that a
 // later wave might also port. The documented fields keep their Java names.
 //
-// UNPORTED DEPENDENCY: sprites.CharSprite is not ported; the target-tracking
-// `point(target.x + ..., ...)` refuses loudly when a sprite exists and is
-// skipped headless (target == nullptr), where Java would NPE.
+// CharSprite exists now: update() anchors the halo on the sprite's scaled
+// centre. detachTarget() is a port-only safety hook so a dying sprite is never
+// dereferenced afterwards.
 #pragma once
 
 #include "compat/compat.h"
@@ -29,7 +29,7 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 
-namespace sprites { class CharSprite; }
+namespace actors { namespace sprites { class CharSprite; } }
 
 namespace effects {
 
@@ -39,7 +39,7 @@ public:
 	static constexpr int RADIUS = 128;
 
 	// Java: public TorchHalo( CharSprite sprite ) (:32-38)
-	explicit TorchHalo(sprites::CharSprite* sprite);
+	explicit TorchHalo(actors::sprites::CharSprite* sprite);
 
 	// Java: @Override public void update() (:40-61)
 	void update() override;
@@ -49,6 +49,9 @@ public:
 
 	// Java: public void putOut() (:70-72)
 	void putOut();
+
+	// Port-only: drop the target pointer so a destroyed sprite cannot be read.
+	void detachTarget() { target = nullptr; }
 
 	// Java Halo.radius( float value ).
 	void radius(float value);
@@ -60,7 +63,7 @@ protected:
 
 private:
 	// Java: private CharSprite target; (:27)
-	sprites::CharSprite* target = nullptr;
+	actors::sprites::CharSprite* target = nullptr;
 
 	// Java: private float phase = 0; (:29)
 	float phase = 0;

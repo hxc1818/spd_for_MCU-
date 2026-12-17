@@ -26,9 +26,8 @@
 //     room list is returned unchanged.
 //   * createMobs() (:88-92): Wandmaker.Quest.spawnWandmaker() is not ported;
 //     the base pass runs (it stops at Level::createMob, still a loud stub).
-//   * trapClasses()/trapChances() (:126-140): the Trap subclasses are not
-//     ported, so both return empty. painter() then calls setTraps(...), which
-//     RegularPainter accepts without placing anything.
+//   * trapClasses()/trapChances() (:126-140): all Trap subclasses are ported,
+//     so both return Java's exact tables (14 entries, declaration order).
 //   * tilesTex()/waterTex() (:116-124): Assets is not ported; both return
 //     nullptr, the base class's safe value.
 //   * updateWandmakerQuestMusic() (:150-174): Wandmaker.Quest, the render
@@ -107,10 +106,8 @@ protected:
 	spd::Ref<painters::Painter> painter() override;
 
 	// Java: @Override protected Class<?>[] trapClasses() (:126-132).
-	// GUARDED: the Trap subclasses are unported -> empty.
 	std::vector<const spd::Class*> trapClasses() override;
 	// Java: @Override protected float[] trapChances() (:134-140).
-	// GUARDED: matched to the empty trapClasses() -> empty.
 	std::vector<float> trapChances() override;
 
 private:

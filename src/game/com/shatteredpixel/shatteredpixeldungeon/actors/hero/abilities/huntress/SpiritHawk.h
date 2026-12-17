@@ -36,8 +36,7 @@
 //     skipped.
 //   * spriteClass/HawkSprite are not ported; sprite() stays Mob's refusal.
 //   * Math.ceil(speed()) fog update in act() is rendering only, skipped.
-//   * icon() is NOT declared: Java returns HeroIcon.SPIRIT_HAWK (unported),
-//     so the inherited ArmorAbility::icon() loud stub answers.
+//   * icon() is HeroIcon::SPIRIT_HAWK (HeroIcon is ported).
 //   * useTargeting() is a C++ SHADOW, not an override: the frozen
 //     ArmorAbility.h declares it non-virtual.
 #pragma once
@@ -82,6 +81,9 @@ public:
 	              int32_t target) override;
 
 	// Java (:129-132).
+	// Java (:125): HeroIcon::SPIRIT_HAWK.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const char* javaClassName() const override;

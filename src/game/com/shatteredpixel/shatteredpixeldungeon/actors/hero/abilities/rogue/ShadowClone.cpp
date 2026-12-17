@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -434,6 +435,11 @@ void ShadowClone::activate(items::armor::ClassArmor& armor, Hero& hero,
 }
 
 // Java (:130-133).
+// Java (:126): HeroIcon::SHADOW_CLONE.
+int32_t ShadowClone::icon() {
+	return ui::HeroIcon::SHADOW_CLONE;
+}
+
 std::vector<Talent> ShadowClone::talents() {
 	return {Talent::SHADOW_BLADE, Talent::CLONED_ARMOR, Talent::PERFECT_COPY,
 	        Talent::HEROIC_ENERGY};

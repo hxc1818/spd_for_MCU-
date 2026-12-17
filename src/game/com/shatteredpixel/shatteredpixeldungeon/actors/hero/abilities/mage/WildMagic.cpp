@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -273,6 +274,11 @@ void WildMagic::afterZap(spd::Ref<items::wands::Wand> cur,
 }
 
 // Java (:264-267).
+// Java (:260): HeroIcon::WILD_MAGIC.
+int32_t WildMagic::icon() {
+	return ui::HeroIcon::WILD_MAGIC;
+}
+
 std::vector<Talent> WildMagic::talents() {
 	return {Talent::WILD_POWER, Talent::FIRE_EVERYTHING,
 	        Talent::CONSERVED_MAGIC, Talent::HEROIC_ENERGY};

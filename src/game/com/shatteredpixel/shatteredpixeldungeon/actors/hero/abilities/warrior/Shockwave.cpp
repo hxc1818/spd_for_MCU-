@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -206,6 +207,11 @@ void Shockwave::activate(items::armor::ClassArmor& armor, Hero& hero,
 }
 
 // Java (:159-162).
+// Java (:155): HeroIcon::SHOCKWAVE.
+int32_t Shockwave::icon() {
+	return ui::HeroIcon::SHOCKWAVE;
+}
+
 std::vector<Talent> Shockwave::talents() {
 	return {Talent::EXPANDING_WAVE, Talent::STRIKING_WAVE, Talent::SHOCK_FORCE,
 	        Talent::HEROIC_ENERGY};

@@ -69,10 +69,12 @@ void SpellSprite::update() {
 		if (target->sprite != nullptr) {
 			// Java: x = target.sprite.center().x - SIZE / 2;
 			//       y = target.sprite.y - SIZE;
+			// TODO(Wave 42 lane A): Char::move()/moveSprite() sprite branches
+			// (Char.cpp) must land before Char.sprite can be non-null.
 			spd::throwJavaException(
 			    "UnsupportedOperationException",
-			    "SpellSprite::update: CharSprite is not ported "
-			    "(SpellSprite.java:78-81)");
+			    "SpellSprite::update: Char.sprite back-reference is a Wave 42 "
+			    "seam (SpellSprite.java:78-81)");
 		}
 	}
 
@@ -132,9 +134,11 @@ void SpellSprite::show(Char& ch, int index, float r, float g, float b) {
 	}
 	if (ch.sprite != nullptr) {
 		// Java: if (!ch.sprite.visible) return;
+		// TODO(Wave 42 lane A): Char::move()/moveSprite() sprite branches
+		// (Char.cpp) must land before Char.sprite can be non-null.
 		spd::throwJavaException(
 		    "UnsupportedOperationException",
-		    "SpellSprite::show: CharSprite is not ported "
+		    "SpellSprite::show: Char.sprite back-reference is a Wave 42 seam "
 		    "(SpellSprite.java:128)");
 	}
 

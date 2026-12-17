@@ -30,9 +30,7 @@
 //     BuffIndicator.h is outside this batch's owned files.
 //   * AscendBuff::fx() -- CharSprite is unported; the headless null sprite is
 //     a no-op and a real one refuses loudly (the Invisibility::fx policy).
-//   * AscendedForm::icon() is NOT declared: Java returns the unported
-//     HeroIcon.ASCENDED_FORM constant, so the inherited ArmorAbility::icon()
-//     loud stub is the port's answer (ArmorAbility.h's own policy).
+//   * AscendedForm::icon() is HeroIcon::ASCENDED_FORM (HeroIcon is ported).
 #pragma once
 
 #include <cstdint>
@@ -118,6 +116,9 @@ public:
 	              int32_t target) override;
 
 	// Java (:69-72), declaration order.
+	// Java (:65): HeroIcon::ASCENDED_FORM.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const char* javaClassName() const override;

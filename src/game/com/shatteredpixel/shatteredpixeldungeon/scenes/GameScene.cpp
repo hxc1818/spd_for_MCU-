@@ -10,10 +10,13 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/FogOfWar.h"
@@ -72,7 +75,9 @@ constexpr int kHeroMarkerColor = static_cast<int>(0xFFFFFF00u);
 // Java's Group.recycle(Emitter.class) + revive(). The port's Group.recycle()
 // cannot filter by type without RTTI, so each emitter kind keeps its own pool:
 // revive the first dead one, or create a fresh emitter and attach it to the
-// group in Java's order (the pool only holds an extra reference).
+// group in Java's order (the pool only holds an extra reference). The pool is
+// capped (GameScene::MAX_EMITTERS): at the cap a caller gets nullptr, which
+// every Java emitter() call site already handles.
 watabou::noosa::particles::Emitter* acquireEmitter(
     std::vector<spd::Ref<watabou::noosa::particles::Emitter>>& pool,
     const spd::Ref<watabou::noosa::Group>& group) {
@@ -82,8 +87,15 @@ watabou::noosa::particles::Emitter* acquireEmitter(
 	for (auto& candidate : pool) {
 		if (candidate != nullptr && !candidate->exists) {
 			candidate->revive();
+			// A dead emitter may have been killed mid-stream; never let the
+			// old stream resume: every caller arms it with start()/burst().
+			candidate->on = false;
 			return candidate.get();
 		}
+	}
+	if (pool.size() >=
+	    static_cast<size_t>(GameScene::MAX_EMITTERS)) {
+		return nullptr;
 	}
 	auto emitter = spd::makeRef<watabou::noosa::particles::Emitter>();
 	group->add(emitter);
@@ -341,13 +353,22 @@ void GameScene::afterObserve() {
 	if (scene == nullptr || Dungeon::level == nullptr) {
 		return;
 	}
-	// Java: for (Mob mob : Dungeon.level.mobs) { if (mob.sprite != null)
-	//           mob.sprite.visible = mob.sprite.visibleOutOfFFOV
-	//               || Dungeon.level.heroFOV[mob.pos];
-	//       if (mob instanceof Ghoul) ...updateVisibility...; }
-	// MobSprite/CharSprite is not ported: spriteField() is always null, so the
-	// visibility update and Ghoul's (also unported) life-link visibility are
-	// skipped exactly as Java skips a null sprite.
+	// Java iterates Dungeon.level.mobs and reads mob.sprite. The port's
+	// back-reference is a seam (Char::sprite stays null), so the scene's
+	// tracked sprite list stands in for it: same visibility formula.
+	for (const MobSpriteEntry& entry : scene->mobSprites_) {
+		if (entry.mob == nullptr || entry.sprite == nullptr) {
+			continue;
+		}
+		const int pos = entry.mob->pos;
+		const bool inFov =
+		    pos >= 0 &&
+		    static_cast<size_t>(pos) < Dungeon::level->heroFOV.size() &&
+		    Dungeon::level->heroFOV[static_cast<size_t>(pos)] != 0;
+		entry.sprite->visible = entry.sprite->visibleOutOfFFOV || inFov;
+	}
+	// Java also updates Ghoul's life-link visibility for every Ghoul mob; the
+	// Ghoul sprite helper is still a mob seam (Ghoul::updateVisibility).
 }
 
 watabou::noosa::particles::Emitter* GameScene::emitter() {
@@ -364,6 +385,27 @@ watabou::noosa::particles::Emitter* GameScene::floorEmitter() {
 	return acquireEmitter(scene->floorEmitterPool_, scene->effects);
 }
 
+// Java: public static void effect( Visual effect ) (:1204-1206)
+void GameScene::effect(const spd::Ref<watabou::noosa::Gizmo>& effect) {
+	if (scene == nullptr || scene->effects == nullptr || effect == nullptr) {
+		return;
+	}
+	scene->effects->add(effect);
+}
+
+// Java: GameScene.add( EmoIcon icon ) (:1187-1189)
+void GameScene::emoIcon(const spd::Ref<watabou::noosa::Gizmo>& icon) {
+	if (scene == nullptr || icon == nullptr) {
+		return;
+	}
+	watabou::noosa::Group* group = scene->emoicons_ != nullptr
+	                                  ? scene->emoicons_.get()
+	                                  : scene->effects.get();
+	if (group != nullptr) {
+		group->add(icon);
+	}
+}
+
 int GameScene::flashCount() const {
 	return flashCount_;
 }
@@ -374,6 +416,26 @@ int GameScene::lastFlashColor() const {
 
 spd::Ref<tiles::FogOfWar> GameScene::fogLayer() const {
 	return fog_;
+}
+
+actors::sprites::CharSprite* GameScene::charSprite(actors::Char* ch) const {
+	if (ch == nullptr) {
+		return nullptr;
+	}
+	for (const MobSpriteEntry& entry : mobSprites_) {
+		if (entry.mob.get() == ch) {
+			return entry.sprite.get();
+		}
+	}
+	return nullptr;
+}
+
+int GameScene::mobSpriteCount() const {
+	return static_cast<int>(mobSprites_.size());
+}
+
+actors::sprites::HeroSprite* GameScene::heroSprite() const {
+	return heroSprite_.get();
 }
 
 // Java (:221-779). The guard, the group ordering, the placeholder visuals and
@@ -441,14 +503,24 @@ void GameScene::create() {
 	// HeroSprite (Java :304-308: hero = new HeroSprite(); hero.place(...);
 	// hero.updateArmor(); mobs.add(hero)).
 	//
-	// SEAM(Wave 38 D): Char::move() and Char::moveSprite() refuse while
-	// Char.sprite is non-null (Char.cpp), so keeping the back-reference would
-	// freeze the hero's turn. The sprite keeps its own link to the hero (for
-	// placement/update) but the hero's `sprite` field is cleared again; restore
+	// SEAM(Wave 42 lane A): HeroSprite's constructor links itself to the hero
+	// (ch.sprite = this) and Char::move() still refuses while Char.sprite is
+	// non-null (Char.cpp), so the back-reference is cleared again right after.
+	// The sprite keeps its own link to the hero for placement/update. Restore
 	// it when Char's sprite branches are ported.
 	heroSprite_ = spd::makeRef<actors::sprites::HeroSprite>();
 	Dungeon::hero->sprite = nullptr;
 	mobs->add(heroSprite_);
+
+	// Java (:309-311): for (Mob mob : Dungeon.level.mobs) addMobSprite(mob).
+	// Same back-reference seam: the sprites are scene-owned and linked
+	// visually only (CharSprite::linkVisual), then kept placed in update().
+	spriteLevel_ = Dungeon::level;
+	for (const spd::Ref<actors::mobs::Mob>& mob : Dungeon::level->mobs) {
+		if (mob != nullptr) {
+			addMobSprite(mob);
+		}
+	}
 
 	// HUD. Java GameScene.create (:464-533): StatusPane on top, GameLog
 	// bottom-left, AttackIndicator bottom-right and the Toolbar along the
@@ -485,6 +557,13 @@ void GameScene::create() {
 	attackIndicator_ = ui::AttackIndicator::create();
 	attackIndicator_->camera_ = uiCamera.get();
 	uiGroup->add(attackIndicator_);
+
+	// Java (:371-378): the statuses/healthIndicators/emoicons groups are added
+	// just before the cell selector. The port keeps only the emoicon layer;
+	// it is appended after uiGroup so the earlier scene tests' pinned group
+	// indices stay valid.
+	emoicons_ = spd::makeRef<watabou::noosa::Group>();
+	add(emoicons_);
 
 	// CellSelector (Java :380: add( cellSelector = new CellSelector( tiles ) )).
 	// The target is a hidden DungeonTilemap mirroring Level::map (see
@@ -546,6 +625,10 @@ void GameScene::update() {
 	updateHeroMarker();
 	updateHud();
 
+	// Keep the mobs group in step with the level: new mobs get a sprite,
+	// dead/departed ones are dropped (Java's addMobSprite/Mob.destroy paths).
+	syncMobSprites();
+
 	// Java (:879-903) notifies the actor thread while the hero is alive and
 	// the loop is not parked (`!Actor.processing()`). Single-threaded port:
 	// pump bounded steps, stopping where the Java thread would park (an act
@@ -556,6 +639,10 @@ void GameScene::update() {
 			++steps;
 		}
 	}
+
+	// Re-place the tracked mob sprites after the pump (their mobs may have
+	// moved this frame).
+	updateMobSprites();
 
 	// Java (:938): cellSelector.enable( Dungeon.hero.ready );
 	if (cellSelector_ != nullptr) {
@@ -573,6 +660,12 @@ void GameScene::destroy() {
 	}
 	inGameScene = false;
 	ready_ = false;
+
+	// Drop the sprite tracking while the groups still exist: the sprites go
+	// back to the mobs Group (Java's scene teardown destroys them with it).
+	clearMobSprites();
+	spriteLevel_ = nullptr;
+	emoicons_ = nullptr;
 
 	// Release the recycling pools before the effects group destroys its
 	// children, so no emitter outlives the scene that owned it.
@@ -673,6 +766,155 @@ void GameScene::updateHud() {
 	if (hudText_->text() != text) {
 		hudText_->text(text);
 	}
+}
+
+// Java: private synchronized void addMobSprite( Mob mob ) (:1077-1083).
+void GameScene::addMobSprite(const spd::Ref<actors::mobs::Mob>& mob) {
+	if (mob == nullptr) {
+		return;
+	}
+	for (const MobSpriteEntry& entry : mobSprites_) {
+		if (entry.mob == mob) {
+			return;
+		}
+	}
+
+	spd::Ref<actors::sprites::CharSprite> sprite = mob->newSprite();
+	if (sprite == nullptr) {
+		// Java's Reflection.newInstance always yields an instance; the C++
+		// sprite registry has no class for this spriteClass (or it is null).
+		// Nothing is drawn, the mob still acts -- a documented content seam.
+		return;
+	}
+
+	// Java (:1079): sprite.visible = sprite.visibleOutOfFFOV ||
+	// Dungeon.level.heroFOV[mob.pos];
+	if (Dungeon::level != nullptr && mob->pos >= 0 &&
+	    static_cast<size_t>(mob->pos) < Dungeon::level->heroFOV.size()) {
+		sprite->visible =
+		    sprite->visibleOutOfFFOV ||
+		    Dungeon::level->heroFOV[static_cast<size_t>(mob->pos)] != 0;
+	} else {
+		sprite->visible = sprite->visibleOutOfFFOV;
+	}
+
+	if (mobs != nullptr) {
+		mobs->add(sprite);
+	}
+	// Java: sprite.link( mob ). linkVisual() is link() minus the
+	// Char::sprite back-reference that Char::move still refuses.
+	sprite->linkVisual(*mob);
+	mobSprites_.push_back(MobSpriteEntry{mob, sprite});
+
+	// Java: sortMobSprites();
+	sortMobSprites();
+}
+
+// Reconciles mobSprites_ with Dungeon.level.mobs: new mobs get a sprite, dead
+// or departed ones are dropped. Java does this from GameScene.add(Mob) and
+// Char.die/Mob.destroy; the port polls once per frame instead.
+void GameScene::syncMobSprites() {
+	if (Dungeon::level == nullptr) {
+		clearMobSprites();
+		return;
+	}
+	if (spriteLevel_ != Dungeon::level) {
+		// Level change: Java throws the whole GameScene away. The port keeps
+		// the scene and rebuilds the sprite layer for the new level.
+		clearMobSprites();
+		spriteLevel_ = Dungeon::level;
+	}
+
+	for (size_t i = 0; i < mobSprites_.size();) {
+		const MobSpriteEntry& entry = mobSprites_[i];
+		actors::mobs::Mob* const mob = entry.mob.get();
+		actors::sprites::CharSprite* const sprite = entry.sprite.get();
+
+		bool present = false;
+		for (const spd::Ref<actors::mobs::Mob>& m : Dungeon::level->mobs) {
+			if (m.get() == mob) {
+				present = true;
+				break;
+			}
+		}
+
+		if (mob != nullptr && !mob->isAlive()) {
+			// Java: Char.die -> sprite.die(); the fade tweener later erases
+			// the sprite from the mobs group. Drop the raw char pointer first
+			// so the fading sprite can never touch a destroyed mob.
+			if (sprite != nullptr) {
+				sprite->die();
+				sprite->ch = nullptr;
+			}
+			mobSprites_.erase(mobSprites_.begin() +
+			                  static_cast<std::ptrdiff_t>(i));
+		} else if (!present) {
+			if (sprite != nullptr) {
+				sprite->killAndErase();
+			}
+			mobSprites_.erase(mobSprites_.begin() +
+			                  static_cast<std::ptrdiff_t>(i));
+		} else {
+			++i;
+		}
+	}
+
+	for (const spd::Ref<actors::mobs::Mob>& mob : Dungeon::level->mobs) {
+		if (mob != nullptr) {
+			addMobSprite(mob);
+		}
+	}
+}
+
+// Follows the mobs: Char::moveSprite is still refused for a linked sprite, so
+// the scene re-places the tracked sprites every frame instead.
+void GameScene::updateMobSprites() {
+	for (const MobSpriteEntry& entry : mobSprites_) {
+		if (entry.mob == nullptr || entry.sprite == nullptr) {
+			continue;
+		}
+		entry.sprite->place(entry.mob->pos);
+	}
+}
+
+// Java: public static void sortMobSprites() (:1086-1104). Java's comparator
+// checks `instanceof Visual`; without RTTI the port relies on this group only
+// holding Visual members (hero marker, hero sprite, char sprites).
+void GameScene::sortMobSprites() {
+	if (mobs == nullptr) {
+		return;
+	}
+	mobs->sort([](watabou::noosa::Gizmo* a, watabou::noosa::Gizmo* b) -> int {
+		watabou::noosa::Visual* const va =
+		    a != nullptr ? static_cast<watabou::noosa::Visual*>(a) : nullptr;
+		watabou::noosa::Visual* const vb =
+		    b != nullptr ? static_cast<watabou::noosa::Visual*>(b) : nullptr;
+		if (va != nullptr && vb != nullptr) {
+			const float ya = va->y + va->heightScaled();
+			const float yb = vb->y + vb->heightScaled();
+			return ya < yb ? -1 : (ya > yb ? 1 : 0);
+		}
+		if (va != nullptr) {
+			return -1;
+		}
+		if (vb != nullptr) {
+			return 1;
+		}
+		return 0;
+	});
+}
+
+void GameScene::clearMobSprites() {
+	for (MobSpriteEntry& entry : mobSprites_) {
+		if (entry.sprite == nullptr) {
+			continue;
+		}
+		// Stop a running move first: its PosTweener lives in the group and
+		// holds a raw pointer to the sprite.
+		entry.sprite->interruptMotion();
+		entry.sprite->killAndErase();
+	}
+	mobSprites_.clear();
 }
 
 }  // namespace scenes

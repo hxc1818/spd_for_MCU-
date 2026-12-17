@@ -65,9 +65,7 @@
 //   * PowerBuff::detach()'s Dungeon.observe/GameScene.updateFog fog refresh
 //     refuses as one unit (Dungeon::observe is a loud stub, updateFog is
 //     unported).
-//   * PowerOfMany::icon() is NOT declared: Java returns the unported
-//     HeroIcon.POWER_OF_MANY constant, so the inherited ArmorAbility::icon()
-//     loud stub is the port's answer (ArmorAbility.h's own policy).
+//   * PowerOfMany::icon() is HeroIcon::POWER_OF_MANY (HeroIcon is ported).
 #pragma once
 
 #include <cstdint>
@@ -111,6 +109,9 @@ public:
 	              int32_t target) override;
 
 	// Java (:187-190), declaration order.
+	// Java (:183): HeroIcon::POWER_OF_MANY.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	// Java: public static Char getPoweredAlly() (:192-199) -- the first char

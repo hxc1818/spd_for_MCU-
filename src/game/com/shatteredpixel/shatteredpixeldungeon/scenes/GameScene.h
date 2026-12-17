@@ -62,7 +62,12 @@ class Toolbar;
 }  // namespace ui
 
 namespace actors {
+class Char;
+namespace mobs {
+class Mob;
+}  // namespace mobs
 namespace sprites {
+class CharSprite;
 class HeroSprite;
 }  // namespace sprites
 }  // namespace actors
@@ -72,6 +77,10 @@ class DungeonTilemap;
 class FogOfWar;
 }  // namespace tiles
 
+namespace levels {
+class Level;
+}  // namespace levels
+
 namespace scenes {
 
 class GameScene : public PixelScene {
@@ -80,6 +89,12 @@ public:
 	// DungeonTilemap.SIZE is 16; the M1 placeholder is a compact 8 so the
 	// whole level fits the 480x320 target.
 	static constexpr int TILE_PX = 8;
+
+	// Port cap on each emitter pool (emitters and floorEmitters). Java's
+	// Group.recycle grows without bound; the MCU port keeps the pool's memory
+	// bounded and hands out nullptr once the cap is reached (every Java caller
+	// already null-checks emitter()). Dead emitters are always reused first.
+	static constexpr int MAX_EMITTERS = 64;
 
 	// Java: static GameScene scene; (:159). The single active instance, the
 	// same "one scene" assumption PixelScene::uiCamera makes.
@@ -168,9 +183,17 @@ public:
 	static void updateFog(int x, int y, int w, int h);
 	static void updateFog(int cell, int radius);
 
-	// Java: public static void afterObserve() (:1509-1523). Mob sprite
-	// visibility is a sprite-layer seam (CharSprite is not ported).
+	// Java: public static void afterObserve() (:1509-1523). Updates the
+	// visibility of every scene-owned mob sprite from heroFOV; the Ghoul
+	// life-link visibility is still a mob seam.
 	static void afterObserve();
+
+	// Java: public static void effect( Visual effect ) (:1204-1206) -- adds a
+	// gizmo to the effects group (the scene's own layer).
+	static void effect(const spd::Ref<watabou::noosa::Gizmo>& effect);
+
+	// Java: GameScene.add( EmoIcon icon ) (:1187-1189) -- the emoicon group.
+	static void emoIcon(const spd::Ref<watabou::noosa::Gizmo>& icon);
 
 	// Java: public static synchronized Emitter emitter() (:1258-1266) and
 	// floorEmitter() (:1268-1276). Each recycles a dead Emitter of its own
@@ -192,6 +215,14 @@ public:
 	// `fog` field, GameScene.java:170).
 	spd::Ref<tiles::FogOfWar> fogLayer() const;
 
+	// Port-only test accessors for the sprite layer: the tracked mob sprite
+	// for a char (null when none), how many mob sprites are tracked, and the
+	// hero sprite. Char::sprite stays null (see mobSprites_ below), so these
+	// are the only way to observe the scene-owned sprites.
+	actors::sprites::CharSprite* charSprite(actors::Char* ch) const;
+	int mobSpriteCount() const;
+	actors::sprites::HeroSprite* heroSprite() const;
+
 	// Java: public void create() (:221-779) / update() (:851-946) /
 	// destroy() (:781-797) / onBackPressed() (:1032-1037).
 	void create() override;
@@ -207,6 +238,14 @@ private:
 	void rebuildTilemap();
 	void updateHeroMarker();
 	void updateHud();
+
+	// Java addMobSprite (:1077-1083) / sortMobSprites (:1086-...), split into
+	// a reconcile pass (add new, drop dead/departed) and a placement pass.
+	void addMobSprite(const spd::Ref<actors::mobs::Mob>& mob);
+	void syncMobSprites();
+	void updateMobSprites();
+	void sortMobSprites();
+	void clearMobSprites();
 
 	inline static watabou::noosa::Game::SceneFactory fallbackSceneFactory_ =
 	    nullptr;
@@ -226,6 +265,25 @@ private:
 	spd::Ref<tiles::DungeonTilemap> selectorMap_;
 	// Java: private HeroSprite hero (:171). Kept for per-frame placement.
 	spd::Ref<actors::sprites::HeroSprite> heroSprite_;
+
+	// Java: emoicons Group (:199, added :378). Appended after the port's ui
+	// group to keep the pinned group order of the earlier scene tests.
+	spd::Ref<watabou::noosa::Group> emoicons_;
+
+	// Java: every Mob owns its sprite through the Char.sprite back-reference.
+	// The port cannot set that reference (Char::move refuses a non-null
+	// sprite), so the scene owns the mob sprites here and keeps them placed.
+	// The Mob Ref keeps the key alive while tracked; a dying sprite is handed
+	// to the mobs Group and erased from this list.
+	struct MobSpriteEntry {
+		spd::Ref<actors::mobs::Mob> mob;
+		spd::Ref<actors::sprites::CharSprite> sprite;
+	};
+	std::vector<MobSpriteEntry> mobSprites_;
+
+	// The level the tracked sprites were built for: a level swap clears and
+	// rebuilds them (Java recreates the whole GameScene instead).
+	spd::Ref<levels::Level> spriteLevel_;
 
 	// Real HUD panes (Java GameScene fields status/log/toolbar/attack).
 	spd::Ref<ui::StatusPane> statusPane_;

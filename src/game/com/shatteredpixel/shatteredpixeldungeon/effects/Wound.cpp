@@ -79,13 +79,15 @@ void Wound::hit(Char& ch) {
 void Wound::hit(Char& ch, float angle) {
 	(void)angle;
 	// Java: if (ch.sprite.parent != null) { ...recycle... }
-	// CharSprite is unported; see the header.
+	// TODO(Wave 42 lane A): Char::move()/moveSprite()'s sprite branches
+	// (Char.cpp) must land before ch.sprite can be non-null. See Wound.h.
 	if (ch.sprite == nullptr) {
 		return;
 	}
 	spd::throwJavaException(
 	    "UnsupportedOperationException",
-	    "Wound::hit(Char): CharSprite is not ported (Wound.java:78-83)");
+	    "Wound::hit(Char): Char.sprite back-reference is a Wave 42 seam "
+	    "(Wound.java:78-83)");
 }
 
 // Java: public static void hit( int pos ) (:87-89)
@@ -98,12 +100,15 @@ void Wound::hit(int pos, float angle) {
 	(void)pos;
 	(void)angle;
 	// Java: Group parent = Dungeon.hero.sprite.parent;
+	// TODO(Wave 42 lane A): Char::move()/moveSprite()'s sprite branches
+	// (Char.cpp) must land before Dungeon.hero.sprite can be non-null.
 	if (Dungeon::hero == nullptr || Dungeon::hero->sprite == nullptr) {
 		return;
 	}
 	spd::throwJavaException(
 	    "UnsupportedOperationException",
-	    "Wound::hit(int): CharSprite is not ported (Wound.java:92-97)");
+	    "Wound::hit(int): Char.sprite back-reference is a Wave 42 seam "
+	    "(Wound.java:92-97)");
 }
 
 }  // namespace effects

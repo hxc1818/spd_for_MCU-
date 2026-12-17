@@ -25,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 
 namespace spd {
 namespace game {
@@ -470,6 +471,11 @@ void SpiritHawk::activate(items::armor::ClassArmor& armor, Hero& hero,
 }
 
 // Java (:129-132).
+// Java (:125): HeroIcon::SPIRIT_HAWK.
+int32_t SpiritHawk::icon() {
+	return ui::HeroIcon::SPIRIT_HAWK;
+}
+
 std::vector<Talent> SpiritHawk::talents() {
 	return {Talent::EAGLE_EYE, Talent::GO_FOR_THE_EYES, Talent::SWIFT_SPIRIT,
 	        Talent::HEROIC_ENERGY};

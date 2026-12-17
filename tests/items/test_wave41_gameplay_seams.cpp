@@ -27,8 +27,10 @@
 #include "hal_stub.h"
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/Trinity.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BodyForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.h"
@@ -370,6 +372,14 @@ spd::Ref<noosa::Scene> sceneFactory() {
 void testWndItemConfirm() {
 	using FormSlot = windows::WndItemConfirm::FormSlot;
 
+	// getText() appends Trinity's use text, which reads
+	// Dungeon.hero.armorAbility's charge use: install the same minimal hero +
+	// Trinity the game has when the window opens.
+	const spd::Ref<actors::hero::Hero> h =
+		spd::makeRef<actors::hero::Hero>();
+	spdn::Dungeon::hero = h;
+	h->armorAbility = spd::makeRef<cleric::Trinity>();
+
 	const spd::Ref<melee::WornShortsword> sword =
 		spd::makeRef<melee::WornShortsword>();
 	check(windows::WndItemConfirm::formSlotFor(*sword) ==
@@ -397,16 +407,21 @@ void testWndItemConfirm() {
 	check(windows::WndItemConfirm::formSlotFor(*ring) == FormSlot::SPIRIT,
 	      "a ring fills the spirit slot");
 
-	// getName/getText read the enchantment, not the carrier weapon.
+	// getName/getText read the enchantment, not the carrier weapon; getText
+	// appends Trinity's use text for the enchantment's class (Java :489).
 	const spd::Ref<enchantments::Lucky> lucky =
 		spd::makeRef<enchantments::Lucky>();
 	sword->enchant(lucky);
 	checkStr(windows::WndItemConfirm::getName(*sword).str(),
 	         lucky->name().str().c_str(),
 	         "getName uses the melee weapon's enchantment");
+	const std::string expectedText =
+		(lucky->desc() + spd::String("\n\n") +
+		 cleric::Trinity::trinityItemUseText(*lucky))
+			.str();
 	checkStr(windows::WndItemConfirm::getText(*sword).str(),
-	         lucky->desc().str().c_str(),
-	         "getText uses the melee weapon's enchantment");
+	         expectedText.c_str(),
+	         "getText is the enchantment desc plus its Trinity use text");
 
 	// The window itself: the titled message plus one confirm RedButton.
 	const spd::Ref<items::artifacts::HolyTome> tome =

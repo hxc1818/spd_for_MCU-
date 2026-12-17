@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -205,6 +206,11 @@ void HeroicLeap::activate(items::armor::ClassArmor& armor, Hero& hero,
 }
 
 // Java (:143-146).
+// Java (:139): HeroIcon::HEROIC_LEAP.
+int32_t HeroicLeap::icon() {
+	return ui::HeroIcon::HEROIC_LEAP;
+}
+
 std::vector<Talent> HeroicLeap::talents() {
 	return {Talent::BODY_SLAM, Talent::IMPACT_WAVE, Talent::DOUBLE_JUMP,
 	        Talent::HEROIC_ENERGY};

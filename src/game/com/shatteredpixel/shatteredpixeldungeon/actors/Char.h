@@ -315,8 +315,11 @@ public:
 
 	// Java: final public boolean attack(Char) (:368-370) and
 	// public boolean attack(Char, float, float, float) (:372-610).
+	// The 4-arg overload is virtual like Java: Hero, Goo, RotLasher, DM300
+	// and CrystalGuardian all override it.
 	bool attack(Char* enemy);
-	bool attack(Char* enemy, float dmgMulti, float dmgBonus, float accMulti);
+	virtual bool attack(Char* enemy, float dmgMulti, float dmgBonus,
+	                    float accMulti);
 
 	// Java: public int glyphLevel(Class<? extends Armor.Glyph>) (:759-768).
 	// The class is the dotted name (-fno-rtti); Hero overrides it.

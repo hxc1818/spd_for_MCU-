@@ -12,7 +12,8 @@
 //   * activate(Char) (:98-105) and doUnequip(Hero,boolean,boolean)
 //     (:107-123);
 //   * isUpgradable()/visiblyUpgraded()/buffedVisiblyUpgraded()/buffedLvl()
-//     (:125-144) and transferUpgrade(int) (:146-149);
+//     (:125-144), transferUpgrade(int) (:146-149) and resetForTrinity(int)
+//     (:151-156);
 //   * passiveBuff()/activeBuff() (:251-255), charge(Hero,float) (:257-259)
 //     and rechargeSpeedMultiplier(Char) (:261-273);
 //   * status() (:196-223) -- the charge display, the only public charge seam;
@@ -33,8 +34,8 @@
 //   * doEquip() (:66-96) -- CloakOfShadows inherits KindofMisc::doEquip(),
 //     whose artifact-slot branches are still loud stubs from the earlier
 //     batch (KindofMisc was frozen before Artifact landed).
-//   * resetForTrinity() (:151-156), artifactProc() (:158-180), info()
-//     (:182-194), random() (:225-234), value() (:236-248);
+//   * artifactProc() (:158-180), info() (:182-194), random() (:225-234),
+//     value() (:236-248);
 //   * ArtifactBuff::itemLevel()/isCursed()/charge() (:289-299) -- nothing in
 //     CloakOfShadows calls them.
 //
@@ -102,6 +103,11 @@ public:
 	// transferred level is on the same 0..10 display scale as
 	// visiblyUpgraded().
 	void transferUpgrade(int transferLvl);
+
+	// Java (:151-156): Trinity's spirit-form reset -- set the raw level from
+	// the 0..10 display level, pin exp so the artifact cannot level, refill
+	// charge and clear cooldown.
+	void resetForTrinity(int visibleLevel);
 
 	// Java (:251-255). Base bodies return null; a concrete artifact overrides.
 	virtual spd::Ref<ArtifactBuff> passiveBuff();

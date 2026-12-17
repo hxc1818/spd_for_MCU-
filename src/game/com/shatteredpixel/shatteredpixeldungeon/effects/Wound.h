@@ -10,10 +10,13 @@
 // target's sprite group and place it either on the char's sprite or on a tile.
 //
 // UNPORTED DEPENDENCIES
-//   * sprites.CharSprite is not ported. hit(Char&) / hit(int) keep Java's null
-//     guards, and when a sprite actually exists they refuse loudly instead of
-//     pretending to animate it (the repo-wide policy for sprite tails, see
-//     Char.h). With the headless null sprite they are no-ops.
+//   * Char.sprite, the back-reference: CharSprite exists, but Char::move()/
+//     moveSprite() still refuse a non-null Char.sprite, so the scene never
+//     sets it. hit(Char&) / hit(int) keep Java's null guards and are no-ops
+//     headless; a sprite that ever exists refuses loudly instead of
+//     pretending to animate it.
+//     TODO(Wave 42 lane A): Char::move()/moveSprite() sprite branches
+//     (Char.cpp) -- then hit() can recycle the Wound from sprite.parent.
 //   * Assets is not ported: the effects sheet comes from Effects::setTexture
 //     (Effects.h), so the constructor keeps Java's no-argument signature.
 #pragma once

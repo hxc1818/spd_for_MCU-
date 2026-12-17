@@ -10,8 +10,8 @@
 // grid otherwise), so frame ids
 // and the 14x15 frame size are exact and the UVs are the sheet's when it loads.
 // The light-mode draw now sets Renderer's additive blend (Renderer::BlendMode);
-// the death emitters stay no-ops (ShaftParticle, Speck and the emitter pool).
-// UNPORTED DEPENDENCIES: particles (emitter pool).
+// die() starts the ported ShaftParticle and Speck.LIGHT emitters through the
+// scene emitter pool (both are skipped when no GameScene is active).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

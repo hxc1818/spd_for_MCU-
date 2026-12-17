@@ -27,9 +27,7 @@
 //   * naturesPowerTracker::icon() -- BuffIndicator.NATURE_POWER has no
 //     ported constant, and BuffIndicator.h is outside this batch's owned
 //     files.
-//   * NaturesPower::icon() is NOT declared: Java returns the unported
-//     HeroIcon.NATURES_POWER constant, so the inherited ArmorAbility::icon()
-//     loud stub is the port's answer (ArmorAbility.h's own policy).
+//   * NaturesPower::icon() is HeroIcon::NATURES_POWER (HeroIcon is ported).
 #pragma once
 
 #include <cstdint>
@@ -88,6 +86,9 @@ public:
 	              int32_t target) override;
 
 	// Java (:66-68).
+	// Java (:61): HeroIcon::NATURES_POWER.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const char* javaClassName() const override;

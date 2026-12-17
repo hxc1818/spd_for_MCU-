@@ -3,6 +3,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GhostSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShaftParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 #include "game/com/watabou/noosa/Game.h"
 
@@ -44,7 +46,15 @@ void GhostSprite::die() {
 	MobSprite::die();
 	// Java: emitter().start( ShaftParticle.FACTORY, 0.3f, 4 );
 	//       emitter().start( Speck.factory( Speck.LIGHT ), 0.2f, 3 );
-	// Particles and the emitter pool are unported.
+	watabou::noosa::particles::Emitter* const shaftEmitter = emitter();
+	if (shaftEmitter != nullptr) {
+		shaftEmitter->start(effects::particles::ShaftParticle::FACTORY, 0.3f, 4);
+	}
+	watabou::noosa::particles::Emitter* const lightEmitter = emitter();
+	if (lightEmitter != nullptr) {
+		lightEmitter->start(effects::Speck::factory(effects::Speck::LIGHT), 0.2f,
+		                    3);
+	}
 }
 
 // Java: @Override public int blood() (:63-66)

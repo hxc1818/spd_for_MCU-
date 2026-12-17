@@ -44,8 +44,7 @@
 //   * AfterImage::act()'s sprite.die() is skipped for the null headless
 //     sprite and refuses for a real one; defenseSkill()'s sprite.showLost()
 //     does the same.
-//   * icon() is NOT declared: Java returns the unported HeroIcon.FEINT, so
-//     the inherited ArmorAbility::icon() loud stub is the port's answer.
+//   * icon() is HeroIcon::FEINT (HeroIcon is ported).
 //   * useTargeting() and targetedPos() are C++ SHADOWS, not overrides: the
 //     frozen ArmorAbility.h declares both non-virtual (SpiritHawk.h
 //     documents the same divergence).
@@ -90,6 +89,9 @@ public:
 	              int32_t target) override;
 
 	// Java (:155-158), declaration order.
+	// Java (:63): HeroIcon::FEINT.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const messages::MessageClass* messageClass() const override;

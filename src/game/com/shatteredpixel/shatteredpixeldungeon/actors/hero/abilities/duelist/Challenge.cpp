@@ -29,6 +29,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -363,6 +364,11 @@ void Challenge::activate(items::armor::ClassArmor& armor, Hero& hero,
 }
 
 // Java (:195-198), declaration order.
+// Java (:62): HeroIcon::CHALLENGE.
+int32_t Challenge::icon() {
+	return ui::HeroIcon::CHALLENGE;
+}
+
 std::vector<Talent> Challenge::talents() {
 	return {Talent::CLOSE_THE_GAP, Talent::INVIGORATING_VICTORY,
 	        Talent::ELIMINATION_MATCH, Talent::HEROIC_ENERGY};

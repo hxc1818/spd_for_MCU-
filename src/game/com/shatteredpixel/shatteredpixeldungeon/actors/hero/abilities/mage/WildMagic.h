@@ -72,6 +72,9 @@ public:
 	spd::String targetingPrompt() override;
 
 	// Java (:264-267).
+	// Java (:260): HeroIcon::WILD_MAGIC.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const char* javaClassName() const override;

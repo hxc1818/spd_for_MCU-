@@ -24,9 +24,7 @@
 //   * the Shuriken prototype and MissileSprite animation are unported; the
 //     per-target callback bodies (hero.attack, the Invisibility/spendAndNext
 //     completion tail) run inline (documented in the .cpp).
-//   * icon() is NOT declared: Java returns HeroIcon.SPECTRAL_BLADES, and
-//     HeroIcon is unported, so the inherited ArmorAbility::icon() loud stub
-//     is the port's answer.
+//   * icon() is HeroIcon::SPECTRAL_BLADES (HeroIcon is ported).
 //   * the GLog.w() validation messages are skipped (GLog is unported); the
 //     branches keep Java's control flow (Mageroyal precedent).
 #pragma once
@@ -63,6 +61,9 @@ public:
 	              int32_t target) override;
 
 	// Java (:163-166).
+	// Java (:159): HeroIcon::SPECTRAL_BLADES.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const char* javaClassName() const override;

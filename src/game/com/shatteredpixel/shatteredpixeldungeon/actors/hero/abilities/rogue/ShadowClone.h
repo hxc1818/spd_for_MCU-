@@ -132,6 +132,9 @@ public:
 	float chargeUse(Hero& hero) override;
 
 	// Java (:130-133).
+	// Java (:126): HeroIcon::SHADOW_CLONE.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const char* javaClassName() const override;

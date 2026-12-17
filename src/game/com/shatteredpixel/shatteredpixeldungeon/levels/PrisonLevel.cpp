@@ -10,6 +10,20 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/PrisonPainter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/AlarmTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/BurningTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ChillingTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ConfusionTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/FlockTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GatewayTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GeyserTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GrippingTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/OozeTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/PoisonDartTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ShockingTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/SummoningTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/TeleportationTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ToxicTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -23,6 +37,80 @@ namespace levels {
 using spd::game::com::watabou::utils::Random;
 
 namespace {
+
+// Static-archive linkage anchors (SewerLevel.cpp's kLink* pattern): the trap
+// classes are named by trapClasses() only through the save registry, so a
+// static library would drop their translation units and SPD_REGISTER_CLASS
+// initialisers. These never-invoked thunks supply the missing constructor
+// references; the volatile reads in trapClass() keep them alive.
+spd::Ref<traps::AlarmTrap> (*volatile const kLinkAlarmTrap)() = []() {
+	return spd::makeRef<traps::AlarmTrap>();
+};
+spd::Ref<traps::BurningTrap> (*volatile const kLinkBurningTrap)() = []() {
+	return spd::makeRef<traps::BurningTrap>();
+};
+spd::Ref<traps::ChillingTrap> (*volatile const kLinkChillingTrap)() = []() {
+	return spd::makeRef<traps::ChillingTrap>();
+};
+spd::Ref<traps::ConfusionTrap> (*volatile const kLinkConfusionTrap)() = []() {
+	return spd::makeRef<traps::ConfusionTrap>();
+};
+spd::Ref<traps::FlockTrap> (*volatile const kLinkFlockTrap)() = []() {
+	return spd::makeRef<traps::FlockTrap>();
+};
+spd::Ref<traps::GatewayTrap> (*volatile const kLinkGatewayTrap)() = []() {
+	return spd::makeRef<traps::GatewayTrap>();
+};
+spd::Ref<traps::GeyserTrap> (*volatile const kLinkGeyserTrap)() = []() {
+	return spd::makeRef<traps::GeyserTrap>();
+};
+spd::Ref<traps::GrippingTrap> (*volatile const kLinkGrippingTrap)() = []() {
+	return spd::makeRef<traps::GrippingTrap>();
+};
+spd::Ref<traps::OozeTrap> (*volatile const kLinkOozeTrap)() = []() {
+	return spd::makeRef<traps::OozeTrap>();
+};
+spd::Ref<traps::PoisonDartTrap> (*volatile const kLinkPoisonDartTrap)() = []() {
+	return spd::makeRef<traps::PoisonDartTrap>();
+};
+spd::Ref<traps::ShockingTrap> (*volatile const kLinkShockingTrap)() = []() {
+	return spd::makeRef<traps::ShockingTrap>();
+};
+spd::Ref<traps::SummoningTrap> (*volatile const kLinkSummoningTrap)() = []() {
+	return spd::makeRef<traps::SummoningTrap>();
+};
+spd::Ref<traps::TeleportationTrap> (*volatile const kLinkTeleportationTrap)() =
+	[]() { return spd::makeRef<traps::TeleportationTrap>(); };
+spd::Ref<traps::ToxicTrap> (*volatile const kLinkToxicTrap)() = []() {
+	return spd::makeRef<traps::ToxicTrap>();
+};
+
+// Java's Class literal in the trap tables; a missing registry entry is a port
+// wiring bug, never game data.
+const spd::Class* trapClass(const char* javaName) {
+	(void)kLinkAlarmTrap;
+	(void)kLinkBurningTrap;
+	(void)kLinkChillingTrap;
+	(void)kLinkConfusionTrap;
+	(void)kLinkFlockTrap;
+	(void)kLinkGatewayTrap;
+	(void)kLinkGeyserTrap;
+	(void)kLinkGrippingTrap;
+	(void)kLinkOozeTrap;
+	(void)kLinkPoisonDartTrap;
+	(void)kLinkShockingTrap;
+	(void)kLinkSummoningTrap;
+	(void)kLinkTeleportationTrap;
+	(void)kLinkToxicTrap;
+
+	const spd::Class* cls = spd::findClass(javaName);
+	if (cls == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"PrisonLevel: trap class %s is not in the save registry", javaName);
+	}
+	return cls;
+}
 
 // Messages.get(PrisonLevel.class, key): the class chain Java would walk on a
 // miss (PrisonLevel -> RegularLevel -> Level -> Object), as MessageClass links.
@@ -134,20 +222,43 @@ const char* PrisonLevel::waterTex() const {
 
 // Java: @Override protected Class<?>[] trapClasses() (:126-132)
 std::vector<const spd::Class*> PrisonLevel::trapClasses() {
-	// unported: every Trap subclass. Java:
-	//   { ChillingTrap, ShockingTrap, ToxicTrap, BurningTrap, PoisonDartTrap,
-	//     AlarmTrap, OozeTrap, GrippingTrap,
-	//     ConfusionTrap, FlockTrap, SummoningTrap, TeleportationTrap,
-	//     GatewayTrap, GeyserTrap }
-	// Returning empty keeps setTraps(..., {}, {}) safe: no trap is placed.
-	return {};
+	return {
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "ChillingTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "ShockingTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "ToxicTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "BurningTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "PoisonDartTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "AlarmTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "OozeTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "GrippingTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "ConfusionTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "FlockTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "SummoningTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "TeleportationTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "GatewayTrap"),
+		trapClass("com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+		          "GeyserTrap"),
+	};
 }
 
 // Java: @Override protected float[] trapChances() (:134-140)
 std::vector<float> PrisonLevel::trapChances() {
-	// unported: matched to the empty trapClasses(). Java:
-	//   { 4, 4, 4, 4, 4, 2, 2, 2, 1, 1, 1, 1, 1, 1 }
-	return {};
+	return {4.0f, 4.0f, 4.0f, 4.0f, 4.0f,
+	        2.0f, 2.0f, 2.0f,
+	        1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
 }
 
 // Java: @Override public void occupyCell(Char ch) (:142-148)

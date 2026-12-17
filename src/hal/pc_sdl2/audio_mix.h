@@ -1,11 +1,12 @@
 // Pure, SDL-free helpers for the pc_sdl2 audio mixer.
 //
 // Split out of sdl_hal.cpp so the deterministic parts - tone synthesis, the
-// int16 saturator, WAV and OGG Vorbis decoding - can be exercised by a headless
-// test that links the HAL stub instead of the SDL backend (tests link
-// spd_hal_stub, not pc_sdl2; see tests/hal/test_pc_audio_mix.cpp and
-// tests/hal/test_wave41_ogg.cpp). Nothing here touches SDL or any HAL audio
-// state: sdl_hal.cpp owns the device, the voices and the stream.
+// int16 saturator, WAV, OGG Vorbis and MP3 decoding - can be exercised by a
+// headless test that links the HAL stub instead of the SDL backend (tests link
+// spd_hal_stub, not pc_sdl2; see tests/hal/test_pc_audio_mix.cpp,
+// tests/hal/test_wave41_ogg.cpp and tests/hal/test_wave42_mp3.cpp). Nothing
+// here touches SDL or any HAL audio state: sdl_hal.cpp owns the device, the
+// voices and the stream.
 //
 // Everything is inline in one header on purpose: the test includes it with
 // include root src/ ("hal/pc_sdl2/audio_mix.h") and needs no extra .cpp.
@@ -17,6 +18,12 @@
 // (src/hal/pc_sdl2/stb_vorbis_impl.cpp for spd_pc, the OGG test itself for the
 // test binary), so a TU that only uses the WAV helpers never pulls the decoder
 // in.
+//
+// dr_mp3 follows the same rule through spd_dr_mp3: this header includes only
+// its declarations, mp3_impl.cpp compiles the implementation for spd_pc, and
+// the MP3 test compiles it itself. Mp3Stream reaches that implementation
+// through a small hook table so a TU that merely uses MusicStream (e.g. the
+// OGG test) does not need to link dr_mp3 at all.
 #ifndef SPD_HAL_PC_SDL2_AUDIO_MIX_H
 #define SPD_HAL_PC_SDL2_AUDIO_MIX_H
 
@@ -31,6 +38,8 @@
 #define STB_VORBIS_HEADER_ONLY
 #include "stb_vorbis.c"
 #undef STB_VORBIS_HEADER_ONLY
+
+#include "dr_mp3.h"
 
 namespace spd {
 namespace hal {
@@ -186,16 +195,26 @@ inline float wav_decode_sample(const uint8_t* p, uint16_t format_tag,
 // What kind of audio file a byte prefix holds. Detection is by magic, never by
 // file extension: the Java asset names are .ogg/.mp3, but a staged copy is
 // .wav, and a caller may point at any of them.
-enum class AudioContainer { Unknown, Wav, Ogg };
+enum class AudioContainer { Unknown, Wav, Ogg, Mp3 };
 
 // Classify the first bytes of a file. `buf` may be shorter than a full header:
-// only the magic is inspected (RIFF + WAVE at offset 8 needs 12 bytes).
+// only the magic is inspected (RIFF + WAVE at offset 8 needs 12 bytes, an
+// ID3v2 tag needs its full 10-byte header, an MPEG frame sync needs 2).
 inline AudioContainer audio_container_of(const uint8_t* buf, size_t len) {
 	if (!buf) return AudioContainer::Unknown;
 	if (len >= 4 && memcmp(buf, "OggS", 4) == 0) return AudioContainer::Ogg;
 	if (len >= 12 && memcmp(buf, "RIFF", 4) == 0 &&
 	    memcmp(buf + 8, "WAVE", 4) == 0) {
 		return AudioContainer::Wav;
+	}
+	// ID3v2: "ID3" + version + flags + a 4-byte synchsafe size. Requiring the
+	// whole 10-byte header keeps a bare "ID3" prefix (or the 4-byte probe an
+	// older test passes) from being mistaken for a real tag.
+	if (len >= 10 && memcmp(buf, "ID3", 3) == 0) return AudioContainer::Mp3;
+	// MPEG audio frame sync: eleven set bits. Every MP3 starts with one after
+	// an optional ID3v2 tag, and a frame-synced file without a tag is common.
+	if (len >= 2 && buf[0] == 0xFF && (buf[1] & 0xE0) == 0xE0) {
+		return AudioContainer::Mp3;
 	}
 	return AudioContainer::Unknown;
 }
@@ -364,6 +383,80 @@ inline int decode_ogg_to_pcm(const uint8_t* buf, size_t len, SamplePcm* out) {
 	out->pcm = pcm;
 	out->frames = done;
 	out->rate = info.sample_rate;
+	return HAL_OK;
+}
+
+// Decode a whole MP3 file held in memory to one mono int16 buffer at its source
+// rate: the MP3 twin of decode_wav_to_pcm/decode_ogg_to_pcm, for the one-shot
+// sample bank (music streams instead use Mp3Stream). dr_mp3 decodes to float
+// frames; every channel is averaged, matching the WAV/OGG downmix, and the
+// result is scaled exactly like them. On HAL_OK *out owns a malloc'd buffer the
+// caller frees with sample_pcm_free().
+inline int decode_mp3_to_pcm(const uint8_t* buf, size_t len, SamplePcm* out) {
+	if (out) {
+		out->pcm = nullptr;
+		out->frames = 0;
+		out->rate = 0;
+	}
+	if (!buf || !out) return HAL_ERR_INVAL;
+	if (len == 0 || len > 0x7fffffffu) return HAL_ERR_UNSUPPORTED;
+
+	drmp3 mp3;
+	if (!drmp3_init_memory(&mp3, buf, len, nullptr)) {
+		return HAL_ERR_UNSUPPORTED;  // not MP3, or corrupt
+	}
+	const uint32_t channels = mp3.channels;
+	const uint32_t rate = mp3.sampleRate;
+	if (channels < 1 || channels > 2 || rate == 0) {
+		drmp3_uninit(&mp3);
+		return HAL_ERR_UNSUPPORTED;
+	}
+
+	const drmp3_uint64 total64 = drmp3_get_pcm_frame_count(&mp3);
+	if (total64 == 0 || total64 > 0x3fffffffu) {
+		drmp3_uninit(&mp3);
+		return HAL_ERR_UNSUPPORTED;
+	}
+	if (!drmp3_seek_to_pcm_frame(&mp3, 0)) {
+		drmp3_uninit(&mp3);
+		return HAL_ERR_UNSUPPORTED;
+	}
+	const uint32_t total = (uint32_t)total64;
+
+	int16_t* pcm = (int16_t*)malloc((size_t)total * sizeof(int16_t));
+	if (!pcm) {
+		drmp3_uninit(&mp3);
+		return HAL_ERR_NOMEM;
+	}
+
+	float raw[512 * 2];  // channels is 1 or 2 (checked above)
+	uint32_t done = 0;
+	while (done < total) {
+		uint32_t want = total - done;
+		if (want > 512) want = 512;
+		const drmp3_uint64 got = drmp3_read_pcm_frames_f32(&mp3, want, raw);
+		if (got == 0) break;
+		for (uint32_t i = 0; i < (uint32_t)got; ++i) {
+			float sum = 0.0f;
+			for (uint32_t c = 0; c < channels; ++c) {
+				sum += raw[i * channels + c];
+			}
+			float mono = sum / (float)channels;
+			if (mono < -1.0f) mono = -1.0f;
+			if (mono > 1.0f) mono = 1.0f;
+			pcm[done + i] = clamp16((int32_t)(mono * 32768.0f));
+		}
+		done += (uint32_t)got;
+	}
+
+	drmp3_uninit(&mp3);
+	if (done == 0) {
+		free(pcm);
+		return HAL_ERR_UNSUPPORTED;
+	}
+	out->pcm = pcm;
+	out->frames = (int32_t)done;
+	out->rate = rate;
 	return HAL_OK;
 }
 
@@ -804,16 +897,221 @@ inline void OggStream::mix_into(int32_t* acc, int frames, float gain) {
 	}
 }
 
+// ---- MP3 streaming -----------------------------------------------------
+
+// The dr_mp3-dependent half of Mp3Stream lives outside this header (one TU per
+// binary compiles dr_mp3; see the file comment), so it is reached through this
+// hook table. mp3_impl.cpp installs the spd_pc backend; the MP3 test installs
+// its own. A TU that never installs one (e.g. the OGG test, which only uses
+// MusicStream) still links: Mp3Stream::open just reports UNSUPPORTED.
+struct Mp3StreamOps {
+	int (*open)(const char* path, void** state);
+	void (*close)(void* state);
+	int (*read)(void* state, float* out, int frames);  // mono, source rate
+	int (*seek)(void* state, uint32_t frame);
+	uint32_t (*rate)(const void* state);
+	uint32_t (*frames)(const void* state);
+};
+
+inline Mp3StreamOps& mp3_stream_ops() {
+	static Mp3StreamOps ops{};
+	return ops;
+}
+
+// Incremental MP3 reader: dr_mp3 decodes in bounded chunks, the frames are
+// downmixed to one mono float stream at the source rate and linearly resampled
+// to HAL_AUDIO_RATE, looping at the end - the MP3 twin of WavStream/OggStream.
+// The decoder state itself is opaque here; see Mp3StreamOps.
+class Mp3Stream {
+public:
+	Mp3Stream()
+	    : state_(nullptr), rate_(0), total_frames_(0), decoded_(0), pos_(0.0),
+	      ratio_(1.0), cache_first_(0), cache_len_(0), head_len_(0) {
+		memset(cache_, 0, sizeof(cache_));
+		memset(head_cache_, 0, sizeof(head_cache_));
+	}
+	~Mp3Stream() { close(); }
+
+	Mp3Stream(const Mp3Stream&) = delete;
+	Mp3Stream& operator=(const Mp3Stream&) = delete;
+
+	// Open `path` only when it really is MP3 (ID3/frame-sync magic first, so a
+	// WAV/OGG/garbage file fails fast). Requires an installed backend.
+	int open(const char* path);
+	void close();
+
+	bool is_open() const { return state_ != nullptr; }
+	uint32_t rate() const { return rate_; }
+	uint32_t total_frames() const { return total_frames_; }
+
+	// Same contract as WavStream::mix_into: add `frames` mono samples into
+	// acc[0..frames), looping at the end of the stream.
+	void mix_into(int32_t* acc, int frames, float gain);
+
+private:
+	static constexpr uint32_t kCacheFrames = 512;
+
+	void refill(uint32_t first);
+	void fill_head();
+	float sample_at(uint32_t idx);
+
+	void*    state_;
+	uint32_t rate_;
+	uint32_t total_frames_;
+	uint32_t decoded_;  // source frame index the decoder will return next
+	double   pos_;      // fractional source frame position
+	double   ratio_;    // source frames per HAL output frame
+	float    cache_[kCacheFrames];
+	uint32_t cache_first_;
+	uint32_t cache_len_;
+	// The window at frame 0, kept for the loop point (same reason as
+	// OggStream: without it every loop would seek back and forth).
+	float    head_cache_[kCacheFrames];
+	uint32_t head_len_;
+};
+
+inline int Mp3Stream::open(const char* path) {
+	close();
+	if (!path) return HAL_ERR_INVAL;
+
+	// Magic first: dr_mp3 would scan a non-MP3 file looking for a frame.
+	FILE* fp = fopen(path, "rb");
+	if (!fp) return HAL_ERR_IO;
+	uint8_t magic[10] = {0};
+	const size_t got = fread(magic, 1, sizeof(magic), fp);
+	fclose(fp);
+	if (got < 2 || audio_container_of(magic, got) != AudioContainer::Mp3) {
+		return HAL_ERR_UNSUPPORTED;
+	}
+
+	Mp3StreamOps& ops = mp3_stream_ops();
+	if (!ops.open || !ops.close || !ops.read || !ops.seek || !ops.rate ||
+	    !ops.frames) {
+		return HAL_ERR_UNSUPPORTED;
+	}
+	void* state = nullptr;
+	const int rc = ops.open(path, &state);
+	if (rc != HAL_OK) return rc;
+	if (!state) return HAL_ERR_UNSUPPORTED;
+	state_ = state;
+	rate_ = ops.rate(state);
+	total_frames_ = ops.frames(state);
+	if (rate_ == 0 || total_frames_ == 0) {
+		close();
+		return HAL_ERR_UNSUPPORTED;
+	}
+
+	pos_ = 0.0;
+	ratio_ = (double)rate_ / (double)HAL_AUDIO_RATE;
+	cache_first_ = 0;
+	cache_len_ = 0;
+	head_len_ = 0;
+	// Force the first refill to seek to frame 0: the backend may have left
+	// the decoder at the end after counting frames.
+	decoded_ = 0xffffffffu;
+	refill(0);
+	if (cache_len_ == 0) {
+		close();
+		return HAL_ERR_UNSUPPORTED;
+	}
+	return HAL_OK;
+}
+
+inline void Mp3Stream::close() {
+	if (state_) {
+		Mp3StreamOps& ops = mp3_stream_ops();
+		if (ops.close) ops.close(state_);
+		state_ = nullptr;
+	}
+	rate_ = 0;
+	total_frames_ = 0;
+	decoded_ = 0;
+	pos_ = 0.0;
+	ratio_ = 1.0;
+	cache_first_ = 0;
+	cache_len_ = 0;
+	head_len_ = 0;
+}
+
+inline void Mp3Stream::refill(uint32_t first) {
+	cache_first_ = first;
+	cache_len_ = 0;
+	if (!state_ || first >= total_frames_) return;
+
+	Mp3StreamOps& ops = mp3_stream_ops();
+	if (first != decoded_) {
+		if (!ops.seek || ops.seek(state_, first) != HAL_OK) return;
+		decoded_ = first;
+	}
+
+	uint32_t want = total_frames_ - first;
+	if (want > kCacheFrames) want = kCacheFrames;
+	float raw[kCacheFrames];
+	const int got = ops.read ? ops.read(state_, raw, (int)want) : 0;
+	if (got <= 0) return;
+	for (int i = 0; i < got; ++i) cache_[i] = raw[i];
+	cache_len_ = (uint32_t)got;
+	decoded_ = first + cache_len_;
+}
+
+inline void Mp3Stream::fill_head() {
+	head_len_ = 0;
+	if (!state_) return;
+	Mp3StreamOps& ops = mp3_stream_ops();
+	if (!ops.seek || ops.seek(state_, 0) != HAL_OK) return;
+	decoded_ = 0;
+	uint32_t want = total_frames_;
+	if (want > kCacheFrames) want = kCacheFrames;
+	float raw[kCacheFrames];
+	const int got = ops.read ? ops.read(state_, raw, (int)want) : 0;
+	if (got <= 0) return;
+	for (int i = 0; i < got; ++i) head_cache_[i] = raw[i];
+	head_len_ = (uint32_t)got;
+	decoded_ = head_len_;
+}
+
+inline float Mp3Stream::sample_at(uint32_t idx) {
+	if (idx >= total_frames_) return 0.0f;
+	if (idx >= cache_first_ && idx < cache_first_ + cache_len_) {
+		return cache_[idx - cache_first_];
+	}
+	if (idx < kCacheFrames) {
+		if (idx >= head_len_) fill_head();
+		if (idx < head_len_) return head_cache_[idx];
+	}
+	refill(idx);
+	if (idx >= cache_first_ && idx < cache_first_ + cache_len_) {
+		return cache_[idx - cache_first_];
+	}
+	return 0.0f;
+}
+
+inline void Mp3Stream::mix_into(int32_t* acc, int frames, float gain) {
+	if (!acc || frames <= 0 || !state_ || total_frames_ == 0) return;
+	const double total = (double)total_frames_;
+	for (int f = 0; f < frames; ++f) {
+		const uint32_t i0 = (uint32_t)pos_;
+		const float frac = (float)(pos_ - (double)i0);
+		uint32_t i1 = i0 + 1;
+		if (i1 >= total_frames_) i1 = 0;  // loop point
+		const float a = sample_at(i0);
+		const float b = sample_at(i1);
+		acc[f] += (int32_t)((a + (b - a) * frac) * gain * 32767.0f);
+		pos_ += ratio_;
+		while (pos_ >= total) pos_ -= total;
+	}
+}
+
 // ---- music stream facade ------------------------------------------------
 
-// The music stream the HAL pumps: the ORIGINAL OGG when it exists, else the
-// converted WAV. For a Java asset name ("music/caves_1.ogg") the order is:
+// The music stream the HAL pumps: the ORIGINAL OGG or MP3 when it exists, else
+// the converted WAV. For a Java asset name ("music/caves_1.ogg") the order is:
 //   1. the name itself (an absolute path or an already-resolved file),
 //   2. "<asset root>/<name>" - the original manifest asset
 //      (asset_audio_root(): $SPD_ASSET_STAGE_DIR or assets/generated),
 //   3. WavStream::open(name) - the ".wav" sibling, then the WAV staged under
 //      $SPD_AUDIO_STAGE_DIR ("assets/audio"), i.e. tools/convert_audio.py.
-// So with both trees staged the original OGG wins; with only the converted
+// So with both trees staged the original OGG/MP3 wins; with only the converted
 // WAV present the old behaviour is unchanged.
 class MusicStream {
 public:
@@ -827,16 +1125,22 @@ public:
 	int open(const char* path, const char* asset_root = nullptr);
 	void close() {
 		ogg_.close();
+		mp3_.close();
 		wav_.close();
 	}
 
-	bool is_open() const { return ogg_.is_open() || wav_.is_open(); }
-	// Which decoder the last successful open picked (OGG preferred).
+	bool is_open() const {
+		return ogg_.is_open() || mp3_.is_open() || wav_.is_open();
+	}
+	// Which decoder the last successful open picked (OGG, then MP3, then WAV).
 	bool ogg_active() const { return ogg_.is_open(); }
+	bool mp3_active() const { return mp3_.is_open(); }
 
 	void mix_into(int32_t* acc, int frames, float gain) {
 		if (ogg_.is_open()) {
 			ogg_.mix_into(acc, frames, gain);
+		} else if (mp3_.is_open()) {
+			mp3_.mix_into(acc, frames, gain);
 		} else {
 			wav_.mix_into(acc, frames, gain);
 		}
@@ -845,19 +1149,23 @@ public:
 private:
 	WavStream wav_;
 	OggStream ogg_;
+	Mp3Stream mp3_;
 };
 
 inline int MusicStream::open(const char* path, const char* asset_root) {
 	close();
 	if (!path) return HAL_ERR_INVAL;
 
-	// 1/2. the original OGG, first at the given path, then in the manifest tree.
+	// 1/2. the original OGG or MP3, first at the given path, then in the
+	// manifest tree. OGG is checked first so an .ogg name keeps its decoder.
 	int rc = ogg_.open(path);
+	if (rc != HAL_OK) rc = mp3_.open(path);
 	if (rc != HAL_OK) {
 		char candidate[512];
 		const char* root = asset_root ? asset_root : asset_audio_root();
 		if (original_asset_path(path, root, candidate, sizeof(candidate))) {
 			rc = ogg_.open(candidate);
+			if (rc != HAL_OK) rc = mp3_.open(candidate);
 		}
 	}
 	if (rc == HAL_OK) return HAL_OK;

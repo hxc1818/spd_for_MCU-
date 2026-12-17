@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/noosa/Image.h"
 
 namespace spd {
@@ -251,6 +252,11 @@ void Endure::activate(items::armor::ClassArmor& armor, Hero& hero,
 }
 
 // Java (:186-188).
+// Java (:181): HeroIcon::ENDURE.
+int32_t Endure::icon() {
+	return ui::HeroIcon::ENDURE;
+}
+
 std::vector<Talent> Endure::talents() {
 	return {Talent::SUSTAINED_RETRIBUTION, Talent::SHRUG_IT_OFF,
 	        Talent::EVEN_THE_ODDS, Talent::HEROIC_ENERGY};

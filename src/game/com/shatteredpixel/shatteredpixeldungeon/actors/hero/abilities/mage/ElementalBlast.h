@@ -63,6 +63,9 @@ public:
 	spd::String desc() override;
 
 	// Java (:465-468).
+	// Java (:461): HeroIcon::ELEMENTAL_BLAST.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const char* javaClassName() const override;

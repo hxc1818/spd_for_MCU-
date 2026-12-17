@@ -11,14 +11,16 @@
 //
 // REPRESENTATION: Java's enum with methods becomes a scoped enum plus free
 // functions. The constants carry no mutable state, and the only per-constant
-// data is HeroIcon, a UI int that is not ported; a class-with-static-instances
-// (Dungeon::LimitedDrops) would add static-initialisation order hazards for no
-// benefit. The Java call `subClass.title()` is `heroSubClassTitle(subClass)`.
+// data is HeroIcon, a UI int that lives in HeroIcon.h; a class-with-static-
+// instances (Dungeon::LimitedDrops) would add static-initialisation order
+// hazards for no benefit. The Java call `subClass.title()` is
+// `heroSubClassTitle(subClass)`, and `subClass.icon()` is
+// `heroSubClassIcon(subClass)`.
 //
-// NOT PORTED: `icon` and icon() (HeroIcon is UI-only). desc()'s BATTLEMAGE
-// branch IS ported: it appends the equipped staff's wand text when the active
-// scene is a GameScene (the -fno-rtti static check), and returns the plain
-// desc headless, exactly like Java.
+// icon() IS ported (heroSubClassIcon); HeroIcon.h carries the constants.
+// desc()'s BATTLEMAGE branch appends the equipped staff's wand text when the
+// active scene is a GameScene (the -fno-rtti static check), and returns the
+// plain desc headless, exactly like Java.
 #pragma once
 
 #include <cstdint>
@@ -71,6 +73,9 @@ spd::String heroSubClassShortDesc(HeroSubClass c);
 // Java: HeroSubClass.desc() (:67-82), including the BATTLEMAGE staff text;
 // see the header.
 spd::String heroSubClassDesc(HeroSubClass c);
+
+// Java: HeroSubClass.icon() (:84-86). The constants are HeroIcon's.
+int32_t heroSubClassIcon(HeroSubClass c);
 
 // -fno-rtti message seam, same shape as Item/Buff's messageClass().
 const messages::MessageClass* heroSubClassMessageClass();

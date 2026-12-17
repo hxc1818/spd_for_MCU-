@@ -44,8 +44,8 @@ inline bool& pumpClockValid() {
 // The mixer pump. hal_audio_pump() is a PULL model: the game must ask for
 // audio every frame or nothing is heard.
 //
-// What is real today: the PC HAL mixes voices and music (the original OGG
-// via stb_vorbis, or a staged WAV) into the frames pulled here, and the
+// What is real today: the PC HAL mixes voices and music (the original OGG/MP3
+// via stb_vorbis/dr_mp3, or a staged WAV) into the frames pulled here, and the
 // RP2350 HAL mixes voices and WAV music. What is still missing is hardware
 // output on the RP2350 (no I2S/PWM DAC is wired yet), so on that board the
 // pulled PCM has nowhere to go - pumping is still correct, but it must not be
@@ -106,9 +106,9 @@ inline float clampVolume(float value) {
 // The Java game ships OGG music and MP3 sound effects. Two trees can serve
 // them: the ORIGINAL assets, staged verbatim ("<asset root>/music/x.ogg", see
 // hal/asset_io.h), and the CONVERTED WAVs that tools/convert_audio.py writes
-// under the audio staging root ("<audio root>/music/x.wav"). The music stream
-// prefers the original OGG when it exists and falls back to the WAV, so these
-// helpers mirror exactly that layout:
+// under the audio staging root ("<audio root>/music/x.wav"). The PC music
+// stream prefers the original OGG/MP3 when it exists and falls back to the WAV,
+// so these helpers mirror exactly that layout:
 //
 //     "sounds/click.mp3"  -> "<audio root>/sounds/click.wav"
 //     "music/caves_1.ogg" -> "<audio root>/music/caves_1.wav"
@@ -165,6 +165,10 @@ inline bool stagedAudioPath(const char* javaRel, const char* root, char* out,
 inline bool stagedAudioPath(const char* javaRel, char* out, std::size_t cap) {
 	return stagedAudioPath(javaRel, audioStageRoot(), out, cap);
 }
+
+// Sample.cpp's ensureSampleBank() tries originalAudioPath() first and falls
+// back to stagedAudioPath(), so one-shot SFX get the same original-asset-
+// before-WAV priority as the music stream below.
 
 // "<root>/<javaRel>" with the extension unchanged: the ORIGINAL asset the
 // manifest names (an .ogg stays .ogg). False on overflow.

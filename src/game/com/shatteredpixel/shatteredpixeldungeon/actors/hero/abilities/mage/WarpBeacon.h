@@ -98,6 +98,9 @@ public:
 	int32_t targetedPos(Char& user, int32_t dst);
 
 	// Java (:278-281).
+	// Java (:274): HeroIcon::WARP_BEACON.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const char* javaClassName() const override;

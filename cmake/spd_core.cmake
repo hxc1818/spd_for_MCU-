@@ -119,6 +119,21 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb_vorbis/stb_vorbis.c")
     message(STATUS " spd_core: vendored stb_vorbis include dir (OGG decode)")
 endif()
 
+# ------------------------------------------------------------- dr_mp3 ----
+# Vendored MP3 decoder (third_party/dr_mp3) for the PC audio path, same
+# convention as stb_vorbis above: code includes it by basename
+# (#include "dr_mp3.h") through this target's PUBLIC include directory.
+# INTERFACE, not STATIC: the implementation is compiled by the pc_sdl2 backend
+# (src/hal/pc_sdl2/mp3_impl.cpp) and by the MP3 test, never by this core
+# library, so the RP2350 firmware does not carry dr_mp3's decoder state.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/dr_mp3/dr_mp3.h")
+    add_library(spd_dr_mp3 INTERFACE)
+    target_include_directories(spd_dr_mp3 INTERFACE
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/dr_mp3")
+    target_link_libraries(spd_core PUBLIC spd_dr_mp3)
+    message(STATUS " spd_core: vendored dr_mp3 include dir (MP3 decode)")
+endif()
+
 # -------------------------------------------------------------- zlib ----
 # Optional: if the host has zlib we expose it too, so the save layer can pick.
 find_package(ZLIB QUIET)

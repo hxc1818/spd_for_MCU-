@@ -40,9 +40,10 @@
 //     and the window UI are not ported. Java returns false for BRANCH_EXIT in
 //     every case; the non-BRANCH_EXIT path delegates to
 //     Level::activateTransition() exactly like Java's else branch.
-//   * trapClasses()/trapChances() (:124-138): the Trap subclasses are not
-//     ported, so both return empty. painter() then calls setTraps(...), which
-//     RegularPainter accepts without placing anything.
+//   * trapClasses()/trapChances() (:124-138): the Trap subclasses are now all
+//     ported, so both return Java's exact tables (17 entries in declaration
+//     order, which drives the weighted selection). painter() passes them to
+//     setTraps(...).
 //   * tilesTex()/waterTex() (:106-114): Assets is not ported; both return
 //     nullptr, the base class's safe value.
 //
@@ -106,10 +107,8 @@ protected:
 	spd::Ref<painters::Painter> painter() override;
 
 	// Java: @Override protected Class<?>[] trapClasses() (:124-130).
-	// GUARDED: the Trap subclasses are unported -> empty.
 	std::vector<const spd::Class*> trapClasses() override;
 	// Java: @Override protected float[] trapChances() (:132-138).
-	// GUARDED: matched to the empty trapClasses() -> empty.
 	std::vector<float> trapChances() override;
 };
 

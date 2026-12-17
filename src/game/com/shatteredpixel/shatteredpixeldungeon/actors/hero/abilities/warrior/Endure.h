@@ -87,6 +87,9 @@ public:
 	Endure();
 
 	// Java (:186-188).
+	// Java (:181): HeroIcon::ENDURE.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const char* javaClassName() const override;

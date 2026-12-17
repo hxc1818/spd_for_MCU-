@@ -14,8 +14,12 @@
 //     Texture::get (BitmapCache HAL loader); setTexture() still injects one
 //     explicitly (tests). The static TextureFilm is built once from the first
 //     texture, exactly like Java's `if (film == null)`.
-//   * CharSprite is not ported. update()'s sprite-tracking block is guarded at
-//     run time (see the .cpp); with the headless null sprite Java skips it too.
+//   * Char.sprite, the back-reference: CharSprite exists, but Char::move()/
+//     moveSprite() still refuse a non-null Char.sprite, so update()'s
+//     sprite-tracking block stays guarded and show() is a no-op headless
+//     (Java skips it for a null sprite too).
+//     TODO(Wave 42 lane A): Char::move()/moveSprite() sprite branches
+//     (Char.cpp) -- then show() can add the icon to ch.sprite.parent.
 //   * GameScene.spellSprite() is not ported, so show() gets its sprite from a
 //     provider seam (Actor's set* pattern). Without a provider show() is a
 //     no-op, like Java when the scene has no spell sprite.

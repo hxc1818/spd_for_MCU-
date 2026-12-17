@@ -2,7 +2,9 @@
 // See GlowBlock.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/GlowBlock.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Group.h"
 
 #include <cmath>
 
@@ -13,7 +15,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace effects {
 
-using sprites::CharSprite;
+using actors::sprites::CharSprite;
 using watabou::noosa::Game;
 
 // Java: public GlowBlock(CharSprite target ) (:31-37)
@@ -25,22 +27,20 @@ void GlowBlock::update() {
 
 	if (target != nullptr) {
 		// Java: target.tint( 1.33f, 1.33f, 0.83f,
-		//                    0.5f + 0.1f*(float)Math.cos(Math.PI*2*Game.timeTotal) );
-		spd::throwJavaException(
-		    "UnsupportedOperationException",
-		    "GlowBlock::update: CharSprite is not ported (GlowBlock.java:43)");
+		//   0.5f + 0.1f*(float)Math.cos(Math.PI*2*Game.timeTotal) );
+		// wavers between 0.4f and 0.6f once per second
+		const float strength =
+			0.5f + 0.1f * static_cast<float>(
+			                std::cos(3.14159265358979323846 * 2 *
+			                         static_cast<double>(Game::timeTotal)));
+		target->tint(1.33f, 1.33f, 0.83f, strength);
 	}
-	// The Java expression itself, kept for when a sprite target exists:
-	// tint strength = 0.5f + 0.1f * cos( 2*PI * Game.timeTotal ).
 }
 
 // Java: public void darken() (:49-54)
 void GlowBlock::darken() {
 	if (target != nullptr) {
-		// Java: target.resetColor();
-		spd::throwJavaException(
-		    "UnsupportedOperationException",
-		    "GlowBlock::darken: CharSprite is not ported (GlowBlock.java:51)");
+		target->resetColor();
 	}
 
 	killAndErase();
@@ -49,12 +49,8 @@ void GlowBlock::darken() {
 // Java: public static GlowBlock lighten(CharSprite sprite ) (:56-63)
 spd::Ref<GlowBlock> GlowBlock::lighten(CharSprite* sprite) {
 	spd::Ref<GlowBlock> glowBlock = spd::makeRef<GlowBlock>(sprite);
-	if (sprite != nullptr) {
-		// Java: if (sprite.parent != null) sprite.parent.add(glowBlock);
-		spd::throwJavaException(
-		    "UnsupportedOperationException",
-		    "GlowBlock::lighten: CharSprite is not ported "
-		    "(GlowBlock.java:59)");
+	if (sprite != nullptr && sprite->parent != nullptr) {
+		sprite->parent->add(glowBlock);
 	}
 	return glowBlock;
 }

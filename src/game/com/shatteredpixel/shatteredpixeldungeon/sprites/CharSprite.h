@@ -22,34 +22,35 @@
 //   * attack()/operate()/zap() (:256-284);
 //   * turnTo() (:286-294);
 //   * jump() and JumpTweener (:296-309, :866-891);
-//   * die() (:311-321), minus the EmoIcon/health visuals;
+//   * die() (:311-321), minus the health indicator;
 //   * flash() (:359-362);
 //   * the State queue: add()/aura()/remove()/clearAura() and both process
 //     methods (:364-386, :470-486, :488-572);
-//   * update() (:574-647), minus the unported FX visibility lines;
+//   * update() (:574-647) including the FX visibility propagation;
 //   * resetColor() (:649-655);
-//   * the EmoIcon family (:657-749) as documented no-ops;
+//   * the EmoIcon family (:657-749);
 //   * kill() (:751-764);
 //   * draw(), including the shadow quad (:766-812).
 //
-// STUBBED HOOKS (the class does not exist in this worktree; each hook is a
-// safe no-op documented at its call site):
+// STUBBED HOOKS (each hook is a documented no-op or a guarded seam):
 //   * FloatingText -- showStatus()/showStatusWithIcon() do nothing; Java's
 //     Messages.format varargs are dropped with it.
-//   * EmoIcon -- showSleep() keeps Java's idle() call but draws no icon;
-//     hideSleep()/showAlert()/hideAlert()/showInvestigate()/
-//     hideInvestigate()/showLost()/hideLost()/hideEmo() are no-ops.
 //   * CharHealthIndicator -- link()/die()/kill() skip it.
 //   * Splash -- burst()/bloodBurstA() do nothing; blood() is ported.
-//   * CellEmitter, Speck, FlameParticle, SnowParticle, ShadowParticle and the
-//     effect gizmos (IceBlock, DarkBlock, GlowBlock, TorchHalo, ShieldHalo,
-//     Flare) -- the emitter fields and every per-effect branch are no-ops.
-//     Emitter itself IS ported (noosa/particles), but GameScene has no
-//     emitter() pool and no particle factory exists, so emitter()/
-//     centerEmitter()/bottomEmitter() return nullptr, exactly the null
-//     Java callers already check for.
-//   * GameScene.ripple / GameScene.sortMobSprites -- no-ops in move()/jump()/
-//     onComplete(); GameScene has neither method in this build.
+//   * GameScene.ripple -- a no-op in move()/jump()/onComplete(); GameScene has
+//     no ripple method in this build.
+//
+// WIRED IN WAVE 42 (the emitter layer now exists):
+//   * emitter()/centerEmitter()/bottomEmitter() ask the scene's bounded
+//     emitter pool and position it on this sprite, exactly like Java.
+//   * every State branch whose dependencies are ported now runs: BURNING
+//     (FlameParticle + Sample), LEVITATING (Speck.JET), FROZEN (IceBlock),
+//     ILLUMINATED (TorchHalo), CHILLED (SnowParticle), DARKENED (DarkBlock),
+//     MARKED (ShadowParticle.UP), HEALING (Speck.HEALING), SHIELDED
+//     (ShieldHalo), HEARTS (Speck.HEART), GLOWING (GlowBlock) and AURA
+//     (Flare). update() propagates `visible` to every held gizmo.
+//   * EmoIcon: the four icons are built from ui::Icons, added to the scene's
+//     emoicon group, and tracked in `emo`.
 //   * AlphaTweener for INVISIBLE IS wired (noosa/tweeners is available): the
 //     state adds the tweener to the parent group, or sets alpha(0.4) when
 //     there is no parent, and resetColor() re-applies the 0.4 alpha exactly
@@ -82,7 +83,8 @@
 //
 // NAME DEVIATIONS: the animation fields idle/run/attack/operate/zap/die are
 // idle_/run_/attack_/operate_/zap_/die_ because Java also has methods with
-// those names (see the field comment above); every other member keeps its
+// those names (see the field comment above); the Flare field `aura` is `aura_`
+// because Java also has an aura(int, int) method. Every other member keeps its
 // Java spelling.
 #pragma once
 
@@ -105,6 +107,17 @@ namespace game {
 namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
+
+namespace effects {
+class DarkBlock;
+class EmoIcon;
+class Flare;
+class GlowBlock;
+class IceBlock;
+class ShieldHalo;
+class TorchHalo;
+}  // namespace effects
+
 namespace actors {
 namespace sprites {
 
@@ -148,6 +161,14 @@ public:
 
 	// Java: public void link(Char ch) (:146-166).
 	void link(Char& ch);
+	// Port-only: link() minus the `ch.sprite = this` back-reference and
+	// ch.updateSpriteState(). Char::move()/moveSprite() still refuse a non-null
+	// Char::sprite (Char.cpp), so a scene-owned mob sprite cannot take the
+	// back-reference without freezing its mob's turn. The sprite keeps its own
+	// `ch` link (update/sleeping/animations work) and GameScene places it.
+	// TODO(Wave 42 lane A seam): drop this and call link() once Char's sprite
+	// branches are ported.
+	void linkVisual(Char& ch);
 	void destroy() override;
 	// Java: public void linkVisuals(Char ch) (:176-179) -- do nothing.
 	virtual void linkVisuals(Char& ch);
@@ -198,7 +219,9 @@ public:
 	void die();
 
 	// Java: public Emitter emitter()/centerEmitter()/bottomEmitter()
-	// (:323-339). GameScene has no emitter pool here; always nullptr.
+	// (:323-339). Each borrows from the scene's bounded emitter pool and
+	// positions it on this sprite (emitter), its centre (centerEmitter) or its
+	// feet (bottomEmitter); nullptr when no GameScene is active.
 	watabou::noosa::particles::Emitter* emitter();
 	watabou::noosa::particles::Emitter* centerEmitter();
 	watabou::noosa::particles::Emitter* bottomEmitter();
@@ -298,6 +321,25 @@ protected:
 
 	// Java: protected boolean sleeping = false; (:126)
 	bool sleeping = false;
+
+	// Java (:101-118): the per-state gizmos. The scene emitter pool owns the
+	// emitters (Java's references did), so they are non-owning pointers here;
+	// the halos/blocks are Refs like Java's fields.
+	watabou::noosa::particles::Emitter* burning = nullptr;
+	watabou::noosa::particles::Emitter* chilled = nullptr;
+	watabou::noosa::particles::Emitter* marked = nullptr;
+	watabou::noosa::particles::Emitter* levitation = nullptr;
+	watabou::noosa::particles::Emitter* healing = nullptr;
+	watabou::noosa::particles::Emitter* hearts = nullptr;
+
+	spd::Ref<effects::IceBlock> iceBlock;
+	spd::Ref<effects::DarkBlock> darkBlock;
+	spd::Ref<effects::GlowBlock> glowBlock;
+	spd::Ref<effects::TorchHalo> light;
+	spd::Ref<effects::ShieldHalo> shield;
+	spd::Ref<effects::Flare> aura_;
+
+	spd::Ref<effects::EmoIcon> emo;
 
 	// Java: protected synchronized void processStateAddition(State)
 	// (:388-468) / processStateRemoval(State) (:488-572).

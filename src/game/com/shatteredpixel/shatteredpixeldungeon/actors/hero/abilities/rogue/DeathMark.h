@@ -114,6 +114,9 @@ public:
 	static void processFearTheReaper(Char& ch);
 
 	// Java (:144-147).
+	// Java (:140): HeroIcon::DEATH_MARK.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const char* javaClassName() const override;

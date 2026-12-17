@@ -83,6 +83,9 @@ public:
 	float chargeUse(Hero& hero) override;
 
 	// Java (:160-163).
+	// Java (:156): HeroIcon::SMOKE_BOMB.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const char* javaClassName() const override;

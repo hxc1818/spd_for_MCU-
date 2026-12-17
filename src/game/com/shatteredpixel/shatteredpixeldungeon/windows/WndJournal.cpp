@@ -754,6 +754,50 @@ private:
 
 // ------------------------------------------------------------------ WndJournal
 
+// Port addition, see the header: JournalScene builds exactly one tab.
+spd::Ref<watabou::noosa::ui::Component> WndJournal::createSceneTab(
+	int index, float x, float y, float width, float height) {
+	spd::Ref<watabou::noosa::ui::Component> tab;
+	switch (index) {
+	case 1: {
+		const spd::Ref<CatalogTab> t = spd::makeRef<CatalogTab>();
+		t->init();
+		tab = t;
+		break;
+	}
+	case 2: {
+		const spd::Ref<GuideTab> t = spd::makeRef<GuideTab>();
+		t->init();
+		tab = t;
+		break;
+	}
+	case 3: {
+		const spd::Ref<AlchemyTab> t = spd::makeRef<AlchemyTab>();
+		t->init();
+		tab = t;
+		break;
+	}
+	case 0:
+	default: {
+		const spd::Ref<BadgesTab> t = spd::makeRef<BadgesTab>();
+		t->init();
+		tab = t;
+		break;
+	}
+	}
+
+	tab->setRect(x, y, width, height);
+
+	// JournalScene.updateList calls, in Java's order: setRect then updateList
+	// (only for these two).
+	if (index == 1) {
+		static_cast<CatalogTab&>(*tab).updateList();
+	} else if (index == 2) {
+		static_cast<GuideTab&>(*tab).updateList();
+	}
+	return tab;
+}
+
 WndJournal::WndJournal() : WndTabbed() {
 	if (INSTANCE != nullptr) {
 		INSTANCE->hide();

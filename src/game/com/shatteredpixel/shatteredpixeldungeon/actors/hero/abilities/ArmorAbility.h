@@ -19,7 +19,9 @@
 //   * targetedPos(Char, int) (:67-69) -- real, via mechanics::Ballistica.
 //
 // LOUD, DOCUMENTED STUB:
-//   * icon() (:107-109) -- HeroIcon is unported (Java returns HeroIcon.NONE).
+//   * icon() (:107-109) -- HeroIcon is ported, but the base body stays a loud
+//     stub (every concrete ability overrides it; test_talent_fatal pins the
+//     bare call).
 //
 // All concrete abilities in the Java tree have C++ ports under this directory
 // (warrior/, mage/, rogue/, huntress/, duelist/, cleric/); each header lists
@@ -91,7 +93,7 @@ public:
 	virtual spd::String shortDesc();
 	virtual spd::String desc();
 
-	// Java: public int icon() (:107-109) -- LOUD STUB (HeroIcon).
+	// Java: public int icon() (:107-109) -- HeroIcon.
 	virtual int32_t icon();
 
 	// Java: public abstract Talent[] talents(); (:111). The C++ array is a

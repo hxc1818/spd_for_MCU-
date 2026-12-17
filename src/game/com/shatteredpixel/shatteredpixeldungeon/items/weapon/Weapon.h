@@ -117,6 +117,12 @@ public:
 		virtual spd::String desc();
 		virtual bool curse();
 
+		// Java (:527-529): public static final Class<?>[] rare. Each entry
+		// is the JVM binary name -- the -fno-rtti form of Class[] (the
+		// Armor::Glyph::rare precedent). Only rare is ported: Trinity's
+		// text/charge helpers are its only reader.
+		static const std::vector<const char*>& rare();
+
 		// Java (:600-608): both empty.
 		void restoreFromBundle(spd::Bundle& bundle) override;
 		void storeInBundle(spd::Bundle& bundle) const override;

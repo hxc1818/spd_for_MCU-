@@ -765,8 +765,9 @@ int32_t hal_audio_play_sample(int32_t id, float vol, float pitch) {
 
 // Decode a staged sample once into the static bank. The bytes go through the
 // HAL Files group (same path semantics as every other asset), then the pure
-// decoders in audio_mix.h: OGG Vorbis (the stb_vorbis path the music stream
-// also uses) or RIFF/WAVE. Re-loading an id replaces its PCM.
+// decoders in audio_mix.h: OGG Vorbis (stb_vorbis), MP3 (dr_mp3) or RIFF/WAVE.
+// The container is chosen by magic, never by extension, so an MP3 staged under
+// any name is accepted. Re-loading an id replaces its PCM.
 int hal_audio_load_sample(int32_t id, const char* path) {
 	if (id < 0 || id >= HAL_AUDIO_MAX_SAMPLES || !path) return HAL_ERR_INVAL;
 	const int32_t size = hal_files_size(path);
@@ -780,10 +781,14 @@ int hal_audio_load_sample(int32_t id, const char* path) {
 		return HAL_ERR_IO;
 	}
 	spd::hal::pc_audio::SamplePcm decoded;
+	const spd::hal::pc_audio::AudioContainer kind =
+	    spd::hal::pc_audio::audio_container_of(bytes, (size_t)size);
 	int rc;
-	if (spd::hal::pc_audio::audio_container_of(bytes, (size_t)size) ==
-	    spd::hal::pc_audio::AudioContainer::Ogg) {
+	if (kind == spd::hal::pc_audio::AudioContainer::Ogg) {
 		rc = spd::hal::pc_audio::decode_ogg_to_pcm(bytes, (size_t)size,
+		                                          &decoded);
+	} else if (kind == spd::hal::pc_audio::AudioContainer::Mp3) {
+		rc = spd::hal::pc_audio::decode_mp3_to_pcm(bytes, (size_t)size,
 		                                          &decoded);
 	} else {
 		rc = spd::hal::pc_audio::decode_wav_to_pcm(bytes, (size_t)size,
@@ -800,13 +805,13 @@ int hal_audio_load_sample(int32_t id, const char* path) {
 }
 
 // Music formats: the stream decodes the ORIGINAL OGG Vorbis with stb_vorbis
-// (third_party/stb_vorbis) and RIFF/WAVE (PCM 8/16/24/32-bit or IEEE float32,
-// mono/stereo, any rate); both are resampled to HAL_AUDIO_RATE. For a Java
-// asset name ("music/caves_1.ogg") MusicStream::open() prefers the original
-// under $SPD_ASSET_STAGE_DIR / "assets/generated" and only then retries the
-// `.wav` staged by tools/convert_audio.py (sibling first, then
-// $SPD_AUDIO_STAGE_DIR), so converted music still plays when the original is
-// absent and an unconverted MP3 still reports UNSUPPORTED.
+// (third_party/stb_vorbis), MP3 with dr_mp3 (third_party/dr_mp3), and
+// RIFF/WAVE (PCM 8/16/24/32-bit or IEEE float32, mono/stereo, any rate); all
+// are resampled to HAL_AUDIO_RATE. For a Java asset name ("music/caves_1.ogg")
+// MusicStream::open() prefers the original under $SPD_ASSET_STAGE_DIR /
+// "assets/generated" and only then retries the `.wav` staged by
+// tools/convert_audio.py (sibling first, then $SPD_AUDIO_STAGE_DIR), so
+// converted music still plays when the original is absent.
 int hal_audio_music_stream_open(const char* path) {
 	if (!path) return hal_audio_music_stop();
 	std::lock_guard<std::mutex> guard(g_audio_lock);

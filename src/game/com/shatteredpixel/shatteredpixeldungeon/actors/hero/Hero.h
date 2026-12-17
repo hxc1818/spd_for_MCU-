@@ -45,9 +45,10 @@
 //     attackProc/glyphLevel/defenseVerb/speed are Java's logic with only the
 //     named refusals left (Scimitar$SwordDance, Quarterstaff$DefensiveStance,
 //     RoundShield$GuardTracker, Weapon.Enchantment's proc multiplier, the
-//     sprite/audio tails -- see Hero.cpp). hitSound/blockSound/shoot/
-//     onAttackComplete still refuse: audio ids, MissileWeapon's attack flow
-//     and Char::attack (not declared in the port).
+//     sprite/audio tails -- see Hero.cpp). attack() is Hero's override of
+//     Char's virtual 4-arg entry, with its talent-tracker cleanup tails.
+//     hitSound/blockSound/shoot still refuse: audio ids and MissileWeapon's
+//     attack flow.
 //   * death/revival: die/reallyDie are PARTIAL (the ankh scan, the scheduler
 //     fix and the level secret-discovery loop are real; an Ankh and
 //     Bones/GamesInProgress refuse). resurrect/live are wired up to the
@@ -345,6 +346,12 @@ public:
 	// the unported gear/talents/UI; see Hero.cpp for each seam.
 	// -----------------------------------------------------------------
 	int32_t attackSkill(Char* target) override;
+	// Java: @Override public boolean attack(Char enemy, float dmgMulti,
+	// float dmgBonus, float accMulti) (:500-512). The 1-arg overload stays
+	// Char's (Java declares it final).
+	using Char::attack;
+	bool attack(Char* enemy, float dmgMulti, float dmgBonus,
+	            float accMulti) override;
 	int32_t defenseSkill(Char* enemy) override;
 	int32_t drRoll() override;
 	int32_t damageRoll() override;

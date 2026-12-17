@@ -13,10 +13,11 @@
 //     null )` and reads item.glowing().color; the port constructor takes the
 //     icon texture and colour directly (the asset seam), and show() refuses
 //     while ItemSprite/CharSprite are missing.
-//   * CharSprite is not ported: update()'s positioning against
-//     target.sprite refuses loudly if a sprite ever exists (headless null
-//     sprite: Java would NPE, the port leaves the icon where the caller put
-//     it).
+//   * Char.sprite, the back-reference: CharSprite exists, but Char::move()/
+//     moveSprite() still refuse a non-null Char.sprite, so update()'s
+//     positioning block stays guarded and show() is a no-op headless.
+//     TODO(Wave 42 lane A): Char::move()/moveSprite() sprite branches
+//     (Char.cpp) -- then show() can add the glow to ch.sprite.parent.
 #pragma once
 
 #include "compat/compat.h"

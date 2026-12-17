@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -219,6 +220,11 @@ void WarpBeacon::activate(items::armor::ClassArmor& armor, Hero& hero,
 }
 
 // Java (:278-281).
+// Java (:274): HeroIcon::WARP_BEACON.
+int32_t WarpBeacon::icon() {
+	return ui::HeroIcon::WARP_BEACON;
+}
+
 std::vector<Talent> WarpBeacon::talents() {
 	return {Talent::TELEFRAG, Talent::REMOTE_BEACON, Talent::LONGRANGE_WARP,
 	        Talent::HEROIC_ENERGY};

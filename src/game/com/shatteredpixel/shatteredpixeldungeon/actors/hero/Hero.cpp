@@ -223,6 +223,12 @@ constexpr const char* kQuarterstaffDefensiveStance =
 constexpr const char* kLiquidAgilEVATracker =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
 	"LiquidAgilEVATracker";
+constexpr const char* kLiquidAgilACCTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"LiquidAgilACCTracker";
+constexpr const char* kPreciseAssaultTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"PreciseAssaultTracker";
 constexpr const char* kLethalMomentumTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
 	"LethalMomentumTracker";
@@ -1862,6 +1868,34 @@ int32_t Hero::heroDamageIntRange(int32_t min, int32_t max) {
 // ring's method is fully ported, so this is a direct forward.
 bool Hero::fightingUnarmed() {
 	return items::rings::RingOfForce::fightingUnarmed(*this);
+}
+
+// Java: @Override public boolean attack(Char enemy, float dmgMulti,
+// float dmgBonus, float accMulti) (:500-512).
+//
+// PORTED: the super attack and both talent-tracker cleanup tails. The
+// MissileWeapon test goes through the attacking weapon's isInstanceOf chain
+// (null is not an instance, exactly like Java).
+bool Hero::attack(Char* enemy, float dmgMulti, float dmgBonus,
+                  float accMulti) {
+	const bool result = Char::attack(enemy, dmgMulti, dmgBonus, accMulti);
+	const spd::Ref<items::KindOfWeapon> wep = belongings.attackingWeapon();
+	if (wep == nullptr || !wep->isInstanceOf(kMissileWeapon)) {
+		const spd::Ref<talent::PreciseAssaultTracker> precise =
+			std::static_pointer_cast<talent::PreciseAssaultTracker>(
+				buff(kPreciseAssaultTracker));
+		if (precise != nullptr) {
+			precise->detach();
+		} else {
+			const spd::Ref<talent::LiquidAgilACCTracker> liquidAcc =
+				std::static_pointer_cast<talent::LiquidAgilACCTracker>(
+					buff(kLiquidAgilACCTracker));
+			if (liquidAcc != nullptr && liquidAcc->uses <= 0) {
+				liquidAcc->detach();
+			}
+		}
+	}
+	return result;
 }
 
 // Java: public int attackSkill(Char target) (:515-570). The Scimitar

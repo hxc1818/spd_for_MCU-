@@ -31,9 +31,6 @@
 //   * EliminationMatchTracker: Java's empty FlavourBuff.
 //
 // LOUD, DOCUMENTED STUBS:
-//   * Challenge::icon() is NOT declared: Java returns the unported
-//     HeroIcon.CHALLENGE, so the inherited ArmorAbility::icon() loud stub is
-//     the port's answer (ArmorAbility.h's own policy).
 //   * DuelParticipant::icon() -- BuffIndicator.CHALLENGE has no ported
 //     constant (BuffIndicator.h is outside this batch's files).
 //   * SpectatorFreeze::fx(boolean) -- CharSprite.State add/remove; a null
@@ -85,6 +82,9 @@ public:
 	              int32_t target) override;
 
 	// Java (:195-198), declaration order.
+	// Java (:62): HeroIcon::CHALLENGE.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const messages::MessageClass* messageClass() const override;

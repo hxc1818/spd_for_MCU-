@@ -12,10 +12,9 @@
 // halo state is inlined into this Image subclass rather than creating a shared
 // noosa/Halo.
 //
-// UNPORTED DEPENDENCY: sprites.CharSprite is not ported. The constructor's
-// radius is derived from the sprite's size in Java; headless it is 0
-// (documented). update()'s `visible = target.visible` and centre tracking
-// refuse loudly when a sprite exists.
+// CharSprite exists now: the constructor derives the radius from the sprite's
+// scaled size and update() tracks its visibility and centre. detachTarget() is
+// a port-only safety hook so a dying sprite is never dereferenced afterwards.
 #pragma once
 
 #include "compat/compat.h"
@@ -27,7 +26,7 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 
-namespace sprites { class CharSprite; }
+namespace actors { namespace sprites { class CharSprite; } }
 
 namespace effects {
 
@@ -37,7 +36,7 @@ public:
 	static constexpr int RADIUS = 128;
 
 	// Java: public ShieldHalo( CharSprite sprite ) (:31-47)
-	explicit ShieldHalo(sprites::CharSprite* sprite);
+	explicit ShieldHalo(actors::sprites::CharSprite* sprite);
 
 	// Java: @Override public void update() (:49-66)
 	void update() override;
@@ -47,6 +46,9 @@ public:
 
 	// Java: public void putOut() (:75-77)
 	void putOut();
+
+	// Port-only: drop the target pointer so a destroyed sprite cannot be read.
+	void detachTarget() { target = nullptr; }
 
 	// Java Halo.radius( float value ).
 	void radius(float value);
@@ -58,7 +60,7 @@ protected:
 
 private:
 	// Java: private CharSprite target; (:27)
-	sprites::CharSprite* target = nullptr;
+	actors::sprites::CharSprite* target = nullptr;
 
 	// Java: private float phase; (:29)
 	float phase = 0;

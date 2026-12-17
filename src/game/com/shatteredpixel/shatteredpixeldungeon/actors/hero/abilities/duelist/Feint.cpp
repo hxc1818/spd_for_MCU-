@@ -31,6 +31,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 
 namespace spd {
 namespace game {
@@ -240,6 +241,11 @@ void Feint::activate(items::armor::ClassArmor& armor, Hero& hero,
 }
 
 // Java (:155-158), declaration order.
+// Java (:63): HeroIcon::FEINT.
+int32_t Feint::icon() {
+	return ui::HeroIcon::FEINT;
+}
+
 std::vector<Talent> Feint::talents() {
 	return {Talent::FEIGNED_RETREAT, Talent::EXPOSE_WEAKNESS,
 	        Talent::COUNTER_ABILITY, Talent::HEROIC_ENERGY};

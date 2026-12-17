@@ -130,6 +130,9 @@ public:
 	int32_t targetedPos(Char& user, int32_t dst);
 
 	// Java (:186-189).
+	// Java (:182): HeroIcon::RATMOGRIFY.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const char* javaClassName() const override;

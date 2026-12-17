@@ -13,24 +13,28 @@
 //     3-item cap, all with Java's RNG call order;
 //   * lootAtCurLevel(): the exact-depth rule for branch 0 and the
 //     region-match rule for branch 1;
-//   * the representable part of get(): the daily refusal, the artifact
-//     uniqueness replacement (Generator.removeArtifact + registry
-//     newInstance), the Gold fallback, the +3 cap, levelKnown for missiles
-//     and reset(), and building the remains result;
-//   * leave()'s depth/branch computation (capped at five floors above the
-//     deepest floor reached, daily runs clear it) and its bundle building.
+//   * get(): the real FileUtils read of bones.dat (an unreadable file is
+//     Java's IOException -> null), the cached-field read of level/branch/item/
+//     hero_class, the artifact uniqueness replacement (Generator.removeArtifact
+//     + registry newInstance), the Gold fallback, the +3 cap, levelKnown for
+//     missiles and reset(), the cleared bundle written back to disk, and
+//     building the remains result;
+//   * leave(): depth/branch computation (capped at five floors above the
+//     deepest floor reached, daily runs clear it), the bundle building and the
+//     real FileUtils write (a failed write reports like Java's
+//     ShatteredPixelDungeon.reportException).
 //
-// LOUD STUBS
-//   * leave()'s FileUtils write and get()'s FileUtils read: the file I/O
-//     layer is unported. get() therefore refuses on a fresh process (depth
-//     == -1) and only the already-loaded path is representable.
+// SEAMS
+//   * get(Bundle&) is a port addition kept for tests: it performs the same
+//     read/loot steps but writes the cleared bundle into `bonesOut` instead of
+//     the bones file.
 //   * pickItem's `hero.belongings.secondWep`/trueLevel() subset is ported;
 //     an item whose concrete class is unported still aborts through the
 //     registry when it is used.
 //
 // REPRESENTATION: Java's nullable static Item/HeroClass are spd::Ref and
 // std::optional. lootAtCurLevel() is private in Java and public here so the
-// rule is testable without FileUtils (documented port addition).
+// rule is testable without touching the bones file (documented port addition).
 #pragma once
 
 #include <cstdint>
@@ -65,18 +69,17 @@ public:
 	static constexpr const char* ITEM = "item";
 	static constexpr const char* HERO_CLASS = "hero_class";
 
-	// Java: public static void leave() (:56-84). PARTIAL: the bundle is
-	// built, the FileUtils write is a loud stub.
+	// Java: public static void leave() (:56-84). Reads the hero's remains and
+	// writes bones.dat through FileUtils.
 	static void leave();
 
 	// Java: public static ArrayList<Item> get() (:154-258). Java's null
 	// return is an empty optional.
 	static std::optional<spd::ArrayList<spd::Ref<items::Item>>> get();
 
-	// PORT ADDITION (headless seam): the representable part of get() when the
-	// bones file has already been read and depth/branch are set. The empty
-	// bones bundle Java writes back to disk is written to `bonesOut`
-	// instead. get() without arguments refuses at the FileUtils read/write.
+	// PORT ADDITION (test seam): the in-memory half of get() with the cleared
+	// bones bundle written to `bonesOut` instead of the bones file. depth/
+	// branch are read from the file when still unset, exactly like get().
 	static std::optional<spd::ArrayList<spd::Ref<items::Item>>> get(
 		spd::Bundle& bonesOut);
 
@@ -101,6 +104,11 @@ private:
 
 	// Java: private static Item pickItem(Hero hero) (:86-152)
 	static spd::Ref<items::Item> pickItem(actors::hero::Hero& hero);
+
+	// Java's bones-file read block (:160-178), shared by get() and the Bundle
+	// seam. Fills depth/branch/item/heroClass; false is Java's IOException
+	// path (the caller returns null).
+	static bool loadFromFile();
 };
 
 }  // namespace shatteredpixeldungeon

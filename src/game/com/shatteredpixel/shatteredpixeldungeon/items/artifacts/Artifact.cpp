@@ -135,6 +135,16 @@ void Artifact::transferUpgrade(int transferLvl) {
 	                       10.0f));
 }
 
+// Java (:151-156): Trinity's spirit-form reset.
+void Artifact::resetForTrinity(int visibleLevel) {
+	level(javaRoundToInt(static_cast<float>(visibleLevel * levelCap) /
+	                     10.0f));
+	// Integer.MIN_VALUE: ensures no levelling.
+	exp = std::numeric_limits<int32_t>::min();
+	charge_ = chargeCap;
+	cooldown = 0;
+}
+
 // ---------------------------------------------------------------------------
 // Buff factories and charge (:251-273).
 // ---------------------------------------------------------------------------

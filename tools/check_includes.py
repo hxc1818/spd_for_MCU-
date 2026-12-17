@@ -44,7 +44,7 @@ INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"]+)"')
 # and therefore are NOT expected to resolve from src/.
 ALLOWED_BASENAMES = {
     # vendored / third party, resolved via their own include dirs
-    'miniz.h', 'miniz_export.h', 'stb_vorbis.c', 'pico2.h', 'pico.h',
+    'miniz.h', 'miniz_export.h', 'stb_vorbis.c', 'dr_mp3.h', 'pico2.h', 'pico.h',
     'pico_sdk_init.h', 'pico_sdk_import.h', 'board.h',
     # our own board header, found via PICO_BOARD_HEADER_DIRS
     'spd_rp2350.h',

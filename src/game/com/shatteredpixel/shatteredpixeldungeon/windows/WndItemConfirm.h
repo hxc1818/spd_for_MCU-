@@ -18,12 +18,9 @@
 //   * formSlotFor() is Java's instanceof chain (:455-463) over -fno-rtti
 //     isInstanceOf; the confirm button stores the item through
 //     Trinity::setForm() (port-only accessors added for these windows).
-//   * getText()'s trinityItemUseText(Class) suffix is not ported (Trinity.java
-//     :499-531 walks the item class hierarchy and the rare enchant/glyph
-//     lists); the description half is real.
-//   * getText()'s trinityItemUseText(Class) suffix is not ported (Trinity.java
-//     :499-531 walks the item class hierarchy and the rare enchant/glyph
-//     lists); the description half is real.
+//   * getText() is Java's full (:487-495) body, including the
+//     trinityItemUseText() suffix (Trinity::trinityItemUseText, which takes
+//     the form object where Java takes its Class).
 //   * The sprite operate / Enchanting.show / Sample.TELEPORT tail is
 //     visual/audio-only.
 #pragma once
@@ -81,7 +78,7 @@ public:
 
 	// Java (:478-485).
 	static spd::String getName(items::Item& item);
-	// Java (:487-495), minus the unported trinityItemUseText() suffix.
+	// Java (:487-495).
 	static spd::String getText(items::Item& item);
 
 	// The Messages chain: Java's nested binary name.

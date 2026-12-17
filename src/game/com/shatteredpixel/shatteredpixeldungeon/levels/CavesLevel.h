@@ -37,9 +37,8 @@
 //     the quest state cannot even be observed here, so the outcome cannot be
 //     decided faithfully. Non-BRANCH_EXIT transitions delegate to
 //     Level::activateTransition() exactly like Java's else branch.
-//   * trapClasses()/trapChances() (:177-191): the Trap subclasses are not
-//     ported, so both return empty. painter() then calls setTraps(...), which
-//     RegularPainter accepts without placing anything.
+//   * trapClasses()/trapChances() (:177-191): all Trap subclasses are ported,
+//     so both return Java's exact tables (14 entries, declaration order).
 //   * tilesTex()/waterTex() (:167-175): Assets is not ported; both return
 //     nullptr, the base class's safe value.
 //
@@ -101,10 +100,8 @@ protected:
 	spd::Ref<painters::Painter> painter() override;
 
 	// Java: @Override protected Class<?>[] trapClasses() (:177-183).
-	// GUARDED: the Trap subclasses are unported -> empty.
 	std::vector<const spd::Class*> trapClasses() override;
 	// Java: @Override protected float[] trapChances() (:185-191).
-	// GUARDED: matched to the empty trapClasses() -> empty.
 	std::vector<float> trapChances() override;
 };
 

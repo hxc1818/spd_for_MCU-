@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 
 namespace spd {
 namespace game {
@@ -218,6 +219,11 @@ void AscendedForm::activate(items::armor::ClassArmor& armor, Hero& hero,
 }
 
 // Java (:69-72), declaration order.
+// Java (:65): HeroIcon::ASCENDED_FORM.
+int32_t AscendedForm::icon() {
+	return ui::HeroIcon::ASCENDED_FORM;
+}
+
 std::vector<Talent> AscendedForm::talents() {
 	return {Talent::DIVINE_INTERVENTION, Talent::JUDGEMENT, Talent::FLASH,
 	        Talent::HEROIC_ENERGY};

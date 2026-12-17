@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/DriedRose.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/ExoticPotion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
@@ -267,9 +268,30 @@ spd::Ref<Item> changeArtifact(const spd::Ref<artifacts::Artifact>& a) {
 
 	if (replacement != nullptr) {
 		if (a->isInstanceOf(kDriedRoseName)) {
-			// ghostWeapon()/ghostArmor() drops belong to DriedRose, which has
-			// no C++ port; the guard refuses if one ever exists.
-			unportedMethod("ScrollOfTransmutation::changeArtifact", "DriedRose");
+			// Java (:303-310): the rose's ghost gear drops at the hero's
+			// position before the artifact is replaced.
+			artifacts::DriedRose* const rose =
+				static_cast<artifacts::DriedRose*>(a.get());
+			if (Dungeon::hero == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"ScrollOfTransmutation::changeArtifact: Dungeon.hero is "
+					"null (Java NPEs at Dungeon.hero.pos, ScrollOfTransmutation"
+					".java:305)");
+			}
+			if (Dungeon::level == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"ScrollOfTransmutation::changeArtifact: Dungeon.level is "
+					"null (Java NPEs at Dungeon.level.drop, ScrollOf"
+					"Transmutation.java:305)");
+			}
+			if (rose->ghostWeapon() != nullptr) {
+				Dungeon::level->drop(rose->ghostWeapon(), Dungeon::hero->pos);
+			}
+			if (rose->ghostArmor() != nullptr) {
+				Dungeon::level->drop(rose->ghostArmor(), Dungeon::hero->pos);
+			}
 		}
 		replacement->cursedKnown = a->cursedKnown;
 		replacement->cursed = a->cursed;

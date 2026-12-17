@@ -5,6 +5,7 @@
 #include <algorithm>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
@@ -13,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindofMisc.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/remains/RemainsItem.h"
+#include "game/com/watabou/utils/FileUtils.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -28,13 +30,6 @@ const char* const kArtifact =
 const char* const kMissileWeapon =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
 	"MissileWeapon";
-
-[[noreturn]] void unportedFileIo(const char* method) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Bones::%s() needs com.watabou.utils.FileUtils, which is not ported "
-		"yet", method);
-}
 
 }  // namespace
 
@@ -69,8 +64,12 @@ void Bones::leave() {
 		bundle.putEnum(HERO_CLASS, actors::hero::heroClassName(*heroClass));
 	}
 
-	// Java: FileUtils.bundleToFile(BONES_FILE, bundle).
-	unportedFileIo("leave");
+	// Java: try { FileUtils.bundleToFile(BONES_FILE, bundle); } catch
+	// (IOException e) { ShatteredPixelDungeon.reportException(e); }
+	if (!watabou::utils::FileUtils::bundleToFile(BONES_FILE, bundle)) {
+		ShatteredPixelDungeon::reportException(
+			"Bones::leave: could not write bones.dat");
+	}
 }
 
 spd::Ref<items::Item> Bones::pickItem(actors::hero::Hero& hero) {
@@ -143,6 +142,34 @@ spd::Ref<items::Item> Bones::pickItem(actors::hero::Hero& hero) {
 	return picked;
 }
 
+// Java's bones-file read (:160-178). Java's IOException path is false.
+bool Bones::loadFromFile() {
+	spd::Bundle bundle;
+	if (!watabou::utils::FileUtils::bundleFromFile(BONES_FILE, bundle)) {
+		return false;
+	}
+
+	depth = bundle.getInt(LEVEL);
+	branch = bundle.getInt(BRANCH);
+	if (depth > 0) {
+		if (bundle.contains(ITEM)) {
+			// Java's blind `(Item) bundle.get(ITEM)`: only Bones::leave writes
+			// an Item here, so a mismatch is a corrupt save.
+			item = spd::Ref<items::Item>(
+				static_cast<items::Item*>(bundle.get(ITEM)));
+		} else {
+			item = nullptr;
+		}
+		if (bundle.contains(HERO_CLASS)) {
+			heroClass = actors::hero::heroClassValueOf(
+				bundle.getString(HERO_CLASS).c_str());
+		} else {
+			heroClass = std::nullopt;
+		}
+	}
+	return true;
+}
+
 std::optional<spd::ArrayList<spd::Ref<items::Item>>> Bones::get() {
 	// Daily runs do not interact with remains.
 	if (Dungeon::daily) {
@@ -150,20 +177,31 @@ std::optional<spd::ArrayList<spd::Ref<items::Item>>> Bones::get() {
 	}
 
 	if (depth == -1) {
-		// Java: Bundle bundle = FileUtils.bundleFromFile(BONES_FILE);
-		//       depth = bundle.getInt(LEVEL); branch = bundle.getInt(BRANCH);
-		//       ... read the optional item/hero_class ...
-		//       return get();
-		unportedFileIo("get");
+		// Java (:162-184): the first call reads bones.dat; an IOException is
+		// Java's `return null`.
+		if (!loadFromFile()) {
+			return std::nullopt;
+		}
+		// Java: return get();
+		return get();
 	}
 
-	if (lootAtCurLevel()) {
-		// Java writes an empty bones bundle back to disk first. The file
-		// write is unported; get(Bundle&) performs the same in-memory step.
-		spd::Bundle emptyBones;
-		return get(emptyBones);
+	if (!lootAtCurLevel()) {
+		return std::nullopt;
 	}
-	return std::nullopt;
+
+	// Java (:189-195): write the cleared bones bundle back before looting.
+	spd::Bundle emptyBones;
+	emptyBones.putInt(LEVEL, 0);
+	if (!watabou::utils::FileUtils::bundleToFile(BONES_FILE, emptyBones)) {
+		ShatteredPixelDungeon::reportException(
+			"Bones::get: could not clear bones.dat");
+	}
+
+	// The in-memory remainder is shared with the Bundle seam below. It sets
+	// depth = 0 after its own lootAtCurLevel() check, exactly like Java.
+	spd::Bundle ignoredBundle;
+	return get(ignoredBundle);
 }
 
 std::optional<spd::ArrayList<spd::Ref<items::Item>>> Bones::get(
@@ -172,7 +210,11 @@ std::optional<spd::ArrayList<spd::Ref<items::Item>>> Bones::get(
 		return std::nullopt;
 	}
 	if (depth == -1) {
-		unportedFileIo("get");
+		// Same file read as get(): this seam also works on a fresh process
+		// now that FileUtils is real.
+		if (!loadFromFile()) {
+			return std::nullopt;
+		}
 	}
 	if (!lootAtCurLevel()) {
 		return std::nullopt;

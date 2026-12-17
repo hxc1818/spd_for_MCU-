@@ -2,9 +2,11 @@
 // See TorchHalo.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/TorchHalo.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Texture.h"
+#include "game/com/watabou/utils/PointF.h"
 
 namespace spd {
 namespace game {
@@ -47,7 +49,7 @@ spd::Ref<Texture> makeHaloTexture() {
 }  // namespace
 
 // Java: public TorchHalo( CharSprite sprite ) (:32-38)
-TorchHalo::TorchHalo(sprites::CharSprite* sprite) : Image(makeHaloTexture()) {
+TorchHalo::TorchHalo(actors::sprites::CharSprite* sprite) : Image(makeHaloTexture()) {
 	// Java Halo( float radius, int color, float brightness ):
 	//   hardlight( color ); alpha( this.brightness = brightness );
 	//   radius( radius );
@@ -88,9 +90,9 @@ void TorchHalo::update() {
 	if (target != nullptr) {
 		// Java: point( target.x + target.width() / 2,
 		//              target.y + target.height() / 2 );
-		spd::throwJavaException(
-		    "UnsupportedOperationException",
-		    "TorchHalo::update: CharSprite is not ported (TorchHalo.java:59)");
+		watabou::utils::PointF p(target->x + target->widthScaled() / 2,
+		                         target->y + target->heightScaled() / 2);
+		point(p);
 	}
 }
 

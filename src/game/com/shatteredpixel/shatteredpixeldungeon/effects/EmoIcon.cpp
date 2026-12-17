@@ -3,6 +3,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/EmoIcon.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/utils/Random.h"
@@ -17,7 +18,7 @@ namespace shatteredpixeldungeon {
 namespace effects {
 
 using scenes::PixelScene;
-using sprites::CharSprite;
+using actors::sprites::CharSprite;
 using watabou::noosa::Camera;
 using watabou::noosa::Game;
 using watabou::noosa::Texture;
@@ -25,8 +26,12 @@ using watabou::utils::PointF;
 using watabou::utils::Random;
 
 // Java: public EmoIcon( CharSprite owner ) (:33-40)
-EmoIcon::EmoIcon(CharSprite* owner, const spd::Ref<Texture>& icon)
+EmoIcon::EmoIcon(CharSprite* owner, const spd::Ref<Texture>& icon,
+                 const watabou::utils::RectF* frame)
     : Image(icon), owner(owner) {
+	if (frame != nullptr) {
+		this->frame(*frame);
+	}
 	// Java: GameScene.add( this ); -- the caller adds the icon (see header).
 }
 
@@ -47,15 +52,14 @@ void EmoIcon::update() {
 			}
 		}
 
-		if (camera() != nullptr) {
-			if (owner != nullptr) {
-				// Java: PointF center = centerPoint();
-				//   x = PixelScene.align(camera, owner.x + owner.width() - center.x);
-				//   y = PixelScene.align(camera, owner.y - center.y);
-				spd::throwJavaException(
-				    "UnsupportedOperationException",
-				    "EmoIcon::update: CharSprite is not ported (EmoIcon.java:57-63)");
-			}
+		if (camera() != nullptr && owner != nullptr) {
+			// Java: PointF center = centerPoint();
+			//   x = PixelScene.align(camera, owner.x + owner.width() - center.x);
+			//   y = PixelScene.align(camera, owner.y - center.y);
+			PointF center = centerPoint();
+			x = PixelScene::align(camera(),
+			                      owner->x + owner->widthScaled() - center.x);
+			y = PixelScene::align(camera(), owner->y - center.y);
 		}
 	}
 }
@@ -66,8 +70,9 @@ PointF EmoIcon::centerPoint() const {
 }
 
 // Java: public Sleep( CharSprite owner ) (:72-91)
-EmoIcon::Sleep::Sleep(CharSprite* owner, const spd::Ref<Texture>& icon)
-    : EmoIcon(owner, icon) {
+EmoIcon::Sleep::Sleep(CharSprite* owner, const spd::Ref<Texture>& icon,
+                      const watabou::utils::RectF* frame)
+    : EmoIcon(owner, icon, frame) {
 	maxSize = 1.2f;
 	timeScale = 0.5f;
 
@@ -75,9 +80,8 @@ EmoIcon::Sleep::Sleep(CharSprite* owner, const spd::Ref<Texture>& icon)
 
 	if (owner != nullptr) {
 		// Java: x = owner.x + owner.width - width / 2; y = owner.y - height;
-		spd::throwJavaException(
-		    "UnsupportedOperationException",
-		    "EmoIcon::Sleep: CharSprite is not ported (EmoIcon.java:85-86)");
+		x = owner->x + owner->width - width / 2;
+		y = owner->y - height;
 	}
 }
 
@@ -88,17 +92,17 @@ PointF EmoIcon::Sleep::centerPoint() const {
 }
 
 // Java: public Alert( CharSprite owner ) (:101-120)
-EmoIcon::Alert::Alert(CharSprite* owner, const spd::Ref<Texture>& icon)
-    : EmoIcon(owner, icon) {
+EmoIcon::Alert::Alert(CharSprite* owner, const spd::Ref<Texture>& icon,
+                      const watabou::utils::RectF* frame)
+    : EmoIcon(owner, icon, frame) {
 	maxSize = 1.3f;
 	timeScale = 2;
 
 	scale.set(Random::Float(1, maxSize));
 
 	if (owner != nullptr) {
-		spd::throwJavaException(
-		    "UnsupportedOperationException",
-		    "EmoIcon::Alert: CharSprite is not ported (EmoIcon.java:114-115)");
+		x = owner->x + owner->width - width / 2;
+		y = owner->y - height;
 	}
 }
 
@@ -111,18 +115,17 @@ PointF EmoIcon::Alert::centerPoint() const {
 
 // Java: public Investigate( CharSprite owner ) (:130-151)
 EmoIcon::Investigate::Investigate(CharSprite* owner,
-                                  const spd::Ref<Texture>& icon)
-    : EmoIcon(owner, icon) {
+                                  const spd::Ref<Texture>& icon,
+                                  const watabou::utils::RectF* frame)
+    : EmoIcon(owner, icon, frame) {
 	maxSize = 1.3f;
 	timeScale = 1.5f;
 
 	scale.set(Random::Float(1, maxSize));
 
 	if (owner != nullptr) {
-		spd::throwJavaException(
-		    "UnsupportedOperationException",
-		    "EmoIcon::Investigate: CharSprite is not ported "
-		    "(EmoIcon.java:144-145)");
+		x = owner->x + owner->width - width / 2;
+		y = owner->y - height;
 	}
 }
 
@@ -133,17 +136,17 @@ PointF EmoIcon::Investigate::centerPoint() const {
 }
 
 // Java: public Lost( CharSprite owner ) (:161-180)
-EmoIcon::Lost::Lost(CharSprite* owner, const spd::Ref<Texture>& icon)
-    : EmoIcon(owner, icon) {
+EmoIcon::Lost::Lost(CharSprite* owner, const spd::Ref<Texture>& icon,
+                    const watabou::utils::RectF* frame)
+    : EmoIcon(owner, icon, frame) {
 	maxSize = 1.25f;
 	timeScale = 1;
 
 	scale.set(Random::Float(1, maxSize));
 
 	if (owner != nullptr) {
-		spd::throwJavaException(
-		    "UnsupportedOperationException",
-		    "EmoIcon::Lost: CharSprite is not ported (EmoIcon.java:174-175)");
+		x = owner->x + owner->width - width / 2;
+		y = owner->y - height;
 	}
 }
 

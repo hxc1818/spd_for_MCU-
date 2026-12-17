@@ -416,6 +416,21 @@ bool Weapon::Enchantment::curse() {
 	return false;
 }
 
+// Java (:527-529): the rare content list, in Java's declaration order. The
+// -fno-rtti form of Class[] is the dotted JVM name (Armor::Glyph::rare).
+const std::vector<const char*>& Weapon::Enchantment::rare() {
+	static const std::vector<const char*> kRare = {
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Corrupting",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Crystal",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Grim",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Vampiric"};
+	return kRare;
+}
+
 void Weapon::Enchantment::restoreFromBundle(spd::Bundle& bundle) {
 	(void)bundle;
 }

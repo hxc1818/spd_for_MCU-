@@ -20,15 +20,19 @@
 //
 // LOUD, DOCUMENTED STUBS:
 //   * activate()'s else branch -- GameScene.show(new WndUseTrinity(armor)) is
-//     wired to windows/WndUseTrinity; the window itself is partial (its
-//     per-form click bodies still refuse, see WndUseTrinity.h).
+//     wired to windows/WndUseTrinity; the window's remaining per-form UI seams
+//     are listed in WndUseTrinity.h.
 //   * targetedPos() -- the base ArmorAbility::targetedPos and Item::
 //     targetingPos are both loud stubs (Ballistica/cell selector); nothing
 //     here can return a real cell.
-//   * trinityItemUseText()/trinityChargeUsePerEffect() are NOT ported: they
-//     ask `X.class.isAssignableFrom(cls)` over the unported item/enchantment/
-//     glyph/artifact families and read Dungeon.hero.armorAbility -- -fno-rtti
-//     has no class hierarchy metadata for a bare spd::Class.
+//   * trinityItemUseText()/trinityChargeUsePerEffect() are ported with one
+//     representation change: Java takes a Class<?> and asks
+//     X.class.isAssignableFrom(cls); -fno-rtti has no hierarchy metadata for a
+//     bare Class, so the port takes the form object itself and asks its
+//     isInstanceOf chain (the RecallInscription$UsedItemTracker precedent).
+//     The rare enchantment/glyph lists are the real Weapon.Enchantment.rare /
+//     Armor.Glyph.rare tables. trinityChargeUsePerEffect reads
+//     Dungeon.hero.armorAbility, exactly like Java.
 //   * icon() is ported (HeroIcon::TRINITY).
 //
 // SHADOW NOTES (frozen bases): ArmorAbility::targetedPos is non-virtual in the
@@ -69,6 +73,11 @@ public:
 
 	// Java (:307-310): HeroIcon.TRINITY.
 	int32_t icon() override;
+
+	// Java (:499-531) / (:533-560). `form` is the stored form object Java
+	// passes as `cls` (see the header note).
+	static spd::String trinityItemUseText(const spd::Bundlable& form);
+	static float trinityChargeUsePerEffect(const spd::Bundlable& form);
 
 	// Java (:312-315), declaration order.
 	std::vector<Talent> talents() override;

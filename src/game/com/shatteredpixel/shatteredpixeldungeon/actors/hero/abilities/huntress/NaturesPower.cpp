@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 
 namespace spd {
 namespace game {
@@ -134,6 +135,11 @@ void NaturesPower::activate(items::armor::ClassArmor& armor, Hero& hero,
 }
 
 // Java (:66-68), declaration order.
+// Java (:61): HeroIcon::NATURES_POWER.
+int32_t NaturesPower::icon() {
+	return ui::HeroIcon::NATURES_POWER;
+}
+
 std::vector<Talent> NaturesPower::talents() {
 	return {Talent::GROWING_POWER, Talent::NATURES_WRATH,
 	        Talent::WILD_MOMENTUM, Talent::HEROIC_ENERGY};

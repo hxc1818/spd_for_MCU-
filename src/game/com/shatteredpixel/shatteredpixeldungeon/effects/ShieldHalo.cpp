@@ -2,9 +2,11 @@
 // See ShieldHalo.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/ShieldHalo.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Texture.h"
+#include "game/com/watabou/utils/PointF.h"
 
 #include <cmath>
 
@@ -46,12 +48,16 @@ spd::Ref<Texture> makeHaloTexture() {
 }  // namespace
 
 // Java: public ShieldHalo( CharSprite sprite ) (:31-47)
-ShieldHalo::ShieldHalo(sprites::CharSprite* sprite) : Image(makeHaloTexture()) {
+ShieldHalo::ShieldHalo(actors::sprites::CharSprite* sprite) : Image(makeHaloTexture()) {
 	// Java: super( sqrt( pow(sprite.width()/2, 2) + pow(sprite.height()/2, 2) ),
 	//              0xBBAACC, 1f );
-	// Headless (no sprite) the radius is 0; a real sprite is required for the
-	// Pythagorean radius. The formula is kept in the comment above.
-	const float haloRadius = 0.0f;
+	// Headless (no sprite) the radius is 0, like Java's NPE-free null case.
+	float haloRadius = 0.0f;
+	if (sprite != nullptr) {
+		haloRadius = static_cast<float>(
+		    std::sqrt(std::pow(sprite->widthScaled() / 2.0f, 2) +
+		              std::pow(sprite->heightScaled() / 2.0f, 2)));
+	}
 	hardlight(0xBBAACC);
 	brightness = 1.0f;
 	alpha(brightness);
@@ -86,10 +92,13 @@ void ShieldHalo::update() {
 	}
 
 	if (target != nullptr) {
-		// Java: if (visible = target.visible) { p = target.center(); point(...); }
-		spd::throwJavaException(
-		    "UnsupportedOperationException",
-		    "ShieldHalo::update: CharSprite is not ported (ShieldHalo.java:61)");
+		// Java: if (visible = target.visible) { PointF p = target.center();
+		//                                   point( p.x, p.y ); }
+		visible = target->visible;
+		if (visible) {
+			watabou::utils::PointF p = target->center();
+			point(p);
+		}
 	}
 }
 

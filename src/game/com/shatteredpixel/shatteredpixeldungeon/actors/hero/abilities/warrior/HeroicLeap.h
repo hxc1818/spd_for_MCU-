@@ -70,6 +70,9 @@ public:
 	float chargeUse(Hero& hero) override;
 
 	// Java (:143-146).
+	// Java (:139): HeroIcon::HEROIC_LEAP.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const char* javaClassName() const override;

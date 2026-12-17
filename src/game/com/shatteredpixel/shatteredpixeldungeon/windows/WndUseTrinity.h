@@ -15,11 +15,21 @@
 //     bodyForm/mindForm/spiritForm fields. The port reads them through
 //     Trinity::formAt() (port-only accessors added for these windows), so the
 //     three form buttons and their labels are real.
-//   * Each button's click body still refuses: it needs
-//     trinityItemUseText()/trinityChargeUsePerEffect() (Trinity.java:499-560,
-//     not ported) plus the effect application and sprite/enchanting tail.
-//   * HeroIcon(Trinity.this) is `HeroIcon(Trinity.icon())`; Trinity::icon() is
-//     now ported, but the constant is used directly here.
+//   * The labels are Java's: Messages.get(WndUseTrinity, <slot>,
+//     Messages.titleCase(formName)) + " " + Trinity::trinityItemUseText(form).
+//   * The BODY click applies the BodyForm buff (Crystal also gets its
+//     durability), enchants a temporary WornShortsword / inscribes a
+//     ClothArmor and spends the charge. GLog, ItemSprite, the hero sprite
+//     operate and the TELEPORT sample are sprite/audio seams.
+//   * The MIND click installs MindForm's target selector through
+//     GameScene::selectCell (the adapter below). MindForm::targetSelector's
+//     own onSelect/prompt are still loud stubs, QuickSlotButton.useTargeting
+//     is UI (and needs a Ref<Item> for the borrowed armor), and the
+//     Enchanting/sprite/audio tail is a seam.
+//   * The SPIRIT click applies the ring/Chalice buff or the artifact effect
+//     and spends the charge; its sprite/enchanting/audio tail is a seam.
+//   * HeroIcon(Trinity.this) is the HeroIcon(ArmorAbility&) constructor,
+//     which reads Trinity::icon().
 #pragma once
 
 #include "compat/compat.h"

@@ -36,9 +36,8 @@
 //   * create() (:118-123): the two `addItemToSpawn(new Torch())` calls are not
 //     representable because Torch is not ported; Level::create() (Java's
 //     super.create()) still runs.
-//   * trapClasses()/trapChances() (:135-149): the Trap subclasses are not
-//     ported, so both return empty. painter() then calls setTraps(...), which
-//     RegularPainter accepts without placing anything.
+//   * trapClasses()/trapChances() (:135-149): all Trap subclasses are ported,
+//     so both return Java's exact tables (18 entries, declaration order).
 //   * tilesTex()/waterTex() (:125-133): Assets is not ported; both return
 //     nullptr, the base class's safe value.
 //
@@ -99,10 +98,8 @@ protected:
 	spd::Ref<painters::Painter> painter() override;
 
 	// Java: @Override protected Class<?>[] trapClasses() (:135-141).
-	// GUARDED: the Trap subclasses are unported -> empty.
 	std::vector<const spd::Class*> trapClasses() override;
 	// Java: @Override protected float[] trapChances() (:143-149).
-	// GUARDED: matched to the empty trapClasses() -> empty.
 	std::vector<float> trapChances() override;
 };
 

@@ -17,8 +17,11 @@ namespace {
 
 // Java loads Assets.Sounds.all into Sample at boot; the port has no boot hook
 // of its own here, so the first play registers the bank once. Each id is the
-// Sounds.all index and each path is the converted WAV (tools/convert_audio.py
-// under audioStageRoot()). A missing staged file simply leaves that id silent.
+// Sounds.all index. The ORIGINAL asset (an MP3/OGG under audioAssetRoot()) is
+// tried first, matching MusicStream's original-over-converted order; the WAV
+// staged by tools/convert_audio.py under audioStageRoot() is the fallback (and
+// the only path the RP2350 HAL can decode today). A missing file simply leaves
+// that id silent.
 bool g_bankRequested = false;
 
 void ensureSampleBank() {
@@ -28,12 +31,18 @@ void ensureSampleBank() {
 	const char* const* all =
 	    spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets::Sounds::
 	        all(&count);
-	char path[512];
+	char original[512];
+	char staged[512];
 	for (int i = 0; i < count; ++i) {
-		if (!audio_detail::stagedAudioPath(all[i], path, sizeof(path))) {
+		if (audio_detail::originalAudioPath(all[i], original,
+		                                    sizeof(original)) &&
+		    hal_audio_load_sample(i, original) == HAL_OK) {
 			continue;
 		}
-		hal_audio_load_sample(i, path);
+		if (!audio_detail::stagedAudioPath(all[i], staged, sizeof(staged))) {
+			continue;
+		}
+		hal_audio_load_sample(i, staged);
 	}
 }
 

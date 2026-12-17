@@ -6,16 +6,24 @@
  * always produces PCM; driving an I2S/PWM DAC is a separate seam and the board
  * pins for it are unassigned today (boards/spd_rp2350.h), so nothing is written
  * to a peripheral yet. Music is RIFF/WAVE through the HAL Files group. The
- * Java game ships OGG music and the PC HAL now decodes it with stb_vorbis, but
- * this HAL deliberately does not: decoding one shipped 44.1 kHz stereo track
- * needs ~172 KB of setup state (stb_vorbis v1.22 reports
- * setup_memory_required = 176296 bytes, plus 4 KB temp and the output buffers)
- * out of 520 KB of SRAM, before the game's own heap. The board's 8 MB PSRAM
- * could hold it, but no PSRAM allocator is wired into the decoder here, so OGG
- * stays unsupported: hal_audio_music_stream_open() retries the `.wav` staged by
+ * Java game ships OGG music and MP3 sounds, and the PC HAL decodes both
+ * (stb_vorbis / dr_mp3), but this HAL deliberately does not:
+ *  - OGG: decoding one shipped 44.1 kHz stereo track needs ~172 KB of setup
+ *    state (stb_vorbis v1.22 reports setup_memory_required = 176296 bytes,
+ *    plus 4 KB temp and the output buffers) out of 520 KB of SRAM, before the
+ *    game's own heap.
+ *  - MP3: dr_mp3 v0.7.3 is much smaller - sizeof(drmp3) measures 32376 bytes
+ *    on the host toolchain (16256 of that is decoder scratch; ARM32 pointers
+ *    make it a little smaller) plus the stream caches - so it would fit. It is
+ *    still refused because no I2S/PWM DAC is wired yet, so decoded PCM has
+ *    nowhere to go, and keeping the decoder out leaves flash and RAM for the
+ *    game until hardware bring-up.
+ * The board's 8 MB PSRAM could hold either decoder, but no PSRAM allocator is
+ * wired into them here. So OGG and MP3 stay unsupported:
+ * hal_audio_music_stream_open() retries the `.wav` staged by
  * tools/convert_audio.py and only reports HAL_ERR_UNSUPPORTED when neither
  * exists. One-shot SFX play from the bounded sample bank (hal_audio_load_-
- * sample); a missing id is silence, never a synthesized tone.
+ * sample, RIFF/WAVE only); a missing id is silence, never a synthesized tone.
  *
  * No mutex: the RP2350 build has no threads and no audio callback - the game
  * calls hal_audio_pump from its own loop.

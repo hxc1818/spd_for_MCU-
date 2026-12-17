@@ -22,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -474,6 +475,11 @@ void Ratmogrify::activate(items::armor::ClassArmor& armor, Hero& hero,
 }
 
 // Java (:186-189).
+// Java (:182): HeroIcon::RATMOGRIFY.
+int32_t Ratmogrify::icon() {
+	return ui::HeroIcon::RATMOGRIFY;
+}
+
 std::vector<Talent> Ratmogrify::talents() {
 	return {Talent::RATSISTANCE, Talent::RATLOMACY, Talent::RATFORCEMENTS,
 	        Talent::HEROIC_ENERGY};

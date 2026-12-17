@@ -62,8 +62,11 @@ public:
 			// this cast is Java's checked cast under the same contract.
 			particle = static_cast<Speck*>(member.get());
 		} else {
-			SPD_ASSERT(assetTexture_ != nullptr,
-			           "Speck::factory: no texture injected");
+			// Java always does texture( Assets.Effects.SPECKS ); the Speck
+			// constructor resolves an uninjected sheet through Texture::get
+			// (the HAL asset loader at boot, null headless where reset()
+			// then leaves the particle invisible). No texture is not an
+			// error here.
 			spd::Ref<Speck> fresh = spd::makeRef<Speck>(assetTexture_);
 			emitter.add(fresh);
 			particle = fresh.get();

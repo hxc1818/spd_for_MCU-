@@ -48,6 +48,10 @@ HeroIcon::HeroIcon(int icon) : watabou::noosa::Image(heroIconsAtlas()) {
 HeroIcon::HeroIcon(actors::hero::abilities::ArmorAbility& abil)
     : HeroIcon(abil.icon()) {}
 
+// Java: public HeroIcon( HeroSubClass subCls )
+HeroIcon::HeroIcon(actors::hero::HeroSubClass subCls)
+    : HeroIcon(actors::hero::heroSubClassIcon(subCls)) {}
+
 // Java: public HeroIcon( ActionIndicator.Action action )
 HeroIcon::HeroIcon(ActionIndicator::Action& action)
     : HeroIcon(action.actionIcon()) {}

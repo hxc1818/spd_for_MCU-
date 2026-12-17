@@ -2,6 +2,9 @@
 // See DarkBlock.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/DarkBlock.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/Group.h"
+
 namespace spd {
 namespace game {
 namespace com {
@@ -9,7 +12,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace effects {
 
-using sprites::CharSprite;
+using actors::sprites::CharSprite;
 
 // Java: public DarkBlock( CharSprite target ) (:31-37)
 DarkBlock::DarkBlock(CharSprite* targetSprite) : target(targetSprite) {}
@@ -20,20 +23,14 @@ void DarkBlock::update() {
 
 	if (target != nullptr) {
 		// Java: target.brightness( 0.4f );
-		spd::throwJavaException(
-		    "UnsupportedOperationException",
-		    "DarkBlock::update: CharSprite is not ported (DarkBlock.java:43)");
+		target->brightness(0.4f);
 	}
 }
 
 // Java: public void lighten() (:48-53)
 void DarkBlock::lighten() {
 	if (target != nullptr) {
-		// Java: target.resetColor();
-		spd::throwJavaException(
-		    "UnsupportedOperationException",
-		    "DarkBlock::lighten: CharSprite is not ported "
-		    "(DarkBlock.java:50)");
+		target->resetColor();
 	}
 
 	killAndErase();
@@ -42,11 +39,8 @@ void DarkBlock::lighten() {
 // Java: public static DarkBlock darken( CharSprite sprite ) (:55-62)
 spd::Ref<DarkBlock> DarkBlock::darken(CharSprite* sprite) {
 	spd::Ref<DarkBlock> darkBlock = spd::makeRef<DarkBlock>(sprite);
-	if (sprite != nullptr) {
-		// Java: if (sprite.parent != null) sprite.parent.add( darkBlock );
-		spd::throwJavaException(
-		    "UnsupportedOperationException",
-		    "DarkBlock::darken: CharSprite is not ported (DarkBlock.java:58)");
+	if (sprite != nullptr && sprite->parent != nullptr) {
+		sprite->parent->add(darkBlock);
 	}
 	return darkBlock;
 }

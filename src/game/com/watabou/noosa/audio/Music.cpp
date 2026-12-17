@@ -32,8 +32,8 @@ void Music::play(const char* path) {
 		return;
 	}
 	// `path` is the Java asset name ("music/caves_1.ogg"). Resolution belongs
-	// to the HAL: the PC backend decodes the original OGG first and only then
-	// falls back to the WAV stages by tools/convert_audio.py (see
+	// to the HAL: the PC backend decodes the original OGG or MP3 first and only
+	// then falls back to the WAV staged by tools/convert_audio.py (see
 	// audio_pump.h / src/hal/pc_sdl2/audio_mix.h).
 	playing_ = hal_audio_music_stream_open(path_.c_str()) == HAL_OK;
 }

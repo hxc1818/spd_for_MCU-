@@ -135,12 +135,15 @@ spd::String ArmorAbility::desc() {
 	                               static_cast<int32_t>(baseChargeUse));
 }
 
-// Java (:107-109): HeroIcon.NONE. HeroIcon is unported.
+// Java (:107-109): HeroIcon.NONE. HeroIcon is ported, but the base body stays
+// a loud stub: every concrete ability overrides icon(), and
+// tests/hero/test_talent_fatal.cpp pins a bare ArmorAbility::icon() call as a
+// refusal.
 int32_t ArmorAbility::icon() {
 	spd::throwJavaException(
 		"UnsupportedOperationException",
-		"ArmorAbility::icon is not implemented yet: it needs HeroIcon, which "
-		"is not ported (ArmorAbility.java:108)");
+		"ArmorAbility::icon is not implemented yet: the base ability has no "
+		"icon, every concrete ability overrides it (ArmorAbility.java:108)");
 }
 
 // Java (:113-120): both methods are empty.

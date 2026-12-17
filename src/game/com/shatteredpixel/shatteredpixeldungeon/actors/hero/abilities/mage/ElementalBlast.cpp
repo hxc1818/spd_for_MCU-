@@ -24,6 +24,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -432,6 +433,11 @@ void ElementalBlast::activate(items::armor::ClassArmor& armor, Hero& hero,
 }
 
 // Java (:465-468).
+// Java (:461): HeroIcon::ELEMENTAL_BLAST.
+int32_t ElementalBlast::icon() {
+	return ui::HeroIcon::ELEMENTAL_BLAST;
+}
+
 std::vector<Talent> ElementalBlast::talents() {
 	return {Talent::BLAST_RADIUS, Talent::ELEMENTAL_POWER,
 	        Talent::REACTIVE_BARRIER, Talent::HEROIC_ENERGY};

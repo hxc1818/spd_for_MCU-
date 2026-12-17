@@ -56,6 +56,9 @@ public:
 	int32_t targetedPos(Char& user, int32_t dst);
 
 	// Java (:159-162).
+	// Java (:155): HeroIcon::SHOCKWAVE.
+	int32_t icon() override;
+
 	std::vector<Talent> talents() override;
 
 	const char* javaClassName() const override;

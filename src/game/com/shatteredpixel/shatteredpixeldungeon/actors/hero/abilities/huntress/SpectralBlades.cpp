@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 
 namespace spd {
 namespace game {
@@ -189,6 +190,11 @@ Char* SpectralBlades::findChar(mechanics::Ballistica& path, Hero& hero,
 }
 
 // Java (:163-166), declaration order.
+// Java (:159): HeroIcon::SPECTRAL_BLADES.
+int32_t SpectralBlades::icon() {
+	return ui::HeroIcon::SPECTRAL_BLADES;
+}
+
 std::vector<Talent> SpectralBlades::talents() {
 	return {Talent::FAN_OF_BLADES, Talent::PROJECTING_BLADES,
 	        Talent::SPIRIT_BLADES, Talent::HEROIC_ENERGY};

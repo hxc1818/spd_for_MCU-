@@ -10,10 +10,9 @@
 // the selected index is remembered statically across visits.
 //
 // PORT NOTES / SEAMS
-//   * WndJournal and its BadgesTab/CatalogTab/GuideTab/AlchemyTab are not
-//     ported. JournalTabPlaceholder is a local stand-in that keeps the tab
-//     structure: it shows the Java tab title (from the baked Messages bundle)
-//     and a placeholder line. No badge/catalog/guide/alchemy content yet.
+//   * WndJournal and its BadgesTab/CatalogTab/GuideTab/AlchemyTab are built in
+//     WndJournal.cpp; JournalScene.cpp constructs the selected one through
+//     WndJournal::createSceneTab.
 //   * ExitButton is not ported. ExitButton below is the local equivalent: an
 //     IconButton with the EXIT icon, Java's desktop size (20x20) and the BACK
 //     key action, switching no-fade to TitleScene.

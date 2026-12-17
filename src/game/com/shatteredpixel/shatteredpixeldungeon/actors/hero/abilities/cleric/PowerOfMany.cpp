@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -267,6 +268,11 @@ void PowerOfMany::activate(items::armor::ClassArmor& armor, Hero& hero,
 }
 
 // Java (:187-190), declaration order.
+// Java (:183): HeroIcon::POWER_OF_MANY.
+int32_t PowerOfMany::icon() {
+	return ui::HeroIcon::POWER_OF_MANY;
+}
+
 std::vector<Talent> PowerOfMany::talents() {
 	return {Talent::BEAMING_RAY, Talent::LIFE_LINK, Talent::STASIS,
 	        Talent::HEROIC_ENERGY};
