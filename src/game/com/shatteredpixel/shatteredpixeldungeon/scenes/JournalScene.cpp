@@ -45,7 +45,6 @@ using ui::StyledButton;
 using watabou::noosa::Camera;
 using watabou::noosa::Image;
 using watabou::noosa::NinePatch;
-using watabou::noosa::ui::Component;
 
 // Java: PixelScene.getCommonInsets() (not declared in the ported PixelScene).
 // The HAL has no system bars, cutouts or safe insets, so every edge is 0.
@@ -148,14 +147,13 @@ void JournalScene::create() {
 	add(panel);
 
 	// Java constructs the selected WndJournal tab directly; the tab classes
-	// are private to WndJournal.cpp, so the factory builds, init()s, lays out
-	// and refreshes it (see WndJournal::createSceneTab).
-	spd::Ref<Component> tab = windows::WndJournal::createSceneTab(
-	    lastIDX, panel->x + static_cast<float>(panel->marginLeft()),
+	// are private to WndJournal.cpp, so the factory builds, init()s, adds,
+	// lays out and refreshes it (see WndJournal::createSceneTab).
+	windows::WndJournal::createSceneTab(
+	    *this, lastIDX, panel->x + static_cast<float>(panel->marginLeft()),
 	    panel->y + static_cast<float>(panel->marginTop()),
 	    panel->width - static_cast<float>(panel->marginHor()),
 	    panel->height - static_cast<float>(panel->marginVer()));
-	add(tab);
 
 	// Java's four anonymous StyledButtons differ only in index, icon and
 	// hoverText(); the callback carries the shared body.

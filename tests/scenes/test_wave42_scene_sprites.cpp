@@ -37,6 +37,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GhostSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Group.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
@@ -193,6 +194,23 @@ int main() {
 
 		Game game(&GameScene::createScene, 480, 320);
 		game.create();
+		game.setFrameDelta(1.0f / 60.0f);
+		// Game::create() only builds the renderer/input; the scene itself is
+		// created by the first frame (Game::step -> switchSceneNow ->
+		// GameScene::create). Render that frame with the hero at 0 HP:
+		// update() then skips the actor pump, and Hero::act (which still
+		// refuses on QuickSlotButton::autoAim when a mob is visible) never
+		// runs.
+		const int bootHeroHP = Dungeon::hero->HP;
+		Dungeon::hero->HP = 0;
+		game.render();
+		Dungeon::hero->HP = bootHeroHP;
+		if (GameScene::scene != nullptr &&
+		    GameScene::scene->heroSprite() != nullptr) {
+			// The dead-hero boot played the death animation; restore idle now
+			// that the HP is back.
+			GameScene::scene->heroSprite()->idle();
+		}
 
 		check(GameScene::scene != nullptr, "GameScene boots with mobs");
 		GameScene* const scene = GameScene::scene;
@@ -382,12 +400,16 @@ int main() {
 			sprite->update();
 			checkEq(f.scene->mobs->length, before + 1,
 			        "AURA shows a Flare in the parent");
+			// Flare::show() uses parent.addToBack(), so the Flare is member 0.
 			spd::Ref<spd::game::com::watabou::noosa::Gizmo> const flare =
-				f.scene->mobs->get(f.scene->mobs->length - 1);
+				f.scene->mobs->get(0);
 			sprite->clearAura();
 			sprite->update();
 			check(flare == nullptr || !flare->exists,
 			      "AURA removal kills the Flare");
+			check(flare == nullptr ||
+			          f.scene->mobs->indexOf(flare.get()) < 0,
+			      "AURA removal erases the Flare from the parent");
 		}
 	}
 

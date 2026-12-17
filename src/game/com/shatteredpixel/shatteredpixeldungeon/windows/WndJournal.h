@@ -66,10 +66,13 @@ public:
 	// classes directly (WndJournal.BadgesTab etc.), but in C++ their
 	// definitions are private to WndJournal.cpp. This factory creates and
 	// init()s the tab for `index` (0 badges, 1 catalog, 2 guide, 3 alchemy),
-	// lays it out at the given rect and runs the updateList() that
+	// adds it to `parent` FIRST, then lays it out at the given rect (Java's
+	// JournalScene order: add(tab) before setRect(), because layout() needs
+	// the camera inherited from the scene), and runs the updateList() that
 	// JournalScene calls after setRect for the catalog and guide tabs.
 	static spd::Ref<watabou::noosa::ui::Component> createSceneTab(
-		int index, float x, float y, float width, float height);
+		watabou::noosa::Group& parent, int index, float x, float y, float width,
+		float height);
 
 	// Java makes every tab but NotesTab public.
 	class GuideTab;

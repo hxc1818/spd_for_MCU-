@@ -756,7 +756,8 @@ private:
 
 // Port addition, see the header: JournalScene builds exactly one tab.
 spd::Ref<watabou::noosa::ui::Component> WndJournal::createSceneTab(
-	int index, float x, float y, float width, float height) {
+	watabou::noosa::Group& parent, int index, float x, float y, float width,
+	float height) {
 	spd::Ref<watabou::noosa::ui::Component> tab;
 	switch (index) {
 	case 1: {
@@ -786,6 +787,9 @@ spd::Ref<watabou::noosa::ui::Component> WndJournal::createSceneTab(
 	}
 	}
 
+	// Java's JournalScene order: add(tab) first (layout() reads the camera the
+	// tab inherits from the scene), then setRect.
+	parent.add(tab);
 	tab->setRect(x, y, width, height);
 
 	// JournalScene.updateList calls, in Java's order: setRect then updateList

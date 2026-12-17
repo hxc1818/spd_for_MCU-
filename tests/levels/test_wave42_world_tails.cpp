@@ -486,8 +486,10 @@ void testJournalTabConstruction() {
 
 	// The GuideTab: the real WndJournal tab, built through the factory
 	// JournalScene uses (its class definition is private to WndJournal.cpp).
-	const spd::Ref<ui::Component> tab =
-		windows::WndJournal::createSceneTab(2, 0.0f, 0.0f, 200.0f, 150.0f);
+	// The tab is added to the scene before setRect(), exactly like Java's
+	// JournalScene, so its ScrollPane inherits the scene camera.
+	const spd::Ref<ui::Component> tab = windows::WndJournal::createSceneTab(
+		*g_scene, 2, 0.0f, 0.0f, 200.0f, 150.0f);
 	check(tab != nullptr, "journal: the guide tab is constructed");
 	if (tab != nullptr) {
 		check(tab->width() == 200.0f && tab->height() == 150.0f,
