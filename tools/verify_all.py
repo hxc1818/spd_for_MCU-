@@ -17,13 +17,14 @@ def bash():
 
 CHECKERS = ['check_presets', 'check_cmake', 'check_includes', 'check_shadowing',
             'check_alias_collision', 'check_no_rtti', 'check_unconstrained_ctor', 'check_hash_comments',
-            'check_workflows']
+            'check_workflows', 'check_rng_order']
 
 TESTS = ['test_missing_deps', 'test_liveness_cleanup', 'test_harness_noop',
          'test_checkers_bite', 'test_check_flags', 'test_build_stats',
          'test_flatten_artifacts', 'test_check_presets', 'test_check_cmake',
          'test_check_workflows', 'test_check_includes',
          'test_check_alias_collision', 'test_check_unconstrained_ctor',
+         'test_check_rng_order',
          'test_make_ci_report', 'test_bake_messages', 'test_gen_items',
          'test_gen_rooms']
 

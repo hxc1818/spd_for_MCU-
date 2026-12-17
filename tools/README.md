@@ -30,6 +30,7 @@ Build checks (not bake steps — these run in CI, see below):
 | `check_unconstrained_ctor.py` | Rejects an unconstrained forwarding/range constructor in a container shim (gcc accepts it, clang rejects it). |
 | `check_hash_comments.py` | Catches Python-style `#` comments in C/C++ sources, where the compiler reads them as preprocessor directives. |
 | `check_workflows.py` | The workflows' own contract: no `pull_request` trigger, `permissions: contents: write`, `persist-credentials: false`, shared publish script, every job has `runs-on`+`steps`, publish steps all `continue-on-error` except the push, liveness record present. |
+| `check_rng_order.py` | Rejects a full-expression that draws the shared RNG twice with no sequencing point between the draws (operands of `+`/`-`/..., sibling call arguments, assignment sides); `&&`, `||`, ternary branches, braced initialiser lists and a draw nested as another draw's argument are ordered. Java evaluates left to right, C++ leaves the order unspecified, so gcc and clang can consume the draws differently and diverge the RNG stream. |
 | `check_run_deadcode.py` | Catches shell dead code in CI workflow `run:` blocks (commands after an unconditional `exit 0`). |
 | `check_scale.py` | Reports TU counts against the 1324-file reference tree and warns past the glob threshold. |
 | `make_ci_report.py` | Builds `report.md` + `status.json`; never raises, tolerates zero artifacts. |
@@ -55,6 +56,7 @@ add a checker or discover a bug class.
 | `test_check_includes.py` | 7 include fixtures, incl. both real CI failures |
 | `test_check_alias_collision.py` | alias/member-name collision fixtures |
 | `test_check_unconstrained_ctor.py` | unconstrained container-constructor fixtures |
+| `test_check_rng_order.py` | 20 RNG-order fixtures: every hazard shape (arithmetic operands, sibling call arguments, assignment LHS index vs RHS value, nested call arguments, multi-line expressions, unqualified draws inside `Random`'s own implementation, header files) and every exclusion (hoisted locals, `&&`, `||`, ternary branches, braced initialiser list, nested draw argument, control-flow boundaries, comments/strings, the suppression marker) |
 | `test_check_flags.py` | 8 flag fixtures, incl. the prose false positive |
 | `test_make_ci_report.py` | report shape, SHA provenance, staleness liveness, adaptive error budget, root-cause grouping |
 | `test_bake_messages.py` | `.properties` parser fixtures (escapes, continuations, duplicate last-wins) and I18NBundle merge order |
