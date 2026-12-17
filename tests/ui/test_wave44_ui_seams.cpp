@@ -28,6 +28,7 @@
 #include "hal_stub.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
@@ -50,6 +51,7 @@
 #include "game/com/watabou/noosa/Scene.h"
 
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::GamesInProgress;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::SPDAction;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::hero::
     HeroClass;
@@ -158,6 +160,12 @@ int main() {
 	Game game(sceneFactory, 480, 320);
 	game.create();
 	game.render();
+
+	// The talent panes resolve HEROIC_ENERGY's icon through Dungeon.hero or,
+	// when there is none, GamesInProgress::selectedClass (the hero-select
+	// flow); install the latter for this headless run, as HeroSelectScene
+	// does before it builds talent UI.
+	GamesInProgress::selectedClass = HeroClass::WARRIOR;
 
 	// ------------------------------------------------ 1: splash names
 	{
@@ -324,6 +332,9 @@ int main() {
 		check(Document::isPageFound(Document::INTROS, "Dungeon"),
 		      "INTROS' Dungeon page is found by default");
 	}
+
+	// Do not leak the hero-select class into anything else in this process.
+	GamesInProgress::selectedClass.reset();
 
 	game.destroy();
 
