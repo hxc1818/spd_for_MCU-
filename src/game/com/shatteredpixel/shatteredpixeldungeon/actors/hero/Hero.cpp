@@ -6,12 +6,14 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <functional>
 #include <limits>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -63,6 +65,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/EtherealChains.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HornOfPlenty.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/MasterThievesArmband.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/SkeletonKey.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TalismanOfForesight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfMight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfDivineInspiration.h"
@@ -92,6 +95,22 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/AlchemyScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Splash.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/DarkGold.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndHero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTradeItem.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -108,6 +127,9 @@ namespace hero {
 namespace {
 
 namespace utils = spd::game::com::watabou::utils;
+// GLog lives in the game's own utils namespace, which the alias above shadows.
+namespace spd_utils =
+	::spd::game::com::shatteredpixel::shatteredpixeldungeon::utils;
 
 // Loud refusal for a dependency with no port yet -- the same shape as
 // items::unportedMethod (Item.cpp) and levels' file-local one (Level.cpp).
@@ -131,6 +153,30 @@ spd::Ref<Char> refOf(Char& c) {
 	}
 	return c.shared_from_this();
 }
+
+// Messages.get(this, ...) for Hero: Java's class chain Hero -> Char -> Object.
+// The port has no Hero::messageClass, so the chain is built here by name.
+const messages::MessageClass* heroMessages() {
+	static const messages::MessageClass kCharClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Char", nullptr};
+	static const messages::MessageClass kHeroClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero",
+		&kCharClass};
+	return &kHeroClass;
+}
+
+// Java's anonymous Callback bodies (actMine). std::function carries the
+// lambda; there is no throw path, so -fno-exceptions is unaffected.
+class FunctionCallback : public watabou::utils::Callback {
+public:
+	explicit FunctionCallback(std::function<void()> fn)
+	    : fn_(std::move(fn)) {}
+
+	void call() override { fn_(); }
+
+private:
+	std::function<void()> fn_;
+};
 
 // --- Java class names the guarded branches name ------------------------------
 constexpr const char* kAscensionChallenge =
@@ -346,6 +392,14 @@ constexpr const char* kTimeStasis =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.TimeStasis";
 constexpr const char* kHunger =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger";
+constexpr const char* kDarkGold =
+	"com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold";
+constexpr const char* kKeyRecharge =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"SkeletonKey$keyRecharge";
+constexpr const char* kKeyReplacementTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"SkeletonKey$KeyReplacementTracker";
 constexpr const char* kViscosityDeferedDamage =
 	"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
 	"Viscosity$DeferedDamage";
@@ -763,10 +817,10 @@ void Hero::resume() {
 
 // Java: private void ready() (:948-994).
 void Hero::ready() {
-	// Java: if (sprite.looping()) sprite.idle(); -- CharSprite unported. The
-	// headless no-sprite case skips the visual; a non-null sprite refuses.
-	if (sprite != nullptr) {
-		unportedMethod("Hero::ready(sprite)", "CharSprite");
+	// Java: if (sprite.looping()) sprite.idle(); -- the headless world has no
+	// sprite (Java would NPE there).
+	if (sprite != nullptr && sprite->looping()) {
+		sprite->idle();
 	}
 	curAction = nullptr;
 	damageInterrupt = true;
@@ -947,17 +1001,17 @@ bool Hero::canSelfTrample() {
 
 // Java: private boolean getCloser(final int target) (:1819-1930).
 //
-// Headless port of the decision logic. Refused branches (each guarded, so the
-// representable world is Java-exact): PixelScene.shake (rendering-only),
-// GreaterHaste, Chasm (pit), Levitation.detachesWithinDelay, Momentum, and the
-// sprite move. walkingToVisibleTrapInFog is set by handle().
+// Ported except Levitation.detachesWithinDelay (it needs TimeBubble and the
+// hourglass time freeze, and Levitation.h does not declare it); that branch is
+// guarded so the representable world is Java-exact. walkingToVisibleTrapInFog
+// is set by handle().
 bool Hero::getCloser(int32_t target) {
 	levels::Level& level = requireLevel();
 
 	if (target == pos) return false;
 
 	if (rooted) {
-		// Java: PixelScene.shake(1, 1f); -- rendering-only.
+		scenes::PixelScene::shake(1.0f, 1.0f);
 		return false;
 	}
 
@@ -1082,11 +1136,10 @@ bool Hero::getCloser(int32_t target) {
 
 		const int32_t oldPos = pos;
 		move(step);
-		// Java: sprite.move(oldPos, pos); -- CharSprite unported.
+		// Java: sprite.move(oldPos, pos);
 		if (sprite != nullptr) {
-			unportedMethod("Hero::getCloser(sprite.move)", "CharSprite");
+			sprite->move(oldPos, pos);
 		}
-		(void)oldPos;
 
 		spend(delay / speed());
 
@@ -1226,12 +1279,10 @@ bool Hero::handle(int32_t cell) {
 
 // Java: private boolean actInteract(HeroAction.Interact action) (:1043-1065).
 //
-// PORTED: the alive/canInteract gate, the interaction itself (Char::interact
-// swaps or ally-warps) and the walk-toward branch, including the OBJECT
-// property exception to the field-of-view test.
-// SEAM: sprite.turnTo(pos, ch.pos) is CharSprite-only -- skipped headlessly
-// and refused for a non-null sprite. NPC dialogue lives in NPC::interact,
-// which names its own unported window.
+// PORTED: the alive/canInteract gate, sprite.turnTo(pos, ch.pos), the
+// interaction itself (Char::interact swaps or ally-warps) and the walk-toward
+// branch, including the OBJECT property exception to the field-of-view test.
+// NPC dialogue lives in NPC::interact, which names its own unported window.
 bool Hero::actInteract(HeroAction::Interact& action) {
 	Char* const ch = action.ch;
 	if (ch == nullptr) {
@@ -1244,8 +1295,7 @@ bool Hero::actInteract(HeroAction::Interact& action) {
 	if (ch->isAlive() && ch->canInteract(this)) {
 		ready();
 		if (sprite != nullptr) {
-			unportedMethod("Hero::actInteract(turnTo)",
-			               "CharSprite::turnTo");
+			sprite->turnTo(pos, ch->pos);
 		}
 		return ch->interact(this);
 	}
@@ -1266,8 +1316,14 @@ bool Hero::actBuy(HeroAction::Buy& action) {
 		const spd::Ref<items::Heap> heap = requireLevel().heaps.get(dst);
 		if (heap != nullptr && heap->type == items::Heap::Type::FOR_SALE &&
 		    heap->size() == 1) {
-			// Java: Game.runOnRenderThread(GameScene.show(new WndTradeItem)).
-			unportedMethod("Hero::actBuy(trade window)", "WndTradeItem");
+			// Java: Game.runOnRenderThread(() -> GameScene.show(
+			//           new WndTradeItem(heap, false)));
+			// The port is single-threaded and runs it directly; with no
+			// live scene there is nothing to show.
+			if (scenes::GameScene::scene != nullptr) {
+				scenes::GameScene::show(
+					spd::makeRef<windows::WndTradeItem>(*heap));
+			}
 		}
 		return false;
 	} else if (getCloser(dst)) {
@@ -1303,7 +1359,7 @@ bool Hero::actPickUp(HeroAction::PickUp& action) {
 					throwItems();
 				} else if (heap->sprite != nullptr) {
 					// Java: heap.sprite.drop().
-					unportedMethod("Hero::actPickUp(drop)", "ItemSprite");
+					heap->sprite->drop();
 				}
 
 				// Java: GLog.newLine(); GLog.n(you_cant_have) -- UI.
@@ -1351,18 +1407,28 @@ bool Hero::actOpenChest(HeroAction::OpenChest& action) {
 			switch (heap->type) {
 			case items::Heap::Type::TOMB:
 				// Java: Sample TOMB; PixelScene.shake(1, 0.5f).
+				watabou::noosa::Sample::instance().play(
+					Assets::Sounds::TOMB);
+				scenes::PixelScene::shake(1.0f, 0.5f);
 				break;
 			case items::Heap::Type::SKELETON:
 			case items::Heap::Type::REMAINS:
 				break;
 			default:
 				// Java: Sample UNLOCK.
+				watabou::noosa::Sample::instance().play(
+					Assets::Sounds::UNLOCK);
 				break;
 			}
 
 			if (sprite != nullptr) {
 				// Java: sprite.operate(dst).
-				unportedMethod("Hero::actOpenChest(operate)", "CharSprite");
+				sprite->operate(dst);
+			} else {
+				// No sprite: the operate animation that would fire
+				// onOperateComplete cannot run, so run it directly (the
+				// actAttack convention).
+				onOperateComplete();
 			}
 		} else {
 			ready();
@@ -1418,9 +1484,13 @@ bool Hero::actUnlock(HeroAction::Unlock& action) {
 
 		if (hasKey) {
 			if (sprite != nullptr) {
-				// Java: sprite.operate(doorCell); Sample UNLOCK -- UI/audio.
-				unportedMethod("Hero::actUnlock(operate)", "CharSprite");
+				// Java: sprite.operate(doorCell); Sample UNLOCK.
+				sprite->operate(doorCell);
+			} else {
+				// No sprite: run the operate callback directly.
+				onOperateComplete();
 			}
+			watabou::noosa::Sample::instance().play(Assets::Sounds::UNLOCK);
 		} else {
 			// Java: GLog.w(locked_door).
 			ready();
@@ -1435,19 +1505,207 @@ bool Hero::actUnlock(HeroAction::Unlock& action) {
 	}
 }
 
+// Java: private boolean actMine(HeroAction.Mine action) (:1323-1438).
+//
+// PORTED: the adjacency/terrain gate, the sprite.attack callback body (gold,
+// wall, crystal and boulder mining, discovery, map refresh, crystal-adjacent
+// shatter, turn spend) run directly when there is no sprite. The swing's
+// animation callback is Java's anonymous Callback, so a real sprite defers the
+// body exactly like Java. PixelScene.shake and the emitters are wired (a null
+// emitter is the headless world).
+// SEAM: Item::doPickUp(Hero) is a loud stub in items/Item.cpp (outside this
+// file); the gold branch calls it faithfully.
 bool Hero::actMine(HeroAction::Mine& action) {
-	(void)action;
-	// Java (:1323-1438) does all of its work inside sprite.attack(dst,
-	// callback). The callback edits the level (Level::set), grants DarkGold,
-	// spends Hunger and ends with Dungeon.observe(); its presentation needs
-	// CellEmitter/Splash/Sample/PixelScene/Delayer and GameScene.updateMap.
-	// Headless there is no sprite to fire it, and Dungeon.observe() is still a
-	// loud stub, so the action stays a documented seam rather than running
-	// half the callback and aborting at its tail.
-	unportedMethod("Hero::actMine",
-	               "the CharSprite::attack callback (CellEmitter/Splash/"
-	               "Sample/PixelScene/Delayer and GameScene::updateMap) and "
-	               "Dungeon::observe (Hero.java:1323-1438)");
+	levels::Level& level = requireLevel();
+	const int32_t dst = action.dst;
+
+	if (!level.adjacent(pos, dst)) {
+		if (getCloser(dst)) {
+			return true;
+		}
+		ready();
+		return false;
+	}
+
+	path.clear();  // Java: path = null
+
+	if (dst < 0 || static_cast<size_t>(dst) >= level.map.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"Hero::actMine(): cell %d is outside the level map "
+			"(Hero.java:1326)",
+			dst);
+	}
+	const int32_t terrain = level.map[static_cast<size_t>(dst)];
+	if ((terrain == levels::Terrain::WALL ||
+	     terrain == levels::Terrain::WALL_DECO ||
+	     terrain == levels::Terrain::MINE_CRYSTAL ||
+	     terrain == levels::Terrain::MINE_BOULDER) &&
+	    level.insideMap(dst)) {
+		// Java's anonymous Callback body for sprite.attack(dst, callback).
+		const auto mineBody = [this, dst]() {
+			levels::Level& lvl = requireLevel();
+
+			bool crystalAdjacent = false;
+			for (const int32_t i : utils::PathFinder::NEIGHBOURS8) {
+				const int32_t cell = dst + i;
+				if (cell < 0 ||
+				    static_cast<size_t>(cell) >= lvl.map.size()) {
+					continue;
+				}
+				if (lvl.map[static_cast<size_t>(cell)] ==
+				    levels::Terrain::MINE_CRYSTAL) {
+					crystalAdjacent = true;
+					break;
+				}
+			}
+
+			const int32_t t = lvl.map[static_cast<size_t>(dst)];
+			// 1 hunger spent total for gold/crystal/boulder, 4 for a wall.
+			if (t == levels::Terrain::WALL_DECO) {
+				const spd::Ref<items::quest::DarkGold> gold =
+					spd::makeRef<items::quest::DarkGold>();
+				if (gold->doPickUp(Dungeon::hero.get())) {
+					const spd::Ref<items::Item> existing = Dungeon::hero
+						->belongings.getItem(kDarkGold);
+					if (existing != nullptr &&
+					    existing->isInstanceOf(kDarkGold) &&
+					    existing->quantity() % 5 == 0) {
+						if (existing->quantity() >= 40) {
+							spd::game::com::shatteredpixel::
+								shatteredpixeldungeon::utils::GLog::
+									p(messages::Messages::get(
+										items::quest::DarkGold::
+											staticMessageClass(),
+										"you_now_have",
+										existing->quantity()));
+						} else {
+							spd::game::com::shatteredpixel::
+								shatteredpixeldungeon::utils::GLog::
+									i(messages::Messages::get(
+										items::quest::DarkGold::
+											staticMessageClass(),
+										"you_now_have",
+										existing->quantity()));
+						}
+					}
+					// picking up the gold doesn't spend a turn here
+					spend(-Actor::TICK);
+				} else {
+					const spd::Ref<items::Heap> heap =
+						lvl.drop(gold, pos);
+					if (heap->sprite != nullptr) {
+						heap->sprite->drop();
+					}
+				}
+				scenes::PixelScene::shake(0.5f, 0.5f);
+				auto* const center = effects::CellEmitter::center(dst);
+				if (center != nullptr) {
+					center->burst(
+						effects::Speck::factory(effects::Speck::STAR), 7);
+				}
+				watabou::noosa::Sample::instance().play(
+					Assets::Sounds::EVOKE);
+				levels::Level::set(dst, levels::Terrain::EMPTY_DECO);
+				// mining gold doesn't break crystals
+				crystalAdjacent = false;
+			} else if (t == levels::Terrain::WALL) {
+				const spd::Ref<actors::buffs::Hunger> hunger =
+					std::static_pointer_cast<actors::buffs::Hunger>(
+						buff(kHunger));
+				if (hunger == nullptr) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"Hero::actMine(): Hunger is not attached (Java "
+						"NPEs at buff(Hunger.class), Hero.java:1369)");
+				}
+				hunger->affectHunger(-3.0f);
+				scenes::PixelScene::shake(0.5f, 0.5f);
+				auto* const emitter = effects::CellEmitter::get(dst);
+				if (emitter != nullptr) {
+					emitter->burst(
+						effects::Speck::factory(effects::Speck::ROCK), 2);
+				}
+				watabou::noosa::Sample::instance().play(
+					Assets::Sounds::MINE);
+				levels::Level::set(dst, levels::Terrain::EMPTY_DECO);
+			} else if (t == levels::Terrain::MINE_CRYSTAL) {
+				effects::Splash::at(dst, 0xFFFFFF, 5);
+				watabou::noosa::Sample::instance().play(
+					Assets::Sounds::SHATTER);
+				levels::Level::set(dst, levels::Terrain::EMPTY);
+			} else if (t == levels::Terrain::MINE_BOULDER) {
+				effects::Splash::at(dst, 0x555555, 5);
+				watabou::noosa::Sample::instance().play(
+					Assets::Sounds::MINE, 0.6f);
+				levels::Level::set(dst, levels::Terrain::EMPTY_DECO);
+			}
+
+			for (const int32_t i : utils::PathFinder::NEIGHBOURS9) {
+				const int32_t cell = dst + i;
+				if (cell < 0 ||
+				    static_cast<size_t>(cell) >=
+				        lvl.discoverable.size()) {
+					spd::throwJavaException(
+						"ArrayIndexOutOfBoundsException",
+						"Hero::actMine(): cell %d is outside "
+						"discoverable (Hero.java:1389)",
+						cell);
+				}
+				lvl.discoverable[static_cast<size_t>(cell)] = 1;
+			}
+			for (const int32_t i : utils::PathFinder::NEIGHBOURS9) {
+				scenes::GameScene::updateMap(dst + i);
+			}
+
+			if (crystalAdjacent) {
+				// Java defers this through a Delayer(0.2f) on sprite.parent;
+				// the delay is animation-only, so the port runs it inline.
+				bool broke = false;
+				for (const int32_t i : utils::PathFinder::NEIGHBOURS8) {
+					const int32_t cell = dst + i;
+					if (cell < 0 ||
+					    static_cast<size_t>(cell) >= lvl.map.size()) {
+						continue;
+					}
+					if (lvl.map[static_cast<size_t>(cell)] ==
+					    levels::Terrain::MINE_CRYSTAL) {
+						effects::Splash::at(cell, 0xFFFFFF, 5);
+						levels::Level::set(cell,
+						                   levels::Terrain::EMPTY);
+						broke = true;
+					}
+				}
+				if (broke) {
+					watabou::noosa::Sample::instance().play(
+						Assets::Sounds::SHATTER);
+				}
+				for (const int32_t i : utils::PathFinder::NEIGHBOURS9) {
+					scenes::GameScene::updateMap(dst + i);
+				}
+				spendAndNext(Actor::TICK);
+				ready();
+			} else {
+				spendAndNext(Actor::TICK);
+				ready();
+			}
+
+			Dungeon::observe();
+		};
+
+		if (sprite != nullptr) {
+			sprite->attack(
+				dst, spd::makeRef<FunctionCallback>(std::function<void()>(
+				         mineBody)));
+		} else {
+			// No sprite: the animation that would fire the callback cannot
+			// run, so run its body directly.
+			mineBody();
+		}
+	} else {
+		ready();
+	}
+	return false;
 }
 
 bool Hero::actTransition(HeroAction::LvlTransition& action) {
@@ -1456,7 +1714,7 @@ bool Hero::actTransition(HeroAction::LvlTransition& action) {
 		level.getTransition(action.dst);
 
 	if (rooted) {
-		// Java: PixelScene.shake(1, 1f) -- rendering-only.
+		scenes::PixelScene::shake(1.0f, 1.0f);
 		ready();
 		return false;
 	} else if (!level.locked && transition != nullptr &&
@@ -1507,7 +1765,13 @@ bool Hero::actAttack(HeroAction::Attack& action) {
 				"Barrier")
 				->setShield(shieldAmt);
 			// Java: sprite.showStatusWithIcon(POSITIVE, shieldAmt,
-			// FloatingText.SHIELDING) -- sprite UI.
+			// FloatingText.SHIELDING).
+			if (sprite != nullptr) {
+				sprite->showStatusWithIcon(
+					sprites::CharSprite::POSITIVE,
+					spd::String(std::to_string(shieldAmt)),
+					effects::FloatingText::SHIELDING);
+			}
 			buffs::Buff::affect<talent::AggressiveBarrierCooldown>(
 				refOf(*this),
 				"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
@@ -1515,13 +1779,13 @@ bool Hero::actAttack(HeroAction::Attack& action) {
 				50.0f);
 		}
 		// Java: sprite.attack(attackTarget.pos); the strike itself runs from
-		// the sprite callback (onAttackComplete). Headless there is no
-		// sprite, so the callback the sprite would fire runs directly; a real
-		// sprite still refuses.
+		// the animation's onComplete -> Hero::onAttackComplete(). Headless
+		// there is no sprite, so that callback runs directly.
 		if (sprite != nullptr) {
-			unportedMethod("Hero::actAttack(sprite)", "CharSprite::attack");
+			sprite->attack(attackTarget_->pos);
+		} else {
+			onAttackComplete();
 		}
-		onAttackComplete();
 		return false;
 	} else {
 		if (fovAt(attackTarget_->pos) && getCloser(attackTarget_->pos)) {
@@ -1536,14 +1800,35 @@ bool Hero::actAttack(HeroAction::Attack& action) {
 }
 
 // Java: private boolean actAlchemy(HeroAction.Alchemy action) (:1095-1119).
-// The distance gate and getCloser branches are portable, but the in-range
-// branch needs AlchemyScene (UI) and AlchemistsToolkit$kitEnergy::isCursed
-// (Artifact::ArtifactBuff's isCursed is not ported).
+// The distance gate, the getCloser branch and the AlchemyScene switch are
+// ported. SEAM: kitEnergy::isCursed() (Artifact$ArtifactBuff does not port it),
+// reached only when the hero carries the toolkit buff.
 bool Hero::actAlchemy(HeroAction::Alchemy& action) {
-	(void)action;
-	unportedMethod("Hero::actAlchemy",
-	               "AlchemyScene (UI) and "
-	               "AlchemistsToolkit$kitEnergy::isCursed");
+	const int32_t dst = action.dst;
+	levels::Level& level = requireLevel();
+
+	if (level.distance(dst, pos) <= 1) {
+		ready();
+
+		const spd::Ref<items::artifacts::AlchemistsToolkit::kitEnergy> kit =
+			std::static_pointer_cast<
+				items::artifacts::AlchemistsToolkit::kitEnergy>(
+				buff(kAlchemistsToolkitKitEnergy));
+		if (kit != nullptr) {
+			// Java: if (kit.isCursed()) { GLog.w(cursed); return false; }
+			unportedMethod("Hero::actAlchemy(kitEnergy)",
+			               "Artifact$ArtifactBuff::isCursed");
+		}
+
+		scenes::AlchemyScene::clearToolkit();
+		watabou::noosa::Game::switchScene(scenes::AlchemyScene::createScene);
+		return false;
+	} else if (getCloser(dst)) {
+		return true;
+	}
+
+	ready();
+	return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -1605,11 +1890,14 @@ void Hero::checkVisibleMobs() {
 			// The first half is the QuickSlotButton seam; the second is real.
 			bool targeted = false;
 			if (!mindVisionEnemies.contains(m)) {
-				// QuickSlotButton.autoAim(m) is a UI query with no headless
-				// answer; keep the loud refusal (the seam) instead of
-				// silently pretending it returned -1.
+				// Java: QuickSlotButton.autoAim(m) != -1. autoAim is
+				// ported, but its no-item overload constructs a bare Item
+				// whose targetingPos() is still a loud stub in
+				// items/Item.cpp (outside this file): the call would abort
+				// inside the item, not here.
 				unportedMethod("Hero::checkVisibleMobs(target)",
-				               "QuickSlotButton::autoAim");
+				               "Item::targetingPos (QuickSlotButton::"
+				               "autoAim)");
 			} else {
 				mechanics::Ballistica b(pos, m->pos,
 				                        mechanics::Ballistica::PROJECTILE);
@@ -1817,8 +2105,12 @@ void Hero::earnExp(int32_t amount, const char* sourceClassName) {
 				actors::buffs::Bless::DURATION);
 			exp = 0;
 
-			// Java: GLog.newLine(); GLog.p(level_cap); Sample LEVELUP --
-			// GLog is unported and the audio id is an unported asset id.
+			// Java: GLog.newLine(); GLog.p(level_cap); Sample LEVELUP.
+			spd_utils::GLog::newLine();
+			spd_utils::GLog::p(
+				messages::Messages::get(heroMessages(), "level_cap"));
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::LEVELUP);
 		}
 	}
 
@@ -1826,12 +2118,24 @@ void Hero::earnExp(int32_t amount, const char* sourceClassName) {
 		// Java (:2103-2114): the GLog/CharSprite block runs only with a
 		// sprite; headless it is skipped exactly like Java's null check.
 		if (sprite != nullptr) {
-			unportedMethod("Hero::earnExp(level-up sprite)",
-			               "CharSprite, GLog, StatusPane and WndHero");
+			spd_utils::GLog::newLine();
+			spd_utils::GLog::p(
+				messages::Messages::get(heroMessages(), "new_level"));
+			sprite->showStatus(
+				sprites::CharSprite::POSITIVE,
+				messages::Messages::get(heroMessages(), "level_up"));
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::LEVELUP);
+			if (lvl < talent::TALENT_TIER_LEVEL_THRESHOLDS
+			              [talent::MAX_TALENT_TIERS + 1]) {
+				spd_utils::GLog::newLine();
+				spd_utils::GLog::p(
+					messages::Messages::get(heroMessages(), "new_talent"));
+				ui::StatusPane::talentBlink = 10.0f;
+				windows::WndHero::lastIdx = 1;
+			}
 		}
 		items::Item::updateQuickslot();
-		// Java also shows the sprite status and the new-talent hints; those
-		// are UI and run only with a non-null sprite.
 		Badges::validateLevelReached();
 	}
 }
@@ -1898,9 +2202,8 @@ bool Hero::attack(Char* enemy, float dmgMulti, float dmgBonus,
 	return result;
 }
 
-// Java: public int attackSkill(Char target) (:515-570). The Scimitar
-// SwordDance tracker is not ported (its class cannot exist in this build);
-// every other factor is wired.
+// Java: public int attackSkill(Char target) (:515-570). Every factor is wired,
+// including Scimitar.SwordDance's 1.5x accuracy.
 int32_t Hero::attackSkill(Char* target) {
 	const spd::Ref<items::KindOfWeapon> wep = belongings.attackingWeapon();
 
@@ -1972,10 +2275,7 @@ int32_t Hero::attackSkill(Char* target) {
 	}
 
 	if (buff(kSwordDance) != nullptr) {
-		// Scimitar.SwordDance is not ported, so this state cannot exist in
-		// this build; keep the loud refusal rather than fake the 1.5x.
-		unportedMethod("Hero::attackSkill(SwordDance)",
-		               "Scimitar.SwordDance");
+		accuracy *= 1.50f;
 	}
 
 	if (!fightingUnarmed()) {
@@ -1989,9 +2289,10 @@ int32_t Hero::attackSkill(Char* target) {
 	}
 }
 
-// Java: public int defenseSkill(Char enemy) (:572-616). Combo, RingOfEvasion
-// and Liquid Agility are wired; RoundShield's GuardTracker and Quarterstaff's
-// DefensiveStance are not ported (their nested classes cannot exist here).
+// Java: public int defenseSkill(Char enemy) (:572-616). Combo, RingOfEvasion,
+// Liquid Agility and Quarterstaff's DefensiveStance are wired; RoundShield's
+// GuardTracker is checked by name (its full definition lives in
+// RoundShield.cpp).
 int32_t Hero::defenseSkill(Char* enemy) {
 	if (buff(kComboParryTracker) != nullptr) {
 		if (canAttack(enemy) && enemy != nullptr &&
@@ -2023,8 +2324,7 @@ int32_t Hero::defenseSkill(Char* enemy) {
 	}
 
 	if (buff(kQuarterstaffDefensiveStance) != nullptr) {
-		unportedMethod("Hero::defenseSkill(Quarterstaff)",
-		               "Quarterstaff$DefensiveStance");
+		evasion *= 3.0f;
 	}
 
 	if (paralysed > 0) {
@@ -2341,8 +2641,8 @@ bool Hero::canAttack(Char* enemy) {
 	}
 }
 
-// Java: public float speed() (:721-749). Every factor is wired; the
-// HeroSprite.sprint call next to Momentum is the only skipped part (sprite).
+// Java: public float speed() (:721-749). Every factor and both sprint calls are
+// wired.
 float Hero::speed() {
 	float speed = Char::speed();
 
@@ -2355,9 +2655,18 @@ float Hero::speed() {
 	const spd::Ref<actors::buffs::Momentum> momentum =
 		std::static_pointer_cast<actors::buffs::Momentum>(buff(kMomentum));
 	if (momentum != nullptr) {
-		// Java: ((HeroSprite)sprite).sprint(freerunning() ? 1.5f : 1f) --
-		// sprite-only.
+		if (sprite != nullptr) {
+			// Java: ((HeroSprite)sprite).sprint(momentum.freerunning() ? 1.5f
+			// : 1f); -- Hero's own sprite is a HeroSprite (GameScene owns it).
+			static_cast<sprites::HeroSprite*>(sprite)->sprint(
+				momentum->freerunning() ? 1.5f : 1.0f);
+		}
 		speed *= momentum->speedMultiplier();
+	} else {
+		if (sprite != nullptr) {
+			// Java: ((HeroSprite)sprite).sprint(1f).
+			static_cast<sprites::HeroSprite*>(sprite)->sprint(1.0f);
+		}
 	}
 
 	const spd::Ref<abilities::huntress::naturesPowerTracker> naturesPower =
@@ -2423,24 +2732,181 @@ void Hero::onAttackComplete() {
 	(void)targetRef;
 }
 
+// Java: @Override public void onOperateComplete() (:2403-2500).
+//
+// PORTED: the unlock and chest flows -- key removal through Notes, Level::set,
+// the skeleton-key replacement trackers, heap opening, the hunger/spend
+// arithmetic, the named Sample sounds and GLog, then Java's
+// `curAction = null; if (!ready) super.onOperateComplete();`.
+// SEAMS: GameScene.updateKeyDisplay() (the port's GameScene has no MenuPane)
+// and SkeletonKey$keyRecharge::isCursed() (Artifact$ArtifactBuff does not port
+// it) -- a keyRecharge buff refuses by name.
 void Hero::onOperateComplete() {
-	// Java (:2403-2500): the Unlock and OpenChest branches use ported pieces
-	// (Notes, Level::set, SkeletonKey's trackers, Hunger, Heap::open, spend),
-	// but the flow also needs GLog plus GameScene.updateKeyDisplay/updateMap,
-	// and tests/hero/test_hero_fatal.cpp pins the bare call ("operate-
-	// complete", no curAction) as a refusal. Kept whole until the key/chest
-	// flow and its UI are wired together.
-	unportedMethod("Hero::onOperateComplete",
-	               "GLog and GameScene::updateKeyDisplay/updateMap for the "
-	               "key/chest flow (Hero.java:2403-2500); the bare call is "
-	               "pinned by test_hero_fatal");
+	if (curAction != nullptr &&
+	    curAction->type() == HeroAction::Type::UNLOCK) {
+		HeroAction::Unlock& action =
+			static_cast<HeroAction::Unlock&>(*curAction);
+		levels::Level& level = requireLevel();
+		const int32_t doorCell = action.dst;
+		if (doorCell < 0 ||
+		    static_cast<size_t>(doorCell) >= level.map.size()) {
+			spd::throwJavaException(
+				"ArrayIndexOutOfBoundsException",
+				"Hero::onOperateComplete(): door cell %d is outside the "
+				"level map (Hero.java:2408)",
+				doorCell);
+		}
+		const int32_t door = level.map[static_cast<size_t>(doorCell)];
+
+		const spd::Ref<items::artifacts::SkeletonKey::keyRecharge> skele =
+			std::static_pointer_cast<
+				items::artifacts::SkeletonKey::keyRecharge>(
+				buff(kKeyRecharge));
+		const spd::Ref<
+			items::artifacts::SkeletonKey::KeyReplacementTracker>
+			keyUseTrack = std::static_pointer_cast<
+				items::artifacts::SkeletonKey::KeyReplacementTracker>(
+				buff(kKeyReplacementTracker));
+
+		if (skele != nullptr) {
+			// Java: skele.isCursed() && Random.Int(6) != 0 -> the
+			// key_distracted branch. isCursed() is
+			// Artifact$ArtifactBuff's, which the port does not implement.
+			unportedMethod("Hero::onOperateComplete(skeleton key)",
+			               "Artifact$ArtifactBuff::isCursed");
+		} else if (level.distance(pos, doorCell) <= 1) {
+			bool hasKey = true;
+			if (Dungeon::branch != 0) {
+				// keys currently do not work in sub-floors
+				hasKey = false;
+			} else if (door == levels::Terrain::LOCKED_DOOR) {
+				hasKey = journal::Notes::remove(
+					spd::makeRef<items::keys::IronKey>(Dungeon::depth));
+				if (hasKey) {
+					if (keyUseTrack != nullptr) {
+						keyUseTrack->processIronLockOpened();
+					}
+					levels::Level::set(doorCell, levels::Terrain::DOOR);
+				}
+			} else if (door == levels::Terrain::HERO_LKD_DR) {
+				hasKey = true;
+				levels::Level::set(doorCell, levels::Terrain::DOOR);
+				spd::game::com::shatteredpixel::shatteredpixeldungeon::
+					utils::GLog::i(messages::Messages::get(
+						items::artifacts::SkeletonKey::staticMessageClass(),
+						"force_lock"));
+			} else if (door == levels::Terrain::CRYSTAL_DOOR) {
+				hasKey = journal::Notes::remove(
+					spd::makeRef<items::keys::CrystalKey>(
+						Dungeon::depth));
+				if (hasKey) {
+					if (keyUseTrack != nullptr) {
+						keyUseTrack->processCrystalLockOpened();
+					}
+					levels::Level::set(doorCell, levels::Terrain::EMPTY);
+					watabou::noosa::Sample::instance().play(
+						Assets::Sounds::TELEPORT);
+					auto* const emitter =
+						effects::CellEmitter::get(doorCell);
+					if (emitter != nullptr) {
+						emitter->start(
+							effects::Speck::factory(
+								effects::Speck::DISCOVER),
+							0.025f, 20);
+					}
+				}
+			} else {
+				hasKey = journal::Notes::remove(
+					spd::makeRef<items::keys::WornKey>(Dungeon::depth));
+				if (hasKey) {
+					levels::Level::set(doorCell,
+					                   levels::Terrain::UNLOCKED_EXIT);
+				}
+			}
+
+			if (hasKey) {
+				// Java: GameScene.updateKeyDisplay(); -- the port's
+				// GameScene has no MenuPane to update.
+				scenes::GameScene::updateMap(doorCell);
+				spend(items::keys::Key::TIME_TO_UNLOCK);
+			}
+		}
+	} else if (curAction != nullptr &&
+	           curAction->type() == HeroAction::Type::OPEN_CHEST) {
+		levels::Level& level = requireLevel();
+		const int32_t dst =
+			static_cast<HeroAction::OpenChest&>(*curAction).dst;
+		const spd::Ref<items::Heap> heap = level.heaps.get(dst);
+		if (heap == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Hero::onOperateComplete(): heap at %d is null (Java NPEs "
+				"at heap.type, Hero.java:2464)",
+				dst);
+		}
+
+		const spd::Ref<items::artifacts::SkeletonKey::keyRecharge> skele =
+			std::static_pointer_cast<
+				items::artifacts::SkeletonKey::keyRecharge>(
+				buff(kKeyRecharge));
+		const spd::Ref<
+			items::artifacts::SkeletonKey::KeyReplacementTracker>
+			keyUseTrack = std::static_pointer_cast<
+				items::artifacts::SkeletonKey::KeyReplacementTracker>(
+				buff(kKeyReplacementTracker));
+
+		if (skele != nullptr &&
+		    (heap->type == items::Heap::Type::LOCKED_CHEST ||
+		     heap->type == items::Heap::Type::CRYSTAL_CHEST)) {
+			// Java: skele.isCursed() && Random.Int(6) != 0 -- the
+			// key_distracted branch; isCursed() is unported.
+			unportedMethod("Hero::onOperateComplete(skeleton key)",
+			               "Artifact$ArtifactBuff::isCursed");
+		} else if (level.distance(pos, heap->pos) <= 1) {
+			bool hasKey = true;
+			if (heap->type == items::Heap::Type::SKELETON ||
+			    heap->type == items::Heap::Type::REMAINS) {
+				watabou::noosa::Sample::instance().play(
+					Assets::Sounds::BONES);
+			} else if (heap->type == items::Heap::Type::LOCKED_CHEST) {
+				// keys currently do not work in sub-floors
+				hasKey = Dungeon::branch == 0 &&
+				         journal::Notes::remove(
+					         spd::makeRef<items::keys::GoldenKey>(
+					             Dungeon::depth));
+				if (hasKey && keyUseTrack != nullptr) {
+					keyUseTrack->processGoldLockOpened();
+				}
+			} else if (heap->type == items::Heap::Type::CRYSTAL_CHEST) {
+				hasKey = Dungeon::branch == 0 &&
+				         journal::Notes::remove(
+					         spd::makeRef<items::keys::CrystalKey>(
+					             Dungeon::depth));
+				if (hasKey && keyUseTrack != nullptr) {
+					keyUseTrack->processCrystalLockOpened();
+				}
+			}
+
+			if (hasKey) {
+				// Java: GameScene.updateKeyDisplay(); -- no MenuPane.
+				heap->open(this);
+				spend(items::keys::Key::TIME_TO_UNLOCK);
+			}
+		}
+	}
+	curAction = nullptr;
+
+	if (!ready_) {
+		Char::onOperateComplete();
+	}
 }
 
 // Java: public boolean search(boolean intentional) (:2502-2651).
 //
 // Wired: the talent-derived radius/shape, Foresight's scan, the trap/secret
-// probability table, level.discover, hunger and the interrupt. Skipped as UI:
-// GameScene.checkedCell/discoverTile/updateFog, the sprite status/operate and
+// probability table, level.discover, hunger, the interrupt, the sprite
+// status/operate and the SECRET sample. Skipped as UI:
+// GameScene.checkedCell/discoverTile/updateFog and
 // ScrollOfMagicMapping.discover (a CellEmitter burst only). The Talisman's
 // isCursed()/charge() are not ported, so a talisman buff keeps a loud refusal.
 bool Hero::search(bool intentional) {
@@ -2563,7 +3029,12 @@ bool Hero::search(bool intentional) {
 
 	if (intentional) {
 		if (sprite != nullptr) {
-			unportedMethod("Hero::search(status)", "CharSprite");
+			// Java: sprite.showStatus(DEFAULT, Messages.get(this, "search"));
+			//         sprite.operate(pos);
+			sprite->showStatus(
+				sprites::CharSprite::DEFAULT,
+				messages::Messages::get(heroMessages(), "search"));
+			sprite->operate(pos);
 		}
 		if (!level.locked) {
 			buffs::Buff::affect<actors::buffs::Hunger>(
@@ -2575,7 +3046,10 @@ bool Hero::search(bool intentional) {
 	}
 
 	if (smthFound) {
-		// Java: GLog.w(noticed_smth); Sample SECRET -- UI/audio.
+		// Java: GLog.w(noticed_smth); Sample SECRET.
+		spd_utils::GLog::w(
+			messages::Messages::get(heroMessages(), "noticed_smth"));
+		watabou::noosa::Sample::instance().play(Assets::Sounds::SECRET);
 		interrupt();
 	}
 
@@ -2912,8 +3386,9 @@ void Hero::damage(int32_t dmg, const Char::DamageSource& src) {
 }
 
 // Java: public String defenseVerb() (:617-644). RoundShield's GuardTracker is
-// not ported; the Combo and Monk branches are wired (their only skipped parts
-// are BuffIndicator and Sample).
+// declared in RoundShield.h but defined in RoundShield.cpp, so its
+// hasBlocked field cannot be set here; the Combo and Monk Focus branches are
+// wired.
 spd::String Hero::defenseVerb() {
 	static const messages::MessageClass kMonkMessages{
 		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Monk", nullptr};
@@ -2945,7 +3420,13 @@ spd::String Hero::defenseVerb() {
 			buff(kMonkFocus));
 	if (focus != nullptr) {
 		focus->detach();
-		// Java: sprite.visible -> Sample HIT_PARRY -- sprite/audio only.
+		// Java: if (sprite != null && sprite.visible)
+		//           Sample HIT_PARRY, pitch Random.Float(0.96f, 1.05f).
+		if (sprite != nullptr && sprite->visible) {
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::HIT_PARRY, 1.0f,
+				watabou::utils::Random::Float(0.96f, 1.05f));
+		}
 		return messages::Messages::get(&kMonkMessages, "parried");
 	}
 
@@ -2973,8 +3454,8 @@ bool Hero::blockSound(float pitch) {
 	               "the audio backend (Sample/Assets)");
 }
 
-// Java: public float attackDelay() (:790-820). The Scimitar SwordDance
-// tracker is not ported (cannot exist here).
+// Java: public float attackDelay() (:790-820). Every factor is wired,
+// including Scimitar.SwordDance's +0.6 speed when unarmed.
 float Hero::attackDelay() {
 	const spd::Ref<talent::LethalMomentumTracker> lethalMomentum =
 		std::static_pointer_cast<talent::LethalMomentumTracker>(
@@ -2992,8 +3473,8 @@ float Hero::attackDelay() {
 		float speed = items::rings::RingOfFuror::attackSpeedMultiplier(*this);
 
 		if (buff(kSwordDance) != nullptr) {
-			unportedMethod("Hero::attackDelay(SwordDance)",
-			               "Scimitar$SwordDance");
+			// ditto for furor + sword dance!
+			speed += 0.6f;
 		}
 
 		if (items::rings::RingOfForce::unarmedGetsWeaponAugment(*this)) {
@@ -3093,7 +3574,9 @@ void Hero::rest(bool fullRest) {
 	if (!fullRest) {
 		if (sprite != nullptr) {
 			// Java: sprite.showStatus(DEFAULT, Messages.get(this, "wait")).
-			unportedMethod("Hero::rest(wait status)", "CharSprite");
+			sprite->showStatus(
+				sprites::CharSprite::DEFAULT,
+				messages::Messages::get(heroMessages(), "wait"));
 		}
 	}
 	resting = fullRest;

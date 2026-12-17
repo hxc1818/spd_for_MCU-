@@ -20,7 +20,8 @@
 //  4. Ghoul$GhoulLifeLink::updateVisibility(): the host sprite follows
 //     Dungeon.level.heroFOV[ghoul.pos]; a null ghoul or null sprite is a no-op.
 //  5. MobSprite's die side: completing the die animation queues the 3-second
-//     fade in the parent group, and the fade erases the sprite at zero alpha.
+//     fade in the parent group, the fade runs linearly to zero, and its
+//     completion erases the sprite.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
@@ -396,14 +397,26 @@ void testMobSpriteDieFade() {
 	check(sprite->exists, "the dying sprite still exists");
 
 	// One big frame completes the 4-frame die animation; MobSprite::onComplete
-	// then queues the 3s fade, which is updated in the same pass.
+	// then queues the 3s fade, which is stepped in the same pass.
 	parent->update();
+	checkEq(parent->length, 2, "the fade tweener joins the parent group");
 	checkNear(sprite->alpha(), 2.0f / 3.0f,
 	          "the die animation completes and the 3s fade starts");
 	parent->update();
 	checkNear(sprite->alpha(), 1.0f / 3.0f, "the fade continues");
+
+	// Half a second more: 2.5 of FADE_TIME, still running.
+	Game::elapsed = 0.5f;
 	parent->update();
-	checkNear(sprite->alpha(), 0.0f, "the fade ends at zero alpha");
+	checkNear(sprite->alpha(), 1.0f / 6.0f,
+	          "the fade is linear across FADE_TIME");
+	check(sprite->exists, "the sprite still exists mid-fade");
+
+	// The last half second completes the fade. It must not check alpha here:
+	// FadeTweener::onComplete -> killAndErase -> CharSprite::kill ->
+	// processStateRemoval(INVISIBLE) resets alpha to 1 (Java does the same), so
+	// completion is observed through exists/parent.
+	parent->update();
 	check(!sprite->exists, "the completed fade erases the sprite");
 	check(sprite->parent == nullptr, "the completed fade detaches it");
 

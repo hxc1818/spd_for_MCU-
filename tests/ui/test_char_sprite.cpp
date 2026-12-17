@@ -24,8 +24,8 @@
 // 11. MobSprite: sleeping follows Mob.state (and death wins), the death
 //     animation queues a fade that kills the sprite, fall() spins/shrinks and
 //     drops.
-// 12. The documented no-op hooks (status text, burst, emitter accessors, emo
-//     icons) are safe to call.
+// 12. The sprite hooks (status text, burst, emitter accessors, emo icons) are
+//     safe on a linked sprite with a level but no scene.
 
 #include <cstdio>
 
@@ -543,9 +543,18 @@ int main() {
 		(void)level;
 	}
 
-	// ------------------------------------------- 10: documented no-op hooks
+	// ------------------------------------------- 10: sprite hooks
+	//
+	// showStatus() and bloodBurstA() read Dungeon.level and the linked char,
+	// like Java (a null level or null ch is Java's NPE). Install both so the
+	// real bodies run: there is no GameScene, so FloatingText's provider and
+	// the emitter pool are absent and the calls stay safe no-ops.
 	{
+		Ref<TestLevel> level = installLevel(11, 11);
+		Ref<TestChar> ch = makeRef<TestChar>();
 		Ref<TestSprite> sprite = makeRef<TestSprite>();
+		sprite->link(*ch);
+
 		sprite->showStatus(CharSprite::POSITIVE, spd::String("hello"));
 		sprite->showStatusWithIcon(CharSprite::NEGATIVE, spd::String("hurt"), 3);
 		sprite->burst(0xFFFFFF, 5);
@@ -564,11 +573,15 @@ int main() {
 		sprite->showSleep();
 		sprite->hideSleep();
 		sprite->hideEmo();
-		check(true, "the unported sprite hooks are safe no-ops");
+		check(true, "the sprite hooks are safe without a scene");
 
 		// interruptMotion() with no motion is a no-op.
 		sprite->interruptMotion();
 		check(true, "interruptMotion() without a motion is safe");
+
+		sprite->destroy();
+		Dungeon::level = nullptr;
+		(void)level;
 	}
 
 	if (g_failures != 0) {

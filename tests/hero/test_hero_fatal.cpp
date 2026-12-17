@@ -12,7 +12,8 @@
 //   * search              -- the unported search body;
 //   * die/resurrect/live  -- the death and revival families;
 //   * attack-skill        -- the combat family;
-//   * operate-complete    -- keys/notes/level edits;
+//   * operate-complete    -- the skeleton key's isCursed() seam in
+//                            onOperateComplete (the bare call is now legal);
 //   * visible-empty       -- index % 0 on an empty visible list;
 //   * belongings-restore-artifact -- a save carrying an unported Artifact slot;
 //   * earn-exp-level      -- the level-up tail (Badges);
@@ -30,8 +31,10 @@
 #include "TestLevel.h"
 #include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/SkeletonKey.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.h"
 
 #if defined(_WIN32)
@@ -96,8 +99,21 @@ void caseAttackSkill() {
 }
 
 void caseOperateComplete() {
-	hero::Hero h;
-	h.onOperateComplete();
+	// The bare call is now Java's legal flow (curAction null -> super), so the
+	// case pins the remaining refusal inside onOperateComplete: a skeleton
+	// key's keyRecharge buff, whose isCursed() is Artifact$ArtifactBuff's and
+	// not ported.
+	testhero::resetWorld();
+	const auto h = spd::makeRef<hero::Hero>();
+	game::Dungeon::hero = h;
+	testhero::makeOpenLevel(8, 8);
+	h->curAction = spd::makeRef<hero::HeroAction::Unlock>(27);
+	actors::buffs::Buff::affect<
+		items::artifacts::SkeletonKey::keyRecharge>(
+		h,
+		"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+		"SkeletonKey$keyRecharge");
+	h->onOperateComplete();
 }
 
 void caseVisibleEmpty() {
