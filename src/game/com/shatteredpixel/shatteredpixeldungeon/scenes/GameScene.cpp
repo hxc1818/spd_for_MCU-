@@ -140,6 +140,16 @@ bool heroAlive() {
 	return Dungeon::hero != nullptr && Dungeon::hero->isAlive();
 }
 
+// Level::setGameSceneCheck seam: Java's `Dungeon.level != null && Game.scene()
+// instanceof GameScene` (Level.java:1050, pressCell) and the `scene != null`
+// guard of GameScene.add(Heap) (GameScene.java:1154-1159, autoExplored). The
+// live GameScene only exists for the current level, so the two pointers are
+// the whole predicate. Installed while this scene is active, cleared on
+// destroy.
+bool gameSceneExists() {
+	return GameScene::scene != nullptr && Dungeon::level != nullptr;
+}
+
 // Upper bound on actor steps per frame. Java's actor thread runs until the
 // hero parks; one frame here must stay bounded even if an actor keeps
 // returning true without spending time.
@@ -208,22 +218,42 @@ void GameScene::openSettingsWindow() {
 	show(spd::makeRef<windows::WndSettings>());
 }
 
+// Java (:1616-1625): cancel the pending listener, install the new one, sync
+// the enabled flag and show its prompt. The prompt HUD widget is UI, so its
+// text is recorded on the scene (prompt_) instead.
+void GameScene::selectCell(const spd::Ref<CellSelector::Listener>& listener) {
+	const spd::Ref<CellSelector> selector = cellSelector();
+	if (selector == nullptr) {
+		// Java's static selector exists once any GameScene was created; the
+		// port's lives in the scene, so there is nothing to retarget without
+		// one. Headless callers simply get no selector.
+		return;
+	}
+	if (selector->listener != nullptr &&
+	    selector->listener != defaultCellListener()) {
+		selector->listener->onSelect(std::nullopt);
+	}
+	selector->listener = listener;
+	if (Dungeon::hero != nullptr) {
+		selector->enabled = Dungeon::hero->ready_;
+	}
+	if (scene != nullptr && listener != nullptr) {
+		scene->prompt_ = spd::String(listener->prompt());
+	}
+}
+
+spd::String GameScene::cellSelectorPrompt() {
+	if (scene == nullptr) {
+		return spd::String();
+	}
+	return scene->prompt_;
+}
+
 // Java (:1707-1716) -> selectCell( defaultCellListener ): hand a pending
 // custom selection its cancel callback, restore the default listener, clear
 // the held movement keys and re-enable the selector with the hero's state.
 void GameScene::ready() {
-	if (scene != nullptr && scene->cellSelector_ != nullptr) {
-		CellSelector& selector = *scene->cellSelector_;
-		if (selector.listener != nullptr &&
-		    selector.listener != defaultCellListener()) {
-			selector.listener->onSelect(std::nullopt);
-		}
-		selector.listener = defaultCellListener();
-		selector.resetKeyHold();
-		if (Dungeon::hero != nullptr) {
-			selector.enabled = Dungeon::hero->ready_;
-		}
-	}
+	selectCell(defaultCellListener());
 	ready_ = true;
 }
 
@@ -356,6 +386,10 @@ void GameScene::create() {
 
 	inGameScene = true;
 	scene = this;
+
+	// The scene layer now answers Level's `scene instanceof GameScene` seam
+	// (Level.h; cleared again in destroy()).
+	levels::Level::setGameSceneCheck(&gameSceneExists);
 
 	// Ordered draw layers, back to front.
 	terrain = spd::makeRef<watabou::noosa::Group>();
@@ -525,6 +559,9 @@ void GameScene::update() {
 void GameScene::destroy() {
 	if (scene == this) {
 		scene = nullptr;
+		// No live GameScene any more: Level's default check (Java's guard is
+		// false whenever the scene is not a GameScene) comes back.
+		levels::Level::setGameSceneCheck(nullptr);
 	}
 	inGameScene = false;
 	ready_ = false;

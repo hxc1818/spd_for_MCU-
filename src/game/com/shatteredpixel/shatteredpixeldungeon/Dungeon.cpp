@@ -34,6 +34,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/DungeonSeed.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/MiningLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
@@ -354,10 +357,10 @@ void Dungeon::init() {
 	spd::game::com::watabou::utils::Random::pushGenerator(
 		static_cast<int64_t>(static_cast<uint64_t>(seed) + 1u));
 
-	// Java: Scroll.initLabels(); Potion.initColors(); Ring.initGems().
-	// These three identification tables are still unported (Scroll.h /
-	// Potion.h / Ring.h document the handler seam), so the calls are absent;
-	// nothing else in init() depends on them.
+	// Java (:245-247): Scroll.initLabels(); Potion.initColors(); Ring.initGems().
+	items::scrolls::Scroll::initLabels();
+	items::potions::Potion::initColors();
+	items::rings::Ring::initGems();
 
 	levels::rooms::special::SpecialRoom::initForRun();
 	levels::rooms::secret::SecretRoom::initForRun();
@@ -447,8 +450,9 @@ public:
 	const char* javaClassName() const override { return SEWER_LEVEL; }
 
 	// The starter floor is deliberately empty: the full SewerLevel generation
-	// still aborts in Level::findPrizeItem() (a loud stub), so the base
-	// createMobs()/createItems() would abort.
+	// still aborts in RegularPainter::paintTraps (traps are configured but
+	// that painter pass is not ported), so the base createMobs()/createItems()
+	// would abort.
 	void createMobs() override {}
 	void createItems() override {}
 
@@ -480,7 +484,7 @@ protected:
 // Dungeon.init() (:233-287) then newLevel() (:297-404) and
 // switchLevel(level, -1) (:464-518). The interactive screens are the port's
 // scene layer now; full SewerLevel generation still aborts on unported steps
-// (Level::findPrizeItem), so this builds the simplified depth-1 floor
+// (RegularPainter::paintTraps), so this builds the simplified depth-1 floor
 // directly; every skipped system is named below.
 spd::Ref<levels::RegularLevel> Dungeon::newGame() {
 	return newGame(actors::hero::HeroClass::WARRIOR);
@@ -521,9 +525,10 @@ spd::Ref<levels::RegularLevel> Dungeon::newGame(
 	// (seedForDepth uses the same discipline); seed+1 wraps like Java.
 	spd::game::com::watabou::utils::Random::pushGenerator(
 		static_cast<int64_t>(static_cast<uint64_t>(seed) + 1u));
-	// Java (:245-247): Scroll.initLabels(); Potion.initColors();
-	// Ring.initGems(); -- the three identification tables are unported (those
-	// classes keep Java's handler==null fallback).
+	// Java (:245-247): the identification tables, exactly as Dungeon::init().
+	items::scrolls::Scroll::initLabels();
+	items::potions::Potion::initColors();
+	items::rings::Ring::initGems();
 	// Java (:249-250): the room pools, both ported.
 	special_rooms::SpecialRoom::initForRun();
 	secret_rooms::SecretRoom::initForRun();
@@ -535,7 +540,10 @@ spd::Ref<levels::RegularLevel> Dungeon::newGame(
 	// Java field default (false) while GamesInProgress is unported.
 	Statistics::reset();
 
-	// Java (:257): Notes.reset(); -- Notes is unported.
+	// Java (:257): Notes.reset(); -- Notes is ported and the save path reads it
+	// (RegularLevel::levelExplorePercent), so the reset must run exactly as it
+	// does in Dungeon::init().
+	journal::Notes::reset();
 	// Java (:259-261): quickslot.reset(); QuickSlotButton.reset();
 	// Toolbar.swappedQuickslots = false;
 	quickslot.reset();  // QuickSlotButton/Toolbar are unported UI.
@@ -556,9 +564,9 @@ spd::Ref<levels::RegularLevel> Dungeon::newGame(
 	actors::hero::initHero(*createdHero);
 
 	// Level generation. newLevel() would build the full SewerLevel, whose
-	// generation still aborts on unported steps (Level::findPrizeItem), so
-	// build the simplified starter floor directly, under the same per-depth
-	// generator Level::create() would push (:316/:435).
+	// generation still aborts on unported steps (RegularPainter::paintTraps),
+	// so build the simplified starter floor directly, under the same
+	// per-depth generator Level::create() would push (:316/:435).
 	spd::Ref<levels::RegularLevel> starter = spd::makeRef<StarterLevel>();
 	spd::game::com::watabou::utils::Random::pushGenerator(seedCurDepth());
 	while (!starter->build()) {
@@ -992,12 +1000,11 @@ void Dungeon::switchLevel(spd::Ref<levels::Level> level, int32_t pos) {
 
 	observe();
 
-	// Java wraps saveAll() in a try/catch here. The save stack is ported
-	// (Dungeon::saveAll), but Level::storeInBundle() still refuses non-empty
-	// mob/heap/trap/plant containers (Level.cpp, outside this lane), so an
-	// unconditional save here would abort the game on every floor change.
-	// InterlevelScene owns the explicit saves around the transition.
-	// TODO(Wave 39 C): call Dungeon::saveAll() once Level's containers restore.
+	// Java (:511-517) wraps saveAll() in a try/catch(IOException) because the
+	// file layer throws. The port's save stack records the failure in
+	// Dungeon::saveLoadError instead of throwing (Dungeon.h), so the call is
+	// unconditional and no catch is needed.
+	saveAll();
 }
 
 // ---------------------------------------------------------------------------
@@ -1402,9 +1409,10 @@ void Dungeon::saveGame(int save) {
 	}
 	bundle.putIntArray(GENERATED_LEVELS, generated);
 
-	// TODO(Wave 39 C): Scroll.save/Potion.save/Ring.save -- the identification
-	// handlers (labels/colours/gems and their known sets) are unported, so
-	// there is no state to write yet (Scroll.h/Potion.h/Ring.h document it).
+	// Java (:681-683): the identification tables.
+	items::scrolls::Scroll::save(bundle);
+	items::potions::Potion::save(bundle);
+	items::rings::Ring::save(bundle);
 
 	actors::Actor::storeNextID(bundle);
 
@@ -1488,8 +1496,10 @@ void Dungeon::loadGame(int save, bool fullLoad) {
 	level = nullptr;
 	depth = -1;
 
-	// TODO(Wave 39 C): Scroll.restore/Potion.restore/Ring.restore -- the
-	// identification handlers are unported (see saveGame above).
+	// Java (:748-750): the identification tables.
+	items::scrolls::Scroll::restore(bundle);
+	items::potions::Potion::restore(bundle);
+	items::rings::Ring::restore(bundle);
 
 	quickslot.restorePlaceholders(bundle);
 
@@ -1664,12 +1674,8 @@ void Dungeon::updateLevelExplored() {
 	if (branch == 0 && level != nullptr) {
 		levels::RegularLevel* regular = level->asRegularLevel();
 		if (regular != nullptr && !bossLevel()) {
-			// TODO(Wave 39 C): Statistics.floorsExplored.put(
-			//     depth, level.levelExplorePercent(depth));
-			// RegularLevel::levelExplorePercent() is a loud stub in
-			// RegularLevel.cpp (Heap/Blob/Mob/Notes state), which is
-			// outside this lane's files.
-			(void)regular;
+			Statistics::floorsExplored.put(
+				depth, regular->levelExplorePercent(depth));
 		}
 	}
 }
@@ -1687,10 +1693,6 @@ Dungeon::ObserveHook g_observeHook = nullptr;
 
 // Dotted buff names this body asks about, the -fno-rtti class identity
 // (Buff.h's rule).
-const char* const BLINDNESS =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness";
-const char* const SHADOWS =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Shadows";
 const char* const MAGICAL_SIGHT =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSight";
 const char* const AWARENESS =
@@ -1713,30 +1715,6 @@ void revealBox(int center, int dist) {
 	for (int i = t; i <= b; i++) {
 		BArray::or_(level.visited, level.heroFOV, pos, width, level.visited);
 		pos += level.width();
-	}
-}
-
-// Java: level.updateFieldOfView( hero, level.heroFOV ) (Dungeon.java:915), for
-// the hero. The ported Level::updateFieldOfView refuses when the char is the
-// hero because its hero-only sight family (FARSIGHT/EyeOfNewt range,
-// MindVision/MagicalSight sense radius) is unported (Level.cpp:1718-1723), so
-// the BASE sight cast is mirrored here.
-//
-// SEAM(Wave 38 D): when Level's hero branch is ported, delete this helper and
-// call Level::updateFieldOfView again.
-void updateHeroFieldOfView() {
-	levels::Level& level = *Dungeon::level;
-	actors::hero::Hero& hero = *Dungeon::hero;
-	const bool sighted = hero.buff(BLINDNESS) == nullptr &&
-	                     hero.buff(SHADOWS) == nullptr && hero.isAlive();
-	if (sighted) {
-		const int cx = hero.pos % level.width();
-		const int cy = hero.pos / level.width();
-		mechanics::ShadowCaster::castShadow(
-			cx, cy, level.width(), level.heroFOV, level.losBlocking,
-			spd::Math::round(static_cast<float>(hero.viewDistance)));
-	} else {
-		BArray::setFalse(level.heroFOV);
 	}
 }
 
@@ -1790,7 +1768,8 @@ void Dungeon::observe(int dist) {
 			"Dungeon::observe(int): Dungeon.hero is null");
 	}
 
-	updateHeroFieldOfView();
+	// Java: level.updateFieldOfView( hero, level.heroFOV ) (Dungeon.java:915).
+	level->updateFieldOfView(*hero, level->heroFOV);
 	// Java's hero.fieldOfView IS Dungeon.level.heroFOV (one array). The port's
 	// BoolArray is a value, so re-alias the hero's copy after the refresh.
 	hero->fieldOfView = level->heroFOV;

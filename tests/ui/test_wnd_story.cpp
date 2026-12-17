@@ -18,7 +18,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndStory.h"
 #include "game/com/watabou/input/PointerEvent.h"
 #include "game/com/watabou/noosa/BitmapText.h"
-#include "game/com/watabou/noosa/ColorBlock.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/NinePatch.h"
 #include "game/com/watabou/noosa/Scene.h"
@@ -26,7 +25,6 @@
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::windows::WndStory;
 using spd::game::com::watabou::input::PointerEvent;
 using spd::game::com::watabou::noosa::BitmapText;
-using spd::game::com::watabou::noosa::ColorBlock;
 using spd::game::com::watabou::noosa::Game;
 using spd::game::com::watabou::noosa::NinePatch;
 using spd::game::com::watabou::noosa::Scene;
@@ -64,7 +62,10 @@ public:
 	explicit ProbeStory(const std::string& text) : WndStory(text) {}
 
 	NinePatch* chromePatch() const { return chrome.get(); }
-	ColorBlock* shadowPatch() const { return shadow.get(); }
+	spd::game::com::shatteredpixel::shatteredpixeldungeon::effects::ShadowBox*
+	shadowPatch() const {
+		return shadow.get();
+	}
 };
 
 void sendPointer(int x, int y, int id, PointerEvent::Type type, int button) {

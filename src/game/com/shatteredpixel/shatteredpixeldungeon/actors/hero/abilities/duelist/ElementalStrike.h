@@ -14,31 +14,37 @@
 // (the Talent.h precedent for Java Outer$Inner). Every javaClassName()/
 // messageClass() string keeps the exact '$' JVM binary name.
 //
-// PORTED IN FULL (headless):
-//   * ElementalStrike: baseChargeUse 25, targetingPrompt(), the desc()
-//     branch that appends the equipped enchantment's "elestrike_desc" (or the
-//     generic text) plus the charge cost, talents() and messageClass();
+// PORTED IN FULL:
+//   * baseChargeUse 25, targetingPrompt(), targetedPos(), desc(), talents()
+//     and messageClass();
+//   * activate() (:165-243): the armor charge, the Ballistica aim, the
+//     ConeAOE, the equipped MeleeWeapon enchantment lookup, and the attack
+//     callback body run INLINE (the MagicMissile reset loop, the sprite
+//     attack animation and the Sample audio are visual-only): the enemy
+//     re-checks, preAttackEffect, perCellEffect, perCharEffect,
+//     Invisibility.dispel() and hero.spendAndNext(hero.attackDelay());
+//   * preAttackEffect (:246-292), perCellEffect (:305-380) and
+//     perCharEffect (:385-652) for every enchantment/curse branch whose
+//     dependencies are ported (see the .cpp for the per-branch notes);
 //   * DirectedPowerTracker (enchBoost field), ElementalStrikeLuckyTracker
 //     (empty Buff) and ElementalStrikeFurrowCounter (revivePersists = true).
 //
-// LOUD, DOCUMENTED STUBS / NOT PORTED:
-//   * activate() stops at Java's FIRST armor statement
-//     (`armor.charge -= chargeUse(hero)`): ClassArmor is unported and never
-//     dereferenced. Everything Java runs afterwards -- the Ballistica aim,
-//     the ConeAOE, the weapon-enchantment lookup, the MagicMissile visuals,
-//     the hero.sprite.attack callback with its enemy checks, preAttackEffect,
-//     hero.attack, perCellEffect, perCharEffect, Invisibility.dispel and
-//     hero.spendAndNext -- is therefore unreachable in this build and is
-//     documented in the .cpp, not half-ported.
-//   * the private helpers preAttackEffect/perCellEffect/perCharEffect and the
-//     fields storedKineticDamage/oldEnemyPos exist only for that unreachable
-//     tail, so they are not declared here.
+// SEAMS (documented at the call site in the .cpp, never silently dropped):
+//   * hero.attack(enemy, 1, 0, INFINITE_ACCURACY) -- Char::attack is not
+//     declared in the port; the branch refuses loudly.
 //   * the static effectTypes map (:117-149) maps enchantment classes to
 //     MagicMissile constants; MagicMissile is unported and the map is only
 //     read by the visual reset loop, so it is not represented.
+//   * Crystal's repair(null, ...) call: the ported Crystal::repair takes a
+//     Weapon reference and Java passes null there.
 //   * icon() is NOT declared: Java returns the unported
 //     HeroIcon.ELEMENTAL_STRIKE, so the inherited ArmorAbility::icon() loud
 //     stub is the port's answer (ArmorAbility.h's own policy).
+//
+// TESTABILITY: preAttackEffect/perCellEffect/perCharEffect are private in
+// Java and public here so the headless test can pin each enchantment branch
+// (the port's documented testability convention, GameScene's test accessors
+// being the precedent).
 #pragma once
 
 #include <cstdint>
@@ -48,12 +54,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/CounterBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 
 namespace spd {
 namespace game {
 namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
+
+namespace mechanics {
+class ConeAOE;
+}  // namespace mechanics
+
 namespace actors {
 namespace hero {
 namespace abilities {
@@ -74,9 +86,20 @@ public:
 	// documents the same divergence for useTargeting).
 	int32_t targetedPos(Char& user, int32_t dst);
 
-	// Java (:165-243). PARTIAL, see the header note.
+	// Java (:165-243).
 	void activate(items::armor::ClassArmor& armor, Hero& hero,
 	              int32_t target) override;
+
+	// Java's private helpers (:246-292, :305-380, :385-652). Public for the
+	// headless test only -- see the header note. `ench` is Java's
+	// Weapon.Enchantment (nullable).
+	void preAttackEffect(mechanics::ConeAOE& cone, Hero& hero,
+	                     items::weapon::Weapon::Enchantment* ench);
+	void perCellEffect(mechanics::ConeAOE& cone,
+	                   items::weapon::Weapon::Enchantment* ench);
+	void perCharEffect(mechanics::ConeAOE& cone, Hero& hero,
+	                   Char* primaryTarget,
+	                   items::weapon::Weapon::Enchantment* ench);
 
 	// Java (:654-669).
 	spd::String desc() override;
@@ -90,6 +113,11 @@ public:
 	// returns the ABSTRACT base's name, so a concrete port must override it or
 	// its saves would carry "...ArmorAbility" and not restore.
 	const char* javaClassName() const override;
+
+	// Java (:300): private int storedKineticDamage = 0;
+	int32_t storedKineticDamage = 0;
+	// Java (:382): private int oldEnemyPos;
+	int32_t oldEnemyPos = 0;
 };
 
 // Java: public static class DirectedPowerTracker extends FlavourBuff

@@ -314,8 +314,36 @@ spd::Ref<Item> Item::detach(bags::Bag* container) {
 
 // Java (:345-365).
 spd::Ref<Item> Item::detachAll(bags::Bag* container) {
-	(void)container;
-	unportedMethod("Item::detachAll", "Dungeon.quickslot and Bag");
+	const spd::Ref<Item> self = selfRef();
+	Dungeon::quickslot.clearItem(self);
+
+	if (container == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Item::detachAll(null): Java NPE'd at container.items");
+	}
+
+	// Indexed walk: Java removes from container.items and returns at once, so
+	// no iterator is ever advanced past the removal.
+	for (int32_t i = 0; i < container->items.size(); i++) {
+		const spd::Ref<Item> item = container->items.get(i);
+		if (item == self) {
+			container->items.remove(self);
+			item->onDetach();
+			// try to put more items into the bag as it now has free space
+			container->grabItems();
+			updateQuickslot();
+			return self;
+		} else if (item->isInstanceOf(kBagName)) {
+			bags::Bag* const bag = static_cast<bags::Bag*>(item.get());
+			if (bag->contains(self.get())) {
+				return detachAll(bag);
+			}
+		}
+	}
+
+	updateQuickslot();
+	return self;
 }
 
 // Java (:367-369): getClass() == item.getClass(), i.e. no RTTI needed -- the
@@ -539,15 +567,22 @@ void Item::updateQuickslot() {
 // Bundlable (:589-627).
 // ---------------------------------------------------------------------------
 
-// Java (:589-601). Key order and conditionals verbatim. quickslotpos is only
-// written when Dungeon.quickslot holds the item; that system is unported, so
-// this build never writes it (see Item.h).
+// Java (:589-601). Key order and conditionals verbatim.
 void Item::storeInBundle(spd::Bundle& bundle) const {
 	bundle.putInt(QUANTITY, quantity_);
 	bundle.putInt(LEVEL, level_);
 	bundle.putBool(LEVEL_KNOWN, levelKnown);
 	bundle.putBool(CURSED, cursed);
 	bundle.putBool(CURSED_KNOWN, cursedKnown);
+	// Java (:596-598): if (Dungeon.quickslot.contains(this)) put the slot.
+	// A stack-allocated item (tests, locals) has no shared owner and so can
+	// never be in the quickslot; selfRef() would refuse, so it is skipped.
+	if (!weak_from_this().expired()) {
+		const spd::Ref<Item> self = const_cast<Item*>(this)->selfRef();
+		if (Dungeon::quickslot.contains(self)) {
+			bundle.putInt(QUICKSLOT, Dungeon::quickslot.getSlot(self));
+		}
+	}
 	bundle.putBool(KEPT_LOST, keptThoughLostInvent);
 	if (customNoteID != -1) bundle.putInt(CUSTOM_NOTE_ID, customNoteID);
 }
@@ -570,15 +605,16 @@ void Item::restoreFromBundle(spd::Bundle& bundle) {
 	cursed = bundle.getBoolean(CURSED);
 
 	// Java: only while Belongings.bundleRestoring, Dungeon.quickslot.setSlot.
-	// Both are unported. Warn once so a Java save's hint is not lost silently.
+	// That port flag does not exist yet (actors/hero/Belongings.cpp owns it).
+	// Warn once so a Java save's hint is not lost silently.
 	if (bundle.contains(QUICKSLOT)) {
 		static bool warned = false;
 		if (!warned) {
 			warned = true;
 			spd::javaLog(
 				"Item::restoreFromBundle: ignoring \"quickslotpos\" -- "
-				"Dungeon.quickslot and Belongings.bundleRestoring are not "
-				"ported; items load, only the quickslot hint is dropped");
+				"Belongings.bundleRestoring is not ported; items load, only "
+				"the quickslot hint is dropped");
 		}
 	}
 

@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoMob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/noosa/Bitmap.h"
@@ -147,10 +148,12 @@ void BossHealthBar::createChildren() {
 	}
 
 	if (boss && large) {
-		// TODO: skull = boss.sprite(); -- Mob::sprite() is a loud refusal and
-		// the concrete mob sprites are not ported. Keep the small atlas frame.
-		skull = spd::makeRef<watabou::noosa::Image>(asset, 64, 0, 6, 6);
-	} else {
+		// Java: skull = boss.sprite(); -- a fresh sprite instance.
+		skull = boss->newSprite();
+	}
+	if (skull == nullptr) {
+		// Java's else branch; also the C++ seam when the boss's spriteClass
+		// has no C++ sprite yet.
 		skull = spd::makeRef<watabou::noosa::Image>(asset, 64, 0, 6, 6);
 	}
 	add(skull);
@@ -278,16 +281,20 @@ void BossHealthBar::assignBoss(const spd::Ref<actors::mobs::Mob>& boss,
                                bool forceSpriteRefresh) {
 	if (BossHealthBar::boss == boss && instance != nullptr) {
 		// re-assign sprite if it has changed
-		if (forceSpriteRefresh && instance->large) {
+		if (forceSpriteRefresh && instance->large && boss != nullptr) {
 			// Java posts this to the render thread; the port is
-			// single-threaded, so it would run inline:
-			//   instance.remove(instance.skull);
-			//   instance.skull.destroy();
-			//   instance.skull = boss.sprite();
-			//   instance.add(instance.skull);
-			//   instance.layout();
-			// TODO: boss.sprite() is a loud refusal in the ported Mob and the
-			// concrete sprites are not ported, so the refresh is skipped.
+			// single-threaded, so it runs inline:
+			instance->remove(instance->skull.get());
+			instance->skull->destroy();
+			instance->skull = boss->newSprite();
+			if (instance->skull == nullptr) {
+				// No C++ sprite for this boss's spriteClass: keep the atlas
+				// frame (Java always has a sprite).
+				instance->skull = spd::makeRef<watabou::noosa::Image>(
+				    bossHpAtlas(), 64, 0, 6, 6);
+			}
+			instance->add(instance->skull);
+			instance->layout();
 		}
 		return;
 	}
@@ -299,7 +306,19 @@ void BossHealthBar::assignBoss(const spd::Ref<actors::mobs::Mob>& boss,
 		instance->visible = instance->active = true;
 		if (boss) {
 			if (instance->large) {
-				// TODO: instance.skull = boss.sprite(); -- see above.
+				if (instance->skull != nullptr) {
+					instance->remove(instance->skull.get());
+					instance->skull->destroy();
+				}
+				// Java: instance.skull = boss.sprite();
+				instance->skull = boss->newSprite();
+				if (instance->skull == nullptr) {
+					// No C++ sprite for this boss's spriteClass: keep the
+					// atlas frame (Java always has a sprite).
+					instance->skull = spd::makeRef<watabou::noosa::Image>(
+					    bossHpAtlas(), 64, 0, 6, 6);
+				}
+				instance->add(instance->skull);
 			}
 			if (instance->buffs) {
 				instance->remove(instance->buffs);

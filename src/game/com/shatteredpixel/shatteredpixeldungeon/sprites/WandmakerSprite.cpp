@@ -5,6 +5,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
@@ -52,7 +53,9 @@ void WandmakerSprite::die() {
 	}
 
 	// Java: if (visible) Sample.INSTANCE.play( Assets.Sounds.BURNING );
-	// Sample is unported.
+	if (visible) {
+		watabou::noosa::Sample::instance().play(Assets::Sounds::BURNING);
+	}
 }
 
 }  // namespace sprites

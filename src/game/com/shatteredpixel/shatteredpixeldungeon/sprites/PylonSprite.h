@@ -14,10 +14,11 @@
 //   * Java tests `ch instanceof Pylon`; the port has -fno-rtti and keys off
 //     Char::javaClassName() (MimicSprite's pattern). Pylon has no subclasses.
 //   * The emitter pool is unported, so emitter() is null without a scene and
-//     the BlastParticle burst is skipped. Sample is unported too.
+//     the BlastParticle burst is skipped. The BLAST sound is real (Sample is
+//     ported).
 //   * link(Char)/place(int)/play(Animation)/blood() SHADOW CharSprite members
 //     (non-virtual here).
-// UNPORTED DEPENDENCIES: emitter pool, Sample.
+// UNPORTED DEPENDENCIES: emitter pool.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

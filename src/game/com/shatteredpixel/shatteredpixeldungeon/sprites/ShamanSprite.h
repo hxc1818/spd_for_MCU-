@@ -22,9 +22,10 @@
 //     ClassCastException instead of an unchecked static_cast.
 //   * MagicMissile is ported, but boltFromChar() still refuses loudly when the
 //     target char has a sprite (its destinationCenter seam, see MagicMissile.h);
-//     with a headless target the tile branch runs. Sample is unported.
+//     with a headless target the tile branch runs. The ZAP sound is real
+//     (Sample is ported).
 //   * zap(int) SHADOWS CharSprite::zap (non-virtual here).
-// UNPORTED DEPENDENCIES: Sample.
+// UNPORTED DEPENDENCIES: none beyond MagicMissile's documented seam.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

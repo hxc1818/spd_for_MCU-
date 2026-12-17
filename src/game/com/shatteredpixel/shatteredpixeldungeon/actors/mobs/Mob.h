@@ -196,6 +196,14 @@ public:
 	// -----------------------------------------------------------------
 	virtual actors::sprites::CharSprite* sprite();
 
+	// Port-only: Java's sprite() is Reflection.newInstance(spriteClass), i.e.
+	// a NEW instance on every call. The port's sprite() instead hands out one
+	// session-owned instance (Char::sprite is a raw pointer, see Mob.cpp);
+	// this factory keeps Java's "new instance" half for callers that own their
+	// sprite (BossHealthBar's skull: Java `skull = boss.sprite()`), and
+	// returns null instead of refusing when spriteClass has no C++ sprite.
+	spd::Ref<actors::sprites::CharSprite> newSprite();
+
 	// -----------------------------------------------------------------
 	// The turn (:262-313).
 	// -----------------------------------------------------------------

@@ -26,8 +26,8 @@
 //     non-null effect instead of guessing.
 //
 // UNPORTED DEPENDENCIES / TODOs (named at the call site):
-//   * Trinity$WndItemtypeSelect (the onCast window);
-//   * the `instanceof` test described above.
+//   * the `instanceof` test described above (the onCast window is
+//     windows::WndItemtypeSelect).
 #pragma once
 
 #include <cstdint>

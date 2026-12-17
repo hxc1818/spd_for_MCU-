@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -128,7 +129,8 @@ void NecromancerSprite::cancelSummoning() {
 void NecromancerSprite::finishSummoning() {
 	if (summoningBones != nullptr) {
 		if (summoningBones->visible && summoningBones->on) {
-			// Java: Sample.INSTANCE.play( Assets.Sounds.BONES ); -- unported.
+			// Java: Sample.INSTANCE.play( Assets.Sounds.BONES );
+			watabou::noosa::Sample::instance().play(Assets::Sounds::BONES);
 			summoningBones->burst(effects::Speck::factory(effects::Speck::RATTLE),
 			                      5);
 		}
@@ -162,7 +164,13 @@ void NecromancerSprite::zap(int cell) {
 		}
 		// Java: if (visible || summoningBones.visible)
 		//           Sample.INSTANCE.play( Assets.Sounds.CHARGEUP, 1f, 0.8f );
-		// Sample is unported.
+		// summoningBones may be null here (no scene), unlike Java's
+		// CellEmitter.get, so the second operand is guarded.
+		if (visible ||
+		    (summoningBones != nullptr && summoningBones->visible)) {
+			watabou::noosa::Sample::instance().play(Assets::Sounds::CHARGEUP,
+			                                       1.0f, 0.8f);
+		}
 	}
 }
 

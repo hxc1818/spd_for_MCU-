@@ -38,6 +38,8 @@
 #include <vector>
 
 #include "compat/compat.h"
+#include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/watabou/noosa/BitmapText.h"
@@ -71,8 +73,6 @@ class FogOfWar;
 }  // namespace tiles
 
 namespace scenes {
-
-class CellSelector;
 
 class GameScene : public PixelScene {
 public:
@@ -121,6 +121,16 @@ public:
 	static void openBagWindow();
 	static void openGameWindow();
 	static void openSettingsWindow();
+
+	// Java: public static void selectCell( CellSelector.Listener listener )
+	// (:1616-1625). Cancels a pending non-default selection (onSelect(null)),
+	// installs the listener, enables the selector from the hero's ready flag
+	// and records the listener's prompt text (the HUD prompt widget is UI).
+	static void selectCell(const spd::Ref<CellSelector::Listener>& listener);
+
+	// Java: scene.prompt(listener.prompt()) inside selectCell. The HUD prompt
+	// widget is UI; the text is recorded on the active scene instead.
+	static spd::String cellSelectorPrompt();
 
 	// Java: public static void ready() (:1707-1716) -> selectCell(
 	// defaultCellListener ). Resets the active scene's cell selector to the
@@ -232,6 +242,11 @@ private:
 	bool mapDirty_ = true;
 	int flashCount_ = 0;
 	int lastFlashColor_ = 0;
+
+	// Java: scene.prompt(...) installs the targeting prompt on the HUD. The
+	// HUD prompt widget is UI; the last prompt text is kept here instead.
+	// Last member: adding it changes no earlier field offset.
+	spd::String prompt_;
 };
 
 }  // namespace scenes

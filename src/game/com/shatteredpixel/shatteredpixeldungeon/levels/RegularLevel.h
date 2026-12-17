@@ -25,10 +25,11 @@
 //     are unported.
 //   * createMobs() is faithful up to Level.createMob(), which needs MobSpawner
 //     and the mob tables (unported; Level::createMob aborts).
-//   * createItems() is faithful up to the first Heap/Item operation Level
-//     still stubs, and aborts before any RNG draw it would have to skip.
-//   * levelExplorePercent() needs Heap/Blob/Mob/Notes state; it aborts naming
-//     them instead of returning a wrong score.
+//   * createItems() is ported end to end; the few branches whose dependency
+//     is still missing (Torch, dried-rose petals, cached rations, lore pages,
+//     ebony mimics) refuse behind Java's exact guard, never before a draw.
+//   * levelExplorePercent() is fully ported (heap/blob/mob/door/crystal-key
+//     room accounting).
 #pragma once
 
 #include <cstdint>

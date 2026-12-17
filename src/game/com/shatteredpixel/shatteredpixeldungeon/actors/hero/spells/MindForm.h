@@ -14,8 +14,8 @@
 //
 // REPRESENTATION DECISIONS:
 //   * HeroIcon is UI-only; icon() returns the Java id 62 with a comment.
-//   * Trinity$WndItemtypeSelect is UI-only: headless there is no scene, and
-//     with a real GameScene the window refuses loudly (BodyForm.cpp's rule).
+//   * onCast() shows windows::WndItemtypeSelect (the former
+//     Trinity$WndItemtypeSelect), which owns the option list.
 //   * targetSelector extends CellSelector.Listener, which is unported. The
 //     class keeps its identity and its effect slot; onSelect()/prompt() -- and
 //     the private wand()/thrown() helpers, which need Java's instanceof over
@@ -23,7 +23,7 @@
 //     on the documented dependency.
 //
 // UNPORTED DEPENDENCIES / TODOs (named at the call site):
-//   * Trinity$WndItemtypeSelect, CellSelector.Listener, Wand/MissileWeapon
+//   * CellSelector.Listener, Wand/MissileWeapon
 //     instanceof dispatch, WondrousResin, CursedWand and the Trinity armor
 //     charge.
 #pragma once

@@ -6,25 +6,47 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <string>
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Bones.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/SacrificialFire.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mimic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Statue.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/journal/DocumentPage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/journal/GuidePage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/CrystalKey.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/GoldenKey.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/Key.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/CrackedSpyglass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ExoticCrystals.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/MimicTooth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/FigureEightBuilder.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/LoopBuilder.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/MagicalFireRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SacrificeRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ShopRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SpecialRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/StatueRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.h"
@@ -78,6 +100,42 @@ constexpr const char* kPitRoom =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.PitRoom";
 constexpr const char* kArtifact =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact";
+
+// levelExplorePercent()'s -fno-rtti type tests. Each name list is every Java
+// class the corresponding `instanceof` accepts in the pinned tree; a new
+// subclass must be added here (the SacrificialFire.cpp convention).
+constexpr const char* kMimic =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic";
+constexpr const char* kGoldenMimic =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GoldenMimic";
+constexpr const char* kCrystalMimic =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalMimic";
+constexpr const char* kEbonyMimic =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.EbonyMimic";
+constexpr const char* kStatue =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue";
+constexpr const char* kArmoredStatue =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ArmoredStatue";
+constexpr const char* kGuardian =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.GuardianTrap$"
+	"Guardian";
+constexpr const char* kKey =
+	"com.shatteredpixel.shatteredpixeldungeon.items.keys.Key";
+constexpr const char* kCrystalKey =
+	"com.shatteredpixel.shatteredpixeldungeon.items.keys.CrystalKey";
+
+bool isMimicName(const char* name) {
+	return std::strcmp(name, kMimic) == 0 ||
+	       std::strcmp(name, kGoldenMimic) == 0 ||
+	       std::strcmp(name, kCrystalMimic) == 0 ||
+	       std::strcmp(name, kEbonyMimic) == 0;
+}
+
+bool isStatueName(const char* name) {
+	return std::strcmp(name, kStatue) == 0 ||
+	       std::strcmp(name, kArmoredStatue) == 0 ||
+	       std::strcmp(name, kGuardian) == 0;
+}
 
 int32_t& mapAt(Level& level, int cell) {
 	if (cell < 0 || static_cast<size_t>(cell) >= level.map.size()) {
@@ -467,16 +525,23 @@ void RegularLevel::createItems() {
 		case 3:
 		case 4:
 			// base mimic chance is 1/20, regular chest is 4/20, so each +1x
-			// mimic spawn rate converts to a 25% chance here.
-			// MimicTooth.mimicChanceMultiplier() is unported; abort BEFORE its
-			// Random.Float() would be drawn.
-			unportedMethod("RegularLevel::createItems (mimic chest)",
-			               "MimicTooth and Mimic");
+			// mimic spawn rate converts to a 25% chance here
+			if (Random::Float() <
+			        (items::trinkets::MimicTooth::mimicChanceMultiplier() -
+			         1.0f) /
+			            4.0f &&
+			    findMob(cell) == nullptr) {
+				mobs.add(spd::Ref<Mob>(
+					actors::mobs::Mimic::spawnAt(cell, {toDrop})));
+				continue;
+			}
+			type = Heap::Type::CHEST;
 			break;
 		case 5:
 			if (Dungeon::depth > 1 && findMob(cell) == nullptr) {
-				unportedMethod("RegularLevel::createItems (mimic)",
-				               "Mimic::spawnAt");
+				mobs.add(spd::Ref<Mob>(
+					actors::mobs::Mimic::spawnAt(cell, {toDrop})));
+				continue;
 			}
 			type = Heap::Type::CHEST;
 			break;
@@ -495,34 +560,252 @@ void RegularLevel::createItems() {
 		}
 
 		if (special) {
-			// float mimicChance = 1/10f * MimicTooth.mimicChanceMultiplier();
-			// if (Dungeon.depth > 1 && Random.Float() < mimicChance && ...)
-			unportedMethod("RegularLevel::createItems (special drop)",
-			               "MimicTooth, GoldenMimic, GoldenKey and Heap");
+			const float mimicChance =
+				(1 / 10.0f) * items::trinkets::MimicTooth::mimicChanceMultiplier();
+			if (Dungeon::depth > 1 && Random::Float() < mimicChance &&
+			    findMob(cell) == nullptr) {
+				mobs.add(spd::Ref<Mob>(actors::mobs::Mimic::spawnAt(
+					cell,
+					"com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+					"GoldenMimic",
+					{toDrop})));
+			} else {
+				const spd::Ref<Heap> dropped = drop(toDrop, cell);
+				// Java compares identity: heaps.get(cell) == dropped.
+				if (heaps.get(cell) == dropped) {
+					dropped->type = Heap::Type::LOCKED_CHEST;
+					addItemToSpawn(spd::Ref<Item>(
+						spd::makeRef<items::keys::GoldenKey>(Dungeon::depth)));
+				}
+			}
 		} else {
-			(void)type;
-			// Java: Heap dropped = drop(toDrop, cell); dropped.type = type; ...
-			// Level::drop is a loud stub (Item/Heap placement not ported).
-			drop(toDrop, cell);
+			const spd::Ref<Heap> dropped = drop(toDrop, cell);
+			dropped->type = type;
+			if (type == Heap::Type::SKELETON) {
+				dropped->setHauntedIfCursed();
+			}
 		}
 	}
 
-	// Java (:455-472): the itemsToSpawn pass. Unreachable today because the
-	// first loop always aborts above; kept for the shape.
+	// Java (:455-472): drop everything the generation prelude put aside.
 	for (const spd::Ref<Item>& item : itemsToSpawn.vec()) {
-		(void)item;
-		unportedMethod("RegularLevel::createItems (itemsToSpawn)",
-		               "TrinketCatalyst, GoldenKey and Heap");
+		const int cell = randomDropCell();
+		if (item->isInstanceOf(
+				"com.shatteredpixel.shatteredpixeldungeon.items.trinkets."
+				"TrinketCatalyst")) {
+			drop(item, cell)->type = Heap::Type::LOCKED_CHEST;
+			const int keyCell = randomDropCell();
+			drop(spd::Ref<Item>(
+					 spd::makeRef<items::keys::GoldenKey>(Dungeon::depth)),
+			     keyCell)
+				->type = Heap::Type::HEAP;
+			if (mapAt(*this, keyCell) == Terrain::HIGH_GRASS ||
+			    mapAt(*this, keyCell) == Terrain::FURROWED_GRASS) {
+				mapAt(*this, keyCell) = Terrain::GRASS;
+				losBlocking[static_cast<size_t>(keyCell)] = 0;
+			}
+		} else {
+			drop(item, cell)->type = Heap::Type::HEAP;
+		}
+		if (mapAt(*this, cell) == Terrain::HIGH_GRASS ||
+		    mapAt(*this, cell) == Terrain::FURROWED_GRASS) {
+			mapAt(*this, cell) = Terrain::GRASS;
+			losBlocking[static_cast<size_t>(cell)] = 0;
+		}
 	}
 
-	// Java (:474-708): the separate-generator passes (torches, bones, dried
-	// rose, cached rations, guide/lore pages, ebony mimics, spyglass and
-	// exotic crystals). Every one needs unported items or documents and the
-	// first push below is where the draw order would start to matter.
+	// Java (:474-708): separate generators so held items, meta progress and
+	// talents cannot affect levelgen.
+
+	// torches (DARKNESS challenge). Torch is unported: the draw sequence of
+	// the branch is preserved up to its first `new Torch()`.
 	Random::pushGenerator(Random::Long());
+	if (Dungeon::isChallenged(Challenges::DARKNESS)) {
+		const int cell = randomDropCell();
+		if (mapAt(*this, cell) == Terrain::HIGH_GRASS ||
+		    mapAt(*this, cell) == Terrain::FURROWED_GRASS) {
+			mapAt(*this, cell) = Terrain::GRASS;
+			losBlocking[static_cast<size_t>(cell)] = 0;
+		}
+		if (feeling == Feeling::LARGE) {
+			const int cell2 = randomDropCell();
+			(void)cell2;
+		}
+		unportedMethod("RegularLevel::createItems (torch)",
+		               "Torch");
+	}
 	Random::popGenerator();
-	unportedMethod("RegularLevel::createItems (extra passes)",
-	               "Torch, Bones, DriedRose, Documents, Mimic and trinkets");
+
+	// bones
+	Random::pushGenerator(Random::Long());
+	{
+		const std::optional<spd::ArrayList<spd::Ref<Item>>> bonesItems =
+			Bones::get();
+		if (bonesItems.has_value()) {
+			const int cell = randomDropCell();
+			if (mapAt(*this, cell) == Terrain::HIGH_GRASS ||
+			    mapAt(*this, cell) == Terrain::FURROWED_GRASS) {
+				mapAt(*this, cell) = Terrain::GRASS;
+				losBlocking[static_cast<size_t>(cell)] = 0;
+			}
+			for (const spd::Ref<Item>& i : bonesItems->vec()) {
+				drop(i, cell)->setHauntedIfCursed().type =
+					Heap::Type::REMAINS;
+			}
+		}
+	}
+	Random::popGenerator();
+
+	// dried rose petals
+	Random::pushGenerator(Random::Long());
+	{
+		const spd::Ref<Item> rose = Dungeon::hero->belongings.getItem(
+			"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+			"DriedRose");
+		if (rose != nullptr) {
+			// The rest needs DriedRose::isIdentified/cursed/droppedPetals,
+			// Ghost.Quest.completed() and DriedRose.Petal. Guarded exactly
+			// like Java (the hero must own a rose).
+			unportedMethod("RegularLevel::createItems (dried rose)",
+			               "DriedRose petal drop (RegularLevel.java:511-531)");
+		}
+	}
+	Random::popGenerator();
+
+	// cached rations
+	Random::pushGenerator(Random::Long());
+	if (Dungeon::hero->hasTalent(actors::hero::Talent::CACHED_RATIONS)) {
+		unportedMethod("RegularLevel::createItems (cached rations)",
+		               "Talent.CachedRationsDropped and SupplyRation "
+		               "(RegularLevel.java:535-562)");
+	}
+	Random::popGenerator();
+
+	// guide pages
+	Random::pushGenerator(Random::Long());
+	{
+		const spd::ArrayList<spd::String> allPages =
+			journal::Document::pageNames(journal::Document::ADVENTURERS_GUIDE);
+		spd::ArrayList<spd::String> missingPages;
+		for (const spd::String& page : allPages) {
+			if (!journal::Document::isPageFound(
+					journal::Document::ADVENTURERS_GUIDE, page)) {
+				missingPages.add(page);
+			}
+		}
+
+		// a total of 6 pages drop randomly, the rest are specially dropped
+		// or are given at the start
+		missingPages.remove(spd::String(journal::Document::GUIDE_SEARCHING));
+
+		// chance to find a page is 0/25/50/75/100% for floors 1/2/3/4/5+
+		const float dropChance = 0.25f * (Dungeon::depth - 1);
+		if (!missingPages.isEmpty() && Random::Float() < dropChance) {
+			const spd::Ref<items::journal::GuidePage> p =
+				spd::makeRef<items::journal::GuidePage>();
+			p->page(missingPages.get(0));
+			const int cell = randomDropCell();
+			if (mapAt(*this, cell) == Terrain::HIGH_GRASS ||
+			    mapAt(*this, cell) == Terrain::FURROWED_GRASS) {
+				mapAt(*this, cell) = Terrain::GRASS;
+				losBlocking[static_cast<size_t>(cell)] = 0;
+			}
+			drop(p, cell);
+		}
+	}
+	Random::popGenerator();
+
+	// lore pages
+	Random::pushGenerator(Random::Long());
+	if (journal::Document::allPagesFound(
+			journal::Document::ADVENTURERS_GUIDE)) {
+		unportedMethod("RegularLevel::createItems (lore pages)",
+		               "RegionLorePage::pageForDoc and Document::page registry "
+		               "(RegularLevel.java:591-651)");
+	}
+	Random::popGenerator();
+
+	// ebony mimics >:)
+	Random::pushGenerator(Random::Long());
+	if (Random::Float() < items::trinkets::MimicTooth::ebonyMimicChance()) {
+		spd::ArrayList<int> candidateCells;
+		if (Random::Int(2) == 0) {
+			for (const spd::Ref<Heap>& h : heaps.valueList()) {
+				const RoomRef r = room(h->pos);
+				if (h->type == Heap::Type::HEAP &&
+				    (r == nullptr ||
+				     !r->isInstanceOf(special_::SpecialRoom::JAVA_CLASS_NAME)) &&
+				    findMob(h->pos) == nullptr) {
+					candidateCells.add(h->pos);
+				}
+			}
+		}
+
+		if (candidateCells.isEmpty()) {
+			if (Random::Int(5) == 0 && findMob(exit()) == nullptr) {
+				candidateCells.add(exit());
+			} else {
+				for (int i = 0; i < length(); i++) {
+					if (map[static_cast<size_t>(i)] == Terrain::DOOR &&
+					    findMob(i) == nullptr) {
+						candidateCells.add(i);
+					}
+				}
+			}
+		}
+
+		// Java: int pos = Random.element(candidateCells); an empty list is
+		// an ArrayIndexOutOfBoundsException there.
+		if (candidateCells.isEmpty()) {
+			spd::throwJavaException(
+				"ArrayIndexOutOfBoundsException",
+				"RegularLevel::createItems (ebony mimic): no candidate cell");
+		}
+		const int pos = *Random::element(candidateCells.vec());
+		(void)pos;
+		// Java: Mimic.spawnAt(pos, EbonyMimic.class, false). The four-argument
+		// overload (Class + useDecks) is private in the port, and EbonyMimic
+		// is not spawnable through the public ones.
+		unportedMethod("RegularLevel::createItems (ebony mimic)",
+		               "the private Mimic::spawnAt(Class, boolean) overload and "
+		               "EbonyMimic (RegularLevel.java:653-682)");
+	}
+	Random::popGenerator();
+
+	// extra spyglass loot
+	Random::pushGenerator(Random::Long());
+	{
+		const int extraItems = static_cast<int>(
+			Random::Float() + items::trinkets::CrackedSpyglass::extraLootChance());
+		for (int i = 0; i < extraItems; i++) {
+			const int cell = randomDropCell();
+			if (mapAt(*this, cell) == Terrain::HIGH_GRASS ||
+			    mapAt(*this, cell) == Terrain::FURROWED_GRASS) {
+				mapAt(*this, cell) = Terrain::GRASS;
+				losBlocking[static_cast<size_t>(cell)] = 0;
+			}
+			drop(Generator::randomUsingDefaults(), cell)->hidden = true;
+		}
+	}
+	Random::popGenerator();
+
+	// extra exotic crystals loot
+	Random::pushGenerator(Random::Long());
+	if (Random::Float() <
+	    items::trinkets::ExoticCrystals::extraConsumableChance()) {
+		const std::vector<Generator::Category> categories{
+			Generator::Category::POTION, Generator::Category::SCROLL};
+		const Generator::Category category = *Random::element(categories);
+		const spd::Ref<Item> item = Generator::random(category);
+		const int cell = randomDropCell();
+		if (mapAt(*this, cell) == Terrain::HIGH_GRASS ||
+		    mapAt(*this, cell) == Terrain::FURROWED_GRASS) {
+			mapAt(*this, cell) = Terrain::GRASS;
+			losBlocking[static_cast<size_t>(cell)] = 0;
+		}
+		drop(item, cell);
+	}
+	Random::popGenerator();
 }
 
 // Java: @Override public int fallCell( boolean fallIntoPit ) (:786-808)
@@ -549,10 +832,141 @@ int RegularLevel::fallCell(bool fallIntoPit) {
 }
 
 // Java: @Override public float levelExplorePercent( int depth ) (:810-903)
+//
+// A room counts as missed for any of: an undiscovered/openable/key-holding
+// heap; magical or sacrificial fire; an undefeated levelgen statue or mimic;
+// a barricade, locked door or hidden door; an unused crystal key. Score is
+// 100/50/20/0% for 0/1/2/3+ missed rooms.
 float RegularLevel::levelExplorePercent(int depth) {
-	(void)depth;
-	unportedMethod("RegularLevel::levelExplorePercent",
-	               "Heap/Blob/Mob state and Notes::getRecords");
+	// A room is considered not explored if:
+	spd::HashSet<RoomRef> missedRooms;
+
+	// There are levelgen heaps which are undiscovered, in an openable
+	// container, or which contain keys
+	for (const spd::Ref<Heap>& h : heaps.valueList()) {
+		if (h->autoExplored) continue;
+
+		// we ignore crystal chests too as not all are openable
+		if (!h->seen || (h->type != Heap::Type::HEAP &&
+		                 h->type != Heap::Type::FOR_SALE &&
+		                 h->type != Heap::Type::CRYSTAL_CHEST)) {
+			missedRooms.add(room(h->pos));
+		} else {
+			for (const spd::Ref<Item>& i : h->items) {
+				// Java: if (i instanceof Key)
+				if (i->isInstanceOf(kKey)) {
+					missedRooms.add(room(h->pos));
+					break;
+				}
+			}
+		}
+	}
+
+	// There is magical fire (blocks items) or sacrificial fire (contains
+	// items) in it
+	const spd::ArrayList<spd::Ref<actors::blobs::Blob>> blobValues =
+		blobs.values();
+	for (const spd::Ref<actors::blobs::Blob>& b : blobValues.vec()) {
+		if (b->volume > 0) {
+			if (std::strcmp(
+					b->javaClassName(),
+					"com.shatteredpixel.shatteredpixeldungeon.actors.blobs."
+					"MagicalFireRoom$EternalFire") == 0) {
+				missedRooms.add(room(special_::MagicalFireRoom::JAVA_CLASS_NAME));
+			} else if (std::strcmp(
+				           b->javaClassName(),
+				           "com.shatteredpixel.shatteredpixeldungeon.actors."
+				           "blobs.SacrificialFire") == 0) {
+				missedRooms.add(room(special_::SacrificeRoom::JAVA_CLASS_NAME));
+			}
+		}
+	}
+
+	// There are undefeated statues or mimics in it
+	const spd::ArrayList<spd::Ref<Mob>> mobList = mobs.toArray();
+	for (const spd::Ref<Mob>& m : mobList.vec()) {
+		if (m->alignment != Char::Alignment::ALLY) {
+			if (isStatueName(m->javaClassName()) &&
+			    static_cast<actors::mobs::Statue*>(m.get())->levelGenStatue) {
+				// use room the statue came from
+				missedRooms.add(room(special_::StatueRoom::JAVA_CLASS_NAME));
+			} else if (isMimicName(m->javaClassName())) {
+				missedRooms.add(room(m->pos));
+			}
+		}
+	}
+
+	// it contains a barricade, locked door (player locked doors are fine
+	// though), or hidden door
+	for (int i = 0; i < length(); i++) {
+		if (map[static_cast<size_t>(i)] == Terrain::BARRICADE ||
+		    map[static_cast<size_t>(i)] == Terrain::LOCKED_DOOR ||
+		    map[static_cast<size_t>(i)] == Terrain::SECRET_DOOR) {
+			// we use adjacent cells to find the room this is connected to
+			// we ignore connection rooms and prefer rooms already missed
+			// note that if the tile borders two non-connection rooms, it
+			// only counts one
+			RoomRef candidate = nullptr;
+			for (const int32_t j : PathFinder::NEIGHBOURS4) {
+				const RoomRef r = room(i + j);
+				if (r != nullptr) {
+					if (candidate == nullptr ||
+					    !missedRooms.contains(candidate)) {
+						candidate = r;
+					}
+				}
+			}
+			if (candidate != nullptr) {
+				missedRooms.add(candidate);
+			}
+		}
+	}
+
+	// There are unused crystal keys for this room (only one crystal key room
+	// can be on each floor). We ignore regular and golden keys as earlier
+	// checks would have already caught them.
+	const spd::Class* const keyRecord = spd::findClass(
+		"com.shatteredpixel.shatteredpixeldungeon.journal.Notes$KeyRecord");
+	const spd::ArrayList<spd::Ref<journal::Notes::Record>> keyRecords =
+		journal::Notes::getRecords(keyRecord);
+	for (const spd::Ref<journal::Notes::Record>& rec : keyRecords) {
+		auto* const keyRec =
+			static_cast<journal::Notes::KeyRecord*>(rec.get());
+		if (keyRec->depth() == depth &&
+		    keyRec->type() == spd::findClass(kCrystalKey)) {
+			for (const RoomRef& r : rooms()) {
+				const spd::Class* const roomClass =
+					spd::findClass(r->javaClassName());
+				bool crystalSpecial = false;
+				for (const spd::Class* const special :
+				     special_::SpecialRoom::crystalKeySpecials()) {
+					if (roomClass != nullptr && special == roomClass) {
+						crystalSpecial = true;
+						break;
+					}
+				}
+				if (crystalSpecial) {
+					missedRooms.add(r);
+				}
+			}
+		}
+	}
+
+	// Note that it is NOT required for the player to see every tile or
+	// discover every trap.
+
+	// score is reduced by 50%/30%/20% for each room missed
+	// at 3 rooms missed this gives a score of 0 for the floor.
+	switch (missedRooms.size()) {
+	case 0:
+		return 1.0f;
+	case 1:
+		return 0.5f;
+	case 2:
+		return 0.2f;
+	default:
+		return 0.0f;
+	}
 }
 
 // Java: protected Room randomRoom( Class<? extends Room> type ) (:725-728)

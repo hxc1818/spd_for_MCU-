@@ -38,15 +38,12 @@
 //     is a bit proxy and several of these arrays are handed to BArray.
 //   * Java int[] -> std::vector<int32_t>; the Bundle adapters in Level.cpp
 //     convert to/from Bundle's std::vector<int> and boolean[] spellings.
-//   * Containers of unported classes hold spd::Ref<T> of FORWARD-DECLARED
-//     types (Mob, Heap, Blob, Plant, Trap, CustomTilemap, Item, MobSpawner).
-//     They can only ever be EMPTY in this build -- no factory for those
-//     classes exists -- and every method that would have to touch an element
-//     aborts loudly naming the missing class instead of silently skipping
-//     it. The save code writes the exact Java keys with empty collections
-//     and refuses to write a non-empty one. Restores go through the class
-//     registry, whose generated stubs already abort on every unported class
-//     name (see src/compat/bundle_class_registry.generated.cpp).
+//   * Containers hold spd::Ref<T> (Mob, Heap, Blob, Plant, Trap,
+//     CustomTilemap, Item, MobSpawner) exactly like Java's references. The
+//     save code writes them with Java's exact keys and restores each entry
+//     through the class registry; a non-empty container of an unported class
+//     still aborts through the registry stub
+//     (src/compat/bundle_class_registry.generated.cpp).
 //   * transitions is ArrayList<Ref<LevelTransition>> -- LevelTransition IS
 //     ported, and the bundle round-trip adopts the registry-created objects
 //     into Refs exactly like Char's buffs.
@@ -69,8 +66,9 @@
 //     RNG draws Java makes before that point. The MossyClump/TrapMechanism
 //     branch draws both Random.Float() values first and then aborts, because
 //     Java pre-generates them. See Level.cpp.
-//   * createItems() in RegularLevel aborts at the first Heap placement for
-//     the same reason (Level::drop is still a loud stub).
+//   * RegularLevel::createItems() is ported except for the branches named by
+//     its own seams (Torch, dried-rose petals, cached rations, lore pages,
+//     ebony mimics). Each refusal sits behind Java's exact guard.
 //   * visuals (Group visuals/wallVisuals, addVisuals/addWallVisuals
 //     :690-717) -- effects are unported and return no game state.
 //   * plant() (:1057-1093) -- needs the game scene's plant hooks; setTrap()
@@ -79,23 +77,22 @@
 //   * occupyCell()/pressCell() (:1169-1315) -- the SacrificialFire block,
 //     Burning/Ooze on water, the Hero talent branch, traps and plants. The
 //     Web, Chasm, Door and Piranha paths ARE ported.
-//   * updateFieldOfView() (:1321-1535) -- ShadowCaster and the mob branch are
-//     ported (including the grass see-through copy for YogFist.SoiledFist and
-//     GnollGeomancer); the Hero sight family is not. The heroFOV array itself
-//     is ported.
+//   * updateFieldOfView() (:1321-1535) -- fully ported, hero sight family
+//     included (see the method's note).
 //   * activateTransition()/beforeTransition() (:596-649) -- Hero and the
 //     buffs; seal()/unseal() keep their `locked` no-op branches and abort
 //     where Buff.affect / the hero would run.
 //   * spawnMob() (:776-800) -- the actual placement calls GameScene.add(),
 //     which is UI and unported. respawnCooldown()/addRespawner() ARE ported
 //     (DimensionalSundial, MobSpawner, Actor::add( Delayed)).
-//   * drop() (:1010-1055) -- Item and Heap are unported; the method exists
-//     with Java's signature and aborts naming them.
+//   * drop() (:1010-1055) -- the headless state is ported; the ItemSprite and
+//     GameScene.add/discard side effects go through the documented
+//     GameSceneCheck seam (Level.h) until the scene layer installs it.
 //   The 15 concrete Level subclasses -- SewerLevel, SewerBossLevel,
 //   PrisonLevel, PrisonBossLevel, CavesLevel, CavesBossLevel, CityLevel,
 //   CityBossLevel, HallsLevel, HallsBossLevel, LastLevel, LastShopLevel,
-//   MiningLevel, VaultLevel, DeadEndLevel -- are NOT half-ported here: each
-//   stays a registry stub whose factory aborts with the class's Java name.
+//   MiningLevel, VaultLevel, DeadEndLevel -- each live in their own
+//   levels/<Name>.cpp with their own registry entry.
 #pragma once
 
 #include <array>
@@ -387,8 +384,8 @@ public:
 	void addItemToSpawn(spd::Ref<items::Item> item);
 
 	// Java: public Item findPrizeItem()/findPrizeItem(Class) (:835-863).
-	// Empty list -> null (faithful); a non-empty list needs Item's class
-	// checks and aborts.
+	// Ported: a TrinketCatalyst is returned first, then a random element;
+	// the class-filtered form uses Item::isInstanceOf. Removes what it returns.
 	spd::Ref<items::Item> findPrizeItem();
 	spd::Ref<items::Item> findPrizeItem(const spd::Class* match);
 
@@ -418,7 +415,7 @@ public:
 
 	// ------------------------------------------------------ items / traps
 	// Java: public Heap drop(Item item, int cell) (:1010-1055).
-	// LOUD STUB: Item and Heap are unported.
+	// Ported against the real Heap/Item; the sprite work is the scene layer.
 	spd::Ref<items::Heap> drop(spd::Ref<items::Item> item, int cell);
 
 	// Java: public void uproot(int pos) (:1095-1098)
@@ -455,10 +452,10 @@ public:
 	void pressCell(int cell);
 
 	// Java: public void updateFieldOfView(Char c, boolean[] fieldOfView)
-	// (:1321-1535). The mob branch is fully ported (ShadowCaster and the
-	// grass-sight copy for YogFist.SoiledFist/GnollGeomancer included);
-	// the hero/smoke/SpiritHawk branches refuse loudly when their exact
-	// conditions are reached. See Level.cpp.
+	// (:1321-1535). Fully ported: ShadowCaster, the grass-sight copy for
+	// Hero/WARDEN, YogFist.SoiledFist and GnollGeomancer, SmokeScreen's fog,
+	// the hero's FARSIGHT/EyeOfNewt range and MindVision/MagicalSight sense
+	// radius, EAGLE_EYE, mind vision/awareness/heap-seen. See Level.cpp.
 	void updateFieldOfView(actors::Char& c,
 	                       spd::game::com::watabou::utils::BoolArray& fieldOfView);
 
@@ -500,6 +497,17 @@ public:
 	// ------------------------------------------------------------------
 	typedef bool (*CharLargeCheck)(const actors::Char* ch);
 	static void setCharLargeCheck(CharLargeCheck check);
+
+	// ------------------------------------------------------------------
+	// SEAM: `ShatteredPixelDungeon.scene() instanceof GameScene`
+	// (Level.java:1050) and the GameScene.add(Heap) side effect
+	// (heap.autoExplored, :1035). The scenes layer installs the real check
+	// once it is wired; the default is false, which is Java's answer when no
+	// GameScene exists (level generation runs while InterlevelScene is up,
+	// so autoExplored stays false there too).
+	// ------------------------------------------------------------------
+	typedef bool (*GameSceneCheck)();
+	static void setGameSceneCheck(GameSceneCheck check);
 
 protected:
 	// Java: protected int width/height/length (:146-148) -- renamed with a

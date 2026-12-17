@@ -20,9 +20,10 @@
 //   * GooParticle and CellEmitter are unported. updateEmitters() keeps
 //     Java's field-of-view/Ballistica walk and its lastPumpUpPos bookkeeping
 //     but pours nothing; clearEmitters()/triggerEmitters() manage the (always
-//     empty) list without particle calls. Sample is unported too.
+//     empty) list without particle calls. The CHARGEUP/BURNING sounds are real
+//     (Sample is ported).
 // UNPORTED DEPENDENCIES: GooParticle, CellEmitter,
-// ElmoParticle, Sample.
+// ElmoParticle.
 #pragma once
 
 #include <vector>

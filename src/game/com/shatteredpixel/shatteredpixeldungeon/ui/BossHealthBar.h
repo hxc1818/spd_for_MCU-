@@ -17,9 +17,10 @@
 //   * Assets.Interfaces.BOSSHP resolves through Texture::get; without the HAL
 //     asset loader a placeholder with the real 128x64 atlas dimensions keeps
 //     every frame rectangle Java-exact (same policy as Icons).
-//   * boss.sprite() is a loud refusal in the ported Mob and the concrete mob
-//     sprites are not ported; the skull stays the small atlas frame. TODO when
-//     the sprite batch lands.
+//   * The skull is the boss's sprite, like Java (`skull = boss.sprite()`):
+//     Mob::newSprite() creates a fresh instance from Mob.cpp's sprite
+//     registry. When the boss's spriteClass has no C++ sprite yet, the small
+//     atlas frame is kept as the documented fallback.
 //   * WndInfoMob is not ported: the boss info button's click is a TODO.
 //   * ShatteredPixelDungeon.runOnRenderThread has no counterpart in the
 //     single-threaded port; the callbacks run inline (documented at the call).

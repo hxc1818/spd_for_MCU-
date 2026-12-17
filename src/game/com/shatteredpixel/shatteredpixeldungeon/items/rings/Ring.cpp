@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <memory>
 #include <set>
 #include <string>
 
@@ -11,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfAccuracy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfArcana.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfElements.h"
@@ -74,10 +76,68 @@ const char* const kSpiritFormBuffName =
 // Java (:315): private static final String LEVELS_TO_ID = "levels_to_ID";
 const char* const kLevelsToID = "levels_to_ID";
 
-// SEAM (see Ring.h): ItemStatusHandler.known, keyed by JVM binary name.
+// Java (:55-70): the gem labels, in the Java LinkedHashMap's order. The
+// sprite ids are unported, so the handler's image map maps every label to 0.
+const char* const kGems[] = {
+	"garnet",  "ruby",    "topaz",  "emerald", "onyx",   "opal",
+	"tourmaline", "sapphire", "amethyst", "quartz", "agate", "diamond",
+};
+
+// Java: private static ItemStatusHandler<Ring> handler; (:72).
+std::unique_ptr<ItemStatusHandler<Ring>>& handlerSlot() {
+	static std::unique_ptr<ItemStatusHandler<Ring>> handler;
+	return handler;
+}
+
+// Pre-handler fallback (see Ring.h): ItemStatusHandler.known, keyed by JVM
+// binary name. Used until initGems()/restore() installs the global handler.
 std::set<std::string>& knownClasses() {
 	static std::set<std::string> known;
 	return known;
+}
+
+// The handler's class list is Generator.Category.RING.classes, in order.
+spd::ArrayList<spd::String> ringClasses() {
+	spd::ArrayList<spd::String> classes;
+	for (const char* const name : Generator::info(Generator::Category::RING).classes) {
+		classes.add(spd::String(name));
+	}
+	return classes;
+}
+
+// The handler's label -> sprite image map, in Java's insertion order.
+spd::HashMap<ItemStatusKey, int32_t> gemImages() {
+	spd::HashMap<ItemStatusKey, int32_t> images;
+	for (const char* const gem : kGems) {
+		images.put(std::string(gem), 0);
+	}
+	return images;
+}
+
+// The <SimpleName>_label / <SimpleName>_known pair for one class, shared by
+// the pre-handler save fallback (the same key format ItemStatusHandler uses).
+spd::String defaultLabel(const spd::String& itemCls) {
+	const std::vector<const char*>& classes =
+		Generator::info(Generator::Category::RING).classes;
+	for (size_t i = 0; i < classes.size() && i < 12; i++) {
+		if (itemCls == spd::String(classes[i])) return spd::String(kGems[i]);
+	}
+	return spd::String("garnet");
+}
+
+void saveFallback(spd::Bundle& bundle, const spd::String& itemCls) {
+	const spd::String itemName = itemStatusSimpleName(itemCls);
+	bundle.putString((itemName.str() + "_label").c_str(),
+	                 defaultLabel(itemCls).c_str());
+	bundle.putBool((itemName.str() + "_known").c_str(),
+	               knownClasses().count(itemCls.str()) != 0);
+}
+
+// Java's `handler != null && handler.isKnown(this)`, with the pre-handler
+// fallback set standing in for the handler (see Ring.h).
+bool handlerKnown(const Ring& item) {
+	if (handlerSlot() != nullptr) return handlerSlot()->isKnown(item);
+	return knownClasses().count(item.javaClassName()) != 0;
 }
 
 }  // namespace
@@ -115,10 +175,123 @@ void Ring::anonymize() {
 void Ring::reset() {
 	Item::reset();
 	levelsToID = 1.0f;
-	// handler != null && handler.contains(this): the handler (and the random
-	// gem/sprite assignment) is not ported. Java's else branch:
-	gem = spd::String("garnet");
-	// image = ItemSpriteSheet.RING_GARNET -- unported asset id.
+	ItemStatusHandler<Ring>* const handler = handlerSlot().get();
+	if (handler != nullptr && handler->contains(*this)) {
+		gem = handler->label(*this);
+	} else {
+		gem = spd::String("garnet");
+	}
+	// image = handler != null ? handler.image(this) : ItemSpriteSheet.
+	// RING_GARNET -- unported asset ids; image_ keeps its base default.
+}
+
+// Java (:80-99): the global handler's lifecycle and save block.
+void Ring::initGems() {
+	// Java: handler = new ItemStatusHandler<>(classes, gems). The shuffle
+	// draws from Random exactly like Java; the sprite ids in gemImages() are 0
+	// because ItemSpriteSheet is unported.
+	handlerSlot().reset(new ItemStatusHandler<Ring>(ringClasses(), gemImages()));
+	knownClasses().clear();
+}
+
+void Ring::clearGems() {
+	handlerSlot().reset();
+}
+
+void Ring::save(spd::Bundle& bundle) {
+	if (handlerSlot() != nullptr) {
+		handlerSlot()->save(bundle);
+		return;
+	}
+	// Pre-handler fallback (see Ring.h): same keys, deterministic labels.
+	for (const char* const name : Generator::info(Generator::Category::RING).classes) {
+		saveFallback(bundle, spd::String(name));
+	}
+}
+
+void Ring::saveSelectively(spd::Bundle& bundle,
+                           const spd::ArrayList<spd::Ref<Item>>& items) {
+	// Java (:92-94): handler.saveSelectively(bundle, items) -- exact class
+	// match against Generator.Category.RING.classes.
+	if (handlerSlot() != nullptr) {
+		handlerSlot()->saveSelectively(bundle, items);
+		return;
+	}
+	const std::vector<const char*>& classes =
+		Generator::info(Generator::Category::RING).classes;
+	for (const spd::Ref<Item>& item : items) {
+		for (const char* const name : classes) {
+			if (std::strcmp(item->javaClassName(), name) == 0) {
+				saveFallback(bundle, spd::String(name));
+				break;
+			}
+		}
+	}
+}
+
+void Ring::restore(spd::Bundle& bundle) {
+	// Java: handler = new ItemStatusHandler<>(classes, gems, bundle). The
+	// constructor re-randomises any class the bundle has no label for, exactly
+	// like Java, so this also consumes Random draws.
+	handlerSlot().reset(
+		new ItemStatusHandler<Ring>(ringClasses(), gemImages(), bundle));
+	knownClasses().clear();
+}
+
+// Java (:280-289).
+spd::HashSet<ItemStatusKey> Ring::getKnown() {
+	if (handlerSlot() != nullptr) return handlerSlot()->known();
+	spd::HashSet<ItemStatusKey> known;
+	for (const char* const name : Generator::info(Generator::Category::RING).classes) {
+		if (knownClasses().count(name) != 0) known.add(std::string(name));
+	}
+	return known;
+}
+
+spd::HashSet<ItemStatusKey> Ring::getUnknown() {
+	if (handlerSlot() != nullptr) return handlerSlot()->unknown();
+	spd::HashSet<ItemStatusKey> result;
+	for (const char* const name : Generator::info(Generator::Category::RING).classes) {
+		if (knownClasses().count(name) == 0) result.add(std::string(name));
+	}
+	return result;
+}
+
+bool Ring::allKnown() {
+	if (handlerSlot() != nullptr) {
+		return handlerSlot()->known().size() ==
+		       static_cast<int>(
+		           Generator::info(Generator::Category::RING).classes.size());
+	}
+	int32_t count = 0;
+	for (const char* const name : Generator::info(Generator::Category::RING).classes) {
+		if (knownClasses().count(name) != 0) count++;
+	}
+	return count >= static_cast<int32_t>(
+		Generator::info(Generator::Category::RING).classes.size());
+}
+
+// Java (:154-156).
+bool Ring::isKnown() const {
+	return anonymous || handlerKnown(*this);
+}
+
+// Java (:158-169).
+void Ring::setKnown() {
+	if (!anonymous) {
+		if (!isKnown()) {
+			if (handlerSlot() != nullptr) {
+				handlerSlot()->know(*this);
+			} else {
+				knownClasses().insert(javaClassName());
+			}
+		}
+		if (Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
+			unportedMethod("Ring::setKnown",
+			               "Catalog.setSeen and "
+			               "Statistics.itemTypesDiscovered");
+		}
+	}
 }
 
 // Java (:127-134).
@@ -150,25 +323,6 @@ bool Ring::doUnequip(actors::hero::Hero* hero, bool collect, bool single) {
 		return true;
 	}
 	return false;
-}
-
-// Java (:154-156) + the identification seam (see Ring.h).
-bool Ring::isKnown() const {
-	return anonymous || knownClasses().count(javaClassName()) != 0;
-}
-
-// Java (:158-169).
-void Ring::setKnown() {
-	if (!anonymous) {
-		if (!isKnown()) {
-			knownClasses().insert(javaClassName());
-		}
-		if (Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
-			unportedMethod("Ring::setKnown",
-			               "Catalog.setSeen and "
-			               "Statistics.itemTypesDiscovered");
-		}
-	}
 }
 
 // Java (:171-174). Java asks Ring.class (not this class) for the gem text.

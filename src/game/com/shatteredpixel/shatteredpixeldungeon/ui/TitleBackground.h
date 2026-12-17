@@ -17,9 +17,11 @@
 //     asset loader, placeholders with the REAL dimensions (archs 1024x256,
 //     back_clusters 512x512, front_small 1024x512, mid_mixed 2048x1024) keep
 //     every TextureFilm frame Java-exact.
-//   * TextureCache.createGradient() is not ported. The darkness overlay is a
-//     1 x N texture whose rows are the exact Java ARGB stops (no interpolation;
-//     the software renderer samples nearest), used with the same angle/scale.
+//   * TextureCache.createGradient() is ported as GradientTexture (header
+//     only): the darkness overlay keeps Java's N x 1 orientation and stop
+//     colours, with the linear ramp baked across GradientTexture::kRows texels
+//     because the software renderer samples nearest. scale.x divides by kRows
+//     where Java divides by the stop count, so the quad stays Java's size.
 //   * Java's `ArrayList<Image> ... = null` statics become vectors plus a
 //     `wasInitialized` flag that stands in for Java's null checks.
 //   * The constructor does everything Java's constructor does: it sets the

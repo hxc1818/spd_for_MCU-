@@ -19,14 +19,31 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Web.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Awareness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MagicalSight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MindVision.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/RevealedArea.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/PowerOfMany.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/huntress/SpiritHawk.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/DivineSense.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mimic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/MobSpawner.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/PhantomPiranha.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Piranha.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Sheep.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TalismanOfForesight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/DimensionalSundial.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/EyeOfNewt.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Chasm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
@@ -80,6 +97,12 @@ const char* const MOBS_TO_SPAWN = "mobs_to_spawn";
 const char* const RESPAWNER = "respawner";
 const char* const TARGETED_CELLS = "targeted_cells";
 
+// findPrizeItem() asks `item instanceof TrinketCatalyst` (:844). The class has
+// no public Java-name constant (its name lives in TrinketCatalyst.cpp), so the
+// binary name is spelled here, as the other cross-TU name checks do.
+const char* const TRINKET_CATALYST =
+	"com.shatteredpixel.shatteredpixeldungeon.items.trinkets.TrinketCatalyst";
+
 // Concrete Level subclass names that updateCellFlags() tests with
 // `instanceof`. No subclass is ported, so no instance can ever match; the
 // exact-name comparison is documented in the header's NOT PORTED list.
@@ -100,11 +123,32 @@ const char* const SPIRIT_HAWK_ALLY =
 const char* const SMOKE_SCREEN =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SmokeScreen";
 
-// The buffs updateFieldOfView() queries by class (:1326).
+// The buffs updateFieldOfView() queries by class (:1326, :1385-1390,
+// :1479-1516).
 const char* const BLINDNESS =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness";
 const char* const SHADOWS =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Shadows";
+const char* const MIND_VISION =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision";
+const char* const MAGICAL_SIGHT =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSight";
+const char* const AWARENESS =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Awareness";
+const char* const REVEALED_AREA =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RevealedArea";
+const char* const DIVINE_SENSE_TRACKER =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"DivineSense$DivineSenseTracker";
+const char* const TALISMAN_CHAR_AWARENESS =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"TalismanOfForesight$CharAwareness";
+const char* const TALISMAN_HEAP_AWARENESS =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"TalismanOfForesight$HeapAwareness";
+const char* const POWER_BUFF =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric."
+	"PowerOfMany$PowerBuff";
 
 // Java: private static boolean[] modifiableBlocking; (:1319). Scratch copy of
 // losBlocking for sight sources that see through grass or shrouding fog. It
@@ -139,6 +183,75 @@ const char* const SACRIFICIAL_FIRE =
 // Exact dotted-name test, the -fno-rtti stand-in for instanceof.
 bool isNamed(const actors::Char* ch, const char* javaName) {
 	return ch != nullptr && std::strcmp(ch->javaClassName(), javaName) == 0;
+}
+
+// Java indexes the FOV arrays unchecked in updateFieldOfView; a malformed
+// position is an ArrayIndexOutOfBoundsException there. These keep the C++ free
+// of out-of-bounds reads while preserving that outcome.
+bool checkedFovGet(const BoolArray& fov, int idx, const char* where) {
+	if (idx < 0 || static_cast<size_t>(idx) >= fov.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException", "%s: index %d, length %d", where,
+			idx, static_cast<int>(fov.size()));
+	}
+	return fov[static_cast<size_t>(idx)] != 0;
+}
+
+void checkedFovSet(BoolArray& fov, int idx, const char* where) {
+	if (idx < 0 || static_cast<size_t>(idx) >= fov.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException", "%s: index %d, length %d", where,
+			idx, static_cast<int>(fov.size()));
+	}
+	fov[static_cast<size_t>(idx)] = 1;
+}
+
+// Java: private static boolean[] heroMindFov; (:1317). Persists between calls
+// exactly like the Java static; every use resets or reallocates it first.
+BoolArray heroMindFov;
+
+// `mob instanceof Mimic` -- Mimic plus every concrete subclass in the pinned
+// Java tree. A new subclass must be added here (SacrificialFire.cpp documents
+// the same -fno-rtti hazard).
+bool isMimicName(const char* name) {
+	return std::strcmp(
+	           name,
+	           "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic") ==
+	           0 ||
+	       std::strcmp(
+	           name,
+	           "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	           "GoldenMimic") == 0 ||
+	       std::strcmp(
+	           name,
+	           "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	           "CrystalMimic") == 0 ||
+	       std::strcmp(
+	           name,
+	           "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	           "EbonyMimic") == 0;
+}
+
+// `m instanceof WandOfWarding.Ward` -- Ward and its WardSentry subclass. Both
+// nested classes are declared but not defined in the port (WandOfWarding.h),
+// so no instance can exist today; the name list is the complete Java answer.
+bool isWardName(const char* name) {
+	return std::strcmp(
+	           name,
+	           "com.shatteredpixel.shatteredpixeldungeon.items.wands."
+	           "WandOfWarding$Ward") == 0 ||
+	       std::strcmp(
+	           name,
+	           "com.shatteredpixel.shatteredpixeldungeon.items.wands."
+	           "WandOfWarding$WardSentry") == 0;
+}
+
+// `m instanceof WandOfRegrowth.Lotus` (declared, not defined -- see above).
+bool isLotusName(const char* name) {
+	return std::strcmp(
+	           name,
+	           "com.shatteredpixel.shatteredpixeldungeon.items.wands."
+	           "WandOfRegrowth$Lotus") == 0;
 }
 
 // Static-archive linkage: occupyCell()/pressCell() name these mobs only by
@@ -196,6 +309,17 @@ bool realCharLargeCheck(const actors::Char* ch) {
 	return actors::Char::hasProp(ch, actors::Char::Property::LARGE);
 }
 Level::CharLargeCheck g_charLargeCheck = &realCharLargeCheck;
+
+// SEAM: `scene instanceof GameScene`. Nothing installs the real one yet; no
+// scene means Java's GameScene.add/pressCell guards are false.
+bool noGameScene() {
+	return false;
+}
+Level::GameSceneCheck g_gameSceneCheck = &noGameScene;
+
+// `item instanceof Dewdrop` (Challenges.isItemBlocked's argument).
+const char* const DEWDROP =
+	"com.shatteredpixel.shatteredpixeldungeon.items.Dewdrop";
 
 // Java int arithmetic wraps; C++ signed overflow is UB.
 int32_t wrapMul(int32_t a, int32_t b) {
@@ -338,6 +462,10 @@ spd::String Level::feelingDesc(Feeling feeling) {
 
 void Level::setCharLargeCheck(CharLargeCheck check) {
 	g_charLargeCheck = check ? check : &realCharLargeCheck;
+}
+
+void Level::setGameSceneCheck(GameSceneCheck check) {
+	g_gameSceneCheck = check ? check : &noGameScene;
 }
 
 // ---------------------------------------------------------------------------
@@ -582,19 +710,29 @@ void Level::restoreFromBundle(spd::Bundle& bundle) {
 
 	locked = bundle.getBoolean(LOCKED);
 
-	// Every container element type below is unported. getCollection() already
-	// aborts for an unported __className through the registry stub; if one is
-	// ever registered, this loop still refuses to touch it blindly.
+	// Java (:403-420): the container elements. getCollection() builds each
+	// entry through the class registry, so the downcast below is Java's own
+	// blind cast `(Heap) h` -- the registry only builds the classes the Java
+	// save tree declared (the same -fno-rtti contract as the blob loop).
 	for (spd::Bundlable* h : bundle.getCollection(HEAPS)) {
-		if (h != nullptr) unportedMethod("Level::restoreFromBundle(heaps)", "Heap");
+		if (h == nullptr) continue;
+		const spd::Ref<items::Heap> heap(static_cast<items::Heap*>(h));
+		// Java: if (!heap.isEmpty()) heaps.put(heap.pos, heap);
+		if (!heap->isEmpty()) {
+			heaps.put(heap->pos, heap);
+		}
 	}
 
 	for (spd::Bundlable* p : bundle.getCollection(PLANTS)) {
-		if (p != nullptr) unportedMethod("Level::restoreFromBundle(plants)", "Plant");
+		if (p == nullptr) continue;
+		const spd::Ref<plants::Plant> plant(static_cast<plants::Plant*>(p));
+		plants.put(plant->pos, plant);
 	}
 
 	for (spd::Bundlable* p : bundle.getCollection(TRAPS)) {
-		if (p != nullptr) unportedMethod("Level::restoreFromBundle(traps)", "Trap");
+		if (p == nullptr) continue;
+		const spd::Ref<traps::Trap> trap(static_cast<traps::Trap*>(p));
+		traps.put(trap->pos, trap);
 	}
 
 	// Java (:420-439): the custom tilemap lists. CustomTilemap is ported and
@@ -620,8 +758,11 @@ void Level::restoreFromBundle(spd::Bundle& bundle) {
 			static_cast<tiles::CustomTilemap*>(p)));
 	}
 
+	// Java (:440-446): Mob mob = (Mob)m; if (mob != null) mobs.add(mob);
 	for (spd::Bundlable* m : bundle.getCollection(MOBS)) {
-		if (m != nullptr) unportedMethod("Level::restoreFromBundle(mobs)", "Mob");
+		if (m == nullptr) continue;
+		mobs.add(spd::Ref<actors::mobs::Mob>(
+			static_cast<actors::mobs::Mob*>(m)));
 	}
 
 	// The Web class is restored by registry name; keep its TU (and Blob's)
@@ -661,11 +802,13 @@ void Level::restoreFromBundle(spd::Bundle& bundle) {
 		}
 	}
 
+	// Java (:465-467): if (bundle.contains("respawner")) respawner =
+	// (MobSpawner) bundle.get("respawner");
 	if (bundle.contains(RESPAWNER)) {
 		spd::Bundlable* r = bundle.get(RESPAWNER);
-		if (r != nullptr) {
-			unportedMethod("Level::restoreFromBundle(respawner)", "MobSpawner");
-		}
+		respawner = r == nullptr ? nullptr
+		                         : spd::Ref<actors::mobs::MobSpawner>(
+		                               static_cast<actors::mobs::MobSpawner*>(r));
 	}
 
 	// Java: TargetedCell.cells.clear(); then the targeted_cells collection.
@@ -698,17 +841,26 @@ void Level::storeInBundle(spd::Bundle& bundle) const {
 
 	bundle.putBool(LOCKED, locked);
 
-	// Java writes the containers themselves. Their element types are unported,
-	// so they can only be empty here; a non-empty container is a port bug and
-	// aborts rather than writing a lossy collection.
-	if (!heaps.isEmpty()) unportedMethod("Level::storeInBundle(heaps)", "Heap");
-	bundle.putCollection(HEAPS, std::vector<spd::Bundlable*>());
+	// Java (:495-497): bundle.put(HEAPS, heaps.valueList()) etc.
+	// SparseArray::valueList is ascending-key order, the libGDX IntMap order
+	// the save format has always used (SparseArray.h documents it).
+	std::vector<spd::Bundlable*> heapOut;
+	for (const spd::Ref<items::Heap>& h : heaps.valueList()) {
+		heapOut.push_back(h.get());
+	}
+	bundle.putCollection(HEAPS, heapOut);
 
-	if (!plants.isEmpty()) unportedMethod("Level::storeInBundle(plants)", "Plant");
-	bundle.putCollection(PLANTS, std::vector<spd::Bundlable*>());
+	std::vector<spd::Bundlable*> plantOut;
+	for (const spd::Ref<plants::Plant>& p : plants.valueList()) {
+		plantOut.push_back(p.get());
+	}
+	bundle.putCollection(PLANTS, plantOut);
 
-	if (!traps.isEmpty()) unportedMethod("Level::storeInBundle(traps)", "Trap");
-	bundle.putCollection(TRAPS, std::vector<spd::Bundlable*>());
+	std::vector<spd::Bundlable*> trapOut;
+	for (const spd::Ref<traps::Trap>& t : traps.valueList()) {
+		trapOut.push_back(t.get());
+	}
+	bundle.putCollection(TRAPS, trapOut);
 
 	// Java (:498-500): the custom tilemaps are real Bundlables now.
 	std::vector<spd::Bundlable*> customTileOut;
@@ -732,8 +884,14 @@ void Level::storeInBundle(spd::Bundle& bundle) const {
 	}
 	bundle.putCollection(CUSTOM_WALLS, customWallOut);
 
-	if (!mobs.isEmpty()) unportedMethod("Level::storeInBundle(mobs)", "Mob");
-	bundle.putCollection(MOBS, std::vector<spd::Bundlable*>());
+	// Java (:501): bundle.put(MOBS, mobs). A HashSet serialises in iteration
+	// order; the port's HashSet is insertion-ordered and deterministic
+	// (compat/java_map.h documents the ordering policy).
+	std::vector<spd::Bundlable*> mobOut;
+	for (const spd::Ref<actors::mobs::Mob>& m : mobs) {
+		mobOut.push_back(m.get());
+	}
+	bundle.putCollection(MOBS, mobOut);
 
 	// Java: bundle.put( BLOBS, blobs.values() ). Blob is ported, so the real
 	// values are written; putCollection writes each one's __className and its
@@ -754,10 +912,9 @@ void Level::storeInBundle(spd::Bundle& bundle) const {
 	                     mobClasses.empty() ? nullptr : mobClasses.data(),
 	                     mobClasses.size());
 
-	if (respawner != nullptr) {
-		unportedMethod("Level::storeInBundle(respawner)", "MobSpawner");
-	}
-	bundle.putBundlable(RESPAWNER, nullptr);
+	// Java (:505): bundle.put("respawner", respawner). putBundlable writes
+	// nothing for null, exactly like org.json's put(key, null).
+	bundle.putBundlable(RESPAWNER, respawner.get());
 
 	// Java: TargetedCell.cells.valueList() -- unported, always empty.
 	bundle.putCollection(TARGETED_CELLS, std::vector<spd::Bundlable*>());
@@ -1058,20 +1215,37 @@ spd::Ref<items::Item> Level::findPrizeItem(const spd::Class* match) {
 	if (itemsToSpawn.isEmpty()) {
 		return nullptr;
 	}
+
 	if (match == nullptr) {
-		for (const spd::Ref<items::Item>& item : itemsToSpawn.vec()) {
-			(void)item;
-			// Java: if (item instanceof TrinketCatalyst) { ... }
-			unportedMethod("Level::findPrizeItem", "Item and TrinketCatalyst");
+		// if we have a trinket catalyst, always return that first.
+		// Java removes from the list while iterating and returns immediately,
+		// so no ConcurrentModificationException; the index loop keeps the same
+		// order without an invalidated iterator.
+		for (int i = 0; i < itemsToSpawn.size(); i++) {
+			const spd::Ref<items::Item> item = itemsToSpawn.get(i);
+			if (item->isInstanceOf(TRINKET_CATALYST)) {
+				itemsToSpawn.remove(item);
+				return item;
+			}
 		}
-		// Java: Item item = Random.element(itemsToSpawn); remove; return.
-	} else {
-		for (const spd::Ref<items::Item>& item : itemsToSpawn.vec()) {
-			(void)item;
-			// Java: if (match.isInstance(item)) { ... }
-			unportedMethod("Level::findPrizeItem", "Item and Class::isInstance");
+
+		// Java: Item item = Random.element(itemsToSpawn);
+		//       itemsToSpawn.remove(item); return item;
+		// (non-empty: the isEmpty() check above returned early).
+		const spd::Ref<items::Item> item = *Random::element(itemsToSpawn.vec());
+		itemsToSpawn.remove(item);
+		return item;
+	}
+
+	for (const spd::Ref<items::Item>& item : itemsToSpawn.vec()) {
+		// Java: match.isInstance(item) -- with no RTTI the item answers the
+		// Java class hierarchy question by name (Item::isInstanceOf).
+		if (item->isInstanceOf(match->name)) {
+			itemsToSpawn.remove(item);
+			return item;
 		}
 	}
+
 	return nullptr;
 }
 
@@ -1320,9 +1494,68 @@ void Level::updateCellFlags(int cell) {
 
 // Java: public Heap drop(Item item, int cell) (:1010-1055)
 spd::Ref<items::Heap> Level::drop(spd::Ref<items::Item> item, int cell) {
-	(void)item;
-	(void)cell;
-	unportedMethod("Level::drop", "Item and Heap");
+	// Java: if (item == null || Challenges.isItemBlocked(item)) -- create a
+	// dummy heap, give it a dummy sprite, don't add it to the game, return it.
+	// The ItemSprite is the unported visual layer and carries no game state.
+	// (Before any map access, exactly like Java.)
+	if (item == nullptr ||
+	    Challenges::isItemBlocked(item->isInstanceOf(DEWDROP))) {
+		return spd::makeRef<items::Heap>();
+	}
+
+	if (cell < 0 || static_cast<size_t>(cell) >= map.size()) {
+		// Java indexes map[cell] unchecked below; a bad cell is an AIOOBE.
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "Level::drop(%d): length %d", cell, length_);
+	}
+
+	spd::Ref<items::Heap> heap = heaps.get(cell);
+	if (heap == nullptr) {
+		heap = spd::makeRef<items::Heap>();
+		heap->seen = Dungeon::level.get() == this &&
+		             checkedFovGet(heroFOV, cell, "Level::drop");
+		heap->pos = cell;
+		heap->drop(item);
+		if (map[static_cast<size_t>(cell)] == Terrain::CHASM ||
+		    (Dungeon::level != nullptr &&
+		     pit[static_cast<size_t>(cell)] != 0)) {
+			Dungeon::dropToChasm(item);
+			// Java: GameScene.discard(heap) -- sprite-only.
+		} else {
+			heaps.put(cell, heap);
+			// Java: GameScene.add(heap) -- sets autoExplored when a scene
+			// exists and adds the sprite (scene layer, see the seam).
+			if (g_gameSceneCheck()) {
+				heap->autoExplored = true;
+			}
+		}
+	} else if (heap->type == items::Heap::Type::LOCKED_CHEST ||
+	           heap->type == items::Heap::Type::CRYSTAL_CHEST) {
+		// Java: int n; do { n = cell + NEIGHBOURS8[Random.Int(8)];
+		//       } while (!passable[n] && !avoid[n]); return drop(item, n);
+		int n;
+		do {
+			n = cell + spd::game::com::watabou::utils::PathFinder::NEIGHBOURS8[
+						   static_cast<size_t>(Random::Int(8))];
+			if (n < 0 || static_cast<size_t>(n) >= passable.size()) {
+				spd::throwJavaException(
+					"ArrayIndexOutOfBoundsException",
+					"Level::drop(%d): neighbour %d outside the map", cell, n);
+			}
+		} while (passable[static_cast<size_t>(n)] == 0 &&
+		         avoid[static_cast<size_t>(n)] == 0);
+		return drop(item, n);
+	} else {
+		heap->drop(item);
+	}
+
+	// Java: if (Dungeon.level != null && scene instanceof GameScene)
+	//           pressCell(cell);
+	if (Dungeon::level != nullptr && g_gameSceneCheck()) {
+		pressCell(cell);
+	}
+
+	return heap;
 }
 
 // Java: public void uproot(int pos) (:1095-1098)
@@ -1619,24 +1852,23 @@ void Level::pressCell(int cell, bool hard) {
 // Java: public void updateFieldOfView(Char c, boolean[] fieldOfView)
 // (:1321-1535).
 //
-// PORTED: the whole mob branch -- sighted check, the LOS-blocking source
-// (including the grass see-through copy for YogFist.SoiledFist and
-// GnollGeomancer), the ShadowCaster call, and the `!sighted` rounding copy from
-// discoverable.
-//
-// NOT PORTED (each is a loud refusal guarded by the exact Java condition, so
-// a mob with none of those states computes its FOV exactly):
-//   * the hero branches (:1371-1375 view distance talents/EyeOfNewt,
-//     :1430-1527 mind vision/awareness/heaps, :1529-1533 heap-seen) -- Hero;
-//   * the grass see-through branch's Hero/WARDEN arm (:1337-1338) -- refused
-//     by the hero branch below, which every Hero reaches;
-//   * SmokeScreen's shrouding fog (:1352-1365) -- Blob volume;
-//   * SpiritHawk.HawkAlly's EAGLE_EYE reveal (:1417-1427) -- Hero talents.
+// PORTED in full: the sighted check; the LOS-blocking source (grass
+// see-through for the Hero/WARDEN, YogFist.SoiledFist and GnollGeomancer, the
+// MiningLevel/FUNGI quest guard, SmokeScreen's shrouding fog); the
+// ShadowCaster call with the hero's FARSIGHT/EyeOfNewt range; the
+// MindVision/MagicalSight sense radius; the rounding copy; SpiritHawk's
+// EAGLE_EYE reveal; the hero's mind-vision/awareness/heap-seen block; and the
+// heap.seen update.
 void Level::updateFieldOfView(actors::Char& c, BoolArray& fieldOfView) {
 	if (!Dungeon::level) {
 		spd::throwJavaException("NullPointerException",
 			"Level::updateFieldOfView(): Dungeon.level is null");
 	}
+
+	// `c instanceof Hero` is c.asHero() != nullptr (-fno-rtti downcast).
+	actors::hero::Hero* const hero = c.asHero();
+	// Java's `c == Dungeon.hero`. Reference identity on the same object.
+	const bool isHero = hero != nullptr && hero == Dungeon::hero.get();
 
 	const int cx = c.pos % width();
 	const int cy = c.pos / width();
@@ -1650,15 +1882,15 @@ void Level::updateFieldOfView(actors::Char& c, BoolArray& fieldOfView) {
 
 		// Java: if (!(Dungeon.level instanceof MiningLevel) ||
 		//             Blacksmith.Quest.Type() != Blacksmith.Quest.FUNGI)
-		if (std::strcmp(javaClassName(), MINING_LEVEL) != 0) {
+		if (std::strcmp(javaClassName(), MINING_LEVEL) != 0 ||
+		    actors::mobs::npcs::Blacksmith::Quest::Type() !=
+		        actors::mobs::npcs::Blacksmith::Quest::FUNGI) {
 			// Java: if ((c instanceof Hero && WARDEN) ||
 			//             c instanceof YogFist.SoiledFist ||
 			//             c instanceof GnollGeomancer)
-			//
-			// Both mobs are ported. The Hero/WARDEN arm stays refused: a Hero
-			// is refused by the hero branch below (:1371-1375), which is where
-			// its sight family is still unported.
-			if (std::strcmp(c.javaClassName(), YOG_FIST_SOILED) == 0 ||
+			if ((hero != nullptr &&
+			     hero->subClass == actors::hero::HeroSubClass::WARDEN) ||
+			    std::strcmp(c.javaClassName(), YOG_FIST_SOILED) == 0 ||
 			    std::strcmp(c.javaClassName(), GNOLL_GEOMANCER) == 0) {
 				// Java: if (blocking == null) {
 				//             System.arraycopy(losBlocking, 0,
@@ -1683,20 +1915,39 @@ void Level::updateFieldOfView(actors::Char& c, BoolArray& fieldOfView) {
 					}
 				}
 			}
-		} else {
-			unportedMethod("Level::updateFieldOfView(MiningLevel)",
-			               "Blacksmith::Quest (Level.java:1336)");
 		}
 
 		// Java: if ((c.alignment != ALLY && !(c instanceof GnollGeomancer))
 		//             && Dungeon.level.blobs.containsKey(SmokeScreen.class)
-		//             && ...volume > 0)
+		//             && Dungeon.level.blobs.get(SmokeScreen.class).volume > 0)
 		for (const auto& entry : Dungeon::level->blobs) {
-			if (std::strcmp(entry.key->name, SMOKE_SCREEN) == 0 &&
-			    c.alignment != actors::Char::Alignment::ALLY) {
-				unportedMethod(
-					"Level::updateFieldOfView(SmokeScreen)",
-					"Blob volume and cur (Level.java:1352-1365)");
+			if (std::strcmp(entry.key->name, SMOKE_SCREEN) != 0) continue;
+			if (c.alignment == actors::Char::Alignment::ALLY ||
+			    std::strcmp(c.javaClassName(), GNOLL_GEOMANCER) == 0) {
+				continue;
+			}
+			const spd::Ref<actors::blobs::Blob>& smoke = entry.value;
+			if (smoke == nullptr || smoke->volume <= 0) continue;
+			if (blocking == nullptr) {
+				modifiableBlocking = Dungeon::level->losBlocking;
+				blocking = &modifiableBlocking;
+			}
+			// Java: for (int i = 0; i < blocking.length; i++)
+			//         if (!blocking[i] && s.cur[i] > 0) blocking[i] = true;
+			for (size_t i = 0; i < blocking->size(); i++) {
+				if ((*blocking)[i] == 0) {
+					if (i >= smoke->cur.size()) {
+						spd::throwJavaException(
+							"ArrayIndexOutOfBoundsException",
+							"Level::updateFieldOfView(SmokeScreen): "
+							"index %d, cur length %d",
+							static_cast<int>(i),
+							static_cast<int>(smoke->cur.size()));
+					}
+					if (smoke->cur[i] > 0) {
+						(*blocking)[i] = 1;
+					}
+				}
 			}
 		}
 
@@ -1704,7 +1955,18 @@ void Level::updateFieldOfView(actors::Char& c, BoolArray& fieldOfView) {
 			blocking = &Dungeon::level->losBlocking;
 		}
 
-		const float viewDist = static_cast<float>(c.viewDistance);
+		float viewDist = static_cast<float>(c.viewDistance);
+		// Java: if (c instanceof Hero) {
+		//           viewDist *= 1f + 0.25f*pointsInTalent(FARSIGHT);
+		//           viewDist *= EyeOfNewt.visionRangeMultiplier(); }
+		if (hero != nullptr) {
+			viewDist *=
+				1.0f +
+				0.25f *
+					static_cast<float>(hero->pointsInTalent(
+						actors::hero::Talent::FARSIGHT));
+			viewDist *= items::trinkets::EyeOfNewt::visionRangeMultiplier();
+		}
 		// Java: ShadowCaster.castShadow(cx, cy, width(), fieldOfView,
 		//                               blocking, Math.round(viewDist));
 		mechanics::ShadowCaster::castShadow(
@@ -1715,11 +1977,17 @@ void Level::updateFieldOfView(actors::Char& c, BoolArray& fieldOfView) {
 	}
 
 	int sense = 1;
-	// Java: if (c.isAlive() && c == Dungeon.hero) { ...MindVision...
-	//             MagicalSight... }  (hero branch, refused)
-	if (c.isAlive() && &c == Dungeon::heroChar()) {
-		unportedMethod("Level::updateFieldOfView(hero)",
-		               "Hero and the sight buffs (Level.java:1382-1391)");
+	// Java (:1382-1391): currently only the hero can get mind vision.
+	if (c.isAlive() && isHero) {
+		for (const spd::Ref<actors::buffs::Buff>& b : c.buffs(MIND_VISION)) {
+			sense = spd::Math::max(
+				static_cast<actors::buffs::MindVision*>(b.get())->distance,
+				sense);
+		}
+		if (c.buff(MAGICAL_SIGHT) != nullptr) {
+			sense =
+				spd::Math::max(actors::buffs::MagicalSight::DISTANCE, sense);
+		}
 	}
 
 	// uses rounding
@@ -1766,16 +2034,221 @@ void Level::updateFieldOfView(actors::Char& c, BoolArray& fieldOfView) {
 		}
 	}
 
-	// Java: SpiritHawk.HawkAlly + EAGLE_EYE reveal (:1417-1427) -- refused:
-	// the mob is unported and the condition reads hero talents.
-	if (std::strcmp(c.javaClassName(), SPIRIT_HAWK_ALLY) == 0) {
-		unportedMethod("Level::updateFieldOfView(SpiritHawk)",
-		               "SpiritHawk.HawkAlly and Hero talents (Level.java:1417-1427)");
+	// Java (:1417-1427): SpiritHawk.HawkAlly reveals nearby mobs when the
+	// hero has 3+ EAGLE_EYE points.
+	if (std::strcmp(c.javaClassName(), SPIRIT_HAWK_ALLY) == 0 && isHero &&
+	    hero->pointsInTalent(actors::hero::Talent::EAGLE_EYE) >= 3) {
+		const int range =
+			1 + (hero->pointsInTalent(actors::hero::Talent::EAGLE_EYE) - 2);
+		for (const spd::Ref<actors::mobs::Mob>& mob : mobs) {
+			const int p = mob->pos;
+			if (!checkedFovGet(fieldOfView, p,
+			                   "Level::updateFieldOfView(EAGLE_EYE)") &&
+			    distance(c.pos, p) <= range) {
+				for (const int32_t i :
+				     spd::game::com::watabou::utils::PathFinder::NEIGHBOURS9) {
+					checkedFovSet(fieldOfView, mob->pos + i,
+					              "Level::updateFieldOfView(EAGLE_EYE)");
+				}
+			}
+		}
 	}
 
-	// Java: hero mind-vision/heap-seen blocks (:1430-1533) run only for the
-	// hero, which is refused above when &c is the hero; with no hero they are
-	// unreachable.
+	// Java (:1430-1527): currently only the hero can get mind vision or
+	// awareness.
+	if (c.isAlive() && isHero) {
+		// Java: if (heroMindFov == null || heroMindFov.length != length())
+		//           heroMindFov = new boolean[length()];
+		//       else BArray.setFalse(heroMindFov);
+		if (heroMindFov.size() != static_cast<size_t>(length())) {
+			heroMindFov.assign(static_cast<size_t>(length()), 0);
+		} else {
+			BArray::setFalse(heroMindFov);
+		}
+
+		hero->mindVisionEnemies.clear();
+
+		int mindVisRange = 0;
+		if (c.buff(MIND_VISION) != nullptr) {
+			mindVisRange = INT32_MAX;  // Integer.MAX_VALUE
+		} else {
+			if (hero->hasTalent(actors::hero::Talent::HEIGHTENED_SENSES)) {
+				mindVisRange =
+					1 + hero->pointsInTalent(
+					        actors::hero::Talent::HEIGHTENED_SENSES);
+			}
+			if (c.buff(DIVINE_SENSE_TRACKER) != nullptr) {
+				if (hero->heroClass == actors::hero::HeroClass::CLERIC) {
+					mindVisRange =
+						4 + 4 * hero->pointsInTalent(
+						            actors::hero::Talent::DIVINE_SENSE);
+				} else {
+					mindVisRange =
+						1 + 2 * hero->pointsInTalent(
+						            actors::hero::Talent::DIVINE_SENSE);
+				}
+			}
+			mindVisRange = spd::Math::max(
+				mindVisRange,
+				items::trinkets::EyeOfNewt::mindVisionRange());
+		}
+
+		if (mindVisRange >= 1) {
+			// power of many's life link spell allows allies to get divine
+			// sense
+			actors::Char* ally =
+				actors::hero::abilities::cleric::PowerOfMany::getPoweredAlly();
+			if (ally != nullptr &&
+			    ally->buff(DIVINE_SENSE_TRACKER) == nullptr) {
+				ally = nullptr;
+			}
+
+			for (const spd::Ref<actors::mobs::Mob>& mob : mobs) {
+				// Java: (mob instanceof Mimic && alignment == NEUTRAL &&
+				//         ((Mimic) mob).stealthy())
+				//     || Char.hasProp(mob, Char.Property.OBJECT)
+				const bool stealthyMimic =
+					isMimicName(mob->javaClassName()) &&
+					mob->alignment == actors::Char::Alignment::NEUTRAL &&
+					static_cast<actors::mobs::Mimic*>(mob.get())->stealthy();
+				if (stealthyMimic ||
+				    actors::Char::hasProp(
+				        mob.get(), actors::Char::Property::OBJECT)) {
+					continue;
+				}
+				const int p = mob->pos;
+				if (!checkedFovGet(fieldOfView, p,
+				                   "Level::updateFieldOfView(mind vision)") &&
+				    (distance(c.pos, p) <= mindVisRange ||
+				     (ally != nullptr &&
+				      distance(ally->pos, p) <= mindVisRange))) {
+					for (const int32_t i :
+					     spd::game::com::watabou::utils::PathFinder::NEIGHBOURS9) {
+						checkedFovSet(
+							heroMindFov, mob->pos + i,
+							"Level::updateFieldOfView(mind vision)");
+					}
+				}
+			}
+		}
+
+		if (c.buff(AWARENESS) != nullptr) {
+			for (const spd::Ref<items::Heap>& heap : heaps.valueList()) {
+				const int p = heap->pos;
+				for (const int32_t i :
+				     spd::game::com::watabou::utils::PathFinder::NEIGHBOURS9) {
+					checkedFovSet(heroMindFov, p + i,
+					              "Level::updateFieldOfView(Awareness)");
+				}
+			}
+		}
+
+		// Java: for (CharAwareness a : c.buffs(CharAwareness.class)) {
+		//           Char ch = (Char) Actor.findById(a.charID);
+		//           if (ch == null || !ch.isAlive()
+		//                   || Char.hasProp(ch, OBJECT)) continue; ... }
+		for (const spd::Ref<actors::buffs::Buff>& b :
+		     c.buffs(TALISMAN_CHAR_AWARENESS)) {
+			auto* const a = static_cast<
+				items::artifacts::TalismanOfForesight::CharAwareness*>(
+				b.get());
+			actors::Char* ch = nullptr;
+			const spd::Ref<actors::Actor> found =
+				actors::Actor::findById(a->charID);
+			if (found != nullptr) {
+				// Java's blind `(Char)` cast: a non-Char actor is a
+				// ClassCastException there.
+				ch = found->asChar();
+				if (ch == nullptr) {
+					spd::throwJavaException(
+						"ClassCastException",
+						"Level::updateFieldOfView: actor id %d is not a "
+						"Char (Java's (Char) cast would throw)",
+						a->charID);
+				}
+			}
+			if (ch == nullptr || !ch->isAlive() ||
+			    actors::Char::hasProp(ch, actors::Char::Property::OBJECT)) {
+				continue;
+			}
+			const int p = ch->pos;
+			for (const int32_t i :
+			     spd::game::com::watabou::utils::PathFinder::NEIGHBOURS9) {
+				checkedFovSet(heroMindFov, p + i,
+				              "Level::updateFieldOfView(CharAwareness)");
+			}
+		}
+
+		for (const spd::Ref<actors::buffs::Buff>& b :
+		     c.buffs(TALISMAN_HEAP_AWARENESS)) {
+			auto* const h = static_cast<
+				items::artifacts::TalismanOfForesight::HeapAwareness*>(
+				b.get());
+			if (Dungeon::depth != h->depth || Dungeon::branch != h->branch) {
+				continue;
+			}
+			for (const int32_t i :
+			     spd::game::com::watabou::utils::PathFinder::NEIGHBOURS9) {
+				checkedFovSet(heroMindFov, h->pos + i,
+				              "Level::updateFieldOfView(HeapAwareness)");
+			}
+		}
+
+		// Java: for (Mob m : mobs) { if (m instanceof Ward
+		//           || m instanceof Lotus || m instanceof HawkAlly
+		//           || m.buff(PowerBuff.class) != null) { ... } }
+		for (const spd::Ref<actors::mobs::Mob>& m : mobs) {
+			const char* const name = m->javaClassName();
+			if (!isWardName(name) && !isLotusName(name) &&
+			    std::strcmp(name, SPIRIT_HAWK_ALLY) != 0 &&
+			    m->buff(POWER_BUFF) == nullptr) {
+				continue;
+			}
+			if (m->fieldOfView.size() != static_cast<size_t>(length())) {
+				m->fieldOfView.assign(static_cast<size_t>(length()), 0);
+				Dungeon::level->updateFieldOfView(*m, m->fieldOfView);
+			}
+			heroMindFov = BArray::or_(heroMindFov, m->fieldOfView,
+			                          heroMindFov);
+		}
+
+		for (const spd::Ref<actors::buffs::Buff>& b :
+		     c.buffs(REVEALED_AREA)) {
+			auto* const a = static_cast<actors::buffs::RevealedArea*>(b.get());
+			if (Dungeon::depth != a->depth || Dungeon::branch != a->branch) {
+				continue;
+			}
+			for (const int32_t i :
+			     spd::game::com::watabou::utils::PathFinder::NEIGHBOURS9) {
+				checkedFovSet(heroMindFov, a->pos + i,
+				              "Level::updateFieldOfView(RevealedArea)");
+			}
+		}
+
+		// set mind vision chars
+		for (const spd::Ref<actors::mobs::Mob>& mob : mobs) {
+			if (checkedFovGet(heroMindFov, mob->pos,
+			                  "Level::updateFieldOfView(mindVisionEnemies)") &&
+			    !checkedFovGet(fieldOfView, mob->pos,
+			                   "Level::updateFieldOfView(mindVisionEnemies)")) {
+				hero->mindVisionEnemies.add(mob);
+			}
+		}
+
+		// Java: BArray.or(heroMindFov, fieldOfView, fieldOfView);
+		fieldOfView = BArray::or_(heroMindFov, fieldOfView, fieldOfView);
+	}
+
+	// Java (:1529-1533): mark heaps inside the hero's FOV as seen.
+	if (isHero) {
+		for (const spd::Ref<items::Heap>& heap : heaps.valueList()) {
+			if (!heap->seen &&
+			    checkedFovGet(fieldOfView, heap->pos,
+			                  "Level::updateFieldOfView(heap.seen)")) {
+				heap->seen = true;
+			}
+		}
+	}
 }
 
 // Java: public float levelExplorePercent(int depth) (:1537-1539) -- 0.

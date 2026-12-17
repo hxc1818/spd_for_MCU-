@@ -13,19 +13,29 @@
 //     hero class enum, optional date/version and nested gameData Bundle);
 //   * scoreComparator, including the custom-seed ordering and the
 //     gameID.hashCode tie-break;
-//   * save()/load() through the ported FileUtils layer, plus unload().
+//   * save()/load() through the ported FileUtils layer, plus unload();
+//   * submit() (the EscapeCrystal inventory swap included), calculateScore()
+//     (both the 1.3.0+ and the pre-1.3.0 formula) and saveGameData()/
+//     loadGameData() over the ported Scroll/Potion/Ring identification
+//     handlers, Statistics, Badges and Generator.
 //
-// LOUD STUBS
-//   * submit(): needs the hero, EscapeCrystal, SimpleDateFormat and Badges.
-//   * calculateScore(): needs ShatteredPixelDungeon's version constants and
-//     EscapeCrystal (the pre-1.3.0 branch included).
-//   * saveGameData()/loadGameData(): need QuickSlotButton, Toolbar and the
-//     Scroll/Potion/Ring handlers.
+// DOCUMENTED SEAMS (all depend on classes outside this file's ownership)
+//   * ShatteredPixelDungeon.version (the "vX.Y.Z" record tag) is not a ported
+//     constant; submit() leaves rec.version empty.
+//   * UUID.randomUUID() is not ported. submit() mints a process-unique
+//     "spd-<realTime>-<counter>" id instead, deliberately not from the game
+//     Random (Java's UUID does not draw from it either). A record restored
+//     without an id keeps "".
+//   * Hero.tier(): Hero does not declare it yet; submit() inlines Java's body
+//     (armor tier, 6 for ClassArmor).
+//   * Belongings.identify() (loadGameData) is not declared yet.
+//   * Belongings.bundleRestoring (Item's quickslotpos restore) is not a port
+//     flag yet; Item logs and ignores the key.
+//   * QuickSlotButton.reset()/Toolbar.swappedQuickslots are UI-only and
+//     unported (documented no-ops).
 //
-// PORT ADDITIONS (documented seams)
-//   * store(Bundle)/restore(Bundle): the exact bundle body of save()/load().
-//   * gameID's UUID.randomUUID() fallback is not reproducible: a record
-//     restored without an id keeps "".
+// PORT ADDITIONS
+//   - store(Bundle)/restore(Bundle): the exact bundle body of save()/load().
 //
 // REPRESENTATION DECISIONS
 //   * Java nullable String date/version and Bundle gameData are
@@ -141,15 +151,14 @@ public:
 	static constexpr const char* DAILY_HISTORY_SCORES = "daily_history_scores";
 
 	// Java: public void submit(boolean win, Object cause) (:83-180).
-	// LOUD STUB -- see the header note. The Object cause is reduced to a
-	// Class, which is all the Record keeps.
+	// The Object cause is reduced to a Class, which is all the Record keeps.
 	void submit(bool win, const spd::Class* cause);
 
-	// Java: public int calculateScore() (:187-257). LOUD STUB.
+	// Java: public int calculateScore() (:187-257).
 	int calculateScore();
 
 	// Java: public void saveGameData(Record rec) (:270-341) /
-	// public void loadGameData(Record rec) (:343-388). LOUD STUBS.
+	// public void loadGameData(Record rec) (:343-388).
 	void saveGameData(Record& rec);
 	void loadGameData(Record& rec);
 

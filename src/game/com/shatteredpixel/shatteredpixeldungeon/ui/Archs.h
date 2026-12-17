@@ -12,11 +12,12 @@
 //   * Assets.Interfaces.ARCS_BG / ARCS_FG resolve through Texture::get.
 //     Without the HAL asset loader each SkinnedBlock gets a cached,
 //     deterministic placeholder Texture with the same tiling role.
-//   * TextureCache.createGradient() is not ported: the darkness overlay is a
-//     1 x N texture holding the exact ARGB stops (same helper as
-//     TitleBackground). The software renderer samples it nearest, so the
-//     overlay is banded instead of smoothly interpolated -- same geometry and
-//     colours.
+//   * TextureCache.createGradient() is ported as GradientTexture (header
+//     only): the darkness overlay keeps Java's N x 1 orientation and stop
+//     colours, with the linear ramp baked across GradientTexture::kRows texels
+//     because the software renderer samples nearest. The layout divides by
+//     kRows where Java divides by the stop count, so the quad stays Java's
+//     size.
 //   * Java's Component constructor calls the virtual createChildren(). C++
 //     cannot dispatch to a virtual from a constructor, so init() is called
 //     from Archs' own constructor body (fully constructed at that point), the

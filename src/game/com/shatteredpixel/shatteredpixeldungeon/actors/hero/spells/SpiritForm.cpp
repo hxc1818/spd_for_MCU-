@@ -35,6 +35,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndItemtypeSelect.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -217,6 +218,10 @@ items::artifacts::Artifact* SpiritForm::SpiritFormBuff::artifact() {
 		const spd::Ref<items::artifacts::Artifact> a =
 			std::static_pointer_cast<items::artifacts::Artifact>(effect);
 		if (a->visiblyUpgraded() < artifactLevel()) {
+			// TODO(Wave 40 lane C): Artifact::transferUpgrade() lives in
+			// items/artifacts/Artifact.h, which lane B owns in this wave;
+			// call a->transferUpgrade(artifactLevel() - a->visiblyUpgraded())
+			// here once it lands.
 			unportedMethod("SpiritForm$SpiritFormBuff::artifact",
 			               "Artifact::transferUpgrade()");
 		}
@@ -307,14 +312,10 @@ bool SpiritForm::canCast(Hero& hero) {
 
 // Java (:94-99).
 void SpiritForm::onCast(items::artifacts::HolyTome& tome, Hero& hero) {
-	(void)tome;
 	(void)hero;
 	// Java: GameScene.show(new Trinity.WndItemtypeSelect(tome, this));
-	// Trinity and its window are unported. Headless there is no scene to show
-	// it on; with a real scene the window is the missing piece.
-	if (scenes::GameScene::scene != nullptr) {
-		unportedMethod("SpiritForm::onCast", "Trinity$WndItemtypeSelect");
-	}
+	scenes::GameScene::show(
+		spd::makeRef<windows::WndItemtypeSelect>(tome, *this));
 }
 
 // Java (:101-103).

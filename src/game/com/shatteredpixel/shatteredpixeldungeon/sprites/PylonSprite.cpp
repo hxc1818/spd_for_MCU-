@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/BlastParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 #include "game/com/watabou/noosa/Group.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -95,7 +96,8 @@ void PylonSprite::play(const spd::Ref<Animation>& anim) {
 		if (emitterPtr != nullptr) {
 			emitterPtr->burst(effects::particles::BlastParticle::FACTORY, 20);
 		}
-		// Java: Sample.INSTANCE.play( Assets.Sounds.BLAST ); -- unported.
+		// Java: Sample.INSTANCE.play( Assets.Sounds.BLAST );
+		watabou::noosa::Sample::instance().play(Assets::Sounds::BLAST);
 	}
 	CharSprite::play(anim);
 }

@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 #include "game/com/watabou/noosa/Group.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Callback.h"
 
 namespace spd {
@@ -107,7 +108,8 @@ void ShamanSprite::zap(int cell) {
 	effects::MagicMissile::boltFromChar(*parent, boltType, this, cell,
 	                                    callback);
 
-	// Java: Sample.INSTANCE.play( Assets.Sounds.ZAP ); -- Sample is unported.
+	// Java: Sample.INSTANCE.play( Assets.Sounds.ZAP );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::ZAP);
 }
 
 // Java: @Override public void onComplete( Animation anim ) (:80-86)

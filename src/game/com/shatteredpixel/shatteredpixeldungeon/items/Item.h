@@ -42,8 +42,8 @@
 //
 // WHAT IS A LOUD STUB (aborts naming the missing classes, never a silent
 // no-op): doPickUp, doDrop, doThrow, execute (the possession checks need
-// Belongings), collect(Bag) and collect(), detachAll (Bag + Dungeon.quickslot),
-// cast, throwPos/targetingPos (Ballistica), throwSound, evoke, and the
+// Belongings), collect(Bag) and collect(), cast, throwPos/targetingPos
+// (Ballistica), throwSound, evoke, and the
 // identify()/info() branches that only run when a Hero exists (buffedLvl() is
 // now fully ported against Hero/Belongings/Degrade).
 // The exact list is on each declaration. Dungeon.hero is null in this build,
@@ -51,13 +51,12 @@
 // batch lands; when it does, they abort loudly instead of guessing.
 //
 // QUICKSLOT SAVE KEY: Java writes "quickslotpos" when Dungeon.quickslot holds
-// the item, and reads it back only while Belongings.bundleRestoring. Neither
-// Dungeon.quickslot nor Belongings is ported, so this build never writes the
-// key and, on restore, logs one loud warning if a Java save contains it and
-// ignores the value (it is a UI hint, not part of the item graph). Aborting
-// there would make every real Java save with a quickslotted item unloadable;
-// silently changing any other key would be worse. This is the only key of
-// Item's save format that does not round-trip yet.
+// the item, and reads it back only while Belongings.bundleRestoring. The write
+// side is ported (Dungeon.quickslot is a real static); Belongings.bundleRestoring
+// has no port flag yet (actors/hero/Belongings.cpp owns it), so on restore the
+// key is still logged once and ignored (it is a UI hint, not part of the item
+// graph). Aborting there would make every real Java save with a quickslotted
+// item unloadable; silently changing any other key would be worse.
 //
 // NOT PORTED (no ported caller): the static CellSelector.Listener `thrower`
 // (:715-726) -- it needs the unported CellSelector/scenes UI, and cast() is a
@@ -252,12 +251,12 @@ public:
 	spd::Ref<Item> duplicate();
 
 	// Java (:319-343): final Item detach(Bag). PARTIAL: the quantity logic is
-	// Java's; quantity == 1 calls detachAll() (stub) and the stackable
-	// quickslot placeholder is a no-op here (quickslot unported).
+	// Java's; quantity == 1 calls the ported detachAll(), but the stackable
+	// quickslot placeholder conversion is still a no-op here.
 	spd::Ref<Item> detach(bags::Bag* container);
 
-	// Java (:345-365): final Item detachAll(Bag). LOUD STUB: needs
-	// Dungeon.quickslot, the Bag items list and Bag::grabItems.
+	// Java (:345-365): final Item detachAll(Bag). Ported: the quickslot clear,
+	// the bag walk (nested bags included), onDetach, grabItems and the update.
 	spd::Ref<Item> detachAll(bags::Bag* container);
 
 	// Java (:367-369): getClass() == item.getClass(). With no RTTI the class

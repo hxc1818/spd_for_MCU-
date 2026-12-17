@@ -3,9 +3,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Archs.h"
 
 #include <cmath>
-#include <initializer_list>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GradientTexture.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Texture.h"
@@ -20,7 +20,6 @@ namespace ui {
 namespace {
 
 using spd::game::com::watabou::noosa::Bitmap;
-using spd::game::com::watabou::noosa::Image;
 using spd::game::com::watabou::noosa::Texture;
 
 // Java: TextureCache.get( Assets.Interfaces.ARCS_BG / ARCS_FG ). Without the
@@ -51,19 +50,10 @@ const spd::Ref<Texture>& archesTexture(bool foreground) {
 	return fallback;
 }
 
-// Java: TextureCache.createGradient( colors... ). No gradient cache exists in
-// the port: a 1 x N texture holds the exact ARGB stops (TitleBackground does
-// the same). The renderer samples nearest, so the ramp is banded.
-spd::Ref<Image> gradientImage(std::initializer_list<uint32_t> colors) {
-	const int n = static_cast<int>(colors.size());
-	auto bitmap = spd::makeRef<Bitmap>(1, n);
-	int row = 0;
-	for (const uint32_t color : colors) {
-		bitmap->set(0, row++, color);
-	}
-	return spd::makeRef<Image>(spd::makeRef<Texture>(bitmap));
-}
-
+// Java: TextureCache.createGradient( colors... ). The software renderer has no
+// linear filtering, so GradientTexture bakes the ramp into an N x 1 texture
+// (see GradientTexture.h); the layout below divides by its resolution exactly
+// where Java divides by the stop count.
 }  // namespace
 
 // Java: private static float offsB = 0; private static float offsF = 0;
@@ -94,7 +84,7 @@ void Archs::createChildren() {
 	add(arcsFg);
 
 	// Java: darkness = new Image(TextureCache.createGradient(...)); angle = 90.
-	darkness = gradientImage(
+	darkness = GradientTexture::create(
 	    {0x00000000u, 0x22000000u, 0x55000000u, 0x99000000u, 0xEE000000u});
 	darkness->angle = 90.0f;
 	add(darkness);
@@ -128,7 +118,11 @@ void Archs::layout() {
 
 	if (darkness) {
 		darkness->x = width_;
-		darkness->scale.x = height_ / 5.0f;
+		// Java: darkness.scale.x = height/5f. The baked gradient has
+		// GradientTexture::kRows texels instead of 5 stops, so the same
+		// divisor keeps the quad exactly Java's size.
+		darkness->scale.x =
+		    height_ / static_cast<float>(GradientTexture::kRows);
 		darkness->scale.y = width_;
 	}
 }

@@ -23,18 +23,19 @@
 //     Ring or an Artifact, both Items, and the item identity seams
 //     (isInstanceOf) are what the Java instanceof tests need. The save key
 //     "effect" is Java's.
-//   * Trinity$WndItemtypeSelect is UI-only: headless there is no scene, and
-//     with a real GameScene the window refuses loudly (BodyForm.cpp's rule).
+//   * Trinity$WndItemtypeSelect is now windows::WndItemtypeSelect: onCast()
+//     shows it (a no-op without a scene, GameScene::show's rule).
 //   * The UI branches of applyActiveArtifactEffect (AlchemyScene,
 //     GameScene.selectCell, QuickSlotButton) are skipped with a comment at
 //     the call site; they change no headless state.
-//   * Artifact::transferUpgrade() is not ported, so artifact() refuses only
-//     when the artifact is below the target level (otherwise the Java branch
-//     does nothing and the artifact is returned).
+//   * Artifact::transferUpgrade() is not ported yet (lane B owns
+//     items/artifacts/), so artifact() refuses only when the artifact is
+//     below the target level (otherwise the Java branch does nothing and the
+//     artifact is returned).
 //
 // UNPORTED DEPENDENCIES / TODOs (named at the call site):
-//   * Trinity$WndItemtypeSelect, AlchemyScene, GameScene.selectCell,
-//     QuickSlotButton, SandalsOfNature seed selection and the scene calls.
+//   * AlchemyScene, GameScene.selectCell, QuickSlotButton, SandalsOfNature
+//     seed selection and the scene calls; Artifact::transferUpgrade (lane B).
 #pragma once
 
 #include <cstdint>

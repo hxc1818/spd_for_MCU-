@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndItemtypeSelect.h"
 
 namespace spd {
 namespace game {
@@ -188,14 +189,10 @@ bool BodyForm::canCast(Hero& hero) {
 
 // Java (:64-69).
 void BodyForm::onCast(items::artifacts::HolyTome& tome, Hero& hero) {
-	(void)tome;
 	(void)hero;
 	// Java: GameScene.show(new Trinity.WndItemtypeSelect(tome, this));
-	// Trinity and its window are unported. Headless there is no scene to show
-	// it on; with a real scene the window is the missing piece.
-	if (scenes::GameScene::scene != nullptr) {
-		unportedMethod("BodyForm::onCast", "Trinity$WndItemtypeSelect");
-	}
+	scenes::GameScene::show(
+		spd::makeRef<windows::WndItemtypeSelect>(tome, *this));
 }
 
 // Java (:71-73): Math.round(13.33f + 6.67f*pointsInTalent).

@@ -7,6 +7,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PointF.h"
 
 namespace spd {
@@ -58,7 +59,9 @@ void GooSprite::pumpUp(int warnDist) {
 	if (warnDist > 0) {
 		play(pump);
 		// Java: Sample.INSTANCE.play( Assets.Sounds.CHARGEUP, 1f,
-		//     warnDist == 1 ? 0.8f : 1f ); -- Sample is unported.
+		//     warnDist == 1 ? 0.8f : 1f );
+		watabou::noosa::Sample::instance().play(
+		    Assets::Sounds::CHARGEUP, 1.0f, warnDist == 1 ? 0.8f : 1.0f);
 	}
 	updateEmitters();
 }
@@ -110,7 +113,8 @@ void GooSprite::clearEmitters() {
 void GooSprite::triggerEmitters() {
 	// Java: for (Emitter e : pumpUpEmitters) e.burst(ElmoParticle.FACTORY, 10);
 	//       Sample.INSTANCE.play( Assets.Sounds.BURNING );
-	// ElmoParticle and Sample are unported; the bookkeeping is kept.
+	// ElmoParticle and the emitter pool are unported; the sound is real.
+	watabou::noosa::Sample::instance().play(Assets::Sounds::BURNING);
 	pumpUpEmitterDist = 0;
 	pumpUpEmitters.clear();
 }

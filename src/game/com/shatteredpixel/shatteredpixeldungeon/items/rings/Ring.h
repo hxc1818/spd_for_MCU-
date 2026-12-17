@@ -31,28 +31,33 @@
 //   - doUnequip()/activate()'s buff detach is real; KindofMisc::doUnequip is
 //     itself a partial stub.
 //
-// SEAM -- IDENTIFICATION: exactly like Potion/Scroll. Java keeps a global
-// ItemStatusHandler (known classes, random gem and sprite id). It is not
-// ported, so isKnown()/setKnown() keep a file-local set of known JVM binary
-// names, and reset() takes Java's handler==null branch: gem = "garnet", the
-// image asset id omitted. initGems()/clearGems()/save()/saveSelectively()/
-// restore()/getKnown()/getUnknown()/allKnown() belong to that handler (and to
-// Generator.Category.RING) and are not declared here -- no ported caller.
+// IDENTIFICATION: Java keeps a global ItemStatusHandler (known classes,
+// random gem and sprite id) behind initGems()/clearGems()/save()/
+// saveSelectively()/restore() (:80-99). The port wires the real
+// ItemStatusHandler (items/ItemStatusHandler.h) through those statics. Before
+// the handler is initialised -- the tests and any caller that has not run
+// Dungeon.init() -- isKnown()/setKnown() keep the pre-handler behaviour on a
+// file-local set of known JVM binary names. The gem image asset id is
+// unported either way (image_ keeps its base default).
 //
 // FIELD NAME MAP (Item.h's rule):
 //   Java field            C++ field          Java method that forced it
 //   Buff buff             buff_              RingBuff buff()
 //   Class buffClass       buffClassName      (a Class is a binary name here)
 //
-// BUNDLE: Ring adds one key, `levels_to_ID` (float).
+// BUNDLE: Ring adds one key, `levels_to_ID` (float). The handler's
+// <SimpleName>_label / <SimpleName>_known block lives in the Dungeon/Rankings
+// handler bundle, not in the ring's own.
 #pragma once
 
 #include <cstdint>
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "compat/java_map.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/ItemStatusHandler.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindofMisc.h"
 
 namespace spd {
@@ -89,6 +94,19 @@ public:
 	// Java (:154-169).
 	bool isKnown() const;
 	void setKnown();
+
+	// Java (:80-99): the global handler's lifecycle and save block.
+	static void initGems();
+	static void clearGems();
+	static void save(spd::Bundle& bundle);
+	static void saveSelectively(spd::Bundle& bundle,
+	                            const spd::ArrayList<spd::Ref<Item>>& items);
+	static void restore(spd::Bundle& bundle);
+
+	// Java (:280-289): the handler queries.
+	static spd::HashSet<ItemStatusKey> getKnown();
+	static spd::HashSet<ItemStatusKey> getUnknown();
+	static bool allKnown();
 
 	// Java (:171-179).
 	spd::String name() override;

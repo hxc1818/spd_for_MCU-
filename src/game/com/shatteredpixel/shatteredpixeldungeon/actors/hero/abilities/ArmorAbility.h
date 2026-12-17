@@ -10,13 +10,12 @@
 // charge reduction (chargeUse, fully ported), the abstract talents() the
 // Talent placement reads, and the empty bundle methods.
 //
-// PORTED IN FULL: chargeUse(Hero) (:71-91), name/shortDesc/desc (:95-105),
-// storeInBundle/restoreFromBundle (:113-120, both empty in Java).
+// PORTED IN FULL: use(ClassArmor, Hero) (:40-56), including the targeting
+// branch through GameScene::selectCell; chargeUse(Hero) (:71-91),
+// name/shortDesc/desc (:95-105), storeInBundle/restoreFromBundle (:113-120,
+// both empty in Java).
 //
 // PARTIAL:
-//   * use(ClassArmor, Hero) (:40-56) -- the no-targeting branch calls
-//     activate(armor, hero, hero.pos); the targeting branch needs
-//     GameScene::selectCell, which is not ported (CellSelector itself is).
 //   * targetedPos(Char, int) (:67-69) -- real, via mechanics::Ballistica.
 //
 // LOUD, DOCUMENTED STUB:
@@ -50,6 +49,10 @@ namespace messages {
 struct MessageClass;
 }  // namespace messages
 
+namespace scenes {
+class CellSelector;
+}  // namespace scenes
+
 namespace actors {
 namespace hero {
 
@@ -62,8 +65,9 @@ public:
 	ArmorAbility() = default;
 	~ArmorAbility() override = default;
 
-	// Java: public void use(ClassArmor armor, Hero hero) (:40-56) -- PARTIAL,
-	// see the header note.
+	// Java: public void use(ClassArmor armor, Hero hero) (:40-56). The
+	// no-targeting branch activates at the hero's cell; the targeting branch
+	// installs a CellSelector.Listener through GameScene::selectCell.
 	void use(items::armor::ClassArmor& armor, Hero& hero);
 
 	// Java: public String targetingPrompt() (:59-61). Java returns null for
@@ -112,6 +116,13 @@ protected:
 	// Integer target); (:93).
 	virtual void activate(items::armor::ClassArmor& armor, Hero& hero,
 	                     int32_t target) = 0;
+
+private:
+	// Java's anonymous CellSelector.Listener in use() (:44-54). A nested
+	// class so it can call the protected activate() on the enclosing ability,
+	// exactly like Java's anonymous inner class. Defined in the .cpp, which
+	// includes CellSelector.h.
+	class UseListener;
 };
 
 }  // namespace abilities

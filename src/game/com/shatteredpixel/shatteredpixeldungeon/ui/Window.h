@@ -17,17 +17,18 @@
 //     member `windowCamera_`; camera() returns it while it exists.
 //   * RTTI is disabled in the embedded build: isWindow() consults a registry
 //     of live Window instances instead of dynamic_cast.
-//   * ShadowBox IS ported (effects/ShadowBox.h), but its constructor needs
-//     the shadow texture (Assets.Interfaces.SHADOW), which this tree does not
-//     have. `shadow` stays a translucent black ColorBlock covering the same
-//     box, so callers and layout already have the final shape when the
-//     texture lands.
+//   * The drop shadow is the real effects::ShadowBox (a NinePatch over
+//     Assets.Interfaces.SHADOW): its SIZE is the patch margin, boxRect()
+//     places it around the chrome in screen space, and it is drawn with the
+//     ui/main camera exactly like Java. The texture resolves through
+//     Texture::get; headless (no asset loader) the NinePatch has a null
+//     texture and draws nothing, the same fallback the chrome uses.
 #pragma once
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/ShadowBox.h"
 #include "game/com/watabou/input/KeyEvent.h"
 #include "game/com/watabou/noosa/Camera.h"
-#include "game/com/watabou/noosa/ColorBlock.h"
 #include "game/com/watabou/noosa/Group.h"
 #include "game/com/watabou/noosa/NinePatch.h"
 #include "game/com/watabou/noosa/PointerArea.h"
@@ -80,7 +81,7 @@ protected:
 	int xOffset_ = 0;
 	int yOffset_ = 0;
 	spd::Ref<watabou::noosa::PointerArea> blocker;
-	spd::Ref<watabou::noosa::ColorBlock> shadow;
+	spd::Ref<effects::ShadowBox> shadow;
 	spd::Ref<watabou::noosa::NinePatch> chrome;
 	spd::Ref<watabou::noosa::Camera> windowCamera_;
 

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "hal/hal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/watabou/input/GameAction.h"
@@ -14,6 +15,7 @@
 #include "game/com/watabou/input/KeyEvent.h"
 #include "game/com/watabou/input/PointerEvent.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Texture.h"
 
 namespace spd {
 namespace game {
@@ -122,11 +124,9 @@ Window::Window(int w, int h, spd::Ref<watabou::noosa::NinePatch> customChrome)
 	add(blocker);
 
 	// Java: shadow = new ShadowBox(); shadow.am = 0.5f; ... add( shadow ).
-	// ShadowBox exists, but it needs the shadow texture asset; a translucent
-	// ColorBlock covers the same box (positioned in resize()) until then.
-	shadow = spd::makeRef<watabou::noosa::ColorBlock>(
-	    1.0f, 1.0f, static_cast<int>(0xFF000000u));
-	shadow->alpha(0.5f);
+	shadow = spd::makeRef<effects::ShadowBox>(
+	    watabou::noosa::Texture::get(Assets::Interfaces::SHADOW));
+	shadow->am = 0.5f;
 	shadow->camera_ =
 	    (scenes::PixelScene::uiCamera && scenes::PixelScene::uiCamera->visible)
 	        ? scenes::PixelScene::uiCamera.get()
@@ -200,9 +200,9 @@ void Window::resize(int w, int h) {
 	    static_cast<float>(yOffset_) * zoom);
 
 	// Java: shadow.boxRect(camera.x / camera.zoom, ..., chrome.width(), ...).
-	shadow->x = static_cast<float>(windowCamera_->x) / zoom;
-	shadow->y = static_cast<float>(windowCamera_->y) / zoom;
-	shadow->size(chrome->width, chrome->height);
+	shadow->boxRect(static_cast<float>(windowCamera_->x) / zoom,
+	                static_cast<float>(windowCamera_->y) / zoom,
+	                chrome->width, chrome->height);
 
 	const int blockerW = scenes::PixelScene::uiCamera
 	                         ? scenes::PixelScene::uiCamera->width
@@ -257,8 +257,9 @@ void Window::offset(int dx, int dy) {
 	    static_cast<float>(windowCamera_->y) +
 	    static_cast<float>(yOffset_) * zoom);
 
-	shadow->x = static_cast<float>(windowCamera_->x) / zoom;
-	shadow->y = static_cast<float>(windowCamera_->y) / zoom;
+	shadow->boxRect(static_cast<float>(windowCamera_->x) / zoom,
+	                static_cast<float>(windowCamera_->y) / zoom,
+	                chrome->width, chrome->height);
 }
 
 void Window::boundOffsetWithMargin(int margin) {

@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/AcidicSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/AfterImageSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/AlbinoSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/BanditSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/BatSprite.h"
@@ -55,6 +56,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GooSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GreatCrabSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GuardSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GuardianSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HermitCrabSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ImpSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/KingSprite.h"
@@ -63,6 +65,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MimicSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MirrorSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MonkSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/NecroSkeletonSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/NecromancerSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/PhantomPiranhaSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/PiranhaSprite.h"
@@ -482,11 +485,9 @@ struct SpriteEntry {
 };
 
 // One entry per C++ sprite class a mob's spriteClass can name (the Java
-// nested classes keep their '$' spelling). Classes with no C++ port
-// (sprites.GuardianSprite, Necromancer$NecroSkeleton$NecroSkeletonSprite,
-// Feint$AfterImage$AfterImageSprite) stay out, and so do the abstract Java
-// bases (CrystalGuardianSprite/CrystalSpireSprite/CrystalWispSprite: their
-// spriteClass value is only a pre-changeForm placeholder), so sprite() keeps
+// nested classes keep their '$' spelling). The abstract Java bases
+// (CrystalGuardianSprite/CrystalSpireSprite/CrystalWispSprite) stay out: their
+// spriteClass value is only a pre-changeForm placeholder, so sprite() keeps
 // the loud refusal for them - exactly Reflection.newInstance's outcome.
 const SpriteEntry kSpriteRegistry[] = {
 	{"AcidicSprite", &createSprite<actors::sprites::AcidicSprite>},
@@ -538,6 +539,8 @@ const SpriteEntry kSpriteRegistry[] = {
 	{"ElementalSprite$Chaos",
 	 &createSprite<actors::sprites::ElementalSprite::Chaos>},
 	{"EyeSprite", &createSprite<actors::sprites::EyeSprite>},
+	{"Feint$AfterImage$AfterImageSprite",
+	 &createSprite<actors::sprites::AfterImageSprite>},
 	{"FetidRatSprite", &createSprite<actors::sprites::FetidRatSprite>},
 	{"FistSprite$Burning", &createSprite<actors::sprites::FistSprite::Burning>},
 	{"FistSprite$Soiled", &createSprite<actors::sprites::FistSprite::Soiled>},
@@ -563,6 +566,7 @@ const SpriteEntry kSpriteRegistry[] = {
 	{"GooSprite", &createSprite<actors::sprites::GooSprite>},
 	{"GreatCrabSprite", &createSprite<actors::sprites::GreatCrabSprite>},
 	{"GuardSprite", &createSprite<actors::sprites::GuardSprite>},
+	{"GuardianSprite", &createSprite<actors::sprites::GuardianSprite>},
 	{"HermitCrabSprite", &createSprite<actors::sprites::HermitCrabSprite>},
 	{"ImpSprite", &createSprite<actors::sprites::ImpSprite>},
 	{"KingSprite", &createSprite<actors::sprites::KingSprite>},
@@ -574,6 +578,8 @@ const SpriteEntry kSpriteRegistry[] = {
 	{"MimicSprite$Ebony", &createSprite<actors::sprites::MimicSprite::Ebony>},
 	{"MirrorSprite", &createSprite<actors::sprites::MirrorSprite>},
 	{"MonkSprite", &createSprite<actors::sprites::MonkSprite>},
+	{"Necromancer$NecroSkeleton$NecroSkeletonSprite",
+	 &createSprite<actors::sprites::NecroSkeletonSprite>},
 	{"NecromancerSprite", &createSprite<actors::sprites::NecromancerSprite>},
 	{"PhantomPiranhaSprite",
 	 &createSprite<actors::sprites::PhantomPiranhaSprite>},
@@ -653,17 +659,28 @@ actors::sprites::CharSprite* Mob::sprite() {
 		return existing->second.get();
 	}
 
-	const char* const name = simpleClassName(spriteClass);
-	for (const SpriteEntry& entry : kSpriteRegistry) {
-		if (std::strcmp(entry.simpleName, name) == 0) {
-			spd::Ref<actors::sprites::CharSprite> created = entry.create();
-			pool.emplace(actorId, created);
-			return created.get();
-		}
+	spd::Ref<actors::sprites::CharSprite> created = newSprite();
+	if (created != nullptr) {
+		pool.emplace(actorId, created);
+		return created.get();
 	}
+
+	const char* const name = simpleClassName(spriteClass);
 	unportedMethod("Mob::sprite()", name[0] != '\0'
 	                                    ? spriteClass
 	                                    : "(spriteClass is null)");
+}
+
+// Port-only: the factory half of sprite(), shared with callers that own their
+// instance. Returns null when the dotted spriteClass has no C++ sprite.
+spd::Ref<actors::sprites::CharSprite> Mob::newSprite() {
+	const char* const name = simpleClassName(spriteClass);
+	for (const SpriteEntry& entry : kSpriteRegistry) {
+		if (std::strcmp(entry.simpleName, name) == 0) {
+			return entry.create();
+		}
+	}
+	return nullptr;
 }
 
 // ---------------------------------------------------------------------------

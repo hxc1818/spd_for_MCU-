@@ -5,11 +5,14 @@
 #include <cstddef>
 #include <cstring>
 #include <initializer_list>
+#include <memory>
 #include <set>
 #include <string>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/ExoticPotion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -28,6 +31,10 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion";
+const char* const kPotionName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion";
+const char* const kExoticPotionName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion";
 // Nested classes use Java's binary name ('$'): the registry and Messages are
 // both keyed by it.
 const char* const kPlaceHolderName =
@@ -91,12 +98,68 @@ bool canThrow(const char* name) {
 	});
 }
 
-// SEAM (see Potion.h): ItemStatusHandler.known, keyed by JVM binary name.
-// Class-level like Java's handler, so identifying one instance identifies the
-// class.
+// Java (:91-106): the colour labels, in the Java LinkedHashMap's order. The
+// sprite ids are unported, so the handler's image map maps every label to 0.
+const char* const kColors[] = {
+	"crimson", "amber",      "golden", "jade",     "turquoise", "azure",
+	"indigo",  "magenta",    "bistre", "charcoal", "silver",    "ivory",
+};
+
+// Java: protected static ItemStatusHandler<Potion> handler; (:136).
+std::unique_ptr<ItemStatusHandler<Potion>>& handlerSlot() {
+	static std::unique_ptr<ItemStatusHandler<Potion>> handler;
+	return handler;
+}
+
+// Pre-handler fallback (see Potion.h): ItemStatusHandler.known, keyed by JVM
+// binary name. Used until initColors()/restore() installs the global handler.
 std::set<std::string>& knownClasses() {
 	static std::set<std::string> known;
 	return known;
+}
+
+// The handler's class list is Generator.Category.POTION.classes, in order.
+spd::ArrayList<spd::String> potionClasses() {
+	spd::ArrayList<spd::String> classes;
+	for (const char* const name : Generator::info(Generator::Category::POTION).classes) {
+		classes.add(spd::String(name));
+	}
+	return classes;
+}
+
+// The handler's label -> sprite image map, in Java's insertion order.
+spd::HashMap<ItemStatusKey, int32_t> colourImages() {
+	spd::HashMap<ItemStatusKey, int32_t> images;
+	for (const char* const colour : kColors) {
+		images.put(std::string(colour), 0);
+	}
+	return images;
+}
+
+// The <SimpleName>_label / <SimpleName>_known pair for one class, shared by
+// the pre-handler save fallback (the same key format ItemStatusHandler uses).
+spd::String defaultLabel(const spd::String& itemCls) {
+	const std::vector<const char*>& classes =
+		Generator::info(Generator::Category::POTION).classes;
+	for (size_t i = 0; i < classes.size() && i < 12; i++) {
+		if (itemCls == spd::String(classes[i])) return spd::String(kColors[i]);
+	}
+	return spd::String("crimson");
+}
+
+void saveFallback(spd::Bundle& bundle, const spd::String& itemCls) {
+	const spd::String itemName = itemStatusSimpleName(itemCls);
+	bundle.putString((itemName.str() + "_label").c_str(),
+	                 defaultLabel(itemCls).c_str());
+	bundle.putBool((itemName.str() + "_known").c_str(),
+	               knownClasses().count(itemCls.str()) != 0);
+}
+
+// Java's `handler != null && handler.isKnown(this)`, with the pre-handler
+// fallback set standing in for the handler (see Potion.h).
+bool handlerKnown(const Potion& item) {
+	if (handlerSlot() != nullptr) return handlerSlot()->isKnown(item);
+	return knownClasses().count(item.javaClassName()) != 0;
 }
 
 }  // namespace
@@ -120,10 +183,110 @@ void Potion::anonymize() {
 // Java (:198-208).
 void Potion::reset() {
 	Item::reset();
-	// handler != null && handler.contains(this): the handler (and the random
-	// colour/sprite assignment) is not ported. Java's else branch:
-	color = spd::String("crimson");
-	// image = ItemSpriteSheet.POTION_CRIMSON -- unported asset id.
+	ItemStatusHandler<Potion>* const handler = handlerSlot().get();
+	if (handler != nullptr && handler->contains(*this)) {
+		color = handler->label(*this);
+	} else {
+		color = spd::String("crimson");
+	}
+	// image = handler != null ? handler.image(this) : ItemSpriteSheet.
+	// POTION_CRIMSON -- unported asset ids; image_ keeps its base default.
+}
+
+// Java (:150-182): the global handler's lifecycle and save block.
+void Potion::initColors() {
+	// Java: handler = new ItemStatusHandler<>(classes, colors). The shuffle
+	// draws from Random exactly like Java; the sprite ids in colourImages()
+	// are 0 because ItemSpriteSheet is unported.
+	handlerSlot().reset(
+		new ItemStatusHandler<Potion>(potionClasses(), colourImages()));
+	knownClasses().clear();
+}
+
+void Potion::clearColors() {
+	handlerSlot().reset();
+}
+
+void Potion::save(spd::Bundle& bundle) {
+	if (handlerSlot() != nullptr) {
+		handlerSlot()->save(bundle);
+		return;
+	}
+	// Pre-handler fallback (see Potion.h): same keys, deterministic labels.
+	for (const char* const name : Generator::info(Generator::Category::POTION).classes) {
+		saveFallback(bundle, spd::String(name));
+	}
+}
+
+void Potion::saveSelectively(spd::Bundle& bundle,
+                             const spd::ArrayList<spd::Ref<Item>>& items) {
+	// Java (:163-177): exotic potions are saved as their regular counterpart,
+	// and each class once.
+	spd::ArrayList<spd::String> classes;
+	for (const spd::Ref<Item>& i : items) {
+		if (i->isInstanceOf(kExoticPotionName)) {
+			const std::string* const regular =
+				exotic::ExoticPotion::exoToReg().find(
+					std::string(i->javaClassName()));
+			if (regular != nullptr &&
+			    !classes.contains(spd::String(regular->c_str()))) {
+				classes.add(spd::String(regular->c_str()));
+			}
+		} else if (i->isInstanceOf(kPotionName)) {
+			if (!classes.contains(spd::String(i->javaClassName()))) {
+				classes.add(spd::String(i->javaClassName()));
+			}
+		}
+	}
+	if (handlerSlot() != nullptr) {
+		handlerSlot()->saveClassesSelectively(bundle, classes);
+		return;
+	}
+	for (const spd::String& cls : classes) {
+		saveFallback(bundle, cls);
+	}
+}
+
+void Potion::restore(spd::Bundle& bundle) {
+	// Java: handler = new ItemStatusHandler<>(classes, colors, bundle). The
+	// constructor re-randomises any class the bundle has no label for, exactly
+	// like Java, so this also consumes Random draws.
+	handlerSlot().reset(
+		new ItemStatusHandler<Potion>(potionClasses(), colourImages(), bundle));
+	knownClasses().clear();
+}
+
+// Java (:404-412).
+spd::HashSet<ItemStatusKey> Potion::getKnown() {
+	if (handlerSlot() != nullptr) return handlerSlot()->known();
+	spd::HashSet<ItemStatusKey> known;
+	for (const char* const name : Generator::info(Generator::Category::POTION).classes) {
+		if (knownClasses().count(name) != 0) known.add(std::string(name));
+	}
+	return known;
+}
+
+spd::HashSet<ItemStatusKey> Potion::getUnknown() {
+	if (handlerSlot() != nullptr) return handlerSlot()->unknown();
+	spd::HashSet<ItemStatusKey> result;
+	for (const char* const name : Generator::info(Generator::Category::POTION).classes) {
+		if (knownClasses().count(name) == 0) result.add(std::string(name));
+	}
+	return result;
+}
+
+bool Potion::allKnown() {
+	if (handlerSlot() != nullptr) {
+		return handlerSlot()->known().size() ==
+		       static_cast<int>(
+		           Generator::info(Generator::Category::POTION).classes.size());
+	}
+	int32_t count = 0;
+	for (const char* const name : Generator::info(Generator::Category::POTION).classes) {
+		if (knownClasses().count(name) != 0) count++;
+	}
+	return count >= static_cast<int32_t>(
+		Generator::info(Generator::Category::POTION).classes.size());
 }
 
 // Java (:210-219).
@@ -229,17 +392,20 @@ void Potion::cast(actors::hero::Hero* user, int32_t dst) {
 	Item::cast(user, dst);
 }
 
-// Java (:349-351) + the identification seam (see Potion.h).
+// Java (:349-351).
 bool Potion::isKnown() const {
-	return anonymous ||
-	       knownClasses().count(javaClassName()) != 0;
+	return anonymous || handlerKnown(*this);
 }
 
 // Java (:353-365).
 void Potion::setKnown() {
 	if (!anonymous) {
 		if (!isKnown()) {
-			knownClasses().insert(javaClassName());
+			if (handlerSlot() != nullptr) {
+				handlerSlot()->know(*this);
+			} else {
+				knownClasses().insert(javaClassName());
+			}
 			updateQuickslot();
 		}
 		if (Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
@@ -267,11 +433,8 @@ spd::String Potion::name() {
 
 // Java (:382-386).
 spd::String Potion::info() {
-	// Java's anonymous && (handler == null || !handler.isKnown(this)). The
-	// handler is the known-class set here, which is never null.
-	return (anonymous && knownClasses().count(javaClassName()) == 0)
-	           ? desc()
-	           : Item::info();
+	// Java: anonymous && (handler == null || !handler.isKnown(this)).
+	return (anonymous && !handlerKnown(*this)) ? desc() : Item::info();
 }
 
 // Java (:388-391).

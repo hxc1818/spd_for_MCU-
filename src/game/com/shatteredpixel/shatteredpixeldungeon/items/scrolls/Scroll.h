@@ -24,26 +24,29 @@
 //     and Talent.
 //   * PlaceHolder::isSimilar() -- the exotic-scroll mapping.
 //
-// SEAM -- IDENTIFICATION: Java keeps a global ItemStatusHandler (the known
-// classes, their random rune and sprite id). ItemStatusHandler is not ported,
-// so the port keeps the part isKnown()/setKnown() need: a file-local set of
-// known JVM binary names (Java's handler.known, class-keyed so identifying one
-// instance identifies the class, exactly like Java). The random rune
-// assignment is unported, so reset() takes Java's handler==null branch:
-// rune = "KAUNAN" and the KAUNAN image asset id stays omitted (image_ keeps
-// its base default, the Dagger policy). initLabels()/clearLabels()/save()/
-// restore() belong to that handler and are not ported: the label/known keys
-// Java writes into the save bundle have no reader yet.
+// IDENTIFICATION: Java keeps a global ItemStatusHandler (the known classes,
+// their random rune and sprite id) behind initLabels()/clearLabels()/save()/
+// saveSelectively()/restore() (:104-136). The port wires the real
+// ItemStatusHandler (items/ItemStatusHandler.h) through those statics. Before
+// the handler is initialised -- the tests and any caller that has not run
+// Dungeon.init() -- isKnown()/setKnown() keep the pre-handler behaviour on a
+// file-local set of known JVM binary names, so identification still works
+// without the global table. The rune image asset id is unported either way
+// (image_ keeps its base default, the Dagger policy).
 //
-// BUNDLE: Scroll adds no save keys (Item's format is the whole item). The
-// handler's own key block is the unported global state above.
+// BUNDLE: Scroll adds no save keys of its own (Item's format is the whole
+// item). The handler's <SimpleName>_label / <SimpleName>_known block is the
+// global state above, written into the Dungeon/Rankings handler bundle.
 #pragma once
 
 #include <cstdint>
 
+#include "compat/Bundle.h"
 #include "compat/java_list.h"
+#include "compat/java_map.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/ItemStatusHandler.h"
 
 namespace spd {
 namespace game {
@@ -85,9 +88,22 @@ public:
 	// Java (:196-209). LOUD STUB.
 	void readAnimation();
 
-	// Java (:211-227). See the identification seam.
+	// Java (:211-227). See the identification note.
 	bool isKnown() const;
 	void setKnown();
+
+	// Java (:104-136): the global handler's lifecycle and save block.
+	static void initLabels();
+	static void clearLabels();
+	static void save(spd::Bundle& bundle);
+	static void saveSelectively(spd::Bundle& bundle,
+	                            const spd::ArrayList<spd::Ref<Item>>& items);
+	static void restore(spd::Bundle& bundle);
+
+	// Java (:266-274): the handler queries.
+	static spd::HashSet<ItemStatusKey> getKnown();
+	static spd::HashSet<ItemStatusKey> getUnknown();
+	static bool allKnown();
 
 	// Java (:229-237).
 	Item& identify(bool byHero) override;

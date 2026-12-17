@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndItemtypeSelect.h"
 
 namespace spd {
 namespace game {
@@ -118,14 +119,10 @@ int32_t MindForm::effectLevel() {
 
 // Java (:75-80).
 void MindForm::onCast(items::artifacts::HolyTome& tome, Hero& hero) {
-	(void)tome;
 	(void)hero;
 	// Java: GameScene.show(new Trinity.WndItemtypeSelect(tome, this));
-	// Trinity and its window are unported. Headless there is no scene to show
-	// it on; with a real scene the window is the missing piece.
-	if (scenes::GameScene::scene != nullptr) {
-		unportedMethod("MindForm::onCast", "Trinity$WndItemtypeSelect");
-	}
+	scenes::GameScene::show(
+		spd::makeRef<windows::WndItemtypeSelect>(tome, *this));
 }
 
 // Java (:82-84).

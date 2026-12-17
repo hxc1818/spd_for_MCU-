@@ -20,10 +20,11 @@
 //
 // LOUD, DOCUMENTED STUBS:
 //   * activate()'s else branch -- GameScene.show(new WndUseTrinity(armor)) is
-//     the unported UI. The nested windows WndUseTrinity, WndItemtypeSelect and
-//     WndItemConfirm are not ported at all (they need noosa Window/RedButton,
-//     the Catalog, Statistics, ItemSprite and the item class hierarchy); the
-//     assignment says Trinity has no nested helpers, and these are UI.
+//     the unported UI. WndUseTrinity and WndItemConfirm are not ported at all
+//     (they need noosa Window/RedButton, the Catalog, Statistics, ItemSprite
+//     and the item class hierarchy); WndItemtypeSelect now lives in
+//     windows/WndItemtypeSelect. The assignment says Trinity has no nested
+//     helpers, and these are UI.
 //   * targetedPos() -- the base ArmorAbility::targetedPos and Item::
 //     targetingPos are both loud stubs (Ballistica/cell selector); nothing
 //     here can return a real cell.

@@ -3,11 +3,16 @@
 // port's scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
 
+#include <optional>
+#include <string>
+
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 
 namespace spd {
 namespace game {
@@ -26,15 +31,41 @@ const char* const kName =
 
 }  // namespace
 
-// Java: use() (:40-56). The no-targeting branch is real; the targeting branch
-// needs GameScene::selectCell, which is not ported (CellSelector itself is).
+// Java's anonymous CellSelector.Listener in use() (:44-54). A nested class
+// can reach the enclosing ability's protected activate(), exactly like Java's
+// anonymous inner class.
+class ArmorAbility::UseListener : public scenes::CellSelector::Listener {
+public:
+	UseListener(ArmorAbility& ability, items::armor::ClassArmor& armor,
+	            Hero& hero)
+	    : ability_(&ability), armor_(&armor), hero_(&hero) {}
+
+	// Java: public void onSelect( Integer cell ) { activate(armor, hero,
+	// cell); }. Java passes the Integer through, null included; -1 is the
+	// port's null sentinel.
+	void onSelect(std::optional<int32_t> cell) override {
+		ability_->activate(*armor_, *hero_,
+		                   cell.has_value() ? *cell : -1);
+	}
+
+	// Java: public String prompt() { return targetingPrompt(); }.
+	std::string prompt() override {
+		return ability_->targetingPrompt().str();
+	}
+
+private:
+	ArmorAbility* ability_;
+	items::armor::ClassArmor* armor_;
+	Hero* hero_;
+};
+
+// Java: use() (:40-56).
 void ArmorAbility::use(items::armor::ClassArmor& armor, Hero& hero) {
 	if (targetingPrompt().isEmpty()) {
 		activate(armor, hero, hero.pos);
 	} else {
-		items::unportedMethod("ArmorAbility::use",
-		                      "GameScene::selectCell (the CellSelector.Listener "
-		                      "prompt/onSelect flow)");
+		scenes::GameScene::selectCell(
+			spd::makeRef<UseListener>(*this, armor, hero));
 	}
 }
 

@@ -4,9 +4,9 @@
 
 #include <algorithm>
 #include <cmath>
-#include <initializer_list>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GradientTexture.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Texture.h"
@@ -89,20 +89,6 @@ TextureFilm& smallFilm() {
 TextureFilm& midFilm() {
 	static TextureFilm film(midAtlas(), 273, 242);
 	return film;
-}
-
-// Java: TextureCache.createGradient( colors... ). The port has no gradient
-// texture cache: build a 1 x N texture holding the exact ARGB stops. The
-// renderer samples it nearest, so the overlay is banded instead of smooth --
-// the same geometry and colours, only the interpolation is missing.
-spd::Ref<Image> gradientImage(std::initializer_list<uint32_t> colors) {
-	const int n = static_cast<int>(colors.size());
-	auto bitmap = spd::makeRef<Bitmap>(1, n);
-	int row = 0;
-	for (const uint32_t color : colors) {
-		bitmap->set(0, row++, color);
-	}
-	return spd::makeRef<Image>(spd::makeRef<Texture>(bitmap));
 }
 
 // Java's private static chance tables, cloned when exhausted.
@@ -213,11 +199,15 @@ void TitleBackground::setupObjects() {
 	}
 	add(archLayer);
 
-	auto darkness = gradientImage({0x00000000u, 0x11000000u, 0x22000000u,
-	                              0x33000000u, 0x44000000u, 0x88000000u});
+	auto darkness = GradientTexture::create({0x00000000u, 0x11000000u,
+	                                        0x22000000u, 0x33000000u,
+	                                        0x44000000u, 0x88000000u});
 	darkness->angle = 90;
 	darkness->x = width_;
-	darkness->scale.x = height_ / 6.0f;
+	// Java: darkness.scale.x = height/6f; darkness.scale.y = width. The baked
+	// gradient has GradientTexture::kRows texels instead of 6 stops, so the
+	// same divisor keeps the quad exactly Java's size.
+	darkness->scale.x = height_ / static_cast<float>(GradientTexture::kRows);
 	darkness->scale.y = width_;
 	add(darkness);
 

@@ -17,12 +17,10 @@
 //   * The never-assigned private ShieldHalo field is dropped with the
 //     unported effect.
 //   * The emitter pool is unported (emitter() is null headless), so the Elmo
-//     flame is guarded; Sample is unported too, so the burning sound is
-//     skipped.
+//     flame is guarded; the burning sound is real (Sample is ported).
 //   * link()/die() SHADOW their non-virtual CharSprite members.
 //
-// UNPORTED DEPENDENCIES: ShieldHalo, ElmoParticle,
-// Sample, emitter pool.
+// UNPORTED DEPENDENCIES: ShieldHalo, ElmoParticle, emitter pool.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

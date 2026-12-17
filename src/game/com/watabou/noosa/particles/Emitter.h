@@ -23,8 +23,10 @@
 //  * REVIVE -- Java overrides Gizmo.revive(). In this port Gizmo::revive() is
 //    not virtual (Gizmo.h), so Emitter::revive() HIDES it instead of overriding
 //    it: calls through an Emitter* get the emitter reset, calls through a
-//    Gizmo* do not. Changing Gizmo is outside this file's ownership; the
-//    behaviour matches Java for every normal call site.
+//    Gizmo* do not. TODO(Wave 40 lane D): noosa/Gizmo.h could make revive()
+//    virtual, which would turn this into a real override; Gizmo.h is outside
+//    this lane's files. The behaviour matches Java for every normal call site
+//    (they all hold an Emitter*).
 //
 // Ownership: `target` and `factory` are non-owning pointers, exactly like the
 // Java references (the same convention as PointerArea::target and Tweener's

@@ -19,10 +19,11 @@
 //     Necromancer and its ported subclass SpectralNecromancer, exactly like
 //     instanceof.
 //   * The emitter pool is unported, so CellEmitter::get() returns null without
-//     a scene and the particle pour/burst are skipped. Sample is unported too.
+//     a scene and the particle pour/burst are skipped. The BONES/CHARGEUP
+//     sounds are real (Sample is ported).
 //   * link()/die()/zap(int) SHADOW CharSprite members (non-virtual here).
 // UNPORTED DEPENDENCIES: Speck particles (the types
-// exist, the scene emitter pool does not), Sample.
+// exist, the scene emitter pool does not).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

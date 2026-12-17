@@ -60,13 +60,6 @@ Stasis& stasisInstance() {
 	return instance;
 }
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 Hero& requireHero(const char* where) {
 	if (Dungeon::hero == nullptr) {
 		spd::throwJavaException("NullPointerException",
@@ -167,8 +160,9 @@ spd::String Stasis::StasisBuff::desc() {
 			"Stasis$StasisBuff::desc: stasisAlly is null (Java NPE'd at "
 			"stasisAlly.name())");
 	}
-	// Java: Messages.titleCase(stasisAlly.name()) -- Char::name() is unported.
-	unportedMethod("Stasis$StasisBuff::desc", "Char::name()");
+	return messages::Messages::get(
+		messageClass(), "desc",
+		messages::Messages::titleCase(stasisAlly->name()), dispTurns());
 }
 
 // Java (:150-178).
