@@ -317,8 +317,10 @@ int main() {
 
 	// ------------------------------------- 7: WndJournal lore data
 	{
-		Document::unload();
-
+		// Do NOT call Document::unload() here: it deliberately resets every
+		// page to NOT_FOUND (Java's unload), while the catalog in the real
+		// game reads the restored/default journal state. The page table is
+		// built once with Java's release defaults.
 		int loreCount = 0;
 		for (const Document::Type doc : Document::values()) {
 			if (!Document::isLoreDoc(doc)) continue;
@@ -331,6 +333,10 @@ int main() {
 		checkEq(loreCount, 6, "exactly six documents are lore documents");
 		check(Document::isPageFound(Document::INTROS, "Dungeon"),
 		      "INTROS' Dungeon page is found by default");
+		check(Document::isPageRead(Document::INTROS, "Dungeon"),
+		      "INTROS' Dungeon page starts read");
+		check(!Document::isPageFound(Document::INTROS, "Sewers"),
+		      "the other INTROS pages start unfound");
 	}
 
 	// Do not leak the hero-select class into anything else in this process.
