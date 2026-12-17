@@ -448,13 +448,15 @@ jobs:
           if [ -f "$BIN" ]; then
             cp -f "$BIN" out/pc-windows/spd_pc.exe
             # TRANSITIVE runtime closure, not just the exe's own imports.
-            # MSYS2's SDL2 is sdl2-compat, a shim over SDL3: SDL2.dll imports
-            # SDL3.dll, which never appears on spd_pc.exe's import list. Copying
-            # only the direct imports shipped an exe that showed
-            # "SDL3 library is too old (have 3.2.10, need at least 3.2.12)"
-            # on the user's machine. Walk every shipped DLL's imports until
-            # nothing new appears. Anything resolving inside the UCRT64 prefix
-            # is shipped; kernel/UCRT DLLs come from Windows.
+            # Walk every shipped DLL's imports until nothing new appears;
+            # anything resolving inside the UCRT64 prefix is shipped,
+            # kernel/UCRT DLLs come from Windows.
+            #
+            # This cannot see everything. MSYS2's SDL2 is sdl2-compat, a shim
+            # over SDL3, and it loads SDL3.dll at RUNTIME with LoadLibrary -
+            # so SDL3 never appears in any PE import table and this walk is
+            # blind to it. (The first run shipped without it and the user got
+            # "SDL3 library is too old".) SDL3 is shipped explicitly below.
             queue=(out/pc-windows/spd_pc.exe)
             shipped=" "
             while [ ${#queue[@]} -gt 0 ]; do
@@ -469,6 +471,14 @@ jobs:
                 queue+=("$UCRT/bin/$dep")
               done
             done
+            # sdl2-compat's SDL3 dependency is invisible to the import walk:
+            # ship it explicitly whenever the MSYS2 prefix provides it.
+            if [ -f "$UCRT/bin/SDL3.dll" ] \
+               && [ ! -f out/pc-windows/SDL3.dll ]; then
+              cp -f "$UCRT/bin/SDL3.dll" out/pc-windows/ 2>/dev/null || true
+              echo "shipped SDL3.dll explicitly (sdl2-compat loads it at runtime)" \
+                >> out/pc-windows/build.log
+            fi
             # Self-containment check: every dependency that is shipped from
             # UCRT64, or is an SDL library (never a Windows system DLL), must
             # now sit beside the exe. Report it instead of handing the user a
@@ -485,6 +495,14 @@ jobs:
                 esac
               done
             done
+            # The import walk cannot prove the runtime-loaded SDL3 dependency,
+            # so assert it by name when SDL2.dll is the sdl2-compat shim (its
+            # version string is embedded in the binary).
+            if [ -f out/pc-windows/SDL2.dll ] \
+               && grep -a -q 'sdl2-compat' out/pc-windows/SDL2.dll \
+               && [ ! -f out/pc-windows/SDL3.dll ]; then
+              missing="$missing SDL3.dll(runtime-loaded by sdl2-compat)"
+            fi
             if [ -n "$missing" ]; then
               echo "::error::runtime DLL(s) not shipped:$missing"
               echo "missing runtime DLL(s):$missing" \
@@ -502,15 +520,16 @@ jobs:
               echo 'Requirements:'
               echo '  - Windows 10 or newer, x86_64.'
               echo '  - EVERY file in this directory must stay next to spd_pc.exe.'
-              echo '    These DLLs ship with it and are loaded at startup:'
+              echo '    These DLLs ship with it (static imports + runtime loads):'
               for f in out/pc-windows/*.dll; do
                 [ -f "$f" ] || continue
                 echo "      $(basename "$f")"
               done
               echo
-              echo '  SDL2.dll is sdl2-compat, a compatibility layer over SDL3:'
-              echo '  it loads SDL3.dll, so both are required. No SDL or MinGW'
-              echo '  installation is needed on this machine.'
+              echo '  SDL2.dll is sdl2-compat, a compatibility layer over SDL3.'
+              echo '  SDL3.dll is loaded at RUNTIME (LoadLibrary), not through the'
+              echo '  import table, so it is shipped explicitly. Both are required.'
+              echo '  No SDL or MinGW installation is needed on this machine.'
             else
               echo 'This run produced NO spd_pc.exe - see build.log.'
             fi
