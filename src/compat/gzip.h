@@ -28,9 +28,10 @@ bool looksCompressed(const char* data, size_t len);
 // Returns false on failure (out is then unspecified but valid to free).
 bool compress(const std::string& in, std::string& out, int level = 6);
 
-// Decompress a complete gzip member. Tolerates trailing garbage after the
-// member ends (some tools append padding); returns false on a corrupt stream or
-// if the CRC/ISIZE check fails.
+// Decompress a complete gzip file. Concatenated members are inflated in order
+// (as java.util.zip.GZIPInputStream does); trailing bytes that are not another
+// member are tolerated as padding. Returns false on a corrupt stream or if a
+// CRC/ISIZE check fails.
 bool decompress(const char* data, size_t len, std::string& out);
 bool decompress(const std::string& in, std::string& out);
 

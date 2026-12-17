@@ -24,6 +24,11 @@
 #pragma once
 
 #include "compat.h"
+// This header uses String and ArrayList in its declarations, so it must pull in
+// their definitions itself: it used to compile only when the includer happened
+// to include java_string.h/java_list.h first.
+#include "java_list.h"
+#include "java_string.h"
 
 #include <cmath>
 #include <cfloat>
@@ -43,25 +48,95 @@ constexpr double E  = 2.7182818284590452354;
 // --- int/long -----------------------------------------------
 inline int   min(int a, int b) { return a < b ? a : b; }
 inline long  min(long a, long b) { return a < b ? a : b; }
-inline float min(float a, float b) { return a < b ? a : b; }
-inline double min(double a, double b) { return a < b ? a : b; }
 inline int   max(int a, int b) { return a > b ? a : b; }
 inline long  max(long a, long b) { return a > b ? a : b; }
-inline float max(float a, float b) { return a > b ? a : b; }
-inline double max(double a, double b) { return a > b ? a : b; }
 
-inline int  abs(int a)  { return a < 0 ? -a : a; }        // MIN_VALUE stays MIN_VALUE, as in Java
-inline long abs(long a) { return a < 0 ? -a : a; }
+// Java's Math.min/max(float|double) are NOT a plain comparison: a NaN
+// argument wins (the result is NaN), and the signed zero follows the JDK's
+// documented rule -- min(-0.0, +0.0) is -0.0 and max(-0.0, +0.0) is +0.0, in
+// EITHER argument order (verified against java.lang.Math on the local JVM:
+// both min orders return the -0.0 bits, both max orders the +0.0 bits).
+// std::signbit is the floatToRawIntBits test.
+inline float min(float a, float b) {
+    if (a != a) return a;  // NaN
+    if (a == 0.0f && b == 0.0f) return std::signbit(a) ? a : b;  // prefer -0
+    return a < b ? a : b;
+}
+inline double min(double a, double b) {
+    if (a != a) return a;
+    if (a == 0.0 && b == 0.0) return std::signbit(a) ? a : b;
+    return a < b ? a : b;
+}
+inline float max(float a, float b) {
+    if (a != a) return a;
+    if (a == 0.0f && b == 0.0f) return std::signbit(a) ? b : a;  // prefer +0
+    return a >= b ? a : b;
+}
+inline double max(double a, double b) {
+    if (a != a) return a;
+    if (a == 0.0 && b == 0.0) return std::signbit(a) ? b : a;
+    return a >= b ? a : b;
+}
+
+// Java: Math.abs(Integer.MIN_VALUE) == Integer.MIN_VALUE (the negation wraps).
+// `-a` on MIN_VALUE is signed-overflow UB in C++, so negate in unsigned.
+inline int  abs(int a)  { return a >= 0 ? a : static_cast<int>(0u - static_cast<unsigned>(a)); }
+inline long abs(long a) { return a >= 0 ? a : static_cast<long>(0ull - static_cast<unsigned long long>(a)); }
 inline float  abs(float a)  { return std::fabs(a); }
 inline double abs(double a) { return std::fabs(a); }
 
 // Java's floorMod / floorDiv (result has the divisor's sign).
-inline int  floorMod(int x, int y)  { int r = x % y; return (r != 0 && ((r ^ y) < 0)) ? r + y : r; }
-inline long floorMod(long x, long y) { long r = x % y; return (r != 0 && ((r ^ y) < 0)) ? r + y : r; }
-inline int  floorDiv(int x, int y)  { int q = x / y; return (x % y != 0 && ((x ^ y) < 0)) ? q - 1 : q; }
+//
+// The guards mirror the JDK's documented exceptions and overflow instead of
+// letting C++ hit UB:
+//   * y == 0            -- Java throws ArithmeticException; we abort with it.
+//   * x == MIN, y == -1 -- x / -1 and x % -1 overflow; Java's floorDiv wraps to
+//                          MIN_VALUE and floorMod returns 0. x86 idiv would
+//                          raise SIGFPE, so this case must be handled first.
+inline int  floorMod(int x, int y) {
+    if (y == 0) throwJavaException("ArithmeticException", "floorMod(%d, 0)", x);
+    if (y == -1) return 0;
+    int r = x % y;
+    return (r != 0 && ((r ^ y) < 0)) ? r + y : r;
+}
+inline long floorMod(long x, long y) {
+    if (y == 0) throwJavaException("ArithmeticException", "floorMod(%ld, 0)", x);
+    if (y == -1) return 0;
+    long r = x % y;
+    return (r != 0 && ((r ^ y) < 0)) ? r + y : r;
+}
+inline int  floorDiv(int x, int y) {
+    if (y == 0) throwJavaException("ArithmeticException", "floorDiv(%d, 0)", x);
+    if (y == -1) return static_cast<int>(0u - static_cast<unsigned>(x));
+    int q = x / y;
+    return (x % y != 0 && ((x ^ y) < 0)) ? q - 1 : q;
+}
 
 // Java's integer remainder: same as C++ for exact types, provided for symmetry.
 inline int  remainder(int x, int y)  { return x % y; }
+
+// --- Java-mandated float->int truncation --------------------------------
+// Java: (int)f truncates toward zero and saturates to MIN/MAX on overflow,
+// and NaN -> 0. A plain C cast is UB outside the representable range, so every
+// ported `(int)` cast on a float must go through here.
+inline int toInt(float f) {
+    if (std::isnan(f)) return 0;
+    if (f >= 2147483647.0f) return INT_MAX;
+    if (f <= -2147483648.0f) return INT_MIN;
+    return static_cast<int>(f);
+}
+inline int toInt(double f) {
+    if (std::isnan(f)) return 0;
+    if (f >= 2147483647.0) return INT_MAX;
+    if (f <= -2147483648.0) return INT_MIN;
+    return static_cast<int>(f);
+}
+inline long toLong(double f) {
+    if (std::isnan(f)) return 0;
+    if (f >= 9223372036854775807.0) return std::numeric_limits<long>::max();
+    if (f <= -9223372036854775808.0) return std::numeric_limits<long>::min();
+    return static_cast<long>(f);
+}
 
 // --- rounding / truncation -----------------------------------------------
 inline double floor(double a) { return std::floor(a); }
@@ -70,8 +145,14 @@ inline float  floor(float a)  { return std::floor(a); }
 inline float  ceil(float a)   { return std::ceil(a); }
 
 // Math.round: floor(x + 0.5). NOT C's round().
-inline int    round(float a)  { return static_cast<int>(std::floor(static_cast<double>(a) + 0.5)); }
-inline long   round(double a) { return static_cast<long>(std::floor(a + 0.5)); }
+// The JVM computes the float overload in DOUBLE precision even though the
+// Javadoc spells it (int)Math.floor(a + 0.5f): verified against
+// java.lang.Math on the local JVM, round(0.49999997f) is 0 (the float sum
+// would round up to 1.0f) and round(16777215f) is 16777215 (the float sum
+// would be 16777216f). So widen first. The cast then saturates like Java's,
+// via toInt/toLong above.
+inline int    round(float a)  { return toInt(std::floor(static_cast<double>(a) + 0.5)); }
+inline long   round(double a) { return toLong(std::floor(a + 0.5)); }
 
 inline double rint(double a) { return std::nearbyint(a); }   // round-half-even
 // NOTE: Math.random() is deliberately absent -- it would need java.util.Random,
@@ -100,29 +181,6 @@ inline double toDegrees(double rad) { return rad * (180.0 / PI); }
 // Math.signum returns a float/double in Java; the game casts it to int.
 inline double signum(double a) { return a > 0 ? 1.0 : (a < 0 ? -1.0 : a); }
 inline float  signum(float a)  { return a > 0 ? 1.0f : (a < 0 ? -1.0f : a); }
-
-// --- Java-mandated float->int truncation --------------------------------
-// Java: (int)f truncates toward zero and saturates to MIN/MAX on overflow,
-// and NaN -> 0. A plain C cast is UB outside the representable range, so every
-// ported `(int)` cast on a float must go through here.
-inline int toInt(float f) {
-    if (std::isnan(f)) return 0;
-    if (f >= 2147483647.0f) return INT_MAX;
-    if (f <= -2147483648.0f) return INT_MIN;
-    return static_cast<int>(f);
-}
-inline int toInt(double f) {
-    if (std::isnan(f)) return 0;
-    if (f >= 2147483647.0) return INT_MAX;
-    if (f <= -2147483648.0) return INT_MIN;
-    return static_cast<int>(f);
-}
-inline long toLong(double f) {
-    if (std::isnan(f)) return 0;
-    if (f >= 9223372036854775807.0) return std::numeric_limits<long>::max();
-    if (f <= -9223372036854775808.0) return std::numeric_limits<long>::min();
-    return static_cast<long>(f);
-}
 
 } // namespace Math
 
