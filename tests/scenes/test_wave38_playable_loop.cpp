@@ -27,6 +27,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -41,6 +42,7 @@ using spd::game::com::shatteredpixel::shatteredpixeldungeon::SPDAction;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::Actor;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::Char;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::hero::Hero;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::hero::talent::initClassTalents;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::mobs::Rat;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::levels::Level;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::levels::Terrain;
@@ -139,6 +141,12 @@ spd::Ref<CountingHero> installWorld() {
 	hero->viewDistance = Dungeon::level->viewDistance;
 	Dungeon::hero = hero;
 	Dungeon::setHeroCharProvider(&heroAsChar);
+
+	// A real hero always has MAX_TALENT_TIERS tier maps (HeroClass::initHero ->
+	// Talent.initClassTalents). The bare Hero had none, and the save path that
+	// Dungeon::switchLevel now runs indexes them (Talent.storeTalentsInBundle
+	// -> hero.talents.get(0..3)), which aborted with "index 0, size 0".
+	initClassTalents(*hero);
 	return hero;
 }
 
@@ -282,11 +290,15 @@ int main() {
 	// ------------------------------------------- 4: Dungeon::switchLevel()
 	step("4 switch level section");
 	{
+		step("4a install world");
 		const spd::Ref<CountingHero> hero = installWorld();
+		step("4b make next level");
 		const spd::Ref<TestLevel> next = makeOpenLevel();
 		const int dest = 6 * kSide + 6;
 
+		step("4c switchLevel");
 		Dungeon::switchLevel(next, dest);
+		step("4d switchLevel checks");
 		check(Dungeon::level == next, "switchLevel installs the level");
 		checkEq(hero->pos, dest, "switchLevel places the hero");
 		check(Actor::findChar(dest) == hero.get(),
@@ -294,6 +306,7 @@ int main() {
 		check(Dungeon::level->visited[static_cast<size_t>(dest)] != 0,
 		      "switchLevel refreshes the sight (observe)");
 
+		step("4e actor clear");
 		Actor::clear();
 	}
 
