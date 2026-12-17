@@ -62,6 +62,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/WarriorArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Brimstone.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfMagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
@@ -208,7 +209,7 @@ void giveTalent(Hero& h, Talent t, int32_t points) {
 // cone, and the hero's FOV fully assigned so cell lookups never go out of
 // bounds.
 struct World {
-	spd::Ref<testhero::TestHero> hero;
+	spd::Ref<Hero> hero;
 	spd::Ref<testhero::TestLevel> level;
 	spd::Ref<mobs::Rat> rat;
 };
@@ -224,6 +225,24 @@ World makeWorld() {
 	w.rat->pos = 41;
 	w.rat->HP = w.rat->HT = 100;
 	actors::Actor::add(w.rat);
+	return w;
+}
+
+// The scene test needs a char whose Java identity IS Hero: Char::asHero() is an
+// exact-class-name test and TestHero reports com.testhero.TestHero, which
+// HeroSprite::update rejects as not a Hero. A plain Hero is what
+// tests/scenes/test_game_scene.cpp uses too.
+World makeSceneWorld() {
+	World w;
+	testhero::resetWorld();
+	w.hero = spd::makeRef<Hero>();
+	game::Dungeon::hero = w.hero;
+	testhero::heroSlot() = w.hero.get();
+	game::Dungeon::setHeroCharProvider(&testhero::heroProvider);
+	w.level = testhero::makeOpenLevel(9, 9);
+	w.hero->pos = 40;
+	w.hero->HP = w.hero->HT = 20;
+	w.level->heroFOV.assign(static_cast<size_t>(w.level->length()), 1);
 	return w;
 }
 
@@ -495,6 +514,19 @@ void testItemtypeOptions() {
 	makeHero();
 	game::Statistics::itemTypesDiscovered.clear();
 
+	// Keep these TUs linked: they self-register at static-init time and
+	// nothing else in this binary references their constructors, so a static
+	// library would drop them and findClass() would return null (the
+	// linker-anchor pattern MeleeWeapon.cpp documents).
+	{
+		const spd::Ref<items::armor::glyphs::Brimstone> brimstoneAnchor =
+			spd::makeRef<items::armor::glyphs::Brimstone>();
+		const spd::Ref<items::wands::WandOfMagicMissile> wandAnchor =
+			spd::makeRef<items::wands::WandOfMagicMissile>();
+		(void)brimstoneAnchor;
+		(void)wandAnchor;
+	}
+
 	// Body Form: one enchantment and one glyph become a WornShortsword and a
 	// ClothArmor carrying them.
 	{
@@ -593,7 +625,9 @@ void sendKey(int code, bool pressed) {
 
 void testTargetedAbilityUseAndFormCast() {
 	// Boot a real GameScene exactly like tests/scenes/test_game_scene.cpp.
-	World w = makeWorld();
+	// A plain Hero: HeroSprite::update() casts its linked char to Hero by
+	// exact class name (Char::asHero()).
+	World w = makeSceneWorld();
 	w.hero->ready_ = true;
 	game::Dungeon::observe();
 

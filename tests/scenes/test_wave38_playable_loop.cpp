@@ -147,6 +147,14 @@ void sendKey(int code, bool pressed) {
 	KeyEvent::processKeyEvents();
 }
 
+// Step markers for CI: the abort in this test carries no stack trace, so each
+// section/operation prints its name before running. Cheap, and kept until the
+// abort is fixed.
+void step(const char* what) {
+	std::fprintf(stderr, "[step] %s\n", what);
+	std::fflush(stderr);
+}
+
 int g_hookCalls = 0;
 void countObserve() {
 	++g_hookCalls;
@@ -155,21 +163,25 @@ void countObserve() {
 }  // namespace
 
 int main() {
+	step("0 hal init");
 	hal_stub_reset_display();
 	hal_stub_reset_input();
 	hal_display_init(480, 320);
 
 	// ----------------------------------------- 1: Dungeon::observe() body
+	step("1 observe section");
 	{
 		const spd::Ref<CountingHero> hero = installWorld();
 
 		// The documented test hook still replaces the body.
+		step("1a observe hook");
 		g_hookCalls = 0;
 		Dungeon::setObserveHookForTest(&countObserve);
 		Dungeon::observe();
 		checkEq(g_hookCalls, 1, "the observe test hook runs once");
 		Dungeon::setObserveHookForTest(nullptr);
 
+		step("1b real observe");
 		Dungeon::observe();
 		check(Dungeon::level->heroFOV[static_cast<size_t>(hero->pos)] != 0,
 		      "observe() casts the hero's field of view");
@@ -177,6 +189,7 @@ int main() {
 		      "observe() unions the view into visited");
 		check(Dungeon::level->visited[static_cast<size_t>(hero->pos) + 1] != 0,
 		      "observe() always visits adjacent cells");
+		step("1c observe re-alias");
 		check(!hero->fieldOfView.empty(),
 		      "observe() re-aliases hero.fieldOfView");
 		checkEq(static_cast<long long>(hero->fieldOfView.size()),
@@ -185,6 +198,7 @@ int main() {
 	}
 
 	// -------------------------------------------- 2: Actor::init() seeds
+	step("2 actor init section");
 	{
 		const spd::Ref<CountingHero> hero = installWorld();
 		const spd::Ref<Rat> rat = spd::makeRef<Rat>();
@@ -202,19 +216,23 @@ int main() {
 	}
 
 	// ------------------------------------- 3: one real turn through the scene
+	step("3 scene turn section");
 	{
 		const spd::Ref<CountingHero> hero = installWorld();
 		// The shell normally installs the bindings; bind the one key used here.
 		KeyBindings::bind(HAL_ACT_W, SPDAction::W());
 
+		step("3a game create");
 		Game game(&GameScene::createScene, 480, 320);
 		game.create();
 		game.setFrameDelta(0.2f);
 		// Boot, fade in, and let the first actor step park the hero.
+		step("3b boot frames");
 		for (int frame = 0; frame < 10 && !hero->ready_; ++frame) {
 			game.render();
 		}
 
+		step("3c boot checks");
 		check(GameScene::scene != nullptr, "GameScene boots");
 		check(GameScene::cellSelector() != nullptr,
 		      "GameScene installs the CellSelector");
@@ -228,15 +246,21 @@ int main() {
 		check(Dungeon::level->passable[static_cast<size_t>(target)] != 0,
 		      "the west neighbour is passable");
 
+		step("3d press move key");
 		sendKey(HAL_ACT_W, true);
 		// The selector processes the held key, Hero::handle queues a Move and
 		// the scene's actor pump executes it (then parks the hero again).
+		step("3e move frames");
 		for (int frame = 0; frame < 4 && hero->pos == startPos; ++frame) {
+			std::fprintf(stderr, "[step] 3e frame %d\n", frame);
+			std::fflush(stderr);
 			game.render();
 		}
+		step("3f release move key");
 		sendKey(HAL_ACT_W, false);
 		game.render();
 
+		step("3g post-move checks");
 		checkEq(hero->pos, target, "the move key moved the hero one step");
 		checkNear(Actor::now(), 1.0f, "exactly one turn was spent");
 		check(hero->ready_, "the hero parks again after the turn");
@@ -246,14 +270,17 @@ int main() {
 		      "the turn refreshed the hero's sight");
 
 		// A second frame while parked must not advance the clock.
+		step("3h parked frame");
 		game.render();
 		checkNear(Actor::now(), 1.0f, "a parked hero spends no more time");
 
+		step("3i destroy game");
 		game.destroy();
 		check(GameScene::scene == nullptr, "destroy clears the scene");
 	}
 
 	// ------------------------------------------- 4: Dungeon::switchLevel()
+	step("4 switch level section");
 	{
 		const spd::Ref<CountingHero> hero = installWorld();
 		const spd::Ref<TestLevel> next = makeOpenLevel();
@@ -270,6 +297,7 @@ int main() {
 		Actor::clear();
 	}
 
+	step("5 reset run");
 	Dungeon::resetRun();
 
 	if (g_failures != 0) {
