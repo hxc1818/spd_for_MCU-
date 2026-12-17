@@ -70,7 +70,10 @@ void SmokeParticle::reset(float x, float y) {
 	this->y = y;
 
 	left = lifespan = Random::Float(0.6f, 1.0f);
-	speed.set(Random::Float(-4, +4), Random::Float(-8, +8));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll1 = Random::Float(-4, +4);
+	const float roll2 = Random::Float(-8, +8);
+	speed.set(roll1, roll2);
 }
 
 // Java: public void resetSpew( float x, float y ) (:61-72)
@@ -83,8 +86,10 @@ void SmokeParticle::resetSpew(float x, float y) {
 	acc.set(-40, 40);
 
 	left = lifespan = Random::Float(0.6f, 1.0f);
-	speed.polar(Random::Float(PointF::PI * 1.7f, PointF::PI * 1.8f),
-	            Random::Float(30, 60));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll3 = Random::Float(PointF::PI * 1.7f, PointF::PI * 1.8f);
+	const float roll4 = Random::Float(30, 60);
+	speed.polar(roll3, roll4);
 }
 
 // Java: @Override public void update() (:74-81)

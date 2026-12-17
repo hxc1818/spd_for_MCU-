@@ -13,6 +13,10 @@
 // resurrection InterlevelScene mode.
 //
 // PORT NOTES / SEAMS
+//   * Java's `public static Object instance` is the pending-window marker
+//     Dungeon.saveAll() checks. The port shows the window synchronously (no
+//     render thread), so the marker is a strong reference to the real window,
+//     installed by the creator (Hero::die) and cleared by destroy().
 //   * IconTitle is not ported: WndTitledMessage's TextTitleBar renders the
 //     title text without the ankh sprite.
 //   * RenderedTextBlock is replaced by BitmapText.
@@ -42,8 +46,10 @@ namespace windows {
 
 class WndResurrect : public ui::Window {
 public:
-	// Java: public static Object instance;
-	static WndResurrect* instance;
+	// Java: public static Object instance; -- the pending-resurrect marker.
+	// A strong reference here (see the header note): Dungeon::saveAll only
+	// compares it with null.
+	static spd::Ref<WndResurrect> instance;
 
 	explicit WndResurrect(spd::Ref<items::Ankh> ankh);
 

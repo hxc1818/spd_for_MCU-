@@ -74,7 +74,10 @@ void SparkParticle::reset(float x, float y) {
 
 	left = lifespan = Random::Float(0.5f, 1.0f);
 
-	speed.polar(-Random::Float(3.1415926f), Random::Float(20, 40));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll1 = Random::Float(3.1415926f);
+	const float roll2 = Random::Float(20, 40);
+	speed.polar(-roll1, roll2);
 }
 
 // Java: public void resetStatic( float x, float y) (:76-84)

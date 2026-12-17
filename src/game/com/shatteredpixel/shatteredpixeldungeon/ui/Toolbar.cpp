@@ -4,24 +4,47 @@
 
 #include <cmath>
 #include <string>
+#include <utility>
+#include <vector>
 
+#include "compat/java_list.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HoldFast.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindofMisc.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Button.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CurrencyIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventoryPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RadialMenu.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndKeyBindings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMessage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndQuickBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
+#include "game/com/watabou/input/ControllerHandler.h"
+#include "game/com/watabou/input/GameAction.h"
+#include "game/com/watabou/input/KeyBindings.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -69,6 +92,20 @@ std::string keyBindingLabel(const char* key) {
 	    .str();
 }
 
+// No RTTI: Messages.get only needs a Java Class's binary name and its
+// superclass. Toolbar extends Component; QuickSlotButton does too.
+const messages::MessageClass kComponentClass{
+    "com.watabou.noosa.ui.Component", nullptr};
+const messages::MessageClass kToolbarClass{
+    "com.shatteredpixel.shatteredpixeldungeon.ui.Toolbar", &kComponentClass};
+const messages::MessageClass kQuickSlotButtonClass{
+    "com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton",
+    &kComponentClass};
+
+// Java: bag instanceof Bag.
+constexpr const char* kBagClass =
+    "com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag";
+
 // Java: Mode.valueOf( SPDSettings.toolbarMode() ) inside the try/catch.
 bool modeFromString(const std::string& value, Toolbar::Mode& mode) {
 	if (value == "SPLIT") {
@@ -87,6 +124,33 @@ bool modeFromString(const std::string& value, Toolbar::Mode& mode) {
 }
 
 }  // namespace
+
+// ---------------------------------------------------------------------------
+// Java: private static CellSelector.Listener informer = ... (:725-737).
+// A nested class so it can reach Toolbar's private static instance, exactly
+// like Java's static field inside Toolbar.
+// ---------------------------------------------------------------------------
+class Toolbar::Informer : public scenes::CellSelector::Listener {
+public:
+	// Java: public void onSelect( Integer cell )
+	void onSelect(std::optional<int32_t> cell) override {
+		if (Toolbar::instance != nullptr) {
+			Toolbar::instance->examining = false;
+			scenes::GameScene::examineCell(cell);
+		}
+	}
+
+	// Java: public String prompt()
+	std::string prompt() override {
+		return messages::Messages::get(&kToolbarClass, "examine_prompt")
+		    .str();
+	}
+};
+
+spd::Ref<Toolbar::Informer> Toolbar::informer() {
+	static spd::Ref<Informer> listener = spd::makeRef<Informer>();
+	return listener;
+}
 
 // ---------------------------------------------------------------------------
 // Java: private static class Tool extends Button (:739-813)
@@ -470,16 +534,16 @@ public:
 
 protected:
 	void onClick() override {
-		// TODO(GameScene::cancel): Java also requires !GameScene.cancel().
-		if (Dungeon::hero != nullptr && Dungeon::hero->ready_) {
+		if (Dungeon::hero != nullptr && Dungeon::hero->ready_ &&
+		    !scenes::GameScene::cancel()) {
 			owner_->examining = false;
 			Dungeon::hero->rest(false);
 		}
 	}
 
 	bool onLongClick() override {
-		// TODO(GameScene::cancel): Java also requires !GameScene.cancel().
-		if (Dungeon::hero != nullptr && Dungeon::hero->ready_) {
+		if (Dungeon::hero != nullptr && Dungeon::hero->ready_ &&
+		    !scenes::GameScene::cancel()) {
 			owner_->examining = false;
 			Dungeon::hero->rest(true);
 		}
@@ -503,19 +567,24 @@ private:
 // Java: the anonymous Tool for the search button (:287-316).
 class Toolbar::SearchTool : public Toolbar::Tool {
 public:
-	SearchTool(int x, int y, int width, int height) : Tool(x, y, width, height) {}
+	SearchTool(Toolbar* owner, int x, int y, int width, int height)
+	    : Tool(x, y, width, height), owner_(owner) {}
 
 protected:
 	void onClick() override {
-		// TODO(GameScene::selectCell / examineCell): scenes.CellSelector is
-		// ported (with its Listener interface), but GameScene has no
-		// selectCell()/examineCell() entry point to install the static
-		// `informer` listener. Dungeon.hero.search(true) below is the
-		// long-click half.
+		if (Dungeon::hero != nullptr && Dungeon::hero->ready_) {
+			if (!owner_->examining && !scenes::GameScene::cancel()) {
+				scenes::GameScene::selectCell(Toolbar::informer());
+				owner_->examining = true;
+			} else if (owner_->examining) {
+				Toolbar::informer()->onSelect(std::nullopt);
+				Dungeon::hero->search(true);
+			}
+		}
 	}
 
 	bool onLongClick() override {
-		Dungeon::hero->search(true);
+		if (Dungeon::hero != nullptr) Dungeon::hero->search(true);
 		return true;
 	}
 
@@ -524,6 +593,9 @@ protected:
 	}
 
 	std::string hoverText() override { return keyBindingLabel("examine"); }
+
+private:
+	Toolbar* owner_;
 };
 
 // Java: the anonymous Tool for the inventory button (:319-390).
@@ -534,20 +606,22 @@ public:
 
 protected:
 	void onClick() override {
-		if (SPDSettings::interfaceSize() == 2) {
-			// Java: GameScene.toggleInvPane(); the InventoryPane exists but
-			// GameScene has no toggleInvPane() entry point yet.
+		if (Dungeon::hero == nullptr ||
+		    (!Dungeon::hero->ready_ && Dungeon::hero->isAlive())) {
 			return;
 		}
-		// Java guards this with `if (!GameScene.cancel())`. cancel() is not
-		// ported; showingWindow() is the ported half of that guard, so an
-		// already-open window is never stacked over. (Java's cancel() would
-		// close it and return true instead.)
-		if (scenes::GameScene::showingWindow()) return;
-		if (Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
+		if (SPDSettings::interfaceSize() == 2) {
+			scenes::GameScene::toggleInvPane();
+		} else if (!scenes::GameScene::cancel()) {
 			scenes::GameScene::show(spd::makeRef<windows::WndBag>(
 			    &Dungeon::hero->belongings.backpack));
 		}
+	}
+
+	// Java (:352-356): long click opens the quick bag.
+	bool onLongClick() override {
+		scenes::GameScene::show(spd::makeRef<windows::WndQuickBag>(nullptr));
+		return true;
 	}
 
 	watabou::input::GameAction keyAction() override {
@@ -611,8 +685,8 @@ public:
 
 protected:
 	void onClick() override {
-		// TODO(GameScene::cancel): Java also requires !GameScene.cancel().
-		if (Dungeon::hero != nullptr && Dungeon::hero->ready_) {
+		if (Dungeon::hero != nullptr && Dungeon::hero->ready_ &&
+		    !scenes::GameScene::cancel()) {
 			owner_->examining = false;
 			Dungeon::hero->rest(true);
 		}
@@ -625,6 +699,537 @@ protected:
 
 private:
 	Toolbar* owner_;
+};
+
+// ---------------------------------------------------------------------------
+// The hidden keybind buttons (:107-519) and their radial menus.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+// Java's anonymous WndBag.ItemSelector inside the quickslot radial menu
+// (:160-177).
+class QuickSlotItemSelector : public windows::WndBag::ItemSelector {
+public:
+	explicit QuickSlotItemSelector(int idx) : idx_(idx) {}
+
+	std::string textPrompt() override {
+		return messages::Messages::get(&kQuickSlotButtonClass, "select_item")
+		    .str();
+	}
+
+	bool itemSelectable(spd::Ref<items::Item> item) override {
+		return item != nullptr && !item->defaultAction().empty();
+	}
+
+	void onSelect(spd::Ref<items::Item> item) override {
+		if (item != nullptr) {
+			ui::QuickSlotButton::set(idx_, item);
+		}
+	}
+
+private:
+	int idx_;
+};
+
+// Java's anonymous RadialMenu for the quickslot selector (:150-187).
+class QuickSlotRadialMenu : public RadialMenu {
+public:
+	QuickSlotRadialMenu(const std::string& title, const std::string& desc,
+	                    const std::vector<std::string>& optionTexts,
+	                    const std::vector<spd::Ref<watabou::noosa::Image>>&
+	                        optionIcons)
+	    : RadialMenu(title, desc, optionTexts, optionIcons) {}
+
+	void onSelect(int idx, bool alt) override;
+};
+
+// Java's anonymous RadialMenu for the bag selector (:414-473) then the item
+// selector inside it (:459-471).
+class BagSelectorRadialMenu : public RadialMenu {
+public:
+	BagSelectorRadialMenu(const std::string& title, const std::string& desc,
+	                      const std::vector<std::string>& optionTexts,
+	                      const std::vector<spd::Ref<watabou::noosa::Image>>&
+	                          optionIcons,
+	                      std::vector<items::bags::Bag*> bags)
+	    : RadialMenu(title, desc, optionTexts, optionIcons),
+	      bags_(std::move(bags)) {}
+
+	void onSelect(int idx, bool alt) override;
+
+private:
+	std::vector<items::bags::Bag*> bags_;
+};
+
+class ItemSelectorRadialMenu : public RadialMenu {
+public:
+	ItemSelectorRadialMenu(const std::string& title, const std::string& desc,
+	                       const std::vector<std::string>& optionTexts,
+	                       const std::vector<spd::Ref<watabou::noosa::Image>>&
+	                           optionIcons,
+	                       spd::ArrayList<spd::Ref<items::Item>> items)
+	    : RadialMenu(title, desc, optionTexts, optionIcons),
+	      items_(std::move(items)) {}
+
+	void onSelect(int idx, bool alt) override;
+
+private:
+	spd::ArrayList<spd::Ref<items::Item>> items_;
+};
+
+}  // namespace
+
+// Java (:150-187) inside QuickSlotSelectorButton::onClick.
+void QuickSlotRadialMenu::onSelect(int idx, bool alt) {
+	const spd::Ref<items::Item> item = Dungeon::quickslot.getItem(idx);
+
+	if (item == nullptr || Dungeon::quickslot.isPlaceholder(idx) ||
+	    (Dungeon::hero != nullptr &&
+	     Dungeon::hero->belongings.lostInventory() &&
+	     !item->keptThroughLostInventory()) ||
+	    alt) {
+		scenes::GameScene::selectItem(
+		    spd::makeRef<QuickSlotItemSelector>(idx));
+	} else {
+		if (Dungeon::hero != nullptr) {
+			item->execute(Dungeon::hero.get());
+		}
+		if (item->usesTargeting) {
+			ui::QuickSlotButton::useTargeting(idx);
+		}
+	}
+	RadialMenu::onSelect(idx, alt);
+}
+
+// Java (:416-473) inside the inventory selector's bag radial menu.
+void BagSelectorRadialMenu::onSelect(int idx, bool alt) {
+	RadialMenu::onSelect(idx, alt);
+
+	if (idx < 0 || idx >= static_cast<int>(bags_.size())) {
+		return;
+	}
+	items::bags::Bag* const bag = bags_[static_cast<size_t>(idx)];
+	if (bag == nullptr) {
+		return;
+	}
+
+	spd::ArrayList<spd::Ref<items::Item>> items = bag->items;
+
+	for (const spd::Ref<items::Item>& i : bag->items) {
+		if (i == nullptr) continue;
+		if (i->isInstanceOf(kBagClass)) items.remove(i);
+		if (Dungeon::hero != nullptr &&
+		    Dungeon::hero->belongings.lostInventory() &&
+		    !i->keptThroughLostInventory()) {
+			items.remove(i);
+		}
+	}
+
+	if (idx == 0 && Dungeon::hero != nullptr) {
+		actors::hero::Belongings& b = Dungeon::hero->belongings;
+		if (b.ring() != nullptr) items.add(0, b.ring());
+		if (b.misc() != nullptr) items.add(0, b.misc());
+		if (b.artifact() != nullptr) items.add(0, b.artifact());
+		if (b.armor() != nullptr) items.add(0, b.armor());
+		if (b.secondWep() != nullptr) items.add(0, b.secondWep());
+		if (b.weapon() != nullptr) items.add(0, b.weapon());
+	}
+
+	if (items.isEmpty()) {
+		scenes::GameScene::show(spd::makeRef<windows::WndMessage>(
+		    messages::Messages::get(&kToolbarClass, "container_empty").str()));
+		return;
+	}
+
+	std::vector<std::string> itemNames;
+	std::vector<spd::Ref<watabou::noosa::Image>> itemIcons;
+	itemNames.reserve(static_cast<size_t>(items.size()));
+	itemIcons.reserve(static_cast<size_t>(items.size()));
+	for (const spd::Ref<items::Item>& item : items) {
+		itemNames.push_back(
+		    messages::Messages::titleCase(item->name()).str());
+		itemIcons.push_back(spd::makeRef<sprites::ItemSprite>(item.get()));
+	}
+
+	std::string info;
+	if (watabou::input::ControllerHandler::controllerActive) {
+		info += watabou::input::KeyBindings::getKeyName(
+		            watabou::input::KeyBindings::getFirstKeyForAction(
+		                watabou::input::GameAction::leftClick(), true)) +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "item_select").str() +
+		        "\n";
+		info += watabou::input::KeyBindings::getKeyName(
+		            watabou::input::KeyBindings::getFirstKeyForAction(
+		                watabou::input::GameAction::rightClick(), true)) +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "item_use").str() +
+		        "\n";
+		info += watabou::input::KeyBindings::getKeyName(
+		            watabou::input::KeyBindings::getFirstKeyForAction(
+		                watabou::input::GameAction::back(), true)) +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "item_cancel").str();
+	} else {
+		info += messages::Messages::get(
+		            windows::WndKeyBindings::staticMessageClass(),
+		            SPDAction::LEFT_CLICK().name())
+		            .str() +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "item_select").str() +
+		        "\n";
+		info += messages::Messages::get(
+		            windows::WndKeyBindings::staticMessageClass(),
+		            SPDAction::RIGHT_CLICK().name())
+		            .str() +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "item_use").str() +
+		        "\n";
+		info += watabou::input::KeyBindings::getKeyName(
+		            watabou::input::KeyBindings::getFirstKeyForAction(
+		                watabou::input::GameAction::back(), false)) +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "item_cancel").str();
+	}
+
+	if (watabou::noosa::Game::scene() != nullptr) {
+		watabou::noosa::Game::scene()->addToFront(
+		    spd::makeRef<ItemSelectorRadialMenu>(
+		        messages::Messages::get(&kToolbarClass, "item_prompt").str(),
+		        info, itemNames, itemIcons, items));
+	}
+}
+
+// Java (:461-470) inside the item radial menu.
+void ItemSelectorRadialMenu::onSelect(int idx, bool alt) {
+	RadialMenu::onSelect(idx, alt);
+
+	if (idx < 0 || idx >= items_.size()) {
+		return;
+	}
+	const spd::Ref<items::Item> item = items_.get(idx);
+
+	if (alt && !item->defaultAction().empty() && Dungeon::hero != nullptr) {
+		item->execute(Dungeon::hero.get());
+	} else {
+		ui::InventoryPane::clearTargetingSlot();
+		if (watabou::noosa::Game::scene() != nullptr) {
+			watabou::noosa::Game::scene()->addToFront(
+			    spd::makeRef<windows::WndUseItem>(nullptr, item));
+		}
+	}
+}
+
+// Java: the hidden Button for the quickslot selector keybind (:107-196).
+class Toolbar::QuickSlotSelectorButton : public Button {
+public:
+	explicit QuickSlotSelectorButton(Toolbar* owner)
+	    : Button(), owner_(owner) {}
+
+protected:
+	void onClick() override;
+
+	watabou::input::GameAction keyAction() override {
+		if (owner_ != nullptr && owner_->btnWait != nullptr &&
+		    owner_->btnWait->active) {
+			return SPDAction::QUICKSLOT_SELECTOR();
+		}
+		return watabou::input::GameAction::none();
+	}
+
+private:
+	Toolbar* owner_;
+};
+
+// Java (:109-189).
+void Toolbar::QuickSlotSelectorButton::onClick() {
+	if (ui::QuickSlotButton::targetingSlot != -1) {
+		const int cell = ui::QuickSlotButton::autoAim(
+		    ui::QuickSlotButton::lastTarget,
+		    Dungeon::quickslot.getItem(ui::QuickSlotButton::targetingSlot));
+
+		if (cell != -1) {
+			scenes::GameScene::handleCell(cell);
+		} else if (ui::QuickSlotButton::lastTarget != nullptr) {
+			// couldn't auto-aim, just target the position and hope for the
+			// best.
+			scenes::GameScene::handleCell(
+			    ui::QuickSlotButton::lastTarget->pos);
+		}
+		return;
+	}
+
+	if (Dungeon::hero == nullptr || !Dungeon::hero->ready_ ||
+	    scenes::GameScene::cancel()) {
+		return;
+	}
+
+	std::vector<std::string> slotNames(6);
+	std::vector<spd::Ref<watabou::noosa::Image>> slotIcons(6);
+	for (int i = 0; i < 6; ++i) {
+		const spd::Ref<items::Item> item = Dungeon::quickslot.getItem(i);
+
+		if (item != nullptr && !Dungeon::quickslot.isPlaceholder(i) &&
+		    (!Dungeon::hero->belongings.lostInventory() ||
+		     item->keptThroughLostInventory())) {
+			slotNames[static_cast<size_t>(i)] =
+			    messages::Messages::titleCase(item->name()).str();
+			slotIcons[static_cast<size_t>(i)] =
+			    spd::makeRef<sprites::ItemSprite>(item.get());
+		} else {
+			slotNames[static_cast<size_t>(i)] =
+			    messages::Messages::get(&kToolbarClass, "quickslot_assign")
+			        .str();
+			slotIcons[static_cast<size_t>(i)] =
+			    spd::makeRef<sprites::ItemSprite>(
+			        sprites::ItemSpriteSheet::SOMETHING);
+		}
+	}
+
+	std::string info;
+	if (watabou::input::ControllerHandler::controllerActive) {
+		info += watabou::input::KeyBindings::getKeyName(
+		            watabou::input::KeyBindings::getFirstKeyForAction(
+		                watabou::input::GameAction::leftClick(), true)) +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "quickslot_select")
+		            .str() +
+		        "\n";
+		info += watabou::input::KeyBindings::getKeyName(
+		            watabou::input::KeyBindings::getFirstKeyForAction(
+		                watabou::input::GameAction::rightClick(), true)) +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "quickslot_assign")
+		            .str() +
+		        "\n";
+		info += watabou::input::KeyBindings::getKeyName(
+		            watabou::input::KeyBindings::getFirstKeyForAction(
+		                watabou::input::GameAction::back(), true)) +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "quickslot_cancel")
+		            .str();
+	} else {
+		info += messages::Messages::get(
+		            windows::WndKeyBindings::staticMessageClass(),
+		            SPDAction::LEFT_CLICK().name())
+		            .str() +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "quickslot_select")
+		            .str() +
+		        "\n";
+		info += messages::Messages::get(
+		            windows::WndKeyBindings::staticMessageClass(),
+		            SPDAction::RIGHT_CLICK().name())
+		            .str() +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "quickslot_assign")
+		            .str() +
+		        "\n";
+		info += watabou::input::KeyBindings::getKeyName(
+		            watabou::input::KeyBindings::getFirstKeyForAction(
+		                watabou::input::GameAction::back(), false)) +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "quickslot_cancel")
+		            .str();
+	}
+
+	if (watabou::noosa::Game::scene() != nullptr) {
+		watabou::noosa::Game::scene()->addToFront(
+		    spd::makeRef<QuickSlotRadialMenu>(
+		        messages::Messages::get(&kToolbarClass, "quickslot_prompt")
+		            .str(),
+		        info, slotNames, slotIcons));
+	}
+}
+
+// Java: the hidden Button for the wait/pickup keybind (:250-285).
+class Toolbar::WaitOrPickupButton : public Button {
+public:
+	explicit WaitOrPickupButton(Toolbar* owner) : Button(), owner_(owner) {}
+
+protected:
+	void onClick() override {
+		if (Dungeon::hero != nullptr && Dungeon::hero->ready_ &&
+		    !scenes::GameScene::cancel()) {
+			Dungeon::hero->waitOrPickup = true;
+			const bool hasHeap =
+			    Dungeon::level != nullptr &&
+			    Dungeon::level->heaps.get(Dungeon::hero->pos) != nullptr;
+			// TODO(Wave 45 B): Hero::canSelfTrample() is private in Hero.h
+			// (Java: public), so the trample branch is unavailable here;
+			// only a heap under the hero triggers the wait/pickup path.
+			if (hasHeap && Dungeon::hero->handle(Dungeon::hero->pos)) {
+				// trigger hold fast and patient strike here, even if the
+				// hero didn't specifically wait
+				if (Dungeon::hero->hasTalent(
+				        actors::hero::Talent::HOLD_FAST)) {
+					spd::Ref<actors::buffs::HoldFast> holdFast =
+					    actors::buffs::Buff::affect<actors::buffs::HoldFast>(
+					        Dungeon::hero,
+					        "com.shatteredpixel.shatteredpixeldungeon."
+					        "actors.buffs.HoldFast");
+					holdFast->pos = Dungeon::hero->pos;
+				}
+				if (Dungeon::hero->hasTalent(
+				        actors::hero::Talent::PATIENT_STRIKE)) {
+					spd::Ref<actors::hero::talent::PatientStrikeTracker>
+					    tracker = actors::buffs::Buff::affect<
+					        actors::hero::talent::PatientStrikeTracker>(
+					        Dungeon::hero,
+					        "com.shatteredpixel.shatteredpixeldungeon."
+					        "actors.hero.Talent$PatientStrikeTracker");
+					tracker->pos = Dungeon::hero->pos;
+				}
+				Dungeon::hero->next();
+			} else {
+				owner_->examining = false;
+				Dungeon::hero->rest(false);
+			}
+		}
+	}
+
+	bool onLongClick() override {
+		if (Dungeon::hero != nullptr && Dungeon::hero->ready_ &&
+		    !scenes::GameScene::cancel()) {
+			owner_->examining = false;
+			Dungeon::hero->rest(true);
+		}
+		return true;
+	}
+
+	watabou::input::GameAction keyAction() override {
+		if (owner_ != nullptr && owner_->btnWait != nullptr &&
+		    owner_->btnWait->active) {
+			return SPDAction::WAIT_OR_PICKUP();
+		}
+		return watabou::input::GameAction::none();
+	}
+
+private:
+	Toolbar* owner_;
+};
+
+// Java: the hidden Button for the inventory selector keybind (:394-482).
+class Toolbar::InventorySelectorButton : public Button {
+public:
+	explicit InventorySelectorButton(Toolbar* owner)
+	    : Button(), owner_(owner) {}
+
+protected:
+	void onClick() override;
+
+	watabou::input::GameAction keyAction() override {
+		if (owner_ != nullptr && owner_->btnWait != nullptr &&
+		    owner_->btnWait->active) {
+			return SPDAction::INVENTORY_SELECTOR();
+		}
+		return watabou::input::GameAction::none();
+	}
+
+private:
+	Toolbar* owner_;
+};
+
+// Java (:396-475).
+void Toolbar::InventorySelectorButton::onClick() {
+	if (Dungeon::hero == nullptr || !Dungeon::hero->ready_ ||
+	    scenes::GameScene::cancel()) {
+		return;
+	}
+
+	std::vector<items::bags::Bag*> bags = Dungeon::hero->belongings.getBags();
+	std::vector<std::string> names;
+	std::vector<spd::Ref<watabou::noosa::Image>> images;
+	names.reserve(bags.size());
+	images.reserve(bags.size());
+	for (items::bags::Bag* bag : bags) {
+		names.push_back(messages::Messages::titleCase(bag->name()).str());
+		images.push_back(spd::makeRef<sprites::ItemSprite>(bag));
+	}
+
+	std::string info;
+	if (watabou::input::ControllerHandler::controllerActive) {
+		info += watabou::input::KeyBindings::getKeyName(
+		            watabou::input::KeyBindings::getFirstKeyForAction(
+		                watabou::input::GameAction::leftClick(), true)) +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "container_select")
+		            .str() +
+		        "\n";
+		info += watabou::input::KeyBindings::getKeyName(
+		            watabou::input::KeyBindings::getFirstKeyForAction(
+		                watabou::input::GameAction::back(), true)) +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "container_cancel")
+		            .str();
+	} else {
+		info += messages::Messages::get(
+		            windows::WndKeyBindings::staticMessageClass(),
+		            SPDAction::LEFT_CLICK().name())
+		            .str() +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "container_select")
+		            .str() +
+		        "\n";
+		info += watabou::input::KeyBindings::getKeyName(
+		            watabou::input::KeyBindings::getFirstKeyForAction(
+		                watabou::input::GameAction::back(), false)) +
+		        ": " +
+		        messages::Messages::get(&kToolbarClass, "container_cancel")
+		            .str();
+	}
+
+	if (watabou::noosa::Game::scene() != nullptr) {
+		watabou::noosa::Game::scene()->addToFront(
+		    spd::makeRef<BagSelectorRadialMenu>(
+		        messages::Messages::get(&kToolbarClass, "container_prompt")
+		            .str(),
+		        info, names, images, bags));
+	}
+}
+
+// Java: the five hidden bag buttons shown on non-full UI (:485-519).
+class Toolbar::BagButton : public Button {
+public:
+	explicit BagButton(int index) : Button(), index_(index) {}
+
+protected:
+	void onClick() override {
+		if (Dungeon::hero == nullptr || !Dungeon::hero->ready_ ||
+		    scenes::GameScene::cancel()) {
+			return;
+		}
+		std::vector<items::bags::Bag*> bags =
+		    Dungeon::hero->belongings.getBags();
+		if (index_ <= static_cast<int>(bags.size())) {
+			scenes::GameScene::show(
+			    spd::makeRef<windows::WndBag>(bags[static_cast<size_t>(
+			        index_ - 1)]));
+		} else {
+			scenes::GameScene::show(spd::makeRef<windows::WndBag>(
+			    &Dungeon::hero->belongings.backpack));
+		}
+	}
+
+	watabou::input::GameAction keyAction() override {
+		switch (index_) {
+		case 1:
+		default:
+			return SPDAction::BAG_1();
+		case 2:
+			return SPDAction::BAG_2();
+		case 3:
+			return SPDAction::BAG_3();
+		case 4:
+			return SPDAction::BAG_4();
+		case 5:
+			return SPDAction::BAG_5();
+		}
+	}
+
+private:
+	int index_;
 };
 
 // ---------------------------------------------------------------------------
@@ -661,26 +1266,27 @@ void Toolbar::createChildren() {
 		add(btnQuick[i]);
 	}
 
-	// TODO(QuickSlotButton selector): QuickSlotButton and RadialMenu are
-	// ported, but Java's hidden Button for the quickslot selector keybind
-	// (:107-196) drives QuickSlotButton's private select() and needs
-	// GameScene/WndBag integration that is not exposed; not ported.
+	// hidden button for the quickslot selector keybind (:107-196)
+	auto quickSelector = spd::makeRef<QuickSlotSelectorButton>(this);
+	quickSelector->init();
+	add(quickSelector);
 
 	btnWait = spd::makeRef<WaitTool>(this, 24, 0, 20, 26);
 	btnWait->init();
 	add(btnWait);
 	btnWait->icon(176, 0, 16, 16);
 
+	// hidden button for the rest keybind (:232-247)
 	auto restButton = spd::makeRef<RestButton>(this);
 	restButton->init();
 	add(restButton);
 
-	// TODO(Hero::handle): Java's hidden Button for the wait/pickup keybind
-	// (:250-285) calls Hero.handle(cell), which the Hero port documents as
-	// omitted (Hero.h). Hero::canSelfTrample() is ported, but the handler that
-	// consumes it is not.
+	// hidden button for the wait/pickup keybind (:250-285)
+	auto waitOrPickup = spd::makeRef<WaitOrPickupButton>(this);
+	waitOrPickup->init();
+	add(waitOrPickup);
 
-	btnSearch = spd::makeRef<SearchTool>(44, 0, 20, 26);
+	btnSearch = spd::makeRef<SearchTool>(this, 44, 0, 20, 26);
 	btnSearch->init();
 	add(btnSearch);
 	btnSearch->icon(192, 0, 16, 16);
@@ -690,11 +1296,20 @@ void Toolbar::createChildren() {
 	add(btnInventory);
 	btnInventory->icon(160, 0, 16, 16);
 
-	// TODO(inventory/bag selector buttons): Java's hidden inventory-selector
-	// Button (:394-482) and five hidden bag buttons (:485-519) are not ported.
-	// WndBag, WndQuickBag, WndUseItem, WndMessage, RadialMenu and InventoryPane
-	// all exist now, but the buttons also need GameScene.cancel()/selectItem()
-	// and the anonymous ItemSelector classes, which GameScene does not expose.
+	// hidden button for the inventory selector keybind (:394-482)
+	auto inventorySelector = spd::makeRef<InventorySelectorButton>(this);
+	inventorySelector->init();
+	add(inventorySelector);
+
+	// hidden buttons for showing the inventory pane on non-full UI if a bag
+	// button is pressed (:485-519)
+	if (SPDSettings::interfaceSize() != 2) {
+		for (int i = 1; i <= 5; ++i) {
+			auto bagButton = spd::makeRef<BagButton>(i);
+			bagButton->init();
+			add(bagButton);
+		}
+	}
 
 	pickedUp = spd::makeRef<PickedUpItem>();
 	add(pickedUp);

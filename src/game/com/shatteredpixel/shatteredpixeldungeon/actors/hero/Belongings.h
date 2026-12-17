@@ -40,6 +40,7 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
@@ -118,6 +119,12 @@ public:
 	// Java (:254-267). The generic <T extends Item> is the caller's
 	// static_cast after the dotted-name isInstanceOf check (-fno-rtti).
 	spd::Ref<items::Item> getItem(const char* javaClassName);
+
+	// Java (:238-251, "ignores lost inventory debuff"): every bag the hero
+	// carries, the backpack first, then each Bag the iterator reaches (it
+	// flattens nested bags). Non-owning borrows, like Java's returned
+	// references: the hero owns the bag graph.
+	std::vector<items::bags::Bag*> getBags();
 
 	// Java (:285-298): identity, not equals().
 	bool contains(const items::Item* contains);

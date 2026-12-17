@@ -20,8 +20,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/HeroSelectScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Button.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ExitButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
@@ -85,25 +86,6 @@ const messages::MessageClass START_SCENE = {
 
 // windows::IconTitle (the real port of Java's title bar) is used below.
 
-// Local stand-in for ui.ExitButton (not ported): EXIT icon, Java's desktop
-// size (20x20) and the BACK key action.
-class ExitButton : public ui::IconButton {
-public:
-	ExitButton() : IconButton(ui::get(Icons::EXIT)) {
-		init();
-		setSize(20.0f, 20.0f);
-	}
-
-protected:
-	void onClick() override {
-		ShatteredPixelDungeon::switchNoFade(TitleScene::createScene);
-	}
-
-	watabou::input::GameAction keyAction() override {
-		return watabou::input::GameAction::back();
-	}
-};
-
 }  // namespace
 
 // Java: private static class SaveSlotButton extends Button
@@ -148,13 +130,16 @@ public:
 				               .str());
 			}
 
-			// SEAM(HeroClass): spritesheet() is not ported. The class
-			// interface icon stands in for the 12x15 hero frame.
+			// Java: hero = new Image(info.heroClass.spritesheet(),
+			//                       0, 15*info.armorTier, 12, 15).
+			// HeroSprite::avatar is the ported equivalent (it falls back to
+			// the headless film without a texture).
 			const HeroClass heroClass =
 			    info->heroClass.value_or(HeroClass::WARRIOR);
 
 			if (hero == nullptr) {
-				hero = ui::get(heroClass);
+				hero = actors::sprites::HeroSprite::avatar(
+				    heroClass, info->armorTier);
 				add(hero);
 
 				steps = ui::get(Icons::STAIRS);
@@ -167,7 +152,8 @@ public:
 				level = makePixelText();
 				add(level);
 			} else {
-				hero->copy(*ui::get(heroClass));
+				hero->copy(*actors::sprites::HeroSprite::avatar(
+				    heroClass, info->armorTier));
 				classIcon->copy(*ui::get(heroClass));
 			}
 
@@ -336,9 +322,24 @@ spd::Ref<watabou::noosa::Scene> StartScene::createScene() {
 	return spd::makeRef<StartScene>();
 }
 
+// Port-only test accessors: the save-slot buttons in creation order (existing
+// games first, then the new-game slot), like Java's children of the scene.
+int StartScene::saveSlotCount() const {
+	return static_cast<int>(slotButtons_.size());
+}
+
+spd::Ref<ui::Button> StartScene::saveSlotButton(int index) const {
+	if (index < 0 || index >= static_cast<int>(slotButtons_.size())) {
+		return nullptr;
+	}
+	return slotButtons_[static_cast<size_t>(index)];
+}
+
 // Java: public void create()
 void StartScene::create() {
 	PixelScene::create();
+
+	slotButtons_.clear();
 
 	// Java: Badges.loadGlobal(); Journal.loadGlobal(); A missing save file
 	// initialises an empty profile, so this never aborts on first run.
@@ -358,7 +359,7 @@ void StartScene::create() {
 	w = static_cast<int>(static_cast<float>(w) - (insets.left + insets.right));
 	h = static_cast<int>(static_cast<float>(h) - (insets.top + insets.bottom));
 
-	auto btnExit = spd::makeRef<ExitButton>();
+	auto btnExit = spd::makeRef<ui::ExitButton>();
 	btnExit->setPos(insets.left + static_cast<float>(w) - btnExit->width(),
 	                insets.top);
 	add(btnExit);
@@ -404,6 +405,7 @@ void StartScene::create() {
 		yPos += static_cast<float>(SLOT_HEIGHT + slotGap);
 		align(existingGame.get());
 		add(existingGame);
+		slotButtons_.push_back(existingGame);
 	}
 
 	const int newSlot = GamesInProgress::firstEmpty();
@@ -414,6 +416,7 @@ void StartScene::create() {
 		yPos += static_cast<float>(SLOT_HEIGHT + slotGap);
 		align(newGame.get());
 		add(newGame);
+		slotButtons_.push_back(newGame);
 	}
 
 	GamesInProgress::curSlot = 0;

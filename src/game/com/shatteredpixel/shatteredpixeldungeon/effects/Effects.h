@@ -9,12 +9,13 @@
 // sub-rectangle of the shared effects texture; get() returns an Image framed
 // to exactly that rectangle, with the Java UV coordinates copied verbatim.
 //
-// ASSET SEAM (same pattern as BannerSprites and Speck): Assets is not ported,
-// so the effects sheet is injected. setTexture() installs the sheet the
-// no-argument get(Type) uses (Java reads Assets.Effects.EFFECTS); the
-// two-argument overload takes an explicit sheet for callers that own one.
-// No PNG decoder is involved: any Texture of the right dimensions works, and
-// the UV rects are normalised by the texture size exactly like
+// ASSET SEAM (same pattern as Speck, FloatingText and SpellSprite): Assets is
+// ported, so the no-argument get(Type) defaults to Assets.Effects.EFFECTS
+// through Texture::get (the HAL asset loader at boot; empty headless).
+// setTexture() still overrides the sheet; the two-argument overload takes an
+// explicit sheet for callers that own one.
+// No PNG decoder is involved here: any Texture of the right dimensions works,
+// and the UV rects are normalised by the texture size exactly like
 // SmartTexture.uvRect.
 #pragma once
 

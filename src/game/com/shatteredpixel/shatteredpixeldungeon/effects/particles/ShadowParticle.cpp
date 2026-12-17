@@ -75,7 +75,10 @@ void ShadowParticle::reset(float x, float y) {
 	this->x = x;
 	this->y = y;
 
-	speed.set(Random::Float(-5, +5), Random::Float(-5, +5));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll1 = Random::Float(-5, +5);
+	const float roll2 = Random::Float(-5, +5);
+	speed.set(roll1, roll2);
 
 	size_ = 6;
 	left = lifespan = 0.5f;
@@ -88,7 +91,10 @@ void ShadowParticle::resetCurse(float x, float y) {
 	size_ = 8;
 	left = lifespan = 0.5f;
 
-	speed.polar(Random::Float(PointF::PI2), Random::Float(16, 32));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll3 = Random::Float(PointF::PI2);
+	const float roll4 = Random::Float(16, 32);
+	speed.polar(roll3, roll4);
 	this->x = x - speed.x * lifespan;
 	this->y = y - speed.y * lifespan;
 }
@@ -97,7 +103,10 @@ void ShadowParticle::resetCurse(float x, float y) {
 void ShadowParticle::resetUp(float x, float y) {
 	revive();
 
-	speed.set(Random::Float(-8, +8), Random::Float(-32, -48));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll5 = Random::Float(-8, +8);
+	const float roll6 = Random::Float(-32, -48);
+	speed.set(roll5, roll6);
 	this->x = x;
 	this->y = y;
 

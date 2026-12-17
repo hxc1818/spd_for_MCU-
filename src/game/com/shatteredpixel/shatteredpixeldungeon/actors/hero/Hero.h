@@ -47,15 +47,15 @@
 //     RoundShield$GuardTracker, Weapon.Enchantment's proc multiplier, the
 //     sprite/audio tails -- see Hero.cpp). attack() is Hero's override of
 //     Char's virtual 4-arg entry, with its talent-tracker cleanup tails.
-//     hitSound/blockSound are ported up to Char::hitSound/blockSound (not
-//     declared in this port's Char.h) and shoot still refuses: MissileWeapon's
-//     attack flow.
+//     hitSound/blockSound are complete overrides of Char's base methods; the
+//     only remaining tail is shoot: MissileWeapon's attack flow.
 //   * death/revival: die/reallyDie are PARTIAL (the ankh scan, the blessed-ankh
-//     revive, the scheduler fix, the level secret-discovery loop, Bones, the
-//     identify pass, the item scatter and GhostHero are real; the unblessed
-//     WndResurrect branch, GameScene::gameOver, Hero.Doom and deleteGame
-//     refuse). resurrect/live are wired up to the ownership guard (an unmanaged
-//     Hero refuses).
+//     revive, the unblessed-ankh WndResurrect window, the scheduler fix, the
+//     level secret-discovery loop, Bones, the identify pass, the item scatter,
+//     GhostHero, the DEATH sample and Dungeon::deleteGame are real; GameScene::
+//     gameOver and the Hero.Doom onDeath hook remain documented seams).
+//     resurrect/live are
+//     wired up to the ownership guard (an unmanaged Hero refuses).
 //   * search() is wired except UI-only calls (the cursed talisman modifiers
 //     are real).
 //   * onOperateComplete() -- keys, notes, level edits and GLog (pinned by the
@@ -377,9 +377,10 @@ public:
 	void onOperateComplete() override;
 
 	// Java: @Override public void die(Object cause) (:2183-2249). PARTIAL:
-	// the ankh scan and the blessed-ankh revive are real; the unblessed ankh
-	// (WndResurrect posted to the render thread) refuses, and the tail reaches
-	// reallyDie. The cause is gone with Char's parameterless die().
+	// the ankh scan, the blessed revive and the unblessed WndResurrect window
+	// are real; the Hero.Doom tail is a documented seam (no cause token), and
+	// the tail reaches reallyDie. The cause is gone with Char's parameterless
+	// die().
 	void die() override;
 
 	// Java: @Override public boolean isAlive() (:2328-2338) -- now a real
@@ -388,9 +389,9 @@ public:
 
 	// Java: public static void reallyDie(Object cause) (:2253-2327). PARTIAL:
 	// the level secret-discovery loop, Bones, observe/updateFog, the identify
-	// pass, the item scatter and GhostHero are real; GameScene::gameOver,
-	// Hero.Doom and deleteGame refuse. The cause is the dotted class name
-	// (nullptr == Java's null).
+	// pass, the item scatter, GhostHero, the DEATH sample and Dungeon::deleteGame
+	// are real; GameScene::gameOver and Hero.Doom remain documented seams. The
+	// cause is the dotted class name (nullptr == Java's null).
 	static void reallyDie(const char* causeClassName);
 
 	// Java: public void resurrect() (:2653-2685). Wired against the ported
@@ -407,13 +408,13 @@ public:
 	// refuses (see Hero.cpp).
 	// -----------------------------------------------------------------
 	void damage(int32_t dmg, const Char::DamageSource& src) override;
-	// Java: public void hitSound(float pitch) (:435-445). PARTIAL: the weapon
-	// branch is real; the unarmed branches refuse (Char::hitSound is not
-	// declared in the port's Char.h).
-	void hitSound(float pitch);
-	// Java: public boolean blockSound(float pitch) (:447-454). PARTIAL: the
-	// parry branch is real; the fallback refuses (Char::blockSound absent).
-	bool blockSound(float pitch);
+	// Java: public void hitSound(float pitch) (:435-445). Complete: the weapon
+	// branch and both unarmed branches (Force-ring pitch gate and the 1.1x
+	// default) run Char::hitSound.
+	void hitSound(float pitch) override;
+	// Java: public boolean blockSound(float pitch) (:447-454). Complete: the
+	// parry branch plays HIT_PARRY, the fallback is Char::blockSound (false).
+	bool blockSound(float pitch) override;
 	// Java: public float attackDelay() (:790-820)
 	float attackDelay();
 	// Java: public boolean shoot(Char enemy, MissileWeapon wep) (:475-498).

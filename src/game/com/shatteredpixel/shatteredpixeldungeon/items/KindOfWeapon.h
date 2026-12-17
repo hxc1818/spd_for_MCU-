@@ -16,10 +16,10 @@
 //     STUBS where they need Hero, Belongings, Talent, Badges, Buffs, GLog or
 //     the windows/sprites.
 //
-// ASSETS: hitSound is Assets.Sounds.HIT in Java. Assets is not ported, so the
-// field exists (subclasses may assign) but holds the empty string, and
-// hitSound() aborts rather than pretend to play something. hitSoundPitch is
-// real data and is kept.
+// ASSETS: hitSound is Assets.Sounds.HIT in Java. By the port's asset-gap
+// convention the FIELD keeps the empty string as "not overridden" (the many
+// weapon headers document that), and hitSound() substitutes Java's default HIT
+// when it is empty -- never a silent no-op. hitSoundPitch is real data.
 //
 // REGISTRY: the generated table keeps an unportedClass() stub for this name.
 // It is abstract in Java; the generator only reads the modifier run directly
@@ -42,8 +42,8 @@ public:
 	// Java (:46-47): protected String hitSound = Assets.Sounds.HIT;
 	// protected float hitSoundPitch = 1f;
 	// The FIELD is hitSound_ because C++ cannot also have the method
-	// hitSound(float) (Buff's field/method rule). Assets is unported, so the
-	// default is empty; see the header note.
+	// hitSound(float) (Buff's field/method rule). The empty default is the
+	// asset-gap sentinel; hitSound() falls back to Java's HIT (see above).
 	spd::String hitSound_;
 	float hitSoundPitch = 1.0f;
 
@@ -92,7 +92,8 @@ public:
 	virtual int proc(actors::Char* attacker, actors::Char* defender,
 	                 int damage);
 
-	// Java (:289-291). LOUD STUB: Sample.
+	// Java (:289-291). Plays the weapon's hit sound at pitch * hitSoundPitch;
+	// an unset hitSound_ means Java's field default HIT (see the header note).
 	virtual void hitSound(float pitch);
 
 	// -fno-rtti seams (see Item.h).

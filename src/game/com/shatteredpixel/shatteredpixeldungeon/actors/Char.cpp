@@ -30,6 +30,7 @@
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -82,6 +83,7 @@
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -1157,6 +1159,19 @@ spd::String Char::defenseVerb() {
 	return Messages::get(&kCharClass, "def_verb");
 }
 
+// Java: public void hitSound(float pitch) (:324-326)
+//   Sample.INSTANCE.play(Assets.Sounds.HIT, 1, pitch);
+void Char::hitSound(float pitch) {
+	watabou::noosa::Sample::instance().play(Assets::Sounds::HIT, 1.0f, pitch);
+}
+
+// Java: public boolean blockSound(float pitch) (:328-330) -- the base char
+// never blocks; only Hero's parry branch answers true.
+bool Char::blockSound(float pitch) {
+	(void)pitch;
+	return false;
+}
+
 // Java: public int glyphLevel(Class<? extends Armor.Glyph> cls) (:759-768).
 // The class is the dotted Java name (-fno-rtti). With no hero (or no
 // AuraOfProtection) Java returns -1. With both, the hero's own override
@@ -1421,13 +1436,17 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 
 	if (enemy->isInvulnerable(javaClassName())) {
 		// Java :376-383 shows a status line and plays a parry sound when
-		// visibleFight; the sound is audio-only and omitted like the other
-		// sounds in this file. The sprite null-check is the headless policy
-		// (Java would NPE on an unlinked enemy).
-		if (visibleFight && enemy->sprite != nullptr) {
-			enemy->sprite->showStatus(
-				sprites::CharSprite::POSITIVE,
-				messages::Messages::get(charMessageClass(), "invulnerable"));
+		// visibleFight. The sprite null-check is the headless policy (Java
+		// would NPE on an unlinked enemy); the sample is Java's.
+		if (visibleFight) {
+			if (enemy->sprite != nullptr) {
+				enemy->sprite->showStatus(
+					sprites::CharSprite::POSITIVE,
+					messages::Messages::get(charMessageClass(),
+					                        "invulnerable"));
+			}
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::HIT_PARRY, 1.0f, Random::Float(0.96f, 1.05f));
 		}
 		return false;
 	} else if (hit(this, enemy, accMulti, false)) {
@@ -1597,7 +1616,14 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 
 			effectiveDamage = attackProc(enemy, effectiveDamage);
 		}
-		// Java plays hit/block sounds when visibleFight (:500-504); audio-only.
+		// Java :500-504: the hit/block sounds play when visibleFight. The
+		// block query is skipped when the hit dealt damage (short-circuit).
+		if (visibleFight) {
+			if (effectiveDamage > 0 ||
+			    !enemy->blockSound(Random::Float(0.96f, 1.05f))) {
+				hitSound(Random::Float(0.87f, 1.15f));
+			}
+		}
 
 		// If the enemy is already dead, interrupt the attack.
 		// This matters as defence procs can sometimes inflict self-damage,
@@ -1708,10 +1734,14 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 	} else if (!hasProp(enemy, Property::OBJECT)) {
 		// Java :585-602: the defense verb goes to the sprite status line and
 		// the miss sound plays. hitMissIcon is not tracked by the port's hit(),
-		// so the plain status line is used; the sound is audio-only.
+		// so the plain status line is used.
 		if (enemy->sprite != nullptr) {
 			enemy->sprite->showStatus(sprites::CharSprite::NEUTRAL,
 			                          enemy->defenseVerb());
+		}
+		if (visibleFight) {
+			// Java: TODO enemy.defenseSound? -- miss plays even on a parry.
+			watabou::noosa::Sample::instance().play(Assets::Sounds::MISS);
 		}
 		return false;
 	} else {

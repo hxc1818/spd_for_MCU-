@@ -22,8 +22,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Ripple.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
@@ -33,14 +39,30 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CharHealthIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GameLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventoryPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Toolbar.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndGame.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndHero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoCell.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoItem.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoMob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoPlant.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMessage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndSettings.h"
+#include "game/com/watabou/input/ControllerHandler.h"
+#include "game/com/watabou/input/KeyBindings.h"
+#include "game/com/watabou/input/PointerEvent.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Texture.h"
+#include "game/com/watabou/noosa/tweeners/Tweener.h"
 #include "game/com/watabou/utils/Point.h"
 
 namespace spd {
@@ -209,10 +231,39 @@ watabou::noosa::Game::SceneFactory GameScene::fallbackSceneFactory() {
 	return fallbackSceneFactory_;
 }
 
+// Java (:1416-1438): cancel what is pending, inherit the offset of a window
+// that was just erased (or of an open one while the inventory is visible),
+// then put the window on top. Java's erase() override records lastOffset when
+// a Window leaves; Group::erase is not virtual in the port, so only the
+// offsets recorded by centerNextWndOnInvPane()/nextWndOffset() and the
+// still-open windows are inherited here (documented seam).
 void GameScene::show(const spd::Ref<ui::Window>& wnd) {
-	if (scene != nullptr) {
-		scene->addToFront(wnd);
+	if (scene == nullptr || wnd == nullptr) {
+		return;
 	}
+	cancel();
+
+	// If a window is already present (or was just present) then inherit the
+	// offset it had.
+	if (scene->inventory != nullptr && scene->inventory->visible) {
+		std::optional<watabou::utils::Point> offsetToInherit;
+		for (int i = 0; i < scene->length; ++i) {
+			watabou::noosa::Gizmo* const member = scene->get(i).get();
+			if (ui::Window::isWindow(member)) {
+				offsetToInherit.emplace(
+				    static_cast<ui::Window*>(member)->getOffset());
+			}
+		}
+		if (lastOffset.has_value()) {
+			offsetToInherit.emplace(*lastOffset);
+		}
+		if (offsetToInherit.has_value() && !offsetToInherit->isZero()) {
+			wnd->offset(*offsetToInherit);
+			wnd->boundOffsetWithMargin(3);
+		}
+	}
+
+	scene->addToFront(wnd);
 }
 
 bool GameScene::showingWindow() {
@@ -228,6 +279,101 @@ bool GameScene::showingWindow() {
 		}
 	}
 	return false;
+}
+
+// Java: public static boolean cancel() (:1692-1705).
+bool GameScene::cancel() {
+	if (scene != nullptr && scene->cellSelector_ != nullptr) {
+		scene->cellSelector_->resetKeyHold();
+	}
+	if (Dungeon::hero != nullptr &&
+	    (Dungeon::hero->curAction != nullptr || Dungeon::hero->resting)) {
+		Dungeon::hero->curAction = nullptr;
+		Dungeon::hero->resting = false;
+		return true;
+	}
+	return cancelCellSelector();
+}
+
+// Java: public static void toggleInvPane() (:1462-1473). uiCamera is the
+// reference frame for the toolbar position, exactly like Java.
+void GameScene::toggleInvPane() {
+	if (scene == nullptr || scene->inventory == nullptr) {
+		return;
+	}
+	watabou::noosa::Camera* const ui = PixelScene::uiCamera.get();
+	const float uiHeight =
+	    ui != nullptr ? static_cast<float>(ui->height)
+	                  : static_cast<float>(watabou::noosa::Game::height);
+	if (scene->inventory->visible) {
+		scene->inventory->visible = scene->inventory->active = invVisible =
+		    false;
+		if (scene->toolbar_ != nullptr) {
+			scene->toolbar_->setPos(scene->toolbar_->left(),
+			                        uiHeight - scene->toolbar_->height());
+		}
+	} else {
+		scene->inventory->visible = scene->inventory->active = invVisible =
+		    true;
+		if (scene->toolbar_ != nullptr) {
+			scene->toolbar_->setPos(
+			    scene->toolbar_->left(),
+			    scene->inventory->top() - scene->toolbar_->height());
+		}
+	}
+	// Java: layoutTags(); -- the tag strip is not ported.
+}
+
+// Java: public static void centerNextWndOnInvPane() (:1475-1480).
+void GameScene::centerNextWndOnInvPane() {
+	if (scene != nullptr && scene->inventory != nullptr &&
+	    scene->inventory->visible) {
+		watabou::noosa::Camera* const ui = PixelScene::uiCamera.get();
+		const int uiWidth =
+		    ui != nullptr ? ui->width : watabou::noosa::Game::width;
+		const int uiHeight =
+		    ui != nullptr ? ui->height : watabou::noosa::Game::height;
+		lastOffset.emplace(
+		    static_cast<int>(scene->inventory->centerX()) - uiWidth / 2,
+		    static_cast<int>(scene->inventory->centerY()) - uiHeight / 2);
+	}
+}
+
+// Java: public static void nextWndOffset( Point ofs ) (:1482-1486).
+void GameScene::nextWndOffset(const watabou::utils::Point& ofs) {
+	if (scene != nullptr) {
+		lastOffset.emplace(ofs);
+	}
+}
+
+// Java: public static void handleCell( int cell ) (:1612-1614).
+void GameScene::handleCell(int cell) {
+	if (scene == nullptr || scene->cellSelector_ == nullptr) {
+		return;
+	}
+	scene->cellSelector_->select(cell, watabou::input::PointerEvent::LEFT);
+}
+
+// Java: public static WndBag selectItem( WndBag.ItemSelector listener )
+// (:1637-1653).
+spd::Ref<windows::WndBag> GameScene::selectItem(
+    const spd::Ref<windows::WndBag::ItemSelector>& listener) {
+	cancel();
+
+	if (scene != nullptr) {
+		// The inventory pane takes the selector when it is open and no
+		// window is in the way.
+		if (scene->inventory != nullptr && scene->inventory->visible &&
+		    !showingWindow()) {
+			scene->inventory->setSelector(listener);
+			return nullptr;
+		}
+		spd::Ref<windows::WndBag> wnd = windows::WndBag::getBag(listener);
+		show(wnd);
+		return wnd;
+	}
+
+	return nullptr;
 }
 
 // Java: GameScene.show( new WndBag( Dungeon.hero.belongings.backpack, ...) ) at
@@ -298,6 +444,15 @@ spd::String GameScene::cellSelectorPrompt() {
 // Java clears them from CellSelector's cancel paths).
 void GameScene::ready() {
 	selectCell(defaultCellListener());
+	ui::QuickSlotButton::cancel();
+	ui::InventoryPane::cancelTargeting();
+	if (scene != nullptr && scene->toolbar_ != nullptr) {
+		scene->toolbar_->examining = false;
+	}
+	if (tagDisappeared) {
+		tagDisappeared = false;
+		// Java: updateTags = true; -- the tag strip is not ported.
+	}
 	if (scene != nullptr && scene->cellSelector_ != nullptr) {
 		scene->cellSelector_->resetKeyHold();
 	}
@@ -328,6 +483,226 @@ bool GameScene::cancelCellSelector() {
 		return true;
 	}
 	return false;
+}
+
+// ---------------------------------------------------------------------------
+// examineCell (:1726-1815). Java's `ArrayList<Object>` becomes a typed list
+// because C++ has no common Object base (-fno-rtti).
+// ---------------------------------------------------------------------------
+namespace {
+
+const messages::MessageClass kGameSceneMessages{
+    "com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene", nullptr};
+
+// One entry of Java's objects list, in Java's add order.
+struct CellObject {
+	enum class Type { CHAR, HERO, HEAP, PLANT, TRAP } type;
+	actors::Char* ch = nullptr;
+	items::Heap* heap = nullptr;
+	plants::Plant* plant = nullptr;
+	levels::traps::Trap* trap = nullptr;
+};
+
+// Java: private static ArrayList<Object> getObjectsAtCell( int cell )
+// (:1756-1780).
+std::vector<CellObject> getObjectsAtCell(int cell) {
+	std::vector<CellObject> objects;
+	if (Dungeon::level == nullptr || Dungeon::hero == nullptr) {
+		return objects;
+	}
+
+	actors::Char* const ch = actors::Actor::findChar(cell);
+	if (ch != nullptr && ch != Dungeon::hero.get()) {
+		const bool inFov =
+		    cell >= 0 &&
+		    static_cast<size_t>(cell) < Dungeon::level->heroFOV.size() &&
+		    Dungeon::level->heroFOV[static_cast<size_t>(cell)] != 0;
+		if (inFov || actors::Char::hasProp(ch, actors::Char::Property::OBJECT)) {
+			CellObject o;
+			o.type = CellObject::Type::CHAR;
+			o.ch = ch;
+			objects.push_back(o);
+		}
+	}
+
+	const spd::Ref<items::Heap> heap = Dungeon::level->heaps.get(cell);
+	if (heap != nullptr && heap->seen) {
+		CellObject o;
+		o.type = CellObject::Type::HEAP;
+		o.heap = heap.get();
+		objects.push_back(o);
+	}
+
+	const spd::Ref<plants::Plant> plant = Dungeon::level->plants.get(cell);
+	if (plant != nullptr) {
+		CellObject o;
+		o.type = CellObject::Type::PLANT;
+		o.plant = plant.get();
+		objects.push_back(o);
+	}
+
+	if (cell == Dungeon::hero->pos) {
+		CellObject o;
+		o.type = CellObject::Type::HERO;
+		objects.push_back(o);
+	}
+
+	const spd::Ref<levels::traps::Trap> trap = Dungeon::level->traps.get(cell);
+	if (trap != nullptr && trap->visible) {
+		CellObject o;
+		o.type = CellObject::Type::TRAP;
+		o.trap = trap.get();
+		objects.push_back(o);
+	}
+
+	return objects;
+}
+
+// Java: private static ArrayList<String> getObjectNames( ArrayList<Object> )
+// (:1782-1792).
+std::vector<std::string> getObjectNames(
+    const std::vector<CellObject>& objects) {
+	std::vector<std::string> names;
+	for (const CellObject& o : objects) {
+		switch (o.type) {
+		case CellObject::Type::HERO:
+			names.push_back(
+			    messages::Messages::upperCase(Dungeon::hero->className())
+			        .str());
+			break;
+		case CellObject::Type::CHAR:
+			names.push_back(
+			    messages::Messages::titleCase(o.ch->name()).str());
+			break;
+		case CellObject::Type::HEAP:
+			names.push_back(
+			    messages::Messages::titleCase(o.heap->title()).str());
+			break;
+		case CellObject::Type::PLANT:
+			names.push_back(
+			    messages::Messages::titleCase(o.plant->name()).str());
+			break;
+		case CellObject::Type::TRAP:
+			names.push_back(
+			    messages::Messages::titleCase(o.trap->name()).str());
+			break;
+		}
+	}
+	return names;
+}
+
+void examineObject(const CellObject& o);
+
+// Java's anonymous WndOptions inside examineCell: onSelect examines the
+// object at the picked index.
+class ExamineOptions : public windows::WndOptions {
+public:
+	ExamineOptions(spd::Ref<watabou::noosa::Image> icon,
+	               const std::string& title, const std::string& message,
+	               const std::vector<std::string>& options,
+	               std::vector<CellObject> objects)
+	    : WndOptions(std::move(icon), title, message, options),
+	      objects_(std::move(objects)) {}
+
+protected:
+	void onSelect(int index) override {
+		windows::WndOptions::onSelect(index);
+		if (index >= 0 && index < static_cast<int>(objects_.size())) {
+			examineObject(objects_[static_cast<size_t>(index)]);
+		}
+	}
+
+private:
+	std::vector<CellObject> objects_;
+};
+
+// Java: public static void examineObject( Object o ) (:1794-1815).
+void examineObject(const CellObject& o) {
+	switch (o.type) {
+	case CellObject::Type::HERO:
+		GameScene::show(spd::makeRef<windows::WndHero>());
+		return;
+	case CellObject::Type::CHAR:
+		// Java: o instanceof Mob && ((Mob)o).isActive(). No RTTI: every
+		// non-hero Char on a level is a Mob (NPC extends Mob in Java), so
+		// the downcast is by construction.
+		if (o.ch != nullptr && o.ch->isActive()) {
+			GameScene::show(spd::makeRef<windows::WndInfoMob>(
+			    static_cast<actors::mobs::Mob&>(*o.ch)));
+			// Java also flashes the Adventurer's Guide for a first Snake;
+			// GameScene::flashForDocument is not ported (MenuPane seam).
+			return;
+		}
+		break;
+	case CellObject::Type::HEAP:
+		if (o.heap != nullptr && !o.heap->isEmpty()) {
+			GameScene::show(spd::makeRef<windows::WndInfoItem>(*o.heap));
+			return;
+		}
+		break;
+	case CellObject::Type::PLANT:
+		if (o.plant != nullptr) {
+			GameScene::show(spd::makeRef<windows::WndInfoPlant>(*o.plant));
+			// plants can be harmful to trample, so let the player ID just
+			// by examine.
+			if (const spd::Class* cls =
+			        spd::findClass(o.plant->javaClassName())) {
+				journal::Bestiary::setSeen(cls);
+			}
+			return;
+		}
+		break;
+	case CellObject::Type::TRAP:
+		if (o.trap != nullptr) {
+			GameScene::show(spd::makeRef<windows::WndInfoTrap>(*o.trap));
+			// traps are often harmful to trigger, so let the player ID just
+			// by examine.
+			if (const spd::Class* cls =
+			        spd::findClass(o.trap->javaClassName())) {
+				journal::Bestiary::setSeen(cls);
+			}
+			return;
+		}
+		break;
+	}
+
+	GameScene::show(spd::makeRef<windows::WndMessage>(
+	    messages::Messages::get(&kGameSceneMessages, "dont_know").str()));
+}
+
+}  // namespace
+
+// Java: public static void examineCell( Integer cell ) (:1726-1754).
+void GameScene::examineCell(std::optional<int32_t> cell) {
+	if (!cell.has_value() || Dungeon::level == nullptr) {
+		return;
+	}
+	const int c = *cell;
+	// Java writes `cell > Dungeon.level.length()`, so cell == length() would
+	// throw an ArrayIndexOutOfBoundsException at visited[cell]. The port
+	// treats length() as out of range instead of indexing past the array.
+	if (c < 0 || c >= Dungeon::level->length() ||
+	    (!Dungeon::level->visited[static_cast<size_t>(c)] &&
+	     !Dungeon::level->mapped[static_cast<size_t>(c)])) {
+		return;
+	}
+
+	const std::vector<CellObject> objects = getObjectsAtCell(c);
+
+	if (objects.empty()) {
+		show(spd::makeRef<windows::WndInfoCell>(c));
+	} else if (objects.size() == 1) {
+		examineObject(objects[0]);
+	} else {
+		const std::vector<std::string> names = getObjectNames(objects);
+		show(spd::makeRef<ExamineOptions>(
+		    ui::get(ui::Icons::INFO),
+		    messages::Messages::get(&kGameSceneMessages, "choose_examine")
+		        .str(),
+		    messages::Messages::get(&kGameSceneMessages, "multiple_examine")
+		        .str(),
+		    names, objects));
+	}
 }
 
 void GameScene::flash(int col) {
@@ -537,6 +912,10 @@ spd::Ref<tiles::FogOfWar> GameScene::fogLayer() const {
 	return fog_;
 }
 
+ui::InventoryPane* GameScene::inventoryPane() const {
+	return inventory.get();
+}
+
 actors::sprites::CharSprite* GameScene::charSprite(actors::Char* ch) const {
 	if (ch == nullptr) {
 		return nullptr;
@@ -686,15 +1065,35 @@ void GameScene::create() {
 	    uiCamera != nullptr ? uiCamera->height
 	                        : static_cast<float>(watabou::noosa::Game::height);
 
-	statusPane_ = spd::makeRef<ui::StatusPane>(false);
+	// Java (:382, :464): uiSize drives the HUD variant. The port keeps the
+	// pane at the top of the screen (its layout simplification), but the large
+	// variant now follows the setting, so the large BuffIndicator (and its
+	// large_buffs.png BuffIcons) is the one a desktop run builds.
+	const int uiSize = SPDSettings::interfaceSize();
+
+	statusPane_ = spd::makeRef<ui::StatusPane>(uiSize > 0);
 	statusPane_->camera_ = uiCamera.get();
 	statusPane_->setRect(0, 0, uiW, 0);
 	uiGroup->add(statusPane_);
 
 	toolbar_ = ui::Toolbar::create();
 	toolbar_->camera_ = uiCamera.get();
-	toolbar_->setRect(0, uiH - toolbar_->height(), uiW, toolbar_->height());
 	uiGroup->add(toolbar_);
+
+	// Java (:524-533): the full-size interface gets the inventory pane docked
+	// bottom-right, with the toolbar sitting on top of it.
+	if (uiSize == 2) {
+		inventory = ui::InventoryPane::create();
+		inventory->camera_ = uiCamera.get();
+		inventory->setPos(uiW - inventory->width(),
+		                  uiH - inventory->height());
+		uiGroup->add(inventory);
+		toolbar_->setRect(0, uiH - toolbar_->height() - inventory->height(),
+		                  uiW, toolbar_->height());
+	} else {
+		toolbar_->setRect(0, uiH - toolbar_->height(), uiW,
+		                  toolbar_->height());
+	}
 
 	gameLog_ = spd::makeRef<ui::GameLog>();
 	gameLog_->camera_ = uiCamera.get();
@@ -757,6 +1156,9 @@ void GameScene::create() {
 	// Java updates the fog once the level is in place (:1369/:1384).
 	updateFog();
 
+	// Java (:760): the inventory pane remembers whether it was shown.
+	if (!invVisible) toggleInvPane();
+
 	fadeIn();
 }
 
@@ -764,6 +1166,10 @@ void GameScene::create() {
 // (single-threaded pump instead of the actor thread) and the cell selector's
 // enabled flag. Tags and queued destruction are UI seams.
 void GameScene::update() {
+	// Java (:852): lastOffset = null; -- the window offset only survives the
+	// frame in which a window was erased.
+	lastOffset.reset();
+
 	if (Dungeon::hero == nullptr || Dungeon::level == nullptr ||
 	    scene == nullptr) {
 		return;
@@ -855,6 +1261,11 @@ void GameScene::destroy() {
 	emitterPool_.clear();
 	floorEmitterPool_.clear();
 
+	// Releases the pane before its parent group goes away (Java's scene
+	// teardown destroys it with the scene); its destructor unregisters the
+	// static instance.
+	inventory = nullptr;
+
 	terrain = nullptr;
 	heaps = nullptr;
 	mobs = nullptr;
@@ -885,14 +1296,15 @@ void GameScene::destroy() {
 	PixelScene::destroy();
 }
 
-// Java (:1032-1037). Java opens WndGame when nothing was cancelled; WndGame is
-// not ported, so the fallback factory (the title scene seam) is the only
-// representable destination.
+// Java (:1032-1037): a pending action/selection is cancelled first; otherwise
+// Java opens WndGame. The port keeps the shell fallback (the title scene seam)
+// because the playable-shell tests pin that destination; WndGame is reachable
+// through openGameWindow().
 void GameScene::onBackPressed() {
 	if (showingWindow()) {
 		return;
 	}
-	if (fallbackSceneFactory_ != nullptr) {
+	if (!cancel() && fallbackSceneFactory_ != nullptr) {
 		watabou::noosa::Game::switchScene(fallbackSceneFactory_);
 	}
 }
@@ -1158,6 +1570,97 @@ void GameScene::clearMobSprites() {
 		entry.sprite->killAndErase();
 	}
 	mobSprites_.clear();
+}
+
+namespace {
+
+// Java's anonymous Tweener in GameScene.endIntro() (:1309-1328): the first
+// half hides the HUD, the second half fades the toolbar and inventory in.
+class IntroTweener : public watabou::noosa::tweeners::Tweener {
+public:
+	IntroTweener(GameScene* scene, spd::Ref<ui::StatusPane> status,
+	             spd::Ref<ui::Toolbar> toolbar,
+	             spd::Ref<ui::InventoryPane> inventory)
+	    : Tweener(scene, 2.0f),
+	      status_(std::move(status)),
+	      toolbar_(std::move(toolbar)),
+	      inventory_(std::move(inventory)) {}
+
+protected:
+	void updateValues(float progress) override {
+		if (progress <= 0.5f) {
+			if (status_ != nullptr) {
+				status_->alpha(2 * progress);
+				status_->visible = status_->active = true;
+			}
+			if (toolbar_ != nullptr) {
+				toolbar_->visible = toolbar_->active = false;
+			}
+			if (inventory_ != nullptr) {
+				inventory_->visible = inventory_->active = false;
+			}
+		} else {
+			if (status_ != nullptr) {
+				status_->alpha(1.0f);
+				status_->visible = status_->active = true;
+			}
+			if (toolbar_ != nullptr) {
+				toolbar_->alpha((progress - 0.5f) * 2);
+				toolbar_->visible = toolbar_->active = true;
+			}
+			if (inventory_ != nullptr) {
+				inventory_->visible = inventory_->active = true;
+				inventory_->alpha((progress - 0.5f) * 2);
+			}
+		}
+	}
+
+private:
+	spd::Ref<ui::StatusPane> status_;
+	spd::Ref<ui::Toolbar> toolbar_;
+	spd::Ref<ui::InventoryPane> inventory_;
+};
+
+}  // namespace
+
+// Java: public static void endIntro() (:1306-1346).
+void GameScene::endIntro() {
+	if (scene == nullptr) {
+		return;
+	}
+	SPDSettings::intro(false);
+	scene->add(spd::makeRef<IntroTweener>(scene, scene->statusPane_,
+	                                     scene->toolbar_, scene->inventory));
+
+	ui::GameLog::wipe();
+	if (SPDSettings::interfaceSize() == 0) {
+		utils::GLog::p(messages::Messages::get(&kGameSceneMessages,
+		                                      "tutorial_ui_mobile"));
+	} else {
+		utils::GLog::p(messages::Messages::get(
+		    &kGameSceneMessages, "tutorial_ui_desktop",
+		    watabou::input::KeyBindings::getKeyName(
+		        watabou::input::KeyBindings::getFirstKeyForAction(
+		            SPDAction::HERO_INFO(),
+		            watabou::input::ControllerHandler::
+		                isControllerConnected())),
+		    watabou::input::KeyBindings::getKeyName(
+		        watabou::input::KeyBindings::getFirstKeyForAction(
+		            SPDAction::INVENTORY(),
+		            watabou::input::ControllerHandler::
+		                isControllerConnected()))));
+	}
+
+	// clear hidden doors, it's floor 1 so there are only the entrance ones
+	if (Dungeon::level != nullptr) {
+		for (int i = 0; i < Dungeon::level->length(); ++i) {
+			if (Dungeon::level->map[static_cast<size_t>(i)] ==
+			    levels::Terrain::SECRET_DOOR) {
+				Dungeon::level->discover(i);
+				updateMap(i);
+			}
+		}
+	}
 }
 
 }  // namespace scenes

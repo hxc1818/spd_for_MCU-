@@ -9,10 +9,12 @@
 // stretches vertically while fading over one second; the static hit() helpers
 // recycle an instance from the target's sprite group.
 //
-// UNPORTED DEPENDENCIES
-//   * sprites.CharSprite is not ported (see Wound.h): hit() keeps Java's null
-//     guards and refuses loudly when a sprite exists.
-//   * Assets is not ported: the effects sheet comes from Effects::setTexture.
+// PORT NOTES
+//   * hit() is the Wound::hit pattern: it recycles a Surprise out of the target
+//     sprite's parent group and brings it to the front. Headless (no sprite or
+//     no parent) it keeps Java's null guards and does nothing; Java NPEs.
+//   * The effects sheet defaults to Assets.Effects.EFFECTS (Effects::get);
+//     Effects::setTexture still overrides it.
 #pragma once
 
 #include "compat/compat.h"

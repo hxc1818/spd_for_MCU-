@@ -217,10 +217,11 @@ public:
 	// (with its UTC date text), the custom seed text and a random seed.
 	static void initSeed();
 
-	// Java: public static void init() (:233-287). Ported except the three
-	// identification tables (Scroll.initLabels/Potion.initColors/Ring.initGems,
-	// unported) and the quickslot/toolbar UI. Hero::live() is called; it is
-	// still a loud stub in Hero.cpp (another worker's file).
+	// Java: public static void init() (:233-287). Ported including the
+	// identification tables (Scroll.initLabels/Potion.initColors/Ring.initGems)
+	// and the hero creation: Hero::live() runs, the hero-as-Char provider is
+	// installed (Dungeon.h heroChar()) and GamesInProgress.selectedClass
+	// initialises the hero. The quickslot/toolbar UI part is a seam.
 	static void init();
 
 	// ------------------------------------------------------------- new game

@@ -62,8 +62,10 @@ void Paralysis::processDamage(int32_t damage) {
 	ParalysisResist* const r = static_cast<ParalysisResist*>(resist.get());
 	r->damage += damage;
 
-	if (Random::NormalIntRange(0, r->damage) >=
-	    Random::NormalIntRange(0, target->HP)) {
+	// Java evaluates the operands left to right; sequence the draws.
+	const int32_t damageRoll = Random::NormalIntRange(0, r->damage);
+	const int32_t hpRoll = Random::NormalIntRange(0, target->HP);
+	if (damageRoll >= hpRoll) {
 		if (!Dungeon::level) {
 			spd::throwJavaException(
 				"NullPointerException",

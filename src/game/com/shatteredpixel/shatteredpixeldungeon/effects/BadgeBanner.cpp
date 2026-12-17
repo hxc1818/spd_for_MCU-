@@ -32,12 +32,22 @@ void BadgeBanner::setTexture(const spd::Ref<Texture>& badges) {
 	assetTexture_ = badges;
 }
 
-// Java: private BadgeBanner( int index ) (:52-64)
-BadgeBanner::BadgeBanner(int badgeIndex) : Image(assetTexture_) {
-	SPD_ASSERT(assetTexture_ != nullptr,
-	           "BadgeBanner: no badges texture injected");
+// Java reads Assets.Interfaces.BADGES directly; the port keeps the injection
+// seam but defaults to the real asset (the Speck/FloatingText pattern).
+const spd::Ref<Texture>& BadgeBanner::sheet() {
+	if (assetTexture_ == nullptr) {
+		assetTexture_ = Texture::get(Assets::Interfaces::BADGES);
+	}
+	return assetTexture_;
+}
 
-	if (!atlas_) {
+// Java: private BadgeBanner( int index ) (:52-64)
+BadgeBanner::BadgeBanner(int badgeIndex) : Image(sheet()) {
+	SPD_ASSERT(assetTexture_ != nullptr,
+	           "BadgeBanner: no badges texture (no HAL asset loader and no "
+	           "injected sheet)");
+
+	if (!atlas_ && assetTexture_ != nullptr) {
 		atlas_ = spd::makeRef<TextureFilm>(assetTexture_, SIZE, SIZE);
 	}
 
@@ -219,7 +229,7 @@ bool BadgeBanner::isShowingBadges() {
 // Java: public static Image image( int index ) (:216-223)
 spd::Ref<Image> BadgeBanner::image(int badgeIndex) {
 	// Java: Image image = new Image( Assets.Interfaces.BADGES );
-	auto result = spd::makeRef<Image>(assetTexture_);
+	auto result = spd::makeRef<Image>(sheet());
 	if (!atlas_ && assetTexture_ != nullptr) {
 		atlas_ = spd::makeRef<TextureFilm>(assetTexture_, 16, 16);
 	}

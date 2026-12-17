@@ -62,7 +62,10 @@ void ChallengeParticle::reset(float x, float y) {
 	left = lifespan;
 	size_ = 8;
 
-	speed.set(Random::Float(-8, +8), Random::Float(-16, -32));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll1 = Random::Float(-8, +8);
+	const float roll2 = Random::Float(-16, -32);
+	speed.set(roll1, roll2);
 }
 
 // Java: @Override public void update() (:60-65)

@@ -27,24 +27,27 @@
 //   * PixelScene.renderTextBlock() returns BitmapText in this tree, but this
 //     scene needs RenderedTextBlock's text()/maxWidth()/alpha(): a local
 //     renderText() builds a RenderedTextBlock exactly like ChangesScene.
-//   * WndError is not ported: ErrorWindow is a WndTitledMessage with the same
-//     "back returns to the title screen" behaviour (TitleScene stands in for
-//     StartScene, which is not ported).
-//   * GameLog is not ported: gameLogWipe() is a documented no-op.
+//   * WndError is ported: ErrorWindow subclasses it with Java's "back returns
+//     to the start screen" behaviour (StartScene is ported too).
+//   * GameLog is ported: gameLogWipe() calls GameLog::wipe().
 //   * Java's anonymous Tweener fades become UiFadeTweener, a Tweener driven by
 //     a callback; the anonymous KeyEvent listener becomes ContinueKeyListener
 //     and the anonymous IconButton becomes HideStoryButton.
 //   * effects.ShadowBox needs its shadow texture injected: shadowTexture() is
 //     a neutral placeholder (the constructor's documented asset seam).
-//   * The loading functions keep Java's structure and now drive the ported
+//   * The loading functions keep Java's structure and drive the ported
 //     save/load stack (Dungeon::saveAll/loadGame/loadLevel). Java's
 //     IOException dispatch collapses to errorMsg_: the port has no
 //     exceptions, so Dungeon records a failure in Dungeon::saveLoadError and
 //     the loading functions surface it through errorMsg_, which the STATIC
 //     phase shows as Java's WndError would.
-//   * The level containers (mobs/heaps/traps/plants) still refuse to save in
-//     Level.cpp, so a transition out of a populated level aborts there; this
-//     scene is otherwise the real Java flow.
+//   * A fresh-run DESCEND (Dungeon.hero == null) runs Dungeon::init(),
+//     newLevel() and switchLevel(level, -1). Dungeon::init() installs the hero
+//     and the hero-as-Char provider the mob AI reads (Dungeon.h's heroChar()),
+//     and initialises GamesInProgress.selectedClass as the hero's class.
+//   * Level.mobs/heaps/traps/plants now serialise (Wave 40), so a transition
+//     out of a populated level saves for real; a failure is still surfaced
+//     through Dungeon::saveLoadError.
 #pragma once
 
 #include <string>

@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Bones.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -118,9 +119,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndHero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndResurrect.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTradeItem.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/BArray.h"
+#include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ThirteenLeafClover.h"
@@ -402,6 +405,9 @@ constexpr const char* kGhostHero =
 	"DriedRose$GhostHero";
 constexpr const char* kInvulnerability =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invulnerability";
+constexpr const char* kSacrificialFireMarked =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs."
+	"SacrificialFire$Marked";
 constexpr const char* kTimekeepersHourglassTimeStasis =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 	"TimekeepersHourglass$timeStasis";
@@ -3100,12 +3106,13 @@ bool Hero::search(bool intentional) {
 // PORTED: curAction = null, the ankh scan (blessed preferred), the blessed-ankh
 // revive (HP = HT/4, PotionOfHealing::cure, Invulnerability, the TELEPORT
 // sample, the revive message, Statistics/Catalog, the ankh detach and the
-// GhostHero hook), Actor.fixTime(), super.die() and the call into reallyDie().
-// SEAMS: the unblessed ankh shows WndResurrect through Game.runOnRenderThread
-// (the window exists but the render-thread hop and the Hero.Doom /
-// SacrificialFire.Marked tail do not), and SpellSprite::show /
-// GameScene::flash in the blessed branch are UI. The cause Object is gone with
-// Char's parameterless die(); reallyDie receives nullptr.
+// GhostHero hook), the unblessed-ankh WndResurrect window (shown synchronously;
+// the render-thread hop is a port detail), the SacrificialFire.Marked detach,
+// Actor.fixTime(), super.die() and the call into reallyDie().
+// SEAMS: the Hero.Doom.onDeath() tail (no cause token, no interface in the
+// port) and SpellSprite::show / GameScene::flash in the blessed branch (UI).
+// The cause Object is gone with Char's parameterless die(); reallyDie receives
+// nullptr.
 void Hero::die() {
 	curAction = nullptr;
 
@@ -3153,13 +3160,30 @@ void Hero::die() {
 				}
 			}
 		} else {
-			// Java (:2220-2243): the WndResurrect dialog is posted to the
-			// render thread, and the Hero.Doom / SacrificialFire.Marked
-			// tails follow it.
-			unportedMethod(
-				"Hero::die(Ankh)",
-				"Game::runOnRenderThread + GameScene::show(WndResurrect), "
-				"Hero::Doom and SacrificialFire::Marked (Hero.java:2220-2243)");
+			// Java (:2220-2243). The oracle's comment explains the hack:
+			// declare the pending window BEFORE it exists so a save or a
+			// rankings submission between here and the callback does not
+			// delete the run. The port is single-threaded and runs the
+			// render-thread callback synchronously (the UnstableSpellbook
+			// convention), so marker and window are installed in one step:
+			// the Ref both marks the pending resurrect (Dungeon::saveAll's
+			// check) and owns the window until GameScene does.
+			const spd::Ref<windows::WndResurrect> wnd =
+				spd::makeRef<windows::WndResurrect>(ankh);
+			windows::WndResurrect::instance = wnd;
+			scenes::GameScene::show(wnd);
+
+			// Java: if (cause instanceof Hero.Doom) ((Hero.Doom)cause).onDeath();
+			// TODO(Wave 45 lane A): Hero.Doom -- the interface is not ported
+			// and die() has lost the cause token (Char::die is parameterless).
+			// The concrete onDeath() bodies (Burning/Poison/Corrosion/Hunger/
+			// ToxicGas/Chasm) keep their Java names and refuse loudly.
+
+			// Java: SacrificialFire.Marked sacMark = buff(...); if != null detach.
+			const spd::Ref<buffs::Buff> sacMark = buff(kSacrificialFireMarked);
+			if (sacMark != nullptr) {
+				sacMark->detach();
+			}
 		}
 		return;
 	}
@@ -3175,13 +3199,11 @@ void Hero::die() {
 // Bones::leave(), Dungeon::observe(), GameScene::updateFog(), the belongings
 // identify pass (Belongings::identify inlined: its only body is
 // item.identify(false) over the iterator, and Belongings.* is outside this
-// lane), the item scatter over the neighbouring passable cells, and the
-// GhostHero sayHeroKilled hook.
-// SEAM: the render-thread callback (GameScene::gameOver + the DEATH sample),
-// the Hero.Doom cause and Dungeon::deleteGame (which Java only reaches after
-// the callback is posted).
+// lane), the item scatter over the neighbouring passable cells, the GhostHero
+// sayHeroKilled hook, the DEATH sample and Dungeon::deleteGame's run-end path.
+// SEAMS: GameScene::gameOver (not ported) and the Hero.Doom cause.
 void Hero::reallyDie(const char* causeClassName) {
-	(void)causeClassName;  // the cause Object is gone; Hero.Doom is refused below
+	(void)causeClassName;  // the cause Object is gone; Hero.Doom is a seam below
 
 	if (!Dungeon::level) {
 		spd::throwJavaException(
@@ -3295,12 +3317,15 @@ void Hero::reallyDie(const char* causeClassName) {
 	// Java (:2308-2320): Game.runOnRenderThread posts
 	//   GameScene.gameOver(); Sample.INSTANCE.play(Assets.Sounds.DEATH);
 	// then Hero.Doom.onDeath() and Dungeon.deleteGame(curSlot, true).
-	// GameScene::gameOver is not ported, so the whole callback and the tail
-	// after it stay one loud seam.
-	unportedMethod("Hero::reallyDie",
-	               "GameScene::gameOver (with the DEATH sample), Hero::Doom "
-	               "and Dungeon::deleteGame's run-end path "
-	               "(GamesInProgress/Rankings; Hero.java:2308-2320)");
+	// The port runs the callback synchronously (the UnstableSpellbook
+	// convention).
+	// TODO(Wave 45 lane A): GameScene::gameOver -- the game-over screen is not
+	// ported (scenes/GameScene.* is outside this lane).
+	watabou::noosa::Sample::instance().play(Assets::Sounds::DEATH);
+
+	// TODO(Wave 45 lane A): Hero.Doom.onDeath() -- see Hero::die.
+
+	Dungeon::deleteGame(GamesInProgress::curSlot, true);
 }
 
 // Java: public void resurrect() (:2653-2685).
@@ -3573,10 +3598,9 @@ spd::String Hero::defenseVerb() {
 }
 
 // Java: public void hitSound(float pitch) (:435-445).
-// PORTED: the weapon branch (delegates to attackingWeapon()->hitSound, which
-// may itself be a subclass override). SEAM: both unarmed branches end in
-// super.hitSound(), and Char::hitSound is not declared in the port's Char.h
-// (outside this lane).
+// The weapon branch delegates to attackingWeapon()->hitSound (which may be a
+// subclass override); the unarmed branches are Char::hitSound with Java's
+// pitch factors.
 void Hero::hitSound(float pitch) {
 	if (!fightingUnarmed()) {
 		const spd::Ref<items::KindOfWeapon> wep = belongings.attackingWeapon();
@@ -3590,20 +3614,15 @@ void Hero::hitSound(float pitch) {
 		return;
 	}
 	if (items::rings::Ring::getBuffedBonus(*this, kRingOfForceForce) > 0) {
-		// Java: super.hitSound(pitch * GameMath.gate(0.75f,
-		//                               1.25f - 0.025f*STR(), 1f));
-		unportedMethod("Hero::hitSound(unarmed, Force ring)",
-		               "Char::hitSound (not declared in the port's Char.h)");
+		// pitch deepens by 2.5% (additive) per point of strength, down to 75%
+		Char::hitSound(
+			pitch * utils::GameMath::gate(0.75f, 1.25f - 0.025f * STR(), 1.0f));
+	} else {
+		Char::hitSound(pitch * 1.1f);
 	}
-	// Java: super.hitSound(pitch * 1.1f);
-	unportedMethod("Hero::hitSound(unarmed)",
-	               "Char::hitSound (not declared in the port's Char.h)");
 }
 
 // Java: public boolean blockSound(float pitch) (:447-454).
-// PORTED: the parry branch (a weapon with defenseFactor >= 4 plays HIT_PARRY
-// and returns true). SEAM: the fallback is super.blockSound(), which Char.h
-// does not declare in the port (outside this lane).
 bool Hero::blockSound(float pitch) {
 	if (belongings.weapon() != nullptr &&
 	    belongings.weapon()->defenseFactor(this) >= 4) {
@@ -3611,8 +3630,7 @@ bool Hero::blockSound(float pitch) {
 		                                       pitch);
 		return true;
 	}
-	unportedMethod("Hero::blockSound",
-	               "Char::blockSound (not declared in the port's Char.h)");
+	return Char::blockSound(pitch);
 }
 
 // Java: public float attackDelay() (:790-820). Every factor is wired,

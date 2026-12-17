@@ -16,6 +16,7 @@
 #pragma once
 
 #include <map>
+#include <string>
 
 #include "game/com/watabou/input/GameAction.h"
 
@@ -40,6 +41,12 @@ public:
 	static bool isKeyBound(int keyCode);
 	static GameAction getActionForKey(const KeyEvent& event);
 	static int getFirstKeyForAction(GameAction action, bool preferController);
+
+	// Java: public static String getKeyName( int keyCode ). Java maps libGDX
+	// key codes; this port's "key code" is a HalAction value (see above), so
+	// the names mirror the PC HAL's key mapping (src/hal/pc_sdl2/sdl_hal.cpp,
+	// action_for_key): the first key listed there for each action.
+	static std::string getKeyName(int keyCode);
 
 	static const std::map<int, GameAction>& getAllBindings();
 	static const std::map<int, GameAction>& getAllHardBindings();

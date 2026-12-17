@@ -20,7 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Button.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ExitButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TitleBackground.h"
@@ -98,27 +98,8 @@ const messages::MessageClass RANKINGS_SCENE = {
 
 // windows::IconTitle (the real port of Java's title bar) is used below.
 
-// Local stand-in for ui.ExitButton (not ported): EXIT icon, Java's desktop
-// size (20x20) and the BACK key action.
-class ExitButton : public ui::IconButton {
-public:
-	ExitButton() : IconButton(ui::get(Icons::EXIT)) {
-		init();
-		setSize(20.0f, 20.0f);
-	}
-
-protected:
-	void onClick() override {
-		ShatteredPixelDungeon::switchNoFade(TitleScene::createScene);
-	}
-
-	watabou::input::GameAction keyAction() override {
-		return watabou::input::GameAction::back();
-	}
-};
-
 // Java's anonymous IconButton for the daily records: the click opens
-// WndDailies (not ported) and pointer-up tints the icon blue.
+// WndDailies and pointer-up tints the icon blue.
 class DailiesButton : public ui::IconButton {
 public:
 	DailiesButton() : IconButton(ui::get(Icons::CALENDAR)) {}
@@ -410,7 +391,7 @@ void RankingsScene::create() {
 		add(noRec);
 	}
 
-	auto btnExit = spd::makeRef<ExitButton>();
+	auto btnExit = spd::makeRef<ui::ExitButton>();
 	btnExit->setPos(static_cast<float>(Camera::main->width) - btnExit->width() -
 	                    insets.right,
 	                insets.top);

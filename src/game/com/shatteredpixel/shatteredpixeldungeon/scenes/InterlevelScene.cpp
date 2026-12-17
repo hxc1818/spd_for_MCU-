@@ -34,13 +34,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SpecialRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/StartScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GameLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TitleBackground.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndError.h"
 #include "game/com/watabou/input/KeyEvent.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
@@ -183,8 +184,10 @@ spd::Ref<ui::RenderedTextBlock> renderText(const std::string& str, int pxSize) {
 	return result;
 }
 
-// Java: GameLog.wipe() -- GameLog is not ported (a UI-only log view).
-void gameLogWipe() {}
+// Java: GameLog.wipe().
+void gameLogWipe() {
+	ui::GameLog::wipe();
+}
 
 // Java's anonymous Tweener subclasses (:314-325, :350-385) fade several
 // widgets at once. C++ has no anonymous subclasses, so one Tweener takes the
@@ -213,18 +216,17 @@ private:
 	std::function<void()> onComplete_;
 };
 
-// Java: the anonymous WndError subclass (:570-575). WndError is not ported;
-// WndTitledMessage is its ported parent, and the back behaviour is kept:
-// hide the window, then return to the title screen (Java: StartScene, also
-// not ported).
-class ErrorWindow : public windows::WndTitledMessage {
+// Java: the anonymous WndError subclass (:570-575). WndError is the ported
+// window; this subclass adds Java's back behaviour: hide the window, then
+// return to the start screen.
+class ErrorWindow : public windows::WndError {
 public:
-	explicit ErrorWindow(const std::string& message)
-	    : WndTitledMessage("ERROR", message) {}
+	explicit ErrorWindow(const std::string& message) : WndError(message) {}
 
 	void onBackPressed() override {
-		WndTitledMessage::onBackPressed();
-		watabou::noosa::Game::switchScene(TitleScene::createScene);
+		WndError::onBackPressed();
+		watabou::noosa::Game::switchScene(
+		    scenes::StartScene::createScene);
 	}
 };
 
@@ -768,18 +770,23 @@ void InterlevelScene::update() {
 	}
 
 	if (mode == Mode::FALL) {
+		// the randomization is effectively -2 to +2
+		// we don't use the generator stack as levelgen may be occurring
+		// and we don't want to accidentally use a seeded generator
+		// Java evaluates the arguments left to right; sequence the draws.
+		const float jitterX =
+		    4 * (watabou::utils::Random::Float(
+		             watabou::utils::Random::Generator::Base) -
+		         0.5f);
+		const float jitterY =
+		    4 * (watabou::utils::Random::Float(
+		             watabou::utils::Random::Generator::Base) -
+		         0.5f);
 		loadingText_->setPos(
-		    // the randomization is effectively -2 to +2
-		    // we don't use the generator stack as levelgen may be occurring
-		    // and we don't want to accidentally use a seeded generator
 		    (static_cast<float>(w) + insets_.left - loadingText_->width() - 4) +
-		        4 * (watabou::utils::Random::Float(
-		                 watabou::utils::Random::Generator::Base) -
-		             0.5f),
+		        jitterX,
 		    (static_cast<float>(h) + insets_.top - loadingText_->height() - 6) +
-		        4 * (watabou::utils::Random::Float(
-		                 watabou::utils::Random::Generator::Base) -
-		             0.5f));
+		        jitterY);
 		align(loadingText_.get());
 	}
 }
@@ -878,6 +885,8 @@ void InterlevelScene::startUiFade(int region, bool fadeInText) {
 void InterlevelScene::descend() {
 	if (Dungeon::hero == nullptr) {
 		actors::mobs::Mob::clearHeldAllies();
+		// Dungeon::init() installs the hero and the hero-as-Char provider,
+		// and initialises the selected class (Dungeon.cpp).
 		Dungeon::init();
 		gameLogWipe();
 

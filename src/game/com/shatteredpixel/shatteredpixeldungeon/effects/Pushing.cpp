@@ -5,6 +5,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/noosa/Game.h"
 
 #include <cstring>
@@ -40,12 +41,9 @@ Pushing::Pushing(const spd::Ref<Char>& ch, int from, int to) : ch(ch) {
 
 	if (Dungeon::hero != nullptr &&
 	    ch.get() == static_cast<Char*>(Dungeon::hero.get())) {
-		// Java: Camera.main.panFollow( ch.sprite, 20f );
-		if (ch->sprite != nullptr) {
-			spd::throwJavaException(
-			    "UnsupportedOperationException",
-			    "Pushing: CharSprite is not ported (Pushing.java:52)");
-		}
+		// SEAM: Java's Camera.main.panFollow( ch.sprite, 20f ) needs a
+		// spd::Ref<Visual>, but Char::sprite is a non-owning CharSprite* (the
+		// HeroSprite/DangerIndicator seam). The knock-back still runs.
 	}
 }
 
@@ -61,21 +59,38 @@ Pushing::Pushing(const spd::Ref<Char>& ch, int from, int to,
 bool Pushing::act() {
 	Actor::remove(shared_from_this());
 
-	if (sprite != nullptr) {
-		// Java:
-		//   if (sprite.parent != null) {
-		//     if (Dungeon.level.heroFOV[from] || Dungeon.level.heroFOV[to])
-		//       sprite.visible = true;
-		//     if (effect == null) new Effect();
-		//   } else return true;
-		spd::throwJavaException(
-		    "UnsupportedOperationException",
-		    "Pushing::act: CharSprite is not ported (Pushing.java:68-74)");
+	// Java: if (sprite != null && sprite.parent != null) { ... } else return true;
+	if (sprite == nullptr || sprite->parent == nullptr) {
+		return true;
 	}
-	return true;
 
-	// Java's trailing loop (all pushing effects act simultaneously) is only
-	// reached with a sprite Effect, which is refused above.
+	if (Dungeon::level == nullptr) {
+		return true;
+	}
+	if (Dungeon::level->heroFOV[static_cast<size_t>(from)] ||
+	    Dungeon::level->heroFOV[static_cast<size_t>(to)]) {
+		sprite->visible = true;
+	}
+	if (effect == nullptr) {
+		// Java: new Effect(); -- the Effect constructor adds itself to
+		// sprite.parent. A member cannot hand makeRef its own Ref, so act()
+		// owns the add (same result, see Pushing.h).
+		const spd::Ref<Effect> created = spd::makeRef<Effect>(*this);
+		effect = created.get();
+		sprite->parent->add(created);
+	}
+
+	// so that all pushing effects at the same time go simultaneously
+	for (const spd::Ref<Actor>& actor : Actor::all()) {
+		if (actor == nullptr || actor->javaClassName() == nullptr) {
+			continue;
+		}
+		if (std::strcmp(actor->javaClassName(), kPushingClassName) == 0 &&
+		    actor->cooldown() == 0) {
+			return true;
+		}
+	}
+	return false;
 }
 
 // Java: public static boolean pushingExistsForChar(Char ch) (:82-91)
@@ -97,31 +112,57 @@ bool Pushing::pushingExistsForChar(Char& ch) {
 
 // Java: public Effect() (:101-119)
 Pushing::Effect::Effect(Pushing& owner)
-    : Visual(0, 0, 0, 0), owner(&owner) {
-	if (owner.sprite != nullptr) {
-		// Java:
-		//   point( sprite.worldToCamera( from ) );
-		//   end = sprite.worldToCamera( to );
-		//   speed.set( 2*(end.x-x)/DELAY, 2*(end.y-y)/DELAY );
-		//   acc.set( -speed.x/DELAY, -speed.y/DELAY );
-		//   if (sprite.parent != null) sprite.parent.add( this );
-		spd::throwJavaException(
-		    "UnsupportedOperationException",
-		    "Pushing::Effect: CharSprite is not ported (Pushing.java:105-113)");
-	}
+    : Visual(0, 0, 0, 0), owner(owner.shared_from_this()) {
+	// Java: point( sprite.worldToCamera( from ) );
+	//       end = sprite.worldToCamera( to );
+	PointF fromPoint = owner.sprite->worldToCamera(owner.from);
+	point(fromPoint);
+	end.set(owner.sprite->worldToCamera(owner.to));
+
+	// Java: speed.set( 2*(end.x-x)/DELAY, 2*(end.y-y)/DELAY );
+	//       acc.set( -speed.x/DELAY, -speed.y/DELAY );
+	speed.set(2 * (end.x - x) / DELAY, 2 * (end.y - y) / DELAY);
+	acc.set(-speed.x / DELAY, -speed.y / DELAY);
+
 	delay = 0;
 }
 
 // Java: @Override public void update() (:121-143)
 void Pushing::Effect::update() {
+	Visual::update();
+
+	// Java would NPE on a destroyed sprite; the port's sprite clears
+	// Char::sprite in destroy(), so a stale pointer here only guards.
 	if (owner->sprite == nullptr) {
+		killAndErase();
+		owner = nullptr;
 		return;
 	}
-	Visual::update();
-	spd::throwJavaException(
-	    "UnsupportedOperationException",
-	    "Pushing::Effect::update: CharSprite is not ported "
-	    "(Pushing.java:125-141)");
+
+	// Java: if ((delay += Game.elapsed) < DELAY) { sprite.x = x; sprite.y = y; }
+	if ((delay += Game::elapsed) < DELAY) {
+		owner->sprite->x = x;
+		owner->sprite->y = y;
+	} else {
+		// Java: sprite.point( end ); killAndErase(); Actor.remove(Pushing.this);
+		//       if (callback != null) callback.call();
+		//       GameScene.sortMobSprites(); next();
+		owner->sprite->point(end);
+		killAndErase();
+
+		// Keep the owner alive through this call, then break the
+		// Effect -> Pushing edge (see Pushing.h's OWNERSHIP note).
+		const spd::Ref<Pushing> self = owner;
+		owner = nullptr;
+
+		Actor::remove(self);
+		if (self->callback != nullptr) {
+			self->callback->call();
+		}
+		// SEAM: GameScene.sortMobSprites() is a private instance method in the
+		// port (scenes/GameScene.h); the scene re-sorts on its next frame.
+		self->next();
+	}
 }
 
 const char* Pushing::javaClassName() const {

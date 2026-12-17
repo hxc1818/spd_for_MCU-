@@ -25,16 +25,23 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Journal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ActionIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CheckBox.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ExitButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/OptionSlider.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndChallenges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndHeroInfo.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMessage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTextInput.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndVictoryCongrats.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/DungeonSeed.h"
 #include "game/com/watabou/input/PointerEvent.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
@@ -186,25 +193,6 @@ protected:
 	void onPointerUp() override {
 		ui::IconButton::onPointerUp();
 		if (onRelease) onRelease();
-	}
-};
-
-// Local stand-in for ui.ExitButton (not ported): EXIT icon, Java's desktop
-// size (20x20) and the BACK key action.
-class ExitButton : public ui::IconButton {
-public:
-	ExitButton() : IconButton(ui::get(Icons::EXIT)) {
-		init();
-		setSize(20.0f, 20.0f);
-	}
-
-protected:
-	void onClick() override {
-		ShatteredPixelDungeon::switchNoFade(TitleScene::createScene);
-	}
-
-	watabou::input::GameAction keyAction() override {
-		return watabou::input::GameAction::back();
 	}
 };
 
@@ -429,9 +417,13 @@ protected:
 
 		Dungeon::hero = nullptr;
 		Dungeon::daily = true;
-		// SEAM(ActionIndicator): not ported. The factory keeps Java's
-		// InterlevelScene continuation override; otherwise the headless
-		// Dungeon::newGame() + GameScene path runs the same core.
+		// Java: Dungeon.initSeed(); ActionIndicator.clearAction();
+		// InterlevelScene.mode = DESCEND; Game.switchScene(InterlevelScene).
+		// A daily seed derives from the saved date, so it is deterministic on
+		// both paths below.
+		Dungeon::initSeed();
+		ui::ActionIndicator::clearAction();
+		InterlevelScene::mode = InterlevelScene::Mode::DESCEND;
 		if (HeroSelectScene::startSceneFactory() != nullptr) {
 			Game::switchScene(HeroSelectScene::startSceneFactory());
 			return;
@@ -444,6 +436,68 @@ protected:
 
 private:
 	int64_t diff_;
+};
+
+// Java's anonymous WndTextInput for the custom seed (HeroSelectScene.java:
+// 652-683): formats and validates the text through DungeonSeed, refuses a
+// duplicate of an unseeded run's seed, and stores the accepted text.
+class SeedInput : public windows::WndTextInput {
+public:
+	SeedInput(const std::string& title, const std::string& body,
+	          const std::string& initialValue,
+	          spd::Ref<watabou::noosa::Image> icon,
+	          std::function<void()> onChanged,
+	          std::function<void(const std::string&)> onDuplicate)
+	    : WndTextInput(
+	          title, body, initialValue, 20, false,
+	          messages::Messages::get(&HERO_SELECT, "custom_seed_set").str(),
+	          messages::Messages::get(&HERO_SELECT, "custom_seed_clear").str()),
+	      icon_(std::move(icon)),
+	      onChanged_(std::move(onChanged)),
+	      onDuplicate_(std::move(onDuplicate)) {}
+
+	void onSelect(bool positive, const std::string& text) override {
+		// Java: text = DungeonSeed.formatText(text);
+		//       long seed = DungeonSeed.convertFromText(text);
+		const spd::String formatted =
+		    utils::DungeonSeed::formatText(spd::String(text));
+		const int64_t seed = utils::DungeonSeed::convertFromText(formatted);
+
+		if (positive && seed != -1) {
+			// Java: for (GamesInProgress.Info info : checkAll())
+			//           if (info.customSeed.isEmpty() && info.seed == seed) {
+			//               SPDSettings.customSeed(""); icon.resetColor();
+			//               addToFront(new WndMessage("custom_seed_duplicate"));
+			//               return; }
+			for (const spd::Ref<GamesInProgress::Info>& info :
+			     GamesInProgress::checkAll()) {
+				if (info != nullptr && info->customSeed.isEmpty() &&
+				    info->seed == seed) {
+					SPDSettings::customSeed("");
+					if (icon_ != nullptr) icon_->resetColor();
+					if (onDuplicate_) {
+						onDuplicate_(messages::Messages::get(
+						                 &HERO_SELECT,
+						                 "custom_seed_duplicate")
+						                 .str());
+					}
+					return;
+				}
+			}
+
+			SPDSettings::customSeed(formatted.str());
+			if (icon_ != nullptr) icon_->hardlight(1.0f, 1.5f, 0.67f);
+		} else {
+			SPDSettings::customSeed("");
+			if (icon_ != nullptr) icon_->resetColor();
+		}
+		if (onChanged_) onChanged_();
+	}
+
+private:
+	spd::Ref<watabou::noosa::Image> icon_;
+	std::function<void()> onChanged_;
+	std::function<void(const std::string&)> onDuplicate_;
 };
 
 }  // namespace
@@ -585,7 +639,8 @@ protected:
 		if (!SPDSettings::customSeed().empty()) {
 			seedButton->icon()->hardlight(1.0f, 1.5f, 0.67f);
 		}
-		seedButton->setOnClick([this]() {
+		const spd::Ref<watabou::noosa::Image> seedIcon = seedButton->icon();
+		seedButton->setOnClick([this, seedIcon]() {
 			if (!Badges::isUnlocked(Badges::Badge::VICTORY) &&
 			    !watabou::utils::DeviceCompat::isDebug()) {
 				scene_->addToFront(spd::makeRef<windows::WndTitledMessage>(
@@ -595,8 +650,21 @@ protected:
 				        .str()));
 				return;
 			}
-			// TODO(WndTextInput): the seed input window is not ported. Java
-			// opens it, validates the seed with DungeonSeed and stores it.
+
+			// Java: scene().addToFront(new WndTextInput(custom_seed_title,
+			//     custom_seed_desc, existingSeedtext, 20, false,
+			//     custom_seed_set, custom_seed_clear) { onSelect ... });
+			scene_->addToFront(spd::makeRef<SeedInput>(
+			    messages::Messages::get(&HERO_SELECT, "custom_seed_title")
+			        .str(),
+			    messages::Messages::get(&HERO_SELECT, "custom_seed_desc")
+			        .str(),
+			    SPDSettings::customSeed(), seedIcon,
+			    [this]() { scene_->updateOptionsColor(); },
+			    [this](const std::string& text) {
+				    scene_->addToFront(
+				        spd::makeRef<windows::WndMessage>(text));
+			    }));
 		});
 		buttons.push_back(seedButton);
 		add(seedButton);
@@ -883,19 +951,23 @@ void HeroSelectScene::create() {
 
 		Dungeon::hero = nullptr;
 		Dungeon::daily = Dungeon::dailyReplay = false;
-		// SEAM(Dungeon::initSeed): ported, but not called here -- the headless
-		// composition below must keep the caller's deterministic seed (the
-		// scene tests pin it). Java calls it before InterlevelScene DESCEND.
-		// SEAM(ActionIndicator): not ported.
-		// A host-installed factory keeps Java's InterlevelScene continuation
-		// override. Without one, continue through the working headless
-		// composition: Dungeon::newGame() builds the starter floor directly
-		// (real level generation still has unported item/step stubs), then
-		// GameScene shows the run.
+		ui::ActionIndicator::clearAction();
+		InterlevelScene::mode = InterlevelScene::Mode::DESCEND;
+
 		if (startSceneFactory_ != nullptr) {
+			// Java: Dungeon.initSeed(); InterlevelScene.mode = DESCEND;
+			// Game.switchScene(InterlevelScene.class). The host factory is the
+			// real InterlevelScene flow, so the seed is rolled exactly there.
+			Dungeon::initSeed();
 			Game::switchScene(startSceneFactory_);
 			return;
 		}
+
+		// Headless composition: Dungeon::newGame() builds the starter floor
+		// directly (real level generation still has unported item/step stubs),
+		// then GameScene shows the run. It keeps the caller's seed
+		// deterministic, which the scene tests pin; a host that installs the
+		// InterlevelScene factory above gets Java's initSeed() instead.
 		Dungeon::newGame(*GamesInProgress::selectedClass);
 		Game::switchScene(GameScene::createScene);
 	});
@@ -1105,7 +1177,7 @@ void HeroSelectScene::create() {
 		optionsPane->setPos(heroBtns[0]->left(), 0);
 	}
 
-	btnExit = spd::makeRef<ExitButton>();
+	btnExit = spd::makeRef<ui::ExitButton>();
 	const int ofs = landscape() ? 0 : 4;
 	btnExit->setPos(static_cast<float>(Camera::main->width) - btnExit->width() -
 	                    static_cast<float>(ofs),
@@ -1137,8 +1209,10 @@ void HeroSelectScene::create() {
 
 	if (Badges::isUnlocked(Badges::Badge::VICTORY) &&
 	    !SPDSettings::victoryNagged()) {
-		// TODO(WndVictoryCongrats): the nag flag is deliberately not
-		// consumed until the window exists.
+		// Java: SPDSettings.victoryNagged(true);
+		//       add(new WndVictoryCongrats());
+		SPDSettings::victoryNagged(true);
+		add(spd::makeRef<windows::WndVictoryCongrats>());
 	}
 
 	fadeIn();
@@ -1233,12 +1307,10 @@ void HeroSelectScene::setSelectedHero(HeroClass cl) {
 	updateOptionsColor();
 }
 
-// Java: private void showHeroInfo( HeroClass cl ) -- a stand-in for the
-// unported WndHeroInfo: title + short description in the ported titled window.
+// Java: private void showHeroInfo( HeroClass cl ) -- Java's info button body:
+// WndHeroInfo, offset by a sixth of the screen in landscape.
 void HeroSelectScene::showHeroInfo(HeroClass cl) {
-	auto info = spd::makeRef<windows::WndTitledMessage>(
-	    actors::hero::heroClassTitle(cl).str(),
-	    actors::hero::heroClassShortDesc(cl).str());
+	auto info = spd::makeRef<windows::WndHeroInfo>(cl);
 	if (landscape()) {
 		info->offset(static_cast<int>(static_cast<float>(Camera::main->width) /
 		                              6.0f),

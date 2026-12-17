@@ -84,7 +84,10 @@ void CorrosionParticle::resetMissile(float x, float y) {
 
 	left = lifespan;
 
-	speed.polar(-Random::Float(3.1415926f), Random::Float(6));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll1 = Random::Float(3.1415926f);
+	const float roll2 = Random::Float(6);
+	speed.polar(-roll1, roll2);
 }
 
 // Java: public void resetSplash( float x, float y ) (:72-82)
@@ -96,7 +99,10 @@ void CorrosionParticle::resetSplash(float x, float y) {
 
 	left = lifespan;
 
-	speed.polar(Random::Float(3.1415926f), Random::Float(10, 20));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll3 = Random::Float(3.1415926f);
+	const float roll4 = Random::Float(10, 20);
+	speed.polar(roll3, roll4);
 }
 
 // Java: @Override public void update() (:84-91)

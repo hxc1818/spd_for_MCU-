@@ -12,9 +12,8 @@
 // an item from the inventory.
 //
 // PORT NOTES / SEAMS
-//   * Belongings::getBags() is not ported, so WndBag walks the belongings
-//     iterator itself (backpack first, then every nested Bag) to create the
-//     bag tabs, exactly like Java's getBags() loop.
+//   * The bag tabs come from Belongings::getBags() (Wave 45), Java's
+//     Dungeon.hero.belongings.getBags() loop verbatim.
 //   * The slot click branches are wired to the real windows: WndUseItem for
 //     left click, RightClickMenu for right click, QuickSlotButton::set() and
 //     WndInfoItem for long click.

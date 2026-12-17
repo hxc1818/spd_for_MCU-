@@ -3,7 +3,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Transmuting.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TalentIcon.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Group.h"
 
 namespace spd {
 namespace game {
@@ -13,6 +18,7 @@ namespace shatteredpixeldungeon {
 namespace effects {
 
 using actors::Char;
+using items::Item;
 using watabou::noosa::Game;
 using watabou::noosa::Image;
 
@@ -33,22 +39,35 @@ Transmuting::Transmuting(const spd::Ref<Image>& oldSprite,
 	passed = 0;
 }
 
+// Java: public Transmuting( Item oldItem, Item newItem ) (:52-63)
+Transmuting::Transmuting(Item& oldItem, Item& newItem)
+    : Transmuting(spd::makeRef<sprites::ItemSprite>(&oldItem),
+                  spd::makeRef<sprites::ItemSprite>(&newItem)) {}
+
+// Java: public Transmuting( Talent oldTalent, Talent newTalent ) (:65-76)
+Transmuting::Transmuting(actors::hero::Talent oldTalent,
+                         actors::hero::Talent newTalent)
+    : Transmuting(spd::makeRef<ui::TalentIcon>(oldTalent),
+                  spd::makeRef<ui::TalentIcon>(newTalent)) {}
+
 // Java: @Override public void update() (:106-152)
 void Transmuting::update() {
 	Component::update();
 
 	if (passed == 0) {
-		if (target != nullptr) {
-			if (target->sprite != nullptr) {
-				// Java:
-				//   oldSprite.x = target.sprite.center().x - oldSprite.width()/2;
-				//   oldSprite.y = target.sprite.y - oldSprite.height();
-				//   (same for newSprite)
-				spd::throwJavaException(
-				    "UnsupportedOperationException",
-				    "Transmuting::update: CharSprite is not ported "
-				    "(Transmuting.java:111-117)");
-			}
+		// Java dereferences target.sprite without a guard; the port skips the
+		// block headless (no target or no linked sprite), where Java NPEs.
+		if (target != nullptr && target->sprite != nullptr) {
+			// Java: oldSprite.x = target.sprite.center().x - oldSprite.width()/2;
+			//       oldSprite.y = target.sprite.y - oldSprite.height();
+			//       (the same for newSprite; width()/height() include scale)
+			oldSprite->x =
+			    target->sprite->center().x - oldSprite->widthScaled() / 2.0f;
+			oldSprite->y = target->sprite->y - oldSprite->heightScaled();
+
+			newSprite->x =
+			    target->sprite->center().x - newSprite->widthScaled() / 2.0f;
+			newSprite->y = target->sprite->y - newSprite->heightScaled();
 		}
 	}
 
@@ -83,6 +102,40 @@ void Transmuting::update() {
 		}
 
 		passed = 0;
+	}
+}
+
+// Java: public static void show( Char ch, Item oldItem, Item newItem )
+// (:154-162)
+void Transmuting::show(Char& ch, Item& oldItem, Item& newItem) {
+	// Java: if (!ch.sprite.visible) return; -- NPEs on a null sprite.
+	if (ch.sprite == nullptr || !ch.sprite->visible) {
+		return;
+	}
+
+	// Java: Transmuting sprite = new Transmuting( oldItem, newItem );
+	//       sprite.target = ch; ch.sprite.parent.add( sprite );
+	const spd::Ref<Transmuting> sprite =
+	    spd::makeRef<Transmuting>(oldItem, newItem);
+	sprite->target = &ch;
+	if (ch.sprite->parent != nullptr) {
+		ch.sprite->parent->add(sprite);
+	}
+}
+
+// Java: public static void show( Char ch, Talent oldTalent, Talent newTalent )
+// (:164-172)
+void Transmuting::show(Char& ch, actors::hero::Talent oldTalent,
+                       actors::hero::Talent newTalent) {
+	if (ch.sprite == nullptr || !ch.sprite->visible) {
+		return;
+	}
+
+	const spd::Ref<Transmuting> sprite =
+	    spd::makeRef<Transmuting>(oldTalent, newTalent);
+	sprite->target = &ch;
+	if (ch.sprite->parent != nullptr) {
+		ch.sprite->parent->add(sprite);
 	}
 }
 

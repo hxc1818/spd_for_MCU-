@@ -92,7 +92,10 @@ void BloodParticle::resetBurst(float x, float y) {
 	this->x = x;
 	this->y = y;
 
-	speed.polar(Random::Float(PointF::PI2), Random::Float(16, 32));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll1 = Random::Float(PointF::PI2);
+	const float roll2 = Random::Float(16, 32);
+	speed.polar(roll1, roll2);
 	size_ = 5;
 
 	left = 0.5f;

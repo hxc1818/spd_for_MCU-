@@ -50,7 +50,10 @@ EnergyParticle::EnergyParticle() {
 	lifespan = 1.0f;
 	color(0xFFFFAA);
 
-	speed.polar(Random::Float(PointF::PI2), Random::Float(24, 32));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll1 = Random::Float(PointF::PI2);
+	const float roll2 = Random::Float(24, 32);
+	speed.polar(roll1, roll2);
 }
 
 // Java: public void reset( float x, float y ) (:47-56)

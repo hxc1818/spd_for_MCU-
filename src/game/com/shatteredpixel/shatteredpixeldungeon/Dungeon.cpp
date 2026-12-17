@@ -395,7 +395,10 @@ void Dungeon::init() {
 	actors::mobs::npcs::Imp::Quest::reset();
 
 	hero = spd::makeRef<actors::hero::Hero>();
-	hero->live();  // Hero::live() is still a loud stub in Hero.cpp.
+	// PORT SEAM (Dungeon.h heroChar()): install the hero-as-Char provider the
+	// mob AI and level code read, exactly like newGame()/loadGame().
+	setHeroCharProvider(&currentHeroAsChar);
+	hero->live();
 
 	Badges::reset();
 
@@ -405,7 +408,10 @@ void Dungeon::init() {
 			"NullPointerException",
 			"Dungeon::init(): GamesInProgress.selectedClass is null");
 	}
-	actors::hero::initHero(*hero);
+	// Java: GamesInProgress.selectedClass.initHero( hero ) (:286). The class
+	// overload sets hero.heroClass first; initHero(hero) would initialise
+	// Hero's default class instead.
+	actors::hero::initHero(*GamesInProgress::selectedClass, *hero);
 }
 
 // ---------------------------------------------------------------------------

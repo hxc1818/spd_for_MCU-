@@ -87,10 +87,10 @@ void Enchanting::show(Char& ch, Item& item) {
 	// The Char.sprite half is live (showGlow below); the asset half is not:
 	// the port's Enchanting(icon, color) needs the item's icon frame from
 	// Assets.Sprites.ITEM_ICONS and item.glowing().color.
-	// TODO(Wave 44 lane A): Item::glowing() is not ported (items/Item.h:331,
-	// items/** belongs to another lane). Once it lands, build the icon from
-	// ItemSpriteSheet::film.get(item.image()) and call
-	// showGlow(ch, icon, glowing != nullptr ? glowing->color : -1).
+	// TODO(Wave 45 lane D): items/Item.cpp Item::glowing() is still not
+	// ported (items/Item.h:330; items/** belongs to another lane). Once it
+	// lands, build the icon from ItemSpriteSheet::film.get(item.image()) and
+	// call showGlow(ch, icon, glowing != nullptr ? glowing->color : -1).
 	spd::throwJavaException(
 	    "UnsupportedOperationException",
 	    "Enchanting::show: needs Item::glowing() (Enchanting.java:112-114)");

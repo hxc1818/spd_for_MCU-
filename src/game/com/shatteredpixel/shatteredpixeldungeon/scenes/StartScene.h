@@ -10,27 +10,23 @@
 // button that flips the games-in-progress ordering and resets the scene.
 //
 // PORT NOTES / SEAMS
-//   * GamesInProgress.checkAll() is a loud stub (it needs the unported
-//     GamesInProgress.check() file path and the sort). The scene enumerates
-//     the already-cached slotStates in slot order; the sort button still edits
-//     SPDSettings.gamesInProgressSort(). firstEmpty() is likewise reduced to
-//     the first slot explicitly cached as empty.
+//   * GamesInProgress.checkAll()/check()/firstEmpty() read the real save files
+//     through the ported FileUtils layer; a new-game slot switches to
+//     HeroSelectScene and an existing one opens WndGameInProgress, exactly
+//     like Java.
 //   * Badges.loadGlobal()/Journal.loadGlobal() are wired in create(); a
 //     missing save file initialises an empty profile.
-//   * windows.IconTitle is the real port now (used directly). ui.ExitButton is
-//     not swapped in: its port would quit from a menu scene (see
-//     JournalScene.h). The local EXIT IconButton keeps Java's geometry (20x20
-//     desktop) and returns to the title.
+//   * ui.ExitButton is the real port now (a menu scene returns to the title).
 //   * PixelScene.getCommonInsets() is not declared in the ported PixelScene;
 //     commonInsets() is an empty rect (the HAL has no system bars/cutouts).
-//   * HeroClass.spritesheet() is not ported. The slot's hero portrait uses the
-//     class interface icon as a placeholder; the class icon beside it is the
-//     same icon, as in Java.
-//   * WndGameInProgress is not ported: clicking an existing save is a
-//     documented TODO. Clicking a new-game slot switches to HeroSelectScene.
+//   * The slot's hero portrait uses HeroSprite::avatar(cl, armorTier), the
+//     ported equivalent of Java's Image(cl.spritesheet(), ...); the class icon
+//     beside it is Icons.get(cl), as in Java.
 //   * BitmapText(PixelScene.pixelFont) becomes the built-in BitmapText at 7 px.
-//   * Assets.Sounds.CLICK is not wired; the port plays placeholder sample 0.
+//   * Assets.Sounds.CLICK is wired through Sample::play(Assets::Sounds::CLICK).
 #pragma once
+
+#include <vector>
 
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
@@ -40,6 +36,11 @@ namespace game {
 namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
+
+namespace ui {
+class Button;
+}  // namespace ui
+
 namespace scenes {
 
 class StartScene : public PixelScene {
@@ -49,6 +50,10 @@ public:
 
 	// Java: public void create()
 	void create() override;
+
+	// Port-only test accessors: the save-slot buttons in creation order.
+	int saveSlotCount() const;
+	spd::Ref<ui::Button> saveSlotButton(int index) const;
 
 protected:
 	// Java: protected void onBackPressed()
@@ -61,6 +66,8 @@ private:
 
 	// Java: private static class SaveSlotButton extends Button
 	class SaveSlotButton;
+
+	std::vector<spd::Ref<ui::Button>> slotButtons_;
 };
 
 }  // namespace scenes

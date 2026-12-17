@@ -6,7 +6,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
@@ -17,6 +16,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndChallenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndSettings.h"
+
+#include "game/com/watabou/noosa/Game.h"
 
 namespace spd {
 namespace game {
@@ -126,11 +127,14 @@ WndGame::WndGame() : Window() {
 	curBtn = ui::RedButton::create(
 	    messages::Messages::get(&kWndGameClass, "menu").str());
 	curBtn->setOnClick([]() {
-		// Java catches IOException. The port has -fno-exceptions and
-		// Dungeon::saveAll() is a loud stub; the call keeps Java's order.
+		// Java: try { Dungeon.saveAll(); } catch (IOException e) {
+		//           ShatteredPixelDungeon.reportException(e); }
+		//       Game.switchScene(TitleScene.class);
+		// The no-exceptions port records a failed write in
+		// Dungeon::saveLoadError instead of throwing.
 		Dungeon::saveAll();
-		ShatteredPixelDungeon::switchNoFade(
-		    scenes::TitleScene::createScene);
+		watabou::noosa::Game::switchScene(
+		    &scenes::TitleScene::createScene);
 	});
 	addButton(curBtn);
 	curBtn->icon(ui::get(ui::Icons::DISPLAY));
@@ -145,6 +149,7 @@ void WndGame::addButton(spd::Ref<ui::RedButton> btn) {
 	// Java: add( btn );
 	//       btn.setRect( 0, pos > 0 ? pos += GAP : 0, WIDTH, BTN_HEIGHT );
 	//       pos += BTN_HEIGHT;
+	buttons_.push_back(btn);
 	add(btn);
 	if (pos > 0) pos += GAP;
 	btn->setRect(0.0f, static_cast<float>(pos), static_cast<float>(WIDTH),
@@ -162,6 +167,8 @@ void WndGame::addButtons(spd::Ref<ui::RedButton> btn1,
 	//       btn2.setRect( btn1.right() + GAP, btn1.top(),
 	//                     WIDTH - btn1.right() - GAP, BTN_HEIGHT );
 	//       pos += BTN_HEIGHT;
+	buttons_.push_back(btn1);
+	buttons_.push_back(btn2);
 	add(btn1);
 	if (pos > 0) pos += GAP;
 	btn1->setRect(0.0f, static_cast<float>(pos),
@@ -173,6 +180,18 @@ void WndGame::addButtons(spd::Ref<ui::RedButton> btn1,
 	                  static_cast<float>(GAP),
 	              static_cast<float>(BTN_HEIGHT));
 	pos += BTN_HEIGHT;
+}
+
+// Port-only test accessors: the RedButtons in add order (Java's children).
+int WndGame::buttonCount() const {
+	return static_cast<int>(buttons_.size());
+}
+
+spd::Ref<ui::RedButton> WndGame::button(int index) const {
+	if (index < 0 || index >= static_cast<int>(buttons_.size())) {
+		return nullptr;
+	}
+	return buttons_[static_cast<size_t>(index)];
 }
 
 }  // namespace windows

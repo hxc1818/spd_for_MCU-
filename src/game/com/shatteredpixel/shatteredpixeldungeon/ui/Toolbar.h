@@ -24,32 +24,28 @@
 // SEAMS / TODOs
 //   * QuickSlotButton is wired (QuickslotTool creates, adds and forwards
 //     setRect/slotMargins/alpha/enable, and layout sets lastVisible).
-//   * windows.WndBag, WndQuickBag, WndUseItem, WndMessage and WndKeyBindings
-//     are ported now, but the hidden selector buttons (quickslot selector,
-//     wait/pickup, inventory selector and the five bag buttons) also need
-//     GameScene.toggleInvPane()/cancel()/selectCell()/examineCell() and the
-//     anonymous ItemSelector classes, which the GameScene port does not
-//     expose: those buttons stay TODO.
-//   * scenes.CellSelector is ported, but GameScene has no selectCell()/
-//     examineCell() entry point to install it, so the static informer
-//     listener and the search/examine flow stay TODO.
-//   * InventoryPane exists (with clearTargetingSlot()); the GameScene side
-//     (toggleInvPane(), the targeting-slot clear) is not ported, so Toolbar
-//     cannot drive it yet.
-//   * GameScene.cancel() is not in the port: the Java guard is omitted and
-//     marked with a TODO at the call sites.
+//   * The hidden keybind buttons are ported: the quickslot selector, the rest
+//     button, the wait/pickup button, the inventory selector and the five bag
+//     buttons drive the same flows as Java through GameScene's now-ported
+//     cancel()/toggleInvPane()/selectItem()/handleCell() and the Toolbar's
+//     static informer (which calls GameScene::examineCell()).
+//   * scenes.CellSelector is installed by the search button through
+//     GameScene::selectCell(informer).
+//   * InventoryPane is driven through GameScene::toggleInvPane() and the
+//     selector handoff in GameScene::selectItem().
 //   * Assets.Interfaces.TOOLBAR resolves through Texture::get; without the
 //     HAL asset loader a cached 256x32 placeholder Texture stands in (the
 //     same policy as Icons).
-//   * KeyBindings.getKeyName is not ported: KeyBindings.h exposes the binding
-//     maps and getFirstKeyForAction; WndKeyBindings computes its own key name.
+//   * KeyBindings::getKeyName is ported for the HAL action codes (see
+//     KeyBindings.h); controller bindings have no names because no controller
+//     input is ported.
 //   * Game.reportException has no counterpart, but
 //     ShatteredPixelDungeon::reportException(message) is the port's
 //     diagnostic sink: layout() reports an invalid toolbar-mode string there
 //     before falling back to the Java catch default.
 //   * Button's hoverText()/secondaryTooltipAction() are virtual now and the
-//     Tool overrides are wired (Tooltip shows on hover; the key-name suffix is
-//     still a TODO because KeyBindings.getKeyName is not ported).
+//     Tool overrides are wired (Tooltip shows on hover; the key-name suffix
+//     uses KeyBindings::getKeyName).
 //   * Toolbar.PickedUpItem is defined in this header (Java declares it public
 //     static) because MenuPane::pickup() constructs it; its methods stay in
 //     the .cpp.
@@ -166,8 +162,17 @@ private:
 	class WaitTool;
 	class SearchTool;
 	class InventoryTool;
-	// The anonymous Button subclass for the rest keybind.
+	// The anonymous Button subclasses for the hidden keybind buttons:
+	// quickslot selector (:107-196), rest (:232-247), wait/pickup (:250-285),
+	// inventory selector (:394-482) and the five bag buttons (:485-519).
+	class QuickSlotSelectorButton;
 	class RestButton;
+	class WaitOrPickupButton;
+	class InventorySelectorButton;
+	class BagButton;
+	// Java: private static CellSelector.Listener informer (:725-737).
+	class Informer;
+	static spd::Ref<Informer> informer();
 
 	// Java: private Tool btnWait, btnSearch, btnInventory;
 	spd::Ref<Tool> btnWait;

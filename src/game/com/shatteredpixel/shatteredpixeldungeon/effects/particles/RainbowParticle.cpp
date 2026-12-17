@@ -58,7 +58,10 @@ void RainbowParticle::reset(float x, float y) {
 	this->x = x;
 	this->y = y;
 
-	speed.set(Random::Float(-5, +5), Random::Float(-5, +5));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll1 = Random::Float(-5, +5);
+	const float roll2 = Random::Float(-5, +5);
+	speed.set(roll1, roll2);
 
 	left = lifespan;
 }
@@ -70,7 +73,10 @@ void RainbowParticle::resetBurst(float x, float y) {
 	this->x = x;
 	this->y = y;
 
-	speed.polar(Random::Float(PointF::PI2), Random::Float(16, 32));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll3 = Random::Float(PointF::PI2);
+	const float roll4 = Random::Float(16, 32);
+	speed.polar(roll3, roll4);
 
 	left = lifespan;
 }

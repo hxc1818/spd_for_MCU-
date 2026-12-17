@@ -90,9 +90,8 @@ protected:
 		    !owner_->bg->overlapsScreenPoint(
 		        static_cast<int>(event->current.x),
 		        static_cast<int>(event->current.y))) {
-			// TODO(GameScene::centerNextWndOnInvPane): any window opened as a
-			// consequence should be centered on the inventory; GameScene has
-			// no such method in this build.
+			// any window opened as a consequence is centered on the inventory
+			scenes::GameScene::centerNextWndOnInvPane();
 			owner_->selector->onSelect(nullptr);
 			owner_->selector = nullptr;
 			owner_->updateInventory();
@@ -117,7 +116,8 @@ public:
 		    action != SPDAction::BAG_1() && action != SPDAction::BAG_2() &&
 		    action != SPDAction::BAG_3() && action != SPDAction::BAG_4() &&
 		    action != SPDAction::BAG_5()) {
-			// TODO(GameScene::centerNextWndOnInvPane): not ported.
+			// any window opened as a consequence is centered on the inventory
+			scenes::GameScene::centerNextWndOnInvPane();
 			owner_->selector->onSelect(nullptr);
 			owner_->selector = nullptr;
 			owner_->updateInventory();
@@ -161,17 +161,21 @@ protected:
 		if (targeting) {
 			if (targetingSlot == this) {
 				const int cell = QuickSlotButton::autoAim(lastTarget, item_);
-				(void)cell;
-				// TODO(GameScene::handleCell): GameScene has no handleCell()
-				// in this build. Java calls it with the auto-aimed cell, or
-				// with lastTarget.pos when the aim fails.
+				if (cell != -1) {
+					scenes::GameScene::handleCell(cell);
+				} else if (lastTarget != nullptr) {
+					// couldn't auto-aim, just target the position and hope
+					// for the best.
+					scenes::GameScene::handleCell(lastTarget->pos);
+				}
 				return;
 			} else {
 				cancelTargeting();
 			}
 		}
 
-		// TODO(GameScene::centerNextWndOnInvPane): not ported.
+		// any window opened as a consequence is centered on the inventory
+		scenes::GameScene::centerNextWndOnInvPane();
 		if (owner_->selector != nullptr) {
 			spd::Ref<ItemSelector> activating = owner_->selector;
 			owner_->selector = nullptr;
@@ -193,7 +197,7 @@ protected:
 			QuickSlotButton::set(item_);
 			return true;
 		} else if (owner_->selector != nullptr) {
-			// TODO(GameScene::centerNextWndOnInvPane): not ported.
+			scenes::GameScene::centerNextWndOnInvPane();
 			// Java: GameScene.show(new WndInfoItem(item)).
 			scenes::GameScene::show(
 			    spd::makeRef<windows::WndInfoItem>(item_));
@@ -229,7 +233,7 @@ protected:
 		}
 
 		if (owner_->selector == nullptr && !item_->defaultAction().empty()) {
-			// TODO(GameScene::centerNextWndOnInvPane): not ported.
+			scenes::GameScene::centerNextWndOnInvPane();
 			item_->execute(Dungeon::hero.get());
 			if (item_ != nullptr && item_->usesTargeting) {
 				targetingSlot = this;
@@ -390,10 +394,10 @@ protected:
 	// Java: @Override protected void onClick() (:671-681)
 	void onClick() override {
 		IconButton::onClick();
-		// TODO(GameScene::cancel): not ported.
+		scenes::GameScene::cancel();
 		if (parent != nullptr && !parent->visible) {
-			// TODO(GameScene::toggleInvPane): Java shows the inventory if it
-			// is hidden. GameScene has no toggleInvPane() in this build.
+			// show the inventory if it is hidden
+			scenes::GameScene::toggleInvPane();
 		}
 		lastBag = bag_;
 		refresh();
@@ -636,17 +640,20 @@ void InventoryPane::updateInventory() {
 
 	actors::hero::Belongings& stuff = Dungeon::hero->belongings;
 
-	// TODO(Belongings::getBags): the method is not ported. Only the backpack
-	// is reachable, through an aliasing Ref onto the hero-owned member (the
-	// same strong reference Java's static lastBag holds).
+	// Java: stuff.getBags(). The raw borrows become aliasing Refs onto the
+	// hero (the same strong reference Java's static lastBag holds).
 	std::vector<spd::Ref<items::bags::Bag>> inventBags;
-	inventBags.push_back(
-	    spd::Ref<items::bags::Bag>(Dungeon::hero, &stuff.backpack));
+	for (items::bags::Bag* bag : stuff.getBags()) {
+		if (bag != nullptr) {
+			inventBags.push_back(spd::Ref<items::bags::Bag>(Dungeon::hero,
+			                                                bag));
+		}
+	}
 
 	if (lastBag == nullptr ||
 	    std::find(inventBags.begin(), inventBags.end(), lastBag) ==
 	        inventBags.end()) {
-		lastBag = inventBags[0];
+		lastBag = inventBags.empty() ? nullptr : inventBags[0];
 	}
 
 	// Java: equipped.get(i).item(stuff.x == null
@@ -703,7 +710,7 @@ void InventoryPane::updateInventory() {
 		energyTxt->measure();
 		energyTxt->visible = energy->visible = Dungeon::energy > 0;
 	} else {
-		promptTxt->text(selector->textPrompt().str());
+		promptTxt->text(selector->textPrompt());
 		promptTxt->visible = true;
 
 		goldTxt->visible = gold->visible = false;

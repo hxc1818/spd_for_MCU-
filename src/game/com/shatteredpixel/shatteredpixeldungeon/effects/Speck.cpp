@@ -185,16 +185,24 @@ void Speck::reset(int index, float posX, float posY, int type) {
 		lifespan_ = 1.0f;
 		break;
 
-	case STAR:
-		speed.polar(Random::Float(2 * 3.1415926f), Random::Float(128));
+	case STAR: {
+		// Java evaluates the arguments left to right; sequence the draws.
+		const float starAngle = Random::Float(2 * 3.1415926f);
+		const float starSpeed = Random::Float(128);
+		speed.polar(starAngle, starSpeed);
+	}
 		acc.set(0, 128);
 		angle = Random::Float(360);
 		angularSpeed = Random::Float(-360, +360);
 		lifespan_ = 1.0f;
 		break;
 
-	case FORGE:
-		speed.polar(Random::Float(-3.1415926f), Random::Float(64));
+	case FORGE: {
+		// Java evaluates the arguments left to right; sequence the draws.
+		const float forgeAngle = Random::Float(-3.1415926f);
+		const float forgeSpeed = Random::Float(64);
+		speed.polar(forgeAngle, forgeSpeed);
+	}
 		acc.set(0, 128);
 		angle = Random::Float(360);
 		angularSpeed = Random::Float(-360, +360);
@@ -394,14 +402,24 @@ void Speck::reset(int index, float posX, float posY, int type) {
 
 	case INFERNO:
 		hardlight(0xEE7722);
-		angularSpeed = Random::Float(200, 300) * (Random::Int(2) == 0 ? -1 : 1);
+		{
+			// Java evaluates the operands left to right; sequence the draws.
+			const float infernoSpeed = Random::Float(200, 300);
+			const int infernoSign = Random::Int(2) == 0 ? -1 : 1;
+			angularSpeed = infernoSpeed * infernoSign;
+		}
 		angle = Random::Float(360);
 		lifespan_ = Random::Float(1.0f, 3.0f);
 		break;
 
 	case BLIZZARD:
 		hardlight(0xFFFFFF);
-		angularSpeed = Random::Float(200, 300) * (Random::Int(2) == 0 ? -1 : 1);
+		{
+			// Java evaluates the operands left to right; sequence the draws.
+			const float blizzardSpeed = Random::Float(200, 300);
+			const int blizzardSign = Random::Int(2) == 0 ? -1 : 1;
+			angularSpeed = blizzardSpeed * blizzardSign;
+		}
 		angle = Random::Float(360);
 		lifespan_ = Random::Float(1.0f, 3.0f);
 		break;
@@ -416,13 +434,22 @@ void Speck::reset(int index, float posX, float posY, int type) {
 	case DUST:
 		hardlight(0xFFFF66);
 		angle = Random::Float(360);
-		speed.polar(Random::Float(2 * 3.1415926f), Random::Float(16, 48));
+		// Java evaluates the arguments left to right; sequence the draws.
+		{
+			const float dustAngle = Random::Float(2 * 3.1415926f);
+			const float dustSpeed = Random::Float(16, 48);
+			speed.polar(dustAngle, dustSpeed);
+		}
 		lifespan_ = 0.5f;
 		break;
 
 	case COIN:
-		speed.polar(-PointF::PI * Random::Float(0.3f, 0.7f),
-		            Random::Float(48, 96));
+		// Java evaluates the arguments left to right; sequence the draws.
+		{
+			const float coinAngle = -PointF::PI * Random::Float(0.3f, 0.7f);
+			const float coinSpeed = Random::Float(48, 96);
+			speed.polar(coinAngle, coinSpeed);
+		}
 		acc.y = 256;
 		lifespan_ = -speed.y / acc.y * 2;
 		break;

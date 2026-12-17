@@ -28,7 +28,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace windows {
 
-WndResurrect* WndResurrect::instance = nullptr;
+spd::Ref<WndResurrect> WndResurrect::instance;
 
 namespace {
 
@@ -131,7 +131,9 @@ private:
 };
 
 WndResurrect::WndResurrect(spd::Ref<items::Ankh> ankh) : Window() {
-	instance = this;
+	// Java sets instance = this here. Window is not enable_shared_from_this,
+	// so a raw constructor cannot build the owning reference; the creator
+	// installs it immediately after makeRef (Hero::die).
 
 	// IconTitle(new ItemSprite(ankh.image(), null), title): icon dropped.
 	spd::Ref<TextTitleBar> title = spd::makeRef<TextTitleBar>(
@@ -241,10 +243,12 @@ void WndResurrect::resurrect(spd::Ref<items::Ankh> ankh) {
 }
 
 void WndResurrect::destroy() {
+	// Keep the window alive: clearing the pending-window reference may drop
+	// the last owner (Window::hide's keepAlive rule).
+	spd::Ref<WndResurrect> keepAlive = instance;
 	ui::Window::destroy();
-	if (instance == this) {
-		instance = nullptr;
-	}
+	instance = nullptr;
+	(void)keepAlive;
 }
 
 void WndResurrect::onBackPressed() {

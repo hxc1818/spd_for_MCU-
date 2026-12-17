@@ -19,10 +19,12 @@
 //
 // REMAINING SEAMS (everything else is ported; each seam is a loud refusal or
 // a documented no-op, never a silent half-apply):
-//   * the sprite/audio/UI layer: CharSprite work in attack()'s hit/miss
-//     visuals and sounds, the damage() status/icon block, and the MobSprite
-//     falling tail of die(). move()/moveSprite()/interact()/die() and add()'s
-//     announce block are ported against the real CharSprite back-reference.
+//   * the sprite/UI layer: CharSprite work in attack()'s hit/miss visuals, the
+//     damage() status/icon block, and the MobSprite falling tail of die().
+//     attack()'s hit/block/miss/parry sounds ARE wired through hitSound()/
+//     blockSound() (Char.h declares them, Hero overrides them).
+//     move()/moveSprite()/interact()/die() and add()'s announce block are
+//     ported against the real CharSprite back-reference.
 //   * interact()'s Dungeon.observe() (a loud stub unless a test hook is
 //     installed) and GameScene.updateFog() (rendering only).
 //   * Sickle$HarvestBleedTracker and Kinetic's nested trackers (defined out
@@ -312,6 +314,12 @@ public:
 	virtual int32_t damageRoll();
 	virtual int32_t attackProc(Char* enemy, int32_t damage);
 	virtual int32_t defenseProc(Char* enemy, int32_t damage);
+
+	// Java: public void hitSound(float pitch) (:324-326) -- plays HIT at
+	// `pitch`. Virtual like Java: Hero overrides both (Hero.java:435-454).
+	virtual void hitSound(float pitch);
+	// Java: public boolean blockSound(float pitch) (:328-330) -- false.
+	virtual bool blockSound(float pitch);
 
 	// Java: static boolean hit(Char, Char, boolean) (:615-617) and
 	// static boolean hit(Char, Char, float, boolean) (:619-685).

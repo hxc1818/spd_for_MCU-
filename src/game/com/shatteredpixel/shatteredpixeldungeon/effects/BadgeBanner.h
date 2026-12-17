@@ -11,8 +11,9 @@
 // pixel on the badge (cached per badge) and spawns a Speck star at it.
 //
 // PORT NOTES
-//   * Assets is not ported: the badges atlas is injected with setTexture()
-//     (Java: Assets.Interfaces.BADGES).
+//   * ASSET SEAM: Assets is ported, so the badges atlas defaults to
+//     Assets.Interfaces.BADGES through Texture::get; setTexture() still
+//     overrides it (headless tests inject one).
 //   * Badges.Badge is not ported. Java indexes the atlas by
 //     `Badge.image`; the port takes the same integer index, and the one
 //     hard-coded highlight entry is spelled with its value:
@@ -104,8 +105,12 @@ private:
 
 	// Java: private static TextureFilm atlas; (:48)
 	inline static spd::Ref<watabou::noosa::TextureFilm> atlas_;
-	// Host seam: the injected badges atlas.
+	// Host seam: the injected badges atlas, else Assets.Interfaces.BADGES.
 	inline static spd::Ref<watabou::noosa::Texture> assetTexture_;
+
+	// The badges atlas: the injected sheet, else the real asset resolved
+	// through the HAL asset loader (null headless).
+	static const spd::Ref<watabou::noosa::Texture>& sheet();
 };
 
 }  // namespace effects

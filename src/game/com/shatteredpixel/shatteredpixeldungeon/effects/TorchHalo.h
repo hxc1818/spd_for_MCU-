@@ -9,11 +9,9 @@
 // (phase 0 -> 1), then burns until putOut(), which fades it out (phase 1 ->
 // -1) and removes it.
 //
-// REPRESENTATION: Java extends com.watabou.noosa.Halo, which is not ported in
-// this tree. The port inlines Halo's state (RADIUS, radius, brightness and the
-// procedurally generated radial texture -- see makeHaloTexture in the .cpp)
-// into this Image subclass instead of creating a shared noosa/Halo that a
-// later wave might also port. The documented fields keep their Java names.
+// Java extends com.watabou.noosa.Halo, so the port does too (Halo is ported):
+// the radial glow texture, RADIUS, radius()/alpha() bookkeeping and the
+// centring point(x, y) all come from the base class.
 //
 // CharSprite exists now: update() anchors the halo on the sprite's scaled
 // centre. detachTarget() is a port-only safety hook so a dying sprite is never
@@ -21,7 +19,7 @@
 #pragma once
 
 #include "compat/compat.h"
-#include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/Halo.h"
 
 namespace spd {
 namespace game {
@@ -33,11 +31,8 @@ namespace actors { namespace sprites { class CharSprite; } }
 
 namespace effects {
 
-class TorchHalo : public watabou::noosa::Image {
+class TorchHalo : public watabou::noosa::Halo {
 public:
-	// Java Halo.RADIUS (Halo.java, protected static final int RADIUS = 128).
-	static constexpr int RADIUS = 128;
-
 	// Java: public TorchHalo( CharSprite sprite ) (:32-38)
 	explicit TorchHalo(actors::sprites::CharSprite* sprite);
 
@@ -52,14 +47,6 @@ public:
 
 	// Port-only: drop the target pointer so a destroyed sprite cannot be read.
 	void detachTarget() { target = nullptr; }
-
-	// Java Halo.radius( float value ).
-	void radius(float value);
-
-protected:
-	// Java Halo: protected float radius = RADIUS; protected float brightness = 1;
-	float radius_ = static_cast<float>(RADIUS);
-	float brightness = 1;
 
 private:
 	// Java: private CharSprite target; (:27)

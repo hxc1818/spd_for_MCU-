@@ -9,14 +9,21 @@
 // character's sprite from one cell to another, then fires an optional
 // callback and resumes the turn.
 //
-// PORT NOTES / UNPORTED DEPENDENCIES
-//   * CharSprite is not ported. act() keeps Java's structure: remove from the
-//     scheduler, then if there is no sprite return true. A real sprite
-//     refuses loudly (parent/visibility/coordinates are sprite members).
-//   * Camera.main.panFollow for the hero and GameScene.sortMobSprites() are
-//     likewise sprite/scene tails, guarded by the same refusal.
-//   * The Effect inner class is only reachable through a sprite; it keeps the
-//     ported DELAY/motion fields and refuses when a sprite exists.
+// PORT NOTES / SEAMS
+//   * act() and the Effect inner class are real: the sprite is marked visible
+//     on a hero-FOV cell, the Effect slides it with speed/acc over DELAY and
+//     then points it at the destination. CharSprite is ported (Waves 39/42/43).
+//   * SEAM: Camera.main.panFollow( ch.sprite, 20f ) is not called. panFollow
+//     takes a spd::Ref<Visual> but Char::sprite is a non-owning CharSprite*
+//     (the same seam HeroSprite::place/move and DangerIndicator document).
+//   * SEAM: GameScene.sortMobSprites() is a private instance method in the port
+//     (scenes/GameScene.h); the scene re-sorts on its next frame instead.
+//   * OWNERSHIP: Java's inner Effect holds its outer Pushing implicitly, so
+//     the animation keeps it alive after act() removes it from the scheduler.
+//     shared_ptr cannot express that both ways, so the port inverts the edge
+//     (the Bomb::Fuse rule): the parent Group owns the Effect, Effect::owner is
+//     a Ref<Pushing>, and Pushing::effect is a non-owning pointer back. The
+//     Effect releases owner when the animation completes.
 //   * Actor::remove takes a Ref, so Pushing derives from
 //     std::enable_shared_from_this and must be created with spd::makeRef.
 #pragma once
@@ -71,7 +78,8 @@ private:
 	int to = 0;
 
 	// Java: private Effect effect; private Char ch; (:33-34)
-	spd::Ref<Effect> effect;
+	// Non-owning: the sprite's Group owns the Effect (see OWNERSHIP above).
+	Effect* effect = nullptr;
 	spd::Ref<actors::Char> ch;
 
 	// Java: private Callback callback; (:36)
@@ -89,7 +97,9 @@ private:
 	// Java: private static final float DELAY = 0.15f; (:95)
 	static constexpr float DELAY = 0.15f;
 
-	Pushing* owner;
+	// Java's implicit outer reference, made explicit and owning (see the
+	// header's OWNERSHIP note); released when the animation completes.
+	spd::Ref<Pushing> owner;
 	// Java: private PointF end; (:97)
 	watabou::utils::PointF end;
 	// Java: private float delay; (:99)

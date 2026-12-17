@@ -11,23 +11,18 @@
 // level, and clicking it opens the details.
 //
 // PORT NOTES / SEAMS
-//   * Rankings.INSTANCE.load() reaches the unported file layer (a loud stub),
-//     so it is not called; the host restores records first. The scene renders
-//     whatever records are already loaded.
-//   * windows.IconTitle is the real port now (used directly). ui.ExitButton is
-//     not swapped in: its port would quit from a menu scene (see
-//     JournalScene.h). The local EXIT IconButton keeps Java's geometry (20x20
-//     desktop) and returns to the title.
+//   * Rankings.INSTANCE.load() reads the real rankings.dat through the ported
+//     FileUtils layer (a missing file is an empty table), so the scene shows
+//     whatever is on disk, exactly like Java.
+//   * ui.ExitButton is the real port now (a menu scene returns to the title);
+//     windows.IconTitle is used directly as well.
 //   * PixelScene.getCommonInsets() is not declared in the ported PixelScene;
 //     commonInsets() is an empty rect (the HAL has no system bars/cutouts).
-//   * WndDailies, WndRanking and WndVictoryCongrats are not ported. The daily
-//     button and record rows keep their Java positions and open documented
-//     substitutes (the record row opens a WndTitledMessage with the record
-//     description); the victory congrats is a TODO so its nag flag is not
-//     consumed.
+//   * WndDailies, WndRanking and WndVictoryCongrats are ported and wired: the
+//     daily button opens WndDailies, a record row opens WndRanking and the
+//     victory congrats consumes its nag flag like Java.
 //   * BitmapText(PixelScene.pixelFont) becomes the port's built-in BitmapText
 //     with a 7 px pixel size; PixelScene.pixelFont is not part of the port.
-//   * Assets.Sounds.CLICK is not wired; the port plays placeholder sample 0.
 //   * Flare and ItemSprite exist; the Flare's ray drawing is deferred by its own
 //     port (geometry and lifetime are real).
 #pragma once

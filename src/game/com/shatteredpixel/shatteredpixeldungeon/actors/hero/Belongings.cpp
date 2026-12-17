@@ -146,6 +146,23 @@ spd::Ref<items_ns::Item> Belongings::equippedAt(int32_t index) const {
 	}
 }
 
+// Java (:238-251): the backpack, then every Bag the iterator reaches. The
+// iterator walks the raw equipped slots and the backpack (no lost-inventory
+// filter), exactly like Java's for-each.
+std::vector<items_ns::bags::Bag*> Belongings::getBags() {
+	std::vector<items_ns::bags::Bag*> result;
+	result.push_back(&backpack);
+
+	for (ItemIterator it = iterator(); it.hasNext();) {
+		const spd::Ref<items_ns::Item> item = it.next();
+		if (item != nullptr && item->isInstanceOf(BAG_NAME)) {
+			result.push_back(static_cast<items_ns::bags::Bag*>(item.get()));
+		}
+	}
+
+	return result;
+}
+
 // Java (:254-267): the first item in `this` that is an instance of the class.
 spd::Ref<items_ns::Item> Belongings::getItem(const char* javaClassName) {
 	const bool lost = lostInventory();

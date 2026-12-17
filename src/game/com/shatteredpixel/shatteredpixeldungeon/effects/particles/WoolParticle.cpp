@@ -60,7 +60,10 @@ void WoolParticle::reset(float x, float y) {
 	left = lifespan = Random::Float(0.6f, 1.0f);
 	size_ = 5;
 
-	speed.set(Random::Float(-10, +10), Random::Float(-10, +10));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll1 = Random::Float(-10, +10);
+	const float roll2 = Random::Float(-10, +10);
+	speed.set(roll1, roll2);
 }
 
 }  // namespace particles

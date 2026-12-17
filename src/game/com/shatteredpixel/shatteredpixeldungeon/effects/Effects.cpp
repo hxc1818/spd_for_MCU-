@@ -2,6 +2,7 @@
 // See Effects.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Effects.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/utils/RectF.h"
 
 namespace spd {
@@ -21,7 +22,12 @@ void Effects::setTexture(const spd::Ref<Texture>& effects) {
 
 // Java: public static Image get( Type type ) (:40-76)
 spd::Ref<Image> Effects::get(Type type) {
-	return get(type, effects_);
+	// Java: Image icon = new Image( Assets.Effects.EFFECTS );
+	// setTexture() overrides the sheet; otherwise the real asset is resolved
+	// through the HAL asset loader (null headless, like Speck).
+	return get(type, effects_ != nullptr
+	                     ? effects_
+	                     : Texture::get(Assets::Effects::EFFECTS));
 }
 
 spd::Ref<Image> Effects::get(Type type, const spd::Ref<Texture>& effects) {

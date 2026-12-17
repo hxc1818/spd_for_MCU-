@@ -33,7 +33,7 @@ Build checks (not bake steps — these run in CI, see below):
 | `check_run_deadcode.py` | Catches shell dead code in CI workflow `run:` blocks (commands after an unconditional `exit 0`). |
 | `check_scale.py` | Reports TU counts against the 1324-file reference tree and warns past the glob threshold. |
 | `make_ci_report.py` | Builds `report.md` + `status.json`; never raises, tolerates zero artifacts. |
-| `publish_ci_artifacts.sh` | Merges into the orphan branch and force-pushes it. |
+| `publish_ci_artifacts.sh` | Merges into the orphan branch and force-pushes it (the pc workflow owns `pc` + `pc-windows`, pico owns `pico`). |
 | `gen_source_list.py` | Writes `cmake/spd_sources.cmake` for `-DSPD_EXPLICIT_SOURCES=ON`. |
 | `verify_all.py` | Runs the checker and generator-test suite and prints one pass/fail table (the aggregate gate). |
 
@@ -62,7 +62,7 @@ add a checker or discover a bug class.
 | `test_gen_rooms.py` | `gen_rooms.py` planning on a synthetic Java fixture (mechanical room vs. unique override/static table/nested type/bad weights/unported terrain), `PYTHONHASHSEED` determinism and `--check` drift of header, implementation and skip report |
 | `test_build_stats.py` | `.ninja_log` tab parsing, slowest-N, link detection |
 | `test_flatten_artifacts.py` | `cp glob file` loses logs (control case) |
-| `test_publish_ci_artifacts.sh` | 17 checks against a throwaway bare repo |
+| `test_publish_ci_artifacts.sh` | 27 checks against a throwaway bare repo (incl. the `pc-windows` owned path) |
 
 ## Why the flag check is semantic
 

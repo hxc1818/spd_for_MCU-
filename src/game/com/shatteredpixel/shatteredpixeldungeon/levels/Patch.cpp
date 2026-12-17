@@ -129,8 +129,12 @@ BoolArray Patch::generate(int w, int h, float fill, int clustering,
 			// try length/10 times to find a cell we can grow from, and not
 			// start a new patch/hole
 			do {
-				cell = wrapAdd(Random::Int(1, w - 1),
-				               wrapMul(Random::Int(1, h - 1), w));
+				// Java evaluates the operands left to right; C++ leaves the
+				// order of `a + b` unspecified and gcc and clang consume the
+				// two RNG draws in different orders. Sequence them.
+				const int32_t rx = Random::Int(1, w - 1);
+				const int32_t ry = Random::Int(1, h - 1);
+				cell = wrapAdd(rx, wrapMul(ry, w));
 				tries++;
 			} while (off[static_cast<size_t>(cell)] != (growing ? 1 : 0) &&
 			         wrapMul(tries, 10) < length);

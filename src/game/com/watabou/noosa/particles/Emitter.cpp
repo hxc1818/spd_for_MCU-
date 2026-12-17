@@ -110,19 +110,21 @@ void Emitter::revive() {
 
 void Emitter::emit(int index) {
 	if (target == nullptr) {
-		factory->emit(*this, index,
-		              x + utils::Random::Float(width),
-		              y + utils::Random::Float(height));
+		// Java evaluates the arguments left to right; sequence the draws.
+		const float emitX = x + utils::Random::Float(width);
+		const float emitY = y + utils::Random::Float(height);
+		factory->emit(*this, index, emitX, emitY);
 	} else {
 		if (fillTarget) {
 			// Java uses target.width()/height(), i.e. the scaled size.
-			factory->emit(*this, index,
-			              target->x + utils::Random::Float(target->widthScaled()),
-			              target->y + utils::Random::Float(target->heightScaled()));
+			const float emitX = target->x + utils::Random::Float(target->widthScaled());
+			const float emitY = target->y + utils::Random::Float(target->heightScaled());
+			factory->emit(*this, index, emitX, emitY);
 		} else {
-			factory->emit(*this, index,
-			              target->x + x + utils::Random::Float(width),
-			              target->y + y + utils::Random::Float(height));
+			// Java evaluates the arguments left to right; sequence the draws.
+			const float emitX = target->x + x + utils::Random::Float(width);
+			const float emitY = target->y + y + utils::Random::Float(height);
+			factory->emit(*this, index, emitX, emitY);
 		}
 	}
 }

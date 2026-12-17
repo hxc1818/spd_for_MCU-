@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`37d8f44` (2026-12-17), after Waves 5-43. Wave 36B-Core finished the central
+`5d86605` (2026-12-17), after Waves 5-44. Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
 batch, Wave 37 completed the playable-shell branches (scenes flow, unified
@@ -9,35 +9,60 @@ windows/UI, zero-gaps custom tilemaps and bundlable registry parity) plus the
 PC SDL2 and RP2350/Pico HALs, and Wave 38 bridged the playable loop (hero
 movement and turn pumping in `GameScene`), installed the real asset/font
 pipeline and staged audio, and cleared the last two real registry stubs.
-Waves 39-43 then turned the shell into a running game: real sprite/UI atlases
+Waves 39-44 then turned the shell into a running game: real sprite/UI atlases
 and the save/load stack (39), complete level and item serialisation plus hero
 targeting and render completion (40), the real Chrome nine-patch, the trap
 painter, OGG decode and blend modes (41), live scene sprites, MP3 decode and
-hero/world sprite tails (42), and the CharSprite back-reference, mob tails,
-hero forms and the triangle rasteriser (43). All five main dungeon region
-levels and bosses, every trap, all bombs, all armor glyphs/curses, all weapon
-curses/enchantments, every base potion/scroll, all five Boss Levels and the
-UI/window/scene shell are ported; 1106 bundlable classes are restorable and 8
-are still aborting stubs. Read this first when resuming work.
+hero/world sprite tails (42), the CharSprite back-reference, mob tails,
+hero forms and the triangle rasteriser (43), and the mob sprite tails, hero
+death/targeting paths, renderer fidelity and UI seams (44). All five main
+dungeon region levels and bosses, every trap, all bombs, all armor
+glyphs/curses, all weapon curses/enchantments, every base potion/scroll, all
+five Boss Levels and the UI/window/scene shell are ported; 1106 bundlable
+classes are restorable and 8 are still aborting stubs. Read this first when
+resuming work.
 
 ## Where things stand
 
-- **CI is green at `37d8f44`** (Wave 43 landed on `main`): **337/337** ctest
-  tests pass on both `pc.yml` legs (`gcc-release` and `gcc-debug-noexcept`).
-  The previous recorded full green run was Wave 38 at `3cda179` (317/317).
-- **Counts at `37d8f44`:** source list **1315** core source files
-  (`cmake/spd_sources.cmake`, 6 more than at `3cda179`); class registry
+- **CI at `5d86605`** (after Wave 44 and the Windows artifact work): **341**
+  ctest tests are registered. `clang-release` passes **341/341**;
+  `gcc-release` and `gcc-debug-noexcept` pass **340/341** with
+  `painters.painters_golden` failing deterministically (seed 388836, depth 25,
+  `EmptyRoom`) - a cross-compiler golden mismatch to investigate, distinct
+  from the transient flake in risk 6. The last recorded fully green run was
+  **337/337** at `37d8f44` (Wave 43).
+- **Counts at `5d86605`:** source list **1315** core source files
+  (`cmake/spd_sources.cmake`, unchanged since `37d8f44`); class registry
   **1106 restorable** bundlable classes with **8 unported stubs** (unchanged
   since `3cda179`; permanent Java-semantics exclusions - see "What is not
   ported yet"), 1 alias; and the `-DSPD_PICO=ON` build **exits 0**
   (`PICO_EC=0`, last recorded at the Wave 37 gate).
 - **PC runtime smoke test passes:** `spd_pc.exe --selftest` exits 0
   (`backend=pc_sdl2 display=480x320 band=320 fps=60 t=113ms`) and
-  `spd_pc.exe --frames 2` exits 0 (last recorded at `000d936`; the green
-  `pc.yml` legs at `3cda179` build and test the same binary). `spd_pc` links
-  `spd_game_main` and runs on the `pc_sdl2` HAL (SDL2 2.32.10 in
-  `D:\temp\toolchain`).
-- **CTest/noexcept history.** The Wave 43 run above supersedes the per-wave
+  `spd_pc.exe --frames 2` exits 0 (last recorded at `000d936`; the
+  `pc/spd_pc` artifact at `5d86605` is what the `pc.yml` legs build and
+  test). `spd_pc` links `spd_game_main` and runs on the `pc_sdl2` HAL
+  (SDL2 2.32.10 in `D:\temp\toolchain`).
+- **Windows exe artifact.** `pc.yml` now builds `spd_pc.exe` on a
+  `windows-latest` runner (MSYS2 UCRT64 MinGW-w64, Ninja Release; `6b58298`)
+  and publishes it to the `ci-artifacts` orphan branch under `pc-windows/`
+  with its complete runtime DLL closure. Pull and play:
+  ```bash
+  git fetch origin ci-artifacts
+  git archive origin/ci-artifacts pc-windows | tar -x
+  pc-windows/spd_pc.exe
+  ```
+  `pc-windows/README.txt` lists the shipped DLLs (SDL2, SDL3, libiconv-2,
+  libgcc_s_seh-1, libstdc++-6, libwinpthread-1) and documents Windows 10+
+  x86_64; every file must stay next to the exe. SDL2.dll is sdl2-compat over
+  SDL3, which is loaded at runtime with `LoadLibrary` and so never appears in
+  an import table: SDL3.dll is shipped explicitly (`049bf29`) and the closure
+  walk now re-seeds from the final file set until it reaches a fixed point
+  (`5d86605`).
+  `cmake/spd_pc.cmake` links `SDL2main` before `SDL2` because GNU ld resolves
+  static archives left to right and never revisits them (`183964a`). The
+  full contract is in `docs/CI.md`.
+- **CTest/noexcept history.** The `5d86605` run above supersedes the per-wave
   counts that follow. Historical `noexcept` subsets: Wave 21 10/10 at
   `6ac125d`, Wave 22
   9/9 at `3d76fbe` (`actors.wave22_blobs`, `levels.wave22_traps`,
@@ -534,6 +559,30 @@ are still aborting stubs. Read this first when resuming work.
   - Tests: `test_wave43_char_sprite`, `test_wave43_mob_tails`,
     `test_wave43_hero_forms`, `test_wave43_triangles` (91); the wave42 sprite
     test and talent fatal updated.
+- **Wave 44 - mob sprite tails, hero death/targeting paths, render fidelity,
+  UI seams** (`73abc3c`; fixes `de2d30f`, `8e533d1`).
+  - Mobs/Char: the stealth movement shadow with fade reuse, the `MobSprite`
+    identity stand-in, `Char::die`'s `MobSprite::fall` tail, the `doAttack`
+    animation branch, the `GameScene` spells group + `SpellSprite` recycling,
+    and `Enchanting::showGlow`.
+  - Hero/items: `Item`/`Wand` `targetingPos` + `throwPos`/`throwSound`,
+    `Levitation::detachesWithinDelay`, `ArtifactBuff::isCursed`,
+    `RoundShield`'s guard verb, the toolkit curse, the blessed-ankh revive and
+    `reallyDie` reveal/bones/scatter path, and the skeleton-key and
+    talisman-search curses.
+  - Renderer: `brightnessMulti` applied in `Visual::lighting` (quad and
+    triangle paths), the `Texture` filter API with bilinear sampling
+    (gradient textures marked LINEAR), typed `Group::recycle<T>()` and
+    `Wound` reuse, the `MagicMissile::boltFromChar` destination, and
+    `Beam`/`Lightning` verified.
+  - UI/windows: `Button` `hoverText`/`secondaryTooltipAction` virtual,
+    `Toolbar`/indicators wired, `WndInfoSubclass`/`WndInfoArmorAbility` talent
+    panes, the real `IconTitle` notification, `WndJournal` lore grid +
+    bestiary counters, `GLog` wiring, and the `WndGameInProgress`/
+    `WndKeyBindings` paths.
+  - Tests: `test_wave44_mob_sprite_tails` (55),
+    `test_wave44_hero_item_tails`, `test_wave44_render_fidelity` (39),
+    `test_wave44_ui_seams`.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -645,6 +694,10 @@ the porting policy.
    `tools/convert_audio.py`'s WAV staging remains the portable fallback.
 9. 8 bundlable registry classes are still aborting stubs (permanent
    Java-semantics exclusions); a save that references one cannot load.
+10. At `5d86605` the two gcc legs fail `painters.painters_golden`
+    deterministically (seed 388836, depth 25, `EmptyRoom`) while
+    `clang-release` passes - a compiler-dependent golden mismatch, not the
+    transient flake in 6. Investigate before trusting a full-green claim.
 
 ### C++17 conventions / pitfalls
 
@@ -717,7 +770,10 @@ After adding sources or registering classes, regenerate (never hand-edit):
    with real `Assets.Sounds` entries.
 4. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
    path (or keep the offline staging) once the board has I2S output.
-5. **Docs** - keep this file, `docs/ASSETS.md`, `docs/SAVES.md` and
-   `docs/PORTING.md` current as the tree moves.
+5. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`
+   and `docs/PORTING.md` current as the tree moves.
+6. **`painters_golden` on gcc** - reproduce the deterministic gcc-leg failure
+   at `5d86605`, diff the painted map against the golden, and decide whether
+   the golden or the painter is wrong.
 
 Java reference tree (read-only): `E:\整合\项目\spn\shattered-pixel-dungeon`.

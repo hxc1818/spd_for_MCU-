@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -13,6 +14,7 @@
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -167,10 +169,12 @@ int KindOfWeapon::proc(actors::Char* attacker, actors::Char* defender,
 	return damage;
 }
 
-// Java (:289-291).
+// Java (:289-291): Sample.INSTANCE.play(hitSound, 1, pitch * hitSoundPitch).
 void KindOfWeapon::hitSound(float pitch) {
-	(void)pitch;
-	unportedMethod("KindOfWeapon::hitSound", "Sample and Assets.Sounds");
+	const char* const asset =
+		hitSound_.empty() ? Assets::Sounds::HIT : hitSound_.c_str();
+	watabou::noosa::Sample::instance().play(asset, 1.0f,
+	                                       pitch * hitSoundPitch);
 }
 
 // ---------------------------------------------------------------------------

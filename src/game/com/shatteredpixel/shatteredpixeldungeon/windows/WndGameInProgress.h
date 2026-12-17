@@ -14,9 +14,9 @@
 // PORT NOTES / SEAMS
 //   * GamesInProgress::Info is a struct of optionals in the port; a missing
 //     hero class is Java's null dereference (loud NPE here).
-//   * SEAM: InterlevelScene, StartScene and ActionIndicator are not ported.
-//     The Continue/Erase handlers keep every representable state change and
-//     leave the scene switch as a TODO.
+//   * Continue switches to InterlevelScene in CONTINUE mode (which restores
+//     the saved run), and Erase confirms through WndOptions then deletes the
+//     slot and returns to StartScene -- both exactly as Java.
 //   * Java's `Game.scene().add(...)` is the ported Game::scene()->add(...).
 //   * The text-shrink loops get a `size >= 1` guard: RenderedTextBlock clamps
 //     at tiny sizes, so a pathological width would otherwise spin.

@@ -50,8 +50,10 @@ public:
 		}
 
 		p->reset(x, y, color, 4, Random::Float(0.5f, 1.0f));
-		p->speed.polar(Random::Float(dir - cone / 2, dir + cone / 2),
-		               Random::Float(40, 80));
+		// Java evaluates the arguments left to right; sequence the draws.
+		const float splashAngle = Random::Float(dir - cone / 2, dir + cone / 2);
+		const float splashSpeed = Random::Float(40, 80);
+		p->speed.polar(splashAngle, splashSpeed);
 		p->acc.set(0, +100);
 	}
 };

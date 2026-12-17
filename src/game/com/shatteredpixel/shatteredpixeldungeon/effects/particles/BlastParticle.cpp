@@ -60,7 +60,10 @@ void BlastParticle::reset(float x, float y) {
 	left = lifespan = Random::Float();
 
 	size_ = 8;
-	speed.polar(-Random::Float(3.1415926f), Random::Float(32, 64));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll1 = Random::Float(3.1415926f);
+	const float roll2 = Random::Float(32, 64);
+	speed.polar(-roll1, roll2);
 }
 
 // Java: @Override public void update() (:58-61)

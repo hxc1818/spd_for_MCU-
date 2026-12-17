@@ -8,9 +8,9 @@
 // WHAT THIS IS: the purple halo around a character with a shield buff. It
 // pulses (am/aa oscillate) and follows the target; putOut() collapses it.
 //
-// REPRESENTATION: like TorchHalo, Java extends the unported noosa.Halo, so the
-// halo state is inlined into this Image subclass rather than creating a shared
-// noosa/Halo.
+// Java extends com.watabou.noosa.Halo, so the port does too (Halo is ported):
+// the radial glow texture, RADIUS and radius()/alpha() bookkeeping come from
+// the base class.
 //
 // CharSprite exists now: the constructor derives the radius from the sprite's
 // scaled size and update() tracks its visibility and centre. detachTarget() is
@@ -18,7 +18,7 @@
 #pragma once
 
 #include "compat/compat.h"
-#include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/Halo.h"
 
 namespace spd {
 namespace game {
@@ -30,11 +30,8 @@ namespace actors { namespace sprites { class CharSprite; } }
 
 namespace effects {
 
-class ShieldHalo : public watabou::noosa::Image {
+class ShieldHalo : public watabou::noosa::Halo {
 public:
-	// Java Halo.RADIUS (Halo.java, protected static final int RADIUS = 128).
-	static constexpr int RADIUS = 128;
-
 	// Java: public ShieldHalo( CharSprite sprite ) (:31-47)
 	explicit ShieldHalo(actors::sprites::CharSprite* sprite);
 
@@ -49,14 +46,6 @@ public:
 
 	// Port-only: drop the target pointer so a destroyed sprite cannot be read.
 	void detachTarget() { target = nullptr; }
-
-	// Java Halo.radius( float value ).
-	void radius(float value);
-
-protected:
-	// Java Halo: protected float radius = RADIUS; protected float brightness = 1;
-	float radius_ = static_cast<float>(RADIUS);
-	float brightness = 1;
 
 private:
 	// Java: private CharSprite target; (:27)

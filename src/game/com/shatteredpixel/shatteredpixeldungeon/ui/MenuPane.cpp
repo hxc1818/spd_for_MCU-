@@ -108,9 +108,8 @@ protected:
 		}
 	}
 
-	// Java: @Override protected String hoverText() (:98-104). Button has no
-	// hover hook in the C++ port yet, so this is a plain method.
-	std::string hoverText() {
+	// Java: @Override protected String hoverText() (:98-104).
+	std::string hoverText() override {
 		const levels::Level::Feeling feeling =
 		    Dungeon::level != nullptr ? Dungeon::level->feeling
 		                              : levels::Level::Feeling::NONE;
@@ -130,8 +129,7 @@ protected:
 	}
 
 	// Java: @Override protected String hoverText() (:136-139).
-	// Button has no hover hook in the C++ port yet, so this is a plain method.
-	std::string hoverText() {
+	std::string hoverText() override {
 		return titleCaseMessage(&kWndChallengesClass, "title");
 	}
 };
@@ -144,10 +142,7 @@ public:
 	void hide() override {
 		windows::WndStory::hide();
 		if (SPDSettings::intro()) {
-			// TODO(GameScene::endIntro): Java calls GameScene.endIntro().
-			// GameScene is ported, but its header has no endIntro() (the intro
-			// flag is only read by Hero/InterlevelScene/WelcomeScene), so
-			// there is nothing to call.
+			scenes::GameScene::endIntro();
 		}
 	}
 };
@@ -302,8 +297,7 @@ protected:
 	}
 
 	// Java: @Override protected String hoverText() (:362-365)
-	// Button has no hover hook in the C++ port yet, so this is a plain method.
-	std::string hoverText() {
+	std::string hoverText() override {
 		return titleCaseMessage(&kWndKeyBindingsClass, "journal");
 	}
 
@@ -371,8 +365,7 @@ protected:
 	}
 
 	// Java: @Override protected String hoverText() (:416-419)
-	// Button has no hover hook in the C++ port yet, so this is a plain method.
-	std::string hoverText() {
+	std::string hoverText() override {
 		return titleCaseMessage(&kWndKeyBindingsClass, "menu");
 	}
 

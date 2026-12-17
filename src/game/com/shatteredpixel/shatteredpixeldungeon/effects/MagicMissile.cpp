@@ -442,7 +442,10 @@ MagicMissile::MagicParticle::MagicParticle() {
 	color(0x88CCFF);
 	lifespan = 0.5f;
 
-	speed.set(Random::Float(-10, +10), Random::Float(-10, +10));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll1 = Random::Float(-10, +10);
+	const float roll2 = Random::Float(-10, +10);
+	speed.set(roll1, roll2);
 }
 
 // Java: public void reset( float x, float y ) (:319-326)
@@ -461,7 +464,10 @@ void MagicMissile::MagicParticle::resetAttract(float x, float y) {
 
 	left = lifespan;
 
-	speed.polar(Random::Float(PointF::PI2), Random::Float(16, 32));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll3 = Random::Float(PointF::PI2);
+	const float roll4 = Random::Float(16, 32);
+	speed.polar(roll3, roll4);
 	this->x = x - speed.x * lifespan;
 	this->y = y - speed.y * lifespan;
 }
@@ -505,21 +511,30 @@ void MagicMissile::EarthParticle::reset(float x, float y) {
 		color(ColorMath::random(0x805500, 0x332500));
 	}
 
-	speed.set(Random::Float(-10, +10), Random::Float(-10, +10));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll1 = Random::Float(-10, +10);
+	const float roll2 = Random::Float(-10, +10);
+	speed.set(roll1, roll2);
 }
 
 // Java: public void resetBurst( float x, float y ) (:407-413)
 void MagicMissile::EarthParticle::resetBurst(float x, float y) {
 	reset(x, y);
 
-	speed.polar(Random::Float(PointF::PI2), Random::Float(40, 60));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll5 = Random::Float(PointF::PI2);
+	const float roll6 = Random::Float(40, 60);
+	speed.polar(roll5, roll6);
 }
 
 // Java: public void resetAttract( float x, float y) (:415-424)
 void MagicMissile::EarthParticle::resetAttract(float x, float y) {
 	reset(x, y);
 
-	speed.polar(Random::Float(PointF::PI2), Random::Float(24, 32));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll7 = Random::Float(PointF::PI2);
+	const float roll8 = Random::Float(24, 32);
+	speed.polar(roll7, roll8);
 
 	this->x = x - speed.x * lifespan;
 	this->y = y - speed.y * lifespan;
@@ -552,7 +567,10 @@ void MagicMissile::ShamanParticle::reset(float x, float y, int endColor) {
 	this->endColor = endColor;
 	startColor = ColorMath::random(0x805500, 0x332500);
 
-	speed.set(Random::Float(-10, +10), Random::Float(-10, +10));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll1 = Random::Float(-10, +10);
+	const float roll2 = Random::Float(-10, +10);
+	speed.set(roll1, roll2);
 }
 
 // Java: @Override public void update() (:487-491)
@@ -636,7 +654,10 @@ void MagicMissile::SlowParticle::reset(float x, float y, Emitter& emitter) {
 	left = lifespan;
 
 	acc.set(0);
-	speed.set(Random::Float(-20, +20), Random::Float(-20, +20));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll9 = Random::Float(-20, +20);
+	const float roll10 = Random::Float(-20, +20);
+	speed.set(roll9, roll10);
 }
 
 // Java: @Override public void update() (:604-609)
@@ -699,7 +720,10 @@ void MagicMissile::WardParticle::reset(float x, float y) {
 void MagicMissile::WardParticle::resetUp(float x, float y) {
 	reset(x, y);
 
-	speed.set(Random::Float(-8, +8), Random::Float(-32, -48));
+	// Java evaluates the arguments left to right; sequence the draws.
+	const float roll11 = Random::Float(-8, +8);
+	const float roll12 = Random::Float(-32, -48);
+	speed.set(roll11, roll12);
 }
 
 // Java: @Override public void update() (:693-697)

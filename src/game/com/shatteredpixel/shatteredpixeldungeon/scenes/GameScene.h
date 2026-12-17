@@ -8,9 +8,10 @@
 // WHAT THIS IS
 //   The in-game screen: the ordered scene groups (terrain, heaps, mobs,
 //   effects, ui), a deterministic placeholder tilemap, a hero marker, the
-//   real HUD panes (StatusPane, Toolbar, GameLog, AttackIndicator), the modal
-//   Window helpers (WndBag/WndGame/WndSettings open helpers included), and
-//   the scene lifecycle (create/update/destroy/onBackPressed).
+//   real HUD panes (StatusPane, Toolbar, GameLog, AttackIndicator, and the
+//   InventoryPane at interface size 2), the modal Window helpers (WndBag/
+//   WndGame/WndSettings open helpers included), and the scene lifecycle
+//   (create/update/destroy/onBackPressed).
 //
 // PORT NOTES
 //   * Java bails out through TitleScene.class. The fallback is a factory
@@ -30,11 +31,13 @@
 //     dedicated thread): bounded single-threaded steps while the hero has an
 //     action in flight. Actor::init() seeds the scheduler from the live hero
 //     and level on create().
-//   * onBackPressed() keeps the shell fallback (return to the title scene)
+//   * onBackPressed() cancels a pending action/selection first (Java's
+//     cancel()), but keeps the shell fallback (return to the title scene)
 //     instead of Java's WndGame because the existing playable-shell tests pin
 //     that behaviour; WndGame is reachable through openGameWindow().
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include "compat/compat.h"
@@ -42,11 +45,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/ColorBlock.h"
 #include "game/com/watabou/noosa/Group.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
+#include "game/com/watabou/utils/Point.h"
 
 namespace spd {
 namespace game {
@@ -58,6 +63,7 @@ namespace ui {
 class AttackIndicator;
 class CharHealthIndicator;
 class GameLog;
+class InventoryPane;
 class StatusPane;
 class Toolbar;
 }  // namespace ui
@@ -118,6 +124,14 @@ public:
 	// it on click; the Java update() sets it back when tags stop appearing.
 	inline static bool tagDisappeared = false;
 
+	// Java: private static boolean invVisible = true; (:206) -- survives scene
+	// swaps so the inventory pane keeps its last shown/hidden state.
+	inline static bool invVisible = true;
+	// Java: private static Point lastOffset = null; (:948). Set when a window
+	// closes (Java's erase() override) or by centerNextWndOnInvPane()/
+	// nextWndOffset(); cleared at the start of every update().
+	inline static std::optional<watabou::utils::Point> lastOffset;
+
 	// Java selects the scene with TitleScene.class. C++ has no reflection:
 	// this factory builds a fresh GameScene for Game::SceneFactory.
 	static spd::Ref<watabou::noosa::Scene> createScene();
@@ -155,16 +169,48 @@ public:
 	// spellSprite(). Appended after healthIndicators for the same reason.
 	spd::Ref<watabou::noosa::Group> spells;
 
-	// Java: public static void show(Window wnd) (:1416-1438). The offset
-	// inheritance from an inventory pane is not ported.
+	// Java: public static void show(Window wnd) (:1416-1438): cancel first,
+	// then inherit the offset of a window that was just erased (lastOffset) or
+	// of an open one while the inventory pane is visible.
 	static void show(const spd::Ref<ui::Window>& wnd);
 	// Java: public static boolean showingWindow() (:1440-1448).
 	static bool showingWindow();
 
-	// Java call sites: Toolbar inventory button (WndBag), onBackPressed()
-	// (WndGame) and WndGame's settings button (WndSettings). They are public
-	// helpers here because the toolbar/menu click paths that call them are
-	// still TODO in their own files. Each is a no-op (documented, never a
+	// Java: public static boolean cancel() (:1692-1705). Resets the held
+	// movement keys; a pending hero action or rest is cleared (true), else
+	// the pending cell selection is cancelled (cancelCellSelector()).
+	static bool cancel();
+
+	// Java: public static void toggleInvPane() (:1462-1473). Shows/hides the
+	// inventory pane and repositions the toolbar over or below it.
+	static void toggleInvPane();
+
+	// Java: public static void centerNextWndOnInvPane() (:1475-1480) and
+	// nextWndOffset( Point ofs ) (:1482-1486): record where the next window
+	// should open. show() consumes the recorded offset.
+	static void centerNextWndOnInvPane();
+	static void nextWndOffset(const watabou::utils::Point& ofs);
+
+	// Java: public static void handleCell( int cell ) (:1612-1614) -- feed a
+	// cell to the selector as a left-click selection.
+	static void handleCell(int cell);
+
+	// Java: public static WndBag selectItem( WndBag.ItemSelector listener )
+	// (:1637-1653): the inventory pane takes the selector when it is open,
+	// otherwise a WndBag window is shown. Returns null in the pane case.
+	static spd::Ref<windows::WndBag> selectItem(
+	    const spd::Ref<windows::WndBag::ItemSelector>& listener);
+
+	// Java: public static void examineCell( Integer cell ) (:1726-1754). A
+	// null/out-of-range/unseen cell is ignored; otherwise the objects on the
+	// cell are examined (one -> directly, many -> WndOptions). The
+	// RightClickMenu branch of the Java defaultCellListener stays a seam.
+	static void examineCell(std::optional<int32_t> cell);
+
+	// Java call sites: the inventory window (WndBag), onBackPressed()
+	// (WndGame) and WndGame's settings button (WndSettings). The Toolbar now
+	// drives the first through show()/selectItem() like Java; these helpers
+	// stay for the shell and windows. Each is a no-op (documented, never a
 	// silent one: it is simply not called) when there is no active scene.
 	static void openBagWindow();
 	static void openGameWindow();
@@ -186,6 +232,11 @@ public:
 	// also flips the ready flag that isReady() reports.
 	static void ready();
 	static bool isReady();
+
+	// Java: public static void endIntro() (:1306-1346): finish the tutorial
+	// intro -- fade the HUD back in over 2s, print the tutorial log line and
+	// reveal the floor-1 secret doors. Called from MenuPane's story window.
+	static void endIntro();
 
 	// Java: static CellSelector cellSelector (:180). The active scene's
 	// selector, or null when no GameScene is active.
@@ -281,6 +332,10 @@ public:
 	// `fog` field, GameScene.java:170).
 	spd::Ref<tiles::FogOfWar> fogLayer() const;
 
+	// Port-only test accessor: the inventory pane (Java's private `inventory`
+	// field, :205); null unless the interface size is 2.
+	ui::InventoryPane* inventoryPane() const;
+
 	// Port-only test accessors for the sprite layer: the tracked mob sprite
 	// for a char (null when none), how many mob sprites are tracked, and the
 	// hero sprite. Char::sprite also points at these now; the accessors keep
@@ -356,6 +411,10 @@ private:
 	spd::Ref<ui::Toolbar> toolbar_;
 	spd::Ref<ui::GameLog> gameLog_;
 	spd::Ref<ui::AttackIndicator> attackIndicator_;
+
+	// Java: private InventoryPane inventory; (:205) -- only created when the
+	// interface size is 2 (full desktop UI).
+	spd::Ref<ui::InventoryPane> inventory;
 
 	// Per-scene recycling pools for emitter()/floorEmitter(). The effects
 	// Group owns the emitters; these refs keep dead ones alive for reuse,

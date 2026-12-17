@@ -9,14 +9,13 @@
 // then both cross-fade, then the new icon fades out and scales up.
 //
 // UNPORTED DEPENDENCIES
-//   * ItemSprite and TalentIcon are not ported, so Java's
-//     Transmuting(Item, Item) / Transmuting(Talent, Talent) constructors cannot
-//     be built yet. The port keeps one constructor that takes the two ready
-//     Images (the same fields the Java constructors assign), so the whole
-//     animation state machine is real and testable.
-//   * CharSprite is not ported: update()'s positioning against target.sprite
-//     refuses loudly if a sprite ever exists; headless there is no target.
+//   * None of the animation's own: ItemSprite, TalentIcon and CharSprite are
+//     all ported now, so the two Java constructors and both show() methods
+//     exist. The Image constructor stays as the shared body the Java
+//     constructors assign.
 #pragma once
+
+#include <cstdint>
 
 #include "compat/compat.h"
 #include "game/com/watabou/noosa/Image.h"
@@ -28,7 +27,13 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 
-namespace actors { class Char; }
+namespace actors {
+class Char;
+namespace hero {
+enum class Talent : int32_t;
+}  // namespace hero
+}  // namespace actors
+namespace items { class Item; }
 
 namespace effects {
 
@@ -39,8 +44,21 @@ public:
 	Transmuting(const spd::Ref<watabou::noosa::Image>& oldSprite,
 	            const spd::Ref<watabou::noosa::Image>& newSprite);
 
+	// Java: public Transmuting( Item oldItem, Item newItem ) (:52-63)
+	Transmuting(items::Item& oldItem, items::Item& newItem);
+	// Java: public Transmuting( Talent oldTalent, Talent newTalent ) (:65-76)
+	Transmuting(actors::hero::Talent oldTalent, actors::hero::Talent newTalent);
+
 	// Java: @Override public void update() (:106-152)
 	void update() override;
+
+	// Java: public static void show( Char ch, Item oldItem, Item newItem )
+	// (:154-162)
+	static void show(actors::Char& ch, items::Item& oldItem, items::Item& newItem);
+	// Java: public static void show( Char ch, Talent oldTalent, Talent newTalent )
+	// (:164-172)
+	static void show(actors::Char& ch, actors::hero::Talent oldTalent,
+	                 actors::hero::Talent newTalent);
 
 private:
 	// Java: private enum Phase { FADE_IN, TRANSMUTING, FADE_OUT } (:33-35)

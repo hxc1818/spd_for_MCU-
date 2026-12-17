@@ -7,8 +7,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Effects.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Group.h"
 
 #include <cmath>
 
@@ -23,6 +25,7 @@ using actors::Char;
 using actors::hero::Hero;
 using tiles::DungeonTilemap;
 using watabou::noosa::Game;
+using watabou::noosa::Group;
 
 // Java: public Surprise() (:36-39)
 Surprise::Surprise()
@@ -78,14 +81,16 @@ void Surprise::hit(Char& ch) {
 
 // Java: public static void hit( Char ch, float angle ) (:78-86)
 void Surprise::hit(Char& ch, float angle) {
-	(void)angle;
 	// Java: if (ch.sprite != null && ch.sprite.parent != null)
-	if (ch.sprite == nullptr) {
+	if (ch.sprite == nullptr || ch.sprite->parent == nullptr) {
 		return;
 	}
-	spd::throwJavaException(
-	    "UnsupportedOperationException",
-	    "Surprise::hit(Char): CharSprite is not ported (Surprise.java:79-84)");
+	Group* const parent = ch.sprite->parent;
+	// Java: Surprise s = (Surprise) ch.sprite.parent.recycle( Surprise.class );
+	const spd::Ref<Surprise> s = parent->recycle<Surprise>();
+	parent->bringToFront(s.get());
+	s->reset(*ch.sprite);
+	s->angle = angle;
 }
 
 // Java: public static void hit( int pos ) (:88-90)
@@ -95,15 +100,17 @@ void Surprise::hit(int pos) {
 
 // Java: public static void hit( int pos, float angle ) (:92-99)
 void Surprise::hit(int pos, float angle) {
-	(void)pos;
-	(void)angle;
-	// Java: Group parent = Dungeon.hero.sprite.parent;
-	if (Dungeon::hero == nullptr || Dungeon::hero->sprite == nullptr) {
+	// Java: Group parent = Dungeon.hero.sprite.parent; -- NPEs without a hero.
+	if (Dungeon::hero == nullptr || Dungeon::hero->sprite == nullptr ||
+	    Dungeon::hero->sprite->parent == nullptr) {
 		return;
 	}
-	spd::throwJavaException(
-	    "UnsupportedOperationException",
-	    "Surprise::hit(int): CharSprite is not ported (Surprise.java:93-98)");
+	Group* const parent = Dungeon::hero->sprite->parent;
+	// Java: Surprise s = (Surprise) parent.recycle( Surprise.class );
+	const spd::Ref<Surprise> s = parent->recycle<Surprise>();
+	parent->bringToFront(s.get());
+	s->reset(pos);
+	s->angle = angle;
 }
 
 }  // namespace effects

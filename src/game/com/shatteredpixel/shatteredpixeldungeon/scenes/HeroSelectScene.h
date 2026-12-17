@@ -18,19 +18,19 @@
 //   * HeroClass.isUnlocked() is not ported; heroClassUnlocked() in the .cpp
 //     reproduces the Java body from Badges::isUnlocked and
 //     DeviceCompat::isDebug (WARRIOR always unlocked).
-//   * Intervention-dependent windows that are not ported keep their Java
-//     position/flow with a documented TODO: WndHeroInfo is replaced by a
-//     WndTitledMessage with the class text, WndTextInput is TODO (its
-//     TextInput is unported), and the daily dialog uses the ported WndOptions.
-//     WndChallenges IS ported and wired (the challenge button and the
-//     randomize summary open it).
-//   * Dungeon.initSeed() is ported but not called from the start button (the
-//     headless composition keeps the caller's deterministic seed), and
-//     ActionIndicator is not ported. The start/daily buttons perform every
-//     representable state change and switch scenes through the
-//     startSceneFactory() seam when a host installs one (Java goes to
-//     InterlevelScene); otherwise they continue through Dungeon::newGame()
-//     + GameScene.
+//   * WndHeroInfo, WndTextInput, WndChallenges, WndOptions, WndMessage and
+//     WndVictoryCongrats are ported and wired: the info button opens the class
+//     info tabs, the custom-seed button validates through DungeonSeed, the
+//     challenge button opens WndChallenges, the daily dialog uses WndOptions
+//     and the victory nag opens WndVictoryCongrats.
+//   * Dungeon.initSeed() runs on the real InterlevelScene path (a host
+//     installs startSceneFactory()), exactly like Java; the headless
+//     Dungeon::newGame() composition keeps the caller's deterministic seed
+//     that the scene tests pin. ActionIndicator.clearAction() and
+//     InterlevelScene.mode = DESCEND run on both paths. The start/daily
+//     buttons switch scenes through the startSceneFactory() seam when a host
+//     installs one (Java goes to InterlevelScene); otherwise they continue
+//     through Dungeon::newGame() + GameScene.
 //   * GamesInProgress.checkAll() is real now: the daily duplicate check is
 //     ported.
 //   * TextureCache.createGradient()/createSolid() are not ported:

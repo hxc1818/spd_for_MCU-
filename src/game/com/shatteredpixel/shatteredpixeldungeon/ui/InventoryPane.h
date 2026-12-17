@@ -22,14 +22,12 @@
 //     `lastTarget`/`targetingSlot` stay raw borrows, like BuffIndicator's
 //     heroInstance: Actor/Group ownership is elsewhere.
 //
-// SEAMS (each marked TODO in the .cpp, naming the missing Java class):
-//   * ItemSelector stands in for windows.WndBag.ItemSelector (the interface
-//     lives in WndBag.h now). The four members used by this file (textPrompt,
-//     itemSelectable, onSelect, preferredBag) keep Java's names; unifying the
-//     two interfaces is a follow-up because the port's textPrompt returns
-//     spd::String while WndBag's returns std::string.
-//   * Belongings::getBags() is not ported yet (actors/hero is another lane):
-//     only the backpack is reachable, so the bag-button row shows just it.
+// SEAMS (closed in Wave 45 unless noted):
+//   * ItemSelector is an alias of windows.WndBag.ItemSelector (Wave 45):
+//     Java's InventoryPane imports the very same interface, so the two port
+//     types are one type now.
+//   * Belongings::getBags() (Wave 45) fills the bag-button row and decides
+//     the lastBag fallback, exactly like Java.
 //   * items.bags.VelvetPouch/ScrollHolder/MagicalHolster/PotionBandolier are
 //     dispatched by JVM class name through Item::isInstanceOf; no headers are
 //     needed and the icons stay correct once those classes exist.
@@ -37,12 +35,10 @@
 //     its isInstanceOf() answers the JVM nested-class name for the enable
 //     check.
 //   * QuickSlotButton, WndUseItem and WndInfoItem are ported and wired in the
-//     click branches. QuickSlotButton::autoAim() is called, but
-//     GameScene::handleCell() is not ported, so the aimed cell is dropped.
-//   * GameScene::centerNextWndOnInvPane(), toggleInvPane(), cancel() and
-//     handleCell() are not ported; the call sites are marked.
-//   * The toolbar and GameScene's inventory toggle are unported, so no real
-//     caller creates an InventoryPane yet.
+//     click branches; the aimed cell goes through GameScene::handleCell().
+//   * GameScene::centerNextWndOnInvPane(), toggleInvPane() and cancel()
+//     (Wave 45) are called where Java calls them; GameScene creates the pane
+//     when the interface size is 2.
 #pragma once
 
 #include <cstdint>
@@ -51,6 +47,7 @@
 
 #include "compat/compat.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/watabou/input/KeyEvent.h"
 #include "game/com/watabou/noosa/ui/Component.h"
 
@@ -95,21 +92,9 @@ public:
 	// Java: public static final int HEIGHT = 82; (:84)
 	static constexpr int HEIGHT = 82;
 
-	// SEAM: stands in for windows.WndBag.ItemSelector, which cannot be named
-	// until WndBag is ported (see the header note).
-	class ItemSelector {
-	public:
-		virtual ~ItemSelector() = default;
-
-		// Java: String textPrompt();
-		virtual spd::String textPrompt() = 0;
-		// Java: boolean itemSelectable( Item item );
-		virtual bool itemSelectable(spd::Ref<items::Item> item) = 0;
-		// Java: void onSelect( Item item ); -- Java null is a null Ref.
-		virtual void onSelect(spd::Ref<items::Item> item) = 0;
-		// Java: Class<? extends Bag> preferredBag();
-		virtual const spd::Class* preferredBag() { return nullptr; }
-	};
+	// Java: WndBag.ItemSelector (InventoryPane imports it). One type now that
+	// WndBag is ported; the members keep Java's names.
+	using ItemSelector = windows::WndBag::ItemSelector;
 
 	// Java: public static Bag lastBag; (:91) -- see the header note.
 	inline static spd::Ref<items::bags::Bag> lastBag;

@@ -55,22 +55,6 @@ const char* const BAG_CLASS =
 const char* const BACKPACK_CLASS =
     "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack";
 
-// Java: Dungeon.hero.belongings.getBags(): the backpack first, then every bag
-// reached through the belongings iterator (which flattens nested bags).
-// Belongings::getBags() itself is not ported; its two steps are.
-std::vector<items::bags::Bag*> bagsOf(actors::hero::Hero& hero) {
-	std::vector<items::bags::Bag*> bags;
-	bags.push_back(&hero.belongings.backpack);
-	actors::hero::Belongings::ItemIterator it = hero.belongings.iterator();
-	while (it.hasNext()) {
-		spd::Ref<items::Item> item = it.next();
-		if (item && item->isInstanceOf(BAG_CLASS)) {
-			bags.push_back(static_cast<items::bags::Bag*>(item.get()));
-		}
-	}
-	return bags;
-}
-
 // Java: Game.scene().addToFront(...). The scene owns the window.
 void showWindow(const spd::Ref<ui::Window>& w) {
 	if (watabou::noosa::Game::scene() != nullptr) {
@@ -343,7 +327,7 @@ WndBag::WndBag(items::bags::Bag* bag, spd::Ref<ItemSelector> selector)
 	//   if (b == bag) selected = tab; } }
 	if (Dungeon::hero) {
 		int i = 1;
-		for (items::bags::Bag* b : bagsOf(*Dungeon::hero)) {
+		for (items::bags::Bag* b : Dungeon::hero->belongings.getBags()) {
 			if (b == nullptr) continue;
 			spd::Ref<BagTab> tab = spd::makeRef<BagTab>(this, b, i++);
 			add(spd::Ref<WndTabbed::Tab>(tab));

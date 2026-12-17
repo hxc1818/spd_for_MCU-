@@ -24,14 +24,10 @@
 //     buttons open them, and the hover texts look up WndKeyBindings' message
 //     class. Toolbar.PickedUpItem is complete in Toolbar.h and wired here.
 //   * REMAINING SEAMS, each marked in the .cpp:
-//       - scenes.GameScene::endIntro() has no C++ counterpart (GameScene is
-//         ported, that method is not): the intro-ending hide() override only
-//         calls the base hide().
 //       - WndJournal.CatalogTab is private in WndJournal.h, so the lore-page
 //         click can set last_index = 3 but not CatalogTab.currentItemIdx.
-//       - Button has no hover hook, so the implemented hoverText() methods
-//         are not called by the Button base yet.
 //       - Sample ids now come from Assets.Sounds through Sample::play().
+//   * The intro-ending hide() override calls GameScene::endIntro() (Wave 45).
 #pragma once
 
 #include <cstdint>
