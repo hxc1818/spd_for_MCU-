@@ -97,7 +97,15 @@ if(_pc_hal_kind STREQUAL "sdl2")
             "for the unimplemented HAL entry points")
     endif()
     if(TARGET SDL2::SDL2)
-        target_link_libraries(spd_pc PRIVATE SDL2::SDL2)
+        # ORDER IS LOAD-BEARING on Windows with GNU ld: SDL2main is a STATIC
+        # archive (libSDL2main.a) whose objects reference SDL2 symbols, while
+        # SDL2 is a DLL import library (libSDL2.dll.a). ld resolves archives
+        # left to right and never revisits one, so SDL2main MUST be linked
+        # first. Linked after SDL2 it reports undefined references to
+        # SDL_strlen, SDL_memcpy, SDL_free, SDL_wcslen and SDL_iconv_string
+        # from SDL_windows_main.c.obj - exactly how the first real
+        # windows-mingw CI run failed at the final link.
+        #
         # src/main_pc.cpp includes SDL.h (which renames main() to SDL_main() on
         # Windows) only when SDL2main is linked, because SDL2main is what
         # provides the real entry point and calls SDL_main.
@@ -105,6 +113,7 @@ if(_pc_hal_kind STREQUAL "sdl2")
             target_link_libraries(spd_pc PRIVATE SDL2::SDL2main)
             target_compile_definitions(spd_pc PRIVATE SPD_PC_USE_SDL2MAIN=1)
         endif()
+        target_link_libraries(spd_pc PRIVATE SDL2::SDL2)
     else()
         target_link_libraries(spd_pc PRIVATE ${SDL2_LIBRARIES})
         target_include_directories(spd_pc PRIVATE ${SDL2_INCLUDE_DIRS})
