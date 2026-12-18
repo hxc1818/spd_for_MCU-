@@ -116,15 +116,24 @@ protected:
 	void createItems() override {}
 };
 
+// Dungeon.hero as a Char: a live run installs this provider in
+// Dungeon::newGame(), and code reached by the curses (Mob::onAdd and friends)
+// asks for the hero through Dungeon::heroChar(). This test builds its hero
+// directly, so it installs the same seam (test_game_scene.cpp's pattern).
+actors::Char* heroAsChar() {
+	return spdn::Dungeon::hero.get();
+}
+
 // Dungeon.hero is the empty Hero the armour curses need for Java's
 // genericProcChanceMultiplier (it dereferences Dungeon.hero.alignment);
 // without a ring or aura its value is exactly 1, so the seeded proc draws
-// below are unchanged. The Char-level provider seam is reset to its default.
+// below are unchanged. The hero-as-Char provider is installed with it and
+// cleared in the destructor.
 class TestEnv {
 public:
 	explicit TestEnv(int size = 8) : size_(size) {
 		spdn::Dungeon::hero = spd::makeRef<actors::hero::Hero>();
-		spdn::Dungeon::setHeroCharProvider(nullptr);
+		spdn::Dungeon::setHeroCharProvider(&heroAsChar);
 		actors::Actor::clear();
 		Random::resetGenerators();
 
