@@ -499,7 +499,13 @@ bool Notes::remove(spd::Ref<items::keys::Key> key) {
 }
 
 int Notes::keyCount(const items::keys::Key& key) {
-	for (const spd::Ref<Record>& rec : loadedRecords()) {
+	// PORT ADAPTATION: the read-only accessors treat an unloaded record list
+	// as empty (see findCustomRecord); only indexOf and the mutators stay
+	// loud through loadedRecords().
+	if (!recordsLoaded) {
+		return 0;
+	}
+	for (const spd::Ref<Record>& rec : records) {
 		if (rec->isInstanceOf(kKeyRecord)) {
 			const KeyRecord& k = static_cast<const KeyRecord&>(*rec);
 			if (k.key != nullptr && k.key->isSimilar(key)) {
@@ -534,7 +540,12 @@ spd::ArrayList<spd::Ref<Notes::Record>> Notes::getRecords(
 		                        "Notes::getRecords(null Class)");
 	}
 	spd::ArrayList<spd::Ref<Record>> filtered;
-	for (const spd::Ref<Record>& rec : loadedRecords()) {
+	// PORT ADAPTATION: an unloaded record list is empty for readers (see
+	// findCustomRecord); indexOf and the mutators stay loud.
+	if (!recordsLoaded) {
+		return filtered;
+	}
+	for (const spd::Ref<Record>& rec : records) {
 		if (rec->isInstanceOf(recordType->name)) {
 			filtered.add(rec);
 		}
@@ -544,7 +555,12 @@ spd::ArrayList<spd::Ref<Notes::Record>> Notes::getRecords(
 
 spd::ArrayList<spd::Ref<Notes::Record>> Notes::getRecords(int depth) {
 	spd::ArrayList<spd::Ref<Record>> filtered;
-	for (const spd::Ref<Record>& rec : loadedRecords()) {
+	// PORT ADAPTATION: an unloaded record list is empty for readers (see
+	// findCustomRecord); indexOf and the mutators stay loud.
+	if (!recordsLoaded) {
+		return filtered;
+	}
+	for (const spd::Ref<Record>& rec : records) {
 		if (rec->depth() == depth && !rec->isInstanceOf(kCustomRecord)) {
 			filtered.add(rec);
 		}
