@@ -13,8 +13,10 @@
 //     targets the attacker (6 points make the 1/6 roll certain).
 //  3. Sickle::harvestAbility (Java Sickle.java:83-123): the out-of-FOV
 //     refusal leaves no trace, then the real flow attaches the
-//     HarvestBleedTracker, damages the enemy through Hero.attack and returns
-//     the borrowed ability weapon.
+//     HarvestBleedTracker, lands the hit through Hero.attack -- which, per
+//     Char.java:915-920, consumes the tracker and converts the damage into
+//     Bleeding instead of direct HP loss -- and returns the borrowed ability
+//     weapon.
 //  4. The per-item emitter() overrides: Tengu's BombItem/ShockerItem pour
 //     their Java factories into a fresh configured Emitter, and SpiritBow's
 //     SpiritArrow only emits leaves while the hero carries the NaturesPower
@@ -44,6 +46,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bleeding.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
@@ -80,6 +83,8 @@ using testmobs::TestLevel;
 const char* const kHarvestBleedTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
 	"Sickle$HarvestBleedTracker";
+const char* const kBleeding =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding";
 const char* const kNaturesPowerTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress."
 	"NaturesPower$naturesPowerTracker";
@@ -295,14 +300,22 @@ void testHarvestAbility() {
 	checkEq(enemy->HP, hpBeforeRefusal,
 	        "an out-of-FOV harvest deals no damage");
 
-	// The full flow: the tracker attaches, the hit lands, the borrowed
-	// ability weapon is returned.
+	// The full flow: the hit lands, and because the hero carries the harvest
+	// tracker the damage is converted into Bleeding (Char.java:915-920) --
+	// the tracker is consumed and no direct HP damage is dealt.
 	level->heroFOV[28] = 1;
 	const int hpBefore = enemy->HP;
 	melee::Sickle::harvestAbility(hero.get(), 28, 0.0f, 5, *wep);
-	check(hero->buff(kHarvestBleedTracker) != nullptr,
-	      "the harvest attaches Sickle$HarvestBleedTracker to the hero");
-	check(enemy->HP < hpBefore, "the harvest hit lands on the enemy");
+	check(hero->buff(kHarvestBleedTracker) == nullptr,
+	      "the harvest tracker is consumed by the bleed conversion");
+	const spd::Ref<buffs::Buff> bleedBuff = enemy->buff(kBleeding);
+	check(bleedBuff != nullptr, "the harvest hit lands as Bleeding");
+	if (bleedBuff != nullptr) {
+		check(static_cast<buffs::Bleeding*>(bleedBuff.get())->level() > 0.0f,
+		      "the bleed carries the hit's level");
+	}
+	checkEq(enemy->HP, hpBefore,
+	        "the harvest deals no direct HP damage (bleed instead)");
 	check(hero->belongings.abilityWeapon == nullptr,
 	      "the ability weapon is cleared after the ability");
 

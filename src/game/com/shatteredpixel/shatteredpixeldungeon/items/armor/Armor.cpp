@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BodyForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
@@ -626,12 +627,37 @@ bool Armor::hasGlyph(const char* type, actors::Char* owner) {
 	if (owner->buff(kMagicImmuneName) != nullptr) {
 		return false;
 	}
-	if (glyph != nullptr && !glyph->curse() && isHero(owner)) {
-		unportedMethod("Armor::hasGlyph(Hero)",
-		               "Hero, Belongings, HolyWard and HeroSubClass");
+	if (glyph != nullptr && !glyph->curse() && isHero(owner) &&
+	    isEquipped(static_cast<actors::hero::Hero*>(owner)) &&
+	    owner->buff(kHolyArmBuffName) != nullptr &&
+	    static_cast<actors::hero::Hero*>(owner)->subClass !=
+	        actors::hero::HeroSubClass::PALADIN) {
+		return false;
 	}
-	if (owner->buff(kBodyFormBuffName) != nullptr) {
-		unportedMethod("Armor::hasGlyph(BodyForm)", "BodyForm");
+	// Java: owner.buff(BodyForm.BodyFormBuff.class) -- read by binary name,
+	// then the unchecked Java cast is validated through the buff's own
+	// isInstanceOf chain (-fno-rtti).
+	const spd::Ref<actors::buffs::Buff> bodyFormBuff =
+		owner->buff(kBodyFormBuffName);
+	if (bodyFormBuff != nullptr) {
+		if (!bodyFormBuff->isInstanceOf(kBodyFormBuffName)) {
+			spd::throwJavaException(
+				"ClassCastException",
+				"Armor::hasGlyph: %s cannot be cast to "
+				"BodyForm$BodyFormBuff",
+				bodyFormBuff->javaClassName());
+		}
+		actors::hero::spells::BodyForm::BodyFormBuff& formBuff =
+			static_cast<actors::hero::spells::BodyForm::BodyFormBuff&>(
+				*bodyFormBuff);
+		// Java compares glyph().getClass() with the Class parameter; the
+		// port's parameter is the class's JVM binary name (the registry
+		// identity), so the exact-name compare is Java's equals().
+		const Armor::Glyph* const formGlyph = formBuff.glyph();
+		if (formGlyph != nullptr &&
+		    std::strcmp(formGlyph->javaClassName(), type) == 0) {
+			return true;
+		}
 	}
 	if (glyph != nullptr) {
 		return std::strcmp(glyph->javaClassName(), type) == 0;
