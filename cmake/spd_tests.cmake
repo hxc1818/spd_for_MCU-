@@ -36,6 +36,23 @@ else()
     message(STATUS " tests: no headless HAL stub yet (tests/hal/*.cpp)")
 endif()
 
+# The REAL RP2350 backend, compiled for the host. Without pico-sdk it takes the
+# documented no-SDK fallbacks (pico_hal.h), which is exactly the PC-safe path.
+# A test links either this or the stub, never both: both implement all hal.h
+# symbols. Tests named test_pico_host_*.cpp opt in (see the loop below).
+file(GLOB_RECURSE _pico_host_src CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hal/rp2350/*.cpp")
+if(_pico_host_src)
+    add_library(spd_hal_pico_host STATIC ${_pico_host_src})
+    spd_common_target(spd_hal_pico_host)
+    target_include_directories(spd_hal_pico_host PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    set(SPD_HAL_PICO_HOST_LIB spd_hal_pico_host)
+else()
+    set(SPD_HAL_PICO_HOST_LIB "")
+    message(STATUS " tests: no rp2350 backend yet (src/hal/rp2350/*.cpp)")
+endif()
+
 # EXCLUDE_FROM_ALL on the aggregate target itself: a custom target is otherwise
 # always "out of date" and would drag every test into a plain `cmake --build .`.
 # CI asks for it by name (--target spd_tests).
@@ -71,7 +88,10 @@ foreach(_src IN LISTS _test_src)
 
     add_executable(${_tgt} "${_src}")
     target_link_libraries(${_tgt} PRIVATE spd::core)
-    if(SPD_HAL_STUB_LIB)
+    if(_stem MATCHES "^test_pico_host_" AND SPD_HAL_PICO_HOST_LIB)
+        # Opt-in: exercise the real backend instead of the stub.
+        target_link_libraries(${_tgt} PRIVATE ${SPD_HAL_PICO_HOST_LIB})
+    elseif(SPD_HAL_STUB_LIB)
         target_link_libraries(${_tgt} PRIVATE ${SPD_HAL_STUB_LIB})
     endif()
     spd_common_target(${_tgt})

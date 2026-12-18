@@ -56,10 +56,19 @@ This document states the rules the build enforces.
 
 ## RNG draw order
 
-The RNG is one shared 48-bit LCG, so the *order* of draws is game state. Java
-evaluates operands and arguments left to right; C++ leaves the order of most
-operators' operands and of function arguments unspecified. A single expression
-with two draws is therefore a portability bug, not a style question:
+### The contract
+
+The RNG is one shared 48-bit LCG (`compat::JavaRandom`), so the *order* and the
+*number* of draws are game state. Every full-expression in the port must consume
+draws in the order the Java oracle evaluates them: left to right for operands,
+for function arguments, and for the two sides of an assignment. A fix changes
+code shape only - the draw count and the resulting sequence stay identical.
+
+Java guarantees left-to-right evaluation; C++ leaves the order of most
+operators' operands and of function arguments unspecified. (C++17 does sequence
+`=` right-then-left and `<<`/`>>` left-then-right, which is why an assignment
+with draws on both sides is a hazard while a stream chain is not.) A single
+expression with two draws is therefore a portability bug, not a style question:
 
 ```cpp
 // Java draws Int(a) then Int(b); gcc and clang may disagree.
@@ -71,18 +80,76 @@ const int roll2 = Random::Int(c, d);
 int x = roll1 + roll2 * w;
 ```
 
-The same applies to sibling arguments (`f(Random::Float(), Random::Float())`),
-to `X[Random::Int(n)] = Random::Int(m)` (C++17 sequences the right operand
-first; Java does the left first) and to draws inside `Random`'s own
-implementation (`NormalFloat` and `NormalIntRange` each draw twice).
+Apply the same rule to sibling call arguments
+(`f(Random::Float(), Random::Float())`), to
+`X[Random::Int(n)] = Random::Int(m)` (C++17 sequences the right operand first;
+Java does the left first), and inside `Random`'s own implementation:
+`NormalFloat` and `NormalIntRange` each draw twice, and `InvNormalIntRange`
+draws twice into locals before choosing.
 
-Shapes that are already ordered and must **not** be "fixed": draws separated by
-`&&`, `||` or the ternary `?:` (Java's short-circuit order is C++'s), draws in
-different branches of one ternary (only one runs), draws in a braced
-initializer list, and a draw nested as another draw's argument.
+### Shapes that are hazards
 
-`tools/check_rng_order.py` enforces this over `src/`; `tools/test_check_rng_order.py`
-proves it bites on each shape above. Run both before sending a wave.
+* two draws as operands of one arithmetic/comparison operator,
+* two draws as sibling arguments of one call or constructor,
+* draws on both sides of `=`, or in the subscript and the value,
+* a draw in a default argument combined with another draw,
+* any of the above split across lines - a full-expression does not end at a
+  newline.
+
+### Shapes that are already ordered - do not "fix"
+
+* `&&` and `||` short-circuit left to right in both languages.
+* Ternary `?:`: the condition runs first, then exactly one branch.
+* Braced initializer lists (`{a, b}`) are left to right in both.
+* A draw nested as another draw's argument (`Random::Int(Random::Int(5))`):
+  the inner call completes first in both.
+* Separate statements - including the `;`-separated parts of a `for` header and
+  an `if` header versus its body.
+
+### The checker
+
+`tools/check_rng_order.py [targets...]` scans `src/` by default; pass files or
+directories to narrow it. Exit codes: `0` clean, `1` findings, `2` bad target.
+Each finding names the file, the line and the two draw methods.
+
+A line carrying `// rng-order: ok` suppresses a finding whose draws span that
+line. Use it only with a one-line justification on the same line; reviewers
+reject unexplained suppressions.
+
+`tools/test_check_rng_order.py` is the executable spec: every hazard shape
+above is a BUG fixture and every ordered shape a clean fixture. Add a case
+before changing the checker.
+
+### Known limits (read before trusting a green run)
+
+* Syntactic only. A helper that draws internally counts as one call site; its
+  body is checked where it is written. `ColorMath::random` is such a helper.
+* Draws hidden behind macros are invisible; the `#define` body is what gets
+  scanned.
+* Raw string literals and preprocessor conditionals are not modelled: a
+  `#if 0` branch is still scanned, and a raw string containing `)"` can hide
+  the code after it.
+* `src/` only today; `tests/` is not scanned.
+* Conservative false positives: the comma operator inside parentheses, a
+  `<<`/`>>` chain (C++17 orders it), and dead `#if 0` code can be reported.
+* No cross-statement ordering. Static initializers in different TUs, and the
+  declaration order of member initializers, are outside this checker.
+
+### Enforcement status
+
+The checker is **not yet wired into `tools/verify_all.py` or the CI
+workflows**, so it does not run automatically. Until it is, run it manually
+before sending a wave. (Tracked as the `rng_enforce` task.)
+
+### Running it
+
+```bash
+python tools/check_rng_order.py
+python tools/test_check_rng_order.py
+```
+
+The full scan is I/O- and interpreter-bound: on a loaded machine a run can look
+hung while Python is still starting - that is startup, not a checker loop.
 
 ## Verifying
 

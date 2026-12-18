@@ -3,23 +3,37 @@
  *
  * hal.h group 4: one-shot voices, a looping music stream and the mono pull
  * pump. The mixer is real and independent of the hardware, so hal_audio_pump
- * always produces PCM; driving an I2S/PWM DAC is a separate seam and the board
- * pins for it are unassigned today (boards/spd_rp2350.h), so nothing is written
- * to a peripheral yet. Music is RIFF/WAVE through the HAL Files group. The
- * Java game ships OGG music and MP3 sounds, and the PC HAL decodes both
- * (stb_vorbis / dr_mp3), but this HAL deliberately does not:
- *  - OGG: decoding one shipped 44.1 kHz stereo track needs ~172 KB of setup
- *    state (stb_vorbis v1.22 reports setup_memory_required = 176296 bytes,
- *    plus 4 KB temp and the output buffers) out of 520 KB of SRAM, before the
- *    game's own heap.
- *  - MP3: dr_mp3 v0.7.3 is much smaller - sizeof(drmp3) measures 32376 bytes
- *    on the host toolchain (16256 of that is decoder scratch; ARM32 pointers
- *    make it a little smaller) plus the stream caches - so it would fit. It is
- *    still refused because no I2S/PWM DAC is wired yet, so decoded PCM has
- *    nowhere to go, and keeping the decoder out leaves flash and RAM for the
- *    game until hardware bring-up.
- * The board's 8 MB PSRAM could hold either decoder, but no PSRAM allocator is
- * wired into them here. So OGG and MP3 stay unsupported:
+ * always produces PCM; every rendered chunk is also handed to the I2S sink in
+ * pico_i2s.cpp, which is a no-op until the board header assigns the I2S pins
+ * (boards/spd_rp2350.h). Music is RIFF/WAVE through the HAL Files group.
+ *
+ * PICO-19 decode decision (measured 2026-12-17): WAV staging stays the default.
+ * The Java game ships OGG music and MP3 sounds and the PC HAL decodes both
+ * (stb_vorbis / dr_mp3), but on the RP2350:
+ *  - SRAM budget: 520 KiB total - 300 KiB framebuffer (480x320 RGB565) - 52 KiB
+ *    backend statics (32 KiB sample arena, 4 KiB I2S ring, 2 KiB mixer
+ *    accumulator, 2.5 KiB WAV/cache scratch, ~11.5 KiB RAM FS tables) - 2 KiB
+ *    stack = ~166 KiB left for the SDK runtime, the engine's statics and the
+ *    game heap.
+ *  - OGG: stb_vorbis v1.22 needs setup_memory_required = 176296 B plus ~4 KiB
+ *    setup temp, the per-frame temp and output buffers (see
+ *    third_party/stb_vorbis/README.md): > 180 KiB, more than the ~166 KiB
+ *    above, so OGG stays refused.
+ *  - MP3: dr_mp3 v0.7.3 sizeof(drmp3) = 32376 B on x86-64 and 32280 B on
+ *    Cortex-M33 (16236 B of that is decoder scratch, 9216 B the PCM frame
+ *    cache), plus dr_mp3's 65536 B stream cache = 95.5 KiB (47.5 KiB with a
+ *    16 KiB cache). It fits beside the framebuffer but would eat most of what
+ *    is left for the game heap.
+ *  - PSRAM: the 8 MiB PSRAM could hold either decoder once an allocator
+ *    exists. Design cost: a 16 B block header + up to 7 B alignment padding
+ *    per block (<= 48 B for drmp3's two buffers); PSRAM access latency goes
+ *    through the XIP cache and is hardware-only (PICO-18). No PSRAM driver,
+ *    allocator or pin map exists yet (PICO-15 is blocked).
+ *  - No I2S DAC is wired yet either, so decoded PCM could only reach the ring.
+ * Revisit when the PSRAM pins are assigned, an allocator lands, pico CI
+ * reports the firmware's real memory usage and an I2S DAC is wired; MP3 via a
+ * PSRAM-backed dr_mp3 is then the first candidate. Until then OGG and MP3 stay
+ * unsupported:
  * hal_audio_music_stream_open() retries the `.wav` staged by
  * tools/convert_audio.py and only reports HAL_ERR_UNSUPPORTED when neither
  * exists. One-shot SFX play from the bounded sample bank (hal_audio_load_-
@@ -29,6 +43,7 @@
  * calls hal_audio_pump from its own loop.
  */
 #include "hal/rp2350/pico_hal.h"
+#include "hal/rp2350/pico_i2s.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -516,6 +531,9 @@ extern "C" int hal_audio_pump(int16_t* out, int frames) {
 	if (frames == 0) return 0;
 	if (!g_enabled) {
 		std::memset(out, 0, (size_t)frames * sizeof(int16_t));
+		/* Keep the hardware sink fed with silence: the DMA never stops, and
+		 * an unfed ring would replay its last contents. */
+		spd::pico::i2s_write_mono(out, frames);
 		return frames;
 	}
 	int done = 0;
@@ -523,6 +541,9 @@ extern "C" int hal_audio_pump(int16_t* out, int frames) {
 		int n = frames - done;
 		if (n > kChunkFrames) n = kChunkFrames;
 		render_chunk(out + done, n);
+		/* Hardware sink: a documented no-op while the I2S pins are
+		 * unassigned, and never blocking when they are (it drops instead). */
+		spd::pico::i2s_write_mono(out + done, n);
 		done += n;
 	}
 	return frames;
@@ -547,6 +568,7 @@ extern "C" float hal_audio_volume(void) { return g_volume; }
 
 extern "C" void hal_audio_shutdown(void) {
 	close_music();
+	spd::pico::i2s_shutdown();  /* stop DMA/PIO and release the hardware */
 	std::memset(g_voices, 0, sizeof(g_voices));
 	std::memset(g_samples, 0, sizeof(g_samples));
 	std::memset(g_sampleWarned, 0, sizeof(g_sampleWarned));

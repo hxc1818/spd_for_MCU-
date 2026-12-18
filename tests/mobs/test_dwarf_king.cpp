@@ -312,9 +312,10 @@ void testStats() {
 
 	// Char::drRoll() consumes its two draws before the (0,10) roll.
 	watabou::Random::pushGenerator(seed);
-	const int32_t wantDr =
-		watabou::Random::NormalIntRange(0, 0) +
-		watabou::Random::NormalIntRange(0, 10);
+	// Java evaluates the operands left to right; C++ does not.
+	const int32_t charRoll = watabou::Random::NormalIntRange(0, 0);
+	const int32_t kingRoll = watabou::Random::NormalIntRange(0, 10);
+	const int32_t wantDr = charRoll + kingRoll;
 	watabou::Random::popGenerator();
 	watabou::Random::pushGenerator(seed);
 	const int32_t gotDr = king->drRoll();

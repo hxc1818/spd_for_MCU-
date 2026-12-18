@@ -39,6 +39,15 @@ template <class T> inline size_t hashOf(const Ref<T>& p) { return static_cast<si
 template <class T> inline size_t hashOf(T* p) { return static_cast<size_t>(identityHashCode(p)); }
 template <class T> inline size_t hashOf(const T& v) { return std::hash<T>()(v); }
 
+// Adapter so the containers' internal index uses hashOf above (which knows
+// about String and Ref) instead of std::hash directly. std::hash<spd::String>
+// does not exist, so `std::unordered_map<String, size_t>` -- the old index --
+// made HashMap<String, V> fail to compile even though hashOf(String) existed.
+template <class K>
+struct JavaHasher {
+    size_t operator()(const K& k) const { return hashOf(k); }
+};
+
 template <class K, class V>
 class HashMap {
 public:
@@ -151,7 +160,7 @@ public:
 
 private:
     std::vector<Entry> e_;
-    std::unordered_map<K, size_t> idx_;
+    std::unordered_map<K, size_t, JavaHasher<K>> idx_;
 };
 
 // LinkedHashMap is the same container here (see the ordering note above), kept
@@ -203,7 +212,7 @@ public:
 
 private:
     std::vector<T> v_;
-    std::unordered_map<T, size_t> idx_;
+    std::unordered_map<T, size_t, JavaHasher<T>> idx_;
 };
 
 template <class T>

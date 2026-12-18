@@ -11,8 +11,16 @@
 //  4. Playing the same animation again while it runs is a no-op; force
 //     restarts it.
 //  5. A looped animation wraps back to frame 0; paused stops advancing.
+//  6. Animation::clone() rounds the fps with Java's Math.round semantics
+//     (floor(x+0.5), NaN -> 0, saturation), not C's lround.
+//  7. The listener seam: onComplete fires at the end of a non-looped
+//     animation once, once per wrap for a looped one, and a listener that
+//     clears the clip's animation mid-callback leaves the clip consistent
+//     (Java's `if (curAnim == null) return;` check).
 
+#include <cmath>
 #include <cstdio>
+#include <limits>
 #include <vector>
 
 #include "game/com/watabou/noosa/Bitmap.h"
@@ -153,6 +161,95 @@ int main() {
 	clip.paused = false;
 
 	Game::elapsed = 0.0f;
+
+	// --------------------------------------------- 6: clone() rounds like Java
+	{
+		// Math.round(1/delay) is floor(x+0.5), so a negative half rounds UP.
+		MovieClip::Animation neg(10, false);
+		neg.delay = -0.4f;  // 1/delay = -2.5 -> Java -2, C lround -3
+		checkNear(neg.clone().delay, -0.5f, "negative half rounds toward +inf");
+
+		// Overflow saturates to Integer.MAX_VALUE, exactly like Java's (int).
+		MovieClip::Animation tiny(1, false);
+		tiny.delay = 1e-10f;  // 1/delay = 1e10 > INT_MAX
+		check(tiny.clone().delay == 1.0f / 2147483647.0f,
+		      "overflowing fps saturates to Integer.MAX_VALUE");
+
+		// NaN rounds to 0 -> Animation(0) -> delay = 1/0 = +Infinity.
+		MovieClip::Animation nanAnim(10, false);
+		nanAnim.delay = std::numeric_limits<float>::quiet_NaN();
+		const MovieClip::Animation nanClone = nanAnim.clone();
+		check(std::isinf(nanClone.delay) && nanClone.delay > 0,
+		      "NaN delay clones to fps 0 -> infinite delay");
+
+		// Animation(0) has delay +Infinity; cloning it gives 1/Inf = 0, which
+		// rounds back to fps 0, so the delay stays infinite.
+		MovieClip::Animation zero(0, false);
+		check(std::isinf(zero.delay), "Animation(0) has infinite delay");
+		check(std::isinf(zero.clone().delay), "cloning an infinite delay stays infinite");
+	}
+
+	// --------------------------------------------- 7: the listener seam
+	{
+		struct CountingListener : MovieClip::Listener {
+			int calls = 0;
+			MovieClip* clip = nullptr;
+			bool clearOnComplete = false;
+			void onComplete(MovieClip::Animation&) override {
+				++calls;
+				if (clearOnComplete) {
+					clip->play(spd::Ref<MovieClip::Animation>());
+				}
+			}
+		};
+
+		MovieClip::Animation once(10, false);
+		once.setFrames(film, {1, 2});
+		auto onceRef = spd::makeRef<MovieClip::Animation>(once);
+		clip.play(onceRef);
+		CountingListener listener;
+		listener.clip = &clip;
+		clip.listener = &listener;
+
+		Game::elapsed = 0.11f;
+		clip.update();
+		checkEq(listener.calls, 0, "no completion mid-animation");
+		clip.update();
+		checkEq(listener.calls, 1, "completion fires at the last frame");
+		check(rectEq(clip.frame(), *film.get(2)), "finishes on the last frame");
+		clip.update();
+		checkEq(listener.calls, 1, "a finished non-looped clip does not re-fire");
+
+		// A looped clip fires once per wrap.
+		MovieClip::Animation loop(10, true);
+		loop.setFrames(film, {1, 2});
+		auto loopRef = spd::makeRef<MovieClip::Animation>(loop);
+		clip.play(loopRef);
+		listener.calls = 0;
+		clip.update();
+		checkEq(listener.calls, 0, "loop: no completion before the wrap");
+		clip.update();
+		checkEq(listener.calls, 1, "loop: completion on each wrap");
+		clip.update();
+		clip.update();
+		checkEq(listener.calls, 2, "loop: completion again on the next wrap");
+
+		// Java nulls the animation from inside onComplete and then returns;
+		// the port reproduces that early return instead of dereferencing null.
+		MovieClip::Animation clear(10, false);
+		clear.setFrames(film, {1, 2});
+		auto clearRef = spd::makeRef<MovieClip::Animation>(clear);
+		clip.play(clearRef);
+		listener.calls = 0;
+		listener.clearOnComplete = true;
+		clip.update();
+		clip.update();
+		checkEq(listener.calls, 1, "clearing listener fired once");
+		check(rectEq(clip.frame(), *film.get(2)), "frame stays on the last frame");
+		clip.update();
+		checkEq(listener.calls, 1, "no animation left to complete");
+		clip.listener = nullptr;
+	}
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "%d of %d checks FAILED\n", g_failures, g_checks);

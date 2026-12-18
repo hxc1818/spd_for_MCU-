@@ -11,7 +11,10 @@
  * reports the RAM root. The fallback is loud once at init - a save written here
  * does NOT survive a reboot, which must never be discovered silently.
  *
- * No exceptions, no RTTI, no stdio: fixed tables plus malloc/realloc.
+ * No exceptions, no RTTI, no stdio: fixed tables plus malloc/realloc. The
+ * allocations are a documented PICO-13 exception: file I/O only (open/close/
+ * write), never a per-frame or per-sample path. See pico_hal.h for the sites,
+ * their bytes and lifetimes.
  */
 #include "hal/rp2350/pico_hal.h"
 
@@ -47,7 +50,10 @@ int g_init = 0;
  *   - a trailing slash is dropped (except for "/")
  * Relative paths are prefixed with the writable root. */
 bool canonical(const char* path, char* out, size_t cap) {
-	if (path == nullptr || out == nullptr || cap == 0) return false;
+	/* Empty is invalid: path[1] below would read past the NUL. */
+	if (path == nullptr || path[0] == '\0' || out == nullptr || cap == 0) {
+		return false;
+	}
 
 	char tmp[kPathCap * 2];
 	size_t n = 0;
@@ -170,6 +176,9 @@ RamFile* ensure_file(const char* canon) {
 	return nullptr;
 }
 
+/* Grow one file's data geometrically (256 B, then doubling). PICO-13
+ * exception: file I/O only, lifetime = the file slot until remove/shutdown,
+ * freed by drop_file(). No aggregate cap - callers size the content. */
 bool reserve(RamFile* file, int32_t want) {
 	if (want <= file->cap) return true;
 	int32_t next = (file->cap > 0) ? file->cap : 256;
@@ -288,6 +297,8 @@ HalFile* hal_files_open(const char* path, const char* mode) {
 		if (created == nullptr) return nullptr;
 		index = (int)(created - g_files);
 	}
+	/* PICO-13 exception: 16 B on the 32-bit target, one per open handle,
+	 * lifetime open..hal_files_close(). File I/O only. */
 	HalFile* handle = (HalFile*)std::malloc(sizeof(HalFile));
 	if (handle == nullptr) return nullptr;
 	handle->file = &g_files[index];

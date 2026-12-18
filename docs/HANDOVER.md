@@ -95,8 +95,11 @@ this first when resuming work.
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `boards/spd_rp2350.h` is unassigned (`0xFF`) until the schematic is fixed,
   and the RP2350 HAL keeps the WAV-only audio path while the PC HAL now
-  decodes OGG (Wave 41) and MP3 (Wave 42). Hardware bring-up stays
-  deprioritized; the C++ port is the deliverable.
+  decodes OGG (Wave 41) and MP3 (Wave 42). The Pico audio sink is real code
+  now (`src/hal/rp2350/pico_i2s.cpp`: PIO I2S transmitter + DMA ring, fed by
+  `hal_audio_pump`) but stays a no-op until the I2S pins are assigned, and the
+  board header rejects an inconsistent pin map at compile time. Hardware
+  bring-up stays deprioritized; the C++ port is the deliverable.
 - Generated artifacts are `--check` clean at the counts above
   (`python tools/gen_source_list.py --check` verified locally; run
   `python tools/verify_all.py` for the full aggregate).
@@ -676,14 +679,21 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   refusal until it is ported.
 - **Audio**: the PC HAL decodes OGG (stb_vorbis, Wave 41) and MP3 (dr_mp3,
   Wave 42) in addition to RIFF/WAVE, preferring the original OGG/MP3 over the
-  staged WAV; the RP2350 HAL keeps the WAV-only path with a documented memory
-  rationale and has no I2S output wired yet. `tools/convert_audio.py`'s WAV
-  staging remains the portable fallback, `hal_audio_load_sample()` loads the
-  sample bank, `Sample` maps `Assets.Sounds` ids and `WavStream` retries
-  `.ogg` as `.wav`.
+  staged WAV; the RP2350 HAL keeps the WAV-only decode path with a documented
+  memory rationale but now has an I2S output sink (`pico_i2s.cpp`, PIO + DMA
+  ring) fed by `hal_audio_pump`, idle until the board pins are assigned. The
+  PIO program's shape is host-modelled (`tests/hal/test_pico_i2s_program.cpp`:
+  32 bits per slot, exact 3-cycle bit clock, LRCK one bit early, 192 cycles per
+  frame), and the DMA ring arithmetic is host-tested
+  (`tests/hal/test_pico_audio_ring.cpp`).
+  `tools/convert_audio.py`'s WAV staging remains the portable fallback,
+  `hal_audio_load_sample()` loads the sample bank, `Sample` maps
+  `Assets.Sounds` ids and `WavStream` retries `.ogg` as `.wav`.
 - **RP2350 board**: `boards/spd_rp2350.h` has LCD/touch/SD/I2S/PSRAM pins
   unassigned and has never been compiled against a real pico-sdk; it models a
-  480x320 panel with 16 MB flash and 8 MB PSRAM.
+  480x320 panel with 16 MB flash and 8 MB PSRAM. The I2S sink is implemented
+  but unverified on hardware, and the board header now #errors on a pin map
+  where LRCK != BCLK + 1 or an I2S pin collides with the LCD clock.
 - **Assets**: the real pipeline is installed - `tools/stage_assets.py` stages
   the Java asset tree (JPEG splashes re-encoded as PNG while keeping the Java
   `.jpg` names) and writes the manifest, `pngDecode` handles 1/2/4-bit grey
@@ -717,9 +727,10 @@ the porting policy.
    at `597260a`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
-8. The RP2350 HAL is still WAV-only (no OGG/MP3 decode and no I2S output);
-   the PC HAL now decodes OGG/MP3 and prefers the original assets, while
-   `tools/convert_audio.py`'s WAV staging remains the portable fallback.
+8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
+   output sink is unverified on hardware; the PC HAL decodes OGG/MP3 and
+   prefers the original assets, while `tools/convert_audio.py`'s WAV staging
+   remains the portable fallback.
 9. 8 bundlable registry classes are still aborting stubs (permanent
    Java-semantics exclusions); a save that references one cannot load.
 
@@ -788,12 +799,12 @@ After adding sources or registering classes, regenerate (never hand-edit):
    catalog bestiary grid entries, `WndBag$Placeholder` registry exclusion),
    the last placeholder HUD/buff art and the particle sheets.
 2. **RP2350 hardware bring-up** - settle the schematic pinout, compile
-   `boards/spd_rp2350.h` against the real SDK, wire I2S output and validate
-   the Pico HAL on a board.
+   `boards/spd_rp2350.h` against the real SDK, validate the PIO I2S sink on a
+   board and validate the Pico HAL.
 3. **id-0 sound call sites** - replace the remaining placeholder sound ids
    with real `Assets.Sounds` entries.
 4. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
-   path (or keep the offline staging) once the board has I2S output.
+   path (or keep the offline staging) now that the I2S sink exists.
 5. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`
    and `docs/PORTING.md` current as the tree moves.
 

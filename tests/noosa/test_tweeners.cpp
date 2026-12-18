@@ -14,21 +14,30 @@
 //  6. PosTweener / ScaleTweener / AlphaTweener interpolation and exact end
 //     values.
 //  7. Delayer timing, including the zero-interval default constructor.
+//  8. CameraScrollTweener: start snapshots Camera.scroll at construction,
+//     updateValues interpolates it toward `end`, and the camera's scroll is
+//     exact at completion.
+//  9. The port-only null-camera guard (Java would NPE): construction defaults
+//     start to (0,0) and update() still completes without touching anything.
 
 #include <cstdio>
 
+#include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Group.h"
 #include "game/com/watabou/noosa/Visual.h"
 #include "game/com/watabou/noosa/tweeners/AlphaTweener.h"
+#include "game/com/watabou/noosa/tweeners/CameraScrollTweener.h"
 #include "game/com/watabou/noosa/tweeners/Delayer.h"
 #include "game/com/watabou/noosa/tweeners/PosTweener.h"
 #include "game/com/watabou/noosa/tweeners/ScaleTweener.h"
 
+using spd::game::com::watabou::noosa::Camera;
 using spd::game::com::watabou::noosa::Game;
 using spd::game::com::watabou::noosa::Group;
 using spd::game::com::watabou::noosa::Visual;
 using spd::game::com::watabou::noosa::tweeners::AlphaTweener;
+using spd::game::com::watabou::noosa::tweeners::CameraScrollTweener;
 using spd::game::com::watabou::noosa::tweeners::Delayer;
 using spd::game::com::watabou::noosa::tweeners::PosTweener;
 using spd::game::com::watabou::noosa::tweeners::ScaleTweener;
@@ -250,6 +259,55 @@ int main() {
 		t->update();
 		checkNear(v.scale.x, 3.0f, "scale x final");
 		checkNear(v.scale.y, 5.0f, "scale y final");
+	}
+
+	// ---------------------------------------------------------------- 8
+	// CameraScrollTweener: start snapshots the camera scroll at
+	// construction, updateValues interpolates it toward `end`, and the
+	// camera's scroll is exact at completion.
+	{
+		Game::width = 480;
+		Game::height = 320;
+		auto cam = Camera::createFullscreen(1.0f);
+		cam->scroll.set(10, 20);
+
+		Game::elapsed = 0.25f;
+		auto t = spd::makeRef<CameraScrollTweener>(cam.get(), PointF(110, 220), 1.0f);
+		check(t->camera == cam.get(), "camera tween holds the camera");
+		check(t->target == cam.get(), "Tweener target is the camera gizmo");
+		checkNear(t->start.x, 10.0f, "start snapshots scroll x");
+		checkNear(t->start.y, 20.0f, "start snapshots scroll y");
+		checkNear(t->end.x, 110.0f, "end x");
+		checkNear(t->end.y, 220.0f, "end y");
+
+		t->update();
+		checkNear(cam->scroll.x, 35.0f, "scroll x at 25%");
+		checkNear(cam->scroll.y, 70.0f, "scroll y at 25%");
+
+		t->update();
+		t->update();
+		checkNear(cam->scroll.x, 85.0f, "scroll x at 75%");
+		checkNear(cam->scroll.y, 170.0f, "scroll y at 75%");
+
+		t->update();
+		checkNear(cam->scroll.x, 110.0f, "scroll x exact at the end");
+		checkNear(cam->scroll.y, 220.0f, "scroll y exact at the end");
+		check(!t->exists, "camera tween kills itself");
+		cam->destroy();
+	}
+
+	// ---------------------------------------------------------------- 9
+	// The null-camera guard is port-only safety (Java would NPE on
+	// camera.scroll): construction defaults start to (0,0) and update()
+	// still completes without touching anything.
+	{
+		Game::elapsed = 0.5f;
+		auto t = spd::makeRef<CameraScrollTweener>(nullptr, PointF(5, 5), 1.0f);
+		check(t->camera == nullptr, "null camera is stored");
+		checkNear(t->start.x, 0.0f, "null camera: start defaults to zero");
+		t->update();
+		t->update();
+		check(!t->exists, "null camera: the tweener still completes");
 	}
 
 	if (g_failures != 0) {

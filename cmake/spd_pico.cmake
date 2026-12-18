@@ -67,7 +67,11 @@ else()
     message(STATUS " spd_pico: src/hal/rp2350/ is empty - no HAL backend yet")
 endif()
 
-target_link_libraries(spd_pico PRIVATE spd::core pico_stdlib)
+# hardware_pio + hardware_dma are NOT part of pico_stdlib: the I2S audio sink
+# (src/hal/rp2350/pico_i2s.cpp) drives a PIO state machine from a DMA ring, so
+# both libraries and the clock query (clock_get_hz) must be linked explicitly.
+target_link_libraries(spd_pico PRIVATE spd::core pico_stdlib
+    hardware_pio hardware_dma hardware_clocks)
 spd_common_target(spd_pico)
 
 # Embedded hardening: no exceptions, no RTTI, no heap surprises.
