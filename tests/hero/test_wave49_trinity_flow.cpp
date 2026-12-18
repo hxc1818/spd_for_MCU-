@@ -231,10 +231,15 @@ bool clickChild(ui::Window& wnd, int index) {
 	if (child == nullptr) return false;
 	noosa::Camera* const cam = child->camera();
 	if (cam == nullptr) return false;
-	// Every clicked child is a button, i.e. a Visual (Visual : Gizmo).
-	const noosa::Visual& visual = static_cast<const noosa::Visual&>(*child);
-	const wu::PointF centre = visual.center();
-	const wu::Point screen = cam->cameraToScreen(centre.x, centre.y);
+	// The clicked children are Components (RedButton, ItemButton, ItemSlot),
+	// so their rectangle is Component's x_/y_/width_/height_ -- the same rect
+	// Button::layout() copies into the pointer hot area. Visual's x/y fields
+	// are a different rectangle and stay zero for a Component.
+	const spd::game::com::watabou::noosa::ui::Component& component =
+		static_cast<const spd::game::com::watabou::noosa::ui::Component&>(
+			*child);
+	const wu::Point screen =
+		cam->cameraToScreen(component.centerX(), component.centerY());
 	clickAt(screen.x, screen.y);
 	return true;
 }
@@ -331,6 +336,12 @@ void testBodyButton(World& w) {
 	        static_cast<long long>(
 	            static_cast<float>(spells::BodyForm::duration()) * 1.5f),
 	        "Crystal gets duration*1.5 durability");
+
+	// Cleanup only: a missed click must not leave stale pointer areas for the
+	// next section.
+	if (wnd->exists) {
+		wnd->hide();
+	}
 }
 
 void testMindButton(World& w) {
@@ -349,30 +360,38 @@ void testMindButton(World& w) {
 	check(!wnd->exists, "the mind click hides the window");
 	checkEq(w.armor->charge, static_cast<long long>(before),
 	        "the mind click itself spends no charge");
-	check(wnd->mindSelector() != nullptr,
+	const spd::Ref<spells::MindForm::targetSelector> selector =
+		wnd->mindSelector();
+	check(selector != nullptr,
 	      "the mind click prepares the target selector");
-	check(wnd->mindSelector() != nullptr &&
-	          wnd->mindSelector()->effect() == wand,
+	check(selector != nullptr && selector->effect() == wand,
 	      "the selector carries the chosen wand");
-	checkStr(wnd->mindSelector() != nullptr
-	             ? wnd->mindSelector()->prompt()
-	             : spd::String(),
+	checkStr(selector != nullptr ? selector->prompt() : spd::String(),
 	         game::messages::Messages::get(
 	             items::wands::Wand::staticMessageClass(), "prompt"),
 	         "a wand effect prompts like a Wand");
 
 	// Deliver a cell to the selector: the MindForm effect zaps the wand and
 	// spends the charge.
-	RecordingWand::setCurUser(w.hero.get());
-	const int zapBefore = wand->zapCount;
-	wnd->mindSelector()->onSelect(42);
-	checkEq(wand->zapCount, zapBefore + 1,
-	        "the selected cell zaps the wand");
-	checkEq(w.armor->charge,
-	        static_cast<long long>(
-	            before - cleric::Trinity::trinityChargeUsePerEffect(*wand)),
-	        "the selected cell spends the armor charge");
-	RecordingWand::setCurUser(nullptr);
+	if (selector != nullptr) {
+		RecordingWand::setCurUser(w.hero.get());
+		const int zapBefore = wand->zapCount;
+		selector->onSelect(42);
+		checkEq(wand->zapCount, zapBefore + 1,
+		        "the selected cell zaps the wand");
+		checkEq(w.armor->charge,
+		        static_cast<long long>(
+		            before -
+		            cleric::Trinity::trinityChargeUsePerEffect(*wand)),
+		        "the selected cell spends the armor charge");
+		RecordingWand::setCurUser(nullptr);
+	}
+
+	// Cleanup only: a missed click must not leave stale pointer areas for the
+	// next section.
+	if (wnd->exists) {
+		wnd->hide();
+	}
 }
 
 void testSpiritButton(World& w) {
@@ -400,6 +419,12 @@ void testSpiritButton(World& w) {
 	check(spiritBuff != nullptr, "the spirit click attaches SpiritFormBuff");
 	check(spiritBuff != nullptr && spiritBuff->effect == ring,
 	      "SpiritFormBuff carries the chosen ring");
+
+	// Cleanup only: a missed click must not leave stale pointer areas for the
+	// next section.
+	if (wnd->exists) {
+		wnd->hide();
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -412,6 +437,10 @@ void testBodyFormRoundTrip(World& w) {
 	const spd::Ref<items::weapon::enchantments::Crystal> anchor =
 		spd::makeRef<items::weapon::enchantments::Crystal>();
 	(void)anchor;
+
+	// Start empty: a body form left over from an earlier section would make
+	// the post-confirm checks pass trivially.
+	w.trinity->setForm(cleric::Trinity::Form::BODY, nullptr);
 
 	game::Statistics::itemTypesDiscovered.clear();
 	const spd::Class* const crystalClass = spd::findClass(kCrystal);
@@ -432,25 +461,32 @@ void testBodyFormRoundTrip(World& w) {
 
 	// Its first ItemButton (child 5, after the five WndTitledMessage
 	// children) opens WndItemConfirm for the option.
-	check(clickChild(*selectWnd, 5),
-	      "the first item-type option is clickable");
-	const spd::Ref<ui::Window> confirmWnd =
-		lastWindow(*scenes::GameScene::scene);
-	check(confirmWnd != nullptr && confirmWnd != selectWnd,
-	      "clicking an option opens WndItemConfirm");
+	bool opened = false;
+	spd::Ref<ui::Window> confirmWnd;
+	if (selectWnd != nullptr) {
+		check(clickChild(*selectWnd, 5),
+		      "the first item-type option is clickable");
+		confirmWnd = lastWindow(*scenes::GameScene::scene);
+		opened = confirmWnd != nullptr && confirmWnd != selectWnd;
+	}
+	check(opened, "clicking an option opens WndItemConfirm");
 
-	// The confirm button writes the enchantment into Trinity's body slot
-	// and casts the spell.
-	check(clickChild(*confirmWnd, 5), "the confirm button is clickable");
+	if (opened) {
+		// The confirm button writes the enchantment into Trinity's body slot
+		// and casts the spell.
+		check(clickChild(*confirmWnd, 5),
+		      "the confirm button is clickable");
 
-	const spd::Ref<spd::Bundlable> body =
-		w.trinity->formAt(cleric::Trinity::Form::BODY);
-	check(body != nullptr, "the round trip fills Trinity's body form");
-	check(body != nullptr &&
-	          std::strcmp(body->javaClassName(), kCrystal) == 0,
-	      "the body form is the chosen Crystal enchantment");
-	check(tome->chargeNow() < tomeChargeBefore,
-	      "the confirm casts the spell and spends tome charge");
+		const spd::Ref<spd::Bundlable> body =
+			w.trinity->formAt(cleric::Trinity::Form::BODY);
+		check(body != nullptr,
+		      "the round trip fills Trinity's body form");
+		check(body != nullptr &&
+		          std::strcmp(body->javaClassName(), kCrystal) == 0,
+		      "the body form is the chosen Crystal enchantment");
+		check(tome->chargeNow() < tomeChargeBefore,
+		      "the confirm casts the spell and spends tome charge");
+	}
 
 	game::Statistics::itemTypesDiscovered.clear();
 }

@@ -19,6 +19,9 @@
 //     their Java factories into a fresh configured Emitter, and SpiritBow's
 //     SpiritArrow only emits leaves while the hero carries the NaturesPower
 //     tracker (and never for a sniper shot).
+//  5. Weapon's hero factors: accuracyFactor's 1.5^encumbrance division,
+//     baseDelay's 1.2^encumbrance multiplication, speedMultiplier's
+//     SwordDance bonus, and Hero::STR's STRONGMAN term.
 //
 // SEAMS (documented, never called in-process -- they abort):
 //   MeleeWeapon::beforeAbilityUsed/onAbilityKill/afterAbilityUsed are loud
@@ -80,6 +83,9 @@ const char* const kHarvestBleedTracker =
 const char* const kNaturesPowerTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress."
 	"NaturesPower$naturesPowerTracker";
+const char* const kSwordDance =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+	"Scimitar$SwordDance";
 
 int g_failures = 0;
 int g_checks = 0;
@@ -272,7 +278,11 @@ void testHarvestAbility() {
 	actors::Actor::add(enemy);
 
 	const spd::Ref<melee::Sickle> wep = spd::makeRef<melee::Sickle>();
-	hero->belongings.weapon_ = wep;
+	// The Sickle is the ABILITY weapon, not the equipped one: an unarmed
+	// hero keeps the attack on the fully ported RingOfForce path (an equipped
+	// weapon would enter KindOfWeapon::damageRoll's unowned hero seam).
+	// Weapon::accuracyFactor/baseDelay/speedMultiplier are pinned directly in
+	// testWeaponHeroFactors() instead.
 
 	game::Statistics::sneakAttacks = 0;
 
@@ -295,6 +305,63 @@ void testHarvestAbility() {
 	check(enemy->HP < hpBefore, "the harvest hit lands on the enemy");
 	check(hero->belongings.abilityWeapon == nullptr,
 	      "the ability weapon is cleared after the ability");
+
+	resetWorld();
+}
+
+// --------------------- 3b: Weapon's hero factors and Hero::STR --------
+
+// Weapon::accuracyFactor/baseDelay/speedMultiplier used to refuse for a Hero
+// even though every dependency they need is ported. Pin the encumbrance
+// arithmetic, the speed multiplier and Hero::STR itself.
+void testWeaponHeroFactors() {
+	resetWorld();
+	makeLevel();
+
+	const spd::Ref<heroes::Hero> hero = spd::makeRef<heroes::Hero>();
+	hero->pos = 27;
+	game::Dungeon::hero = hero;
+	game::Dungeon::setHeroCharProvider(&heroAsChar);
+	const spd::Ref<MobTestMob> target = spd::makeRef<MobTestMob>();
+	target->pos = 28;
+	target->HP = 10;
+	target->HT = 10;
+
+	const spd::Ref<melee::Sickle> wep = spd::makeRef<melee::Sickle>();
+
+	// Sickle is tier 2: STRReq 12 at +0. STR 10 -> encumbrance 2.
+	hero->STR_ = 10;
+	checkEq(hero->STR(), 10, "a bare hero has its base STR");
+	checkEq(wep->STRReq(), 12, "the sickle needs 12 STR");
+	checkNear(wep->accuracyFactor(hero.get(), target.get()),
+	          0.68f / 2.25f, "accuracyFactor: ACC / 1.5^encumbrance");
+	hero->STR_ = 20;
+	checkNear(wep->accuracyFactor(hero.get(), target.get()), 0.68f,
+	          "accuracyFactor: no penalty once STR meets the requirement");
+
+	// baseDelay multiplies by 1.2^encumbrance (2 -> 1.44).
+	hero->STR_ = 10;
+	const float encumberedDelay = wep->baseDelay(hero.get());
+	hero->STR_ = 20;
+	const float freeDelay = wep->baseDelay(hero.get());
+	checkNear(encumberedDelay / freeDelay, 1.44f,
+	          "baseDelay: delay * 1.2^encumbrance");
+
+	// speedMultiplier: RingOfFuror with no ring is 1, SwordDance adds 0.6.
+	checkNear(wep->speedMultiplier(hero.get()), 1.0f,
+	          "no ring and no sword dance: speed 1");
+	const spd::Ref<testmobs::bufftest::NamedBuff> dance =
+		spd::makeRef<testmobs::bufftest::NamedBuff>(kSwordDance);
+	check(dance->attachTo(*hero), "the SwordDance tracker attaches");
+	checkNear(wep->speedMultiplier(hero.get()), 1.6f,
+	          "SwordDance adds 0.6 speed");
+
+	// Hero::STR: base STR plus the STRONGMAN talent's
+	// floor(STR*(0.03+0.05*n)).
+	hero->STR_ = 10;
+	hero->talents.add(spd::LinkedHashMap<heroes::Talent, int32_t>());
+	hero->talents.get(0).put(heroes::Talent::STRONGMAN, 2);
+	checkEq(hero->STR(), 11, "STRONGMAN 2 adds floor(10*0.13) = 1 STR");
 
 	resetWorld();
 }
@@ -375,6 +442,7 @@ int main() {
 	testSurpriseTail();
 	testTargetIndicator();
 	testHarvestAbility();
+	testWeaponHeroFactors();
 	testItemEmitters();
 
 	if (g_failures != 0) {

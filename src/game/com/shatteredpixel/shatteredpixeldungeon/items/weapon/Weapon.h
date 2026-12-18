@@ -202,7 +202,7 @@ public:
 	// changes no other behaviour).
 	virtual float baseDelay(actors::Char* owner);
 
-	// Java (:323-331). LOUD STUB: RingOfFuror and Scimitar's SwordDance buff.
+	// Java (:323-331).
 	virtual float speedMultiplier(actors::Char* owner);
 
 	// Java (:333-350). Hero/RingOfForce/AscendedForm branches abort; the

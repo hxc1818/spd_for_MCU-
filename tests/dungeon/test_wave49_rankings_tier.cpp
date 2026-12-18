@@ -28,7 +28,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Rankings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/LeatherArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/WarriorArmor.h"
@@ -60,6 +62,12 @@ void checkEq(long long got, long long want, const char* what) {
 		             want);
 		++g_failures;
 	}
+}
+
+// The shared-owner seam Dungeon::loadGame also installs while a hero is
+// restored (Buff::attachTo -> Char::add -> selfRefAsActor).
+spdn::actors::Char* heroAsChar() {
+	return spdn::Dungeon::hero.get();
 }
 
 // Submits one losing record and returns the record submit() just filed
@@ -113,10 +121,18 @@ int main() {
 
 	spdn::Dungeon::resetRun();
 	spdn::Dungeon::quickslot.reset();
+	spdn::Dungeon::LimitedDrops::reset();
+	spdn::actors::Actor::clear();
 	spdn::Rankings::INSTANCE.unload();
 
+	// A real run's hero, not a bare constructed one: HeroClass::initHero()
+	// establishes the invariants Hero::storeInBundle() relies on - the four
+	// talent tiers storeTalentsInBundle() indexes - plus the starting gear
+	// and the shared-owner seam (tests/items/test_wave40_item_save.cpp uses
+	// the same recipe for Rankings::saveGameData).
 	spdn::Dungeon::hero = spd::makeRef<hero::Hero>();
-	spdn::Dungeon::hero->heroClass = hero::HeroClass::WARRIOR;
+	spdn::Dungeon::setHeroCharProvider(&heroAsChar);
+	hero::initHero(hero::HeroClass::WARRIOR, *spdn::Dungeon::hero);
 
 	const spd::Class* const cause = spd::findClass(
 		"com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor");
@@ -172,8 +188,11 @@ int main() {
 	}
 
 	spdn::Rankings::INSTANCE.unload();
+	spdn::Dungeon::setHeroCharProvider(nullptr);
 	spdn::Dungeon::hero = nullptr;
 	spdn::Dungeon::quickslot.reset();
+	spdn::Dungeon::LimitedDrops::reset();
+	spdn::actors::Actor::clear();
 
 	if (g_failures == 0) {
 		std::printf("test_wave49_rankings_tier: all %d checks passed\n",

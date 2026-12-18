@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfFuror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Explosive.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Crystal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -36,6 +37,10 @@ const char* const kWaywardBuffName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Wayward$WaywardBuff";
 const char* const kWaywardName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Wayward";
+// Scimitar.SwordDance.class (Scimitar.java:73-89).
+const char* const kSwordDanceName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+	"Scimitar$SwordDance";
 const char* const kMagicImmuneName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
 const char* const kBodyFormBuffName =
@@ -205,7 +210,7 @@ bool Weapon::readyToIdentify() {
 	return !isIdentified() && usesLeftToID <= 0;
 }
 
-// Java (:288-304).
+// Java (:288-304). Fully ported: the Hero encumbrance reads Hero::STR().
 float Weapon::accuracyFactor(actors::Char* owner, actors::Char* target) {
 	(void)target;
 	if (owner == nullptr) {
@@ -214,13 +219,25 @@ float Weapon::accuracyFactor(actors::Char* owner, actors::Char* target) {
 			"Weapon::accuracyFactor: owner is null (Java NPE'd at owner.buff, "
 			"Weapon.java:299)");
 	}
+
+	int encumbrance = 0;
 	if (isHero(owner)) {
-		unportedMethod("Weapon::accuracyFactor(Hero)", "Hero::STR");
+		encumbrance =
+			STRReq() - static_cast<actors::hero::Hero*>(owner)->STR();
 	}
-	const float acc = ACC;
+
+	// Java shadows the field with a local `ACC`.
+	float acc = ACC;
 	if (owner->buff(kWaywardBuffName) != nullptr && enchantment != nullptr &&
 	    enchantment->isInstanceOf(kWaywardName)) {
-		return acc / 5.0f;
+		acc /= 5.0f;
+	}
+
+	// Java divides in double ((float)(ACC / Math.pow(1.5, encumbrance))).
+	if (encumbrance > 0) {
+		return static_cast<float>(
+			static_cast<double>(acc) /
+			spd::Math::pow(1.5, static_cast<double>(encumbrance)));
 	}
 	return acc;
 }
@@ -230,19 +247,36 @@ float Weapon::delayFactor(actors::Char* owner) {
 	return baseDelay(owner) * (1.0f / speedMultiplier(owner));
 }
 
-// Java (:311-321).
+// Java (:311-321). Fully ported: the Hero encumbrance reads Hero::STR().
 float Weapon::baseDelay(actors::Char* owner) {
 	float delay = augment.delayFactor(DLY);
 	if (isHero(owner)) {
-		unportedMethod("Weapon::baseDelay(Hero)", "Hero::STR");
+		const int encumbrance =
+			STRReq() - static_cast<actors::hero::Hero*>(owner)->STR();
+		if (encumbrance > 0) {
+			// Java: delay *= Math.pow(1.2, encumbrance); -- the float is
+			// promoted to double, multiplied, then narrowed on assignment.
+			delay = static_cast<float>(
+				static_cast<double>(delay) *
+				spd::Math::pow(1.2, static_cast<double>(encumbrance)));
+		}
 	}
 	return delay;
 }
 
 // Java (:323-331).
 float Weapon::speedMultiplier(actors::Char* owner) {
-	(void)owner;
-	unportedMethod("Weapon::speedMultiplier", "RingOfFuror and Scimitar");
+	if (owner == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Weapon::speedMultiplier: owner is null (Java NPE'd at "
+			"owner.buff, Weapon.java:326)");
+	}
+	float multi = items::rings::RingOfFuror::attackSpeedMultiplier(*owner);
+	if (owner->buff(kSwordDanceName) != nullptr) {
+		multi += 0.6f;
+	}
+	return multi;
 }
 
 // Java (:333-350).
