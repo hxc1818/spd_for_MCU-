@@ -17,10 +17,6 @@ JavaRandom::JavaRandom(int64_t seed) {
 	setSeed(seed);
 }
 
-JavaRandom::JavaRandom(uint64_t seed) {
-	setSeed(static_cast<int64_t>(seed));
-}
-
 // java.util.Random.setSeed(long):
 //   seed = (seed ^ 0x5DEECE66DL) & ((1L << 48) - 1);
 // The xor happens on the full 64-bit value and THEN the mask is applied, so

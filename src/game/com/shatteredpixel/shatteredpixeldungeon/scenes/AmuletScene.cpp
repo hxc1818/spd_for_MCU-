@@ -6,15 +6,16 @@
 #include <algorithm>
 #include <string>
 
+#include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BadgeBanner.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Flare.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Amulet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/RankingsScene.h"
@@ -97,6 +98,13 @@ spd::Ref<ui::RenderedTextBlock> renderText(const std::string& str, int pxSize) {
 	return result;
 }
 
+// Keep items/Amulet.cpp (and its SPD_REGISTER_CLASS initializer) linked: the
+// victory record names the class only by string through spd::findClass
+// (HANDOVER risk 1). Never called -- the kLink pattern of the plants.
+spd::Ref<items::Amulet> (*volatile const kLinkAmulet)() = []() {
+	return spd::makeRef<items::Amulet>();
+};
+
 }  // namespace
 
 // Java: the inner new Delayer(3f) { onComplete -> switch to Rankings }
@@ -139,6 +147,10 @@ private:
 spd::Ref<watabou::noosa::Scene> AmuletScene::createScene() {
 	return spd::makeRef<AmuletScene>();
 }
+
+// Port-only test accessors (headless scene tests).
+spd::Ref<ui::StyledButton> AmuletScene::exitButton() const { return btnExit; }
+spd::Ref<ui::StyledButton> AmuletScene::stayButton() const { return btnStay; }
 
 // Java: public void create() (:66-157).
 void AmuletScene::create() {
@@ -232,11 +244,25 @@ void AmuletScene::create() {
 
 // Java: btnExit's onClick (:80-106).
 void AmuletScene::onExitClick() {
-	// Java: Dungeon.win( Amulet.class ). Dungeon::win is not ported (see
-	// Dungeon.h); the win bookkeeping that exists is applied directly. TODO:
-	// the victory screen and score belong to the Amulet/Dungeon::win port.
-	Statistics::gameWon = true;
-	Statistics::amuletObtained = true;
+	(void)kLinkAmulet;
+
+	// Java: Dungeon.win( Amulet.class ).
+	const spd::Class* const cause = spd::findClass(
+	    "com.shatteredpixel.shatteredpixeldungeon.items.Amulet");
+	if (cause == nullptr) {
+		// The registration lives in items/Amulet.cpp; kLinkAmulet keeps it
+		// linked, so a miss means the registry itself was cleared.
+		spd::throwJavaException(
+		    "NullPointerException",
+		    "AmuletScene::onExitClick: items.Amulet is not registered "
+		    "(Java passed Amulet.class here)");
+	}
+	Dungeon::win(cause);
+	// TODO(Wave 47 lane A): Rankings::submit reaches Badges::displayBadge for
+	// a first unlock (e.g. GAMES_PLAYED_1 on a first win) and that refuses
+	// while a scene exists, because PixelScene.showBadge is unported
+	// (Badges.cpp, outside this lane). The record write happens after it.
+	// Java: Dungeon.deleteGame( GamesInProgress.curSlot, true ).
 	Dungeon::deleteGame(GamesInProgress::curSlot, true);
 	Badges::saveGlobal();
 	btnExit->enable(false);

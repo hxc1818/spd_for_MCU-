@@ -182,9 +182,11 @@ public:
 
 	// Java: public void showStatus(int, String, Object...) (:195-197) and
 	// showStatusWithIcon(...) (:199-213). Java's varargs are already folded
-	// into `text` by the caller; the icon id is FloatingText's.
-	void showStatus(int color, const spd::String& text);
-	void showStatusWithIcon(int color, const spd::String& text, int icon);
+	// into `text` by the caller; the icon id is FloatingText's. Virtual like
+	// every Java method -- a headless test sprite records the calls instead
+	// of pushing FloatingTexts.
+	virtual void showStatus(int color, const spd::String& text);
+	virtual void showStatusWithIcon(int color, const spd::String& text, int icon);
 
 	// Java: public void idle() (:215-217).
 	void idle();

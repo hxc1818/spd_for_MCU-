@@ -36,7 +36,22 @@
 //   * onBackPressed() cancels a pending action/selection first (Java's
 //     cancel()), but keeps the shell fallback (return to the title scene)
 //     instead of Java's WndGame because the existing playable-shell tests pin
-//     that behaviour; WndGame is reachable through openGameWindow().
+//     that behaviour; WndGame is reachable through openGameWindow() and the
+//     menu pane's BACK button.
+//   * BACK-key listener order. KeyEvent is a stack-mode Signal: the most
+//     recently added listener is dispatched first and may consume the event.
+//     Scene::create() registers the scene's own listener before anything else,
+//     so it runs last; HUD buttons register as they are constructed; a Window
+//     registers when it is shown. The MenuPane is created during create() --
+//     in the port after the CellSelector, matching Java's CellSelector (:380)
+//     before MenuPane (:447) -- so with a window open the order is
+//     Window > MenuPane > CellSelector > ... > Scene: the window consumes BACK
+//     first, then the menu's BACK button (WndGame), then the scene fallback.
+//     Never create the menu lazily: a listener added after a window would run
+//     in front of it and steal its BACK.
+//   * The MenuPane lives in the ui HUD group (the port's HUD container) rather
+//     than directly on the scene like Java's add(menu); it keeps uiCamera as
+//     its camera either way.
 #pragma once
 
 #include <optional>
@@ -70,6 +85,7 @@ class CharHealthIndicator;
 class GameLog;
 class InventoryPane;
 class LootIndicator;
+class MenuPane;
 class ResumeIndicator;
 class StatusPane;
 class StyledButton;
@@ -227,9 +243,8 @@ public:
 	static void examineCell(std::optional<int32_t> cell);
 
 	// Java: public static void flashForDocument( Document doc, String page )
-	// (:1290-1304): a hint in the game log (guidebook pages) and a status
-	// flash over the hero. Java's menu journal-button blink stays a seam (the
-	// port scene owns no MenuPane yet).
+	// (:1290-1304): a hint in the game log (guidebook pages), a status flash
+	// over the hero and the menu pane's blinking journal button for the page.
 	static void flashForDocument(journal::Document::Type doc,
 	                             const std::string& page);
 
@@ -378,6 +393,10 @@ public:
 	// field, :205); null unless the interface size is 2.
 	ui::InventoryPane* inventoryPane() const;
 
+	// Port-only test accessor: the HUD menu pane (Java's private `menu`
+	// field, :173).
+	ui::MenuPane* menuPane() const;
+
 	// Port-only test accessors for the sprite layer: the tracked mob sprite
 	// for a char (null when none), how many mob sprites are tracked, and the
 	// hero sprite. Char::sprite also points at these now; the accessors keep
@@ -490,6 +509,11 @@ private:
 	// Java: private InventoryPane inventory; (:205) -- only created when the
 	// interface size is 2 (full desktop UI).
 	spd::Ref<ui::InventoryPane> inventory;
+
+	// Java: private MenuPane menu; (:173). Created during create() (see the
+	// BACK-key listener order in the header) so a Window shown later always
+	// sits in front of it on the KeyEvent signal.
+	spd::Ref<ui::MenuPane> menu;
 
 	// Per-scene recycling pools for emitter()/floorEmitter(). The effects
 	// Group owns the emitters; these refs keep dead ones alive for reuse,

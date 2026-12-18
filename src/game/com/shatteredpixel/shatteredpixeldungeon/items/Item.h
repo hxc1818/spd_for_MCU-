@@ -5,8 +5,9 @@
 //   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/Item.java
 //   (727 lines)
 // for everything that does not need the Hero, the UI or the sprite layer --
-// the one exception is glowing() (:511-513), whose Java return type is the
-// nested ItemSprite.Glowing (see the declaration below):
+// the exceptions are glowing() (:511-513), whose Java return type is the
+// nested ItemSprite.Glowing, and emitter() (:515), which returns the noosa
+// particle Emitter the ItemSprite attaches (see the declarations below):
 //
 //   * the complete field set (:73-101) -- see the FIELD NAME MAP below for the
 //     four renames C++ forces;
@@ -337,8 +338,14 @@ public:
 	// same (see Item.cpp).
 	virtual const sprites::ItemSprite::Glowing* glowing() const;
 
-	// Java (:515): public Emitter emitter() { return null; } -- NOT ported:
-	// the particle Emitter is not part of the headless core.
+	// Java (:515): public Emitter emitter() { return null; } -- the per-item
+	// particle hook. ItemSprite.view(Item) attaches a non-null emitter to the
+	// heap sprite's parent group; the base item has none, subclasses override
+	// (Java: SpiritBow, Tengu's bomb/fire items, HolyLance).
+	// SEAM (Wave 47 lane B): sprites/ItemSprite.cpp's view(Item) still skips
+	// the attach (it is outside this lane's file ownership); the item side is
+	// complete here.
+	virtual watabou::noosa::particles::Emitter* emitter();
 
 	// Java (:517-538). Complete: with a hero, the journal's custom note for
 	// this item (or its type) prefixes desc(); otherwise this is desc().

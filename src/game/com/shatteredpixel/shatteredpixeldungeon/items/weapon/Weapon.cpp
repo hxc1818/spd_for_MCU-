@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Crystal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -373,6 +374,34 @@ bool Weapon::hasCurseEnchant() {
 	return enchantment != nullptr && enchantment->curse();
 }
 
+// Java (:504-515):
+//   if (isEquipped(Dungeon.hero) && !hasCurseEnchant()
+//       && Dungeon.hero.buff(HolyWeapon.HolyWepBuff.class) != null
+//       && (Dungeon.hero.subClass != HeroSubClass.PALADIN || enchantment == null))
+//       return HOLY;
+//   return enchantment != null && (cursedKnown || !enchantment.curse())
+//       ? enchantment.glowing() : null;
+// isEquipped()/hasCurseEnchant() are non-const in the port while Java has no
+// const; neither mutates, so the calls go through one documented const_cast
+// (the Wand.cpp reset precedent). isEquipped(hero) is false for a null hero,
+// so Java's short-circuit keeps hero.buff() safe.
+const sprites::ItemSprite::Glowing* Weapon::glowing() const {
+	static const sprites::ItemSprite::Glowing kHoly(0xFFFF00);
+
+	Weapon* const self = const_cast<Weapon*>(this);
+	actors::hero::Hero* const hero = Dungeon::hero.get();
+	if (self->isEquipped(hero) && !self->hasCurseEnchant() &&
+	    hero->buff(kHolyWepBuffName) != nullptr &&
+	    (hero->subClass != actors::hero::HeroSubClass::PALADIN ||
+	     enchantment == nullptr)) {
+		return &kHoly;
+	}
+	return enchantment != nullptr &&
+	               (cursedKnown || !enchantment->curse())
+	           ? enchantment->glowing()
+	           : nullptr;
+}
+
 // ---------------------------------------------------------------------------
 // -fno-rtti / Messages seams.
 // ---------------------------------------------------------------------------
@@ -435,6 +464,162 @@ spd::String Weapon::Enchantment::desc() {
 
 bool Weapon::Enchantment::curse() {
 	return false;
+}
+
+namespace {
+
+// Java's Enchantment.glowing() is abstract and every concrete enchantment
+// (and curse) overrides it with a static ItemSprite.Glowing. The concrete
+// classes live in their own translation units -- outside this lane's file set
+// -- so the base maps their JVM binary names to the same colours here, exactly
+// like Item.cpp's glowing registry. The key is Bundlable::javaClassName()
+// (exact class identity, like Java's dispatch): not every concrete curse
+// overrides isInstanceOf(), so that predicate cannot be the table key.
+struct EnchantmentGlow {
+	const char* className;
+	const sprites::ItemSprite::Glowing* glow;
+};
+
+const char* const kCrystalGlowName =
+    "com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+    "Crystal";
+
+const std::vector<EnchantmentGlow>& enchantmentGlows() {
+	// Every colour is the Java class's own static Glowing field.
+	using Glow = sprites::ItemSprite::Glowing;
+	static const Glow kOrange(0xFF4400);     // Blazing.ORANGE
+	static const Glow kBlue(0x0000FF);       // Blocking.BLUE
+	static const Glow kDarkGreen(0x008800);  // Blooming.DARK_GREEN
+	static const Glow kTeal(0x00FFFF);       // Chilling.TEAL
+	static const Glow kPurpleBlack(0x440066);  // Corrupting.BLACK
+	static const Glow kPink(0xFF00FF);       // Elastic.PINK
+	static const Glow kDarkGrey(0x222222);   // Eldritch.GREY
+	static const Glow kBlack(0x000000);      // Grim.BLACK (and every curse)
+	static const Glow kYellow(0xFFFF00);     // Kinetic.YELLOW
+	static const Glow kGreen(0x00FF00);      // Lucky.GREEN
+	static const Glow kPurple(0x8844CC);     // Projecting.PURPLE
+	static const Glow kWhite(0xFFFFFF, 0.5f);  // Shocking.WHITE
+	static const Glow kGrey(0x999999);       // Unstable.GREY
+	static const Glow kBloodRed(0x660022);   // Vampiric.RED
+	static const Glow kPurpleDeep(0x4400AA); // Venomous.PURPLE
+	static const Glow kDustRed(0xAA6666);    // Vorpal.RED
+	// Explosive.WARM/HOT change the pulse period with its private durability;
+	// that field is not readable from here, so only the BLACK base is wired.
+	// TODO(Wave 47 lane C): the warm/hot periods need Explosive::durability.
+
+	static const std::vector<EnchantmentGlow> table = {
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Blazing",
+	     &kOrange},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Blocking",
+	     &kBlue},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Blooming",
+	     &kDarkGreen},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Chilling",
+	     &kTeal},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Corrupting",
+	     &kPurpleBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Elastic",
+	     &kPink},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Eldritch",
+	     &kDarkGrey},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Grim",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Kinetic",
+	     &kYellow},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Lucky",
+	     &kGreen},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Projecting",
+	     &kPurple},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Shocking",
+	     &kWhite},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Unstable",
+	     &kGrey},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Vampiric",
+	     &kBloodRed},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Venomous",
+	     &kPurpleDeep},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	     "enchantments.Vorpal",
+	     &kDustRed},
+	    // Weapon curses: every one returns its static BLACK.
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+	     "Annoying",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+	     "Dazzling",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+	     "Displacing",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+	     "Explosive",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+	     "Friendly",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+	     "Polarized",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+	     "Pressurized",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+	     "Sacrificial",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+	     "Wayward",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+	     "Wondrous",
+	     &kBlack},
+	};
+	return table;
+}
+
+}  // namespace
+
+// Java (:608): abstract ItemSprite.Glowing glowing(). See the header for the
+// name-table deviation; Crystal's state-dependent variants are below.
+const sprites::ItemSprite::Glowing* Weapon::Enchantment::glowing() const {
+	// Crystal (:170-181):
+	//   if (visualDurability > 50 || thrownWeapon) return LIGHT_BLUE;
+	//   else if (visualDurability > 10) return FLAW;
+	//   else return CRACK;
+	if (std::strcmp(javaClassName(), kCrystalGlowName) == 0) {
+		using Glow = sprites::ItemSprite::Glowing;
+		static const Glow kLightBlue(0x0088FF);          // LIGHT_BLUE
+		static const Glow kFlaw(0x0088FF, 0.5f);         // FLAW
+		static const Glow kCrack(0x0088FF, 0.25f);       // CRACK
+		const enchantments::Crystal& crystal =
+		    static_cast<const enchantments::Crystal&>(*this);
+		if (crystal.visualDurability > 50 || crystal.thrownWeapon) {
+			return &kLightBlue;
+		}
+		if (crystal.visualDurability > 10) return &kFlaw;
+		return &kCrack;
+	}
+
+	for (const EnchantmentGlow& entry : enchantmentGlows()) {
+		if (std::strcmp(javaClassName(), entry.className) == 0) {
+			return entry.glow;
+		}
+	}
+	return nullptr;
 }
 
 // Java (:527-529): the rare content list, in Java's declaration order. The

@@ -13,7 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Image.h"
 
@@ -36,8 +36,11 @@ WndVictoryCongrats::WndVictoryCongrats() : Window() {
 	const int width = scenes::PixelScene::landscape() ? 180 : 120;
 	int height = 0;
 
-	// IconTitle(new ItemSprite(ItemSpriteSheet.AMULET), title): icon dropped.
-	spd::Ref<TextTitleBar> title = spd::makeRef<TextTitleBar>(
+	// Java: IconTitle title = new IconTitle( new ItemSprite(ItemSpriteSheet.AMULET),
+	//                                         Messages.get(this, "title"));
+	//       title.setRect( 0, 0, width, 0 ); add(title);
+	spd::Ref<IconTitle> title = spd::makeRef<IconTitle>(
+	    spd::makeRef<sprites::ItemSprite>(sprites::ItemSpriteSheet::AMULET),
 	    messages::Messages::get(&WND_VICTORY_CONGRATS, "title").str());
 	title->setRect(0.0f, 0.0f, static_cast<float>(width), 0.0f);
 	add(title);

@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
@@ -23,11 +24,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/TerrainFeaturesTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BadgesGrid.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BadgesList.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CustomNoteButton.h"
@@ -578,24 +582,29 @@ CatalogFamily catalogFamily(journal::Catalog::Type cat) {
 	return CatalogFamily::ITEM;
 }
 
-// Java: `seen ? ench.glowing() : null` (the glyph branch uses its own). The
-// Enchantment/Glyph glowing() overrides are not declared in C++ yet.
-// TODO(Wave 46 B): return the real Glowing once Weapon::Enchantment::glowing()
-// and Armor::Glyph::glowing() land.
-const sprites::ItemSprite::Glowing* catalogFamilyGlow(bool /*seen*/) {
-	return nullptr;
-}
-
 // Java's anonymous ScrollingGridPane.GridItem inside addGridItems(): a click
 // opens WndJournalItem with the entry's title/description.
+//
+// The icon stays TYPED as an ItemSprite, because only ItemSprite's typed copy
+// carries the glow across (Java's @Override copy does `other instanceof
+// ItemSprite`; -fno-rtti cannot express that through Image::copy).
 class CatalogGridItem : public ui::ScrollingGridPane::GridItem {
 public:
-	CatalogGridItem(spd::Ref<watabou::noosa::Image> icon, std::string title,
+	CatalogGridItem(spd::Ref<sprites::ItemSprite> icon, std::string title,
 	                std::string desc)
-	    : GridItem(std::move(icon), true),
+	    : GridItem(icon, true),
+	      icon_(std::move(icon)),
 	      title_(std::move(title)),
 	      desc_(std::move(desc)) {
 		init();
+		// GridItem::createChildren() copies the source through the untyped
+		// Image overload, which drops the glow. Swap the displayed copy for
+		// the typed source (its frame is the same, and it keeps the glow).
+		if (icon_ != nullptr) {
+			remove(this->icon.get());
+			this->icon = icon_;
+			add(this->icon);
+		}
 	}
 
 	bool onClick(float px, float py) override {
@@ -604,9 +613,9 @@ public:
 		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK, 0.7f,
 		                                       1.2f);
 		// Java: Image sprite = new ItemSprite(); sprite.copy(icon).
-		spd::Ref<watabou::noosa::Image> sprite =
-		    spd::makeRef<watabou::noosa::Image>();
-		if (icon) sprite->copy(*icon);
+		spd::Ref<sprites::ItemSprite> sprite =
+		    spd::makeRef<sprites::ItemSprite>();
+		if (icon_ != nullptr) sprite->copy(*icon_);
 		const spd::Ref<WndJournalItem> wnd =
 		    spd::makeRef<WndJournalItem>(sprite, title_, desc_);
 		// Java: GameScene.show when the active scene is a GameScene, else
@@ -622,6 +631,7 @@ public:
 	}
 
 private:
+	spd::Ref<sprites::ItemSprite> icon_;
 	std::string title_;
 	std::string desc_;
 };
@@ -765,7 +775,7 @@ void addGridItems(const spd::Ref<ui::ScrollingGridPane>& grid,
 			if (seen) {
 				sprite = spd::makeRef<sprites::ItemSprite>(
 				    sprites::ItemSpriteSheet::WORN_SHORTSWORD,
-				    catalogFamilyGlow(seen));
+				    ench->glowing());
 				title =
 				    messages::Messages::titleCase(ench->name()).str();
 				desc = ench->desc().str();
@@ -792,7 +802,7 @@ void addGridItems(const spd::Ref<ui::ScrollingGridPane>& grid,
 			if (seen) {
 				sprite = spd::makeRef<sprites::ItemSprite>(
 				    sprites::ItemSpriteSheet::ARMOR_CLOTH,
-				    catalogFamilyGlow(seen));
+				    glyph->glowing());
 				title =
 				    messages::Messages::titleCase(glyph->name()).str();
 				desc = glyph->desc().str();
@@ -814,6 +824,139 @@ void addGridItems(const spd::Ref<ui::ScrollingGridPane>& grid,
 		const spd::Ref<CatalogGridItem> gridItem =
 		    spd::makeRef<CatalogGridItem>(sprite, title, desc);
 		if (secondIcon != nullptr) gridItem->addSecondIcon(secondIcon);
+		if (!seen) gridItem->hardLightBG(2.0f, 1.0f, 2.0f);
+		grid->addItem(gridItem);
+	}
+}
+
+// Java's anonymous ScrollingGridPane.GridItem inside addGridEntities(): a
+// click opens WndJournalItem with the entity's icon/title/description.
+class BestiaryGridItem : public ui::ScrollingGridPane::GridItem {
+public:
+	BestiaryGridItem(spd::Ref<watabou::noosa::Image> icon, std::string title,
+	                 std::string desc)
+	    : GridItem(std::move(icon), false),
+	      title_(std::move(title)),
+	      desc_(std::move(desc)) {
+		init();
+	}
+
+	bool onClick(float px, float py) override {
+		if (!inside(px, py)) return false;
+		// Java: Sample.INSTANCE.play( Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f ).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK, 0.7f,
+		                                       1.2f);
+		// Java: image = seen && mob != null ? mob.sprite() : new Image(icon).
+		// These entries are traps/plants (no mob), so the copied icon is
+		// exactly Java's else branch.
+		spd::Ref<watabou::noosa::Image> image =
+		    spd::makeRef<watabou::noosa::Image>();
+		if (icon) image->copy(*icon);
+		const spd::Ref<WndJournalItem> wnd =
+		    spd::makeRef<WndJournalItem>(image, title_, desc_);
+		if (watabou::noosa::Game::scene() != nullptr &&
+		    watabou::noosa::Game::scene() ==
+		        static_cast<watabou::noosa::Scene*>(scenes::GameScene::scene)) {
+			scenes::GameScene::show(wnd);
+		} else if (watabou::noosa::Game::scene() != nullptr) {
+			watabou::noosa::Game::scene()->addToFront(wnd);
+		}
+		return true;
+	}
+
+private:
+	std::string title_;
+	std::string desc_;
+};
+
+// Java: private static void addGridEntities( ScrollingGridPane grid,
+// Collection<Class<?>> classes ) (:881-1017).
+//
+// Java decides each entry's family with `Mob.class.isAssignableFrom` /
+// `Trap...` / `Plant...`. Without RTTI the Bestiary category answers it: the
+// TRAP and PLANT tables hold only traps and plants (the WandOfRegrowth plant
+// forms included), every other table holds mobs only.
+void addGridEntities(const spd::Ref<ui::ScrollingGridPane>& grid,
+                     journal::Bestiary::Type bestiary) {
+	for (const spd::Class* cls : journal::Bestiary::entities(bestiary)) {
+		if (cls == nullptr) continue;
+
+		const bool seen = journal::Bestiary::isSeen(cls);
+		spd::Ref<watabou::noosa::Image> icon;
+		std::string title;
+		std::string desc;
+
+		if (bestiary == journal::Bestiary::Type::TRAP) {
+			spd::Ref<levels::traps::Trap> trap(
+			    static_cast<levels::traps::Trap*>(
+			        spd::newInstance(cls->name)));
+			if (trap == nullptr) continue;
+			icon = tiles::TerrainFeaturesTilemap::getTrapVisual(*trap);
+			if (seen) {
+				title =
+				    messages::Messages::titleCase(trap->name()).str();
+				desc = trap->desc().str();
+				const int encounters =
+				    journal::Bestiary::encounterCount(cls);
+				if (encounters > 1) {
+					desc += "\n\n" +
+					        messages::Messages::get(&CATALOG_TAB,
+					                                "trap_count",
+					                                encounters)
+					            .str();
+				}
+			} else {
+				if (icon != nullptr) icon->lightness(0.0f);
+				title = "???";
+				desc = messages::Messages::get(&CATALOG_TAB,
+				                               "not_seen_trap")
+				           .str();
+				desc += "\n\n" +
+				        messages::Messages::get(trap->messageClass(),
+				                                "discover_hint")
+				            .str();
+			}
+		} else if (bestiary == journal::Bestiary::Type::PLANT) {
+			spd::Ref<plants::Plant> plant(static_cast<plants::Plant*>(
+			    spd::newInstance(cls->name)));
+			if (plant == nullptr) continue;
+			icon = tiles::TerrainFeaturesTilemap::getPlantVisual(*plant);
+			if (seen) {
+				title =
+				    messages::Messages::titleCase(plant->name()).str();
+				desc = plant->desc().str();
+				const int encounters =
+				    journal::Bestiary::encounterCount(cls);
+				if (encounters > 1) {
+					desc += "\n\n" +
+					        messages::Messages::get(&CATALOG_TAB,
+					                                "plant_count",
+					                                encounters)
+					            .str();
+				}
+			} else {
+				if (icon != nullptr) icon->lightness(0.0f);
+				title = "???";
+				desc = messages::Messages::get(&CATALOG_TAB,
+				                               "not_seen_plant")
+				           .str();
+				desc += "\n\n" +
+				        messages::Messages::get(plant->messageClass(),
+				                                "discover_hint")
+				            .str();
+			}
+		} else {
+			// TODO(Wave 47 lane C): the Mob branch -- instantiate the mob,
+			// sprite()/idle(), copy the CharSprite into an Image, clip to
+			// 17x17, the Mimic/Pylon/CrystalSpire alignment fixups,
+			// Ward::upgrade() pre-tint and the "enemy_count" description.
+			// Needs CharSprite -> Image conversion plus those downcasts.
+			continue;
+		}
+
+		if (icon == nullptr) continue;
+		const spd::Ref<BestiaryGridItem> gridItem =
+		    spd::makeRef<BestiaryGridItem>(icon, title, desc);
 		if (!seen) gridItem->hardLightBG(2.0f, 1.0f, 2.0f);
 		grid->addItem(gridItem);
 	}
@@ -939,9 +1082,7 @@ public:
 				        std::to_string(
 				            journal::Bestiary::totalEntities(bestiary)) +
 				        "):");
-				// TODO: addGridEntities -- entity items need Mob::sprite()
-				// and TerrainFeaturesTilemap trap/plant visuals, which the
-				// headless tree does not provide.
+				addGridEntities(grid, bestiary);
 			}
 		} else {
 			// Java: the lore branch of CatalogTab.updateList.

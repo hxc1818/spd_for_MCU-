@@ -72,6 +72,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/FerretTuft.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Grim.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Vorpal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Splash.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -80,8 +83,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
+#include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 
@@ -318,7 +323,82 @@ const char* const kBleeding =
 const char* const kArcaneArmor =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ArcaneArmor";
 
-// defenseProc()
+// damage()'s floating-damage icon block (Char.java:1024-1066): the source
+// classes that pick a specific icon. Each is a dotted Java name compared
+// through DamageSource::isInstanceOf (Java's `src instanceof ...`).
+const char* const kPickaxe =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Pickaxe";
+const char* const kElectricity =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Electricity";
+const char* const kGeyserTrap =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.GeyserTrap";
+const char* const kStormCloud =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.StormCloud";
+const char* const kToxicGas =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas";
+const char* const kCorrosion =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corrosion";
+const char* const kPoison =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison";
+const char* const kOoze =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Ooze";
+const char* const kDeferredDamage =
+	"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Viscosity$"
+	"DeferedDamage";
+const char* const kCorruption =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption";
+
+// Java (:1077-1092): NO_ARMOR_PHYSICAL_SOURCES -- a HashSet<Class> tested with
+// contains(src.getClass()), i.e. EXACT class identity. The port stores the
+// same dotted names and compares the token's exact className, which is what
+// the HashSet lookup did.
+const char* const kNoArmorPhysicalSources[] = {
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalSpire$"
+	"SpireSpike",
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer$"
+	"Boulder",
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer$"
+	"GnollRockFall",
+	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.GnollRockfallTrap",
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing$"
+	"KingDamager",
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing$Summoning",
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LifeLink",
+	"com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm",
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave$"
+	"Knockback",
+	"com.shatteredpixel.shatteredpixeldungeon.items.Heap",
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Necromancer$"
+	"SummoningBlockDamage",
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose$"
+	"GhostHero$NoRoseDamage",
+};
+
+// The Messages class chain for the two status lines that name a buff key:
+// Messages.get(Preparation.class, "assassinated") and
+// Messages.get(CombinedLethalityAbilityTracker.class, "executed").
+const messages::MessageClass kObjectMessageClass{"java.lang.Object", nullptr};
+const messages::MessageClass kActorMessageClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor",
+	&kObjectMessageClass};
+const messages::MessageClass kBuffMessageClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff",
+	&kActorMessageClass};
+const messages::MessageClass kPreparationMessageClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Preparation",
+	&kBuffMessageClass};
+const messages::MessageClass kFlavourBuffMessageClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff",
+	&kBuffMessageClass};
+const messages::MessageClass kCombinedLethalityMessageClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"CombinedLethalityAbilityTracker",
+	&kFlavourBuffMessageClass};
+const messages::MessageClass kLifeLinkMessageClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LifeLink",
+	&kBuffMessageClass};
+
+// damage()'s defenseProc() constants follow.
 const char* const kEarthrootArmor =
 	"com.shatteredpixel.shatteredpixeldungeon.plants.Earthroot$Armor";
 const char* const kShieldOfLightTracker =
@@ -334,6 +414,33 @@ const char* const kBurning =
 // ShieldBuff bookkeeping (the class is ported in this batch).
 const char* const kShieldBuff =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff";
+
+// attack()'s hero-death tail: the friendly-magic sources whose names stand in
+// for Java's instanceof (none of the three has a subclass in the Java tree).
+const char* const kEarthGuardian =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth$"
+	"EarthGuardian";
+const char* const kMirrorImage =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage";
+const char* const kPrismaticImage =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.PrismaticImage";
+
+// Java's cause.getClass() for Dungeon::fail/Rankings: the port's Class token.
+// A name the registry does not know has no C++ Class; Java always had one, so
+// this is a loud port refusal rather than a null handed to Rankings.
+const spd::Class* classOf(const char* javaClassName) {
+	const spd::Class* const cls = spd::findClass(javaClassName);
+	if (cls == nullptr) {
+		spd::throwJavaException(
+			"ClassNotFoundException",
+			"%s is not registered in the port's class registry",
+			javaClassName);
+	}
+	return cls;
+}
+const spd::Class* classOf(const Char& ch) {
+	return classOf(ch.javaClassName());
+}
 
 
 
@@ -1250,6 +1357,15 @@ bool Char::isInvulnerable(const char* effect) {
 
 using spd::game::com::watabou::utils::Random;
 
+// Java: private static int hitMissIcon = -1; (:687). Shared by hit() (writes)
+// and attack()/damage() (read + reset), exactly like the Java static.
+int Char::hitMissIcon = -1;
+
+// Test seam, see Char.h.
+int Char::hitMissIconForTest() {
+	return hitMissIcon;
+}
+
 // The -fno-rtti `instanceof Hero` + `(Hero)` cast. Hero has no subclasses in
 // the Java tree, so the exact class-name comparison is faithful (the same
 // convention Armor.cpp's isHero uses). A non-Hero returns null.
@@ -1294,11 +1410,9 @@ bool Char::hit(Char* attacker, Char* defender, bool magic) {
 // Java: public static boolean hit(Char attacker, Char defender, float
 // accMulti, boolean magic) (:619-685).
 //
-// The accuracy/evasion rolls, every buff/talent/trinket factor and the final
-// comparison are ported. Omitted, each documented:
-//   * hitMissIcon (:639, :642, :679, :682) -- a private static only read by the
-//     sprite status line; FloatingText is unported and the headless sprite is
-//     null, so the field is unobservable. The reason-icon calls are not made.
+// The accuracy/evasion rolls, every buff/talent/trinket factor, the final
+// comparison and the hitMissIcon tracking (:639, :642, :679, :682) are
+// ported. Omitted, each documented:
 //   * ChampionEnemy loops (:650-652, :666-668) -- refuse when one is attached;
 //     a ChampionEnemy has no ported instance.
 //   * AscensionChallenge.statModifier (:653, :669) -- 1 without the buff,
@@ -1334,8 +1448,14 @@ bool Char::hit(Char* attacker, Char* defender, float accMulti, bool magic) {
 	// if accuracy or evasion are large enough, treat them as infinite.
 	// note that infinite evasion beats infinite accuracy
 	if (defStat >= static_cast<float>(INFINITE_EVASION)) {
+		hitMissIcon = effects::FloatingText::getMissReasonIcon(
+			*attacker, acuStat, *defender,
+			static_cast<float>(INFINITE_EVASION));
 		return false;
 	} else if (acuStat >= static_cast<float>(INFINITE_ACCURACY)) {
+		hitMissIcon = effects::FloatingText::getHitReasonIcon(
+			*attacker, static_cast<float>(INFINITE_ACCURACY), *defender,
+			defStat);
 		return true;
 	}
 
@@ -1384,7 +1504,15 @@ bool Char::hit(Char* attacker, Char* defender, float accMulti, bool magic) {
 	}
 	defRoll *= items::trinkets::FerretTuft::evasionMultiplier();
 
-	return acuRoll >= defRoll;
+	if (acuRoll >= defRoll) {
+		hitMissIcon = effects::FloatingText::getHitReasonIcon(
+			*attacker, acuRoll, *defender, defRoll);
+		return true;
+	} else {
+		hitMissIcon = effects::FloatingText::getMissReasonIcon(
+			*attacker, acuRoll, *defender, defRoll);
+		return false;
+	}
 }
 
 // Java: final public boolean attack(Char enemy) (:368-370).
@@ -1405,11 +1533,9 @@ bool Char::attack(Char* enemy) {
 // Remaining seams, each guarded by its exact Java condition:
 //   * the hero's MissileWeapon check (:394) goes through the item's
 //     isInstanceOf chain;
-//   * sprite/sound/status work: the invulnerable, blood/flash and miss status
-//     lines (:376, :557-560, :585-602) are ported; the remaining ones
-//     (:381-383, :500-504, :529-531, :550-552) are audio-only or rare status
-//     texts and stay documented skips. Dungeon::fail/GLog (:573-577) stay loud
-//     refusals (Berserk's precedent).
+//   * the hero-death tail now calls Dungeon::fail/GLog for real (the cause is
+//     reduced to its Class, Dungeon.h); the friendly-magic Badges branch uses
+//     exact class-name identity for its three instanceofs.
 bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
                   float accMulti) {
 	if (enemy == nullptr) return false;
@@ -1657,7 +1783,15 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 				hero::abilities::rogue::DeathMark::processFearTheReaper(
 					*enemy);
 			}
-			// Java: enemy.sprite.showStatus("assassinated") -- sprite-only.
+			// Java (:529-531): if (enemy.sprite != null)
+			//     enemy.sprite.showStatus(NEGATIVE,
+			//         Messages.get(Preparation.class, "assassinated"));
+			if (enemy->sprite != nullptr) {
+				enemy->sprite->showStatus(
+					sprites::CharSprite::NEGATIVE,
+					messages::Messages::get(&kPreparationMessageClass,
+					                        "assassinated"));
+			}
 		}
 
 		// Java (:534-555): Combined Lethality's execute.
@@ -1693,8 +1827,17 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 							hero::abilities::rogue::DeathMark::
 								processFearTheReaper(*enemy);
 						}
-						// Java: enemy.sprite.showStatus("executed") --
-						// sprite-only.
+						// Java (:550-552): enemy.sprite.showStatus(
+						//   NEGATIVE, Messages.get(
+						//     CombinedLethalityAbilityTracker.class,
+						//     "executed"));
+						if (enemy->sprite != nullptr) {
+							enemy->sprite->showStatus(
+								sprites::CharSprite::NEGATIVE,
+								messages::Messages::get(
+									&kCombinedLethalityMessageClass,
+									"executed"));
+						}
 					}
 					tracker->detach();
 				}
@@ -1719,12 +1862,27 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 					if (this == hero) {
 						return true;
 					}
-					unportedCombat("Char::attack()",
-					               "Dungeon::fail and GLog (Char.java:"
-					               "562-575)");
+					// Java (:562-572): friendly-magic sources count the
+					// death. -fno-rtti: exact class-name identity stands in
+					// for instanceof (no subclass in the Java tree).
+					if (std::strcmp(javaClassName(), kEarthGuardian) == 0 ||
+					    std::strcmp(javaClassName(), kMirrorImage) == 0 ||
+					    std::strcmp(javaClassName(), kPrismaticImage) == 0) {
+						Badges::validateDeathFromFriendlyMagic();
+					}
+					// Java (:573-575): Dungeon.fail( this ); GLog.n(
+					//   Messages.capitalize( Messages.get(
+					//     Char.class, "kill", name() ) ) );
+					Dungeon::fail(classOf(*this));
+					utils::GLog::n(messages::Messages::capitalize(
+						messages::Messages::get(charMessageClass(), "kill",
+						                        name())));
 				} else if (this == hero) {
-					unportedCombat("Char::attack()",
-					               "GLog (Char.java:576-578)");
+					// Java (:576-578): GLog.i( Messages.capitalize(
+					//   Messages.get( Char.class, "defeat", enemy.name() ) ) );
+					utils::GLog::i(messages::Messages::capitalize(
+						messages::Messages::get(charMessageClass(), "defeat",
+						                        enemy->name())));
 				}
 			}
 		}
@@ -1732,12 +1890,30 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 		return true;
 
 	} else if (!hasProp(enemy, Property::OBJECT)) {
-		// Java :585-602: the defense verb goes to the sprite status line and
-		// the miss sound plays. hitMissIcon is not tracked by the port's hit(),
-		// so the plain status line is used.
+		// Java :585-602: the defense verb goes to the sprite status line (with
+		// the tracked hit/miss reason icon when hit() set one) and the miss
+		// sound plays.
 		if (enemy->sprite != nullptr) {
-			enemy->sprite->showStatus(sprites::CharSprite::NEUTRAL,
-			                          enemy->defenseVerb());
+			if (hitMissIcon != -1) {
+				// dooking is a playful sound Ferrets can make, like low
+				// pitched chirping -- English only, like Java.
+				if (hitMissIcon == effects::FloatingText::MISS_TUFT &&
+				    std::strcmp(messages::Messages::languageCode().c_str(),
+				                "en") == 0 &&
+				    Random::Int(10) == 0) {
+					enemy->sprite->showStatusWithIcon(
+						sprites::CharSprite::NEUTRAL, "dooked",
+						hitMissIcon);
+				} else {
+					enemy->sprite->showStatusWithIcon(
+						sprites::CharSprite::NEUTRAL,
+						enemy->defenseVerb(), hitMissIcon);
+				}
+				hitMissIcon = -1;
+			} else {
+				enemy->sprite->showStatus(sprites::CharSprite::NEUTRAL,
+				                          enemy->defenseVerb());
+			}
 		}
 		if (visibleFight) {
 			// Java: TODO enemy.defenseSound? -- miss plays even on a parry.
@@ -1805,10 +1981,12 @@ int32_t Char::incomingDOT() {
 //
 // PORTED end to end: the aliveness/negative guards, the invulnerability
 // gate, the Doom multiplier, the resistance/immunity application, Paralysis's
-// processDamage, shield absorption (buffs::ShieldBuff::processDamage), the HP math
-// and the death call.
-// Guarded refusals (loud, named): LifeLink, the Sickle/Vorpal trackers,
-// BrokenSeal's WarriorShield, Grim/Kinetic trackers and the sprite icon block.
+// processDamage, shield absorption (buffs::ShieldBuff::processDamage), the HP math,
+// the sprite status lines (invulnerable, WarriorShield, bleed + blood splash,
+// Grim's emitter burst and the floating-damage icon block), the LifeLink
+// split with its Dungeon::fail/GLog hero-death tail, and the death call.
+// Guarded refusals (loud, named): the Sickle/Vorpal tracker tails and
+// Kinetic's tracker.
 // ChampionEnemy, Charm/Dread recover, Frost/MagicalSleep detach and DeathMark's
 // damage bonus are wired. The AuraOfProtection factor, PowerOfMany, AntiMagic
 // and the NO_ARMOR icon set have no representable trigger (no gear, no hero
@@ -1820,13 +1998,19 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 
 	if (isInvulnerable(src.className)) {
 		// Java: sprite.showStatus(POSITIVE, Messages.get(this,
-		// "invulnerable")); -- a visual; skipped headless as everywhere.
+		// "invulnerable")); -- the sprite is the headless policy guard, as in
+		// attack() (Java would NPE on an unlinked char).
+		if (sprite != nullptr) {
+			sprite->showStatus(
+				sprites::CharSprite::POSITIVE,
+				messages::Messages::get(charMessageClass(), "invulnerable"));
+		}
 		return;
 	}
 
 	// Java (:841-864): split damage across linked chars, dropping links whose
-	// target no longer exists. The dead-linked-hero tail's Dungeon.fail/GLog
-	// stay a loud refusal (the Berserk precedent).
+	// target no longer exists. The dead-linked-hero tail calls Dungeon::fail
+	// and GLog, and counts the friendly-magic Badge, exactly like Java.
 	const bool srcIsLifeLink = src.buff != nullptr
 		? src.buff->isInstanceOf(kLifeLink)
 		: std::strcmp(src.className, kLifeLink) == 0;
@@ -1858,11 +2042,11 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 					link->detach();
 					if (ch == Dungeon::hero.get()) {
 						Badges::validateDeathFromFriendlyMagic();
-						// Java: Dungeon.fail(src); GLog.n(...)
-						unportedCombat(
-							"Char::damage()",
-							"Dungeon::fail and GLog for a hero killed "
-							"through LifeLink (Char.java:856-860)");
+						// Java (:857-860): Dungeon.fail(src); GLog.n(
+						// Messages.get( LifeLink.class, "ondeath" ) );
+						Dungeon::fail(classOf(src.className));
+						utils::GLog::n(messages::Messages::get(
+							&kLifeLinkMessageClass, "ondeath"));
 					}
 				}
 			}
@@ -2010,7 +2194,20 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 	    seal != nullptr &&
 	    !static_cast<items::BrokenSeal::WarriorShield*>(seal.get())
 	         ->coolingDown()) {
-		// Java: sprite.showStatusWithIcon(...) -- sprite-only.
+		// Java: sprite.showStatusWithIcon(POSITIVE,
+		//     Integer.toString(buff(BrokenSeal.WarriorShield.class)
+		//         .maxShield()),
+		//     FloatingText.SHIELDING);
+		if (sprite != nullptr) {
+			sprite->showStatusWithIcon(
+				sprites::CharSprite::POSITIVE,
+				spd::String(std::to_string(
+					static_cast<items::BrokenSeal::WarriorShield*>(
+						seal.get())
+						->maxShield())
+				                .c_str()),
+				effects::FloatingText::SHIELDING);
+		}
 		static_cast<items::BrokenSeal::WarriorShield*>(seal.get())
 			->activate();
 	}
@@ -2033,13 +2230,23 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 		                              "com.shatteredpixel.shatteredpixeldungeon."
 		                              "items.weapon.enchantments.Vorpal")
 		                        : nullptr);
-		// Java: sprite status line + Splash.at -- sprite-only.
+		// Java (:981-982): the warning status line and a blood splash.
+		if (sprite != nullptr) {
+			sprite->showStatus(
+				sprites::CharSprite::WARNING,
+				messages::Messages::titleCase(bleed->name()) + " " +
+					spd::String(std::to_string(dmg).c_str()));
+			effects::Splash::at(sprite->center(),
+			                    -watabou::utils::PointF::PI / 2.0f,
+			                    watabou::utils::PointF::PI / 6.0f,
+			                    sprite->blood(), 10);
+		}
 		return;
 	}
 
-	const int32_t shielded = dmg;
+	int32_t shielded = dmg;
 	dmg = buffs::ShieldBuff::processDamage(*this, dmg, src);
-	(void)shielded;  // only the sprite status line reads it (:1065)
+	shielded -= dmg;
 	HP -= dmg;
 
 	if (HP > 0 && src.character != nullptr &&
@@ -2062,7 +2269,13 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 					"enchantments.Grim")));
 			dmg += extraDmg;
 			HP -= extraDmg;
-			// Java: sprite.emitter().burst(ShadowParticle.UP, 5) -- sprite.
+			// Java (:1001): sprite.emitter().burst(ShadowParticle.UP, 5).
+			if (sprite != nullptr) {
+				if (watabou::noosa::particles::Emitter* const emitter =
+				        sprite->emitter()) {
+					emitter->burst(effects::particles::ShadowParticle::UP, 5);
+				}
+			}
 			if (!isAlive() && grim->qualifiesForBadge) {
 				Badges::validateGrimWeapon();
 			}
@@ -2075,8 +2288,92 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 		               "Kinetic$KineticTracker (Char.java:1008-1022)");
 	}
 
-	// Java's floating-damage icon block (:1024-1066) is sprite-only; the
-	// headless sprite is null, so it is skipped exactly like Java's guard.
+	// Java's floating-damage icon block (:1024-1066): pick the icon for the
+	// damage source, apply the tracked hit/miss reason to physical damage, and
+	// push the number to the sprite status line. Guarded by the sprite exactly
+	// like Java (headless has none).
+	if (sprite != nullptr) {
+		// defaults to normal damage icon if no other ones apply
+		int icon = effects::FloatingText::PHYS_DMG;
+		for (const char* const name : kNoArmorPhysicalSources) {
+			if (std::strcmp(src.className, name) == 0) {
+				icon = effects::FloatingText::PHYS_DMG_NO_BLOCK;
+				break;
+			}
+		}
+		if (srcResistedByAntiMagic) icon = effects::FloatingText::MAGIC_DMG;
+		if (src.isInstanceOf(kPickaxe)) icon = effects::FloatingText::PICK_DMG;
+
+		hero::Hero* const hero = Dungeon::hero.get();
+
+		// special case for sniper when using ranged attacks
+		if (hero != nullptr && src.character == hero &&
+		    hero->subClass == hero::HeroSubClass::SNIPER) {
+			if (!Dungeon::level) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Char::damage(): Dungeon.level is null (Java NPE'd at "
+					"Dungeon.level.adjacent, Char.java:1034)");
+			}
+			const spd::Ref<items::KindOfWeapon> wep =
+				hero->belongings.attackingWeapon();
+			if (!Dungeon::level->adjacent(hero->pos, pos) && wep != nullptr &&
+			    wep->isInstanceOf(kMissileWeapon)) {
+				icon = effects::FloatingText::PHYS_DMG_NO_BLOCK;
+			}
+		}
+
+		// special case for monk using unarmed abilities
+		if (hero != nullptr && src.character == hero &&
+		    hero->buff(kMonkUnarmedTracker) != nullptr) {
+			icon = effects::FloatingText::PHYS_DMG_NO_BLOCK;
+		}
+
+		if (src.isInstanceOf(kHunger)) icon = effects::FloatingText::HUNGER;
+		if (src.isInstanceOf(kBurning)) icon = effects::FloatingText::BURNING;
+		if (src.isInstanceOf(kElectricity)) {
+			icon = effects::FloatingText::SHOCKING;
+		}
+		if (src.isInstanceOf(kChill) || src.isInstanceOf(kFrost)) {
+			icon = effects::FloatingText::FROST;
+		}
+		if (src.isInstanceOf(kGeyserTrap) || src.isInstanceOf(kStormCloud)) {
+			icon = effects::FloatingText::WATER;
+		}
+		if (src.isInstanceOf(kBleeding)) {
+			icon = effects::FloatingText::BLEEDING;
+		}
+		if (src.isInstanceOf(kToxicGas)) icon = effects::FloatingText::TOXIC;
+		if (src.isInstanceOf(kCorrosion)) {
+			icon = effects::FloatingText::CORROSION;
+		}
+		if (src.isInstanceOf(kPoison)) icon = effects::FloatingText::POISON;
+		if (src.isInstanceOf(kOoze)) icon = effects::FloatingText::OOZE;
+		if (src.isInstanceOf(kDeferredDamage)) {
+			icon = effects::FloatingText::DEFERRED;
+		}
+		if (src.isInstanceOf(kCorruption)) {
+			icon = effects::FloatingText::CORRUPTION;
+		}
+		if (src.isInstanceOf(kAscensionChallenge)) {
+			icon = effects::FloatingText::AMULET;
+		}
+
+		if ((icon == effects::FloatingText::PHYS_DMG ||
+		     icon == effects::FloatingText::PHYS_DMG_NO_BLOCK) &&
+		    hitMissIcon != -1) {
+			// extra row for hit icons that are armor-piercing
+			if (icon == effects::FloatingText::PHYS_DMG_NO_BLOCK) {
+				hitMissIcon += 18;
+			}
+			icon = hitMissIcon;
+		}
+		hitMissIcon = -1;
+
+		sprite->showStatusWithIcon(
+			sprites::CharSprite::NEGATIVE,
+			spd::String(std::to_string(dmg + shielded).c_str()), icon);
+	}
 
 	if (HP < 0) HP = 0;
 

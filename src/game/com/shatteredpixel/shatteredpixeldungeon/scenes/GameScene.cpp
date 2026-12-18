@@ -57,6 +57,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventoryPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/LootIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/MenuPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ResumeIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RightClickMenu.h"
@@ -1089,11 +1090,11 @@ void GameScene::flashForDocument(journal::Document::Type doc,
 			    messages::Messages::get(guidebook, "hint_status"));
 		}
 	}
-	// TODO(Wave 46 D): Java also calls scene.menu.flashForPage( doc, page ).
-	// The port's GameScene owns no MenuPane (Java GameScene.java:447 does), and
-	// adding one here would make its BACK-key Button listener consume the key
-	// before an open Window's listener (Signal dispatches in insertion order).
-	// MenuPane::flashForPage() itself is ported and ready.
+	// Java (:1302): scene.menu.flashForPage( doc, page ) -- the journal button
+	// starts blinking for the page.
+	if (scene->menu != nullptr) {
+		scene->menu->flashForPage(doc, page);
+	}
 }
 
 void GameScene::flash(int col) {
@@ -1419,6 +1420,10 @@ ui::InventoryPane* GameScene::inventoryPane() const {
 	return inventory.get();
 }
 
+ui::MenuPane* GameScene::menuPane() const {
+	return menu.get();
+}
+
 actors::sprites::CharSprite* GameScene::charSprite(actors::Char* ch) const {
 	if (ch == nullptr) {
 		return nullptr;
@@ -1707,6 +1712,23 @@ void GameScene::create() {
 	cellSelector_->enabled = Dungeon::hero->ready_;
 	add(cellSelector_);
 
+	// Java (:442-450): screentop = largeInsetTop (0); on mobile UI the top
+	// pixel is clipped. menu = new MenuPane(); menu.camera = uiCamera;
+	// menu.setPos( menuBarMaxLeft, screentop ); add( menu ). The safe insets
+	// are 0 in the HAL, so menuBarMaxLeft is the right edge minus WIDTH.
+	//
+	// Created after the CellSelector on purpose: KeyEvent is a stack-mode
+	// Signal (newest listener first), and Java constructs the CellSelector
+	// (:380) before the MenuPane (:447). A Window shown later is always in
+	// front of both, so it consumes BACK first; with no window the menu's BACK
+	// button opens WndGame before the scene's onBackPressed() fallback. See
+	// GameScene.h.
+	menu = ui::MenuPane::create();
+	menu->camera_ = uiCamera.get();
+	menu->setPos(uiW - static_cast<float>(ui::MenuPane::WIDTH),
+	             uiSize == 0 ? -1.0f : 0.0f);
+	uiGroup->add(menu);
+
 	// Java gets the scheduler seeded by Dungeon::switchLevel before the scene
 	// boots. The port's newGame path does not go through switchLevel, so the
 	// live scene seeds it here; Actor::init() is idempotent for actors already
@@ -1903,6 +1925,10 @@ void GameScene::destroy() {
 	// teardown destroys it with the scene); its destructor unregisters the
 	// static instance.
 	inventory = nullptr;
+
+	// The menu's buttons unregister their key listeners in their destructors;
+	// the ui group still owns the pane until PixelScene::destroy().
+	menu = nullptr;
 
 	// The terrain layer's static instance points into this scene. Java's
 	// static keeps the last instance alive; the port's raw pointer would

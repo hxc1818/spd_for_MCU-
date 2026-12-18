@@ -74,6 +74,13 @@ public:
 	// Java: public void updateKeys() (:226-228)
 	void updateKeys();
 
+	// Port-only test accessors: Java's flashForPage writes JournalButton's
+	// private flashingDoc/flashingPage (:221-224); the port keeps them private
+	// on JournalButton and exposes the current values here so tests can pin
+	// the GameScene::flashForDocument routing without clicking the button.
+	std::optional<journal::Document::Type> flashingDocument() const;
+	std::optional<std::string> flashingPage() const;
+
 protected:
 	// Java: @Override protected void createChildren() (:74-154)
 	void createChildren() override;

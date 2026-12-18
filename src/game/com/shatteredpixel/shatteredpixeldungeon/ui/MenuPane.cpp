@@ -549,6 +549,14 @@ void MenuPane::updateKeys() {
 	if (btnJournal) btnJournal->updateKeyDisplay();
 }
 
+std::optional<journal::Document::Type> MenuPane::flashingDocument() const {
+	return btnJournal != nullptr ? btnJournal->flashingDoc : std::nullopt;
+}
+
+std::optional<std::string> MenuPane::flashingPage() const {
+	return btnJournal != nullptr ? btnJournal->flashingPage : std::nullopt;
+}
+
 }  // namespace ui
 }  // namespace shatteredpixeldungeon
 }  // namespace shatteredpixel

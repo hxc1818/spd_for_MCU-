@@ -648,6 +648,33 @@ bool Armor::hasCurseGlyph() {
 	return glyph != nullptr && glyph->curse();
 }
 
+// Java (:780-790):
+//   if (isEquipped(Dungeon.hero) && !hasCurseGlyph()
+//       && Dungeon.hero.buff(HolyWard.HolyArmBuff.class) != null
+//       && (Dungeon.hero.subClass != HeroSubClass.PALADIN || glyph == null))
+//       return HOLY;
+//   return glyph != null && (cursedKnown || !glyph.curse())
+//       ? glyph.glowing() : null;
+// isEquipped()/hasCurseGlyph() are non-const in the port while Java has no
+// const; neither mutates, so the calls go through one documented const_cast
+// (the Wand.cpp reset precedent). isEquipped(hero) is false for a null hero,
+// so Java's short-circuit keeps hero.buff() safe.
+const sprites::ItemSprite::Glowing* Armor::glowing() const {
+	static const sprites::ItemSprite::Glowing kHoly(0xFFFF00);
+
+	Armor* const self = const_cast<Armor*>(this);
+	actors::hero::Hero* const hero = Dungeon::hero.get();
+	if (self->isEquipped(hero) && !self->hasCurseGlyph() &&
+	    hero->buff(kHolyArmBuffName) != nullptr &&
+	    (hero->subClass != actors::hero::HeroSubClass::PALADIN ||
+	     glyph == nullptr)) {
+		return &kHoly;
+	}
+	return glyph != nullptr && (cursedKnown || !glyph->curse())
+	           ? glyph->glowing()
+	           : nullptr;
+}
+
 // ---------------------------------------------------------------------------
 // -fno-rtti / Messages seams.
 // ---------------------------------------------------------------------------
@@ -767,6 +794,120 @@ spd::String Armor::Glyph::desc() {
 
 bool Armor::Glyph::curse() {
 	return false;
+}
+
+namespace {
+
+// Java's Glyph.glowing() is abstract and every concrete glyph (and curse)
+// overrides it with a static ItemSprite.Glowing. The concrete classes live in
+// their own translation units -- outside this lane's file set -- so the base
+// maps their JVM binary names to the same colours here, exactly like
+// Item.cpp's glowing registry. The key is Bundlable::javaClassName() (exact
+// class identity, like Java's dispatch): not every concrete curse overrides
+// isInstanceOf(), so that predicate cannot be the table key.
+struct GlyphGlow {
+	const char* className;
+	const sprites::ItemSprite::Glowing* glow;
+};
+
+const std::vector<GlyphGlow>& glyphGlows() {
+	// Every colour is the Java class's own static Glowing field.
+	using Glow = sprites::ItemSprite::Glowing;
+	static const Glow kBlack(0x000000);      // every armor curse's BLACK
+	static const Glow kPink(0xFF4488);       // Affection.PINK
+	static const Glow kTeal(0x88EEFF);       // AntiMagic.TEAL
+	static const Glow kOrange(0xFF4400);     // Brimstone.ORANGE
+	static const Glow kGreen(0x448822);      // Camouflage.GREEN
+	static const Glow kBrown(0x663300);      // Entanglement.BROWN
+	static const Glow kBlue(0x0000FF);       // Flow.BLUE
+	static const Glow kGrey(0x888888);       // Obfuscation.GREY
+	static const Glow kWhiteSlow(0xFFFFFF, 0.6f);  // Potential.WHITE
+	static const Glow kWhite(0xFFFFFF);      // Repulsion.WHITE
+	static const Glow kStoneGrey(0x222222);  // Stone.GREY
+	static const Glow kYellow(0xFFFF00);     // Swiftness.YELLOW
+	static const Glow kRed(0x660022);        // Thorns.RED
+	static const Glow kPurple(0x8844CC);     // Viscosity.PURPLE
+
+	static const std::vector<GlyphGlow> table = {
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+	     "Affection",
+	     &kPink},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+	     "AntiMagic",
+	     &kTeal},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+	     "Brimstone",
+	     &kOrange},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+	     "Camouflage",
+	     &kGreen},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+	     "Entanglement",
+	     &kBrown},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+	     "Flow",
+	     &kBlue},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+	     "Obfuscation",
+	     &kGrey},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+	     "Potential",
+	     &kWhiteSlow},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+	     "Repulsion",
+	     &kWhite},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+	     "Stone",
+	     &kStoneGrey},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+	     "Swiftness",
+	     &kYellow},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+	     "Thorns",
+	     &kRed},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs."
+	     "Viscosity",
+	     &kPurple},
+	    // Armor curses: every one returns its static BLACK.
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses."
+	     "AntiEntropy",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses."
+	     "Bulk",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses."
+	     "Corrosion",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses."
+	     "Displacement",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses."
+	     "Metabolism",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses."
+	     "Multiplicity",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses."
+	     "Overgrowth",
+	     &kBlack},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.armor.curses."
+	     "Stench",
+	     &kBlack},
+	};
+	return table;
+}
+
+}  // namespace
+
+// Java (:860): abstract ItemSprite.Glowing glowing(). See the header for the
+// name-table deviation.
+const sprites::ItemSprite::Glowing* Armor::Glyph::glowing() const {
+	for (const GlyphGlow& entry : glyphGlows()) {
+		if (std::strcmp(javaClassName(), entry.className) == 0) {
+			return entry.glow;
+		}
+	}
+	return nullptr;
 }
 
 void Armor::Glyph::restoreFromBundle(spd::Bundle& bundle) {

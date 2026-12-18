@@ -47,6 +47,7 @@
 #include "compat/compat.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 
 namespace spd {
 namespace game {
@@ -106,6 +107,14 @@ public:
 		virtual spd::String name(const spd::String& armorName);
 		virtual spd::String desc();
 		virtual bool curse();
+
+		// Java (:860): public abstract ItemSprite.Glowing glowing();
+		// PORT DEVIATION: the concrete overrides live in each glyph's own
+		// translation unit (outside this lane's file set), so the base
+		// resolves them by class name -- the Item.cpp glowing-registry
+		// pattern -- instead of being pure virtual (which would make every
+		// ported glyph abstract).
+		virtual const sprites::ItemSprite::Glowing* glowing() const;
 
 		// Java (:794-813): the Class<?>[] glyph lists, as JVM binary names
 		// -- the -fno-rtti form of Java's Class[] (see the header note). No
@@ -244,6 +253,9 @@ public:
 	bool hasGlyph(const char* type, actors::Char* owner);
 	bool hasGoodGlyph();
 	bool hasCurseGlyph();
+
+	// Java (:780-790): the holy-ward glow, else the glyph's.
+	const sprites::ItemSprite::Glowing* glowing() const override;
 
 	// -fno-rtti seams (see Item.h).
 	static const messages::MessageClass* staticMessageClass();

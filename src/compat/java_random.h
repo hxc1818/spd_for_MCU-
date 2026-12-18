@@ -39,9 +39,12 @@ public:
 	// rather than nanoTime+uniquifier. See note above.
 	JavaRandom();
 
-	// Equivalent to `new java.util.Random(long seed)`.
+	// Equivalent to `new java.util.Random(long seed)`. java.util.Random has
+	// exactly ONE integer constructor, so this shim must too: a second
+	// (uint64_t) overload made `JavaRandom(0LL)` ambiguous on LP64, where
+	// int64_t is `long` but 0LL is `long long`. Any integral argument
+	// (including uint64_t) converts here; only the low 48 bits matter.
 	explicit JavaRandom(int64_t seed);
-	explicit JavaRandom(uint64_t seed);
 
 	// java.util.Random.setSeed(long)
 	void setSeed(int64_t seed);

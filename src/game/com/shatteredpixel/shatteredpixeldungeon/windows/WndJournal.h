@@ -21,11 +21,12 @@
 //   * The Catalog tab keeps the four category buttons and the real
 //     equipment/consumable/lore grids. The equipment/consumable entries are
 //     built by instantiating their catalog classes through the registry and
-//     drawing ItemSprites (Item::glowing() is real since Wave 46; the
-//     enchantment/glyph glow is still a TODO), and lore documents render their
-//     page grid (found/read states, page-number second icon, story/info
-//     windows) with locally built page sprites. The bestiary entries need
-//     Mob::sprite() plus TerrainFeaturesTilemap trap/plant visuals.
+//     drawing ItemSprites (Item::glowing(), and the Wave 47
+//     Weapon::Enchantment::glowing()/Armor::Glyph::glowing() overrides), and
+//     lore documents render their page grid (found/read states, page-number
+//     second icon, story/info windows) with locally built page sprites. The
+//     bestiary trap/plant entries draw TerrainFeaturesTilemap visuals; the
+//     mob entries stay a documented TODO (CharSprite -> Image conversion).
 //   * Java's CatalogTab.currentItemIdx (public static, written by MenuPane) is
 //     reached through catalogItemIdx()/catalogItemIdx(int).
 //   * The Badges tab uses the real BadgesList/BadgesGrid (local/global split

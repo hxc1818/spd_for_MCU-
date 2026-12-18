@@ -3,6 +3,16 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfAccuracy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfEvasion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/FerretTuft.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -10,6 +20,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
+#include <vector>
 
 namespace spd {
 namespace game {
@@ -28,6 +40,109 @@ using watabou::noosa::Image;
 using watabou::noosa::Texture;
 using watabou::noosa::TextureFilm;
 using watabou::utils::RectF;
+
+namespace {
+
+// -fno-rtti class identities for the reason-icon checks (Java's
+// `buff(X.class)` / `instanceof`). Dotted Java names, '$' for nested classes.
+const char* const kIlluminated =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.GuidingLight$"
+	"Illuminated";
+const char* const kChampionEnemy =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy";
+const char* const kBless =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless";
+const char* const kHex =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hex";
+const char* const kDaze =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Daze";
+const char* const kMomentum =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Momentum";
+const char* const kSwordDance =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar$"
+	"SwordDance";
+const char* const kDefensiveStance =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff$"
+	"DefensiveStance";
+const char* const kPreciseAssaultTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"PreciseAssaultTracker";
+const char* const kLiquidAgilACCTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"LiquidAgilACCTracker";
+const char* const kLiquidAgilEVATracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"LiquidAgilEVATracker";
+const char* const kMissileWeapon =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
+	"MissileWeapon";
+const char* const kStoneGlyph =
+	"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Stone";
+
+// Java: `ch.buff(Name.class) != null` -- Char::buffs(name) is the assignable
+// query (Buff::isInstanceOf), exactly like Java's isAssignableFrom.
+bool hasBuffOf(actors::Char& ch, const char* name) {
+	return !ch.buffs(name).vec().empty();
+}
+
+// Java: buff(ChampionEnemy.class).evasionAndAccuracyFactor(), or 1 with no
+// champion buff.
+float championAccuracyFactor(actors::Char& ch) {
+	const spd::LinkedHashSet<spd::Ref<actors::buffs::Buff>> champs =
+		ch.buffs(kChampionEnemy);
+	if (champs.vec().empty()) {
+		return 1.0f;
+	}
+	return static_cast<actors::buffs::ChampionEnemy*>(champs.vec().front().get())
+		->evasionAndAccuracyFactor();
+}
+
+// Java's HashMap<Integer, Float> of reasons: put() replaces a duplicate key.
+// The port keeps insertion order; sortReasons() is stable, so it is
+// deterministic where Java's HashMap iteration order was not.
+void putReason(std::vector<std::pair<int, float>>& reasons, int icon,
+               float factor) {
+	for (auto& reason : reasons) {
+		if (reason.first == icon) {
+			reason.second = factor;
+			return;
+		}
+	}
+	reasons.emplace_back(icon, factor);
+}
+
+// Java's Comparator over the reason map: sort by the factor folded to >= 1
+// (a reduction x becomes 1/x), largest first.
+void sortReasons(std::vector<std::pair<int, float>>& reasons) {
+	std::stable_sort(
+		reasons.begin(), reasons.end(),
+		[](const std::pair<int, float>& a, const std::pair<int, float>& b) {
+			const float a1 = a.second >= 1.0f ? a.second : 1.0f / a.second;
+			const float b1 = b.second >= 1.0f ? b.second : 1.0f / b.second;
+			return b1 < a1;  // (int) Math.signum(b1 - a1) < 0
+		});
+}
+
+// The unwind loop shared by both reason functions: divide the roll the reason
+// modified by its factor, and stop at the first reason that flips the
+// comparison. `hit` selects Java's accRoll < defRoll (hit) or
+// defRoll < accRoll (miss) test.
+int unwindReason(const std::vector<std::pair<int, float>>& reasons,
+                 float accRoll, float defRoll, bool hit) {
+	for (const auto& reason : reasons) {
+		if (reason.second >= 1.0f) {
+			accRoll /= reason.second;
+		} else {
+			defRoll /= reason.second;
+		}
+		if (hit ? accRoll < defRoll : defRoll < accRoll) {
+			return reason.first;
+		}
+	}
+	return -1;
+}
+
+}  // namespace
 
 const float FloatingText::DISTANCE = static_cast<float>(DungeonTilemap::SIZE);
 
@@ -257,44 +372,246 @@ void FloatingText::push(FloatingText& txt, int key) {
 }
 
 // Java: public static int getHitReasonIcon( Char attacker, float accRoll,
-//     Char defender, float defRoll ) (:309-...)
+//     Char defender, float defRoll ) (:313-427)
+//
+// PORTED: the guaranteed-hit checks that need only ported state, the hero
+// weapon/armor sources, ChampionEnemy/Bless/talent/RingOfAccuracy/FerretTuft
+// boost factors, the Hex/Daze/paralysis reductions and the final
+// sort-then-unwind loop, all over the ported Char/Ring/Armor APIs.
+// SEAMS (each needs a class the port does not model): MirrorImage/Statue/
+// DriedRose.GhostHero weapon sources and PrismaticImage/ArmoredStatue/
+// GhostHero armor sources; the `defender instanceof Mob && surprisedBy`
+// surprise check (the -fno-rtti hierarchy seam cannot tell a Mob from a test
+// double -- Hero is the only class Char::asHero identifies).
 int FloatingText::getHitReasonIcon(Char& attacker, float accRoll,
                                   Char& defender, float defRoll) {
-	// Guaranteed-hit interactions that need only ported Char state.
-	if (defRoll == 0 &&
-	    defender.buff(
-	        "com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
-	        "GuidingLight$Illuminated") != nullptr) {
+	std::vector<std::pair<int, float>> hitReasons;
+
+	const bool infiniteAcc =
+		accRoll == static_cast<float>(Char::INFINITE_ACCURACY);
+
+	// go through some guaranteed hit interactions first
+	if (defRoll == 0 && hasBuffOf(defender, kIlluminated)) {
 		return HIT_BLS;
 	}
-	if (accRoll == static_cast<float>(Char::INFINITE_ACCURACY) &&
-	    attacker.invisible > 0) {
+	if (infiniteAcc && attacker.invisible > 0) {
 		return HIT_SUPR;
 	}
+	// SEAM: defRoll == 0 && defender instanceof Mob &&
+	//       ((Mob) defender).surprisedBy(attacker) -> HIT_SUPR.
+	if (infiniteAcc && hasBuffOf(attacker, kPreciseAssaultTracker)) {
+		return HIT_PRES;
+	}
+	if (infiniteAcc && hasBuffOf(attacker, kLiquidAgilACCTracker)) {
+		return HIT_LIQ;
+	}
 
-	// The remaining checks (Mob.surprisedBy, weapon/armor/ring/talent/buff
-	// modifiers) need the unported combat and gear layers; Java's no-icon
-	// value is returned. See the header note.
-	return -1;
+	// wep/arm: only the Hero source is ported (Hero has real Belongings).
+	actors::hero::Hero* const attackerHero = attacker.asHero();
+	actors::hero::Hero* const defenderHero = defender.asHero();
+	spd::Ref<items::KindOfWeapon> wep;
+	if (attackerHero != nullptr) {
+		wep = attackerHero->belongings.attackingWeapon();
+	}
+	spd::Ref<items::armor::Armor> arm;
+	if (defenderHero != nullptr) {
+		arm = defenderHero->belongings.armor();
+	}
+
+	// one last check
+	if (defRoll == 0 && arm != nullptr &&
+	    arm->hasGlyph(kStoneGlyph, &defender)) {
+		return HIT_ARM;
+	}
+
+	// accuracy boosts (always > 1)
+	if (wep != nullptr && wep->accuracyFactor(&attacker, &defender) > 1.0f) {
+		putReason(hitReasons, HIT_WEP,
+		          wep->accuracyFactor(&attacker, &defender));
+	}
+	float blessBoost = 1.0f;  // a few different sources contribute
+	const float champAcc = championAccuracyFactor(attacker);
+	if (champAcc > 1.0f) {
+		blessBoost *= champAcc;
+	}
+	if (hasBuffOf(attacker, kBless)) blessBoost *= 1.25f;
+	if (Dungeon::hero != nullptr &&
+	    Dungeon::hero->heroClass != actors::hero::HeroClass::CLERIC &&
+	    Dungeon::hero->hasTalent(actors::hero::Talent::BLESS) &&
+	    attacker.alignment == Char::Alignment::ALLY) {
+		// + 3%/5%
+		blessBoost *= 1.01f + 0.02f * static_cast<float>(
+			Dungeon::hero->pointsInTalent(actors::hero::Talent::BLESS));
+	}
+	if (blessBoost > 1.0f) putReason(hitReasons, HIT_BLS, blessBoost);
+	if (items::rings::RingOfAccuracy::accuracyMultiplier(attacker) > 1.0f) {
+		putReason(hitReasons, HIT_ACC,
+		          items::rings::RingOfAccuracy::accuracyMultiplier(attacker));
+	}
+	if (hasBuffOf(attacker, kSwordDance)) {
+		putReason(hitReasons, HIT_DANCE, 1.5f);
+	}
+	if (wep == nullptr || !wep->isInstanceOf(kMissileWeapon)) {
+		if (attackerHero != nullptr &&
+		    attackerHero->hasTalent(actors::hero::Talent::PRECISE_ASSAULT) &&
+		    attackerHero->heroClass != actors::hero::HeroClass::DUELIST) {
+			if (Dungeon::hero == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"FloatingText::getHitReasonIcon(): Dungeon.hero is null "
+					"(Java NPE'd at pointsInTalent, FloatingText.java:373)");
+			}
+			putReason(hitReasons, HIT_PRES,
+			          0.1f * static_cast<float>(
+			              Dungeon::hero->pointsInTalent(
+			                  actors::hero::Talent::PRECISE_ASSAULT)));
+		}
+		if (hasBuffOf(attacker, kPreciseAssaultTracker)) {
+			if (Dungeon::hero == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"FloatingText::getHitReasonIcon(): Dungeon.hero is null "
+					"(Java NPE'd at pointsInTalent, FloatingText.java:376)");
+			}
+			putReason(hitReasons, HIT_PRES,
+			          Dungeon::hero->pointsInTalent(
+			              actors::hero::Talent::PRECISE_ASSAULT) == 2
+			              ? 5.0f
+			              : 2.0f);
+		} else if (hasBuffOf(attacker, kLiquidAgilACCTracker)) {
+			putReason(hitReasons, HIT_LIQ, 3.0f);
+		}
+	} else {
+		const spd::Ref<actors::buffs::Buff> momentum =
+			attacker.buff(kMomentum);
+		if (attackerHero != nullptr && momentum != nullptr &&
+		    static_cast<actors::buffs::Momentum*>(momentum.get())
+		        ->freerunning() &&
+		    attackerHero->hasTalent(actors::hero::Talent::PROJECTILE_MOMENTUM)) {
+			putReason(hitReasons, HIT_MOMEN,
+			          1.0f + static_cast<float>(
+			                     attackerHero->pointsInTalent(
+			                         actors::hero::Talent::PROJECTILE_MOMENTUM)) /
+			                     2.0f);
+		}
+	}
+
+	// evasion reductions (always < 1)
+	if (hasBuffOf(defender, kHex)) putReason(hitReasons, HIT_HEX, 0.8f);
+	if (hasBuffOf(defender, kDaze)) putReason(hitReasons, HIT_DAZE, 0.5f);
+	if (items::rings::RingOfEvasion::evasionMultiplier(defender) < 1.0f) {
+		putReason(hitReasons, HIT_EVA,
+		          items::rings::RingOfEvasion::evasionMultiplier(defender));
+	}
+	if (arm != nullptr && arm->evasionFactor(defender, 100.0f) < 100.0f) {
+		// we express armor's normally flat evasion boost as a %, yes this is
+		// very awkward
+		items::armor::Armor::testingNoArmDefSkill = true;
+		const int baseDef = defender.defenseSkill(&attacker);
+		items::armor::Armor::testingNoArmDefSkill = false;
+		putReason(hitReasons, HIT_ARM,
+		          static_cast<float>(defender.defenseSkill(&attacker)) /
+		              static_cast<float>(baseDef));
+	}
+	// hero specifically gets 1/2 eva when stunned, for mobs its a guaranteed
+	// hit
+	if (defender.paralysed > 0) {
+		if (defenderHero != nullptr) {
+			putReason(hitReasons, HIT_SUPR, 0.5f);
+		} else {
+			return HIT_SUPR;
+		}
+	}
+
+	sortReasons(hitReasons);
+	return unwindReason(hitReasons, accRoll, defRoll, true);
 }
 
 // Java: public static int getMissReasonIcon( Char attacker, float accRoll,
-//     Char defender, float defRoll )
+//     Char defender, float defRoll ) (:429-510)
+//
+// Same subset and seams as getHitReasonIcon (the hero weapon/armor sources
+// are ported; the MirrorImage/Statue/GhostHero ones are not).
 int FloatingText::getMissReasonIcon(Char& attacker, float accRoll,
                                     Char& defender, float defRoll) {
-	(void)attacker;
-	(void)accRoll;
+	std::vector<std::pair<int, float>> missReasons;
 
-	// Guaranteed dodge that needs only ported Char state.
+	// some guaranteed dodged first
 	if (defRoll == static_cast<float>(Char::INFINITE_EVASION) &&
-	    defender.buff(
-	        "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
-	        "LiquidAgilEVATracker") != nullptr) {
+	    hasBuffOf(defender, kLiquidAgilEVATracker)) {
 		return MISS_LIQ;
 	}
 
-	// See getHitReasonIcon: the modifier tables are unported.
-	return -1;
+	actors::hero::Hero* const attackerHero = attacker.asHero();
+	actors::hero::Hero* const defenderHero = defender.asHero();
+	spd::Ref<items::KindOfWeapon> wep;
+	if (attackerHero != nullptr) {
+		wep = attackerHero->belongings.attackingWeapon();
+	}
+	spd::Ref<items::armor::Armor> arm;
+	if (defenderHero != nullptr) {
+		arm = defenderHero->belongings.armor();
+	}
+
+	// evasion boosts (always > 1)
+	float blessBoost = 1.0f;  // a few different sources contribute
+	const float champEva = championAccuracyFactor(defender);
+	if (champEva > 1.0f) {
+		blessBoost *= champEva;
+	}
+	if (hasBuffOf(defender, kBless)) blessBoost *= 1.25f;
+	if (Dungeon::hero != nullptr &&
+	    Dungeon::hero->heroClass != actors::hero::HeroClass::CLERIC &&
+	    Dungeon::hero->hasTalent(actors::hero::Talent::BLESS) &&
+	    defender.alignment == Char::Alignment::ALLY) {
+		// + 3%/5%
+		blessBoost *= 1.01f + 0.02f * static_cast<float>(
+			Dungeon::hero->pointsInTalent(actors::hero::Talent::BLESS));
+	}
+	if (blessBoost > 1.0f) putReason(missReasons, MISS_BLS, blessBoost);
+	if (items::trinkets::FerretTuft::evasionMultiplier() > 1.0f) {
+		putReason(missReasons, MISS_TUFT,
+		          items::trinkets::FerretTuft::evasionMultiplier());
+	}
+	if (items::rings::RingOfEvasion::evasionMultiplier(defender) > 1.0f) {
+		putReason(missReasons, MISS_EVA,
+		          items::rings::RingOfEvasion::evasionMultiplier(defender));
+	}
+	if (hasBuffOf(defender, kDefensiveStance)) {
+		putReason(missReasons, MISS_DEF, 3.0f);
+	}
+	if (arm != nullptr && arm->evasionFactor(defender, 100.0f) > 100.0f) {
+		items::armor::Armor::testingNoArmDefSkill = true;
+		const int baseDef = defender.defenseSkill(&attacker);
+		items::armor::Armor::testingNoArmDefSkill = false;
+		const float factor = static_cast<float>(defender.defenseSkill(&attacker)) /
+		                     static_cast<float>(baseDef);
+		if (hasBuffOf(defender, kMomentum)) {
+			// this is cheating a little, as evasion aug gets wrapped into
+			// this too
+			putReason(missReasons, MISS_RUN, factor);
+		} else {
+			putReason(missReasons, MISS_ARM, factor);
+		}
+	}
+	if (hasBuffOf(defender, kLiquidAgilEVATracker)) {
+		putReason(missReasons, MISS_LIQ, 3.0f);
+	}
+
+	// accuracy reductions (always < 1)
+	if (wep != nullptr && wep->accuracyFactor(&attacker, &defender) < 1.0f) {
+		putReason(missReasons, MISS_WEP,
+		          wep->accuracyFactor(&attacker, &defender));
+	}
+	if (hasBuffOf(attacker, kHex)) putReason(missReasons, MISS_HEX, 0.8f);
+	if (hasBuffOf(attacker, kDaze)) putReason(missReasons, MISS_DAZE, 0.5f);
+	if (items::rings::RingOfAccuracy::accuracyMultiplier(attacker) < 1.0f) {
+		putReason(missReasons, MISS_ACC,
+		          items::rings::RingOfAccuracy::accuracyMultiplier(attacker));
+	}
+
+	sortReasons(missReasons);
+	return unwindReason(missReasons, accRoll, defRoll, false);
 }
 
 // Applies Java's inherited alpha to the children of this Component.

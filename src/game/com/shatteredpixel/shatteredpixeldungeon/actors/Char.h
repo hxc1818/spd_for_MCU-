@@ -19,23 +19,26 @@
 //
 // REMAINING SEAMS (everything else is ported; each seam is a loud refusal or
 // a documented no-op, never a silent half-apply):
-//   * the sprite/UI layer: CharSprite work in attack()'s hit/miss visuals, the
-//     damage() status/icon block, and the MobSprite falling tail of die().
-//     attack()'s hit/block/miss/parry sounds ARE wired through hitSound()/
+//   * the sprite/UI layer: the MobSprite falling tail of die(). attack()'s
+//     hit/miss status lines (with the tracked hitMissIcon) and damage()'s
+//     status/icon block ARE ported against the real CharSprite back-reference;
+//     attack()'s hit/block/miss/parry sounds go through hitSound()/
 //     blockSound() (Char.h declares them, Hero overrides them).
 //     move()/moveSprite()/interact()/die() and add()'s announce block are
-//     ported against the real CharSprite back-reference.
+//     ported against the same back-reference.
 //   * interact()'s Dungeon.observe() (a loud stub unless a test hook is
 //     installed) and GameScene.updateFog() (rendering only).
 //   * Sickle$HarvestBleedTracker and Kinetic's nested trackers (defined out
 //     of line in their .cpp files, so Char.cpp cannot name their members),
-//     plus the Dungeon.fail/GLog death tails and TargetHealthIndicator.
+//     plus TargetHealthIndicator.
 // Wired in this wave: throwItems(), name(), canInteract(), interact(),
 // speed()'s glyph factors, stealth(), the Property resistance/immunity
 // tables + RingOfElements, every attack()/hit()/defenseProc() gameplay
-// factor, and damage()'s LifeLink split, ChampionEnemy factors,
+// factor, damage()'s LifeLink split, ChampionEnemy factors,
 // Charm/Dread recover, Frost/MagicalSleep detach, AntiMagic, BrokenSeal,
-// Vorpal bleed, Grim and the DeathMark hook.
+// Vorpal bleed, Grim and the DeathMark hook -- plus the combat feedback
+// (hitMissIcon tracking, miss/assassinated/executed status lines, the
+// floating-damage icon block, the bleed splash and Grim's emitter burst).
 //
 // REPRESENTATION DECISIONS (each pinned where it happens):
 //   * `sprite` keeps its Java name and type (CharSprite*): a non-owning
@@ -326,6 +329,10 @@ public:
 	static bool hit(Char* attacker, Char* defender, bool magic);
 	static bool hit(Char* attacker, Char* defender, float accMulti, bool magic);
 
+	// Test seam: Java's private static hitMissIcon (:687) has no getter, and
+	// the status lines that consume it are sprite-only in a headless build.
+	static int hitMissIconForTest();
+
 	// Java: final public boolean attack(Char) (:368-370) and
 	// public boolean attack(Char, float, float, float) (:372-610).
 	// The 4-arg overload is virtual like Java: Hero, Goo, RotLasher, DM300
@@ -509,6 +516,11 @@ public:
 private:
 	// Java: private int cachedShield = 0; (:791)
 	int32_t cachedShield = 0;
+
+	// Java: private static int hitMissIcon = -1; (:687). Set by hit() for the
+	// hit/miss reason, consumed (and reset) by attack()'s miss status line and
+	// damage()'s floating-damage icon block.
+	static int hitMissIcon;
 
 	// Java: private LinkedHashSet<Buff> buffs (:195). Trailing underscore:
 	// Java also has a method named buffs(). A LinkedHashSet pins its

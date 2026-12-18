@@ -57,6 +57,7 @@
 #include "compat/compat.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 
 namespace spd {
 namespace game {
@@ -116,6 +117,14 @@ public:
 		virtual spd::String name(const spd::String& weaponName);
 		virtual spd::String desc();
 		virtual bool curse();
+
+		// Java (:608): public abstract ItemSprite.Glowing glowing();
+		// PORT DEVIATION: the concrete overrides live in each enchantment's
+		// own translation unit (outside this lane's file set), so the base
+		// resolves them by class name -- the Item.cpp glowing-registry
+		// pattern -- instead of being pure virtual (which would make every
+		// ported enchantment abstract).
+		virtual const sprites::ItemSprite::Glowing* glowing() const;
 
 		// Java (:527-529): public static final Class<?>[] rare. Each entry
 		// is the JVM binary name -- the -fno-rtti form of Class[] (the
@@ -230,6 +239,9 @@ public:
 	bool hasEnchant(const char* type, actors::Char* owner);
 	bool hasGoodEnchant();
 	bool hasCurseEnchant();
+
+	// Java (:504-515): the holy-weapon glow, else the enchantment's.
+	const sprites::ItemSprite::Glowing* glowing() const override;
 
 	// -fno-rtti seams (see Item.h).
 	static const messages::MessageClass* staticMessageClass();

@@ -6,6 +6,7 @@
 #include <string>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/TerrainFeaturesTilemap.h"
 
 namespace spd {
 namespace game {
@@ -15,9 +16,13 @@ namespace shatteredpixeldungeon {
 namespace windows {
 
 WndInfoPlant::WndInfoPlant(plants::Plant& plant)
-    // TODO: Java's icon is TerrainFeaturesTilemap.tile(plant.pos,
-    // Dungeon.level.map[plant.pos]); TerrainFeaturesTilemap is not ported.
+    // Java's icon is TerrainFeaturesTilemap.tile(plant.pos,
+    // Dungeon.level.map[plant.pos]). For a plant cell getTileVisual's plant
+    // branch returns exactly plant.image + 7*16, so getPlantVisual() is the
+    // same image and does not need a live level/tilemap instance (the static
+    // helper lazily creates the texture-only one).
     : WndTitledMessage(
+          tiles::TerrainFeaturesTilemap::getPlantVisual(plant),
           messages::Messages::titleCase(plant.name()).str(),
           plant.desc().str()) {}
 

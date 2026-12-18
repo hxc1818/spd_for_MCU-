@@ -14,12 +14,9 @@
 //   * ASSET SEAM: Assets.Sprites.AMULET and Assets.Effects.SPECKS are path
 //     constants; the PNG decoder is not ported, so both are placeholder
 //     textures with the geometry the layout needs.
-//   * Dungeon.win( Amulet.class ) is not ported (Dungeon.h documents win() as
-//     missing): onExitClick() applies the win bookkeeping that DOES exist
-//     (Statistics flags, deleteGame, Badges::saveGlobal) and leaves a TODO for
-//     the victory screen and score.
-//   * RankingsScene is not ported: both Delayers go to TitleScene::createScene
-//     (documented factory seam).
+//   * onExitClick() runs Java's Dungeon.win( Amulet.class ) through the ported
+//     Dungeon::win()/Rankings::submit() and then Java's deleteGame +
+//     Badges::saveGlobal. Both Delayers switch to the ported RankingsScene.
 //   * Music.INSTANCE.playTracks( [THEME_2, THEME_1], ... ) starts one track in
 //     the HAL-backed Music: THEME_2 only.
 //   * PixelScene.renderTextBlock() returns BitmapText here, but the layout
@@ -29,6 +26,10 @@
 //     the only recycled members in this scene are Specks.
 //   * getCommonInsets() is not declared in the ported PixelScene: commonInsets()
 //     returns an empty RectF (the ChangesScene stand-in).
+//   * ENTRY SEAM: items/Amulet.cpp's showAmuletScene() (which sets noText,
+//     switches here and runs the afterCreate callback -- Badges::validateVictory/
+//     validateChampion, Dungeon::saveAll, Badges::saveGlobal) is still a loud
+//     stub; the scene is entered directly until that lands.
 #pragma once
 
 #include "compat/compat.h"
@@ -60,6 +61,10 @@ public:
 
 	// Game::SceneFactory entry point (Java switches by class token).
 	static spd::Ref<watabou::noosa::Scene> createScene();
+
+	// Port-only test accessors (headless scene tests): the two buttons.
+	spd::Ref<ui::StyledButton> exitButton() const;
+	spd::Ref<ui::StyledButton> stayButton() const;
 
 	// Java: public void create() (:66-157) / public void update() (:170-180).
 	void create() override;

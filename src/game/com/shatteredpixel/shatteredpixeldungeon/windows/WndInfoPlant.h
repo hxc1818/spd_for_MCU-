@@ -10,8 +10,8 @@
 //
 // PORT NOTES / SEAMS
 //   * Java passes TerrainFeaturesTilemap.tile(plant.pos, Dungeon.level.map[...])
-//     as the icon. TerrainFeaturesTilemap is not ported, so the icon is
-//     dropped (the WndTitledMessage text path) with a TODO at the call site.
+//     as the icon; the port uses TerrainFeaturesTilemap::getPlantVisual(),
+//     which resolves the same plant frame without needing a live level.
 #pragma once
 
 #include "compat/compat.h"

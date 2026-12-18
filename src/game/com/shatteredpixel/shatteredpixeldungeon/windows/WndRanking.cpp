@@ -394,7 +394,12 @@ private:
 
 class WndRanking::TalentsTab : public watabou::noosa::Group {
 public:
-	TalentsTab() {
+	explicit TalentsTab(WndRanking* owner) {
+		// Java: camera = WndRanking.this.camera. The pane below is a
+		// ScrollPane and its layout dereferences camera(), so the tab must
+		// have one before it is parented (the port's setRect lays out at
+		// once).
+		camera_ = owner->camera();
 		if (!Dungeon::hero) return;
 
 		int tiers = 1;
@@ -435,12 +440,12 @@ public:
 
 		pos = 0.0f;
 
-		// TODO: the quickslot row and the EscapeCrystal vault button are not
-		// built. Both dependency classes EXIST (ui::QuickSlotButton,
-		// items::quest::EscapeCrystal), but Java's row uses WndRanking's own
-		// inner QuickSlotButton (an ItemSlot subclass) over Dungeon.quickslot
-		// contents that only Rankings::loadGameData() restores -- and that load
-		// is the loud stub above, so this tab never runs in this tree.
+		// TODO(Wave 47 lane A): the quickslot row and the EscapeCrystal vault
+		// button are not built. Java's row uses WndRanking's own inner
+		// QuickSlotButton over Dungeon.quickslot; slot contents come back from
+		// Item.quickslotpos during belongings restore, a key the port logs and
+		// ignores (see Rankings.h). The vault button also needs a WndVaultItems
+		// inner window over items::quest::EscapeCrystal.
 	}
 
 private:
@@ -472,7 +477,9 @@ private:
 
 class WndRanking::BadgesTab : public watabou::noosa::Group {
 public:
-	BadgesTab() {
+	explicit BadgesTab(WndRanking* owner) {
+		// Java: camera = WndRanking.this.camera.
+		camera_ = owner->camera();
 		// Java: Badges.filterReplacedBadges(false).size() <= 8 ? new
 		// BadgesList(false) : new BadgesGrid(false).
 		if (Badges::filterReplacedBadges(false).size() <= 8) {
@@ -493,7 +500,9 @@ public:
 
 class WndRanking::ChallengesTab : public watabou::noosa::Group {
 public:
-	ChallengesTab() {
+	explicit ChallengesTab(WndRanking* owner) {
+		// Java: camera = WndRanking.this.camera.
+		camera_ = owner->camera();
 		float pos = 0.0f;
 
 		for (size_t i = 0; i < Challenges::NAME_IDS.size(); ++i) {
@@ -555,11 +564,14 @@ WndRanking::WndRanking(const Rankings::Record& rec)
 
 	gameID = rec.gameID;
 
-	// TODO: Badges::loadGlobal() is a loud stub (Badges.cpp) and
-	// Rankings::INSTANCE.loadGameData(record) is a loud stub in this tree.
-	// Java's catch path is taken instead: clear the hero and show the error
-	// stats tab.
-	Dungeon::hero = nullptr;
+	// Java (:93-101): try { Badges.loadGlobal();
+	//   Rankings.INSTANCE.loadGameData( rec ); createControls(); }
+	// catch ( Exception e ) { ... Dungeon.hero = null; createControls(); }
+	// The no-exceptions port keeps the same effect for a record without game
+	// data (loadGameData clears the hero and returns); malformed data aborts
+	// loudly instead of being caught (the port's Bundle policy).
+	Badges::loadGlobal();
+	Rankings::INSTANCE.loadGameData(record);
 	createControls();
 }
 
@@ -571,11 +583,11 @@ void WndRanking::createControls() {
 
 		std::vector<spd::Ref<watabou::noosa::Group>> pages;
 		pages.push_back(spd::makeRef<StatsTab>(record));
-		pages.push_back(spd::makeRef<TalentsTab>());
+		pages.push_back(spd::makeRef<TalentsTab>(this));
 		pages.push_back(spd::makeRef<ItemsTab>());
-		pages.push_back(spd::makeRef<BadgesTab>());
+		pages.push_back(spd::makeRef<BadgesTab>(this));
 		if (Dungeon::challenges != 0) {
-			pages.push_back(spd::makeRef<ChallengesTab>());
+			pages.push_back(spd::makeRef<ChallengesTab>(this));
 		}
 
 		for (size_t i = 0; i < pages.size(); ++i) {

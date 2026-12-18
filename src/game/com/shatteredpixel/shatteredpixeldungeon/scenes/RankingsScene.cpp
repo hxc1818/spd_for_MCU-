@@ -109,7 +109,7 @@ protected:
 		// Java: ShatteredPixelDungeon.scene().addToFront( new WndDailies() ).
 		// The button's parent is the scene, so adding there is the same.
 		if (parent != nullptr) {
-			parent->add(spd::makeRef<windows::WndDailies>());
+			parent->addToFront(spd::makeRef<windows::WndDailies>());
 		}
 	}
 

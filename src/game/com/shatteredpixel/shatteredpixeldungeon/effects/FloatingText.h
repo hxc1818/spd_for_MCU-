@@ -28,10 +28,12 @@
 //     its pooled text from a provider seam (Actor's set* pattern).
 //   * `stacks` stores non-owning FloatingText pointers: Java's lists pinned
 //     the texts, the scene's group owns them here.
-//   * getHitReasonIcon()/getMissReasonIcon(): the icon-id tables depend on the
-//     gear, talents and buffs of the unported combat layer. The checks that
-//     need only Char state are ported; the modifier maps are documented as
-//     unported and Java's "no icon" value (-1) is returned.
+//   * getHitReasonIcon()/getMissReasonIcon(): the sort-then-unwind algorithm
+//     is fully ported over the reasons that only need ported Char/ring/armor
+//     APIs (hero weapon/armor, ChampionEnemy, Bless, talents, rings, Hex,
+//     Daze, paralysis, FerretTuft). The reason sources that need unported
+//     classes (MirrorImage/Statue/GhostHero gear, Mob surprise) are left out
+//     and named in FloatingText.cpp.
 #pragma once
 
 #include "compat/compat.h"

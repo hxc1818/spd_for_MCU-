@@ -609,6 +609,12 @@ const sprites::ItemSprite::Glowing* Item::glowing() const {
 	return nullptr;
 }
 
+// Java (:515): public Emitter emitter() { return null; } -- the base item emits
+// nothing; subclasses override. See Item.h for the ItemSprite attach seam.
+watabou::noosa::particles::Emitter* Item::emitter() {
+	return nullptr;
+}
+
 // Java (:517-538). A custom note from the journal is shown above the item's
 // description; a live hero only gates the lookup, exactly like Java (no hero,
 // no note). Notes IS ported, so the whole body runs.

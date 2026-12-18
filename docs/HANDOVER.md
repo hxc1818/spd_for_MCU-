@@ -1,7 +1,8 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`597260a` (2026-12-17), after Waves 5-45. Wave 36B-Core finished the central
+`b90cf39` (2026-12-17), after Waves 5-46 and the Wave 47 hive-swarm harvest.
+Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
 batch, Wave 37 completed the playable-shell branches (scenes flow, unified
@@ -17,7 +18,12 @@ hero/world sprite tails (42), the CharSprite back-reference, mob tails,
 hero forms and the triangle rasteriser (43), the mob sprite tails, hero
 death/targeting paths, renderer fidelity and UI seams (44), and the death
 tails, UI hooks, end-to-end run flow, effects and RNG-order determinism
-fixes (45). All five main dungeon region levels and bosses, every trap, all
+fixes (45). Wave 46 closed the run transitions (stairs, pause/quicksave, game
+over), item glow, the hero tier/doom tails and the window tails, and the
+Wave 47 hive-swarm harvest folded in the Pico I2S sink and audio ring, the
+RGB565 bake tooling, compat-layer hardening, extra noosa coverage and the
+RNG draw-order checker wired into `verify_all`. All five main dungeon region
+levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
 1106 bundlable classes are restorable and 8 are still aborting stubs. Read
@@ -25,13 +31,16 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI at `597260a`** (after Wave 45): **345** ctest tests are registered and
-  all three ctest legs - `clang-release`, `gcc-release` and
-  `gcc-debug-noexcept` - pass **345/345**. The Wave 45 RNG-order fixes
-  (left-to-right evaluation of multi-draw `Random` expressions) resolved the
-  compiler-dependent `painters.painters_golden` mismatch the gcc legs hit at
-  `5d86605`; the once-seen transient flake (risk 6) stays unexplained.
-- **Counts at `597260a`:** source list **1315** core source files
+- **CI:** the last recorded full run is at `597260a` (after Wave 45): **345**
+  ctest tests registered and all three ctest legs - `clang-release`,
+  `gcc-release` and `gcc-debug-noexcept` - passed **345/345**. The Wave 45
+  RNG-order fixes (left-to-right evaluation of multi-draw `Random`
+  expressions) resolved the compiler-dependent `painters.painters_golden`
+  mismatch the gcc legs hit at `5d86605`; the once-seen transient flake
+  (risk 6) stays unexplained. Since then Wave 46 and the Wave 47 swarm
+  harvest added 15 test files, so **360** ctest tests are registered at
+  `b90cf39`; the Wave 47 lanes add more, and the next gate runs them all.
+- **Counts at `b90cf39`:** source list **1315** core source files
   (`cmake/spd_sources.cmake`, unchanged since Wave 41); class registry
   **1106 restorable** bundlable classes with **8 unported stubs** (unchanged
   since Wave 38; permanent Java-semantics exclusions - see "What is not
@@ -614,6 +623,49 @@ this first when resuming work.
     InterlevelScene) now sequence multi-draw `Random` expressions
     left-to-right like Java, fixing the gcc-vs-clang painters golden
     divergence.
+- **Wave 46 - transitions, pause/game over, item glow, hero tier/doom,
+  window tails** (`46b0963`; fixes `c864f9f`, `cecef20`, `3c5b83b`; 44 files,
+  +3202/-252 in the main commit).
+  - Transitions: real `Level::activateTransition`/`beforeTransition` (locked
+    gate, `InterlevelScene` mode, buff detach, partial-turn spending),
+    `Dungeon::fail`/`win` with rankings submit, `GameScene::onPause`
+    quicksave and the game-over banner/buttons, and dead-hero resume.
+  - Items/effects: the `Item::glowing()` registry (Embers, VaultBeacon,
+    blessed Ankh, lit Bomb, wand resin), the `ItemSprite` glow view/copy and
+    `Enchanting::show`.
+  - Hero/UI: `Hero::tier()`, public `canSelfTrample`, the `Hero::Doom`
+    interface with Burning/Poison/Corrosion/Hunger/ToxicGas/Chasm onDeath
+    wired into die/reallyDie, `StatusPane` avatar refresh and the gameOver
+    call.
+  - Windows: the right-click examine menu, `flashForDocument` and the tag
+    strip layout/wiring, `WndJournal` catalog access and equipment/
+    consumable grids, Toolbar trample and the settings flip/brightness hooks.
+  - Tests: `test_wave46_transitions`, `test_wave46_item_glow`,
+    `test_wave46_hero_hud`, `test_wave46_window_tails`.
+- **Wave 47 hive-swarm harvest - Pico I2S/audio ring, RGB565 bake, compat
+  hardening, noosa coverage, RNG-order gate** (`2112eaf`, merged at
+  `b90cf39`; sub-commits `dae9a17` compat, `7fc1ab8`/`9d818ff` RNG, `ae57fe7`
+  noosa, `2907875`/`07082c2`/`c0720a9` Pico).
+  - Pico: the real I2S output sink (`src/hal/rp2350/pico_i2s.cpp`, PIO
+    transmitter + DMA ring) fed by `hal_audio_pump`, host-modelled by
+    `test_pico_i2s_program` and `test_pico_audio_ring`; the real RP2350
+    backend is now host-tested (`test_pico_host_{audio,input,storage}`) and
+    the RGB565 bake index is committed (`assets/rgb565_manifest.json`,
+    `src/compat/rgb565_manifest.h`, pinned by `test_rgb565_manifest`).
+  - Assets: `tools/bake_rgb565.py` + `tools/test_bake_rgb565.py` bake the
+    staged art into the RP2350's native RGB565 blob with the committed
+    indexes; `docs/ASSETS.md` documents format, rounding and `--check`.
+  - Compat: Bundle/json/gzip/java shim hardening with the
+    `test_bundle_edges`, `test_gzip_json` and `test_java_shims` suites.
+  - Noosa: Java's `Math.round` in `MovieClip::Animation::clone`, plus camera/
+    input/`CameraScrollTweener`/completion-listener coverage
+    (`test_tweeners_movieclip`, `test_wave47_input_camera`).
+  - Determinism: `tools/check_rng_order.py` (20 fixtures in
+    `tools/test_check_rng_order.py`) flags two `Random` draws in one
+    unsequenced full-expression; the last multi-draw sites in `Random.cpp`
+    are sequenced left-to-right like Java, `docs/DETERMINISM.md` states the
+    policy, and the checker is wired into `verify_all`, the CI workflows and
+    `tools/test_checkers_bite.py`.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated

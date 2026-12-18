@@ -21,8 +21,8 @@
 //   * Java's enum method get() becomes the free function get(Icons); the
 //     enum itself is a scoped enum plus free functions (same decision as
 //     HeroClass).
-//   * ItemSprite lives in actors::sprites; the HeroClass overload returns
-//     the same item icons.
+//   * ItemSprite lives in sprites/ (shatteredpixeldungeon::sprites); the
+//     HeroClass overload returns the same item icons.
 #pragma once
 
 #include "compat/compat.h"

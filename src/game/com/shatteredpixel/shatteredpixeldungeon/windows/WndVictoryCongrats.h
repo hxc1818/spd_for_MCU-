@@ -11,8 +11,6 @@
 // thank-you, and Support/Close buttons. Back is ignored.
 //
 // PORT NOTES / SEAMS
-//   * IconTitle is not ported: WndTitledMessage's TextTitleBar renders the
-//     title text without the amulet sprite.
 //   * RenderedTextBlock is replaced by BitmapText.
 //   * The Support button switches to the ported SupporterScene through
 //     ShatteredPixelDungeon::switchNoFade (the port has no fading switch).

@@ -5,7 +5,9 @@
 //  2. Clicking ABOUT opens a modal Window; HAL_ACT_BACK closes it.
 //  3. Clicking PLAY switches to GameScene with a demo Hero/Level and pixels.
 //  4. GameScene modal helpers: show()/showingWindow(), BACK closes the Window.
-//  5. BACK in GameScene returns to TitleScene.
+//  5. BACK in GameScene: the MenuPane's BACK button opens WndGame first
+//     (Java's listener order); with the menu hidden the scene fallback
+//     returns to TitleScene.
 //  6. spd_game_main() runs headless with --frames 3 and returns 0.
 //  7. resetDemoState() clears the demo world and the factory seams.
 
@@ -21,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/MenuPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/watabou/input/KeyEvent.h"
 #include "game/com/watabou/input/PointerEvent.h"
@@ -34,6 +37,7 @@ using spd::game::com::shatteredpixel::shatteredpixeldungeon::GameMain;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::GameScene;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::PixelScene;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::TitleScene;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::ui::MenuPane;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::ui::Window;
 using spd::game::com::watabou::input::KeyEvent;
 using spd::game::com::watabou::input::PointerEvent;
@@ -180,6 +184,28 @@ int main() {
 		check(!GameScene::showingWindow(), "BACK closes the Window");
 
 		// ------------------------------------- 5: back to title
+		// With the MenuPane present its BACK button is dispatched before the
+		// scene's own listener (Java's order: KeyEvent is a stack-mode Signal
+		// and the scene registered its listener first), so a bare BACK opens
+		// WndGame instead of leaving the scene. The button fires onClick on
+		// the release of a pressed key.
+		check(!GameScene::showingWindow(), "no window before the menu BACK");
+		sendKey(HAL_ACT_BACK, true);
+		sendKey(HAL_ACT_BACK, false);
+		check(GameScene::showingWindow(), "BACK opens WndGame from the menu");
+
+		// WndGame's Window listener is newer than the menu's: BACK closes it.
+		sendKey(HAL_ACT_BACK, true);
+		check(!GameScene::showingWindow(), "BACK closes WndGame");
+
+		// With the menu hidden the key reaches the scene again and asks for
+		// the fallback TitleScene; while the menu is shown it always consumes
+		// BACK first, exactly like Java.
+		MenuPane* const menu = GameScene::scene != nullptr
+		                           ? GameScene::scene->menuPane()
+		                           : nullptr;
+		check(menu != nullptr, "GameScene owns the MenuPane");
+		if (menu != nullptr) menu->visible = false;
 		sendKey(HAL_ACT_BACK, true);
 		game.render();  // step(): GameScene -> TitleScene
 		check(GameScene::scene == nullptr, "BACK leaves GameScene");
