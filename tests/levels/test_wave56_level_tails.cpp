@@ -48,6 +48,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Venomous.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/SewerBossLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -79,6 +80,16 @@ constexpr const char* kGooBlobName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.quest.GooBlob";
 constexpr const char* kWeaponName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon";
+
+// Static-archive linkage: Weapon's enchantment tables name their classes only
+// by dotted string, so a static library drops the enchantment TUs and their
+// SPD_REGISTER_CLASS initializers (the kLinkAmulet/kLinkDarkGold pattern).
+// Weapon::random() reached Venomous in this test's seeded run; keeping the
+// anchor keeps its registration. Never called -- main()'s volatile read is
+// what matters.
+spd::Ref<items::weapon::enchantments::Venomous> (
+	*volatile const kLinkVenomous)() =
+	[]() { return spd::makeRef<items::weapon::enchantments::Venomous>(); };
 
 int g_failures = 0;
 int g_checks = 0;
@@ -382,6 +393,8 @@ int main() {
 	// Pull the generated class registry out of the static library: findClass()
 	// is a runtime lookup, which the linker cannot see.
 	(void)spd::registeredClassCount();
+	// Keep the Venomous TU (and its registration) in the link.
+	(void)kLinkVenomous;
 
 	// The Bones read/write goes through FileUtils: point the save layer at the
 	// HAL stub's scratch root.
