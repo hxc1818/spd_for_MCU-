@@ -305,6 +305,10 @@ constexpr const char* kBodyForm =
 constexpr const char* kHolyWep =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWeapon$"
 	"HolyWepBuff";
+// HolyWeapon.INSTANCE's class: the damage() source token (it is a ClericSpell,
+// neither a Char nor a Buff).
+constexpr const char* kHolyWeapon =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWeapon";
 constexpr const char* kSmiteTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.Smite$"
 	"SmiteTracker";
@@ -2485,10 +2489,8 @@ int32_t Hero::damageRoll() {
 
 // Java: public int attackProc(Char enemy, int damage) (:1534-1594).
 // Wired: super's proc, the weapon selection, Talent.onAttackProc,
-// KindOfWeapon.proc, BodyForm's enchantment, Smite. The HolyWeapon branch
-// still refuses even though Weapon.Enchantment.genericProcChanceMultiplier is
-// now ported (Wave 50) -- the branch is not wired yet -- and the SNIPER VFX
-// actor is documented below.
+// KindOfWeapon.proc, BodyForm's enchantment, the HolyWeapon bonus and Smite.
+// The SNIPER VFX actor is the named SnipersMarkActor below.
 int32_t Hero::attackProc(Char* enemy, int32_t damage) {
 	if (enemy == nullptr) {
 		spd::throwJavaException(
@@ -2522,14 +2524,17 @@ int32_t Hero::attackProc(Char* enemy, int32_t damage) {
 				*enemy, damage);
 		}
 		if (enemy->isAlive() && buff(kHolyWep) != nullptr) {
-			// Java: int dmg = subClass == PALADIN ? 6 : 2; then the
-			// genericProcChanceMultiplier (now ported, Wave 50) -- this
-			// branch is still not wired.
-			unportedMethod(
-				"Hero::attackProc(HolyWeapon)",
-				"the HolyWeapon proc branch is not wired yet "
-				"(HolyWeapon$HolyWepBuff and genericProcChanceMultiplier "
-				"are both ported)");
+			// Java: int dmg = subClass == PALADIN ? 6 : 2;
+			//       enemy.damage( Math.round(dmg *
+			//           Weapon.Enchantment.genericProcChanceMultiplier(this)),
+			//           HolyWeapon.INSTANCE );
+			const int32_t dmg = subClass == HeroSubClass::PALADIN ? 6 : 2;
+			enemy->damage(
+				spd::Math::round(
+					static_cast<float>(dmg) *
+					items::weapon::Weapon::Enchantment::
+						genericProcChanceMultiplier(*this)),
+				Char::DamageSource(kHolyWeapon));
 		}
 		if (enemy->isAlive() && buff(kSmiteTracker) != nullptr) {
 			enemy->damage(

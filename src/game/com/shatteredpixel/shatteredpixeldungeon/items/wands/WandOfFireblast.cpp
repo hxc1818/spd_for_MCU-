@@ -386,9 +386,15 @@ spd::String WandOfFireblast::upgradeStat3(int32_t level) {
 	       spd::String(std::to_string(3 * (6 + 2 * level)));
 }
 
-// Java (:284-291). Base seam: MagesStaff.StaffParticle is unported.
-void WandOfFireblast::staffFx() {
-	unportedMethod("WandOfFireblast::staffFx", "MagesStaff.StaffParticle");
+// Java (:284-291).
+void WandOfFireblast::staffFx(
+	weapon::melee::MagesStaff::StaffParticle& particle) {
+	particle.color(0xEE7722);
+	particle.am = 0.5f;
+	particle.setLifespan(0.6f);
+	particle.acc.set(0, -40);
+	particle.setSize(0.0f, 3.0f);
+	particle.shuffleXY(1.5f);
 }
 
 // ---------------------------------------------------------------------------

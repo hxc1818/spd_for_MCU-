@@ -17,8 +17,8 @@
 //     terrain discovery of the 3x3 around every beam cell;
 //   * upgradeStat2()/upgradeStat3() (:141-153);
 //   * onHit(...) (:163-167): the Cripple prolong;
-//   * fx()/staffFx() as loud stubs (Beam.LightRay, DungeonTilemap, Sample,
-//     MagesStaff.StaffParticle).
+//   * fx() as a loud stub (Beam.LightRay, DungeonTilemap, Sample); staffFx
+//     is ported.
 //
 // SEAMS (the base Wand signatures dropped parameters this port cannot pass):
 //   * Wand::onZap() has no Ballistica parameter (Wand.h), so onZap() refuses
@@ -81,8 +81,8 @@ public:
 	// Java (:155-161). Base seam: Beam.LightRay, DungeonTilemap and Sample.
 	void fx() override;
 
-	// Java (:169-177). Base seam: MagesStaff.StaffParticle.
-	void staffFx() override;
+	// Java (:169-177). A random full-spectrum colour radiating outward.
+	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 
 	// -fno-rtti seams (see Item.h).
 	static const messages::MessageClass* staticMessageClass();

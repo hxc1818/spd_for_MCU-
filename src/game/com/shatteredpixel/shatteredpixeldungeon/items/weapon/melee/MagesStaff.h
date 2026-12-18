@@ -42,9 +42,10 @@
 //     themselves to Wand::staffFx(MagesStaff::StaffParticle).
 //
 // WHAT IS A LOUD STUB / GUARD (never a silent no-op):
-//   * execute(IMBUE) needs GameScene.selectItem and the anonymous
-//     WndBag.ItemSelector; execute(ZAP) with no wand needs WndUseItem. Both
-//     abort; IMBUE sets curUser first, exactly like Java.
+//   * execute(IMBUE) opens the real named ItemSelector through
+//     GameScene::selectItem (a no-op with no active scene, the headless rule);
+//     execute(ZAP) with no wand needs WndUseItem and aborts. IMBUE sets
+//     curUser first, exactly like Java.
 //   * proc()'s ArtifactRecharge.chargeArtifacts() and
 //     ScrollOfRecharging.charge() are unported gameplay effects: they abort
 //     when their branch is reached. Sample/Assets audio is skipped with a
@@ -81,6 +82,7 @@
 #include "compat/compat.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/noosa/particles/PixelParticle.h"
 
@@ -189,6 +191,29 @@ public:
 	// explicit staff_ pointer. Defined after the class body.
 	class StaffParticle;
 
+	// Java (:405-486): private final WndBag.ItemSelector itemSelector = new
+	// WndBag.ItemSelector() { ... }. The anonymous class is named here; it is
+	// public so a headless test can drive textPrompt()/itemSelectable()
+	// without opening the bag window.
+	class ItemSelector : public windows::WndBag::ItemSelector {
+	public:
+		explicit ItemSelector(MagesStaff& staff) : staff_(&staff) {}
+
+		// Java (:408-410).
+		std::string textPrompt() override;
+		// Java (:412-415).
+		const spd::Class* preferredBag() override;
+		// Java (:417-420): item instanceof Wand.
+		bool itemSelectable(spd::Ref<items::Item> item) override;
+		// Java (:422-470): the WndOptions confirmation.
+		void onSelect(spd::Ref<items::Item> item) override;
+		// Java (:472-485): the private applyWand(Wand).
+		void applyWand(spd::Ref<wands::Wand> wand);
+
+	private:
+		MagesStaff* staff_ = nullptr;
+	};
+
 	// Java (:396-403). Hides Weapon's non-virtual overload set.
 	using Weapon::enchant;
 	Weapon& enchant(spd::Ref<Enchantment> ench);
@@ -212,6 +237,9 @@ private:
 	// FIELD NAME MAP: Java capitalises the field; C++ lower-cases the first
 	// letter so it does not read like a type.
 	StaffParticleFactory staffParticleFactory;
+
+	// Java (:405): private final WndBag.ItemSelector itemSelector = ...
+	spd::Ref<ItemSelector> itemSelector;
 };
 
 // Java (:512-560): determines particle effects to use based on the wand the

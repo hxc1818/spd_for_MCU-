@@ -45,7 +45,8 @@ Degrade::Degrade() {
 // cast is safe exactly because the pointer comparison proved it.
 bool Degrade::attachTo(Char& target) {
 	if (FlavourBuff::attachTo(target)) {
-		// The quickslot UI is unported; Item's ported body is a no-op.
+		// Item.updateQuickslot() is real (Wave 51): it flags the GameScene
+		// item-display refresh.
 		items::Item::updateQuickslot();
 		if (&target == Dungeon::hero.get()) {
 			static_cast<hero::Hero&>(target).updateHT(false);

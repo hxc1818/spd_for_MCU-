@@ -15,7 +15,8 @@
 //     writes and the tracker reads -- public here (C++ gives the enclosing
 //     class no access to a nested class's privates; Java does). The
 //     Talent.WarriorFoodImmunity early-out is unported and refuses when that
-//     buff is attached; the generic proc multiplier is Armor.cpp's loud stub.
+//     buff is attached; the generic proc multiplier is the ported
+//     Armor::Glyph::genericProcChanceMultiplier.
 //   * DeferedDamage (:106-176): the DOT buff. extend() adds to the pool and
 //     schedules the first tick, act() deals max(1, 10% of the pool) per turn
 //     and detaches at zero, the "damage" save key is Java's. `damage` is

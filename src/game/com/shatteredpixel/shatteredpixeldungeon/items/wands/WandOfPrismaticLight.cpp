@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/PathFinder.h"
+#include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -303,10 +304,16 @@ void WandOfPrismaticLight::fx() {
 	               "Beam.LightRay, DungeonTilemap and Sample");
 }
 
-// Java (:169-177). Base seam: MagesStaff.StaffParticle.
-void WandOfPrismaticLight::staffFx() {
-	unportedMethod("WandOfPrismaticLight::staffFx",
-	               "MagesStaff.StaffParticle and the Emitter layer");
+// Java (:169-177).
+void WandOfPrismaticLight::staffFx(
+	weapon::melee::MagesStaff::StaffParticle& particle) {
+	particle.color(watabou::utils::Random::Int(0x1000000));
+	particle.am = 0.5f;
+	particle.setLifespan(1.0f);
+	particle.speed.polar(
+		watabou::utils::Random::Float(watabou::utils::PointF::PI2), 2.0f);
+	particle.setSize(1.0f, 2.0f);
+	particle.radiateXY(0.5f);
 }
 
 // ---------------------------------------------------------------------------

@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DwarfKing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/ColorMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -202,10 +203,15 @@ void WandOfCorrosion::fx() {
 	unportedMethod("WandOfCorrosion::fx", "MagicMissile and Sample");
 }
 
-// Java (:110-118). Base seam: MagesStaff.StaffParticle.
-void WandOfCorrosion::staffFx() {
-	unportedMethod("WandOfCorrosion::staffFx",
-	               "MagesStaff.StaffParticle and the Emitter layer");
+// Java (:110-118).
+void WandOfCorrosion::staffFx(
+	weapon::melee::MagesStaff::StaffParticle& particle) {
+	particle.color(watabou::utils::ColorMath::random(0xAAAAAA, 0xFF8800));
+	particle.am = 0.6f;
+	particle.setLifespan(1.0f);
+	particle.acc.set(0, 20);
+	particle.setSize(0.5f, 3.0f);
+	particle.shuffleXY(1.0f);
 }
 
 // Java (:120-126).

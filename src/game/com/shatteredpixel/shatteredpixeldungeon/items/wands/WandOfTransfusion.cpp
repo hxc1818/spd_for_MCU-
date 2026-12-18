@@ -15,6 +15,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/PointF.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -267,11 +269,16 @@ void WandOfTransfusion::fx() {
 	unportedMethod("WandOfTransfusion::fx", "Beam.HealthRay and Sample");
 }
 
-// Java (:181-189). LOUD STUB: MagesStaff.StaffParticle.
-void WandOfTransfusion::staffFx() {
-	unportedMethod("WandOfTransfusion::staffFx",
-	               "MagesStaff.StaffParticle and the Emitter/PixelParticle "
-	               "layer");
+// Java (:181-189).
+void WandOfTransfusion::staffFx(
+	weapon::melee::MagesStaff::StaffParticle& particle) {
+	particle.color(0xCC0000);
+	particle.am = 0.6f;
+	particle.setLifespan(1.0f);
+	particle.speed.polar(
+		watabou::utils::Random::Float(watabou::utils::PointF::PI2), 2.0f);
+	particle.setSize(1.0f, 2.0f);
+	particle.radiateXY(0.5f);
 }
 
 // Java (:191-198).

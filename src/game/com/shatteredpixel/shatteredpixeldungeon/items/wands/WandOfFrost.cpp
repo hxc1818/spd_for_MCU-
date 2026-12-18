@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -257,10 +258,18 @@ void WandOfFrost::fx() {
 	unportedMethod("WandOfFrost::fx", "MagicMissile and Sample");
 }
 
-// Java (:157-166). Base seam: MagesStaff.StaffParticle.
-void WandOfFrost::staffFx() {
-	unportedMethod("WandOfFrost::staffFx",
-	               "MagesStaff.StaffParticle and the Emitter layer");
+// Java (:157-166).
+void WandOfFrost::staffFx(
+	weapon::melee::MagesStaff::StaffParticle& particle) {
+	particle.color(0x88CCFF);
+	particle.am = 0.6f;
+	particle.setLifespan(2.0f);
+	const float angle = watabou::utils::Random::Float(
+		watabou::utils::PointF::PI2);
+	particle.speed.polar(angle, 2.0f);
+	particle.acc.set(0.0f, 1.0f);
+	particle.setSize(0.0f, 1.5f);
+	particle.radiateXY(watabou::utils::Random::Float(1.0f));
 }
 
 // ---------------------------------------------------------------------------

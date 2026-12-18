@@ -437,13 +437,6 @@ void Wand::staffFx(weapon::melee::MagesStaff::StaffParticle& particle) {
 	particle.radiateXY(0.5f);
 }
 
-// The port's reduced signature, kept for the concrete wands that override it;
-// each override still carries its own unported particle styling.
-void Wand::staffFx() {
-	unportedMethod("Wand::staffFx()",
-	               "the concrete wand's staffFx override");
-}
-
 // Java (:458-544). PARTIAL -- see Wand.h.
 void Wand::wandUsed() {
 	if (curUser == nullptr) {

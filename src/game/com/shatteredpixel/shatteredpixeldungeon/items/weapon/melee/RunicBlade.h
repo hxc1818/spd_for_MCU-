@@ -14,9 +14,11 @@
 // is declared in this header so Weapon$Enchantment::genericProcChanceMultiplier
 // (Weapon.cpp) can read its boost.
 //
-// LOUD STUB: duelistAbility(), whose body needs Hero, Actor, Dungeon, GLog,
-// AttackIndicator, Callback, Sample, Invisibility and the MeleeWeapon ability
-// hooks.
+// PORTED: duelistAbility() (:63-104), the only in-game writer of the
+// tracker's boost: it validates the target, applies RunicSlashTracker with
+// boost = 3 + 0.5*buffedLvl(), attacks with infinite accuracy and detaches the
+// tracker afterwards. The hero-sprite attack animation is inlined headless
+// (the Sai::comboStrikeAbility precedent).
 
 #pragma once
 
@@ -67,7 +69,7 @@ public:
 	};
 
 protected:
-	// Java (:63-104). LOUD STUB: see the file comment above.
+	// Java (:63-104). Real body; see the file comment above.
 	void duelistAbility(actors::hero::Hero* hero, int32_t target) override;
 
 public:

@@ -12,8 +12,9 @@
 //       count as icon text, a 3-turn fade and desc() (:77-79);
 //     * "left" round-trips (:84-93).
 //
-// Item.updateQuickslot() is a headless no-op in this build (Item.cpp), so the
-// two refreshes are kept as calls, exactly like Java.
+// Item.updateQuickslot() is ported (it flags the GameScene item-display
+// refresh, Wave 51), so the two refreshes are kept as calls, exactly like
+// Java.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"

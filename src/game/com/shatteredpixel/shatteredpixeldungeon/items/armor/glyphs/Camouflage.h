@@ -10,8 +10,7 @@
 //     HighGrass.trample (unported, no caller yet).
 //   * activate(ch, level) (:42-50): level -1 does nothing; otherwise
 //     Invisibility is prolonged for round((3 + level/2f) * m) turns, where m
-//     is genericProcChanceMultiplier (a loud stub in Armor.cpp for its
-//     unported factors).
+//     is the ported genericProcChanceMultiplier.
 //
 // NOT PORTED (visual/audio only, no headless state): the GREEN
 // ItemSprite.Glowing and Sample.INSTANCE.play(Assets.Sounds.MELD). The

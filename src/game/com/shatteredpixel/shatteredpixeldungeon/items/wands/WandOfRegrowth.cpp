@@ -25,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/watabou/utils/ColorMath.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -464,10 +465,17 @@ spd::String WandOfRegrowth::upgradeStat2(int32_t level) {
 		std::to_string(chargeLimit(Dungeon::hero->lvl, level)));
 }
 
-// Java (:311-321). Base seam: MagesStaff.StaffParticle is unported.
-void WandOfRegrowth::staffFx() {
-	unportedMethod("WandOfRegrowth::staffFx",
-	               "MagesStaff.StaffParticle, ColorMath and the Emitter layer");
+// Java (:311-321).
+void WandOfRegrowth::staffFx(
+	weapon::melee::MagesStaff::StaffParticle& particle) {
+	particle.color(watabou::utils::ColorMath::random(0x004400, 0x88CC44));
+	particle.am = 1.0f;
+	particle.setLifespan(1.0f);
+	particle.setSize(1.0f, 1.5f);
+	particle.shuffleXY(0.5f);
+	const float dst = watabou::utils::Random::Float(11.0f);
+	particle.x -= dst;
+	particle.y += dst;
 }
 
 // Java (:116-122), the Roots half factored out (see the header).

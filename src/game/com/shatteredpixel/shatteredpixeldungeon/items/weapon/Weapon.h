@@ -16,9 +16,6 @@
 //     (:581-598) plus its empty save hooks (:600-608).
 //
 // WHAT IS A LOUD STUB:
-//   * proc() (:136-207) -- MagicImmune, the trinity enchant, HolyWeapon,
-//     Smite, Talent, MissileWeapon, ShardOfOblivion. The body unconditionally
-//     touches Dungeon.hero, so there is no meaningful headless prefix.
 //   * onHeroGainExp(), random(), enchant() -- Talent/ParchmentScrap/the
 //     enchantment content family.
 //   * Enchantment's random*() factories -- the enchantment content tables.
@@ -172,7 +169,9 @@ public:
 	// observationally identical to Java for this tree.
 	Weapon();
 
-	// Java (:136-207). LOUD STUB -- see the header note.
+	// Java (:136-207). Fully ported: the MagicImmune gate, the BodyForm
+	// trinity enchantment, the HolyWeapon branch, the Smite bonus, the
+	// missile-weapon ID handoff and the ID-progress tail.
 	int proc(actors::Char* attacker, actors::Char* defender,
 	         int damage) override;
 

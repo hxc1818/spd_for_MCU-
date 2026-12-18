@@ -99,9 +99,9 @@ int AntiMagic::proc(Armor& armor, actors::Char& attacker,
 	return damage;
 }
 
-// Java (:138-145). Both multiplier evaluations happen in Java too; each is
-// Armor.cpp's loud stub for the unported factors, so only level -1 (the
-// no-glyph contract) is representable today.
+// Java (:138-145). Both multiplier evaluations happen in Java too; the
+// multiplier is the ported genericProcChanceMultiplier, so level >= 0 is
+// reachable once Dungeon.hero exists (it dereferences hero.alignment).
 int AntiMagic::drRoll(actors::Char& owner, int level) {
 	if (level == -1) {
 		return 0;

@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`f139dde` (2026-12-18), after Waves 5-50.
+`c1dd6f9` (2026-12-18), after Waves 5-51.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -29,8 +29,10 @@ Doom/key plumbing, and Wave 49 restored quickslot positions through
 pinned the rankings record's armor tier. Wave 50 finished the weapon info
 tails (hero damage rolls, reach and enchant proc multipliers, melee/armor
 info), the melee ability hooks, and the item extras (read-only `Item::image()`,
-emitters, the HeroDisguise avatar and Trinity button icons). All five main
-dungeon region levels and bosses, every trap, all
+emitters, the HeroDisguise avatar and Trinity button icons). Wave 51 completed
+the weapon/armor proc-chance paths, the MagesStaff staff-particle factory with
+the disguise-aware hero avatar, and the quickslot placeholder/display wiring.
+All five main dungeon region levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
 1106 bundlable classes are restorable and 8 are still aborting stubs. Read
@@ -38,14 +40,14 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `f139dde` (after Wave 50): **375**
+- **CI:** the last recorded full run is at `c1dd6f9` (after Wave 51): **378**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **375/375**. The Wave 45
+  `gcc-release` and `gcc-debug-noexcept` - passed **378/378**. The Wave 45
   RNG-order fixes (left-to-right evaluation of multi-draw `Random`
   expressions) resolved the compiler-dependent `painters.painters_golden`
   mismatch the gcc legs hit at `5d86605`; the once-seen transient flake
   (risk 6) stays unexplained.
-- **Counts at `f139dde`:** source list **1316** core source files
+- **Counts at `c1dd6f9`:** source list **1316** core source files
   (`cmake/spd_sources.cmake`); class registry **1106 restorable** bundlable
   classes with **8 unported stubs** (unchanged since Wave 38; permanent
   Java-semantics exclusions - see "What is not ported yet"), 1 alias; and the
@@ -106,7 +108,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (unchanged
-  through Wave 50).** The
+  through Wave 51).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `boards/spd_rp2350.h` is unassigned (`0xFF`) until the schematic is fixed,
   and the RP2350 HAL keeps the WAV-only audio path while the PC HAL now
@@ -743,6 +745,34 @@ this first when resuming work.
   - Fix `f139dde`: `BuffIndicator::DISGUISE` is a real constant now, so
     `tests/buffs/test_wave32_buffs.cpp` asserts it instead of the old
     placeholder.
+- **Wave 51 - proc completions, staff particles, disguise avatar, quickslot
+  display** (`c1dd6f9`; four lanes A-D).
+  - Proc paths (lane A): `Weapon::Enchantment::genericProcChanceMultiplier`
+    reads `RunicBlade::RunicSlashTracker::boost` (now exposed from
+    `RunicBlade.h`) and detaches the tracker exactly like Java;
+    `EnchantmentProc::enchantProcChanceMultiplier` delegates instead of
+    refusing; `Armor::Glyph::genericProcChanceMultiplier` gained the Aura of
+    Protection source (hero alignment, aura buff, distance <= 2, talent
+    scaling); and `Armor::evasionFactor`'s Hero branch is real
+    (1.5^encumbrance, the Momentum lookup, the augment tail)
+    (`tests/items/test_wave51_proc.cpp`).
+  - Staff/avatar (lane B): `Wand::staffFx(MagesStaff::StaffParticle&)` and
+    the `MagesStaff::StaffParticle`/factory - the emitter pours at 0.1f and
+    the factory's light-mode blacklist covers five wands - plus
+    `HeroSprite::avatar(Hero&)` consulting `HeroDisguise`'s saved disguise
+    class, `HeroDisguise::updateAvatar(StatusPane&)` refreshing the HUD (the
+    one-line `GameScene` hook stays documented in `HeroDisguise.cpp`), and
+    `WndUseTrinity`'s BODY icon copying the equipped image through
+    `Item::setImage` (`tests/ui/test_wave51_staff_avatar.cpp`).
+  - Quickslot display (lane C): `Item::setImage`, `Item::detach`
+    converting a stackable quantity-1 item to its `Dungeon::quickslot`
+    placeholder before detaching, `GameScene::updateItemDisplays` consumed at
+    the top of `GameScene::update` before the hero guard, and a real
+    `Item::updateQuickslot()` called from the upgrade/identify/detach paths;
+    placeholders round-trip through the save bundle
+    (`tests/hero/test_wave51_quickslot.cpp`).
+  - Docs (lane D): this file through Wave 50 at `f139dde` and the named stale
+    comments.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -853,8 +883,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 375/375 in CI
-   at `f139dde`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 378/378 in CI
+   at `c1dd6f9`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -927,14 +957,15 @@ After adding sources or registering classes, regenerate (never hand-edit):
 
 1. **Remaining UI seams and art** - the documented per-window TODOs (the
    catalog bestiary grid entries, `WndBag$Placeholder` registry exclusion),
-   the last placeholder HUD/buff art and the particle sheets.
+   the one-line `GameScene` hook for `HeroDisguise::updateAvatar`, the last
+   placeholder HUD/buff art and the particle sheets.
 2. **RP2350 hardware bring-up** - settle the schematic pinout, compile
    `boards/spd_rp2350.h` against the real SDK, validate the PIO I2S sink on a
    board and validate the Pico HAL.
 3. **Remaining loud refusals inside ported classes** - `Item::cast`/`evoke`,
-   `Weapon::proc`, `Hero::attackProc`'s HolyWeapon branch (its
-   `genericProcChanceMultiplier` dependency is ported now) and the tracker
-   hooks each name at their call site.
+   `Weapon::proc`, `Hero::attackProc`'s HolyWeapon branch (its dependencies,
+   including `genericProcChanceMultiplier`, are ported now - the branch is
+   not wired) and the tracker hooks each name at their call site.
 4. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
    path (or keep the offline staging) now that the I2S sink exists.
 5. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`

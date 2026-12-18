@@ -275,11 +275,21 @@ void WandOfLightning::fx(const mechanics::Ballistica& bolt) {
 	}
 }
 
-// Java (:200-213). LOUD STUB -- MagesStaff.StaffParticle is not ported.
-void WandOfLightning::staffFx() {
-	unportedMethod("WandOfLightning::staffFx",
-	               "MagesStaff.StaffParticle and the Emitter/PixelParticle "
-	               "layer");
+// Java (:200-213).
+void WandOfLightning::staffFx(
+	weapon::melee::MagesStaff::StaffParticle& particle) {
+	particle.color(0xFFFFFF);
+	particle.am = 0.6f;
+	particle.setLifespan(0.6f);
+	particle.acc.set(0, 10);
+	particle.speed.polar(
+		-watabou::utils::Random::Float(3.1415926f), 6.0f);
+	particle.setSize(0.0f, 1.5f);
+	particle.sizeJitter = 1.0f;
+	particle.shuffleXY(1.0f);
+	const float dst = watabou::utils::Random::Float(1.0f);
+	particle.x -= dst;
+	particle.y += dst;
 }
 
 // Java (:82-84), extracted. 0.4 + 0.6/size, or full damage when the collision

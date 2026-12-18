@@ -13,8 +13,8 @@
 //     contract); otherwise the duration (level+2)/4f * m is computed, on water
 //     FlowTracker is prolonged by duration-0.5f when that is worth it, and the
 //     boost is 2f while on water or while a FlowTracker is attached, else 1f.
-//     m is genericProcChanceMultiplier -- a loud stub in Armor.cpp for its
-//     unported factors (RingOfArcana, AuraOfProtection, LifeLink, talent).
+//     m is the ported genericProcChanceMultiplier (RingOfArcana,
+//     AuraOfProtection, LifeLink, the Aura of Protection talent).
 //   * FlowTracker (:70): an empty FlavourBuff.
 //
 // NOT PORTED (visual only): the BLUE ItemSprite.Glowing and the Speck.BLUE_LIGHT

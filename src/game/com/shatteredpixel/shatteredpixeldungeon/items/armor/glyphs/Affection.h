@@ -18,9 +18,8 @@
 // loudly instead of pretending the particles played.
 //
 // The proc-chance multiplier itself is Armor::Glyph::genericProcChanceMultiplier
-// in Armor.cpp, a loud stub for its unported factors (RingOfArcana,
-// AuraOfProtection, LifeLink and the talent); the arithmetic up to it is
-// Java's.
+// in Armor.cpp (RingOfArcana, AuraOfProtection, LifeLink and the Aura of
+// Protection talent); the arithmetic up to it is Java's.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"

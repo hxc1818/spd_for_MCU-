@@ -24,8 +24,8 @@
 //     grant a free charge and a Barrier of 2*(5+buffedLvl()) times the proc
 //     multiplier;
 //   * statsDesc()/upgradeStat1..3 (:191-214);
-//   * fx()/staffFx() (:173-189): LOUD STUBS (Beam.HealthRay/Sample and
-//     MagesStaff.StaffParticle are unported).
+//   * fx() (:173-180): LOUD STUB (Beam.HealthRay/Sample are unported);
+//     staffFx(MagesStaff.StaffParticle&) (:181-189) IS ported.
 //
 // LOUD STUBS (abort naming the missing dependency, never a silent no-op):
 //   * onZap() (the no-argument base seam): Wand.h reduced Java's
@@ -34,7 +34,7 @@
 //   * damageRoll() inside zapTarget() for undead: DamageWand's own stub
 //     (Hero.heroDamageIntRange and WandEmpower).
 //   * the hero-death tail of damageHero(): Badges, Dungeon.fail and GLog.
-//   * fx()/staffFx().
+//   * fx().
 //
 // SKIPPED (visual/audio only, no headless state): Sample.INSTANCE.play at
 // every site, CellEmitter/BloodParticle, the Speck bursts, the
@@ -86,7 +86,8 @@ public:
 
 	// Java (:173-189).
 	void fx() override;
-	void staffFx() override;
+	// Java (:181-189). Red blood motes radiating outward.
+	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 
 	// Java (:191-198) / (:200-214).
 	spd::String statsDesc() override;

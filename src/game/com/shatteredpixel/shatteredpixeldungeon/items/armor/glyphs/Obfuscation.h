@@ -10,9 +10,8 @@
 //     Char.stealth(), which calls stealthBoost (Char.cpp documents the
 //     omission of the glyph factor while glyphLevel needs the hero's armor).
 //   * stealthBoost(owner, level) (:38-43): 0 at level -1 (the no-glyph
-//     contract), otherwise (1 + level/3f) * m, with m =
-//     genericProcChanceMultiplier -- a loud stub in Armor.cpp for its
-//     unported factors.
+//     contract), otherwise (1 + level/3f) * m, with m = the ported
+//     genericProcChanceMultiplier.
 //
 // NOT PORTED: the GREY ItemSprite.Glowing (the C++ Glyph surface has no
 // glowing()).

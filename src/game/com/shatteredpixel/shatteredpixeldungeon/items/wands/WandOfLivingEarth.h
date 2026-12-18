@@ -25,9 +25,9 @@
 //     the hero's RockArmor and destroys itself when no enemy is in FOV.
 //
 // LOUD STUBS (abort naming the missing dependency, never a silent no-op):
-//   * onZap()/fx()/staffFx() with no argument -- the base seam dropped the
-//     Ballistica/Callback/MagesStaff parameters (Wand.h); fx()/staffFx() are
-//     MagicMissile/Sample and StaffParticle.
+//   * onZap()/fx() with no argument -- the base seam dropped the
+//     Ballistica/Callback parameters (Wand.h); fx() is MagicMissile/Sample.
+//     staffFx(StaffParticle&) IS ported (:245-259).
 //   * every wandProc() call in onZap -- Wand::wandProc is itself a base stub.
 //   * DamageWand::damageRoll(int) -- Hero::heroDamageIntRange and WandEmpower.
 //
@@ -98,7 +98,8 @@ public:
 
 	// Java (:214-222) / (:245-259).
 	void fx() override;
-	void staffFx() override;
+	// Java (:245-259). Earth-coloured motes drifting down-left.
+	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 
 	// Java (:261-363): public static class RockArmor extends Buff.
 	class RockArmor;

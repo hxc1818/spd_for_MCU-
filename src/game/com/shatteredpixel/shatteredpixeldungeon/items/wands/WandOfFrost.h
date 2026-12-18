@@ -17,7 +17,7 @@
 //     FrostProc that applies Frost on the next actor turn so the staff hit's
 //     damage cannot break the freeze;
 //   * upgradeStat2() = 2 + level (:112-115);
-//   * fx()/staffFx() as loud stubs (MagicMissile, Sample, StaffParticle).
+//   * fx() as a loud stub (MagicMissile, Sample); staffFx is ported.
 //
 // The nested FrostProc is the port's named stand-in for Java's anonymous
 // FlavourBuff (:142-151): C++ has no anonymous classes. It is a concrete
@@ -78,8 +78,8 @@ public:
 	// Java (:117-125). Base seam: MagicMissile, the hero sprite and Sample.
 	void fx() override;
 
-	// Java (:156-166). Base seam: MagesStaff.StaffParticle.
-	void staffFx() override;
+	// Java (:156-166). Ice-blue motes with a slight downward pull.
+	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 
 	// Java (:142-151): the anonymous VFX-priority FlavourBuff, named here.
 	class FrostProc;

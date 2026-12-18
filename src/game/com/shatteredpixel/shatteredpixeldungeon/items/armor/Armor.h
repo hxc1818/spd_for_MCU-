@@ -10,9 +10,10 @@
 //     glyph/hardening/curse/mastery flags and the full Bundlable format with
 //     Java's exact keys (:133-167);
 //   * DRMax()/DRMin() (:375-407) -- fully ported over the ported Challenges;
-//   * evasionFactor() (:413-431) fully -- the Hero branch's STR encumbrance
-//     division and Momentum bonus included (the Stone glyph branch still
-//     refuses) -- and speedFactor() (:433-442) fully;
+//   * evasionFactor() (:413-431) fully -- the Stone glyph's guaranteed-hit
+//     override (bypassed while Stone measures evasion), the Hero branch's STR
+//     encumbrance division and Momentum bonus included -- and speedFactor()
+//     (:433-442) fully;
 //   * level()/upgrade() (:444-496), STRReq() (:686-703), value()
 //     (:705-723) and hasGoodGlyph()/hasCurseGlyph() (:771-778);
 //   * the Glyph base class's proc-chance multiplier (:817-831), Messages

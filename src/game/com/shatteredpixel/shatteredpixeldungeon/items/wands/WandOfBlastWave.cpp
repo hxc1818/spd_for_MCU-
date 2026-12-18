@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/PathFinder.h"
+#include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -360,9 +361,16 @@ void WandOfBlastWave::fx() {
 	unportedMethod("WandOfBlastWave::fx", "MagicMissile and Sample");
 }
 
-// Java (:229-236). Visual seam: MagesStaff.StaffParticle.
-void WandOfBlastWave::staffFx() {
-	unportedMethod("WandOfBlastWave::staffFx", "MagesStaff.StaffParticle");
+// Java (:229-236).
+void WandOfBlastWave::staffFx(
+	weapon::melee::MagesStaff::StaffParticle& particle) {
+	particle.color(0x664422);
+	particle.am = 0.6f;
+	particle.setLifespan(3.0f);
+	particle.speed.polar(
+		watabou::utils::Random::Float(watabou::utils::PointF::PI2), 0.3f);
+	particle.setSize(1.0f, 2.0f);
+	particle.radiateXY(2.5f);
 }
 
 // ---------------------------------------------------------------------------

@@ -45,8 +45,8 @@
 //     already hold.
 //
 // WHAT IS A LOUD STUB (aborts naming the missing classes, never a silent
-// no-op): doPickUp, doDrop, doThrow, execute (the DROP/THROW flow), cast,
-// evoke, and the identify()/info() branches that only run when a Hero exists
+// no-op): doPickUp, doDrop, doThrow, execute (the DROP/THROW flow),
+// and the identify()/info() branches that only run when a Hero exists
 // (buffedLvl() is fully ported against Hero/Belongings/Degrade).
 // The exact list is on each declaration. With Dungeon.hero unset (headless
 // tests) those branches are exactly Java's own null-hero branches; with a
@@ -63,8 +63,8 @@
 // every item (see Belongings.h for the mechanism).
 //
 // NOT PORTED (no ported caller): the static CellSelector.Listener `thrower`
-// (:715-726) -- the CellSelector UI is ported now, but cast() is still a loud
-// stub, so the listener would have nothing to run.
+// (:715-726) -- its only installer is doThrow(), which still needs
+// GameScene.selectCell.
 //
 // OWNERSHIP: items have identity and are shared between heaps and bags, so a
 // Ref<Item> is the port's item reference (compat.h). Item derives
@@ -321,7 +321,8 @@ public:
 	// Java (:477-479). No-op by default; fully ported.
 	virtual void onHeroGainExp(float levelPercent, actors::hero::Hero* hero);
 
-	// Java (:481-483). LOUD STUB: hero.sprite.emitter()/Speck.
+	// Java (:481-483). Ported: the hero emitter's EVOKE burst (a headless hero
+	// has no sprite/emitter and is a no-op, like other sprite-only effects).
 	static void evoke(actors::hero::Hero* hero);
 
 	// Java (:103-108): public static final Comparator<Item> itemComparator,
@@ -405,7 +406,8 @@ public:
 
 	// Java (:629-706). targetingPos/throwPos are fully ported over
 	// Ballistica; throwSound plays Assets.Sounds.MISS through Sample; cast
-	// needs the whole sprite/callback machinery (LOUD STUB);
+	// runs the callback body inline when no missile sprite can animate it
+	// (headless) and hands the callback to MissileSprite otherwise;
 	// castDelay/pickupDelay are fully ported.
 	virtual int32_t targetingPos(actors::hero::Hero* user, int32_t dst);
 	virtual int32_t throwPos(actors::hero::Hero* user, int32_t dst);

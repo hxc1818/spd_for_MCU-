@@ -39,6 +39,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Ooze.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Thief.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
@@ -115,12 +116,14 @@ protected:
 	void createItems() override {}
 };
 
-// Dungeon.hero stays null (Item::identify(true) refuses loudly once a Hero
-// exists); the Char-level provider seam is reset to its default.
+// Dungeon.hero is the empty Hero the armour curses need for Java's
+// genericProcChanceMultiplier (it dereferences Dungeon.hero.alignment);
+// without a ring or aura its value is exactly 1, so the seeded proc draws
+// below are unchanged. The Char-level provider seam is reset to its default.
 class TestEnv {
 public:
 	explicit TestEnv(int size = 8) : size_(size) {
-		spdn::Dungeon::hero = nullptr;
+		spdn::Dungeon::hero = spd::makeRef<actors::hero::Hero>();
 		spdn::Dungeon::setHeroCharProvider(nullptr);
 		actors::Actor::clear();
 		Random::resetGenerators();

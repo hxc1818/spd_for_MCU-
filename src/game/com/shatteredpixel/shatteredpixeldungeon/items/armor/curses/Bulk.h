@@ -9,9 +9,8 @@
 // PORTED:
 //   * proc() (:36-39) -- no proc effect; Char.speed() is where the curse acts.
 //   * speedBoost(owner, level) (:42-52) -- the -1 / non-door passthrough and
-//     the 1/3 multiplier on a door cell. The multiplier calls Java's
-//     genericProcChanceMultiplier; with none of its content ported that value
-//     is exactly 1.0f (see GlyphCurseSupport.h).
+//     the 1/3 multiplier on a door cell. The multiplier is the ported
+//     genericProcChanceMultiplier (see GlyphCurseSupport.h).
 //   * curse() (:59-62) -- true.
 //
 // GUARDED: the ShadowParticle emitter start (:47-49) only runs when a

@@ -26,7 +26,8 @@
 //   * onZap() (the no-argument base seam): Wand.h reduced Java's
 //     onZap(Ballistica) to no parameter; the real body is the overload.
 //   * wandProc() at the end of onZap: Wand::wandProc is a base loud stub.
-//   * fx()/staffFx(): MagicMissile/Sample and MagesStaff.StaffParticle.
+//   * fx() (:264-273): MagicMissile/Sample. staffFx(StaffParticle&) (:274-282)
+//     IS ported.
 //
 // PORT DECISIONS (each documented at its site in the .cpp):
 //   * corrupt(Mob&) is Java's onZap body from the `instanceof Mob` check up
@@ -119,7 +120,8 @@ public:
 
 	// Java (:264-282).
 	void fx() override;
-	void staffFx() override;
+	// Java (:274-282). Black motes falling straight down.
+	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 
 	// -fno-rtti seams (see Item.h).
 	const char* javaClassName() const override;

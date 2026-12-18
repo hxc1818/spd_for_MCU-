@@ -189,8 +189,9 @@ void CursingTrap::curse(actors::hero::Hero& hero) {
 
 	// Java: EquipableItem.equipCursed(hero); (:112)
 	items::EquipableItem::equipCursed(&hero);
-	// Java: GLog.n( Messages.get(CursingTrap.class, "curse") ); (:113) --
-	// GLog is unported; equipCursed above already refuses.
+	// Java: GLog.n( Messages.get(CursingTrap.class, "curse") ); (:113).
+	// GLog is ported, but equipCursed above is still a loud stub, so this
+	// line stays unreachable and is skipped.
 }
 
 // Java: private static void curse(Item item) (:116-132)
@@ -221,7 +222,8 @@ void CursingTrap::curse(items::Item& item) {
 		}
 	}
 
-	// Java: Item.updateQuickslot(); (:131) -- rendering-only in the port.
+	// Java: Item.updateQuickslot(); (:131) -- sets GameScene's item-display
+	// refresh flag (Wave 51).
 	items::Item::updateQuickslot();
 }
 

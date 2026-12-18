@@ -24,11 +24,10 @@
 //     Ballistica, MagesStaff and Callback, not all ported; the parameter is
 //     reduced to nothing (the Dungeon::preview policy) and the base body
 //     refuses. A generated wand inherits these and documents it.
-//   * staffFx() IS ported (Java :450-456) now that MagesStaff::StaffParticle
-//     exists: it styles the staff's particle. The old parameterless overload
-//     is kept because the concrete wands override it; those overrides are
-//     still loud stubs and should migrate to the particle signature (their
-//     files are other lanes').
+//   * staffFx( MagesStaff.StaffParticle& ) IS ported (Java :450-456) now that
+//     MagesStaff::StaffParticle exists, and every concrete wand that overrides
+//     it in Java now overrides the same particle signature (the old reduced
+//     parameterless overload is gone).
 //   * collect(Bag) -- Bag.
 //   * wandProc() -- hero subclasses, TalismanOfForesight, SoulMark, GuidingLight.
 //   * wandUsed()'s buff/talent tail -- MagicCharge, ScrollEmpower, ShardOfOblivion,
@@ -195,14 +194,8 @@ public:
 
 	// Java (:450-456): public void staffFx( MagesStaff.StaffParticle particle )
 	// -- white, semi-transparent, one-second particles radiating from the
-	// staff tip.
+	// staff tip. Concrete wands override this with their own colour/behaviour.
 	virtual void staffFx(weapon::melee::MagesStaff::StaffParticle& particle);
-
-	// The port's old reduced signature. Concrete wands still override it with
-	// a loud stub; a subclass declaring it hides the particle overload for
-	// calls through that subclass' static type (calls through Wand& dispatch
-	// to the particle body, which no subclass overrides yet).
-	virtual void staffFx();
 
 	// Java (:450-456).
 	void wandUsed();

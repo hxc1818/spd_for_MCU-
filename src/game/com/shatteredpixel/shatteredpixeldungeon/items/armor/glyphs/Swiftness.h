@@ -12,8 +12,8 @@
 //   * speedBoost(owner, level) (:44-71): level -1 is 1; a passable path of at
 //     most 3 tiles to any ENEMY char means 1 (no boost), otherwise
 //     (1.2 + 0.04*level) * m. The distance map is the ported
-//     PathFinder.buildDistanceMap over Dungeon.level.passable; m is
-//     genericProcChanceMultiplier, a loud stub in Armor.cpp.
+//     PathFinder.buildDistanceMap over Dungeon.level.passable; m is the
+//     ported genericProcChanceMultiplier.
 //
 // NOT PORTED (visual only): the YELLOW ItemSprite.Glowing and the
 // Speck.YELLOW_LIGHT emitter; with a non-null sprite the boost refuses loudly.

@@ -31,7 +31,6 @@
 //   * the damageRoll() in onZap -- DamageWand's own stub (Hero's damage range
 //     and WandEmpower).
 //   * the curUser death tail in onZap -- Badges, Dungeon.fail and GLog.
-//   * staffFx() -- MagesStaff.StaffParticle is not ported.
 //
 // DIVERGENCES (documented, structural only):
 //   * arcs (the Lightning.Arc list) is omitted: the Lightning effect class is
@@ -90,8 +89,8 @@ public:
 	void fx() override;
 	void fx(const mechanics::Ballistica& bolt);
 
-	// Java (:200-213). LOUD STUB: MagesStaff.StaffParticle.
-	void staffFx() override;
+	// Java (:200-213). White electric sparks with size jitter.
+	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 
 	// Java (:124-141): public static class LightningCharge extends FlavourBuff.
 	class LightningCharge;

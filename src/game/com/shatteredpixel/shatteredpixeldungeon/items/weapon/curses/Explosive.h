@@ -21,11 +21,12 @@
 //     * curse() is true (:139-141); the glowing tint (:143-145) belongs to the
 //       unported sprite layer.
 //
-// UNPORTED DEPENDENCIES (each skipped at its Java line):
+// SEAMS (each skipped at its Java line):
 //   * attacker.sprite.showStatus / emitter().burst -- sprite and particle
-//     layers. The Messages lookups are kept (pure text), the GLog lines are
-//     unported and discarded.
-//   * Item.updateQuickslot() is a ported no-op (headless).
+//     layers. The Messages lookups are kept (pure text); the GLog lines are
+//     still skipped at their call sites (GLog itself is ported).
+//   * Item.updateQuickslot() is ported (Wave 51): it flags the GameScene
+//     item-display refresh.
 //
 // The tracker itself is private like Java's; it is read and written through
 // the bundle (see the test).

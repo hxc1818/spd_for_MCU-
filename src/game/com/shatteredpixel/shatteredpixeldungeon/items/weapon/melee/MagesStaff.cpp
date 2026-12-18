@@ -9,6 +9,7 @@
 #include <memory>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
@@ -16,11 +17,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/noosa/Gizmo.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
@@ -63,6 +71,10 @@ const char* const kWandOfRegrowthName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth";
 const char* const kWandOfLivingEarthName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth";
+// The base class ItemSelector.itemSelectable() tests against (Java's
+// `item instanceof Wand`).
+const char* const kWandName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand";
 
 // Java (:374): private static final String WAND = "wand";
 const char* const WAND = "wand";
@@ -76,7 +88,9 @@ const char* const WAND = "wand";
 // Java's instance initializer (:71-83). image = ItemSpriteSheet.MAGES_STAFF
 // and hitSound = Assets.Sounds.HIT are unported asset constants; image_ keeps
 // Item's default and hitSound_ keeps KindOfWeapon's empty string.
-MagesStaff::MagesStaff() : staffParticleFactory(*this) {
+MagesStaff::MagesStaff()
+    : staffParticleFactory(*this),
+      itemSelector(spd::makeRef<ItemSelector>(*this)) {
 	hitSoundPitch = 1.1f;
 
 	tier = 1;
@@ -154,10 +168,10 @@ void MagesStaff::execute(actors::hero::Hero* hero, const spd::String& action) {
 
 	if (action.equals(AC_IMBUE)) {
 		curUser = hero;
-		// GameScene.selectItem(itemSelector) -- the scene selector and the
-		// anonymous WndBag.ItemSelector are unported.
-		unportedMethod("MagesStaff::execute(IMBUE)",
-		               "GameScene.selectItem and WndBag::ItemSelector");
+		// GameScene.selectItem(itemSelector) -- the selector is the named
+		// ItemSelector below; with no active scene the call is a no-op (the
+		// GameScene::selectItem headless rule).
+		scenes::GameScene::selectItem(itemSelector);
 
 	} else if (action.equals(AC_ZAP)) {
 		if (wand == nullptr) {
@@ -486,6 +500,167 @@ watabou::noosa::particles::Emitter* MagesStaff::emitter() {
 	emitter->fillTarget = false;
 	emitter->pour(&staffParticleFactory, 0.1f);
 	return emitter;
+}
+
+// ---------------------------------------------------------------------------
+// ItemSelector (:405-486)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+// Java's anonymous WndOptions subclass in ItemSelector.onSelect (:455-468).
+class ImbueOptions : public windows::WndOptions {
+public:
+	ImbueOptions(spd::Ref<watabou::noosa::Image> icon,
+	             const std::string& title, const std::string& message,
+	             const std::vector<std::string>& options,
+	             spd::Ref<MagesStaff::ItemSelector> selector,
+	             spd::Ref<wands::Wand> wand)
+	    : WndOptions(icon, title, message, options),
+	      selector_(selector),
+	      wand_(wand) {}
+
+protected:
+	void onSelect(int index) override {
+		if (index == 0 && selector_ != nullptr && wand_ != nullptr) {
+			selector_->applyWand(wand_);
+		}
+	}
+
+private:
+	spd::Ref<MagesStaff::ItemSelector> selector_;
+	spd::Ref<wands::Wand> wand_;
+};
+
+}  // namespace
+
+// Java (:408-410).
+std::string MagesStaff::ItemSelector::textPrompt() {
+	return messages::Messages::get(staff_->messageClass(), "prompt").str();
+}
+
+// Java (:412-415). Class<? extends Bag> is the registry entry (-fno-rtti).
+const spd::Class* MagesStaff::ItemSelector::preferredBag() {
+	return spd::findClass(
+		"com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster");
+}
+
+// Java (:417-420): item instanceof Wand.
+bool MagesStaff::ItemSelector::itemSelectable(spd::Ref<items::Item> item) {
+	return item != nullptr && item->isInstanceOf(kWandName);
+}
+
+// Java (:422-470).
+void MagesStaff::ItemSelector::onSelect(spd::Ref<items::Item> item) {
+	if (item == nullptr) return;
+
+	int newLevel;
+	const int itemLevel = item->trueLevel();
+	if (itemLevel >= staff_->trueLevel()) {
+		if (staff_->trueLevel() > 0) {
+			newLevel = itemLevel + 1;
+		} else {
+			newLevel = itemLevel;
+		}
+	} else {
+		newLevel = staff_->trueLevel();
+	}
+
+	std::string bodyText =
+		messages::Messages::get(staff_->messageClass(), "imbue_desc").str();
+	if (item->isIdentified()) {
+		bodyText += "\n\n" +
+		            messages::Messages::get(staff_->messageClass(),
+		                                    "imbue_level", newLevel)
+		                .str();
+	} else {
+		bodyText += "\n\n" +
+		            messages::Messages::get(staff_->messageClass(),
+		                                    "imbue_unknown", staff_->trueLevel())
+		                .str();
+	}
+
+	if (!item->cursedKnown || item->cursed) {
+		bodyText += "\n\n" +
+		            messages::Messages::get(staff_->messageClass(),
+		                                    "imbue_cursed")
+		                .str();
+	}
+
+	if (staff_->wand != nullptr) {
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"MagesStaff::ItemSelector::onSelect: Dungeon.hero is null "
+				"(Java NPE'd at Dungeon.hero.hasTalent, MagesStaff.java:447)");
+		}
+		if (Dungeon::hero->hasTalent(
+		        actors::hero::Talent::WAND_PRESERVATION) &&
+		    Dungeon::hero->buff(kWandPreservationCounterName) == nullptr) {
+			bodyText += "\n\n" +
+			            messages::Messages::get(staff_->messageClass(),
+			                                    "imbue_talent")
+			                .str();
+		} else {
+			bodyText += "\n\n" +
+			            messages::Messages::get(staff_->messageClass(),
+			                                    "imbue_lost")
+			                .str();
+		}
+	}
+
+	// Java: (Wand)item -- checked here so a bad call reports the Java cast
+	// instead of undefined behaviour.
+	if (!item->isInstanceOf(kWandName)) {
+		spd::throwJavaException(
+			"ClassCastException",
+			"MagesStaff::ItemSelector::onSelect: %s cannot be cast to Wand "
+			"(MagesStaff.java:464)",
+			item->javaClassName());
+	}
+	const spd::Ref<wands::Wand> wand =
+		std::static_pointer_cast<wands::Wand>(item);
+
+	const std::vector<std::string> options{
+		messages::Messages::get(staff_->messageClass(), "yes").str(),
+		messages::Messages::get(staff_->messageClass(), "no").str()};
+	scenes::GameScene::show(spd::makeRef<ImbueOptions>(
+		spd::makeRef<sprites::ItemSprite>(item.get()),
+		messages::Messages::titleCase(item->name()).str(), bodyText,
+		options, staff_->itemSelector, wand));
+}
+
+// Java (:472-485).
+void MagesStaff::ItemSelector::applyWand(spd::Ref<wands::Wand> wand) {
+	watabou::noosa::Sample::instance().play(Assets::Sounds::BURNING);
+	if (MagesStaff::curUser != nullptr && MagesStaff::curUser->sprite != nullptr) {
+		// curUser.sprite.emitter() borrows the scene's bounded emitter pool;
+		// with no scene it is null (the headless case), so guard the burst.
+		watabou::noosa::particles::Emitter* const emitter =
+			MagesStaff::curUser->sprite->emitter();
+		if (emitter != nullptr) {
+			emitter->burst(effects::particles::ElmoParticle::FACTORY, 12);
+		}
+	}
+	// evoke(curUser): Item::evoke is a loud stub (Hero::sprite and Speck);
+	// its burst is visual-only, so it is skipped rather than aborting the
+	// state change below.
+	if (MagesStaff::curUser == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"MagesStaff::ItemSelector::applyWand: curUser is null (Java "
+			"NPE'd at Dungeon.quickslot, MagesStaff.java:477)");
+	}
+
+	Dungeon::quickslot.clearItem(wand);
+
+	wand->detach(&MagesStaff::curUser->belongings.backpack);
+
+	utils::GLog::p(messages::Messages::get(staff_->messageClass(), "imbue",
+	                                      wand->name()));
+	staff_->imbueWand(wand, MagesStaff::curUser);
+
+	staff_->updateQuickslot();
 }
 
 // ---------------------------------------------------------------------------

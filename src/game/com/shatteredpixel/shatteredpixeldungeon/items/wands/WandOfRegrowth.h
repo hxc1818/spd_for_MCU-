@@ -31,7 +31,8 @@
 //   * Wand::onHit() has no MagesStaff: the staff's buffed level is
 //     unreachable, and Sungrass.Health is not ported; onHit() refuses whenever
 //     the grass condition holds.
-//   * Wand::staffFx() has no MagesStaff.StaffParticle: refuses.
+//   * Wand::staffFx(MagesStaff.StaffParticle&) IS ported (:311-321): green
+//     motes drifting down-left.
 //   * Wand::wandProc() is a base loud stub. applyRoots() is the factored Roots
 //     half of the per-char block (the WandOfFireblast::applyBurnEffects
 //     convention), so the Roots interaction stays reachable/testable.
@@ -119,8 +120,8 @@ public:
 	spd::String upgradeStat1(int32_t level) override;
 	spd::String upgradeStat2(int32_t level) override;
 
-	// Java (:311-321). Base seam: MagesStaff.StaffParticle is unported.
-	void staffFx() override;
+	// Java (:311-321). Green motes drifting down-left.
+	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 
 	// Java (:323-338).
 	void storeInBundle(spd::Bundle& bundle) const override;

@@ -214,10 +214,15 @@ void WandOfDisintegration::fx() {
 	               "Beam.DeathRay, DungeonTilemap and Sample");
 }
 
-// Java (:155-163). Base seam: MagesStaff.StaffParticle.
-void WandOfDisintegration::staffFx() {
-	unportedMethod("WandOfDisintegration::staffFx",
-	               "MagesStaff.StaffParticle and the Emitter layer");
+// Java (:155-163).
+void WandOfDisintegration::staffFx(
+	weapon::melee::MagesStaff::StaffParticle& particle) {
+	particle.color(0x220022);
+	particle.am = 0.6f;
+	particle.setLifespan(1.0f);
+	particle.acc.set(10, -10);
+	particle.setSize(0.5f, 3.0f);
+	particle.shuffleXY(1.0f);
 }
 
 // ---------------------------------------------------------------------------

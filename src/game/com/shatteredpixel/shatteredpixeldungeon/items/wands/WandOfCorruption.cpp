@@ -551,10 +551,15 @@ void WandOfCorruption::fx() {
 	unportedMethod("WandOfCorruption::fx", "MagicMissile and Sample");
 }
 
-// Java (:274-282). Visual seam: MagesStaff.StaffParticle.
-void WandOfCorruption::staffFx() {
-	unportedMethod("WandOfCorruption::staffFx",
-	               "MagesStaff.StaffParticle and the Emitter layer");
+// Java (:274-282).
+void WandOfCorruption::staffFx(
+	weapon::melee::MagesStaff::StaffParticle& particle) {
+	particle.color(0);
+	particle.am = 0.6f;
+	particle.setLifespan(2.0f);
+	particle.speed.set(0, 5);
+	particle.setSize(0.5f, 2.0f);
+	particle.shuffleXY(1.0f);
 }
 
 // ---------------------------------------------------------------------------

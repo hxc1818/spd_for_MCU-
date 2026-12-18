@@ -24,8 +24,8 @@
 //   * Wand::onHit() has no MagesStaff parameter; Java's body is empty
 //     ("no direct effect, see magesStaff.reachfactor"), so the override is
 //     a real no-op.
-//   * fx()/staffFx() are visual seams (Beam.DeathRay, DungeonTilemap,
-//     Sample, MagesStaff.StaffParticle): loud stubs.
+//   * fx() is a visual seam (Beam.DeathRay, DungeonTilemap, Sample): loud
+//     stub. staffFx(MagesStaff.StaffParticle&) IS ported (:155-163).
 //
 // LOUD STUBS beyond the seams: Wand::wandProc() and DamageWand::damageRoll()
 // are base loud stubs, so a beam that reaches a char refuses there (a test
@@ -82,8 +82,8 @@ public:
 	// Java (:146-153). Base seam: Beam.DeathRay, DungeonTilemap and Sample.
 	void fx() override;
 
-	// Java (:155-163). Base seam: MagesStaff.StaffParticle.
-	void staffFx() override;
+	// Java (:155-163). Dark violet sparks drifting up-right.
+	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 
 	// -fno-rtti seams (see Item.h).
 	static const messages::MessageClass* staticMessageClass();

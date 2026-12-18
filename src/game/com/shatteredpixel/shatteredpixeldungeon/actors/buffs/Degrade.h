@@ -11,9 +11,9 @@
 // (:39-54, including the hero HT refresh), reduceLevel (:56-68), icon
 // (:70-73) and iconFadePercent (:75-78).
 //
-// SEAMS (unported dependencies, documented at each site in the .cpp):
-//   * Item.updateQuickslot() -- the ported body is a documented no-op (the
-//     quickslot UI is not ported), so the call keeps Java's shape.
+// DEPENDENCIES (documented at each site in the .cpp):
+//   * Item.updateQuickslot() -- ported: it sets GameScene's item-display
+//     refresh flag (Wave 51), so the call keeps Java's shape for real.
 //   * Hero.updateHT(false) -- ported for the headless hero; it refuses only
 //     when the hero carries gear/buffs whose bonus is unported (Hero.cpp).
 #pragma once

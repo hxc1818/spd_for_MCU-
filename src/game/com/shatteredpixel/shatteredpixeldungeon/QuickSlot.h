@@ -80,7 +80,8 @@ public:
 	void clearItem(const spd::Ref<items::Item>& item);
 	// Java (:86-88).
 	bool contains(const spd::Ref<items::Item>& item) const;
-	// Java (:90-96): every placeholder similar to `item` is replaced by it.
+	// Java (:90-96): every placeholder similar to `item` is replaced by it;
+	// setSlot() first clears `item` from any other slot it occupies.
 	void replacePlaceholder(const spd::Ref<items::Item>& item);
 	// Java (:98-108): every slot holding `item` gets its zero-quantity
 	// virtual() placeholder. No-op when the item is not slotted or when

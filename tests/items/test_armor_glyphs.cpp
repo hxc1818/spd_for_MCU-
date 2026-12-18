@@ -204,10 +204,11 @@ void seedFirstFloatAtLeast(float p) {
 	check(false, "no seed found for the no-proc chance");
 }
 
-// The chance-based glyphs call the inherited procChanceMultiplier, which in
-// Armor.cpp refuses loudly for its unported factors (RingOfArcana,
-// AuraOfProtection, LifeLink, talent). With none of those in the world the
-// Java value is exactly 1, so the test pins the rest of the proc with 1.
+// The chance-based glyphs call the inherited procChanceMultiplier, which now
+// delegates to genericProcChanceMultiplier -- and that reads Dungeon.hero
+// unconditionally (Java NPEs without one). These doubles fix the multiplier at
+// Java's no-ring, no-aura value of 1 so the rest of each proc stays
+// deterministic without building a hero.
 class AffectionFixedChance : public glyphs::Affection {
 public:
 	float procChanceMultiplier(actors::Char& defender) override {

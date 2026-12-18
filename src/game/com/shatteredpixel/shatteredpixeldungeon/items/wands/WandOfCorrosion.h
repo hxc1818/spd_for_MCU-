@@ -20,8 +20,8 @@
 //     loudly and the Java body lives in the onZap(Ballistica) overload.
 //   * Wand::onHit() has no MagesStaff parameter; Java's body never uses the
 //     staff, so the whole signature is representable.
-//   * fx()/staffFx() are visual seams (MagicMissile, Sample,
-//     MagesStaff.StaffParticle): loud stubs.
+//   * fx() is a visual seam (MagicMissile, Sample): loud stub. staffFx is
+//     ported.
 //
 // LOUD STUBS beyond the seams: Wand::wandProc() is itself a base loud stub, so
 // a bolt that hits a char refuses there (the same limit WandOfLightning's
@@ -64,8 +64,8 @@ public:
 	// Java (:81-90). Base seam: MagicMissile, the hero sprite and Sample.
 	void fx() override;
 
-	// Java (:110-118). Base seam: MagesStaff.StaffParticle.
-	void staffFx() override;
+	// Java (:110-118). Grey-to-orange motes falling.
+	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 
 	// Java (:120-126).
 	spd::String statsDesc() override;

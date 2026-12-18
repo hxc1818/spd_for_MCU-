@@ -31,7 +31,7 @@
 //     talents, TalismanOfForesight, SoulMark, GuidingLight).
 //   * damageRoll(): DamageWand's stub (Hero.heroDamageIntRange, WandEmpower).
 //   * onHit's damage roll: Hero.heroDamageIntRange, BlastWave and Sample.
-//   * fx()/staffFx(): MagicMissile, Sample and MagesStaff.StaffParticle.
+//   * fx(): MagicMissile and Sample (staffFx is ported).
 //   * the hero-death tail of throwChar: Badges, GLog and Dungeon.fail.
 //   * closeDoors over an OPEN_DOOR: Door::leave is unported.
 //
@@ -109,9 +109,9 @@ public:
 	spd::String upgradeStat2(int32_t level) override;
 
 	// Java (:219-227) fx(Ballistica, Callback) / (:229-236) staffFx(...).
-	// LOUD STUBS: MagicMissile, Sample and MagesStaff.StaffParticle.
+	// LOUD STUB: fx() (MagicMissile and Sample). staffFx is ported.
 	void fx() override;
-	void staffFx() override;
+	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 
 	// -fno-rtti seams (see Item.h).
 	static const messages::MessageClass* staticMessageClass();

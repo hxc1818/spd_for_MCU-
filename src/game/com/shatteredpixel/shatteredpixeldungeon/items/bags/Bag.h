@@ -8,8 +8,8 @@
 // WHAT THIS IS: the base class of the hero's inventory bags. A Bag is an Item
 // that owns a list of Items, answers how many it can hold, decides whether a
 // given item fits, and saves its contents under Java's "inventory" key. The
-// concrete bags (VelvetPouch, PotionBandolier, ...) are not ported yet; this
-// class is what they will extend.
+// concrete bags (VelvetPouch, PotionBandolier, ScrollHolder, MagicalHolster)
+// are ported in this package; this class is their base.
 //
 // REPRESENTATION DECISIONS
 //  * items: spd::ArrayList<spd::Ref<Item>>. Java's ArrayList<Item> owns the
@@ -20,15 +20,14 @@
 //  * quickUseItem: spd::Ref<Item>. Java's field keeps the item alive while the
 //    bag borrows its targeting position.
 //
-// LOUD STUBS AND REDUCTIONS (each is documented at the method)
+// REDUCTIONS AND SEAMS (each is documented at the method)
 //  * collect(Bag): grabItems() and the quickslot placeholder pass are real;
-//    the Java tail's Badges::validateAllBagsBought() is unported and kept as a
-//    TODO at its call site.
-//  * grabItems(Bag): the Java body is ported; detachAll() inside it still
-//    refuses for an item that is in a quickslot (see Item.h).
-//  * execute(AC_OPEN): Java opens WndQuickBag. The window is UI-only and is
-//    not ported, so the headless branch does nothing (the Item::updateQuickslot
-//    rule for rendering-only state).
+//    the Java tail's Badges::validateAllBagsBought() is ported but its call is
+//    still a TODO at the call site in Bag.cpp.
+//  * grabItems(Bag): the Java body is ported; detachAll()/collect() inside it
+//    are Item's ported methods (collect() keeps its documented hook TODOs).
+//  * execute(AC_OPEN): Java opens WndQuickBag. The window is ported
+//    (windows/WndQuickBag.*), but this branch is not wired to show it yet.
 //  * image = 11 is an ItemSpriteSheet asset id; image_ keeps the base default
 //    (the Dagger policy).
 //  * restoreFromBundle(): Java asks each saved item to collect(this) and only
@@ -92,17 +91,17 @@ public:
 	// AC_OPEN window is UI-only (see the file comment).
 	void execute(actors::hero::Hero* hero, const spd::String& action) override;
 
-	// Java (:83-103). See the file comment for the Item::collect stub.
+	// Java (:83-103). See the file comment for the skipped Badges hook.
 	bool collect(Bag* container) override;
 
 	// Java (:105-112). Fully ported: owner = null, clear every contained
 	// item from the quickslot, update the displays.
 	void onDetach() override;
 
-	// Java (:114-118). LOUD STUB for a Hero owner (see the file comment).
+	// Java (:114-118): a Hero owner's contents move to the backpack.
 	void grabItems();
 
-	// Java (:120-133). The Java body, reaching Item's detachAll/collect stubs.
+	// Java (:120-133). The Java body over Item's ported detachAll()/collect().
 	void grabItems(Bag* container);
 
 	// Java (:135-143).

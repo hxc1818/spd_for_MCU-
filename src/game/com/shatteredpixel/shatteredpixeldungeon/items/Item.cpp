@@ -9,10 +9,14 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Blindness.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Degrade.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
@@ -24,8 +28,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MissileSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -45,6 +53,18 @@ const char* const kDegrade =
 // Java's `item instanceof Bag` in collect().
 const char* const kBagName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag";
+// Java's class tests in cast() (the -fno-rtti exact-name form).
+const char* const kMissileWeaponName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
+	"MissileWeapon";
+const char* const kBlindnessName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness";
+const char* const kImprovisedProjectileCooldownName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"ImprovisedProjectileCooldown";
+const char* const kLethalMomentumTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"LethalMomentumTracker";
 
 // Java (:63-64): protected static final String TXT_TO_STRING_LVL / _X.
 // Only used by title(); file-local is enough.
@@ -164,8 +184,8 @@ void Item::execute(actors::hero::Hero* hero) {
 	}
 }
 
-// Java (:190-195). The heap/sprite half is UI; the drop itself reaches
-// Level::drop, which is still a loud stub.
+// Java (:190-195). The drop itself reaches the ported Level::drop; only the
+// heap/sprite half is UI (refused below when a sprite exists).
 void Item::onThrow(int32_t cell) {
 	if (Dungeon::level == nullptr) {
 		spd::throwJavaException(
@@ -476,10 +496,25 @@ void Item::onHeroGainExp(float levelPercent, actors::hero::Hero* hero) {
 	(void)hero;
 }
 
-// Java (:481-483).
+// Java (:481-483): hero.sprite.emitter().burst( Speck.factory( Speck.EVOKE ), 5 ).
+// The emitter burst is real (Speck::factory and Emitter::burst are ported); a
+// headless hero has no sprite or no active scene's emitter, which is skipped
+// like every other sprite-only effect (Item::onThrow's policy).
 void Item::evoke(actors::hero::Hero* hero) {
-	(void)hero;
-	unportedMethod("Item::evoke", "Hero::sprite and Speck");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Item::evoke: hero is null (Java NPE'd at hero.sprite, "
+			"Item.java:482)");
+	}
+	if (hero->sprite == nullptr) {
+		return;
+	}
+	watabou::noosa::particles::Emitter* const emitter =
+		hero->sprite->emitter();
+	if (emitter != nullptr) {
+		emitter->burst(effects::Speck::factory(effects::Speck::EVOKE), 5);
+	}
 }
 
 // Java (:103-108).
@@ -803,10 +838,131 @@ void Item::throwSound() {
 	watabou::noosa::Sample::instance().play(Assets::Sounds::MISS, 0.6f, 1.5f);
 }
 
+namespace {
+
+// Buff::affect takes a Ref<Char> because Char is Ref-owned. A Char without a
+// shared owner cannot yield one (shared_from_this would hit bad_weak_ptr), so
+// refuse first -- the WandOfBlastWave/RockfallTrap convention.
+spd::Ref<actors::Char> refOf(actors::Char& ch, const char* where) {
+	if (ch.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"%s: %s has no shared owner, so Buff cannot take a Ref<Char>",
+			where, ch.javaClassName());
+	}
+	return ch.shared_from_this();
+}
+
+}  // namespace
+
+// Java (:641-698). The missile flight, the zap animation and the hero sprite
+// are the VFX layer; the callback body (detach, onThrow, the improvised
+// projectile talent, turn spending) is game state and always runs -- inline
+// when no sprite can animate it (the CursedWand::FX convention).
 void Item::cast(actors::hero::Hero* user, int32_t dst) {
-	(void)user;
-	(void)dst;
-	unportedMethod("Item::cast", "MissileSprite, Callback and Hero");
+	const int32_t cell = throwPos(user, dst);
+
+	// Java: user.sprite.zap( cell ); -- headless has no sprite.
+	if (user->sprite != nullptr) {
+		user->sprite->zap(cell);
+	}
+
+	user->busy();
+
+	throwSound();
+
+	actors::Char* const enemy = actors::Actor::findChar(cell);
+	ui::QuickSlotButton::target(enemy);
+
+	const float delay = castDelay(user, cell);
+
+	// Java's anonymous Callback. It captures the same state the Java class
+	// did; item_/user_/enemy_ are borrows (the bag, Dungeon and the Actor list
+	// own them), exactly like CursedWand's ZapCallback.
+	class CastCallback : public watabou::utils::Callback {
+	public:
+		CastCallback(Item* item, actors::hero::Hero* user,
+		             actors::Char* enemy, int32_t cell, float delay)
+		    : item_(item), user_(user), enemy_(enemy), cell_(cell),
+		      delay_(delay) {}
+
+		void call() override {
+			curUser = user_;
+			const spd::Ref<Item> i =
+				item_->detach(&user_->belongings.backpack);
+
+			if (enemy_ == nullptr) {
+				user_->spend(delay_);
+				if (i != nullptr) i->onThrow(cell_);
+				user_->next();
+				return;
+			}
+
+			if (i != nullptr) i->onThrow(cell_);
+
+			if (curUser->hasTalent(
+			        actors::hero::Talent::IMPROVISED_PROJECTILES) &&
+			    !item_->isInstanceOf(kMissileWeaponName) &&
+			    curUser->buff(kImprovisedProjectileCooldownName) ==
+			        nullptr) {
+				if (enemy_->alignment != curUser->alignment) {
+					watabou::noosa::Sample::instance().play(
+						Assets::Sounds::HIT);
+					actors::buffs::Buff::affect<actors::buffs::Blindness>(
+						refOf(*enemy_,
+						      "Item::cast(improvised projectiles)"),
+						kBlindnessName,
+						1.0f + static_cast<float>(
+						           curUser->pointsInTalent(
+						               actors::hero::Talent::
+						                   IMPROVISED_PROJECTILES)));
+					actors::buffs::Buff::affect<
+						actors::hero::talent::
+							ImprovisedProjectileCooldown>(
+						refOf(*curUser,
+						      "Item::cast(improvised projectiles)"),
+						kImprovisedProjectileCooldownName, 50.0f);
+				}
+			}
+
+			if (const spd::Ref<actors::buffs::Buff> lethalMomentum =
+			        user_->buff(kLethalMomentumTrackerName);
+			    lethalMomentum != nullptr) {
+				lethalMomentum->detach();
+				user_->next();
+			} else {
+				user_->spendAndNext(delay_);
+			}
+		}
+
+	private:
+		Item* item_;
+		actors::hero::Hero* user_;
+		actors::Char* enemy_;
+		int32_t cell_;
+		float delay_;
+	};
+
+	const spd::Ref<watabou::utils::Callback> callback =
+		spd::makeRef<CastCallback>(this, user, enemy, cell, delay);
+
+	// Java's `user.sprite.parent.recycle(MissileSprite.class)` needs both the
+	// hero sprite's group and (for the enemy overload) the enemy sprite.
+	watabou::noosa::Group* const group =
+		user->sprite != nullptr ? user->sprite->parent : nullptr;
+	if (group != nullptr && (enemy == nullptr || enemy->sprite != nullptr)) {
+		actors::sprites::MissileSprite& missile =
+			actors::sprites::MissileSprite::obtain(*group);
+		if (enemy != nullptr) {
+			missile.reset(user->sprite, enemy->sprite, this, callback);
+		} else {
+			missile.reset(user->sprite, cell, this, callback);
+		}
+	} else {
+		// No missile animation can run: run the callback body now, like
+		// CursedWand::FX does for its MagicMissile bolt.
+		callback->call();
+	}
 }
 
 float Item::castDelay(actors::Char* user, int32_t cell) {

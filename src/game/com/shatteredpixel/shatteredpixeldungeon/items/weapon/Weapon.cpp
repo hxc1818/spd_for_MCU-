@@ -6,22 +6,27 @@
 
 #include "compat/Bundle.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfArcana.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfForce.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfFuror.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Explosive.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Crystal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/RunicBlade.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Berserk.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/ElementalStrike.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BodyForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Smite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -56,6 +61,16 @@ const char* const kProjectingName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Projecting";
 const char* const kMissileWeaponName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon";
+const char* const kMeleeWeaponName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon";
+// The two non-hero classes proc() lets use the hero's BodyForm enchantment
+// (Weapon.java:143). Both compare by exact runtime class name -- the
+// FloatingText::weaponSource instanceof stand-in; neither has subclasses.
+const char* const kMirrorImageName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage";
+const char* const kShadowAllyName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue."
+	"ShadowClone$ShadowAlly";
 // HolyWeapon.HolyWepBuff.class (HolyWeapon.java:75).
 const char* const kHolyWepBuffName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
@@ -143,15 +158,154 @@ int Weapon::usesToID() const {
 	return 20;
 }
 
-// Java (:136-207).
+// Java (:136-207). The whole body is ported: the MagicImmune gate, the
+// BodyForm "trinity" enchantment, the HolyWeapon branch, the Smite bonus, the
+// missile-weapon ID handoff and the ID-progress tail.
 int Weapon::proc(actors::Char* attacker, actors::Char* defender,
                  int damage) {
-	(void)attacker;
-	(void)defender;
-	(void)damage;
-	unportedMethod("Weapon::proc",
-	               "MagicImmune, Enchantment, Hero, Talent, BodyForm, "
-	               "HolyWeapon, Smite, MissileWeapon and ShardOfOblivion");
+	if (attacker == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Weapon::proc: attacker is null (Java NPE'd at attacker.buff, "
+			"Weapon.java:139)");
+	}
+	if (defender == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Weapon::proc: defender is null (Java NPE'd at defender.isAlive, "
+			"Weapon.java:156)");
+	}
+
+	if (attacker->buff(kMagicImmuneName) == nullptr) {
+		// Java's local reference: the BodyFormBuff's effect field owns it, so
+		// this stays a borrow.
+		Enchantment* trinityEnchant = nullptr;
+		// only when it's the hero or a char that uses the hero's weapon
+		if (Dungeon::hero == nullptr) {
+			// Java dereferences Dungeon.hero unconditionally here.
+			spd::throwJavaException(
+				"NullPointerException",
+				"Weapon::proc: Dungeon.hero is null (Java NPE'd at "
+				"Dungeon.hero.buff, Weapon.java:142)");
+		}
+		if (Dungeon::hero->buff(kBodyFormBuffName) != nullptr &&
+		    isInstanceOf(kMeleeWeaponName) &&
+		    (attacker == Dungeon::hero.get() ||
+		     std::strcmp(attacker->javaClassName(), kMirrorImageName) == 0 ||
+		     std::strcmp(attacker->javaClassName(), kShadowAllyName) == 0)) {
+			trinityEnchant =
+				std::static_pointer_cast<
+					actors::hero::spells::BodyForm::BodyFormBuff>(
+					Dungeon::hero->buff(kBodyFormBuffName))
+					->enchant();
+			// Java compares getClass() identity; the binary name is the
+			// -fno-rtti class identity.
+			if (enchantment != nullptr && trinityEnchant != nullptr &&
+			    std::strcmp(trinityEnchant->javaClassName(),
+			                enchantment->javaClassName()) == 0) {
+				trinityEnchant = nullptr;
+			}
+		}
+
+		actors::hero::Hero* const heroAttacker = attacker->asHero();
+		if (heroAttacker != nullptr && isEquipped(heroAttacker) &&
+		    attacker->buff(kHolyWepBuffName) != nullptr) {
+			if (enchantment != nullptr &&
+			    (heroAttacker->subClass ==
+			         actors::hero::HeroSubClass::PALADIN ||
+			     hasCurseEnchant())) {
+				damage =
+					enchantment->proc(*this, *attacker, *defender, damage);
+			}
+			if (defender->isAlive() && trinityEnchant != nullptr) {
+				damage = trinityEnchant->proc(*this, *attacker, *defender,
+				                              damage);
+			}
+			if (defender->isAlive()) {
+				const int32_t dmg =
+					heroAttacker->subClass ==
+					        actors::hero::HeroSubClass::PALADIN
+					    ? 6
+					    : 2;
+				// Java passes HolyWeapon.INSTANCE (a ClericSpell, neither a
+				// Char nor a Buff): the DamageSource token carries its class
+				// name, like the Hero::attackProc Smite branch.
+				defender->damage(
+					spd::Math::round(
+						static_cast<float>(dmg) *
+						Enchantment::genericProcChanceMultiplier(
+							*attacker)),
+					actors::Char::DamageSource(
+						"com.shatteredpixel.shatteredpixeldungeon.actors."
+						"hero.spells.HolyWeapon"));
+			}
+		} else {
+			if (enchantment != nullptr) {
+				damage =
+					enchantment->proc(*this, *attacker, *defender, damage);
+			}
+			if (defender->isAlive() && trinityEnchant != nullptr) {
+				damage = trinityEnchant->proc(*this, *attacker, *defender,
+				                              damage);
+			}
+		}
+
+		if (heroAttacker != nullptr && isEquipped(heroAttacker) &&
+		    attacker->buff(kSmiteTrackerName) != nullptr &&
+		    defender->isAlive()) {
+			defender->damage(
+				actors::hero::spells::Smite::bonusDmg(*heroAttacker,
+				                                     *defender),
+				actors::Char::DamageSource(
+					"com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+					"spells.Smite"));
+		}
+	}
+
+	// do not progress toward ID in the specific case of a missile weapon with
+	// no parent using up its last shot, as in this case there's nothing left
+	// to ID anyway
+	if (isInstanceOf(kMissileWeaponName)) {
+		missiles::MissileWeapon* const missile =
+			static_cast<missiles::MissileWeapon*>(this);
+		if (missile->durabilityLeft() <= missile->durabilityPerUse() &&
+		    missile->parent == nullptr) {
+			return damage;
+		}
+	}
+
+	if (!levelKnown && attacker == Dungeon::hero.get()) {
+		const float uses = spd::Math::min(
+			availableUsesToID,
+			actors::hero::talent::itemIDSpeedFactor(*Dungeon::hero, *this));
+		availableUsesToID -= uses;
+		usesLeftToID -= uses;
+		if (usesLeftToID <= 0) {
+			if (trinkets::ShardOfOblivion::passiveIDDisabled()) {
+				if (usesLeftToID > -1) {
+					utils::GLog::p(
+						messages::Messages::get(
+							trinkets::ShardOfOblivion::
+								staticMessageClass(),
+							"identify_ready"),
+						name());
+				}
+				setIDReady();
+			} else {
+				// Weapon::identify(bool) hides Item::identify(); Java's final
+				// Item.identify() delegates to the virtual identify(true).
+				// NOTE: with an enchantment attached, Weapon::identify(bool)
+				// still refuses (Catalog/Statistics are unported) -- a
+				// separate seam of that method, unchanged here.
+				Item::identify();
+				utils::GLog::p(messages::Messages::get(staticMessageClass(),
+				                                      "identify"));
+				Badges::validateItemLevelAquired(*this);
+			}
+		}
+	}
+
+	return damage;
 }
 
 // Java (:209-216).

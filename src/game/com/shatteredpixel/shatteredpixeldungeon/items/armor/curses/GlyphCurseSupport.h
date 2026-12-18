@@ -6,11 +6,10 @@
 //   * glyphMessageClass() -- the MessageClass chain Java's reflection walked
 //     for a glyph: Object <- Armor$Glyph. Each curse prepends itself.
 //   * procChanceMultiplier() -- Java's genericProcChanceMultiplier(defender):
-//     RingOfArcana, AuraOfProtection, LifeLink and Talent. NONE of them is
-//     ported, and with none of them present Java's multiplier is exactly
-//     1.0f -- the same no-representable-trigger rule Char::speed documents.
-//     The Glyph base method is a loud stub in this build, so calling it would
-//     abort every proc; when that content lands, call it here instead.
+//     RingOfArcana, AuraOfProtection, LifeLink and Talent. The multiplier is
+//     ported (Armor::Glyph::genericProcChanceMultiplier), so this delegates to
+//     it; like Java it reads Dungeon.hero unconditionally and refuses when it
+//     is null.
 //   * refOf() -- Buff::affect takes a Ref<Char> because Char is Ref-owned.
 #pragma once
 
@@ -45,8 +44,7 @@ inline const messages::MessageClass* glyphMessageClass() {
 
 // Java: Armor.Glyph.genericProcChanceMultiplier(defender). See the header note.
 inline float procChanceMultiplier(actors::Char& defender) {
-	(void)defender;
-	return 1.0f;
+	return Armor::Glyph::genericProcChanceMultiplier(defender);
 }
 
 // Buff::affect takes a Ref<Char>. A Char without a shared owner cannot yield

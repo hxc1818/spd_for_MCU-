@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/utils/ColorMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -396,10 +397,21 @@ void WandOfLivingEarth::onHit(actors::Char* attacker,
 	}
 }
 
-// Java (:245-259). Visual seam: MagesStaff.StaffParticle.
-void WandOfLivingEarth::staffFx() {
-	unportedMethod("WandOfLivingEarth::staffFx",
-	               "MagesStaff.StaffParticle and the Emitter layer");
+// Java (:245-259).
+void WandOfLivingEarth::staffFx(
+	weapon::melee::MagesStaff::StaffParticle& particle) {
+	if (watabou::utils::Random::Int(10) == 0) {
+		particle.color(watabou::utils::ColorMath::random(0xFFF568, 0x80791A));
+	} else {
+		particle.color(watabou::utils::ColorMath::random(0x805500, 0x332500));
+	}
+	particle.am = 1.0f;
+	particle.setLifespan(2.0f);
+	particle.setSize(1.0f, 2.0f);
+	particle.shuffleXY(0.5f);
+	const float dst = watabou::utils::Random::Float(11.0f);
+	particle.x -= dst;
+	particle.y += dst;
 }
 
 // ---------------------------------------------------------------------------

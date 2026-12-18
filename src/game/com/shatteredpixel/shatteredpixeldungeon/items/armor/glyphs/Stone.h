@@ -25,8 +25,9 @@
 // TAKEN AS JAVA'S NO-EFFECT VALUE: FerretTuft.evasionMultiplier() (no trinket
 // system is ported, so no FerretTuft can be equipped: 1).
 //
-// The final `evasion *= genericProcChanceMultiplier(defender)` is
-// Armor.cpp's loud stub for its unported factors, so a real proc stops there.
+// The final `evasion *= genericProcChanceMultiplier(defender)` is the ported
+// Armor::Glyph::genericProcChanceMultiplier (RingOfArcana, AuraOfProtection,
+// LifeLink, the Aura of Protection talent).
 //
 // NOT PORTED: the GREY ItemSprite.Glowing (the C++ Glyph surface has no
 // glowing()).

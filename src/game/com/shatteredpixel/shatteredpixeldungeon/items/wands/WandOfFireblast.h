@@ -32,7 +32,8 @@
 //     Sample.
 //   * Wand::onHit() has no MagesStaff parameter; the Java body never uses the
 //     staff, so the whole signature is representable.
-//   * Wand::staffFx() has no MagesStaff.StaffParticle (unported): refuses.
+//   * Wand::staffFx(MagesStaff.StaffParticle&) IS ported: orange sparks that
+//     accelerate upward and scatter.
 //
 // LOUD STUBS beyond the seams (each names its missing dependency): the
 // per-char tail's Wand::wandProc() and DamageWand::damageRoll(); the proc
@@ -109,8 +110,8 @@ public:
 	spd::String upgradeStat2(int32_t level) override;
 	spd::String upgradeStat3(int32_t level) override;
 
-	// Java (:284-291). Base seam: MagesStaff.StaffParticle is unported.
-	void staffFx() override;
+	// Java (:284-291). Orange sparks accelerating upward.
+	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 
 	// -fno-rtti seams (see Item.h).
 	static const messages::MessageClass* staticMessageClass();

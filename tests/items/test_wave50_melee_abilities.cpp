@@ -19,9 +19,10 @@
 //     (the charger gains 0.375 and the tracker detaches).
 //
 // SEAMS (documented, not exercised here)
-//  * MeleeWeapon::damageProc / Weapon::proc for a Hero owner are still loud
-//    stubs, so the test weapon overrides damageRoll/proc with fixed values;
-//    the harvest bookkeeping around the attack is the real code.
+//  * The test weapon overrides damageRoll/proc with fixed values so the
+//    harvest bookkeeping around the attack is the only thing under test
+//    (Weapon::proc is real since Wave 52, but its full combat path is pinned
+//    by tests/items/test_wave52_cast_proc.cpp).
 //  * The hero has no sprite: the Aggressive Barrier floating text is skipped.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
@@ -130,8 +131,8 @@ namespace items {
 namespace weapon {
 namespace melee {
 
-// A real Sickle that records the hook order and replaces the two weapon
-// methods whose Hero branches are still loud stubs (see the header note).
+// A real Sickle that records the hook order and fixes the two weapon methods
+// whose combat rolls are out of scope here (see the header note).
 class Wave50RecordingSickle : public Sickle {
 public:
 	std::vector<std::string> events;

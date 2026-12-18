@@ -24,6 +24,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -339,10 +340,16 @@ void WandOfWarding::onHit(actors::Char* attacker, actors::Char* defender,
 	               "the Ward heal");
 }
 
-// Java (:205-213). Base seam: MagesStaff.StaffParticle is unported.
-void WandOfWarding::staffFx() {
-	unportedMethod("WandOfWarding::staffFx",
-	               "MagesStaff.StaffParticle, the hero sprite and Sample");
+// Java (:205-213).
+void WandOfWarding::staffFx(
+	weapon::melee::MagesStaff::StaffParticle& particle) {
+	particle.color(0x8822FF);
+	particle.am = 0.3f;
+	particle.setLifespan(3.0f);
+	particle.speed.polar(
+		watabou::utils::Random::Float(watabou::utils::PointF::PI2), 0.3f);
+	particle.setSize(1.0f, 2.0f);
+	particle.radiateXY(2.5f);
 }
 
 // Java (:215-221).

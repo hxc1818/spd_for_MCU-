@@ -24,10 +24,10 @@
 //   * the nested Ward.WardSentry (:298-299), the second Bestiary entry.
 //
 // LOUD STUBS / SEAMS (each names its missing dependency):
-//   * Wand::onZap()/fx()/onHit()/staffFx() dropped Java's Ballistica/Callback/
+//   * Wand::onZap()/fx()/onHit() dropped Java's Ballistica/Callback/
 //     MagesStaff parameters (Wand.h). onZap() refuses and the real body is
-//     onZap(Ballistica); fx()/staffFx() refuse (MagicMissile, Sample,
-//     StaffParticle); onHit() refuses only when a Ward exists (with none its
+//     onZap(Ballistica); fx() refuses (MagicMissile, Sample); staffFx is
+//     ported; onHit() refuses only when a Ward exists (with none its
 //     loop is empty) because the staff level is unreachable.
 //   * Wand::wandProc() is a base loud stub: a surviving enemy after a Ward zap
 //     reaches it.
@@ -102,8 +102,8 @@ public:
 	void onHit(actors::Char* attacker, actors::Char* defender,
 	           int32_t damage) override;
 
-	// Java (:205-213). Base seam: MagesStaff.StaffParticle is unported.
-	void staffFx() override;
+	// Java (:205-213). Purple motes drifting slowly outward.
+	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 
 	// Java (:215-221).
 	spd::String statsDesc() override;

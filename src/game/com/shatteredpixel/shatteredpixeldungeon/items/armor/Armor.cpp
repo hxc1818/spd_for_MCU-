@@ -28,6 +28,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/RogueArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ScaleArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/WarriorArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Stone.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfArcana.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -408,8 +409,10 @@ int Armor::DRMin(int32_t lvl) {
 float Armor::evasionFactor(actors::Char& owner, float evasion) {
 	if (testingNoArmDefSkill) return evasion;
 
-	if (hasGlyph(kStoneName, &owner)) {
-		unportedMethod("Armor::evasionFactor(Stone)", "Stone::testingEvasion");
+	// Java (:416-418): while Stone measures the owner's evasion the factor is
+	// bypassed; otherwise the glyph forces a guaranteed hit.
+	if (hasGlyph(kStoneName, &owner) && !glyphs::Stone::testingEvasion()) {
+		return 0;
 	}
 
 	if (isHero(&owner)) {
