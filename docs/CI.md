@@ -206,6 +206,12 @@ bash tools/test_publish_ci_artifacts.sh
   conclusions.
 - A `concurrency` group shared across two workflows cancels one of them; they
   must be scoped per workflow when both feed one branch.
+- The Debug noexcept leg builds 384 test executables and filled the ubuntu
+  runner's disk - the final links died with `ld.bfd: final link failed: No
+  space left on device` while every test passed on the other legs. The build
+  job now removes preinstalled SDKs (dotnet, Android, ghc, CodeQL) and prunes
+  docker images before installing its toolchain; `/opt/hostedtoolcache/Python`
+  and `/usr/lib` are deliberately left alone (setup-python and apt need them).
 
 ## If the push fails
 
