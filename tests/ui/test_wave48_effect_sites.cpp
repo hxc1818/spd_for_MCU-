@@ -6,8 +6,9 @@
 //     does (Java Mob.java:862-866), and nothing when the mob has no sprite
 //     (Wound::hit keeps Java's null-sprite guard headless).
 //  2. ItemSprite::view(Item) adopts Item::emitter() and attaches it to the
-//     sprite's parent group; a plain Item attaches nothing, and re-viewing
-//     removes the old emitter from the group.
+//     sprite's parent group; re-viewing erases the old emitter (Java's
+//     Group.erase keeps `length` but nulls the slot) so the group holds
+//     exactly one emitter for the sprite, and a plain Item detaches it.
 //  3. ScrollingGridPane::GridItem's icon copy is typed for ItemSprite sources:
 //     the glow survives (Image::copy alone would drop it without RTTI), while
 //     an Image source still copies the base frame state.
@@ -238,13 +239,33 @@ void testItemEmitterAttach() {
 	check(sprite->emitterPtr()->parent == parent.get(),
 	      "the emitter's parent is the sprite's group");
 
-	// The base Item hands back no emitter: nothing is attached, and the old
-	// emitter is killed and erased by the next view().
+	// Re-viewing the same item: Java's view(int) killAndErase()s the old
+	// emitter through Group.erase (nulls the slot, keeps length), so add()
+	// reuses the hole and the group still holds EXACTLY ONE emitter for the
+	// sprite.
+	sprite->view(&item);
+	check(sprite->emitterPtr() != nullptr,
+	      "re-viewing attaches the new emitter");
+	checkEq(parent->length, 2, "re-viewing keeps one emitter slot");
+	int emitterSlots = 0;
+	for (int i = 0; i < parent->length; i++) {
+		const spd::Ref<noosa::Gizmo> member = parent->get(i);
+		if (member != nullptr && member.get() == sprite->emitterPtr()) {
+			++emitterSlots;
+		}
+	}
+	checkEq(emitterSlots, 1, "the group holds exactly one emitter for the sprite");
+
+	// The base Item hands back no emitter: view() killAndErase()s the old one.
+	// Java's erase leaves a null hole, so length stays but the emitter is
+	// gone -- assert on the slot, not on the length counter.
 	items::Item plain;
 	sprite->view(&plain);
 	check(sprite->emitterPtr() == nullptr,
 	      "a plain item attaches no emitter");
-	checkEq(parent->length, 1, "the old emitter left the group");
+	check(parent->get(1) == nullptr,
+	      "Java's erase nulls the old emitter's slot");
+	checkEq(parent->countLiving(), 1, "only the sprite is left alive");
 }
 
 // ----------------------------------------- 3: typed grid icon copy --

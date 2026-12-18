@@ -274,8 +274,10 @@ int main() {
 		amulet->execute(Dungeon::hero.get(), spd::String(items::Amulet::AC_END));
 
 		check(Game::switchingScene(), "END requests the AmuletScene switch");
-		check(scenes::AmuletScene::noText == false,
-		      "noText is still false before the scene exists");
+		// Java sets AmuletScene.noText synchronously in showAmuletScene(),
+		// before Game applies the switch: noText = !showText.
+		check(scenes::AmuletScene::noText,
+		      "execute(END) sets AmuletScene.noText before the scene exists");
 
 		game.render();
 
@@ -422,9 +424,14 @@ int main() {
 			auto* const c =
 			    static_cast<watabou::noosa::ui::Component*>(child.get());
 			if (std::fabs(c->top() - 120.0f) < 0.001f) {
-				checkNear(c->left(), static_cast<float>(quickSlots) *
-				                             (slotWidth + 1.0f),
-				          "quickslot row x follows the width formula");
+				// Java: slot.setRect(pos, 120, slotWidth, 23) followed by
+				// PixelScene.align(slot), which snaps x to device pixels
+				// (23.2 -> 23 at zoom 1). The width is not aligned.
+				checkNear(c->left(),
+				          scenes::PixelScene::align(
+				              static_cast<float>(quickSlots) *
+				              (slotWidth + 1.0f)),
+				          "quickslot row x follows the width formula, aligned");
 				checkNear(c->width(), slotWidth,
 				          "quickslot row width follows the formula");
 				quickSlots++;
