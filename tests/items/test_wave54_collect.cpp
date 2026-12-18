@@ -28,6 +28,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -510,6 +511,12 @@ void testVaultBelongings() {
 }  // namespace
 
 int main() {
+	// Badges.validateItemLevelAquired() asks Badges.isUnlocked() before its
+	// null-hero short-circuit, exactly like Java, so the real game's loaded
+	// profile set must exist. An empty in-memory profile avoids file I/O.
+	spd::Bundle emptyBadges;
+	spdn::Badges::loadGlobal(emptyBadges);
+
 	testItemCollectLiveHero();
 	testItemCollectDeadHero();
 	testItemCollectUnidentified();
@@ -528,6 +535,7 @@ int main() {
 	testVaultBelongings();
 
 	resetWorld();
+	spdn::Badges::unload();
 
 	if (g_failures == 0) {
 		std::printf("test_wave54_collect: all %d checks passed\n", g_checks);

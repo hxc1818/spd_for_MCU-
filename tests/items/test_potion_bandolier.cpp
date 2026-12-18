@@ -247,14 +247,26 @@ void testBundle() {
 	bags::PotionBandolier restored;
 	restored.restoreFromBundle(readBack);
 	checkEq(restored.items.size(), 2, "restored both entries");
-	check(restored.items.get(0)->isInstanceOf(kPotionOfPurity),
+
+	// The restore re-collects every entry, and Item::collect sorts on
+	// insertion (Generator order), so saved positions are not restored
+	// positions: look the entries up by type.
+	spd::Ref<items::Item> restoredPotion;
+	spd::Ref<items::Item> restoredSkin;
+	for (const spd::Ref<items::Item>& item : restored.items) {
+		if (item->isInstanceOf(kPotionOfPurity)) restoredPotion = item;
+		if (item->isInstanceOf(kWaterskin)) restoredSkin = item;
+	}
+	check(restoredPotion != nullptr && restoredPotion != potion,
 	      "restored the potion through the registry");
-	checkEq(restored.items.get(0)->quantity(), 3, "restored potion quantity");
-	check(restored.items.get(1)->isInstanceOf(kWaterskin),
+	checkEq(restoredPotion != nullptr ? restoredPotion->quantity() : -1, 3,
+	        "restored potion quantity");
+	check(restoredSkin != nullptr && restoredSkin != skin,
 	      "restored the waterskin through the registry");
-	items::Waterskin* const restoredSkin =
-		static_cast<items::Waterskin*>(restored.items.get(1).get());
-	checkEq(restoredSkin->volume, 7, "restored waterskin volume");
+	checkEq(restoredSkin != nullptr
+	            ? static_cast<items::Waterskin*>(restoredSkin.get())->volume
+	            : -1,
+	        7, "restored waterskin volume");
 }
 
 }  // namespace

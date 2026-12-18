@@ -18,8 +18,7 @@
 //     rebuilds a MagicalHolster whose contents survive.
 //
 // NOT EXERCISED: Bomb, which Java's canHold also accepts but which is not
-// ported yet (see MagicalHolster.h); collect()'s contents loop, unreachable
-// until Item::collect lands (Bag.h).
+// ported yet (see MagicalHolster.h).
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -251,12 +250,23 @@ void testBundle() {
 	bags::MagicalHolster restored;
 	restored.restoreFromBundle(readBack);
 	checkEq(restored.items.size(), 2, "restored both entries");
-	check(restored.items.get(0)->isInstanceOf(kWandOfMagicMissile),
+
+	// The restore re-collects every entry, and Item::collect sorts on
+	// insertion (Generator order), so saved positions are not restored
+	// positions: look the entries up by type.
+	spd::Ref<items::Item> restoredWand;
+	spd::Ref<items::Item> restoredMissile;
+	for (const spd::Ref<items::Item>& item : restored.items) {
+		if (item->isInstanceOf(kWandOfMagicMissile)) restoredWand = item;
+		if (item->isInstanceOf(kThrowingKnife)) restoredMissile = item;
+	}
+	check(restoredWand != nullptr && restoredWand != wand,
 	      "restored the wand through the registry");
-	checkEq(restored.items.get(0)->level(), 2, "restored wand level");
-	check(restored.items.get(1)->isInstanceOf(kThrowingKnife),
+	checkEq(restoredWand != nullptr ? restoredWand->level() : -1, 2,
+	        "restored wand level");
+	check(restoredMissile != nullptr && restoredMissile != knife,
 	      "restored the missile through the registry");
-	checkEq(restored.items.get(1)->quantity(), 3,
+	checkEq(restoredMissile != nullptr ? restoredMissile->quantity() : -1, 3,
 	        "restored missile quantity");
 }
 
