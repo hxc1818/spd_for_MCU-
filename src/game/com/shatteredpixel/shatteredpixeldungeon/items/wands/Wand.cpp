@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -424,9 +425,23 @@ void Wand::fx() {
 	unportedMethod("Wand::fx", "MagicMissile, the hero sprite and Sample");
 }
 
-// Java (:450-456). The effect seam.
+// Java (:450-456).
+void Wand::staffFx(weapon::melee::MagesStaff::StaffParticle& particle) {
+	particle.color(0xFFFFFF);
+	particle.am = 0.3f;
+	particle.setLifespan(1.0f);
+	particle.speed.polar(
+		com::watabou::utils::Random::Float(com::watabou::utils::PointF::PI2),
+		2.0f);
+	particle.setSize(1.0f, 2.0f);
+	particle.radiateXY(0.5f);
+}
+
+// The port's reduced signature, kept for the concrete wands that override it;
+// each override still carries its own unported particle styling.
 void Wand::staffFx() {
-	unportedMethod("Wand::staffFx", "MagesStaff.StaffParticle");
+	unportedMethod("Wand::staffFx()",
+	               "the concrete wand's staffFx override");
 }
 
 // Java (:458-544). PARTIAL -- see Wand.h.

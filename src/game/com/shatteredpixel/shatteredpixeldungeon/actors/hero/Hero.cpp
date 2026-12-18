@@ -2486,8 +2486,9 @@ int32_t Hero::damageRoll() {
 // Java: public int attackProc(Char enemy, int damage) (:1534-1594).
 // Wired: super's proc, the weapon selection, Talent.onAttackProc,
 // KindOfWeapon.proc, BodyForm's enchantment, Smite. The HolyWeapon branch
-// still refuses at Weapon.Enchantment.genericProcChanceMultiplier (itself an
-// unported loud stub), and the SNIPER VFX actor is documented below.
+// still refuses even though Weapon.Enchantment.genericProcChanceMultiplier is
+// now ported (Wave 50) -- the branch is not wired yet -- and the SNIPER VFX
+// actor is documented below.
 int32_t Hero::attackProc(Char* enemy, int32_t damage) {
 	if (enemy == nullptr) {
 		spd::throwJavaException(
@@ -2522,11 +2523,13 @@ int32_t Hero::attackProc(Char* enemy, int32_t damage) {
 		}
 		if (enemy->isAlive() && buff(kHolyWep) != nullptr) {
 			// Java: int dmg = subClass == PALADIN ? 6 : 2; then the
-			// genericProcChanceMultiplier, which is an unported stub.
+			// genericProcChanceMultiplier (now ported, Wave 50) -- this
+			// branch is still not wired.
 			unportedMethod(
 				"Hero::attackProc(HolyWeapon)",
-				"Weapon.Enchantment.genericProcChanceMultiplier "
-				"(HolyWeapon$HolyWepBuff is ported, its multiplier is not)");
+				"the HolyWeapon proc branch is not wired yet "
+				"(HolyWeapon$HolyWepBuff and genericProcChanceMultiplier "
+				"are both ported)");
 		}
 		if (enemy->isAlive() && buff(kSmiteTracker) != nullptr) {
 			enemy->damage(

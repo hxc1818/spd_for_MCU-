@@ -37,20 +37,20 @@
 //
 // METHODS THAT KEEP THEIR JAVA NAME BUT NOT THEIR JAVA TYPE:
 //   * virtual() (:559-566) -- `virtual` is a C++ keyword, so the method is
-//     virtualItem(). It has no ported caller yet.
+//     virtualItem(). QuickSlot::convertToPlaceholder() calls it to turn an
+//     item into its zero-quantity placeholder.
 //   * every method returning `this` returns Item& here (level, upgrade,
 //     degrade, identify, merge). Java's reference return and C++'s reference
 //     return mean the same thing; callers that need a Ref use the one they
 //     already hold.
 //
 // WHAT IS A LOUD STUB (aborts naming the missing classes, never a silent
-// no-op): doPickUp, doDrop, doThrow, execute (the possession checks need
-// Belongings), collect(Bag) and collect(), cast, evoke, and the
-// identify()/info() branches that only run when a Hero exists (buffedLvl() is
-// now fully ported against Hero/Belongings/Degrade).
-// The exact list is on each declaration. Dungeon.hero is null in this build,
-// so those branches are exactly Java's own null-hero branches until the Hero
-// batch lands; when it does, they abort loudly instead of guessing.
+// no-op): doPickUp, doDrop, doThrow, execute (the DROP/THROW flow), cast,
+// evoke, and the identify()/info() branches that only run when a Hero exists
+// (buffedLvl() is fully ported against Hero/Belongings/Degrade).
+// The exact list is on each declaration. With Dungeon.hero unset (headless
+// tests) those branches are exactly Java's own null-hero branches; with a
+// hero installed they abort loudly instead of guessing.
 //
 // QUICKSLOT SAVE KEY: Java writes "quickslotpos" when Dungeon.quickslot holds
 // the item, and reads it back only while Belongings.bundleRestoring. Both sides
@@ -63,8 +63,8 @@
 // every item (see Belongings.h for the mechanism).
 //
 // NOT PORTED (no ported caller): the static CellSelector.Listener `thrower`
-// (:715-726) -- it needs the unported CellSelector/scenes UI, and cast() is a
-// stub anyway.
+// (:715-726) -- the CellSelector UI is ported now, but cast() is still a loud
+// stub, so the listener would have nothing to run.
 //
 // OWNERSHIP: items have identity and are shared between heaps and bags, so a
 // Ref<Item> is the port's item reference (compat.h). Item derives
@@ -199,16 +199,15 @@ public:
 	                               actors::hero::Hero* hero);
 
 	// Java (:121-123): final boolean doPickUp(Hero) -> doPickUp(hero, hero.pos).
-	// LOUD STUB: only the Hero dereference is missing; the two-argument form
-	// is the real body.
+	// LOUD STUB: the pickup flow is not wired (see the two-argument form).
 	bool doPickUp(actors::hero::Hero* hero);
 
-	// Java (:125-136). LOUD STUB: needs hero.belongings.backpack,
-	// GameScene.pickUp, Sample and hero.spendAndNext.
+	// Java (:125-136). LOUD STUB: the pickup flow (collect, GameScene.pickUp,
+	// Sample and spendAndNext) is not wired here yet.
 	virtual bool doPickUp(actors::hero::Hero* hero, int32_t pos);
 
-	// Java (:138-142). LOUD STUB: needs hero.belongings.backpack,
-	// Dungeon.level.drop (Level::drop is itself unported) and the heap sprite.
+	// Java (:138-142). LOUD STUB: needs hero.belongings.backpack and the heap
+	// sprite (Level::drop is ported; ItemSprite is the UI seam).
 	virtual void doDrop(actors::hero::Hero* hero);
 
 	// Java (:145-147). Fully ported.
@@ -221,9 +220,9 @@ public:
 	virtual void doThrow(actors::hero::Hero* hero);
 
 	// Java (:157-176). PARTIAL: curUser/curItem are set exactly like Java,
-	// then the two branches need hero.belongings.backpack (Belongings is not
-	// ported) and abort. An action that is neither DROP nor THROW returns,
-	// exactly like Java's fall-through.
+	// then the DROP/THROW branches abort because doDrop/doThrow are stubs. An
+	// action that is neither DROP nor THROW returns, exactly like Java's
+	// fall-through.
 	virtual void execute(actors::hero::Hero* hero, const spd::String& action);
 
 	// Java (:179-181). Fully ported.
@@ -233,22 +232,22 @@ public:
 	// defaultAction() is empty (= Java null).
 	virtual void execute(actors::hero::Hero* hero);
 
-	// Java (:190-195). PARTIAL: Dungeon.level.drop() and heap.sprite. When a
-	// Level exists this reaches Level::drop, which is still a loud stub; the
-	// sprite drop is skipped when sprite is null (headless), exactly like
-	// Char's sprite handling.
+	// Java (:190-195). PARTIAL: Dungeon.level.drop() is real (Level::drop is
+	// ported); the sprite drop is skipped when sprite is null (headless),
+	// exactly like Char's sprite handling.
 	virtual void onThrow(int32_t cell);
 
 	// Java (:197-204). Fully ported; returns the merged item by reference
 	// (Java returns `this`).
 	virtual Item& merge(Item& other);
 
-	// Java (:206-280). LOUD STUB: Bag (its items list, canHold), Badges,
-	// Talent, Catalog, Statistics, Dungeon.hero, quickslot, TippedDart/Dart.
+	// Java (:206-280). PARTIAL: the container walk, the stacking merge and the
+	// sorted insertion are real; the Badges/Catalog/Statistics/TippedDart
+	// hooks are TODOs at their Java call sites (see Item.cpp).
 	virtual bool collect(bags::Bag* container);
 
 	// Java (:282-284): final boolean collect() -> Dungeon.hero.belongings.
-	// LOUD STUB for the same reason.
+	// Real; it throws Java's NPE when Dungeon.hero is null.
 	bool collect();
 
 	// Java (:286-306). Fully ported through the class registry: Java's
@@ -260,9 +259,10 @@ public:
 	// Java (:308-317). Same mechanism as split().
 	spd::Ref<Item> duplicate();
 
-	// Java (:319-343): final Item detach(Bag). PARTIAL: the quantity logic is
-	// Java's; quantity == 1 calls the ported detachAll(), but the stackable
-	// quickslot placeholder conversion is still a no-op here.
+	// Java (:319-343): final Item detach(Bag). Fully ported: the quantity
+	// logic is Java's, and a stackable item at quantity 1 is first converted to
+	// its zero-quantity quickslot placeholder (Dungeon.quickslot), then
+	// detached through detachAll().
 	spd::Ref<Item> detach(bags::Bag* container);
 
 	// Java (:345-365): final Item detachAll(Bag). Ported: the quickslot clear,
@@ -308,7 +308,8 @@ public:
 	bool visiblyCursed();
 
 	// Java (:447-457). isEquipped's base body ignores the hero and returns
-	// false; subclasses consult Belongings (loud stubs there).
+	// false; subclasses compare against Belongings (KindofMisc's artifact
+	// branch still refuses).
 	virtual bool isUpgradable();
 	virtual bool isIdentified();
 	virtual bool isEquipped(actors::hero::Hero* hero);
@@ -324,8 +325,7 @@ public:
 	static void evoke(actors::hero::Hero* hero);
 
 	// Java (:103-108): public static final Comparator<Item> itemComparator,
-	// ordering by Generator.Category.order(). Generator is unported, so this
-	// is a loud stub; Bag::collect is the only Java caller and is a stub too.
+	// ordering by Generator.Category.order(). Ported over Generator::order().
 	static int itemComparator(const Item& lhs, const Item& rhs);
 
 	// Java (:485-497). Fully ported.
@@ -340,6 +340,11 @@ public:
 	// window code and tests -- can read the sprite id without touching the
 	// field. No subclass overrides it, so the const signature is safe.
 	virtual int32_t image() const;
+	// PORT ADDITION: the write half of Java's public `image` field, which Java
+	// code assigns directly (e.g. Trinity.java:143 copies the equipped
+	// weapon's image onto a temporary item, Blandfruit.java:171 re-images a
+	// potion). C++ callers get a named setter instead of poking image_.
+	void setImage(int32_t image);
 
 	// Java (:511-513): public ItemSprite.Glowing glowing() { return null; }
 	// The base item does not glow; subclasses override. Java's return type is
@@ -371,8 +376,9 @@ public:
 	virtual int value();
 	virtual int energyVal();
 
-	// Java (:559-570). PARTIAL: virtual() has no ported caller and is renamed
-	// virtualItem(); random() is fully ported (returns *this).
+	// Java (:559-570). virtual() is renamed virtualItem() (`virtual` is a C++
+	// keyword); its ported caller is QuickSlot::convertToPlaceholder().
+	// random() is fully ported (returns *this).
 	virtual spd::Ref<Item> virtualItem();
 	virtual Item& random();
 
@@ -380,8 +386,9 @@ public:
 	// String, so the port returns the EMPTY string (Buff::heroMessage rule).
 	virtual spd::String status();
 
-	// Java (:576-578): GameScene.updateItemDisplays = true. Rendering-only,
-	// no headless state -- the same policy Level::uproot/disarmTrap follow.
+	// Java (:576-578): GameScene.updateItemDisplays = true. The flag is real
+	// scene state: GameScene::update() consumes it at the top of the frame and
+	// refreshes the quickslot/inventory displays (see GameScene.h).
 	static void updateQuickslot();
 
 	// Java (:589-627). Keys verbatim; see the header note for quickslotpos.

@@ -109,13 +109,18 @@ void QuickSlot::replacePlaceholder(const spd::Ref<items::Item>& item) {
 	}
 }
 
-// Java (:98-108).
+// Java (:98-108). contains(null) is true while a slot is empty (getSlot(null)
+// finds the first one), so a null item reaches item.virtual() and NPEs exactly
+// like Java; with every slot full Java never enters the branch and neither
+// does the port.
 void QuickSlot::convertToPlaceholder(const spd::Ref<items::Item>& item) {
-	if (item == nullptr) {
-		spd::throwJavaException("NullPointerException",
-		                        "QuickSlot::convertToPlaceholder(null)");
-	}
 	if (contains(item)) {
+		if (item == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"QuickSlot::convertToPlaceholder(null): Java NPE'd at "
+				"item.virtual()");
+		}
 		const spd::Ref<items::Item> placeholder = item->virtualItem();
 		if (placeholder == nullptr) return;
 

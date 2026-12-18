@@ -29,8 +29,9 @@
 // NOT CALLED (each reaches an unported dependency or a ported base stub):
 // execute() (GameScene/WndBag/WndUseItem), collect() (Item::collect),
 // activate() with a Hero (MeleeWeapon::activate), proc() (Weapon::proc),
-// reachFactor() with a Hero (Weapon::reachFactor), targetingPos() with a wand
-// (Wand::targetingPos/Ballistica), info()/name() with Dungeon.hero installed.
+// targetingPos() with a wand (Wand::targetingPos/Ballistica), info()/name()
+// with Dungeon.hero installed. reachFactor() with a Hero is fully ported now
+// (Wave 50), but this test only covers the non-Hero base path.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 

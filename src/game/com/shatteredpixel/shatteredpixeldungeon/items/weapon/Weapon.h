@@ -107,9 +107,9 @@ public:
 		// Java (:544-546).
 		virtual float procChanceMultiplier(actors::Char& attacker);
 
-		// Java (:548-579). Every source is read by class name; the
-		// RunicBlade tracker's boost is the one field another TU does not
-		// expose (the .cpp documents the invariant and the TODO).
+		// Java (:548-579). Every source is read by class name;
+		// RunicBlade$RunicSlashTracker's boost is exposed through
+		// RunicBlade.h.
 		static float genericProcChanceMultiplier(actors::Char& attacker);
 
 		// Java (:581-598).

@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -91,10 +92,18 @@ void HeroDisguise::fx(bool on) {
 	} else {
 		sprite->disguise(hero->heroClass);
 	}
-	// TODO(Wave 50 lane C): GameScene.updateAvatar() -- GameScene has no
-	// static updateAvatar in the port and its StatusPane member is private
-	// (StatusPane::updateAvatar exists). sprites/HeroSprite.cpp's
-	// avatar(Hero&) is also outside this lane and still ignores the disguise.
+	// Java: GameScene.updateAvatar();
+	// TODO(Wave 51 lane C): scenes/GameScene.* -- add the one-line hook
+	//   if (scene != nullptr && scene->statusPane_ != nullptr)
+	//       HeroDisguise::updateAvatar(*scene->statusPane_);
+	// and call it here. GameScene owns its StatusPane privately; the
+	// StatusPane-side refresh is updateAvatar(StatusPane&) below.
+}
+
+// Port-only: the StatusPane half of Java's GameScene.updateAvatar()
+// (GameScene.java:1356-1358).
+void HeroDisguise::updateAvatar(ui::StatusPane& status) {
+	status.updateAvatar();
 }
 
 // Java (:70-82). Bundle::put(key, Enum) writes nothing for null, and

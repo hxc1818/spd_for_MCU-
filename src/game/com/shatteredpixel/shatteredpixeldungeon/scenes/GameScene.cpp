@@ -31,6 +31,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/journal/Guidebook.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
@@ -244,6 +245,33 @@ bool heroAlive() {
 // destroy.
 bool gameSceneExists() {
 	return GameScene::scene != nullptr && Dungeon::level != nullptr;
+}
+
+// Java's MeleeWeapon.Charger binary name -- the -fno-rtti class identity.
+// File-local here just like in MeleeWeapon.cpp.
+const char* const kChargerName =
+    "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+    "MeleeWeapon$Charger";
+
+// Java (:857): ActionIndicator.action instanceof MeleeWeapon.Charger.
+// -fno-rtti has no instanceof. A Charger is the only Action that is also a
+// Buff, the hero owns at most one Charger (Buff.affect keeps one per class),
+// and the action slot holds the aliasing Ref Charger::actionRef() builds
+// around its Action subobject -- so comparing addresses with that subobject is
+// the same test while the Charger is alive.
+bool actionIsCharger() {
+	if (ui::ActionIndicator::action == nullptr || Dungeon::hero == nullptr) {
+		return false;
+	}
+	const spd::Ref<actors::buffs::Buff> charger =
+	    Dungeon::hero->buff(kChargerName);
+	if (charger == nullptr) {
+		return false;
+	}
+	auto* const meleeCharger =
+	    static_cast<items::weapon::melee::MeleeWeapon::Charger*>(charger.get());
+	return ui::ActionIndicator::action.get() ==
+	       static_cast<ui::ActionIndicator::Action*>(meleeCharger);
 }
 
 // Upper bound on actor steps per frame. Java's actor thread runs until the
@@ -1804,13 +1832,27 @@ void GameScene::create() {
 	}
 }
 
-// Java (:851-946). Ported: the guard, the map/hero refresh, the actor loop
-// (single-threaded pump instead of the actor thread), the tag strip and the
-// cell selector's enabled flag. Queued destruction is a UI seam.
+// Java (:851-946). Ported: the item-display refresh, the guard, the map/hero
+// refresh, the actor loop (single-threaded pump instead of the actor thread),
+// the tag strip and the cell selector's enabled flag. Queued destruction is a
+// UI seam.
 void GameScene::update() {
 	// Java (:852): lastOffset = null; -- the window offset only survives the
 	// frame in which a window was erased.
 	lastOffset.reset();
+
+	// Java (:854-861): refresh the item displays requested since the last
+	// frame. Consumed before the hero guard, exactly like Java.
+	if (updateItemDisplays) {
+		updateItemDisplays = false;
+		ui::QuickSlotButton::refresh();
+		ui::InventoryPane::refresh();
+		if (actionIsCharger()) {
+			// Champion weapon swap uses items, needs refreshing whenever item
+			// displays are updated.
+			ui::ActionIndicator::refresh();
+		}
+	}
 
 	if (Dungeon::hero == nullptr || Dungeon::level == nullptr ||
 	    scene == nullptr) {

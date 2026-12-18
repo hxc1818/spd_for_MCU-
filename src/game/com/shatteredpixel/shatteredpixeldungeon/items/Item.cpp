@@ -23,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 
@@ -303,17 +304,18 @@ spd::Ref<Item> Item::duplicate() {
 	return dupe;
 }
 
-// Java (:319-343). The quickslot system is ported; the placeholder conversion
-// call is not wired at this site yet, so detachAll() is where this stops.
+// Java (:319-343). The stackable placeholder conversion is the ported
+// QuickSlot::convertToPlaceholder(); detachAll() then clears the item itself
+// (the slot already holds the placeholder, so it survives) and updates the
+// displays.
 spd::Ref<Item> Item::detach(bags::Bag* container) {
 	if (quantity_ <= 0) {
 		return nullptr;
 	}
 	if (quantity_ == 1) {
 		if (stackable) {
-			// Java: Dungeon.quickslot.convertToPlaceholder(this). The method
-			// is ported, but this call site is not wired yet.
-			updateQuickslot();
+			// Java: Dungeon.quickslot.convertToPlaceholder(this).
+			Dungeon::quickslot.convertToPlaceholder(selfRef());
 		}
 		return detachAll(container);
 	}
@@ -516,6 +518,11 @@ int32_t Item::image() const {
 	return image_;
 }
 
+// PORT ADDITION, see Item.h: the write half of Java's public image field.
+void Item::setImage(int32_t image) {
+	image_ = image;
+}
+
 // ---------------------------------------------------------------------------
 // Glowing (:511-513 and the item-class overrides).
 // ---------------------------------------------------------------------------
@@ -696,10 +703,10 @@ spd::String Item::status() {
 	                     : spd::String();
 }
 
-// Java (:576-578): GameScene.updateItemDisplays = true -- rendering only.
+// Java (:576-578): the displays (quickslot bar, inventory pane, maybe the
+// action tag) are refreshed by GameScene::update() on the next frame.
 void Item::updateQuickslot() {
-	// No headless state to update: GameScene has no updateItemDisplays field
-	// yet, so the UI refresh stays a no-op.
+	scenes::GameScene::updateItemDisplays = true;
 }
 
 // ---------------------------------------------------------------------------

@@ -33,9 +33,9 @@
 //     read-only Item::image() accessor and pairs it with the form's glow (the
 //     class default icon when nothing is equipped); the MIND/SPIRIT icons are
 //     an ItemSprite of the form item (Java :156-160/:190-194/:224/:271).
-//   * The temporary display item in the BODY click bodies keeps its own
-//     default image: Java assigns `w.image = equipped.image`, and image_ has
-//     no setter (the accessor is read-only by design).
+//   * The temporary display item in the BODY click bodies copies the equipped
+//     item's image, exactly like Java's `w.image = equipped.image`, through
+//     the Item::setImage(int) write half of Java's public image field.
 //   * HeroIcon(Trinity.this) is the HeroIcon(ArmorAbility&) constructor,
 //     which reads Trinity::icon().
 #pragma once

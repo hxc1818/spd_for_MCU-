@@ -4,6 +4,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HeroDisguise.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 #include "game/com/watabou/noosa/Texture.h"
 #include "game/com/watabou/utils/RectF.h"
@@ -17,6 +18,10 @@ namespace actors {
 namespace sprites {
 
 namespace {
+
+// HeroDisguise's JVM binary name (the -fno-rtti identity, Item.h's rule).
+const char* const kHeroDisguiseName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeroDisguise";
 
 // Java: read()'s anonymous Callback (:130-136): idle(); ch.onOperateComplete();
 class ReadCallback : public watabou::utils::Callback {
@@ -221,12 +226,28 @@ watabou::noosa::TextureFilm HeroSprite::tiers() {
 	return film_;
 }
 
-// Java: public static Image avatar(Hero hero) (:173-179)
+// Java: public static Image avatar(Hero hero) (:177-183)
 spd::Ref<watabou::noosa::Image> HeroSprite::avatar(hero::Hero& hero) {
-	// TODO: HeroDisguise is ported (actors/buffs/HeroDisguise.h) but is not
-	// consulted here yet, and the armor tier is not passed in (tier 0) even
-	// though Hero::tier() is ported.
-	return avatar(hero.heroClass, 0);
+	// Java: if (hero.buff(HeroDisguise.class) != null)
+	//           return avatar(hero.buff(HeroDisguise.class).getDisguise(),
+	//                         hero.tier());
+	//       else return avatar(hero.heroClass, hero.tier());
+	const spd::Ref<buffs::Buff> disguiseBuff = hero.buff(kHeroDisguiseName);
+	if (disguiseBuff != nullptr) {
+		const spd::Ref<buffs::HeroDisguise> disguise =
+			std::static_pointer_cast<buffs::HeroDisguise>(disguiseBuff);
+		if (!disguise->getDisguise().has_value()) {
+			// Java NPEs here: getDisguise() is null until fx() has rolled it
+			// (no sprite means fx never ran), and cl.spritesheet()
+			// dereferences it.
+			spd::throwJavaException(
+				"NullPointerException",
+				"HeroSprite::avatar: HeroDisguise has no disguise class yet "
+				"(Java NPE'd at cl.spritesheet(), HeroSprite.java:179)");
+		}
+		return avatar(*disguise->getDisguise(), hero.tier());
+	}
+	return avatar(hero.heroClass, hero.tier());
 }
 
 // Java: public static Image avatar(HeroClass cl, int armorTier) (:181-193)

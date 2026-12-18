@@ -9,8 +9,7 @@
 //   * a Bundle round trip through __className for every glyph.
 //   * every proc that the current port can reach: the six no-op procs, the
 //     proc bodies of the chance-based glyphs (with a test subclass fixing the
-//     proc-chance multiplier to 1, because Armor.cpp's
-//     genericProcChanceMultiplier is a loud stub for its unported factors),
+//     proc-chance multiplier to 1 so the proc draws stay deterministic),
 //     Viscosity's tracker, Thorns' Bleeding and Affection's Charm.
 //   * the static hooks at level -1 (the no-glyph contract): Flow::speedBoost
 //     and Swiftness::speedBoost return 1, Obfuscation::stealthBoost returns 0,
@@ -18,9 +17,9 @@
 //     Swiftness' enemy-near path returns 1 without touching the multiplier.
 //   * FlowTracker's bundle round trip and Viscosity$DeferedDamage's full
 //     extend/act/store/restore/desc/detach behaviour.
-//   * a subprocess pin for the procs that cannot run past the frozen
-//     multiplier stub (Stone::proc, ViscosityTracker::deferDamage): the child
-//     must abort. Re-exec plumbing copied from tests/items/test_items_fatal.cpp.
+//   * the two procs that used to stop at Armor.cpp's frozen multiplier stub
+//     (Stone::proc, ViscosityTracker::deferDamage): they now run through the
+//     ported genericProcChanceMultiplier.
 //
 // No gtest: plain checks, a nonzero exit on failure, like every suite here.
 
@@ -61,14 +60,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Random.h"
-
-#if defined(_WIN32)
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
-#else
-#include <unistd.h>
-#endif
 
 namespace {
 
@@ -533,7 +524,7 @@ void testSwiftnessEnemyNear() {
 	actors::Actor::add(enemy);
 
 	// An enemy within the 3-tile passable path means no boost -- and the
-	// genericProcChanceMultiplier stub is never reached.
+	// genericProcChanceMultiplier is not reached.
 	checkFloat(glyphs::Swiftness::speedBoost(*owner, 0), 1.0f,
 	           "Swiftness::speedBoost is 1 with an enemy near");
 }
@@ -628,105 +619,53 @@ void testDeferedDamage() {
 }
 
 // ---------------------------------------------------------------------------
-// Fatal-path pins: the procs that stop at Armor.cpp's frozen
-// genericProcChanceMultiplier stub. Re-exec plumbing from
-// tests/items/test_items_fatal.cpp (spd::throwJavaException aborts).
+// Procs that used to stop at Armor.cpp's frozen genericProcChanceMultiplier
+// stub: the multiplier is ported, so both run to completion in-process.
 // ---------------------------------------------------------------------------
 
-hero_ns::Hero* g_hero = nullptr;
-actors::Char* heroProvider() {
-	return g_hero;
-}
-
-void caseStoneProcMultiplier() {
+void testStoneProcMultiplier() {
 	resetWorld();
+	openLevel();
 	const auto hero = spd::makeRef<hero_ns::Hero>();
-	// CLERIC short-circuits the talent clause, so the only refusal left is
-	// the proc-chance multiplier at the end.
+	// CLERIC short-circuits the talent clause, so the multiplier is the only
+	// remaining factor.
 	hero->heroClass = hero_ns::HeroClass::CLERIC;
 	spdn::Dungeon::hero = hero;
-	g_hero = hero.get();
-	spdn::Dungeon::setHeroCharProvider(&heroProvider);
 
 	const auto armor = spd::makeRef<armor_ns::ClothArmor>();
 	const auto attacker = spd::makeRef<GlyphTestChar>();
 	const auto defender = spd::makeRef<GlyphTestChar>();
+	attacker->atkSkill = 20;
+	defender->defSkill = 10;
 	glyphs::Stone glyph;
-	glyph.proc(*armor, *attacker, *defender, 5);
+	// accuracy 20 vs evasion 10 * multiplier 1: hitChance 0.75,
+	// gate -> 0.8125, ceil(5 * 0.8125) = 5.
+	checkInt(glyph.proc(*armor, *attacker, *defender, 5), 5,
+	         "Stone::proc runs through the real proc-chance multiplier");
+	check(!glyphs::Stone::testingEvasion(),
+	      "Stone::proc restores testing = false");
 }
 
-void caseViscosityDefer() {
+void testViscosityDefer() {
 	resetWorld();
+	openLevel();
+	const auto hero = spd::makeRef<hero_ns::Hero>();
+	spdn::Dungeon::hero = hero;
+
 	const auto ch = spd::makeRef<GlyphTestChar>();
 	ch->HP = ch->HT = 100;
 	const auto tracker =
 		spd::makeRef<glyphs::Viscosity::ViscosityTracker>();
 	tracker->attachTo(*ch);
-	tracker->deferDamage(10);  // genericProcChanceMultiplier stub
-}
-
-struct FatalCase {
-	const char* name;
-	void (*fn)();
-};
-
-const FatalCase kFatalCases[] = {
-	{"stone-proc-multiplier", caseStoneProcMultiplier},
-	{"viscosity-defer", caseViscosityDefer},
-};
-
-const int kSurvived = 42;
-const int kBadCase = 43;
-
-int runChild(const char* name) {
-	for (const FatalCase& c : kFatalCases) {
-		if (std::string(c.name) == name) {
-			std::fprintf(stderr, "fatal-case %s: entering\n", name);
-			c.fn();
-			std::fprintf(stderr, "fatal-case %s: SURVIVED, expected abort\n",
-			             name);
-			return kSurvived;
-		}
-	}
-	std::fprintf(stderr, "fatal-case: no such case '%s'\n", name);
-	return kBadCase;
-}
-
-std::string selfExePath() {
-#if defined(_WIN32)
-	char buf[MAX_PATH];
-	DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
-	if (n == 0 || n >= MAX_PATH) return std::string();
-	return std::string(buf, n);
-#else
-	char buf[4096];
-	ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-	if (n <= 0) return std::string();
-	buf[n] = '\0';
-	return std::string(buf, static_cast<size_t>(n));
-#endif
-}
-
-int runFatalCases(const std::string& exe) {
-	int failures = 0;
-	for (const FatalCase& c : kFatalCases) {
-		std::string cmd = "\"" + exe + "\" " + c.name;
-		int rc = std::system(cmd.c_str());
-		bool died = rc != 0 && rc != kSurvived && rc != kBadCase;
-		std::printf("  %-24s -> child exit %d (%s)\n", c.name, rc,
-		            died ? "aborted as expected" : "DID NOT ABORT");
-		if (!died) ++failures;
-	}
-	return failures;
+	// Level 0: percent = 1/4, multiplier 1 -> ceil(10 * 0.25) = 3 deferred.
+	checkInt(tracker->deferDamage(10), 7, "deferDamage keeps 7 of 10");
+	check(ch->buff(kDefered) != nullptr,
+	      "deferDamage attaches DeferedDamage");
 }
 
 }  // namespace
 
-int main(int argc, char** argv) {
-	if (argc > 1) {
-		return runChild(argv[1]);
-	}
-
+int main() {
 	testGlyphIdentityAndRegistry();
 	testNoopProcs();
 	testAntiMagic();
@@ -740,14 +679,8 @@ int main(int argc, char** argv) {
 	testFlowTracker();
 	testViscosityProc();
 	testDeferedDamage();
-
-	const std::string exe = selfExePath();
-	if (exe.empty()) {
-		std::fprintf(stderr, "FAIL: cannot locate this binary for re-exec\n");
-		++g_failures;
-	} else {
-		g_failures += runFatalCases(exe);
-	}
+	testStoneProcMultiplier();
+	testViscosityDefer();
 
 	if (g_failures == 0) {
 		std::printf("test_armor_glyphs: all %d checks passed\n", g_checks);

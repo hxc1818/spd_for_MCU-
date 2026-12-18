@@ -31,8 +31,8 @@
 //     Belongings::bundleRestoring is set, Item::restoreFromBundle stashes the
 //     saved slot and Belongings::restoreFromBundle applies it after adoption
 //     (items/Item.h, actors/hero/Belongings.h).
-//   * QuickSlotButton.reset()/Toolbar.swappedQuickslots are UI-only and
-//     unported (documented no-ops).
+//   * QuickSlotButton.reset() and Toolbar.swappedQuickslots are ported, but
+//     loadGameData() does not call them yet (UI-only state).
 //
 // PORT ADDITIONS
 //   - store(Bundle)/restore(Bundle): the exact bundle body of save()/load().

@@ -84,7 +84,8 @@ public:
 	void replacePlaceholder(const spd::Ref<items::Item>& item);
 	// Java (:98-108): every slot holding `item` gets its zero-quantity
 	// virtual() placeholder. No-op when the item is not slotted or when
-	// virtualItem() returns null.
+	// virtualItem() returns null. A null item matches Java: it finds an empty
+	// slot and then NPEs, unless all slots are full.
 	void convertToPlaceholder(const spd::Ref<items::Item>& item);
 	// Java (:110-119). Not in the brief's list, but part of the Java class:
 	// returns an arbitrary non-placeholder slot, or null when there is none

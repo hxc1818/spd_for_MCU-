@@ -4,6 +4,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <memory>
 
@@ -19,7 +20,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/Gizmo.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
+#include "game/com/watabou/utils/PointF.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -46,11 +50,19 @@ const char* const kEmpoweredStrikeTrackerName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
 	"EmpoweredStrikeTracker";
 
-// WandOfDisintegration is a generated, ported wand; its identity is the JVM
+// The wands StaffParticleFactory::lightMode() tests. Their identity is the JVM
 // binary name (Item.h's -fno-rtti rule).
 const char* const kWandOfDisintegrationName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands."
 	"WandOfDisintegration";
+const char* const kWandOfCorruptionName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorruption";
+const char* const kWandOfCorrosionName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorrosion";
+const char* const kWandOfRegrowthName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth";
+const char* const kWandOfLivingEarthName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth";
 
 // Java (:374): private static final String WAND = "wand";
 const char* const WAND = "wand";
@@ -64,7 +76,7 @@ const char* const WAND = "wand";
 // Java's instance initializer (:71-83). image = ItemSpriteSheet.MAGES_STAFF
 // and hitSound = Assets.Sounds.HIT are unported asset constants; image_ keeps
 // Item's default and hitSound_ keeps KindOfWeapon's empty string.
-MagesStaff::MagesStaff() {
+MagesStaff::MagesStaff() : staffParticleFactory(*this) {
 	hitSoundPitch = 1.1f;
 
 	tier = 1;
@@ -465,19 +477,107 @@ spd::String MagesStaff::info() {
 	return info;
 }
 
-// Java (:365-372). The Emitter is real and positioned exactly; the factory is
-// the seam: StaffParticleFactory spawns StaffParticle, whose reset() calls
-// wand.staffFx(this), and Wand::staffFx() takes no particle in the port
-// (items/wands/Wand.h is outside this lane).
+// Java (:365-372).
 watabou::noosa::particles::Emitter* MagesStaff::emitter() {
 	if (wand == nullptr) return nullptr;
 	watabou::noosa::particles::Emitter* const emitter =
 		new watabou::noosa::particles::Emitter();
 	emitter->pos(12.5f, 3);
 	emitter->fillTarget = false;
-	// TODO(Wave 50 lane C): emitter->pour(StaffParticleFactory, 0.1f) --
-	// needs Wand::staffFx(MagesStaff::StaffParticle) in items/wands/Wand.h.
+	emitter->pour(&staffParticleFactory, 0.1f);
 	return emitter;
+}
+
+// ---------------------------------------------------------------------------
+// StaffParticleFactory and StaffParticle (:488-560)
+// ---------------------------------------------------------------------------
+
+using watabou::noosa::PseudoPixel;
+using watabou::noosa::particles::Emitter;
+using watabou::noosa::particles::PixelParticle;
+
+// Java (:491-498). `getFirstAvailable(StaffParticle.class)` has no Class
+// filter in the port (Group.h); the emitter here is the fresh one
+// MagesStaff::emitter() builds and this factory is the only thing that adds to
+// it, so the first available member is a StaffParticle.
+void MagesStaff::StaffParticleFactory::emit(Emitter& emitter, int index,
+                                            float x, float y) {
+	(void)index;
+	const spd::Ref<watabou::noosa::Gizmo> member = emitter.getFirstAvailable();
+	StaffParticle* particle = nullptr;
+	if (member != nullptr) {
+		particle = static_cast<StaffParticle*>(member.get());
+	} else {
+		const spd::Ref<StaffParticle> fresh = spd::makeRef<StaffParticle>(*staff_);
+		emitter.add(fresh);
+		particle = fresh.get();
+	}
+	particle->reset(x, y);
+}
+
+// Java (:500-508): some particles need light mode, others don't.
+bool MagesStaff::StaffParticleFactory::lightMode() const {
+	const wands::Wand* const w = staff_->wand.get();
+	if (w == nullptr) {
+		// Java: `null instanceof X` is false for every branch -> true.
+		return true;
+	}
+	return !(w->isInstanceOf(kWandOfDisintegrationName) ||
+	         w->isInstanceOf(kWandOfCorruptionName) ||
+	         w->isInstanceOf(kWandOfCorrosionName) ||
+	         w->isInstanceOf(kWandOfRegrowthName) ||
+	         w->isInstanceOf(kWandOfLivingEarthName));
+}
+
+// Java (:518-520): public StaffParticle(){ super(); }
+MagesStaff::StaffParticle::StaffParticle(MagesStaff& staff) : staff_(&staff) {}
+
+// Java (:522-533).
+void MagesStaff::StaffParticle::reset(float x, float y) {
+	revive();
+
+	speed.set(0);
+
+	this->x = x;
+	this->y = y;
+
+	if (staff_->wand != nullptr) {
+		staff_->wand->staffFx(*this);
+	}
+}
+
+// Java (:535-538).
+void MagesStaff::StaffParticle::setSize(float minSize, float maxSize) {
+	this->minSize = minSize;
+	this->maxSize = maxSize;
+}
+
+// Java (:540-542).
+void MagesStaff::StaffParticle::setLifespan(float life) {
+	lifespan = left = life;
+}
+
+// Java (:544-547). Java evaluates the arguments left to right; sequence the
+// draws.
+void MagesStaff::StaffParticle::shuffleXY(float amt) {
+	x += watabou::utils::Random::Float(-amt, amt);
+	y += watabou::utils::Random::Float(-amt, amt);
+}
+
+// Java (:549-553). Math.hypot takes doubles and the Java code narrows the
+// result back to float.
+void MagesStaff::StaffParticle::radiateXY(float amt) {
+	const float hypot = static_cast<float>(std::hypot(
+		static_cast<double>(speed.x), static_cast<double>(speed.y)));
+	x += speed.x / hypot * amt;
+	y += speed.y / hypot * amt;
+}
+
+// Java (:555-559).
+void MagesStaff::StaffParticle::update() {
+	PixelParticle::update();
+	PseudoPixel::size(minSize + (left / lifespan) * (maxSize - minSize) +
+	                  watabou::utils::Random::Float(sizeJitter));
 }
 
 // Java (:396-403). HIDES Weapon::enchant (non-virtual in the port).

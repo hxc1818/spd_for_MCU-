@@ -10,12 +10,13 @@
 //     glyph/hardening/curse/mastery flags and the full Bundlable format with
 //     Java's exact keys (:133-167);
 //   * DRMax()/DRMin() (:375-407) -- fully ported over the ported Challenges;
-//   * evasionFactor() (:413-431) in the non-Hero case (the Hero branch is
-//     still a stub) and speedFactor() (:433-442) fully;
+//   * evasionFactor() (:413-431) fully -- the Hero branch's STR encumbrance
+//     division and Momentum bonus included (the Stone glyph branch still
+//     refuses) -- and speedFactor() (:433-442) fully;
 //   * level()/upgrade() (:444-496), STRReq() (:686-703), value()
 //     (:705-723) and hasGoodGlyph()/hasCurseGlyph() (:771-778);
-//   * the Glyph base class's Messages surface (:833-850) and empty save hooks
-//     (:852-858).
+//   * the Glyph base class's proc-chance multiplier (:817-831), Messages
+//     surface (:833-850) and empty save hooks (:852-858).
 //
 // WHAT IS A LOUD STUB:
 //   * proc() (:497-561) -- MagicImmune, the trinity glyph, HolyWard,

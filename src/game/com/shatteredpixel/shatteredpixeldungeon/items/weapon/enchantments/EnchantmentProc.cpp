@@ -4,6 +4,7 @@
 
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 
 namespace spd {
 namespace game {
@@ -14,40 +15,10 @@ namespace items {
 namespace weapon {
 namespace enchantments {
 
-namespace {
-
-// Java's genericProcChanceMultiplier reads these buffs (Weapon.java:548-579).
-// None has a C++ port in this tree; the dotted names are the guard.
-const char* const kMultiplierBuffs[] = {
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Berserk",
-	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RunicBlade$"
-	"RunicSlashTracker",
-	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.Smite$"
-	"SmiteTracker",
-	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist."
-	"ElementalStrike$DirectedPowerTracker",
-	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
-	"SpiritBladesTracker",
-	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
-	"StrikingWaveTracker",
-};
-
-}  // namespace
-
+// The enchantment batch's shared entry point: Java's
+// Weapon.Enchantment.genericProcChanceMultiplier().
 float enchantProcChanceMultiplier(actors::Char& attacker) {
-	for (const char* const name : kMultiplierBuffs) {
-		if (attacker.buff(name) != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"enchantProcChanceMultiplier: %s is not ported "
-				"(Weapon.Enchantment.genericProcChanceMultiplier, "
-				"Weapon.java:548-579)",
-				name);
-		}
-	}
-	// RingOfArcana is a ring, not a buff: no ring instance exists in this
-	// build, so enchantPowerMultiplier() has no source and contributes 1f.
-	return 1.0f;
+	return Weapon::Enchantment::genericProcChanceMultiplier(attacker);
 }
 
 spd::Ref<actors::Char> refOf(actors::Char& ch) {

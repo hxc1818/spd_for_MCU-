@@ -7,10 +7,9 @@
 //
 // PORTED: the tier-5 instance data (ACC 0.8 -- 20% accuracy penalty),
 // max(int), targetingPrompt(), abilityInfo()/upgradeAbilityStat() over the
-// real Messages data, and the class identity.
-//
-// LOUD STUB: duelistAbility() computes Java's bleed amount and delegates to
-// Sickle::harvestAbility, which is a loud stub in this wave.
+// real Messages data, the class identity, and duelistAbility() (it computes
+// Java's bleed amount and delegates to the ported Sickle::harvestAbility,
+// which runs the melee ability hooks).
 //
 // REGISTRATION: SPD_REGISTER_CLASS lives in this class's .cpp (moved out of
 // the retired generated registry file); MeleeWeapon.cpp keeps the translation

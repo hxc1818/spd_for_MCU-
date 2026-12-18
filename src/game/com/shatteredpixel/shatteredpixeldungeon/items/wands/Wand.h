@@ -20,10 +20,15 @@
 //
 // WHAT IS A LOUD STUB:
 //   * execute(ZAP) -- GameScene.selectCell (the CellSelector UI).
-//   * onZap()/onHit()/fx()/staffFx() -- the wand effect SEAMS. Java's
-//     signatures take Ballistica, MagesStaff and Callback, none ported; the
-//     parameter is reduced to nothing (the Dungeon::preview policy) and the
-//     base body refuses. A generated wand inherits these and documents it.
+//   * onZap()/onHit()/fx() -- the wand effect SEAMS. Java's signatures take
+//     Ballistica, MagesStaff and Callback, not all ported; the parameter is
+//     reduced to nothing (the Dungeon::preview policy) and the base body
+//     refuses. A generated wand inherits these and documents it.
+//   * staffFx() IS ported (Java :450-456) now that MagesStaff::StaffParticle
+//     exists: it styles the staff's particle. The old parameterless overload
+//     is kept because the concrete wands override it; those overrides are
+//     still loud stubs and should migrate to the particle signature (their
+//     files are other lanes').
 //   * collect(Bag) -- Bag.
 //   * wandProc() -- hero subclasses, TalismanOfForesight, SoulMark, GuidingLight.
 //   * wandUsed()'s buff/talent tail -- MagicCharge, ScrollEmpower, ShardOfOblivion,
@@ -50,6 +55,10 @@
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+// staffFx() names MagesStaff::StaffParticle, and C++ can only name a nested
+// type through its complete enclosing class (Java's Wand.java references
+// MagesStaff.StaffParticle the same way).
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 
 namespace spd {
@@ -180,9 +189,19 @@ public:
 	// Java (:437-439).
 	virtual int chargesPerCast();
 
-	// Java (:441-448). fx() takes Ballistica + Callback in Java; staffFx()
-	// takes MagesStaff.StaffParticle. Both reduced away.
+	// Java (:441-448). fx() takes Ballistica + Callback in Java and is reduced
+	// away; staffFx() takes the staff's particle and is ported below.
 	virtual void fx();
+
+	// Java (:450-456): public void staffFx( MagesStaff.StaffParticle particle )
+	// -- white, semi-transparent, one-second particles radiating from the
+	// staff tip.
+	virtual void staffFx(weapon::melee::MagesStaff::StaffParticle& particle);
+
+	// The port's old reduced signature. Concrete wands still override it with
+	// a loud stub; a subclass declaring it hides the particle overload for
+	// calls through that subclass' static type (calls through Wand& dispatch
+	// to the particle body, which no subclass overrides yet).
 	virtual void staffFx();
 
 	// Java (:450-456).

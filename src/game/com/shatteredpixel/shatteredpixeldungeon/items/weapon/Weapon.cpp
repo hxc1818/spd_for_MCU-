@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfFuror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Explosive.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Crystal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/RunicBlade.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Berserk.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/ElementalStrike.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BodyForm.h"
@@ -541,12 +542,10 @@ float Weapon::Enchantment::genericProcChanceMultiplier(
 	const spd::Ref<actors::buffs::Buff> runicBuff =
 		attacker.buff(kRunicSlashTrackerName);
 	if (runicBuff != nullptr) {
-		// RunicBlade$RunicSlashTracker.boost defaults to 2f (RunicBlade.cpp)
-		// and its only Java writer, RunicBlade.duelistAbility, is still a loud
-		// stub -- so every tracker reachable in this build carries 2f.
-		// TODO(Wave 50 lane A): read boost once RunicBlade exposes it
-		// (RunicBlade.h/.cpp is outside this lane's file set).
-		multi += 2.0f;
+		// Java (:555-558): add the tracker's boost, then consume it.
+		multi += static_cast<melee::RunicBlade::RunicSlashTracker*>(
+		             runicBuff.get())
+		             ->boost;
 		runicBuff->detach();
 	}
 

@@ -10,8 +10,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BodyForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
@@ -26,6 +28,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/RogueArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ScaleArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/WarriorArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfArcana.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -57,6 +61,17 @@ const char* const kWarriorShieldName =
 const char* const kHolyArmBuffName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
 	"HolyWard$HolyArmBuff";
+// AuraOfProtection.AuraBuff.class (Armor.java:825).
+const char* const kAuraBuffName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"AuraOfProtection$AuraBuff";
+// LifeLinkSpell.LifeLinkSpellBuff.class (Armor.java:826).
+const char* const kLifeLinkSpellBuffName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"LifeLinkSpell$LifeLinkSpellBuff";
+// Momentum.class (Armor.java:424).
+const char* const kMomentumName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Momentum";
 
 // Java (:133-140) save keys, private in Java.
 const char* const USES_LEFT_TO_ID = "uses_left_to_id";
@@ -398,8 +413,23 @@ float Armor::evasionFactor(actors::Char& owner, float evasion) {
 	}
 
 	if (isHero(&owner)) {
-		unportedMethod("Armor::evasionFactor(Hero)",
-		               "Hero::STR and the Momentum buff");
+		actors::hero::Hero* const hero =
+			static_cast<actors::hero::Hero*>(&owner);
+		const int aEnc = STRReq() - hero->STR();
+		if (aEnc > 0) {
+			// Java's compound assignment narrows the double quotient back to
+			// float (the speedFactor convention).
+			evasion = static_cast<float>(
+				static_cast<double>(evasion) /
+				spd::Math::pow(1.5, static_cast<double>(aEnc)));
+		}
+		const spd::Ref<actors::buffs::Buff> momentumBuff =
+			owner.buff(kMomentumName);
+		if (momentumBuff != nullptr) {
+			evasion += static_cast<actors::buffs::Momentum*>(
+					   momentumBuff.get())
+					   ->evasionBonus(hero->lvl, spd::Math::max(0, -aEnc));
+		}
 	}
 
 	return evasion + augment.evasionFactor(buffedLvl());
@@ -832,10 +862,37 @@ float Armor::Glyph::procChanceMultiplier(actors::Char& defender) {
 	return genericProcChanceMultiplier(defender);
 }
 
+// Java (:821-831).
 float Armor::Glyph::genericProcChanceMultiplier(actors::Char& defender) {
-	(void)defender;
-	unportedMethod("Armor::Glyph::genericProcChanceMultiplier",
-	               "RingOfArcana, AuraOfProtection, LifeLink and Talent");
+	float multi = rings::RingOfArcana::enchantPowerMultiplier(defender);
+
+	// Java dereferences Dungeon.hero unconditionally in the alignment test.
+	actors::hero::Hero* const hero = Dungeon::hero.get();
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Armor$Glyph::genericProcChanceMultiplier: Dungeon.hero is null "
+			"(Java NPE'd at Dungeon.hero.alignment, Armor.java:824)");
+	}
+	if (hero->alignment == defender.alignment &&
+	    hero->buff(kAuraBuffName) != nullptr) {
+		// Java's || evaluates the level distance first.
+		if (Dungeon::level == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Armor$Glyph::genericProcChanceMultiplier: Dungeon.level is "
+				"null (Java NPE'd at Dungeon.level.distance, Armor.java:826)");
+		}
+		if (Dungeon::level->distance(defender.pos, hero->pos) <= 2 ||
+		    defender.buff(kLifeLinkSpellBuffName) != nullptr) {
+			multi +=
+				0.25f +
+				0.25f * static_cast<float>(hero->pointsInTalent(
+					             actors::hero::Talent::AURA_OF_PROTECTION));
+		}
+	}
+
+	return multi;
 }
 
 spd::String Armor::Glyph::name() {

@@ -14,7 +14,8 @@
 // PORTED: the animation table in updateArmor() (fps, loop flags and frame ids
 // exactly), place()/move()/idle()/jump() delegation, read()'s callback,
 // bloodBurstA() (a no-op by design: content rating), update()'s resting state,
-// sprint(), and the avatar() helpers' frame lookup.
+// sprint(), and avatar() (HeroDisguise-aware, with Hero::tier() as the armor
+// tier).
 //
 // REPRESENTATION DECISIONS:
 //   * texture( HeroClass.spritesheet() ) resolves through Texture::get
@@ -30,8 +31,8 @@
 //   * Camera.main.panFollow(this, ...) is omitted in place/move/jump: the port
 //     takes a spd::Ref<Visual>, and a sprite has no owning Ref to itself.
 //   * Hero::tier() is ported, but updateArmor() still slices tier 0 (the tier
-//     wiring is a TODO there). HeroDisguise is ported too, but avatar(Hero&)
-//     does not consult it yet.
+//     wiring is a TODO there). avatar(Hero&) now consults HeroDisguise and
+//     forwards Hero::tier(), exactly like Java.
 //   * place()/move()/idle()/jump()/bloodBurstA() SHADOW CharSprite members (in
 //     Java everything is virtual); calls through HeroSprite* behave like
 //     Java, calls through CharSprite* bind the base version.

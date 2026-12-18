@@ -118,16 +118,6 @@ bool RunicBlade::isInstanceOf(const char* javaClassName) const {
 // RunicBlade$RunicSlashTracker (:121-125).
 // ---------------------------------------------------------------------------
 
-class RunicBlade::RunicSlashTracker : public actors::buffs::FlavourBuff {
-public:
-	const char* javaClassName() const override;
-	bool isInstanceOf(const char* javaClassName) const override;
-	const messages::MessageClass* messageClass() const override;
-
-	// Java: public float boost = 2f; (:123) -- no save key in Java.
-	float boost = 2.0f;
-};
-
 const char* RunicBlade::RunicSlashTracker::javaClassName() const {
 	return kRunicSlashTrackerName;
 }

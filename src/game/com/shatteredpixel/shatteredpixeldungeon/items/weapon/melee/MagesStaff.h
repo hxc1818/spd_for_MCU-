@@ -36,7 +36,10 @@
 //   * upgrade(boolean)/degrade() (:302-318) and updateWand() (:320-329);
 //   * status() (:331-335), name() (:337-345) and info() (:347-362);
 //   * storeInBundle()/restoreFromBundle() (:374-389) with Java's "wand" key;
-//   * value() (:391-394) = 0 and enchant() (:396-403).
+//   * value() (:391-394) = 0 and enchant() (:396-403);
+//   * emitter() (:365-372) and its particle machinery: StaffParticleFactory
+//     and StaffParticle (:488-560), pouring at 0.1f. The particles hand
+//     themselves to Wand::staffFx(MagesStaff::StaffParticle).
 //
 // WHAT IS A LOUD STUB / GUARD (never a silent no-op):
 //   * execute(IMBUE) needs GameScene.selectItem and the anonymous
@@ -53,15 +56,6 @@
 //     guarded on Dungeon.hero: the headless core usually has no hero, and both
 //     are description/ownership checks (Java dereferences Dungeon.hero
 //     unconditionally at MagesStaff.java:356 and :257).
-//   * emitter() (:365-372) is ported except the pour: it returns null without
-//     a wand and otherwise a fresh Emitter positioned at (12.5, 3) with
-//     fillTarget off.
-//     StaffParticle and StaffParticleFactory are NOT ported: the factory's
-//     particles hand themselves to Wand::staffFx(MagesStaff.StaffParticle),
-//     whose port signature takes no particle (items/wands/Wand.h, outside
-//     this lane), so the pour is a documented seam instead of a wrong
-//     colourless particle. The anonymous WndBag.ItemSelector is not ported
-//     either.
 //   * super.reachFactor(), super.proc() and super.collect() reach ported base
 //     stubs for a real Hero/scheduler, so those whole methods still refuse
 //     once they get past the MagesStaff-specific prefix.
@@ -87,6 +81,8 @@
 #include "compat/compat.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
+#include "game/com/watabou/noosa/particles/PixelParticle.h"
 
 namespace spd {
 namespace game {
@@ -169,9 +165,29 @@ public:
 	spd::String name() override;
 	spd::String info() override;
 
-	// Java (:365-372): the staff-in-hand particle emitter (see the header
-	// note: the pour is the seam).
+	// Java (:365-372): the staff-in-hand particle emitter.
 	watabou::noosa::particles::Emitter* emitter() override;
+
+	// Java (:488-509): private final Emitter.Factory StaffParticleFactory.
+	// A named nested class in the port (Java's is an anonymous class stored
+	// in a private field); it is public so a headless test can ask
+	// lightMode() directly.
+	class StaffParticleFactory : public watabou::noosa::particles::Emitter::Factory {
+	public:
+		explicit StaffParticleFactory(MagesStaff& staff) : staff_(&staff) {}
+
+		void emit(watabou::noosa::particles::Emitter& emitter, int index,
+		          float x, float y) override;
+		bool lightMode() const override;
+
+	private:
+		MagesStaff* staff_ = nullptr;
+	};
+
+	// Java (:512-560): public class StaffParticle extends PixelParticle.
+	// Non-static inner class: Java's implicit MagesStaff reference is the
+	// explicit staff_ pointer. Defined after the class body.
+	class StaffParticle;
 
 	// Java (:396-403). Hides Weapon's non-virtual overload set.
 	using Weapon::enchant;
@@ -191,6 +207,46 @@ public:
 private:
 	// Java (:64): private Wand wand;
 	spd::Ref<wands::Wand> wand;
+
+	// Java (:488): private final Emitter.Factory StaffParticleFactory = ...
+	// FIELD NAME MAP: Java capitalises the field; C++ lower-cases the first
+	// letter so it does not read like a type.
+	StaffParticleFactory staffParticleFactory;
+};
+
+// Java (:512-560): determines particle effects to use based on the wand the
+// staff owns. A nested class defined out of line, like Wand::PlaceHolder: it
+// reads MagesStaff's private wand through staff_ (nested classes are members
+// and keep that access in C++, unlike Java's inner-class rule which grants it
+// too).
+class MagesStaff::StaffParticle
+    : public watabou::noosa::particles::PixelParticle {
+public:
+	explicit StaffParticle(MagesStaff& staff);
+
+	// Java (:522-533): reset(float x, float y) -- an overload of
+	// PixelParticle.reset(x, y, color, size, lifespan), not an override.
+	using watabou::noosa::particles::PixelParticle::reset;
+	void reset(float x, float y);
+
+	// Java (:535-547).
+	void setSize(float minSize, float maxSize);
+	void setLifespan(float life);
+	void shuffleXY(float amt);
+	void radiateXY(float amt);
+
+	// Java (:555-559).
+	void update() override;
+
+	// Java (:516): public float sizeJitter = 0;
+	float sizeJitter = 0.0f;
+
+private:
+	// Java's implicit MagesStaff.this.
+	MagesStaff* staff_ = nullptr;
+	// Java (:514-515): private float minSize, maxSize;
+	float minSize = 0.0f;
+	float maxSize = 0.0f;
 };
 
 }  // namespace melee

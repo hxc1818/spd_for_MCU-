@@ -408,8 +408,11 @@ void WndUseTrinity::useBodyForm(const spd::Ref<spd::Bundlable>& form) {
 		watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
 		const spd::Ref<items::weapon::melee::WornShortsword> w =
 			spd::makeRef<items::weapon::melee::WornShortsword>();
-		// Java copies the equipped weapon's image here; Item::image is
-		// read-only from outside the class in the port (image_ + image()).
+		// Java: if (Dungeon.hero.belongings.weapon() != null)
+		//           w.image = Dungeon.hero.belongings.weapon().image;
+		if (weapon != nullptr) {
+			w->setImage(weapon->image());
+		}
 		w->enchant(ench);
 		effects::Enchanting::show(hero, *w);
 		if (hero.sprite != nullptr) {
@@ -442,7 +445,11 @@ void WndUseTrinity::useBodyForm(const spd::Ref<spd::Bundlable>& form) {
 		watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
 		const spd::Ref<items::armor::ClothArmor> a =
 			spd::makeRef<items::armor::ClothArmor>();
-		// Java copies the equipped armor's image; same image seam as above.
+		// Java: if (Dungeon.hero.belongings.armor() != null)
+		//           a.image = Dungeon.hero.belongings.armor().image;
+		if (armorSlot != nullptr) {
+			a->setImage(armorSlot->image());
+		}
 		a->inscribe(glyph);
 		effects::Enchanting::show(hero, *a);
 		if (hero.sprite != nullptr) {

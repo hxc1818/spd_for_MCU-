@@ -147,6 +147,12 @@ public:
 	// same "one scene" assumption PixelScene::uiCamera makes.
 	inline static GameScene* scene = nullptr;
 
+	// Java: public static boolean updateItemDisplays = false; (:843). Set by
+	// Item::updateQuickslot(); update() consumes it before the hero guard and
+	// refreshes the quickslot bar, the inventory pane (and the action tag when
+	// it shows a MeleeWeapon.Charger), exactly like Java.
+	inline static bool updateItemDisplays = false;
+
 	// Java: public static boolean tagDisappeared = false; (:845). Tag clears
 	// it on click; the Java update() sets it back when tags stop appearing.
 	inline static bool tagDisappeared = false;

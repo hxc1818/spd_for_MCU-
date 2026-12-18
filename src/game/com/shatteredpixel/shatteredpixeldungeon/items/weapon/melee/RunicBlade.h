@@ -10,7 +10,9 @@
 // class identity.
 //
 // PORTED: the nested RunicSlashTracker FlavourBuff (its boost field has no
-// save key in Java), so the registry no longer needs a stub for it.
+// save key in Java), so the registry no longer needs a stub for it. The class
+// is declared in this header so Weapon$Enchantment::genericProcChanceMultiplier
+// (Weapon.cpp) can read its boost.
 //
 // LOUD STUB: duelistAbility(), whose body needs Hero, Actor, Dungeon, GLog,
 // AttackIndicator, Callback, Sample, Invisibility and the MeleeWeapon ability
@@ -18,6 +20,7 @@
 
 #pragma once
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
 
 namespace spd {
@@ -51,8 +54,17 @@ public:
 	spd::String upgradeAbilityStat(int32_t level) override;
 
 	// Java (:121-125): public static class RunicSlashTracker extends
-	// FlavourBuff. Defined out of line in RunicBlade.cpp.
-	class RunicSlashTracker;
+	// FlavourBuff. The definition lives here (not in the .cpp) because
+	// Weapon$Enchantment::genericProcChanceMultiplier reads boost.
+	class RunicSlashTracker : public actors::buffs::FlavourBuff {
+	public:
+		const char* javaClassName() const override;
+		bool isInstanceOf(const char* javaClassName) const override;
+		const messages::MessageClass* messageClass() const override;
+
+		// Java: public float boost = 2f; (:123) -- no save key in Java.
+		float boost = 2.0f;
+	};
 
 protected:
 	// Java (:63-104). LOUD STUB: see the file comment above.

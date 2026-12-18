@@ -4,16 +4,12 @@
 // Java's Weapon.Enchantment.procChanceMultiplier() delegates to
 // genericProcChanceMultiplier(), which multiplies the proc chance by
 // RingOfArcana, Berserk, RunicBlade, Smite, ElementalStrike and Talent.
-// Weapon.cpp's port of that static is a loud stub (it cannot name any of
-// those classes yet), and the enchantment subclasses must not edit Weapon.
+// Weapon.cpp ports that static in full, and the enchantment subclasses must
+// not edit Weapon, so this helper forwards to it.
 //
-// This helper is the headless subset of that method: none of the multiplier
-// sources is ported in this tree, so no attacker this build constructs can
-// carry a contribution and the result is exactly 1f -- the same "no source ->
-// factor 1" reasoning Char::resist() documents for RingOfElements. The
-// buff-based sources are still guarded by dotted class name: if a save ever
-// restores one of them onto an attacker, refuse loudly instead of silently
-// dropping its multiplier.
+// The function stays as the enchantment batch's shared entry point because
+// the existing enchantment tests call it; it is exactly
+// Weapon.Enchantment.genericProcChanceMultiplier().
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"

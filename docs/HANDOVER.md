@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`37ac6f1` (2026-12-18), after Waves 5-49.
+`f139dde` (2026-12-18), after Waves 5-50.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -26,8 +26,11 @@ RNG draw-order checker wired into `verify_all`. Wave 48 closed the last effect
 call sites, the weapon tail trackers, the victory/badge entry and the
 Doom/key plumbing, and Wave 49 restored quickslot positions through
 `Belongings`, closed the combat proc tails, finished the Trinity use flow and
-pinned the rankings record's armor tier. All five main dungeon region
-levels and bosses, every trap, all
+pinned the rankings record's armor tier. Wave 50 finished the weapon info
+tails (hero damage rolls, reach and enchant proc multipliers, melee/armor
+info), the melee ability hooks, and the item extras (read-only `Item::image()`,
+emitters, the HeroDisguise avatar and Trinity button icons). All five main
+dungeon region levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
 1106 bundlable classes are restorable and 8 are still aborting stubs. Read
@@ -35,14 +38,14 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `37ac6f1` (after Wave 49): **372**
+- **CI:** the last recorded full run is at `f139dde` (after Wave 50): **375**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **372/372**. The Wave 45
+  `gcc-release` and `gcc-debug-noexcept` - passed **375/375**. The Wave 45
   RNG-order fixes (left-to-right evaluation of multi-draw `Random`
   expressions) resolved the compiler-dependent `painters.painters_golden`
   mismatch the gcc legs hit at `5d86605`; the once-seen transient flake
   (risk 6) stays unexplained.
-- **Counts at `37ac6f1`:** source list **1316** core source files
+- **Counts at `f139dde`:** source list **1316** core source files
   (`cmake/spd_sources.cmake`); class registry **1106 restorable** bundlable
   classes with **8 unported stubs** (unchanged since Wave 38; permanent
   Java-semantics exclusions - see "What is not ported yet"), 1 alias; and the
@@ -103,7 +106,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (unchanged
-  through Wave 49).** The
+  through Wave 50).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `boards/spd_rp2350.h` is unassigned (`0xFF`) until the schematic is fixed,
   and the RP2350 HAL keeps the WAV-only audio path while the PC HAL now
@@ -719,6 +722,27 @@ this first when resuming work.
   - Rankings (lane D): `Rankings::submit` pins `Record::armorTier` from
     `Hero::tier()` at submit time (ClassArmor counts as 6)
     (`tests/dungeon/test_wave49_rankings_tier.cpp`).
+- **Wave 50 - weapon info tails, melee ability hooks, item extras, docs
+  sweep** (`7b202fe`; fix `f139dde`; 42 files, +2433/-611 in the main commit).
+  - Weapons/armor: `KindOfWeapon`/`MeleeWeapon` `damageRoll(Hero)`,
+    `Weapon::reachFactor`/`hasEnchant`,
+    `Enchantment::genericProcChanceMultiplier`, `MeleeWeapon::info` and
+    `Armor::speedFactor`/`info` - every source of those methods ported
+    (`tests/items/test_wave50_weapon_info.cpp`).
+  - Melee hooks: `beforeAbilityUsed`/`afterAbilityUsed`/`onAbilityKill` are
+    real (ability weapon borrow, Charger, Barrier, trackers, Greater Haste);
+    `Sickle` harvest and `Sai` combo strike run through them; the last id-0
+    sounds (`Sai` HIT_STRONG, `MissileWeapon` ITEM) migrated to named
+    `Assets::Sounds` ids (`tests/items/test_wave50_melee_abilities.cpp`).
+  - Items: read-only `Item::image()`, `MagesStaff`/`CeremonialCandle`
+    emitters, `HeroDisguise` avatar roll/restore + icon and `WndUseTrinity`
+    button icons (`tests/items/test_wave50_item_extras.cpp`; `test_item.cpp`
+    restructured, the wave47/48/49 tests reconciled).
+  - Docs: this file through Wave 49 at `37ac6f1`, the BUFFS status note, the
+    README playable state and the named stale comments.
+  - Fix `f139dde`: `BuffIndicator::DISGUISE` is a real constant now, so
+    `tests/buffs/test_wave32_buffs.cpp` asserts it instead of the old
+    placeholder.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -806,7 +830,8 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   `BitmapText` uses the real 8x8 `pixel_font.png`, and the sprite/UI atlases
   load through `Texture::get` (Wave 39 wired 19 UI atlases; Wave 41 added the
   real Chrome nine-patch). Some HUD/buff art and particle sheets remain
-  partial, and some sound call sites still pass id 0.
+  partial. All game sound call sites now use named `Assets::Sounds` ids (Wave
+  50 migrated the last two).
 
 `docs/SAVES.md` documents the save-compatibility contract, `docs/BUFFS.md`
 the buff inventory, `docs/DETERMINISM.md` the float rules, `docs/PORTING.md`
@@ -828,8 +853,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 372/372 in CI
-   at `37ac6f1`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 375/375 in CI
+   at `f139dde`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -906,8 +931,10 @@ After adding sources or registering classes, regenerate (never hand-edit):
 2. **RP2350 hardware bring-up** - settle the schematic pinout, compile
    `boards/spd_rp2350.h` against the real SDK, validate the PIO I2S sink on a
    board and validate the Pico HAL.
-3. **id-0 sound call sites** - replace the remaining placeholder sound ids
-   with real `Assets.Sounds` entries.
+3. **Remaining loud refusals inside ported classes** - `Item::cast`/`evoke`,
+   `Weapon::proc`, `Hero::attackProc`'s HolyWeapon branch (its
+   `genericProcChanceMultiplier` dependency is ported now) and the tracker
+   hooks each name at their call site.
 4. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
    path (or keep the offline staging) now that the I2S sink exists.
 5. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`
