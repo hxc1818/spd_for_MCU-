@@ -554,7 +554,16 @@ spd::ArrayList<spd::Ref<Notes::Record>> Notes::getRecords(int depth) {
 }
 
 spd::Ref<Notes::CustomRecord> Notes::findCustomRecord(int id) {
-	for (const spd::Ref<Record>& rec : loadedRecords()) {
+	// PORT ADAPTATION: Java's `records` is null until Notes.reset() has run in
+	// Dungeon.init, and this lookup is called from Item.info() on paths
+	// (menus, tests) where that init has not happened; Java would NPE. The
+	// caller only asks whether a custom note exists, so an unloaded list
+	// answers "none". Mutating/iterating callers still go through
+	// loadedRecords() and keep its loud refusal.
+	if (!recordsLoaded) {
+		return nullptr;
+	}
+	for (const spd::Ref<Record>& rec : records) {
 		if (rec->isInstanceOf(kCustomRecord) &&
 		    static_cast<const CustomRecord&>(*rec).ID == id) {
 			return std::static_pointer_cast<CustomRecord>(rec);
@@ -565,7 +574,12 @@ spd::Ref<Notes::CustomRecord> Notes::findCustomRecord(int id) {
 
 spd::Ref<Notes::CustomRecord> Notes::findCustomRecord(
 	const spd::Class* itemClass) {
-	for (const spd::Ref<Record>& rec : loadedRecords()) {
+	// PORT ADAPTATION: see the int overload above -- an unloaded record list
+	// means "no custom notes", not a crash, because Item.info() is the caller.
+	if (!recordsLoaded) {
+		return nullptr;
+	}
+	for (const spd::Ref<Record>& rec : records) {
 		if (rec->isInstanceOf(kCustomRecord)) {
 			const CustomRecord& cr = static_cast<const CustomRecord&>(*rec);
 			if (cr.type == CustomType::ITEM_TYPE && cr.itemClass == itemClass) {
