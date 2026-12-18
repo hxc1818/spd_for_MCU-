@@ -93,6 +93,14 @@ constexpr const char* kLockedFloorName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor";
 constexpr const char* kBombName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb";
+constexpr const char* kIronKeyName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.keys.IronKey";
+constexpr const char* kTenguBombItemName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu$BombAbility$"
+	"BombItem";
+constexpr const char* kTenguShockerItemName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu$ShockerAbility$"
+	"ShockerItem";
 constexpr const char* kTenguDartTrapName =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.TenguDartTrap";
 
@@ -721,20 +729,35 @@ void testBundleRoundTripStart() {
 		      "the triggered values round-trip");
 	}
 
-	// getItemsToPreserve... keeps the stored Bomb but filters Tengu's BombItem
-	// (Java's `instanceof` loop); a hero is needed for the base body.
+	// getItemsToPreserve... keeps the stored Bomb but filters Tengu's
+	// BombItem/ShockerItem (Java's `instanceof` loop); a hero is needed for
+	// the base body. The base body also harvests the level's HEAP items --
+	// createItems leaves an IronKey -- so the IronKey is expected back too.
 	const spd::Ref<TestHeroChar> preserveHero =
 		installFakeHero(10 + 5 * 32);
 	(void)preserveHero;
 	source->storedItems.add(
 		spd::makeRef<mobs::Tengu::BombAbility::BombItem>());
+	source->storedItems.add(
+		spd::makeRef<mobs::Tengu::ShockerAbility::ShockerItem>());
 	const spd::ArrayList<spd::Ref<items::Item>> preserved =
 		source->getItemsToPreserveFromSealedResurrect();
-	checkEq(preserved.size(), 1, "BombItem is filtered out");
-	if (preserved.size() == 1) {
-		check(preserved.get(0)->isInstanceOf(kBombName),
-		      "the plain stored Bomb is preserved");
+	int bombs = 0;
+	int bombItems = 0;
+	int shockerItems = 0;
+	int ironKeys = 0;
+	for (const spd::Ref<items::Item>& item : preserved.vec()) {
+		if (item->isInstanceOf(kBombName)) ++bombs;
+		if (item->isInstanceOf(kTenguBombItemName)) ++bombItems;
+		if (item->isInstanceOf(kTenguShockerItemName)) ++shockerItems;
+		if (item->isInstanceOf(kIronKeyName)) ++ironKeys;
 	}
+	checkEq(bombItems, 0, "BombItem is filtered out");
+	checkEq(shockerItems, 0, "ShockerItem is filtered out");
+	checkEq(bombs, 1, "the plain stored Bomb is preserved");
+	checkEq(ironKeys, 1, "the level's IronKey heap is preserved");
+	checkEq(preserved.size(), 2,
+	        "exactly the stored Bomb and the IronKey survive");
 }
 
 void testBundleRoundTripPause() {
