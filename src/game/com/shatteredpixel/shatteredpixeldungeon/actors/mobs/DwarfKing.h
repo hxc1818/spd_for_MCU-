@@ -44,8 +44,9 @@
 //     summoningPos() reproduces CityBossLevel.getSummoningPos() over it.
 //     Without an installed arena the geometry is simply absent (throne -1,
 //     no pedestal), which is Java's "no summoning position" branch.
-//   * KingsCrown -- see die(): KingsCrown, Heap drops, Badges, LloydsBeacon
-//     and GLog are unported; the representable state changes are kept.
+//   * KingsCrown -- die() drops it at the Java site (Level::drop and Heap are
+//     ported), including the throne heap dump over the installed arena;
+//     Badges, LloydsBeacon and GLog remain unported.
 //   * Viscosity.DeferedDamage -- unported; phase 3 damage is applied directly
 //     instead of deferred (documented divergence).
 //   - RingOfForce, ClericSpell, Wand/WandOfLightning -- compared by dotted

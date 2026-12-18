@@ -39,11 +39,10 @@
 //     .seal()) is preserved. With the bar unported the seal is idempotent, so
 //     sealing unconditionally is equivalent to Java's first-time gate.
 //   * Badges, GLog, GameScene.bossSlain, DriedRose.GhostHero -- unported UI /
-//     quest hooks; skipped where they are pure presentation, named in the
-//     dying path's refusal.
-//   * items.keys.WornKey and items.quest.GooBlob -- unported items, and
-//     Dungeon.level.drop is itself a loud stub; die() refuses at the first
-//     unported gameplay effect after the ported Mob::die()/unseal().
+//     quest hooks; skipped where they are pure presentation.
+//
+// die() drops the WornKey and the 2-4 GooBlobs at the Java site (Level::drop
+// and Heap are ported); only the sprite half of each drop is VFX.
 //
 // NAME DEVIATIONS: none. Java's private pumpedUp/healInc are public here so
 // the unit test can read and set them (the Guard convention).

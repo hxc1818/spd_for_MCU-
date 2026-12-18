@@ -47,9 +47,10 @@
 // PICKUP / THROW / DROP (Wave 54 lane A): doPickUp (both overloads), doThrow,
 // doDrop and execute's DROP/THROW gates are Java's bodies over the ported
 // Hero/Belongings/Bag/QuickSlot/Level::drop. The only reductions are the
-// rendering-only calls: GameScene.pickUp (the toolbar's pickup animation) has
-// no headless state and is a documented TODO, and the heap sprite's drop is
-// guarded like every other sprite call (Char::sprite policy).
+// rendering-only calls: GameScene.pickUp is wired to the toolbar's flying-item
+// animation (a no-op without a live scene, exactly like Java's scene == null
+// check), and the heap sprite's drop is guarded like every other sprite call
+// (Char::sprite policy).
 // identify() is fully ported, including Java's live-Hero Catalog/Statistics
 // bookkeeping (buffedLvl() is fully ported against Hero/Belongings/Degrade).
 // The exact list is on each declaration. With Dungeon.hero unset (headless

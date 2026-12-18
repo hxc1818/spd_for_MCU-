@@ -25,10 +25,10 @@
 //
 // SEAMS (function pointers, installed via set*(); nullptr restores the
 // default -- the Random::setErrorHandler style used throughout the port):
-//   * Level::spawnMob(int) and Level::respawnCooldown() are LOUD STUBS in
-//     Level.cpp (owned by another worker). act()/resetCooldown() call them
-//     through two seams so the spawning logic is testable now and Level can
-//     install the real calls when it is wired.
+//   * Level::spawnMob(int) and Level::respawnCooldown() are real now
+//     (Level.cpp; spawnMob landed in Wave 54). act()/resetCooldown() still call
+//     them through two seams so the spawning logic stays testable without a
+//     full level setup.
 //   * Challenge.DuelParticipant is ported (abilities/duelist/Challenge.h).
 //     The check is Java's `Dungeon.hero.buff(Challenge.DuelParticipant.class)
 //     == null`, expressed as Char::buffs(<the class's binary name>) -- the
@@ -94,7 +94,7 @@ public:
 
 	// Java: private static void swapMobAlts(ArrayList<Class<? extends Mob>>)
 	// (:245-257). Each entry is independently replaced by its RARE_ALTS
-	// entry with a 1/50 chance (x RatSkull's multiplier, unported -> 1).
+	// entry with a 1/50 chance (x RatSkull's multiplier).
 	static void swapMobAlts(spd::ArrayList<const spd::Class*>& rotation);
 
 	// Java: public static final HashMap<Class<? extends Mob>,
@@ -105,14 +105,15 @@ public:
 
 	// ------------------------------------------------------------------
 	// SEAM: Level::spawnMob(int disLimit) (Level.java:776-800).
-	// Default: call Dungeon.level.spawnMob(disLimit) (a loud stub today).
+	// Default: call Dungeon.level.spawnMob(disLimit) (the real Level body
+	// since Wave 54).
 	// ------------------------------------------------------------------
 	typedef bool (*SpawnMobFn)(int disLimit);
 	static void setSpawnMobFn(SpawnMobFn fn);
 
 	// ------------------------------------------------------------------
 	// SEAM: Level::respawnCooldown() (Level.java:758-774).
-	// Default: call Dungeon.level.respawnCooldown() (a loud stub today).
+	// Default: call Dungeon.level.respawnCooldown().
 	// ------------------------------------------------------------------
 	typedef float (*RespawnCooldownFn)();
 	static void setRespawnCooldownFn(RespawnCooldownFn fn);

@@ -24,7 +24,7 @@
 //     ported DwarfKing.Summoning buffs;
 //   * createMobs() (:263-265, empty in Java -- the king is spawned by seal()),
 //     addRespawner() (:267-269, null) and createItems()'s generator push/pop
-//     (:271-285, Bones unported);
+//     (:271-285, bones remains a TODO seam);
 //   * randomRespawnCell(Char) (:287-304);
 //   * occupyCell()'s seal trigger (:315-323), seal() (:325-365) and unseal()
 //     (:367-393) to the extent the ported world allows;
@@ -62,12 +62,13 @@
 //   * playLevelMusic() (:90-104): Music/Assets are not ported (no audio
 //     layer); Level's is a no-op too.
 //   * tilesTex()/waterTex() (:106-114): Assets is not ported -> nullptr.
-//   * createItems() (:271-285): Bones is not ported; the Random.Long()
-//     generator push/pop is kept.
-//   - seal()'s heap relocation, GameScene.updateMap, sprite alpha/tween and
-//     Music calls, and unseal()'s Music fade: Heap item placement and the
-//     noosa scene/audio layers are unported. A non-empty heap at the door
-//     refuses loudly instead of dropping items.
+//   * createItems() (:271-285): the bones-remains branch is a TODO(Wave 55
+//     lane B) seam (Bones::get() is ported, but this level's tests don't
+//     configure FileUtils' default root); the Random.Long() generator
+//     push/pop is kept.
+//   - seal()'s GameScene.updateMap, sprite alpha/tween and Music calls, and
+//     unseal()'s Music fade: the noosa scene/audio layers are unported. The
+//     heap relocation at the door IS wired now.
 //   * addVisuals()/addWallVisuals() (:441-453): Level has no `visuals`/
 //     `wallVisuals` Group yet, so there is nothing to add there. The nested
 //     CustomTilemap visuals (:455-832) ARE ported (CustomGroundVisuals/
@@ -152,8 +153,8 @@ public:
 	// Java: public Actor addRespawner() (:267-269) -- null. C++ SHADOW of
 	// Level::addRespawner().
 	spd::Ref<actors::Actor> addRespawner();
-	// Java: @Override protected void createItems() (:271-285). GUARDED
-	// (Bones unported).
+	// Java: @Override protected void createItems() (:271-285). PARTIAL: the
+	// bones-remains branch is a TODO(Wave 55 lane B) seam.
 	void createItems() override;
 
 	// --------------------------------------------------------------- doors

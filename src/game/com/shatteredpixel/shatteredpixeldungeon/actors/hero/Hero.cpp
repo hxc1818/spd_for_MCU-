@@ -3305,6 +3305,14 @@ void Hero::die(Doom* cause) {
 	reallyDie(nullptr, cause);
 }
 
+// Port addition: the cause-carrying entry point for a direct die() with an
+// explicit Java cause. die() (over Char's parameterless virtual) can only see
+// the source recorded by damage(); this overload lets a caller that holds the
+// cause hand it straight to Java's `cause instanceof Hero.Doom` logic.
+void Hero::die(const Char::DamageSource& cause) {
+	die(doomOf(cause));
+}
+
 // Java: public static void reallyDie(Object cause) (:2253-2327).
 //
 // PORTED: the "reveal every discoverable cell, discover secrets" loop,
@@ -3317,7 +3325,13 @@ void Hero::die(Doom* cause) {
 // SEAMS: the onDeath bodies themselves stop at their own guarded calls (see
 // each implementor).
 void Hero::reallyDie(const char* causeClassName, Doom* cause) {
-	(void)causeClassName;  // only the Doom token is consumed (see the tail)
+	// The Doom token is what the onDeath tail consumes; a caller that only
+	// knows the Java class name still gets Java's `cause instanceof
+	// Hero.Doom` answer through doomOf().
+	Doom* const resolvedCause =
+		cause != nullptr || causeClassName == nullptr
+			? cause
+			: doomOf(Char::DamageSource(causeClassName));
 
 	if (!Dungeon::level) {
 		spd::throwJavaException(
@@ -3439,7 +3453,7 @@ void Hero::reallyDie(const char* causeClassName, Doom* cause) {
 
 	// Java (:2316-2318): if (cause instanceof Hero.Doom)
 	// ((Hero.Doom)cause).onDeath();
-	doomOnDeath(cause);
+	doomOnDeath(resolvedCause);
 
 	Dungeon::deleteGame(GamesInProgress::curSlot, true);
 }

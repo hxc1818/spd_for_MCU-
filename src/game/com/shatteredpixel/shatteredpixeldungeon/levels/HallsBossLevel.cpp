@@ -292,12 +292,13 @@ spd::Ref<actors::Actor> HallsBossLevel::addRespawner() { return nullptr; }
 
 // Java: @Override protected void createItems() (:208-221)
 void HallsBossLevel::createItems() {
-	// Java draws one Long from the main generator and pushes it as the
+	// Java (:208-221): one Long from the main generator, pushed as the
 	// generator the Bones work runs on. Replaying the push/pop keeps the main
-	// generator's state identical even though the payload is unported.
+	// generator's state identical.
 	Random::pushGenerator(Random::Long());
-	// unported: Bones.get() -- the remains of a previous run are not ported,
-	// so there is nothing to drop. Java only does work when it is non-null.
+	// TODO(Wave 55 lane B): the bones-remains drop. Bones::get() is ported,
+	// but this level's tests don't configure FileUtils' default root, so
+	// wiring it here needs a test change outside this lane.
 	Random::popGenerator();
 }
 

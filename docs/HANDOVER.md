@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`badba95` (2026-12-18), after Waves 5-53.
+`e724626` (2026-12-18), after Waves 5-54.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -40,7 +40,10 @@ evasion, the glyph-curse proc multiplier). Wave 53 finished the throw path
 (the thrower listener, `Item::doThrow` and `MissileSprite`'s flight), closed
 the identify tails (Catalog/Statistics recording in
 `Item`/`Weapon`/`Armor::identify`), and added a deterministic gameplay soak
-that plays a run for hundreds of real actor turns.
+that plays a run for hundreds of real actor turns. Wave 54 made the item
+pickup/throw/drop path real, closed the collect/known tails
+(Catalog/Statistics recording, bag restore, vault belongings), and finished
+the mob lifecycle (`Mob::destroy`, `Level::spawnMob`) and the armor proc.
 All five main dungeon region levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
@@ -49,18 +52,18 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `badba95` (after Wave 53): **384**
+- **CI:** the last recorded full run is at `e724626` (after Wave 54): **387**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **384/384**. The Debug
-  noexcept leg's 384 test executables had exhausted the ubuntu runner's disk
-  (the final links died with `No space left on device` while every test passed
-  on the other legs), so `pc.yml` now removes preinstalled SDKs (dotnet,
-  Android, ghc, CodeQL) and prunes docker images before installing its
-  toolchain (`docs/CI.md`). The Wave 45 RNG-order fixes (left-to-right
-  evaluation of multi-draw `Random` expressions) resolved the
-  compiler-dependent `painters.painters_golden` mismatch the gcc legs hit at
-  `5d86605`; the once-seen transient flake (risk 6) stays unexplained.
-- **Counts at `badba95`:** source list **1316** core source files
+  `gcc-release` and `gcc-debug-noexcept` - passed **387/387**. The Debug
+  noexcept leg had exhausted the ubuntu runner's disk at Wave 53 (the final
+  links died with `No space left on device` while every test passed on the
+  other legs), so `pc.yml` removes preinstalled SDKs (dotnet, Android, ghc,
+  CodeQL) and prunes docker images before installing its toolchain
+  (`docs/CI.md`). The Wave 45 RNG-order fixes (left-to-right evaluation of
+  multi-draw `Random` expressions) resolved the compiler-dependent
+  `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
+  once-seen transient flake (risk 6) stays unexplained.
+- **Counts at `e724626`:** source list **1316** core source files
   (`cmake/spd_sources.cmake`, unchanged since Wave 51); class registry **1106
   restorable** bundlable classes with **8 unported stubs** (unchanged since
   Wave 38; permanent Java-semantics exclusions - see "What is not ported
@@ -121,7 +124,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (unchanged
-  through Wave 53).** The
+  through Wave 54).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `boards/spd_rp2350.h` is unassigned (`0xFF`) until the schematic is fixed,
   and the RP2350 HAL keeps the WAV-only audio path while the PC HAL now
@@ -837,6 +840,29 @@ this first when resuming work.
     while the other legs passed), so `pc.yml` now removes preinstalled SDKs
     (dotnet, Android, ghc, CodeQL) and prunes docker images before installing
     its toolchain (`docs/CI.md`).
+- **Wave 54 - pickup/throw/drop, collect/known tails, mob lifecycle, armor
+  proc** (`e724626`; three lanes A-C plus the docs lane D).
+  - Pickup/throw/drop (lane A): `Item::doPickUp` both overloads (hero hand,
+    collect into the backpack, the ITEM sample and
+    `spendAndNext(pickupDelay())`), the `EquipableItem` pickup half
+    (guide-page flash), the `MissileWeapon::doThrow`, `Potion::doThrow` and
+    `Brew::doThrow` tails, and `Item::execute`'s THROW/DROP gates with
+    `Item::doDrop` (`tests/items/test_wave54_pickup.cpp`; the
+    `GameScene::pickUp` toolbar animation stays a named TODO in `Item.cpp`).
+  - Collect/known tails (lane B): the Catalog/Statistics halves of
+    `Item::collect`, `Weapon::collect`/`enchant`, `Armor::collect`,
+    `Potion::setKnown` and `Scroll::setKnown`; a real
+    `Bag::restoreFromBundle` (contents rebuilt through `collect`, Java's
+    force-add fallback when the bag is full) and `EscapeCrystal`'s vault
+    belongings store/restore (`tests/items/test_wave54_collect.cpp`).
+  - Mob lifecycle (lane C): the real `Mob::destroy()` body (level removal, the
+    MindVision reveal and the ENEMY tail: Statistics, Badges, Bestiary,
+    AscensionChallenge, `Hero::earnExp`, vault ring-ID progress, Monk energy),
+    the real `Level::spawnMob()` (respawn tables, champion roll, cell choice,
+    `GameScene::add`) and `Armor::proc`
+    (`tests/actors/test_wave54_mob_lifecycle.cpp`).
+  - Docs (lane D): this file through Wave 53 at `badba95` and the named stale
+    comments.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -898,8 +924,8 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   map, `buildFlagMaps()`/`updateCellFlags()` dispatch to
   `Blob::onBuildFlagMaps()`/`onUpdateCellFlags()` for active blobs, and
   `destroy()` -> `Web::clear` / `occupyCell()` -> `Web::affectChar` handle the
-  Web blob (as does `pressCell()`); the SacrificialFire block stays a loud
-  refusal until it is ported.
+  Web blob (as does `pressCell()`); the SacrificialFire block in
+  `Level::occupyCell` still refuses loudly.
 - **Audio**: the PC HAL decodes OGG (stb_vorbis, Wave 41) and MP3 (dr_mp3,
   Wave 42) in addition to RIFF/WAVE, preferring the original OGG/MP3 over the
   staged WAV; the RP2350 HAL keeps the WAV-only decode path with a documented
@@ -947,8 +973,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 384/384 in CI
-   at `badba95`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 387/387 in CI
+   at `e724626`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -1026,12 +1052,10 @@ After adding sources or registering classes, regenerate (never hand-edit):
 2. **RP2350 hardware bring-up** - settle the schematic pinout, compile
    `boards/spd_rp2350.h` against the real SDK, validate the PIO I2S sink on a
    board and validate the Pico HAL.
-3. **Remaining loud refusals inside ported classes** - `Item::doPickUp`/
-   `doDrop` and `execute`'s THROW/DROP gates, `Weapon::collect`'s
-   Catalog/Statistics half, `Mob::destroy()`'s ENEMY branch, `Armor::proc`,
-   `Level::spawnMob`, `Weapon::upgrade(true)`/`enchant`
-   (`Enchantment::random`), the wand fx/zap tails and the tracker hooks each
-   name at their call site.
+3. **Remaining loud refusals inside ported classes** - `Potion::drink`/
+   `onThrow`/`splash`, `GameScene::pickUp` (the pickup toolbar animation),
+   `Weapon::random`/`enchant()` (`Enchantment::random`), `Weapon::upgrade(true)`,
+   the wand fx/zap tails and the tracker hooks each name at its call site.
 4. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
    path (or keep the offline staging) now that the I2S sink exists.
 5. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`

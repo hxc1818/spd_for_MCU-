@@ -1088,6 +1088,15 @@ void GameScene::examineCell(std::optional<int32_t> cell) {
 	}
 }
 
+// Java: public static void pickUp( Item item, int pos ) (:1282-1284): the
+// toolbar animates the item flying from the heap cell to the inventory
+// button. A no-op without an active scene, exactly like Java.
+void GameScene::pickUp(const spd::Ref<items::Item>& item, int cell) {
+	if (scene != nullptr && scene->toolbar_ != nullptr) {
+		scene->toolbar_->pickup(item.get(), cell);
+	}
+}
+
 // Java: public static void pickUpJournal( Item item, int pos ) (:1286-1288):
 // hand the item to the menu pane's picked-up indicator.
 void GameScene::pickUpJournal(const spd::Ref<items::Item>& item, int cell) {

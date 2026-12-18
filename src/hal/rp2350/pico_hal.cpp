@@ -32,29 +32,12 @@
 
 /* Board pin map. The board header is only usable next to the SDK (it inherits
  * from the stock pico2 header); on a host build the pins are simply unassigned,
- * which turns every hardware path below into its documented fallback. */
+ * which turns every hardware path below into its documented fallback. The pin
+ * table itself lives in board_pins.h so it is the same on both. */
 #if defined(SPD_PICO_HAVE_SDK) && __has_include("spd_rp2350.h")
 #include "spd_rp2350.h"
 #endif
-
-#ifndef SPD_BOARD_PIN_UNASSIGNED
-#define SPD_BOARD_PIN_UNASSIGNED 0xFF
-#endif
-#ifndef SPD_BOARD_LCD_SCK
-#define SPD_BOARD_LCD_SCK SPD_BOARD_PIN_UNASSIGNED
-#endif
-#ifndef SPD_BOARD_LCD_MOSI
-#define SPD_BOARD_LCD_MOSI SPD_BOARD_PIN_UNASSIGNED
-#endif
-#ifndef SPD_BOARD_LCD_CS
-#define SPD_BOARD_LCD_CS SPD_BOARD_PIN_UNASSIGNED
-#endif
-#ifndef SPD_BOARD_LCD_DC
-#define SPD_BOARD_LCD_DC SPD_BOARD_PIN_UNASSIGNED
-#endif
-#ifndef SPD_BOARD_LCD_RST
-#define SPD_BOARD_LCD_RST SPD_BOARD_PIN_UNASSIGNED
-#endif
+#include "hal/rp2350/board_pins.h"
 
 namespace {
 
@@ -69,13 +52,9 @@ int g_disp_init = 0;
 int g_panel = 0;  /* 1 only when a real SPI panel is driven */
 
 #if defined(SPD_PICO_HAVE_SPI)
-const int kPanelPinsAssigned =
-    (SPD_BOARD_LCD_SCK != SPD_BOARD_PIN_UNASSIGNED &&
-     SPD_BOARD_LCD_MOSI != SPD_BOARD_PIN_UNASSIGNED &&
-     SPD_BOARD_LCD_CS != SPD_BOARD_PIN_UNASSIGNED &&
-     SPD_BOARD_LCD_DC != SPD_BOARD_PIN_UNASSIGNED);
+const int kPanelPinsAssigned = SPD_BOARD_LCD_WIRED;
 
-spi_inst_t* const kPanelSpi = spi0;
+spi_inst_t* const kPanelSpi = (SPD_BOARD_LCD_SPI == 1) ? spi1 : spi0;
 const unsigned int kPanelBaud = 40u * 1000u * 1000u;
 
 void panel_select(int selected) {
@@ -103,8 +82,8 @@ void panel_window(int x0, int y0, int x1, int y1) {
 	panel_cmd(0x2C, nullptr, 0);
 }
 
-void panel_init(void) {
-	if (!kPanelPinsAssigned) return;
+bool panel_init(void) {
+	if (!kPanelPinsAssigned) return false;
 
 	gpio_init(SPD_BOARD_LCD_CS);
 	gpio_set_dir(SPD_BOARD_LCD_CS, GPIO_OUT);
@@ -140,7 +119,17 @@ void panel_init(void) {
 	panel_cmd(0x36, &madctl, 1);
 	panel_cmd(0x29, nullptr, 0);  /* display on */
 	sleep_ms(20);
+
+	/* Backlight last: on only once the panel has a valid image. Optional -
+	 * many modules tie BL high, so an unassigned pin is not an error. */
+	if (SPD_BOARD_LCD_BL != SPD_BOARD_PIN_UNASSIGNED) {
+		gpio_init(SPD_BOARD_LCD_BL);
+		gpio_set_dir(SPD_BOARD_LCD_BL, GPIO_OUT);
+		gpio_put(SPD_BOARD_LCD_BL, 1);
+	}
+
 	g_panel = 1;
+	return true;
 }
 
 void panel_write_band(int y0, int y1, const uint16_t* rgb565) {
@@ -233,6 +222,15 @@ void poll_bindings(void) {
 	}
 }
 
+/* One "name=pin" field of the board report; the sentinel prints as "--". */
+void report_pin(const char* name, int pin) {
+	if (pin == SPD_BOARD_PIN_UNASSIGNED) {
+		std::fprintf(stderr, " %s=--", name);
+	} else {
+		std::fprintf(stderr, " %s=%d", name, pin);
+	}
+}
+
 }  /* namespace */
 
 /* ======================================================================
@@ -259,12 +257,25 @@ int hal_display_init(int w, int h) {
 	g_disp_init = 1;
 
 #if defined(SPD_PICO_HAVE_SPI)
-	panel_init();
-	if (!g_panel) {
+	if (!SPD_BOARD_LCD_WIRED) {
+		/* A framebuffer nobody can see is a silent no-op, not a working
+		 * display: refuse to report success on the target. */
 		std::fprintf(stderr,
-		             "[rp2350] LCD pins are unassigned in boards/spd_rp2350.h"
-		             " - rendering into the framebuffer only (no panel)\n");
+		             "[rp2350] FATAL: LCD pins (SCK/MOSI/CS/DC) are unassigned"
+		             " in the board pin map - no panel to draw on."
+		             " See docs/RP2350.md.\n");
+		hal_display_shutdown();
+		return HAL_ERR_UNSUPPORTED;
 	}
+	if (SPD_BOARD_LCD_SPI != 0 && SPD_BOARD_LCD_SPI != 1) {
+		std::fprintf(stderr,
+		             "[rp2350] FATAL: SPD_BOARD_LCD_SPI is unassigned"
+		             " (0 = spi0, 1 = spi1) - cannot drive the panel."
+		             " See docs/RP2350.md.\n");
+		hal_display_shutdown();
+		return HAL_ERR_UNSUPPORTED;
+	}
+	panel_init();
 #else
 	std::fprintf(stderr,
 	             "[rp2350] pico-sdk SPI not available - framebuffer only\n");
@@ -331,7 +342,8 @@ void hal_display_invalidate(int y0, int y1) {
  * ====================================================================== */
 
 int spd::pico::input_bind_gpio(int gpio, int action) {
-	if (gpio < 0 || action <= HAL_ACT_NONE || action >= HAL_ACT_COUNT) {
+	if (gpio < 0 || gpio > SPD_BOARD_PIN_MAX ||
+	    action <= HAL_ACT_NONE || action >= HAL_ACT_COUNT) {
 		return HAL_ERR_INVAL;
 	}
 	for (int i = 0; i < g_binding_count; ++i) {
@@ -450,7 +462,46 @@ const char* hal_action_name(int action) {
  * Lifecycle + identity
  * ====================================================================== */
 
+void spd::pico::board_report(void) {
+	std::fprintf(stderr,
+	             "[rp2350] board pin map (0x%02X = unassigned, see"
+	             " src/hal/rp2350/board_pins.h):\n",
+	             SPD_BOARD_PIN_UNASSIGNED);
+	std::fprintf(stderr, "  LCD  :%s",
+	             SPD_BOARD_LCD_WIRED ? "" : " UNASSIGNED");
+	report_pin("sck", SPD_BOARD_LCD_SCK);
+	report_pin("mosi", SPD_BOARD_LCD_MOSI);
+	report_pin("cs", SPD_BOARD_LCD_CS);
+	report_pin("dc", SPD_BOARD_LCD_DC);
+	report_pin("rst", SPD_BOARD_LCD_RST);
+	report_pin("bl", SPD_BOARD_LCD_BL);
+	report_pin("spi", SPD_BOARD_LCD_SPI);
+	std::fprintf(stderr, "\n  TOUCH:%s",
+	             SPD_BOARD_TOUCH_WIRED ? "" : " UNASSIGNED");
+	report_pin("sda", SPD_BOARD_TOUCH_SDA);
+	report_pin("scl", SPD_BOARD_TOUCH_SCL);
+	report_pin("irq", SPD_BOARD_TOUCH_IRQ);
+	std::fprintf(stderr, "\n  SD   :%s",
+	             SPD_BOARD_SD_WIRED ? "" : " UNASSIGNED");
+	report_pin("clk", SPD_BOARD_SD_CLK);
+	report_pin("cmd", SPD_BOARD_SD_CMD);
+	report_pin("d0", SPD_BOARD_SD_D0);
+	report_pin("d1", SPD_BOARD_SD_D1);
+	report_pin("d2", SPD_BOARD_SD_D2);
+	report_pin("d3", SPD_BOARD_SD_D3);
+	std::fprintf(stderr, "\n  I2S  :%s",
+	             SPD_BOARD_I2S_WIRED ? "" : " UNASSIGNED");
+	report_pin("data", SPD_BOARD_I2S_DATA);
+	report_pin("bclk", SPD_BOARD_I2S_BCLK);
+	report_pin("lrck", SPD_BOARD_I2S_LRCK);
+	std::fprintf(stderr, "\n  PSRAM:%s",
+	             SPD_BOARD_PSRAM_WIRED ? "" : " UNASSIGNED");
+	report_pin("cs", SPD_BOARD_PSRAM_CS);
+	std::fprintf(stderr, "\n");
+}
+
 int hal_init_all(int w, int h) {
+	spd::pico::board_report();
 	int rc = hal_files_init();
 	if (rc != HAL_OK) return rc;
 	rc = hal_display_init(w, h);

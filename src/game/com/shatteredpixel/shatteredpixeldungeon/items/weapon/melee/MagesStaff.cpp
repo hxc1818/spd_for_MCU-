@@ -276,8 +276,8 @@ int MagesStaff::reachFactor(actors::Char* owner) {
 	return reach;
 }
 
-// Java (:205-215). super.collect() is Weapon::collect: Item::collect is real;
-// Weapon refuses only for a hero with an enchantment attached.
+// Java (:205-215). super.collect() is Weapon::collect, which records an
+// identified weapon's enchantment in Catalog/Statistics (Wave 54).
 bool MagesStaff::collect(bags::Bag* container) {
 	if (Weapon::collect(container)) {
 		if (container->owner != nullptr) {

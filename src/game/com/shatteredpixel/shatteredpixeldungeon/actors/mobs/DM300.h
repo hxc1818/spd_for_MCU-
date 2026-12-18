@@ -56,9 +56,8 @@
 //     CavesBossLevel refuses loudly at the missing member.
 //   * WallOfLight.LightWall, DriedRose.GhostHero -- unported; no instance can
 //     exist here, so their loops/clears have no subject.
-//   * MetalShard -- ported in parallel elsewhere. die() resolves it by dotted
-//     name through spd::findClass without including its header; the actual
-//     drop is a loud guard (Heap/Dungeon.level.drop are unported too).
+//   * MetalShard -- die() drops the 2-4 shards at the Java site (Level::drop,
+//     Heap and MetalShard are ported); only the sprite half is VFX.
 //   * DelayedRockFall -- unported. DM300::FallingRockBuff derives from
 //     FlavourBuff directly and inlines the representable parts of
 //     DelayedRockFall (act, positions save/restore, affectChar/affectCell);

@@ -522,6 +522,11 @@ void Toolbar::PickedUpItem::update() {
 	}
 }
 
+// Port-only test view of the fields above (Java keeps them private).
+Toolbar::PickedUpItem::AnimState Toolbar::PickedUpItem::animState() const {
+	return AnimState{startX, startY, endX, endY, left, startScale};
+}
+
 // ---------------------------------------------------------------------------
 // The anonymous subclasses from createChildren(), named for C++.
 // ---------------------------------------------------------------------------
@@ -1537,6 +1542,11 @@ void Toolbar::alpha(float value) {
 void Toolbar::pickup(items::Item* item, int cell) {
 	pickedUp->reset(item, cell, btnInventory->centerX(),
 	                btnInventory->centerY());
+}
+
+// Port-only test accessor for the flying-item pickup animation.
+Toolbar::PickedUpItem* Toolbar::pickedUpItem() const {
+	return pickedUp.get();
 }
 
 }  // namespace ui

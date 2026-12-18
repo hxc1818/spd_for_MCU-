@@ -35,7 +35,7 @@
 //     match refuses loudly instead of guessing the original char.
 //   * Shopkeeper.flee() in onLevelSwitch and DriedRose.GhostHero
 //     .sayAppeared() in saySwitch are unported: exact-name matches refuse.
-//   * Dungeon::spawnMob() is a loud stub in the frozen Level.cpp; it is
+//   * Dungeon::level->spawnMob() is the real Level body now (Wave 54); it is
 //     called exactly where Java calls it.
 //   * Badges.validateDeathFromFriendlyMagic, GLog and Dungeon.fail(Amulet)
 //     in act()'s hero-death tail are unported: that tail refuses loudly after

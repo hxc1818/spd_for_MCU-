@@ -38,12 +38,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/TengusMask.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/GameMath.h"
@@ -94,8 +96,6 @@ const char* const kShockerItem =
 // Dependencies named by dotted name only (never included where unported).
 const char* const kPrisonBossLevel =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel";
-const char* const kTengusMask =
-	"com.shatteredpixel.shatteredpixeldungeon.items.TengusMask";
 
 // The classes the logic names (immunities, damage sources, buff queries).
 const char* const kBomb =
@@ -633,18 +633,14 @@ void Tengu::die() {
 	// Java: if (Dungeon.hero.subClass == HeroSubClass.NONE)
 	//           Dungeon.level.drop( new TengusMask(), pos ).sprite.drop();
 	// With no hero Java NPEs; the headless policy skips a hero-owned effect
-	// when no Hero instance exists. TengusMask is ported in parallel: it is
-	// resolved by dotted name without including its header, and the drop
-	// itself needs the unported Level::drop.
+	// when no Hero instance exists.
 	if (Dungeon::hero && Dungeon::hero->subClass == hero::HeroSubClass::NONE) {
-		if (spd::findClass(kTengusMask) == nullptr) {
-			unportedMethod("Tengu::die()",
-			               "items.TengusMask (Tengu.java:214-216)");
+		levels::Level& level = levelOrThrow("Tengu::die()");
+		const spd::Ref<items::Heap> heap =
+			level.drop(spd::makeRef<items::TengusMask>(), pos);
+		if (heap != nullptr && heap->sprite != nullptr) {
+			heap->sprite->drop();
 		}
-		unportedMethod(
-			"Tengu::die()",
-			"Dungeon.level.drop(TengusMask) and Heap.sprite.drop "
-			"(Tengu.java:215)");
 	}
 
 	// Java: GameScene.bossSlain(); -- unported scene/UI state.

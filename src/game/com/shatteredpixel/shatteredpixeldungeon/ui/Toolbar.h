@@ -134,6 +134,19 @@ public:
 
 		void update() override;
 
+		// Port-only test view of the animation state (Java keeps the fields
+		// private): the computed start/end anchors, the remaining time and the
+		// initial scale.
+		struct AnimState {
+			float startX;
+			float startY;
+			float endX;
+			float endY;
+			float left;
+			float startScale;
+		};
+		AnimState animState() const;
+
 	private:
 		// Java: private static final float DURATION = 0.5f;
 		static constexpr float DURATION = 0.5f;
@@ -147,6 +160,10 @@ public:
 		float endY = 0.0f;
 		float left = 0.0f;
 	};
+
+	// Port-only test accessor for the flying-item pickup animation (Java
+	// keeps the field private).
+	PickedUpItem* pickedUpItem() const;
 
 protected:
 	void createChildren() override;

@@ -38,9 +38,8 @@
 //     progress() is recorded in progressCalls instead of being run. A level
 //     that actually claims to be a PrisonBossLevel refuses loudly rather than
 //     silently guessing its state.
-//   * TengusMask (ported in parallel) is resolved by dotted name through
-//     spd::findClass() without including its header; the actual drop needs the
-//     unported Level::drop.
+//   * TengusMask is dropped at the Java site when the hero has no subclass
+//     (Level::drop and Heap are ported); only the sprite half is VFX.
 //   * The sprite layer (TenguSprite, MissileSprite, Lightning, CellEmitter,
 //     FloatingText, particles), audio (Sample/Music), GLog, Badges,
 //     BossStatistics UI, BossHealthBar, GameScene and DriedRose are unported.

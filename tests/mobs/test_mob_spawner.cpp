@@ -17,8 +17,10 @@
 //  5. act(): all three branches -- full floor, successful spawn, failed spawn
 //     -- and the DuelParticipant short-circuit; resetCooldown().
 //
-// SEAMS: Level::spawnMob/respawnCooldown are loud stubs in Level.cpp, so act()
-// is driven through MobSpawner::setSpawnMobFn/setRespawnCooldownFn.
+// SEAMS: act() is driven through MobSpawner::setSpawnMobFn/setRespawnCooldownFn
+// so all three branches can be pinned without a full level. Level's real
+// spawnMob/respawnCooldown bodies are exercised in
+// tests/actors/test_wave54_mob_lifecycle.cpp.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 

@@ -32,6 +32,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/IronKey.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Patch.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
@@ -656,8 +657,9 @@ void PrisonBossLevel::setMapEnd() {
 
 	setMapStart();
 
-	// IronKey is unported, so no heap can hold one in this build; the exact
-	// name check is kept for when it lands.
+	// Java (:294-298): destroy every heap whose top item is an IronKey.
+	// valueList() is a snapshot (Java allocates a new ArrayList too), so
+	// destroying heaps while iterating is safe.
 	for (const spd::Ref<items::Heap>& heap : heaps.valueList()) {
 		if (heap == nullptr) {
 			continue;
@@ -892,9 +894,9 @@ spd::Ref<actors::Actor> PrisonBossLevel::addRespawner() { return nullptr; }
 // Java: @Override protected void createItems() (:606-626)
 void PrisonBossLevel::createItems() {
 	Random::pushGenerator(Random::Long());
-	// Bones is unported and no bones state can exist in this build, so
-	// Bones.get() is Java's null: the bones branch is skipped exactly like
-	// Java with no remains.
+	// TODO(Wave 55 lane B): the bones-remains drop. Bones::get() is ported,
+	// but this level's tests don't configure FileUtils' default root, so
+	// wiring it here needs a test change outside this lane.
 	Random::popGenerator();
 
 	int pos;
@@ -902,10 +904,8 @@ void PrisonBossLevel::createItems() {
 		pos = randomPrisonCellPos();
 	} while (flagAt(solid, pos, "PrisonBossLevel::createItems"));
 
-	// Java: drop(new IronKey(10), pos). IronKey is unported and Level::drop is
-	// a loud stub, so the key cannot be created or placed. The position draw
-	// above is kept so the RNG stream matches Java up to the drop.
-	(void)pos;
+	// Java (:625): drop(new IronKey(10), pos);
+	drop(spd::makeRef<items::keys::IronKey>(10), pos);
 }
 
 // ---------------------------------------------------------------------------
@@ -950,12 +950,14 @@ void PrisonBossLevel::progress() {
 		const int tenguDoorPos = pointToCell(tenguCellDoor);
 		const spd::Ref<items::Heap> heap = heaps.get(tenguDoorPos);
 		if (heap != nullptr) {
-			// Java drops every item one row below and then updates the
-			// sprite (:437-443). Level::drop is a loud stub.
-			unportedMethod(
-				"PrisonBossLevel::progress()",
-				"Level::drop and Heap.sprite.drop over the locked tengu "
-				"door (PrisonBossLevel.java:437-443)");
+			// Java (:437-443): drop every item one row below, then destroy
+			// the heap. Copy first: Heap::destroy() clears the list.
+			const std::vector<spd::Ref<items::Item>> moved(heap->items.begin(),
+			                                               heap->items.end());
+			for (const spd::Ref<items::Item>& i : moved) {
+				drop(i, tenguDoorPos + width());
+			}
+			heap->destroy();
 		}
 
 		// moves intelligent allies with the hero, preferring closer pos to
@@ -1103,12 +1105,8 @@ void PrisonBossLevel::progress() {
 		for (const spd::Ref<items::Item>& item : storedItems) {
 			if (!item->isInstanceOf(kBombItem) &&
 			    !item->isInstanceOf(kShockerItem)) {
-				// Java: drop(item, randomTenguCellPos()) -- Level::drop is a
-				// loud stub and the heap/sprite layer is unported.
-				unportedMethod(
-					"PrisonBossLevel::progress()",
-					"Level::drop of a stored item into the arena "
-					"(PrisonBossLevel.java:548-553)");
+				// Java (:548-553): drop(item, randomTenguCellPos());
+				drop(item, randomTenguCellPos());
 			}
 		}
 

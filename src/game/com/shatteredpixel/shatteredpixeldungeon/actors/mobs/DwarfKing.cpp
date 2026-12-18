@@ -22,11 +22,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LifeLink.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Sheep.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/KingsCrown.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfLightning.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -802,6 +805,45 @@ void DwarfKing::die() {
 
 	Mob::die();
 
+	levels::Level& level = levelOrThrow("DwarfKing::die()");
+
+	// Java (:554-560): dump the heap under the throne one row below, then
+	// destroy it. CityBossLevel.throne is the installed arena's throne; with
+	// no arena installed (-1) the read is simply absent (DwarfKing.h's seam).
+	const int32_t throne = bossArena().throne;
+	if (throne >= 0) {
+		const spd::Ref<items::Heap> h = level.heaps.get(throne);
+		if (h != nullptr) {
+			// Copy first: Heap::destroy() clears the list after the drops.
+			const std::vector<spd::Ref<items::Item>> moved(
+				h->items.begin(), h->items.end());
+			for (const spd::Ref<items::Item>& i : moved) {
+				level.drop(i, throne + level.width());
+			}
+			h->destroy();
+		}
+	}
+
+	// Java (:562-566):
+	//   if (pos == CityBossLevel.throne)
+	//       Dungeon.level.drop(new KingsCrown(), pos + width()).sprite.drop(pos);
+	//   else
+	//       Dungeon.level.drop(new KingsCrown(), pos).sprite.drop();
+	if (pos == throne) {
+		const spd::Ref<items::Heap> heap =
+			level.drop(spd::makeRef<items::KingsCrown>(),
+			           pos + level.width());
+		if (heap != nullptr && heap->sprite != nullptr) {
+			heap->sprite->drop(pos);
+		}
+	} else {
+		const spd::Ref<items::Heap> heap =
+			level.drop(spd::makeRef<items::KingsCrown>(), pos);
+		if (heap != nullptr && heap->sprite != nullptr) {
+			heap->sprite->drop();
+		}
+	}
+
 	// Java: Statistics.bossScores[3] += 4000; -- after the unported Badges.
 	if (Statistics::bossScores.size() <= 3) {
 		spd::throwJavaException(
@@ -811,7 +853,6 @@ void DwarfKing::die() {
 	}
 	Statistics::bossScores[3] += 4000;
 
-	levels::Level& level = levelOrThrow("DwarfKing::die()");
 	level.unseal();
 
 	for (const spd::Ref<Mob>& m : getSubjects()) {
@@ -829,9 +870,7 @@ void DwarfKing::die() {
 		}
 	}
 
-	// Skipped, all unported: the throne heap dump and the KingsCrown drop
-	// (Level::drop is a loud stub, KingsCrown has no port), Badges and
-	// yell("defeated") (GLog).
+	// Java: Badges and yell("defeated") -- unported UI.
 }
 
 // Java: @Override public void storeInBundle(Bundle bundle) (:128-136)

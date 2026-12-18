@@ -4,8 +4,8 @@
  * hal.h group 4: one-shot voices, a looping music stream and the mono pull
  * pump. The mixer is real and independent of the hardware, so hal_audio_pump
  * always produces PCM; every rendered chunk is also handed to the I2S sink in
- * pico_i2s.cpp, which is a no-op until the board header assigns the I2S pins
- * (boards/spd_rp2350.h). Music is RIFF/WAVE through the HAL Files group.
+ * pico_i2s.cpp, which is a no-op until the board pin map assigns the I2S pins
+ * (src/hal/rp2350/board_pins.h). Music is RIFF/WAVE through the HAL Files group.
  *
  * PICO-19 decode decision (measured 2026-12-17): WAV staging stays the default.
  * The Java game ships OGG music and MP3 sounds and the PC HAL decodes both

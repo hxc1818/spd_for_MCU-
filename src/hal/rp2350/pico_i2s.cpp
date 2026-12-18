@@ -25,6 +25,8 @@
  */
 #include "hal/rp2350/pico_i2s.h"
 
+#include <cstdio>
+
 #include "hal/rp2350/audio_ring.h"
 #include "hal/rp2350/i2s_program.h"
 
@@ -40,24 +42,7 @@
 #if defined(SPD_PICO_I2S_HAVE_SDK) && __has_include("spd_rp2350.h")
 #include "spd_rp2350.h"
 #endif
-
-/* Defaults keep this file compilable on a host build and on an older board
- * header: every pin is unassigned, so the driver reports "not wired". */
-#ifndef SPD_BOARD_PIN_UNASSIGNED
-#define SPD_BOARD_PIN_UNASSIGNED 0xFF
-#endif
-#ifndef SPD_BOARD_I2S_DATA
-#define SPD_BOARD_I2S_DATA SPD_BOARD_PIN_UNASSIGNED
-#endif
-#ifndef SPD_BOARD_I2S_BCLK
-#define SPD_BOARD_I2S_BCLK SPD_BOARD_PIN_UNASSIGNED
-#endif
-#ifndef SPD_BOARD_I2S_LRCK
-#define SPD_BOARD_I2S_LRCK SPD_BOARD_PIN_UNASSIGNED
-#endif
-#ifndef SPD_BOARD_I2S_WIRED
-#define SPD_BOARD_I2S_WIRED 0
-#endif
+#include "hal/rp2350/board_pins.h"
 
 namespace {
 
@@ -246,7 +231,27 @@ bool i2s_wired() {
 int i2s_init() {
 #if defined(SPD_PICO_I2S_HAVE_SDK)
 	if (g_init) return HAL_OK;
-	return start();
+	if (!i2s_wired()) {
+		/* Loud exactly once: hal_audio_pump() retries this every chunk,
+		 * and a silent no-op is what used to hide the missing DAC. */
+		static bool warned = false;
+		if (!warned) {
+			warned = true;
+			std::fprintf(stderr,
+			             "[rp2350] I2S not initialised: SPD_BOARD_I2S_DATA/"
+			             "BCLK/LRCK are unassigned in the board pin map - "
+			             "audio is mixer-only. See docs/RP2350.md.\n");
+		}
+		return HAL_ERR_UNSUPPORTED;
+	}
+	const int rc = start();
+	if (rc != HAL_OK) {
+		std::fprintf(stderr,
+		             "[rp2350] I2S init failed (%d): PIO state machine, program"
+		             " space or DMA channel unavailable\n",
+		             rc);
+	}
+	return rc;
 #else
 	return HAL_ERR_UNSUPPORTED;
 #endif

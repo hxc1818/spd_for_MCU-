@@ -250,6 +250,11 @@ public:
 	// RightClickMenu branch of defaultCellListener mirrors it.
 	static void examineCell(std::optional<int32_t> cell);
 
+	// Java: public static void pickUp( Item item, int pos ) (:1282-1284):
+	// hand a picked-up item to the toolbar's flying-item animation. A no-op
+	// with no active scene, like Java.
+	static void pickUp(const spd::Ref<items::Item>& item, int cell);
+
 	// Java: public static void pickUpJournal( Item item, int pos )
 	// (:1286-1288): hand a picked-up journal item to the menu pane's
 	// picked-up indicator. A no-op with no active scene, like Java.

@@ -25,16 +25,17 @@
 //           Dungeon::win record.
 //
 // DOCUMENTED SEAMS (why each is skipped instead of soaked)
-//   * Item::doPickUp / Item::execute / Potion::drink are loud stubs
-//     (items/Item.cpp, items/potions/Potion.cpp), so heaps cannot be picked
-//     up or used yet; the items leg exercises the inventory, identify, the
-//     quickslot and the real Level::drop/Heap path instead. items/Item.cpp is
-//     owned by Wave 53 lanes A/B, so the seam is named here, never patched.
-//   * Mob::destroy() refuses an ENEMY mob dying beside a live hero
-//     (actors/mobs/Mob.cpp), so a fight never lands the killing blow: the
-//     rats keep their HP and the survivor retires as an ALLY at the end.
-//   * Level::spawnMob() is a loud stub (levels/Level.cpp), so the run is set
-//     up without the MobSpawner respawner (Dungeon::switchLevel adds one).
+//   * Item::doPickUp and Item::execute are real since Wave 54, but the leg
+//     does not pick up: GameScene::pickUp (the toolbar animation) is still
+//     unported (items/Item.cpp) and Potion::drink is still a loud stub
+//     (items/potions/Potion.cpp). It exercises the inventory, identify, the
+//     quickslot and the real Level::drop/Heap path instead.
+//   * Mob::destroy() is real since Wave 54, but the fight keeps the rat alive
+//     on purpose: it is a path soak, not a kill test, so the rat's HP is
+//     raised out of reach and the survivor retires as an ALLY at the end (the
+//     ALLY path skips the enemy-kill bookkeeping by alignment).
+//   * Level::spawnMob() is real since Wave 54; the run still sets itself up
+//     without the MobSpawner respawner (Dungeon::switchLevel adds one).
 //   * The descend is driven from the scene side (InterlevelScene mode +
 //     curTransition), the state Level::activateTransition sets before the
 //     scene switch; walking onto the exit itself would path through doors.
@@ -529,9 +530,9 @@ void fightLeg(int rounds) {
 	checkEq(static_cast<long long>(level.plants.size), 0,
 	        "the fight floor has no plants");
 
-	// Hero::defenseProc runs the equipped armor's proc, and Armor::proc is a
-	// loud stub (items/armor/Armor.cpp). Stash the armor for the fight so a
-	// rat hit stays on the ported path, then restore it.
+	// Hero::defenseProc runs the equipped armor's proc (ported in Wave 54).
+	// The armor is stashed for the fight so the exchange stays on the base
+	// Char/Hero path, then restored.
 	const spd::Ref<items_ns::armor::Armor> stashedArmor =
 	    hero->belongings.armor_;
 	hero->belongings.armor_ = nullptr;
@@ -569,7 +570,7 @@ void fightLeg(int rounds) {
 		rat = spd::makeRef<mobs_ns::Rat>();
 		rat->pos = cell;
 		// Enough HP that the hero cannot land the killing blow inside the
-		// leg: Mob::destroy() refuses an ENEMY death beside a live hero.
+		// leg: this is a path soak, and a kill would end the exchange early.
 		rat->HP = rat->HT = 500;
 		level.mobs.add(rat);
 		Actor::add(rat);
@@ -605,7 +606,8 @@ void fightLeg(int rounds) {
 	check(rat->isAlive(), "the rat survived (no ENEMY death beside a live hero)");
 
 	// Retire the survivor through the real death path, as an ALLY: Mob::destroy
-	// then skips the unported EXP/loot tail instead of refusing it. The death
+	// keys its enemy-kill tail on alignment, so an ALLY death skips it cleanly
+	// (the ENEMY tail is covered by test_wave54_mob_lifecycle). The death
 	// also reads Mob::die()'s GLog gate (an out-of-FOV death refuses), so the
 	// survivor is first recast into view next to the hero.
 	stepf("fight: retiring the rat as an ally");

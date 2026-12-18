@@ -22,6 +22,8 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "hal/rp2350/board_pins.h"
+
 namespace {
 
 const int kMaxFiles = 32;
@@ -219,9 +221,17 @@ int hal_files_init(void) {
 		g_dirs[g_dir_count][kPathCap - 1] = '\0';
 		++g_dir_count;
 	}
-	std::fprintf(stderr,
-	             "[rp2350] storage is RAM-backed (no SD/FatFS driver yet): "
-	             "saves do not survive a reboot\n");
+	if (!SPD_BOARD_SD_WIRED) {
+		std::fprintf(stderr,
+		             "[rp2350] SD pins are unassigned in the board pin map - "
+		             "storage is RAM-backed (no SD/FatFS driver yet): "
+		             "saves do not survive a reboot\n");
+	} else {
+		std::fprintf(stderr,
+		             "[rp2350] SD pins are assigned but no SD/FatFS driver is "
+		             "linked yet - storage is RAM-backed: "
+		             "saves do not survive a reboot\n");
+	}
 	return HAL_OK;
 }
 

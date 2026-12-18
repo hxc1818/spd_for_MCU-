@@ -14,10 +14,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Ooze.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/WornKey.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/GooBlob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/watabou/utils/GameMath.h"
+#include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -29,6 +34,7 @@ namespace actors {
 namespace mobs {
 
 using spd::game::com::watabou::utils::GameMath;
+using spd::game::com::watabou::utils::PathFinder;
 using spd::game::com::watabou::utils::Random;
 
 namespace {
@@ -97,6 +103,18 @@ bool heroFovAt(const levels::Level& level, int pos, const char* method) {
 			static_cast<int>(level.heroFOV.size()));
 	}
 	return level.heroFOV[static_cast<size_t>(pos)] != 0;
+}
+
+// Java indexes boolean[] fields directly, which AIOOBEs on a stale array;
+// the port refuses loudly with the Java exception name (DM300.cpp's policy).
+bool passableAt(const levels::Level& level, int32_t cell, const char* method) {
+	if (cell < 0 || static_cast<size_t>(cell) >= level.passable.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"%s: cell %d outside passable (%d cells)", method, cell,
+			static_cast<int>(level.passable.size()));
+	}
+	return level.passable[static_cast<size_t>(cell)] != 0;
 }
 
 // Buff::affect takes a Ref<Char> because Char is Ref-owned. A null enemy is
@@ -561,23 +579,43 @@ void Goo::die() {
 
 	// Java: GameScene.bossSlain(); -- the boss-slain banner and music, UI
 	// only (GameScene has no bossSlain in the port).
-	//
+
 	// Java: Dungeon.level.drop( new WornKey( Dungeon.depth ), pos )
 	//           .sprite.drop();
-	//       ... GooBlob drops ...
-	//       Badges.validateBossSlain();
-	//       if (Statistics.qualifiedForBossChallengeBadge)
-	//           Badges.validateBossChallengeCompleted();
-	//       Statistics.bossScores[0] += 1000;
-	//       yell( Messages.get(this, "defeated") );
-	// WornKey, GooBlob and Badges are unported, Dungeon.level.drop is a loud
-	// stub (Heap is unported), and yell is a GLog refusal. The first
-	// unported gameplay effect is the WornKey drop, so refuse there instead
-	// of consuming the blob RNG and then aborting.
-	unportedMethod(
-		"Goo::die()",
-		"items.keys.WornKey, items.quest.GooBlob, Heap/Dungeon.level.drop, "
-		"Badges and GLog (Goo.java:287-308)");
+	const spd::Ref<items::Heap> keyHeap =
+		level.drop(spd::makeRef<items::keys::WornKey>(Dungeon::depth), pos);
+	if (keyHeap != nullptr && keyHeap->sprite != nullptr) {
+		keyHeap->sprite->drop();
+	}
+
+	// Java (:292-300): 60% chance of 2 blobs, 30% chance of 3, 10% chance
+	// for 4. Average of 2.5.
+	const float blobWeights[5] = {0.0f, 0.0f, 6.0f, 3.0f, 1.0f};
+	const int blobs = Random::chances(blobWeights, 5);
+	for (int i = 0; i < blobs; i++) {
+		int32_t ofs;
+		do {
+			ofs = PathFinder::NEIGHBOURS8[
+				static_cast<size_t>(Random::Int(8))];
+		} while (!passableAt(level, pos + ofs, "Goo::die()"));
+		const spd::Ref<items::Heap> heap =
+			level.drop(spd::makeRef<items::quest::GooBlob>(), pos + ofs);
+		if (heap != nullptr && heap->sprite != nullptr) {
+			heap->sprite->drop(pos);
+		}
+	}
+
+	// Java: Badges.validateBossSlain(); -- Badges is unported UI.
+	if (Statistics::qualifiedForBossChallengeBadge) {
+		// Java: Badges.validateBossChallengeCompleted(); -- unported UI.
+	}
+	if (Statistics::bossScores.empty()) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "Goo::die(): bossScores length 0");
+	}
+	Statistics::bossScores[0] += 1000;
+
+	// Java: yell( Messages.get(this, "defeated") ); -- GLog is unported UI.
 }
 
 // Java: @Override public void notice() (:312-324)

@@ -21,6 +21,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DwarfKing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/CityPainter.h"
@@ -87,19 +89,6 @@ const char* const IMP_SHOP = "imp_shop";
 spd::Ref<actors::buffs::LockedFloor> (*volatile const kLinkLockedFloor)() = []() {
 	return spd::makeRef<actors::buffs::LockedFloor>();
 };
-
-// ---------------------------------------------------------------------------
-// Loud refusal for a dependency that has no port yet (same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state).
-// ---------------------------------------------------------------------------
-
-[[noreturn]] void unportedMethod(const char* method,
-                                const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Java indexes int[]/boolean[] fields directly, which AIOOBEs on a stale
 // value. The port refuses loudly with the same Java exception instead of
@@ -510,10 +499,10 @@ spd::Ref<actors::Actor> CityBossLevel::addRespawner() {
 // Java: @Override protected void createItems() (:271-285)
 void CityBossLevel::createItems() {
 	Random::pushGenerator(Random::Long());
-	// unported: Bones.get() and the bones-item drop loop (Bones, Heap item
-	// placement and Item sprites). With no bones Java's loop body is skipped;
-	// the generator push/pop is the representable part and keeps the RNG
-	// stream exact for the null-bones case.
+	// TODO(Wave 55 lane B): the bones-remains drop. Bones::get() is ported,
+	// but this level's tests don't configure FileUtils' default root, so
+	// wiring it here needs a test change outside this lane. With no bones
+	// Java's loop body is skipped and the push/pop keeps the RNG exact.
 	Random::popGenerator();
 }
 
@@ -632,12 +621,21 @@ void CityBossLevel::seal() {
 	// Java: GameScene.updateMap(bottomDoor) -- rendering only.
 	Dungeon::observe();
 
+	// Java (:351-357):
+	//   Heap h = heaps.get(bottomDoor);
+	//   if (h != null) {
+	//       for (Item i : h.items) drop(i, bottomDoor-width()).sprite.drop(bottomDoor);
+	//       h.destroy();
+	//   }
 	const spd::Ref<items::Heap> h = heaps.get(bottomDoor);
 	if (h != nullptr) {
-		unportedMethod(
-			"CityBossLevel::seal()",
-			"Heap item relocation, Level::drop and Item sprites "
-			"(CityBossLevel.java:351-357)");
+		// Copy first: Heap::destroy() clears the list after the drops.
+		const std::vector<spd::Ref<items::Item>> moved(h->items.begin(),
+		                                               h->items.end());
+		for (const spd::Ref<items::Item>& i : moved) {
+			drop(i, bottomDoor - width());
+		}
+		h->destroy();
 	}
 
 	// Java: Game.runOnRenderThread(() -> Music.INSTANCE.play(...)) -- there is

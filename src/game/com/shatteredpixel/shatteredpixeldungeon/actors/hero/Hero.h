@@ -420,13 +420,20 @@ public:
 	// lastDamageSource_ is the best available token and is consumed here.
 	void die(Doom* cause);
 
+	// Port addition: carry an explicit cause into a direct die() call, for
+	// callers that hold Java's `cause` but do not go through damage() (the
+	// port's die() has no parameter). Resolves the cause through doomOf(),
+	// so a Doom source runs Hero.Doom.onDeath exactly like Java's
+	// `cause instanceof Hero.Doom` test. A non-Doom cause is Java's no-op.
+	void die(const Char::DamageSource& cause);
+
 	// Java: public static void reallyDie(Object cause) (:2253-2327). PARTIAL:
 	// the level secret-discovery loop, Bones, observe/updateFog, the identify
 	// pass, the item scatter, GhostHero, GameScene::gameOver, the DEATH sample,
 	// the Doom cause's onDeath and Dungeon::deleteGame are real. The cause
-	// token is the
-	// dotted class name (nullptr == Java's null) plus the Doom object when the
-	// caller has one.
+	// token is the dotted class name (nullptr == Java's null) plus the Doom
+	// object when the caller has one; when only the name is known it is
+	// resolved through doomOf() at the onDeath site.
 	static void reallyDie(const char* causeClassName, Doom* cause = nullptr);
 
 	// Java: @Override public boolean isAlive() (:2328-2338) -- now a real
@@ -479,7 +486,11 @@ private:
 	// preceding damage() has no cause, and a later direct die() with its own
 	// Java cause (e.g. Berserk calling target.die(this)) is attributed to the
 	// last damage source instead -- the documented limitation of carrying
-	// the token out of band.
+	// the token out of band. Callers that hold the cause can instead use the
+	// die(const Char::DamageSource&) overload. Irreducible bare-die sites
+	// (Java passes a non-Doom token or null): Berserk's target.die(this),
+	// Brute/ArmoredBrute target.die(null), SmokeBomb ch.die(null),
+	// YogDzewa's Actor.findChar(...).die(null).
 	std::optional<Char::DamageSource> lastDamageSource_;
 
 	// Java: RingOfForce.fightingUnarmed(this), reduced to the branches this

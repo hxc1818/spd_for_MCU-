@@ -30,9 +30,10 @@
 //     skipped with a comment at each site.
 //   * Notes.remove(landmark()) (:193): the journal is unported; skipped like
 //     Statue::destroy's landmark removal (bookkeeping, not gameplay state).
-//   * Dungeon.level.spawnMob(4) (:97) is Level's loud stub today.
-//   * Dungeon.level.drop(...) (:203, :205) is Level's loud stub, and
-//     SacrificeRoom is unported.
+//   * Dungeon.level.spawnMob(4) (:97) and Dungeon.level.drop(...) (:203,
+//     :205) are the real Level bodies (spawnMob since Wave 54); the
+//     SacrificeRoom::prize fallback still refuses at its call site in the
+//     .cpp.
 //   * Badges.validateDeathFromSacrifice() (:178) is unported, so a hero
 //     sacrifice refuses at that call.
 //

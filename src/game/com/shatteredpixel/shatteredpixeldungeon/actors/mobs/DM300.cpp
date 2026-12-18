@@ -35,8 +35,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Vertigo.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Pylon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/MetalShard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfBlastWave.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
@@ -74,8 +77,6 @@ const char* const kCavesBossLevel =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel";
 const char* const kToxicGas =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas";
-const char* const kMetalShard =
-	"com.shatteredpixel.shatteredpixeldungeon.items.quest.MetalShard";
 const char* const kBarrier =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier";
 const char* const kLockedFloor =
@@ -968,18 +969,13 @@ void DM300::die() {
 				static_cast<size_t>(Random::Int(8))];
 		} while (!passableAt(level, pos + ofs, "DM300::die()"));
 
-		// MetalShard is ported in parallel elsewhere; resolve it by dotted
-		// name without including its header.
-		if (spd::findClass(kMetalShard) == nullptr) {
-			unportedMethod(
-				"DM300::die()",
-				"items.quest.MetalShard (DM300.java:581-588)");
-		}
 		// Java: Dungeon.level.drop( new MetalShard(), pos + ofs )
 		//           .sprite.drop( pos );
-		unportedMethod("DM300::die()",
-		               "Dungeon.level.drop(MetalShard) and Heap.sprite.drop "
-		               "(DM300.java:587-588)");
+		const spd::Ref<items::Heap> heap = level.drop(
+			spd::makeRef<items::quest::MetalShard>(), pos + ofs);
+		if (heap != nullptr && heap->sprite != nullptr) {
+			heap->sprite->drop(pos);
+		}
 	}
 
 	// Java: Badges.validateBossSlain(); -- Badges is unported UI.

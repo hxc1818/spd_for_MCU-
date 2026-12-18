@@ -10,22 +10,23 @@
 //  3. Lethal damage drives the virtual die(): HP clamps to 0, the mob is
 //     removed, and an ENEMY mob's loot roll runs (createLoot once when
 //     lootChance > 0). The hero is dead there, so destroy()'s live-hero EXP
-//     tail -- a documented refusal -- is skipped and hero.exp stays 0.
+//     tail is skipped (Java returns early) and hero.exp stays 0.
 //  4. rollToDropLoot()'s RNG contract under a seeded Random: exactly one
 //     Random.Float() is drawn, createLoot() runs iff the draw < lootChance(),
 //     and the level gate (hero.lvl > maxLvl + 2) draws nothing. The boundary
 //     lvl == maxLvl + 2 still rolls. A loot-table stub overrides Java's
 //     virtual lootChance()/createLoot(); createLoot() returns null so the
-//     unported Heap drop is never reached.
+//     Heap drop is never reached.
 //  5. createLoot()'s Class and Generator.Category forms, replaying the exact
 //     Java RNG stream (category chances draw, then Gold.random()).
 //  6. Hero::damage: non-lethal damage reduces HP and leaves the hero alive;
 //     lethal damage drives the virtual Hero::die() with HP already 0.
 //
-// The EXP *award* is not covered: Mob::destroy() awards it only for an ENEMY
-// mob with a live hero, and that branch refuses at the unported Badges, so it
-// cannot run headlessly. An ALLY mob exercises die() without entering it, and
-// the ENEMY loot test uses a dead hero (hero.exp asserted unchanged).
+// The EXP *award* is pinned elsewhere: Mob::destroy() grants it only for an
+// ENEMY mob with a live hero, so this suite keeps its ENEMY cases on a dead
+// hero (hero.exp asserted unchanged) and the live-hero kill lives in
+// tests/actors/test_wave54_mob_lifecycle.cpp. An ALLY mob exercises die()
+// without entering that tail.
 //
 // Hero::die itself ends in reallyDie(), which always refuses (Bones, GameScene,
 // Heap, Doom); calling it aborts, so it is covered as a fatal stub in

@@ -143,9 +143,7 @@ bool Item::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 			"hero.belongings, Item.java:126)");
 	}
 	if (collect(&hero->belongings.backpack)) {
-		// TODO(Wave 54 lane A): GameScene::pickUp(this, pos) -- the toolbar's
-		// pickup animation (GameScene.java:1282-1284) is UI-only; the headless
-		// core has no scene state to update.
+		scenes::GameScene::pickUp(selfRef(), pos);
 		watabou::noosa::Sample::instance().play(Assets::Sounds::ITEM);
 		hero->spendAndNext(pickupDelay());
 		return true;
@@ -229,32 +227,32 @@ void Item::doThrow(actors::hero::Hero* hero) {
 
 // Java (:157-176). GameScene.cancel() resets the held keys and any pending
 // selection; curUser/curItem are set exactly like Java's. Both branches gate
-// on `hero.belongings.backpack.contains(this) || isEquipped(hero)` -- a null
-// hero is Java's NPE at hero.belongings, and the error is only raised inside a
-// DROP/THROW branch, so any other action with a null hero still falls through.
+// on `hero.belongings.backpack.contains(this) || isEquipped(hero)`: a null
+// hero is Java's NPE at hero.belongings, raised explicitly here (the port
+// never dereferences null), and only inside a DROP/THROW branch -- any other
+// action with a null hero still falls through untouched, exactly like Java.
 void Item::execute(actors::hero::Hero* hero, const spd::String& action) {
 	scenes::GameScene::cancel();
 	curUser = hero;
 	curItem = selfRef();
 
-	if (action.equals(AC_DROP)) {
-		if (hero == nullptr) {
-			spd::throwJavaException(
-				"NullPointerException",
-				"Item::execute(DROP): hero is null (Java NPE'd at "
-				"hero.belongings, Item.java:165)");
-		}
-		if (hero->belongings.backpack.contains(this) || isEquipped(hero)) {
+	const bool drop = action.equals(AC_DROP);
+	const bool throwing = action.equals(AC_THROW);
+	if (!drop && !throwing) {
+		return;
+	}
+
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Item::execute(%s): hero is null (Java NPE'd at "
+			"hero.belongings, Item.java:%d)",
+			drop ? AC_DROP : AC_THROW, drop ? 165 : 171);
+	}
+	if (hero->belongings.backpack.contains(this) || isEquipped(hero)) {
+		if (drop) {
 			doDrop(hero);
-		}
-	} else if (action.equals(AC_THROW)) {
-		if (hero == nullptr) {
-			spd::throwJavaException(
-				"NullPointerException",
-				"Item::execute(THROW): hero is null (Java NPE'd at "
-				"hero.belongings, Item.java:171)");
-		}
-		if (hero->belongings.backpack.contains(this) || isEquipped(hero)) {
+		} else {
 			doThrow(hero);
 		}
 	}

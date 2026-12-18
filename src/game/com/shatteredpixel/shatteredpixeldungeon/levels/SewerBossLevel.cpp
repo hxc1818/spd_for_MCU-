@@ -195,18 +195,18 @@ int SewerBossLevel::randomRespawnCell(Char* ch) {
 
 // Java: @Override protected void createItems() (:134-144)
 void SewerBossLevel::createItems() {
-	// Java:
+	// Java (:141-154):
 	//   Random.pushGenerator(Random.Long());
 	//   ArrayList<Item> bonesItems = Bones.get();
 	//   if (bonesItems != null) { ...drop remains... }
 	//   Random.popGenerator();
 	// The Long is drawn from the CURRENT generator before the push, so the
-	// outer sequence advances by exactly one Long; reproduce that and skip
-	// only the bones items (Bones, Heap and Level::drop are unported). When
-	// bones exist Java also draws extra RNG for the drop position, which is
-	// documented here rather than guessed.
+	// outer sequence advances by exactly one Long.
 	Random::pushGenerator(Random::Long());
-	// unported: Bones::get() and the Heap.Type.REMAINS drops.
+	// TODO(Wave 55 lane B): the bones-remains drop. Bones::get() is ported
+	// (RegularLevel::createItems calls it), but this level's tests don't
+	// configure FileUtils' default root, so wiring it here needs a test change
+	// outside this lane. When bones exist Java also draws the drop position.
 	Random::popGenerator();
 }
 

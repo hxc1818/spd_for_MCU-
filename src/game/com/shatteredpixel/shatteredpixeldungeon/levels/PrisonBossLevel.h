@@ -48,12 +48,11 @@
 // change):
 //   * playLevelMusic() (:92-101): Music and Assets are unported.
 //   * tilesTex()/waterTex() (:107-115): Assets is unported -> nullptr.
-//   * createItems() (:606-626): Bones is unported (Java's null branch), and
-//     IronKey is unported with Level::drop a loud stub. The Random.Long()
-//     push/pop and the key-position draw are kept so the RNG stream matches
-//     Java up to the unrepresentable drop.
-//   * setMapEnd()'s IronKey heap sweep (:294-298): no IronKey can exist in
-//     this build, so the name comparison is exact but the body never runs.
+//   * createItems() (:606-626): the IronKey(10) drop is wired. The
+//     bones-remains branch stays a TODO(Wave 55 lane B) seam: Bones::get() is
+//     ported, but this level's tests don't configure FileUtils' default root.
+//   * setMapEnd()'s IronKey heap sweep (:294-298): the IronKey from
+//     createItems now exists, so the sweep is live.
 //   * clearEntities() (:326-357): HeavyBoomerang$CircleBack is unported (no
 //     such buff can exist); a non-empty match refuses. Heap::destroy and
 //     Mob::destroy ARE ported and run.

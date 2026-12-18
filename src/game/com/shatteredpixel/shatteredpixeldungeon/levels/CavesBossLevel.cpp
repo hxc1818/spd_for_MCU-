@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM300.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Pylon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Patch.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
@@ -622,15 +623,15 @@ spd::Ref<actors::Actor> CavesBossLevel::addRespawner() { return nullptr; }
 
 // Java: @Override protected void createItems() (:221-235)
 void CavesBossLevel::createItems() {
-	// Java:
+	// Java (:221-235):
 	//   Random.pushGenerator(Random.Long());
 	//   ArrayList<Item> bonesItems = Bones.get();
 	//   if (bonesItems != null) { ... drop ... }
 	//   Random.popGenerator();
-	// Bones is unported and no bones state can exist in this build, so
-	// Bones.get() is Java's null: the representable body is exactly the
-	// generator push/pop (which is one Long() draw on the outer generator).
 	Random::pushGenerator(Random::Long());
+	// TODO(Wave 55 lane B): the bones-remains drop. Bones::get() is ported,
+	// but this level's tests don't configure FileUtils' default root, so
+	// wiring it here needs a test change outside this lane.
 	Random::popGenerator();
 }
 
@@ -717,18 +718,17 @@ void CavesBossLevel::seal() {
 	Level::set(entranceCell, Terrain::WALL, this);
 
 	levels::Level& level = levelOrThrow("CavesBossLevel::seal");
-	spd::Ref<items::Heap> heap = level.heaps.get(entranceCell);
+	const spd::Ref<items::Heap> heap = level.heaps.get(entranceCell);
 	while (heap != nullptr && !heap->isEmpty()) {
 		int n;
 		do {
 			n = entranceCell +
 			    PathFinder::NEIGHBOURS8[static_cast<size_t>(Random::Int(8))];
 		} while (!flagAt(level.passable, n, "CavesBossLevel::seal"));
-		// Java: Heap dropped = Dungeon.level.drop(heap.pickUp(), n);
-		//       dropped.seen = heap.seen;
-		unportedMethod("CavesBossLevel::seal()",
-		               "Level::drop and Heap::pickUp (CavesBossLevel.java:305-"
-		               "313)");
+		// Java (:305-313): Heap dropped = Dungeon.level.drop(heap.pickUp(), n);
+		//                  dropped.seen = heap.seen;
+		const spd::Ref<items::Heap> dropped = level.drop(heap->pickUp(), n);
+		dropped->seen = heap->seen;
 	}
 
 	actors::Char* const ch = actors::Actor::findChar(entranceCell);

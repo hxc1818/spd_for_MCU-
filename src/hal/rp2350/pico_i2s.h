@@ -8,7 +8,7 @@
  *
  *   hal_audio_pump() -> render_chunk() -> i2s_write_mono() -> ring -> DMA -> PIO
  *
- * The board header owns the pins. While boards/spd_rp2350.h leaves the I2S
+ * The board pin map owns the pins. While board_pins.h leaves the I2S
  * pins unassigned, i2s_wired() is false and every entry point is a documented
  * no-op: the mixer still runs, so the pull model keeps working for tests and
  * for a future PWM/DAC path, but nothing is emitted. SPD_BOARD_I2S_WIRED is a
@@ -16,7 +16,7 @@
  * for the driver code either.
  *
  * Pin constraint: the PIO side-set pin group is contiguous, so LRCK must be
- * BCLK + 1 (the board header #errors when that is violated for assigned
+ * BCLK + 1 (boards/spd_rp2350.h rejects a map that violates this for assigned
  * pins). DATA is independent.
  *
  * Never blocks: the DMA drains at the sample rate and i2s_write_mono() only
@@ -36,8 +36,8 @@
 namespace spd {
 namespace pico {
 
-/* True when the board header assigns DATA, BCLK and LRCK. Compile-time
- * constant on the target, always false on a host build (no board header). */
+/* True when the board pin map assigns DATA, BCLK and LRCK. Compile-time
+ * constant on the target, always false on a host build (no board overrides). */
 bool i2s_wired();
 
 /* One-time setup: PIO program, side-set/out pins, DMA ring in hardware ring

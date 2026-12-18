@@ -175,6 +175,10 @@ int input_bind_gpio(int gpio, int action);
  * RAM-backed fallback. The SD/FatFS driver will return its mount path here. */
 const char* persistent_root(void);
 
+/* Print the board pin map (one line per peripheral, sentinel as "--") to
+ * stderr. Called by hal_init_all(); also useful from a bring-up shell. */
+void board_report(void);
+
 }  // namespace pico
 }  // namespace spd
 
