@@ -12,11 +12,11 @@
 //      enclosing/base class and Buff/FlavourBuff.
 //   3. Java buff type/icon where representable: ChampionEnemy CORRUPT,
 //      Combo COMBO(17), GravityChaosTracker VERTIGO, PrismaticGuard ARMOR,
-//      RevealedArea MIND_VISION, SnipersMark MARK(27); and the NONE results
-//      documented for the icons ui/BuffIndicator.h does not carry
-//      (AscensionChallenge AMULET, Berserk BERSERK, HeroDisguise DISGUISE,
-//      MonkEnergy MONK_ENERGY -- still unported constants, so the NONE
-//      sentinel checks stay meaningful).
+//      RevealedArea MIND_VISION, SnipersMark MARK(27), HeroDisguise
+//      DISGUISE(71); and the NONE results documented for the icons
+//      ui/BuffIndicator.h does not carry (AscensionChallenge AMULET, Berserk
+//      BERSERK, MonkEnergy MONK_ENERGY -- still unported constants, so the
+//      NONE sentinel checks stay meaningful).
 //   4. AscensionChallenge: the modifier table by exact name (Rat 10, a Rat
 //      subclass 10, Elemental$NewbornFireElemental 1.67, Senior 1.5, an
 //      unboosted mob 1), the AscensionBuffBlocker bypass, hero-speed
@@ -34,8 +34,8 @@
 //      only when it did not parry, RiposteTracker's no-Combo act.
 //   8. GravityChaosTracker: BUFF_PRIO-10, left in [30,70], the
 //      "left"/"positive_only" round-trip and desc.
-//   9. HeroDisguise: announced, icon NONE, no disguise by default and the
-//      "class" enum round-trip.
+//   9. HeroDisguise: announced, icon DISGUISE(71), no disguise by default and
+//      the "class" enum round-trip.
 //  10. Momentum: HERO_PRIO+1, one stack per gain, freerun speed 2x, evasion
 //      heroLvl/2, the fade/text and "stacks"/"freerun_turns"/"freerun_CD".
 //  11. MonkEnergy: cap 10/20 by level, the empowerment threshold and its
@@ -791,8 +791,14 @@ void testHeroDisguise() {
 	check(d->announced, "HeroDisguise is announced");
 	check(d->type == buffs::Buff::buffType::NEUTRAL,
 	      "HeroDisguise keeps Java's default NEUTRAL type");
-	checkInt(d->icon(), ui::BuffIndicator::NONE,
-	         "DISGUISE is not a ported BuffIndicator constant");
+	// DISGUISE is ported now (Wave 50). The other three NONE checks above
+	// (AMULET, BERSERK, MONK_ENERGY) still pin the sentinel for constants
+	// ui/BuffIndicator.h genuinely does not carry.
+	checkInt(d->icon(), ui::BuffIndicator::DISGUISE,
+	         "HeroDisguise uses the ported DISGUISE icon");
+	checkInt(ui::BuffIndicator::DISGUISE, 71, "DISGUISE keeps Java's value");
+	check(ui::BuffIndicator::DISGUISE != ui::BuffIndicator::NONE,
+	      "DISGUISE is a real icon, not the NONE sentinel");
 	check(!d->getDisguise().has_value(), "no disguise by default");
 	checkNear(buffs::HeroDisguise::DURATION, 1000.0f,
 	          "HeroDisguise.DURATION is 1000");
