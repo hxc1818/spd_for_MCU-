@@ -605,8 +605,20 @@ void fightLeg(int rounds) {
 	check(rat->isAlive(), "the rat survived (no ENEMY death beside a live hero)");
 
 	// Retire the survivor through the real death path, as an ALLY: Mob::destroy
-	// then skips the unported EXP/loot tail instead of refusing it.
+	// then skips the unported EXP/loot tail instead of refusing it. The death
+	// also reads Mob::die()'s GLog gate (an out-of-FOV death refuses), so the
+	// survivor is first recast into view next to the hero.
 	stepf("fight: retiring the rat as an ally");
+	Dungeon::observe();
+	for (const int32_t ofs : utils::PathFinder::NEIGHBOURS8) {
+		const int cell = hero->pos + ofs;
+		if (cell < 0 || cell >= level.length()) continue;
+		if (level.passable[static_cast<size_t>(cell)] &&
+		    Actor::findChar(cell) == nullptr) {
+			rat->pos = cell;
+			break;
+		}
+	}
 	rat->alignment = actors::Char::Alignment::ALLY;
 	rat->HP = 1;
 	rat->die();

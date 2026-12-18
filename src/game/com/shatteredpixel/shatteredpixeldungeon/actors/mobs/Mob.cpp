@@ -2248,16 +2248,26 @@ bool Mob::Sleeping::act(bool enemyInFOV, bool justAlerted) {
 			    ch->alignment != mob_.alignment &&
 			    ch->alignment != Alignment::NEUTRAL) {
 				float bestChance = detectionChance(ch);
-				// silent steps rogue talent, which also applies to rogue's
-				// shadow clone
-				if (ch == Dungeon::heroChar()) {
-					unportedMethod("Mob::Sleeping::act()",
-					               "Hero talents (SILENT_STEPS) (Mob.java:1247-1253)");
-				}
-				if (std::strcmp(ch->javaClassName(), kShadowAlly) == 0) {
-					unportedMethod("Mob::Sleeping::act()",
-					               "ShadowClone.ShadowAlly and Hero talents "
-					               "(Mob.java:1247-1253)");
+				// silent steps rogue talent, which also applies to
+				// rogue's shadow clone. Java: (ch instanceof Hero ||
+				// ch instanceof ShadowClone.ShadowAlly) &&
+				// Dungeon.hero.hasTalent(Talent.SILENT_STEPS).
+				const bool isHeroOrShadow =
+				    ch->asHero() != nullptr ||
+				    std::strcmp(ch->javaClassName(), kShadowAlly) == 0;
+				// Java dereferences Dungeon.hero here; a hero Char
+				// without the Dungeon.hero field is a headless-wiring
+				// state, so the read is guarded (the same policy as
+				// Mob::die()'s talent reads).
+				if (isHeroOrShadow && Dungeon::hero != nullptr &&
+				    Dungeon::hero->hasTalent(
+				        hero::Talent::SILENT_STEPS)) {
+					if (mob_.distance(*ch) >=
+					    4 - Dungeon::hero->pointsInTalent(
+					            hero::Talent::SILENT_STEPS)) {
+						bestChance =
+						    std::numeric_limits<float>::infinity();
+					}
 				}
 				// flying characters are naturally stealthy
 				if (ch->flying && mob_.distance(*ch) >= 2) {
