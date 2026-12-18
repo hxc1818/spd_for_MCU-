@@ -303,15 +303,16 @@ spd::Ref<Item> Item::duplicate() {
 	return dupe;
 }
 
-// Java (:319-343). The quickslot placeholder conversion is UI state and the
-// quickslot system is unported, so detachAll() is where this stops.
+// Java (:319-343). The quickslot system is ported; the placeholder conversion
+// call is not wired at this site yet, so detachAll() is where this stops.
 spd::Ref<Item> Item::detach(bags::Bag* container) {
 	if (quantity_ <= 0) {
 		return nullptr;
 	}
 	if (quantity_ == 1) {
 		if (stackable) {
-			// Java: Dungeon.quickslot.convertToPlaceholder(this) -- unported.
+			// Java: Dungeon.quickslot.convertToPlaceholder(this). The method
+			// is ported, but this call site is not wired yet.
 			updateQuickslot();
 		}
 		return detachAll(container);
@@ -511,7 +512,7 @@ spd::String Item::trueName() const {
 }
 
 // Java (:507-509).
-int32_t Item::image() {
+int32_t Item::image() const {
 	return image_;
 }
 
@@ -697,7 +698,8 @@ spd::String Item::status() {
 
 // Java (:576-578): GameScene.updateItemDisplays = true -- rendering only.
 void Item::updateQuickslot() {
-	// No headless state to update; GameScene is not ported.
+	// No headless state to update: GameScene has no updateItemDisplays field
+	// yet, so the UI refresh stays a no-op.
 }
 
 // ---------------------------------------------------------------------------

@@ -22,10 +22,9 @@
 // the test is exactly "not a Hero" -- Char::asHero() == nullptr, the existing
 // hierarchy seam (Char.h). Every Mob is of course not a Hero.
 //
-// SKIPPED (pure VFX, no headless state):
-//   * Wound.hit(c) / Wound.hit(pos) (:54/:56). The effects package is
-//     unported; this is rendering only, skipped with a comment exactly like
-//     CausticSlime's enemy.sprite.burst.
+// VFX: Wound.hit(c) / Wound.hit(pos) (:54/:56) are wired in activate()
+// through the ported effects::Wound. Both keep Java's null-sprite guard, so a
+// headless char (or a pos with no hero sprite) is a no-op.
 //
 // Buff::prolong/affect take a Ref<Char> (Char is Ref-owned). A Char with no
 // shared owner refuses with IllegalStateException rather than hitting

@@ -28,11 +28,14 @@
 //     QuickSlotButton::useTargeting on its slot, exactly like Java (:219-221).
 //     mindSelector() exposes the installed selector so a headless test can
 //     drive the selection the cell selector would deliver.
-//   * The TELEPORT sample and the hero sprite operate are wired; the button
-//     icons (ItemSprite overrides, Java :156-160/:190-194/:224/:271) stay a
-//     documented UI seam: ItemSprite is ported, but Java copies the equipped
-//     item's image through Item.image, which is read-only from outside the
-//     class in the port (the field is image_ + image()).
+//   * The TELEPORT sample, the hero sprite operate and the button icons are
+//     wired. The BODY icon reads the equipped weapon/armour image through the
+//     read-only Item::image() accessor and pairs it with the form's glow (the
+//     class default icon when nothing is equipped); the MIND/SPIRIT icons are
+//     an ItemSprite of the form item (Java :156-160/:190-194/:224/:271).
+//   * The temporary display item in the BODY click bodies keeps its own
+//     default image: Java assigns `w.image = equipped.image`, and image_ has
+//     no setter (the accessor is read-only by design).
 //   * HeroIcon(Trinity.this) is the HeroIcon(ArmorAbility&) constructor,
 //     which reads Trinity::icon().
 #pragma once

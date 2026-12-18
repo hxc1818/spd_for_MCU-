@@ -11,9 +11,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfArcana.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfForce.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfFuror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Explosive.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Crystal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Berserk.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/ElementalStrike.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BodyForm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Smite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -53,6 +59,28 @@ const char* const kMissileWeaponName =
 const char* const kHolyWepBuffName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
 	"HolyWeapon$HolyWepBuff";
+// AscendedForm.AscendBuff.class (:342).
+const char* const kAscendBuffName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric."
+	"AscendedForm$AscendBuff";
+// The buff classes genericProcChanceMultiplier reads (Weapon.java:548-579).
+const char* const kBerserkName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Berserk";
+const char* const kRunicSlashTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+	"RunicBlade$RunicSlashTracker";
+const char* const kSmiteTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"Smite$SmiteTracker";
+const char* const kDirectedPowerTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist."
+	"ElementalStrike$DirectedPowerTracker";
+const char* const kSpiritBladesTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"SpiritBladesTracker";
+const char* const kStrikingWaveTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"StrikingWaveTracker";
 
 // Java (:218-224) save keys, private in Java.
 const char* const USES_LEFT_TO_ID = "uses_left_to_id";
@@ -283,7 +311,19 @@ float Weapon::speedMultiplier(actors::Char* owner) {
 int Weapon::reachFactor(actors::Char* owner) {
 	int reach = RCH;
 	if (isHero(owner)) {
-		unportedMethod("Weapon::reachFactor(Hero)", "RingOfForce and AscendedForm");
+		actors::hero::Hero* const hero =
+			static_cast<actors::hero::Hero*>(owner);
+		if (items::rings::RingOfForce::fightingUnarmed(*hero)) {
+			// Brawler's stance benefits from enchantments, but not innate
+			// reach.
+			reach = 1;
+			if (!items::rings::RingOfForce::unarmedGetsWeaponEnchantment(*hero)) {
+				return reach;
+			}
+		}
+		if (owner->buff(kAscendBuffName) != nullptr) {
+			reach += 2;
+		}
 	}
 	if (hasEnchant(kProjectingName, owner)) {
 		return reach + spd::Math::round(
@@ -387,13 +427,25 @@ bool Weapon::hasEnchant(const char* type, actors::Char* owner) {
 		return false;
 	}
 	if (enchantment != nullptr && !enchantment->curse() && isHero(owner)) {
-		// Java also checks isEquipped/HolyWeapon/subClass here; all of that
-		// needs the Hero, so the whole hero case aborts.
-		unportedMethod("Weapon::hasEnchant(Hero)",
-		               "Hero, Belongings, HolyWeapon and HeroSubClass");
+		actors::hero::Hero* const hero =
+			static_cast<actors::hero::Hero*>(owner);
+		if (isEquipped(hero) && owner->buff(kHolyWepBuffName) != nullptr &&
+		    hero->subClass != actors::hero::HeroSubClass::PALADIN) {
+			return false;
+		}
 	}
-	if (owner->buff(kBodyFormBuffName) != nullptr) {
-		unportedMethod("Weapon::hasEnchant(BodyForm)", "BodyForm");
+	const spd::Ref<actors::buffs::Buff> bodyFormBuff =
+		owner->buff(kBodyFormBuffName);
+	if (bodyFormBuff != nullptr) {
+		// Java's buff() returns the exact class, so the cast is the
+		// -fno-rtti name contract (Buff.h's policy).
+		actors::hero::spells::BodyForm::BodyFormBuff* const bodyForm =
+			static_cast<actors::hero::spells::BodyForm::BodyFormBuff*>(
+				bodyFormBuff.get());
+		if (bodyForm->enchant() != nullptr &&
+		    std::strcmp(bodyForm->enchant()->javaClassName(), type) == 0) {
+			return true;
+		}
 	}
 	if (enchantment != nullptr) {
 		return std::strcmp(enchantment->javaClassName(), type) == 0;
@@ -475,12 +527,78 @@ float Weapon::Enchantment::procChanceMultiplier(actors::Char& attacker) {
 	return genericProcChanceMultiplier(attacker);
 }
 
+// Java (:548-579).
 float Weapon::Enchantment::genericProcChanceMultiplier(
 	actors::Char& attacker) {
-	(void)attacker;
-	unportedMethod("Weapon::Enchantment::genericProcChanceMultiplier",
-	               "RingOfArcana, Berserk, RunicBlade, Smite, ElementalStrike "
-	               "and Talent");
+	float multi = items::rings::RingOfArcana::enchantPowerMultiplier(attacker);
+
+	const spd::Ref<actors::buffs::Buff> rageBuff = attacker.buff(kBerserkName);
+	if (rageBuff != nullptr) {
+		multi = static_cast<actors::buffs::Berserk*>(rageBuff.get())
+		            ->enchantFactor(multi);
+	}
+
+	const spd::Ref<actors::buffs::Buff> runicBuff =
+		attacker.buff(kRunicSlashTrackerName);
+	if (runicBuff != nullptr) {
+		// RunicBlade$RunicSlashTracker.boost defaults to 2f (RunicBlade.cpp)
+		// and its only Java writer, RunicBlade.duelistAbility, is still a loud
+		// stub -- so every tracker reachable in this build carries 2f.
+		// TODO(Wave 50 lane A): read boost once RunicBlade exposes it
+		// (RunicBlade.h/.cpp is outside this lane's file set).
+		multi += 2.0f;
+		runicBuff->detach();
+	}
+
+	if (attacker.buff(kSmiteTrackerName) != nullptr) {
+		multi += 3.0f;
+	}
+
+	const spd::Ref<actors::buffs::Buff> directedBuff =
+		attacker.buff(kDirectedPowerTrackerName);
+	if (directedBuff != nullptr) {
+		multi +=
+			static_cast<
+				actors::hero::abilities::duelist::DirectedPowerTracker*>(
+				directedBuff.get())
+				->enchBoost;
+		directedBuff->detach();
+	}
+
+	const spd::Ref<actors::buffs::Buff> spiritBladesBuff =
+		attacker.buff(kSpiritBladesTrackerName);
+	if (spiritBladesBuff != nullptr) {
+		actors::hero::Hero* const hero = attacker.asHero();
+		if (hero == nullptr) {
+			spd::throwJavaException(
+				"ClassCastException",
+				"Weapon$Enchantment::genericProcChanceMultiplier: "
+				"Talent$SpiritBladesTracker on a non-Hero attacker (Java "
+				"cast ((Hero)attacker), Weapon.java:570)");
+		}
+		if (hero->pointsInTalent(
+			    actors::hero::Talent::SPIRIT_BLADES) == 4) {
+			multi += 0.1f;
+		}
+	}
+	const spd::Ref<actors::buffs::Buff> strikingWaveBuff =
+		attacker.buff(kStrikingWaveTrackerName);
+	if (strikingWaveBuff != nullptr) {
+		actors::hero::Hero* const hero = attacker.asHero();
+		if (hero == nullptr) {
+			spd::throwJavaException(
+				"ClassCastException",
+				"Weapon$Enchantment::genericProcChanceMultiplier: "
+				"Talent$StrikingWaveTracker on a non-Hero attacker (Java "
+				"cast ((Hero)attacker), Weapon.java:574)");
+		}
+		if (hero->pointsInTalent(
+			    actors::hero::Talent::STRIKING_WAVE) == 4) {
+			multi += 0.2f;
+		}
+	}
+
+	return multi;
 }
 
 spd::String Weapon::Enchantment::name() {
@@ -737,12 +855,16 @@ spd::Ref<Weapon::Enchantment> Weapon::Enchantment::randomCurse(
 	               "the enchantment content family");
 }
 
-const messages::MessageClass* Weapon::Enchantment::messageClass() const {
+const messages::MessageClass* Weapon::Enchantment::staticMessageClass() {
 	static const messages::MessageClass kObjectClass{"java.lang.Object",
 	                                                  nullptr};
 	static const messages::MessageClass kEnchantmentClass{
 		kEnchantmentName, &kObjectClass};
 	return &kEnchantmentClass;
+}
+
+const messages::MessageClass* Weapon::Enchantment::messageClass() const {
+	return staticMessageClass();
 }
 
 bool Weapon::Enchantment::isInstanceOf(const char* javaClassName) const {

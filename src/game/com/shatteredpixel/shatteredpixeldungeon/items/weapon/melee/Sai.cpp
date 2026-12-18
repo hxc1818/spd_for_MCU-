@@ -7,6 +7,7 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -152,9 +153,7 @@ void Sai::comboStrikeAbility(actors::hero::Hero* hero, int32_t target,
 	}
 	hero->belongings.abilityWeapon = nullptr;
 
-	// TODO(Wave 38 registry-buffs): wep.beforeAbilityUsed(hero, enemy) is a
-	// loud stub in MeleeWeapon.cpp (Hero, Belongings, Charger, Talent,
-	// Barrier, CharSprite, FloatingText); call it here once it is ported.
+	wep.beforeAbilityUsed(hero, enemy);
 	ui::AttackIndicator::target(enemy);
 
 	int32_t recentHits = 0;
@@ -169,19 +168,15 @@ void Sai::comboStrikeAbility(actors::hero::Hero* hero, int32_t target,
 		static_cast<float>(boostPerHit * recentHits),
 		static_cast<float>(actors::Char::INFINITE_ACCURACY));
 	if (hit && !enemy->isAlive()) {
-		// TODO(Wave 38 registry-buffs): MeleeWeapon::onAbilityKill(hero,
-		// enemy) is a loud stub; call it here once it is ported.
+		MeleeWeapon::onAbilityKill(hero, enemy);
 	}
 
 	actors::buffs::Invisibility::dispel();
 	hero->spendAndNext(hero->attackDelay());
 	if (recentHits >= 2 && hit) {
-		// Assets.Sounds.HIT_STRONG has no sample id in the port; play the
-		// placeholder id 0 (the WndBlacksmith precedent).
-		watabou::noosa::Sample::instance().play(0);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::HIT_STRONG);
 	}
-	// TODO(Wave 38 registry-buffs): wep.afterAbilityUsed(hero) is a loud stub;
-	// call it here once it is ported.
+	wep.afterAbilityUsed(hero);
 }
 
 // ---------------------------------------------------------------------------

@@ -6,6 +6,16 @@ logic is expressible on the already-ported base (`Buff`, `FlavourBuff`,
 `CounterBuff`, `Char`, `Actor`, `Hero` core, `Mob` core, `Level`, `Dungeon`,
 `Messages`, item foundation).
 
+## Current status (Wave 49)
+
+Every Java file in `actors.buffs` has a C++ counterpart: all 88 `*.java` files
+under `core/src/main/java/.../actors/buffs/` match a header in
+`src/game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/`, and the
+generated class registry carries no buff stub. Individual buffs may still keep
+a documented seam for an unported visual/UI branch (the owning file names it);
+the batch sections below are the record of when each group landed, so their
+"not ported" lists are historical.
+
 ## Rules
 
 * A buff is **ported** when every Java statement is either implemented or a
@@ -95,61 +105,9 @@ not combat:
 
 ## Not ported
 
-The remaining Java buff files stay unported. Grouped by the first dependency
-that blocks a faithful port:
-
-### Needs more than the combat family (the 8 still blocked after it)
-
-`Burning`, `Berserk`, `WellFed`, `Hunger`, `Regeneration`, `TimeStasis`,
-`PrismaticGuard`, `MonkEnergy` -- see the per-buff list in the combat batch
-section above. `Char::damage`, `needsIncomingDOTUpdate`, `Buff.DOTbuff` and
-`needsShieldUpdate` are no longer blockers: all four are ported.
-
-### Needs the wider Hero/Talent/artifact surface
-
-`AscensionChallenge`, `Barkskin`, `ChampionEnemy`, `Combo`, `EnhancedRings`,
-`GreaterHaste`, `HoldFast`, `LifeLink`, `MagicImmune`, `Momentum`,
-`Preparation`, `RevealedArea`, `SnipersMark`, `GravityChaosTracker`,
-`SuperNovaTracker`, `HeroDisguise`, `Charm`
-
-`Talent`, `BrokenSeal`, `AntiMagic`, `SpellSprite`, `HeroSprite`,
-`ActionIndicator` and `Dungeon.hero.pointsInTalent` are the recurring names.
-`Charm` is mostly portable but its `recover(Object src)` models a Java
-`Object` (and reads `Dungeon.hero`), which needs a port-wide decision first.
-
-### Needs the scene/observe/fog layer
-
-`Awareness`, `Blindness`, `Light`, `MagicalSight`, `MindVision`
-
-Each calls `Dungeon.observe()` and/or `GameScene.updateFog()` on detach --
-unconditionally. `Dungeon::observe()` is itself a loud stub in this build
-(Hero + GameScene), so a ported buff would abort on every expiry.
-
-### Needs mob-instance or mob-state seams
-
-`Amok`, `Dread`, `MagicalSleep`, `Drowsy`
-
-`target instanceof Mob` / `((Mob) target).state` have no `-fno-rtti` seam on
-`Char` yet (`asChar()` covers `Char` only). `Dread` also removes the target
-from `Level.mobs` and `MagicalSleep` calls `Hero::resting` and `GLog`.
-
-### Needs unported item/imbue classes
-
-`ArtifactRecharge`, `FireImbue`, `Frost`, `FrostImbue`, `ToxicImbue`,
-`PinCushion`, `BlobImmunity`, `Levitation`
-
-`Artifact`/`HornOfPlenty`, `Burning`, `Potion`, the food items, the gas blobs,
-`Dart`/`MissileWeapon`/`TippedDart`, and for `Levitation` the
-`TimekeepersHourglass`/`Swiftthistle` buffs plus `GameScene.occupyCell`.
-`FrostImbue` is close: `Chill` is now ported, only `Frost` and the snow
-particle are missing.
-
-### Deferred: portable with no new base work
-
-`ArcaneArmor`, `Degrade`, `ScrollEmpower`, `Shadows`
-
-`ArcaneArmor` and `Degrade` only need the `target == Dungeon.hero ->
-Hero::updateHT()` branch (Hero core has updateHT); `ScrollEmpower` uses the
-ported `Item::updateQuickslot()`; `Shadows` extends the now-ported
-`Invisibility` and only adds `Assets` visuals. They are left for a follow-up
-batch to keep this one's review surface small.
+Nothing in `actors.buffs` is left without a C++ port. The groups that used to
+be listed here - the eight combat-family blockers, the Hero/Talent/artifact
+surface, the scene/observe/fog layer, the mob-state seams, the item/imbue
+classes and the deferred set - were resolved by later waves; the batch tables
+above record the early ones. Remaining gaps inside a ported buff (usually a
+sprite or indicator branch) are documented in that buff's own header.

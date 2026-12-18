@@ -53,10 +53,15 @@
 //     guarded on Dungeon.hero: the headless core usually has no hero, and both
 //     are description/ownership checks (Java dereferences Dungeon.hero
 //     unconditionally at MagesStaff.java:356 and :257).
-//   * emitter(), StaffParticle and StaffParticleFactory are NOT ported: the
-//     Emitter/PixelParticle layer does not exist in this tree, and Item has no
-//     emitter() seam to override. The anonymous WndBag.ItemSelector is not
-//     ported either.
+//   * emitter() (:365-372) is ported except the pour: it returns null without
+//     a wand and otherwise a fresh Emitter positioned at (12.5, 3) with
+//     fillTarget off.
+//     StaffParticle and StaffParticleFactory are NOT ported: the factory's
+//     particles hand themselves to Wand::staffFx(MagesStaff.StaffParticle),
+//     whose port signature takes no particle (items/wands/Wand.h, outside
+//     this lane), so the pour is a documented seam instead of a wrong
+//     colourless particle. The anonymous WndBag.ItemSelector is not ported
+//     either.
 //   * super.reachFactor(), super.proc() and super.collect() reach ported base
 //     stubs for a real Hero/scheduler, so those whole methods still refuse
 //     once they get past the MagesStaff-specific prefix.
@@ -163,6 +168,10 @@ public:
 	spd::String status() override;
 	spd::String name() override;
 	spd::String info() override;
+
+	// Java (:365-372): the staff-in-hand particle emitter (see the header
+	// note: the pour is the seam).
+	watabou::noosa::particles::Emitter* emitter() override;
 
 	// Java (:396-403). Hides Weapon's non-virtual overload set.
 	using Weapon::enchant;

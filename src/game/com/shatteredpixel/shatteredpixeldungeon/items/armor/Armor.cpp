@@ -408,7 +408,15 @@ float Armor::evasionFactor(actors::Char& owner, float evasion) {
 // Java (:433-442).
 float Armor::speedFactor(actors::Char& owner, float speed) {
 	if (isHero(&owner)) {
-		unportedMethod("Armor::speedFactor(Hero)", "Hero::STR");
+		const int aEnc =
+			STRReq() - static_cast<actors::hero::Hero*>(&owner)->STR();
+		if (aEnc > 0) {
+			// Java's compound assignment narrows the double quotient back to
+			// float (the Weapon::accuracyFactor convention).
+			speed = static_cast<float>(
+				static_cast<double>(speed) /
+				spd::Math::pow(1.2, static_cast<double>(aEnc)));
+		}
 	}
 	return speed;
 }
@@ -491,15 +499,20 @@ spd::String Armor::info() {
 		info = info + "\n\n" +
 		       messages::Messages::get(staticMessageClass(), "curr_absorb",
 		                               tier, DRMin(), DRMax(), STRReq());
-		if (Dungeon::hero != nullptr) {
-			unportedMethod("Armor::info(curr_absorb)", "Hero::STR");
+		if (Dungeon::hero != nullptr &&
+		    STRReq() > Dungeon::hero->STR()) {
+			info = info + " " +
+			       messages::Messages::get(staticMessageClass(), "too_heavy");
 		}
 	} else {
 		info = info + "\n\n" +
 		       messages::Messages::get(staticMessageClass(), "avg_absorb",
 		                               tier, DRMin(0), DRMax(0), STRReq(0));
-		if (Dungeon::hero != nullptr) {
-			unportedMethod("Armor::info(avg_absorb)", "Hero::STR");
+		if (Dungeon::hero != nullptr &&
+		    STRReq(0) > Dungeon::hero->STR()) {
+			info = info + " " +
+			       messages::Messages::get(staticMessageClass(),
+			                               "probably_too_heavy");
 		}
 	}
 
@@ -511,12 +524,34 @@ spd::String Armor::info() {
 		       messages::Messages::get(staticMessageClass(), "defense");
 	}
 
-	if (Dungeon::hero != nullptr) {
-		unportedMethod("Armor::info(holy glyph)",
-		               "Hero, Belongings, HolyWard and HeroSubClass");
-	}
-	if (glyph != nullptr) {
-		unportedMethod("Armor::info(glyph)", "Glyph");
+	// Java's chain: the holy-glyph text, else the glyph text, else the
+	// hardened-without-glyph note.
+	if (isEquipped(Dungeon::hero.get()) && !hasCurseGlyph() &&
+	    Dungeon::hero->buff(kHolyArmBuffName) != nullptr &&
+	    (Dungeon::hero->subClass != actors::hero::HeroSubClass::PALADIN ||
+	     glyph == nullptr)) {
+		info = info + "\n\n" +
+		       messages::Messages::capitalize(messages::Messages::get(
+		           staticMessageClass(), "inscribed",
+		           messages::Messages::get(
+		               actors::hero::spells::HolyWard::INSTANCE.messageClass(),
+		               "glyph_name",
+		               messages::Messages::get(
+		                   Armor::Glyph::staticMessageClass(), "glyph"))));
+		info = info + " " +
+		       messages::Messages::get(
+		           actors::hero::spells::HolyWard::INSTANCE.messageClass(),
+		           "glyph_desc");
+	} else if (glyph != nullptr && (cursedKnown || !glyph->curse())) {
+		info = info + "\n\n" +
+		       messages::Messages::capitalize(messages::Messages::get(
+		           staticMessageClass(), "inscribed", glyph->name()));
+		if (glyphHardened) {
+			info = info + " " +
+			       messages::Messages::get(staticMessageClass(),
+			                               "glyph_hardened");
+		}
+		info = info + " " + glyph->desc();
 	} else if (glyphHardened) {
 		info = info + "\n\n" +
 		       messages::Messages::get(staticMessageClass(),
@@ -974,12 +1009,16 @@ spd::Ref<Armor::Glyph> Armor::Glyph::randomCurse(
 	unportedMethod("Armor::Glyph::randomCurse", "the glyph content family");
 }
 
-const messages::MessageClass* Armor::Glyph::messageClass() const {
+const messages::MessageClass* Armor::Glyph::staticMessageClass() {
 	static const messages::MessageClass kObjectClass{"java.lang.Object",
 	                                                  nullptr};
 	static const messages::MessageClass kGlyphClass{kGlyphName,
 	                                                &kObjectClass};
 	return &kGlyphClass;
+}
+
+const messages::MessageClass* Armor::Glyph::messageClass() const {
+	return staticMessageClass();
 }
 
 bool Armor::Glyph::isInstanceOf(const char* javaClassName) const {

@@ -223,8 +223,9 @@ watabou::noosa::TextureFilm HeroSprite::tiers() {
 
 // Java: public static Image avatar(Hero hero) (:173-179)
 spd::Ref<watabou::noosa::Image> HeroSprite::avatar(hero::Hero& hero) {
-	// TODO: HeroDisguise is unported, so the disguise branch has no source;
-	// the armor tier is not passed in yet (tier 0).
+	// TODO: HeroDisguise is ported (actors/buffs/HeroDisguise.h) but is not
+	// consulted here yet, and the armor tier is not passed in (tier 0) even
+	// though Hero::tier() is ported.
 	return avatar(hero.heroClass, 0);
 }
 

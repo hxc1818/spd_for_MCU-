@@ -21,8 +21,7 @@
 //     touches Dungeon.hero, so there is no meaningful headless prefix.
 //   * onHeroGainExp(), random(), enchant() -- Talent/ParchmentScrap/the
 //     enchantment content family.
-//   * Enchantment::genericProcChanceMultiplier() and the random*() factories
-//     -- rings/buffs/talents and the enchantment content tables.
+//   * Enchantment's random*() factories -- the enchantment content tables.
 //   * the upgrade(boolean) enchant-maintenance block: with no enchantment it
 //     is skipped exactly like Java; with one it aborts.
 //
@@ -108,8 +107,9 @@ public:
 		// Java (:544-546).
 		virtual float procChanceMultiplier(actors::Char& attacker);
 
-		// Java (:548-579). LOUD STUB: RingOfArcana, Berserk, RunicBlade,
-		// Smite, ElementalStrike and Talent trackers.
+		// Java (:548-579). Every source is read by class name; the
+		// RunicBlade tracker's boost is the one field another TU does not
+		// expose (the .cpp documents the invariant and the TODO).
 		static float genericProcChanceMultiplier(actors::Char& attacker);
 
 		// Java (:581-598).
@@ -148,7 +148,10 @@ public:
 		static spd::Ref<Enchantment> randomCurse(
 			const std::vector<const char*>& toIgnore = {});
 
-		// -fno-rtti seams.
+		// -fno-rtti seams. staticMessageClass() is the -fno-rtti form of
+		// Java's Enchantment.class literal for callers with no instance
+		// (MeleeWeapon::info's Messages.get(Enchantment.class, ...)).
+		static const messages::MessageClass* staticMessageClass();
 		virtual const messages::MessageClass* messageClass() const;
 		virtual bool isInstanceOf(const char* javaClassName) const;
 	};
@@ -205,8 +208,9 @@ public:
 	// Java (:323-331).
 	virtual float speedMultiplier(actors::Char* owner);
 
-	// Java (:333-350). Hero/RingOfForce/AscendedForm branches abort; the
-	// enchant check goes through hasEnchant().
+	// Java (:333-350). Fully ported: the Hero branch reads RingOfForce's
+	// unarmed state and AscendedForm's buff by name; the enchant check goes
+	// through hasEnchant().
 	int reachFactor(actors::Char* owner) override;
 
 	// Java (:352-363).

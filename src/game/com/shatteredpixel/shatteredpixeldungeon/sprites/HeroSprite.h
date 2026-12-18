@@ -29,14 +29,15 @@
 //     has a read() method.
 //   * Camera.main.panFollow(this, ...) is omitted in place/move/jump: the port
 //     takes a spd::Ref<Visual>, and a sprite has no owning Ref to itself.
-//   * Hero::tier() (armor tier) is unported, so updateArmor() uses tier 0.
-//     HeroDisguise is unported, so avatar(Hero&) cannot read a disguise.
+//   * Hero::tier() is ported, but updateArmor() still slices tier 0 (the tier
+//     wiring is a TODO there). HeroDisguise is ported too, but avatar(Hero&)
+//     does not consult it yet.
 //   * place()/move()/idle()/jump()/bloodBurstA() SHADOW CharSprite members (in
 //     Java everything is virtual); calls through HeroSprite* behave like
 //     Java, calls through CharSprite* bind the base version.
 //
 // UNPORTED DEPENDENCIES: HeroClass::spritesheet() (mapped locally),
-// HeroDisguise, Camera panning, GameScene check.
+// Camera panning, GameScene check.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"

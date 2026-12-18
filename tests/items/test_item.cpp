@@ -283,8 +283,10 @@ void testBundle() {
     check(!fromEmpty.keptThoughLostInvent, "missing kept_lost false");
     checkEq(fromEmpty.customNoteID, 5, "missing custom_note_id is untouched");
 
-    // The quickslotpos key of a Java save is accepted (and ignored once with
-    // a warning), never fatal: the item graph stays loadable.
+    // The quickslotpos key of a Java save is accepted, never fatal: outside a
+    // Belongings restore it is not consumed (there is no Dungeon.quickslot to
+    // place into) and the hint is dropped with the item, so the graph stays
+    // loadable.
     spd::Bundle javaSave;
     javaSave.putInt("quantity", 1);
     javaSave.putInt("level", 0);

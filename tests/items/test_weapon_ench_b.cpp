@@ -8,8 +8,8 @@
 //      Kinetic$KineticTracker, Kinetic$ConservedDamage) answers with its JVM
 //      binary name, chains isInstanceOf to Weapon$Enchantment/Buff, and is
 //      resolvable through the class registry.
-//   2. The headless proc-chance multiplier: no multiplier source is ported, so
-//      it is exactly 1f.
+//   2. The shared proc-chance helper: no multiplier source is attached, so it
+//      is exactly 1f.
 //   3. proc()/helpers for all 6: the BlockBuff shield + timer, grass planting
 //      and the terrain gate, the corrupting tracker converting a dead Mob,
 //      Crystal durability wear/repair/shatter, Kinetic conservation and decay,

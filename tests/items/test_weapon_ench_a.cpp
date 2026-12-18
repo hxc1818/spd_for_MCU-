@@ -9,8 +9,8 @@
 //      resolvable through the class registry (the generated table is
 //      regenerated at integration, so the hand SPD_REGISTER_CLASS entries win
 //      there exactly like the other ported classes).
-//   2. The headless proc-chance multiplier: no multiplier source is ported, so
-//      it is exactly 1f.
+//   2. The shared proc-chance helper: no multiplier source is attached, so it
+//      is exactly 1f.
 //   3. proc() for all 11: the effects they apply (Burning, Chill, knockback,
 //      Terror/Vertigo, GrimTracker, LuckProc, reach predicate, lightning
 //      chain, heal, Poison, VorpalTracker) and their damage return value.
@@ -24,9 +24,8 @@
 // NOT TESTED HERE (the consuming code is a loud stub outside this batch):
 //   * Char.damage()'s Grim/Vorpal tracker consumption and Mob.die()'s LuckProc
 //     loot roll live in Char.cpp/Mob.cpp and still refuse by class name;
-//   * Weapon::reachFactor()'s Projecting bonus calls the unported
-//     Enchantment::genericProcChanceMultiplier, so only the hasEnchant()
-//     predicate it keys on is pinned;
+//   * Weapon::reachFactor()'s Projecting bonus is pinned in testProjecting()
+//     now that Enchantment::genericProcChanceMultiplier is ported;
 //   * RingOfWealth's loot tables (Lucky::genLoot refuses by design).
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
@@ -682,6 +681,9 @@ void testProjecting() {
 	w->enchant(projecting);
 	check(w->hasEnchant(kProjecting, owner.get()),
 	      "Projecting matches Weapon::reachFactor's predicate");
+	// RCH + round(genericProcChanceMultiplier) with no multiplier sources.
+	checkInt(w->reachFactor(owner.get()), 3,
+	         "Projecting adds round(multiplier) to reach");
 	checkInt(projecting->proc(*w, *owner, *owner, 11), 11,
 	         "projecting's proc leaves the damage unchanged");
 }

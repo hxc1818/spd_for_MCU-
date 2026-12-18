@@ -10,7 +10,8 @@
 //     glyph/hardening/curse/mastery flags and the full Bundlable format with
 //     Java's exact keys (:133-167);
 //   * DRMax()/DRMin() (:375-407) -- fully ported over the ported Challenges;
-//   * evasionFactor()/speedFactor() (:413-442) in the non-Hero case;
+//   * evasionFactor() (:413-431) in the non-Hero case (the Hero branch is
+//     still a stub) and speedFactor() (:433-442) fully;
 //   * level()/upgrade() (:444-496), STRReq() (:686-703), value()
 //     (:705-723) and hasGoodGlyph()/hasCurseGlyph() (:771-778);
 //   * the Glyph base class's Messages surface (:833-850) and empty save hooks
@@ -21,8 +22,8 @@
 //     AuraOfProtection, LifeLink, Talent, ShardOfOblivion.
 //   * doEquip() (:231-299), doUnequip() (:351-368), collect()/identify()'s
 //     glyph catalog halves, onHeroGainExp(), random(), inscribe()'s glyph
-//     choice, hasGlyph() for a real owner, name()/info()'s Hero/glyph/seal
-//     halves, and Glyph::random*().
+//     choice, hasGlyph() for a real owner, name()'s Hero/glyph half, and
+//     Glyph::random*().
 //   * the nested Glyph content family: no concrete glyph is ported, so a save
 //     that carries one aborts in the registry with the glyph's Java name.
 //
@@ -141,7 +142,10 @@ public:
 		static spd::Ref<Glyph> randomCurse(
 			const std::vector<const char*>& toIgnore = {});
 
-		// -fno-rtti seams.
+		// -fno-rtti seams. staticMessageClass() is the -fno-rtti form of
+		// Java's Glyph.class literal for callers with no instance
+		// (Armor::info's Messages.get(Glyph.class, ...)).
+		static const messages::MessageClass* staticMessageClass();
 		virtual const messages::MessageClass* messageClass() const;
 		virtual bool isInstanceOf(const char* javaClassName) const;
 	};

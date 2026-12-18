@@ -27,8 +27,10 @@
 //     Random (Java's UUID does not draw from it either). A record restored
 //     without an id keeps "".
 //   * Belongings.identify() (loadGameData) is not declared yet.
-//   * Item's "quickslotpos" restore: Belongings::bundleRestoring is ported,
-//     but Item still logs and ignores the key (items/Item.cpp).
+//   * Item's "quickslotpos" restore is wired through Belongings: while
+//     Belongings::bundleRestoring is set, Item::restoreFromBundle stashes the
+//     saved slot and Belongings::restoreFromBundle applies it after adoption
+//     (items/Item.h, actors/hero/Belongings.h).
 //   * QuickSlotButton.reset()/Toolbar.swappedQuickslots are UI-only and
 //     unported (documented no-ops).
 //

@@ -15,9 +15,9 @@
 // PORTED WITH SEAMS: harvestAbility() runs Java's target checks, the
 // ability-weapon borrow, the AttackIndicator target, the HarvestBleedTracker
 // attach, the real hero attack and its HIT_STRONG sample, Invisibility
-// dispel and the turn spend. MeleeWeapon's beforeAbilityUsed/onAbilityKill/
-// afterAbilityUsed are still loud stubs in MeleeWeapon.cpp, so those calls
-// are TODO seams at the call site.
+// dispel, the turn spend and the MeleeWeapon ability hooks
+// (beforeAbilityUsed/onAbilityKill/afterAbilityUsed). The sprite-attack
+// callback runs inline (no sprite in the headless port).
 
 #pragma once
 

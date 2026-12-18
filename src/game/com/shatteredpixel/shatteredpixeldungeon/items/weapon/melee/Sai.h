@@ -12,9 +12,9 @@
 // tracker consumption and attack resolution.
 //
 // SEAMS (documented at each site in the .cpp): the hero sprite attack
-// animation is inlined (no sprite in the headless port), and
-// MeleeWeapon::beforeAbilityUsed/afterAbilityUsed/onAbilityKill are loud
-// stubs in MeleeWeapon.cpp, so those three hooks stay documented TODOs.
+// animation is inlined (no sprite in the headless port); the
+// MeleeWeapon::beforeAbilityUsed/afterAbilityUsed/onAbilityKill hooks are real
+// and called in Java's order.
 // The `Buff.affect(this, ComboStrikeTracker.class).addHit(...)` calls live in
 // Hero.cpp (Hero.java:493, :2388), which another worker owns.
 

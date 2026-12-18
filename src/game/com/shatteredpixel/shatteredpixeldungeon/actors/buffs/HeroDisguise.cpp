@@ -2,10 +2,14 @@
 // HeroDisguise (SPN v4.0.3), implementation. HeroDisguise.h owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HeroDisguise.h"
 
+#include <cstddef>
 #include <cstring>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -14,6 +18,8 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace actors {
 namespace buffs {
+
+using spd::game::com::watabou::utils::Random;
 
 namespace {
 
@@ -38,10 +44,9 @@ std::optional<hero::HeroClass> HeroDisguise::getDisguise() const {
 	return cls_;
 }
 
-// Java (:48-51): BuffIndicator.DISGUISE (71) is not in the ported constants,
-// and ui/BuffIndicator.h is read-only in this wave.
+// Java (:48-51).
 int32_t HeroDisguise::icon() {
-	return ui::BuffIndicator::NONE;
+	return ui::BuffIndicator::DISGUISE;
 }
 
 // Java (:53-56).
@@ -49,22 +54,47 @@ float HeroDisguise::iconFadePercent() {
 	return spd::Math::max(0.0f, (DURATION - visualcooldown()) / DURATION);
 }
 
-// Java (:58-68): only a Hero with a HeroSprite is touched. SEAM: CharSprite/
-// HeroSprite are unported. With the headless null sprite the guard is false
-// and nothing happens, exactly like Java with no sprite would NPE at the
-// second instanceof; a real sprite refuses loudly.
+// Java (:58-68).
 void HeroDisguise::fx(bool on) {
-	if (target == nullptr || target->asHero() == nullptr) {
+	if (target == nullptr) {
 		return;
 	}
+	hero::Hero* const hero = target->asHero();
+	if (hero == nullptr) {
+		return;
+	}
+	// Java's second test is `target.sprite instanceof HeroSprite`. The port has
+	// no RTTI; the hero's sprite is created as a HeroSprite by GameScene, and
+	// Hero.cpp casts it the same way (Hero::sprint), so a non-null hero sprite
+	// is treated as one.
 	if (target->sprite == nullptr) {
 		return;
 	}
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"HeroDisguise::fx(%s): HeroSprite and GameScene.updateAvatar are not "
-		"ported (HeroDisguise.java:59-67)",
-		on ? "true" : "false");
+
+	// Java: if (cls == null) do { cls = Random.oneOf(HeroClass.values()); }
+	//       while (cls == ((Hero) target).heroClass);
+	if (!cls_.has_value()) {
+		hero::HeroClass values[hero::HERO_CLASS_COUNT];
+		for (int32_t i = 0; i < hero::HERO_CLASS_COUNT; ++i) {
+			values[i] = static_cast<hero::HeroClass>(i);
+		}
+		do {
+			cls_ = Random::oneOf(
+				values, static_cast<std::size_t>(hero::HERO_CLASS_COUNT));
+		} while (*cls_ == hero->heroClass);
+	}
+
+	sprites::HeroSprite* const sprite =
+		static_cast<sprites::HeroSprite*>(target->sprite);
+	if (on) {
+		sprite->disguise(*cls_);
+	} else {
+		sprite->disguise(hero->heroClass);
+	}
+	// TODO(Wave 50 lane C): GameScene.updateAvatar() -- GameScene has no
+	// static updateAvatar in the port and its StatusPane member is private
+	// (StatusPane::updateAvatar exists). sprites/HeroSprite.cpp's
+	// avatar(Hero&) is also outside this lane and still ignores the disguise.
 }
 
 // Java (:70-82). Bundle::put(key, Enum) writes nothing for null, and

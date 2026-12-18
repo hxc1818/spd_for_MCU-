@@ -6,23 +6,23 @@ audio), with a **SDL2 desktop build** used as the development and testing
 platform.
 
 > [!IMPORTANT]
-> **Status: build skeleton.** This repository currently contains the build
-> system, the platform abstraction boundary and the beginnings of the
-> Java-semantics shim layer. It does **not** yet run the game. Every directory
-> listed below exists; most of them are still being filled in.
+> **Status: playable port.** The game tree is ported and the SDL2 desktop build
+> runs it. The RP2350 firmware builds, but there is no real board behind it yet
+> (pinout unassigned). See [docs/HANDOVER.md](docs/HANDOVER.md) for the current
+> state.
 
 ## What works today
 
 | Piece | State |
 | --- | --- |
 | CMake build, C++17, two targets | ✅ done |
-| `spd_pc` (SDL2) target | ✅ configures, links, runs a HAL smoke test |
-| `spd_pico` (RP2350) target | ✅ configures without pico-sdk; real firmware once the SDK is present |
-| `ctest` wiring | ✅ auto-discovers `tests/*/test_*.cpp` |
+| `spd_pc` (SDL2) target | ✅ builds and runs the game (`--selftest`, `--frames`) |
+| `spd_pico` (RP2350) target | ✅ builds `spd_pico.uf2`; board pinout unassigned, no hardware bring-up |
+| `ctest` wiring | ✅ 372 tests auto-discovered from `tests/*/test_*.cpp` |
 | CI (`pc.yml`, `pico.yml`) | ✅ this is the build of record — no compiler is installed locally |
-| `src/hal/hal.h` | 🚧 interface landed, backends in progress |
-| `src/compat/` | 🚧 in progress |
-| `src/noosa/`, `src/game/` | ⬜ not started |
+| `src/hal/hal.h` | ✅ PC SDL2 backend; RP2350 backend with an unverified pin map |
+| `src/compat/` | ✅ Java-semantics shim layer |
+| `src/noosa/`, `src/game/` | ✅ ported |
 
 ## Quick start
 

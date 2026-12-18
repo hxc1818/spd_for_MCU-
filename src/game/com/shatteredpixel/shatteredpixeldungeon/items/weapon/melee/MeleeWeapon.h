@@ -18,10 +18,13 @@
 //     its ActionIndicator.Action surface keeps the Java icon/visual bodies
 //     on the ported HeroIcon/ItemSprite classes.
 //   * activate() (:68-73): the Duelist branch attaches Charger.
+//   * the ability bookkeeping hooks beforeAbilityUsed/afterAbilityUsed
+//     (:170-237) and onAbilityKill (:232-237): the ability-weapon borrow, the
+//     charger drain, Aggressive Barrier, the per-talent trackers, Combined
+//     Energy, Counter Ability and Lethal Haste.
 //
-// WHAT IS A LOUD STUB: defaultAction(), the ability family (execute,
-// beforeAbilityUsed, afterAbilityUsed, onAbilityKill) and the Hero-dependent
-// halves of actions()/info().
+// WHAT IS A LOUD STUB: defaultAction(), execute()'s ability body and the
+// Hero-dependent half of actions(). info() is fully ported.
 //
 // The Hero checks use an exact-class-name test (Hero has no subclasses in the
 // Java tree); the helper is file-local and documented in the .cpp.
@@ -82,14 +85,19 @@ public:
 	// Java (:162-164).
 	int32_t targetingPos(actors::hero::Hero* user, int32_t dst) override;
 
-protected:
-	// Java (:166-168). No-op by default.
-	virtual void duelistAbility(actors::hero::Hero* hero, int32_t target);
-
-	// Java (:170-237). LOUD STUBS: Talent, Buff, Hero::belongings, GLog.
+	// Java (:170-189) / (:191-230). Java declares these protected; the
+	// static ability helpers (Sickle::harvestAbility, Sai::comboStrikeAbility)
+	// call them on a MeleeWeapon& from the same Java package, which C++ has no
+	// equivalent for (protected access is checked against the object's type,
+	// [class.protected], and that object is not a Sickle/Sai). Public here,
+	// like onAbilityKill below.
 	virtual void beforeAbilityUsed(actors::hero::Hero* hero,
 	                               actors::Char* target);
 	virtual void afterAbilityUsed(actors::hero::Hero* hero);
+
+protected:
+	// Java (:166-168). No-op by default.
+	virtual void duelistAbility(actors::hero::Hero* hero, int32_t target);
 
 	// Java (:239-242). Fully ported (1 by default).
 	virtual int baseChargeUse(actors::hero::Hero* hero,

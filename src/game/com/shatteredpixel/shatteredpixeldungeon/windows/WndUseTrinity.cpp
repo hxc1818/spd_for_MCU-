@@ -29,6 +29,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
@@ -257,6 +259,26 @@ WndUseTrinity::WndUseTrinity(
 			6);
 		btnBody->setOnClick(
 			[this, bodyForm]() { useBodyForm(bodyForm); });
+		// Java's button icon: the equipped item's image with the form's glow,
+		// or the class default icon when nothing is equipped.
+		if (enchantment) {
+			const spd::Ref<items::KindOfWeapon> equipped =
+				requireHero("WndUseTrinity$body icon").belongings.weapon();
+			btnBody->icon(spd::makeRef<sprites::ItemSprite>(
+				equipped != nullptr
+					? equipped->image()
+					: sprites::ItemSpriteSheet::WORN_SHORTSWORD,
+				static_cast<items::weapon::Weapon::Enchantment&>(*bodyForm)
+					.glowing()));
+		} else {
+			const spd::Ref<items::armor::Armor> equipped =
+				requireHero("WndUseTrinity$body icon").belongings.armor();
+			btnBody->icon(spd::makeRef<sprites::ItemSprite>(
+				equipped != nullptr ? equipped->image()
+				                    : sprites::ItemSpriteSheet::ARMOR_CLOTH,
+				static_cast<items::armor::Armor::Glyph&>(*bodyForm)
+					.glowing()));
+		}
 		btnBody->multiline = true;
 		btnBody->setSize(static_cast<float>(width()), 100.0f);
 		btnBody->setRect(0.0f, static_cast<float>(top) + 2.0f,
@@ -287,6 +309,8 @@ WndUseTrinity::WndUseTrinity(
 			6);
 		btnMind->setOnClick(
 			[this, mindForm]() { useMindForm(mindForm); });
+		// Java: btnMind.icon(new ItemSprite((Item)mindForm));
+		btnMind->icon(spd::makeRef<sprites::ItemSprite>(&mindItem));
 		btnMind->multiline = true;
 		btnMind->setSize(static_cast<float>(width()), 100.0f);
 		btnMind->setRect(0.0f, static_cast<float>(top) + 2.0f,
@@ -324,6 +348,8 @@ WndUseTrinity::WndUseTrinity(
 			static_cast<items::artifacts::Artifact&>(spiritItem)
 				.resetForTrinity(spells::SpiritForm::artifactLevel());
 		}
+		// Java: btnSpirit.icon(new ItemSprite((Item)spiritForm));
+		btnSpirit->icon(spd::makeRef<sprites::ItemSprite>(&spiritItem));
 		btnSpirit->multiline = true;
 		btnSpirit->setSize(static_cast<float>(width()), 100.0f);
 		btnSpirit->setRect(0.0f, static_cast<float>(top) + 2.0f,

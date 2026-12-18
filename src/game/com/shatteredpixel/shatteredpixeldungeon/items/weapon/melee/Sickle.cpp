@@ -153,8 +153,7 @@ void Sickle::harvestAbility(actors::hero::Hero* hero, int32_t target,
 	}
 	hero->belongings.abilityWeapon = nullptr;
 
-	// TODO(Wave 49 lane B): call wep.beforeAbilityUsed(hero, enemy) here once
-	// MeleeWeapon::beforeAbilityUsed is ported (a loud stub today).
+	wep.beforeAbilityUsed(hero, enemy);
 	ui::AttackIndicator::target(enemy);
 
 	if (hero->weak_from_this().expired()) {
@@ -174,11 +173,9 @@ void Sickle::harvestAbility(actors::hero::Hero* hero, int32_t target,
 	actors::buffs::Invisibility::dispel();
 	hero->spendAndNext(hero->attackDelay());
 	if (!enemy->isAlive()) {
-		// TODO(Wave 49 lane B): call MeleeWeapon::onAbilityKill(hero, enemy)
-		// here once it is ported (a loud stub today).
+		MeleeWeapon::onAbilityKill(hero, enemy);
 	}
-	// TODO(Wave 49 lane B): call wep.afterAbilityUsed(hero) here once it is
-	// ported (a loud stub today).
+	wep.afterAbilityUsed(hero);
 }
 
 // ---------------------------------------------------------------------------

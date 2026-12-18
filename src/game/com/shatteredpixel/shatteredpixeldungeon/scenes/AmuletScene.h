@@ -12,8 +12,9 @@
 //
 // PORT NOTES / SEAMS
 //   * ASSET SEAM: Assets.Sprites.AMULET and Assets.Effects.SPECKS are path
-//     constants; the PNG decoder is not ported, so both are placeholder
-//     textures with the geometry the layout needs.
+//     constants; the PNG decoder is ported, but this scene still builds
+//     placeholder textures (32x32 amulet, 128x128 speck sheet) with the
+//     geometry the layout needs.
 //   * onExitClick() runs Java's Dungeon.win( Amulet.class ) through the ported
 //     Dungeon::win()/Rankings::submit() and then Java's deleteGame +
 //     Badges::saveGlobal. Both Delayers switch to the ported RankingsScene.
@@ -26,10 +27,9 @@
 //     the only recycled members in this scene are Specks.
 //   * getCommonInsets() is not declared in the ported PixelScene: commonInsets()
 //     returns an empty RectF (the ChangesScene stand-in).
-//   * ENTRY SEAM: items/Amulet.cpp's showAmuletScene() (which sets noText,
-//     switches here and runs the afterCreate callback -- Badges::validateVictory/
-//     validateChampion, Dungeon::saveAll, Badges::saveGlobal) is still a loud
-//     stub; the scene is entered directly until that lands.
+//   * ENTRY: items/Amulet.cpp's showAmuletScene() is real: it sets noText,
+//     switches here and runs the afterCreate callback (Badges::validateVictory/
+//     validateChampion, Dungeon::saveAll, Badges::saveGlobal).
 #pragma once
 
 #include "compat/compat.h"

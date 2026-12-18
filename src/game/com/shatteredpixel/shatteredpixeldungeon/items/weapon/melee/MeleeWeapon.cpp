@@ -10,9 +10,15 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/GreaterHaste.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MonkEnergy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/generated_melee_weapons.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
@@ -41,6 +47,13 @@ const char* const kHeroName =
 const char* const kChargerName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
 	"MeleeWeapon$Charger";
+// Java: this instanceof MagesStaff (MeleeWeapon.java:365).
+const char* const kMagesStaffName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff";
+// HolyWeapon.HolyWepBuff.class (HolyWeapon.java:75).
+const char* const kHolyWepBuffName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"HolyWeapon$HolyWepBuff";
 // The buffs Charger's act() queries by exact class name (-fno-rtti rule).
 const char* const kBrawlersStanceName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.rings."
@@ -49,6 +62,55 @@ const char* const kRechargingName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Recharging";
 const char* const kArtifactRechargeName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ArtifactRecharge";
+
+// The classes the ability hooks touch. Nested Talent classes keep their JVM
+// binary names, like every registered ported class.
+const char* const kBarrierName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier";
+const char* const kGreaterHasteName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.GreaterHaste";
+const char* const kMonkEnergyName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MonkEnergy";
+const char* const kPreciseAssaultTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"PreciseAssaultTracker";
+const char* const kVariedChargeTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"VariedChargeTracker";
+const char* const kCombinedLethalityAbilityTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"CombinedLethalityAbilityTracker";
+const char* const kCombinedEnergyAbilityTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"CombinedEnergyAbilityTracker";
+const char* const kCounterAbilityTacker =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"CounterAbilityTacker";
+
+// Java passed `this` and the hero around freely; the port's Ref needs a
+// shared owner (Item.h, Talent.cpp's refOf). An unmanaged object is outside
+// the ownership contract and refuses loudly rather than fabricate a dangling
+// reference.
+spd::Ref<actors::Char> refOf(actors::Char& c) {
+	if (c.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"MeleeWeapon: an unmanaged Char (%s) cannot be passed where Java "
+			"passed `this`; construct it with spd::makeRef", c.javaClassName());
+	}
+	return c.shared_from_this();
+}
+
+spd::Ref<MeleeWeapon> weaponRefOf(MeleeWeapon& wep) {
+	if (wep.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"MeleeWeapon: the weapon (%s) has no shared owner; Java's "
+			"reference always existed, construct it with spd::makeRef",
+			wep.javaClassName());
+	}
+	return spd::Ref<MeleeWeapon>(wep.shared_from_this(), &wep);
+}
 
 // Java: owner instanceof Hero. Hero has no subclasses in the Java tree, so
 // the exact-name compare is the same test (an instanceof stand-in).
@@ -281,27 +343,164 @@ void MeleeWeapon::duelistAbility(actors::hero::Hero* hero, int32_t target) {
 // Java (:170-189).
 void MeleeWeapon::beforeAbilityUsed(actors::hero::Hero* hero,
                                     actors::Char* target) {
-	(void)hero;
-	(void)target;
-	unportedMethod("MeleeWeapon::beforeAbilityUsed",
-	               "Hero, Belongings, Charger, Talent, Barrier, CharSprite and "
-	               "FloatingText");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"MeleeWeapon::beforeAbilityUsed: hero is null (Java NPE'd at "
+			"hero.belongings, MeleeWeapon.java:171)");
+	}
+	const spd::Ref<actors::Char> heroRef = refOf(*hero);
+
+	hero->belongings.abilityWeapon = weaponRefOf(*this);
+	const spd::Ref<Charger> charger =
+		actors::buffs::Buff::affect<Charger>(heroRef, kChargerName);
+
+	charger->partialCharge -= abilityChargeUse(hero, target);
+	while (charger->partialCharge < 0 && charger->charges > 0) {
+		charger->charges--;
+		charger->partialCharge++;
+	}
+
+	if (hero->heroClass == actors::hero::HeroClass::DUELIST &&
+	    hero->hasTalent(actors::hero::Talent::AGGRESSIVE_BARRIER) &&
+	    (static_cast<float>(hero->HP) / static_cast<float>(hero->HT)) <= 0.5f) {
+		const int shieldAmt =
+			1 +
+			2 * hero->pointsInTalent(
+			        actors::hero::Talent::AGGRESSIVE_BARRIER);
+		actors::buffs::Buff::affect<actors::buffs::Barrier>(heroRef,
+		                                                   kBarrierName)
+			->setShield(shieldAmt);
+		// Java draws the shield amount on the hero's sprite; the headless
+		// port has no sprite (Char.h), so that half is skipped.
+		if (hero->sprite != nullptr) {
+			hero->sprite->showStatusWithIcon(
+				actors::sprites::CharSprite::POSITIVE,
+				spd::String(std::to_string(shieldAmt)),
+				effects::FloatingText::SHIELDING);
+		}
+	}
+
+	updateQuickslot();
 }
 
 // Java (:191-230).
 void MeleeWeapon::afterAbilityUsed(actors::hero::Hero* hero) {
-	(void)hero;
-	unportedMethod("MeleeWeapon::afterAbilityUsed",
-	               "Hero, Talent, Buff, Charger, ScrollOfRecharging and "
-	               "MonkEnergy");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"MeleeWeapon::afterAbilityUsed: hero is null (Java NPE'd at "
+			"hero.belongings, MeleeWeapon.java:192)");
+	}
+	const spd::Ref<actors::Char> heroRef = refOf(*hero);
+
+	hero->belongings.abilityWeapon = nullptr;
+	if (hero->hasTalent(actors::hero::Talent::PRECISE_ASSAULT)) {
+		actors::buffs::Buff::prolong<actors::hero::talent::
+		                                PreciseAssaultTracker>(
+			heroRef, kPreciseAssaultTracker, hero->cooldown() + 4.0f);
+	}
+	if (hero->hasTalent(actors::hero::Talent::VARIED_CHARGE)) {
+		const spd::Ref<actors::hero::talent::VariedChargeTracker> tracker =
+			std::static_pointer_cast<
+				actors::hero::talent::VariedChargeTracker>(
+				hero->buff(kVariedChargeTracker));
+		// Java: getClass(). The -fno-rtti port uses the registry entry for
+		// this object's dotted name (ItemJournalButton's rule); every
+		// concrete weapon is registered, so a miss is a wiring bug.
+		const spd::Class* const weaponClass = spd::findClass(javaClassName());
+		if (weaponClass == nullptr) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"MeleeWeapon::afterAbilityUsed: the weapon class %s is not in "
+				"the class registry, so Java's getClass() has no port answer",
+				javaClassName());
+		}
+		if (tracker == nullptr || tracker->weapon == weaponClass ||
+		    tracker->weapon == nullptr) {
+			actors::buffs::Buff::affect<
+				actors::hero::talent::VariedChargeTracker>(
+				heroRef, kVariedChargeTracker)
+				->weapon = weaponClass;
+		} else {
+			tracker->detach();
+			actors::buffs::Buff::affect<Charger>(heroRef, kChargerName)
+				->gainCharge(static_cast<float>(
+				                 hero->pointsInTalent(
+				                     actors::hero::Talent::VARIED_CHARGE)) /
+				             6.0f);
+			items::scrolls::ScrollOfRecharging::charge(*hero);
+		}
+	}
+	if (hero->hasTalent(actors::hero::Talent::COMBINED_LETHALITY)) {
+		const spd::Ref<
+			actors::hero::talent::CombinedLethalityAbilityTracker>
+			tracker = std::static_pointer_cast<
+				actors::hero::talent::CombinedLethalityAbilityTracker>(
+				hero->buff(kCombinedLethalityAbilityTracker));
+		if (tracker == nullptr || tracker->weapon.get() == this ||
+		    tracker->weapon == nullptr) {
+			actors::buffs::Buff::affect<
+				actors::hero::talent::CombinedLethalityAbilityTracker>(
+				heroRef, kCombinedLethalityAbilityTracker,
+				hero->cooldown())
+				->weapon = weaponRefOf(*this);
+		} else {
+			// the second ability triggered the talent: remove the tracker
+			tracker->detach();
+		}
+	}
+	if (hero->hasTalent(actors::hero::Talent::COMBINED_ENERGY)) {
+		const spd::Ref<actors::hero::talent::CombinedEnergyAbilityTracker>
+			tracker = std::static_pointer_cast<
+				actors::hero::talent::CombinedEnergyAbilityTracker>(
+				hero->buff(kCombinedEnergyAbilityTracker));
+		if (tracker == nullptr || !tracker->monkAbilused) {
+			actors::buffs::Buff::prolong<
+				actors::hero::talent::CombinedEnergyAbilityTracker>(
+				heroRef, kCombinedEnergyAbilityTracker, 5.0f)
+				->wepAbilUsed = true;
+		} else {
+			tracker->wepAbilUsed = true;
+			actors::buffs::Buff::affect<actors::buffs::MonkEnergy>(
+				heroRef, kMonkEnergyName)
+				->processCombinedEnergy(*tracker);
+		}
+	}
+	const spd::Ref<actors::buffs::Buff> counterTracker =
+		hero->buff(kCounterAbilityTacker);
+	if (counterTracker != nullptr) {
+		actors::buffs::Buff::affect<Charger>(heroRef, kChargerName)
+			->gainCharge(static_cast<float>(hero->pointsInTalent(
+			                actors::hero::Talent::COUNTER_ABILITY)) *
+			             0.375f);
+		counterTracker->detach();
+	}
 }
 
 // Java (:232-237).
 void MeleeWeapon::onAbilityKill(actors::hero::Hero* hero,
                                 actors::Char* killed) {
-	(void)hero;
-	(void)killed;
-	unportedMethod("MeleeWeapon::onAbilityKill", "Hero, Char and GreaterHaste");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"MeleeWeapon::onAbilityKill: hero is null (Java NPE'd at "
+			"hero.hasTalent, MeleeWeapon.java:233)");
+	}
+	if (killed == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"MeleeWeapon::onAbilityKill: killed is null (Java NPE'd at "
+			"killed.alignment, MeleeWeapon.java:233)");
+	}
+	if (killed->alignment == actors::Char::Alignment::ENEMY &&
+	    hero->hasTalent(actors::hero::Talent::LETHAL_HASTE)) {
+		// effectively 3/5 turns of greater haste
+		actors::buffs::Buff::affect<actors::buffs::GreaterHaste>(
+			refOf(*hero), kGreaterHasteName)
+			->set(2 + 2 * hero->pointsInTalent(
+			              actors::hero::Talent::LETHAL_HASTE));
+	}
 }
 
 // Java (:239-245).
@@ -367,11 +566,13 @@ int MeleeWeapon::buffedLvl() {
 
 // Java (:293-304).
 int MeleeWeapon::damageRoll(actors::Char* owner) {
-	const int damage =
-		augment.damageFactor(KindOfWeapon::damageRoll(owner));
+	int damage = augment.damageFactor(KindOfWeapon::damageRoll(owner));
 	if (isHero(owner)) {
-		unportedMethod("MeleeWeapon::damageRoll(Hero)",
-		               "Hero::STR and heroDamageIntRange");
+		const int exStr =
+			static_cast<actors::hero::Hero*>(owner)->STR() - STRReq();
+		if (exStr > 0) {
+			damage += actors::hero::Hero::heroDamageIntRange(0, exStr);
+		}
 	}
 	return damage;
 }
@@ -386,14 +587,25 @@ spd::String MeleeWeapon::info() {
 		                               tier, augment.damageFactor(min()),
 		                               augment.damageFactor(max()), STRReq());
 		if (Dungeon::hero != nullptr) {
-			unportedMethod("MeleeWeapon::info(stats_known)", "Hero::STR");
+			if (STRReq() > Dungeon::hero->STR()) {
+				info = info + " " +
+				       messages::Messages::get(Weapon::staticMessageClass(),
+				                               "too_heavy");
+			} else if (Dungeon::hero->STR() > STRReq()) {
+				info = info + " " +
+				       messages::Messages::get(Weapon::staticMessageClass(),
+				                               "excess_str",
+				                               Dungeon::hero->STR() - STRReq());
+			}
 		}
 	} else {
 		info = info + "\n\n" +
 		       messages::Messages::get(staticMessageClass(), "stats_unknown",
 		                               tier, min(0), max(0), STRReq(0));
-		if (Dungeon::hero != nullptr) {
-			unportedMethod("MeleeWeapon::info(stats_unknown)", "Hero::STR");
+		if (Dungeon::hero != nullptr && STRReq(0) > Dungeon::hero->STR()) {
+			info = info + " " +
+			       messages::Messages::get(staticMessageClass(),
+			                               "probably_too_heavy");
 		}
 	}
 
@@ -410,14 +622,38 @@ spd::String MeleeWeapon::info() {
 		       messages::Messages::get(Weapon::staticMessageClass(), "stronger");
 	}
 
-	if (Dungeon::hero != nullptr) {
-		unportedMethod("MeleeWeapon::info(holy enchant)",
-		               "Hero, Belongings, HolyWeapon and HeroSubClass");
-	}
-	if (enchantment != nullptr) {
-		unportedMethod("MeleeWeapon::info(enchantment)", "Enchantment");
-	}
-	if (enchantHardened) {
+	// Java's chain: the holy-enchant text, else the enchantment text, else the
+	// hardened-without-enchant note.
+	if (isEquipped(Dungeon::hero.get()) && !hasCurseEnchant() &&
+	    Dungeon::hero->buff(kHolyWepBuffName) != nullptr &&
+	    (Dungeon::hero->subClass != actors::hero::HeroSubClass::PALADIN ||
+	     enchantment == nullptr)) {
+		info = info + "\n\n" +
+		       messages::Messages::capitalize(messages::Messages::get(
+		           Weapon::staticMessageClass(), "enchanted",
+		           messages::Messages::get(
+		               actors::hero::spells::HolyWeapon::INSTANCE.messageClass(),
+		               "ench_name",
+		               messages::Messages::get(
+		                   Weapon::Enchantment::staticMessageClass(),
+		                   "enchant"))));
+		info = info + " " +
+		       messages::Messages::get(
+		           actors::hero::spells::HolyWeapon::INSTANCE.messageClass(),
+		           "ench_desc");
+	} else if (enchantment != nullptr &&
+	           (cursedKnown || !enchantment->curse())) {
+		info = info + "\n\n" +
+		       messages::Messages::capitalize(messages::Messages::get(
+		           Weapon::staticMessageClass(), "enchanted",
+		           enchantment->name()));
+		if (enchantHardened) {
+			info = info + " " +
+			       messages::Messages::get(Weapon::staticMessageClass(),
+			                               "enchant_hardened");
+		}
+		info = info + " " + enchantment->desc();
+	} else if (enchantHardened) {
 		info = info + "\n\n" +
 		       messages::Messages::get(Weapon::staticMessageClass(),
 		                               "hardened_no_enchant");
@@ -442,8 +678,11 @@ spd::String MeleeWeapon::info() {
 		}
 	}
 
-	if (Dungeon::hero != nullptr) {
-		unportedMethod("MeleeWeapon::info(duelist ability)", "Hero and MagesStaff");
+	// The mage's staff has no ability as it can only be gained by the mage.
+	if (Dungeon::hero != nullptr &&
+	    Dungeon::hero->heroClass == actors::hero::HeroClass::DUELIST &&
+	    !isInstanceOf(kMagesStaffName)) {
+		info = info + "\n\n" + abilityInfo();
 	}
 
 	return info;

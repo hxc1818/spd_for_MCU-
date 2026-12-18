@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -462,6 +463,21 @@ spd::String MagesStaff::info() {
 	}
 
 	return info;
+}
+
+// Java (:365-372). The Emitter is real and positioned exactly; the factory is
+// the seam: StaffParticleFactory spawns StaffParticle, whose reset() calls
+// wand.staffFx(this), and Wand::staffFx() takes no particle in the port
+// (items/wands/Wand.h is outside this lane).
+watabou::noosa::particles::Emitter* MagesStaff::emitter() {
+	if (wand == nullptr) return nullptr;
+	watabou::noosa::particles::Emitter* const emitter =
+		new watabou::noosa::particles::Emitter();
+	emitter->pos(12.5f, 3);
+	emitter->fillTarget = false;
+	// TODO(Wave 50 lane C): emitter->pour(StaffParticleFactory, 0.1f) --
+	// needs Wand::staffFx(MagesStaff::StaffParticle) in items/wands/Wand.h.
+	return emitter;
 }
 
 // Java (:396-403). HIDES Weapon::enchant (non-virtual in the port).

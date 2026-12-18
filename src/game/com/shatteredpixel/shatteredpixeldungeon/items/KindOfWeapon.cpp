@@ -101,8 +101,9 @@ int KindOfWeapon::max() {
 // Java (:245-251).
 int KindOfWeapon::damageRoll(actors::Char* owner) {
 	if (isHero(owner)) {
-		unportedMethod("KindOfWeapon::damageRoll(Hero)",
-		               "Hero::heroDamageIntRange");
+		// Hero.heroDamageIntRange still draws Random.Float() for the clover
+		// before its NormalIntRange, so the RNG order is Hero.cpp's.
+		return actors::hero::Hero::heroDamageIntRange(min(), max());
 	}
 	return watabou::utils::Random::NormalIntRange(min(), max());
 }

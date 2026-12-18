@@ -13,11 +13,14 @@
 // Enum.valueOf's catch block did.
 //
 // SEAMS (documented at each site in the .cpp):
-//   * fx(on) is a sprite-swap (HeroSprite.disguise + GameScene.updateAvatar).
-//     CharSprite/HeroSprite are unported: with the headless null sprite the
-//     whole Java branch is skipped, and a real sprite refuses loudly.
-//   * icon() uses BuffIndicator.DISGUISE (71), which ui/BuffIndicator.h does
-//     not carry yet (READ-ONLY in this wave); the port returns NONE.
+//   * fx(on) does the sprite swap (HeroSprite.disguise) and picks the random
+//     HeroClass on first use. Java's trailing GameScene.updateAvatar() has no
+//     port counterpart yet: GameScene exposes no static updateAvatar and its
+//     StatusPane member is private (StatusPane::updateAvatar itself is
+//     ported).
+//   * HeroSprite::avatar(Hero&) still reads only hero.heroClass, so the HUD
+//     avatar cannot show the disguise until sprites/HeroSprite.cpp forwards
+//     getDisguise() (outside this lane's files).
 #pragma once
 
 #include <optional>

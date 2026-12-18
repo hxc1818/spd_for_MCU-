@@ -265,6 +265,20 @@ void testTargetIndicator() {
 
 // ------------------------------------------ 3: Sickle::harvestAbility --
 
+// A real Sickle that keeps the harvest flow off Weapon::proc's loud stub --
+// the only weapon stub the armed hero path still reaches now that
+// KindOfWeapon::damageRoll(Hero) is ported (Wave 50 lane A). The same shape as
+// lane B's Wave50RecordingSickle in tests/items/test_wave50_melee_abilities.cpp.
+class HarvestTestSickle : public melee::Sickle {
+public:
+	int proc(actors::Char* attacker, actors::Char* defender,
+	         int damage) override {
+		(void)attacker;
+		(void)defender;
+		return damage;
+	}
+};
+
 void testHarvestAbility() {
 	resetWorld();
 	const spd::Ref<TestLevel> level = makeLevel();
@@ -282,12 +296,14 @@ void testHarvestAbility() {
 	enemy->HT = 100;
 	actors::Actor::add(enemy);
 
-	const spd::Ref<melee::Sickle> wep = spd::makeRef<melee::Sickle>();
-	// The Sickle is the ABILITY weapon, not the equipped one: an unarmed
-	// hero keeps the attack on the fully ported RingOfForce path (an equipped
-	// weapon would enter KindOfWeapon::damageRoll's unowned hero seam).
-	// Weapon::accuracyFactor/baseDelay/speedMultiplier are pinned directly in
-	// testWeaponHeroFactors() instead.
+	const spd::Ref<HarvestTestSickle> wep =
+		spd::makeRef<HarvestTestSickle>();
+	// The Sickle is the ABILITY weapon, not the equipped one. MeleeWeapon's
+	// beforeAbilityUsed now installs it as belongings.abilityWeapon, so the
+	// attack runs the armed hero path: KindOfWeapon::damageRoll(Hero) is
+	// ported (Wave 50 lane A), and Weapon::proc -- still a loud stub -- is
+	// overridden by HarvestTestSickle. Weapon::accuracyFactor/baseDelay/
+	// speedMultiplier are pinned directly in testWeaponHeroFactors() instead.
 
 	game::Statistics::sneakAttacks = 0;
 

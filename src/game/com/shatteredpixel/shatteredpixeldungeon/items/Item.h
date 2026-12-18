@@ -335,8 +335,11 @@ public:
 	virtual spd::String name();
 	spd::String trueName() const;
 
-	// Java (:507-509): public int image() -- the field is image_.
-	virtual int32_t image();
+	// Java (:507-509): public int image() -- the field is image_. The
+	// accessor is const (read-only): a const Item& -- ItemSprite's view, the
+	// window code and tests -- can read the sprite id without touching the
+	// field. No subclass overrides it, so the const signature is safe.
+	virtual int32_t image() const;
 
 	// Java (:511-513): public ItemSprite.Glowing glowing() { return null; }
 	// The base item does not glow; subclasses override. Java's return type is
@@ -350,11 +353,9 @@ public:
 
 	// Java (:515): public Emitter emitter() { return null; } -- the per-item
 	// particle hook. ItemSprite.view(Item) attaches a non-null emitter to the
-	// heap sprite's parent group; the base item has none, subclasses override
-	// (Java: SpiritBow, Tengu's bomb/fire items, HolyLance).
-	// SEAM (Wave 47 lane B): sprites/ItemSprite.cpp's view(Item) still skips
-	// the attach (it is outside this lane's file ownership); the item side is
-	// complete here.
+	// heap sprite's parent group and erases the old one on a re-view (Wave 48
+	// lane A); the base item has none, subclasses override (Java: SpiritBow,
+	// Tengu's bomb/fire items, HolyLance).
 	virtual watabou::noosa::particles::Emitter* emitter();
 
 	// Java (:517-538). Complete: with a hero, the journal's custom note for

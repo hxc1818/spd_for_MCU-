@@ -10,6 +10,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Elemental.h"
@@ -19,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -101,6 +103,19 @@ void CeremonialCandle::storeInBundle(spd::Bundle& bundle) const {
 void CeremonialCandle::restoreFromBundle(spd::Bundle& bundle) {
 	Item::restoreFromBundle(bundle);
 	aflame = bundle.getBoolean(AFLAME);
+}
+
+// Java (:112-120).
+watabou::noosa::particles::Emitter* CeremonialCandle::emitter() {
+	if (aflame) {
+		watabou::noosa::particles::Emitter* const emitter =
+			new watabou::noosa::particles::Emitter();
+		emitter->pos(6, 0);
+		emitter->fillTarget = false;
+		emitter->pour(effects::particles::ElmoParticle::FACTORY, 0.25f);
+		return emitter;
+	}
+	return Item::emitter();
 }
 
 // Java: private static void checkCandles() (:113-190).

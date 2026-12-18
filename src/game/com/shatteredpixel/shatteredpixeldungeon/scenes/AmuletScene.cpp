@@ -66,8 +66,9 @@ RectF commonInsets() {
 	return RectF(0, 0, 0, 0);
 }
 
-// ASSET SEAM: Assets.Sprites.AMULET is a path constant and the PNG decoder is
-// not ported. 32x32 keeps a real-size icon for the centring maths.
+// ASSET SEAM: Assets.Sprites.AMULET is a path constant; this scene keeps a
+// placeholder texture even though the PNG decoder is ported. 32x32 keeps a
+// real-size icon for the centring maths.
 const spd::Ref<Texture>& amuletTexture() {
 	static spd::Ref<Texture> tx;
 	if (tx == nullptr) {

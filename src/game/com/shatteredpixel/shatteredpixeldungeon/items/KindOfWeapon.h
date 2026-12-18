@@ -74,8 +74,8 @@ public:
 	virtual int min(int32_t lvl) = 0;
 	virtual int max(int32_t lvl) = 0;
 
-	// Java (:245-251). The Hero branch needs Hero::heroDamageIntRange; the
-	// other branch is Random.NormalIntRange, fully ported.
+	// Java (:245-251). Fully ported: Hero.heroDamageIntRange for a Hero,
+	// Random.NormalIntRange otherwise.
 	virtual int damageRoll(actors::Char* owner);
 
 	// Java (:253-263).

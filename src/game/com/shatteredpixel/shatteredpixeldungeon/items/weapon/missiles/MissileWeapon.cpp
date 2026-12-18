@@ -7,6 +7,7 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -707,8 +708,8 @@ bool MissileWeapon::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 		return Item::doPickUp(hero, pos);
 	}
 	if (!UpgradedSetTracker::pickupValid(*hero, *this)) {
-		// Assets.Sounds.ITEM has no sample id in the port; placeholder 0.
-		watabou::noosa::Sample::instance().play(0);
+		// Java: Sample.INSTANCE.play(Assets.Sounds.ITEM);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::ITEM);
 		hero->spendAndNext(pickupDelay());
 		utils::GLog::w(messages::Messages::get(messageClass(), "dust"));
 		quantity(0);

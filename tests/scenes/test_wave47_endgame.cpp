@@ -16,16 +16,16 @@
 //     (latestDailyReplay) and a real daily writes latestDaily + the per-date
 //     score history, which WndDailies renders.
 //
-// SEAMS (outside this lane's files)
-//  * items/Amulet.cpp's showAmuletScene() is still a loud stub: it owns the
-//    scene entry and the afterCreate callback (Badges::validateVictory,
-//    Badges::validateChampion, Dungeon::saveAll, Badges::saveGlobal). The test
-//    enters AmuletScene directly, as the scene test must.
-//  * Badges::displayBadge() refuses (loud) when a badge first unlocks while a
-//    scene exists; a first win unlocks GAMES_PLAYED_1 there, so the test
-//    pre-unlocks it (Badges.cpp is outside this lane).
-//  * WndRanking's quickslot row / EscapeCrystal vault button stay TODOs (the
-//    Item quickslotpos restore key is not a port flag yet).
+// SEAMS AT THE TIME OF WRITING (now closed)
+//  * items/Amulet.cpp's showAmuletScene() is real: it owns the scene entry and
+//    the afterCreate callback (Badges::validateVictory, validateChampion,
+//    Dungeon::saveAll, Badges::saveGlobal). This test still enters AmuletScene
+//    directly, as the scene test must.
+//  * Badges::displayBadge() no longer refuses: it logs and calls
+//    PixelScene::showBadge, a no-op headless but a banner in a live scene. The
+//    GAMES_PLAYED_1 pre-unlock keeps that banner out of the test.
+//  * WndRanking's quickslot row and EscapeCrystal vault button are implemented
+//    (Wave 48), and the Item "quickslotpos" restore key is wired (Wave 49).
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -246,9 +246,8 @@ int main() {
 		Statistics::heldItemValue = 10;
 
 		Badges::unlock(Badges::Badge::VICTORY);
-		// displayBadge() refuses when a badge first unlocks in a live scene;
-		// the first win unlocks GAMES_PLAYED_1 there (Badges.cpp, outside
-		// this lane).
+		// Pre-unlock GAMES_PLAYED_1: the first win unlocks it, and
+		// displayBadge() would add a badge banner to the live scene.
 		Badges::unlock(Badges::Badge::GAMES_PLAYED_1);
 
 		Game::switchScene(&scenes::AmuletScene::createScene);

@@ -15,14 +15,14 @@
 //  5. WndRanking's ItemsTab lays out the quickslot row (one slot per active
 //     quickslot, Java's width formula) and the EscapeCrystal vault button.
 //
-// SEAMS (outside this lane's files)
-//  * Item::restoreFromBundle still drops "quickslotpos" (items/Item.cpp); its
-//    warning-and-drop is why the ranking quickslot row is pinned through a
-//    directly prepared Dungeon.quickslot, not through a restored save.
-//  * WndJournal::BadgesTab::global has no accessor, so showBadge cannot set the
-//    badge tab's local/global toggle (windows/WndJournal.*).
-//  * AmuletScene.h's ENTRY SEAM comment still says showAmuletScene() is a stub
-//    (scenes/AmuletScene.* is outside this lane).
+// SEAMS AT THE TIME OF WRITING (all three are now closed)
+//  * Item::restoreFromBundle no longer drops "quickslotpos": Wave 49 stashes
+//    the slot while Belongings restores and applies it after adoption. The
+//    ranking quickslot row below is still pinned through a directly prepared
+//    Dungeon.quickslot rather than a restored save.
+//  * WndJournal::badgesTabGlobal now forwards BadgesTab.global, so showBadge
+//    can set the badge tab's local/global toggle (windows/WndJournal.h).
+//  * AmuletScene.h's entry note is corrected: showAmuletScene() is real.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
