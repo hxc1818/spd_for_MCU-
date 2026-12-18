@@ -65,7 +65,7 @@ void ScrollOfAntiMagic::doRead() {
 			"ScrollOfAntiMagic::doRead: curUser is null (Java NPE'd at "
 			"curUser.belongings, ScrollOfAntiMagic.java:38)");
 	}
-	// detach(curUser.belongings.backpack) -- no Backpack Bag in the port.
+	detach(&curUser->belongings.backpack);
 
 	(void)kLinkMagicImmune;
 	actors::buffs::Buff::affect<actors::buffs::MagicImmune>(

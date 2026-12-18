@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -220,15 +221,25 @@ void Chasm::mobFall(const spd::Ref<actors::mobs::Mob>& mob) {
 		actors::buffs::Buff::prolong<traps::Trap::HazardAssistTracker>(
 			mob, kHazardAssistTrackerName,
 			traps::Trap::HazardAssistTracker::DURATION);
-		// Java: mob.die(Chasm.class); (:157) -- the cause token is gone from
-		// Char::die() in the port (see Mob.h).
-		mob->die();
+		// Java: mob.die(Chasm.class); (:157). The Chasm cause lets Char::die()
+		// skip the sprite death (Java's `if (src != Chasm.class)`); Mob::die()
+		// hides the overload, so the call goes through the Char base.
+		static_cast<actors::Char&>(*mob).die(
+			actors::Char::DamageSource(kChasmName));
 	}
 
 	// Java: if (mob.sprite != null) ((MobSprite)mob.sprite).fall(); (:160)
+	// -- the explicit fall after the (skipped) sprite death. The Java cast is
+	// MobSprite; asMobSprite() is the -fno-rtti identity test, and a non-mob
+	// sprite cannot exist for a mob in the Java tree, so a null answer is
+	// treated like Char::die()'s (skip, documented) rather than a crash.
 	actors::Char& constMob = *mob;
 	if (constMob.sprite != nullptr) {
-		unportedMethod("Chasm::mobFall", "MobSprite::fall");
+		actors::sprites::MobSprite* const mobSprite =
+			actors::sprites::MobSprite::asMobSprite(constMob.sprite);
+		if (mobSprite != nullptr) {
+			mobSprite->fall();
+		}
 	}
 }
 

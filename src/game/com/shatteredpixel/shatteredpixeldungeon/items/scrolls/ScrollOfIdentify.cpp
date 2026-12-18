@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -37,7 +38,7 @@ ScrollOfIdentify::ScrollOfIdentify() {
 }
 
 // Java (:44-47).
-bool ScrollOfIdentify::usableOnItem(Item& item) const {
+bool ScrollOfIdentify::usableOnItem(Item& item) {
 	return !item.isIdentified();
 }
 
@@ -55,30 +56,11 @@ void ScrollOfIdentify::IDItem(Item& item) {
 	// with none equipped the call is false (the rule Wand.cpp and Ring.cpp
 	// document for the same check).
 	item.identify();
-	// GLog.i(Messages.get(ScrollOfIdentify.class, "it_is", item.title())) --
-	// the message log is unported.
+	// Java: GLog.i( Messages.get(ScrollOfIdentify.class, "it_is", item.title()) );
+	utils::GLog::i(messages::Messages::get(staticMessageClass(), "it_is",
+	                                      item.title()));
 	// Badges.validateItemLevelAquired(item) -- Badges is unported; it only
 	// records an achievement.
-}
-
-// Java InventoryScroll (:38-50).
-void ScrollOfIdentify::doRead() {
-	if (!isKnown()) {
-		// Java's identify() is Item's final no-arg form; Scroll only overrides
-		// identify(boolean), which would otherwise hide it here.
-		Item::identify();
-		if (curUser == nullptr) {
-			spd::throwJavaException(
-				"NullPointerException",
-				"ScrollOfIdentify::doRead: curUser is null (Java NPE'd at "
-				"curUser.belongings, InventoryScroll.java:43)");
-		}
-		// curItem = detach(curUser.belongings.backpack) -- Bag is unported.
-	}
-	// The identifiedByUse bookkeeping and GameScene.selectItem(itemSelector)
-	// belong to the unported WndBag flow.
-	unportedMethod("ScrollOfIdentify::doRead",
-	               "Bag (backpack detach), GameScene.selectItem and WndBag");
 }
 
 // Java (:83-86).

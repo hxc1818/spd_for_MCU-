@@ -219,6 +219,9 @@ const char* const kDirectableAlly =
 // --- the death/loot batch's class names -------------------------------------
 const char* const kWraith =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Wraith";
+// The Chasm.class token: die() halves EXP for a chasm death (Mob.java:1025).
+const char* const kChasm =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm";
 const char* const kTrapHazardAssistTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap$"
 	"HazardAssistTracker";
@@ -1904,12 +1907,26 @@ void Mob::destroy() {
 
 // Java: @Override public void die(Object cause) (:1022-1074).
 //
-// The cause parameter is gone with Char's (Char.h). The Chasm EXP halving
-// (:1025-1029) cannot be evaluated at all and is documented, not guessed; the
-// cause-based talent triggers (:1039-1050) are guarded by whether the hero
-// carries the talents they would fire, so a possible effect is refused rather
-// than silently lost.
+// The cause is read from Char's in-flight token (Char::deathCause(), fed by
+// die(const DamageSource&)): the Chasm EXP halving (:1025-1029) is ported
+// exactly. The cause-based talent triggers (:1039-1050) are still guarded by
+// whether the hero carries the talents they would fire, so a possible effect is
+// refused rather than silently lost.
 void Mob::die() {
+	// Java (:1025-1029):
+	//   if (cause == Chasm.class){
+	//       //50% chance to round up, 50% to round down
+	//       if (EXP % 2 == 1) EXP += Random.Int(2);
+	//       EXP /= 2;
+	//   }
+	// Exact class identity, like Java's `==`.
+	const Char::DamageSource* const cause = deathCause();
+	if (cause != nullptr && std::strcmp(cause->className, kChasm) == 0) {
+		// 50% chance to round up, 50% to round down
+		if (EXP % 2 == 1) EXP += Random::Int(2);
+		EXP /= 2;
+	}
+
 	if (alignment == Alignment::ENEMY) {
 		// Java (:1032-1035): the hazard-assist tracker. Statistics is
 		// ported; Badges is not.
@@ -1951,6 +1968,8 @@ void Mob::die() {
 
 	const bool soulMarked = buff(kSoulMark) != nullptr;
 
+	// The cause token is still in flight here, so Char::die() keeps Java's
+	// `if (src != Chasm.class)` sprite-death/fall skip.
 	Char::die();
 
 	// Java (:1062-1073): !(this instanceof Wraith) && soulMarked &&

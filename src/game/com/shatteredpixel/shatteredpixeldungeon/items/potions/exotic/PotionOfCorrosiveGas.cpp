@@ -66,8 +66,7 @@ bool flagAt(const spd::game::com::watabou::utils::BoolArray& flags,
 
 // Java (:40-60).
 void PotionOfCorrosiveGas::shatter(int32_t cell) {
-	// Java (:42): splash( cell ); -- Potion::splash is a loud stub, skipped so
-	// the real gas seeding below can run (see the header).
+	splash(cell);
 	levels::Level& level = requireLevel("PotionOfCorrosiveGas::shatter");
 
 	if (flagAt(level.heroFOV, cell, "heroFOV",

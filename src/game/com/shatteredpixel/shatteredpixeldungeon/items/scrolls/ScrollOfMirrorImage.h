@@ -9,28 +9,20 @@
 //   * the instance initializer (:41-43): only icon, an unported asset id, so
 //     no field changes (bones keeps Java's default false, like most scrolls);
 //   * spawnImages(Hero, int) (:62-64) and spawnImages(Hero, int, int)
-//     (:66-93): the real respawn-point scan -- Actor.findChar() plus
-//     Dungeon.level.passable[] over PathFinder.NEIGHBOURS9 -- and the real
-//     `nImages > 0 && !respawnPoints.isEmpty()` loop condition. The loop
-//     body creates a MirrorImage, duplicates the hero into it, adds it to the
-//     scene and teleports it; those classes are unported, so it refuses
-//     loudly exactly there (see below);
+//     (:66-93): the respawn-point scan -- Actor.findChar() plus
+//     Dungeon.level.passable[] over PathFinder.NEIGHBOURS9 -- and the
+//     `nImages > 0 && !respawnPoints.isEmpty()` loop: each iteration creates a
+//     MirrorImage, duplicates the hero into it, adds it to the scene and
+//     teleports it (all ported);
 //   * value() (:95-98): 30 * quantity once known, Scroll's price otherwise.
 //
-// WHAT IS A LOUD STUB / NOT PORTED:
-//   * the MirrorImage mob (and its nested MirrorInvis buff) -- unported in
-//     this worktree; the save registry still has unportedClass() stubs for
-//     both. The item never invents the actor: spawnImages() aborts with
-//     unportedMethod() at the `new MirrorImage()` point.
-//   * MirrorImage.duplicate(hero), GameScene.add(mob) and
-//     ScrollOfTeleportation.appear(mob, cell) -- the actor wiring and the
-//     teleport effect; the same refusal covers them.
-//   * doRead() (:47-60): detach(curUser.belongings.backpack) needs the
-//     Backpack Bag (Belongings keeps only its item list), GLog is unported,
-//     and Sample/readAnimation are the audio/sprite layer. The representable
-//     part runs: spawnImages() (which may refuse), then identify(). The
-//     scroll is therefore identified but not consumed in the no-space case,
-//     the same documented divergence ScrollOfRemoveCurse has.
+// WHAT IS NOT PORTED:
+//   * the sprite/particle halves (GameScene.discoverTile, the Identification
+//     effect, Sample audio) -- rendering only, skipped like the other
+//     visual-only calls.
+//
+// doRead() (:47-60) is real: detach(curUser.belongings.backpack), the
+// spawnImages() call with its GLog line, identify() and readAnimation().
 //
 // BUNDLE: ScrollOfMirrorImage adds no save keys (Item's format is the whole
 // item).

@@ -81,9 +81,7 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 
 // Java (:48-67).
 void CausticBrew::shatter(int32_t cell) {
-	// Java: splash( cell ); (:51) -- Potion::splash is a loud stub (ItemSprite
-	// colour picking, Fire, Char, Buff and Splash are unported), so it is
-	// skipped rather than aborting before the real flood below.
+	splash(cell);
 	levels::Level& level = requireLevel("CausticBrew::shatter");
 
 	if (heroFovAt(level, cell, "CausticBrew::shatter")) {

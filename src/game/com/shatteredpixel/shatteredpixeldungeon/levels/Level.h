@@ -74,9 +74,9 @@
 //   * plant() (:1057-1093) -- needs the game scene's plant hooks; setTrap()
 //     (:1100-1109), uproot()/disarmTrap()/discover() ARE ported (the visual
 //     GameScene.updateMap calls are omitted with a comment).
-//   * occupyCell()/pressCell() (:1169-1315) -- the SacrificialFire block,
-//     Burning/Ooze on water, the Hero talent branch, traps and plants. The
-//     Web, Chasm, Door and Piranha paths ARE ported.
+//   * occupyCell()/pressCell() (:1169-1315) -- Burning/Ooze on water, the
+//     Hero talent branch, traps and plants. The Web, SacrificialFire, Chasm,
+//     Door and Piranha paths ARE ported.
 //   * updateFieldOfView() (:1321-1535) -- fully ported, hero sight family
 //     included (see the method's note).
 //   * activateTransition()/beforeTransition() (:596-649) -- ported (Hero,
@@ -448,9 +448,9 @@ public:
 	virtual int fallCell(bool fallIntoPit);
 
 	// Java: public void occupyCell(Char ch) (:1169-1230). PARTIAL: the plain-
-	// floor path, Web, Chasm (hero/mob fall), Door and the Piranha dry-land
-	// death are complete; every branch that would touch an unported object
-	// (SacrificialFire, Burning/Ooze on water, hero talents, traps, plants)
+	// floor path, Web, SacrificialFire Marked, Chasm (hero/mob fall), Door and
+	// the Piranha dry-land death are complete; every branch that would touch
+	// an unported object (Burning/Ooze on water, hero talents, traps, plants)
 	// refuses loudly. See Level.cpp.
 	void occupyCell(actors::Char& ch);
 

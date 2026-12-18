@@ -1557,8 +1557,7 @@ bool Hero::actUnlock(HeroAction::Unlock& action) {
 // animation callback is Java's anonymous Callback, so a real sprite defers the
 // body exactly like Java. PixelScene.shake and the emitters are wired (a null
 // emitter is the headless world).
-// SEAM: Item::doPickUp(Hero) is a loud stub in items/Item.cpp (outside this
-// file); the gold branch calls it faithfully.
+// The gold branch calls the real ported Item::doPickUp(Hero) (Wave 54).
 bool Hero::actMine(HeroAction::Mine& action) {
 	levels::Level& level = requireLevel();
 	const int32_t dst = action.dst;

@@ -10,11 +10,17 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/UnstableSpellbook.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ExoticScroll.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -39,9 +45,8 @@ const char* const kExoticScrollName =
 const char* const kPlaceHolderName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll$PlaceHolder";
 
-// The three buffs execute() consults. None is ported, so Char::buff() can
-// only answer null for them today; the checks stay so a future port cannot
-// silently change the branch.
+// The three buffs execute() consults (all ported): MagicImmune, Blindness and
+// UnstableSpellbook's bookRecharge.
 const char* const kMagicImmuneName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
 const char* const kBlindnessName =
@@ -49,6 +54,13 @@ const char* const kBlindnessName =
 const char* const kBookRechargeName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 	"UnstableSpellbook$bookRecharge";
+// execute()'s `this instanceof ScrollOfRemoveCurse || ScrollOfAntiMagic`.
+const char* const kScrollOfRemoveCurseName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+	"ScrollOfRemoveCurse";
+const char* const kScrollOfAntiMagicName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic."
+	"ScrollOfAntiMagic";
 
 // Java (:73-88): the rune labels, in the Java LinkedHashMap's order. The
 // sprite ids are unported, so the handler's image map maps every label to 0.
@@ -114,6 +126,18 @@ void saveFallback(spd::Bundle& bundle, const spd::String& itemCls) {
 bool handlerKnown(const Scroll& item) {
 	if (handlerSlot() != nullptr) return handlerSlot()->isKnown(item);
 	return knownClasses().count(item.javaClassName()) != 0;
+}
+
+// Java's getClass() identity for the Catalog/talent hooks: the registry entry
+// of this item's JVM binary name (-fno-rtti). A missing entry is logged and
+// skipped, like Scroll::setKnown's lookup.
+const spd::Class* classOf(const Scroll& item) {
+	const spd::Class* const cls = spd::findClass(item.javaClassName());
+	if (cls == nullptr) {
+		spd::javaLog("Scroll: no C++ class registered for %s",
+		             item.javaClassName());
+	}
+	return cls;
 }
 
 }  // namespace
@@ -297,13 +321,23 @@ void Scroll::execute(actors::hero::Hero* hero, const spd::String& action) {
 				"Scroll.java:179)");
 		}
 		if (hero->buff(kMagicImmuneName) != nullptr) {
-			unportedMethod("Scroll::execute(READ)",
-			               "MagicImmune and GLog");
+			// Java: GLog.w( Messages.get(this, "no_magic") );
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "no_magic"));
 		} else if (hero->buff(kBlindnessName) != nullptr) {
-			unportedMethod("Scroll::execute(READ)", "Blindness and GLog");
-		} else if (hero->buff(kBookRechargeName) != nullptr) {
-			unportedMethod("Scroll::execute(READ)",
-			               "UnstableSpellbook and GLog");
+			// Java: GLog.w( Messages.get(this, "blinded") );
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "blinded"));
+		} else if (const spd::Ref<actors::buffs::Buff> book =
+		               hero->buff(kBookRechargeName);
+		           book != nullptr &&
+		           static_cast<items::artifacts::Artifact::ArtifactBuff*>(
+		               book.get())
+		               ->isCursed() &&
+		           !isInstanceOf(kScrollOfRemoveCurseName) &&
+		           !isInstanceOf(kScrollOfAntiMagicName)) {
+			// Java: GLog.n( Messages.get(this, "cursed") );
+			utils::GLog::n(messages::Messages::get(messageClass(), "cursed"));
 		} else {
 			doRead();
 		}
@@ -317,8 +351,34 @@ void Scroll::doRead() {
 
 // Java (:196-209).
 void Scroll::readAnimation() {
-	unportedMethod("Scroll::readAnimation",
-	               "Invisibility.dispel, HeroSprite, Catalog and Talent");
+	// Java: Invisibility.dispel();
+	actors::buffs::Invisibility::dispel();
+	if (curUser == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Scroll::readAnimation: curUser is null (Java NPE'd at "
+			"curUser.spend, Scroll.java:198)");
+	}
+	curUser->spend(TIME_TO_READ);
+	curUser->busy();
+	// Java: ((HeroSprite)curUser.sprite).read(); -- the hero's sprite is
+	// always a HeroSprite in the real game; headless has none.
+	if (curUser->sprite != nullptr) {
+		static_cast<actors::sprites::HeroSprite*>(curUser->sprite)->read();
+	}
+
+	if (!anonymous) {
+		// Java: Catalog.countUse( getClass() );
+		if (const spd::Class* const cls = classOf(*this)) {
+			journal::Catalog::countUse(cls);
+		}
+	}
+	// Java: if (Random.Float() < talentChance) Talent.onScrollUsed(
+	//     curUser, curUser.pos, talentFactor, getClass() );
+	if (spd::game::com::watabou::utils::Random::Float() < talentChance) {
+		actors::hero::talent::onScrollUsed(*curUser, curUser->pos,
+		                                  talentFactor, classOf(*this));
+	}
 }
 
 // Java (:229-237).
@@ -378,10 +438,21 @@ Scroll::PlaceHolder::PlaceHolder() {
 	// image = ItemSpriteSheet.SCROLL_HOLDER -- unported asset id.
 }
 
-// Java (:293-297). LOUD STUB: ExoticScroll's maps are unported.
+// Java (:293-297).
 bool Scroll::PlaceHolder::isSimilar(const Item& item) const {
-	(void)item;
-	unportedMethod("Scroll::PlaceHolder::isSimilar", "ExoticScroll");
+	// Java: ExoticScroll.regToExo.containsKey( item.getClass() )
+	//       || ExoticScroll.regToExo.containsValue( item.getClass() );
+	const auto& map = exotic::ExoticScroll::regToExo();
+	const std::string name(item.javaClassName());
+	if (map.containsKey(name)) {
+		return true;
+	}
+	for (const auto& entry : map) {
+		if (entry.value == name) {
+			return true;
+		}
+	}
+	return false;
 }
 
 // Java (:299-301): empty in Java, and empty here.

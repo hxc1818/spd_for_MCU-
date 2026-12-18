@@ -23,8 +23,8 @@
 //   * getSummoningPos()/getKing() (:232-261) over the real pedestals and the
 //     ported DwarfKing.Summoning buffs;
 //   * createMobs() (:263-265, empty in Java -- the king is spawned by seal()),
-//     addRespawner() (:267-269, null) and createItems()'s generator push/pop
-//     (:271-285, bones remains a TODO seam);
+//     addRespawner() (:267-269, null) and createItems() (:271-285, the
+//     generator push/pop plus the bones-remains drop);
 //   * randomRespawnCell(Char) (:287-304);
 //   * occupyCell()'s seal trigger (:315-323), seal() (:325-365) and unseal()
 //     (:367-393) to the extent the ported world allows;
@@ -153,8 +153,8 @@ public:
 	// Java: public Actor addRespawner() (:267-269) -- null. C++ SHADOW of
 	// Level::addRespawner().
 	spd::Ref<actors::Actor> addRespawner();
-	// Java: @Override protected void createItems() (:271-285). PARTIAL: the
-	// bones-remains branch is a TODO(Wave 55 lane B) seam.
+	// Java: @Override protected void createItems() (:271-285): the generator
+	// push/pop and the bones-remains drop.
 	void createItems() override;
 
 	// --------------------------------------------------------------- doors

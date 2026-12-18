@@ -16,11 +16,12 @@
 //     (:581-598) plus its empty save hooks (:600-608).
 //
 // WHAT IS A LOUD STUB:
-//   * onHeroGainExp(), random(), enchant() -- Talent/ParchmentScrap/the
-//     enchantment content family.
-//   * Enchantment's random*() factories -- the enchantment content tables.
-//   * the upgrade(boolean) enchant-maintenance block: with no enchantment it
-//     is skipped exactly like Java; with one it aborts.
+//   * onHeroGainExp() -- Talent.
+//
+// PORTED TAILS: random() (ParchmentScrap is ported), enchant() and the
+// Enchantment::random*() content tables (the registry constructs each concrete
+// enchantment/curses class), and upgrade(boolean)'s enchant-maintenance block
+// (harden loss, curse removal, enchant loss, Crystal repair).
 //
 // AUGMENT REPRESENTATION: Java's Augment is an enum with two private float
 // fields. A C++ scoped enum cannot carry per-constant state, so (the
@@ -133,7 +134,9 @@ public:
 		void restoreFromBundle(spd::Bundle& bundle) override;
 		void storeInBundle(spd::Bundle& bundle) const override;
 
-		// Java (:610-664). LOUD STUBS: the enchantment content family.
+		// Java (:610-664). The 50/40/10 type roll over the content tables;
+		// a toIgnore entry removes that exact class, and an exhausted table
+		// recurses into random() with no ignore list, exactly like Java.
 		static spd::Ref<Enchantment> random(
 			const std::vector<const char*>& toIgnore = {});
 		static spd::Ref<Enchantment> randomCommon(
@@ -229,13 +232,13 @@ public:
 	// Java (:410-419).
 	spd::String name() override;
 
-	// Java (:421-452). LOUD STUB: Enchantment::random/randomCurse and
-	// ParchmentScrap.
+	// Java (:421-452). The level roll, the separate RNG for the enchant roll,
+	// and ParchmentScrap's curse/enchant chance multipliers.
 	Item& random() override;
 
-	// Java (:454-472). enchant(Enchantment) is fully ported (including the
-	// Catalog/Statistics recording); the no-arg enchant() still needs
-	// Enchantment::random, which is a stub.
+	// Java (:454-472). enchant(Enchantment) records the Catalog/Statistics
+	// entries; the no-arg enchant() rolls through Enchantment::random,
+	// excluding the current enchantment's class.
 	Weapon& enchant(spd::Ref<Enchantment> ench);
 	Weapon& enchant();
 

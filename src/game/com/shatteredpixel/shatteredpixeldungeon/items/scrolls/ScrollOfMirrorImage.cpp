@@ -11,8 +11,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/MirrorImage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -91,20 +95,20 @@ int ScrollOfMirrorImage::spawnImages(actors::hero::Hero* hero, int pos,
 		// Java: int index = Random.index( respawnPoints );
 		const int index =
 			com::watabou::utils::Random::index(respawnPoints.size());
-		(void)index;
 		// Java:
 		//   MirrorImage mob = new MirrorImage();
 		//   mob.duplicate( hero );
 		//   GameScene.add( mob );
 		//   ScrollOfTeleportation.appear( mob, respawnPoints.get( index ) );
-		//   respawnPoints.remove( index );
-		//   nImages--; spawned++;
-		// The mob, the scene add and the teleport are unported; refuse at the
-		// spawn instead of inventing the actor.
-		(void)hero;
-		unportedMethod("ScrollOfMirrorImage::spawnImages",
-		               "MirrorImage, GameScene::add and "
-		               "ScrollOfTeleportation::appear");
+		const spd::Ref<actors::mobs::npcs::MirrorImage> mob =
+			spd::makeRef<actors::mobs::npcs::MirrorImage>();
+		mob->duplicate(*hero);
+		scenes::GameScene::add(mob);
+		ScrollOfTeleportation::appear(
+			*mob, respawnPoints[static_cast<size_t>(index)]);
+		respawnPoints.erase(respawnPoints.begin() + index);
+		nImages--;
+		spawned++;
 	}
 	return spawned;
 }
@@ -118,13 +122,14 @@ void ScrollOfMirrorImage::doRead() {
 			"curUser.belongings, ScrollOfMirrorImage.java:49)");
 	}
 
-	// detach(curUser.belongings.backpack) -- the Backpack Bag is unported
-	// (Belongings keeps only its item list), so the scroll is not consumed.
+	detach(&curUser->belongings.backpack);
 
 	if (spawnImages(curUser, NIMAGES) > 0) {
-		// GLog.i(Messages.get(this, "copies")) -- the message log is unported.
+		// Java: GLog.i( Messages.get(this, "copies") );
+		utils::GLog::i(messages::Messages::get(messageClass(), "copies"));
 	} else {
-		// GLog.i(Messages.get(this, "no_copies")) -- unported.
+		// Java: GLog.i( Messages.get(this, "no_copies") );
+		utils::GLog::i(messages::Messages::get(messageClass(), "no_copies"));
 	}
 
 	// Java's identify() is Item's final no-arg form; Scroll only overrides
@@ -133,8 +138,7 @@ void ScrollOfMirrorImage::doRead() {
 	Item::identify();
 
 	// Sample.INSTANCE.play( Assets.Sounds.READ ) -- audio layer, unported.
-	// readAnimation() -- Scroll's loud stub (Invisibility.dispel, HeroSprite,
-	// Catalog and Talent); skipped like the other VFX-only calls.
+	readAnimation();
 }
 
 // Java (:95-98).

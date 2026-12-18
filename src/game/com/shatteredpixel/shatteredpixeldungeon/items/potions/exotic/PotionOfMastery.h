@@ -64,11 +64,9 @@ public:
 protected:
 	// Java (:57-68). Refuses at the unported selector.
 	//
-	// SHADOW, not override: Potion::drink is non-virtual in the frozen base
-	// (the same C++/Java difference ExoticPotion documents for isKnown()).
-	// Calls written on PotionOfMastery dispatch here; a call through Potion*
-	// binds Potion::drink.
-	void drink(actors::hero::Hero* hero);
+	// Override of Potion::drink (virtual since Wave 56 lane A), so a call
+	// through Potion* dispatches here exactly like Java.
+	void drink(actors::hero::Hero* hero) override;
 
 	// Java: protected static boolean identifiedByUse = false; (:52).
 	static bool identifiedByUse;

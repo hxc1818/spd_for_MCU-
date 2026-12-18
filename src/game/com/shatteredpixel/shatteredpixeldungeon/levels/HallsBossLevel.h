@@ -21,8 +21,8 @@
 //     the final PathFinder.getStep() reachability check;
 //   * createMobs() (:200-201, empty) and addRespawner() (:203-205, null);
 //   * createItems() (:208-221): Java's Random.pushGenerator(Random.Long())
-//     bracket is replayed so the main generator advances exactly once; the
-//     Bones payload is guarded (Bones unported);
+//     bracket is replayed so the main generator advances exactly once, then
+//     the bones-remains drop runs on the pushed generator;
 //   * randomRespawnCell() (:224-240): the eight neighbours of the entrance,
 //     passable / unoccupied / LARGE-aware;
 //   * occupyCell() (:243-250): seals when the hero has stepped away from the
@@ -42,7 +42,6 @@
 //   * CellEmitter / Pushing / Music callbacks in seal()/unseal(): VFX, audio
 //     and the visual push actor are unported; the push itself is reproduced by
 //     moving the char.
-//   * Bones in createItems(): the bones payload cannot be read.
 //   * addVisuals() (:404-409): the noosa visual layer is unported, so no visual
 //     group is returned. The nested CustomTilemap classes themselves
 //     (CenterPieceVisuals/CenterPieceWalls, :411-490) ARE ported below; only

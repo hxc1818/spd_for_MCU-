@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`e724626` (2026-12-18), after Waves 5-54.
+`7397dc4` (2026-12-18), after Waves 5-55.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -44,6 +44,10 @@ that plays a run for hundreds of real actor turns. Wave 54 made the item
 pickup/throw/drop path real, closed the collect/known tails
 (Catalog/Statistics recording, bag restore, vault belongings), and finished
 the mob lifecycle (`Mob::destroy`, `Level::spawnMob`) and the armor proc.
+Wave 55 made the pickup animation real (`GameScene::pickUp` + the toolbar's
+flying item), wired the boss quest-item drops (Goo, DM300, Tengu,
+DwarfKing) with the hero death-cause plumbing into `Hero::Doom`, and added the
+RP2350 board layer (pin policy, compile-time checks, `docs/RP2350.md`).
 All five main dungeon region levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
@@ -52,9 +56,9 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `e724626` (after Wave 54): **387**
+- **CI:** the last recorded full run is at `7397dc4` (after Wave 55): **390**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **387/387**. The Debug
+  `gcc-release` and `gcc-debug-noexcept` - passed **390/390**. The Debug
   noexcept leg had exhausted the ubuntu runner's disk at Wave 53 (the final
   links died with `No space left on device` while every test passed on the
   other legs), so `pc.yml` removes preinstalled SDKs (dotnet, Android, ghc,
@@ -63,7 +67,7 @@ this first when resuming work.
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
   once-seen transient flake (risk 6) stays unexplained.
-- **Counts at `e724626`:** source list **1316** core source files
+- **Counts at `7397dc4`:** source list **1316** core source files
   (`cmake/spd_sources.cmake`, unchanged since Wave 51); class registry **1106
   restorable** bundlable classes with **8 unported stubs** (unchanged since
   Wave 38; permanent Java-semantics exclusions - see "What is not ported
@@ -123,16 +127,18 @@ this first when resuming work.
   `items.wave28_bombs`, `items.weapon_curses`, `items.weapon_ench_a`,
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
-- **The RP2350 target builds but has no real board behind it yet (unchanged
-  through Wave 54).** The
+- **The RP2350 target builds but has no real board behind it yet (pins
+  unassigned through Wave 55).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
-  `boards/spd_rp2350.h` is unassigned (`0xFF`) until the schematic is fixed,
-  and the RP2350 HAL keeps the WAV-only audio path while the PC HAL now
-  decodes OGG (Wave 41) and MP3 (Wave 42). The Pico audio sink is real code
-  now (`src/hal/rp2350/pico_i2s.cpp`: PIO I2S transmitter + DMA ring, fed by
-  `hal_audio_pump`) but stays a no-op until the I2S pins are assigned, and the
-  board header rejects an inconsistent pin map at compile time. Hardware
-  bring-up stays deprioritized; the C++ port is the deliverable.
+  `src/hal/rp2350/board_pins.h` (included by `boards/spd_rp2350.h`) is
+  unassigned (`0xFF`) until the schematic is fixed, and the RP2350 HAL keeps
+  the WAV-only audio path while the PC HAL now decodes OGG (Wave 41) and MP3
+  (Wave 42). The Pico audio sink is real code now
+  (`src/hal/rp2350/pico_i2s.cpp`: PIO I2S transmitter + DMA ring, fed by
+  `hal_audio_pump`) but stays a no-op until the I2S pins are assigned. The
+  board header applies the pin policy at compile time (all-or-none groups, no
+  shared GPIO, LRCK = BCLK + 1) and `docs/RP2350.md` is the bring-up manual.
+  Hardware bring-up stays deprioritized; the C++ port is the deliverable.
 - Generated artifacts are `--check` clean at the counts above
   (`python tools/gen_source_list.py --check` verified locally; run
   `python tools/verify_all.py` for the full aggregate).
@@ -863,6 +869,30 @@ this first when resuming work.
     (`tests/actors/test_wave54_mob_lifecycle.cpp`).
   - Docs (lane D): this file through Wave 53 at `badba95` and the named stale
     comments.
+- **Wave 55 - pickup animation, boss drops, doom causes, RP2350 board layer**
+  (`7397dc4`).
+  - Pickup (lane A): `GameScene::pickUp` with the toolbar's flying-item
+    `Toolbar::PickedUpItem` - the start anchor from the picked cell's raised
+    tile centre through the main/ui cameras, the end anchor at the inventory
+    button, and the 0.5 s interpolation (`sqrt(p)` scaling, hide and
+    deactivate when the clock ends) - started by `Item::doPickUp` (the Wave 54
+    TODO is gone) (`tests/scenes/test_wave55_pickup_anim.cpp`).
+  - Boss drops and death cause (lane B): `Goo::die` drops the depth's
+    `WornKey` and 2-4 `GooBlob`s, `DM300::die` drops 2-4 `MetalShard`s,
+    `Tengu::die` drops the `TengusMask` only when the hero has no subclass,
+    `DwarfKing::die` dumps the throne heap one row below and drops the
+    `KingsCrown` into it, and `PrisonBossLevel::createItems` places its
+    `IronKey(10)`; `Hero::die(const Char::DamageSource&)` carries an explicit
+    cause into Java's `cause instanceof Hero.Doom` test-and-call exactly once
+    (`tests/mobs/test_wave55_boss_drops.cpp`). The bones-remains branch stays
+    a documented TODO seam in the five boss levels.
+  - RP2350 board layer: `src/hal/rp2350/board_pins.h` holds the pin table,
+    the `0xFF` sentinel policy, the group helpers and constexpr checks, and
+    `boards/spd_rp2350.h` applies them at compile time (all-or-none groups,
+    no shared GPIO, pin range, SPI instance, LRCK = BCLK + 1); the host test
+    pins the same rules (`tests/hal/test_wave55_pico_board.cpp`), and
+    `docs/RP2350.md` is the bring-up manual (pin policy, schematic worksheet,
+    bring-up order, memory budget).
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -938,11 +968,15 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   `tools/convert_audio.py`'s WAV staging remains the portable fallback,
   `hal_audio_load_sample()` loads the sample bank, `Sample` maps
   `Assets.Sounds` ids and `WavStream` retries `.ogg` as `.wav`.
-- **RP2350 board**: `boards/spd_rp2350.h` has LCD/touch/SD/I2S/PSRAM pins
-  unassigned and has never been compiled against a real pico-sdk; it models a
-  480x320 panel with 16 MB flash and 8 MB PSRAM. The I2S sink is implemented
-  but unverified on hardware, and the board header now #errors on a pin map
-  where LRCK != BCLK + 1 or an I2S pin collides with the LCD clock.
+- **RP2350 board**: the pin table in `src/hal/rp2350/board_pins.h` (the
+  `0xFF` sentinel policy and group helpers) still has LCD/touch/SD/I2S/PSRAM
+  pins unassigned, and `boards/spd_rp2350.h` has never been compiled against a
+  real pico-sdk; it models a 480x320 panel with 16 MB flash and 8 MB PSRAM.
+  The board header #errors on a half-filled group, a duplicate GPIO, an
+  out-of-range pin, an invalid SPI instance or LRCK != BCLK + 1; the host test
+  pins the same rules (`tests/hal/test_wave55_pico_board.cpp`), and
+  `docs/RP2350.md` is the bring-up manual. The I2S sink is implemented but
+  unverified on hardware.
 - **Assets**: the real pipeline is installed - `tools/stage_assets.py` stages
   the Java asset tree (JPEG splashes re-encoded as PNG while keeping the Java
   `.jpg` names) and writes the manifest, `pngDecode` handles 1/2/4-bit grey
@@ -973,8 +1007,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 387/387 in CI
-   at `e724626`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 390/390 in CI
+   at `7397dc4`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -1051,14 +1085,15 @@ After adding sources or registering classes, regenerate (never hand-edit):
    placeholder HUD/buff art and the particle sheets.
 2. **RP2350 hardware bring-up** - settle the schematic pinout, compile
    `boards/spd_rp2350.h` against the real SDK, validate the PIO I2S sink on a
-   board and validate the Pico HAL.
+   board and validate the Pico HAL (`docs/RP2350.md` walks the pin worksheet
+   and the bring-up order).
 3. **Remaining loud refusals inside ported classes** - `Potion::drink`/
-   `onThrow`/`splash`, `GameScene::pickUp` (the pickup toolbar animation),
+   `onThrow`/`splash`, the bones-remains drop in the five boss levels,
    `Weapon::random`/`enchant()` (`Enchantment::random`), `Weapon::upgrade(true)`,
    the wand fx/zap tails and the tracker hooks each name at its call site.
 4. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
    path (or keep the offline staging) now that the I2S sink exists.
-5. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`
-   and `docs/PORTING.md` current as the tree moves.
+5. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`,
+   `docs/RP2350.md` and `docs/PORTING.md` current as the tree moves.
 
 Java reference tree (read-only): `E:\整合\项目\spn\shattered-pixel-dungeon`.

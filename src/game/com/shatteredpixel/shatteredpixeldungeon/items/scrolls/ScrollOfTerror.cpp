@@ -63,8 +63,7 @@ void ScrollOfTerror::doRead() {
 			"ScrollOfTerror::doRead: curUser is null (Java NPE'd at "
 			"curUser.belongings, ScrollOfTerror.java:45)");
 	}
-	// detach(curUser.belongings.backpack) -- Item::detach ends in the loud
-	// detachAll() stub, so the scroll is not consumed.
+	detach(&curUser->belongings.backpack);
 	// new Flare(5, 32).color(...).show(curUser.sprite, 2f) -- VFX.
 	// Sample READ -- audio.
 
@@ -120,10 +119,7 @@ void ScrollOfTerror::doRead() {
 	// identify(boolean), which would otherwise hide it here.
 	Item::identify();
 
-	// readAnimation() -- Scroll's loud stub; guarded like the sibling scrolls.
-	if (curUser->sprite != nullptr) {
-		readAnimation();
-	}
+	readAnimation();
 }
 
 // Java (:78-80).

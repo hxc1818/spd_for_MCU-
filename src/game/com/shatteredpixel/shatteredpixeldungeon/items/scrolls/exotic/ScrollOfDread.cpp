@@ -83,7 +83,7 @@ void ScrollOfDread::doRead() {
 			"ScrollOfDread::doRead: curUser is null (Java NPE'd at "
 			"curUser.belongings, ScrollOfDread.java:44)");
 	}
-	// detach(curUser.belongings.backpack) -- no Backpack Bag in the port.
+	detach(&curUser->belongings.backpack);
 	// new Flare(5, 32).color(0xFF0000, true).show(curUser.sprite, 2f) -- VFX.
 	// Sample.INSTANCE.play(Assets.Sounds.READ) -- audio.
 

@@ -11,6 +11,7 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AllyBuff.h"
@@ -21,9 +22,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -458,9 +461,9 @@ void WandOfWarding::Ward::upgrade(int32_t lvl) {
 
 	// Java: if (Actor.chars().contains(this) && tier >= 3)
 	//           Bestiary.setSeen(WardSentry.class); (:282-284).
-	// Bestiary is the hero's journal and is unported: no hero means no journal
-	// to update, a hero means the update is real state (the NPC::act policy).
-	if (tier >= 3 && Dungeon::hero != nullptr) {
+	// Bestiary is ported; the -fno-rtti Class is the registry entry for the
+	// WardSentry name.
+	if (tier >= 3) {
 		bool inActorChars = false;
 		for (const spd::Ref<actors::Actor>& a : actors::Actor::chars()) {
 			if (a.get() == this) {
@@ -469,7 +472,7 @@ void WandOfWarding::Ward::upgrade(int32_t lvl) {
 			}
 		}
 		if (inActorChars) {
-			unportedMethod("Ward::upgrade", "Bestiary::setSeen");
+			journal::Bestiary::setSeen(spd::findClass(kWardSentryName));
 		}
 	}
 
@@ -522,9 +525,13 @@ void WandOfWarding::Ward::wandHeal(int32_t lvl, float healFactor) {
 	} else {
 		HP = std::min(HT, HP + heal);
 	}
+	// Java: if (sprite != null) sprite.showStatusWithIcon(
+	//     CharSprite.POSITIVE, Integer.toString(heal), FloatingText.HEALING);
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Ward::wandHeal",
-		               "CharSprite::showStatusWithIcon and FloatingText");
+		static_cast<Char&>(*this).sprite->showStatusWithIcon(
+			actors::sprites::CharSprite::POSITIVE,
+			spd::String(std::to_string(heal).c_str()),
+			effects::FloatingText::HEALING);
 	}
 }
 

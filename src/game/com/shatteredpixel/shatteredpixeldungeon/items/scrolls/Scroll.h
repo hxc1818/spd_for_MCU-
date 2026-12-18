@@ -14,15 +14,14 @@
 //     cannot derive a nested class from its still-incomplete enclosing class.
 //
 // WHAT IS A LOUD STUB:
-//   * execute(READ) when MagicImmune/Blindness/UnstableSpellbook.bookRecharge
-//     would matter: those classes are unported, so Char::buff() returns null
-//     for their names and the normal path reaches doRead(); a non-null one
-//     aborts. GLog is part of the same stub.
 //   * doRead() (:194) -- abstract in Java; a loud stub here so generated
 //     scrolls inherit it and document the omission instead of doing nothing.
-//   * readAnimation() (:196-209) -- Invisibility.dispel, HeroSprite, Catalog
-//     and Talent.
 //   * PlaceHolder::isSimilar() -- the exotic-scroll mapping.
+//
+// WHAT IS REAL: execute(READ)'s MagicImmune/Blindness/UnstableSpellbook
+// branches (GLog messages included) and readAnimation() (:196-209) --
+// Invisibility.dispel, spend/busy, the HeroSprite read animation when a
+// sprite exists, Catalog.countUse and Talent.onScrollUsed.
 //
 // IDENTIFICATION: Java keeps a global ItemStatusHandler (the known classes,
 // their random rune and sprite id) behind initLabels()/clearLabels()/save()/
@@ -77,7 +76,7 @@ public:
 	// Java (:165-170).
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:172-192). LOUD STUB when an unported buff would matter.
+	// Java (:172-192).
 	void execute(actors::hero::Hero* hero,
 	             const spd::String& action) override;
 
@@ -85,7 +84,7 @@ public:
 	// inherit it.
 	virtual void doRead();
 
-	// Java (:196-209). LOUD STUB.
+	// Java (:196-209).
 	void readAnimation();
 
 	// Java (:211-227). See the identification note.
@@ -150,7 +149,7 @@ class Scroll::PlaceHolder : public Scroll {
 public:
 	PlaceHolder();
 
-	// Java (:293-297). LOUD STUB: the exotic-scroll mapping is unported.
+	// Java (:293-297).
 	bool isSimilar(const Item& item) const override;
 
 	// Java (:299-301).

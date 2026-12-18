@@ -67,8 +67,7 @@ bool flagAt(const spd::game::com::watabou::utils::BoolArray& flags,
 
 // Java (:40-60).
 void PotionOfStormClouds::shatter(int32_t cell) {
-	// Java (:42): splash( cell ); -- Potion::splash is a loud stub, skipped so
-	// the real cloud seeding below can run (see the header).
+	splash(cell);
 	levels::Level& level = requireLevel("PotionOfStormClouds::shatter");
 
 	if (flagAt(level.heroFOV, cell, "heroFOV",

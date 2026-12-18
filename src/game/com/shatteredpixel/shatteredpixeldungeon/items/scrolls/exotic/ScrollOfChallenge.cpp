@@ -81,7 +81,7 @@ void ScrollOfChallenge::doRead() {
 			"ScrollOfChallenge::doRead: curUser is null (Java NPE'd at "
 			"curUser.belongings, ScrollOfChallenge.java:47)");
 	}
-	// detach(curUser.belongings.backpack) -- no Backpack Bag in the port.
+	detach(&curUser->belongings.backpack);
 
 	levels::Level& level = requireLevel("ScrollOfChallenge::doRead");
 	const spd::ArrayList<spd::Ref<actors::mobs::Mob>> mobArray =

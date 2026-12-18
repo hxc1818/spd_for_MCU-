@@ -200,8 +200,9 @@ void ScrollOfRemoveCurse::doRead() {
 
 	if (spirit != nullptr) {
 		Item::identify();
-		// Sample.INSTANCE.play(Assets.Sounds.READ) and readAnimation() --
-		// audio / sprite layer. new Flare(6, 32).show(...) -- VFX.
+		readAnimation();
+		// Sample.INSTANCE.play(Assets.Sounds.READ) -- audio.
+		// new Flare(6, 32).show(...) -- VFX.
 		if (curUser->buff(kDegradeName) != nullptr) {
 			// Degrade.detach(curUser, Degrade.class) -- unported.
 			unportedMethod("ScrollOfRemoveCurse::doRead(spirit)", "Degrade");

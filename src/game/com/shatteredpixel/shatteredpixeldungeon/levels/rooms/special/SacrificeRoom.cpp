@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/SacrificialFire.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
@@ -139,11 +140,18 @@ void SacrificeRoom::paint(Level& level) {
 			"com.shatteredpixel.shatteredpixeldungeon.actors.blobs."
 			"SacrificialFire"),
 		level);
-	(void)fire;
-	// TODO(SacrificialFire): not ported at this commit -- setPrize() stores
-	// the weapon on the fire blob. The prize draw is kept because Java always
-	// evaluates the argument.
-	(void)prize(level);
+	if (fire == nullptr) {
+		// Blob.seed only returns null for an unregistered class; Java would
+		// NPE at setPrize.
+		spd::throwJavaException(
+			"NullPointerException",
+			"SacrificeRoom::paint(): Blob.seed returned null for "
+			"SacrificialFire");
+	}
+	// Java's generic seed return is unchecked-cast to SacrificialFire; the
+	// registry key above is exactly that class.
+	static_cast<actors::blobs::SacrificialFire&>(*fire).setPrize(
+		prize(level));
 
 	door->set(Door::Type::EMPTY);
 }

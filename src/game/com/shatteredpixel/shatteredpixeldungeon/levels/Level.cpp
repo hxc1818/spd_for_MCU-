@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/SacrificialFire.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Web.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Awareness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.h"
@@ -206,6 +207,10 @@ const char* const WEB =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Web";
 const char* const SACRIFICIAL_FIRE =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SacrificialFire";
+// Java: SacrificialFire.Marked.class -- the nested name's $ form.
+const char* const SACRIFICIAL_FIRE_MARKED =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs."
+	"SacrificialFire$Marked";
 
 // Exact dotted-name test, the -fno-rtti stand-in for instanceof.
 bool isNamed(const actors::Char* ch, const char* javaName) {
@@ -294,6 +299,13 @@ spd::Ref<actors::mobs::PhantomPiranha> (*volatile const kLinkPhantomPiranha)() =
 spd::Ref<actors::mobs::npcs::Sheep> (*volatile const kLinkSheep)() = []() {
 	return spd::makeRef<actors::mobs::npcs::Sheep>();
 };
+// occupyCell() reaches SacrificialFire only by dotted name and through
+// Buff::prolong's template, so the same anchor is needed for it and Marked.
+spd::Ref<actors::blobs::SacrificialFire> (*volatile const kLinkSacrificialFire)() =
+	[]() { return spd::makeRef<actors::blobs::SacrificialFire>(); };
+spd::Ref<actors::blobs::SacrificialFire::Marked> (
+	*volatile const kLinkSacrificialFireMarked)() =
+	[]() { return spd::makeRef<actors::blobs::SacrificialFire::Marked>(); };
 
 // ---------------------------------------------------------------------------
 // Loud refusal for a dependency that has no port yet. Same policy as the
@@ -1839,12 +1851,12 @@ int Level::fallCell(bool fallIntoPit) {
 
 // Java: public void occupyCell(Char ch) (:1169-1230).
 //
-// PORTED: the Web block, the plain-floor control flow, Chasm on pits
-// (heroFall/mobFall), Door on doors (flying and through pressCell), the
-// Piranha/PhantomPiranha dry-land death, and the hero/sprite-free branches.
-// LOUD REFUSAL whenever an unported object would actually be touched: the
-// SacrificialFire block, Burning/Ooze on water, the hero talent furrow branch,
-// traps and plants.
+// PORTED: the Web block, the SacrificialFire Marked block, the plain-floor
+// control flow, Chasm on pits (heroFall/mobFall), Door on doors (flying and
+// through pressCell), the Piranha/PhantomPiranha dry-land death, and the
+// hero/sprite-free branches.
+// LOUD REFUSAL whenever an unported object would actually be touched:
+// Burning/Ooze on water, the hero talent furrow branch, traps and plants.
 void Level::occupyCell(actors::Char& ch) {
 	if (ch.pos < 0 || ch.pos >= length_) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
@@ -1874,11 +1886,28 @@ void Level::occupyCell(actors::Char& ch) {
 		actors::blobs::Web::affectChar(ch);
 	}
 
-	// Java: the SacrificialFire block. SacrificialFire is not ported; its
-	// volume can only be nonzero with a future port, so refuse when it is.
+	// Java: if (Blob.volumeAt(ch.pos, SacrificialFire.class) > 0
+	//           && ch.buff(SacrificialFire.Marked.class) == null) {
+	//         if (Dungeon.level.heroFOV[ch.pos])
+	//             CellEmitter.get(ch.pos).burst(SacrificialParticle.FACTORY, 5);
+	//         Buff.prolong(ch, SacrificialFire.Marked.class,
+	//                      SacrificialFire.Marked.DURATION);
+	//       }
 	if (actors::blobs::Blob::volumeAt(
-			ch.pos, spd::findClass(SACRIFICIAL_FIRE)) > 0) {
-		unportedMethod("Level::occupyCell", "SacrificialFire::Marked");
+			ch.pos, spd::findClass(SACRIFICIAL_FIRE)) > 0 &&
+	    ch.buff(SACRIFICIAL_FIRE_MARKED) == nullptr) {
+		// The heroFOV particle burst is VFX only.
+		if (ch.weak_from_this().expired()) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"Level::occupyCell(): %s has no shared owner, so "
+				"Buff::prolong cannot take a Ref<Char> "
+				"(Level.java:1175-1180)",
+				ch.javaClassName());
+		}
+		actors::buffs::Buff::prolong<actors::blobs::SacrificialFire::Marked>(
+			ch.shared_from_this(), SACRIFICIAL_FIRE_MARKED,
+			actors::blobs::SacrificialFire::Marked::DURATION);
 	}
 
 	if (!ch.flying) {
@@ -1932,6 +1961,8 @@ void Level::occupyCell(actors::Char& ch) {
 	(void)kLinkPiranha;
 	(void)kLinkPhantomPiranha;
 	(void)kLinkSheep;
+	(void)kLinkSacrificialFire;
+	(void)kLinkSacrificialFireMarked;
 
 	// Java: if (ch.isAlive() && ch instanceof Piranha && !water[ch.pos])
 	//           ((Piranha) ch).dieOnLand();

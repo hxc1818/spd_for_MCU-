@@ -7,10 +7,12 @@
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <optional>
 #include <vector>
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Bones.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -626,12 +628,28 @@ void CavesBossLevel::createItems() {
 	// Java (:221-235):
 	//   Random.pushGenerator(Random.Long());
 	//   ArrayList<Item> bonesItems = Bones.get();
-	//   if (bonesItems != null) { ... drop ... }
+	//   if (bonesItems != null) {
+	//       int pos; do { pos = randomRespawnCell(null); }
+	//       while (pos == entrance());
+	//       for (Item i : bonesItems)
+	//           drop(i, pos).setHauntedIfCursed().type = Heap.Type.REMAINS;
+	//   }
 	//   Random.popGenerator();
 	Random::pushGenerator(Random::Long());
-	// TODO(Wave 55 lane B): the bones-remains drop. Bones::get() is ported,
-	// but this level's tests don't configure FileUtils' default root, so
-	// wiring it here needs a test change outside this lane.
+	{
+		const std::optional<spd::ArrayList<spd::Ref<items::Item>>> bonesItems =
+			Bones::get();
+		if (bonesItems.has_value()) {
+			int pos;
+			do {
+				pos = randomRespawnCell(nullptr);
+			} while (pos == entrance());
+			for (const spd::Ref<items::Item>& i : bonesItems->vec()) {
+				drop(i, pos)->setHauntedIfCursed().type =
+					items::Heap::Type::REMAINS;
+			}
+		}
+	}
 	Random::popGenerator();
 }
 

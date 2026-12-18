@@ -10,11 +10,7 @@
 // rollToDropLoot adds a GooBlob drop on top of the inherited loot roll.
 // Everything Slime defines (HP/HT 20, defenseSkill 5, EXP 4, maxLvl 9, the
 // damage curve, lootChance, createLoot) is inherited untouched.
-//
-// PORT BOUNDARY: the GooBlob drop needs items.quest.GooBlob, Heap and
-// Heap.sprite.drop, none of which is ported. rollToDropLoot() performs Java's
-// exact guard, super call and neighbour draw, then refuses loudly at
-// `new GooBlob()` instead of silently skipping the drop (see the .cpp).
+// The GooBlob drop uses the real Level::drop; Heap.sprite.drop is VFX only.
 //
 // DISPATCH NOTE: Mob::rollToDropLoot() is virtual, so the override below is a
 // real C++ override: both direct calls on a CausticSlime and Mob::die()'s

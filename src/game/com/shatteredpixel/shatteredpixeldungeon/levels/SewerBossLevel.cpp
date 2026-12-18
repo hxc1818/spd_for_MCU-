@@ -4,8 +4,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/SewerBossLevel.h"
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Bones.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -13,6 +15,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/FigureEightBuilder.h"
@@ -203,10 +207,28 @@ void SewerBossLevel::createItems() {
 	// The Long is drawn from the CURRENT generator before the push, so the
 	// outer sequence advances by exactly one Long.
 	Random::pushGenerator(Random::Long());
-	// TODO(Wave 55 lane B): the bones-remains drop. Bones::get() is ported
-	// (RegularLevel::createItems calls it), but this level's tests don't
-	// configure FileUtils' default root, so wiring it here needs a test change
-	// outside this lane. When bones exist Java also draws the drop position.
+	{
+		const std::optional<spd::ArrayList<spd::Ref<items::Item>>> bonesItems =
+			Bones::get();
+		if (bonesItems.has_value()) {
+			// Java: pos = pointToCell(roomEntrance.random()) -- NPEs when the
+			// entrance room is null.
+			if (roomEntrance == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"SewerBossLevel::createItems(): roomEntrance is null");
+			}
+			int pos;
+			do {
+				pos = pointToCell(roomEntrance->random());
+			} while (pos == entrance() ||
+			         solid[static_cast<size_t>(pos)] != 0);
+			for (const spd::Ref<items::Item>& i : bonesItems->vec()) {
+				drop(i, pos)->setHauntedIfCursed().type =
+					items::Heap::Type::REMAINS;
+			}
+		}
+	}
 	Random::popGenerator();
 }
 

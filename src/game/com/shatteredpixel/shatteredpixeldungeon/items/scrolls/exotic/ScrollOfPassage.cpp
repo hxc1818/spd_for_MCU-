@@ -41,7 +41,7 @@ void ScrollOfPassage::doRead() {
 			"ScrollOfPassage::doRead: curUser is null (Java NPE'd at "
 			"curUser.belongings, ScrollOfPassage.java:42)");
 	}
-	// detach(curUser.belongings.backpack) -- no Backpack Bag in the port.
+	detach(&curUser->belongings.backpack);
 
 	// Java's identify() is Item's final no-arg form; Scroll only overrides
 	// identify(boolean), which would otherwise hide it here.

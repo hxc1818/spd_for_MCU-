@@ -258,15 +258,28 @@ public:
 	virtual void updateSpriteState();
 
 	// -----------------------------------------------------------------
-	// Death (:1094-1147). Java's die takes the damage source to skip the
-	// sprite death for a Chasm source; the port has no source token, so that
-	// skip stays a documented divergence. The `sprite instanceof MobSprite`
-	// check runs through MobSprite::asMobSprite() (the -fno-rtti identity
-	// stand-in) and the MobSprite.fall() tail is ported -- see die() in
-	// Char.cpp. Virtual: Mob overrides both (Mob.java:967 destroy, :1023 die).
+	// Death (:1094-1147). Java's die(Object src) skips the sprite death for
+	// a Chasm source; die(const DamageSource&) carries that token to the
+	// virtual override point die() (see deathCause()). The `sprite instanceof
+	// MobSprite` check runs through MobSprite::asMobSprite() (the -fno-rtti
+	// identity stand-in) and the MobSprite.fall() tail is ported -- see die()
+	// in Char.cpp. Virtual: Mob overrides both (Mob.java:967 destroy,
+	// :1023 die).
 	// -----------------------------------------------------------------
 	virtual void destroy();
 	virtual void die();
+
+	// Java: die(Object src) with the cause token. Not virtual: the port's
+	// override point stays the parameterless die() every subclass already
+	// overrides; this entry point records the token and forwards to it, so
+	// Char::die() can skip the sprite block for a Chasm source and a
+	// subclass override can read deathCause() to reproduce Java's cause
+	// tests (Mob's Chasm EXP halving, Ghoul's life-link skip, ...).
+	void die(const DamageSource& src);
+
+	// The cause passed to the in-flight die(), or null when die() was called
+	// directly (the port's bare call sites have no Java cause to give).
+	const DamageSource* deathCause() const { return deathCause_; }
 	// Java's isAlive() is virtual and Hero overrides it (Berserk keeps a
 	// 0-HP hero alive, Hero.java:2328-2338); the port makes it virtual so
 	// Char::damage's die() decision dispatches like Java.
@@ -514,6 +527,13 @@ public:
 private:
 	// Java: private int cachedShield = 0; (:791)
 	int32_t cachedShield = 0;
+
+	// The cause token for the in-flight die(const DamageSource&) call:
+	// Java's die(Object src) parameter, which the port cannot add to the
+	// virtual override point without touching every subclass. Points at the
+	// caller's token, which outlives the synchronous call; restored when the
+	// nested die() returns.
+	const DamageSource* deathCause_ = nullptr;
 
 	// Java: private static int hitMissIcon = -1; (:687). Set by hit() for the
 	// hit/miss reason, consumed (and reset) by attack()'s miss status line and

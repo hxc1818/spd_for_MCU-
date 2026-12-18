@@ -83,8 +83,7 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 
 // Java (:44-55).
 void PotionOfLevitation::shatter(int32_t cell) {
-	// Java: splash( cell ); (:46) -- Potion::splash is a loud stub, skipped so
-	// the real gas seeding below can run (see the header).
+	splash(cell);
 	levels::Level& level = requireLevel("PotionOfLevitation::shatter");
 
 	if (heroFovAt(level, cell, "PotionOfLevitation::shatter")) {

@@ -214,10 +214,9 @@ bool isDuelParticipant(Char* hero) {
 	return !hero->buffs(kDuelParticipantName).isEmpty();
 }
 
-// SEAM defaults: Level::respawnCooldown() is wired; Level::spawnMob() is still
-// a loud stub because its placement calls GameScene.add() (UI). act() and
-// resetCooldown() route through these so a test (or the UI wave) can install
-// the scene-backed pair.
+// Defaults: Level::respawnCooldown() and Level::spawnMob() are both wired
+// (mob placement lives in Level). act() and resetCooldown() route through
+// these so a test can install its own pair.
 bool defaultSpawnMob(int disLimit) {
 	return currentLevel("MobSpawner::act").spawnMob(disLimit);
 }

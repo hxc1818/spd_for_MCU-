@@ -135,18 +135,12 @@ void ScrollOfTeleportation::doRead() {
 			"ScrollOfTeleportation::doRead: curUser is null (Java NPE'd at "
 			"curUser.belongings, ScrollOfTeleportation.java:62)");
 	}
-	// detach(curUser.belongings.backpack) -- Belongings has no Backpack Bag in
-	// the port, so the scroll cannot be detached or consumed (see the header).
+	detach(&curUser->belongings.backpack);
 	// Sample.INSTANCE.play(Assets.Sounds.READ) -- audio.
 
 	const bool teleported = teleportPreferringUnseen(*curUser);
 	if (teleported) {
-		// readAnimation(): Scroll's loud stub for Invisibility.dispel,
-		// HeroSprite, Catalog and Talent. Guarded like ScrollOfMagicMapping's:
-		// a headless hero has no sprite, a real sprite refuses loudly.
-		if (curUser->sprite != nullptr) {
-			readAnimation();
-		}
+		readAnimation();
 	}
 	// Java's identify() is Item's final no-arg form; Scroll only overrides
 	// identify(boolean), which would otherwise hide it here.

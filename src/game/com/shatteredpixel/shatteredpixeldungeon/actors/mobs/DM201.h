@@ -16,9 +16,6 @@
 // documented SHADOWS (see below).
 //
 // GUARDED (unported dependencies, loudly refused at the site in DM201.cpp):
-//   * MetalShard -- NOT ported (items/quest/MetalShard.java). rollToDropLoot()
-//     performs Java's hero guard, super call and neighbour draw, then refuses
-//     at `new MetalShard()`; the named guard is metalShardUnported().
 //   * sprites -- CharSprite is NOT ported, so `sprite` is always null. Java's
 //     `if (sprite != null && (sprite.visible || enemy.sprite.visible))`
 //     (DM201.java:117, :120) is false and only the else branch (call zap())

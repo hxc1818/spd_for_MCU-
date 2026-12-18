@@ -21,8 +21,9 @@
 //     selector and therefore drops nothing.
 //
 // SEAMS (not exercised here)
-//  * GameScene.pickUp (the toolbar's flying-item animation) is UI-only and not
-//    ported; Item::doPickUp documents it as a TODO.
+//  * GameScene.pickUp (the toolbar's flying-item animation) is ported and
+//    covered by tests/scenes/test_wave55_pickup_anim.cpp; this suite pins only
+//    the headless Item::doPickUp path.
 //  * The WndOptions confirmation branches (a known beneficial potion, an
 //    upgraded missile at low durability) need a live window to accept; the
 //    headless core only pins that they are not taken on these inputs.

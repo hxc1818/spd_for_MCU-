@@ -7,6 +7,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Ooze.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/GooBlob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -127,15 +130,9 @@ void CausticSlime::rollToDropLoot() {
 	         !level.passable[static_cast<size_t>(pos + ofs)]);
 
 	// Java (:61): Dungeon.level.drop( new GooBlob(), pos + ofs ).sprite.drop( pos );
-	// The exact boundary is `new GooBlob()`: items.quest.GooBlob is unported,
-	// Dungeon::drop is a loud stub (Heap is unported) and Heap.sprite.drop is
-	// pure VFX. Refuse instead of silently skipping the drop.
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"CausticSlime::rollToDropLoot(): the GooBlob drop is not implemented "
-		"yet: it needs items.quest.GooBlob, Heap and Dungeon.level.drop "
-		"(Heap.sprite.drop is VFX), which are not ported "
-		"(CausticSlime.java:61)");
+	const spd::Ref<items::Heap> heap =
+		level.drop(spd::makeRef<items::quest::GooBlob>(), pos + ofs);
+	(void)heap;  // Heap.sprite.drop(pos) is VFX only.
 }
 
 }  // namespace mobs

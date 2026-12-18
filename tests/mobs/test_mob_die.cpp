@@ -28,10 +28,10 @@
 // tests/actors/test_wave54_mob_lifecycle.cpp. An ALLY mob exercises die()
 // without entering that tail.
 //
-// Hero::die itself ends in reallyDie(), which always refuses (Bones, GameScene,
-// Heap, Doom); calling it aborts, so it is covered as a fatal stub in
-// tests/hero/test_hero_fatal.cpp. The probe here pins only the lethal-damage
-// dispatch into it.
+// Hero::die itself ends in reallyDie(), which is ported but dereferences
+// Dungeon.level (a bare die() with no level aborts with an NPE), so it is
+// covered as a fatal case in tests/hero/test_hero_fatal.cpp. The probe here
+// pins only the lethal-damage dispatch into it.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -125,7 +125,8 @@ spd::Ref<testmobs::TestLevel> openLevel() {
 }
 
 // Java's virtual lootChance()/createLoot() overridden: the roll can be
-// observed without constructing a Heap (Level::drop is still a loud stub).
+// observed without constructing a Heap (createLoot returns null, so the
+// Level::drop tail is never reached).
 class LootStub : public MobTestMob {
 public:
 	float chance = 0.0f;
@@ -140,10 +141,9 @@ public:
 };
 
 // Records the lethal-damage dispatch into the virtual Hero::die(). The real
-// Hero::die() ends in reallyDie(), a loud refusal (see the file header), so it
-// cannot return in-process. The probe runs the inherited Char death
-// bookkeeping and then revives to full HP: Hero::damage()'s unported red-flash
-// tail would otherwise refuse a hit that took HP to 0.
+// Hero::die() walks the ankh/Doom/reallyDie path (see the file header), which
+// the probe replaces. The probe runs the inherited Char death bookkeeping and
+// then revives to full HP so the hero stays usable for the checks.
 class HeroDieProbe : public hero::Hero {
 public:
 	int dieCalls = 0;

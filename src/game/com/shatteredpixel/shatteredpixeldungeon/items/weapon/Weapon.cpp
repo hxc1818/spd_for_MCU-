@@ -2,6 +2,7 @@
 // Weapon (SPN v4.0.3), implementation. Weapon.h owns the port's scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 
+#include <algorithm>
 #include <cstring>
 
 #include "compat/Bundle.h"
@@ -17,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfArcana.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfForce.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfFuror.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ParchmentScrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Explosive.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Crystal.h"
@@ -29,6 +31,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -61,6 +64,9 @@ const char* const kBodyFormBuffName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.BodyForm$BodyFormBuff";
 const char* const kProjectingName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Projecting";
+// Crystal.class, tested by upgrade(boolean)'s repair branch.
+const char* const kCrystalName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Crystal";
 const char* const kMissileWeaponName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon";
 const char* const kMeleeWeaponName =
@@ -111,6 +117,90 @@ const char* const AUGMENT = "augment";
 
 // Augment declaration order (:97-100), for the save enum.
 const char* const AUGMENT_NAMES[] = {"SPEED", "DAMAGE", "NONE"};
+
+// Java (:518-540): Enchantment's content tables, in declaration order. A
+// Class[] is the -fno-rtti dotted JVM name here (rare() is the one public
+// reader; the port keeps the others file-local until something needs them).
+const std::vector<const char*>& commonEnchantments() {
+	static const std::vector<const char*> kCommon = {
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Blazing",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Chilling",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Kinetic",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Shocking",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Venomous"};
+	return kCommon;
+}
+
+const std::vector<const char*>& uncommonEnchantments() {
+	static const std::vector<const char*> kUncommon = {
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Blocking",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Blooming",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Eldritch",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Elastic",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Lucky",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Projecting",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Unstable",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Vorpal"};
+	return kUncommon;
+}
+
+const std::vector<const char*>& rareEnchantments() {
+	static const std::vector<const char*> kRare = {
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Corrupting",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Crystal",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Grim",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+		"Vampiric"};
+	return kRare;
+}
+
+const std::vector<const char*>& curseEnchantments() {
+	static const std::vector<const char*> kCurses = {
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+		"Annoying",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+		"Displacing",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+		"Dazzling",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+		"Explosive",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+		"Friendly",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+		"Polarized",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+		"Pressurized",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+		"Sacrificial",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+		"Wayward",
+		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+		"Wondrous"};
+	return kCurses;
+}
+
+// Java (:531-535): typeChances = {50, 40, 10} -- 10% each common, 5% each
+// uncommon, 2.5% each rare.
+const std::vector<float>& enchantTypeChances() {
+	static const std::vector<float> kChances = {50.0f, 40.0f, 10.0f};
+	return kChances;
+}
 
 // Java: owner instanceof Hero. Hero has no subclasses in the Java tree, so
 // the exact-name compare is the same test (an instanceof stand-in, documented).
@@ -541,14 +631,51 @@ Item& Weapon::upgrade() {
 	return upgrade(false);
 }
 
-Item& Weapon::upgrade(bool enchant) {
-	if (enchant) {
-		unportedMethod("Weapon::upgrade(true)", "Enchantment::random");
+// Java (:377-408). The parameter is Java's `enchant`; C++ cannot have a
+// parameter with the same name as a member function it calls, so it is
+// `enchant_` here (the signature is unchanged).
+Item& Weapon::upgrade(bool enchant_) {
+	if (enchant_) {
+		if (enchantment == nullptr) {
+			enchant(Enchantment::random());
+		}
 	} else if (enchantment != nullptr) {
-		unportedMethod("Weapon::upgrade(enchant maintenance)",
-		               "Enchantment, Crystal and Random");
+		// chance to lose harden buff is 10/20/40/80/100% when upgrading from
+		// +6/7/8/9/10
+		if (enchantHardened) {
+			if (level() >= 6 &&
+			    com::watabou::utils::Random::Float(10) <
+			        spd::Math::pow(2.0, static_cast<double>(level() - 6))) {
+				enchantHardened = false;
+			}
+
+		// chance to remove curse is a static 33%
+		} else if (hasCurseEnchant()) {
+			if (com::watabou::utils::Random::Int(3) == 0) {
+				enchant(spd::Ref<Enchantment>());
+			}
+
+		// otherwise chance to lose enchant is 10/20/40/80/100% when upgrading
+		// from +4/5/6/7/8
+		} else if (level() >= 4 &&
+		           com::watabou::utils::Random::Float(10) <
+		               spd::Math::pow(2.0,
+		                              static_cast<double>(level() - 4))) {
+			enchant(spd::Ref<Enchantment>());
+		}
+
+		// if we still have a crystal enchant, repair it (just like thrown
+		// weapon repair). Java re-reads the field: a branch above may have
+		// cleared it.
+		if (enchantment != nullptr &&
+		    enchantment->isInstanceOf(kCrystalName)) {
+			static_cast<enchantments::Crystal*>(enchantment.get())
+				->repair(*this, false, 100);
+		}
 	}
+
 	cursed = false;
+
 	return Item::upgrade();
 }
 
@@ -579,7 +706,36 @@ spd::String Weapon::name() {
 
 // Java (:421-452).
 Item& Weapon::random() {
-	unportedMethod("Weapon::random", "Enchantment and ParchmentScrap");
+	// +0: 75% (3/4), +1: 20% (4/20), +2: 5% (1/20)
+	int n = 0;
+	if (com::watabou::utils::Random::Int(4) == 0) {
+		n++;
+		if (com::watabou::utils::Random::Int(5) == 0) {
+			n++;
+		}
+	}
+	level(n);
+
+	// we use a separate RNG here so that variance due to things like parchment
+	// scrap does not affect levelgen
+	com::watabou::utils::Random::pushGenerator(
+		com::watabou::utils::Random::Long());
+
+	// 30% chance to be cursed, 10% chance to be enchanted
+	const float effectRoll = com::watabou::utils::Random::Float();
+	if (effectRoll <
+	    0.3f * trinkets::ParchmentScrap::curseChanceMultiplier()) {
+		enchant(Enchantment::randomCurse());
+		cursed = true;
+	} else if (effectRoll >=
+	           1.0f - (0.1f *
+	                   trinkets::ParchmentScrap::enchantChanceMultiplier())) {
+		enchant();
+	}
+
+	com::watabou::utils::Random::popGenerator();
+
+	return *this;
 }
 
 // Java (:454-464).
@@ -607,9 +763,15 @@ Weapon& Weapon::enchant(spd::Ref<Enchantment> ench) {
 	return *this;
 }
 
-// Java (:466-472).
+// Java (:466-472): exclude the current enchantment's class from the roll.
+// Java passes a possibly-null Class through varargs; the port's empty vector
+// is the same list after Arrays.asList(null) has nothing to remove.
 Weapon& Weapon::enchant() {
-	unportedMethod("Weapon::enchant()", "Enchantment::random");
+	std::vector<const char*> oldEnchantment;
+	if (enchantment != nullptr) {
+		oldEnchantment.push_back(enchantment->javaClassName());
+	}
+	return enchant(Enchantment::random(oldEnchantment));
 }
 
 // Java (:474-493).
@@ -996,16 +1158,7 @@ const sprites::ItemSprite::Glowing* Weapon::Enchantment::glowing() const {
 // Java (:527-529): the rare content list, in Java's declaration order. The
 // -fno-rtti form of Class[] is the dotted JVM name (Armor::Glyph::rare).
 const std::vector<const char*>& Weapon::Enchantment::rare() {
-	static const std::vector<const char*> kRare = {
-		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
-		"Corrupting",
-		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
-		"Crystal",
-		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
-		"Grim",
-		"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
-		"Vampiric"};
-	return kRare;
+	return rareEnchantments();
 }
 
 void Weapon::Enchantment::restoreFromBundle(spd::Bundle& bundle) {
@@ -1016,38 +1169,85 @@ void Weapon::Enchantment::storeInBundle(spd::Bundle& bundle) const {
 	(void)bundle;
 }
 
+namespace {
+
+// Java: Reflection.newInstance(Random.element(enchants)). The registry entry
+// is the Class object (-fno-rtti) and its factory is the no-arg constructor.
+spd::Ref<Weapon::Enchantment> newEnchantment(
+	const std::vector<const char*>& candidates) {
+	const char* const chosen =
+		*com::watabou::utils::Random::element(candidates);
+	spd::Bundlable* const raw = spd::newInstance(chosen);
+	if (raw == nullptr) {
+		// Java always has the class; a missing C++ registration is a broken
+		// build (or a test link that dropped the translation unit), never data.
+		spd::throwJavaException(
+			"InstantiationException",
+			"Weapon$Enchantment: no C++ class registered for '%s'", chosen);
+	}
+	return spd::Ref<Weapon::Enchantment>(
+		static_cast<Weapon::Enchantment*>(raw));
+}
+
+// Java's random*() shared body: copy the table, remove the ignored classes,
+// and either recurse into random() or instantiate a uniform element.
+spd::Ref<Weapon::Enchantment> randomEnchantmentFrom(
+	const std::vector<const char*>& source,
+	const std::vector<const char*>& toIgnore) {
+	std::vector<const char*> enchants = source;
+	for (const char* const ignore : toIgnore) {
+		// Java's varargs array can hold a null Class (Weapon::enchant()
+		// passes a possibly-null old class); Arrays.asList(null) removes
+		// nothing from a list of real classes.
+		if (ignore == nullptr) continue;
+		enchants.erase(
+			std::remove_if(enchants.begin(), enchants.end(),
+			               [ignore](const char* name) {
+				               return std::strcmp(name, ignore) == 0;
+			               }),
+			enchants.end());
+	}
+	if (enchants.empty()) {
+		// Java: return random(); -- deliberately WITHOUT toIgnore.
+		return Weapon::Enchantment::random();
+	}
+	return newEnchantment(enchants);
+}
+
+}  // namespace
+
+// Java (:610-620): a 50/40/10 type roll, then the matching table.
 spd::Ref<Weapon::Enchantment> Weapon::Enchantment::random(
 	const std::vector<const char*>& toIgnore) {
-	(void)toIgnore;
-	unportedMethod("Weapon::Enchantment::random", "the enchantment content family");
+	switch (com::watabou::utils::Random::chances(enchantTypeChances())) {
+	case 1:
+		return randomUncommon(toIgnore);
+	case 2:
+		return randomRare(toIgnore);
+	case 0:
+	default:
+		return randomCommon(toIgnore);
+	}
 }
 
 spd::Ref<Weapon::Enchantment> Weapon::Enchantment::randomCommon(
 	const std::vector<const char*>& toIgnore) {
-	(void)toIgnore;
-	unportedMethod("Weapon::Enchantment::randomCommon",
-	               "the enchantment content family");
+	return randomEnchantmentFrom(commonEnchantments(), toIgnore);
 }
 
 spd::Ref<Weapon::Enchantment> Weapon::Enchantment::randomUncommon(
 	const std::vector<const char*>& toIgnore) {
-	(void)toIgnore;
-	unportedMethod("Weapon::Enchantment::randomUncommon",
-	               "the enchantment content family");
+	return randomEnchantmentFrom(uncommonEnchantments(), toIgnore);
 }
 
 spd::Ref<Weapon::Enchantment> Weapon::Enchantment::randomRare(
 	const std::vector<const char*>& toIgnore) {
-	(void)toIgnore;
-	unportedMethod("Weapon::Enchantment::randomRare",
-	               "the enchantment content family");
+	return randomEnchantmentFrom(rareEnchantments(), toIgnore);
 }
 
 spd::Ref<Weapon::Enchantment> Weapon::Enchantment::randomCurse(
 	const std::vector<const char*>& toIgnore) {
-	(void)toIgnore;
-	unportedMethod("Weapon::Enchantment::randomCurse",
-	               "the enchantment content family");
+	return randomEnchantmentFrom(curseEnchantments(), toIgnore);
 }
 
 const messages::MessageClass* Weapon::Enchantment::staticMessageClass() {

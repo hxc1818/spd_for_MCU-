@@ -48,9 +48,9 @@
 // change):
 //   * playLevelMusic() (:92-101): Music and Assets are unported.
 //   * tilesTex()/waterTex() (:107-115): Assets is unported -> nullptr.
-//   * createItems() (:606-626): the IronKey(10) drop is wired. The
-//     bones-remains branch stays a TODO(Wave 55 lane B) seam: Bones::get() is
-//     ported, but this level's tests don't configure FileUtils' default root.
+//   * createItems() (:606-626): the IronKey(10) drop and the bones-remains
+//     branch (Bones::get under the pushed generator, randomRespawnCell(null)
+//     position draw, REMAINS heaps) are wired.
 //   * setMapEnd()'s IronKey heap sweep (:294-298): the IronKey from
 //     createItems now exists, so the sweep is live.
 //   * clearEntities() (:326-357): HeavyBoomerang$CircleBack is unported (no

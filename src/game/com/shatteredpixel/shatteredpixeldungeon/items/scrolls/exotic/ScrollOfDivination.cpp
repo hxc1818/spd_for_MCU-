@@ -78,7 +78,7 @@ void ScrollOfDivination::doRead() {
 			"ScrollOfDivination::doRead: curUser is null (Java NPE'd at "
 			"curUser.belongings, ScrollOfDivination.java:51)");
 	}
-	// detach(curUser.belongings.backpack) -- no Backpack Bag in the port.
+	detach(&curUser->belongings.backpack);
 	// curUser.sprite.parent.add(new Identification(...)) -- VFX.
 	// Sample.INSTANCE.play(Assets.Sounds.READ) -- audio.
 

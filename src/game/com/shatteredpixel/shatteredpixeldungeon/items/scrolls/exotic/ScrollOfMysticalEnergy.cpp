@@ -64,7 +64,7 @@ void ScrollOfMysticalEnergy::doRead() {
 			"ScrollOfMysticalEnergy::doRead: curUser is null (Java NPE'd at "
 			"curUser.belongings, ScrollOfMysticalEnergy.java:41)");
 	}
-	// detach(curUser.belongings.backpack) -- no Backpack Bag in the port.
+	detach(&curUser->belongings.backpack);
 
 	(void)kLinkArtifactRecharge;
 	actors::buffs::Buff::affect<actors::buffs::ArtifactRecharge>(

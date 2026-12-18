@@ -16,15 +16,18 @@
 //     cannot derive a nested class from its still-incomplete enclosing class.
 //
 // WHAT IS A LOUD STUB:
-//   * drink() (:288-306) -- detach(backpack), Sample, HeroSprite, Catalog and
-//     Talent. Nothing of it can run headless: the first statement needs the
-//     unported Bag.
-//   * shatter() (:336-342) -- Splash, GLog and Sample.
-//   * splashColor()/splash() (:415-438) -- ItemSprite colour picking, Fire,
-//     Char, Buff and Splash.
-//   * execute(CHOOSE/DRINK of a harmful potion): the WndUseItem/WndOptions
-//     branches are windows, kept as documented refusals.
 //   * PlaceHolder::isSimilar() -- the exotic-potion mapping.
+//
+// WHAT IS REAL (Wave 56 lane A):
+//   * drink() (:288-306) -- detach(backpack), spend/busy, apply(), the DRINK
+//     sample, the hero sprite operate and the Catalog/talent tail.
+//   * shatter() (:336-342) -- splash(), then the "shatter" message and the
+//     SHATTER sample on a hero-FOV cell.
+//   * splashColor()/splash() (:415-438) -- the anonymous colour or
+//     ItemSprite.pick(), Fire clearing, ally Burning/Ooze detach and the
+//     Splash particles.
+//   * onThrow()'s Catalog/talent tail (:322-327) and execute()'s CHOOSE
+//     (WndUseItem) / harmful-drink (WndOptions) branches (:228-260).
 //
 // doThrow() (:262-286) is wired: a known potion that is neither must-throw
 // nor can-throw shows Java's WndOptions confirmation (whose "yes" runs
@@ -88,22 +91,21 @@ public:
 	// Java (:221-226).
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:228-260). LOUD STUB in the AC_CHOOSE and harmful-drink branches.
+	// Java (:228-260).
 	void execute(actors::hero::Hero* hero,
 	             const spd::String& action) override;
 
 	// Java (:262-286).
 	void doThrow(actors::hero::Hero* hero) override;
 
-	// Java (:308-330). The well/pit branch is real; the shatter branch is
-	// bounded by shatter()'s stub.
+	// Java (:308-330).
 	void onThrow(int32_t cell) override;
 
 	// Java (:332-334): shatter(hero.pos). The virtual seam generated potions
 	// inherit.
 	virtual void apply(actors::hero::Hero* hero);
 
-	// Java (:336-342). LOUD STUB.
+	// Java (:336-342).
 	virtual void shatter(int32_t cell);
 
 	// Java (:344-347).
@@ -151,13 +153,13 @@ public:
 	bool isInstanceOf(const char* javaClassName) const override;
 
 protected:
-	// Java (:288-306). LOUD STUB.
-	void drink(actors::hero::Hero* hero);
+	// Java (:288-306). Virtual like Java: exotic potions override it.
+	virtual void drink(actors::hero::Hero* hero);
 
-	// Java (:415-417). LOUD STUB (ItemSprite colour picking).
+	// Java (:415-417).
 	int splashColor();
 
-	// Java (:419-438). LOUD STUB.
+	// Java (:419-438).
 	void splash(int32_t cell);
 
 	// Java (:138): protected String color;
@@ -175,7 +177,7 @@ class Potion::PlaceHolder : public Potion {
 public:
 	PlaceHolder();
 
-	// Java (:457-460). LOUD STUB: the exotic-potion mapping is unported.
+	// Java (:457-460).
 	bool isSimilar(const Item& item) const override;
 
 	// Java (:462-465).

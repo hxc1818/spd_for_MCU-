@@ -39,6 +39,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/java_list.h"
+#include "hal_stub.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
@@ -64,6 +65,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
+#include "game/com/watabou/utils/FileUtils.h"
 
 namespace {
 
@@ -753,6 +755,12 @@ int main() {
 	// Pull the generated class registry out of the static library (findClass
 	// is a runtime lookup the linker cannot see).
 	(void)spd::registeredClassCount();
+
+	// createItems() reads Bones through FileUtils: point the save layer at the
+	// HAL stub's scratch root (no bones.dat there, so Bones.get() is null).
+	hal_stub_files_reset("spd_test_sewer_boss_level");
+	watabou::FileUtils::setDefaultFileProperties(
+		watabou::FileUtils::FileType::Local, spd::String(""));
 
 	// Force the static-archive room TUs into the link: the registry selects
 	// them by name at runtime in the level tests, and each construction below

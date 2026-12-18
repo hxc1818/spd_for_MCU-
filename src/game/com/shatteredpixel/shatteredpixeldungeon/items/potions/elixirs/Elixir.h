@@ -21,9 +21,9 @@
 // non-virtually.
 //
 // REFUSALS AND REPRESENTABLE REDUCTIONS:
-//   * drinking is Potion::drink, a loud stub in this build (it needs the
-//     Hero's backpack, Sample, HeroSprite, Catalog and Talent). apply() --
-//     Java's only elixir-specific step -- is the callable entry point;
+//   * drinking is Potion::drink (real since Wave 56 lane A: detach, spend,
+//     apply, the DRINK sample, the sprite operate and the Catalog/talent
+//     tail); apply() is each elixir's specific step;
 //   * each elixir's `image = ItemSpriteSheet...` initializer is an unported
 //     asset id and is omitted (the Dagger policy);
 //   * each elixir's nested Recipe is skipped: items.Recipe is unported

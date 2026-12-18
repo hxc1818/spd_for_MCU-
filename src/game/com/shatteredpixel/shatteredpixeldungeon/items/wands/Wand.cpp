@@ -6,12 +6,28 @@
 #include <cstring>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Degrade.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Recharging.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ScrollEmpower.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/DivineSense.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Flare.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfEnergy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfMagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "compat/java_math.h"
 #include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -46,9 +62,46 @@ const char* const kMagicChargeName =
 	"WandOfMagicMissile$MagicCharge";
 const char* const kScrollEmpowerName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ScrollEmpower";
+const char* const kDegradeName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade";
+const char* const kBarrierName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier";
+const char* const kLingeringMagicTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"LingeringMagicTracker";
+const char* const kDivineSenseTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"DivineSense$DivineSenseTracker";
+const char* const kWandUseTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.trinkets."
+	"ShardOfOblivion$WandUseTracker";
+const char* const kLostInventoryName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory";
+
+// The shared reference Java passed around freely: Buff::prolong takes a
+// Ref<Char> while wandUsed holds a bare Hero*. An unmanaged char is outside the
+// ownership contract and refuses loudly (Hero.cpp's refOf rule).
+spd::Ref<actors::Char> refOf(actors::Char& c) {
+	if (c.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"Wand: an unmanaged Char (%s) cannot be passed where Java passed "
+			"`this`; construct it with spd::makeRef",
+			c.javaClassName());
+	}
+	return c.shared_from_this();
+}
 
 // Java (:80): private static final float TIME_TO_ZAP = 1f;
 constexpr float kTimeToZap = 1.0f;
+
+// Java's Charger constants (:803-807). NORMAL_SCALE_FACTOR is the field's
+// default (scalingFactor = 0.875f, Wand.h).
+constexpr float kBaseChargeDelay = 10.0f;
+constexpr float kScalingChargeAddition = 40.0f;
+constexpr float kChargeBuffBonus = 0.25f;
+const char* const kRechargingName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Recharging";
 
 // Java (:595-601): the save keys.
 const char* const kUsesLeftToID = "uses_left_to_id";
@@ -122,11 +175,20 @@ void Wand::onHit(actors::Char* attacker, actors::Char* defender,
 	unportedMethod("Wand::onHit", "the wand effect, MagesStaff and Char");
 }
 
-// Java (:142-148).
+// Java (:142-148): not affected by enchantment proc chance changers.
 float Wand::procChanceMultiplier(actors::Char& attacker) {
 	if (attacker.buff(kEmpoweredStrikeTrackerName) != nullptr) {
-		unportedMethod("Wand::procChanceMultiplier",
-		               "Talent.EmpoweredStrikeTracker");
+		actors::hero::Hero* const hero = attacker.asHero();
+		if (hero == nullptr) {
+			spd::throwJavaException(
+				"ClassCastException",
+				"Wand::procChanceMultiplier: EmpoweredStrikeTracker on a "
+				"non-Hero attacker (Java cast ((Hero)attacker), Wand.java:145)");
+		}
+		return 1.0f +
+		       static_cast<float>(hero->pointsInTalent(
+		           actors::hero::Talent::EMPOWERED_STRIKE)) /
+		           2.0f;
 	}
 	return 1.0f;
 }
@@ -377,28 +439,60 @@ Item& Wand::degrade() {
 // Java (:388-426).
 int Wand::buffedLvl() {
 	int lvl = Item::buffedLvl();
+
 	if (charger != nullptr && charger->target != nullptr) {
 		actors::Char* const target = charger->target;
+
+		// inside staff, still need to apply degradation
 		if (Dungeon::hero != nullptr && target == Dungeon::hero.get() &&
 		    !Dungeon::hero->belongings.contains(this) &&
-		    target->buff("com.shatteredpixel.shatteredpixeldungeon.actors."
-		                 "buffs.Degrade") != nullptr) {
-			unportedMethod("Wand::buffedLvl", "Degrade");
+		    target->buff(kDegradeName) != nullptr) {
+			lvl = actors::buffs::Degrade::reduceLevel(lvl);
 		}
+
 		if (target->buff(kScrollEmpowerName) != nullptr) {
-			unportedMethod("Wand::buffedLvl", "ScrollEmpower");
+			lvl += 2;
 		}
-		if (curCharges == 1 && std::strcmp(target->javaClassName(), kHeroName) == 0 &&
+
+		if (curCharges == 1 &&
+		    std::strcmp(target->javaClassName(), kHeroName) == 0 &&
 		    static_cast<actors::hero::Hero*>(target)
 		        ->hasTalent(actors::hero::Talent::DESPERATE_POWER)) {
 			lvl += static_cast<actors::hero::Hero*>(target)
-			           ->pointsInTalent(actors::hero::Talent::DESPERATE_POWER);
+			           ->pointsInTalent(
+			               actors::hero::Talent::DESPERATE_POWER);
 		}
+
 		if (target->buff(kWildMagicTrackerName) != nullptr) {
-			unportedMethod("Wand::buffedLvl", "WildMagic");
+			actors::hero::Hero* const hero = target->asHero();
+			if (hero == nullptr) {
+				spd::throwJavaException(
+					"ClassCastException",
+					"Wand::buffedLvl: WildMagicTracker on a non-Hero target "
+					"(Java cast ((Hero)charger.target), Wand.java:410)");
+			}
+			int bonus = 4 + hero->pointsInTalent(
+			                    actors::hero::Talent::WILD_POWER);
+			if (com::watabou::utils::Random::Int(2) == 0) bonus++;
+			// +2/+2.5/+3/+3.5/+4 at 0/1/2/3/4 talent points (int division)
+			bonus /= 2;
+
+			const int maxBonusLevel =
+				3 + hero->pointsInTalent(actors::hero::Talent::WILD_POWER);
+			if (lvl < maxBonusLevel) {
+				lvl = std::min(lvl + bonus, maxBonusLevel);
+			}
 		}
-		if (target->buff(kMagicChargeName) != nullptr) {
-			unportedMethod("Wand::buffedLvl", "WandOfMagicMissile.MagicCharge");
+
+		const spd::Ref<actors::buffs::Buff> magicChargeBuff =
+			target->buff(kMagicChargeName);
+		if (magicChargeBuff != nullptr) {
+			WandOfMagicMissile::MagicCharge* const magicCharge =
+				static_cast<WandOfMagicMissile::MagicCharge*>(
+					magicChargeBuff.get());
+			if (magicCharge->level() > lvl) {
+				return magicCharge->level();
+			}
 		}
 	}
 	return lvl;
@@ -437,7 +531,9 @@ void Wand::staffFx(weapon::melee::MagesStaff::StaffParticle& particle) {
 	particle.radiateXY(0.5f);
 }
 
-// Java (:458-544). PARTIAL -- see Wand.h.
+// Java (:458-544). curUser stands in for Java's Dungeon.hero reads (they are
+// the same hero in every ported call path); the sprite status and the Cleanse
+// flare are skipped only when the headless world has no sprite.
 void Wand::wandUsed() {
 	if (curUser == nullptr) {
 		spd::throwJavaException(
@@ -454,40 +550,126 @@ void Wand::wandUsed() {
 		usesLeftToID -= uses;
 		if (usesLeftToID <= 0 ||
 		    hero.pointsInTalent(actors::hero::Talent::SCHOLARS_INTUITION) == 2) {
-			// ShardOfOblivion::passiveIDDisabled() is false with no trinket
-			// equipped (the trinket is unported).
-			identify();
-			// GLog.p(Messages.get(Wand.class, "identify")) and
-			// Badges.validateItemLevelAquired(this) are unported.
-			unportedMethod("Wand::wandUsed(identify)", "GLog and Badges");
+			if (trinkets::ShardOfOblivion::passiveIDDisabled()) {
+				if (usesLeftToID > -1) {
+					utils::GLog::p(
+						messages::Messages::get(
+							trinkets::ShardOfOblivion::
+								staticMessageClass(),
+							"identify_ready"),
+						name());
+				}
+				setIDReady();
+			} else {
+				identify();
+				utils::GLog::p(
+					messages::Messages::get(staticMessageClass(),
+					                        "identify"));
+				Badges::validateItemLevelAquired(*this);
+			}
+		}
+		if (trinkets::ShardOfOblivion::passiveIDDisabled()) {
+			actors::buffs::Buff::prolong<
+				trinkets::ShardOfOblivion::WandUseTracker>(
+				refOf(*curUser), kWandUseTrackerName,
+				trinkets::ShardOfOblivion::WandUseTracker::DURATION);
 		}
 	}
 
 	// Java (:480-487): the staff barrier branch.
 	if (charger != nullptr && charger->target == curUser &&
-	    !curUser->belongings.contains(this) &&
-	    curUser->hasTalent(actors::hero::Talent::EXCESS_CHARGE) &&
-	    curCharges >= maxCharges) {
-		unportedMethod("Wand::wandUsed(excess charge)", "Barrier");
+	    !curUser->belongings.contains(this)) {
+		if (curUser->hasTalent(actors::hero::Talent::EXCESS_CHARGE) &&
+		    curCharges >= maxCharges) {
+			const int shieldToGive = spd::Math::round(
+				static_cast<float>(buffedLvl()) * 0.67f *
+				static_cast<float>(curUser->pointsInTalent(
+					actors::hero::Talent::EXCESS_CHARGE)));
+			actors::buffs::Buff::affect<actors::buffs::Barrier>(
+				refOf(*curUser), kBarrierName)
+				->setShield(shieldToGive);
+			if (curUser->sprite != nullptr) {
+				curUser->sprite->showStatusWithIcon(
+					actors::sprites::CharSprite::POSITIVE,
+					spd::String(
+						std::to_string(shieldToGive).c_str()),
+					effects::FloatingText::SHIELDING);
+			}
+		}
 	}
 
 	curCharges -= cursed ? 1 : chargesPerCast();
 
-	// Java (:491-538): the MagicCharge/ScrollEmpower/talent tail. Every
-	// branch is gated on a class this build has not ported; refuse if one
-	// could run rather than silently skipping its effect.
-	if (curUser->buff(kMagicChargeName) != nullptr ||
-	    curUser->buff(kScrollEmpowerName) != nullptr) {
-		unportedMethod("Wand::wandUsed(buff tail)",
-		               "MagicCharge and ScrollEmpower");
+	// Java (:491-504): remove magic charge at a higher priority, if we are
+	// benefiting from it and it was not the wand that just applied it.
+	const spd::Ref<actors::buffs::Buff> magicChargeBuff =
+		curUser->buff(kMagicChargeName);
+	WandOfMagicMissile::MagicCharge* const magicCharge =
+		magicChargeBuff != nullptr
+			? static_cast<WandOfMagicMissile::MagicCharge*>(
+			      magicChargeBuff.get())
+			: nullptr;
+	if (magicCharge != nullptr && magicCharge->wandJustApplied() != this &&
+	    magicCharge->level() == buffedLvl() &&
+	    buffedLvl() > Item::buffedLvl()) {
+		magicCharge->detach();
+	} else {
+		const spd::Ref<actors::buffs::Buff> empowerBuff =
+			curUser->buff(kScrollEmpowerName);
+		if (empowerBuff != nullptr) {
+			static_cast<actors::buffs::ScrollEmpower*>(
+				empowerBuff.get())
+				->use();
+		}
 	}
-	if (curUser->hasTalent(actors::hero::Talent::EMPOWERED_STRIKE) ||
-	    curUser->hasTalent(actors::hero::Talent::LINGERING_MAGIC) ||
-	    curUser->hasTalent(actors::hero::Talent::DIVINE_SENSE) ||
-	    curUser->hasTalent(actors::hero::Talent::CLEANSE)) {
-		unportedMethod("Wand::wandUsed(talent tail)",
-		               "EmpoweredStrikeTracker, LingeringMagicTracker, "
-		               "DivineSense and the Cleanse flare");
+
+	// Java (:506-512): If hero owns wand but it isn't in belongings it must
+	// be in the staff.
+	if (curUser->hasTalent(actors::hero::Talent::EMPOWERED_STRIKE) &&
+	    charger != nullptr && charger->target == curUser &&
+	    !curUser->belongings.contains(this)) {
+		actors::buffs::Buff::prolong<
+			actors::hero::talent::EmpoweredStrikeTracker>(
+			refOf(*curUser), kEmpoweredStrikeTrackerName, 10.0f);
+	}
+
+	if (curUser->hasTalent(actors::hero::Talent::LINGERING_MAGIC) &&
+	    charger != nullptr && charger->target == curUser) {
+		actors::buffs::Buff::prolong<
+			actors::hero::talent::LingeringMagicTracker>(
+			refOf(*curUser), kLingeringMagicTrackerName, 5.0f);
+	}
+
+	if (curUser->heroClass != actors::hero::HeroClass::CLERIC &&
+	    curUser->hasTalent(actors::hero::Talent::DIVINE_SENSE)) {
+		actors::buffs::Buff::prolong<
+			actors::hero::spells::DivineSense::DivineSenseTracker>(
+			refOf(*curUser), kDivineSenseTrackerName,
+			curUser->cooldown() + 1.0f);
+	}
+
+	// 10/20/30%
+	if (curUser->heroClass != actors::hero::HeroClass::CLERIC &&
+	    curUser->hasTalent(actors::hero::Talent::CLEANSE) &&
+	    com::watabou::utils::Random::Int(10) <
+	        curUser->pointsInTalent(actors::hero::Talent::CLEANSE)) {
+		bool removed = false;
+		// Java iterates Dungeon.hero.buffs(), which returns a COPY, so
+		// detaching during the walk is safe (the port's buffs() copies too).
+		for (const spd::Ref<actors::buffs::Buff>& b : curUser->buffs()) {
+			if (b->type == actors::buffs::Buff::buffType::NEGATIVE &&
+			    !b->isInstanceOf(kLostInventoryName)) {
+				b->detach();
+				removed = true;
+			}
+		}
+		if (removed && curUser->sprite != nullptr &&
+		    curUser->sprite->parent != nullptr) {
+			spd::makeRef<effects::Flare>(6, 32)
+				->color(0xFF4CD2, true)
+				.show(*curUser->sprite->parent, *curUser->sprite,
+				      2.0f);
+		}
 	}
 
 	actors::buffs::Invisibility::dispel();
@@ -671,11 +853,51 @@ bool Wand::Charger::act() {
 	return true;
 }
 
-// Java (:843-868). LOUD STUB: Regeneration, RingOfEnergy, the Light Reading
-// talent and the Recharging buff.
+// Java (:843-868).
 void Wand::Charger::recharge() {
-	unportedMethod("Wand::Charger::recharge",
-	               "Regeneration, RingOfEnergy and the Recharging buff");
+	Wand& w = *wand_;
+	int missingCharges = w.maxCharges - w.curCharges;
+	missingCharges = std::max(0, missingCharges);
+
+	// Java casts the double expression to float:
+	//   (float)(BASE_CHARGE_DELAY
+	//           + (SCALING_CHARGE_ADDITION * Math.pow(scalingFactor, missing)))
+	const float turnsToCharge = static_cast<float>(
+		kBaseChargeDelay +
+		(kScalingChargeAddition *
+		 spd::Math::pow(static_cast<double>(scalingFactor), missingCharges)));
+
+	if (actors::buffs::Regeneration::regenOn()) {
+		float chargeToGain = 1.0f / turnsToCharge;
+		chargeToGain *=
+			items::rings::RingOfEnergy::rechargeSpeedMultiplier(*target);
+
+		if (std::strcmp(target->javaClassName(), kHeroName) == 0) {
+			actors::hero::Hero* const hero =
+				static_cast<actors::hero::Hero*>(target);
+			if (hero->heroClass != actors::hero::HeroClass::CLERIC &&
+			    hero->hasTalent(
+			        actors::hero::Talent::LIGHT_READING)) {
+				chargeToGain *=
+					1.0f +
+					(0.2f *
+					 static_cast<float>(hero->pointsInTalent(
+						 actors::hero::Talent::LIGHT_READING)) /
+					 3.0f);
+			}
+		}
+
+		w.partialCharge += chargeToGain;
+	}
+
+	for (const spd::Ref<actors::buffs::Buff>& bonus :
+	     target->buffs(kRechargingName)) {
+		actors::buffs::Recharging* const recharging =
+			static_cast<actors::buffs::Recharging*>(bonus.get());
+		if (recharging != nullptr && recharging->remainder() > 0.0f) {
+			w.partialCharge += kChargeBuffBonus * recharging->remainder();
+		}
+	}
 }
 
 // Java (:870-872).

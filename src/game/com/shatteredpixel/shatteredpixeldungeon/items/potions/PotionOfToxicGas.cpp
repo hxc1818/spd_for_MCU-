@@ -62,8 +62,7 @@ bool heroFovAt(levels::Level& level, int32_t cell, const char* where) {
 
 // Java (:39-50).
 void PotionOfToxicGas::shatter(int32_t cell) {
-	// Java: splash( cell ); (:41) -- Potion::splash is a loud stub, skipped so
-	// the real gas seeding below can run (see the header).
+	splash(cell);
 	levels::Level& level = requireLevel("PotionOfToxicGas::shatter");
 
 	if (heroFovAt(level, cell, "PotionOfToxicGas::shatter")) {

@@ -31,9 +31,8 @@
 //   * Notes.remove(landmark()) (:193): the journal is unported; skipped like
 //     Statue::destroy's landmark removal (bookkeeping, not gameplay state).
 //   * Dungeon.level.spawnMob(4) (:97) and Dungeon.level.drop(...) (:203,
-//     :205) are the real Level bodies (spawnMob since Wave 54); the
-//     SacrificeRoom::prize fallback still refuses at its call site in the
-//     .cpp.
+//     :205) are the real Level bodies (spawnMob since Wave 54); the prize
+//     fallback calls SacrificeRoom::prize, also ported.
 //   * Badges.validateDeathFromSacrifice() (:178) is unported, so a hero
 //     sacrifice refuses at that call.
 //

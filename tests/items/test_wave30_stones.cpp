@@ -67,12 +67,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfIdentify.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/generated_stones.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfMagicMissile.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blazing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/watabou/utils/Random.h"
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -93,6 +95,7 @@ namespace hero = actors::hero;
 namespace levels = spdn::levels;
 namespace buffs = actors::buffs;
 namespace messages = spdn::messages;
+namespace watabou = spd::game::com::watabou::utils;
 
 const char* const kPrefix =
     "com.shatteredpixel.shatteredpixeldungeon.items.stones.";
@@ -701,13 +704,23 @@ void caseEnchantUsable() {
 void caseEnchantSelectWeapon() {
     WorldScope world;
     installLevel();
-    installHero(40);
+    const spd::Ref<hero::Hero> h = installHero(40);
     const spd::Ref<stones::StoneOfEnchantment> stone =
         spd::makeRef<stones::StoneOfEnchantment>();
     stone->anonymize();
+    stone->setCurrent(h.get());
     const spd::Ref<items::weapon::melee::Dagger> dagger =
         spd::makeRef<items::weapon::melee::Dagger>();
-    stone->onItemSelected(*dagger);  // Weapon::enchant() -> Enchantment::random
+    // Anchor the enchantment the seeded roll picks (Blazing, common #0): a
+    // static archive only links a translation unit something references, and
+    // its registry entry is what Enchantment::random instantiates.
+    (void)spd::makeRef<items::weapon::enchantments::Blazing>();
+    // Weapon::enchant() is real now, so the remaining refusal is
+    // InventoryStone::useAnimation() (HeroSprite::operate and Sample). Seed
+    // the roll so the enchant is deterministic: chances -> common,
+    // element -> index 0.
+    watabou::Random::pushGenerator(21);
+    stone->onItemSelected(*dagger);  // aborts in useAnimation
 }
 
 void caseEnchantSelectArmor() {

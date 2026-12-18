@@ -22,13 +22,12 @@
 //     nTraps() == 0 (:126-128);
 //   * randomRespawnCell() (:151-161);
 //   * seal()/unseal() (:163-202) and restoreFromBundle() (:216-220).
-//   * createItems() (:131-144) keeps Java's push/pop of a separate generator
-//     (one Long drawn from the current one) and skips the Bones items.
+//   * createItems() (:131-144): Java's push/pop of a separate generator (one
+//     Long drawn from the current one) and the bones-remains drop (Bones::get,
+//     the entrance-room position draw and Level::drop with REMAINS heaps).
 //
 // GUARDED (unported dependency, no silent skip)
 //   * playLevelMusic() (:60-78): Music/Assets unported; no-op like SewerLevel.
-//   * createItems()'s Bones block: Bones, Heap and Level::drop are unported.
-//     The outer RNG advance (Random.Long() before pushGenerator) is kept.
 //   * seal()/unseal()'s GameScene.updateMap/ripple and Music callbacks:
 //     visual/audio only, skipped. Statistics.qualifiedForBossChallengeBadge
 //     and the entrance WATER/ENTRANCE tile change ARE applied.

@@ -12,6 +12,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/CorrosiveGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/MetalShard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -82,15 +85,7 @@ void seedGas(int32_t cell, int32_t amount, const spd::Class* type) {
 }
 
 // Java: Dungeon.level.drop( new MetalShard(), pos + ofs ).sprite.drop( pos );
-// (:108). MetalShard is NOT ported, Dungeon::drop is a loud stub (Heap is
-// unported) and Heap.sprite.drop is pure VFX. Refuse instead of skipping.
-[[noreturn]] void metalShardUnported() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"DM201::rollToDropLoot() is not implemented yet: it needs "
-		"items.quest.MetalShard and Dungeon.level.drop "
-		"(Heap.sprite.drop is VFX), which are not ported (DM201.java:108)");
-}
+// (:108). The heap drop is the real Level body; Heap.sprite.drop is pure VFX.
 
 }  // namespace
 
@@ -296,7 +291,10 @@ void DM201::rollToDropLoot() {
 	} while (level.solid[static_cast<size_t>(cell)] &&
 	         !level.passable[static_cast<size_t>(cell)]);
 
-	metalShardUnported();
+	// Java: Dungeon.level.drop( new MetalShard(), pos + ofs ).sprite.drop( pos );
+	const spd::Ref<items::Heap> heap =
+		level.drop(spd::makeRef<items::quest::MetalShard>(), cell);
+	(void)heap;  // Heap.sprite.drop(pos) is VFX only.
 }
 
 // Java: private class Hunting extends Mob.Hunting (:111-130)

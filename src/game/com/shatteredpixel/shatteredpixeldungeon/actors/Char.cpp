@@ -348,6 +348,11 @@ const char* const kDeferredDamage =
 const char* const kCorruption =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption";
 
+// Java's Chasm.class: the level feature is not a Bundlable, so the -fno-rtti
+// form is its dotted name (also used by die()'s sprite-skip test).
+const char* const kChasm =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm";
+
 // Java (:1077-1092): NO_ARMOR_PHYSICAL_SOURCES -- a HashSet<Class> tested with
 // contains(src.getClass()), i.e. EXACT class identity. The port stores the
 // same dotted names and compares the token's exact className, which is what
@@ -364,7 +369,7 @@ const char* const kNoArmorPhysicalSources[] = {
 	"KingDamager",
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing$Summoning",
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LifeLink",
-	"com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm",
+	kChasm,
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave$"
 	"Knockback",
 	"com.shatteredpixel.shatteredpixeldungeon.items.Heap",
@@ -810,19 +815,38 @@ void Char::destroy() {
 	}
 }
 
-// Java: die(Object src) (:1122-1134). The src parameter picked between two
-// falling visuals and skipped the sprite death for a Chasm source; the port
-// has no source token, so it always runs sprite.die() when a sprite is linked
-// (a Chasm death would skip it in Java -- documented divergence until die()
-// grows a source token). The DeathMarkTracker block (:1123-1126) runs the
-// ported detachOnDeath() (DeathMark.java:210-224).
+// Java: die(Object src) (:1122-1134), the cause-carrying entry point. The
+// port's override point is the parameterless die() every subclass overrides,
+// so the token is threaded through deathCause_ for the duration of that call
+// (and read back by a subclass override that needs Java's cause tests). It is
+// restored afterwards, so a nested die() (a sprite callback, a life-link) sees
+// its own cause and a subclass that returns early leaves no stale token.
+void Char::die(const DamageSource& src) {
+	const DamageSource* const saved = deathCause_;
+	deathCause_ = &src;
+	die();
+	deathCause_ = saved;
+}
+
+// Java: die(Object src) (:1122-1134). The DeathMarkTracker block (:1123-1126)
+// runs the ported detachOnDeath() (DeathMark.java:210-224); destroy() follows.
+// Java wraps the sprite block in `if (src != Chasm.class)` -- a Chasm death
+// has no sprite animation and no fall -- so the token carried by
+// die(const DamageSource&) is tested for the exact Chasm class here. The
+// `sprite instanceof MobSprite` check runs through MobSprite::asMobSprite()
+// (the -fno-rtti identity stand-in).
 void Char::die() {
 	if (const spd::Ref<buffs::Buff> mark = this->buff(kDeathMarkTracker)) {
 		static_cast<hero::abilities::rogue::DeathMarkTracker*>(mark.get())
 			->detachOnDeath();
 	}
 	destroy();
-	if (sprite != nullptr) {
+	// Java: if (src != Chasm.class) -- exact class identity, not
+	// instanceof (Chasm has no subclasses).
+	const bool chasmSource =
+		deathCause_ != nullptr &&
+		std::strcmp(deathCause_->className, kChasm) == 0;
+	if (sprite != nullptr && !chasmSource) {
 		sprite->die();
 		// Java (:1130-1132): !flying && Dungeon.level != null &&
 		// sprite instanceof MobSprite && Dungeon.level.map[pos] ==
@@ -1779,7 +1803,8 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 				b->detach();
 			}
 			if (!enemy->isAlive()) {
-				enemy->die();
+				// Java: enemy.die(this) (:523).
+				enemy->die(DamageSource(*this));
 			} else {
 				// helps with triggering any on-damage effects that need to
 				// activate
@@ -1825,7 +1850,8 @@ bool Char::attack(Char* enemy, float dmgMulti, float dmgBonus,
 							b->detach();
 						}
 						if (!enemy->isAlive()) {
-							enemy->die();
+							// Java: enemy.die(this) (:544).
+							enemy->die(DamageSource(*this));
 						} else {
 							enemy->damage(-1, *this);
 							hero::abilities::rogue::DeathMark::
@@ -2415,7 +2441,8 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 	if (HP < 0) HP = 0;
 
 	if (!isAlive()) {
-		die();
+		// Java: die( src ) (:1071).
+		die(src);
 	} else if (HP == 0 && this->buff(kDeathMarkTracker) != nullptr) {
 		hero::abilities::rogue::DeathMark::processFearTheReaper(*this);
 	}

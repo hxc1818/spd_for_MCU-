@@ -83,8 +83,7 @@ spd::Ref<actors::Char> refOf(actors::Char& ch, const char* where) {
 
 // Java (:42-63).
 void PotionOfSnapFreeze::shatter(int32_t cell) {
-	// Java (:44): splash( cell ); -- Potion::splash is a loud stub, skipped so
-	// the real freezing below can run (see the header).
+	splash(cell);
 	levels::Level& level = requireLevel("PotionOfSnapFreeze::shatter");
 
 	if (flagAt(level.heroFOV, cell, "heroFOV",

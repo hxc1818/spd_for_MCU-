@@ -19,11 +19,10 @@
 // static member here. Java's checked `(Weapon)` cast uses the -fno-rtti type
 // test before static_cast (ClassCastException instead of UB).
 //
-// UNPORTED DEPENDENCIES (TODO at each site in the .cpp): SacrificialFire is not
-// ported at this commit, so its setPrize() tail is a TODO while the prize draw
-// itself is kept (Java evaluates it). Weapon.Enchantment.randomCurse() is a
-// loud stub in this build (Weapon.h), and Level::drop() is a loud stub
-// (Item/Heap) wherever a prize is dropped.
+// DEPENDENCIES: SacrificialFire is ported, so the seeded blob's setPrize()
+// stores the prize; Weapon.Enchantment.randomCurse() and Level::drop() are the
+// real bodies too. The remaining Java-only tails (CellEmitter/Sample/GLog,
+// Heap.sprite) are VFX/audio/text and are skipped at the site.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SpecialRoom.h"

@@ -62,9 +62,7 @@ void ScrollOfRage::doRead() {
 			"ScrollOfRage::doRead: curUser is null (Java NPE'd at "
 			"curUser.belongings, ScrollOfRage.java:45)");
 	}
-	// detach(curUser.belongings.backpack) -- Item::detach ends in the loud
-	// detachAll() stub, so the scroll is not consumed.
-
+	detach(&curUser->belongings.backpack);
 	if (Dungeon::level == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",
@@ -92,10 +90,7 @@ void ScrollOfRage::doRead() {
 	Item::identify();
 
 	// curUser.sprite.centerEmitter() and Sample CHALLENGE -- sprite/audio.
-	// readAnimation() -- Scroll's loud stub; guarded like the sibling scrolls.
-	if (curUser->sprite != nullptr) {
-		readAnimation();
-	}
+	readAnimation();
 }
 
 // Java (:63-65).

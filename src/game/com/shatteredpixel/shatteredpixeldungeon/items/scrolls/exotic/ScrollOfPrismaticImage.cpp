@@ -46,7 +46,7 @@ void ScrollOfPrismaticImage::doRead() {
 			"ScrollOfPrismaticImage::doRead: curUser is null (Java NPE'd at "
 			"curUser.belongings, ScrollOfPrismaticImage.java:45)");
 	}
-	// detach(curUser.belongings.backpack) -- no Backpack Bag in the port.
+	detach(&curUser->belongings.backpack);
 
 	if (Dungeon::level == nullptr) {
 		spd::throwJavaException(

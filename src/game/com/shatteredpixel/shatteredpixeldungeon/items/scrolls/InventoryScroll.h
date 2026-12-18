@@ -16,29 +16,29 @@
 //     onCancelSelected(index) is its onSelect switch.
 //
 // THE SELECTOR: Java's `WndBag.ItemSelector itemSelector` is an anonymous
-// inner class of a UI type that is not ported (WndBag belongs to the window
-// layer). Its non-UI methods are kept as plain methods here:
+// inner class. Its non-UI methods are kept as plain methods here:
 //   textPrompt()      -> inventoryTitle()
 //   itemSelectable(i) -> usableOnItem(i)
 //   onSelect(i)       -> the curItem instanceof InventoryScroll guard, the
 //                        identify-on-use detach bookkeeping, onItemSelected()
 //                        dispatch, readAnimation() and the cancel branches.
+// selectItem() builds the adapter that forwards these to the real
+// WndBag::ItemSelector and calls GameScene.selectItem with it.
 // The interface's preferredBag() is NOT reintroduced as a method because the
 // class already has the field of that name (C++ cannot have both spellings);
-// the field is what a future selector reads.
+// the field is what the adapter returns.
 //
-// TEST SEAM: GameScene.selectItem(itemSelector) is the UI call the port cannot
-// make. setSelectItemHookForTest() installs a hook that receives the selector
-// (the InventoryScroll) instead, so a test can drive doRead()'s bookkeeping
-// and then call onSelect() itself; without a hook selectItem() refuses loudly.
+// TEST SEAM: setSelectItemHookForTest() installs a hook that receives the
+// selector (the InventoryScroll) instead of the real WndBag, so a test can
+// drive doRead()'s bookkeeping and then call onSelect() itself.
 //
 // WHAT IS A LOUD STUB:
-//   * selectItem() -- GameScene.selectItem and WndBag.
-//   * confirmCancelation() -- GameScene.show and WndOptions.
-//   * onSelect()'s `curItem = detach(curUser.belongings.backpack)`: Item's
-//     detach ends in the loud detachAll() stub. The assignment is skipped (the
-//     same policy as the sibling scrolls' doRead): Item::execute already set
-//     curItem to this scroll, which is the same object when quantity == 1.
+//   * none of the Java flow any more: selectItem() opens the real WndBag (or
+//     the inventory pane) through GameScene.selectItem, confirmCancelation()
+//     shows the real WndOptions, and the detach bookkeeping uses the ported
+//     Item::detach. The InventoryScroll does not itself derive from
+//     WndBag::ItemSelector; selectItem() builds Java's anonymous selector as a
+//     small local adapter.
 //
 // BUNDLE: InventoryScroll adds no save keys (Item's format is the whole item).
 #pragma once
@@ -62,11 +62,10 @@ public:
 	InventoryScroll() = default;
 	~InventoryScroll() override = default;
 
-	// Java (:38-50). The identify head is real; the selector call needs the
-	// test hook or refuses.
+	// Java (:38-50).
 	void doRead() override;
 
-	// Java (:52-54) + WndConfirmCancel (:56-83). LOUD STUB: the window.
+	// Java (:52-54) + WndConfirmCancel (:56-83).
 	void confirmCancelation();
 
 	// Java WndConfirmCancel.onSelect (:66-77), as a plain method: index 0

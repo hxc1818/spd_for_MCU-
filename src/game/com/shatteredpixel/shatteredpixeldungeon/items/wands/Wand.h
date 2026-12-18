@@ -30,10 +30,11 @@
 //     parameterless overload is gone).
 //   * collect(Bag) -- Bag.
 //   * wandProc() -- hero subclasses, TalismanOfForesight, SoulMark, GuidingLight.
-//   * wandUsed()'s buff/talent tail -- MagicCharge, ScrollEmpower, ShardOfOblivion,
-//     the talent trackers, Barrier, GLog, Badges. The ID-progress arithmetic and
-//     the charge deduction are real.
-//   * Charger::recharge() -- Regeneration, RingOfEnergy and the Recharging buff.
+//   * wandUsed()'s Charge-cleanup and talent tail is ported against the real
+//     MagicCharge/ScrollEmpower/Barrier/tracker classes; only the sprite VFX
+//     (the barrier status line, the Cleanse flare) is skipped headlessly.
+//   * Charger::recharge() is ported (Regeneration, RingOfEnergy, Light
+//     Reading and the Recharging buff are all real classes now).
 //
 // FIELD NAME MAP (Item.h's rule):
 //   Java field                 C++ field             Java method

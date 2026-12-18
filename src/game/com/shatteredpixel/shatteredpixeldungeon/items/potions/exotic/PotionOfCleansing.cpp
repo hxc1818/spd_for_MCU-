@@ -119,16 +119,13 @@ void PotionOfCleansing::apply(actors::hero::Hero* hero) {
 void PotionOfCleansing::shatter(int32_t cell) {
 	actors::Char* const ch = actors::Actor::findChar(cell);
 	if (ch == nullptr) {
-		// Java (:57): super.shatter(cell); -- Potion::shatter is a loud stub
-		// (Splash, GLog and Sample are unported), kept so the missing pieces
-		// are named rather than silently skipped.
+		// Java (:57): super.shatter(cell);
 		Potion::shatter(cell);
 		return;
 	}
 
-	// Java (:59): splash( cell ); -- Potion::splash is a loud stub (ItemSprite
-	// colour picking, Fire, Char, Buff and Splash), skipped so the real
-	// identify/cleanse below can run (the regular potion wave's convention).
+	// Java (:59): splash( cell );
+	splash(cell);
 	levels::Level& level = requireLevel("PotionOfCleansing::shatter");
 
 	// Java (:61-64): if (Dungeon.level.heroFOV[cell]) { Sample...; identify(); }

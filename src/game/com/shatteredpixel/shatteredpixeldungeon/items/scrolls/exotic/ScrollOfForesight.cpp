@@ -62,7 +62,7 @@ void ScrollOfForesight::doRead() {
 			"ScrollOfForesight::doRead: curUser is null (Java NPE'd at "
 			"curUser.belongings, ScrollOfForesight.java:39)");
 	}
-	// detach(curUser.belongings.backpack) -- no Backpack Bag in the port.
+	detach(&curUser->belongings.backpack);
 	// Sample.INSTANCE.play(Assets.Sounds.READ) -- audio.
 
 	(void)kLinkForesight;

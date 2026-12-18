@@ -11,9 +11,16 @@
 #include <utility>
 #include <vector>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Splash.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/ExoticPotion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
@@ -21,7 +28,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -57,6 +70,41 @@ const char* const kPotionOfStormClouds =
 	"PotionOfStormClouds";
 const char* const kBrew =
 	"com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.Brew";
+const char* const kFireName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire";
+const char* const kBurningName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning";
+const char* const kOozeName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Ooze";
+
+// Java: private static final float TIME_TO_DRINK = 1f; (:89).
+constexpr float TIME_TO_DRINK = 1.0f;
+
+// Buff statics take a Ref<Char> because Char is Ref-owned. A Char without a
+// shared owner cannot yield one (shared_from_this would terminate), so refuse
+// first -- the PotionOfHealing.cpp convention.
+spd::Ref<actors::Char> refOf(actors::Char& ch) {
+	if (ch.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"Potion: %s has no shared owner, so the Buff statics cannot take "
+			"a Ref<Char>",
+			ch.javaClassName());
+	}
+	return ch.shared_from_this();
+}
+
+// Java's getClass() identity for the Catalog/Statistics/talent hooks: the
+// registry entry of this item's JVM binary name (-fno-rtti). A missing entry
+// is logged and skipped, like Potion::setKnown's lookup.
+const spd::Class* classOf(const Potion& item) {
+	const spd::Class* const cls = spd::findClass(item.javaClassName());
+	if (cls == nullptr) {
+		spd::javaLog("Potion: no C++ class registered for %s",
+		             item.javaClassName());
+	}
+	return cls;
+}
 
 bool oneOf(const char* name, std::initializer_list<const char*> names) {
 	for (const char* candidate : names) {
@@ -319,11 +367,45 @@ void Potion::execute(actors::hero::Hero* hero, const spd::String& action) {
 	Item::execute(hero, action);
 
 	if (action.equals(AC_CHOOSE)) {
-		unportedMethod("Potion::execute(CHOOSE)", "GameScene and WndUseItem");
+		// Java: GameScene.show( new WndUseItem( null, this ) );
+		scenes::GameScene::show(
+			spd::makeRef<windows::WndUseItem>(nullptr, selfRef()));
 	} else if (action.equals(AC_DRINK)) {
 		if (isKnown() && mustThrow(javaClassName())) {
-			unportedMethod("Potion::execute(DRINK)",
-			               "WndOptions, ItemSprite and GameScene");
+			// Java's anonymous WndOptions (:241-253): confirm drinking a
+			// known harmful potion. The "yes" runs drink(hero).
+			class DrinkOptions : public windows::WndOptions {
+			public:
+				DrinkOptions(spd::Ref<watabou::noosa::Image> icon,
+				             const std::string& title,
+				             const std::string& message,
+				             const std::vector<std::string>& options,
+				             spd::Ref<Item> potion,
+				             actors::hero::Hero* hero)
+				    : WndOptions(std::move(icon), title, message, options),
+				      potion_(std::move(potion)), hero_(hero) {}
+
+			protected:
+				void onSelect(int index) override {
+					if (index == 0) {
+						static_cast<Potion&>(*potion_).drink(hero_);
+					}
+				}
+
+			private:
+				spd::Ref<Item> potion_;
+				actors::hero::Hero* hero_;
+			};
+
+			scenes::GameScene::show(spd::makeRef<DrinkOptions>(
+				spd::makeRef<sprites::ItemSprite>(this),
+				messages::Messages::get(staticMessageClass(), "harmful").str(),
+				messages::Messages::get(staticMessageClass(), "sure_drink")
+					.str(),
+				std::vector<std::string>{
+					messages::Messages::get(staticMessageClass(), "yes").str(),
+					messages::Messages::get(staticMessageClass(), "no").str()},
+				selfRef(), hero));
 		} else {
 			drink(hero);
 		}
@@ -380,10 +462,50 @@ void Potion::doThrow(actors::hero::Hero* hero) {
 
 // Java (:288-306).
 void Potion::drink(actors::hero::Hero* hero) {
-	(void)hero;
-	unportedMethod("Potion::drink",
-	               "Hero::belongings.backpack, Sample, HeroSprite, Catalog and "
-	               "Talent");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Potion::drink: hero is null (Java NPE'd at hero.belongings, "
+			"Potion.java:290)");
+	}
+
+	// Java: detach( hero.belongings.backpack ); -- the returned Ref is kept
+	// alive until the end of the call (Java's caller holds the item; a
+	// discarded C++ temporary could be the last owner).
+	const spd::Ref<Item> detached = detach(&hero->belongings.backpack);
+	(void)detached;
+
+	hero->spend(TIME_TO_DRINK);
+	hero->busy();
+	apply(hero);
+
+	// Java: Sample.INSTANCE.play( Assets.Sounds.DRINK );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::DRINK);
+
+	// Java: hero.sprite.operate( hero.pos ); -- animation; a headless hero has
+	// no sprite.
+	if (hero->sprite != nullptr) {
+		hero->sprite->operate(hero->pos);
+	}
+
+	if (!anonymous) {
+		// Java: Catalog.countUse( getClass() );
+		if (const spd::Class* const cls = classOf(*this)) {
+			journal::Catalog::countUse(cls);
+		}
+		// Java: if (Random.Float() < talentChance) Talent.onPotionUsed(
+		//     curUser, curUser.pos, talentFactor );
+		if (spd::game::com::watabou::utils::Random::Float() < talentChance) {
+			if (curUser == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Potion::drink: curUser is null (Java NPE'd at "
+					"curUser.pos, Potion.java:303)");
+			}
+			actors::hero::talent::onPotionUsed(*curUser, curUser->pos,
+			                                  talentFactor);
+		}
+	}
 }
 
 // Java (:308-330).
@@ -406,10 +528,24 @@ void Potion::onThrow(int32_t cell) {
 		}
 		shatter(cell);
 		if (!anonymous &&
-		    (mustThrow(name) || canThrow(name) ||
-		     std::strcmp(name, kBrew) == 0)) {
-			unportedMethod("Potion::onThrow",
-			               "Catalog.countUse and Talent.onPotionUsed");
+		    (mustThrow(name) || canThrow(name) || isInstanceOf(kBrew))) {
+			// Java: Catalog.countUse( getClass() );
+			if (const spd::Class* const cls = classOf(*this)) {
+				journal::Catalog::countUse(cls);
+			}
+			// Java: if (Random.Float() < talentChance)
+			//   Talent.onPotionUsed( curUser, cell, talentFactor );
+			if (spd::game::com::watabou::utils::Random::Float() <
+			    talentChance) {
+				if (curUser == nullptr) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"Potion::onThrow: curUser is null (Java NPE'd at "
+						"Talent.onPotionUsed, Potion.java:325)");
+				}
+				actors::hero::talent::onPotionUsed(*curUser, cell,
+				                                  talentFactor);
+			}
 		}
 	}
 }
@@ -427,8 +563,25 @@ void Potion::apply(actors::hero::Hero* hero) {
 
 // Java (:336-342).
 void Potion::shatter(int32_t cell) {
-	(void)cell;
-	unportedMethod("Potion::shatter", "Splash, GLog and Sample");
+	splash(cell);
+	if (Dungeon::level == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Potion::shatter: Dungeon.level is null (Java NPE'd at "
+			"Dungeon.level.heroFOV, Potion.java:338)");
+	}
+	if (static_cast<size_t>(cell) >= Dungeon::level->heroFOV.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"Potion::shatter: cell %d, heroFOV length %d", cell,
+			static_cast<int>(Dungeon::level->heroFOV.size()));
+	}
+	if (Dungeon::level->heroFOV[static_cast<size_t>(cell)] != 0) {
+		// Java: GLog.i( Messages.get(Potion.class, "shatter") );
+		utils::GLog::i(messages::Messages::get(staticMessageClass(), "shatter"));
+		// Java: Sample.INSTANCE.play( Assets.Sounds.SHATTER );
+		watabou::noosa::Sample::instance().play(Assets::Sounds::SHATTER);
+	}
 }
 
 // Java (:344-347).
@@ -523,13 +676,57 @@ int Potion::energyVal() {
 
 // Java (:415-417).
 int Potion::splashColor() {
-	unportedMethod("Potion::splashColor", "ItemSprite colour picking");
+	// Java: anonymous ? 0x00AAFF : ItemSprite.pick( image, 5, 9 );
+	return anonymous ? 0x00AAFF : sprites::ItemSprite::pick(image(), 5, 9);
 }
 
 // Java (:419-438).
 void Potion::splash(int32_t cell) {
-	(void)cell;
-	unportedMethod("Potion::splash", "Fire, Char, Buff and Splash");
+	if (Dungeon::level == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Potion::splash: Dungeon.level is null (Java NPE'd at "
+			"Dungeon.level.blobs, Potion.java:420)");
+	}
+	levels::Level& level = *Dungeon::level;
+	if (cell < 0 || static_cast<size_t>(cell) >= level.heroFOV.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"Potion::splash: cell %d, heroFOV length %d", cell,
+			static_cast<int>(level.heroFOV.size()));
+	}
+
+	// Java: Fire fire = (Fire)Dungeon.level.blobs.get( Fire.class );
+	// if (fire != null) fire.clear( cell );
+	if (const spd::Class* const fireClass = spd::findClass(kFireName)) {
+		const spd::Ref<actors::blobs::Blob> fire = level.blobs.get(fireClass);
+		if (fire != nullptr) {
+			fire->clear(cell);
+		}
+	}
+
+	// Java: Char ch = Actor.findChar( cell );
+	// if (ch != null && ch.alignment == Char.Alignment.ALLY) {
+	//     Buff.detach( ch, Burning.class ); Buff.detach( ch, Ooze.class ); }
+	actors::Char* const ch = actors::Actor::findChar(cell);
+	if (ch != nullptr && ch->alignment == actors::Char::Alignment::ALLY) {
+		const spd::Ref<actors::Char> target = refOf(*ch);
+		actors::buffs::Buff::detach(target, kBurningName);
+		actors::buffs::Buff::detach(target, kOozeName);
+	}
+
+	// Java: if (Dungeon.level.heroFOV[cell]) { ... Splash.at(...) }
+	if (level.heroFOV[static_cast<size_t>(cell)] != 0) {
+		if (ch != nullptr) {
+			// Java: Splash.at( ch.sprite.center(), splashColor(), 5 );
+			// A headless char has no sprite; the particle burst is VFX only.
+			if (ch->sprite != nullptr) {
+				effects::Splash::at(ch->sprite->center(), splashColor(), 5);
+			}
+		} else {
+			effects::Splash::at(cell, splashColor(), 5);
+		}
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -541,10 +738,21 @@ Potion::PlaceHolder::PlaceHolder() {
 	// image = ItemSpriteSheet.POTION_HOLDER -- unported asset id.
 }
 
-// Java (:457-460). LOUD STUB: ExoticPotion's maps are unported.
+// Java (:457-460).
 bool Potion::PlaceHolder::isSimilar(const Item& item) const {
-	(void)item;
-	unportedMethod("Potion::PlaceHolder::isSimilar", "ExoticPotion");
+	// Java: ExoticPotion.regToExo.containsKey( item.getClass() )
+	//       || ExoticPotion.regToExo.containsValue( item.getClass() );
+	const auto& map = exotic::ExoticPotion::regToExo();
+	const std::string name(item.javaClassName());
+	if (map.containsKey(name)) {
+		return true;
+	}
+	for (const auto& entry : map) {
+		if (entry.value == name) {
+			return true;
+		}
+	}
+	return false;
 }
 
 // Java (:462-465).

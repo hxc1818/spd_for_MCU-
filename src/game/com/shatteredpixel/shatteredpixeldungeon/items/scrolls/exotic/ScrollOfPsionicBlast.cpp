@@ -83,7 +83,7 @@ void ScrollOfPsionicBlast::doRead() {
 			"ScrollOfPsionicBlast::doRead: curUser is null (Java NPE'd at "
 			"curUser.belongings, ScrollOfPsionicBlast.java:49)");
 	}
-	// detach(curUser.belongings.backpack) -- no Backpack Bag in the port.
+	detach(&curUser->belongings.backpack);
 	// GameScene.flash(0x80FFFFFF) -- rendering.
 	// Sample.INSTANCE.play(Assets.Sounds.BLAST) -- audio.
 	// GLog.i(Messages.get(ScrollOfRetribution.class, "blast")) -- message log.

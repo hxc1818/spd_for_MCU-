@@ -6,10 +6,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <optional>
 #include <vector>
 
 #include "compat/Bundle.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Bones.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -17,6 +19,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/YogDzewa.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Patch.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
@@ -296,9 +300,20 @@ void HallsBossLevel::createItems() {
 	// generator the Bones work runs on. Replaying the push/pop keeps the main
 	// generator's state identical.
 	Random::pushGenerator(Random::Long());
-	// TODO(Wave 55 lane B): the bones-remains drop. Bones::get() is ported,
-	// but this level's tests don't configure FileUtils' default root, so
-	// wiring it here needs a test change outside this lane.
+	{
+		const std::optional<spd::ArrayList<spd::Ref<items::Item>>> bonesItems =
+			Bones::get();
+		if (bonesItems.has_value()) {
+			int pos;
+			do {
+				pos = randomRespawnCell(nullptr);
+			} while (pos == entrance());
+			for (const spd::Ref<items::Item>& i : bonesItems->vec()) {
+				drop(i, pos)->setHauntedIfCursed().type =
+					items::Heap::Type::REMAINS;
+			}
+		}
+	}
 	Random::popGenerator();
 }
 

@@ -63,9 +63,7 @@ bool heroFovAt(levels::Level& level, int32_t cell, const char* where) {
 
 // Java (:40-57).
 void PotionOfFrost::shatter(int32_t cell) {
-	// Java: splash( cell ); (:42) -- Potion::splash is a loud stub (ItemSprite
-	// colour picking, Fire, Char, Buff and Splash are unported), so it is
-	// skipped rather than aborting before the real blob seeding below.
+	splash(cell);
 
 	levels::Level& level = requireLevel("PotionOfFrost::shatter");
 

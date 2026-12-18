@@ -341,9 +341,9 @@ public:
 	void destroy() override;
 
 	// Java: @Override public void die(Object cause) (:1022-1074). The cause
-	// parameter is gone with Char's (Char.h): the Chasm EXP halving and the
-	// cause-based talent triggers cannot be evaluated and are documented at
-	// their sites. The ENEMY loot roll runs rollToDropLoot(); the Wraith tail
+	// is Char's in-flight token (Char::deathCause()): the Chasm EXP halving is
+	// ported; the cause-based talent triggers are still guarded/documented at
+	// their site. The ENEMY loot roll runs rollToDropLoot(); the Wraith tail
 	// refuses.
 	void die() override;
 

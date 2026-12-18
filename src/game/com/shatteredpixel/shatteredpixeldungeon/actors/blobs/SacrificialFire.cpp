@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Swarm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SacrificeRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -332,14 +333,15 @@ void SacrificialFire::sacrifice(Char& ch) {
 
 			if (prize != nullptr) {
 				// Java: Dungeon.level.drop(prize, firePos).sprite.drop();
-				// Level::drop is a loud stub today; the heap sprite tail is
-				// VFX-only.
+				// Heap.sprite.drop is VFX-only.
 				currentLevel("SacrificialFire::sacrifice").drop(prize, firePos);
 			} else {
 				// Java: Dungeon.level.drop(
 				//     SacrificeRoom.prize(Dungeon.level), firePos).sprite.drop();
-				unportedMethod("SacrificialFire::sacrifice()",
-				               "levels.rooms.special.SacrificeRoom::prize");
+				levels::Level& level = currentLevel("SacrificialFire::sacrifice");
+				level.drop(
+					levels::rooms::special::SacrificeRoom::prize(level),
+					firePos);
 			}
 		}
 	} else {

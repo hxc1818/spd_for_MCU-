@@ -5,7 +5,12 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -32,15 +37,36 @@ const char* const kPotionName =
 // (see shatter()).
 PotionOfPurity::PotionOfPurity() = default;
 
-// Java (:54-90). The whole body needs unported classes: the blob sweep uses
-// BlobImmunity's class list plus Blob::clear() over Level.blobs, the FOV burst
-// is CellEmitter/Speck, the shatter sound is Sample, and Potion::splash() is
-// itself a loud stub. DISTANCE only feeds the unported sweep.
+// Java (:54-90). The blob sweep (:57-79) needs BlobImmunity's class list,
+// which the port's BlobImmunity does not expose, and the FOV burst is
+// CellEmitter/Speck VFX. The splash, shatter sound, identify and freshness
+// message (:82-88) are real.
 void PotionOfPurity::shatter(int32_t cell) {
-	(void)cell;
-	unportedMethod("PotionOfPurity::shatter",
-	               "BlobImmunity, Blob, CellEmitter/Speck, Sample and "
-	               "Potion::splash");
+	// TODO(Wave 56 lane A): the blob sweep needs a public
+	// BlobImmunity::immunities() accessor (actors/buffs/BlobImmunity.h) plus
+	// PathFinder::buildDistanceMap over Dungeon.level.solid.
+	splash(cell);
+	if (Dungeon::level == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"PotionOfPurity::shatter: Dungeon.level is null (Java NPE'd at "
+			"Dungeon.level.heroFOV, PotionOfPurity.java:83)");
+	}
+	if (static_cast<size_t>(cell) >= Dungeon::level->heroFOV.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"PotionOfPurity::shatter: cell %d, heroFOV length %d", cell,
+			static_cast<int>(Dungeon::level->heroFOV.size()));
+	}
+	if (Dungeon::level->heroFOV[static_cast<size_t>(cell)] != 0) {
+		// Java: Sample.INSTANCE.play( Assets.Sounds.SHATTER );
+		watabou::noosa::Sample::instance().play(Assets::Sounds::SHATTER);
+		// Java: identify(); -- Item's final no-arg form (Potion hides it with
+		// its identify(boolean) override).
+		Item::identify();
+		// Java: GLog.i( Messages.get(this, "freshness") );
+		utils::GLog::i(messages::Messages::get(messageClass(), "freshness"));
+	}
 }
 
 // Java (:92-98).

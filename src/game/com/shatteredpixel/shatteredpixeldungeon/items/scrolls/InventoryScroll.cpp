@@ -8,6 +8,10 @@
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 
 namespace spd {
 namespace game {
@@ -52,9 +56,7 @@ void InventoryScroll::doRead() {
 				"InventoryScroll::doRead: curUser is null (Java NPE'd at "
 				"curUser.belongings, InventoryScroll.java:43)");
 		}
-		// curItem = detach(curUser.belongings.backpack): Item::detach ends in
-		// the loud detachAll() stub, so the assignment is skipped (see the
-		// header). Item::execute already set curItem to this scroll.
+		curItem = detach(&curUser->belongings.backpack);
 		identifiedByUse = true;
 	} else {
 		identifiedByUse = false;
@@ -63,11 +65,36 @@ void InventoryScroll::doRead() {
 	selectItem();
 }
 
-// Java (:52-54) + WndConfirmCancel (:56-83). LOUD STUB: GameScene.show and
-// WndOptions are UI.
+// Java (:52-54) + WndConfirmCancel (:56-83).
 void InventoryScroll::confirmCancelation() {
-	unportedMethod("InventoryScroll::confirmCancelation",
-	               "GameScene::show and WndOptions (WndConfirmCancel)");
+	class WndConfirmCancel : public windows::WndOptions {
+	public:
+		explicit WndConfirmCancel(InventoryScroll& scroll)
+		    : WndOptions(
+		          spd::makeRef<sprites::ItemSprite>(&scroll),
+		          messages::Messages::titleCase(scroll.name()).str(),
+		          messages::Messages::get(scroll.messageClass(), "warning")
+		              .str(),
+		          std::vector<std::string>{
+		              messages::Messages::get(scroll.messageClass(), "yes")
+		                  .str(),
+		              messages::Messages::get(scroll.messageClass(), "no")
+		                  .str()}),
+		      scroll_(scroll) {}
+
+		// Java: public void onBackPressed() {} -- intentionally empty.
+		void onBackPressed() override {}
+
+	protected:
+		void onSelect(int index) override {
+			scroll_.onCancelSelected(index);
+		}
+
+	private:
+		InventoryScroll& scroll_;
+	};
+
+	scenes::GameScene::show(spd::makeRef<WndConfirmCancel>(*this));
 }
 
 // Java WndConfirmCancel.onSelect (:66-77).
@@ -122,9 +149,7 @@ void InventoryScroll::onSelect(Item* item) {
 					"InventoryScroll::onSelect: curUser is null (Java NPE'd at "
 					"curUser.belongings, InventoryScroll.java:128)");
 			}
-			// curItem = detach(curUser.belongings.backpack): Item::detach ends
-			// in the loud detachAll() stub, so the assignment is skipped (see
-			// the header).
+			curItem = detach(&curUser->belongings.backpack);
 		}
 		self->onItemSelected(*item);
 
@@ -161,14 +186,47 @@ spd::String InventoryScroll::inventoryTitle() {
 	return messages::Messages::get(messageClass(), "inv_title");
 }
 
-// Java: GameScene.selectItem(itemSelector). The hook replaces the UI.
+// Java: GameScene.selectItem(itemSelector). The hook replaces the UI in tests;
+// otherwise the real WndBag flow opens (a null scene simply opens nothing).
 void InventoryScroll::selectItem() {
 	if (selectItemHook != nullptr) {
 		selectItemHook(*this);
 		return;
 	}
-	unportedMethod("InventoryScroll::selectItem",
-	               "GameScene::selectItem and WndBag::ItemSelector");
+
+	// Java's anonymous WndBag.ItemSelector (:97-147). A local class in a
+	// member function keeps the enclosing class's access (preferredBag).
+	class Selector : public windows::WndBag::ItemSelector {
+	public:
+		explicit Selector(InventoryScroll& scroll) : scroll_(scroll) {}
+
+		std::string textPrompt() override {
+			return scroll_.textPrompt().str();
+		}
+
+		const spd::Class* preferredBag() override {
+			return scroll_.preferredBag;
+		}
+
+		bool itemSelectable(spd::Ref<items::Item> item) override {
+			if (item == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"InventoryScroll::Selector::itemSelectable: item is null "
+					"(Java NPE'd in usableOnItem)");
+			}
+			return scroll_.itemSelectable(*item);
+		}
+
+		void onSelect(spd::Ref<items::Item> item) override {
+			scroll_.onSelect(item.get());
+		}
+
+	private:
+		InventoryScroll& scroll_;
+	};
+
+	scenes::GameScene::selectItem(spd::makeRef<Selector>(*this));
 }
 
 // ---------------------------------------------------------------------------

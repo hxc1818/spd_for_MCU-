@@ -61,9 +61,7 @@ bool heroFovAt(levels::Level& level, int32_t cell, const char* where) {
 
 // Java (:40-59).
 void InfernalBrew::shatter(int32_t cell) {
-	// Java: splash( cell ); (:43) -- Potion::splash is a loud stub (ItemSprite
-	// colour picking, Fire, Char, Buff and Splash are unported), so it is
-	// skipped rather than aborting before the real seeding below.
+	splash(cell);
 	levels::Level& level = requireLevel("InfernalBrew::shatter");
 
 	if (heroFovAt(level, cell, "InfernalBrew::shatter")) {

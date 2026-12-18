@@ -8,6 +8,8 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -39,16 +41,13 @@ ScrollOfMagicMapping::ScrollOfMagicMapping() {
 
 // Java (:42-86).
 void ScrollOfMagicMapping::doRead() {
-	// detach(curUser.belongings.backpack) -- Belongings keeps its backpack as
-	// a plain item list and has no Backpack Bag, so the scroll cannot be
-	// detached or consumed (see the header).
-
 	if (curUser == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",
 			"ScrollOfMagicMapping::doRead: curUser is null (Java NPE'd at "
 			"curUser.belongings, ScrollOfMagicMapping.java:45)");
 	}
+	detach(&curUser->belongings.backpack);
 
 	levels::Level* const levelPtr = Dungeon::level.get();
 	if (levelPtr == nullptr) {
@@ -104,9 +103,9 @@ void ScrollOfMagicMapping::doRead() {
 				level.discover(i);
 
 				if (level.heroFOV[at] != 0) {
-					// GameScene.discoverTile(i, terr) and discover(i) --
-					// tilemap repaint and Speck particles. Sample SECRET is
-					// audio. Rendering/audio only; see the header.
+					// GameScene.discoverTile(i, terr) -- tilemap repaint.
+					// Sample SECRET -- audio.
+					discover(i);
 					noticed = true;
 				}
 			}
@@ -122,12 +121,7 @@ void ScrollOfMagicMapping::doRead() {
 
 	Item::identify();
 
-	// readAnimation(): Scroll's loud stub for Invisibility.dispel, HeroSprite,
-	// Catalog and Talent. Guarded like ScrollOfUpgrade's VFX hooks: a headless
-	// hero has no sprite, a real sprite refuses loudly.
-	if (curUser->sprite != nullptr) {
-		readAnimation();
-	}
+	readAnimation();
 }
 
 // Java (:88-91).
@@ -137,9 +131,14 @@ int ScrollOfMagicMapping::value() {
 
 // Java (:93-95).
 void ScrollOfMagicMapping::discover(int cell) {
-	(void)cell;
-	// CellEmitter.get(cell).start(Speck.factory(Speck.DISCOVER), 0.1f, 4)
-	unportedMethod("ScrollOfMagicMapping::discover", "CellEmitter and Speck");
+	// Java: CellEmitter.get(cell).start(Speck.factory(Speck.DISCOVER), 0.1f, 4);
+	watabou::noosa::particles::Emitter* const emitter =
+		effects::CellEmitter::get(cell);
+	if (emitter == nullptr) {
+		// No active GameScene: nothing to burst into (headless).
+		return;
+	}
+	emitter->start(effects::Speck::factory(effects::Speck::DISCOVER), 0.1f, 4);
 }
 
 // ---------------------------------------------------------------------------

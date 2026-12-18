@@ -85,8 +85,7 @@ void ScrollOfRetribution::doRead() {
 			"ScrollOfRetribution::doRead: curUser is null (Java NPE'd at "
 			"curUser.belongings, ScrollOfRetribution.java:47)");
 	}
-	// detach(curUser.belongings.backpack) -- Item::detach ends in the loud
-	// detachAll() stub, so the scroll is not consumed.
+	detach(&curUser->belongings.backpack);
 	// GameScene.flash(0x80FFFFFF) -- rendering.
 
 	// Java: scales from 0x to 1x power, maxing at ~10% HP.
@@ -143,10 +142,7 @@ void ScrollOfRetribution::doRead() {
 	// identify(boolean), which would otherwise hide it here.
 	Item::identify();
 
-	// readAnimation() -- Scroll's loud stub; guarded like the sibling scrolls.
-	if (curUser->sprite != nullptr) {
-		readAnimation();
-	}
+	readAnimation();
 }
 
 // Java (:85-87).

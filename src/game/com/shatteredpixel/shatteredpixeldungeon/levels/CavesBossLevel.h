@@ -50,9 +50,9 @@
 //     initializer; CustomTilemap::create() refuses loudly if it is reached.
 //     Nothing in build() calls create(): Java only constructs + setRect()s the
 //     visuals there, and the noosa render layer is what would call it.
-//   * createItems() (:221-235): the bones-remains branch is a TODO(Wave 55
-//     lane B) seam (Bones::get() is ported, but this level's tests don't
-//     configure FileUtils' default root); the generator push/pop is exact.
+//   * createItems() (:221-235): the bones-remains branch (Bones::get under the
+//     pushed generator, randomRespawnCell(null) position draw, REMAINS heaps)
+//     is wired; the generator push/pop is exact.
 //   * seal()'s sprite placement, unseal()'s music fade,
 //     the CellEmitter/Sample VFX-SFX and the GameScene.add(boss) scene tail
 //     (sprite + Actor.addDelayed + spendToWhole) are unported; each is named

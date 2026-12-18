@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "compat/Bundle.h"
@@ -15,6 +16,7 @@
 #include "compat/java_list.h"
 #include "compat/java_map.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Bones.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -894,9 +896,20 @@ spd::Ref<actors::Actor> PrisonBossLevel::addRespawner() { return nullptr; }
 // Java: @Override protected void createItems() (:606-626)
 void PrisonBossLevel::createItems() {
 	Random::pushGenerator(Random::Long());
-	// TODO(Wave 55 lane B): the bones-remains drop. Bones::get() is ported,
-	// but this level's tests don't configure FileUtils' default root, so
-	// wiring it here needs a test change outside this lane.
+	{
+		const std::optional<spd::ArrayList<spd::Ref<items::Item>>> bonesItems =
+			Bones::get();
+		if (bonesItems.has_value()) {
+			int pos;
+			do {
+				pos = randomRespawnCell(nullptr);
+			} while (pos == entrance());
+			for (const spd::Ref<items::Item>& i : bonesItems->vec()) {
+				drop(i, pos)->setHauntedIfCursed().type =
+					items::Heap::Type::REMAINS;
+			}
+		}
+	}
 	Random::popGenerator();
 
 	int pos;

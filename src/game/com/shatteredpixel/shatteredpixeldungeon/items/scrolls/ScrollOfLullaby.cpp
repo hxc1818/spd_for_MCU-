@@ -76,8 +76,7 @@ void ScrollOfLullaby::doRead() {
 			"ScrollOfLullaby::doRead: curUser is null (Java NPE'd at "
 			"curUser.belongings, ScrollOfLullaby.java:44)");
 	}
-	// detach(curUser.belongings.backpack) -- Item::detach ends in the loud
-	// detachAll() stub, so the scroll is not consumed.
+	detach(&curUser->belongings.backpack);
 	// curUser.sprite.centerEmitter() and Sample LULLABY -- sprite/audio layer.
 
 	if (Dungeon::level == nullptr) {
@@ -111,12 +110,7 @@ void ScrollOfLullaby::doRead() {
 	// identify(boolean), which would otherwise hide it here.
 	Item::identify();
 
-	// readAnimation() -- Scroll's loud stub (Invisibility.dispel, HeroSprite,
-	// Catalog and Talent). Guarded like the sibling scrolls: a headless hero
-	// has no sprite, a real sprite refuses loudly.
-	if (curUser->sprite != nullptr) {
-		readAnimation();
-	}
+	readAnimation();
 }
 
 // Java (:64-66).

@@ -94,9 +94,7 @@ void ElixirOfHoneyedHealing::apply(actors::hero::Hero* hero) {
 
 // Java (:52-68).
 void ElixirOfHoneyedHealing::shatter(int32_t cell) {
-	// Java (:54): splash( cell ) -- Potion::splash is a loud stub (ItemSprite
-	// colour picking, Fire, Char, Buff and Splash are unported), so it is
-	// skipped rather than aborting before the real healing below.
+	splash(cell);
 
 	levels::Level& level = requireLevel("ElixirOfHoneyedHealing::shatter");
 
