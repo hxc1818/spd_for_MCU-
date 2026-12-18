@@ -7,6 +7,7 @@
  *
  *   pico_hal.cpp      display, input, lifecycle, backend identity
  *   pico_audio.cpp    audio (voices, music stream, pull pump)
+ *   pico_i2s.cpp      I2S output sink (PIO + DMA) fed by the audio pump
  *   pico_storage.cpp  files (RAM-backed until an SD/FatFS driver lands)
  *   pico_clock.cpp    time and the RP2350 hardware RNG
  *
@@ -27,6 +28,35 @@
  * an SD-card/FatFS driver plugs in behind it later. Saves therefore do NOT
  * survive a reboot yet - documented, not silent (hal_files_root() reports the
  * RAM root and the backend prints one warning at init).
+ *
+ * ALLOCATION CONTRACT (PICO-13): "no dynamic allocation" in docs/LAYOUT.md
+ * means the HOT PATHS allocate nothing - it does not mean the backend never
+ * touches the heap. Every call that runs per frame or per sample
+ * (hal_audio_pump and the mixer, i2s_write_mono, hal_display_commit_band,
+ * hal_input_poll, hal_time_ms) is allocation-free and uses static buffers
+ * only. Allocation is allowed at init/shutdown and on file I/O, and every
+ * site is bounded and enumerated here:
+ *
+ *   site                       bytes                    lifetime
+ *   pico_hal.cpp               w*h*2 = 300 KiB at the   hal_display_init ..
+ *     framebuffer              native 480x320            hal_display_shutdown
+ *   pico_storage.cpp           geometric growth,        file slot ..
+ *     file data                starts at 256 B, doubles  remove/shutdown
+ *   pico_storage.cpp           16 B on the 32-bit        hal_files_open ..
+ *     HalFile handle           target, per open handle   hal_files_close
+ *
+ * There is no new/delete in this backend. The framebuffer dominates the SRAM
+ * budget: 480*320*2 = 307200 B of the RP2350's 520 KiB (532480 B, so 57.7%)
+ * is gone before the game heap, the stack or any static buffer. That is why
+ * it is a heap allocation with an explicit HAL_ERR_NOMEM path instead of a
+ * 300 KiB static array - it costs nothing while the display is shut down, and
+ * it is the first thing that should move to the board's 8 MB PSRAM
+ * (SPD_BOARD_PSRAM_SIZE_BYTES) once a PSRAM allocator is wired in. The
+ * backend's static data already totals about 52 KiB (40.5 KiB audio + I2S
+ * buffers: 32 KiB sample arena, 4 KiB I2S ring, 2 KiB mixer accumulator,
+ * 2.5 KiB WAV/cache scratch; plus ~11.5 KiB RAM FS tables), so a second fixed
+ * 300 KiB arena would not fit beside the game. Hence: documented exception,
+ * not static arenas.
  */
 #ifndef SPD_HAL_RP2350_PICO_HAL_H
 #define SPD_HAL_RP2350_PICO_HAL_H

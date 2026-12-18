@@ -245,6 +245,11 @@ int hal_display_init(int w, int h) {
 
 	g_disp_w = w;
 	g_disp_h = h;
+	/* PICO-13 allocation exception: the single large, long-lived allocation.
+	 * w*h*2 B - 300 KiB at the native 480x320, 307200 of the RP2350's 520 KiB
+	 * SRAM (57.7%). Heap-allocated (not a static array) so it has an explicit
+	 * NOMEM path, costs nothing while the display is shut down, and can move
+	 * to the board's 8 MB PSRAM later. Never touched from a per-frame path. */
 	g_fb = (uint16_t*)calloc((size_t)w * (size_t)h, sizeof(uint16_t));
 	if (g_fb == nullptr) {
 		g_disp_w = HAL_DISPLAY_W;
@@ -268,7 +273,7 @@ int hal_display_init(int w, int h) {
 }
 
 void hal_display_shutdown(void) {
-	free(g_fb);
+	free(g_fb);  /* pairs with the PICO-13 framebuffer calloc in init */
 	g_fb = nullptr;
 	g_disp_init = 0;
 	g_panel = 0;

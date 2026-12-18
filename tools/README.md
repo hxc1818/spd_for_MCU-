@@ -11,6 +11,7 @@ Python 3.11, standard library preferred. Binary payloads land in `assets/`
 | `stage_assets.py` | Stages the Java art/sound tree (JPEG splashes re-encoded as PNG) and writes the committed `assets/manifest.json` + `src/compat/asset_manifest.h` index; `--check` verifies freshness |
 | `convert_audio.py` | OGG music + MP3 SFX → mono 16-bit 22050 Hz WAV (ffmpeg) in the gitignored `assets/audio/`, plus the id→file `manifest.json`; `--check`, `--list`, `--force` |
 | `bake_messages.py` | Messages' nine `.properties` bundles -> committed C++ tables; `--check` verifies freshness |
+| `bake_rgb565.py` | Pre-bakes the staged art to the RP2350's RGB565 + 1-bit alpha mask blob with the committed manifest/header index; `--check` verifies freshness. See `docs/ASSETS.md`. |
 | `bake_common.py` | Shared bake helpers (repo/Java paths, PNG decode via Pillow or a pure-Python fallback) - imported by the bake tools, not run directly |
 | `gen_class_registry.py` | Java tree → the committed Bundlable class table; `--check` verifies it is fresh. See "The class registry pipeline" below. |
 | `gen_items.py` | Java item sources → the committed mechanical C++ for an item family (fields, stat formulas, identity seams, registration); `--check` verifies freshness. See "The item converter" below. |
@@ -60,6 +61,7 @@ add a checker or discover a bug class.
 | `test_check_flags.py` | 8 flag fixtures, incl. the prose false positive |
 | `test_make_ci_report.py` | report shape, SHA provenance, staleness liveness, adaptive error budget, root-cause grouping |
 | `test_bake_messages.py` | `.properties` parser fixtures (escapes, continuations, duplicate last-wins) and I18NBundle merge order |
+| `test_bake_rgb565.py` | RGB565 rounding/byte order, alpha threshold and MSB-first mask packing, record alignment/offsets, `--only`/`--exclude`, idempotence, `--check` drift, missing `--src`, `PYTHONHASHSEED` determinism |
 | `test_gen_items.py` | `gen_items.py` parsing/emission on a synthetic Java fixture, expression translation, skip reasons, `PYTHONHASHSEED` determinism and `--check` drift |
 | `test_gen_rooms.py` | `gen_rooms.py` planning on a synthetic Java fixture (mechanical room vs. unique override/static table/nested type/bad weights/unported terrain), `PYTHONHASHSEED` determinism and `--check` drift of header, implementation and skip report |
 | `test_build_stats.py` | `.ninja_log` tab parsing, slowest-N, link detection |

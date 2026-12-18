@@ -28,6 +28,12 @@
 #include <cstdio>
 #include <cstring>
 
+#if defined(_WIN32)
+#include <io.h>     // _dup/_dup2/_close: stderr capture in test_init_warns_once
+#else
+#include <unistd.h> // dup/dup2/close: stderr capture in test_init_warns_once
+#endif
+
 namespace {
 
 int g_failures = 0;
@@ -128,6 +134,23 @@ void test_canonicalisation() {
 	// ".." at the root cannot escape it.
 	checkEq(hal_files_exists("../../../../etc/passwd"), 0,
 	        ".. never escapes the root");
+
+	// hal_files_root() is the writable root a relative path resolves under.
+	const char* root = hal_files_root();
+	check(root != nullptr && root[0] != '\0', "the root is non-null");
+	checkEq(hal_files_exists("a/dir/sub/file.bin"), 1,
+	        "a relative path resolves under the root");
+	// The root is the exact prefix canonicalisation applies. With an absolute
+	// root (pc_sdl2) the prefixed spelling therefore addresses the same file;
+	// the RAM root is the relative name "spd_mcu", already applied implicitly,
+	// so it is not re-prefixable. The round trip is asserted only where the
+	// root makes it defined.
+	if (root != nullptr && (root[0] == '/' || (root[0] != '\0' && root[1] == ':'))) {
+		char rooted[256];
+		std::snprintf(rooted, sizeof(rooted), "%s/a/dir/sub/file.bin", root);
+		checkEq(hal_files_exists(rooted), 1,
+		        "a root-prefixed path finds the relative file");
+	}
 }
 
 void test_error_codes() {
@@ -170,6 +193,12 @@ void test_error_codes() {
 	        "negative absolute seek => INVAL");
 	checkEq(hal_files_close(file), HAL_OK, "close");
 	checkEq(hal_files_close(nullptr), HAL_OK, "close(null) => OK");
+
+	checkEq(hal_files_flush(nullptr), HAL_ERR_INVAL, "flush(null) => INVAL");
+	HalFile* readOnly = hal_files_open("to.bin", "rb");
+	check(readOnly != nullptr, "open read-only for flush");
+	checkEq(hal_files_flush(readOnly), HAL_OK, "flush on a read-only handle => OK");
+	checkEq(hal_files_close(readOnly), HAL_OK, "close read-only handle");
 }
 
 void test_bounded_tables() {
@@ -237,6 +266,25 @@ void test_chunked_handles() {
 	checkEq(hal_files_write_at(file, "Z", 1), 1, "write past EOF");
 	checkEq(hal_files_close(file), HAL_OK, "close");
 	checkEq(hal_files_size("chunk.bin"), 11, "the gap extended the file");
+
+	// A true short read: request more than remains and get only the remainder.
+	checkEq(hal_files_write("short.bin", "0123456789", 10), 10,
+	        "seed short.bin with 10 bytes");
+	file = hal_files_open("short.bin", "rb");
+	check(file != nullptr, "open short.bin");
+	char shortBuffer[16];
+	std::memset(shortBuffer, 0x7F, sizeof(shortBuffer));
+	checkEq(hal_files_seek(file, 0, 0), 0, "rewind short.bin");
+	checkEq(hal_files_read_at(file, shortBuffer, 14), 10,
+	        "read_at(14) returns the 10 remaining bytes");
+	check(std::memcmp(shortBuffer, "0123456789", 10) == 0,
+	      "the short read returned the data");
+	bool tailUntouched = true;
+	for (int i = 10; i < (int)sizeof(shortBuffer); ++i) {
+		tailUntouched = tailUntouched && (shortBuffer[i] == 0x7F);
+	}
+	check(tailUntouched, "bytes past EOF are untouched");
+	checkEq(hal_files_close(file), HAL_OK, "close short.bin");
 }
 
 void test_listing() {
@@ -264,6 +312,20 @@ void test_listing() {
 	        "null visitor => INVAL");
 	checkEq(hal_files_list("no_such_dir", count_all, &listing), HAL_ERR_NOENT,
 	        "missing dir => NOENT");
+
+	// mkdirs: every level of a nested path, and an existing path is a no-op.
+	checkEq(hal_files_mkdirs("deep/a/b/c"), HAL_OK, "mkdirs nested");
+	checkEq(hal_files_exists("deep"), 1, "mkdirs created the first level");
+	checkEq(hal_files_exists("deep/a"), 1, "mkdirs created a middle level");
+	checkEq(hal_files_exists("deep/a/b/c"), 1, "mkdirs created the last level");
+	checkEq(hal_files_mkdirs("deep/a/b/c"), HAL_OK, "mkdirs existing => OK");
+	// A repeated mkdirs must not duplicate entries: the deepest dir can be
+	// removed exactly once.
+	checkEq(hal_files_rmdir("deep/a/b/c"), HAL_OK, "rmdir deepest once");
+	checkEq(hal_files_rmdir("deep/a/b/c"), HAL_ERR_NOENT, "no duplicate entry");
+	checkEq(hal_files_rmdir("deep/a/b"), HAL_OK, "cleanup b");
+	checkEq(hal_files_rmdir("deep/a"), HAL_OK, "cleanup a");
+	checkEq(hal_files_rmdir("deep"), HAL_OK, "cleanup deep");
 }
 
 void test_reinit() {
@@ -280,6 +342,75 @@ void test_reinit() {
 	        "the file is gone after re-init (documented non-persistence)");
 }
 
+// ---- stderr capture -------------------------------------------------------
+//
+// The backend announces the RAM-backed storage with std::fprintf(stderr, ...),
+// so the "warns once" claim is checked by swapping file descriptor 2 for a
+// temporary file and restoring it afterwards (freopen cannot restore a pipe).
+
+#if defined(_WIN32)
+#define TEST_DUP _dup
+#define TEST_DUP2 _dup2
+#define TEST_CLOSE _close
+#define TEST_FILENO _fileno
+#else
+#define TEST_DUP dup
+#define TEST_DUP2 dup2
+#define TEST_CLOSE close
+#define TEST_FILENO fileno
+#endif
+
+int count_warnings(const char* path) {
+	std::FILE* file = std::fopen(path, "rb");
+	if (file == nullptr) return -1;
+	char text[1024];
+	const size_t n = std::fread(text, 1, sizeof(text) - 1, file);
+	std::fclose(file);
+	text[n] = '\0';
+	int count = 0;
+	for (const char* cursor = text;
+	     (cursor = std::strstr(cursor, "storage is RAM-backed")) != nullptr;
+	     ++cursor) {
+		++count;
+	}
+	return count;
+}
+
+void test_init_warns_once() {
+	hal_files_shutdown();  // force the next init to do real work
+
+	const char* kCapturePath = "pico_init_stderr.tmp";
+	int rc1 = HAL_ERR_IO;
+	int rc2 = HAL_ERR_IO;
+	std::fflush(stderr);
+	const int saved = TEST_DUP(TEST_FILENO(stderr));
+	std::FILE* capture = std::fopen(kCapturePath, "w+");
+	check(saved >= 0 && capture != nullptr, "stderr capture is available");
+	if (saved >= 0 && capture != nullptr) {
+		TEST_DUP2(TEST_FILENO(capture), TEST_FILENO(stderr));
+		// Two inits in a row: the first warns, the second must be a no-op.
+		rc1 = hal_files_init();
+		rc2 = hal_files_init();
+		std::fflush(stderr);
+		TEST_DUP2(saved, TEST_FILENO(stderr));
+		TEST_CLOSE(saved);
+		std::fclose(capture);
+		checkEq(rc1, HAL_OK, "the first init succeeds");
+		checkEq(rc2, HAL_OK, "the second init succeeds");
+		checkEq(count_warnings(kCapturePath), 1,
+		        "the RAM-backed warning appears exactly once");
+		std::remove(kCapturePath);
+	} else {
+		if (capture != nullptr) std::fclose(capture);
+		if (saved >= 0) TEST_CLOSE(saved);
+	}
+}
+
+#undef TEST_DUP
+#undef TEST_DUP2
+#undef TEST_CLOSE
+#undef TEST_FILENO
+
 }  // namespace
 
 int main() {
@@ -293,6 +424,7 @@ int main() {
 	test_chunked_handles();
 	test_listing();
 	test_reinit();
+	test_init_warns_once();
 
 	hal_files_shutdown();
 

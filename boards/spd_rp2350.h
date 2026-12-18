@@ -48,25 +48,93 @@
 #define SPD_BOARD_VERSION_MAJOR 0
 #define SPD_BOARD_VERSION_MINOR 1
 
-/* TODO(schematic): replace 0xFF (= unassigned) with real GPIO numbers. */
+/* TODO(schematic): replace 0xFF (= unassigned) with real GPIO numbers.
+ * Every pin is #ifndef-guarded so a bring-up build can assign it with -D
+ * without editing this file (and so the collision checks below see the same
+ * values the compiler does); the defaults stay unassigned. */
 #define SPD_BOARD_PIN_UNASSIGNED 0xFF
+#ifndef SPD_BOARD_LCD_SCK
 #define SPD_BOARD_LCD_SCK    SPD_BOARD_PIN_UNASSIGNED
+#endif
+#ifndef SPD_BOARD_LCD_MOSI
 #define SPD_BOARD_LCD_MOSI   SPD_BOARD_PIN_UNASSIGNED
+#endif
+#ifndef SPD_BOARD_LCD_CS
 #define SPD_BOARD_LCD_CS     SPD_BOARD_PIN_UNASSIGNED
+#endif
+#ifndef SPD_BOARD_LCD_DC
 #define SPD_BOARD_LCD_DC     SPD_BOARD_PIN_UNASSIGNED
+#endif
+#ifndef SPD_BOARD_LCD_RST
 #define SPD_BOARD_LCD_RST    SPD_BOARD_PIN_UNASSIGNED
+#endif
+#ifndef SPD_BOARD_TOUCH_SDA
 #define SPD_BOARD_TOUCH_SDA  SPD_BOARD_PIN_UNASSIGNED
+#endif
+#ifndef SPD_BOARD_TOUCH_SCL
 #define SPD_BOARD_TOUCH_SCL  SPD_BOARD_PIN_UNASSIGNED
+#endif
+#ifndef SPD_BOARD_TOUCH_IRQ
 #define SPD_BOARD_TOUCH_IRQ  SPD_BOARD_PIN_UNASSIGNED
+#endif
+#ifndef SPD_BOARD_SD_CLK
 #define SPD_BOARD_SD_CLK     SPD_BOARD_PIN_UNASSIGNED
+#endif
+#ifndef SPD_BOARD_SD_CMD
 #define SPD_BOARD_SD_CMD     SPD_BOARD_PIN_UNASSIGNED
+#endif
+#ifndef SPD_BOARD_SD_D0
 #define SPD_BOARD_SD_D0      SPD_BOARD_PIN_UNASSIGNED
+#endif
+#ifndef SPD_BOARD_SD_D1
 #define SPD_BOARD_SD_D1      SPD_BOARD_PIN_UNASSIGNED
+#endif
+#ifndef SPD_BOARD_SD_D2
 #define SPD_BOARD_SD_D2      SPD_BOARD_PIN_UNASSIGNED
+#endif
+#ifndef SPD_BOARD_SD_D3
 #define SPD_BOARD_SD_D3      SPD_BOARD_PIN_UNASSIGNED
+#endif
+/* I2S audio DAC (e.g. PCM5102A). Guarded like every other pin so a bring-up
+ * build can assign the pins with -D; the defaults stay unassigned. */
+#ifndef SPD_BOARD_I2S_DATA
 #define SPD_BOARD_I2S_DATA   SPD_BOARD_PIN_UNASSIGNED
+#endif
+#ifndef SPD_BOARD_I2S_BCLK
 #define SPD_BOARD_I2S_BCLK   SPD_BOARD_PIN_UNASSIGNED
+#endif
+#ifndef SPD_BOARD_I2S_LRCK
 #define SPD_BOARD_I2S_LRCK   SPD_BOARD_PIN_UNASSIGNED
+#endif
+
+/* Is an I2S DAC actually wired? Pico HAL's audio sink (pico_i2s.cpp) is a
+ * no-op unless all three pins above are assigned. LRCK must be BCLK + 1: the
+ * PIO side-set pin group is contiguous and BCLK is its base. The checks below
+ * are compile-time on purpose - a wrong pin map must fail the build, not
+ * produce silence on hardware. */
+#if (SPD_BOARD_I2S_DATA != SPD_BOARD_PIN_UNASSIGNED) && \
+    (SPD_BOARD_I2S_BCLK != SPD_BOARD_PIN_UNASSIGNED) && \
+    (SPD_BOARD_I2S_LRCK != SPD_BOARD_PIN_UNASSIGNED)
+#define SPD_BOARD_I2S_WIRED 1
+#else
+#define SPD_BOARD_I2S_WIRED 0
+#endif
+
+#if SPD_BOARD_I2S_WIRED
+#if SPD_BOARD_I2S_LRCK != (SPD_BOARD_I2S_BCLK + 1)
+#error "SPD_BOARD_I2S_LRCK must be SPD_BOARD_I2S_BCLK + 1 (PIO side-set pins are contiguous)"
+#endif
+#if (SPD_BOARD_I2S_DATA == SPD_BOARD_I2S_BCLK) || \
+    (SPD_BOARD_I2S_DATA == SPD_BOARD_I2S_LRCK)
+#error "SPD_BOARD_I2S_DATA collides with BCLK/LRCK"
+#endif
+#if (SPD_BOARD_LCD_SCK != SPD_BOARD_PIN_UNASSIGNED) && \
+    ((SPD_BOARD_I2S_DATA == SPD_BOARD_LCD_SCK) || \
+     (SPD_BOARD_I2S_BCLK == SPD_BOARD_LCD_SCK) || \
+     (SPD_BOARD_I2S_LRCK == SPD_BOARD_LCD_SCK))
+#error "I2S pin collides with SPD_BOARD_LCD_SCK"
+#endif
+#endif /* SPD_BOARD_I2S_WIRED */
 
 /* PSRAM: 8 MB external QSPI PSRAM, not present on any reference board, so the
  * SDK has no notion of it. These are ours, consumed by the rp2350 backend. */

@@ -13,7 +13,9 @@
 //     zero samples and still returns frames, and the pull never blocks.
 //  5. Determinism: the same load/play/pump script yields byte-identical PCM
 //     across a shutdown/restart.
-//  6. Music: the stream loops at the last frame and stop() silences it.
+//  6. Music: the stream loops at the last frame, a 44100 Hz stream advances at
+//     ratio 2.0, .ogg falls back to the staged .wav sibling, and stop()
+//     silences it.
 //
 // This test links the REAL backend (spd_hal_pico_host), not the headless stub:
 // on the host the backend runs its documented no-SDK fallbacks, so the mixer,
@@ -223,6 +225,28 @@ void test_wav_formats() {
 	clear_voices();
 }
 
+void test_foreign_rate() {
+	// 44100 Hz mono: the voice consumes two source frames per output frame
+	// (44100 / HAL_AUDIO_RATE). A ramp makes the ratio observable - the
+	// output is every second source sample, not a held one.
+	std::vector<std::int16_t> ramp(2048);
+	for (int i = 0; i < 2048; ++i) ramp[(size_t)i] = (std::int16_t)(1000 + i);
+	write_file("fmt/ramp44.wav", wav(1, 44100, 16, pcm16(ramp)));
+	checkEq(hal_audio_load_sample(6, "fmt/ramp44.wav"), HAL_OK,
+	        "load 44100 Hz mono");
+	check(hal_audio_play_sample(6, 1.0f, 1.0f) >= 0, "play 44100 Hz mono");
+	const std::vector<std::int16_t> out = pump(512);
+	int mismatches = 0;
+	// Frames 64..447 sit outside the fade-in and the end fade, so the
+	// envelope is 1 and the output is the source at position 2*f.
+	for (int f = 64; f < 448; ++f) {
+		if (std::abs((int)out[(size_t)f] - (1000 + 2 * f)) > 2) ++mismatches;
+	}
+	checkEq(mismatches, 0,
+	        "44100 Hz is resampled at step 2.0 (every second source frame)");
+	clear_voices();
+}
+
 void test_wav_refusals() {
 	checkEq(hal_audio_load_sample(5, "fmt/missing.wav"), HAL_ERR_NOENT,
 	        "missing file => NOENT");
@@ -250,6 +274,24 @@ void test_wav_refusals() {
 	write_file("fmt/notwav.bin", { 'n', 'o', 'p', 'e' });
 	checkEq(hal_audio_load_sample(5, "fmt/notwav.bin"), HAL_ERR_UNSUPPORTED,
 	        "not a WAV => UNSUPPORTED");
+}
+
+void test_truncated_data() {
+	// The data chunk declares 4096 bytes but the file only holds 512 (256
+	// mono 16-bit frames): loading clamps to the file size, so the voice is
+	// over by frame 256 - an unclamped 2048-frame load would still sound.
+	std::vector<std::uint8_t> bytes =
+	    wav(1, HAL_AUDIO_RATE, 16, constant16(256, 10000));
+	bytes[40] = 0x00;  // data size = 0x1000 = 4096
+	bytes[41] = 0x10;
+	write_file("fmt/trunc.wav", bytes);
+	checkEq(hal_audio_load_sample(7, "fmt/trunc.wav"), HAL_OK,
+	        "a truncated data chunk still loads");
+	check(hal_audio_play_sample(7, 1.0f, 1.0f) >= 0,
+	      "the truncated sample plays");
+	const std::vector<std::int16_t> out = pump(300);
+	check(out[100] != 0, "the clamped frames sound");
+	checkEq(out[299], 0, "the voice ends at the clamped 256 frames");
 }
 
 void test_arena() {
@@ -322,6 +364,33 @@ void test_pitch_and_volume() {
 	clear_voices();
 }
 
+// Play one voice and return its PCM, with the voices cleared first so two
+// runs differ only in their arguments.
+std::vector<std::int16_t> play_and_pump(int id, float vol, float pitch,
+                                       int frames) {
+	clear_voices();
+	check(hal_audio_play_sample(id, vol, pitch) >= 0, "voice starts");
+	return pump(frames);
+}
+
+void test_clamps() {
+	restart_audio();
+	make_long_sample();
+	checkEq(hal_audio_load_sample(0, "snd/long.wav"), HAL_OK,
+	        "load for clamps");
+	const std::vector<std::int16_t> low = play_and_pump(0, 1.0f, 0.1f, 400);
+	const std::vector<std::int16_t> lowClamp =
+	    play_and_pump(0, 1.0f, 0.5f, 400);
+	check(low == lowClamp, "pitch below 0.5 behaves exactly like 0.5");
+	const std::vector<std::int16_t> high = play_and_pump(0, 1.0f, 9.0f, 400);
+	const std::vector<std::int16_t> highClamp =
+	    play_and_pump(0, 1.0f, 2.0f, 400);
+	check(high == highClamp, "pitch above 2.0 behaves exactly like 2.0");
+	const std::vector<std::int16_t> loud = play_and_pump(0, 5.0f, 1.0f, 400);
+	const std::vector<std::int16_t> unit = play_and_pump(0, 1.0f, 1.0f, 400);
+	check(loud == unit, "play volume above 1.0 behaves exactly like 1.0");
+}
+
 void test_pump_edges() {
 	checkEq(hal_audio_pump(nullptr, 4), HAL_ERR_INVAL, "null out => INVAL");
 	checkEq(hal_audio_pump(nullptr, 0), HAL_ERR_INVAL,
@@ -345,6 +414,12 @@ void test_pump_edges() {
 	hal_audio_set_volume(-1.0f);
 	check(hal_audio_volume() == 0.0f, "volume clamps low");
 	hal_audio_set_volume(1.0f);
+
+	// "Never sleeps" is not asserted directly: any wall-clock bound would be
+	// flaky on a loaded machine. The code guarantees bounded work instead -
+	// no I/O wait (the RAM FS is memory-backed), no wait for the DMA ring
+	// (i2s_write_mono drops when full, pinned by test_pico_audio_ring.cpp),
+	// and a return value of exactly `frames`.
 }
 
 void test_determinism() {
@@ -390,6 +465,38 @@ void test_music() {
 	        "null path stops the stream");
 }
 
+void test_music_rate_ratio() {
+	clear_voices();
+	// A 128-frame ramp at 44100 Hz: the stream advances two source frames
+	// per output frame, so after 64 pumped frames it is back at the loop
+	// point and the second half repeats the first.
+	std::vector<std::int16_t> ramp(128);
+	for (int i = 0; i < 128; ++i) ramp[(size_t)i] = (std::int16_t)(i * 100);
+	write_file("music/ramp44.wav", wav(1, 44100, 16, pcm16(ramp)));
+	checkEq(hal_audio_music_stream_open("music/ramp44.wav"), HAL_OK,
+	        "44100 Hz music opens");
+	const std::vector<std::int16_t> out = pump(128);
+	bool repeats = true;
+	for (int i = 0; i < 64; ++i) {
+		if (std::abs((int)out[(size_t)i] - (int)out[(size_t)i + 64]) > 2) {
+			repeats = false;
+		}
+	}
+	check(repeats, "44100 Hz music advances at ratio 2.0 (64-frame period)");
+	checkNear(out[1], 200, 3, "the second output frame is source frame 2");
+	checkEq(hal_audio_music_stop(), HAL_OK, "44100 Hz music stops");
+}
+
+void test_music_wav_sibling() {
+	write_file("music/sib.wav",
+	           wav(1, HAL_AUDIO_RATE, 16, constant16(64, 4000)));
+	checkEq(hal_audio_music_stream_open("music/sib.ogg"), HAL_OK,
+	        ".ogg falls back to the staged .wav sibling");
+	checkEq(hal_audio_music_stop(), HAL_OK, "sibling music stops");
+	checkEq(hal_audio_music_stream_open("music/none.ogg"), HAL_ERR_IO,
+	        ".ogg with no sibling => IO");
+}
+
 }  // namespace
 
 int main() {
@@ -405,13 +512,18 @@ int main() {
 	hal_audio_set_volume(1.0f);
 
 	test_wav_formats();
+	test_foreign_rate();
 	test_wav_refusals();
+	test_truncated_data();
 	test_arena();
 	test_voices();
 	test_pitch_and_volume();
+	test_clamps();
 	test_pump_edges();
 	test_determinism();
 	test_music();
+	test_music_rate_ratio();
+	test_music_wav_sibling();
 
 	hal_audio_shutdown();
 	hal_files_shutdown();

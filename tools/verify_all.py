@@ -25,7 +25,8 @@ TESTS = ['test_missing_deps', 'test_liveness_cleanup', 'test_harness_noop',
          'test_check_workflows', 'test_check_includes',
          'test_check_alias_collision', 'test_check_unconstrained_ctor',
          'test_check_rng_order',
-         'test_make_ci_report', 'test_bake_messages', 'test_gen_items',
+         'test_make_ci_report', 'test_bake_messages', 'test_bake_rgb565',
+         'test_gen_items',
          'test_gen_rooms']
 
 
