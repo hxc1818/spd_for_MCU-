@@ -22,10 +22,11 @@
 // WHAT IS A LOUD STUB:
 //   * proc() (:497-561) -- MagicImmune, the trinity glyph, HolyWard,
 //     AuraOfProtection, LifeLink, Talent, ShardOfOblivion.
-//   * doEquip() (:231-299), doUnequip() (:351-368), collect()/identify()'s
-//     glyph catalog halves, onHeroGainExp(), random(), inscribe()'s glyph
-//     choice, hasGlyph() for a real owner, name()'s Hero/glyph half, and
-//     Glyph::random*().
+//   * doEquip() (:231-299), doUnequip() (:351-368), collect()'s glyph
+//     catalog half, onHeroGainExp(), random(), inscribe()'s glyph choice,
+//     hasGlyph() for a real owner, name()'s Hero/glyph half, and
+//     Glyph::random*(). identify() is fully ported, including the glyph
+//     Catalog/Statistics bookkeeping.
 //   * the nested Glyph content family: no concrete glyph is ported, so a save
 //     that carries one aborts in the registry with the glyph's Java name.
 //

@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`c1dd6f9` (2026-12-18), after Waves 5-51.
+`e5355a5` (2026-12-18), after Waves 5-52.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -32,6 +32,11 @@ info), the melee ability hooks, and the item extras (read-only `Item::image()`,
 emitters, the HeroDisguise avatar and Trinity button icons). Wave 51 completed
 the weapon/armor proc-chance paths, the MagesStaff staff-particle factory with
 the disguise-aware hero avatar, and the quickslot placeholder/display wiring.
+Wave 52 closed the cast/evoke/proc paths (`Item::cast`/`evoke`, the full
+`Weapon::proc`, the HolyWeapon attack branch), gave 12 concrete wands their
+real staff-particle styling (with the named MagesStaff imbue selector and
+RunicBlade's duelist ability), and finished the armor glyph tails (Stone
+evasion, the glyph-curse proc multiplier).
 All five main dungeon region levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
@@ -40,19 +45,19 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `c1dd6f9` (after Wave 51): **378**
+- **CI:** the last recorded full run is at `e5355a5` (after Wave 52): **381**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **378/378**. The Wave 45
+  `gcc-release` and `gcc-debug-noexcept` - passed **381/381**. The Wave 45
   RNG-order fixes (left-to-right evaluation of multi-draw `Random`
   expressions) resolved the compiler-dependent `painters.painters_golden`
   mismatch the gcc legs hit at `5d86605`; the once-seen transient flake
   (risk 6) stays unexplained.
-- **Counts at `c1dd6f9`:** source list **1316** core source files
-  (`cmake/spd_sources.cmake`); class registry **1106 restorable** bundlable
-  classes with **8 unported stubs** (unchanged since Wave 38; permanent
-  Java-semantics exclusions - see "What is not ported yet"), 1 alias; and the
-  `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last recorded at the Wave 37
-  gate).
+- **Counts at `e5355a5`:** source list **1316** core source files
+  (`cmake/spd_sources.cmake`, unchanged since Wave 51); class registry **1106
+  restorable** bundlable classes with **8 unported stubs** (unchanged since
+  Wave 38; permanent Java-semantics exclusions - see "What is not ported
+  yet"), 1 alias; and the `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last
+  recorded at the Wave 37 gate).
 - **PC runtime smoke test passes:** `spd_pc.exe --selftest` exits 0
   (`backend=pc_sdl2 display=480x320 band=320 fps=60 t=113ms`) and
   `spd_pc.exe --frames 2` exits 0 (last recorded at `000d936`; the
@@ -108,7 +113,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (unchanged
-  through Wave 51).** The
+  through Wave 52).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `boards/spd_rp2350.h` is unassigned (`0xFF`) until the schematic is fixed,
   and the RP2350 HAL keeps the WAV-only audio path while the PC HAL now
@@ -773,6 +778,31 @@ this first when resuming work.
     (`tests/hero/test_wave51_quickslot.cpp`).
   - Docs (lane D): this file through Wave 50 at `f139dde` and the named stale
     comments.
+- **Wave 52 - cast/evoke/proc, wand staff fx, glyph tails** (`e5355a5`; three
+  lanes A-C plus the docs sweep D).
+  - Cast/proc (lane A): `Item::cast` (backpack detach, heap drop, cast-delay
+    turn spend, the Improvised Projectiles blindness/cooldown/HIT sample) and
+    `Item::evoke` (the hero emitter's EVOKE burst, headless no-op without a
+    sprite); `Weapon::proc`'s full body (MagicImmune gate, BodyForm trinity
+    enchantment, HolyWeapon branch, Smite bonus, missile-weapon ID handoff and
+    the ID-progress tail); and `Hero::attackProc`'s HolyWeapon branch (2
+    damage, 6 as a Paladin) (`tests/items/test_wave52_cast_proc.cpp`).
+  - Wand fx (lane B): real `staffFx(MagesStaff::StaffParticle&)` overrides in
+    12 concrete wands, removing the parameterless hiding (each with Java's own
+    particle styling); `MagesStaff::ItemSelector`,
+    the named port of Java's anonymous `WndBag.ItemSelector` (prompt,
+    MagicalHolster preferred bag, Wand-only filter, the WndOptions confirm and
+    `applyWand`); and `RunicBlade::duelistAbility` (attaches
+    `RunicSlashTracker` with `boost = 3 + 0.5*buffedLvl()`, attacks with
+    infinite accuracy, detaches and returns the ability weapon)
+    (`tests/items/test_wave52_wand_fx.cpp`).
+  - Glyph tails (lane C): `Stone::testingEvasion` and the
+    `Armor::evasionFactor` Stone branch (evasion forced to 0 unless Stone is
+    measuring it), `GlyphCurseSupport::procChanceMultiplier` delegating to
+    `Armor::Glyph::genericProcChanceMultiplier`, and the stale glyph/curses
+    header notes corrected (`tests/items/test_wave52_glyph_tails.cpp`).
+  - Docs (lane D): this file through Wave 51 at `c1dd6f9` and the named stale
+    comments.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -883,8 +913,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 378/378 in CI
-   at `c1dd6f9`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 381/381 in CI
+   at `e5355a5`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -962,10 +992,11 @@ After adding sources or registering classes, regenerate (never hand-edit):
 2. **RP2350 hardware bring-up** - settle the schematic pinout, compile
    `boards/spd_rp2350.h` against the real SDK, validate the PIO I2S sink on a
    board and validate the Pico HAL.
-3. **Remaining loud refusals inside ported classes** - `Item::cast`/`evoke`,
-   `Weapon::proc`, `Hero::attackProc`'s HolyWeapon branch (its dependencies,
-   including `genericProcChanceMultiplier`, are ported now - the branch is
-   not wired) and the tracker hooks each name at their call site.
+3. **Remaining loud refusals inside ported classes** - `Item::doThrow` (the
+   thrower listener), `Item::doPickUp`/`doDrop`,
+   `Weapon::identify`/`collect`'s enchantment branches,
+   `Weapon::upgrade(true)`/`enchant` (`Enchantment::random`), the wand fx/zap
+   tails and the tracker hooks each name at their call site.
 4. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
    path (or keep the offline staging) now that the I2S sink exists.
 5. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`

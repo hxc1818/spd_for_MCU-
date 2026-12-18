@@ -61,9 +61,9 @@ void Bag::execute(actors::hero::Hero* hero, const spd::String& action) {
 	Item::execute(hero, action);
 
 	if (action.equals(AC_OPEN) && !items.isEmpty()) {
-		// Java: GameScene.show(new WndQuickBag(this)). The window is UI-only
-		// and is not ported; the headless core has no scene to show it in
-		// (the Item::updateQuickslot rule for rendering-only state).
+		// Java: GameScene.show(new WndQuickBag(this)). WndQuickBag is ported
+		// (windows/WndQuickBag.*) but this branch is not wired to show it, and
+		// the headless core has no scene.
 	}
 }
 
@@ -111,8 +111,8 @@ void Bag::grabItems() {
 	grabItems(&hero->belongings.backpack);
 }
 
-// Java (:120-133). The Java body verbatim; detachAll()/collect() are Item's
-// loud stubs today.
+// Java (:120-133). The Java body verbatim over Item's ported
+// detachAll()/collect().
 void Bag::grabItems(Bag* container) {
 	if (container == nullptr) {
 		spd::throwJavaException(
@@ -171,8 +171,8 @@ void Bag::storeInBundle(spd::Bundle& bundle) const {
 	bundle.putCollection(ITEMS, itemsOut);
 }
 
-// Java (:163-180). See Bag.h: Item::collect is a loud stub, so the saved items
-// are added directly instead of through collect(this).
+// Java (:163-180). See Bag.h: the saved items are added directly instead of
+// through collect(this) (a documented divergence kept for real saves).
 void Bag::restoreFromBundle(spd::Bundle& bundle) {
 	Item::restoreFromBundle(bundle);
 

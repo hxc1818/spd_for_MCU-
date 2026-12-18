@@ -8,6 +8,7 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
@@ -25,6 +26,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/ElementalStrike.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BodyForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Smite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
@@ -293,10 +295,9 @@ int Weapon::proc(actors::Char* attacker, actors::Char* defender,
 				setIDReady();
 			} else {
 				// Weapon::identify(bool) hides Item::identify(); Java's final
-				// Item.identify() delegates to the virtual identify(true).
-				// NOTE: with an enchantment attached, Weapon::identify(bool)
-				// still refuses (Catalog/Statistics are unported) -- a
-				// separate seam of that method, unchanged here.
+				// Item.identify() delegates to the virtual identify(true),
+				// which also records an attached enchantment in the Catalog
+				// and Statistics.
 				Item::identify();
 				utils::GLog::p(messages::Messages::get(staticMessageClass(),
 				                                      "identify"));
@@ -377,9 +378,23 @@ bool Weapon::collect(bags::Bag* container) {
 
 // Java (:271-278).
 Item& Weapon::identify(bool byHero) {
-	if (enchantment != nullptr && byHero && Dungeon::hero != nullptr) {
-		unportedMethod("Weapon::identify",
-		               "Hero, Catalog, Statistics and Enchantment");
+	if (enchantment != nullptr && byHero && Dungeon::hero != nullptr &&
+	    Dungeon::hero->isAlive()) {
+		// Java: Catalog.setSeen(enchantment.getClass()) and
+		// Statistics.itemTypesDiscovered.add(enchantment.getClass()). The
+		// Class object is the registry entry in this port (-fno-rtti); a
+		// missing entry can only mean the registry was cleared, so it is
+		// guarded and reported like Ring::setKnown's lookup.
+		const spd::Class* const cls =
+			spd::findClass(enchantment->javaClassName());
+		if (cls == nullptr) {
+			spd::javaLog(
+				"Weapon::identify: no C++ class registered for %s",
+				enchantment->javaClassName());
+		} else {
+			journal::Catalog::setSeen(cls);
+			Statistics::itemTypesDiscovered.add(cls);
+		}
 	}
 	return Item::identify(byHero);
 }

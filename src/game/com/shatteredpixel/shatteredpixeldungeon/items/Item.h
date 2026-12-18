@@ -45,9 +45,9 @@
 //     already hold.
 //
 // WHAT IS A LOUD STUB (aborts naming the missing classes, never a silent
-// no-op): doPickUp, doDrop, doThrow, execute (the DROP/THROW flow),
-// and the identify()/info() branches that only run when a Hero exists
-// (buffedLvl() is fully ported against Hero/Belongings/Degrade).
+// no-op): doPickUp, doDrop, execute (the DROP/THROW flow).
+// identify() is fully ported, including Java's live-Hero Catalog/Statistics
+// bookkeeping (buffedLvl() is fully ported against Hero/Belongings/Degrade).
 // The exact list is on each declaration. With Dungeon.hero unset (headless
 // tests) those branches are exactly Java's own null-hero branches; with a
 // hero installed they abort loudly instead of guessing.
@@ -62,9 +62,11 @@
 // and Belongings::restoreFromBundle applies it once the bag graph has adopted
 // every item (see Belongings.h for the mechanism).
 //
-// NOT PORTED (no ported caller): the static CellSelector.Listener `thrower`
-// (:715-726) -- its only installer is doThrow(), which still needs
-// GameScene.selectCell.
+// THROWER: the static CellSelector.Listener `thrower` (:715-726) is ported as
+// the nested Thrower, defined in Item.cpp so this header keeps only its name
+// (the ArmorAbility::UseListener pattern). doThrow() installs it through the
+// ported GameScene::selectCell. Item.h includes scenes/CellSelector.h for the
+// field's Java type, the same way it includes ItemSprite.h for Glowing.
 //
 // OWNERSHIP: items have identity and are shared between heaps and bags, so a
 // Ref<Item> is the port's item reference (compat.h). Item derives
@@ -78,6 +80,7 @@
 #include "compat/compat.h"
 #include "compat/java_list.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 
 namespace spd {
@@ -216,13 +219,14 @@ public:
 	// Java (:149-151). Fully ported.
 	bool keptThroughLostInventory() const;
 
-	// Java (:153-155). LOUD STUB: GameScene.selectCell(thrower).
+	// Java (:153-155). Fully ported: GameScene.selectCell(thrower).
 	virtual void doThrow(actors::hero::Hero* hero);
 
 	// Java (:157-176). PARTIAL: curUser/curItem are set exactly like Java,
-	// then the DROP/THROW branches abort because doDrop/doThrow are stubs. An
-	// action that is neither DROP nor THROW returns, exactly like Java's
-	// fall-through.
+	// then the DROP/THROW branches abort because doDrop is a stub and the
+	// THROW branch's backpack/equipped gate is not wired here (doThrow itself
+	// is ported). An action that is neither DROP nor THROW returns, exactly
+	// like Java's fall-through.
 	virtual void execute(actors::hero::Hero* hero, const spd::String& action);
 
 	// Java (:179-181). Fully ported.
@@ -449,6 +453,14 @@ protected:
 	// Java's static field keeps the item alive.
 	static actors::hero::Hero* curUser;
 	static spd::Ref<Item> curItem;
+
+	// Java (:715-726): protected static CellSelector.Listener thrower = new
+	// CellSelector.Listener() { ... }. The anonymous class becomes the nested
+	// Thrower (defined in Item.cpp) so it can read curUser/curItem exactly
+	// like Java's anonymous inner class; the field keeps Java's interface
+	// type and is a Ref because Java's static field keeps it alive.
+	class Thrower;
+	static spd::Ref<scenes::CellSelector::Listener> thrower;
 
 	// The Ref Java's `this` always is. Unmanaged instance -> loud refusal,
 	// the rule Buff::selfRef()/Char::selfRefAsActor() already apply.

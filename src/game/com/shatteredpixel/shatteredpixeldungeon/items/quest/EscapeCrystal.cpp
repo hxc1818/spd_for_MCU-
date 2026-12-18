@@ -87,7 +87,7 @@ void EscapeCrystal::storeHeroBelongings(actors::hero::Hero& hero) {
 
 	Dungeon::quickslot.reset();
 	// Java: updateQuickslot(); -- a UI refresh of the quickslot button, with no
-	// game-state effect. The quickslot UI is not ported.
+	// game-state effect; there is no GameScene here to refresh.
 	Dungeon::gold = 0;
 	Dungeon::energy = 0;
 	hero.belongings.clear();
@@ -104,8 +104,7 @@ void EscapeCrystal::restoreHeroBelongings(actors::hero::Hero& hero,
 	}
 
 	// We detach the item being preserved first, to cancel any equip-based
-	// buffs (e.g. wand charging). detachAll is a loud stub, so a non-null
-	// preserve refuses exactly where Java would start doing real work.
+	// buffs (e.g. wand charging). detachAll() is ported (quickslot-aware).
 	if (preserve != nullptr) {
 		preserve->detachAll(&hero.belongings.backpack);
 	}

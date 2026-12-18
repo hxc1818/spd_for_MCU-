@@ -8,6 +8,7 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
@@ -30,6 +31,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/WarriorArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Stone.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfArcana.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
@@ -262,9 +264,21 @@ bool Armor::collect(bags::Bag* container) {
 
 // Java (:214-221).
 Item& Armor::identify(bool byHero) {
-	if (glyph != nullptr && byHero && Dungeon::hero != nullptr) {
-		unportedMethod("Armor::identify",
-		               "Hero, Catalog, Statistics and Glyph");
+	if (glyph != nullptr && byHero && Dungeon::hero != nullptr &&
+	    Dungeon::hero->isAlive()) {
+		// Java: Catalog.setSeen(glyph.getClass()) and
+		// Statistics.itemTypesDiscovered.add(glyph.getClass()). The Class
+		// object is the registry entry in this port (-fno-rtti); a missing
+		// entry can only mean the registry was cleared, so it is guarded and
+		// reported like Ring::setKnown's lookup.
+		const spd::Class* const cls = spd::findClass(glyph->javaClassName());
+		if (cls == nullptr) {
+			spd::javaLog("Armor::identify: no C++ class registered for %s",
+			             glyph->javaClassName());
+		} else {
+			journal::Catalog::setSeen(cls);
+			Statistics::itemTypesDiscovered.add(cls);
+		}
 	}
 	return Item::identify(byHero);
 }

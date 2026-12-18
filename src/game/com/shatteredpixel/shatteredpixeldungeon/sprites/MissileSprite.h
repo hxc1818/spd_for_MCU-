@@ -26,9 +26,9 @@
 //     software renderer derives the UVs from the frame at draw time and
 //     Image::updateFrame() is private in the port, so the call is omitted
 //     (behaviourally a no-op, see Image.cpp).
-//   * The Dart + Crossbow 3x speed branch needs Dungeon.hero.belongings and
-//     the unported Dart/Crossbow classes; it cannot run, documented at the
-//     call site.
+//   * The Dart + Crossbow 3x speed branch reads Dungeon.hero.belongings and
+//     the -fno-rtti Crossbow class name, exactly like the Java instanceof
+//     chain (a null hero is Java's NPE, refused loudly).
 //   * `speed` (the Java local shadowing Visual.speed) is `throwSpeed` here.
 // UNPORTED DEPENDENCIES: Assets (item textures), Hero belongings.
 #pragma once

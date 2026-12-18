@@ -375,7 +375,7 @@ void Dungeon::init() {
 
 	quickslot.reset();
 	// Java: QuickSlotButton.reset(); Toolbar.swappedQuickslots = false;
-	// Both are UI (unported).
+	// Both are UI-only; there is no GameScene here to reset.
 
 	depth = 1;
 	branch = 0;
@@ -553,7 +553,7 @@ spd::Ref<levels::RegularLevel> Dungeon::newGame(
 	journal::Notes::reset();
 	// Java (:259-261): quickslot.reset(); QuickSlotButton.reset();
 	// Toolbar.swappedQuickslots = false;
-	quickslot.reset();  // QuickSlotButton/Toolbar are unported UI.
+	quickslot.reset();  // QuickSlotButton/Toolbar are UI-only, no scene here.
 
 	// Java (:263-265). generatedLevels was cleared by resetRun().
 	depth = 1;
@@ -1495,7 +1495,7 @@ void Dungeon::loadGame(int save, bool fullLoad) {
 
 	quickslot.reset();
 	// Java: QuickSlotButton.reset(); Toolbar.swappedQuickslots = false;
-	// Both are UI (not ported).
+	// Both are UI-only; there is no GameScene here to reset.
 
 	challenges = bundle.getInt(CHALLENGES);
 	mobsToChampion = bundle.getFloat(MOBS_TO_CHAMPION);

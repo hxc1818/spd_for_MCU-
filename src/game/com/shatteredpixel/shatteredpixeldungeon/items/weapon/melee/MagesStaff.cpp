@@ -204,7 +204,7 @@ int MagesStaff::buffedVisiblyUpgraded() {
 // ---------------------------------------------------------------------------
 
 // Java (:166-192). The MagesStaff-specific lines are real; both unported
-// effects are loud guards and super.proc() is Weapon's stub.
+// effects are loud guards and super.proc() is Weapon's ported proc.
 int MagesStaff::proc(actors::Char* attacker, actors::Char* defender,
                      int damage) {
 	if (attacker == nullptr) {
@@ -262,8 +262,8 @@ int MagesStaff::proc(actors::Char* attacker, actors::Char* defender,
 	return Weapon::proc(attacker, defender, damage);
 }
 
-// Java (:194-203). super.reachFactor() refuses a Hero (RingOfForce/AscendedForm
-// are unported), so the Battlemage bonus below is a documented prefix.
+// Java (:194-203). super.reachFactor() is the ported Weapon body (Brawler's
+// stance, AscendedForm, Projecting); the Battlemage bonus is added on top.
 int MagesStaff::reachFactor(actors::Char* owner) {
 	int reach = Weapon::reachFactor(owner);
 	actors::hero::Hero* const hero =
@@ -276,7 +276,8 @@ int MagesStaff::reachFactor(actors::Char* owner) {
 	return reach;
 }
 
-// Java (:205-215). super.collect() is Weapon's, which reaches Item's loud stub.
+// Java (:205-215). super.collect() is Weapon::collect: Item::collect is real;
+// Weapon refuses only for a hero with an enchantment attached.
 bool MagesStaff::collect(bags::Bag* container) {
 	if (Weapon::collect(container)) {
 		if (container->owner != nullptr) {
@@ -642,9 +643,9 @@ void MagesStaff::ItemSelector::applyWand(spd::Ref<wands::Wand> wand) {
 			emitter->burst(effects::particles::ElmoParticle::FACTORY, 12);
 		}
 	}
-	// evoke(curUser): Item::evoke is a loud stub (Hero::sprite and Speck);
-	// its burst is visual-only, so it is skipped rather than aborting the
-	// state change below.
+	// evoke(curUser): Item::evoke is ported (the hero emitter's EVOKE burst),
+	// but it is visual-only and the burst above already covers the visible
+	// part, so it is skipped rather than duplicating the effect.
 	if (MagesStaff::curUser == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",

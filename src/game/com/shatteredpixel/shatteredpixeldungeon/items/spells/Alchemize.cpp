@@ -114,7 +114,7 @@ void Alchemize::consumeAlchemize() {
 			"at Dungeon.hero.belongings, Alchemize.java:236)");
 	}
 	if (curItem->quantity() <= 1) {
-		// detachAll is a loud stub in Item (Bag/quickslot unported).
+		// detachAll is Item's ported (quickslot-aware) detach.
 		curItem->detachAll(&Dungeon::hero->belongings.backpack);
 	} else {
 		curItem->detach(&Dungeon::hero->belongings.backpack);

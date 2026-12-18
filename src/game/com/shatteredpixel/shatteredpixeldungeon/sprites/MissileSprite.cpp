@@ -5,6 +5,8 @@
 #include <cmath>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ScorpioSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/TenguSprite.h"
@@ -29,6 +31,9 @@ namespace {
 constexpr const char* kDartName =
     "com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts."
     "Dart";
+// Java's `item instanceof Crossbow` in throwSpeed() (:165-166).
+constexpr const char* kCrossbowName =
+    "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow";
 constexpr const char* kThrowingKnifeName =
     "com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
     "ThrowingKnife";
@@ -226,11 +231,22 @@ void MissileSprite::setup(
 float MissileSprite::throwSpeed(const items::Item* item) {
 	float throwSpd = SPEED;
 	if (item != nullptr && item->isInstanceOf(kDartName)) {
-		// Java: if (item instanceof Dart && (hero.belongings.weapon()
-		//       instanceof Crossbow || ...secondWep() instanceof Crossbow))
+		// Java: if (item instanceof Dart
+		//       && (Dungeon.hero.belongings.weapon() instanceof Crossbow
+		//       || Dungeon.hero.belongings.secondWep() instanceof Crossbow))
 		//           speed *= 3f;
-		// Dart and Crossbow are unported, so no Dart instance can exist and
-		// the hero-belongings check is unreachable; the 240 default stays.
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+			    "NullPointerException",
+			    "MissileSprite::throwSpeed: Dungeon.hero is null (Java "
+			    "NPE'd at Dungeon.hero.belongings, MissileSprite.java:165)");
+		}
+		const auto weapon = Dungeon::hero->belongings.weapon();
+		const auto second = Dungeon::hero->belongings.secondWep();
+		if ((weapon != nullptr && weapon->isInstanceOf(kCrossbowName)) ||
+		    (second != nullptr && second->isInstanceOf(kCrossbowName))) {
+			throwSpd *= 3.0f;
+		}
 	} else if (item != nullptr &&
 	           (item->isInstanceOf(kSpiritArrowName) ||
 	            item->isInstanceOf(ScorpioSprite::ScorpioShot::className()) ||

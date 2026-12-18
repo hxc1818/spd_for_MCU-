@@ -5,10 +5,12 @@
 
 #include <cstring>
 #include <map>
+#include <optional>
 #include <string>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Blindness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
@@ -23,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
@@ -154,14 +157,50 @@ bool Item::keptThroughLostInventory() const {
 	return keptThoughLostInvent;
 }
 
-// Java (:153-155).
+// Java (:715-726): the anonymous CellSelector.Listener installed by
+// doThrow(). It is nested in Item so it reads curUser/curItem exactly like
+// Java's anonymous inner class (the ArmorAbility::UseListener pattern; the
+// header only declares it).
+class Item::Thrower : public scenes::CellSelector::Listener {
+public:
+	// Java: public void onSelect( Integer target ) {
+	//             if (target != null) curItem.cast( curUser, target ); }
+	// nullopt is Java's null: the cancel signal is ignored.
+	void onSelect(std::optional<int32_t> target) override {
+		if (!target.has_value()) {
+			return;
+		}
+		if (curItem == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Item.thrower.onSelect: curItem is null (Java NPE'd at "
+				"curItem.cast, Item.java:719)");
+		}
+		curItem->cast(curUser, *target);
+	}
+
+	// Java: public String prompt() { return Messages.get(Item.class,
+	// "prompt"); }
+	std::string prompt() override {
+		return messages::Messages::get(staticMessageClass(), "prompt").str();
+	}
+};
+
+// Java (:715): protected static CellSelector.Listener thrower = new ...;
+spd::Ref<scenes::CellSelector::Listener> Item::thrower =
+	spd::makeRef<Thrower>();
+
+// Java (:153-155): GameScene.selectCell(thrower).
 void Item::doThrow(actors::hero::Hero* hero) {
 	(void)hero;
-	unportedMethod("Item::doThrow", "GameScene.selectCell");
+	scenes::GameScene::selectCell(thrower);
 }
 
 // Java (:157-176). GameScene.cancel() is rendering-only. curUser/curItem are
 // set exactly like Java's; the two branches then need the hero's backpack.
+// TODO(Wave 53 lane A): doThrow() is ported, so the THROW branch only misses
+// Java's `hero.belongings.backpack.contains(this) || isEquipped(hero)` gate;
+// DROP still waits on doDrop().
 void Item::execute(actors::hero::Hero* hero, const spd::String& action) {
 	curUser = hero;
 	curItem = selfRef();
@@ -480,9 +519,22 @@ Item& Item::identify() {
 }
 
 Item& Item::identify(bool byHero) {
-	if (byHero && Dungeon::hero != nullptr) {
-		unportedMethod("Item::identify",
-		               "Hero, Catalog and Statistics.itemTypesDiscovered");
+	if (byHero && Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
+		// Java: Catalog.setSeen(getClass()) and
+		// Statistics.itemTypesDiscovered.add(getClass()). A Java Class object
+		// is the registry entry in this port (-fno-rtti); an entry can only be
+		// missing for a class the registry no longer holds (the real build
+		// registers every game class), so the lookup is guarded like
+		// Ring::setKnown's.
+		const spd::Class* const cls = spd::findClass(javaClassName());
+		if (cls == nullptr) {
+			spd::javaLog(
+				"Item::identify: no C++ class registered for %s",
+				javaClassName());
+		} else {
+			journal::Catalog::setSeen(cls);
+			Statistics::itemTypesDiscovered.add(cls);
+		}
 	}
 	levelKnown = true;
 	cursedKnown = true;

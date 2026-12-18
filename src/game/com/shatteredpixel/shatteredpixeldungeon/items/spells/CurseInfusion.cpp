@@ -103,9 +103,10 @@ void CurseInfusion::onItemSelected(Item& item) {
 		}
 		curUser->updateHT(false);
 	}
-	// Badges.validateItemLevelAquired(item) -- Badges is unported.
-	// updateQuickslot() -- the quickslot is unported; Item's static is a
-	// no-op.
+	// Badges.validateItemLevelAquired(item) -- an achievement hook, skipped
+	// (the ScrollOfUpgrade policy).
+	// Item.updateQuickslot() -- a UI refresh (ported; it flags GameScene's
+	// item-display update) with no scene here.
 }
 
 // Java (:94-98).

@@ -29,13 +29,12 @@
 //
 // WHAT IS STILL A STUB (loud, documented, naming the missing classes):
 //   The save/load stack (saveGame/saveLevel/saveAll/loadGame/loadLevel/
-//   deleteGame/preview) is now ported on top of Bundle/FileUtils; the few
-//   bundle members whose owning system is unported are skipped with a TODO
-//   at the call site (scroll/potion/ring identification handlers).
-//   Items' identification tables (the Scroll/Potion/Ring handlers),
-//   QuickSlotButton and the Toolbar are unported; a silent no-op
-//   would look like a working save/observe, which is exactly the failure mode
-//   the stubs exist to prevent. See each declaration.
+//   deleteGame/preview) is ported on top of Bundle/FileUtils; the remaining
+//   seams are UI-only (the quickslot/toolbar reset, which has no GameScene in
+//   the headless core) and `Belongings::identify()` (inlined in win()). A
+//   silent no-op where a real system is missing would look like a working
+//   save/observe, which is exactly the failure mode the loud stubs exist to
+//   prevent. See each declaration.
 //
 // FIELD TYPES
 //   * hero: Ref<Hero> (actors are Ref-owned, compat.h). It is installed by
@@ -49,10 +48,11 @@
 //   * chapters: HashSet<int32_t> (Java HashSet<Integer>; the ints are never
 //     null). customSeedText: spd::String (Java String).
 //
-// NOT PORTED (no ported caller and every one needs unported classes):
-//   QuickSlotButton/Toolbar state (:259-261).
-//   updateLevelExplored() (:890-894) is ported except the
-//   RegularLevel::levelExplorePercent() call (a loud stub outside this file).
+// NOT WIRED (UI-only, no headless caller):
+//   QuickSlotButton/Toolbar state (:259-261): both classes are ported, but
+//   Dungeon has no GameScene to reset them in.
+//   updateLevelExplored() (:890-894) is ported
+//   (RegularLevel::levelExplorePercent() has landed).
 //   fail()/win() (:872-888) ARE ported now (the cause is reduced to its Class);
 //   their many Java call sites in other files still refuse.
 //   findPassable()/findPath()/findStep()/flee() (:1034-1094) ARE ported now

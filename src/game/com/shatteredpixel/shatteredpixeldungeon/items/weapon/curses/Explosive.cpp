@@ -109,8 +109,8 @@ int Explosive::proc(Weapon& weapon, actors::Char& attacker,
 		//                                    Messages.get(this, "warm"));
 		//       GLog.w(Messages.get(this, "desc_warm"));
 		//       attacker.sprite.emitter().burst(SmokeParticle.FACTORY, 4);
-		// Sprite/GLog are unported; the text lookups and the quickslot
-		// refresh are kept.
+		// Sprite/particle effects are unported and the GLog lines are
+		// skipped; the text lookups and the quickslot refresh are kept.
 		(void)messages::Messages::get(messageClass(), "warm");
 		(void)messages::Messages::get(messageClass(), "desc_warm");
 		Item::updateQuickslot();

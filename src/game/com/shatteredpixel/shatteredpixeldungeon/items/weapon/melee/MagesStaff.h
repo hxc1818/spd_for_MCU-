@@ -23,7 +23,7 @@
 //   * proc() (:166-192): the EmpoweredStrike damage multiplier, the
 //     Battlemage wand charging and Wand::onHit call, and the tracker detach.
 //     The Mystical Charge / ArtifactRecharge and ScrollOfRecharging effects
-//     are loud guards, and super.proc() is Weapon's stub (below);
+//     are loud guards; super.proc() is Weapon's ported proc;
 //   * reachFactor() (:194-203): the Battlemage/WandOfDisintegration bonus
 //     over Wand::procChanceMultiplier;
 //   * collect() (:205-215) and onDetach() (:217-220);
@@ -57,9 +57,9 @@
 //     guarded on Dungeon.hero: the headless core usually has no hero, and both
 //     are description/ownership checks (Java dereferences Dungeon.hero
 //     unconditionally at MagesStaff.java:356 and :257).
-//   * super.reachFactor(), super.proc() and super.collect() reach ported base
-//     stubs for a real Hero/scheduler, so those whole methods still refuse
-//     once they get past the MagesStaff-specific prefix.
+//   * super.reachFactor() and super.proc() are the ported Weapon bodies;
+//     super.collect() reaches Weapon::collect, which refuses only in its
+//     hero-plus-enchantment branch (Hero, Catalog, Statistics, Enchantment).
 //
 // BASE-CLASS GAPS (documented, not worked around):
 //   * Item::buffedVisiblyUpgraded() is non-virtual in this port, so the
