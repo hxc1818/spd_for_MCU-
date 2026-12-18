@@ -23,6 +23,7 @@
 #include <string>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/ColorBlock.h"
@@ -109,6 +110,13 @@ public:
 	// Java: public static void shake(float magnitude, float duration)
 	// (:410-413). SPDSettings.screenShake() is not ported.
 	static void shake(float magnitude, float duration);
+
+	// Java: public static void showBadge( Badges.Badge badge ) (:382-408).
+	// Adds one BadgeBanner per live badge to the current scene, aligned to the
+	// UI camera, and points the journal at its badge tab. Java posts this to
+	// the render thread; the single-threaded port runs it inline. Headless
+	// (no scene, no UI camera or no badges atlas) it does nothing.
+	static void showBadge(Badges::Badge badge);
 
 	// Java: protected void fadeIn() (:370-376).
 	void fadeIn();

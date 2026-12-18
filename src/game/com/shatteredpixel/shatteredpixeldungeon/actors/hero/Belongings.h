@@ -139,6 +139,12 @@ public:
 	// slot (ClassArmor counts as tier 6).
 	static void preview(GamesInProgress::Info& info, spd::Bundle& bundle);
 
+	// Java: public static boolean bundleRestoring = false; (:188). True while
+	// restoreFromBundle() rebuilds the inventory; Java's Item.restoreFromBundle
+	// reads it to put saved quickslot entries back into Dungeon.quickslot
+	// (Item.java:619-623). Set and cleared inside restoreFromBundle().
+	inline static bool bundleRestoring = false;
+
 	// Java (:176-214). The represented subset; see Belongings.cpp for every
 	// key and every refusal.
 	void storeInBundle(spd::Bundle& bundle) const;

@@ -70,7 +70,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfElements.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/FerretTuft.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/EnchantmentProc.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Grim.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Kinetic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Vorpal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Splash.h"
@@ -316,6 +318,11 @@ const char* const kGrimTracker =
 const char* const kKineticTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Kinetic$"
 	"KineticTracker";
+const char* const kConservedDamage =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Kinetic$"
+	"ConservedDamage";
+const char* const kVorpal =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Vorpal";
 const char* const kBrokenSealWarriorShield =
 	"com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal$WarriorShield";
 const char* const kBleeding =
@@ -1182,8 +1189,9 @@ int32_t Char::damageRoll() {
 // PORTED: Earthroot.Armor's absorb, the ShieldOfLight tracker's damage cut,
 // and the hero's armor glyph proc through AuraOfProtection.
 // SEAM: the hero's own SHIELD_OF_LIGHT talent clause reads
-// TargetHealthIndicator.instance.target(), which is UI and unported; when
-// every other part of that condition holds it stays a documented refusal.
+// TargetHealthIndicator.instance.target(); the widget is ported but GameScene
+// does not construct it yet, so when every other part of that condition holds
+// it stays a documented refusal.
 int32_t Char::defenseProc(Char* enemy, int32_t damage) {
 	if (enemy == nullptr) {
 		spd::throwJavaException("NullPointerException",
@@ -1218,8 +1226,8 @@ int32_t Char::defenseProc(Char* enemy, int32_t damage) {
 	           Dungeon::hero->heroClass != hero::HeroClass::CLERIC &&
 	           Dungeon::hero->hasTalent(hero::Talent::SHIELD_OF_LIGHT)) {
 		// Java also requires TargetHealthIndicator.instance.target() == enemy
-		// (:738); the target indicator is UI and not ported, so the clause
-		// cannot be decided headlessly.
+		// (:738); GameScene does not construct the indicator yet, so there is
+		// no instance to ask and the clause cannot be decided headlessly.
 		unportedCombat("Char::defenseProc()",
 		               "TargetHealthIndicator::instance (Char.java:738)");
 	}
@@ -2122,12 +2130,19 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 	// them twice (from this and bleed))
 	float bleedAmt = 0.0f;
 	bool bleedFromVorpal = false;
+	// Java's `Class bleedSrc` (:914): the registry Class token, kept because
+	// Bleeding::set stores it and Bleeding::act() reads it later.
+	const spd::Class* bleedSrc = nullptr;
 	if (src.character != nullptr &&
 	    src.character->buff(kSickleHarvestBleedTracker) != nullptr) {
-		// Sickle$HarvestBleedTracker is not ported (Sickle.h keeps the
-		// registry stub), so this branch stays a loud refusal.
-		unportedCombat("Char::damage()",
-		               "Sickle$HarvestBleedTracker (Char.java:915-920)");
+		// Java (:915-920): the Sickle harvest converts this hit into bleed.
+		const spd::Ref<buffs::Buff> harvest =
+			src.character->buff(kSickleHarvestBleedTracker);
+		if (!isImmune(DamageSource(kBleeding))) {
+			bleedAmt = static_cast<float>(dmg);
+			bleedSrc = spd::findClass(kSickleHarvestBleedTracker);
+		}
+		harvest->detach();
 	} else if (src.character != nullptr &&
 	           src.character->buff(kVorpalTracker) != nullptr) {
 		const spd::Ref<buffs::Buff> v =
@@ -2139,6 +2154,7 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 					->powerMulti *
 				(2.0f + static_cast<float>(dmg) / 2.0f);
 			bleedFromVorpal = true;
+			bleedSrc = spd::findClass(kVorpal);
 		}
 		v->detach();
 	}
@@ -2225,11 +2241,7 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 		}
 		bleed->announced = false;
 		bleed->attachTo(*this);
-		bleed->set(bleedAmt, bleedFromVorpal
-		                        ? spd::findClass(
-		                              "com.shatteredpixel.shatteredpixeldungeon."
-		                              "items.weapon.enchantments.Vorpal")
-		                        : nullptr);
+		bleed->set(bleedAmt, bleedSrc);
 		// Java (:981-982): the warning status line and a blood splash.
 		if (sprite != nullptr) {
 			sprite->showStatus(
@@ -2282,10 +2294,39 @@ void Char::damage(int32_t dmg, const DamageSource& src) {
 		}
 	}
 
+	// Java (:1008-1022): a Kinetic hit banks the overkill as conserved
+	// damage on a killing blow against a non-ally, and always detaches the
+	// one-shot tracker.
 	if (src.character != nullptr &&
 	    src.character->buff(kKineticTracker) != nullptr) {
-		unportedCombat("Char::damage()",
-		               "Kinetic$KineticTracker (Char.java:1008-1022)");
+		const spd::Ref<buffs::Buff> tracker =
+			src.character->buff(kKineticTracker);
+		int32_t dmgToAdd = 0;
+		// hitting an ally can spend conserved dmg, but not build it
+		if (HP < 0 && alignment != src.character->alignment) {
+			dmgToAdd = -HP;
+			dmgToAdd -= static_cast<items::weapon::enchantments::Kinetic::
+			                        KineticTracker*>(tracker.get())
+			                ->conservedDamage;
+			// Java calls Weapon.Enchantment.genericProcChanceMultiplier;
+			// its headless subset (EnchantmentProc.h) is exact for this
+			// build -- every multiplier source is unported, so it is 1f
+			// and refuses loudly if one is ever attached.
+			dmgToAdd = spd::Math::round(
+				static_cast<float>(dmgToAdd) *
+				items::weapon::enchantments::enchantProcChanceMultiplier(
+					*src.character));
+		}
+		if (dmgToAdd > 0) {
+			buffs::Buff::affect<items::weapon::enchantments::Kinetic::
+			                        ConservedDamage>(
+				items::weapon::enchantments::refOf(*src.character),
+				kConservedDamage)
+				->setBonus(dmgToAdd);
+		} else if (src.character->buff(kConservedDamage) != nullptr) {
+			src.character->buff(kConservedDamage)->detach();
+		}
+		tracker->detach();
 	}
 
 	// Java's floating-damage icon block (:1024-1066): pick the icon for the

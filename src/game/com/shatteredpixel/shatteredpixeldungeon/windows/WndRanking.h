@@ -16,13 +16,16 @@
 //     StatsTab is shown. Malformed game data aborts loudly instead of being
 //     caught (the no-exceptions port's Bundle policy).
 //   * StatsTab, TalentsTab (TalentsPane), BadgesTab (BadgesList/BadgesGrid) and
-//     the item-slot info window (WndInfoItem) are wired. The ItemsTab quickslot
-//     row and the EscapeCrystal vault button stay TODOs: Java's row uses its
-//     OWN inner QuickSlotButton (an ItemSlot subclass) over quickslot contents
-//     that arrive through Item.quickslotpos, a restore key the port ignores.
+//     the item-slot info window (WndInfoItem) are wired. ItemsTab has the
+//     equipped rows, the quickslot row (Java's own inner QuickSlotButton over
+//     Dungeon.quickslot, plus the Trinket in the -1 slot) and the Escape
+//     Crystal vault button, which swaps in the crystal's stored belongings and
+//     opens the WndVaultItems window.
 //   * StatsTab uses IconTitle; PixelScene::renderTextBlock returns BitmapText
 //     in this tree.
 //   * java.text.NumberFormat is replaced by an English-grouped integer helper.
+//   * Java's ItemsTab reads the ENCLOSING Window's `width` field through inner
+//     class scoping; the port spells the WIDTH constant instead (same 115).
 #pragma once
 
 #include <string>
@@ -45,11 +48,17 @@ public:
 
 	void destroy() override;
 
+	// Port-only factory (headless scene tests): builds the ItemsTab page over
+	// the current Dungeon.hero/quickslot. Java keeps the tab in a private
+	// inner class; WndJournal::createSceneTab is the same port pattern.
+	static spd::Ref<watabou::noosa::Group> createItemsTab();
+
 private:
 	class RankingTab;
 	class StatsTab;
 	class TalentsTab;
 	class ItemsTab;
+	class WndVaultItems;
 	class BadgesTab;
 	class ChallengesTab;
 

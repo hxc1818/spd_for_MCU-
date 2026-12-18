@@ -24,14 +24,16 @@
 //     and the Messages-only parts of mastery/victory/happy-end.
 //
 // LOUD STUBS
-//   * displayBadge()'s GLog/PixelScene output is refused only when a game
-//     scene exists (the TornPage rule: the headless build has no scene); the
-//     data side (unlock) always runs.
 //   * validateVictory's armorAbility branch, validateHappyEnd's
 //     AscensionChallenge branch, validateTakingTheMick (Pickaxe,
 //     ExplosiveCurseBomb), validateItemLevelAquired's MeleeWeapon branch and
 //     validateCatalogBadges' Potion/Scroll allKnown branch name the unported
 //     dependency in a comment and keep the representable part.
+//
+// DISPLAY: displayBadge() is ported -- it logs through GLog and asks
+// PixelScene::showBadge for the banner (which is headless-safe: no scene or no
+// badges atlas draws nothing). The journal tab's global/local toggle update is
+// still a seam in PixelScene.cpp (WndJournal has no accessor).
 //
 // REPRESENTATION DECISIONS
 //   * Java's enums become scoped enums plus static functions (the HeroClass

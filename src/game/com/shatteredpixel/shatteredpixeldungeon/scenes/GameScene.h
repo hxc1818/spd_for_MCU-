@@ -89,6 +89,7 @@ class MenuPane;
 class ResumeIndicator;
 class StatusPane;
 class StyledButton;
+class TargetHealthIndicator;
 class Toolbar;
 }  // namespace ui
 
@@ -114,6 +115,7 @@ class SpellSprite;
 
 namespace items {
 class Heap;
+class Item;
 }  // namespace items
 
 namespace tiles {
@@ -242,11 +244,20 @@ public:
 	// RightClickMenu branch of defaultCellListener mirrors it.
 	static void examineCell(std::optional<int32_t> cell);
 
+	// Java: public static void pickUpJournal( Item item, int pos )
+	// (:1286-1288): hand a picked-up journal item to the menu pane's
+	// picked-up indicator. A no-op with no active scene, like Java.
+	static void pickUpJournal(const spd::Ref<items::Item>& item, int cell);
+
 	// Java: public static void flashForDocument( Document doc, String page )
 	// (:1290-1304): a hint in the game log (guidebook pages), a status flash
 	// over the hero and the menu pane's blinking journal button for the page.
 	static void flashForDocument(journal::Document::Type doc,
 	                             const std::string& page);
+
+	// Java: public static void updateKeyDisplay() (:1348-1350): refresh the
+	// menu pane's journal-button key display after keys change.
+	static void updateKeyDisplay();
 
 	// Java call sites: the inventory window (WndBag), onBackPressed()
 	// (WndGame) and WndGame's settings button (WndSettings). The Toolbar now
@@ -514,6 +525,13 @@ private:
 	// BACK-key listener order in the header) so a Window shown later always
 	// sits in front of it on the KeyEvent signal.
 	spd::Ref<ui::MenuPane> menu;
+
+	// Java: add( new TargetHealthIndicator() ) (:376) -- the wide HP bar over
+	// the targeted char. Its constructor installs the static
+	// TargetHealthIndicator::instance QuickSlotButton targets; the raw pointer
+	// here is only the identity destroy() uses to unregister it (the scene's
+	// member list owns the object).
+	ui::TargetHealthIndicator* targetHealthIndicator_ = nullptr;
 
 	// Per-scene recycling pools for emitter()/floorEmitter(). The effects
 	// Group owns the emitters; these refs keep dead ones alive for reuse,

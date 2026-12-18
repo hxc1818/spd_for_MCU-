@@ -29,6 +29,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/journal/Guidebook.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
@@ -64,6 +65,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Tag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TargetHealthIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Toolbar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
@@ -1058,6 +1060,14 @@ void GameScene::examineCell(std::optional<int32_t> cell) {
 	}
 }
 
+// Java: public static void pickUpJournal( Item item, int pos ) (:1286-1288):
+// hand the item to the menu pane's picked-up indicator.
+void GameScene::pickUpJournal(const spd::Ref<items::Item>& item, int cell) {
+	if (scene != nullptr && scene->menu != nullptr) {
+		scene->menu->pickup(item, cell);
+	}
+}
+
 // Java: public static void flashForDocument( Document doc, String page )
 // (:1290-1304): a guidebook hint goes to the log (and the hero's status), and
 // the journal button on the menu pane starts blinking for the page.
@@ -1094,6 +1104,14 @@ void GameScene::flashForDocument(journal::Document::Type doc,
 	// starts blinking for the page.
 	if (scene->menu != nullptr) {
 		scene->menu->flashForPage(doc, page);
+	}
+}
+
+// Java: public static void updateKeyDisplay() (:1348-1350): the menu pane
+// refreshes its journal button's key display. A no-op with no active scene.
+void GameScene::updateKeyDisplay() {
+	if (scene != nullptr && scene->menu != nullptr) {
+		scene->menu->updateKeys();
 	}
 }
 
@@ -1558,9 +1576,9 @@ void GameScene::create() {
 
 	// Java (:296-346, :371-378): the late groups. The port appends them after
 	// uiGroup so the group indices pinned by tests/scenes/test_game_scene.cpp
-	// stay valid: emoicons is 6, then gases, statuses, healthIndicators and
-	// spells. They exist before the mob sprites are linked (link() adds
-	// health bars).
+	// stay valid: emoicons is 6, then gases, statuses, healthIndicators,
+	// the TargetHealthIndicator and spells. They exist before the mob sprites
+	// are linked (link() adds health bars).
 	emoicons = spd::makeRef<watabou::noosa::Group>();
 	add(emoicons);
 
@@ -1572,6 +1590,16 @@ void GameScene::create() {
 
 	healthIndicators = spd::makeRef<watabou::noosa::Group>();
 	add(healthIndicators);
+
+	// Java (:374-376): add( healthIndicators );
+	// //always appears ontop of other health indicators
+	// add( new TargetHealthIndicator() );
+	// Its constructor installs the singleton QuickSlotButton targets; the
+	// scene's member list owns it, the raw member only unregisters it.
+	const spd::Ref<ui::TargetHealthIndicator> targetHealthIndicator =
+		spd::makeRef<ui::TargetHealthIndicator>();
+	targetHealthIndicator_ = targetHealthIndicator.get();
+	add(targetHealthIndicator);
 
 	// Java (:343-344): spells = new Group(); add( spells ). Appended after
 	// the earlier groups to keep the pinned indices of the scene tests.
@@ -1908,6 +1936,15 @@ void GameScene::destroy() {
 	healthIndicators = nullptr;
 	spells = nullptr;
 	ripples = nullptr;
+
+	// The target health indicator's static instance points into this scene's
+	// members. Java's static keeps the last one alive; the port's raw pointer
+	// would dangle once the scene is gone (the DungeonTerrainTilemap rule
+	// below). Only unregister the one this scene installed.
+	if (ui::TargetHealthIndicator::instance == targetHealthIndicator_) {
+		ui::TargetHealthIndicator::instance = nullptr;
+	}
+	targetHealthIndicator_ = nullptr;
 
 	// The floating-text provider is this scene's; with the scene gone
 	// FloatingText::show falls back to a no-op like Java's null status().

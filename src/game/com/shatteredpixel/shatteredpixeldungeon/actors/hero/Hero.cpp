@@ -2772,9 +2772,9 @@ void Hero::onAttackComplete() {
 //
 // PORTED: the unlock and chest flows -- key removal through Notes, Level::set,
 // the skeleton-key replacement trackers, the cursed-key distraction branch,
-// heap opening, the hunger/spend arithmetic, the named Sample sounds and GLog,
-// then Java's `curAction = null; if (!ready) super.onOperateComplete();`.
-// SEAM: GameScene.updateKeyDisplay() (the port's GameScene has no MenuPane).
+// heap opening, the hunger/spend arithmetic, GameScene::updateKeyDisplay, the
+// named Sample sounds and GLog, then Java's
+// `curAction = null; if (!ready) super.onOperateComplete();`.
 void Hero::onOperateComplete() {
 	if (curAction != nullptr &&
 	    curAction->type() == HeroAction::Type::UNLOCK) {
@@ -2861,8 +2861,8 @@ void Hero::onOperateComplete() {
 			}
 
 			if (hasKey) {
-				// Java: GameScene.updateKeyDisplay(); -- the port's
-				// GameScene has no MenuPane to update.
+				// Java: GameScene.updateKeyDisplay();
+				scenes::GameScene::updateKeyDisplay();
 				scenes::GameScene::updateMap(doorCell);
 				spend(items::keys::Key::TIME_TO_UNLOCK);
 			}
@@ -2927,7 +2927,8 @@ void Hero::onOperateComplete() {
 			}
 
 			if (hasKey) {
-				// Java: GameScene.updateKeyDisplay(); -- no MenuPane.
+				// Java: GameScene.updateKeyDisplay();
+				scenes::GameScene::updateKeyDisplay();
 				heap->open(this);
 				spend(items::keys::Key::TIME_TO_UNLOCK);
 			}
@@ -3189,16 +3190,36 @@ void Hero::doomOnDeath(Doom* cause) {
 // reallyDie().
 // SEAMS: SpellSprite::show / GameScene::flash in the blessed branch (UI), and
 // the Doom bodies themselves stop at Dungeon::fail (see each implementor).
-// Char::die() has no cause parameter in the port, so this override forwards
-// with the cause of the last damage() (see the overload below).
+// Char::die() has no cause parameter in the port, so this override resolves the
+// cause from the last damage() source (see lastDamageSource_).
 void Hero::die() {
-	Doom* const cause = deathCause_;
-	deathCause_ = nullptr;
+	Doom* cause = nullptr;
+	if (lastDamageSource_.has_value()) {
+		const Char::DamageSource& src = *lastDamageSource_;
+		// A buff source holds a non-owning pointer: Java's reference could
+		// never dangle, but the buff may have detached and died between the
+		// damage() and this bare die(). Resolve it only while it is still
+		// attached to this hero.
+		bool stillAttached = true;
+		if (src.buff != nullptr) {
+			stillAttached = false;
+			for (const spd::Ref<buffs::Buff>& b : buffs()) {
+				if (b.get() == src.buff) {
+					stillAttached = true;
+					break;
+				}
+			}
+		}
+		if (stillAttached) {
+			cause = doomOf(src);
+		}
+	}
 	die(cause);
 }
 
 // Port addition: the cause-carrying entry point die() forwards to.
 void Hero::die(Doom* cause) {
+	lastDamageSource_.reset();
 	curAction = nullptr;
 
 	// Java (:2187-2194): look for ankhs, blessed ones preferred. The port's
@@ -3617,13 +3638,12 @@ void Hero::damage(int32_t dmg, const Char::DamageSource& src) {
 
 	int preHP = HP + shielding();
 	if (srcIsHunger) preHP -= shielding();
-	// Char::die() has no cause parameter in the port: record the Doom view of
-	// this hit's source so Hero::die() can run Java's `cause instanceof
-	// Hero.Doom` tails. die() clears it; the reset below covers a hit that
-	// was not lethal.
-	deathCause_ = doomOf(src);
+	// Char::die() has no cause parameter in the port: record this hit's
+	// source so Hero::die() can run Java's `cause instanceof Hero.Doom`
+	// tails -- also for a direct die() after a non-lethal hit. die()
+	// consumes it; the next damage() overwrites it.
+	lastDamageSource_ = src;
 	Char::damage(dmg, src);
-	deathCause_ = nullptr;
 	int postHP = HP + shielding();
 	if (srcIsHunger) postHP -= shielding();
 	const int effectiveDamage = preHP - postHP;

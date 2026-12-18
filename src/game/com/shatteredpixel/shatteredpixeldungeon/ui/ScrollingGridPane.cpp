@@ -212,11 +212,21 @@ void ScrollingGridPane::GridItem::createChildren() {
 
 	// The rest of Java's constructor.
 	if (sourceIsItemSprite_) {
-		icon = spd::makeRef<sprites::ItemSprite>();
+		auto typedIcon = spd::makeRef<sprites::ItemSprite>();
+		// Java: this.icon.copy(icon) dispatches to ItemSprite.copy, which
+		// carries the glow across via `other instanceof ItemSprite`. C++ has
+		// no RTTI, so the bool records Java's instanceof result at the call
+		// site (the typed create() overload, or a caller that already knows
+		// its icon is an ItemSprite) and the downcast below is checked by
+		// construction.
+		if (sourceIcon_) {
+			typedIcon->copy(static_cast<sprites::ItemSprite&>(*sourceIcon_));
+		}
+		icon = typedIcon;
 	} else {
 		icon = spd::makeRef<watabou::noosa::Image>();
+		if (sourceIcon_) icon->copy(*sourceIcon_);
 	}
-	if (sourceIcon_) icon->copy(*sourceIcon_);
 	add(icon);
 }
 

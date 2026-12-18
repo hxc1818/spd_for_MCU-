@@ -16,7 +16,9 @@
 //   * No RTTI: Java's `instanceof GridHeader/GridItem` becomes an explicit
 //     Entry tag kept when the item is added.
 //   * `icon instanceof ItemSprite` in GridItem's constructor becomes an
-//     ItemSprite overload: overload resolution knows the static type.
+//     ItemSprite overload: overload resolution knows the static type, and
+//     createChildren() uses it to run ItemSprite's typed copy (the one that
+//     carries the glow across; Image::copy cannot without RTTI).
 //   * GridHeader overrides height() in Java. Component::height() is not
 //     virtual in the port, so GridHeader keeps its own `height_` field up to
 //     date and the base getter returns the same value.
@@ -74,6 +76,9 @@ public:
 
 	public:
 		// Java: public GridItem( Image icon )
+		// `itemSprite` is Java's `icon instanceof ItemSprite`: without RTTI the
+		// caller supplies the answer, and createChildren() downcasts the source
+		// to ItemSprite (typed copy, glow included) exactly when it is true.
 		GridItem(spd::Ref<watabou::noosa::Image> icon, bool itemSprite);
 
 	private:

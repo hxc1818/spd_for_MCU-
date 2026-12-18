@@ -81,6 +81,12 @@ public:
 	std::optional<journal::Document::Type> flashingDocument() const;
 	std::optional<std::string> flashingPage() const;
 
+	// Port-only test accessors for the wiring updateKeys()/pickup() drive:
+	// the journal button's key count and the picked-up indicator's visibility
+	// (Java keeps both private inside JournalButton/PickedUpItem).
+	int keyDisplayCount() const;
+	bool pickedUpVisible() const;
+
 protected:
 	// Java: @Override protected void createChildren() (:74-154)
 	void createChildren() override;

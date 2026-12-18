@@ -4,6 +4,7 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -27,15 +28,18 @@ Doom::Doom() {
 	announced = true;
 }
 
-// Java (:34-38): sprite add/remove DARKENED. CharSprite is unported.
+// Java (:34-38): add/remove CharSprite.State.DARKENED, and only remove it
+// while the target is not invisible. The port's sprite is a non-owning
+// back-reference: null headless is a no-op (Java would NPE), a real one runs
+// the exact calls.
 void Doom::fx(bool on) {
-	if (target != nullptr && target->sprite != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Doom::fx(%s): com.shatteredpixel.shatteredpixeldungeon.sprites."
-			"CharSprite is not ported (Java: sprite.%s(State.DARKENED), "
-			"Doom.java:36-37)",
-			on ? "true" : "false", on ? "add" : "remove");
+	if (target == nullptr || target->sprite == nullptr) {
+		return;
+	}
+	if (on) {
+		target->sprite->add(sprites::CharSprite::State::DARKENED);
+	} else if (target->invisible == 0) {
+		target->sprite->remove(sprites::CharSprite::State::DARKENED);
 	}
 }
 

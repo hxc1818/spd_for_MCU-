@@ -19,6 +19,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Preparation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Surprise.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Wound.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/MasterThievesArmband.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfWealth.h"
@@ -1561,11 +1563,13 @@ int32_t Mob::defenseSkill(Char* enemy) {
 
 // Java: @Override public int defenseProc(Char enemy, int damage) (:842-900).
 //
-// PORTED: the target-switch prelude (:869-879) and the super call.
+// PORTED: the target-switch prelude (:869-879), the surprise block's effect
+// placement (:862-866: Wound when the attacker has Preparation, Surprise
+// otherwise) and the super call.
 // Guarded refusals: a hero attacker with a missile weapon (Statistics++
-// then Badges), the surprise-attack block (Statistics++ then Badges, Sample,
-// Wound/Surprise), and the SoulMark restoration block (Hero Hunger/heal/
-// sprite). With none of those conditions the body is exactly Java's.
+// then Badges), the surprise block's Badges/Sample prelude, and the SoulMark
+// restoration block (Hero Hunger/heal/sprite). With none of those conditions
+// the body is exactly Java's.
 int32_t Mob::defenseProc(Char* enemy, int32_t damage) {
 	if (enemy == nullptr) {
 		spd::throwJavaException("NullPointerException",
@@ -1585,9 +1589,18 @@ int32_t Mob::defenseProc(Char* enemy, int32_t damage) {
 
 	if (surprisedBy(enemy)) {
 		Statistics::sneakAttacks++;
-		unportedMethod("Mob::defenseProc()",
-		               "Badges::validateRogueUnlock, Sample, Wound and "
-		               "Surprise (Mob.java:851-867)");
+		// Java (:852-861): Badges.validateRogueUnlock() and the HIT_STRONG
+		// sample (playDelayed for a SpiritArrow/Dart). Both need
+		// Dungeon.hero and are outside this lane's Wound call site.
+		// TODO(Wave 48 lane A): wire Badges::validateRogueUnlock() and
+		// Sample::instance().play(Assets::Sounds::HIT_STRONG) here.
+		if (enemy->buff(kPreparation) != nullptr) {
+			// Java: Wound.hit(this); (:863)
+			effects::Wound::hit(*this);
+		} else {
+			// Java: Surprise.hit(this); (:865)
+			effects::Surprise::hit(*this);
+		}
 	}
 
 	// if attacked by something else than current target, and that thing is

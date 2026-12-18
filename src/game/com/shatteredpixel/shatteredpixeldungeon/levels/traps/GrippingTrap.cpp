@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bleeding.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Wound.h"
 
 namespace spd {
 namespace game {
@@ -117,12 +118,13 @@ void GrippingTrap::activate() {
 		// what keeps Cripple.cpp.obj (and its registration) in the link.
 		(void)kLinkCripple;
 
-		// Java: Wound.hit(c); (:54) -- pure VFX, no headless state; the
-		// effects package is unported, so it is skipped (CausticSlime's
-		// enemy.sprite.burst precedent).
+		// Java: Wound.hit(c); (:54) -- Wound::hit keeps Java's null-sprite
+		// guard, so a headless char is a no-op.
+		effects::Wound::hit(*c);
 	} else {
-		// Java: Wound.hit(pos); (:56) -- pure VFX, skipped for the same
-		// reason.
+		// Java: Wound.hit(pos); (:56) -- headless (no hero sprite) it is a
+		// no-op inside Wound::hit's own guard.
+		effects::Wound::hit(pos);
 	}
 }
 

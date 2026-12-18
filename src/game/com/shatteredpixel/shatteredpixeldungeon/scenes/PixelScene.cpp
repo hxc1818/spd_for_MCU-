@@ -4,7 +4,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BadgeBanner.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndJournal.h"
 #include "game/com/watabou/input/PointerEvent.h"
 
 namespace spd {
@@ -133,6 +136,54 @@ void PixelScene::fadeIn(int fadeColor, bool isLight) {
 void PixelScene::switchNoFade(watabou::noosa::Game::SceneFactory factory) {
 	noFade = true;
 	watabou::noosa::Game::switchScene(factory);
+}
+
+// Java (:382-408). Java wraps the body in Game.runOnRenderThread(); the port is
+// single-threaded with no GL thread, so the callback body runs inline.
+void PixelScene::showBadge(Badges::Badge badge) {
+	watabou::noosa::Scene* const scene = watabou::noosa::Game::scene();
+	if (scene == nullptr || uiCamera == nullptr) {
+		// Java's `if (s != null)`; the UI camera guard is the port's headless
+		// safety (Java always has one once a PixelScene exists).
+		return;
+	}
+
+	// Headless guard: BadgeBanner slices the badges atlas; with no asset
+	// loader (tests) and no injected sheet there is no texture to draw. Java
+	// always has one. image() is the public probe of that same sheet.
+	if (effects::BadgeBanner::image(Badges::badgeImage(badge))->texture ==
+	    nullptr) {
+		return;
+	}
+
+	spd::Ref<effects::BadgeBanner> banner =
+	    effects::BadgeBanner::show(Badges::badgeImage(badge));
+	scene->add(banner);
+
+	const float offset = watabou::noosa::Camera::main
+	                         ? watabou::noosa::Camera::main->centerOffset.y
+	                         : 0.0f;
+
+	int left = uiCamera->width / 2 - effects::BadgeBanner::SIZE / 2;
+	left -= static_cast<int>(
+	    effects::BadgeBanner::SIZE * effects::BadgeBanner::DEFAULT_SCALE *
+	    static_cast<float>(effects::BadgeBanner::showing.size() - 1) / 2.0f);
+	for (std::size_t i = 0; i < effects::BadgeBanner::showing.size(); i++) {
+		effects::BadgeBanner* const b = effects::BadgeBanner::showing[i];
+		b->camera_ = uiCamera.get();
+		b->x = align(b->camera(), static_cast<float>(left));
+		b->y = align(uiCamera.get(),
+		             static_cast<float>(uiCamera->height - b->height) / 2.0f -
+		                 b->height / 2.0f - 16.0f - offset);
+		left += static_cast<int>(effects::BadgeBanner::SIZE *
+		                         effects::BadgeBanner::DEFAULT_SCALE);
+	}
+
+	windows::WndJournal::last_index = 4;
+	// TODO(Wave 48 lane C): Java also sets
+	// WndJournal.BadgesTab.global = badge.type != Badges.BadgeType.LOCAL
+	// (PixelScene.java:405). BadgesTab::global lives in windows/WndJournal.cpp
+	// with no accessor, and windows/WndJournal.* is outside this lane's files.
 }
 
 // Java (:437-468).

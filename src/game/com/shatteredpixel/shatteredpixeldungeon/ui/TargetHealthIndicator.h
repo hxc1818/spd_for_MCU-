@@ -16,6 +16,10 @@
 //   * Java's Component constructor runs createChildren(); HealthBar's C++
 //     constructor calls init() itself (see HealthBar.h), so this subclass only
 //     needs to register the singleton.
+//   * HUD wiring: QuickSlotButton already targets `instance`, but Java's
+//     GameScene also does `add( new TargetHealthIndicator() )` (:376) and the
+//     port's GameScene does not construct it yet -- a GameScene seam, out of
+//     this class's file set.
 //
 // NAME NOTE: Java has the field `target` AND the method `target(Char)`, so the
 // field is `target_` here and the method keeps Java's name.

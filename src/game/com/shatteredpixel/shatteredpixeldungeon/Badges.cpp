@@ -22,6 +22,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/utils/FileUtils.h"
 
@@ -36,6 +38,12 @@ namespace {
 const char* const kBadgeClass =
 	"com.shatteredpixel.shatteredpixeldungeon.Badges$Badge";
 const messages::MessageClass kBadgeMessageClass = {kBadgeClass, nullptr};
+
+// Java: Messages.get(Badges.class, "endorsed"/"new") -- the outer Badges
+// class, not Badges$Badge (Badges.java:1187, :1195).
+const char* const kBadgesClass =
+	"com.shatteredpixel.shatteredpixeldungeon.Badges";
+const messages::MessageClass kBadgesMessageClass = {kBadgesClass, nullptr};
 
 const char* const BADGES = "badges";  // :250
 
@@ -405,25 +413,31 @@ const std::vector<std::vector<Badges::Badge>>& summaryBadgeReplacements() {
 }
 
 // Java: private static void displayBadge(Badge badge) (:1178-1199).
-// The unlock side effect always runs; the GLog/PixelScene output is refused
-// only when a game scene actually exists (the TornPage rule).
 void displayBadge(std::optional<Badges::Badge> badge) {
 	if (!badge ||
 	    (Badges::badgeType(*badge) != Badges::BadgeType::JOURNAL &&
 	     !Dungeon::customSeedText.isEmpty())) {
 		return;
 	}
+
 	if (Badges::isUnlocked(*badge)) {
 		if (Badges::badgeType(*badge) == Badges::BadgeType::LOCAL) {
-			if (watabou::noosa::Game::scene() != nullptr) {
-				unportedUi("displayBadge", "GLog");
-			}
+			utils::GLog::h(messages::Messages::get(
+			    &kBadgesMessageClass, "endorsed",
+			    Badges::badgeTitle(*badge)));
+			utils::GLog::newLine();
 		}
 	} else {
 		Badges::unlock(*badge);
-		if (watabou::noosa::Game::scene() != nullptr) {
-			unportedUi("displayBadge", "GLog and PixelScene.showBadge");
-		}
+
+		utils::GLog::h(messages::Messages::get(
+		    &kBadgesMessageClass, "new",
+		    Badges::badgeTitle(*badge) + " (" + Badges::badgeDesc(*badge) +
+		        ")"));
+		utils::GLog::newLine();
+		// The banner is skipped headless (no scene / no badges atlas); see
+		// PixelScene::showBadge.
+		scenes::PixelScene::showBadge(*badge);
 	}
 }
 

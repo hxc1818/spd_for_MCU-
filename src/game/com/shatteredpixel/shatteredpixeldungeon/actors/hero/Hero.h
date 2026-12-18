@@ -104,6 +104,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
@@ -407,13 +408,16 @@ public:
 	// the ankh scan, the blessed revive and the unblessed WndResurrect window
 	// are real, and the unblessed branch calls the Doom cause's onDeath()
 	// exactly like Java; the tail reaches reallyDie. The cause is gone with
-	// Char's parameterless die(), so the override forwards with the cause of
-	// the last damage() (see the overload below).
+	// Char's parameterless die(), so the override resolves it from the last
+	// damage() source (see the overload below).
 	void die() override;
 
 	// Port addition: the cause-carrying entry point die() forwards to.
 	// Char::die() has no parameter in the port; damage() records its source
-	// so the Java body still sees `cause`.
+	// so the Java body still sees `cause`. A bare die() with no preceding
+	// damage() has no cause at all -- Java's callers pass one explicitly
+	// (die(null) in several places), and the port cannot recover it -- so
+	// lastDamageSource_ is the best available token and is consumed here.
 	void die(Doom* cause);
 
 	// Java: public static void reallyDie(Object cause) (:2253-2327). PARTIAL:
@@ -469,10 +473,14 @@ private:
 	// Java: private boolean canSelfTrample = false; (:1014)
 	bool canSelfTrample_ = false;
 
-	// The Doom cause of the current death(): Java's die(Object cause)
-	// parameter, which Char::die() no longer carries in the port. damage()
-	// records it; die() consumes it.
-	Doom* deathCause_ = nullptr;
+	// The last damage()'s source: Java's die(Object cause) parameter, which
+	// Char::die() does not carry in the port. damage() records it; die()
+	// resolves it to a Doom (if any) and consumes it. A bare die() with no
+	// preceding damage() has no cause, and a later direct die() with its own
+	// Java cause (e.g. Berserk calling target.die(this)) is attributed to the
+	// last damage source instead -- the documented limitation of carrying
+	// the token out of band.
+	std::optional<Char::DamageSource> lastDamageSource_;
 
 	// Java: RingOfForce.fightingUnarmed(this), reduced to the branches this
 	// build can represent; refuses when a weapon needs RingOfForce's tables.

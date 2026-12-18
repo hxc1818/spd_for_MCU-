@@ -329,10 +329,10 @@ void Belongings::storeInBundle(spd::Bundle& bundle) const {
 }
 
 void Belongings::restoreFromBundle(spd::Bundle& bundle) {
-	// Java (:190-193): set bundleRestoring, clear, restore the backpack. The
-	// port has no bundleRestoring flag: Bag::restoreFromBundle adds the saved
-	// items directly, and Item::restoreFromBundle warns once when a Java save
-	// carries the quickslot hint that flag would consume.
+	// Java (:190-193): bundleRestoring is set for the whole restore and
+	// cleared on the last line, so Item.restoreFromBundle can repopulate
+	// Dungeon.quickslot from each item's saved quickslotpos.
+	bundleRestoring = true;
 	backpack.clear();
 	backpack.restoreFromBundle(bundle);
 
@@ -366,7 +366,16 @@ void Belongings::restoreFromBundle(spd::Bundle& bundle) {
 	secondWep_ = adoptWeapon(bundle.get(SECOND_WEP));
 	if (secondWep() != nullptr) secondWep()->activate(owner_);
 
-	// Java: bundleRestoring = false;
+	bundleRestoring = false;
+	// TODO(Wave 48 lane C): the "quickslotpos" consumer Java has at
+	// Item.java:619-623 is still missing (items/Item.cpp is outside this
+	// lane's files). It is not a one-liner: Bundle's registry factory returns a
+	// raw Bundlable*, so during restoreFromBundle the item is not Ref-owned
+	// yet and cannot be handed to Dungeon::quickslot.setSlot(). A ported
+	// consumer must either stash the hint on the Item and have Belongings place
+	// it after the backpack has adopted the items, or adopt the object before
+	// its restore runs. The flag above is the Belongings half of that pair and
+	// is pinned by tests/scenes/test_wave48_victory_entry.cpp.
 }
 
 // The registry drops its unportedClass() stub for this name when this

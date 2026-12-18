@@ -4,10 +4,12 @@
 // Faithful port of
 //   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/
 //   buffs/Doom.java (45 lines): a NEGATIVE, announced Buff with
-//   BuffIndicator.CORRUPT and a sprite-only fx().
+//   BuffIndicator.CORRUPT and the DARKENED sprite fx().
 //
-// NOT PORTED: fx(boolean) -- add/remove CharSprite.State.DARKENED. The
-//   override refuses loudly when Java would touch the sprite.
+// The damage amplification (+67%) is not this class's: Char::damage applies
+// it when it finds the attached Doom, exactly like Char.java:849-853. The
+// sprite fx() is real against the ported CharSprite (State::DARKENED is a
+// DarkBlock); with the headless null sprite it is a no-op, the port policy.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"

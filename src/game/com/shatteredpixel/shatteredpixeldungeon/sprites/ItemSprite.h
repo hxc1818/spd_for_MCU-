@@ -14,9 +14,11 @@
 //  * Assets.Sprites.ITEMS is not ported (Assets is another batch). The
 //    texture comes from ItemSpriteSheet::init(); before it the sprite has no
 //    texture and draws nothing, exactly like Image with a null texture.
-//  * Item.emitter() is not ported (Item.java:515), so view(Item) attaches no
-//    item emitter. Item.glowing() IS ported (items/Item.h) and view(Item)
-//    passes it to glow(), so the glow pulse below runs for glowing items.
+//  * Item.emitter() IS ported (items/Item.h) and returns a raw pointer, so
+//    view(Item) adopts the fresh Emitter in emitterOwned_ and adds it to the
+//    sprite's parent group, mirroring Java's parent.add ownership. Item.
+//    glowing() is passed to glow(), so the glow pulse below runs for glowing
+//    items.
 //  * The gold burst in drop() (CellEmitter, Speck, Assets.Sounds.GOLD) and
 //    the landing sounds/ripple in update() (Sample, Assets.Sounds,
 //    GameScene.ripple) have no ported types; the branches are omitted with
@@ -39,8 +41,9 @@
 // OWNERSHIP: `heap` is a non-owning borrow (Level owns heaps, and Heap::sprite
 // is the matching borrow back), `glowing` borrows the colour object (Java's
 // item subclasses keep them in static fields; the port's Item.cpp registry
-// does the same), and `emitter` borrows the emitter that a parent Group owns.
-// None is deleted here.
+// does the same), and `emitter` is a non-owning mirror of the Emitter that
+// `emitterOwned_` keeps alive (shared with the parent Group once attached).
+// None is deleted directly here.
 #pragma once
 
 #include <cstdint>
@@ -57,7 +60,9 @@ namespace spd {
 namespace game {
 namespace com {
 
-// Unported dependency (the particle emitter), forward-declared in its package.
+// The particle emitter, forward-declared in its package: the header only
+// names it through pointers and shared_ptr (ItemSprite.cpp includes
+// particles/Emitter.h for the complete type).
 namespace watabou {
 namespace noosa {
 namespace particles {
@@ -166,6 +171,8 @@ public:
 
 protected:
 	// Java (:62): protected Emitter emitter;
+	// Non-owning mirror of the item Emitter; the strong reference lives in
+	// emitterOwned_ so that Group::add can take a Ref.
 	watabou::noosa::particles::Emitter* emitter = nullptr;
 
 	// Java (:69): protected float perspectiveRaise = 5 / 16f;
@@ -185,6 +192,12 @@ protected:
 private:
 	// Java (:59): private Glowing glowing;
 	const Glowing* glowing_ = nullptr;
+
+	// Port-only: the strong reference for the item Emitter attached by
+	// view(Item). Java leaves it to the parent Group and the GC; C++ names an
+	// owner. Shared with the parent group after add(), released on the next
+	// view()/revive()/kill()/setVisible(false).
+	spd::Ref<watabou::noosa::particles::Emitter> emitterOwned_;
 
 	// Java (:63-64): private float phase; private boolean glowUp;
 	float phase = 0;

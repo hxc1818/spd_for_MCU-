@@ -4,12 +4,14 @@
 
 #include <cstring>
 
+#include "compat/Bundle.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Explosive.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Crystal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
@@ -483,6 +485,9 @@ struct EnchantmentGlow {
 const char* const kCrystalGlowName =
     "com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
     "Crystal";
+const char* const kExplosiveGlowName =
+    "com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+    "Explosive";
 
 const std::vector<EnchantmentGlow>& enchantmentGlows() {
 	// Every colour is the Java class's own static Glowing field.
@@ -503,9 +508,6 @@ const std::vector<EnchantmentGlow>& enchantmentGlows() {
 	static const Glow kBloodRed(0x660022);   // Vampiric.RED
 	static const Glow kPurpleDeep(0x4400AA); // Venomous.PURPLE
 	static const Glow kDustRed(0xAA6666);    // Vorpal.RED
-	// Explosive.WARM/HOT change the pulse period with its private durability;
-	// that field is not readable from here, so only the BLACK base is wired.
-	// TODO(Wave 47 lane C): the warm/hot periods need Explosive::durability.
 
 	static const std::vector<EnchantmentGlow> table = {
 	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
@@ -556,7 +558,9 @@ const std::vector<EnchantmentGlow>& enchantmentGlows() {
 	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
 	     "enchantments.Vorpal",
 	     &kDustRed},
-	    // Weapon curses: every one returns its static BLACK.
+	    // Weapon curses: every one returns its static BLACK; Explosive's
+	    // WARM/HOT periods are resolved from its durability before the table
+	    // (glowing() above), so its entry here is only the BLACK fallback.
 	    {"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
 	     "Annoying",
 	     &kBlack},
@@ -612,6 +616,26 @@ const sprites::ItemSprite::Glowing* Weapon::Enchantment::glowing() const {
 		}
 		if (crystal.visualDurability > 10) return &kFlaw;
 		return &kCrack;
+	}
+
+	// Explosive (:143-145):
+	//   if (durability > 50) return BLACK;
+	//   else if (durability > 10) return WARM;
+	//   else return HOT;
+	// durability is private, so the public save interface is the exact
+	// window onto it: Explosive::storeInBundle writes the "durability" key
+	// (Explosive.h documents the same key).
+	if (std::strcmp(javaClassName(), kExplosiveGlowName) == 0) {
+		using Glow = sprites::ItemSprite::Glowing;
+		static const Glow kBlack(0x000000);       // BLACK
+		static const Glow kWarm(0x000000, 0.5f);  // WARM
+		static const Glow kHot(0x000000, 0.25f);  // HOT
+		spd::Bundle tracker;
+		static_cast<const curses::Explosive&>(*this).storeInBundle(tracker);
+		const int durability = tracker.getInt("durability");
+		if (durability > 50) return &kBlack;
+		if (durability > 10) return &kWarm;
+		return &kHot;
 	}
 
 	for (const EnchantmentGlow& entry : enchantmentGlows()) {

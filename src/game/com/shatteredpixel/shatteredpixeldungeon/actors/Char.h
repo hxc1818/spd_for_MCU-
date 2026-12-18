@@ -28,15 +28,15 @@
 //     ported against the same back-reference.
 //   * interact()'s Dungeon.observe() (a loud stub unless a test hook is
 //     installed) and GameScene.updateFog() (rendering only).
-//   * Sickle$HarvestBleedTracker and Kinetic's nested trackers (defined out
-//     of line in their .cpp files, so Char.cpp cannot name their members),
-//     plus TargetHealthIndicator.
+//   * TargetHealthIndicator's target query in defenseProc() (the widget is
+//     ported; GameScene does not construct it yet).
 // Wired in this wave: throwItems(), name(), canInteract(), interact(),
 // speed()'s glyph factors, stealth(), the Property resistance/immunity
 // tables + RingOfElements, every attack()/hit()/defenseProc() gameplay
 // factor, damage()'s LifeLink split, ChampionEnemy factors,
 // Charm/Dread recover, Frost/MagicalSleep detach, AntiMagic, BrokenSeal,
-// Vorpal bleed, Grim and the DeathMark hook -- plus the combat feedback
+// Vorpal/Sickle bleed, Kinetic conservation, Grim and the DeathMark hook --
+// plus the combat feedback
 // (hitMissIcon tracking, miss/assassinated/executed status lines, the
 // floating-damage icon block, the bleed splash and Grim's emitter burst).
 //

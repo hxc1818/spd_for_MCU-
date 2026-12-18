@@ -5,21 +5,28 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/QuickSlot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/EscapeCrystal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/Trinket.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BadgesGrid.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BadgesList.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CheckBox.h"
@@ -40,6 +47,7 @@
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/ColorBlock.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/DeviceCompat.h"
 
 namespace spd {
@@ -58,6 +66,12 @@ const messages::MessageClass WND_RANKING = {
 const messages::MessageClass STATS_TAB = {
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndRanking$StatsTab",
     &WND_RANKING};
+
+// JVM binary names for Java's instanceof-based lookups (no RTTI).
+const char* const kTrinket =
+    "com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket";
+const char* const kEscapeCrystal =
+    "com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal";
 // Java: NumberFormat.getInstance(Messages.locale()).format(value).
 // NumberFormat is not ported; English grouping is used.
 std::string formatNumber(long long value) {
@@ -425,6 +439,10 @@ public:
 
 // -------------------------------------------------------------- ItemsTab
 
+// Java (:353-433): the equipped items, the quickslot row and the Escape
+// Crystal vault button. Java's `width` inside this inner class is the
+// enclosing WndRanking Window's field; the port spells the WIDTH constant
+// (same 115).
 class WndRanking::ItemsTab : public watabou::noosa::Group {
 public:
 	ItemsTab() {
@@ -440,13 +458,125 @@ public:
 
 		pos = 0.0f;
 
-		// TODO(Wave 47 lane A): the quickslot row and the EscapeCrystal vault
-		// button are not built. Java's row uses WndRanking's own inner
-		// QuickSlotButton over Dungeon.quickslot; slot contents come back from
-		// Item.quickslotpos during belongings restore, a key the port logs and
-		// ignores (see Rankings.h). The vault button also needs a WndVaultItems
-		// inner window over items::quest::EscapeCrystal.
+		// Java: for (i < QuickSlot.SIZE) if
+		// (Dungeon.quickslot.isNonePlaceholder(i)) slotsActive++;
+		int slotsActive = 0;
+		for (int i = 0; i < QuickSlot::SIZE; i++) {
+			if (Dungeon::quickslot.isNonePlaceholder(i)) {
+				slotsActive++;
+			}
+		}
+
+		// Java: Trinket trinket = stuff.getItem(Trinket.class);
+		const spd::Ref<items::Item> trinket = stuff.getItem(kTrinket);
+		if (trinket != nullptr) {
+			slotsActive++;
+		}
+
+		// Java: Math.min(28, ((WIDTH - slotsActive + 1) / (float)slotsActive)).
+		// With no active slots Java divides by zero into infinity and min()
+		// picks 28; the loop below then adds nothing.
+		const float slotWidth =
+		    std::min(28.0f, static_cast<float>(WIDTH - slotsActive + 1) /
+		                        static_cast<float>(slotsActive));
+
+		for (int i = -1; i < QuickSlot::SIZE; i++) {
+			spd::Ref<items::Item> item;
+			if (i == -1) {
+				item = trinket;
+			} else if (Dungeon::quickslot.isNonePlaceholder(i)) {
+				item = Dungeon::quickslot.getItem(i);
+			}
+			if (item != nullptr) {
+				spd::Ref<QuickSlotButton> slot =
+				    spd::makeRef<QuickSlotButton>(item);
+				slot->init();
+				slot->setRect(pos, 120.0f, slotWidth, 23.0f);
+				scenes::PixelScene::align(slot.get());
+				add(slot);
+				pos += slotWidth + 1.0f;
+			}
+		}
+
+		// Java: EscapeCrystal crystal =
+		//     Dungeon.hero.belongings.getItem(EscapeCrystal.class);
+		const spd::Ref<items::Item> crystalItem =
+		    stuff.getItem(kEscapeCrystal);
+		if (crystalItem != nullptr) {
+			spd::Ref<VaultButton> vaultInv = spd::makeRef<VaultButton>(
+			    std::static_pointer_cast<items::quest::EscapeCrystal>(
+			        crystalItem));
+			vaultInv->init();
+			vaultInv->setRect(static_cast<float>(WIDTH) - 16.0f, 2.0f,
+			                  16.0f, 16.0f);
+			add(vaultInv);
+		}
 	}
+
+	// Java (:590-628): an ItemSlot with a background block, tinted for
+	// cursed/unknown items.
+	class QuickSlotButton : public ui::ItemSlot {
+	public:
+		explicit QuickSlotButton(spd::Ref<items::Item> item)
+		    : ItemSlot(std::move(item)) {}
+
+	protected:
+		void createChildren() override {
+			bg = spd::makeRef<watabou::noosa::ColorBlock>(1.0f, 1.0f,
+			                                             0x9953564D);
+			add(bg);
+			ItemSlot::createChildren();
+			// Java tints bg in the constructor, which runs createChildren()
+			// first; C++ runs createChildren() from init(), so the tint is
+			// applied here instead (same result, different order).
+			if (item_ != nullptr) {
+				if (item_->cursed && item_->cursedKnown) {
+					bg->ra = 0.2f;
+					bg->ga = -0.1f;
+				} else if (!item_->isIdentified()) {
+					bg->ra = 0.1f;
+					bg->ba = 0.1f;
+				}
+			}
+		}
+
+		void layout() override {
+			bg->x = x_;
+			bg->y = y_;
+			bg->size(width_, height_);
+			ItemSlot::layout();
+		}
+
+		void onPointerDown() override {
+			bg->brightness(1.5f);
+			watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK,
+			                                       0.7f, 0.7f);
+		}
+
+		void onPointerUp() override { bg->brightness(1.0f); }
+
+		void onClick() override {
+			addToWindow(spd::makeRef<WndInfoItem>(item_));
+		}
+
+	private:
+		spd::Ref<watabou::noosa::ColorBlock> bg;
+	};
+
+	// Java (:415-425): the Escape Crystal vault inventory button.
+	class VaultButton : public ui::IconButton {
+	public:
+		explicit VaultButton(spd::Ref<items::quest::EscapeCrystal> crystal)
+		    : IconButton(spd::makeRef<sprites::ItemSprite>(
+		          sprites::ItemSpriteSheet::ESCAPE)),
+		      crystal_(std::move(crystal)) {}
+
+	protected:
+		void onClick() override;
+
+	private:
+		spd::Ref<items::quest::EscapeCrystal> crystal_;
+	};
 
 private:
 	void addItem(const spd::Ref<items::Item>& item, float& pos) {
@@ -472,6 +602,35 @@ private:
 		}
 	};
 };
+
+// Java (:435-442): the vault inventory window -- the same ItemsTab over the
+// belongings the Escape Crystal swapped in.
+class WndRanking::WndVaultItems : public ui::Window {
+public:
+	WndVaultItems() {
+		resize(WIDTH, HEIGHT);
+		add(spd::makeRef<ItemsTab>());
+	}
+};
+
+// Java (:415-425) onClick: preserve the crystal's stored bundle around the
+// belongings swap, then open the vault window.
+void WndRanking::ItemsTab::VaultButton::onClick() {
+	// Java: Bundle items = crystal.storedItems;
+	std::optional<spd::Bundle> items = crystal_->storedItems;
+	crystal_->restoreHeroBelongings(*Dungeon::hero, nullptr);
+	crystal_->storedItems = items;  // want to preserve this
+	// Java: ShatteredPixelDungeon.scene().addToFront(new WndVaultItems());
+	if (watabou::noosa::Game::scene() != nullptr) {
+		watabou::noosa::Game::scene()->addToFront(
+		    spd::makeRef<WndVaultItems>());
+	}
+}
+
+// Port-only: see WndRanking.h.
+spd::Ref<watabou::noosa::Group> WndRanking::createItemsTab() {
+	return spd::makeRef<ItemsTab>();
+}
 
 // ------------------------------------------------------------- BadgesTab
 

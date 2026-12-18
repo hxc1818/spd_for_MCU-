@@ -103,6 +103,7 @@ void ItemSprite::revive() {
 		emitter->killAndErase();
 		emitter = nullptr;
 	}
+	emitterOwned_ = nullptr;
 }
 
 // Java (:129-137).
@@ -124,6 +125,7 @@ void ItemSprite::setVisible(bool value) {
 	if (emitter != nullptr && !visible) {
 		emitter->killAndErase();
 		emitter = nullptr;
+		emitterOwned_ = nullptr;
 	}
 }
 
@@ -208,7 +210,19 @@ ItemSprite& ItemSprite::view(items::Item* itemArg) {
 	view(itemArg->image(), itemArg->glowing());
 
 	// Java (:203-208): attach item.emitter() to the parent group.
-	// Item.emitter() is not ported (Item.java:515) and no emitter exists.
+	// OWNERSHIP: every Java override returns a freshly created Emitter that
+	// the parent Group then owns (the GC would collect an unattached one).
+	// C++ has no GC and Group::add takes spd::Ref<Gizmo>, so the sprite
+	// adopts the raw pointer in emitterOwned_ and shares it with the parent.
+	watabou::noosa::particles::Emitter* const itemEmitter = itemArg->emitter();
+	if (itemEmitter != nullptr) {
+		emitterOwned_ = spd::Ref<watabou::noosa::particles::Emitter>(itemEmitter);
+		if (parent != nullptr) {
+			itemEmitter->pos(this);
+			parent->add(emitterOwned_);
+			emitter = itemEmitter;
+		}
+	}
 
 	return *this;
 }
@@ -257,6 +271,7 @@ ItemSprite& ItemSprite::view(items::Heap* heapArg) {
 ItemSprite& ItemSprite::view(int image, const Glowing* glowingArg) {
 	if (emitter != nullptr) emitter->killAndErase();
 	emitter = nullptr;
+	emitterOwned_ = nullptr;
 	frame(image);
 	glow(glowingArg);
 	return *this;
@@ -295,6 +310,9 @@ void ItemSprite::kill() {
 		emitter->autoKill = true;
 	}
 	emitter = nullptr;
+	// Java keeps the parent's reference and lets autoKill retire it; the
+	// parent group keeps its own Ref, so dropping ours here is safe.
+	emitterOwned_ = nullptr;
 }
 
 // Java (:276-284). Hides Visual::updateMatrix, which is not virtual in C++;

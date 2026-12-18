@@ -12,12 +12,12 @@
 //     AscensionChallenge buff. That buff is unported, so the check is the
 //     exact-class name lookup -- it can never match in this build, exactly
 //     like Java with no such buff attached;
-//   * execute(END) (:61-69) and the showAmuletScene() routing (:101-121): the
-//     scene switch, Badges and the global save are unported UI/meta state and
-//     refuse;
-//   * doPickUp() (:71-99): the base pickup is a loud stub; the statistics /
-//     delayed-scene block after it is written faithfully but unreachable until
-//     the base lands;
+//   * execute(END) (:61-69) and showAmuletScene() (:101-121): the scene switch
+//     into AmuletScene plus its afterCreate callback (Badges::validateVictory/
+//     validateChampion, Dungeon::saveAll, Badges::saveGlobal);
+//   * doPickUp() (:71-99): the statistics / delayed-scene block after the base
+//     pickup is written faithfully (the one-shot delayed Actor included); the
+//     base pickup itself is still a loud stub in Item;
 //   * desc() (:133-144) with the origins/ascent split, isIdentified() and
 //     isUpgradable() (:123-131).
 //
@@ -54,7 +54,7 @@ public:
 	// C++ hides the base overload of the same name; Java keeps both.
 	using Item::execute;
 
-	// Java (:71-99). The base is a loud stub; see the header note.
+	// Java (:71-99). The base pickup is a loud stub; see the header note.
 	bool doPickUp(actors::hero::Hero* hero, int32_t pos) override;
 	// C++ hides the base overload of the same name; Java keeps both.
 	using Item::doPickUp;
@@ -73,7 +73,10 @@ public:
 	bool isInstanceOf(const char* javaClassName) const override;
 
 private:
-	// Java (:101-121) -- LOUD STUB: AmuletScene and the scene switch.
+	// Java's anonymous Actor in doPickUp() (:80-92): acts one turn later so
+	// the pickup finishes before the scene switch.
+	class SceneDelayer;
+	// Java (:101-121).
 	void showAmuletScene(bool showText);
 };
 

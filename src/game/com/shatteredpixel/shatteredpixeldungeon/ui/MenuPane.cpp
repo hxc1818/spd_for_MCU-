@@ -557,6 +557,17 @@ std::optional<std::string> MenuPane::flashingPage() const {
 	return btnJournal != nullptr ? btnJournal->flashingPage : std::nullopt;
 }
 
+int MenuPane::keyDisplayCount() const {
+	if (btnJournal == nullptr || btnJournal->keyIcon == nullptr) {
+		return 0;
+	}
+	return btnJournal->keyIcon->keyCount();
+}
+
+bool MenuPane::pickedUpVisible() const {
+	return pickedUp != nullptr && pickedUp->visible;
+}
+
 }  // namespace ui
 }  // namespace shatteredpixeldungeon
 }  // namespace shatteredpixel

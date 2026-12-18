@@ -8,8 +8,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/ArmoredStatue.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Statue.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/DriedRose.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfAccuracy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfEvasion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/FerretTuft.h"
@@ -79,10 +82,93 @@ const char* const kMissileWeapon =
 const char* const kStoneGlyph =
 	"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Stone";
 
+// Java's gear-owning NPCs for the wep/arm source chains
+// (FloatingText.java:340-347 and :432-439): MirrorImage, Statue (and its
+// ArmoredStatue subclass), PrismaticImage and DriedRose.GhostHero. The
+// -fno-rtti seam is the exact runtime class name (the Ratmogrify
+// hasJavaClass pattern); ArmoredStatue is listed with Statue because Java's
+// `instanceof Statue` matches it.
+const char* const kMirrorImage =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage";
+const char* const kStatue =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue";
+const char* const kArmoredStatue =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ArmoredStatue";
+const char* const kPrismaticImage =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.PrismaticImage";
+const char* const kGhostHero =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose$"
+	"GhostHero";
+
 // Java: `ch.buff(Name.class) != null` -- Char::buffs(name) is the assignable
 // query (Buff::isInstanceOf), exactly like Java's isAssignableFrom.
 bool hasBuffOf(actors::Char& ch, const char* name) {
 	return !ch.buffs(name).vec().empty();
+}
+
+// Java dereferences Dungeon.hero directly in the MirrorImage/PrismaticImage
+// gear sources. The port refuses loudly instead of dereferencing null (the
+// GhostHero::act precedent).
+actors::hero::Hero& requireHero(const char* where) {
+	if (Dungeon::hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"%s: Dungeon.hero is null (Java NPE'd at Dungeon.hero, "
+			"FloatingText.java)",
+			where);
+	}
+	return *Dungeon::hero;
+}
+
+// Java (:340-343 and :432-435): the wep source chain, in Java's order.
+// Non-owning: every owner (Belongings, Statue, DriedRose) outlives the query,
+// so the returned pointer stays valid after the accessor's Ref temporary dies.
+items::KindOfWeapon* weaponSource(actors::Char& attacker,
+                                  actors::hero::Hero* attackerHero) {
+	items::KindOfWeapon* wep = nullptr;
+	if (attackerHero != nullptr) {
+		wep = attackerHero->belongings.attackingWeapon().get();
+	}
+	const char* const cls = attacker.javaClassName();
+	if (std::strcmp(cls, kMirrorImage) == 0) {
+		wep = requireHero("FloatingText weapon source")
+		          .belongings.weapon()
+		          .get();
+	}
+	if (std::strcmp(cls, kStatue) == 0 ||
+	    std::strcmp(cls, kArmoredStatue) == 0) {
+		wep = static_cast<actors::mobs::Statue&>(attacker).weapon();
+	}
+	if (std::strcmp(cls, kGhostHero) == 0) {
+		wep = static_cast<items::artifacts::DriedRose::GhostHero&>(attacker)
+		          .weapon()
+		          .get();
+	}
+	return wep;
+}
+
+// Java (:344-347 and :436-439): the arm source chain, in Java's order.
+items::armor::Armor* armorSource(actors::Char& defender,
+                                actors::hero::Hero* defenderHero) {
+	items::armor::Armor* arm = nullptr;
+	if (defenderHero != nullptr) {
+		arm = defenderHero->belongings.armor().get();
+	}
+	const char* const cls = defender.javaClassName();
+	if (std::strcmp(cls, kPrismaticImage) == 0) {
+		arm = requireHero("FloatingText armor source")
+		          .belongings.armor()
+		          .get();
+	}
+	if (std::strcmp(cls, kArmoredStatue) == 0) {
+		arm = static_cast<actors::mobs::ArmoredStatue&>(defender).armor();
+	}
+	if (std::strcmp(cls, kGhostHero) == 0) {
+		arm = static_cast<items::artifacts::DriedRose::GhostHero&>(defender)
+		          .armor()
+		          .get();
+	}
+	return arm;
 }
 
 // Java: buff(ChampionEnemy.class).evasionAndAccuracyFactor(), or 1 with no
@@ -125,12 +211,16 @@ void sortReasons(std::vector<std::pair<int, float>>& reasons) {
 
 // The unwind loop shared by both reason functions: divide the roll the reason
 // modified by its factor, and stop at the first reason that flips the
-// comparison. `hit` selects Java's accRoll < defRoll (hit) or
+// comparison. Java's two loops are mirror images: in the hit loop a boost
+// (>= 1) divides accRoll and a reduction (< 1) divides defRoll; in the miss
+// loop a boost divides defRoll and a reduction divides accRoll. `hit` selects
+// both the division side and Java's accRoll < defRoll (hit) or
 // defRoll < accRoll (miss) test.
 int unwindReason(const std::vector<std::pair<int, float>>& reasons,
                  float accRoll, float defRoll, bool hit) {
 	for (const auto& reason : reasons) {
-		if (reason.second >= 1.0f) {
+		const bool boost = reason.second >= 1.0f;
+		if (hit == boost) {
 			accRoll /= reason.second;
 		} else {
 			defRoll /= reason.second;
@@ -374,15 +464,14 @@ void FloatingText::push(FloatingText& txt, int key) {
 // Java: public static int getHitReasonIcon( Char attacker, float accRoll,
 //     Char defender, float defRoll ) (:313-427)
 //
-// PORTED: the guaranteed-hit checks that need only ported state, the hero
-// weapon/armor sources, ChampionEnemy/Bless/talent/RingOfAccuracy/FerretTuft
+// PORTED: the guaranteed-hit checks that need only ported state, every
+// wep/arm source (Hero, MirrorImage, Statue/ArmoredStatue, GhostHero,
+// PrismaticImage), ChampionEnemy/Bless/talent/RingOfAccuracy/FerretTuft
 // boost factors, the Hex/Daze/paralysis reductions and the final
 // sort-then-unwind loop, all over the ported Char/Ring/Armor APIs.
-// SEAMS (each needs a class the port does not model): MirrorImage/Statue/
-// DriedRose.GhostHero weapon sources and PrismaticImage/ArmoredStatue/
-// GhostHero armor sources; the `defender instanceof Mob && surprisedBy`
-// surprise check (the -fno-rtti hierarchy seam cannot tell a Mob from a test
-// double -- Hero is the only class Char::asHero identifies).
+// SEAM: the `defender instanceof Mob && surprisedBy` surprise check (the
+// -fno-rtti hierarchy seam cannot tell a Mob from a test double -- Hero is
+// the only class Char::asHero identifies).
 int FloatingText::getHitReasonIcon(Char& attacker, float accRoll,
                                   Char& defender, float defRoll) {
 	std::vector<std::pair<int, float>> hitReasons;
@@ -406,17 +495,13 @@ int FloatingText::getHitReasonIcon(Char& attacker, float accRoll,
 		return HIT_LIQ;
 	}
 
-	// wep/arm: only the Hero source is ported (Hero has real Belongings).
+	// wep/arm: the full Java source chains (Hero, MirrorImage, Statue,
+	// DriedRose.GhostHero weapons; Hero, PrismaticImage, ArmoredStatue,
+	// DriedRose.GhostHero armor).
 	actors::hero::Hero* const attackerHero = attacker.asHero();
 	actors::hero::Hero* const defenderHero = defender.asHero();
-	spd::Ref<items::KindOfWeapon> wep;
-	if (attackerHero != nullptr) {
-		wep = attackerHero->belongings.attackingWeapon();
-	}
-	spd::Ref<items::armor::Armor> arm;
-	if (defenderHero != nullptr) {
-		arm = defenderHero->belongings.armor();
-	}
+	items::KindOfWeapon* const wep = weaponSource(attacker, attackerHero);
+	items::armor::Armor* const arm = armorSource(defender, defenderHero);
 
 	// one last check
 	if (defRoll == 0 && arm != nullptr &&
@@ -530,8 +615,8 @@ int FloatingText::getHitReasonIcon(Char& attacker, float accRoll,
 // Java: public static int getMissReasonIcon( Char attacker, float accRoll,
 //     Char defender, float defRoll ) (:429-510)
 //
-// Same subset and seams as getHitReasonIcon (the hero weapon/armor sources
-// are ported; the MirrorImage/Statue/GhostHero ones are not).
+// Same sources and seam as getHitReasonIcon (every wep/arm owner is ported;
+// the Mob-surprise check stays the only seam).
 int FloatingText::getMissReasonIcon(Char& attacker, float accRoll,
                                     Char& defender, float defRoll) {
 	std::vector<std::pair<int, float>> missReasons;
@@ -544,14 +629,8 @@ int FloatingText::getMissReasonIcon(Char& attacker, float accRoll,
 
 	actors::hero::Hero* const attackerHero = attacker.asHero();
 	actors::hero::Hero* const defenderHero = defender.asHero();
-	spd::Ref<items::KindOfWeapon> wep;
-	if (attackerHero != nullptr) {
-		wep = attackerHero->belongings.attackingWeapon();
-	}
-	spd::Ref<items::armor::Armor> arm;
-	if (defenderHero != nullptr) {
-		arm = defenderHero->belongings.armor();
-	}
+	items::KindOfWeapon* const wep = weaponSource(attacker, attackerHero);
+	items::armor::Armor* const arm = armorSource(defender, defenderHero);
 
 	// evasion boosts (always > 1)
 	float blessBoost = 1.0f;  // a few different sources contribute
