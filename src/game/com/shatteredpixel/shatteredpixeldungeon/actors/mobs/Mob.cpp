@@ -17,17 +17,23 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MonkEnergy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Preparation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Surprise.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Wound.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindofMisc.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/MasterThievesArmband.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfWealth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Lucky.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
@@ -232,6 +238,14 @@ const char* const kBountyHunterTracker =
 	"BountyHunterTracker";
 const char* const kPreparation =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Preparation";
+// destroy()'s hero tail: the vault level's manual ring IDing (:1004) and the
+// Monk energy gain (:1015-1017).
+const char* const kVaultLevel =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel";
+const char* const kRingName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring";
+const char* const kMonkEnergyName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MonkEnergy";
 // Every ExoticPotion/ExoticScroll regToExo key is a regular potion/scroll;
 // without the unported mapping the exact members cannot be named, so any
 // class in these packages refuses (over-refusing is safe; skipping the
@@ -1798,11 +1812,12 @@ void Mob::damage(int32_t dmg, const Char::DamageSource& src) {
 // ---------------------------------------------------------------------------
 
 // Java: @Override public void destroy() (:966-1020).
-// PORTED: Char.destroy() and the removal from Dungeon.level.mobs.
-// Headless tail: the remaining body is entirely hero-gated; with no hero it has
-// no subject and is skipped (Java would NPE). With a hero it refuses -- the
-// branches need Statistics/Badges/Bestiary/AscensionChallenge/Hero exp/
-// VaultLevel/Ring/MonkEnergy.
+//
+// PORTED: Char.destroy() (HP 0, actor removal, tracker cleanup), the removal
+// from Dungeon.level.mobs, the MindVision reveal, and the enemy-kill tail:
+// Statistics, Badges, Bestiary, AscensionChallenge, Hero::earnExp, the vault
+// ring-ID progress and the Monk energy gain. Only the floating "+exp" sprite
+// effect (:999-1001) is skipped (sprite-only, like AllyBuff::affectAndLoot).
 void Mob::destroy() {
 	Char::destroy();
 
@@ -1812,25 +1827,78 @@ void Mob::destroy() {
 	}
 	Dungeon::level->mobs.remove(selfRef());
 
-	Char* const hero = Dungeon::heroChar();
-	if (hero == nullptr) {
+	// Java dereferences Dungeon.hero from here on. With no hero at all the
+	// tail has no subject and is skipped (the headless policy: Java would
+	// NPE). A heroChar stand-in can answer the Char-level reads below; the
+	// Hero-only reads refuse at their site.
+	Char* const heroChar = Dungeon::heroChar();
+	if (heroChar == nullptr) {
 		return;
 	}
 
-	if (hero->buff(kMindVision) != nullptr) {
-		unportedMethod("Mob::destroy()",
-		               "Dungeon.observe() and GameScene.updateFog (Mob.java:"
-		               "973-976)");
+	// Java (:973-976): MindVision reveals the level around the corpse.
+	// Dungeon.observe() reads the real Hero (viewDistance, talents, pos), so
+	// it refuses loudly by itself when only a stand-in is installed.
+	if (heroChar->buff(kMindVision) != nullptr) {
+		Dungeon::observe();
+		scenes::GameScene::updateFog(pos, 2);
 	}
 
-	if (hero->isAlive()) {
-		if (alignment == Alignment::ENEMY) {
-			unportedMethod(
-				"Mob::destroy()",
-				"Badges, Bestiary, AscensionChallenge, Hero::earnExp, "
-				"VaultLevel ring IDing and MonkEnergy (Mob.java:980-1018); "
-				"Statistics.enemiesSlain/qualifiedForNoKilling are ported");
+	if (!heroChar->isAlive() || alignment != Alignment::ENEMY) {
+		return;
+	}
+
+	// Java (:980-1018): the enemy bookkeeping. It reads and mutates the real
+	// Hero (lvl, subClass, belongings), so a stand-in refuses before any
+	// state changes.
+	if (Dungeon::hero == nullptr) {
+		spd::throwJavaException(
+			"UnsupportedOperationException",
+			"Mob::destroy(): the enemy-kill tail needs the real Dungeon.hero "
+			"(only a heroChar stand-in is installed)");
+	}
+	hero::Hero& hero = *Dungeon::hero;
+
+	Statistics::enemiesSlain++;
+	Badges::validateMonstersSlain();
+	Statistics::qualifiedForNoKilling = false;
+	// Java: Bestiary.setSeen(getClass()); Bestiary.countEncounter(getClass());
+	const spd::Class* const mobClass = spd::findClass(javaClassName());
+	journal::Bestiary::setSeen(mobClass);
+	journal::Bestiary::countEncounter(mobClass);
+
+	buffs::AscensionChallenge::processEnemyKill(*this);
+
+	int32_t exp = hero.lvl <= maxLvl ? EXP : 0;
+	// during ascent, under-levelled enemies grant 10 xp each until level 30;
+	// after this enemy kills which reduce the amulet curse still grant 10
+	// effective xp for the purposes of on-exp effects (Java :991-997).
+	if (hero.buff(kAscensionChallenge) != nullptr && exp == 0 && maxLvl > 0 &&
+	    EXP > 0 && hero.lvl < hero::Hero::MAX_LEVEL) {
+		exp = javaRoundFloat(10.0f * spawningWeight());
+	}
+
+	// Java (:999-1001): hero.sprite.showStatusWithIcon(...) -- the floating
+	// "+exp" text is a sprite effect (skipped, as in AllyBuff::affectAndLoot).
+	hero.earnExp(exp, javaClassName());
+
+	// in the vault level we manually progress ring IDing, 5 enemies to an ID.
+	if (exp == 0 &&
+	    std::strcmp(Dungeon::level->javaClassName(), kVaultLevel) == 0) {
+		const spd::Ref<items::rings::Ring> ring = hero.belongings.ring();
+		if (ring != nullptr) {
+			ring->onHeroGainExp(0.2f, &hero);
 		}
+		const spd::Ref<items::KindofMisc> misc = hero.belongings.misc();
+		if (misc != nullptr && misc->isInstanceOf(kRingName)) {
+			misc->onHeroGainExp(0.2f, &hero);
+		}
+	}
+
+	if (hero.subClass == hero::HeroSubClass::MONK) {
+		actors::buffs::Buff::affect<actors::buffs::MonkEnergy>(
+			Dungeon::hero, kMonkEnergyName)
+			->gainEnergy(*this);
 	}
 }
 

@@ -83,9 +83,11 @@
 //     InterlevelScene, the buffs and the Actor loop all exist). seal()/unseal()
 //     keep their `locked` no-op branches and abort where Buff.affect / the hero
 //     would run.
-//   * spawnMob() (:776-800) -- the actual placement calls GameScene.add(),
-//     which is UI and unported. respawnCooldown()/addRespawner() ARE ported
-//     (DimensionalSundial, MobSpawner, Actor::add( Delayed)).
+//   * spawnMob() (:776-800) -- ported: the distance map, createMob/
+//     rollForChampion, the wandering state, the random cell retries, the
+//     GameScene.add placement and the champion warning. respawnCooldown()/
+//     addRespawner() are ported too (DimensionalSundial, MobSpawner,
+//     Actor::add( Delayed)).
 //   * drop() (:1010-1055) -- the headless state is ported; the ItemSprite and
 //     GameScene.add/discard side effects go through the documented
 //     GameSceneCheck seam (Level.h) until the scene layer installs it.
@@ -373,8 +375,9 @@ public:
 	// Java: public float respawnCooldown() (:758-774). Ported.
 	float respawnCooldown();
 
-	// Java: public boolean spawnMob(int disLimit) (:776-800). LOUD STUB: the
-	// actual placement needs GameScene.add() (UI, not ported).
+	// Java: public boolean spawnMob(int disLimit) (:776-800). Ported: the
+	// distance map, createMob/rollForChampion, the random cell retries and
+	// the GameScene.add placement (scene sprites are a no-op headlessly).
 	bool spawnMob(int disLimit);
 
 	// Java: public int randomRespawnCell(Char ch) (:802-818). `ch` may be

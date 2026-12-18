@@ -44,13 +44,16 @@
 //     return mean the same thing; callers that need a Ref use the one they
 //     already hold.
 //
-// WHAT IS A LOUD STUB (aborts naming the missing classes, never a silent
-// no-op): doPickUp, doDrop, execute (the DROP/THROW flow).
+// PICKUP / THROW / DROP (Wave 54 lane A): doPickUp (both overloads), doThrow,
+// doDrop and execute's DROP/THROW gates are Java's bodies over the ported
+// Hero/Belongings/Bag/QuickSlot/Level::drop. The only reductions are the
+// rendering-only calls: GameScene.pickUp (the toolbar's pickup animation) has
+// no headless state and is a documented TODO, and the heap sprite's drop is
+// guarded like every other sprite call (Char::sprite policy).
 // identify() is fully ported, including Java's live-Hero Catalog/Statistics
 // bookkeeping (buffedLvl() is fully ported against Hero/Belongings/Degrade).
 // The exact list is on each declaration. With Dungeon.hero unset (headless
-// tests) those branches are exactly Java's own null-hero branches; with a
-// hero installed they abort loudly instead of guessing.
+// tests) those branches are exactly Java's own null-hero branches.
 //
 // QUICKSLOT SAVE KEY: Java writes "quickslotpos" when Dungeon.quickslot holds
 // the item, and reads it back only while Belongings.bundleRestoring. Both sides
@@ -202,15 +205,17 @@ public:
 	                               actors::hero::Hero* hero);
 
 	// Java (:121-123): final boolean doPickUp(Hero) -> doPickUp(hero, hero.pos).
-	// LOUD STUB: the pickup flow is not wired (see the two-argument form).
+	// A null hero is Java's NPE at hero.pos.
 	bool doPickUp(actors::hero::Hero* hero);
 
-	// Java (:125-136). LOUD STUB: the pickup flow (collect, GameScene.pickUp,
-	// Sample and spendAndNext) is not wired here yet.
+	// Java (:125-136): collect into the backpack; on success the toolbar
+	// pickup animation (UI seam, see the .cpp), the ITEM sample and
+	// hero.spendAndNext(pickupDelay()); otherwise false. A null hero is
+	// Java's NPE at hero.belongings.
 	virtual bool doPickUp(actors::hero::Hero* hero, int32_t pos);
 
-	// Java (:138-142). LOUD STUB: needs hero.belongings.backpack and the heap
-	// sprite (Level::drop is ported; ItemSprite is the UI seam).
+	// Java (:138-142): spend a turn, then Level::drop(detachAll(backpack),
+	// hero.pos); the heap sprite's drop runs only when a sprite exists.
 	virtual void doDrop(actors::hero::Hero* hero);
 
 	// Java (:145-147). Fully ported.
@@ -222,10 +227,9 @@ public:
 	// Java (:153-155). Fully ported: GameScene.selectCell(thrower).
 	virtual void doThrow(actors::hero::Hero* hero);
 
-	// Java (:157-176). PARTIAL: curUser/curItem are set exactly like Java,
-	// then the DROP/THROW branches abort because doDrop is a stub and the
-	// THROW branch's backpack/equipped gate is not wired here (doThrow itself
-	// is ported). An action that is neither DROP nor THROW returns, exactly
+	// Java (:157-176): GameScene.cancel(), then the DROP/THROW gate
+	// (backpack.contains(this) || isEquipped(hero)) dispatches doDrop()/
+	// doThrow(). An action that is neither DROP nor THROW returns, exactly
 	// like Java's fall-through.
 	virtual void execute(actors::hero::Hero* hero, const spd::String& action);
 
@@ -245,9 +249,9 @@ public:
 	// (Java returns `this`).
 	virtual Item& merge(Item& other);
 
-	// Java (:206-280). PARTIAL: the container walk, the stacking merge and the
-	// sorted insertion are real; the Badges/Catalog/Statistics/TippedDart
-	// hooks are TODOs at their Java call sites (see Item.cpp).
+	// Java (:206-280). Fully ported: the container walk, the stacking merge,
+	// the sorted insertion, and the Badges/Catalog/Statistics/TippedDart
+	// hooks at their Java call sites.
 	virtual bool collect(bags::Bag* container);
 
 	// Java (:282-284): final boolean collect() -> Dungeon.hero.belongings.

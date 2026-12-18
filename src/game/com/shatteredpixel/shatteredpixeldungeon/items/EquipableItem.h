@@ -12,12 +12,14 @@
 //   * activate() (:159), the empty default;
 //   * timeToEquip() (:118-120), the 1f default;
 //   * the doUnequip() overload pair (:124-157) with the cursed gate;
-//   * doPickUp() (:55-65), execute() (:69-92), doDrop() (:94-99) and cast()
-//     (:101-111) as LOUD STUBS where they need unported classes.
+//   * doPickUp() (:55-65) fully wired: Item's pickup plus the
+//     Document/GameScene identification hint;
+//   * execute() (:69-92), doDrop() (:94-99) and cast() (:101-111) as LOUD
+//     STUBS where they need unported classes.
 //
-// LOUD STUBS name their missing dependencies: Hero's Belongings, the
-// quickslot, Document/GameScene, Sample, MagicImmune, Bag and the heap
-// sprite. doEquip() stays pure virtual, exactly like Java's abstract method.
+// LOUD STUBS name their missing dependencies: doEquip (abstract, implemented
+// by the concrete item families), MagicImmune, Bag and the heap sprite.
+// doEquip() stays pure virtual, exactly like Java's abstract method.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
@@ -41,8 +43,8 @@ public:
 	// Java (:48-53). Fully ported: isEquipped()'s base body ignores the hero.
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:55-65). LOUD STUB in the success branch: Document and
-	// GameScene.flashForDocument.
+	// Java (:55-65): Item's pickup, then the Adventurer's Guide hint when the
+	// item is unidentified and the IDing page has not been read yet.
 	bool doPickUp(actors::hero::Hero* hero, int32_t pos) override;
 
 	// Java (:69-92). The EQUIP branch needs the quickslot and doEquip(); the

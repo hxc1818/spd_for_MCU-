@@ -16,16 +16,17 @@
 //     intStoneNeeded/trinketCataNeeded/labRoomNeeded (:529-599);
 //   * seedCurDepth/seedForDepth (:414-431);
 //   * newLevel()'s depth/branch -> level class table (:297-404), with every
-//     level class going through the save registry's unportedClass() stub;
+//     level class going through the save registry (all 15 concrete level
+//     classes are registered by hand);
 //   * dropToChasm() (:520-527).
 //
 // NEW GAME
 //   newGame() is the headless new-game entry: the representable subset of
 //   init() (:233-287), the hero creation (:281-286) and the depth-1 level
 //   InterlevelScene builds afterwards (newLevel() + switchLevel(level, -1)).
-//   The concrete SewerLevel is still a registry stub, so the starter floor is
-//   a RegularLevel built directly (see Dungeon.cpp). resetRun() drops the run
-//   again; it is a port addition, not a Java method.
+//   The starter floor is a RegularLevel (StarterLevel) built directly rather
+//   than through full newLevel() generation (see Dungeon.cpp). resetRun()
+//   drops the run again; it is a port addition, not a Java method.
 //
 // WHAT IS STILL A STUB (loud, documented, naming the missing classes):
 //   The save/load stack (saveGame/saveLevel/saveAll/loadGame/loadLevel/
@@ -234,17 +235,15 @@ public:
 	//
 	// A daily run derives its seed through initSeed(); a custom seed text is
 	// converted with DungeonSeed. Otherwise the caller's Dungeon::seed is
-	// used. The starter floor is still built directly (RegularLevel) rather
-	// than through newLevel(), because full level generation still aborts on
-	// unported steps (Level::findPrizeItem); its save identity is the real
-	// SewerLevel class name, so a saved floor 1 restores through the
-	// registered SewerLevel. See Dungeon.cpp for every deviation.
+	// used. The starter floor is built directly as a StarterLevel rather than
+	// through newLevel(); its save identity is the real SewerLevel class
+	// name, so a saved floor 1 restores through the registered SewerLevel.
+	// See Dungeon.cpp for every deviation.
 	//
 	// Returns the built starter level, the same object as Dungeon::level.
 	static spd::Ref<levels::RegularLevel> newGame(
 		actors::hero::HeroClass heroClass);
-	// Java's GamesInProgress.selectedClass is unported; this overload picks
-	// HeroClass::WARRIOR.
+	// This overload picks HeroClass::WARRIOR.
 	static spd::Ref<levels::RegularLevel> newGame();
 
 	// Drops the current run (hero, level, quickslot, limited drops, generated
@@ -267,12 +266,10 @@ public:
 	// Java: public static Level newLevel() (:297-404).
 	//
 	// Returns Ref<Level> (Java's GC owned it; the caller adopts it). The
-	// class selection goes through spd::newInstance(), i.e. the generated
-	// save registry: every concrete level class is still an unportedClass()
-	// stub that aborts with its Java name, so no half-ported level can ever
-	// be returned. When a class is ported and registered, the rest of the
-	// Java body (generatedLevels, Statistics, create()) is already here and
-	// runs.
+	// class selection goes through spd::newInstance(), i.e. the save
+	// registry: all 15 concrete level classes are registered by hand, and a
+	// name missing from the registry aborts loudly. The rest of the Java body
+	// (generatedLevels, Statistics, create()) is here and runs.
 	static spd::Ref<levels::Level> newLevel();
 
 	// The depth/branch -> Java class name switch extracted VERBATIM from
@@ -305,17 +302,16 @@ public:
 	static int32_t scalingDepth();
 
 	// Java: public static boolean interfloorTeleportAllowed() (:455-462).
-	// Level checks are ported (exact class-name compare for Mining/Vault, see
-	// the .cpp); a non-null hero aborts, because belongings/Amulet are
-	// unported.
+	// Fully ported: the locked-level and Mining/Vault checks (exact
+	// class-name compare, see the .cpp) and the Amulet-in-belongings check.
 	static bool interfloorTeleportAllowed();
 
 	// Java: public static void switchLevel(Level, int pos) (:464-518).
 	// Ported: the transition-based position resolution, map-size setup, hero
 	// placement, AscensionChallenge and ally restore, Actor::init,
 	// addRespawner, the mob displacement loop, Light's view distance, the
-	// hero action reset and observe(). saveAll() stays a documented seam
-	// (the save stack is unported). A null hero refuses loudly (Java NPEs).
+	// hero action reset, observe() and saveAll(). A null hero refuses loudly
+	// (Java NPEs).
 	static void switchLevel(spd::Ref<levels::Level> level, int32_t pos);
 
 	// Java: public static void dropToChasm(Item item) (:520-527).

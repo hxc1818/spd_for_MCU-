@@ -369,17 +369,35 @@ void testBundle() {
 
 	bags::Bag restored;
 	restored.restoreFromBundle(readBack);
-	checkEq(restored.items.size(), 2, "restored both entries");
-	check(restored.items.get(0) != a, "restore rebuilds the Item object");
-	checkEq(restored.items.get(0)->quantity(), 3, "restored quantity");
-	checkEq(restored.items.get(0)->level(), 2, "restored level");
-	check(restored.items.get(0)->levelKnown, "restored levelKnown");
-	check(restored.items.get(1)->isInstanceOf(kBag), "restored the nested bag");
+
+	// Java's restore asks each saved entry to collect into the bag graph, and
+	// Bag.collect() runs grabItems() on the destination first: the nested bag
+	// (restored second) absorbs the plain item restored first, so the outer
+	// bag ends up holding only the nested bag.
+	checkEq(restored.items.size(), 1,
+	        "the outer bag holds only the nested bag");
+	check(restored.items.get(0)->isInstanceOf(kBag),
+	      "the restored entry is the nested bag");
 	bags::Bag* const restoredInner =
-		static_cast<bags::Bag*>(restored.items.get(1).get());
-	checkEq(restoredInner->items.size(), 1, "nested bag contents restored");
+		static_cast<bags::Bag*>(restored.items.get(0).get());
+	checkEq(restoredInner->items.size(), 2,
+	        "the nested bag absorbed the earlier item");
+
+	// Item::collect sorts with a stable sort, and the two plain Items compare
+	// equal, so insertion order is kept: the nested bag's own saved item
+	// first, the absorbed one second.
+	check(restoredInner->items.get(0) != b,
+	      "restore rebuilds the nested item object");
 	checkEq(restoredInner->items.get(0)->quantity(), 5,
 	        "nested item quantity restored");
+	check(restoredInner->items.get(1) != a,
+	      "restore rebuilds the absorbed item object");
+	checkEq(restoredInner->items.get(1)->quantity(), 3,
+	        "absorbed item quantity restored");
+	checkEq(restoredInner->items.get(1)->level(), 2,
+	        "absorbed item level restored");
+	check(restoredInner->items.get(1)->levelKnown,
+	      "absorbed item levelKnown restored");
 
 	// An empty bag still writes the (empty) collection and restores empty.
 	bags::Bag empty;

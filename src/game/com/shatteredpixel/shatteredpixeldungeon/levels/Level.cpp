@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <climits>
 #include <cstddef>
 #include <cstring>
 #include <memory>
@@ -55,10 +56,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Door.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -1257,11 +1260,82 @@ float Level::respawnCooldown() {
 	       items::trinkets::DimensionalSundial::spawnMultiplierAtCurrentTime();
 }
 
+namespace {
+
+// PathFinder.distance[n] with the port's documented out-of-range policy
+// (PathFinder.h's distAt): Java indexes unchecked and throws beyond the map;
+// the port reads "no such cell" as Integer.MAX_VALUE.
+int32_t pathDistanceAt(int32_t n) {
+	if (n < 0 || static_cast<size_t>(n) >= PathFinder::distance.size()) {
+		return INT_MAX;
+	}
+	return PathFinder::distance[static_cast<size_t>(n)];
+}
+
+// Messages.get(ChampionEnemy.class, "warn"): ChampionEnemy has no static
+// MessageClass accessor, so Java's superclass chain is spelled here
+// (ChampionEnemy extends Buff extends Actor extends Object).
+const messages::MessageClass* championEnemyMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                  nullptr};
+	static const messages::MessageClass kActorClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObjectClass};
+	static const messages::MessageClass kBuffClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff",
+		&kActorClass};
+	static const messages::MessageClass kChampionClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy",
+		&kBuffClass};
+	return &kChampionClass;
+}
+
+// ChampionEnemy.class for Char::buffs(Class).
+const char* const kChampionEnemyName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy";
+
+}  // namespace
+
 // Java: public boolean spawnMob(int disLimit) (:776-800)
 bool Level::spawnMob(int disLimit) {
-	(void)disLimit;
-	unportedMethod("Level::spawnMob",
-	               "Mob, ChampionEnemy, GameScene and PathFinder distances");
+	// Java dereferences Dungeon.hero directly (:777, :791); only Char-level
+	// reads (pos, isAlive) are needed, so the heroChar seam answers them.
+	actors::Char* const hero = Dungeon::heroChar();
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Level::spawnMob(): Dungeon.hero is null (Java NPEs at "
+			"Dungeon.hero.pos, Level.java:777)");
+	}
+
+	// Java: PathFinder.buildDistanceMap(Dungeon.hero.pos,
+	//                                   BArray.or(passable, avoid, null));
+	PathFinder::buildDistanceMap(hero->pos,
+	                             BArray::or_(passable, avoid, nullptr));
+
+	const spd::Ref<actors::mobs::Mob> mob = createMob();
+
+	rollForChampion(mob);
+	if (mob->state != mob->PASSIVE) {
+		mob->state = mob->WANDERING;
+	}
+	int tries = 30;
+	do {
+		mob->pos = randomRespawnCell(mob.get());
+		tries--;
+	} while ((mob->pos == -1 || pathDistanceAt(mob->pos) < disLimit) &&
+	         tries > 0);
+
+	if (hero->isAlive() && mob->pos != -1 &&
+	    pathDistanceAt(mob->pos) >= disLimit) {
+		scenes::GameScene::add(mob);
+		// Java (:793-795): the champion warning line.
+		if (!mob->buffs(kChampionEnemyName).isEmpty()) {
+			utils::GLog::w(messages::Messages::get(
+				championEnemyMessageClass(), "warn"));
+		}
+		return true;
+	}
+	return false;
 }
 
 // Java: public int randomRespawnCell(Char ch) (:802-818)

@@ -233,8 +233,9 @@ public:
 	// ParchmentScrap.
 	Item& random() override;
 
-	// Java (:454-472). With a null enchantment this is fully ported; the
-	// enchantment family is a stub.
+	// Java (:454-472). enchant(Enchantment) is fully ported (including the
+	// Catalog/Statistics recording); the no-arg enchant() still needs
+	// Enchantment::random, which is a stub.
 	Weapon& enchant(spd::Ref<Enchantment> ench);
 	Weapon& enchant();
 

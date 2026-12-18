@@ -9,9 +9,11 @@
 #include <string>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ExoticScroll.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -255,10 +257,23 @@ void Scroll::setKnown() {
 			}
 			updateQuickslot();
 		}
+		// Java dereferences Dungeon.hero here; the null guard is the
+		// headless convention Ring::setKnown already uses (no hero = nothing
+		// to record).
 		if (Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
-			// TODO: Catalog::setSeen(getClass()) and
-			// Statistics::itemTypesDiscovered.add(getClass()) once those
-			// classes are ported.
+			// Java: Catalog.setSeen(getClass()) and
+			// Statistics.itemTypesDiscovered.add(getClass()). The Class
+			// object is the registry entry in this port (-fno-rtti), guarded
+			// and reported like Ring::setKnown's lookup.
+			const spd::Class* const cls = spd::findClass(javaClassName());
+			if (cls == nullptr) {
+				spd::javaLog(
+					"Scroll::setKnown: no C++ class registered for %s",
+					javaClassName());
+			} else {
+				journal::Catalog::setSeen(cls);
+				Statistics::itemTypesDiscovered.add(cls);
+			}
 		}
 	}
 }

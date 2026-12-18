@@ -63,10 +63,9 @@ spd::String Brew::defaultAction() {
 	return spd::String(AC_THROW);
 }
 
-// Java (:44-47): GameScene.selectCell(thrower).
+// Java (:44-47): GameScene.selectCell(thrower) -- exactly Item::doThrow.
 void Brew::doThrow(actors::hero::Hero* hero) {
-	(void)hero;
-	unportedMethod("Brew::doThrow", "GameScene.selectCell and CellSelector");
+	Item::doThrow(hero);
 }
 
 // Java (:52-55). SHADOW of Potion::isKnown (see the header note).

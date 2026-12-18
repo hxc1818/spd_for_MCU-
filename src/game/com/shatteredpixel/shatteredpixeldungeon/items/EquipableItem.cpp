@@ -4,7 +4,9 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 
 namespace spd {
 namespace game {
@@ -37,7 +39,17 @@ spd::ArrayList<spd::String> EquipableItem::actions(actors::hero::Hero* hero) {
 // Java (:55-65).
 bool EquipableItem::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 	if (Item::doPickUp(hero, pos)) {
-		unportedMethod("EquipableItem::doPickUp", "Document and GameScene");
+		// Java: if (!isIdentified() &&
+		//   !Document.ADVENTURERS_GUIDE.isPageRead(Document.GUIDE_IDING))
+		//     GameScene.flashForDocument(ADVENTURERS_GUIDE, GUIDE_IDING);
+		if (!isIdentified() &&
+		    !journal::Document::isPageRead(
+		        journal::Document::ADVENTURERS_GUIDE,
+		        journal::Document::GUIDE_IDING)) {
+			scenes::GameScene::flashForDocument(
+			    journal::Document::ADVENTURERS_GUIDE,
+			    journal::Document::GUIDE_IDING);
+		}
 		return true;
 	}
 	return false;

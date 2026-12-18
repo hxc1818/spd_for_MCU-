@@ -5,8 +5,8 @@
 //   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/
 //   melee/MagesStaff.java (561 lines)
 // on the ported MeleeWeapon -> Weapon -> KindOfWeapon -> EquipableItem -> Item
-// chain and the ported Wand base (WandOfMagicMissile is the only concrete wand
-// registered in this build).
+// chain and the ported Wand base (the concrete wands are ported and
+// registered).
 //
 // PORTED:
 //   * the instance initializer (:71-83): tier 1, hitSoundPitch 1.1f, ZAP as

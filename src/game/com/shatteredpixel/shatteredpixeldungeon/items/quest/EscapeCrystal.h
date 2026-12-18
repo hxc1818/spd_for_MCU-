@@ -13,20 +13,19 @@
 // PORTED
 //   * identity (:60-67): unique, defaultAction = AC_USE;
 //   * actions() (:69-74): USE only, no drop/throw;
-//   * the belongings stash/restore data path (:264-337): storeInBundle /
+//   * execute() (:77-266): the vault score (statue, exploration, token door,
+//     boss elemental, rounding), the message windows, the WndOptions choices
+//     and the WndBag reward selector (anonymous classes become local helper
+//     classes in the .cpp), plus the non-vault WndError branch;
+//   * leaveVault() (:268-304): Hero::live, the seal/staff preservation, the
+//     belongings restore, the Imp quest completion, the LevelTransition and
+//     the InterlevelScene ASCEND switch (Game::switchScene is a no-op with no
+//     Game instance, exactly like the other scene switches);
+//   * the belongings stash/restore data path (:311-356): storeInBundle /
 //     restoreFromBundle over Belongings, QuickSlot placeholders, gold and
 //     energy. updateQuickslot() is a UI refresh and is omitted (documented);
-//   * isUpgradable()/isIdentified() (:339-347);
-//   * the Bundle key names (:86-88, :259-261, :349-355).
-//
-// LOUD STUB
-//   * execute() (:76-257): the vault branch needs the scoring windows plus the
-//     WndBag item selector, and the non-vault branch needs WndError; the port
-//     aborts naming them instead of guessing. The scoring math itself is
-//     portable but it is only consumed by those windows.
-//   * leaveVault() (:259-311): needs Hero::live (a loud stub), Item::detachAll
-//     (a loud stub), the InterlevelScene transition and the Sprite/Sample
-//     layer; it aborts before any of them.
+//   * isUpgradable()/isIdentified() (:358-366);
+//   * the Bundle key names (:306-309, :370).
 //
 // REPRESENTATION: Java's nullable Bundle storedItems is
 // std::optional<spd::Bundle>.
@@ -63,7 +62,7 @@ public:
 	// Java (:69-74).
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:76-257). LOUD STUB -- see the header note.
+	// Java (:76-257). Fully ported -- see the header note.
 	void execute(actors::hero::Hero* hero,
 	             const spd::String& action) override;
 	using Item::execute;
@@ -78,7 +77,7 @@ public:
 	bool isUpgradable() override;
 	bool isIdentified() override;
 
-	// Java (:349-355).
+	// Java (:372-382).
 	void storeInBundle(spd::Bundle& bundle) const override;
 	void restoreFromBundle(spd::Bundle& bundle) override;
 
@@ -92,7 +91,7 @@ public:
 	bool isInstanceOf(const char* javaClassName) const override;
 
 private:
-	// Java (:259-311). LOUD STUB -- see the header note.
+	// Java (:268-304). Ported -- see the header note.
 	void leaveVault(spd::Ref<Item> preserve, int score);
 };
 

@@ -17,9 +17,8 @@
 //   * value()/energyVal() (:57-65): 60 gold / 12 energy per quantity.
 //
 // REFUSALS AND REPRESENTABLE REDUCTIONS:
-//   * doThrow() (:44-47) is GameScene.selectCell(thrower). The CellSelector UI
-//     (and Item's static `thrower`) is not ported, so it is a loud
-//     unportedMethod() reduction. GameScene has no selectCell in this build.
+//   * doThrow() (:44-47) is GameScene.selectCell(thrower), i.e. exactly
+//     Item::doThrow -- wired through the ported GameScene::selectCell.
 //   * Brew has no shared shatter/blob-seeding body in Java -- each concrete
 //     brew seeds its own blob. The one block Java duplicates verbatim
 //     (BlizzardBrew :48-57 and InfernalBrew :49-58) is factored into the
@@ -73,8 +72,7 @@ public:
 	// Java (:39-42).
 	spd::String defaultAction() override;
 
-	// Java (:44-47). LOUD STUB: GameScene.selectCell(thrower) and the
-	// CellSelector UI are unported.
+	// Java (:44-47): GameScene.selectCell(thrower), exactly Item::doThrow.
 	void doThrow(actors::hero::Hero* hero) override;
 
 	// Java (:49-50): abstract in Brew even though Potion is concrete.

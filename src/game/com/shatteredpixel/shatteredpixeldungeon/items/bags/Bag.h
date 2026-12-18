@@ -31,10 +31,8 @@
 //  * image = 11 is an ItemSpriteSheet asset id; image_ keeps the base default
 //    (the Dagger policy).
 //  * restoreFromBundle(): Java asks each saved item to collect(this) and only
-//    force-adds it when that fails. The port adds the saved items directly.
-//    That is the same intent as Item's quickslot warning: keep real saves
-//    loadable, and document the divergence. The loading flag is still kept and
-//    set exactly like Java's.
+//    force-adds it when that fails; the port does the same now that
+//    Item::collect ports its full tail.
 //
 // The nested ItemIterator is Java's flattening iterator: iterating a bag also
 // yields the contents of any nested bag, in Java's exact order. Its remove()

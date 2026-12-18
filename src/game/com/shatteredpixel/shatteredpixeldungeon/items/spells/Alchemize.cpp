@@ -121,7 +121,8 @@ void Alchemize::consumeAlchemize() {
 		selectItem();
 	}
 	// Sample.INSTANCE.play(Assets.Sounds.TELEPORT) -- audio.
-	// Catalog.countUse(getClass()) -- Catalog is unported.
+	// TODO: Catalog.countUse(getClass()) is not wired here yet (Catalog is
+	// ported).
 	if (curItem->isInstanceOf(kName) &&
 	    Random::Float() < static_cast<Alchemize*>(curItem.get())->talentChance) {
 		const spd::Class* const cls = spd::findClass(kName);

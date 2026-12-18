@@ -30,7 +30,7 @@
 //     the -fno-rtti Crossbow class name, exactly like the Java instanceof
 //     chain (a null hero is Java's NPE, refused loudly).
 //   * `speed` (the Java local shadowing Visual.speed) is `throwSpeed` here.
-// UNPORTED DEPENDENCIES: Assets (item textures), Hero belongings.
+// UNPORTED DEPENDENCIES: Assets (item textures).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -31,9 +32,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/WarriorArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Stone.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfArcana.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -253,9 +256,23 @@ void Armor::execute(actors::hero::Hero* hero, const spd::String& action) {
 // Java (:201-212).
 bool Armor::collect(bags::Bag* container) {
 	if (EquipableItem::collect(container)) {
-		if (Dungeon::hero != nullptr && isIdentified() && glyph != nullptr) {
-			unportedMethod("Armor::collect",
-			               "Hero, Catalog, Statistics and Glyph");
+		if (Dungeon::hero != nullptr && Dungeon::hero->isAlive() &&
+		    isIdentified() && glyph != nullptr) {
+			// Java: Catalog.setSeen(glyph.getClass()) and
+			// Statistics.itemTypesDiscovered.add(glyph.getClass()). The
+			// Class object is the registry entry in this port (-fno-rtti); a
+			// missing entry can only mean the registry was cleared, so it is
+			// guarded and reported like Armor::identify's lookup.
+			const spd::Class* const cls =
+				spd::findClass(glyph->javaClassName());
+			if (cls == nullptr) {
+				spd::javaLog(
+					"Armor::collect: no C++ class registered for %s",
+					glyph->javaClassName());
+			} else {
+				journal::Catalog::setSeen(cls);
+				Statistics::itemTypesDiscovered.add(cls);
+			}
 		}
 		return true;
 	}
@@ -496,14 +513,162 @@ Item& Armor::upgrade(bool inscribe) {
 	return Item::upgrade();
 }
 
-// Java (:497-561).
+namespace {
+
+// Java passes `attacker` straight into Glyph.proc; a null attacker NPEs
+// inside the glyph. C++ cannot dereference it, so the null is refused at the
+// same point with the Java site named.
+int glyphProc(Armor& armor, Armor::Glyph& glyph, actors::Char* attacker,
+              actors::Char* defender, int damage) {
+	if (attacker == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Armor::proc: attacker is null (Java NPEs inside the glyph "
+			"proc, Armor.java:515)");
+	}
+	return glyph.proc(armor, *attacker, *defender, damage);
+}
+
+// PrismaticImage and ShadowClone.ShadowAlly have no subclasses in the Java
+// tree, so the exact-name compare is Java's instanceof (the port's rule).
+const char* const kPrismaticImageName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.PrismaticImage";
+const char* const kShadowAllyName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue."
+	"ShadowClone$ShadowAlly";
+
+}  // namespace
+
+// Java (:497-561). Ported in full: the MagicImmune gate, the trinity glyph
+// (BodyForm), the HolyWard branch with its blocking reduction, the ordinary
+// glyph/trinity/aura path, and the ID-progress tail.
 int Armor::proc(actors::Char* attacker, actors::Char* defender, int damage) {
-	(void)attacker;
-	(void)defender;
-	(void)damage;
-	unportedMethod("Armor::proc",
-	               "MagicImmune, Glyph, HolyWard, AuraOfProtection, LifeLink, "
-	               "Talent and ShardOfOblivion");
+	if (defender == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Armor::proc: defender is null (Java NPEs at defender.buff, "
+			"Armor.java:500)");
+	}
+
+	if (defender->buff(kMagicImmuneName) == nullptr) {
+		Glyph* trinityGlyph = nullptr;
+		// only when it's the hero or a char that uses the hero's armor.
+		actors::hero::Hero* const hero = Dungeon::hero.get();
+		if (hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Armor::proc: Dungeon.hero is null (Java NPEs at "
+				"Dungeon.hero.buff, Armor.java:503)");
+		}
+		if (hero->buff(kBodyFormBuffName) != nullptr &&
+		    (defender == hero ||
+		     std::strcmp(defender->javaClassName(), kPrismaticImageName) == 0 ||
+		     std::strcmp(defender->javaClassName(), kShadowAllyName) == 0)) {
+			const spd::Ref<actors::buffs::Buff> bodyFormBuff =
+				hero->buff(kBodyFormBuffName);
+			if (!bodyFormBuff->isInstanceOf(kBodyFormBuffName)) {
+				spd::throwJavaException(
+					"ClassCastException",
+					"Armor::proc: %s cannot be cast to "
+					"BodyForm$BodyFormBuff",
+					bodyFormBuff->javaClassName());
+			}
+			trinityGlyph =
+				static_cast<actors::hero::spells::BodyForm::BodyFormBuff*>(
+					bodyFormBuff.get())
+					->glyph();
+			// Java compares getClass() identity; the port's class identity is
+			// the JVM binary name.
+			if (glyph != nullptr && trinityGlyph != nullptr &&
+			    std::strcmp(trinityGlyph->javaClassName(),
+			                glyph->javaClassName()) == 0) {
+				trinityGlyph = nullptr;
+			}
+		}
+
+		if (isHero(defender) &&
+		    isEquipped(static_cast<actors::hero::Hero*>(defender)) &&
+		    defender->buff(kHolyArmBuffName) != nullptr) {
+			if (glyph != nullptr &&
+			    (static_cast<actors::hero::Hero*>(defender)->subClass ==
+			         actors::hero::HeroSubClass::PALADIN ||
+			     hasCurseGlyph())) {
+				damage =
+					glyphProc(*this, *glyph, attacker, defender, damage);
+			}
+			if (trinityGlyph != nullptr) {
+				damage = glyphProc(*this, *trinityGlyph, attacker, defender,
+				                   damage);
+			}
+			const int blocking =
+				static_cast<actors::hero::Hero*>(defender)->subClass ==
+						actors::hero::HeroSubClass::PALADIN
+					? 3
+					: 1;
+			damage -= spd::Math::round(
+				static_cast<float>(blocking) *
+				Glyph::genericProcChanceMultiplier(*defender));
+		} else {
+			if (glyph != nullptr) {
+				damage =
+					glyphProc(*this, *glyph, attacker, defender, damage);
+			}
+			if (trinityGlyph != nullptr) {
+				damage = glyphProc(*this, *trinityGlyph, attacker, defender,
+				                   damage);
+			}
+			// so that this effect procs for allies using this armor via aura
+			// of protection.
+			if (defender->alignment == hero->alignment &&
+			    hero->buff(kAuraBuffName) != nullptr &&
+			    ((Dungeon::level != nullptr &&
+			      Dungeon::level->distance(defender->pos, hero->pos) <= 2) ||
+			     defender->buff(kLifeLinkSpellBuffName) != nullptr) &&
+			    hero->buff(kHolyArmBuffName) != nullptr) {
+				const int blocking =
+					hero->subClass == actors::hero::HeroSubClass::PALADIN
+						? 3
+						: 1;
+				damage -= spd::Math::round(
+					static_cast<float>(blocking) *
+					Glyph::genericProcChanceMultiplier(*defender));
+			}
+		}
+		damage = spd::Math::max(damage, 0);
+	}
+
+	// Java (:542-558): ID progress while the hero wears it.
+	if (!levelKnown &&
+	    defender == Dungeon::hero.get()) {
+		const float uses = spd::Math::min(
+			availableUsesToID,
+			actors::hero::talent::itemIDSpeedFactor(*Dungeon::hero, *this));
+		availableUsesToID -= uses;
+		usesLeftToID -= uses;
+		if (usesLeftToID <= 0) {
+			if (items::trinkets::ShardOfOblivion::passiveIDDisabled()) {
+				if (usesLeftToID > -1) {
+					utils::GLog::p(
+						messages::Messages::get(
+							items::trinkets::ShardOfOblivion::
+								staticMessageClass(),
+							"identify_ready"),
+						name());
+				}
+				setIDReady();
+			} else {
+				// Armor::identify(bool) hides Item::identify(); Java's final
+				// Item.identify() delegates to the virtual identify(true),
+				// which also records the glyph in the Catalog and Statistics.
+				Item::identify();
+				utils::GLog::p(messages::Messages::get(staticMessageClass(),
+				                                      "identify"));
+				Badges::validateItemLevelAquired(*this);
+			}
+		}
+	}
+
+	return damage;
 }
 
 // Java (:563-570).

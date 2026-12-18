@@ -5,6 +5,8 @@
 
 #include <cstring>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
@@ -28,7 +30,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Trident.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventoryPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -370,17 +376,72 @@ float MissileWeapon::adjacentAccFactor(actors::Char* owner,
 	return 1.5f;
 }
 
-// Java (:235-265). LOUD STUB: the confirmation window.
+namespace {
+
+// Java's anonymous WndOptions subclass in doThrow() (:240-260): the "this is
+// your last upgraded missile, throw it anyway?" confirmation. `hero` and the
+// missile are the Java parameters the anonymous class captured (the missile as
+// a Ref, the port of Java's outer reference); the qualified
+// `missile_->Item::doThrow` is Java's `MissileWeapon.super.doThrow` (the
+// nearest super implementation is Item's).
+class BreakUpgradedOptions : public windows::WndOptions {
+public:
+	BreakUpgradedOptions(spd::Ref<watabou::noosa::Image> icon,
+	                     const std::string& title,
+	                     const std::string& message,
+	                     const std::vector<std::string>& options,
+	                     spd::Ref<Item> missile,
+	                     actors::hero::Hero* hero)
+	    : WndOptions(std::move(icon), title, message, options),
+	      missile_(std::move(missile)), hero_(hero) {}
+
+protected:
+	void onSelect(int index) override {
+		if (index == 0) {
+			missile_->Item::doThrow(hero_);
+		} else {
+			ui::QuickSlotButton::cancel();
+			ui::InventoryPane::cancelTargeting();
+		}
+	}
+
+	void onBackPressed() override {
+		WndOptions::onBackPressed();
+		ui::QuickSlotButton::cancel();
+		ui::InventoryPane::cancelTargeting();
+	}
+
+private:
+	spd::Ref<Item> missile_;
+	actors::hero::Hero* hero_;
+};
+
+}  // namespace
+
+// Java (:235-265).
 void MissileWeapon::doThrow(actors::hero::Hero* hero) {
 	parent = nullptr;  // reset parent before throwing, just in case
 	if (((levelKnown && level() > 0) || hasGoodEnchant() || masteryPotionBonus ||
 	     enchantHardened) &&
 	    !extraThrownLeft && quantity() == 1 &&
 	    durabilityLeft() <= durabilityPerUse()) {
-		unportedMethod("MissileWeapon::doThrow",
-		               "WndOptions, GameScene, QuickSlotButton and InventoryPane");
+		scenes::GameScene::show(spd::makeRef<BreakUpgradedOptions>(
+			spd::makeRef<sprites::ItemSprite>(this),
+			messages::Messages::titleCase(title()).str(),
+			messages::Messages::get(staticMessageClass(),
+			                        "break_upgraded_warn_desc")
+			    .str(),
+			std::vector<std::string>{
+				messages::Messages::get(staticMessageClass(),
+				                        "break_upgraded_warn_yes")
+				    .str(),
+				messages::Messages::get(staticMessageClass(),
+				                        "break_upgraded_warn_no")
+				    .str()},
+			selfRef(), hero));
+	} else {
+		Item::doThrow(hero);
 	}
-	Item::doThrow(hero);
 }
 
 // Java (:267-295). LOUD STUB: the whole throw-resolution body (Actor,

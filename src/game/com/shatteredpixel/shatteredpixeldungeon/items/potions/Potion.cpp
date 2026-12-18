@@ -8,14 +8,20 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/ExoticPotion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 
 namespace spd {
 namespace game {
@@ -324,11 +330,49 @@ void Potion::execute(actors::hero::Hero* hero, const spd::String& action) {
 	}
 }
 
+namespace {
+
+// Java's anonymous WndOptions subclass in doThrow() (:269-281): the
+// "beneficial potion, throw anyway?" confirmation. `hero` and the potion are
+// the Java parameters the anonymous class captured (the potion as a Ref, the
+// port of Java's outer reference); the qualified `potion_->Item::doThrow` is
+// Java's `Potion.super.doThrow` (no virtual redispatch into Potion::doThrow
+// itself).
+class ThrowOptions : public windows::WndOptions {
+public:
+	ThrowOptions(spd::Ref<watabou::noosa::Image> icon,
+	             const std::string& title, const std::string& message,
+	             const std::vector<std::string>& options,
+	             spd::Ref<Item> potion, actors::hero::Hero* hero)
+	    : WndOptions(std::move(icon), title, message, options),
+	      potion_(std::move(potion)), hero_(hero) {}
+
+protected:
+	void onSelect(int index) override {
+		if (index == 0) {
+			potion_->Item::doThrow(hero_);
+		}
+	}
+
+private:
+	spd::Ref<Item> potion_;
+	actors::hero::Hero* hero_;
+};
+
+}  // namespace
+
 // Java (:262-286).
 void Potion::doThrow(actors::hero::Hero* hero) {
 	if (isKnown() && !mustThrow(javaClassName()) &&
 	    !canThrow(javaClassName())) {
-		unportedMethod("Potion::doThrow", "GameScene, WndOptions and ItemSprite");
+		scenes::GameScene::show(spd::makeRef<ThrowOptions>(
+			spd::makeRef<sprites::ItemSprite>(this),
+			messages::Messages::get(staticMessageClass(), "beneficial").str(),
+			messages::Messages::get(staticMessageClass(), "sure_throw").str(),
+			std::vector<std::string>{
+				messages::Messages::get(staticMessageClass(), "yes").str(),
+				messages::Messages::get(staticMessageClass(), "no").str()},
+			selfRef(), hero));
 	} else {
 		Item::doThrow(hero);
 	}
@@ -408,10 +452,23 @@ void Potion::setKnown() {
 			}
 			updateQuickslot();
 		}
+		// Java dereferences Dungeon.hero here; the null guard is the
+		// headless convention Ring::setKnown already uses (no hero = nothing
+		// to record).
 		if (Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
-			// TODO: Catalog::setSeen(getClass()) and
-			// Statistics::itemTypesDiscovered.add(getClass()) once those
-			// classes are ported.
+			// Java: Catalog.setSeen(getClass()) and
+			// Statistics.itemTypesDiscovered.add(getClass()). The Class
+			// object is the registry entry in this port (-fno-rtti), guarded
+			// and reported like Ring::setKnown's lookup.
+			const spd::Class* const cls = spd::findClass(javaClassName());
+			if (cls == nullptr) {
+				spd::javaLog(
+					"Potion::setKnown: no C++ class registered for %s",
+					javaClassName());
+			} else {
+				journal::Catalog::setSeen(cls);
+				Statistics::itemTypesDiscovered.add(cls);
+			}
 		}
 	}
 }

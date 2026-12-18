@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`e5355a5` (2026-12-18), after Waves 5-52.
+`badba95` (2026-12-18), after Waves 5-53.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -36,7 +36,11 @@ Wave 52 closed the cast/evoke/proc paths (`Item::cast`/`evoke`, the full
 `Weapon::proc`, the HolyWeapon attack branch), gave 12 concrete wands their
 real staff-particle styling (with the named MagesStaff imbue selector and
 RunicBlade's duelist ability), and finished the armor glyph tails (Stone
-evasion, the glyph-curse proc multiplier).
+evasion, the glyph-curse proc multiplier). Wave 53 finished the throw path
+(the thrower listener, `Item::doThrow` and `MissileSprite`'s flight), closed
+the identify tails (Catalog/Statistics recording in
+`Item`/`Weapon`/`Armor::identify`), and added a deterministic gameplay soak
+that plays a run for hundreds of real actor turns.
 All five main dungeon region levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
@@ -45,14 +49,18 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `e5355a5` (after Wave 52): **381**
+- **CI:** the last recorded full run is at `badba95` (after Wave 53): **384**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **381/381**. The Wave 45
-  RNG-order fixes (left-to-right evaluation of multi-draw `Random`
-  expressions) resolved the compiler-dependent `painters.painters_golden`
-  mismatch the gcc legs hit at `5d86605`; the once-seen transient flake
-  (risk 6) stays unexplained.
-- **Counts at `e5355a5`:** source list **1316** core source files
+  `gcc-release` and `gcc-debug-noexcept` - passed **384/384**. The Debug
+  noexcept leg's 384 test executables had exhausted the ubuntu runner's disk
+  (the final links died with `No space left on device` while every test passed
+  on the other legs), so `pc.yml` now removes preinstalled SDKs (dotnet,
+  Android, ghc, CodeQL) and prunes docker images before installing its
+  toolchain (`docs/CI.md`). The Wave 45 RNG-order fixes (left-to-right
+  evaluation of multi-draw `Random` expressions) resolved the
+  compiler-dependent `painters.painters_golden` mismatch the gcc legs hit at
+  `5d86605`; the once-seen transient flake (risk 6) stays unexplained.
+- **Counts at `badba95`:** source list **1316** core source files
   (`cmake/spd_sources.cmake`, unchanged since Wave 51); class registry **1106
   restorable** bundlable classes with **8 unported stubs** (unchanged since
   Wave 38; permanent Java-semantics exclusions - see "What is not ported
@@ -113,7 +121,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (unchanged
-  through Wave 52).** The
+  through Wave 53).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `boards/spd_rp2350.h` is unassigned (`0xFF`) until the schematic is fixed,
   and the RP2350 HAL keeps the WAV-only audio path while the PC HAL now
@@ -803,6 +811,32 @@ this first when resuming work.
     header notes corrected (`tests/items/test_wave52_glyph_tails.cpp`).
   - Docs (lane D): this file through Wave 51 at `c1dd6f9` and the named stale
     comments.
+- **Wave 53 - throw path, identify tails, gameplay soak, runner-disk CI fix**
+  (`badba95`; three lanes A-C plus the docs/CI lane D).
+  - Throw path (lane A): `Item`'s static `thrower` listener (the
+    `CellSelector.Listener` prompt and Java's null-target rejection) and
+    `Item::doThrow` -> `GameScene::selectCell(thrower)`; `MissileSprite`'s
+    real flight (centre-adjusted source/destination, the distance/SPEED
+    interval, the dart + crossbow 3x speed branch, and onComplete's kill +
+    callback) (`tests/items/test_wave53_throw.cpp`).
+  - Identify tails (lane B): `Item::identify(bool)` (a live hero records the
+    item class in Catalog and Statistics; the known flags are set either
+    way), `Weapon::identify(bool)` (an attached enchantment is recorded and a
+    curse's name revealed) and `Armor::identify(bool)` (the glyph)
+    (`tests/items/test_wave53_identify.cpp`).
+  - Gameplay soak (lane C): `tests/scenes/test_wave53_soak.cpp` plays a
+    deterministic run for hundreds of real actor turns - walk, search, rest,
+    fight, inventory/identify/quickslot/heap, descend through
+    `InterlevelScene`, `saveAll` + CONTINUE, a scripted death and a fresh-run
+    win record - printing `[soak]` markers so a CI abort names its step. It
+    documents its seams: pickup/execute are still loud stubs,
+    `Mob::destroy()` refuses an ENEMY death beside a live hero, and
+    `Level::spawnMob()` is a stub.
+  - CI (lane D): the Debug noexcept leg's 384 test executables had filled the
+    ubuntu runner's disk (the final links died with `No space left on device`
+    while the other legs passed), so `pc.yml` now removes preinstalled SDKs
+    (dotnet, Android, ghc, CodeQL) and prunes docker images before installing
+    its toolchain (`docs/CI.md`).
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -913,8 +947,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 381/381 in CI
-   at `e5355a5`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 384/384 in CI
+   at `badba95`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -992,11 +1026,12 @@ After adding sources or registering classes, regenerate (never hand-edit):
 2. **RP2350 hardware bring-up** - settle the schematic pinout, compile
    `boards/spd_rp2350.h` against the real SDK, validate the PIO I2S sink on a
    board and validate the Pico HAL.
-3. **Remaining loud refusals inside ported classes** - `Item::doThrow` (the
-   thrower listener), `Item::doPickUp`/`doDrop`,
-   `Weapon::identify`/`collect`'s enchantment branches,
-   `Weapon::upgrade(true)`/`enchant` (`Enchantment::random`), the wand fx/zap
-   tails and the tracker hooks each name at their call site.
+3. **Remaining loud refusals inside ported classes** - `Item::doPickUp`/
+   `doDrop` and `execute`'s THROW/DROP gates, `Weapon::collect`'s
+   Catalog/Statistics half, `Mob::destroy()`'s ENEMY branch, `Armor::proc`,
+   `Level::spawnMob`, `Weapon::upgrade(true)`/`enchant`
+   (`Enchantment::random`), the wand fx/zap tails and the tracker hooks each
+   name at their call site.
 4. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
    path (or keep the offline staging) now that the I2S sink exists.
 5. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`

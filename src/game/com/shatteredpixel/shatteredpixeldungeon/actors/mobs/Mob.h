@@ -56,8 +56,8 @@
 // LOUD, DOCUMENTED STUBS (each names the Java lines and what to port):
 //   createLoot()'s Item-instance form, rollToDropLoot()'s drop / ring / lucky /
 //   soul-eater tails, defenseProc(), doAttack(), onAttackComplete(), damage(),
-//   yell(), destroy()'s hero tail, die()'s cause-dependent and Wraith tails,
-//   info(), description(), and every branch that mutates the hero.
+//   yell(), die()'s cause-dependent and Wraith tails, info(), description(),
+//   and every branch that mutates the hero.
 //
 // NOT PORTED AT ALL, because nothing can call them yet and a half port would
 // be worse than the refusal:
@@ -332,8 +332,12 @@ public:
 	// ArmorAbility refuse loudly.
 	void damage(int32_t dmg, const Char::DamageSource& src) override;
 
-	// Java: @Override public void destroy() (:966-1020). The Char part and
-	// the level.mobs removal are real; the hero tail refuses.
+	// Java: @Override public void destroy() (:966-1020). The Char part, the
+	// level.mobs removal and the hero tail (MindVision reveal, Statistics/
+	// Badges/Bestiary/AscensionChallenge, Hero::earnExp, vault ring IDing,
+	// MonkEnergy) are ported; only the floating "+exp" sprite effect is
+	// skipped. A heroChar stand-in without the real Dungeon.hero refuses the
+	// enemy tail loudly.
 	void destroy() override;
 
 	// Java: @Override public void die(Object cause) (:1022-1074). The cause

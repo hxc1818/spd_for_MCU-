@@ -171,8 +171,11 @@ void Bag::storeInBundle(spd::Bundle& bundle) const {
 	bundle.putCollection(ITEMS, itemsOut);
 }
 
-// Java (:163-180). See Bag.h: the saved items are added directly instead of
-// through collect(this) (a documented divergence kept for real saves).
+// Java (:163-180): every saved item is collected into this bag graph
+// (nested bags included) and only force-added when collect() refuses -- e.g.
+// when an item's category changed after an update and no bag takes it.
+// Restoring a nested bag also lets it absorb earlier entries through
+// Bag::grabItems, exactly like Java.
 void Bag::restoreFromBundle(spd::Bundle& bundle) {
 	Item::restoreFromBundle(bundle);
 
@@ -184,8 +187,11 @@ void Bag::restoreFromBundle(spd::Bundle& bundle) {
 		// getCollection() hands over owned raw pointers; adopt each one
 		// immediately (the Heap::restoreFromBundle pattern).
 		const spd::Ref<Item> item(static_cast<Item*>(b));
-		// Java: if (!((Item)item).collect(this)) items.add(item);
-		items.add(item);
+		if (!item->collect(this)) {
+			// force-add the item if necessary, such as if its item category
+			// changed after an update
+			items.add(item);
+		}
 	}
 	loading = false;
 }

@@ -22,7 +22,7 @@
 //     storeInBundle()/restoreFromBundle() (Bundle::getClassArray).
 //
 // WHAT IS A LOUD STUB (aborts naming the missing classes, never a silent
-// no-op): the throw/targeting path (throwPos, doThrow, onThrow, proc,
+// no-op): the throw/targeting path (throwPos, onThrow, proc,
 // rangedHit/rangedMiss, castDelay's actor branch is real), random(),
 // decrementDurability's message-only branches are skipped (GLog is unported,
 // the durability arithmetic is real), merge()/split()'s Explosive tail,
@@ -134,7 +134,9 @@ public:
 	// refuse first.
 	float accuracyFactor(actors::Char* owner, actors::Char* target) override;
 
-	// Java (:235-265). LOUD STUB: the WndOptions confirmation UI.
+	// Java (:235-265): resets parent, then the "break an upgraded missile?"
+	// WndOptions confirmation (real window; its callbacks cancel targeting or
+	// run Item::doThrow), or Item::doThrow directly.
 	void doThrow(actors::hero::Hero* hero) override;
 
 	// Java (:267-295). LOUD STUB: Actor, RevealedArea and other Talent hooks.

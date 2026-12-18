@@ -9,6 +9,7 @@
 #include <string>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -25,6 +26,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/Dart.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/TippedDart.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -120,8 +123,7 @@ spd::String Item::actionName(const spd::String& action,
 	return messages::Messages::get(messageClass(), "ac_" + action);
 }
 
-// Java (:121-123). The Hero::pos dereference is unported, so the one-argument
-// form cannot even name the cell for the two-argument form.
+// Java (:121-123): final in Java.
 bool Item::doPickUp(actors::hero::Hero* hero) {
 	if (hero == nullptr) {
 		spd::throwJavaException(
@@ -129,22 +131,51 @@ bool Item::doPickUp(actors::hero::Hero* hero) {
 			"Item::doPickUp(Hero) with a null hero (Java NPE'd at hero.pos, "
 			"Item.java:122)");
 	}
-	unportedMethod("Item::doPickUp(Hero)", "Hero and Belongings");
+	return doPickUp(hero, hero->pos);
 }
 
-// Java (:125-136): collect(backpack), GameScene.pickUp, Sample, spendAndNext.
+// Java (:125-136).
 bool Item::doPickUp(actors::hero::Hero* hero, int32_t pos) {
-	(void)hero;
-	(void)pos;
-	unportedMethod("Item::doPickUp(Hero,int)",
-	               "Hero/Belongings, GameScene, Sample");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Item::doPickUp(Hero,int) with a null hero (Java NPE'd at "
+			"hero.belongings, Item.java:126)");
+	}
+	if (collect(&hero->belongings.backpack)) {
+		// TODO(Wave 54 lane A): GameScene::pickUp(this, pos) -- the toolbar's
+		// pickup animation (GameScene.java:1282-1284) is UI-only; the headless
+		// core has no scene state to update.
+		watabou::noosa::Sample::instance().play(Assets::Sounds::ITEM);
+		hero->spendAndNext(pickupDelay());
+		return true;
+	}
+	return false;
 }
 
 // Java (:138-142).
 void Item::doDrop(actors::hero::Hero* hero) {
-	(void)hero;
-	unportedMethod("Item::doDrop",
-	               "Hero/Belongings, Level::drop and ItemSprite");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Item::doDrop with a null hero (Java NPE'd at hero.spendAndNext, "
+			"Item.java:139)");
+	}
+	hero->spendAndNext(TIME_TO_DROP);
+	const int32_t pos = hero->pos;
+	if (Dungeon::level == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Item::doDrop: Dungeon.level is null (Java NPE'd at "
+			"Dungeon.level.drop, Item.java:141)");
+	}
+	const spd::Ref<Heap> heap =
+		Dungeon::level->drop(detachAll(&hero->belongings.backpack), pos);
+	// Java: .sprite.drop(pos). The heap sprite is the UI layer; like every
+	// other sprite call it is skipped when absent (Char::sprite policy).
+	if (heap->sprite != nullptr) {
+		heap->sprite->drop(pos);
+	}
 }
 
 // Java (:145-147).
@@ -196,17 +227,36 @@ void Item::doThrow(actors::hero::Hero* hero) {
 	scenes::GameScene::selectCell(thrower);
 }
 
-// Java (:157-176). GameScene.cancel() is rendering-only. curUser/curItem are
-// set exactly like Java's; the two branches then need the hero's backpack.
-// TODO(Wave 53 lane A): doThrow() is ported, so the THROW branch only misses
-// Java's `hero.belongings.backpack.contains(this) || isEquipped(hero)` gate;
-// DROP still waits on doDrop().
+// Java (:157-176). GameScene.cancel() resets the held keys and any pending
+// selection; curUser/curItem are set exactly like Java's. Both branches gate
+// on `hero.belongings.backpack.contains(this) || isEquipped(hero)` -- a null
+// hero is Java's NPE at hero.belongings, and the error is only raised inside a
+// DROP/THROW branch, so any other action with a null hero still falls through.
 void Item::execute(actors::hero::Hero* hero, const spd::String& action) {
+	scenes::GameScene::cancel();
 	curUser = hero;
 	curItem = selfRef();
-	if (action.equals(AC_DROP) || action.equals(AC_THROW)) {
-		unportedMethod("Item::execute",
-		               "Hero::belongings (Bag) and Dungeon.quickslot");
+
+	if (action.equals(AC_DROP)) {
+		if (hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Item::execute(DROP): hero is null (Java NPE'd at "
+				"hero.belongings, Item.java:165)");
+		}
+		if (hero->belongings.backpack.contains(this) || isEquipped(hero)) {
+			doDrop(hero);
+		}
+	} else if (action.equals(AC_THROW)) {
+		if (hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Item::execute(THROW): hero is null (Java NPE'd at "
+				"hero.belongings, Item.java:171)");
+		}
+		if (hero->belongings.backpack.contains(this) || isEquipped(hero)) {
+			doThrow(hero);
+		}
 	}
 }
 
@@ -247,10 +297,75 @@ Item& Item::merge(Item& other) {
 	return *this;
 }
 
+namespace {
+
+// Java: Catalog.setSeen(getClass()) and Statistics.itemTypesDiscovered.add
+// (getClass()). With -fno-rtti a Java Class object is the registry entry for
+// the runtime binary name (Item::identify does the same). A missing entry can
+// only mean the registry was cleared, so it is reported, not dereferenced.
+void recordItemTypeSeen(const Item& item, const char* where) {
+	const spd::Class* const cls = spd::findClass(item.javaClassName());
+	if (cls == nullptr) {
+		spd::javaLog("%s: no C++ class registered for %s", where,
+		             item.javaClassName());
+		return;
+	}
+	journal::Catalog::setSeen(cls);
+	Statistics::itemTypesDiscovered.add(cls);
+}
+
+// The anonymous Actor's JVM binary name (the Java source has none; the port's
+// -fno-rtti identity convention gives every anonymous class its Java spelling).
+const char* const kLostDartActorName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.Item$1";
+
+// Java's anonymous Actor inside collect() (:249-257): a picked-up tipped dart
+// returns the lost plain darts to the floor after the pickup has finished,
+// because the heap cannot be touched during pickup. The Java instance
+// initializer sets actPriority = VFX_PRIO; Actor::remove(this) becomes remove()
+// on the Ref the scheduler holds (Actor has no shared_from_this, so the Ref is
+// stashed by the caller, the Swiftthistle PressActor pattern).
+class LostDartReturnActor : public actors::Actor {
+public:
+	explicit LostDartReturnActor(spd::Ref<weapon::missiles::darts::Dart> dart)
+	    : dart_(dart) {
+		actPriority_ = VFX_PRIO;
+	}
+
+	const char* javaClassName() const override { return kLostDartActorName; }
+
+	spd::Ref<actors::Actor> self_;
+
+protected:
+	bool act() override {
+		if (Dungeon::level == nullptr || Dungeon::hero == nullptr) {
+			// Java NPEs at Dungeon.level.drop / Dungeon.hero.pos.
+			spd::throwJavaException(
+				"NullPointerException",
+				"Item::collect lost-dart actor: Dungeon.level or Dungeon.hero "
+				"is null");
+		}
+		const spd::Ref<Heap> heap =
+			Dungeon::level->drop(dart_, Dungeon::hero->pos);
+		if (!heap->isEmpty() && heap->sprite != nullptr) {
+			heap->sprite->drop();
+		}
+		actors::Actor::remove(self_);
+		self_ = nullptr;
+		return true;
+	}
+
+private:
+	spd::Ref<weapon::missiles::darts::Dart> dart_;
+};
+
+}  // namespace
+
 // Java (:206-280). The container walk, the stacking merge and the sorted
-// insertion are real. The achievement/journal/statistics hooks need unported
-// classes and are kept as TODO comments at their Java call sites; TippedDart is
-// unported too.
+// insertion are real, and every Catalog/Statistics/TippedDart hook runs at its
+// Java call site. Badges::validateItemLevelAquired, Talent::onItemCollected,
+// Catalog::setSeen, Statistics::itemTypesDiscovered and the Dart return are
+// all ported.
 bool Item::collect(bags::Bag* container) {
 	if (quantity_ <= 0) {
 		return true;
@@ -290,22 +405,42 @@ bool Item::collect(bags::Bag* container) {
 		for (const spd::Ref<Item>& item : items) {
 			if (isSimilar(*item)) {
 				item->merge(*this);
-				updateQuickslot();
-				// TODO: Badges::validateItemLevelAquired,
-				// Talent::onItemCollected, Catalog::setSeen and
-				// Statistics::itemTypesDiscovered once those classes are
-				// ported.
-				// TODO: TippedDart's lost-dart return (TippedDart unported).
+				item->updateQuickslot();
+				if (Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
+					Badges::validateItemLevelAquired(*this);
+					actors::hero::talent::onItemCollected(*Dungeon::hero,
+					                                      *item);
+					if (isIdentified()) {
+						recordItemTypeSeen(*this, "Item::collect");
+					}
+				}
+				if (weapon::missiles::darts::TippedDart::lostDarts > 0) {
+					const spd::Ref<weapon::missiles::darts::Dart> d =
+						spd::makeRef<weapon::missiles::darts::Dart>();
+					d->quantity(
+						weapon::missiles::darts::TippedDart::lostDarts);
+					weapon::missiles::darts::TippedDart::lostDarts = 0;
+					// Weapon::collect(Bag) hides the no-arg Item::collect in
+					// C++ name lookup (Java keeps both overloads), so the
+					// Dart is collected through its Item interface.
+					if (!static_cast<Item&>(*d).collect()) {
+						const spd::Ref<LostDartReturnActor> returner =
+							spd::makeRef<LostDartReturnActor>(d);
+						returner->self_ = returner;
+						actors::Actor::add(returner);
+					}
+				}
 				return true;
 			}
 		}
 	}
 
 	if (Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
-		// TODO: Badges::validateItemLevelAquired(this) once Badges is ported.
+		Badges::validateItemLevelAquired(*this);
 		actors::hero::talent::onItemCollected(*Dungeon::hero, *this);
-		// TODO: Catalog::setSeen(getClass()) and
-		// Statistics::itemTypesDiscovered.add(getClass()).
+		if (isIdentified()) {
+			recordItemTypeSeen(*this, "Item::collect");
+		}
 	}
 
 	items.add(self);

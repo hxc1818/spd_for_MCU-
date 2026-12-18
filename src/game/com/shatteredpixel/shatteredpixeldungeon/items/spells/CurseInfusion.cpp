@@ -93,8 +93,7 @@ void CurseInfusion::onItemSelected(Item& item) {
 		wand.curseInfusionBonus = true;
 		wand.updateLevel();
 	} else if (item.isInstanceOf(kRingOfMight)) {
-		// RingOfMight is unported, so no instance can exist yet; keep Java's
-		// HT refresh for when it lands.
+		// RingOfMight is ported; keep Java's HT refresh for the equipped ring.
 		if (curUser == nullptr) {
 			spd::throwJavaException(
 				"NullPointerException",

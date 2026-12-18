@@ -367,9 +367,24 @@ void Weapon::reset() {
 // Java (:258-269).
 bool Weapon::collect(bags::Bag* container) {
 	if (Item::collect(container)) {
-		if (Dungeon::hero != nullptr && enchantment != nullptr) {
-			unportedMethod("Weapon::collect",
-			               "Hero, Catalog, Statistics and Enchantment");
+		if (Dungeon::hero != nullptr && Dungeon::hero->isAlive() &&
+		    isIdentified() && enchantment != nullptr) {
+			// Java: Catalog.setSeen(enchantment.getClass()) and
+			// Statistics.itemTypesDiscovered.add(enchantment.getClass()).
+			// The Class object is the registry entry in this port
+			// (-fno-rtti); a missing entry can only mean the registry was
+			// cleared, so it is guarded and reported like
+			// Weapon::identify's lookup.
+			const spd::Class* const cls =
+				spd::findClass(enchantment->javaClassName());
+			if (cls == nullptr) {
+				spd::javaLog(
+					"Weapon::collect: no C++ class registered for %s",
+					enchantment->javaClassName());
+			} else {
+				journal::Catalog::setSeen(cls);
+				Statistics::itemTypesDiscovered.add(cls);
+			}
 		}
 		return true;
 	}
@@ -574,8 +589,20 @@ Weapon& Weapon::enchant(spd::Ref<Enchantment> ench) {
 	}
 	enchantment = ench;
 	updateQuickslot();
-	if (ench != nullptr && isIdentified() && Dungeon::hero != nullptr) {
-		unportedMethod("Weapon::enchant", "Hero, Catalog and Statistics");
+	if (ench != nullptr && isIdentified() && Dungeon::hero != nullptr &&
+	    Dungeon::hero->isAlive() &&
+	    Dungeon::hero->belongings.contains(this)) {
+		// Java: Catalog.setSeen(ench.getClass()) and
+		// Statistics.itemTypesDiscovered.add(ench.getClass()); the registry
+		// entry is the Class object (-fno-rtti), guarded like identify's.
+		const spd::Class* const cls = spd::findClass(ench->javaClassName());
+		if (cls == nullptr) {
+			spd::javaLog("Weapon::enchant: no C++ class registered for %s",
+			             ench->javaClassName());
+		} else {
+			journal::Catalog::setSeen(cls);
+			Statistics::itemTypesDiscovered.add(cls);
+		}
 	}
 	return *this;
 }

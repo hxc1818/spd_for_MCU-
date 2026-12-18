@@ -22,9 +22,13 @@
 //   * shatter() (:336-342) -- Splash, GLog and Sample.
 //   * splashColor()/splash() (:415-438) -- ItemSprite colour picking, Fire,
 //     Char, Buff and Splash.
-//   * execute(CHOOSE/DRINK of a harmful potion) and doThrow(): the windows
-//     (WndUseItem/WndOptions) and GameScene are unported.
+//   * execute(CHOOSE/DRINK of a harmful potion): the WndUseItem/WndOptions
+//     branches are windows, kept as documented refusals.
 //   * PlaceHolder::isSimilar() -- the exotic-potion mapping.
+//
+// doThrow() (:262-286) is wired: a known potion that is neither must-throw
+// nor can-throw shows Java's WndOptions confirmation (whose "yes" runs
+// Item::doThrow); everything else goes straight to Item::doThrow.
 //
 // IDENTIFICATION: Java keeps a global ItemStatusHandler (the known classes,
 // their random colour and sprite id) behind initColors()/clearColors()/save()/
@@ -88,7 +92,7 @@ public:
 	void execute(actors::hero::Hero* hero,
 	             const spd::String& action) override;
 
-	// Java (:262-286). LOUD STUB in the confirmation branch.
+	// Java (:262-286).
 	void doThrow(actors::hero::Hero* hero) override;
 
 	// Java (:308-330). The well/pit branch is real; the shatter branch is
