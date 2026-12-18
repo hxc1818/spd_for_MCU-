@@ -179,7 +179,12 @@ void testDoRead() {
 
     check(scroll->isKnown(), "doRead identifies the scroll");
     check(scroll->isIdentified(), "isIdentified follows isKnown");
-    checkEq(scroll->value(), 80, "known value = 40*quantity");
+    // Java's Item.detach() splits one scroll off a stack before detaching it,
+    // so the original keeps quantity-1 and the known price is 40 * that.
+    // (The pre-Wave-56 port skipped the detach entirely, which is why this
+    // used to read 80 at quantity 2.)
+    checkEq(scroll->quantity(), 1, "doRead detached one scroll from the stack");
+    checkEq(scroll->value(), 40, "known value = 40 * remaining quantity");
 
     checkEq(level->mapped[plain], 1, "mapped: discoverable empty");
     checkEq(level->mapped[door], 1, "mapped: discoverable secret door");

@@ -209,15 +209,17 @@ void testBossBonesDrop() {
 	        "boss bones: the loot clears the cached depth");
 
 	int remains = 0;
-	const spd::Ref<items::Heap> remainsHeap = [&]() -> spd::Ref<items::Heap> {
-		for (const spd::Ref<items::Heap>& heap : level->heaps.valueList().vec()) {
-			if (heap->type == items::Heap::Type::REMAINS) {
-				++remains;
-				return heap;
-			}
+	spd::Ref<items::Heap> remainsHeap;
+	// valueList() returns the list by value: keep it alive while iterating
+	// (vec() only lends the temporary's vector).
+	const spd::ArrayList<spd::Ref<items::Heap>> heaps =
+		level->heaps.valueList();
+	for (const spd::Ref<items::Heap>& heap : heaps.vec()) {
+		if (heap->type == items::Heap::Type::REMAINS) {
+			if (remains == 0) remainsHeap = heap;
+			++remains;
 		}
-		return nullptr;
-	}();
+	}
 	checkEq(remains, 1, "boss bones: exactly one REMAINS heap is dropped");
 	check(remainsHeap != nullptr, "boss bones: the remains heap exists");
 	if (remainsHeap != nullptr) {
@@ -338,9 +340,12 @@ void testSacrificePrize() {
 		Random::pushGenerator(0x5AC5);
 		const spd::Ref<blobs::Blob> fire =
 			blobs::Blob::seed(cell, 1, fireType, *level);
-		const spd::Ref<mobs::Rat> rat = spd::makeRef<mobs::Rat>();
-		rat->pos = cell;
-		static_cast<blobs::SacrificialFire&>(*fire).sacrifice(*rat);
+		check(fire != nullptr, "sacrifice: the fire blob is seeded");
+		if (fire != nullptr) {
+			const spd::Ref<mobs::Rat> rat = spd::makeRef<mobs::Rat>();
+			rat->pos = cell;
+			static_cast<blobs::SacrificialFire&>(*fire).sacrifice(*rat);
+		}
 		Random::popGenerator();
 
 		const spd::Ref<items::Heap> heap = level->heaps.get(cell);

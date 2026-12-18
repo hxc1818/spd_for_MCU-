@@ -7,12 +7,15 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -113,11 +116,15 @@ void ScrollOfMagicMapping::doRead() {
 	}
 
 	// GameScene.updateFog() -- rendering.
-	// GLog.i(Messages.get(this, "layout")) -- the message log. The text stays
-	// reachable through Messages by the class chain.
-	// if (noticed) Sample.INSTANCE.play(Assets.Sounds.SECRET) -- audio.
-	// SpellSprite.show(curUser, SpellSprite.MAP) and Sample READ -- VFX/audio.
-	(void)noticed;  // only drives the unported SECRET sound
+	// Java: GLog.i( Messages.get(this, "layout") );
+	utils::GLog::i(messages::Messages::get(messageClass(), "layout"));
+	if (noticed) {
+		// Java: Sample.INSTANCE.play( Assets.Sounds.SECRET );
+		watabou::noosa::Sample::instance().play(Assets::Sounds::SECRET);
+	}
+	// SpellSprite.show(curUser, SpellSprite.MAP) -- VFX.
+	// Java: Sample.INSTANCE.play( Assets.Sounds.READ );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::READ);
 
 	Item::identify();
 

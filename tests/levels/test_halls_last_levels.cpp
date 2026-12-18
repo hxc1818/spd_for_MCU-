@@ -42,6 +42,9 @@
 #include "compat/Bundle.h"
 #include "compat/java_list.h"
 #include "compat/java_string.h"
+
+#include "hal_stub.h"
+
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -55,6 +58,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/utils/FileUtils.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace {
@@ -588,6 +592,12 @@ int main() {
 	// Pull the generated class registry out of the static library: findClass()
 	// is a runtime lookup, which the linker cannot see.
 	(void)spd::registeredClassCount();
+
+	// createItems() reads Bones through FileUtils: point the save layer at the
+	// HAL stub's scratch root (no bones.dat there, so Bones.get() is null).
+	hal_stub_files_reset("spd_test_halls_last_levels");
+	watabou::FileUtils::setDefaultFileProperties(
+		watabou::FileUtils::FileType::Local, spd::String(""));
 
 	testCreation();
 	testHallsBossBuild();
