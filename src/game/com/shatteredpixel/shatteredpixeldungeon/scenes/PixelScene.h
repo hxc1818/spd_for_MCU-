@@ -113,7 +113,8 @@ public:
 
 	// Java: public static void showBadge( Badges.Badge badge ) (:382-408).
 	// Adds one BadgeBanner per live badge to the current scene, aligned to the
-	// UI camera, and points the journal at its badge tab. Java posts this to
+	// UI camera, points the journal at its badge tab and selects the overall
+	// tab for a non-local badge (:402-403). Java posts this to
 	// the render thread; the single-threaded port runs it inline. Headless
 	// (no scene, no UI camera or no badges atlas) it does nothing.
 	static void showBadge(Badges::Badge badge);

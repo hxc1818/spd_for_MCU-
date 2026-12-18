@@ -28,8 +28,6 @@
 //     ported against the same back-reference.
 //   * interact()'s Dungeon.observe() (a loud stub unless a test hook is
 //     installed) and GameScene.updateFog() (rendering only).
-//   * TargetHealthIndicator's target query in defenseProc() (the widget is
-//     ported; GameScene does not construct it yet).
 // Wired in this wave: throwItems(), name(), canInteract(), interact(),
 // speed()'s glyph factors, stealth(), the Property resistance/immunity
 // tables + RingOfElements, every attack()/hit()/defenseProc() gameplay

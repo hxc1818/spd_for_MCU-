@@ -17,23 +17,29 @@
 //     three form buttons and their labels are real.
 //   * The labels are Java's: Messages.get(WndUseTrinity, <slot>,
 //     Messages.titleCase(formName)) + " " + Trinity::trinityItemUseText(form).
-//   * The BODY click applies the BodyForm buff (Crystal also gets its
-//     durability), enchants a temporary WornShortsword / inscribes a
-//     ClothArmor and spends the charge. GLog, ItemSprite, the hero sprite
-//     operate and the TELEPORT sample are sprite/audio seams.
+//   * The three RedButton click bodies are the public useBodyForm(),
+//     useMindForm() and useSpiritForm() methods (port-only visibility, see
+//     below). They apply the BodyForm / MindForm / SpiritForm buff or effect,
+//     spend the armor charge, update the quickslot and hide the window, per
+//     Java.
 //   * The MIND click installs MindForm's target selector through
-//     GameScene::selectCell (the adapter below). MindForm::targetSelector's
-//     own onSelect/prompt are still loud stubs, QuickSlotButton.useTargeting
-//     is UI (and needs a Ref<Item> for the borrowed armor), and the
-//     Enchanting/sprite/audio tail is a seam.
-//   * The SPIRIT click applies the ring/Chalice buff or the artifact effect
-//     and spends the charge; its sprite/enchanting/audio tail is a seam.
+//     GameScene::selectCell (the MindSelectorListener adapter) and, when the
+//     mind item uses targeting and the armor is quickslotted, calls
+//     QuickSlotButton::useTargeting on its slot, exactly like Java (:219-221).
+//     mindSelector() exposes the installed selector so a headless test can
+//     drive the selection the cell selector would deliver.
+//   * The TELEPORT sample and the hero sprite operate are wired; the button
+//     icons (ItemSprite overrides, Java :156-160/:190-194/:224/:271) stay a
+//     documented UI seam: ItemSprite is ported, but Java copies the equipped
+//     item's image through Item.image, which is read-only from outside the
+//     class in the port (the field is image_ + image()).
 //   * HeroIcon(Trinity.this) is the HeroIcon(ArmorAbility&) constructor,
 //     which reads Trinity::icon().
 #pragma once
 
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/Trinity.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/MindForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
 
@@ -53,8 +59,31 @@ public:
 	              items::armor::ClassArmor& armor);
 	~WndUseTrinity() override = default;
 
+	// Port-only: Java's anonymous RedButton onClick() bodies, public so a
+	// headless test can drive them without synthesising a pointer event.
+	// `form` is the slot's stored form, exactly what the button captured.
+	void useBodyForm(const spd::Ref<spd::Bundlable>& form);
+	void useMindForm(const spd::Ref<spd::Bundlable>& form);
+	void useSpiritForm(const spd::Ref<spd::Bundlable>& form);
+
+	// Port-only: the MindForm selector the last MIND click installed (Java
+	// hands the anonymous listener straight to GameScene.selectCell).
+	spd::Ref<actors::hero::spells::MindForm::targetSelector> mindSelector()
+		const {
+		return mindEffect_;
+	}
+
 	// The Messages chain: Java's nested binary name.
 	static const messages::MessageClass& wndUseTrinityMessages();
+
+private:
+	// The enclosing ability (Java's implicit outer reference) -- the click
+	// bodies read its message class for the no_duplicate GLog lines.
+	actors::hero::abilities::cleric::Trinity* trinity_ = nullptr;
+	// The armor whose charge the click bodies spend (Java's enclosing local).
+	items::armor::ClassArmor* armor_ = nullptr;
+	// The selector the MIND click prepared for GameScene::selectCell.
+	spd::Ref<actors::hero::spells::MindForm::targetSelector> mindEffect_;
 };
 
 }  // namespace windows

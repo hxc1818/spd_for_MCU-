@@ -399,17 +399,9 @@ void Rankings::submit(bool win, const spd::Class* cause) {
 	rec->cause = cause;
 	rec->win = win;
 	rec->heroClass = Dungeon::hero->heroClass;
-	// Java: Dungeon.hero.tier(). Hero does not declare tier() yet; its body
-	// is this armor lookup (Hero.java:464-473), ClassArmor counting as 6.
-	// TODO(Wave 40 lane B): replace with Hero::tier() once actors/hero ports it.
-	rec->armorTier = 0;
-	if (Dungeon::hero->belongings.armor() != nullptr) {
-		rec->armorTier = Dungeon::hero->belongings.armor()->isInstanceOf(
-			                     "com.shatteredpixel.shatteredpixeldungeon."
-			                     "items.armor.ClassArmor")
-		                     ? 6
-		                     : Dungeon::hero->belongings.armor()->tier;
-	}
+	// Java (:113): rec.armorTier = Dungeon.hero.tier(); (the armor tier, 6
+	// for ClassArmor - Hero.cpp, Hero.java:464-473).
+	rec->armorTier = Dungeon::hero->tier();
 	rec->herolevel = Dungeon::hero->lvl;
 	if (Statistics::highestAscent == 0) {
 		rec->depth = Statistics::deepestFloor;

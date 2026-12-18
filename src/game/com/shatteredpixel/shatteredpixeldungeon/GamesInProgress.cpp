@@ -157,12 +157,9 @@ void GamesInProgress::set(int slot) {
 	info->shld = Dungeon::hero->shielding();
 	info->heroClass = Dungeon::hero->heroClass;
 	info->subClass = Dungeon::hero->subClass;
-	// Java: info.armorTier = Dungeon.hero.tier(); -- Hero::tier() is not
-	// ported as a method, but its whole body is this armor lookup
-	// (Hero.java: armor() != null ? armor().tier : 0).
-	info->armorTier = Dungeon::hero->belongings.armor() != nullptr
-	                      ? Dungeon::hero->belongings.armor()->tier
-	                      : 0;
+	// Java: info.armorTier = Dungeon.hero.tier(); (the armor tier, 6 for
+	// ClassArmor - Hero.java:464-473).
+	info->armorTier = Dungeon::hero->tier();
 
 	info->goldCollected = Statistics::goldCollected;
 	info->maxDepth = Statistics::deepestFloor;

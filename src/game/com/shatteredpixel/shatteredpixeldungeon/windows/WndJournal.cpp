@@ -1347,6 +1347,16 @@ private:
 	spd::Ref<watabou::noosa::ui::Component> badgesGlobal;
 };
 
+// Port additions, see WndJournal.h: BadgesTab's body is private to this file,
+// and PixelScene::showBadge writes Java's public static global flag.
+bool WndJournal::badgesTabGlobal() {
+	return BadgesTab::global;
+}
+
+void WndJournal::badgesTabGlobal(bool global) {
+	BadgesTab::global = global;
+}
+
 // ------------------------------------------------------------------ WndJournal
 
 // Port addition, see the header: JournalScene builds exactly one tab.

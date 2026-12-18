@@ -13,8 +13,8 @@
 //     four renames C++ forces;
 //   * the stackable/unique/upgradable predicates, name/desc/title/status via
 //     the real Messages text layer (:485-574), price/value helpers;
-//   * Bundlable (:580-627) with Java's exact keys, including the one key this
-//     build cannot write (quickslotpos -- see below);
+//   * Bundlable (:580-627) with Java's exact keys, including the quickslotpos
+//     hint (deferred on restore -- see below);
 //   - split()/duplicate() (:287-317) and the level/upgrade/degrade family
 //     (:373-441), which only need the class registry;
 //   * merge() and isSimilar() (:197-204, :367-369), the two methods Heap's
@@ -53,12 +53,14 @@
 // batch lands; when it does, they abort loudly instead of guessing.
 //
 // QUICKSLOT SAVE KEY: Java writes "quickslotpos" when Dungeon.quickslot holds
-// the item, and reads it back only while Belongings.bundleRestoring. The write
-// side is ported (Dungeon.quickslot is a real static); Belongings.bundleRestoring
-// has no port flag yet (actors/hero/Belongings.cpp owns it), so on restore the
-// key is still logged once and ignored (it is a UI hint, not part of the item
-// graph). Aborting there would make every real Java save with a quickslotted
-// item unloadable; silently changing any other key would be worse.
+// the item, and reads it back only while Belongings.bundleRestoring. Both sides
+// are ported, but the restore cannot run inline like Java's
+// Dungeon.quickslot.setSlot(slot, this): the class registry restores an item
+// (Bundle::get -> factory -> restoreFromBundle) before any spd::Ref owns it,
+// so `this` is not yet a shared item and QuickSlot cannot hold it. Instead
+// restoreFromBundle stashes the saved slot on the item (takeQuickslotHint())
+// and Belongings::restoreFromBundle applies it once the bag graph has adopted
+// every item (see Belongings.h for the mechanism).
 //
 // NOT PORTED (no ported caller): the static CellSelector.Listener `thrower`
 // (:715-726) -- it needs the unported CellSelector/scenes UI, and cast() is a
@@ -172,6 +174,14 @@ public:
 private:
 	// Java (:84): private int level = 0; -- renamed level_, see FIELD NAME MAP.
 	int32_t level_ = 0;
+
+	// PORT ADDITION (Wave 49): the saved "quickslotpos" of this item, stashed
+	// by restoreFromBundle while Belongings::bundleRestoring and consumed by
+	// Belongings::restoreFromBundle after adoption (takeQuickslotHint()).
+	// -1 = no saved slot. Java has no such field: it calls
+	// Dungeon.quickslot.setSlot(slot, this) inline, which needs `this` to
+	// already be a reference object.
+	int32_t quickslotHint = -1;
 
 public:
 
@@ -376,6 +386,14 @@ public:
 	// Java (:589-627). Keys verbatim; see the header note for quickslotpos.
 	void storeInBundle(spd::Bundle& bundle) const override;
 	void restoreFromBundle(spd::Bundle& bundle) override;
+
+	// PORT ADDITION (Wave 49): returns the "quickslotpos" restoreFromBundle
+	// stashed while Belongings.bundleRestoring, and clears it (-1 = none).
+	// Belongings::restoreFromBundle calls this after adopting the item, when a
+	// spd::Ref exists, and hands the slot to Dungeon::quickslot.setSlot() --
+	// Java does that inline at Item.java:619-623, which the port cannot
+	// because the registry restores an item before any Ref owns it.
+	int32_t takeQuickslotHint();
 
 	// Java (:629-706). targetingPos/throwPos are fully ported over
 	// Ballistica; throwSound plays Assets.Sounds.MISS through Sample; cast

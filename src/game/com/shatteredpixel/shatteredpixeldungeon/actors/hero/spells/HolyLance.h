@@ -22,8 +22,8 @@
 //   * Hero.heroDamageIntRange is reproduced locally: the ThirteenLeafClover
 //     branch is unported but its chance is 0 without the trinket, so the
 //     Random.Float() draw is kept and the branch is unreachable.
-//   * HolyLanceVFX's Java overrides glowing()/emitter() have no C++
-//     counterpart in this headless Item port; they are VFX only (see the .h).
+//   * HolyLanceVFX's glowing()/emitter() are ported (ItemSprite::Glowing and
+//     Emitter/SparkParticle exist); the image id stays an asset seam.
 //
 // UNPORTED DEPENDENCIES / TODOs (named at the call site):
 //   * GLog text, QuickSlotButton, Sample/Assets audio with their RNG pitch
@@ -83,13 +83,23 @@ protected:
 	                      std::optional<int32_t> target) override;
 };
 
-// Java (:156-175). A missile VFX item. The Java sprite overrides (glowing,
-// emitter) belong to the unported sprite/particle layer and are not part of
-// this headless Item port; only the identity is kept.
+// Java (:156-175). A missile VFX item: its image is an asset id (omitted in
+// the headless port, like every other image), while the glowing colour and the
+// spark-pouring emitter are real now that ItemSprite::Glowing and
+// Emitter/SparkParticle are ported.
 class HolyLance::HolyLanceVFX : public items::Item {
 public:
 	HolyLanceVFX();
 	~HolyLanceVFX() override = default;
+
+	// Java (:162-165): a white glow with a 0.1 period. Fully qualified:
+	// inside actors::hero::spells, `sprites` would name actors::sprites.
+	const spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::
+		ItemSprite::Glowing*
+		glowing() const override;
+
+	// Java (:167-174): a spark pour over a 5x5 offset, not filling the target.
+	watabou::noosa::particles::Emitter* emitter() override;
 
 	const char* javaClassName() const override;
 	bool isInstanceOf(const char* javaClassName) const override;

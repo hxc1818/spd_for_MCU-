@@ -31,6 +31,18 @@ constexpr const char* SECOND_WEP = "second_wep";
 // Java's `item instanceof Bag`.
 constexpr const char* BAG_NAME =
 	"com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag";
+
+// Applies the quickslotpos hint Item::restoreFromBundle stashed while this
+// belongings was restoring: now that the bag graph owns a spd::Ref, Java's
+// inline Dungeon.quickslot.setSlot(slot, item) (Item.java:621) can run. See
+// Belongings.h for the mechanism.
+void restoreQuickslotHint(const spd::Ref<items_ns::Item>& item) {
+	if (item == nullptr) return;
+	const int32_t slot = item->takeQuickslotHint();
+	if (slot != -1) {
+		Dungeon::quickslot.setSlot(slot, item);
+	}
+}
 }  // namespace
 
 Belongings::Belongings(Hero* owner) : owner_(owner) {
@@ -366,16 +378,25 @@ void Belongings::restoreFromBundle(spd::Bundle& bundle) {
 	secondWep_ = adoptWeapon(bundle.get(SECOND_WEP));
 	if (secondWep() != nullptr) secondWep()->activate(owner_);
 
+	// Java (:618-623) applies each saved quickslotpos inline, while
+	// bundleRestoring. The port stashed the hint on the item instead (the
+	// registry restores an item before any Ref owns it) and applies it here,
+	// after adoption. The order follows Java's restore order: the backpack's
+	// bag graph first, then the six equipped slots (weapon, armor, artifact,
+	// misc, ring, second weapon). A well-formed save has at most one item per
+	// slot, so only a corrupt save can observe the order.
+	for (items_ns::bags::Bag::ItemIterator it = backpack.iterator();
+	     it.hasNext();) {
+		restoreQuickslotHint(it.next());
+	}
+	restoreQuickslotHint(weapon_);
+	restoreQuickslotHint(armor_);
+	restoreQuickslotHint(artifact_);
+	restoreQuickslotHint(misc_);
+	restoreQuickslotHint(ring_);
+	restoreQuickslotHint(secondWep_);
+
 	bundleRestoring = false;
-	// TODO(Wave 48 lane C): the "quickslotpos" consumer Java has at
-	// Item.java:619-623 is still missing (items/Item.cpp is outside this
-	// lane's files). It is not a one-liner: Bundle's registry factory returns a
-	// raw Bundlable*, so during restoreFromBundle the item is not Ref-owned
-	// yet and cannot be handed to Dungeon::quickslot.setSlot(). A ported
-	// consumer must either stash the hint on the Item and have Belongings place
-	// it after the backpack has adopted the items, or adopt the object before
-	// its restore runs. The flag above is the Belongings half of that pair and
-	// is pinned by tests/scenes/test_wave48_victory_entry.cpp.
 }
 
 // The registry drops its unportedClass() stub for this name when this

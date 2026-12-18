@@ -180,10 +180,8 @@ void PixelScene::showBadge(Badges::Badge badge) {
 	}
 
 	windows::WndJournal::last_index = 4;
-	// TODO(Wave 48 lane C): Java also sets
-	// WndJournal.BadgesTab.global = badge.type != Badges.BadgeType.LOCAL
-	// (PixelScene.java:405). BadgesTab::global lives in windows/WndJournal.cpp
-	// with no accessor, and windows/WndJournal.* is outside this lane's files.
+	windows::WndJournal::badgesTabGlobal(
+	    Badges::badgeType(badge) != Badges::BadgeType::LOCAL);
 }
 
 // Java (:437-468).

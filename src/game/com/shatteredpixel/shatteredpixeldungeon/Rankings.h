@@ -26,11 +26,9 @@
 //     "spd-<realTime>-<counter>" id instead, deliberately not from the game
 //     Random (Java's UUID does not draw from it either). A record restored
 //     without an id keeps "".
-//   * Hero.tier(): Hero does not declare it yet; submit() inlines Java's body
-//     (armor tier, 6 for ClassArmor).
 //   * Belongings.identify() (loadGameData) is not declared yet.
-//   * Belongings.bundleRestoring (Item's quickslotpos restore) is not a port
-//     flag yet; Item logs and ignores the key.
+//   * Item's "quickslotpos" restore: Belongings::bundleRestoring is ported,
+//     but Item still logs and ignores the key (items/Item.cpp).
 //   * QuickSlotButton.reset()/Toolbar.swappedQuickslots are UI-only and
 //     unported (documented no-ops).
 //

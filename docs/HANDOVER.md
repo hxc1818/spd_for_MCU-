@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`b90cf39` (2026-12-17), after Waves 5-46 and the Wave 47 hive-swarm harvest.
+`be35e86` (2026-12-17), after Waves 5-48.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -22,7 +22,9 @@ fixes (45). Wave 46 closed the run transitions (stairs, pause/quicksave, game
 over), item glow, the hero tier/doom tails and the window tails, and the
 Wave 47 hive-swarm harvest folded in the Pico I2S sink and audio ring, the
 RGB565 bake tooling, compat-layer hardening, extra noosa coverage and the
-RNG draw-order checker wired into `verify_all`. All five main dungeon region
+RNG draw-order checker wired into `verify_all`. Wave 48 closed the last effect
+call sites, the weapon tail trackers, the victory/badge entry and the
+Doom/key plumbing. All five main dungeon region
 levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
@@ -31,21 +33,19 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `597260a` (after Wave 45): **345**
+- **CI:** the last recorded full run is at `be35e86` (after Wave 48): **368**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **345/345**. The Wave 45
+  `gcc-release` and `gcc-debug-noexcept` - passed **368/368**. The Wave 45
   RNG-order fixes (left-to-right evaluation of multi-draw `Random`
   expressions) resolved the compiler-dependent `painters.painters_golden`
   mismatch the gcc legs hit at `5d86605`; the once-seen transient flake
-  (risk 6) stays unexplained. Since then Wave 46 and the Wave 47 swarm
-  harvest added 15 test files, so **360** ctest tests are registered at
-  `b90cf39`; the Wave 47 lanes add more, and the next gate runs them all.
-- **Counts at `b90cf39`:** source list **1315** core source files
-  (`cmake/spd_sources.cmake`, unchanged since Wave 41); class registry
-  **1106 restorable** bundlable classes with **8 unported stubs** (unchanged
-  since Wave 38; permanent Java-semantics exclusions - see "What is not
-  ported yet"), 1 alias; and the `-DSPD_PICO=ON` build **exits 0**
-  (`PICO_EC=0`, last recorded at the Wave 37 gate).
+  (risk 6) stays unexplained.
+- **Counts at `be35e86`:** source list **1316** core source files
+  (`cmake/spd_sources.cmake`); class registry **1106 restorable** bundlable
+  classes with **8 unported stubs** (unchanged since Wave 38; permanent
+  Java-semantics exclusions - see "What is not ported yet"), 1 alias; and the
+  `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last recorded at the Wave 37
+  gate).
 - **PC runtime smoke test passes:** `spd_pc.exe --selftest` exits 0
   (`backend=pc_sdl2 display=480x320 band=320 fps=60 t=113ms`) and
   `spd_pc.exe --frames 2` exits 0 (last recorded at `000d936`; the
@@ -100,7 +100,8 @@ this first when resuming work.
   `items.wave28_bombs`, `items.weapon_curses`, `items.weapon_ench_a`,
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
-- **The RP2350 target builds but has no real board behind it yet.** The
+- **The RP2350 target builds but has no real board behind it yet (unchanged
+  through Wave 48).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `boards/spd_rp2350.h` is unassigned (`0xFF`) until the schematic is fixed,
   and the RP2350 HAL keeps the WAV-only audio path while the PC HAL now
@@ -666,6 +667,29 @@ this first when resuming work.
     are sequenced left-to-right like Java, `docs/DETERMINISM.md` states the
     policy, and the checker is wired into `verify_all`, the CI workflows and
     `tools/test_checkers_bite.py`.
+- **Wave 48 - effect call sites, weapon tail trackers, victory/badges entry,
+  Doom/keys** (`be35e86`; four lanes A-D).
+  - Effects (lane A): `Mob::defenseProc` spawns the real `Surprise`/`Wound`
+    effect classes (Wound keeps Java's null-sprite guard headless);
+    `ItemSprite::view` adopts `Item::emitter()` and erases the old emitter on
+    a re-view; `ScrollingGridPane::GridItem` copies `ItemSprite` icons typed
+    so the glow survives without RTTI
+    (`tests/ui/test_wave48_effect_sites.cpp`).
+  - Weapons (lane B): the `Sickle$HarvestBleedTracker` and
+    `Kinetic$KineticTracker`/`$ConservedDamage` tail trackers, FloatingText's
+    Statue weapon source, `TargetHealthIndicator`'s rounded-up fraction and
+    `Explosive`'s pulse periods
+    (`tests/items/test_wave48_weapon_tails.cpp`).
+  - Victory (lane C): headless-safe `Badges::displayBadge`,
+    `Amulet::execute(END)` entering `AmuletScene` with the afterCreate
+    callback (`validateVictory`/`validateChampion`, `saveAll`, `saveGlobal`),
+    `PixelScene::showBadge` banners, `Belongings::bundleRestoring`, and
+    `WndRanking`'s ItemsTab quickslot row + EscapeCrystal vault button
+    (`tests/scenes/test_wave48_victory_entry.cpp`).
+  - Doom/keys (lane D): the `Doom` buff (+67% incoming damage,
+    `BuffIndicator::CORRUPT`), Hero's recorded death cause driving `Hero::Doom`
+    `onDeath` exactly once, and `GameScene`'s journal key display / pickup
+    through `MenuPane` (`tests/actors/test_wave48_doom.cpp`).
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -775,8 +799,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 345/345 in CI
-   at `597260a`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 368/368 in CI
+   at `be35e86`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -848,7 +872,8 @@ After adding sources or registering classes, regenerate (never hand-edit):
 ## Suggested next steps
 
 1. **Remaining UI seams and art** - the documented per-window TODOs (the
-   catalog bestiary grid entries, `WndBag$Placeholder` registry exclusion),
+   `Item` "quickslotpos" restore key, `WndJournal`'s badge-tab global toggle,
+   the catalog bestiary grid entries, `WndBag$Placeholder` registry exclusion),
    the last placeholder HUD/buff art and the particle sheets.
 2. **RP2350 hardware bring-up** - settle the schematic pinout, compile
    `boards/spd_rp2350.h` against the real SDK, validate the PIO I2S sink on a

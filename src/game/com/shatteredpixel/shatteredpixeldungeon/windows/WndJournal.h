@@ -87,6 +87,13 @@ public:
 	static int catalogItemIdx();
 	static void catalogItemIdx(int index);
 
+	// Java: WndJournal.BadgesTab.global is a public static field that
+	// PixelScene::showBadge writes to select the this-run/overall badge tab
+	// (PixelScene.java:403). BadgesTab's body lives in WndJournal.cpp, so the
+	// access is forwarded here like catalogItemIdx.
+	static bool badgesTabGlobal();
+	static void badgesTabGlobal(bool global);
+
 	// Java makes every tab but NotesTab public.
 	class GuideTab;
 	class AlchemyTab;

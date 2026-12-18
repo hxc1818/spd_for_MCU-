@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseTrinity.h"
 
 namespace spd {
@@ -196,8 +197,8 @@ void Trinity::activate(items::armor::ClassArmor& armor, Hero& hero,
 	(void)target;
 
 	if (bodyForm == nullptr && mindForm == nullptr && spiritForm == nullptr) {
-		// Java: GLog.w(Messages.get(this, "no_imbue")); -- message-only
-		// branch, control flow kept (Mageroyal precedent).
+		// Java: GLog.w(Messages.get(this, "no_imbue"));
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_imbue"));
 	} else {
 		// Java: GameScene.show(new WndUseTrinity(armor));
 		scenes::GameScene::show(

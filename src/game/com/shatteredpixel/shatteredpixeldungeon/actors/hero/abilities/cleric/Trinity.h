@@ -14,17 +14,15 @@
 //     "spirit_form", written only when non-null and restored only when the
 //     key is present (Java's exact conditionals);
 //   * talents() (BODY_FORM, MIND_FORM, SPIRIT_FORM, HEROIC_ENERGY),
-//     messageClass(), and activate()'s "no imbue" branch;
+//     messageClass(), activate() (the no-imbue GLog branch and the
+//     GameScene.show(new WndUseTrinity(armor)) branch);
 //   * targetedPos()'s mind-form branch: the checked Item downcast, then
 //     Item::targetingPos (real now that Ballistica and Wand::targetingPos are
 //     ported).
 //
 // LOUD, DOCUMENTED STUBS:
-//   * activate()'s else branch -- GameScene.show(new WndUseTrinity(armor)) is
-//     wired to windows/WndUseTrinity; the window's remaining per-form UI seams
-//     are listed in WndUseTrinity.h.
 //   * targetedPos() -- the no-mind-form fallback is ArmorAbility::targetedPos,
-//     a loud stub (cell selector); the mind-form branch is real.
+//     which is ported (Ballistica); the mind-form branch is real.
 //   * trinityItemUseText()/trinityChargeUsePerEffect() are ported with one
 //     representation change: Java takes a Class<?> and asks
 //     X.class.isAssignableFrom(cls); -fno-rtti has no hierarchy metadata for a

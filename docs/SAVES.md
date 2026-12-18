@@ -196,7 +196,7 @@ Java restores a `Bundlable` by `Reflection.forName(className).newInstance()`.
 The port compiles with `-fno-rtti` and has no runtime class loading, so a
 generated table stands in: `src/compat/bundle_class_registry.generated.cpp`,
 produced by `tools/gen_class_registry.py` from the read-only Java tree
-(1103 restorable classes at the time of writing, plus the game's own
+(1106 restorable classes at the time of writing, plus the game's own
 `SkeletonKey -> WornKey` alias). The output is committed; `--check` (wired
 into CI's verify pass) fails if it is stale relative to the Java sources.
 

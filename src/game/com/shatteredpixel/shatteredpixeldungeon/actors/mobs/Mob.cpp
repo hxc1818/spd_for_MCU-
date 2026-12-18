@@ -11,6 +11,8 @@
 #include <map>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -115,6 +117,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WarlockSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WraithSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/YogSprite.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/noosa/tweeners/AlphaTweener.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -171,6 +174,13 @@ const char* const kSleep =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep";
 const char* const kSoulMark =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SoulMark";
+// The two weapons defenseProc() plays HIT_STRONG late for (Mob.java:856-857).
+const char* const kSpiritArrow =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	"SpiritBow$SpiritArrow";
+const char* const kDart =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts."
+	"Dart";
 const char* const kAdrenaline =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Adrenaline";
 const char* const kAggression =
@@ -1563,13 +1573,13 @@ int32_t Mob::defenseSkill(Char* enemy) {
 
 // Java: @Override public int defenseProc(Char enemy, int damage) (:842-900).
 //
-// PORTED: the target-switch prelude (:869-879), the surprise block's effect
-// placement (:862-866: Wound when the attacker has Preparation, Surprise
-// otherwise) and the super call.
-// Guarded refusals: a hero attacker with a missile weapon (Statistics++
-// then Badges), the surprise block's Badges/Sample prelude, and the SoulMark
-// restoration block (Hero Hunger/heal/sprite). With none of those conditions
-// the body is exactly Java's.
+// PORTED: the target-switch prelude (:869-879), the surprise block (:851-867:
+// Statistics++, Badges.validateRogueUnlock, the HIT_STRONG sample with its
+// delayed SpiritArrow/Dart variant, Wound when the attacker has Preparation,
+// Surprise otherwise), the hero missile-weapon Statistics++/Badges tail
+// (:845-849) and the super call.
+// Guarded refusal: the SoulMark restoration block (Hero Hunger/heal/sprite).
+// With no SoulMark the body is exactly Java's.
 int32_t Mob::defenseProc(Char* enemy, int32_t damage) {
 	if (enemy == nullptr) {
 		spd::throwJavaException("NullPointerException",
@@ -1582,18 +1592,32 @@ int32_t Mob::defenseProc(Char* enemy, int32_t damage) {
 			    "com.shatteredpixel.shatteredpixeldungeon.items.weapon."
 			    "missiles.MissileWeapon")) {
 			Statistics::thrownAttacks++;
-			unportedMethod("Mob::defenseProc()",
-			               "Badges::validateHuntressUnlock (Mob.java:845-849)");
+			Badges::validateHuntressUnlock();
 		}
 	}
 
 	if (surprisedBy(enemy)) {
 		Statistics::sneakAttacks++;
-		// Java (:852-861): Badges.validateRogueUnlock() and the HIT_STRONG
-		// sample (playDelayed for a SpiritArrow/Dart). Both need
-		// Dungeon.hero and are outside this lane's Wound call site.
-		// TODO(Wave 48 lane A): wire Badges::validateRogueUnlock() and
-		// Sample::instance().play(Assets::Sounds::HIT_STRONG) here.
+		Badges::validateRogueUnlock();
+		// Java (:854-861): a SpiritArrow or Dart hit plays HIT_STRONG 0.125s
+		// late; every other weapon plays it immediately. Java reads
+		// Dungeon.hero.belongings.attackingWeapon(); when no hero object exists
+		// (headless tests) there is no attacking weapon, which is Java's null
+		// weapon -- the immediate branch.
+		items::KindOfWeapon* attacking = nullptr;
+		if (Dungeon::hero != nullptr) {
+			attacking = Dungeon::hero->belongings.attackingWeapon().get();
+		}
+		if (attacking != nullptr &&
+		    (attacking->isInstanceOf(kSpiritArrow) ||
+		     attacking->isInstanceOf(kDart))) {
+			watabou::noosa::Sample::instance().playDelayed(
+				watabou::noosa::Sample::idFor(Assets::Sounds::HIT_STRONG),
+				0.125f);
+		} else {
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::HIT_STRONG);
+		}
 		if (enemy->buff(kPreparation) != nullptr) {
 			// Java: Wound.hit(this); (:863)
 			effects::Wound::hit(*this);

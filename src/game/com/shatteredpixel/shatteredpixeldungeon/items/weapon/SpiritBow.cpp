@@ -10,8 +10,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/LeafParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -359,6 +361,22 @@ spd::String SpiritBow::SpiritArrow::defaultAction() {
 // Java (:313-316).
 int32_t SpiritBow::SpiritArrow::defaultQuantity() {
 	return 1;
+}
+
+// Java (:318-329). Java reads Dungeon.hero.buff(...); with no hero object the
+// port reads "no such buff" (the same no-hero rule as SpiritBow::level()).
+watabou::noosa::particles::Emitter* SpiritBow::SpiritArrow::emitter() {
+	if (Dungeon::hero != nullptr &&
+	    Dungeon::hero->buff(kNaturesPowerTrackerName) != nullptr &&
+	    !bow_->sniperSpecial) {
+		watabou::noosa::particles::Emitter* const e =
+			new watabou::noosa::particles::Emitter();
+		e->pos(5, 5);
+		e->fillTarget = false;
+		e->pour(effects::particles::LeafParticle::GENERAL, 0.01f);
+		return e;
+	}
+	return missiles::MissileWeapon::emitter();
 }
 
 // Java (:331-334).

@@ -85,6 +85,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TargetHealthIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -212,16 +213,8 @@ const messages::MessageClass* charMessageClass() {
 }
 
 // ---------------------------------------------------------------------------
-// Combat constants: dotted Java class names (the -fno-rtti class identity)
-// and the shared loud refusal.
+// Combat constants: dotted Java class names (the -fno-rtti class identity).
 // ---------------------------------------------------------------------------
-
-[[noreturn]] void unportedCombat(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 const char* const kHero =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
@@ -1187,11 +1180,9 @@ int32_t Char::damageRoll() {
 // Java: public int defenseProc(Char enemy, int damage) (:723-755).
 //
 // PORTED: Earthroot.Armor's absorb, the ShieldOfLight tracker's damage cut,
-// and the hero's armor glyph proc through AuraOfProtection.
-// SEAM: the hero's own SHIELD_OF_LIGHT talent clause reads
-// TargetHealthIndicator.instance.target(); the widget is ported but GameScene
-// does not construct it yet, so when every other part of that condition holds
-// it stays a documented refusal.
+// the hero's own SHIELD_OF_LIGHT talent clause (:735-743, gated on the HUD's
+// TargetHealthIndicator targeting the attacker) and the hero's armor glyph
+// proc through AuraOfProtection.
 int32_t Char::defenseProc(Char* enemy, int32_t damage) {
 	if (enemy == nullptr) {
 		spd::throwJavaException("NullPointerException",
@@ -1224,12 +1215,17 @@ int32_t Char::defenseProc(Char* enemy, int32_t damage) {
 	} else if (Dungeon::hero != nullptr &&
 	           this == Dungeon::hero.get() &&
 	           Dungeon::hero->heroClass != hero::HeroClass::CLERIC &&
-	           Dungeon::hero->hasTalent(hero::Talent::SHIELD_OF_LIGHT)) {
-		// Java also requires TargetHealthIndicator.instance.target() == enemy
-		// (:738); GameScene does not construct the indicator yet, so there is
-		// no instance to ask and the clause cannot be decided headlessly.
-		unportedCombat("Char::defenseProc()",
-		               "TargetHealthIndicator::instance (Char.java:738)");
+	           Dungeon::hero->hasTalent(hero::Talent::SHIELD_OF_LIGHT) &&
+	           ui::TargetHealthIndicator::instance != nullptr &&
+	           ui::TargetHealthIndicator::instance->target() == enemy) {
+		// 33/50/67% chance to block 1 damage at 1/2/3 talent points. Java
+		// dereferences the indicator unconditionally; it is constructed by
+		// GameScene, and a null instance can only mean a headless/test run
+		// (Java would NPE there), so it reads as "no target" instead.
+		if (spd::game::com::watabou::utils::Random::Int(6) <
+		    1 + Dungeon::hero->pointsInTalent(hero::Talent::SHIELD_OF_LIGHT)) {
+			damage -= 1;
+		}
 	}
 
 	// hero and pris images skip this as they already benefit from the hero's

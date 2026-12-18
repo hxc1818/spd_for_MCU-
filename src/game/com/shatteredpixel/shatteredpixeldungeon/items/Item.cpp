@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Degrade.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.h"
@@ -740,22 +741,25 @@ void Item::restoreFromBundle(spd::Bundle& bundle) {
 
 	cursed = bundle.getBoolean(CURSED);
 
-	// Java: only while Belongings.bundleRestoring, Dungeon.quickslot.setSlot.
-	// That port flag does not exist yet (actors/hero/Belongings.cpp owns it).
-	// Warn once so a Java save's hint is not lost silently.
-	if (bundle.contains(QUICKSLOT)) {
-		static bool warned = false;
-		if (!warned) {
-			warned = true;
-			spd::javaLog(
-				"Item::restoreFromBundle: ignoring \"quickslotpos\" -- "
-				"Belongings.bundleRestoring is not ported; items load, only "
-				"the quickslot hint is dropped");
-		}
+	// Java (:618-623): only while Belongings is restoring. The port cannot hand
+	// `this` to Dungeon::quickslot yet -- the registry owns a raw pointer until
+	// the bag graph adopts the item -- so the saved slot is stashed and applied
+	// by Belongings::restoreFromBundle after adoption (see Belongings.h).
+	if (actors::hero::Belongings::bundleRestoring &&
+	    bundle.contains(QUICKSLOT)) {
+		quickslotHint = bundle.getInt(QUICKSLOT);
 	}
 
 	keptThoughLostInvent = bundle.getBoolean(KEPT_LOST);
 	if (bundle.contains(CUSTOM_NOTE_ID)) customNoteID = bundle.getInt(CUSTOM_NOTE_ID);
+}
+
+// PORT ADDITION (Wave 49), see Item.h: the deferred half of Java's inline
+// Dungeon.quickslot.setSlot at :621.
+int32_t Item::takeQuickslotHint() {
+	const int32_t slot = quickslotHint;
+	quickslotHint = -1;
+	return slot;
 }
 
 // ---------------------------------------------------------------------------

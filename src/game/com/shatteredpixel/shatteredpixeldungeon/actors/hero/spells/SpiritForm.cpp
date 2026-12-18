@@ -32,11 +32,21 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfMight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Blindweed.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Fadeleaf.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Firebloom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Icecap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Sorrowmoss.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Stormvine.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/AlchemyScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndItemtypeSelect.h"
+#include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -142,6 +152,127 @@ bool boolAt(const spd::game::com::watabou::utils::BoolArray& a, int32_t i,
 	}
 	return a[static_cast<size_t>(i)] != 0;
 }
+
+// The Ref for an artifact the caller holds by reference (Java's anonymous
+// listeners capture the outer instance; the port's adapters below capture the
+// same object as a Ref so it cannot die under the selector).
+spd::Ref<items::artifacts::Artifact> artifactRef(
+	items::artifacts::Artifact& artifact) {
+	const spd::Ref<items::artifacts::Artifact> ref =
+		std::static_pointer_cast<items::artifacts::Artifact>(
+			artifact.weak_from_this().lock());
+	if (ref == nullptr) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"SpiritForm::applyActiveArtifactEffect: %s has no shared "
+			"owner, so the selector cannot hold it",
+			artifact.javaClassName());
+	}
+	return ref;
+}
+
+// Java: if (Dungeon.quickslot.contains(armor))
+//           QuickSlotButton.useTargeting(Dungeon.quickslot.getSlot(armor));
+// Repeated in the EtherealChains/Armband/Sandals branches.
+void targetQuickslotArmor(items::armor::ClassArmor& armor) {
+	if (armor.weak_from_this().expired()) {
+		// A stack-allocated armor can never be in the quickslot (the
+		// Item::storeInBundle rule).
+		return;
+	}
+	const spd::Ref<items::Item> armorRef =
+		std::static_pointer_cast<items::Item>(armor.weak_from_this().lock());
+	if (Dungeon::quickslot.contains(armorRef)) {
+		ui::QuickSlotButton::useTargeting(
+			Dungeon::quickslot.getSlot(armorRef));
+	}
+}
+
+// Java's anonymous CellSelector.Listener fields in applyActiveArtifactEffect
+// (EtherealChains.caster, MasterThievesArmband.targeter,
+// SandalsOfNature.cellSelector, TalismanOfForesight.scry,
+// SkeletonKey.targeter). Each artifact's decision body is ported as the
+// onSelect* method its header documents, so this adapter restores the
+// selectCell call shape without the window.
+class ArtifactSelector : public scenes::CellSelector::Listener {
+public:
+	enum class Kind {
+		ETHEREAL_CHAINS,
+		MASTER_THIEVES_ARMBAND,
+		SANDALS_OF_NATURE,
+		TALISMAN_OF_FORESIGHT,
+		SKELETON_KEY,
+	};
+
+	ArtifactSelector(Kind kind,
+	                 spd::Ref<items::artifacts::Artifact> artifact)
+	    : kind_(kind), artifact_(std::move(artifact)) {}
+
+	void onSelect(std::optional<int32_t> cell) override {
+		switch (kind_) {
+		case Kind::ETHEREAL_CHAINS:
+			// Java's onSelect checks `target != null` first (EtherealChains
+			// :125-126); castAt() takes the non-null cell.
+			if (cell.has_value()) {
+				static_cast<items::artifacts::EtherealChains&>(*artifact_)
+					.castAt(*cell);
+			}
+			break;
+		case Kind::MASTER_THIEVES_ARMBAND:
+			static_cast<items::artifacts::MasterThievesArmband&>(*artifact_)
+				.onSelectTarget(cell);
+			break;
+		case Kind::SANDALS_OF_NATURE:
+			static_cast<items::artifacts::SandalsOfNature&>(*artifact_)
+				.onSelectCell(cell);
+			break;
+		case Kind::TALISMAN_OF_FORESIGHT:
+			static_cast<items::artifacts::TalismanOfForesight&>(*artifact_)
+				.onSelectScry(cell);
+			break;
+		case Kind::SKELETON_KEY:
+			static_cast<items::artifacts::SkeletonKey&>(*artifact_)
+				.onSelectTarget(cell);
+			break;
+		}
+	}
+
+	std::string prompt() override {
+		switch (kind_) {
+		case Kind::ETHEREAL_CHAINS:
+			return static_cast<items::artifacts::EtherealChains&>(
+			           *artifact_)
+				.prompt()
+				.str();
+		case Kind::MASTER_THIEVES_ARMBAND:
+			return static_cast<items::artifacts::MasterThievesArmband&>(
+			           *artifact_)
+				.prompt()
+				.str();
+		case Kind::SANDALS_OF_NATURE:
+			// SandalsOfNature's listener prompt (Java :369-371); the port
+			// keeps the decision body, so the message is looked up here.
+			return messages::Messages::get(
+				items::artifacts::SandalsOfNature::staticMessageClass(),
+				"prompt_target")
+				.str();
+		case Kind::TALISMAN_OF_FORESIGHT:
+			return static_cast<items::artifacts::TalismanOfForesight&>(
+			           *artifact_)
+				.scryPrompt()
+				.str();
+		case Kind::SKELETON_KEY:
+			return static_cast<items::artifacts::SkeletonKey&>(*artifact_)
+				.prompt()
+				.str();
+		}
+		return std::string();
+	}
+
+private:
+	Kind kind_;
+	spd::Ref<items::artifacts::Artifact> artifact_;
+};
 
 }  // namespace
 
@@ -320,12 +451,19 @@ int32_t SpiritForm::artifactLevel() {
 // Java (:194-256).
 void SpiritForm::applyActiveArtifactEffect(items::armor::ClassArmor& armor,
                                            items::artifacts::Artifact& effect) {
-	(void)armor;
 	Hero& hero = requireHero("SpiritForm::applyActiveArtifactEffect");
 
 	if (effect.isInstanceOf(kAlchemistsToolkit)) {
 		talent::onArtifactUsed();
-		// AlchemyScene.assignToolkit(...) + Game.switchScene(...) -- scene.
+		// Java: AlchemyScene.assignToolkit((AlchemistsToolkit) effect);
+		//       Game.switchScene(AlchemyScene.class);
+		scenes::AlchemyScene::assignToolkit(
+			std::static_pointer_cast<items::artifacts::AlchemistsToolkit>(
+				artifactRef(effect)));
+		watabou::noosa::Game::switchScene(
+			&scenes::AlchemyScene::createScene);
+		// GameScene.selectCell + QuickSlotButton: Java has no quickslot
+		// targeting in this branch.
 	} else if (effect.isInstanceOf(kDriedRose)) {
 		spd::ArrayList<int32_t> spawnPoints;
 		const std::vector<int32_t>& neighbours =
@@ -350,17 +488,57 @@ void SpiritForm::applyActiveArtifactEffect(items::armor::ClassArmor& armor,
 		talent::onArtifactUsed();
 		hero.spendAndNext(1.0f);
 	} else if (effect.isInstanceOf(kEtherealChains)) {
-		// GameScene.selectCell(caster) + QuickSlotButton.useTargeting -- UI.
+		// Java: GameScene.selectCell(((EtherealChains) effect).caster);
+		scenes::GameScene::selectCell(spd::makeRef<ArtifactSelector>(
+			ArtifactSelector::Kind::ETHEREAL_CHAINS, artifactRef(effect)));
+		targetQuickslotArmor(armor);
 	} else if (effect.isInstanceOf(kHornOfPlenty)) {
 		static_cast<items::artifacts::HornOfPlenty&>(effect)
 			.doEatEffect(&hero, 1);
 	} else if (effect.isInstanceOf(kMasterThievesArmband)) {
-		// GameScene.selectCell(targeter) + QuickSlotButton.useTargeting -- UI.
+		// Java: GameScene.selectCell(
+		//     ((MasterThievesArmband) effect).targeter);
+		scenes::GameScene::selectCell(spd::makeRef<ArtifactSelector>(
+			ArtifactSelector::Kind::MASTER_THIEVES_ARMBAND,
+			artifactRef(effect)));
+		targetQuickslotArmor(armor);
 	} else if (effect.isInstanceOf(kSandalsOfNature)) {
-		// The seed roll + GameScene.selectCell(cellSelector) + quickslot are
-		// UI/scene work; SandalsOfNature's selector is unported.
+		items::artifacts::SandalsOfNature& sandals =
+			static_cast<items::artifacts::SandalsOfNature&>(effect);
+		// Java: curSeedEffect = Random.oneOf(Blindweed.Seed.class,
+		//     Fadeleaf.Seed.class, Firebloom.Seed.class, Icecap.Seed.class,
+		//     Sorrowmoss.Seed.class, Stormvine.Seed.class); -- one draw.
+		const spd::Class* seedOptions[] = {
+			spd::findClass(
+				"com.shatteredpixel.shatteredpixeldungeon.plants."
+				"Blindweed$Seed"),
+			spd::findClass(
+				"com.shatteredpixel.shatteredpixeldungeon.plants."
+				"Fadeleaf$Seed"),
+			spd::findClass(
+				"com.shatteredpixel.shatteredpixeldungeon.plants."
+				"Firebloom$Seed"),
+			spd::findClass(
+				"com.shatteredpixel.shatteredpixeldungeon.plants."
+				"Icecap$Seed"),
+			spd::findClass(
+				"com.shatteredpixel.shatteredpixeldungeon.plants."
+				"Sorrowmoss$Seed"),
+			spd::findClass(
+				"com.shatteredpixel.shatteredpixeldungeon.plants."
+				"Stormvine$Seed"),
+		};
+		sandals.curSeedEffect = wu::Random::oneOf(seedOptions, 6);
+		// Java: GameScene.selectCell(((SandalsOfNature) effect)
+		//     .cellSelector);
+		scenes::GameScene::selectCell(spd::makeRef<ArtifactSelector>(
+			ArtifactSelector::Kind::SANDALS_OF_NATURE, artifactRef(effect)));
+		targetQuickslotArmor(armor);
 	} else if (effect.isInstanceOf(kTalismanOfForesight)) {
-		// GameScene.selectCell(scry) -- UI.
+		// Java: GameScene.selectCell(((TalismanOfForesight) effect).scry);
+		scenes::GameScene::selectCell(spd::makeRef<ArtifactSelector>(
+			ArtifactSelector::Kind::TALISMAN_OF_FORESIGHT,
+			artifactRef(effect)));
 	} else if (effect.isInstanceOf(kTimekeepersHourglass)) {
 		buffs::Buff::affect<plants::Swiftthistle::TimeBubble>(
 			charRef(hero, "SpiritForm::applyActiveArtifactEffect"),
@@ -371,7 +549,9 @@ void SpiritForm::applyActiveArtifactEffect(items::armor::ClassArmor& armor,
 		static_cast<items::artifacts::UnstableSpellbook&>(effect)
 			.doReadEffect(&hero);
 	} else if (effect.isInstanceOf(kSkeletonKey)) {
-		// GameScene.selectCell(targeter) -- UI.
+		// Java: GameScene.selectCell(((SkeletonKey) effect).targeter);
+		scenes::GameScene::selectCell(spd::makeRef<ArtifactSelector>(
+			ArtifactSelector::Kind::SKELETON_KEY, artifactRef(effect)));
 	}
 }
 

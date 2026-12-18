@@ -97,8 +97,8 @@ void HeroSprite::updateArmor() {
 	}
 	// Java: new TextureFilm( tiers(), Dungeon.hero.tier(), FRAME_WIDTH,
 	//                        FRAME_HEIGHT )
-	// TODO: Hero::tier() (the armor tier) is unported; tier 0 keeps the film
-	// geometry exact.
+	// Hero::tier() is ported, but the sprite's armor tier is not wired here
+	// yet; tier 0 keeps the film geometry exact.
 	const int tier = 0;
 	const watabou::noosa::TextureFilm film(tiers(), tier, FRAME_WIDTH,
 	                                       FRAME_HEIGHT);
@@ -224,7 +224,7 @@ watabou::noosa::TextureFilm HeroSprite::tiers() {
 // Java: public static Image avatar(Hero hero) (:173-179)
 spd::Ref<watabou::noosa::Image> HeroSprite::avatar(hero::Hero& hero) {
 	// TODO: HeroDisguise is unported, so the disguise branch has no source;
-	// Hero::tier() is unported too (tier 0).
+	// the armor tier is not passed in yet (tier 0).
 	return avatar(hero.heroClass, 0);
 }
 

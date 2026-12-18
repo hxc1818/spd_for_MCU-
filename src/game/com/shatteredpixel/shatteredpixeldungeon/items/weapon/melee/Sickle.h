@@ -12,10 +12,12 @@
 // PORTED: the nested HarvestBleedTracker FlavourBuff, so the registry no
 // longer needs a stub for it.
 //
-// LOUD STUB: duelistAbility() computes Java's bleed amount and delegates to
-// harvestAbility(), whose body needs Hero, Actor, Dungeon, GLog,
-// AttackIndicator, Callback, Sample, Invisibility and the MeleeWeapon ability
-// hooks.
+// PORTED WITH SEAMS: harvestAbility() runs Java's target checks, the
+// ability-weapon borrow, the AttackIndicator target, the HarvestBleedTracker
+// attach, the real hero attack and its HIT_STRONG sample, Invisibility
+// dispel and the turn spend. MeleeWeapon's beforeAbilityUsed/onAbilityKill/
+// afterAbilityUsed are still loud stubs in MeleeWeapon.cpp, so those calls
+// are TODO seams at the call site.
 
 #pragma once
 
@@ -55,8 +57,9 @@ public:
 	// FlavourBuff. Defined out of line in Sickle.cpp.
 	class HarvestBleedTracker;
 
-	// Java (:83-123). LOUD STUB. Java's `Integer target` is nullable;
-	// passing a value here means "target selected" (the stub aborts anyway).
+	// Java (:83-123). Java's `Integer target` is nullable; the port's int32_t
+	// has no null value, so every call is a selected target. The sprite-attack
+	// callback body runs inline in the headless port.
 	static void harvestAbility(actors::hero::Hero* hero, int32_t target,
 	                           float bleedMulti, int bleedBoost,
 	                           MeleeWeapon& wep);

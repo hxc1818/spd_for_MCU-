@@ -34,6 +34,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Terror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SmokeParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
@@ -42,6 +44,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -1276,6 +1279,17 @@ void Tengu::BombAbility::BombItem::onThrow(int32_t cell) {
 	}
 }
 
+// Java: @Override public Emitter emitter() (:734-741)
+watabou::noosa::particles::Emitter*
+Tengu::BombAbility::BombItem::emitter() {
+	watabou::noosa::particles::Emitter* const emitter =
+		new watabou::noosa::particles::Emitter();
+	emitter->pos(7.5f, 3.5f);
+	emitter->fillTarget = false;
+	emitter->pour(effects::particles::SmokeParticle::SPEW, 0.05f);
+	return emitter;
+}
+
 const char* Tengu::BombAbility::BombItem::javaClassName() const {
 	return kBombItem;
 }
@@ -1765,6 +1779,17 @@ void Tengu::ShockerAbility::ShockerItem::onThrow(int32_t cell) {
 	buff->shockerPos = cell;
 	// to ensure its aligned with blob logic
 	buff->spendToWhole();
+}
+
+// Java: @Override public Emitter emitter() (:1131-1138)
+watabou::noosa::particles::Emitter*
+Tengu::ShockerAbility::ShockerItem::emitter() {
+	watabou::noosa::particles::Emitter* const emitter =
+		new watabou::noosa::particles::Emitter();
+	emitter->pos(5, 5);
+	emitter->fillTarget = false;
+	emitter->pour(effects::particles::SparkParticle::FACTORY, 0.1f);
+	return emitter;
 }
 
 const char* Tengu::ShockerAbility::ShockerItem::javaClassName() const {

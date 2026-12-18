@@ -7,6 +7,7 @@
 #include <string>
 #include <utility>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
@@ -27,8 +28,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/Audio.h"
 
 namespace spd {
 namespace game {
@@ -188,20 +193,20 @@ items::weapon::Weapon* equippedWeapon(Hero& hero) {
 // restores Java's `GameScene.selectCell(mindEffect)` call shape.
 class MindSelectorListener : public scenes::CellSelector::Listener {
 public:
-	explicit MindSelectorListener(spd::Ref<spd::Bundlable> effect) {
-		selector_.setEffect(std::move(effect));
-	}
+	explicit MindSelectorListener(
+		spd::Ref<spells::MindForm::targetSelector> selector)
+	    : selector_(std::move(selector)) {}
 
 	void onSelect(std::optional<int32_t> cell) override {
-		selector_.onSelect(cell);
+		selector_->onSelect(cell);
 	}
 
 	std::string prompt() override {
-		return selector_.prompt().str();
+		return selector_->prompt().str();
 	}
 
 private:
-	spells::MindForm::targetSelector selector_;
+	spd::Ref<spells::MindForm::targetSelector> selector_;
 };
 
 }  // namespace
@@ -221,7 +226,9 @@ WndUseTrinity::WndUseTrinity(
           spd::Ref<watabou::noosa::Image>(
               spd::makeRef<ui::HeroIcon>(trinity)),
           messages::Messages::titleCase(trinity.name()).str(),
-          messages::Messages::get(&wndUseTrinityMessages(), "text").str()) {
+          messages::Messages::get(&wndUseTrinityMessages(), "text").str()),
+      trinity_(&trinity),
+      armor_(&armor) {
 	// Java: int top = height;
 	int top = height();
 
@@ -248,84 +255,8 @@ WndUseTrinity::WndUseTrinity(
 				" " +
 				cleric::Trinity::trinityItemUseText(*bodyForm).str(),
 			6);
-		btnBody->setOnClick([this, &armor, bodyForm, formClass,
-		                     enchantment]() {
-			Hero& hero = requireHero("WndUseTrinity$body");
-			if (enchantment) {
-				items::weapon::Weapon* const weapon =
-					equippedWeapon(hero);
-				if (weapon != nullptr && weapon->enchantment != nullptr &&
-				    std::strcmp(weapon->enchantment->javaClassName(),
-				                formClass) == 0) {
-					// Java: GLog.w(Messages.get(Trinity.class,
-					// "no_duplicate")) -- message-only.
-					hide();
-					return;
-				}
-
-				const spd::Ref<items::weapon::Weapon::Enchantment> ench =
-					std::static_pointer_cast<
-						items::weapon::Weapon::Enchantment>(bodyForm);
-				buffs::Buff::prolong<spells::BodyForm::BodyFormBuff>(
-					heroRef(), kBodyFormBuff,
-					static_cast<float>(spells::BodyForm::duration()))
-					->setEffect(bodyForm);
-
-				// Crystal is set to 30-60% durability (~10-20 melee weapon
-				// uses) based on talent tier.
-				if (std::strcmp(formClass, kCrystal) == 0) {
-					static_cast<items::weapon::enchantments::Crystal&>(
-						*bodyForm)
-						.setDurability(
-							static_cast<float>(
-								spells::BodyForm::duration()) *
-							1.5f);
-				}
-
-				// Sample.INSTANCE.play(Assets.Sounds.TELEPORT): audio seam.
-				const spd::Ref<items::weapon::melee::WornShortsword> w =
-					spd::makeRef<items::weapon::melee::WornShortsword>();
-				w->enchant(ench);
-				effects::Enchanting::show(hero, *w);
-				// Dungeon.hero.sprite.operate(Dungeon.hero.pos): sprite.
-				hero.spendAndNext(1.0f);
-				armor.charge -=
-					cleric::Trinity::trinityChargeUsePerEffect(*bodyForm);
-				items::Item::updateQuickslot();
-				buffs::Invisibility::dispel();
-				hide();
-			} else {
-				const spd::Ref<items::armor::Armor> armorSlot =
-					hero.belongings.armor();
-				if (armorSlot != nullptr && armorSlot->glyph != nullptr &&
-				    std::strcmp(armorSlot->glyph->javaClassName(),
-				                formClass) == 0) {
-					// GLog.w(no_duplicate) -- message-only.
-					hide();
-					return;
-				}
-
-				const spd::Ref<items::armor::Armor::Glyph> glyph =
-					std::static_pointer_cast<items::armor::Armor::Glyph>(
-						bodyForm);
-				buffs::Buff::prolong<spells::BodyForm::BodyFormBuff>(
-					heroRef(), kBodyFormBuff,
-					static_cast<float>(spells::BodyForm::duration()))
-					->setEffect(bodyForm);
-				// Sample TELEPORT: audio seam.
-				const spd::Ref<items::armor::ClothArmor> a =
-					spd::makeRef<items::armor::ClothArmor>();
-				a->inscribe(glyph);
-				effects::Enchanting::show(hero, *a);
-				// sprite.operate: sprite.
-				hero.spendAndNext(1.0f);
-				armor.charge -=
-					cleric::Trinity::trinityChargeUsePerEffect(*bodyForm);
-				items::Item::updateQuickslot();
-				buffs::Invisibility::dispel();
-				hide();
-			}
-		});
+		btnBody->setOnClick(
+			[this, bodyForm]() { useBodyForm(bodyForm); });
 		btnBody->multiline = true;
 		btnBody->setSize(static_cast<float>(width()), 100.0f);
 		btnBody->setRect(0.0f, static_cast<float>(top) + 2.0f,
@@ -354,20 +285,8 @@ WndUseTrinity::WndUseTrinity(
 				" " +
 				cleric::Trinity::trinityItemUseText(*mindForm).str(),
 			6);
-		btnMind->setOnClick([this, mindForm]() {
-			hide();
-			const spd::Ref<scenes::CellSelector::Listener> mindEffect =
-				spd::makeRef<MindSelectorListener>(mindForm);
-			scenes::GameScene::selectCell(mindEffect);
-			// Sample TELEPORT: audio seam.
-			Hero& hero = requireHero("WndUseTrinity$mind");
-			effects::Enchanting::show(
-				hero, requireItem(*mindForm, "WndUseTrinity$mind"));
-			// Dungeon.hero.sprite.operate: sprite.
-			// QuickSlotButton.useTargeting(Dungeon.quickslot.getSlot(armor)):
-			// UI, and the quickslot holds a Ref<Item> while the window
-			// borrows the armor.
-		});
+		btnMind->setOnClick(
+			[this, mindForm]() { useMindForm(mindForm); });
 		btnMind->multiline = true;
 		btnMind->setSize(static_cast<float>(width()), 100.0f);
 		btnMind->setRect(0.0f, static_cast<float>(top) + 2.0f,
@@ -399,59 +318,8 @@ WndUseTrinity::WndUseTrinity(
 				" " +
 				cleric::Trinity::trinityItemUseText(*spiritForm).str(),
 			6);
-		btnSpirit->setOnClick([this, &armor, spiritForm]() {
-			Hero& hero = requireHero("WndUseTrinity$spirit");
-			const char* const formClass = spiritForm->javaClassName();
-			const spd::Ref<items::rings::Ring> ring =
-				hero.belongings.ring();
-			const spd::Ref<items::KindofMisc> misc =
-				hero.belongings.misc();
-			const spd::Ref<items::artifacts::Artifact> artifact =
-				hero.belongings.artifact();
-			if ((ring != nullptr &&
-			     std::strcmp(ring->javaClassName(), formClass) == 0) ||
-			    (misc != nullptr &&
-			     std::strcmp(misc->javaClassName(), formClass) == 0) ||
-			    (artifact != nullptr &&
-			     std::strcmp(artifact->javaClassName(), formClass) == 0)) {
-				// GLog.w(no_duplicate) -- message-only.
-				hide();
-				return;
-			}
-			buffs::Invisibility::dispel();
-			items::Item& item =
-				requireItem(*spiritForm, "WndUseTrinity$spirit");
-			// Rings and the Chalice specifically get their passive effects
-			// for 20 turns.
-			if (item.isInstanceOf(kRing) ||
-			    std::strcmp(formClass, kChaliceOfBlood) == 0) {
-				buffs::Buff::prolong<spells::SpiritForm::SpiritFormBuff>(
-					heroRef(), kSpiritFormBuff,
-					spells::SpiritForm::SpiritFormBuff::DURATION)
-					->setEffect(
-						std::static_pointer_cast<items::Item>(spiritForm));
-				hero.spendAndNext(1.0f);
-			} else {
-				if (!item.isInstanceOf(kArtifact)) {
-					spd::throwJavaException(
-						"ClassCastException",
-						"WndUseTrinity: %s cannot be cast to Artifact",
-						formClass);
-				}
-				spells::SpiritForm::applyActiveArtifactEffect(
-					armor,
-					static_cast<items::artifacts::Artifact&>(item));
-				// turn spending is handled within the application of the
-				// artifact effect
-			}
-			// Sample TELEPORT: audio seam.
-			effects::Enchanting::show(hero, item);
-			// Dungeon.hero.sprite.operate: sprite.
-			armor.charge -=
-				cleric::Trinity::trinityChargeUsePerEffect(*spiritForm);
-			items::Item::updateQuickslot();
-			hide();
-		});
+		btnSpirit->setOnClick(
+			[this, spiritForm]() { useSpiritForm(spiritForm); });
 		if (spiritItem.isInstanceOf(kArtifact)) {
 			static_cast<items::artifacts::Artifact&>(spiritItem)
 				.resetForTrinity(spells::SpiritForm::artifactLevel());
@@ -472,6 +340,192 @@ WndUseTrinity::WndUseTrinity(
 	}
 
 	resize(width(), top);
+}
+
+// Java's BODY onClick (:126-154 enchantment / :166-187 glyph).
+void WndUseTrinity::useBodyForm(const spd::Ref<spd::Bundlable>& form) {
+	if (form == nullptr) {
+		return;
+	}
+	Hero& hero = requireHero("WndUseTrinity$body");
+	const char* const formClass = form->javaClassName();
+
+	if (isEnchantment(formClass)) {
+		items::weapon::Weapon* const weapon = equippedWeapon(hero);
+		if (weapon != nullptr && weapon->enchantment != nullptr &&
+		    std::strcmp(weapon->enchantment->javaClassName(), formClass) ==
+		        0) {
+			// Java: GLog.w(Messages.get(Trinity.class, "no_duplicate")).
+			utils::GLog::w(messages::Messages::get(
+				trinity_->messageClass(), "no_duplicate"));
+			hide();
+			return;
+		}
+
+		const spd::Ref<items::weapon::Weapon::Enchantment> ench =
+			std::static_pointer_cast<items::weapon::Weapon::Enchantment>(
+				form);
+		buffs::Buff::prolong<spells::BodyForm::BodyFormBuff>(
+			heroRef(), kBodyFormBuff,
+			static_cast<float>(spells::BodyForm::duration()))
+			->setEffect(form);
+
+		// Crystal is set to 30-60% durability (~10-20 melee weapon uses)
+		// based on talent tier.
+		if (std::strcmp(formClass, kCrystal) == 0) {
+			static_cast<items::weapon::enchantments::Crystal&>(*form)
+				.setDurability(
+					static_cast<float>(spells::BodyForm::duration()) *
+					1.5f);
+		}
+
+		watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
+		const spd::Ref<items::weapon::melee::WornShortsword> w =
+			spd::makeRef<items::weapon::melee::WornShortsword>();
+		// Java copies the equipped weapon's image here; Item::image is
+		// read-only from outside the class in the port (image_ + image()).
+		w->enchant(ench);
+		effects::Enchanting::show(hero, *w);
+		if (hero.sprite != nullptr) {
+			hero.sprite->operate(hero.pos);
+		}
+		hero.spendAndNext(1.0f);
+		armor_->charge -=
+			cleric::Trinity::trinityChargeUsePerEffect(*form);
+		items::Item::updateQuickslot();
+		buffs::Invisibility::dispel();
+		hide();
+	} else if (isGlyph(formClass)) {
+		const spd::Ref<items::armor::Armor> armorSlot =
+			hero.belongings.armor();
+		if (armorSlot != nullptr && armorSlot->glyph != nullptr &&
+		    std::strcmp(armorSlot->glyph->javaClassName(), formClass) == 0) {
+			// Java: GLog.w(Messages.get(Trinity.class, "no_duplicate")).
+			utils::GLog::w(messages::Messages::get(
+				trinity_->messageClass(), "no_duplicate"));
+			hide();
+			return;
+		}
+
+		const spd::Ref<items::armor::Armor::Glyph> glyph =
+			std::static_pointer_cast<items::armor::Armor::Glyph>(form);
+		buffs::Buff::prolong<spells::BodyForm::BodyFormBuff>(
+			heroRef(), kBodyFormBuff,
+			static_cast<float>(spells::BodyForm::duration()))
+			->setEffect(form);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
+		const spd::Ref<items::armor::ClothArmor> a =
+			spd::makeRef<items::armor::ClothArmor>();
+		// Java copies the equipped armor's image; same image seam as above.
+		a->inscribe(glyph);
+		effects::Enchanting::show(hero, *a);
+		if (hero.sprite != nullptr) {
+			hero.sprite->operate(hero.pos);
+		}
+		hero.spendAndNext(1.0f);
+		armor_->charge -=
+			cleric::Trinity::trinityChargeUsePerEffect(*form);
+		items::Item::updateQuickslot();
+		buffs::Invisibility::dispel();
+		hide();
+	} else {
+		spd::throwJavaException(
+			"ClassCastException",
+			"WndUseTrinity: body form %s is neither a Weapon.Enchantment "
+			"nor an Armor.Glyph",
+			formClass);
+	}
+}
+
+// Java's MIND onClick (:209-222).
+void WndUseTrinity::useMindForm(const spd::Ref<spd::Bundlable>& form) {
+	if (form == nullptr) {
+		return;
+	}
+	// Java: hide(); ... -- kept at the end here: hide() destroys this window
+	// (and the button whose callback is running), so nothing may touch `this`
+	// after it. The frame renders the same either way.
+	mindEffect_ = spd::makeRef<spells::MindForm::targetSelector>();
+	mindEffect_->setEffect(form);
+	const spd::Ref<scenes::CellSelector::Listener> mindEffect =
+		spd::makeRef<MindSelectorListener>(mindEffect_);
+
+	scenes::GameScene::selectCell(mindEffect);
+	watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
+	Hero& hero = requireHero("WndUseTrinity$mind");
+	items::Item& item = requireItem(*form, "WndUseTrinity$mind");
+	effects::Enchanting::show(hero, item);
+	if (hero.sprite != nullptr) {
+		hero.sprite->operate(hero.pos);
+	}
+
+	items::armor::ClassArmor* const armor = armor_;
+	if (item.usesTargeting && armor != nullptr &&
+	    !armor->weak_from_this().expired()) {
+		const spd::Ref<items::Item> armorRef =
+			std::static_pointer_cast<items::Item>(
+				armor->weak_from_this().lock());
+		if (Dungeon::quickslot.contains(armorRef)) {
+			ui::QuickSlotButton::useTargeting(
+				Dungeon::quickslot.getSlot(armorRef));
+		}
+	}
+	hide();
+}
+
+// Java's SPIRIT onClick (:241-265).
+void WndUseTrinity::useSpiritForm(const spd::Ref<spd::Bundlable>& form) {
+	if (form == nullptr) {
+		return;
+	}
+	Hero& hero = requireHero("WndUseTrinity$spirit");
+	const char* const formClass = form->javaClassName();
+	const spd::Ref<items::rings::Ring> ring = hero.belongings.ring();
+	const spd::Ref<items::KindofMisc> misc = hero.belongings.misc();
+	const spd::Ref<items::artifacts::Artifact> artifact =
+		hero.belongings.artifact();
+	if ((ring != nullptr &&
+	     std::strcmp(ring->javaClassName(), formClass) == 0) ||
+	    (misc != nullptr &&
+	     std::strcmp(misc->javaClassName(), formClass) == 0) ||
+	    (artifact != nullptr &&
+	     std::strcmp(artifact->javaClassName(), formClass) == 0)) {
+		// Java: GLog.w(Messages.get(Trinity.class, "no_duplicate")).
+		utils::GLog::w(messages::Messages::get(trinity_->messageClass(),
+		                                     "no_duplicate"));
+		hide();
+		return;
+	}
+	buffs::Invisibility::dispel();
+	items::Item& item = requireItem(*form, "WndUseTrinity$spirit");
+	// Rings and the Chalice specifically get their passive effects for 20
+	// turns.
+	if (item.isInstanceOf(kRing) ||
+	    std::strcmp(formClass, kChaliceOfBlood) == 0) {
+		buffs::Buff::prolong<spells::SpiritForm::SpiritFormBuff>(
+			heroRef(), kSpiritFormBuff,
+			spells::SpiritForm::SpiritFormBuff::DURATION)
+			->setEffect(std::static_pointer_cast<items::Item>(form));
+		hero.spendAndNext(1.0f);
+	} else {
+		if (!item.isInstanceOf(kArtifact)) {
+			spd::throwJavaException(
+				"ClassCastException",
+				"WndUseTrinity: %s cannot be cast to Artifact", formClass);
+		}
+		spells::SpiritForm::applyActiveArtifactEffect(
+			*armor_, static_cast<items::artifacts::Artifact&>(item));
+		// turn spending is handled within the application of the artifact
+		// effect
+	}
+	watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
+	effects::Enchanting::show(hero, item);
+	if (hero.sprite != nullptr) {
+		hero.sprite->operate(hero.pos);
+	}
+	armor_->charge -= cleric::Trinity::trinityChargeUsePerEffect(*form);
+	items::Item::updateQuickslot();
+	hide();
 }
 
 }  // namespace windows

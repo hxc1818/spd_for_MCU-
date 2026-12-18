@@ -13,9 +13,11 @@
 //     TRINITY_FORM icon and green tint, fade, setEffect()'s Ring-of-Might
 //     HT refresh, detach()'s refresh, ring()/artifact() accessors, desc()
 //     and the "effect" save key;
-//   * applyActiveArtifactEffect() (:194-256) for the branches whose bodies
-//     only touch ported classes: DriedRose (the wraith spawn),
-//     HornOfPlenty, TimekeepersHourglass and UnstableSpellbook.
+//   * applyActiveArtifactEffect() (:194-256) with every branch wired:
+//     AlchemistsToolkit (assignToolkit + switchScene), DriedRose (the wraith
+//     spawn), EtherealChains, HornOfPlenty, MasterThievesArmband,
+//     SandalsOfNature (the seed roll), TalismanOfForesight,
+//     TimekeepersHourglass, UnstableSpellbook and SkeletonKey.
 //
 // REPRESENTATION DECISIONS:
 //   * HeroIcon is UI-only; icon() returns the Java id 63 with a comment.
@@ -25,15 +27,17 @@
 //     "effect" is Java's.
 //   * Trinity$WndItemtypeSelect is now windows::WndItemtypeSelect: onCast()
 //     shows it (a no-op without a scene, GameScene::show's rule).
-//   * The UI branches of applyActiveArtifactEffect (AlchemyScene,
-//     GameScene.selectCell, QuickSlotButton) are skipped with a comment at
-//     the call site; they change no headless state.
+//   * The per-artifact CellSelector.Listener fields are UI; their decision
+//     bodies are the artifacts' onSelect*/castAt methods, so the selector is
+//     an adapter (ArtifactSelector in the .cpp) that forwards onSelect.
+//     GameScene::selectCell installs it exactly like Java; headless (no
+//     GameScene) it is a no-op, and a test can drive the adapter directly.
 //   * Artifact::transferUpgrade() is ported (Artifact.h); artifact() calls it
 //     when the artifact is below the target level, exactly like Java.
 //
 // UNPORTED DEPENDENCIES / TODOs (named at the call site):
-//   * AlchemyScene, GameScene.selectCell, QuickSlotButton, SandalsOfNature
-//     seed selection and the scene calls.
+//   * the visual tails inside the artifact selector bodies (sprites, audio,
+//     GLog) are the artifacts' own documented seams.
 #pragma once
 
 #include <cstdint>

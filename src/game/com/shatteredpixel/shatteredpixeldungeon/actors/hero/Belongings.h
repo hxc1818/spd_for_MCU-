@@ -29,10 +29,20 @@
 // Java's container unchanged. Backpack::capacity() is Java's override (an
 // extra slot per bag, one less while a second weapon is equipped).
 //
-// SAVE: the backpack's own Item/Bag keys are not written yet (the Item
-// superclass block is still the unported part, see Belongings.cpp); a non-empty
-// backpack refuses loudly. The six equipped slots are written with Java's keys
-// verbatim.
+// SAVE: the backpack's Item/Bag block plus its item list, then the six equipped
+// slots with Java's keys verbatim (Belongings.cpp has every key).
+//
+// QUICKSLOT RESTORE (Wave 49): Java's Item.restoreFromBundle puts a saved
+// "quickslotpos" straight into Dungeon.quickslot while bundleRestoring is set
+// here (Item.java:618-623). The port cannot do that inline: the class registry
+// restores an item (Bundle::get -> factory -> restoreFromBundle) before any
+// spd::Ref owns it, and QuickSlot stores Refs. Mechanism: Item::restoreFromBundle
+// stashes the saved slot on the item, and restoreFromBundle() below applies
+// every stash through Dungeon::quickslot.setSlot() after the backpack and the
+// six slots have adopted their items -- the same net effect as Java, including
+// the placeholder interplay (Dungeon::loadGame restores placeholders first).
+// The backpack itself is a value member here (never Ref-owned), so it can never
+// be in the quickslot and its own saved slot, if any, is not restored.
 //
 // OWNERSHIP: the Belongings is a value member of Hero (Java: a field);
 // `owner_` borrows the Hero. Slots hold spd::Ref, matching the port's
@@ -142,11 +152,14 @@ public:
 	// Java: public static boolean bundleRestoring = false; (:188). True while
 	// restoreFromBundle() rebuilds the inventory; Java's Item.restoreFromBundle
 	// reads it to put saved quickslot entries back into Dungeon.quickslot
-	// (Item.java:619-623). Set and cleared inside restoreFromBundle().
+	// (Item.java:619-623). Set and cleared inside restoreFromBundle(). The port
+	// keeps the flag's meaning but defers the placement: Item only stashes the
+	// slot while this is set, and restoreFromBundle() applies it after adoption
+	// (see the QUICKSLOT RESTORE note above).
 	inline static bool bundleRestoring = false;
 
 	// Java (:176-214). The represented subset; see Belongings.cpp for every
-	// key and every refusal.
+	// key and every refusal. Also applies the deferred quickslotpos hints.
 	void storeInBundle(spd::Bundle& bundle) const;
 	void restoreFromBundle(spd::Bundle& bundle);
 

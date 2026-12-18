@@ -266,6 +266,9 @@ public:
 	// Tengu; C++ protected access is not, and throwBomb is the Java caller.
 	void onThrow(int32_t cell) override;
 
+	// Java: @Override public Emitter emitter() (:734-741) -- smoke spew.
+	watabou::noosa::particles::Emitter* emitter() override;
+
 	const char* javaClassName() const override;
 	bool isInstanceOf(const char* javaClassName) const override;
 	const messages::MessageClass* messageClass() const override;
@@ -385,6 +388,9 @@ public:
 	// Java: @Override protected void onThrow(int cell) (:1117-1129).
 	// Public here for the same reason as BombItem::onThrow.
 	void onThrow(int32_t cell) override;
+
+	// Java: @Override public Emitter emitter() (:1131-1138) -- spark pour.
+	watabou::noosa::particles::Emitter* emitter() override;
 
 	const char* javaClassName() const override;
 	bool isInstanceOf(const char* javaClassName) const override;

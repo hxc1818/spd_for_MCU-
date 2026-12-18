@@ -13,12 +13,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/GuidingLight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -96,6 +98,27 @@ HolyLance& HolyLance::INSTANCE = holyLanceInstance();
 HolyLance::HolyLanceVFX::HolyLanceVFX() {
 	// image = ItemSpriteSheet.THROWING_SPIKE -- an asset id, omitted like every
 	// other image in the headless port.
+}
+
+// Java (:162-165): a white glow with a 0.1 period. The port keeps Java's fresh
+// object as one static value (ItemSprite::Glowing is a plain value type).
+const spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::
+	ItemSprite::Glowing*
+	HolyLance::HolyLanceVFX::glowing() const {
+	static const spd::game::com::shatteredpixel::shatteredpixeldungeon::
+		sprites::ItemSprite::Glowing kGlowing(0xFFFFFF, 0.1f);
+	return &kGlowing;
+}
+
+// Java (:167-174): a spark pour over a 5x5 offset, not filling the target.
+// ItemSprite::view(Item) adopts the returned raw pointer into its emitter.
+watabou::noosa::particles::Emitter* HolyLance::HolyLanceVFX::emitter() {
+	watabou::noosa::particles::Emitter* const e =
+		new watabou::noosa::particles::Emitter();
+	e->pos(5, 5, 0, 0);
+	e->fillTarget = false;
+	e->pour(effects::particles::SparkParticle::FACTORY, 0.025f);
+	return e;
 }
 
 const char* HolyLance::HolyLanceVFX::javaClassName() const {

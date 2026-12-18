@@ -46,9 +46,9 @@
 //     Ballistica stub.
 //   * SpiritArrow::cast()'s flurry and seer-shot branches, onThrow()'s Splash
 //     calls and throwSound() (:331-490): Actor, QuickSlotButton, MissileSprite,
-//     Callback, RevealedArea and Splash are unported. emitter() returns noosa
-//     Emitter, which has no port at all, so it has no C++ declaration
-//     (Item.h's rule for glowing()/emitter()).
+//     Callback, RevealedArea and Splash are unported. emitter() (:318-329) IS
+//     ported: the NaturesPower-tracker branch returns a fresh leaf Emitter,
+//     otherwise MissileWeapon's (Item's null) emitter.
 //
 // DISPATCH: Weapon::baseDelay()/speedMultiplier() were non-virtual although
 // Java overrides them here; they are virtual in Weapon.h now so delayFactor()
@@ -152,6 +152,11 @@ public:
 			actors::hero::Hero* hero) override;
 		spd::String defaultAction() override;
 		int32_t defaultQuantity() override;
+
+		// Java (:318-329): a fresh leaf Emitter while the hero carries the
+		// NaturesPower tracker and this is not a sniper shot; otherwise the
+		// inherited (null) emitter.
+		watabou::noosa::particles::Emitter* emitter() override;
 
 		// Java (:331-334).
 		int damageRoll(actors::Char* owner) override;
