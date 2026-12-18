@@ -126,6 +126,18 @@ void step(const char* what) {
 	std::fflush(stdout);
 }
 
+// Group::erase keeps a null hole (Group.h) and add()/addToFront() reuses the
+// first hole, so a group's `length` does not grow when a gizmo is added after
+// one was erased (the fade-in Fader is erased during the warm-up frames).
+// Counting live members is the composition-preserving check.
+int liveMemberCount(const Group& group) {
+	int count = 0;
+	for (int i = 0; i < group.length; ++i) {
+		if (group.get(i) != nullptr) ++count;
+	}
+	return count;
+}
+
 }  // namespace
 
 int main() {
@@ -228,17 +240,20 @@ int main() {
 	seenHeap->items.add(spd::makeRef<Gold>());
 	level->heaps.put(heapCell, seenHeap);
 
-	const int lengthBeforeMenu = active->length;
+	const int liveBeforeMenu = liveMemberCount(*active);
 	Dungeon::hero->ready_ = true;
 	if (auto selector = GameScene::cellSelector()) {
 		selector->enabled = true;
 		selector->select(heapCell, PointerEvent::RIGHT);
 	}
-	checkEq(active->length, lengthBeforeMenu + 1,
+	checkEq(liveMemberCount(*active), liveBeforeMenu + 1,
 	        "the right click adds one context menu");
 
-	auto* const menu = static_cast<RightClickMenu*>(
-	    active->get(active->length - 1).get());
+	// addToFront reuses the trailing hole the fade-in Fader left (or appends),
+	// so the menu is the top member either way.
+	const auto topMember = active->get(active->length - 1);
+	check(topMember != nullptr, "the context menu is the top member");
+	auto* const menu = static_cast<RightClickMenu*>(topMember.get());
 	check(menu->title() ==
 	          Messages::titleCase(seenHeap->title()).str(),
 	      "the menu title is the title-cased heap title");
@@ -254,10 +269,10 @@ int main() {
 	// live hero Item::info() reads the journal's custom notes; Notes was
 	// reset above exactly like Dungeon::init does.
 	step("examine menu: select Examine");
-	const int lengthBeforeExamine = active->length;
+	const int liveBeforeExamine = liveMemberCount(*active);
 	menu->onSelect(1);
 	step("examine menu: info window added");
-	checkEq(active->length, lengthBeforeExamine + 1,
+	checkEq(liveMemberCount(*active), liveBeforeExamine + 1,
 	        "Examine opens one window");
 	check(GameScene::showingWindow(), "the examine window is shown");
 
@@ -332,10 +347,10 @@ int main() {
 
 		if (firstEntry != nullptr) {
 			step("catalog: click one grid entry");
-			const int lengthBeforeClick = active->length;
+			const int liveBeforeClick = liveMemberCount(*active);
 			firstEntry->onClick(firstEntry->left() + 8.5f,
 			                    firstEntry->top() + 8.5f);
-			checkEq(active->length, lengthBeforeClick + 1,
+			checkEq(liveMemberCount(*active), liveBeforeClick + 1,
 			        "a catalog entry opens its journal item window");
 		}
 	}
