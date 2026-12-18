@@ -9,9 +9,12 @@
 #include <string>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/SpiritForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfAccuracy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfArcana.h"
@@ -25,7 +28,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfSharpshooting.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfTenacity.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfWealth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -35,8 +40,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace rings {
-
-using items::unportedMethod;
 
 // Static-archive linkage anchors defined by the twelve hand-ported ring
 // translation units (one per ring). Ring::Ring() references each of them, so
@@ -75,6 +78,21 @@ const char* const kSpiritFormBuffName =
 
 // Java (:315): private static final String LEVELS_TO_ID = "levels_to_ID";
 const char* const kLevelsToID = "levels_to_ID";
+
+// Java's unchecked `target.buff(SpiritForm.SpiritFormBuff.class)` casts in
+// getBonus()/getBuffedBonus(), validated through the buff's own isInstanceOf
+// chain (-fno-rtti).
+actors::hero::spells::SpiritForm::SpiritFormBuff& asSpiritForm(
+	const spd::Ref<actors::buffs::Buff>& raw) {
+	if (!raw->isInstanceOf(kSpiritFormBuffName)) {
+		spd::throwJavaException(
+			"ClassCastException",
+			"Ring: %s cannot be cast to SpiritForm$SpiritFormBuff",
+			raw->javaClassName());
+	}
+	return static_cast<actors::hero::spells::SpiritForm::SpiritFormBuff&>(
+		*raw);
+}
 
 // Java (:55-70): the gem labels, in the Java LinkedHashMap's order. The
 // sprite ids are unported, so the handler's image map maps every label to 0.
@@ -287,9 +305,17 @@ void Ring::setKnown() {
 			}
 		}
 		if (Dungeon::hero != nullptr && Dungeon::hero->isAlive()) {
-			unportedMethod("Ring::setKnown",
-			               "Catalog.setSeen and "
-			               "Statistics.itemTypesDiscovered");
+			// Java (:164-167): Catalog.setSeen(getClass()) and
+			// Statistics.itemTypesDiscovered.add(getClass()).
+			const spd::Class* const cls = spd::findClass(javaClassName());
+			if (cls == nullptr) {
+				spd::javaLog(
+					"Ring::setKnown: no C++ class registered for %s",
+					javaClassName());
+			} else {
+				journal::Catalog::setSeen(cls);
+				Statistics::itemTypesDiscovered.add(cls);
+			}
 		}
 	}
 }
@@ -485,9 +511,11 @@ void Ring::onHeroGainExp(float levelPercent, actors::hero::Hero* hero) {
 		// ShardOfOblivion::passiveIDDisabled() -- the trinket is unported;
 		// with no trinket equipped it is false, Java's default.
 		identify();
-		// GLog.p(Messages.get(Ring.class, "identify")) and
-		// Badges.validateItemLevelAquired(this) are unported.
-		unportedMethod("Ring::onHeroGainExp", "GLog and Badges");
+		// Java (:342-343): GLog.p(Messages.get(Ring.class, "identify"));
+		// Badges.validateItemLevelAquired(this).
+		utils::GLog::p(
+			messages::Messages::get(staticMessageClass(), "identify"));
+		Badges::validateItemLevelAquired(*this);
 	}
 }
 
@@ -496,9 +524,8 @@ int Ring::buffedLvl() {
 	int lvl = Item::buffedLvl();
 	if (Dungeon::hero != nullptr &&
 	    Dungeon::hero->buff(kEnhancedRingsName) != nullptr) {
-		// Java: lvl++ -- EnhancedRings is unported, so a present buff cannot
-		// be evaluated.
-		unportedMethod("Ring::buffedLvl", "EnhancedRings");
+		// Java: lvl++ while EnhancedRings is active.
+		lvl++;
 	}
 	return lvl;
 }
@@ -516,9 +543,20 @@ int Ring::getBonus(actors::Char& target, const char* ringBuffClassName) {
 		RingBuff* const rb = static_cast<RingBuff*>(b.get());
 		bonus += rb->level();
 	}
-	if (target.buff(kSpiritFormBuffName) != nullptr) {
-		// Java (:363-369): the SpiritForm fallback reads the spirit's ring.
-		unportedMethod("Ring::getBonus", "SpiritForm");
+	// Java (:363-369): while no real ring buff is active, Spirit Form's
+	// imbued ring contributes its solo bonus for the matching buff class.
+	if (bonus == 0) {
+		const spd::Ref<actors::buffs::Buff> spiritRaw =
+			target.buff(kSpiritFormBuffName);
+		if (spiritRaw != nullptr) {
+			Ring* const spiritRing = asSpiritForm(spiritRaw).ring();
+			if (spiritRing != nullptr &&
+			    spiritRing->buffClassName != nullptr &&
+			    std::strcmp(spiritRing->buffClassName,
+			                ringBuffClassName) == 0) {
+				bonus += spiritRing->soloBonus();
+			}
+		}
 	}
 	return bonus;
 }
@@ -534,8 +572,19 @@ int Ring::getBuffedBonus(actors::Char& target, const char* ringBuffClassName) {
 		RingBuff* const rb = static_cast<RingBuff*>(b.get());
 		bonus += rb->buffedLvl();
 	}
-	if (target.buff(kSpiritFormBuffName) != nullptr) {
-		unportedMethod("Ring::getBuffedBonus", "SpiritForm");
+	// Java (:379-385): the same Spirit Form fallback, with the buffed bonus.
+	if (bonus == 0) {
+		const spd::Ref<actors::buffs::Buff> spiritRaw =
+			target.buff(kSpiritFormBuffName);
+		if (spiritRaw != nullptr) {
+			Ring* const spiritRing = asSpiritForm(spiritRaw).ring();
+			if (spiritRing != nullptr &&
+			    spiritRing->buffClassName != nullptr &&
+			    std::strcmp(spiritRing->buffClassName,
+			                ringBuffClassName) == 0) {
+				bonus += spiritRing->soloBuffedBonus();
+			}
+		}
 	}
 	return bonus;
 }
