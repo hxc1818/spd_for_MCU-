@@ -10,7 +10,8 @@
 // THE SCRIPT
 //   boot    Dungeon::newGame(WARRIOR), Hero::live (Hunger + Regeneration),
 //           Actor::init and Dungeon::observe.
-//   walk    ~80 adjacent safe steps: Hero::handle -> HeroAction.Move ->
+//   walk    ~80 adjacent safe steps: the CellSelector input step
+//           (Hero::handle + Hero::next) -> HeroAction.Move ->
 //           Hero::getCloser -> Char::move -> Level::occupyCell ->
 //           Hero::search(false) -> spend.
 //   search  intentional Hero::search(true) turns (hunger, time spend).
@@ -207,17 +208,23 @@ void invariants() {
 	}
 }
 
-// One act at a time until the hero parks (ready), dies or the budget runs out.
-// Between acts the scheduler may run mobs and buffs; the Java thread would park
-// on an act returning false and be woken by the next input, which here is the
-// next loop iteration (the GameScene frame boundary).
+// One act at a time until the hero parks (ready with no queued action), dies
+// or the budget runs out. Between acts the scheduler may run mobs and buffs;
+// the Java thread would park on an act returning false and be woken by the
+// next input, which here is the next loop iteration (the GameScene frame
+// boundary).
 int pump(const char* where, int maxActs) {
 	(void)where;
 	int acts = 0;
 	while (acts < maxActs) {
 		if (Dungeon::hero == nullptr) break;
 		if (!Dungeon::hero->isAlive()) break;
-		if (Dungeon::hero->ready_) break;
+		// A queued action runs even while ready_ is still true: Hero::act()
+		// flips it false when it starts executing. Only a ready hero with
+		// nothing queued is parked.
+		if (Dungeon::hero->ready_ && Dungeon::hero->curAction == nullptr) {
+			break;
+		}
 
 		const bool more = Actor::processOne();
 		++acts;
@@ -225,12 +232,24 @@ int pump(const char* where, int maxActs) {
 		if ((acts % 10) == 0) invariants();
 
 		if (!more) {
-			if (Dungeon::hero->ready_) break;
+			if (Dungeon::hero->ready_ &&
+			    Dungeon::hero->curAction == nullptr) {
+				break;
+			}
 			// Nothing else can ever act: the scheduler is empty.
 			if (Actor::all().isEmpty()) break;
 		}
 	}
 	return acts;
+}
+
+// Exactly CellSelector's input step (CellSelector.cpp:476-484): queue the
+// action, then unpark the scheduler with Hero::next() -- it clears the parked
+// `current` that would otherwise keep Actor::processing() true forever.
+void queueHeroAction(Hero& hero, int cell) {
+	if (hero.handle(cell)) {
+		hero.next();
+	}
 }
 
 // Keeps the hero in the state a player would keep it in between scripted
@@ -389,7 +408,7 @@ void walkLeg(int steps) {
 		}
 		stepf("walk %d/%d: %d -> %d (hp %d)", i, steps, hero->pos, target,
 		      hero->HP);
-		hero->handle(target);
+		queueHeroAction(*hero, target);
 		const int before = hero->pos;
 		const int acts = pump("walk", 400);
 		if (hero->pos == target) {
@@ -406,6 +425,7 @@ void walkLeg(int steps) {
 		(void)acts;
 	}
 
+	stepf("walk done: %d of %d steps moved the hero", moved, steps);
 	check(moved >= steps / 2, "the walk leg moved the hero on most steps");
 	check(hero->isAlive(), "the hero survived the walk");
 }
@@ -516,12 +536,21 @@ void fightLeg(int rounds) {
 	    hero->belongings.armor_;
 	hero->belongings.armor_ = nullptr;
 
+	// A cushion so the exchange soaks paths instead of ending the run: the
+	// rat is a real enemy and its hits are real damage. Both are restored.
+	const int savedHT = hero->HT;
+	const int savedHP = hero->HP;
+	hero->HT = 200;
+	hero->HP = 200;
+
 	const std::vector<int32_t> savedMap = level.map;
 	int ax = 0;
 	int ay = 0;
 	if (!carveArena(level, hero->pos, ax, ay)) {
 		check(false, "the fight level is large enough to carve an arena");
 		hero->belongings.armor_ = stashedArmor;
+		hero->HT = savedHT;
+		hero->HP = savedHP;
 		return;
 	}
 	// Recast the sight on the carved arena so the rat is visible to handle().
@@ -550,6 +579,8 @@ void fightLeg(int rounds) {
 		level.map = savedMap;
 		level.buildFlagMaps();
 		hero->belongings.armor_ = stashedArmor;
+		hero->HT = savedHT;
+		hero->HP = savedHP;
 		return;
 	}
 
@@ -560,7 +591,7 @@ void fightLeg(int rounds) {
 		feedHero();
 		stepf("fight %d/%d: hero %d (hp %d) vs rat %d (hp %d)", round,
 		      rounds, hero->pos, hero->HP, rat->pos, rat->HP);
-		hero->handle(rat->pos);
+		queueHeroAction(*hero, rat->pos);
 		if (hero->curAction != nullptr &&
 		    hero->curAction->type() == hero_ns::HeroAction::Type::ATTACK) {
 			++attacks;
@@ -587,6 +618,9 @@ void fightLeg(int rounds) {
 	check(level.map.size() == savedMap.size(), "the arena map is restored");
 	hero->belongings.armor_ = stashedArmor;
 	check(hero->belongings.armor_ == stashedArmor, "the armor is back");
+	hero->HT = savedHT;
+	hero->HP = savedHP;
+	checkEq(hero->HT, savedHT, "the fight cushion is restored");
 }
 
 // ---------------------------------------------------------------------------
