@@ -38,6 +38,17 @@ What it registers
     this script scans src/ for those calls and OMITS the stub for every name
     already registered by hand, so each name is registered exactly once.
 
+    Linking the registrations
+        A registration TU only offers static initialisers, so a static library
+        drops it unless an already-linked object references one of its
+        symbols. SPD_REGISTER_CLASS (src/compat/Bundle.h) therefore also
+        instantiates a weak anchor (ClassAnchor<key>::value) keyed by the TU's
+        src-relative path hash, and this generator emits an `extern template`
+        declaration plus an address-taken reference for every hand-registered
+        name. The reference stays undefined in the generated TU, so the
+        linker must pull the registration TU (and its initialiser) out of the
+        archive.
+
 What it mirrors
     Bundle.addAlias(...) calls found in the Java sources. The one that exists
     (ShatteredPixelDungeon.java: SkeletonKey -> WornKey) maps pre-3.3.0 saves
@@ -104,6 +115,25 @@ CONST_NAME_RE = re.compile(
 # converter wraps at '.' boundaries). Java concatenates them; the scanners
 # must too, or a wrapped registration reads as a truncated class name.
 ADJACENT_LITERAL_RE = re.compile(r'\s*"((?:[^"\\]|\\.)*)"')
+
+# FNV-1a 64 constants -- must match spd::anchorHash() in src/compat/Bundle.h.
+ANCHOR_OFFSET = 1469598103934665603
+ANCHOR_PRIME = 1099511628211
+ANCHOR_MASK = (1 << 64) - 1
+
+
+def anchor_key(src_relative_path: str) -> int:
+    """The static-archive anchor key of one registration TU.
+
+    FNV-1a 64 over the src-relative POSIX path, byte for byte the C++ loop in
+    spd::anchorHash() (src/compat/Bundle.h). Only the part below src/ is
+    hashed, so the compiler's absolute/relative path spelling is irrelevant;
+    such paths are ASCII, so UTF-8 encoding agrees with the C++ bytes.
+    """
+    h = ANCHOR_OFFSET
+    for byte in src_relative_path.encode('utf-8'):
+        h = ((h ^ byte) * ANCHOR_PRIME) & ANCHOR_MASK
+    return h
 
 
 def join_adjacent_literals(text: str, end: int) -> str:
@@ -707,14 +737,17 @@ def restorable_classes(index: JavaIndex, decls: list[Decl],
     return out
 
 
-def collect_hand_registered() -> set[str]:
+def collect_hand_registered() -> dict[str, set[str]]:
     """Java names already registered by hand in the C++ tree.
+
+    Maps each name to the src-relative POSIX path of every file that registers
+    it, so the emitter can anchor those TUs (see anchor_key()).
 
     The generated table itself calls registerClassWithFactory for every stub,
     so it MUST be excluded here -- otherwise the second run sees its own
     output as "hand registered" and emits an empty table.
     """
-    names: set[str] = set()
+    names: dict[str, set[str]] = {}
     for base in CXX_SCAN_DIRS:
         if not base.exists():
             continue
@@ -742,7 +775,8 @@ def collect_hand_registered() -> set[str]:
                     else:
                         name = consts.get(m.group(2), '')
                     if name:  # a negative-test registration of "" is noise
-                        names.add(name)
+                        names.setdefault(name, set()).add(
+                            p.relative_to(base).as_posix())
     return names
 
 
@@ -848,7 +882,13 @@ int bundleRegistryLinkAnchor() { return 1; }
 
 }  // namespace gen
 }  // namespace spd
+'''
 
+# The class-name stubs live in an anonymous namespace that stays open for the
+# rest of the file. Kept apart from HEADER so render() can emit the anchor
+# declarations at global scope (an explicit instantiation must be in a
+# namespace enclosing its template).
+FACTORY = '''\
 namespace {
 
 // Fatal factory for a class whose C++ port does not exist yet. Fatal on
@@ -863,9 +903,46 @@ namespace {
 '''
 
 
-def render(classes: list[Decl], hand_registered: set[str],
+def anchor_paths(hand_registered: dict[str, set[str]]) -> list[tuple[str, int]]:
+    """[(src-relative path, anchor key)] for the hand-registration TUs.
+
+    One anchor per TU: a TU may register several names, and they all
+    instantiate the same classAnchor. Raises ValueError on a hash collision --
+    two TUs would share one weak anchor and one of them would silently stay
+    unlinked.
+    """
+    by_key: dict[int, str] = {}
+    for name in sorted(hand_registered):
+        for rel in sorted(hand_registered[name]):
+            key = anchor_key(rel)
+            other = by_key.setdefault(key, rel)
+            if other != rel:
+                raise ValueError(
+                    f'anchor hash collision between {other} and {rel}')
+    return sorted((rel, key) for key, rel in by_key.items())
+
+
+def render(classes: list[Decl], hand_registered: dict[str, set[str]],
            aliases: list[tuple[str, str]]) -> str:
     lines: list[str] = [HEADER]
+    anchors = anchor_paths(hand_registered)
+
+    if anchors:
+        lines.append('')
+        lines.append('// Static-archive anchors (HANDOVER known risk 1): every')
+        lines.append('// SPD_REGISTER_CLASS instantiates ClassAnchor<key>::value in')
+        lines.append('// its TU. The extern template keeps the references below')
+        lines.append('// undefined here, so the linker must pull those TUs out of')
+        lines.append('// the archive to resolve them (otherwise their registrations')
+        lines.append('// are lost).')
+        lines.append('namespace spd {')
+        for rel, key in anchors:
+            lines.append(f'extern template struct ClassAnchor<{key}ULL>;'
+                         f'  // {rel}')
+        lines.append('}  // namespace spd')
+
+    lines.append('')
+    lines.append(FACTORY)
 
     for live, alias in aliases:
         lines.append('')
@@ -897,6 +974,14 @@ def render(classes: list[Decl], hand_registered: set[str],
         lines.append(f'    "{d.binary_name}",')
         lines.append(f'    []() -> spd::Bundlable* '
                      f'{{ return unportedClass("{d.binary_name}"); }});')
+
+    if anchors:
+        lines.append('')
+        lines.append('// Address-taken references to the anchors above: each is an')
+        lines.append('// undefined symbol here unless its registration TU is linked.')
+        for i, (rel, key) in enumerate(anchors):
+            lines.append(f'[[maybe_unused]] char* volatile kAnchor_{i:04d} = '
+                         f'&::spd::ClassAnchor<{key}ULL>::value;  // {rel}')
 
     lines.append('')
     lines.append('}  // namespace')
@@ -939,7 +1024,11 @@ def main(argv: list[str]) -> int:
               file=sys.stderr)
         return 1
 
-    text = render(classes, hand, aliases)
+    try:
+        text = render(classes, hand, aliases)
+    except ValueError as exc:
+        print(f'error: {exc}', file=sys.stderr)
+        return 1
 
     if args.check:
         if not OUT.exists():

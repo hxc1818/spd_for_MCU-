@@ -202,6 +202,15 @@ into CI's verify pass) fails if it is stale relative to the Java sources.
 
 * Hand-written ports register with `SPD_REGISTER_CLASS(javaName, T)` at static
   init, next to the class; the table uses the same mechanism.
+* Hand-registration TUs are kept in the link too. `SPD_REGISTER_CLASS` also
+  instantiates a weak `spd::ClassAnchor<key>::value` per source file (`key` is
+  FNV-1a-64 of the file's path below `src/`, `spd::anchorHash()` in
+  `src/compat/Bundle.h`), and `tools/gen_class_registry.py` emits an
+  `extern template` declaration plus an address-taken reference for every
+  hand-registered name. The reference stays undefined in the generated TU, so
+  the linker must pull the registration member (and its initialiser) out of
+  the archive. Without it a class can be registered in the source yet missing
+  from a loaded binary -- `docs/HANDOVER.md` known risk 1.
 * A class that exists in the Java tree but has no C++ port yet gets a **stub
   factory that aborts naming the class** -- see the table above for why.
 * Unknown names in `getClass`/`getClassArray` are null, never fatal (Java's

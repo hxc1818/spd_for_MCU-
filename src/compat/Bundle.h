@@ -102,11 +102,64 @@ Bundlable* newInstance(const char* javaName);
 //   const bool ratRegistered = SPD_REGISTER_CLASS("...actors.mobs.Rat", Rat);
 //   }
 //
-// Expands to a file-local factory plus a file-local `const bool` whose
-// initialisation performs the registration. Because it declares variables, it
-// must be used at namespace scope and must be assigned to a `const bool`.
+// Expands to the registration call plus the static-archive anchor below.
+// Because it instantiates entities it must be used at namespace scope and
+// assigned to a `const bool`.
+//
+// Static-archive anchors (HANDOVER known risk 1): a registration TU only has
+// static initialisers to offer, so a static library drops it unless an
+// already-linked object references one of its symbols. The anchor is one weak
+// class-template static-member definition per registration TU, keyed by a hash
+// of the TU's source path. tools/gen_class_registry.py emits, for every
+// hand-registered class, an `extern template` declaration plus an
+// address-taken reference to that anchor: the declaration keeps the reference
+// undefined in the generated TU, so the linker must pull the registration
+// member out of the archive to resolve it.
+constexpr uint64_t anchorHash(const char* file) {
+    // Only the part below "src/" is stable: the compiler may see an absolute
+    // or a relative path, with either separator. The generator hashes the
+    // same src-relative POSIX path.
+    const char* stable = file;
+    for (const char* p = file; *p != '\0'; ++p) {
+        const bool boundary = p == file || p[-1] == '/' || p[-1] == '\\';
+        if (boundary && p[0] == 's' && p[1] == 'r' && p[2] == 'c' &&
+            (p[3] == '/' || p[3] == '\\')) {
+            stable = p + 4;
+        }
+    }
+    uint64_t hash = 1469598103934665603ULL;  // FNV-1a 64 offset basis
+    for (const char* p = stable; *p != '\0'; ++p) {
+        hash ^= static_cast<uint64_t>(
+            static_cast<unsigned char>(*p == '\\' ? '/' : *p));
+        hash *= 1099511628211ULL;  // FNV prime
+    }
+    return hash;
+}
+
+// One weak definition per registration TU (inline class-template member, so
+// TUs sharing a header registration merge). Never read at runtime: the
+// generated registry only takes its address.
+template <uint64_t Key>
+struct ClassAnchor {
+    static char value;
+};
+
+template <uint64_t Key>
+char ClassAnchor<Key>::value = 0;
+
+// ODR-use of the anchor. The volatile store keeps the address -- and so the
+// weak definition -- in the object even at -O2 (a discarded `(void)&x` would
+// be optimised away).
+template <uint64_t Key>
+inline bool anchorClass() {
+    char* volatile address = &ClassAnchor<Key>::value;
+    (void)address;
+    return true;
+}
+
 #define SPD_REGISTER_CLASS(javaName, T)                                        \
-    ::spd::registerClassOf<T>(javaName)
+    ((void)::spd::registerClassOf<T>(javaName),                                 \
+     ::spd::anchorClass<::spd::anchorHash(__FILE__)>())
 
 // Same, but with a bespoke factory instead of `new T()`.
 bool registerClassWithFactory(const char* javaName, Bundlable* (*factory)());
