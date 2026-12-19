@@ -11,7 +11,6 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -498,53 +497,10 @@ void WandOfRegrowth::applyRoots(actors::Char& ch, int32_t chrgUsed) {
 }
 
 // Java (:167/:173) -> Level.plant(Seed, int) (Level.java:1057-1093).
-// Level::plant is not ported (Level.h); its non-visual body is reproduced here
-// (the FlockTrap-reproduces-GameScene.add convention). GameScene.plantSeed()
-// is rendering only and omitted; Plant::Seed::couch() already refuses the
-// unported Sample when the cell is in the hero's FOV.
+// Thin wrapper: the ported Level::plant owns the body (wither, grass rewrite,
+// NO_HERBALISM, Seed::couch, the GameScene hooks and the Lotus trigger).
 void WandOfRegrowth::plantSeed(int32_t cell, plants::Plant::Seed& seed) {
-	levels::Level& level = levelOrThrow("WandOfRegrowth::plantSeed");
-
-	const spd::Ref<plants::Plant> existing = level.plants.get(cell);
-	if (existing != nullptr) {
-		existing->wither();
-	}
-
-	const int32_t terr = level.map[static_cast<size_t>(cell)];
-	if (terr == levels::Terrain::HIGH_GRASS ||
-	    terr == levels::Terrain::FURROWED_GRASS ||
-	    terr == levels::Terrain::EMPTY ||
-	    terr == levels::Terrain::EMBERS ||
-	    terr == levels::Terrain::EMPTY_DECO) {
-		levels::Level::set(cell, levels::Terrain::GRASS, &level);
-		scenes::GameScene::updateMap(cell);
-	}
-
-	// Java: we have to get this far as grass placement has RNG implications
-	// in levelgen (:1074-1077).
-	if (Dungeon::isChallenged(Challenges::NO_HERBALISM)) {
-		return;
-	}
-
-	const spd::Ref<plants::Plant> plant = seed.couch(cell, &level);
-	level.plants.put(cell, plant);
-
-	// Java: GameScene.plantSeed(pos); -- rendering only.
-
-	// Java (:1083-1090): an in-range Lotus triggers a plant that lands on a
-	// char immediately.
-	for (const spd::Ref<actors::Actor>& a : actors::Actor::chars()) {
-		actors::Char* const c = a->asChar();
-		if (c != nullptr &&
-		    std::strcmp(c->javaClassName(), kLotusName) == 0) {
-			Lotus* const lotus = static_cast<Lotus*>(c);
-			if (lotus->inRange(cell) &&
-			    actors::Actor::findChar(cell) != nullptr) {
-				plant->trigger();
-				return;
-			}
-		}
-	}
+	levelOrThrow("WandOfRegrowth::plantSeed").plant(seed, cell);
 }
 
 // Java: GameScene.add(lotus) (:134/:141). GameScene::add(Mob) is not in the M1

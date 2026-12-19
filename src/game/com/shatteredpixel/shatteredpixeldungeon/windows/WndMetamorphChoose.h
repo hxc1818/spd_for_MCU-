@@ -40,6 +40,12 @@ namespace windows {
 // Java: public static class WndMetamorphChoose extends Window (:107).
 class WndMetamorphChoose : public ui::Window {
 public:
+	// Java binary name (SPD_REGISTER_WINDOW / makeRestorableWindow key). The
+	// class is nested in ScrollOfMetamorphosis in Java.
+	static constexpr const char* JAVA_NAME =
+	    "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic."
+	    "ScrollOfMetamorphosis$WndMetamorphChoose";
+
 	WndMetamorphChoose();
 	~WndMetamorphChoose() override;
 

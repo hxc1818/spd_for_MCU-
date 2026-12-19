@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`3289c80` (2026-12-19), after Waves 5-59.
+`8d717aa7` (2026-12-19), after Waves 5-60.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -67,7 +67,13 @@ equipped-transmutation branch), ported the remaining selector windows
 Wave 59 turned the visible dungeon over to the real tilemap stack (terrain,
 walls, terrain features and fog in `GameScene`), polished the title screen,
 HUD and window chrome, and closed entity/effect visual gaps (real sprite
-films, effect atlas frames, particle colours and blend modes).
+films, effect atlas frames, particle colours and blend modes). Wave 60
+reconciled the world scale (16 px cells tied to `DungeonTilemap::SIZE`),
+ported `WallBlockingTilemap` and wired the raised-terrain and occlusion
+layers, closed the UI tails (metamorph clicks, window save/restore, the
+title version label, the danger indicator's camera pan) and finished the
+entity leftovers (`GooParticle`, `WildMagic`'s wand fx, `KindofMisc`
+slots).
 All five main dungeon region levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
@@ -76,9 +82,9 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `3289c80` (after Wave 59): **402**
+- **CI:** the last recorded full run is at `8d717aa7` (after Wave 60): **405**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **402/402**. The Debug
+  `gcc-release` and `gcc-debug-noexcept` - passed **405/405**. The Debug
   noexcept leg had exhausted the ubuntu runner's disk at Wave 53 (the final
   links died with `No space left on device` while every test passed on the
   other legs), so `pc.yml` removes preinstalled SDKs (dotnet, Android, ghc,
@@ -89,12 +95,13 @@ this first when resuming work.
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
   once-seen transient flake (risk 6) stays unexplained.
-- **Counts at `3289c80`:** source list **1320** core source files
-  (`cmake/spd_sources.cmake`; unchanged in Wave 59 - its three new tests are
-  test files, not core sources); class registry **1106 restorable** bundlable
+- **Counts at `8d717aa7`:** source list **1322** core source files
+  (`cmake/spd_sources.cmake`; +2 in Wave 60 for `GooParticle.cpp` and
+  `WallBlockingTilemap.cpp`); class registry **1106 restorable** bundlable
   classes with **8 unported stubs** (the permanent Java-semantics exclusions -
-  see "What is not ported yet"), **1131 hand-registered**, 1 alias, and every
-  hand-registration TU anchored into the link (Wave 56); and the
+  see "What is not ported yet"), **1131 hand-registered**, 1 alias (unchanged
+  in Wave 60), and every hand-registration TU anchored into the link
+  (Wave 56); and the
   `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last recorded at the Wave 37
   gate).
 - **PC runtime smoke test passes:** `spd_pc.exe --selftest` exits 0
@@ -152,7 +159,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (pins
-  unassigned through Wave 59).** The
+  unassigned through Wave 60).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `src/hal/rp2350/board_pins.h` (included by `boards/spd_rp2350.h`) is
   unassigned (`0xFF`) until the schematic is fixed, and the RP2350 HAL keeps
@@ -1066,6 +1073,41 @@ this first when resuming work.
   - Docs (lane D): this file through Wave 58 at `791ab12`, and the
     `README.md`/`docs/CI.md` test counts 396 -> 399.
   - CI (`3289c80`): 402/402 on all three legs.
+- **Wave 60 - world scale and wall blocking, UI tails, entity leftovers**
+  (`8d717aa7`; three lanes A-C plus the docs lane D, then the fixes
+  `1c94910`, `8d717aa7`).
+  - World scale and tilemaps (lane A): `GameScene::TILE_PX` is now **16**
+    (a `static_assert` ties it to `tiles::DungeonTilemap::SIZE`), so sprites,
+    effects and tilemaps share one world unit; `WallBlockingTilemap` is fully
+    ported (`tiles/WallBlockingTilemap.{h,cpp}`: Java's map/area updates,
+    visual stitching and fog/visited/mapped queries) and driven by
+    `updateFog()`; `RaisedTerrainTilemap` and `WallOcclusionTilemap` are live
+    members of the terrain group in Java's paint order; and
+    `GameScene::plantSeed` grows plants through
+    `TerrainFeaturesTilemap::growPlant` (the fog layer's scale bug is fixed).
+    `tests/tiles/test_wave60_tilemap_wiring.cpp` pins the world scale, a
+    wall-blocked cell, raised terrain over a plant and occlusion; the
+    `test_game_scene` TILE_PX probe and the Wave 59 fog pin moved to 16 px.
+  - UI tails (lane B): `TalentButton`'s METAMORPH_CHOOSE/METAMORPH_REPLACE
+    click branches rewrite the hero's talent maps through the ported
+    choose/replace windows; `PixelScene::saveWindows`/`restoreWindows` with a
+    no-RTTI window factory (`SPD_REGISTER_WINDOW`); the `TitleScene` version
+    label (`Game.version` stood in by `GAME_VERSION`); `DangerIndicator`'s
+    camera `panFollow` through an owning `Ref`; and the real
+    `interfaces/shadow.png` ShadowBox in `InterlevelScene`
+    (`tests/ui/test_wave60_ui_tails.cpp`).
+  - Entity leftovers (lane C): `GooParticle` is ported
+    (`effects/GooParticle.{h,cpp}`, Java's `GooSprite$GooParticle`) and
+    Goo's spray/pump emitters and `GooWarn` pour it; `WildMagic` calls
+    `Wand::fx(bolt, callback)` and the legacy no-arg overload is deleted
+    (`items/wands/Wand.*`); `KindofMisc`'s artifact/ring slot equip and the
+    cursed tails are real (`tests/ui/test_wave60_entity_tails.cpp`).
+  - Fixes (`1c94910`, `8d717aa7`): the goo particle's two `Random` draws are
+    sequenced like Java, and the pickup-animation test pins the 16 px world.
+  - Docs (lane D): this file through Wave 59 at `3289c80`, the
+    `README.md`/`docs/CI.md` test counts 399 -> 402, and the stale tilemap
+    comments corrected.
+  - CI (`8d717aa7`): 405/405 on all three legs.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -1120,9 +1162,9 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   `glscripts.Script`/`Program`/`Shader` -> `noosa/NoosaScript.h`,
   `Attribute`/`Blending`/`Quad`/`Vertexbuffer` -> `noosa/Renderer.h`,
   `Uniform` -> `noosa/Visual.h`, and `Framebuffer`/`Renderbuffer` ->
-  `hal/hal.h`. The tilemap classes `GridTileMap` and `WallBlockingTilemap`
-  are rendering-only and genuinely unported (`TerrainFeaturesTilemap` landed
-  in Wave 59).
+  `hal/hal.h`. The tilemap class `GridTileMap` is rendering-only and
+  genuinely unported (`TerrainFeaturesTilemap` landed in Wave 59,
+  `WallBlockingTilemap` in Wave 60).
 - **Blob persistence and cell flags**: all six real seams are wired.
   `Level::storeInBundle(blobs)`/`restoreFromBundle(blobs)` round-trip the blob
   map, `buildFlagMaps()`/`updateCellFlags()` dispatch to
@@ -1186,8 +1228,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 402/402 in CI
-   at `3289c80`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 405/405 in CI
+   at `8d717aa7`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -1259,30 +1301,26 @@ After adding sources or registering classes, regenerate (never hand-edit):
 ## Suggested next steps
 
 1. **Remaining UI seams and art** - the documented per-window TODOs (the
-   catalog bestiary grid entries, `WndBag$Placeholder` registry exclusion,
-   `TalentButton`'s METAMORPH_CHOOSE/METAMORPH_REPLACE click branches now
-   that the windows exist, `PixelScene.saveWindows`/`restoreWindows`), the
+   catalog bestiary grid entries, `WndBag$Placeholder` registry exclusion),
+   the window save/restore wiring (`PixelScene.saveWindows`/`restoreWindows`
+   and `SPD_REGISTER_WINDOW` are ported, but no window registers yet and
+   `ShatteredPixelDungeon` does not call them), the
    `HeroDisguise::updateAvatar` call site (the `GameScene` hook exists), the
    `GameScene::targetedCell` hook (`TargetedCell` is complete but nothing
-   creates one), the last placeholder HUD/buff art and the particle sheets
-   (`GooParticle` has no port yet).
-2. **World scale and the remaining tilemap layers** - sprites and effects are
-   placed at 16 px world coordinates while `GameScene::TILE_PX` is 8 (the real
-   layers are scaled into the smaller world), `WallBlockingTilemap` is not
-   ported, `RaisedTerrainTilemap`/`WallOcclusionTilemap` are ported but
-   unwired, and `growPlant`/`plantSeed` is not driven by the scene yet (each
-   gap is a TODO in `GameScene.h`/`GameScene.cpp`).
+   creates one), the last placeholder HUD/buff art and the particle sheets.
+2. **Remaining tilemap seams** - `GridTileMap` is the only unported tilemap
+   class (rendering-only), and `TerrainFeaturesTilemap::growPlant`'s
+   `ScaleTweener` waits on noosa tweeners.
 3. **RP2350 hardware bring-up** - settle the schematic pinout, compile
    `boards/spd_rp2350.h` against the real SDK, validate the PIO I2S sink on a
    board and validate the Pico HAL (`docs/RP2350.md` walks the pin worksheet
    and the bring-up order).
-4. **Remaining loud refusals inside ported classes** - `WildMagic`'s no-arg
-   `Wand::fx()` call (migrate it to `fx(bolt, callback)` and delete the
-   overload), the per-wand visual/audio tails, `ScrollOfRemoveCurse` still
-   deriving from `Scroll`, `PotionOfPurity::apply`'s skipped buff/GLog/SpellSprite,
-   `AllyBuff::affectAndLoot` for non-immune targets, `Weapon::onHeroGainExp`
-   (Talent), `KindofMisc`'s artifact-slot equip/unequip tails and the tracker
-   hooks each name at their call site.
+4. **Remaining loud refusals inside ported classes** - `KindofMisc::doEquip`'s
+   three-slot swap window, the per-wand visual/audio tails,
+   `ScrollOfRemoveCurse` still deriving from `Scroll`,
+   `PotionOfPurity::apply`'s skipped buff/GLog/SpellSprite,
+   `Weapon::onHeroGainExp` (Talent) and the tracker hooks each name at their
+   call site.
 5. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
    path (or keep the offline staging) now that the I2S sink exists.
 6. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`,

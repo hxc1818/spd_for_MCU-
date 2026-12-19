@@ -34,6 +34,10 @@ namespace windows {
 
 class WndSupportPrompt : public ui::Window {
 public:
+	// Java binary name (SPD_REGISTER_WINDOW / makeRestorableWindow key).
+	static constexpr const char* JAVA_NAME =
+	    "com.shatteredpixel.shatteredpixeldungeon.windows.WndSupportPrompt";
+
 	WndSupportPrompt();
 
 	void hide() override;

@@ -71,9 +71,13 @@
 //     ebony mimics). Each refusal sits behind Java's exact guard.
 //   * visuals (Group visuals/wallVisuals, addVisuals/addWallVisuals
 //     :690-717) -- effects are unported and return no game state.
-//   * plant() (:1057-1093) -- needs the game scene's plant hooks; setTrap()
-//     (:1100-1109), uproot()/disarmTrap()/discover() ARE ported (the visual
-//     GameScene.updateMap calls are omitted with a comment).
+//   * setTrap() (:1100-1109), uproot()/disarmTrap()/discover() ARE ported (the
+//     visual GameScene.updateMap calls are omitted with a comment).
+//     plant() (:1057-1093) is ported too: the grass rewrite, the NO_HERBALISM
+//     early return, Seed::couch through the registry, the GameScene.updateMap/
+//     plantSeed hooks (real statics that no-op without a scene) and the
+//     in-range Lotus trigger. Seed::couch itself still refuses the Sample
+//     when the cell is in the hero's FOV (Plant.cpp, another lane's file).
 //   * occupyCell()/pressCell() (:1169-1315) -- Burning/Ooze on water, the
 //     Hero talent branch, traps and plants. The Web, SacrificialFire, Chasm,
 //     Door and Piranha paths ARE ported.
@@ -109,6 +113,7 @@
 #include "compat/java_map.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/SparseArray.h"
@@ -425,6 +430,11 @@ public:
 	// Java: public Heap drop(Item item, int cell) (:1010-1055).
 	// Ported against the real Heap/Item; the sprite work is the scene layer.
 	spd::Ref<items::Heap> drop(spd::Ref<items::Item> item, int cell);
+
+	// Java: public Plant plant(Plant.Seed seed, int pos) (:1057-1093).
+	// Nullable like Java: null on the NO_HERBALISM path and when an in-range
+	// Lotus triggers a plant that lands on a char.
+	spd::Ref<plants::Plant> plant(plants::Plant::Seed& seed, int pos);
 
 	// Java: public void uproot(int pos) (:1095-1098)
 	void uproot(int pos);

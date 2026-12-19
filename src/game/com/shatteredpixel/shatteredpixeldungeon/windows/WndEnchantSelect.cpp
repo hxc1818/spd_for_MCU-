@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfEnchantment.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
@@ -202,7 +203,8 @@ void WndEnchantSelect::onSelect(int index) {
 		effects::Enchanting::show(requireCurUser("WndEnchantSelect::onSelect"),
 		                          *wep_);
 	} else {
-		scenes::GameScene::show(spd::makeRef<WndConfirmCancel>());
+		scenes::GameScene::show(
+		    scenes::PixelScene::makeRestorableWindow<WndConfirmCancel>());
 	}
 }
 
@@ -255,15 +257,26 @@ void WndConfirmCancel::onSelect(int index) {
 	WndOptions::onSelect(index);
 	if (index == 1) {
 		if (WndEnchantSelect::savedWeapon() != nullptr) {
-			scenes::GameScene::show(spd::makeRef<WndEnchantSelect>());
+			scenes::GameScene::show(
+			    scenes::PixelScene::makeRestorableWindow<WndEnchantSelect>());
 		} else {
-			scenes::GameScene::show(spd::makeRef<WndGlyphSelect>());
+			scenes::GameScene::show(
+			    scenes::PixelScene::makeRestorableWindow<WndGlyphSelect>());
 		}
 	} else {
 		WndEnchantSelect::clearSaved();
 		WndGlyphSelect::clearSaved();
 	}
 }
+
+namespace {
+
+const bool kRegisteredWndEnchantSelect =
+	SPD_REGISTER_WINDOW(WndEnchantSelect::JAVA_NAME, WndEnchantSelect);
+const bool kRegisteredWndConfirmCancel =
+	SPD_REGISTER_WINDOW(WndConfirmCancel::JAVA_NAME, WndConfirmCancel);
+
+}  // namespace
 
 }  // namespace windows
 }  // namespace shatteredpixeldungeon

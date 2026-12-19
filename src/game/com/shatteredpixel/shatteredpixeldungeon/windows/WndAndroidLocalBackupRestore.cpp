@@ -259,6 +259,13 @@ WndAndroidLocalBackupRestore::WndAndroidLocalBackupRestore() : Window() {
 	resize(width, static_cast<int>(pos));
 }
 
+namespace {
+
+const bool kRegisteredWndAndroidLocalBackupRestore = SPD_REGISTER_WINDOW(
+	WndAndroidLocalBackupRestore::JAVA_NAME, WndAndroidLocalBackupRestore);
+
+}  // namespace
+
 }  // namespace windows
 }  // namespace shatteredpixeldungeon
 }  // namespace shatteredpixel

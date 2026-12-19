@@ -41,9 +41,9 @@
 //     WildMagic tracker by dotted name exactly like Wand.cpp's buffedLvl()
 //     (no instance can exist in this build); Dewcatcher::activate() refuses at
 //     the first dropped dewdrop.
-//   * Level::plant is not ported (Level.h). plantSeed() reproduces its
-//     non-visual headless body, the FlockTrap-reproduces-GameScene.add
-//     convention. GameScene.add(Mob) is likewise reproduced by addLotus().
+//   * Level::plant is ported (Level.h); plantSeed() is a thin wrapper over it,
+//     kept because RegrowthBomb and the wand's own onZap call it. GameScene.add
+//     (Mob) is still reproduced by addLotus().
 //
 // FIELD NAME MAP (Item.h's rule): no Java field shares its name with a C++
 // method here, so the fields keep their Java spelling. totChrgUsed and
@@ -145,8 +145,8 @@ protected:
 	// Java (:116-122), the Roots half of the per-char block, factored out.
 	void applyRoots(actors::Char& ch, int32_t chrgUsed);
 
-	// Java (:167/:173) -> Dungeon.level.plant(seed, cell). Level::plant is not
-	// ported; this reproduces its non-visual body (see the header note).
+	// Java (:167/:173) -> Dungeon.level.plant(seed, cell). Thin wrapper over
+	// the ported Level::plant (Level.h).
 	void plantSeed(int32_t cell, plants::Plant::Seed& seed);
 
 private:

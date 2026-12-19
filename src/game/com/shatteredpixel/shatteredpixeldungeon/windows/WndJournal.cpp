@@ -1532,6 +1532,13 @@ void WndJournal::hide() {
 	if (INSTANCE == this) INSTANCE = nullptr;
 }
 
+namespace {
+
+const bool kRegisteredWndJournal =
+	SPD_REGISTER_WINDOW(WndJournal::JAVA_NAME, WndJournal);
+
+}  // namespace
+
 }  // namespace windows
 }  // namespace shatteredpixeldungeon
 }  // namespace shatteredpixel

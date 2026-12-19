@@ -25,8 +25,8 @@
 //   * curItem = detach(curUser.belongings.backpack) in doRead() is skipped,
 //     like the sibling scrolls (WndMetamorphReplace keeps its own Java detach).
 //   * The talent buttons inside the windows go through TalentButton, whose
-//     METAMORPH_CHOOSE/METAMORPH_REPLACE click branches are still TODO there
-//     (TalentButton.* is outside this lane's files).
+//     METAMORPH_CHOOSE/METAMORPH_REPLACE click branches are implemented
+//     (Wave 60).
 //   * currentItem()/currentUser()/identifiedByUseNow()/clearIdentifiedByUse()
 //     below are port-only: the standalone windows are Java's nested classes
 //     and read Item's protected statics plus the protected identifiedByUse

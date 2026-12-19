@@ -35,6 +35,11 @@ namespace windows {
 
 class WndGame : public ui::Window {
 public:
+	// Java binary name: the key SPD_REGISTER_WINDOW registers and
+	// PixelScene::makeRestorableWindow() looks up.
+	static constexpr const char* JAVA_NAME =
+	    "com.shatteredpixel.shatteredpixeldungeon.windows.WndGame";
+
 	WndGame();
 
 	// Port-only test accessors: the RedButtons in add order.

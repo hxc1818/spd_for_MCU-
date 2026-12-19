@@ -25,9 +25,9 @@
 //   * The Java private static fields wep/enchantments are exposed through
 //     savedWeapon()/savedEnchantments()/clearSaved() (Java's nested classes
 //     assign them directly; the port's WndConfirmCancel is a separate class).
-//   * PixelScene.restoreWindows is not ported, so the no-arg constructor
-//     (Java's window-restore path) is kept for faithfulness but unreachable
-//     from the game.
+//   * The no-arg constructor is Java's window-restore path: it reads the saved
+//     statics back when PixelScene::restoreWindows() rebuilds the window
+//     (registered through SPD_REGISTER_WINDOW).
 //   * The ItemSprite icon is built from a temporary ScrollOfEnchantment:
 //     ItemSprite::view(Item*) only copies image/glowing/emitter, it does not
 //     keep the item pointer.
@@ -55,6 +55,12 @@ public:
 	                 spd::Ref<items::weapon::Weapon::Enchantment> ench1,
 	                 spd::Ref<items::weapon::Weapon::Enchantment> ench2,
 	                 spd::Ref<items::weapon::Weapon::Enchantment> ench3);
+	// Java binary name (SPD_REGISTER_WINDOW / makeRestorableWindow key). The
+	// class is nested in ScrollOfEnchantment in Java.
+	static constexpr const char* JAVA_NAME =
+	    "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic."
+	    "ScrollOfEnchantment$WndEnchantSelect";
+
 	// Java's no-arg constructor for PixelScene.restoreWindows (:157-159).
 	WndEnchantSelect();
 	~WndEnchantSelect() override = default;
@@ -84,6 +90,13 @@ private:
 // Java: public static class WndConfirmCancel extends WndOptions (:275).
 class WndConfirmCancel : public WndOptions {
 public:
+	// Java binary name (SPD_REGISTER_WINDOW / makeRestorableWindow key). The
+	// class is nested in ScrollOfEnchantment in Java.
+	static constexpr const char* JAVA_NAME =
+	    "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic."
+	    "ScrollOfEnchantment$WndConfirmCancel";
+
+	// Java's no-arg constructor (:277-283) - the window-restore path.
 	WndConfirmCancel();
 	~WndConfirmCancel() override = default;
 

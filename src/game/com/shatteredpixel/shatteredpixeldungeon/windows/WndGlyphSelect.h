@@ -41,6 +41,12 @@ public:
 	               spd::Ref<items::armor::Armor::Glyph> glyph1,
 	               spd::Ref<items::armor::Armor::Glyph> glyph2,
 	               spd::Ref<items::armor::Armor::Glyph> glyph3);
+	// Java binary name (SPD_REGISTER_WINDOW / makeRestorableWindow key). The
+	// class is nested in ScrollOfEnchantment in Java.
+	static constexpr const char* JAVA_NAME =
+	    "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic."
+	    "ScrollOfEnchantment$WndGlyphSelect";
+
 	// Java's no-arg constructor for PixelScene.restoreWindows (:218-220).
 	WndGlyphSelect();
 	~WndGlyphSelect() override = default;

@@ -54,6 +54,12 @@ public:
 	int32_t tier = 0;
 	spd::LinkedHashMap<actors::hero::Talent, int32_t> replaceOptions;
 
+	// Java binary name (SPD_REGISTER_WINDOW / makeRestorableWindow key). The
+	// class is nested in ScrollOfMetamorphosis in Java.
+	static constexpr const char* JAVA_NAME =
+	    "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic."
+	    "ScrollOfMetamorphosis$WndMetamorphReplace";
+
 	// Java's no-arg constructor for PixelScene.restoreWindows (:183-195).
 	WndMetamorphReplace();
 	// Java (:197-237).

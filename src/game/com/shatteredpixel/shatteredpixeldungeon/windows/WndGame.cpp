@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/HeroSelectScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/RankingsScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
@@ -49,7 +50,8 @@ WndGame::WndGame() : Window() {
 	curBtn->setOnClick([this]() {
 		hide();
 		// Java: GameScene.show(new WndSettings()).
-		scenes::GameScene::show(spd::makeRef<WndSettings>());
+		scenes::GameScene::show(
+		    scenes::PixelScene::makeRestorableWindow<WndSettings>());
 	});
 	addButton(curBtn);
 	curBtn->icon(ui::get(ui::Icons::PREFS));
@@ -193,6 +195,13 @@ spd::Ref<ui::RedButton> WndGame::button(int index) const {
 	}
 	return buttons_[static_cast<size_t>(index)];
 }
+
+namespace {
+
+const bool kRegisteredWndGame =
+	SPD_REGISTER_WINDOW(WndGame::JAVA_NAME, WndGame);
+
+}  // namespace
 
 }  // namespace windows
 }  // namespace shatteredpixeldungeon

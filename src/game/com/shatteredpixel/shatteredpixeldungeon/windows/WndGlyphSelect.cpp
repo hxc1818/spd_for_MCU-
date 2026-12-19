@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfEnchantment.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
@@ -192,7 +193,8 @@ void WndGlyphSelect::onSelect(int index) {
 		effects::Enchanting::show(requireCurUser("WndGlyphSelect::onSelect"),
 		                          *arm_);
 	} else {
-		scenes::GameScene::show(spd::makeRef<WndConfirmCancel>());
+		scenes::GameScene::show(
+		    scenes::PixelScene::makeRestorableWindow<WndConfirmCancel>());
 	}
 }
 
@@ -221,6 +223,13 @@ void WndGlyphSelect::onInfo(int index) {
 void WndGlyphSelect::onBackPressed() {
 	// Java: do nothing, the reader has to cancel.
 }
+
+namespace {
+
+const bool kRegisteredWndGlyphSelect =
+	SPD_REGISTER_WINDOW(WndGlyphSelect::JAVA_NAME, WndGlyphSelect);
+
+}  // namespace
 
 }  // namespace windows
 }  // namespace shatteredpixeldungeon

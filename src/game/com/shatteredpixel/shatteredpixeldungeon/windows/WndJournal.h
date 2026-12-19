@@ -58,6 +58,10 @@ public:
 	static constexpr int WIDTH_L = 216;
 	static constexpr int HEIGHT_L = 130;
 
+	// Java binary name (SPD_REGISTER_WINDOW / makeRestorableWindow key).
+	static constexpr const char* JAVA_NAME =
+	    "com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal";
+
 	WndJournal();
 	~WndJournal() override;
 

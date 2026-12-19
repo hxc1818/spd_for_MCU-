@@ -498,6 +498,13 @@ void WndHero::offset(int xOffset, int yOffset) {
 	if (buffs) buffs->relayout();
 }
 
+namespace {
+
+const bool kRegisteredWndHero =
+	SPD_REGISTER_WINDOW(WndHero::JAVA_NAME, WndHero);
+
+}  // namespace
+
 }  // namespace windows
 }  // namespace shatteredpixeldungeon
 }  // namespace shatteredpixel

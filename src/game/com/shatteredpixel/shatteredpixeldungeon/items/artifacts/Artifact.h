@@ -9,6 +9,8 @@
 // PORTED:
 //   * the state fields (:45-64): passiveBuff/activeBuff, exp, levelCap,
 //     charge, partialCharge, chargeCap, cooldown;
+//   * doEquip(Hero) (:66-96) -- the cannot-wear-two check, the VaultLevel
+//     gate for non-unique artifacts, then super.doEquip() + identify();
 //   * activate(Char) (:98-105) and doUnequip(Hero,boolean,boolean)
 //     (:107-123);
 //   * isUpgradable()/visiblyUpgraded()/buffedVisiblyUpgraded()/buffedLvl()
@@ -32,9 +34,6 @@
 //
 // DELIBERATELY NOT PORTED (no CloakOfShadows caller; documented, not silently
 // dropped):
-//   * doEquip() (:66-96) -- CloakOfShadows inherits KindofMisc::doEquip(),
-//     whose artifact-slot branches are still loud stubs from the earlier
-//     batch (KindofMisc was frozen before Artifact landed).
 //   * artifactProc() (:158-180), info() (:182-194), random() (:225-234),
 //     value() (:236-248);
 //   * ArtifactBuff::itemLevel()/charge() (:289-291, :297-299) -- nothing in
@@ -42,10 +41,13 @@
 //     the outer Artifact's Item.cursed through `artifact_`.
 //
 // REFUSALS AND REPRESENTABLE REDUCTIONS:
+//   * doEquip()'s VaultLevel test is Java's `Dungeon.level instanceof
+//     VaultLevel`, spelled as the exact class-name comparison (VaultLevel has
+//     no subclasses; the EscapeCrystal/Burning precedent). A null level is not
+//     a vault, exactly like Java.
 //   * doUnequip() reaches EquipableItem::doUnequip(), ported in Wave 58, so
 //     the success branch of Artifact::doUnequip and CloakOfShadows::doUnequip
-//     runs; KindofMisc's artifact-slot tail still refuses when the item is in
-//     the ARTIFACT slot (the misc/ring slots are real).
+//     runs, and KindofMisc::doUnequip clears the artifact slot.
 //   * rechargeSpeedMultiplier(): the generated RingOfEnergy has its
 //     CHRG_FACTOR constant but not the static helper (no C++ caller). The
 //     helper's whole body is Ring::getBuffedBonus(target, Energy.class) fed
@@ -81,6 +83,10 @@ public:
 
 	// Java (:275-301). Declared first so the Refs below name the nested type.
 	class ArtifactBuff;
+
+	// Java (:66-96): the cannot-wear-two check, the VaultLevel gate and
+	// identify() after a successful super.doEquip().
+	bool doEquip(actors::hero::Hero* hero) override;
 
 	// Java (:98-105).
 	void activate(actors::Char* ch) override;

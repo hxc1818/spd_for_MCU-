@@ -15,7 +15,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/generated_rings.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/VaultLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -65,8 +67,57 @@ int32_t javaRoundToInt(float value) {
 Artifact::Artifact() = default;
 
 // ---------------------------------------------------------------------------
-// Equip/activate (:98-123).
+// Equip/activate (:66-123).
 // ---------------------------------------------------------------------------
+
+// Java (:66-96).
+bool Artifact::doEquip(actors::hero::Hero* hero) {
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Artifact::doEquip: hero is null (Java NPE'd at hero.belongings, "
+			"Artifact.java:69)");
+	}
+
+	// Java: (hero.belongings.artifact != null &&
+	//         hero.belongings.artifact.getClass() == this.getClass())
+	//        || (hero.belongings.misc != null &&
+	//            hero.belongings.misc.getClass() == this.getClass())
+	// getClass() is the JVM binary name; strcmp is the port's class identity
+	// (Item::isSimilar's documented idiom), exact for every registered class.
+	const bool cannotWearTwo =
+		(hero->belongings.artifact_ != nullptr &&
+		 std::strcmp(hero->belongings.artifact_->javaClassName(),
+		             javaClassName()) == 0) ||
+		(hero->belongings.misc_ != nullptr &&
+		 std::strcmp(hero->belongings.misc_->javaClassName(),
+		             javaClassName()) == 0);
+	if (cannotWearTwo) {
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "cannot_wear_two"));
+		return false;
+	}
+
+	// Java: if (Dungeon.level instanceof VaultLevel && !unique) -- standard
+	// artifacts cannot be equipped inside the vault. VaultLevel has no
+	// subclasses, so the exact class-name test is the port's instanceof
+	// (EscapeCrystal.cpp / Burning.cpp precedent); a null level is not a
+	// vault, exactly like Java.
+	if (Dungeon::level != nullptr &&
+	    std::strcmp(Dungeon::level->javaClassName(),
+	                levels::VaultLevel::JAVA_CLASS_NAME) == 0 &&
+	    !unique) {
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "cannot_wear_vault"));
+		return false;
+	}
+
+	if (KindofMisc::doEquip(hero)) {
+		identify();
+		return true;
+	}
+	return false;
+}
 
 // Java (:98-105): replace the passive buff, then attach the fresh one.
 void Artifact::activate(actors::Char* ch) {
@@ -96,8 +147,7 @@ void Artifact::activate(actors::Char* ch) {
 }
 
 // Java (:107-123). super.doUnequip is KindofMisc's, which reaches the ported
-// EquipableItem::doUnequip (Wave 58); only the ARTIFACT-slot tail of
-// KindofMisc::doUnequip still refuses.
+// EquipableItem::doUnequip (Wave 58) and clears the artifact/misc/ring slot.
 bool Artifact::doUnequip(actors::hero::Hero* hero, bool collect, bool single) {
 	if (KindofMisc::doUnequip(hero, collect, single)) {
 		if (passiveBuff_ != nullptr) {

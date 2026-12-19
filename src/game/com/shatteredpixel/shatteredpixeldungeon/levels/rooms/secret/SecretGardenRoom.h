@@ -17,12 +17,11 @@
 //   * plantPos() and xyToPatchCoords().
 //
 // REPRESENTATION DECISIONS
-//   * Level::plant() is not in the C++ Level API at this commit. Its
-//     non-visual body is reproduced in the .cpp from the ported pieces, the
-//     same convention WandOfRegrowth::plantSeed() uses (wither an existing
-//     plant, grass rewrite, NO_HERBALISM early return, Seed::couch into
-//     level.plants, the in-range Lotus trigger). GameScene.plantSeed() is
-//     rendering only and omitted.
+//   * Every seed goes through the now-ported Level::plant() (Level.h), exactly
+//     like Java's level.plant(seed, pos): wither, grass rewrite,
+//     NO_HERBALISM early return, Seed::couch into level.plants and the
+//     in-range Lotus trigger. GameScene.plantSeed() is rendering only and
+//     no-ops headlessly.
 //   * level.blobs is keyed by the registry entry (spd::Class*), so the
 //     Foliage class is resolved with spd::findClass exactly like Level.cpp
 //     does for Web.

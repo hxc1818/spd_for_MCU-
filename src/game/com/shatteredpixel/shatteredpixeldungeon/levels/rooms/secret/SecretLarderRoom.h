@@ -16,9 +16,9 @@
 //     the HIDDEN entrance.
 //
 // REPRESENTATION DECISIONS
-//   * Level::plant() is not in the C++ Level API at this commit; its
-//     non-visual body is reproduced in the .cpp exactly like
-//     SecretGardenRoom (the WandOfRegrowth::plantSeed convention).
+//   * The Blandfruit bush goes through the now-ported Level::plant()
+//     (Level.h), exactly like Java's level.plant(new BlandfruitBush.Seed(),
+//     level.pointToCell(c)).
 //   * (int)(Hunger.STARVING - Hunger.HUNGRY) is spd::Math::toInt, Java's
 //     saturating float->int cast.
 //   * Java indexes level.map unchecked; mapAt() keeps Java's

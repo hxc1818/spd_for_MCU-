@@ -22,8 +22,13 @@
 //     finish() collapses to the super.finish() path (the port records a quit
 //     request on the Game).
 //   * No RTTI: Java's `scene instanceof PixelScene` becomes the PixelScene
-//     scene-kind flag (PixelScene::inGameScene). saveWindows()/restoreWindows()
-//     are not ported, so resize/seamlessResetScene only set the no-fade flag.
+//     scene-kind flag (PixelScene::inGameScene), and every scene in the port
+//     derives from PixelScene anyway. Java's switchScene() override (which
+//     restores the saved windows after the new scene's create) rides on the
+//     switch's SceneChangeCallback: switchNoFade() installs
+//     WindowRestoreCallback, and the Game::resetScene() paths (resize(),
+//     seamlessResetScene()) defer the restore to the next scene's first
+//     update() (PixelScene::requestWindowRestore).
 //   * updateSystemUI()/updateDisplaySize() are platform hooks; the HAL has no
 //     system UI and a fixed display geometry, so they are documented no-ops.
 //   * SPDAction.loadBindings() becomes SPDAction::installDefaultBindings():
@@ -80,6 +85,21 @@ public:
 	static void switchNoFade(watabou::noosa::Game::SceneFactory factory);
 	static void switchNoFade(watabou::noosa::Game::SceneFactory factory,
 	                         watabou::noosa::Game::SceneChangeCallback* callback);
+
+	// Java: the switchScene() override's PixelScene branch (:106-112): after
+	// the new scene's create(), call restoreWindows() on it. Game keeps the
+	// callback by raw pointer until the requested switch runs, so one static
+	// instance wraps the single pending switch.
+	class WindowRestoreCallback
+	    : public watabou::noosa::Game::SceneChangeCallback {
+	public:
+		void beforeCreate() override;
+		void afterCreate() override;
+		void setInner(watabou::noosa::Game::SceneChangeCallback* inner);
+
+	private:
+		watabou::noosa::Game::SceneChangeCallback* inner_ = nullptr;
+	};
 
 	// Java: seamlessResetScene() / seamlessResetScene(SceneChangeCallback).
 	static void seamlessResetScene();

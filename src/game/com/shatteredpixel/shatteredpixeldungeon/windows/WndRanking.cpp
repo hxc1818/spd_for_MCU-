@@ -365,7 +365,8 @@ private:
 
 	protected:
 		void onClick() override {
-			addToWindow(spd::makeRef<WndScoreBreakdown>());
+			addToWindow(
+			    scenes::PixelScene::makeRestorableWindow<WndScoreBreakdown>());
 		}
 	};
 

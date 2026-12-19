@@ -7,6 +7,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfMetamorphosis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 
@@ -156,6 +157,13 @@ void WndMetamorphChoose::offset(int dx, int dy) {
 		pane->setPos(pane->left(), pane->top());  // triggers layout
 	}
 }
+
+namespace {
+
+const bool kRegisteredWndMetamorphChoose =
+	SPD_REGISTER_WINDOW(WndMetamorphChoose::JAVA_NAME, WndMetamorphChoose);
+
+}  // namespace
 
 }  // namespace windows
 }  // namespace shatteredpixeldungeon

@@ -36,6 +36,10 @@ namespace windows {
 
 class WndHero : public WndTabbed {
 public:
+	// Java binary name (SPD_REGISTER_WINDOW / makeRestorableWindow key).
+	static constexpr const char* JAVA_NAME =
+	    "com.shatteredpixel.shatteredpixeldungeon.windows.WndHero";
+
 	WndHero();
 	~WndHero() override;
 

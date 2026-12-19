@@ -41,6 +41,10 @@ public:
 	static constexpr int WIDTH = 115;
 	static constexpr int HEIGHT = 144;
 
+	// Java binary name (SPD_REGISTER_WINDOW / makeRestorableWindow key).
+	static constexpr const char* JAVA_NAME =
+	    "com.shatteredpixel.shatteredpixeldungeon.windows.WndDailies";
+
 	WndDailies();
 
 	// Port-only: Java's

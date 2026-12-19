@@ -281,6 +281,13 @@ void WndTabbed::IconTab::select(bool value) {
 	if (icon) icon->alpha(selected ? 1.0f : 0.6f);
 }
 
+namespace {
+
+const bool kRegisteredWndTabbed =
+	SPD_REGISTER_WINDOW(WndTabbed::JAVA_NAME, WndTabbed);
+
+}  // namespace
+
 }  // namespace windows
 }  // namespace shatteredpixeldungeon
 }  // namespace shatteredpixel

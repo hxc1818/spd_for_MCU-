@@ -107,6 +107,13 @@ void WndSupportPrompt::hide() {
 	// Do nothing: the window has to be closed via one of the buttons.
 }
 
+namespace {
+
+const bool kRegisteredWndSupportPrompt =
+	SPD_REGISTER_WINDOW(WndSupportPrompt::JAVA_NAME, WndSupportPrompt);
+
+}  // namespace
+
 }  // namespace windows
 }  // namespace shatteredpixeldungeon
 }  // namespace shatteredpixel

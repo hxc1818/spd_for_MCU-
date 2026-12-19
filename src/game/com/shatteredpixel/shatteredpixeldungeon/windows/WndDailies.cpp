@@ -245,6 +245,13 @@ WndDailies::WndDailies() : Window() {
 	              static_cast<float>(HEIGHT));
 }
 
+namespace {
+
+const bool kRegisteredWndDailies =
+	SPD_REGISTER_WINDOW(WndDailies::JAVA_NAME, WndDailies);
+
+}  // namespace
+
 }  // namespace windows
 }  // namespace shatteredpixeldungeon
 }  // namespace shatteredpixel

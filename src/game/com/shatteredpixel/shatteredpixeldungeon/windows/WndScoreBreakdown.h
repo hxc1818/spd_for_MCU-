@@ -35,6 +35,10 @@ namespace windows {
 
 class WndScoreBreakdown : public ui::Window {
 public:
+	// Java binary name (SPD_REGISTER_WINDOW / makeRestorableWindow key).
+	static constexpr const char* JAVA_NAME =
+	    "com.shatteredpixel.shatteredpixeldungeon.windows.WndScoreBreakdown";
+
 	WndScoreBreakdown();
 
 private:

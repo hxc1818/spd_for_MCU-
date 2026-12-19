@@ -45,6 +45,11 @@ public:
 	static constexpr int MARGIN = 2;
 	static constexpr int BUTTON_HEIGHT = 18;
 
+	// Java binary name (SPD_REGISTER_WINDOW / makeRestorableWindow key).
+	static constexpr const char* JAVA_NAME =
+	    "com.shatteredpixel.shatteredpixeldungeon.windows."
+	    "WndAndroidLocalBackupRestore";
+
 	WndAndroidLocalBackupRestore();
 
 	// Port-only: Java's folder-name trimming (:110-113).

@@ -112,10 +112,21 @@ public:
 	// scene kind matches. Java's `getClass().equals(savedClass)` check becomes
 	// the inGameScene scene-kind flag, the port's documented stand-in for
 	// `instanceof PixelScene` (ShatteredPixelDungeon.h). Call restoreWindows()
-	// after the new scene's create(): Java calls it from
-	// ShatteredPixelDungeon.switchScene(), which is outside this lane.
+	// after the new scene's create(), like Java's
+	// ShatteredPixelDungeon.switchScene() override.
 	void saveWindows();
 	void restoreWindows();
+
+	// Java has no equivalent: Game::resetScene() (the resize() and
+	// seamlessResetScene() paths) carries no SceneChangeCallback slot, so a
+	// restore requested before that switch is consumed by the first update()
+	// of the scene that replaces `origin`, instead of switchScene()'s
+	// afterCreate (ShatteredPixelDungeon.cpp). Port-only.
+	static void requestWindowRestore(PixelScene* origin);
+
+	// Consumes a pending requestWindowRestore(); otherwise the plain
+	// Scene::update(). Java has no update() override here.
+	void update() override;
 
 	// The zero-arg factory a window class registers (Java's public zero-arg
 	// constructor, reached through Reflection.newInstanceUnhandled).
@@ -135,6 +146,17 @@ public:
 	static bool registerWindowType(const char* javaName) {
 		return registerWindowFactory(
 		    javaName, []() -> spd::Ref<ui::Window> { return spd::makeRef<T>(); });
+	}
+
+	// The typed makeRestorableWindow(): registers T if its own translation unit
+	// has not (first wins), then builds through the factory. Referring to T's
+	// constructor keeps T's translation unit - and so its SPD_REGISTER_WINDOW
+	// static initialiser - in the static-archive link when this call site is
+	// the only user of the class.
+	template <class T>
+	static spd::Ref<ui::Window> makeRestorableWindow() {
+		registerWindowType<T>(T::JAVA_NAME);
+		return makeRestorableWindow(T::JAVA_NAME);
 	}
 
 	// Port-only probes for tests (Java keeps the fields private).

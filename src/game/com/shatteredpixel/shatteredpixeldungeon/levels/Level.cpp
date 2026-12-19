@@ -49,6 +49,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/DimensionalSundial.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/EyeOfNewt.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfRegrowth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -178,6 +179,11 @@ const char* const TIME_FREEZE =
 	"TimekeepersHourglass$timeFreeze";
 const char* const TIME_BUBBLE =
 	"com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle$TimeBubble";
+// plant()'s `ch instanceof WandOfRegrowth.Lotus` (:1084), the port's
+// -fno-rtti class identity check.
+const char* const LOTUS =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands."
+	"WandOfRegrowth$Lotus";
 // beforeTransition()'s per-floor buffs (:624-632).
 const char* const WARRIOR_FOOD_IMMUNITY =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
@@ -1743,6 +1749,57 @@ spd::Ref<items::Heap> Level::drop(spd::Ref<items::Item> item, int cell) {
 	}
 
 	return heap;
+}
+
+// Java: public Plant plant( Plant.Seed seed, int pos ) (:1057-1093)
+spd::Ref<plants::Plant> Level::plant(plants::Plant::Seed& seed, int pos) {
+	const spd::Ref<plants::Plant> existing = plants.get(pos);
+	if (existing != nullptr) {
+		existing->wither();
+	}
+
+	if (pos < 0 || static_cast<size_t>(pos) >= map.size()) {
+		// Java indexes map[pos] unchecked; a bad cell is an AIOOBE.
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "Level::plant(%d): length %d", pos, length_);
+	}
+
+	// Java (:1064-1071): bare dirt under the seed becomes grass.
+	const int terrain = map[static_cast<size_t>(pos)];
+	if (terrain == Terrain::HIGH_GRASS || terrain == Terrain::FURROWED_GRASS ||
+	    terrain == Terrain::EMPTY || terrain == Terrain::EMBERS ||
+	    terrain == Terrain::EMPTY_DECO) {
+		set(pos, Terrain::GRASS, this);
+		scenes::GameScene::updateMap(pos);
+	}
+
+	// Java: we have to get this far as grass placement has RNG implications
+	// in levelgen (:1074-1077).
+	if (Dungeon::isChallenged(Challenges::NO_HERBALISM)) {
+		return nullptr;
+	}
+
+	const spd::Ref<plants::Plant> plant = seed.couch(pos, this);
+	plants.put(pos, plant);
+
+	scenes::GameScene::plantSeed(pos);
+
+	// Java (:1083-1090): an in-range Lotus triggers a plant that lands on a
+	// char immediately.
+	for (const spd::Ref<actors::Actor>& a : actors::Actor::chars()) {
+		actors::Char* const c = a->asChar();
+		if (c != nullptr && std::strcmp(c->javaClassName(), LOTUS) == 0) {
+			items::wands::WandOfRegrowth::Lotus* const lotus =
+				static_cast<items::wands::WandOfRegrowth::Lotus*>(c);
+			if (lotus->inRange(pos) &&
+			    actors::Actor::findChar(pos) != nullptr) {
+				plant->trigger();
+				return nullptr;
+			}
+		}
+	}
+
+	return plant;
 }
 
 // Java: public void uproot(int pos) (:1095-1098)

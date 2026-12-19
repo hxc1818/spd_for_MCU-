@@ -13,19 +13,31 @@
 //     hit WITHOUT the drRoll() subtraction -- Java's "pierces armor";
 //   * createFuse() returns the nested ArcaneBombFuse (:52-55);
 //   * value() = quantity * (20 + 30) (:80-84);
-//   * the nested ArcaneBombFuse (:87-142) as a distinct registered Fuse.
-// OMITTED: image = ItemSpriteSheet.ARCANE_BOMB (asset id), the ElmoParticle
-//   bursts, and ArcaneBombFuse's goo-warning emitters (ignite's delayed VFX
-//   actor and snuff's emitter shutdown) -- pure VFX with no headless state.
+//   * the nested ArcaneBombFuse (:87-142) as a distinct registered Fuse,
+//     including ignite()'s delayed goo-warning actor (:102-131) and
+//     snuff()'s emitter shutdown (:134-140).
+// OMITTED: image = ItemSpriteSheet.ARCANE_BOMB (asset id) and the ElmoParticle
+//   bursts in explode() -- pure VFX with no headless state.
 //
 // DISPATCH NOTE: Bomb::explode is non-virtual in this port, so this class's
 // explode() is a C++ SHADOW of it (the Mob::beckon rule): the Fuse, which holds
 // a Bomb*, runs Bomb::explode. Tests call it through ArcaneBomb.
+//
+// FUSE DISPATCH SEAM: Bomb::Fuse::ignite(Bomb) and snuff() are non-virtual in
+// the frozen Bomb.h (not this lane's file), so ArcaneBombFuse's Java overrides
+// are C++ SHADOWS here: a call through Bomb::Fuse* (Bomb::onThrow,
+// Fuse::act/trigger, Bomb::doPickUp) binds the base bodies and the goo warning
+// is neither poured nor stopped in the live path. Direct calls on an
+// ArcaneBombFuse run the ported bodies (the tests do that).
+// TODO(Wave 61 lane C): mark Bomb::Fuse::ignite(Bomb&) and snuff() virtual in
+// items/bombs/Bomb.h and delete this note; no body changes are needed.
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -67,11 +79,25 @@ protected:
 	spd::Ref<Fuse> createFuse() override;
 };
 
-// Java (:87-142). The particle bookkeeping is omitted (see the header note);
-// the class survives so a saved lit ArcaneBomb keeps its own fuse id.
+// Java (:87-142). Java's overrides of the fuse's ignite/snuff are shadows in
+// the port (see the header's FUSE DISPATCH SEAM note).
 class ArcaneBomb::ArcaneBombFuse : public Bomb::Fuse {
 public:
+	// Java (:101-131): @Override public Fuse ignite(Bomb bomb). Pours the goo
+	// warning one turn later through a VFX-priority actor.
+	Fuse& ignite(Bomb& bomb);
+
+	// Java (:133-140): @Override public void snuff().
+	void snuff();
+
 	const char* javaClassName() const override;
+
+private:
+	// Java (:104-129): the anonymous Actor that pours the warning.
+	class GooWarnActor;
+
+	// Java (:98): private ArrayList<Emitter> gooWarnEmitters.
+	std::vector<watabou::noosa::particles::Emitter*> gooWarnEmitters_;
 };
 
 }  // namespace bombs

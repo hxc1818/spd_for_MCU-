@@ -8,6 +8,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfMetamorphosis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TalentsPane.h"
 #include "game/com/watabou/utils/Random.h"
@@ -222,6 +223,13 @@ void WndMetamorphReplace::setup(
 	       static_cast<int>(optionsPane->bottom()));
 	resize(120, static_cast<int>(optionsPane->bottom()));
 }
+
+namespace {
+
+const bool kRegisteredWndMetamorphReplace =
+	SPD_REGISTER_WINDOW(WndMetamorphReplace::JAVA_NAME, WndMetamorphReplace);
+
+}  // namespace
 
 }  // namespace windows
 }  // namespace shatteredpixeldungeon

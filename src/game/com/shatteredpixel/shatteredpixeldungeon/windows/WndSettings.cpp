@@ -938,8 +938,10 @@ protected:
 					                            "backup_main_menu")
 					        .str()));
 				} else {
-					addToWindow(
-					    spd::makeRef<WndAndroidLocalBackupRestore>());
+					// Java: scene.addToFront(new
+					// WndAndroidLocalBackupRestore()).
+					addToWindow(scenes::PixelScene::makeRestorableWindow<
+					            WndAndroidLocalBackupRestore>());
 				}
 			});
 			add(btnBackupRestore);
@@ -1412,6 +1414,13 @@ void WndSettings::hide() {
 	// languages not selected.
 	ShatteredPixelDungeon::seamlessResetScene();
 }
+
+namespace {
+
+const bool kRegisteredWndSettings =
+	SPD_REGISTER_WINDOW(WndSettings::JAVA_NAME, WndSettings);
+
+}  // namespace
 
 }  // namespace windows
 }  // namespace shatteredpixeldungeon

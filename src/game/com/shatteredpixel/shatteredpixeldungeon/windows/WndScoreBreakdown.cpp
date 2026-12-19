@@ -210,6 +210,13 @@ float WndScoreBreakdown::addInfo(watabou::noosa::Group& parent,
 	return pos - 2.0f + static_cast<float>(GAP) + txt->heightScaled();
 }
 
+namespace {
+
+const bool kRegisteredWndScoreBreakdown =
+	SPD_REGISTER_WINDOW(WndScoreBreakdown::JAVA_NAME, WndScoreBreakdown);
+
+}  // namespace
+
 }  // namespace windows
 }  // namespace shatteredpixeldungeon
 }  // namespace shatteredpixel

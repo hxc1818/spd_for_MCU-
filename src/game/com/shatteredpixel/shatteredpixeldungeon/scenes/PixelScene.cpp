@@ -68,6 +68,13 @@ bool& savedInGameScene() {
 	return inGame;
 }
 
+// The scene a requestWindowRestore() call came from: the restore runs in the
+// scene that replaces it (Game::resetScene has no callback slot).
+PixelScene*& pendingWindowRestore() {
+	static PixelScene* origin = nullptr;
+	return origin;
+}
+
 }  // namespace
 
 bool PixelScene::registerWindowFactory(const char* javaName,
@@ -108,6 +115,29 @@ void PixelScene::clearWindowFactoriesForTest() {
 	factoryCreatedWindows().clear();
 	savedWindows().clear();
 	savedSceneValid() = false;
+	pendingWindowRestore() = nullptr;
+}
+
+// Java has no equivalent; see PixelScene.h.
+void PixelScene::requestWindowRestore(PixelScene* origin) {
+	pendingWindowRestore() = origin;
+}
+
+// Java has no update() override: the deferred restore above is port-only.
+void PixelScene::update() {
+	watabou::noosa::Scene::update();
+	PixelScene*& origin = pendingWindowRestore();
+	if (origin == nullptr) {
+		return;
+	}
+	if (origin == this) {
+		// The requested switch never happened (no scene factory): drop the
+		// request instead of restoring into the scene that asked for it.
+		origin = nullptr;
+		return;
+	}
+	origin = nullptr;
+	restoreWindows();
 }
 
 // Java (:97-183). Only the parts that do not depend on SPDSettings, platform

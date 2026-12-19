@@ -6,6 +6,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
+#include <utility>
 #include <vector>
 
 #include "compat/compat.h"
@@ -14,8 +16,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/GooParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -151,9 +157,118 @@ bool ArcaneBomb::isInstanceOf(const char* javaClassName) const {
 // ArcaneBomb::ArcaneBombFuse (Java :96-141)
 // ---------------------------------------------------------------------------
 
-// Java's ignite() (:102) and snuff() (:134) only pour and stop particle
-// emitters (GooSprite.GooParticle); the effects layer is unported, so the fuse
-// keeps the base ignite/snuff behavior and only its save identity differs.
+// Java (:104-129): the anonymous Actor that pours the goo warning one turn
+// later, so a game being loaded has its scene set up first. Java's inner class
+// captures the outer fuse (and with it gooWarnEmitters) and the Bomb; the port
+// spells those captures as members, holding the fuse through a Ref exactly
+// like Java's implicit strong outer reference.
+class ArcaneBomb::ArcaneBombFuse::GooWarnActor
+	: public actors::Actor,
+	  public std::enable_shared_from_this<GooWarnActor> {
+public:
+	GooWarnActor(ArcaneBomb& bomb, spd::Ref<ArcaneBombFuse> fuse)
+	    : bomb_(&bomb), fuse_(std::move(fuse)) {
+		// Java: { actPriority = VFX_PRIO; }
+		actPriority_ = actors::Actor::VFX_PRIO;
+	}
+
+	const char* javaClassName() const override {
+		// Java's anonymous class binary name; never saved.
+		return "com.shatteredpixel.shatteredpixeldungeon.items.bombs."
+		       "ArcaneBomb$ArcaneBombFuse$1";
+	}
+
+protected:
+	// Java (:106-128): @Override protected boolean act().
+	bool act() override {
+		levels::Level& level = requireLevel("ArcaneBomb$GooWarnActor::act");
+
+		// Java: int bombPos = -1;
+		//       for (Heap heap : Dungeon.level.heaps.valueList())
+		//           if (heap.items.contains(bomb)) bombPos = heap.pos;
+		int bombPos = -1;
+		for (const spd::Ref<Heap>& heap : level.heaps.valueList()) {
+			if (heap == nullptr) {
+				continue;
+			}
+			for (const spd::Ref<Item>& item : heap->items) {
+				if (item.get() == bomb_) {
+					bombPos = heap->pos;
+				}
+			}
+		}
+
+		if (bombPos != -1) {
+			// Java: PathFinder.buildDistanceMap(bombPos,
+			//           BArray.not(Dungeon.level.solid, null),
+			//           bomb.explosionRange());
+			wutils::BoolArray passable = wutils::BArray::not_(level.solid);
+			wutils::PathFinder::buildDistanceMap(bombPos, passable,
+			                                    bomb_->explosionRange());
+
+			// Java: Emitter e = CellEmitter.get(i);
+			//       if (e != null) { e.pour(GooParticle.FACTORY, 0.03f);
+			//                        gooWarnEmitters.add(e); }
+			const std::vector<int32_t>& distance = wutils::PathFinder::distance;
+			for (int i = 0; i < static_cast<int>(distance.size()); i++) {
+				if (distance[static_cast<size_t>(i)] >=
+				    spd::Integer::MAX_VALUE) {
+					continue;
+				}
+				watabou::noosa::particles::Emitter* const e =
+					effects::CellEmitter::get(i);
+				if (e != nullptr) {
+					e->pour(effects::GooParticle::FACTORY, 0.03f);
+					fuse_->gooWarnEmitters_.push_back(e);
+				}
+			}
+		}
+
+		// Java: Actor.remove(this); return true;
+		actors::Actor::remove(shared_from_this());
+		return true;
+	}
+
+private:
+	ArcaneBomb* bomb_;
+	spd::Ref<ArcaneBombFuse> fuse_;
+};
+
+// Java (:102-131). C++ SHADOW of the non-virtual Fuse::ignite -- see the
+// header's FUSE DISPATCH SEAM note.
+Bomb::Fuse& ArcaneBomb::ArcaneBombFuse::ignite(Bomb& bomb) {
+	Bomb::Fuse::ignite(bomb);
+
+	// Java's actor calls bomb.explosionRange() (protected in Bomb). A nested
+	// class may only reach a protected member through an object of the
+	// derived class, so the port uses the public ArcaneBomb override after a
+	// guarded downcast: the fuse is created by ArcaneBomb::createFuse for its
+	// own bomb, so the cast is Java's dynamic dispatch on that same object.
+	if (!bomb.isInstanceOf(kName)) {
+		unportedMethod(
+			"ArcaneBomb$ArcaneBombFuse::ignite",
+			"a Bomb::explosionRange() accessor on the public surface (the "
+			"port's nested class cannot reach Bomb's protected member)");
+	}
+
+	const spd::Ref<ArcaneBombFuse> self =
+		std::static_pointer_cast<ArcaneBombFuse>(shared_from_this());
+	actors::Actor::add(spd::makeRef<GooWarnActor>(
+		static_cast<ArcaneBomb&>(bomb), self));
+	return *this;
+}
+
+// Java (:133-140). C++ SHADOW of the non-virtual Fuse::snuff -- see the
+// header's FUSE DISPATCH SEAM note.
+void ArcaneBomb::ArcaneBombFuse::snuff() {
+	Bomb::Fuse::snuff();
+	// Java: for (Emitter e : gooWarnEmitters) e.on = false;
+	//       gooWarnEmitters.clear();
+	for (watabou::noosa::particles::Emitter* const e : gooWarnEmitters_) {
+		e->on = false;
+	}
+	gooWarnEmitters_.clear();
+}
 
 const char* ArcaneBomb::ArcaneBombFuse::javaClassName() const {
 	return kFuseName;

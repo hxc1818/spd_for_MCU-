@@ -8,9 +8,6 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Foliage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfRegrowth.h"
@@ -20,7 +17,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Starflower.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
@@ -43,9 +39,6 @@ namespace {
 
 constexpr const char* kFoliageName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Foliage";
-constexpr const char* kLotusName =
-	"com.shatteredpixel.shatteredpixeldungeon.items.wands."
-	"WandOfRegrowth$Lotus";
 
 // Java indexes level.map unchecked; a bad cell is an
 // ArrayIndexOutOfBoundsException there, never undefined behaviour.
@@ -56,49 +49,6 @@ int32_t& mapAt(Level& level, int cell) {
 		                        static_cast<int>(level.map.size()));
 	}
 	return level.map[static_cast<size_t>(cell)];
-}
-
-// Java: Level.plant(Seed, int) (Level.java:1057-1093). Level::plant is not in
-// the C++ Level API at this commit, so its non-visual body is reproduced here
-// from the ported pieces (the WandOfRegrowth::plantSeed convention).
-void plantSeed(Level& level, plants::Plant::Seed& seed, int cell) {
-	const spd::Ref<plants::Plant> existing = level.plants.get(cell);
-	if (existing != nullptr) {
-		existing->wither();
-	}
-
-	const int32_t terr = mapAt(level, cell);
-	if (terr == Terrain::HIGH_GRASS || terr == Terrain::FURROWED_GRASS ||
-	    terr == Terrain::EMPTY || terr == Terrain::EMBERS ||
-	    terr == Terrain::EMPTY_DECO) {
-		Level::set(cell, Terrain::GRASS, &level);
-		scenes::GameScene::updateMap(cell);
-	}
-
-	// Java: we have to get this far as grass placement has RNG implications
-	// in levelgen (:1074-1077).
-	if (Dungeon::isChallenged(Challenges::NO_HERBALISM)) {
-		return;
-	}
-
-	const spd::Ref<plants::Plant> plant = seed.couch(cell, &level);
-	level.plants.put(cell, plant);
-
-	// Java: GameScene.plantSeed(pos); -- rendering only.
-
-	// Java (:1083-1090): an in-range Lotus triggers a plant that lands on a
-	// char immediately.
-	for (const spd::Ref<actors::Actor>& a : actors::Actor::chars()) {
-		actors::Char* const c = a->asChar();
-		if (c != nullptr && std::strcmp(c->javaClassName(), kLotusName) == 0) {
-			items::wands::WandOfRegrowth::Lotus* const lotus =
-				static_cast<items::wands::WandOfRegrowth::Lotus*>(c);
-			if (lotus->inRange(cell) && actors::Actor::findChar(cell) != nullptr) {
-				plant->trigger();
-				return;
-			}
-		}
-	}
 }
 
 }  // namespace
@@ -133,31 +83,31 @@ void SecretGardenRoom::paint(Level& level) {
 		const spd::Ref<plants::Starflower::Seed> seed =
 			spd::makeRef<plants::Starflower::Seed>();
 		const int pos = plantPos(level);
-		plantSeed(level, *seed, pos);
+		level.plant(*seed, pos);
 	}
 	{
 		const spd::Ref<items::wands::WandOfRegrowth::Seedpod::Seed> seed =
 			spd::makeRef<items::wands::WandOfRegrowth::Seedpod::Seed>();
 		const int pos = plantPos(level);
-		plantSeed(level, *seed, pos);
+		level.plant(*seed, pos);
 	}
 	{
 		const spd::Ref<items::wands::WandOfRegrowth::Dewcatcher::Seed> seed =
 			spd::makeRef<items::wands::WandOfRegrowth::Dewcatcher::Seed>();
 		const int pos = plantPos(level);
-		plantSeed(level, *seed, pos);
+		level.plant(*seed, pos);
 	}
 
 	if (Random::Int(2) == 0) {
 		const spd::Ref<items::wands::WandOfRegrowth::Seedpod::Seed> seed =
 			spd::makeRef<items::wands::WandOfRegrowth::Seedpod::Seed>();
 		const int pos = plantPos(level);
-		plantSeed(level, *seed, pos);
+		level.plant(*seed, pos);
 	} else {
 		const spd::Ref<items::wands::WandOfRegrowth::Dewcatcher::Seed> seed =
 			spd::makeRef<items::wands::WandOfRegrowth::Dewcatcher::Seed>();
 		const int pos = plantPos(level);
-		plantSeed(level, *seed, pos);
+		level.plant(*seed, pos);
 	}
 
 	// Java: Foliage light = (Foliage)level.blobs.get( Foliage.class );

@@ -180,6 +180,13 @@ void WndVictoryCongrats::onBackPressed() {
 	// Do nothing.
 }
 
+namespace {
+
+const bool kRegisteredWndVictoryCongrats =
+	SPD_REGISTER_WINDOW(WndVictoryCongrats::JAVA_NAME, WndVictoryCongrats);
+
+}  // namespace
+
 }  // namespace windows
 }  // namespace shatteredpixeldungeon
 }  // namespace shatteredpixel
