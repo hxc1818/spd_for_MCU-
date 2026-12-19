@@ -51,9 +51,11 @@ void GooParticle::reset(float x, float y) {
 	left = lifespan;
 
 	size_ = 4;
-	speed.polar(-com::watabou::utils::Random::Float(
-	                 com::watabou::utils::PointF::PI),
-	             com::watabou::utils::Random::Float(32, 48));
+	// Java evaluates the arguments left to right; sequence the two draws.
+	const float angle = -com::watabou::utils::Random::Float(
+		com::watabou::utils::PointF::PI);
+	const float length = com::watabou::utils::Random::Float(32, 48);
+	speed.polar(angle, length);
 }
 
 // Java: @Override public void update() (:201-206)
