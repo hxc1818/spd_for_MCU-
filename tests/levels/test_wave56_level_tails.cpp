@@ -48,7 +48,54 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/AntiEntropy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Bulk.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Corrosion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Displacement.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Metabolism.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Multiplicity.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Overgrowth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Stench.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Affection.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/AntiMagic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Brimstone.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Camouflage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Entanglement.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Flow.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Obfuscation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Potential.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Repulsion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Stone.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Swiftness.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Thorns.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Viscosity.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Annoying.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Dazzling.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Displacing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Explosive.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Friendly.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Polarized.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Pressurized.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Sacrificial.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Wayward.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Wondrous.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blazing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blocking.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blooming.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Chilling.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Corrupting.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Crystal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Elastic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Eldritch.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Grim.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Kinetic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Lucky.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Projecting.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Shocking.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Unstable.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Vampiric.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Venomous.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Vorpal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/SewerBossLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -81,15 +128,77 @@ constexpr const char* kGooBlobName =
 constexpr const char* kWeaponName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon";
 
-// Static-archive linkage: Weapon's enchantment tables name their classes only
-// by dotted string, so a static library drops the enchantment TUs and their
-// SPD_REGISTER_CLASS initializers (the kLinkAmulet/kLinkDarkGold pattern).
-// Weapon::random() reached Venomous in this test's seeded run; keeping the
-// anchor keeps its registration. Never called -- main()'s volatile read is
-// what matters.
-spd::Ref<items::weapon::enchantments::Venomous> (
-	*volatile const kLinkVenomous)() =
-	[]() { return spd::makeRef<items::weapon::enchantments::Venomous>(); };
+// ---------------------------------------------------------------------------
+// Family registry anchors
+// ---------------------------------------------------------------------------
+// Weapon.java and Armor.java instantiate these four families by NAME from
+// random tables (Weapon.cpp: common/uncommon/rare enchantments + curses,
+// Armor.cpp: glyphs + curses). A name-only instantiation leaves the defining
+// TU unreferenced, and a static library then drops it -- including its
+// SPD_REGISTER_CLASS initialiser -- so findClass() aborts at runtime. The weak
+// ClassAnchor mechanism in Bundle.h covers this on linkers that extract for
+// weak undefined references, but GNU ld does not, so every concrete class gets
+// one strong, never-invoked factory here. The volatile array below forces each
+// lambda (and therefore each class's TU) into the object; main() reads it.
+//
+// One entry per class, grouped by family, exactly the Java tree's concrete
+// classes (helpers such as EnchantmentProc and GlyphCurseSupport excluded).
+using RegistryAnchorFactory = void* (*)();
+
+RegistryAnchorFactory volatile const kRegistryAnchors[] = {
+	// Armor curses (8).
+	[]() -> void* { return new items::armor::curses::AntiEntropy(); },
+	[]() -> void* { return new items::armor::curses::Bulk(); },
+	[]() -> void* { return new items::armor::curses::Corrosion(); },
+	[]() -> void* { return new items::armor::curses::Displacement(); },
+	[]() -> void* { return new items::armor::curses::Metabolism(); },
+	[]() -> void* { return new items::armor::curses::Multiplicity(); },
+	[]() -> void* { return new items::armor::curses::Overgrowth(); },
+	[]() -> void* { return new items::armor::curses::Stench(); },
+	// Armor glyphs (13).
+	[]() -> void* { return new items::armor::glyphs::Affection(); },
+	[]() -> void* { return new items::armor::glyphs::AntiMagic(); },
+	[]() -> void* { return new items::armor::glyphs::Brimstone(); },
+	[]() -> void* { return new items::armor::glyphs::Camouflage(); },
+	[]() -> void* { return new items::armor::glyphs::Entanglement(); },
+	[]() -> void* { return new items::armor::glyphs::Flow(); },
+	[]() -> void* { return new items::armor::glyphs::Obfuscation(); },
+	[]() -> void* { return new items::armor::glyphs::Potential(); },
+	[]() -> void* { return new items::armor::glyphs::Repulsion(); },
+	[]() -> void* { return new items::armor::glyphs::Stone(); },
+	[]() -> void* { return new items::armor::glyphs::Swiftness(); },
+	[]() -> void* { return new items::armor::glyphs::Thorns(); },
+	[]() -> void* { return new items::armor::glyphs::Viscosity(); },
+	// Weapon curses (10).
+	[]() -> void* { return new items::weapon::curses::Annoying(); },
+	[]() -> void* { return new items::weapon::curses::Dazzling(); },
+	[]() -> void* { return new items::weapon::curses::Displacing(); },
+	[]() -> void* { return new items::weapon::curses::Explosive(); },
+	[]() -> void* { return new items::weapon::curses::Friendly(); },
+	[]() -> void* { return new items::weapon::curses::Polarized(); },
+	[]() -> void* { return new items::weapon::curses::Pressurized(); },
+	[]() -> void* { return new items::weapon::curses::Sacrificial(); },
+	[]() -> void* { return new items::weapon::curses::Wayward(); },
+	[]() -> void* { return new items::weapon::curses::Wondrous(); },
+	// Weapon enchantments (5 common, 8 uncommon, 4 rare).
+	[]() -> void* { return new items::weapon::enchantments::Blazing(); },
+	[]() -> void* { return new items::weapon::enchantments::Blocking(); },
+	[]() -> void* { return new items::weapon::enchantments::Blooming(); },
+	[]() -> void* { return new items::weapon::enchantments::Chilling(); },
+	[]() -> void* { return new items::weapon::enchantments::Corrupting(); },
+	[]() -> void* { return new items::weapon::enchantments::Crystal(); },
+	[]() -> void* { return new items::weapon::enchantments::Elastic(); },
+	[]() -> void* { return new items::weapon::enchantments::Eldritch(); },
+	[]() -> void* { return new items::weapon::enchantments::Grim(); },
+	[]() -> void* { return new items::weapon::enchantments::Kinetic(); },
+	[]() -> void* { return new items::weapon::enchantments::Lucky(); },
+	[]() -> void* { return new items::weapon::enchantments::Projecting(); },
+	[]() -> void* { return new items::weapon::enchantments::Shocking(); },
+	[]() -> void* { return new items::weapon::enchantments::Unstable(); },
+	[]() -> void* { return new items::weapon::enchantments::Vampiric(); },
+	[]() -> void* { return new items::weapon::enchantments::Venomous(); },
+	[]() -> void* { return new items::weapon::enchantments::Vorpal(); },
+};
 
 int g_failures = 0;
 int g_checks = 0;
@@ -393,8 +502,11 @@ int main() {
 	// Pull the generated class registry out of the static library: findClass()
 	// is a runtime lookup, which the linker cannot see.
 	(void)spd::registeredClassCount();
-	// Keep the Venomous TU (and its registration) in the link.
-	(void)kLinkVenomous;
+	// Keep every family anchor TU in the link: volatile reads of the entries.
+	for (size_t i = 0;
+	     i < sizeof(kRegistryAnchors) / sizeof(kRegistryAnchors[0]); ++i) {
+		(void)kRegistryAnchors[i];
+	}
 
 	// The Bones read/write goes through FileUtils: point the save layer at the
 	// HAL stub's scratch root.

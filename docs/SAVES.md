@@ -211,6 +211,13 @@ into CI's verify pass) fails if it is stale relative to the Java sources.
   the linker must pull the registration member (and its initialiser) out of
   the archive. Without it a class can be registered in the source yet missing
   from a loaded binary -- `docs/HANDOVER.md` known risk 1.
+* Residual risk of the weak anchor: it is not an extraction root on every
+  linker (GNU ld does not pull an archive member for a weak undefined
+  reference), so families the game instantiates by name from random tables
+  keep explicit strong anchors: `Weapon.Enchantment` (enchantments and
+  curses) and `Armor.Glyph` (glyphs and curses), one never-invoked factory per
+  concrete class in `tests/levels/test_wave56_level_tails.cpp`. A new class in
+  those families must be added there as well as to the Java-derived tables.
 * A class that exists in the Java tree but has no C++ port yet gets a **stub
   factory that aborts naming the class** -- see the table above for why.
 * Unknown names in `getClass`/`getClassArray` are null, never fatal (Java's
