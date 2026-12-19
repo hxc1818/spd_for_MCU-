@@ -14,8 +14,8 @@
 //     with startScale = Camera.main.zoom / uiCamera.zoom and
 //     left = DURATION (0.5 s). For a 480x320 scene, a 10-wide level, hero at
 //     cell 45, picked cell 15 and a 12x13 DAGGER frame the numbers are:
-//     Camera.main scroll (-196,-124), uiCamera (0,0) zoom 1,
-//     start (278,135), end (462,219), startScale 1.
+//     Camera.main scroll (-152,-88) (16 px cells), uiCamera (0,0) zoom 1,
+//     start (234,99), end (462,219), startScale 1.
 //  3. update() interpolates: at half time p = 0.5, the position is the
 //     midpoint of start/end and the scale is startScale*sqrt(0.5); when the
 //     clock runs out the sprite becomes invisible and inactive.
@@ -199,10 +199,11 @@ int main() {
 		check(anim->visible && anim->active,
 		      "doPickUp starts the flying-item animation");
 		// Cell 15 -> raised tile centre (5.5*16, 1.1*16) = (88, 17.6);
-		// main scroll (-196,-124) -> screen (284, 141); uiCamera (0,0)
-		// -> camera (284, 141); half of the 12px DAGGER frame -> 278,135.
-		checkNear(st.startX, 278.0f, "doPickUp animates from its cell x");
-		checkNear(st.startY, 135.0f, "doPickUp animates from its cell y");
+		// main scroll (-152,-88) -> screen (240, 105.6), truncated by
+		// cameraToScreen to (240, 105); uiCamera (0,0) -> camera (240, 105);
+		// half of the 12px DAGGER frame -> 234,99.
+		checkNear(st.startX, 234.0f, "doPickUp animates from its cell x");
+		checkNear(st.startY, 99.0f, "doPickUp animates from its cell y");
 		// btnInventory: toolbar y = 320 - 26 - 82 = 212, button (456,212)
 		// 24x26 -> centre (468,225); half of the 12px frame -> 462,219.
 		checkNear(st.endX, 462.0f, "doPickUp ends at the inventory button x");
@@ -223,8 +224,8 @@ int main() {
 		const ui::Toolbar::PickedUpItem::AnimState st = anim->animState();
 		check(anim->visible, "the flying item is visible after pickUp");
 		check(anim->active, "the flying item is active after pickUp");
-		checkNear(st.startX, 278.0f, "start x is the cell centre in ui space");
-		checkNear(st.startY, 135.0f,
+		checkNear(st.startX, 234.0f, "start x is the cell centre in ui space");
+		checkNear(st.startY, 99.0f,
 		          "start y uses the raised tile centre (0.1 offset)");
 		checkNear(st.endX, 462.0f, "end x is the inventory button centre");
 		checkNear(st.endY, 219.0f, "end y is the inventory button centre");
@@ -234,8 +235,8 @@ int main() {
 		// Half time: p = 0.5 of DURATION.
 		watabou::noosa::Game::elapsed = 0.25f;
 		anim->update();
-		checkNear(anim->x, 370.0f, "half time x is the start/end midpoint");
-		checkNear(anim->y, 177.0f, "half time y is the start/end midpoint");
+		checkNear(anim->x, 348.0f, "half time x is the start/end midpoint");
+		checkNear(anim->y, 159.0f, "half time y is the start/end midpoint");
 		checkNear(anim->scale.x, static_cast<float>(std::sqrt(0.5)),
 		          "half time scale is startScale * sqrt(p)");
 		check(anim->visible && anim->active,
