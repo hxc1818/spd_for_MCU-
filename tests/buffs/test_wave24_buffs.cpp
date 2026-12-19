@@ -7,7 +7,8 @@
 //   2. BuffIndicator's new readers keep BuffIndicator.java's ids:
 //      HERB_HEALING 19, IMMUNITY 25, PINCUSHION 49.
 //   3. BlobImmunity: POSITIVE, DURATION 20f, IMMUNITY icon, the remaining-time
-//      fade, and the 14 immunity names of the ported harmful Blobs.
+//      fade, and every immunity name (the whole BlobImmunity.java list, each
+//      resolving to a ported C++ Blob class).
 //   4. PinCushion: PINCUSHION icon, stick() appending a distinct missile and
 //      merging a similar one in place, the sticky list copy, desc() listing the
 //      titles, the "items" collection save round-trip, and grabOne() detaching
@@ -172,13 +173,17 @@ void testBlobImmunity() {
 	      "a fresh BlobImmunity fades by visualcooldown");
 
 	const spd::ArrayList<spd::String> imm = b->immunities();
-	checkInt(imm.size(), 14, "BlobImmunity lists the 14 ported harmful blobs");
+	// Every blob BlobImmunity.java lists now has a C++ class:
+	// MagicalFireRoom.EternalFire, Tengu.FireAbility.FireBlob and
+	// VaultFlameTraps landed after this test was written.
 	const char* const names[] = {
 		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blizzard",
 		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ConfusionGas",
 		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.CorrosiveGas",
 		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity",
 		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire",
+		"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special."
+		"MagicalFireRoom$EternalFire",
 		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Freezing",
 		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Inferno",
 		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ParalyticGas",
@@ -188,10 +193,23 @@ void testBlobImmunity() {
 		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.StormCloud",
 		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas",
 		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Web",
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu$"
+		"FireAbility$FireBlob",
+		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs."
+		"VaultFlameTraps",
 	};
+	const int32_t expectedCount =
+		static_cast<int32_t>(sizeof(names) / sizeof(names[0]));
+	checkInt(imm.size(), expectedCount,
+	         "BlobImmunity lists every harmful blob");
 	for (const char* name : names) {
 		check(imm.contains(spd::String(name)),
-		      "BlobImmunity names every ported harmful blob");
+		      "BlobImmunity names every harmful blob");
+	}
+	// Each entry is the port's Class object: the registry must resolve it.
+	for (const spd::String& name : imm) {
+		check(spd::findClass(name.c_str()) != nullptr,
+		      "every BlobImmunity entry resolves to a C++ class");
 	}
 }
 
