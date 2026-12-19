@@ -1,0 +1,71 @@
+{
+  "all_published_files": [
+    "download-tree.txt",
+    "pc-publish-ran.txt",
+    "pc-windows/README.txt",
+    "pc-windows/SDL2.dll",
+    "pc-windows/SDL3.dll",
+    "pc-windows/build.log",
+    "pc-windows/commit.txt",
+    "pc-windows/ldd.txt",
+    "pc-windows/libgcc_s_seh-1.dll",
+    "pc-windows/libiconv-2.dll",
+    "pc-windows/libstdc++-6.dll",
+    "pc-windows/libwinpthread-1.dll",
+    "pc-windows/spd_pc.exe",
+    "pc/build-cost.md",
+    "pc/build.log",
+    "pc/ctest.log",
+    "pc/logs/clang-release/build-cost-clang-release.md",
+    "pc/logs/clang-release/build-cost.md",
+    "pc/logs/clang-release/build.log",
+    "pc/logs/clang-release/ctest.log",
+    "pc/logs/gcc-debug-noexcept/build-cost-gcc-debug-noexcept.md",
+    "pc/logs/gcc-debug-noexcept/build-cost.md",
+    "pc/logs/gcc-debug-noexcept/build.log",
+    "pc/logs/gcc-debug-noexcept/ctest.log",
+    "pc/logs/gcc-release/build-cost-gcc-release.md",
+    "pc/logs/gcc-release/build-cost.md",
+    "pc/logs/gcc-release/build.log",
+    "pc/logs/gcc-release/ctest.log",
+    "pc/publish-ran.txt",
+    "pc/spd_pc",
+    "report.md",
+    "upstream.txt"
+  ],
+  "artifact_shas": [
+    "f2d93cdfef66a55194df00dcb2b578a35a3c7a68"
+  ],
+  "build": {
+    "attempted": false,
+    "compiled_translation_units": null,
+    "error_count": 0,
+    "legs": []
+  },
+  "error_count": 0,
+  "errors_truncated": false,
+  "event": "workflow_dispatch",
+  "inferred": {
+    "pc_binary": true,
+    "pc_ctest_log": true,
+    "pc_windows_binary": true,
+    "pico_elf": false,
+    "pico_uf2": false
+  },
+  "liveness": [
+    "pc",
+    "pico"
+  ],
+  "payload_files": [
+    "spd_pc",
+    "spd_pc.exe"
+  ],
+  "ref": "feat/sw-w58",
+  "repo": "hxc1818/spd_for_MCU-",
+  "report_sha": "f2d93cdfef66a55194df00dcb2b578a35a3c7a68",
+  "run_id": "50503642633",
+  "sha": "f2d93cdfef66a55194df00dcb2b578a35a3c7a68",
+  "sha_mismatch": false,
+  "stale_commit_records_ignored": 0,
+  "workflow": "pc"
+}

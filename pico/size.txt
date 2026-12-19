@@ -1,0 +1,20 @@
+build/ci-pico/_deps/picotool-build/enc_bootloader/enc_bootloader.elf  :
+section           size        addr
+.start              68   537395200
+.text             1208   537401344
+.rodata            160   537402552
+.binary_info        24   537402712
+.data               40   537402736
+.bss                 0   537402776
+.dummy_pre_heap      0   537402776
+.heap                0   537402776
+.scratch_x        3992   537395268
+.scratch_y        1540   537399296
+.stack_dummy       384   537400864
+.comment            38           0
+.ARM.attributes     54           0
+Total             7508
+
+
+   5836	   1580	      0	   7416	   1cf8	build/ci-pico/_deps/picotool-build/enc_bootloader/enc_bootloader.elf
+e25360c23663110faf75fad9dc99902b2b9103b2

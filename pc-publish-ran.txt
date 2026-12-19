@@ -1,0 +1,10 @@
+workflow=pc
+job=publish
+started_at=2026-12-19T15:36:11Z
+commit=f2d93cdfef66a55194df00dcb2b578a35a3c7a68
+event=workflow_dispatch
+run_id=50503642633
+needs.build-and-test.result=success
+needs.float-determinism-guard.result=success
+needs.windows-build.result=success
+needs.static-checks.result=
