@@ -5,8 +5,9 @@
 // animation set, its lightning zap (eye origin), the zap-returns-to-idle
 // completion and the Vault variant.
 //
-// PORTED: the constructor's animation table, zap()'s call order
-// (super.zap(ch.pos), flash()), die()'s control flow, onComplete()'s zap
+// PORTED: the constructor's animation table, zap()'s Lightning bolt from the
+// eye origin with its ch.next() callback and LIGHTNING sample, the
+// (super.zap(ch.pos), flash()) order, die()'s wool burst, onComplete()'s zap
 // branch, blood(), and the Vault subclass (frame offset 16).
 // REPRESENTATION: texture( Assets.Sprites.DM100 ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
@@ -15,11 +16,9 @@
 //     dispatch to a subclass override. Vault therefore passes 16 to the
 //     protected DM100Sprite(int) constructor; texOffset() is kept and
 //     overridden as documentation of the same value.
-//   * Lightning, Speck and Sample are unported: the bolt (and its eye-origin
-//     math) and the wool burst are no-ops, so zap() keeps only the animation
-//     half.
+//   * The bolt is added to `parent` only when the sprite has one (the
+//     headless case has no group; Java would NPE).
 //   * zap(int)/die() SHADOW CharSprite members (non-virtual here).
-// UNPORTED DEPENDENCIES: Lightning, Speck, Sample.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

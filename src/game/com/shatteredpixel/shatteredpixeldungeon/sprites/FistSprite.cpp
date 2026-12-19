@@ -4,9 +4,23 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cmath>
+#include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/YogFist.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Beam.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/CorrosionParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/FlameParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/LeafParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
+#include "game/com/watabou/utils/Callback.h"
 
 namespace spd {
 namespace game {
@@ -18,14 +32,45 @@ namespace sprites {
 
 namespace {
 
-// MagicMissile is unported. These keep each variant's bolt distinct the way
-// MagicMissile.FIRE/FOLIAGE/... are.
-constexpr int kBoltFire = 0;
-constexpr int kBoltFoliage = 1;
-constexpr int kBoltToxic = 2;
-constexpr int kBoltCorrosion = 3;
-constexpr int kBoltRainbow = 4;
-constexpr int kBoltShadow = 5;
+// -fno-rtti `ch instanceof YogFist`: every fist subclass's binary name starts
+// with the YogFist class name, followed by end-of-name or '$'.
+bool isYogFist(const Char& ch) {
+	const char* const prefix =
+	    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist";
+	const size_t len = std::strlen(prefix);
+	if (std::strncmp(ch.javaClassName(), prefix, len) != 0) {
+		return false;
+	}
+	const char next = ch.javaClassName()[len];
+	return next == '\0' || next == '$';
+}
+
+// Java's `(YogFist) ch`: a null char NPEs, anything else casts.
+mobs::YogFist* asYogFist(Char* ch, const char* where) {
+	if (ch == nullptr) {
+		spd::throwJavaException("NullPointerException", "%s: ch is null", where);
+	}
+	if (!isYogFist(*ch)) {
+		spd::throwJavaException(
+		    "ClassCastException",
+		    "%s: \"%s\" is not a YogFist (Java's cast would throw)", where,
+		    ch->javaClassName());
+	}
+	return static_cast<mobs::YogFist*>(ch);
+}
+
+// Java's anonymous Callback in zap(): ((YogFist)ch).onZapComplete().
+class YogFistZapCallback : public watabou::utils::Callback {
+public:
+	explicit YogFistZapCallback(Char* ch) : ch_(ch) {}
+
+	void call() override {
+		asYogFist(ch_, "FistSprite zap callback")->onZapComplete();
+	}
+
+private:
+	Char* ch_;
+};
 
 }  // namespace
 
@@ -95,10 +140,18 @@ void FistSprite::attack(int cell) {
 void FistSprite::zap(int cell) {
 	CharSprite::zap(cell);
 
-	// Java: MagicMissile.boltFromChar(parent, boltType, this, cell,
-	//       callback { ((YogFist)ch).onZapComplete(); });
-	//       Sample.INSTANCE.play( Assets.Sounds.ZAP );
-	// MagicMissile and Sample are unported.
+	if (parent == nullptr) {
+		spd::throwJavaException(
+		    "NullPointerException",
+		    "FistSprite::zap(): parent is null (Java NPE'd at "
+		    "MagicMissile.boltFromChar, FistSprite.java:126)");
+	}
+	// Java: MagicMissile.boltFromChar( parent, boltType, this, cell, callback );
+	effects::MagicMissile::boltFromChar(
+	    *parent, boltType, this, cell,
+	    spd::makeRef<YogFistZapCallback>(ch));
+	// Java: Sample.INSTANCE.play( Assets.Sounds.ZAP );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::ZAP);
 }
 
 // Java: @Override public void onComplete(Animation anim) (:123-132)
@@ -113,7 +166,7 @@ void FistSprite::onComplete(Animation& anim) {
 
 // Java: public static class Burning (:134-158)
 FistSprite::Burning::Burning() : FistSprite(0) {
-	boltType = kBoltFire;
+	boltType = effects::MagicMissile::FIRE;
 }
 
 int FistSprite::Burning::texOffset() {
@@ -122,7 +175,10 @@ int FistSprite::Burning::texOffset() {
 
 watabou::noosa::particles::Emitter* FistSprite::Burning::createEmitter() {
 	watabou::noosa::particles::Emitter* emitter = CharSprite::emitter();
-	// Java: emitter.pour( FlameParticle.FACTORY, 0.06f ); -- unported.
+	if (emitter != nullptr) {
+		// Java: emitter.pour( FlameParticle.FACTORY, 0.06f );
+		emitter->pour(effects::particles::FlameParticle::FACTORY, 0.06f);
+	}
 	return emitter;
 }
 
@@ -132,7 +188,7 @@ int FistSprite::Burning::blood() {
 
 // Java: public static class Soiled (:160-184)
 FistSprite::Soiled::Soiled() : FistSprite(10) {
-	boltType = kBoltFoliage;
+	boltType = effects::MagicMissile::FOLIAGE;
 }
 
 int FistSprite::Soiled::texOffset() {
@@ -141,7 +197,10 @@ int FistSprite::Soiled::texOffset() {
 
 watabou::noosa::particles::Emitter* FistSprite::Soiled::createEmitter() {
 	watabou::noosa::particles::Emitter* emitter = CharSprite::emitter();
-	// Java: emitter.pour( LeafParticle.GENERAL, 0.06f ); -- unported.
+	if (emitter != nullptr) {
+		// Java: emitter.pour( LeafParticle.GENERAL, 0.06f );
+		emitter->pour(effects::particles::LeafParticle::GENERAL, 0.06f);
+	}
 	return emitter;
 }
 
@@ -151,7 +210,7 @@ int FistSprite::Soiled::blood() {
 
 // Java: public static class Rotting (:186-210)
 FistSprite::Rotting::Rotting() : FistSprite(20) {
-	boltType = kBoltToxic;
+	boltType = effects::MagicMissile::SPECK + effects::Speck::TOXIC;
 }
 
 int FistSprite::Rotting::texOffset() {
@@ -160,7 +219,10 @@ int FistSprite::Rotting::texOffset() {
 
 watabou::noosa::particles::Emitter* FistSprite::Rotting::createEmitter() {
 	watabou::noosa::particles::Emitter* emitter = CharSprite::emitter();
-	// Java: emitter.pour( Speck.factory(Speck.TOXIC), 0.25f ); -- unported.
+	if (emitter != nullptr) {
+		// Java: emitter.pour( Speck.factory(Speck.TOXIC), 0.25f );
+		emitter->pour(effects::Speck::factory(effects::Speck::TOXIC), 0.25f);
+	}
 	return emitter;
 }
 
@@ -170,7 +232,7 @@ int FistSprite::Rotting::blood() {
 
 // Java: public static class Rusted (:212-236)
 FistSprite::Rusted::Rusted() : FistSprite(30) {
-	boltType = kBoltCorrosion;
+	boltType = effects::MagicMissile::CORROSION;
 }
 
 int FistSprite::Rusted::texOffset() {
@@ -179,7 +241,10 @@ int FistSprite::Rusted::texOffset() {
 
 watabou::noosa::particles::Emitter* FistSprite::Rusted::createEmitter() {
 	watabou::noosa::particles::Emitter* emitter = CharSprite::emitter();
-	// Java: emitter.pour( CorrosionParticle.MISSILE, 0.06f ); -- unported.
+	if (emitter != nullptr) {
+		// Java: emitter.pour( CorrosionParticle.MISSILE, 0.06f );
+		emitter->pour(effects::particles::CorrosionParticle::MISSILE, 0.06f);
+	}
 	return emitter;
 }
 
@@ -189,7 +254,7 @@ int FistSprite::Rusted::blood() {
 
 // Java: public static class Bright (:238-262)
 FistSprite::Bright::Bright() : FistSprite(40) {
-	boltType = kBoltRainbow;
+	boltType = effects::MagicMissile::RAINBOW;
 }
 
 // Java: @Override public void zap(int cell) (:247-255)
@@ -197,10 +262,15 @@ void FistSprite::Bright::zap(int cell) {
 	// Java: super.zap(cell, null); -- CharSprite's overload.
 	CharSprite::zap(cell, nullptr);
 	// Java: ((YogFist)ch).onZapComplete();
-	//       parent.add(new Beam.LightRay(center(),
-	//           DungeonTilemap.raisedTileCenterToWorld(cell)));
-	//       Sample.INSTANCE.play( Assets.Sounds.RAY );
-	// The YogFist downcast, Beam and Sample are unported.
+	asYogFist(ch, "BrightFistSprite::zap")->onZapComplete();
+	if (parent != nullptr) {
+		// Java: parent.add( new Beam.LightRay(center(),
+		//     DungeonTilemap.raisedTileCenterToWorld(cell)) );
+		parent->add(spd::makeRef<effects::Beam::LightRay>(
+		    center(), tiles::DungeonTilemap::raisedTileCenterToWorld(cell)));
+	}
+	// Java: Sample.INSTANCE.play( Assets.Sounds.RAY );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::RAY);
 }
 
 int FistSprite::Bright::texOffset() {
@@ -209,7 +279,10 @@ int FistSprite::Bright::texOffset() {
 
 watabou::noosa::particles::Emitter* FistSprite::Bright::createEmitter() {
 	watabou::noosa::particles::Emitter* emitter = CharSprite::emitter();
-	// Java: emitter.pour( SparkParticle.STATIC, 0.06f ); -- unported.
+	if (emitter != nullptr) {
+		// Java: emitter.pour( SparkParticle.STATIC, 0.06f );
+		emitter->pour(effects::particles::SparkParticle::STATIC, 0.06f);
+	}
 	return emitter;
 }
 
@@ -219,7 +292,7 @@ int FistSprite::Bright::blood() {
 
 // Java: public static class Dark (:264-288)
 FistSprite::Dark::Dark() : FistSprite(50) {
-	boltType = kBoltShadow;
+	boltType = effects::MagicMissile::SHADOW;
 }
 
 int FistSprite::Dark::texOffset() {
@@ -228,7 +301,10 @@ int FistSprite::Dark::texOffset() {
 
 watabou::noosa::particles::Emitter* FistSprite::Dark::createEmitter() {
 	watabou::noosa::particles::Emitter* emitter = CharSprite::emitter();
-	// Java: emitter.pour( ShadowParticle.MISSILE, 0.06f ); -- unported.
+	if (emitter != nullptr) {
+		// Java: emitter.pour( ShadowParticle.MISSILE, 0.06f );
+		emitter->pour(effects::particles::ShadowParticle::MISSILE, 0.06f);
+	}
 	return emitter;
 }
 

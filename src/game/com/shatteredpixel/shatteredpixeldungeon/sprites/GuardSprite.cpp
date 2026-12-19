@@ -3,7 +3,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GuardSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -33,7 +35,10 @@ GuardSprite::GuardSprite() {
 void GuardSprite::play(const spd::Ref<Animation>& anim) {
 	if (anim == die_) {
 		// Java: emitter().burst( ShadowParticle.UP, 4 );
-		// ShadowParticle and the emitter pool are unported.
+		watabou::noosa::particles::Emitter* const emitter = this->emitter();
+		if (emitter != nullptr) {
+			emitter->burst(effects::particles::ShadowParticle::UP, 4);
+		}
 	}
 	CharSprite::play(anim);
 }

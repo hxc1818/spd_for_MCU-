@@ -5,6 +5,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
 namespace spd {
@@ -86,7 +87,14 @@ void PhantomPiranhaSprite::onComplete(Animation& anim) {
 	MobSprite::onComplete(anim);
 
 	if (&anim == attack_.get()) {
-		// Java: GameScene.ripple( ch.pos ); -- GameScene has no ripple here.
+		// Java: GameScene.ripple( ch.pos );
+		if (ch == nullptr) {
+			spd::throwJavaException(
+			    "NullPointerException",
+			    "PhantomPiranhaSprite::onComplete(): ch is null (Java NPE'd "
+			    "at ch.pos, PhantomPiranhaSprite.java:106)");
+		}
+		scenes::GameScene::ripple(ch->pos);
 	}
 }
 

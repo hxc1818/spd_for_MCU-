@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Waterskin.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
@@ -28,6 +29,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemSlot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TargetHealthIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Toolbar.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -52,6 +54,40 @@ const messages::MessageClass* wndKeyBindingsClass() {
 	    nullptr};
 	return &cls;
 }
+
+// Java: Messages.get(QuickSlotButton.class, "select_item") (:245).
+const messages::MessageClass* quickSlotButtonClass() {
+	static const messages::MessageClass cls = {
+	    "com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton",
+	    nullptr};
+	return &cls;
+}
+
+// Java: private WndBag.ItemSelector itemSelector = new WndBag.ItemSelector()
+// (:241-259). Java keeps one instance per button; the port builds it on
+// demand with the same captured slot number.
+class QuickSlotAssignSelector : public windows::WndBag::ItemSelector {
+public:
+	explicit QuickSlotAssignSelector(int slotNum) : slotNum_(slotNum) {}
+
+	std::string textPrompt() override {
+		return messages::Messages::get(quickSlotButtonClass(), "select_item")
+		    .str();
+	}
+
+	bool itemSelectable(spd::Ref<items::Item> item) override {
+		return item != nullptr && !item->defaultAction().empty();
+	}
+
+	void onSelect(spd::Ref<items::Item> item) override {
+		if (item != nullptr) {
+			QuickSlotButton::set(slotNum_, item);
+		}
+	}
+
+private:
+	int slotNum_;
+};
 
 }  // namespace
 
@@ -80,23 +116,19 @@ protected:
 			    QuickSlotButton::select(owner_->slotNum));
 
 			if (cell != -1) {
-				// TODO(GameScene::handleCell): not ported.
+				scenes::GameScene::handleCell(cell);
 			} else {
-				// Couldn't auto-aim, just target the position and hope for the
-				// best.
-				// TODO(GameScene::handleCell( lastTarget->pos )): not ported.
+				// Couldn't auto-aim, just target the position and hope for
+				// the best.
+				scenes::GameScene::handleCell(owner_->lastTarget->pos);
 			}
-			(void)cell;
 		} else {
 			spd::Ref<items::Item> item =
 			    QuickSlotButton::select(owner_->slotNum);
-			// TODO(GameScene::cancel): not ported; treated as not cancelled,
-			// so no selector is assumed to be active.
-			const bool cancelled = false;
 			if (item != nullptr &&
 			    Dungeon::hero->belongings.contains(item.get()) &&
-			    !cancelled) {
-				// TODO(GameScene::centerNextWndOnInvPane): not ported.
+			    !scenes::GameScene::cancel()) {
+				scenes::GameScene::centerNextWndOnInvPane();
 				item->execute(Dungeon::hero.get());
 				if (item->usesTargeting) {
 					owner_->useTargeting();
@@ -115,9 +147,8 @@ protected:
 		return owner_ ? owner_->keyAction() : ItemSlot::keyAction();
 	}
 
-	// Java overrides Button.secondaryTooltipAction(); the port's Button has
-	// no such method, so this is a plain forwarding method.
-	watabou::input::GameAction secondaryTooltipAction() {
+	// Java overrides Button.secondaryTooltipAction().
+	watabou::input::GameAction secondaryTooltipAction() override {
 		return owner_ ? owner_->secondaryTooltipAction()
 		              : watabou::input::GameAction::none();
 	}
@@ -270,10 +301,10 @@ std::string QuickSlotButton::hoverText() {
 
 // Java: @Override protected void onClick() (:218-223)
 void QuickSlotButton::onClick() {
-	if (Dungeon::hero != nullptr && Dungeon::hero->ready_) {
-		// TODO(GameScene::cancel): not ported; assumes no selector is active.
-		// TODO(GameScene::selectItem(itemSelector)): WndBag.ItemSelector and
-		// GameScene.selectItem are not ported.
+	if (Dungeon::hero != nullptr && Dungeon::hero->ready_ &&
+	    !scenes::GameScene::cancel()) {
+		scenes::GameScene::selectItem(
+		    spd::makeRef<QuickSlotAssignSelector>(slotNum));
 	}
 }
 

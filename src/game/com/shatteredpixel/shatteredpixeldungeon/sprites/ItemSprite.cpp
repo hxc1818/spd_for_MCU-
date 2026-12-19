@@ -6,16 +6,22 @@
 #include <cstdint>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Renderer.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/PointF.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -177,10 +183,26 @@ void ItemSprite::drop() {
 	acc.set(0, -speed.y / DROP_INTERVAL * 2);
 
 	// Java (:179-182): when the heap shows Gold, burst Speck.COIN particles
-	// and play Assets.Sounds.GOLD. CellEmitter, Speck and Assets.Sounds are
-	// not ported, so this cosmetic branch is skipped; GOLD_CLASS_NAME records
-	// the instanceof test the port would use.
-	(void)GOLD_CLASS_NAME;
+	// and play the gold sample.
+	if (heap != nullptr && heap->seen) {
+		const spd::Ref<items::Item> top = heap->peek();
+		if (top != nullptr && top->isInstanceOf(GOLD_CLASS_NAME)) {
+			// Java: CellEmitter.center( heap.pos ).burst(
+			//           Speck.factory( Speck.COIN ), 5 );
+			watabou::noosa::particles::Emitter* const emitter =
+			    effects::CellEmitter::center(heap->pos);
+			if (emitter != nullptr) {
+				emitter->burst(effects::Speck::factory(effects::Speck::COIN),
+				               5);
+			}
+			// Java: Sample.INSTANCE.play( Assets.Sounds.GOLD, 1, 1,
+			//       Random.Float( 0.9f, 1.1f ) ) -- left/right volume and
+			// pitch; the port keeps the pitch draw.
+			watabou::noosa::Sample::instance().play(
+			    Assets::Sounds::GOLD, 1.0f,
+			    watabou::utils::Random::Float(0.9f, 1.1f));
+		}
+	}
 }
 
 // Java (:185-199).
@@ -385,9 +407,43 @@ void ItemSprite::update() {
 
 			// Java (:342-362): when visible, ripple on water and play a
 			// water/sturdy/grass/step sound from the terrain under the heap.
-			// GameScene.ripple, Assets.Sounds and the sound ids are not
-			// ported; the particle/audio side effect is skipped while the
-			// drop physics above stays exact.
+			if (visible && heap != nullptr) {
+				if (Dungeon::level == nullptr) {
+					spd::throwJavaException(
+					    "NullPointerException",
+					    "ItemSprite::update(): Dungeon.level is null (Java "
+					    "NPE'd at Dungeon.level.water, ItemSprite.java:344)");
+				}
+				if (Dungeon::level->water[static_cast<size_t>(heap->pos)]) {
+					// Java: GameScene.ripple( heap.pos );
+					scenes::GameScene::ripple(heap->pos);
+				}
+				const int32_t terrain =
+				    Dungeon::level->map[static_cast<size_t>(heap->pos)];
+				if (Dungeon::level->water[static_cast<size_t>(heap->pos)]) {
+					watabou::noosa::Sample::instance().play(
+					    Assets::Sounds::WATER, 0.8f,
+					    watabou::utils::Random::Float(1.0f, 1.45f));
+				} else if (terrain == levels::Terrain::EMPTY_SP) {
+					watabou::noosa::Sample::instance().play(
+					    Assets::Sounds::STURDY, 0.8f,
+					    watabou::utils::Random::Float(1.16f, 1.25f));
+				} else if (terrain == levels::Terrain::GRASS ||
+				           terrain == levels::Terrain::EMBERS ||
+				           terrain == levels::Terrain::FURROWED_GRASS) {
+					watabou::noosa::Sample::instance().play(
+					    Assets::Sounds::GRASS, 0.8f,
+					    watabou::utils::Random::Float(1.16f, 1.25f));
+				} else if (terrain == levels::Terrain::HIGH_GRASS) {
+					watabou::noosa::Sample::instance().play(
+					    Assets::Sounds::STEP, 0.8f,
+					    watabou::utils::Random::Float(1.16f, 1.25f));
+				} else {
+					watabou::noosa::Sample::instance().play(
+					    Assets::Sounds::STEP, 0.8f,
+					    watabou::utils::Random::Float(1.16f, 1.25f));
+				}
+			}
 		}
 	}
 

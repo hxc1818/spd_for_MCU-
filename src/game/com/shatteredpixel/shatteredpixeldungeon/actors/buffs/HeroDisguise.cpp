@@ -93,11 +93,9 @@ void HeroDisguise::fx(bool on) {
 		sprite->disguise(hero->heroClass);
 	}
 	// Java: GameScene.updateAvatar();
-	// TODO(Wave 51 lane C): scenes/GameScene.* -- add the one-line hook
-	//   if (scene != nullptr && scene->statusPane_ != nullptr)
-	//       HeroDisguise::updateAvatar(*scene->statusPane_);
-	// and call it here. GameScene owns its StatusPane privately; the
-	// StatusPane-side refresh is updateAvatar(StatusPane&) below.
+	// TODO: call scenes::GameScene::updateAvatar() here (the hook is
+	// implemented since Wave 58); the StatusPane-side refresh is
+	// updateAvatar(StatusPane&) below.
 }
 
 // Port-only: the StatusPane half of Java's GameScene.updateAvatar()

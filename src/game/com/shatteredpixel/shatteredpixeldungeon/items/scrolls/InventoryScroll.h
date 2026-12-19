@@ -12,8 +12,8 @@
 //     onItemSelected() (:95) and the anonymous WndBag.ItemSelector's logic
 //     (:97-147), kept as plain methods exactly like InventoryStone's;
 //   * the nested WndConfirmCancel (:56-83) reduced to its non-UI logic:
-//     confirmCancelation() opens the window (unported) and
-//     onCancelSelected(index) is its onSelect switch.
+//     confirmCancelation() opens the real WndOptions (a local subclass in
+//     InventoryScroll.cpp) and onCancelSelected(index) is its onSelect switch.
 //
 // THE SELECTOR: Java's `WndBag.ItemSelector itemSelector` is an anonymous
 // inner class. Its non-UI methods are kept as plain methods here:

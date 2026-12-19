@@ -3,6 +3,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FetidRatSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
 namespace spd {
@@ -37,7 +38,7 @@ void FetidRatSprite::link(Char& ch) {
 		cloud = CharSprite::emitter();
 		if (cloud != nullptr) {
 			// Java: cloud.pour( Speck.factory( Speck.STENCH ), 0.7f );
-			// Speck is unported.
+			cloud->pour(effects::Speck::factory(effects::Speck::STENCH), 0.7f);
 		}
 	}
 }

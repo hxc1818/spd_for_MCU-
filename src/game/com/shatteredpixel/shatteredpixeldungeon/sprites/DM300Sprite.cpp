@@ -6,8 +6,15 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM300.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/BlastParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
+#include "game/com/watabou/utils/Callback.h"
 
 namespace spd {
 namespace game {
@@ -36,6 +43,19 @@ mobs::DM300* asDM300(Char* ch, const char* where) {
 	}
 	return static_cast<mobs::DM300*>(ch);
 }
+
+// Java's anonymous Callback in zap(): ((DM300)ch).onZapComplete().
+class DM300ZapCallback : public watabou::utils::Callback {
+public:
+	explicit DM300ZapCallback(Char* ch) : ch_(ch) {}
+
+	void call() override {
+		asDM300(ch_, "DM300Sprite zap callback")->onZapComplete();
+	}
+
+private:
+	Char* ch_;
+};
 
 }  // namespace
 
@@ -86,10 +106,19 @@ void DM300Sprite::updateChargeState(bool enraged) {
 void DM300Sprite::zap(int cell) {
 	CharSprite::zap(cell);
 
-	// Java: MagicMissile.boltFromChar(parent, MagicMissile.SPECK +
-	//       Speck.TOXIC, this, cell, callback { ((DM300)ch)
-	//       .onZapComplete(); }); Sample.INSTANCE.play( Assets.Sounds.GAS );
-	// MagicMissile and Sample are unported.
+	// Java: MagicMissile.boltFromChar( parent, MagicMissile.SPECK +
+	//       Speck.TOXIC, this, cell, callback );
+	if (parent == nullptr) {
+		spd::throwJavaException(
+		    "NullPointerException",
+		    "DM300Sprite::zap(): parent is null (Java NPE'd at "
+		    "MagicMissile.boltFromChar, DM300Sprite.java:90)");
+	}
+	effects::MagicMissile::boltFromChar(
+	    *parent, effects::MagicMissile::SPECK + effects::Speck::TOXIC, this,
+	    cell, spd::makeRef<DM300ZapCallback>(ch));
+	// Java: Sample.INSTANCE.play( Assets.Sounds.GAS );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::GAS);
 }
 
 // Java: public void charge() (:101-103)
@@ -101,7 +130,8 @@ void DM300Sprite::charge() {
 void DM300Sprite::slam(int cell) {
 	turnTo(ch->pos, cell);
 	play(slam_);
-	// Java: Sample.INSTANCE.play( Assets.Sounds.ROCKS ); -- unported.
+	// Java: Sample.INSTANCE.play( Assets.Sounds.ROCKS );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::ROCKS);
 	scenes::PixelScene::shake(3, 0.7f);
 }
 
@@ -119,8 +149,12 @@ void DM300Sprite::onComplete(Animation& anim) {
 
 	if (&anim == die_.get()) {
 		// Java: Sample.INSTANCE.play(Assets.Sounds.BLAST);
-		//       emitter().burst( BlastParticle.FACTORY, 100 );
-		// Sample, BlastParticle and the emitter pool are unported.
+		watabou::noosa::Sample::instance().play(Assets::Sounds::BLAST);
+		// Java: emitter().burst( BlastParticle.FACTORY, 100 );
+		watabou::noosa::particles::Emitter* const emitter = this->emitter();
+		if (emitter != nullptr) {
+			emitter->burst(effects::particles::BlastParticle::FACTORY, 100);
+		}
 		killAndErase();
 	}
 }
@@ -141,7 +175,7 @@ void DM300Sprite::link(Char& ch) {
 	if (superchargeSparks != nullptr) {
 		superchargeSparks->autoKill = false;
 		// Java: superchargeSparks.pour(SparkParticle.STATIC, 0.05f);
-		// SparkParticle is unported.
+		superchargeSparks->pour(effects::particles::SparkParticle::STATIC, 0.05f);
 		superchargeSparks->on = false;
 	}
 

@@ -24,9 +24,9 @@
 //     arithmetic and the tracker/Invisibility/turn tail.
 //
 // LOUD STUBS / SKIPPED:
-//   * Wand.fx() is the port's loud stub (MagicMissile/Sample/Callback): the
-//     zap animation and its callback are unported, so a non-cursed zap
-//     refuses there. The cursed branch needs CursedWand (unported).
+//   * zapWand() still calls the port-only no-arg Wand::fx(), which refuses;
+//     migrate it to fx(bolt, callback) (Wand.h's TODO) and delete the
+//     overload. The cursed branch needs CursedWand::cursedZap (unported).
 //   * afterZap()'s VFX Actor scheduling (Delayer timing, hero.next()) is
 //     refused when more wands remain; the no-wands-left tail is real.
 //   * hero.sprite.zap(cell) is a sprite call, skipped.

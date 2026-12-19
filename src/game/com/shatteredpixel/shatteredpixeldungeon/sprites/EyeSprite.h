@@ -5,23 +5,20 @@
 // animation set (idle/charging/run/attack/die), its charge particle emitter
 // and its death-gaze completion.
 //
-// PORTED: the constructor's animation table, link()'s beamCharged check,
-// update()/die()/kill()'s emitter guards, charge(), play()'s charging gate,
-// zap()'s zapPos capture, and onComplete()'s zap/die branches (including
+// PORTED: the constructor's animation table, link()'s beamCharged check and
+// charge-particle pour, update()/die()/kill()'s emitter guards, charge() with
+// its CHARGEUP sample, play()'s charging gate, zap()'s zapPos capture, and
+// onComplete()'s zap/die branches (the DeathRay beam, the RAY sample,
 // Eye::deathGaze() and Actor::next()).
 // REPRESENTATION: texture( Assets.Sprites.EYE ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 16x18 frame size are exact and the UVs are the sheet's when it loads.
-//   * The emitter pool is unported, so chargeParticles is always null and its
-//     branches are inert; MagicMissile.MagicParticle is unported too.
+//   * The emitter pool can be absent (headless), so chargeParticles may be
+//     null and its branches are guarded.
 //   * play(Animation) and zap(int) SHADOW CharSprite members (non-virtual
 //     here); zap(int) forwards to CharSprite::zap.
-//   * Beam.DeathRay and Sample are unported, so the beam and the ray sound in
-//     onComplete() are no-ops.
 //   * The Eye mob IS ported, so beamCharged/deathGaze() are reached through a
 //     javaClassName check -- the port's -fno-rtti stand-in for Java's cast.
-// UNPORTED DEPENDENCIES: emitter pool, MagicMissile,
-// Beam, Sample.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

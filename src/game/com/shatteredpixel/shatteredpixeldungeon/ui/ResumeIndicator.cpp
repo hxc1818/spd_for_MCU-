@@ -5,8 +5,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndKeyBindings.h"
 
 namespace spd {
 namespace game {
@@ -79,9 +81,10 @@ void ResumeIndicator::onClick() {
 
 // Java: @Override protected String hoverText() (:86-89)
 std::string ResumeIndicator::hoverText() {
-	// TODO: Messages.titleCase(Messages.get(WndKeyBindings.class,
-	// "tag_resume")) -- WndKeyBindings is not ported.
-	return std::string();
+	return messages::Messages::titleCase(
+	           messages::Messages::get(
+	               windows::WndKeyBindings::staticMessageClass(), "tag_resume"))
+	    .str();
 }
 
 // Java: @Override public void update() (:91-101)

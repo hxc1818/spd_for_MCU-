@@ -214,9 +214,9 @@ void WildMagic::zapWand(spd::ArrayList<spd::Ref<items::wands::Wand>> wands,
 		if (!cur->cursed) {
 			// Java: cur.fx(aim, new Callback() { call() { cur.onZap(aim);
 			// WondrousResin ... CursedWand ... afterZap(...); }});
-			// Wand::fx is the port's loud stub (MagicMissile/Sample/Callback),
-			// so the callback body is unreachable until the wand effect layer
-			// lands.
+			// fx(bolt, callback) IS ported (Wave 58); this call site still
+			// uses the port-only no-arg overload, which refuses. Migrate it
+			// (Wand.h's TODO) and delete the overload.
 			cur->fx();
 		} else {
 			// Java: CursedWand.cursedZap(cur, hero, new Ballistica(...),

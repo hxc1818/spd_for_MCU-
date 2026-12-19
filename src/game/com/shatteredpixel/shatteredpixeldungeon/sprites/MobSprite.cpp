@@ -3,6 +3,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CharHealthIndicator.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/tweeners/AlphaTweener.h"
 #include "game/com/watabou/noosa/tweeners/ScaleTweener.h"
@@ -136,7 +137,10 @@ void MobSprite::fall() {
 
 	hideEmo();
 
-	// Java: if (health != null) health.killAndErase(); -- unported.
+	// Java: if (health != null) health.killAndErase();
+	if (health != nullptr) {
+		health->killAndErase();
+	}
 
 	if (parent != nullptr) {
 		parent->add(spd::makeRef<FallTweener>(this, FALL_TIME));

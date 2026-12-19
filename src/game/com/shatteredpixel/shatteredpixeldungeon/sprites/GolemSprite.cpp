@@ -3,7 +3,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GolemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include <cstring>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Golem.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
+#include "game/com/watabou/utils/Callback.h"
 
 namespace spd {
 namespace game {
@@ -12,6 +20,48 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace actors {
 namespace sprites {
+
+namespace {
+
+// `ch instanceof Golem` without RTTI: the Golem class and its two ported
+// subclasses (VaultGolem, DwarfKing$DKGolem), by dotted JVM name.
+mobs::Golem* golemOf(Char* ch) {
+	if (ch == nullptr) {
+		return nullptr;
+	}
+	const char* const name = ch->javaClassName();
+	if (std::strcmp(
+	        name, "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Golem") ==
+	        0 ||
+	    std::strcmp(name,
+	                "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	                "quest.vault.VaultGolem") == 0 ||
+	    std::strcmp(name,
+	                "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	                "DwarfKing$DKGolem") == 0) {
+		return static_cast<mobs::Golem*>(ch);
+	}
+	return nullptr;
+}
+
+// Java's anonymous Callback in zap(): if (ch instanceof Golem)
+// ((Golem)ch).onZapComplete().
+class GolemZapCallback : public watabou::utils::Callback {
+public:
+	explicit GolemZapCallback(Char* ch) : ch_(ch) {}
+
+	void call() override {
+		mobs::Golem* const golem = golemOf(ch_);
+		if (golem != nullptr) {
+			golem->onZapComplete();
+		}
+	}
+
+private:
+	Char* ch_;
+};
+
+}  // namespace
 
 // Java: public GolemSprite() (:40-59)
 GolemSprite::GolemSprite() {
@@ -39,7 +89,7 @@ void GolemSprite::link(Char& ch) {
 	if (teleParticles_ != nullptr) {
 		teleParticles_->autoKill = false;
 		// Java: teleParticles.pour( ElmoParticle.FACTORY, 0.05f );
-		// ElmoParticle is unported.
+		teleParticles_->pour(effects::particles::ElmoParticle::FACTORY, 0.05f);
 		teleParticles_->on = false;
 	}
 }
@@ -87,17 +137,30 @@ int GolemSprite::blood() {
 // Java: public void zap(int cell) (:102-118)
 void GolemSprite::zap(int cell) {
 	CharSprite::zap(cell);
-	// Java: MagicMissile.boltFromChar(parent, MagicMissile.ELMO, this, cell,
-	// callback { if (ch instanceof Golem) ((Golem)ch).onZapComplete(); });
-	//       Sample.INSTANCE.play( Assets.Sounds.ZAP );
-	// MagicMissile, Sample and the bolt callback are unported.
+	if (parent == nullptr) {
+		spd::throwJavaException(
+		    "NullPointerException",
+		    "GolemSprite::zap(): parent is null (Java NPE'd at "
+		    "MagicMissile.boltFromChar, GolemSprite.java:110)");
+	}
+	// Java: MagicMissile.boltFromChar( parent, MagicMissile.ELMO, this, cell,
+	//       callback );
+	effects::MagicMissile::boltFromChar(
+	    *parent, effects::MagicMissile::ELMO, this, cell,
+	    spd::makeRef<GolemZapCallback>(ch));
+	// Java: Sample.INSTANCE.play( Assets.Sounds.ZAP );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::ZAP);
 }
 
 // Java: @Override public void onComplete(Animation anim) (:120-131)
 void GolemSprite::onComplete(Animation& anim) {
 	if (&anim == die_.get() && !died) {
 		died = true;
-		// Java: emitter().burst( ElmoParticle.FACTORY, 4 ); -- unported.
+		// Java: emitter().burst( ElmoParticle.FACTORY, 4 );
+		watabou::noosa::particles::Emitter* const emitter = this->emitter();
+		if (emitter != nullptr) {
+			emitter->burst(effects::particles::ElmoParticle::FACTORY, 4);
+		}
 	}
 	if (&anim == zap_.get()) {
 		idle();

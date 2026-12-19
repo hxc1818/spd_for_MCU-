@@ -203,8 +203,8 @@ void CloakOfShadows::activate(actors::Char* ch) {
 	}
 }
 
-// Java (:123-138). super.doUnequip is Artifact's, which reaches
-// EquipableItem's loud stub, so the body below cannot run yet.
+// Java (:123-138). super.doUnequip is Artifact's, which reaches the ported
+// EquipableItem::doUnequip (Wave 58).
 bool CloakOfShadows::doUnequip(actors::hero::Hero* hero, bool collect,
                               bool single) {
 	if (Artifact::doUnequip(hero, collect, single)) {
@@ -233,8 +233,8 @@ bool CloakOfShadows::doUnequip(actors::hero::Hero* hero, bool collect,
 	return false;
 }
 
-// Java (:140-152). super.collect is Item's loud stub, so the body below
-// cannot run yet; it is kept verbatim for when Bag/Item::collect lands.
+// Java (:140-152). super.collect is the ported Item::collect, so the body
+// below runs with a real container.
 bool CloakOfShadows::collect(bags::Bag* container) {
 	if (Item::collect(container)) {
 		if (container == nullptr) {

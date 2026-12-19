@@ -13,14 +13,15 @@
 //   * Java's constructor runs createChildren() through Component. C++ cannot
 //     dispatch to a virtual from a constructor, so makeRef + init() (or the
 //     create() factory) is the pattern here, exactly like Tag.
-//   * updateImage() needs com.watabou.utils.Reflection.newInstance(spriteClass)
-//     and the concrete mob sprite classes; neither is ported. The preview
-//     sprite therefore stays null (documented TODO at the call site).
+//   * updateImage()'s Reflection.newInstance(spriteClass) is Mob::newSprite()
+//     (the registry-backed sprite factory); the preview sprite is owned by
+//     this tag's member list once added, and stays null for a mob whose
+//     spriteClass has no C++ sprite.
 //   * QuickSlotButton is ported (ui/QuickSlotButton.h), so target() forwards
-//     to QuickSlotButton::target(target) like Java. Hero.handle(int) is not
-//     ported, so onClick() cannot confirm the attack.
-//   * hoverText() needs WndKeyBindings, which is not ported; it is kept as a
-//     port-only method with a TODO.
+//     to QuickSlotButton::target(target) like Java, and Hero::handle(int) is
+//     ported, so onClick() confirms the attack and advances the hero.
+//   * hoverText() resolves WndKeyBindings' message class directly; the port's
+//     Button has no hover hook yet, so nothing calls it.
 #pragma once
 
 #include <cstdint>
@@ -97,8 +98,9 @@ private:
 	// Java: private static AttackIndicator instance; (:47)
 	static AttackIndicator* instance;
 
-	// Java: private CharSprite sprite = null; (:49). Non-owning: the scene's
-	// sprite group owns it, exactly like Java's reference.
+	// Java: private CharSprite sprite = null; (:49). Non-owning view: the
+	// sprite created by Mob::newSprite() is owned by this tag's member list
+	// after add(), exactly like Java's child reference.
 	actors::sprites::CharSprite* sprite = nullptr;
 
 	// Java: private Mob lastTarget; (:51)

@@ -34,6 +34,18 @@ void DungeonTilemap::map(const std::vector<int>& cells, int cols) {
 	Tilemap::map(std::vector<int>(cells.size(), 0), cols);
 }
 
+// Port-only, see the header: Java's map field is the level's array.
+void DungeonTilemap::syncMapFromLevel() {
+	if (Dungeon::level == nullptr) return;
+	map_.assign(Dungeon::level->map.begin(), Dungeon::level->map.end());
+}
+
+// Port-only, see the header.
+int DungeonTilemap::visualAt(int pos) const {
+	if (pos < 0 || static_cast<size_t>(pos) >= data.size()) return -1;
+	return data[static_cast<size_t>(pos)];
+}
+
 void DungeonTilemap::updateMap() {
 	// Java: for (int i = 0; i < data.length; i++)
 	//         data[i] = getTileVisual( i, map[i], false );
@@ -96,7 +108,13 @@ int DungeonTilemap::screenToTile(int screenX, int screenY, bool wallAssist) {
 	PointF origin = point();
 	origin.negate();
 	p.offset(origin);
-	p.invScale(static_cast<float>(SIZE));
+	// Java's tilemaps are never scaled, so it divides by SIZE. The port's
+	// terrain layer draws at GameScene::TILE_PX / SIZE in the compact 8 px
+	// world (see GameScene.h), so the drawn cell is SIZE * scale; dividing by
+	// that keeps pointer selection on the cell under the cursor.
+	const float cellSize =
+	    static_cast<float>(SIZE) * (scale.x > 0.0f ? scale.x : 1.0f);
+	p.invScale(cellSize);
 
 	// snap to the edges of the tilemap
 	p.x = GameMath::gate(0, p.x,

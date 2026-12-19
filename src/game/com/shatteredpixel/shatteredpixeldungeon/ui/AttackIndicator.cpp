@@ -138,11 +138,39 @@ void AttackIndicator::updateImage() {
 		sprite = nullptr;
 	}
 
-	// TODO: sprite = Reflection.newInstance(lastTarget.spriteClass) -- the
-	// Reflection helper and the concrete mob sprite classes are not ported, so
-	// the attack preview stays empty. When they land: linkVisuals(lastTarget),
-	// idle(), paused = true, visible = bg.visible, scale to 20px, add(), layout().
+	if (lastTarget == nullptr) {
+		layout();
+		return;
+	}
+
+	// Java: sprite = Reflection.newInstance( lastTarget.spriteClass ). The
+	// port's registry-backed factory is Mob::newSprite(); it returns null when
+	// the mob's dotted spriteClass has no C++ sprite (exactly the classes
+	// Reflection could not have instantiated either). The returned Ref is
+	// owned by this tag's member list after add(), so the raw `sprite` field
+	// stays valid until killAndErase().
+	spd::Ref<actors::sprites::CharSprite> created = lastTarget->newSprite();
+	if (created == nullptr) {
+		active = true;
+		layout();
+		return;
+	}
+
+	sprite = created.get();
 	active = true;
+	sprite->linkVisuals(*lastTarget);
+	sprite->idle();
+	sprite->paused = true;
+	sprite->visible = bg != nullptr && bg->visible;
+
+	// Java: if (sprite.width() > 20 || sprite.height() > 20) scale to 20px.
+	if (sprite->width > 20 || sprite->height > 20) {
+		const float maxDim = std::max(sprite->width, sprite->height);
+		sprite->scale.set(
+		    sprite->scale.x * scenes::PixelScene::align(20.0f / maxDim));
+	}
+
+	add(created);
 
 	layout();
 }

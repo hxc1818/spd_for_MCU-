@@ -103,9 +103,15 @@ public:
 
 	// Java: public static RenderedTextBlock renderTextBlock(String, int)
 	// (:334-345). The port has no RenderedTextBlock; BitmapText is the text
-	// helper seam and is already measured when returned.
+	// helper seam and is already measured when returned. Like Java, the glyphs
+	// are rasterised at size * round(defaultZoom) and then zoomed by
+	// 1/round(defaultZoom), so the block covers the same area with more
+	// detail at higher zooms.
 	static spd::Ref<watabou::noosa::BitmapText> renderTextBlock(
 	    const std::string& str, int pxSize);
+	// Java: public static RenderedTextBlock renderTextBlock( int size )
+	// (:334-336).
+	static spd::Ref<watabou::noosa::BitmapText> renderTextBlock(int pxSize);
 
 	// Java: public static void shake(float magnitude, float duration)
 	// (:410-413). SPDSettings.screenShake() is not ported.

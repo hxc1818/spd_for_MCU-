@@ -261,8 +261,9 @@ public:
 	// SHADOW: Visual::resetColor is non-virtual in this port; see the header.
 	void resetColor();
 
-	// Java (:657-749). Only showSleep() keeps a real effect (idle()); the
-	// EmoIcon objects themselves are unported.
+	// Java (:657-749). Each show*() creates the ported EmoIcon subclass from
+	// the real Icons sheet and hands it to GameScene::emoIcon(); hide*()
+	// erases it.
 	void showSleep();
 	void hideSleep();
 	void showAlert();

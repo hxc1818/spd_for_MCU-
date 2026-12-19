@@ -9,6 +9,7 @@
 #include "hal/hal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/watabou/input/GameAction.h"
 #include "game/com/watabou/input/KeyBindings.h"
@@ -69,25 +70,25 @@ private:
 	Window* owner_;
 };
 
-// Java's Window.onSignal(KeyEvent): the back action closes the window and
-// consumes the event. The port also accepts the raw HAL back action so a
-// rebound key cannot leave the window stuck open.
+// Java's Window.onSignal(KeyEvent): the back or wait action closes the window,
+// and the event is consumed either way (a window is modal). The port also
+// accepts the raw HAL back action so a rebound key cannot leave the window
+// stuck open.
 class Window::WindowKeyListener : public watabou::input::KeyEvent::Listener {
 public:
 	explicit WindowKeyListener(Window* owner) : owner_(owner) {}
 
 	bool onSignal(const spd::Ref<watabou::input::KeyEvent>& event) override {
-		if (owner_ == nullptr || !event) return false;
-		if (!event->pressed) return false;
+		if (owner_ == nullptr || !event) return true;
+		if (!event->pressed) return true;
 
 		const watabou::input::GameAction action =
 		    watabou::input::KeyBindings::getActionForKey(*event);
 		if (action == watabou::input::GameAction::back() ||
-		    event->code == HAL_ACT_BACK) {
+		    action == SPDAction::WAIT() || event->code == HAL_ACT_BACK) {
 			owner_->onBackPressed();
-			return true;
 		}
-		return false;
+		return true;
 	}
 
 private:

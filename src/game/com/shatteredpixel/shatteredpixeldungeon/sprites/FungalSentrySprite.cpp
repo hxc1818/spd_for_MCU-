@@ -4,8 +4,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/utils/Callback.h"
 
 namespace spd {
 namespace game {
@@ -14,6 +16,25 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace actors {
 namespace sprites {
+
+namespace {
+
+// Java's anonymous Callback in onComplete(): ch.onAttackComplete().
+class SentryAttackCallback : public watabou::utils::Callback {
+public:
+	explicit SentryAttackCallback(Char* ch) : ch_(ch) {}
+
+	void call() override {
+		if (ch_ != nullptr) {
+			ch_->onAttackComplete();
+		}
+	}
+
+private:
+	Char* ch_;
+};
+
+}  // namespace
 
 // Java: public FungalSentrySprite() (:26-46)
 FungalSentrySprite::FungalSentrySprite() {
@@ -47,12 +68,17 @@ void FungalSentrySprite::attack(int cell) {
 void FungalSentrySprite::onComplete(Animation& anim) {
 	if (&anim == zap_.get()) {
 		idle();
-		// Java: MagicMissile.boltFromChar(..., cellToAttack, callback {
-		//   ch.onAttackComplete(); }); -- the bolt is unported, so the
-		// Char-level completion runs here instead of on its arrival.
-		if (ch != nullptr) {
-			ch->onAttackComplete();
+		// Java: MagicMissile.boltFromChar(parent, MagicMissile.POISON, this,
+		//       cellToAttack, callback { ch.onAttackComplete(); });
+		if (parent == nullptr) {
+			spd::throwJavaException(
+			    "NullPointerException",
+			    "FungalSentrySprite::onComplete(): parent is null (Java NPE'd "
+			    "at MagicMissile.boltFromChar, FungalSentrySprite.java:78)");
 		}
+		effects::MagicMissile::boltFromChar(
+		    *parent, effects::MagicMissile::POISON, this, cellToAttack,
+		    spd::makeRef<SentryAttackCallback>(ch));
 	} else {
 		MobSprite::onComplete(anim);
 	}

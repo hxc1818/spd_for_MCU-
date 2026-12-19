@@ -6,14 +6,14 @@
 // trickster's animation set (frame offset 42) and its ranged-attack branch.
 //
 // PORTED: the constructor's animation table and attack()'s adjacency split
-// (Level::adjacent), including play(cast) and turnTo in the ranged branch.
+// (Level::adjacent), including the real MissileSprite flight of a
+// ParalyticDart with its ch.onAttackComplete() callback, play(cast) and
+// turnTo in the ranged branch.
 // REPRESENTATION: texture( Assets.Sprites.GNOLL ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 12x15 frame size are exact and the UVs are the sheet's when it loads.
-// MissileSprite and ParalyticDart are unported (the ItemSprite family belongs
-// to another batch), so the ranged branch fires no dart and its
-// ch.onAttackComplete() callback never runs; the animation still plays.
-// UNPORTED DEPENDENCIES: MissileSprite, ParalyticDart.
+// The missile is added only when the sprite has a parent group (Java would
+// NPE otherwise).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

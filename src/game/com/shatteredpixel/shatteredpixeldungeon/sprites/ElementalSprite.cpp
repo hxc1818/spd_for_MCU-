@@ -3,7 +3,20 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ElementalSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include <cstring>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Elemental.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Beam.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/FlameParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/RainbowParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
+#include "game/com/watabou/utils/Callback.h"
 
 namespace spd {
 namespace game {
@@ -15,14 +28,47 @@ namespace sprites {
 
 namespace {
 
-// MagicMissile is unported. These keep each variant's bolt distinct the way
-// MagicMissile.FIRE/ELMO/FROST/LIGHT/RAINBOW are; only boltType's identity is
-// observable and nothing consumes it yet.
-constexpr int kBoltFire = 0;
-constexpr int kBoltElmo = 1;
-constexpr int kBoltFrost = 2;
-constexpr int kBoltLight = 3;
-constexpr int kBoltRainbow = 4;
+// -fno-rtti `ch instanceof Elemental` (the SummonElemental rule): every
+// Elemental subclass's binary name starts with the Elemental class name,
+// followed by end-of-name or '$'.
+bool isElemental(const Char& ch) {
+	const char* const prefix =
+	    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental";
+	const size_t len = std::strlen(prefix);
+	if (std::strncmp(ch.javaClassName(), prefix, len) != 0) {
+		return false;
+	}
+	const char next = ch.javaClassName()[len];
+	return next == '\0' || next == '$';
+}
+
+// Java's `(Elemental) ch`: a null char NPEs, a non-Elemental is a
+// ClassCastException.
+mobs::Elemental* asElemental(Char* ch, const char* where) {
+	if (ch == nullptr) {
+		spd::throwJavaException("NullPointerException", "%s: ch is null", where);
+	}
+	if (!isElemental(*ch)) {
+		spd::throwJavaException(
+		    "ClassCastException",
+		    "%s: \"%s\" is not an Elemental (Java's cast would throw)", where,
+		    ch->javaClassName());
+	}
+	return static_cast<mobs::Elemental*>(ch);
+}
+
+// Java's anonymous Callback in zap(): ((Elemental)ch).onZapComplete().
+class ElementalZapCallback : public watabou::utils::Callback {
+public:
+	explicit ElementalZapCallback(Char* ch) : ch_(ch) {}
+
+	void call() override {
+		asElemental(ch_, "ElementalSprite zap callback")->onZapComplete();
+	}
+
+private:
+	Char* ch_;
+};
 
 }  // namespace
 
@@ -80,14 +126,22 @@ void ElementalSprite::kill() {
 	}
 }
 
-// Java: public void zap(int cell) (:93-107)
+// Java: @Override public void zap(int cell) (:93-107)
 void ElementalSprite::zap(int cell) {
 	CharSprite::zap(cell);
 
-	// Java: MagicMissile.boltFromChar(parent, boltType, this, cell,
-	//       callback { ((Elemental)ch).onZapComplete(); });
-	//       Sample.INSTANCE.play( Assets.Sounds.ZAP );
-	// MagicMissile and Sample are unported.
+	if (parent == nullptr) {
+		spd::throwJavaException(
+		    "NullPointerException",
+		    "ElementalSprite::zap(): parent is null (Java NPE'd at "
+		    "MagicMissile.boltFromChar, ElementalSprite.java:111)");
+	}
+	// Java: MagicMissile.boltFromChar( parent, boltType, this, cell, callback );
+	effects::MagicMissile::boltFromChar(
+	    *parent, boltType, this, cell,
+	    spd::makeRef<ElementalZapCallback>(ch));
+	// Java: Sample.INSTANCE.play( Assets.Sounds.ZAP );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::ZAP);
 }
 
 // Java: @Override public void onComplete(Animation anim) (:109-115)
@@ -100,7 +154,7 @@ void ElementalSprite::onComplete(Animation& anim) {
 
 // Java: public static class Fire (:117-142)
 ElementalSprite::Fire::Fire() : ElementalSprite(0) {
-	boltType = kBoltFire;
+	boltType = effects::MagicMissile::FIRE;
 }
 
 int ElementalSprite::Fire::texOffset() {
@@ -109,7 +163,10 @@ int ElementalSprite::Fire::texOffset() {
 
 watabou::noosa::particles::Emitter* ElementalSprite::Fire::createEmitter() {
 	watabou::noosa::particles::Emitter* emitter = CharSprite::emitter();
-	// Java: emitter.pour( FlameParticle.FACTORY, 0.06f ); -- unported.
+	if (emitter != nullptr) {
+		// Java: emitter.pour( FlameParticle.FACTORY, 0.06f );
+		emitter->pour(effects::particles::FlameParticle::FACTORY, 0.06f);
+	}
 	return emitter;
 }
 
@@ -119,7 +176,7 @@ int ElementalSprite::Fire::blood() {
 
 // Java: public static class NewbornFire (:144-169)
 ElementalSprite::NewbornFire::NewbornFire() : ElementalSprite(14) {
-	boltType = kBoltElmo;
+	boltType = effects::MagicMissile::ELMO;
 }
 
 int ElementalSprite::NewbornFire::texOffset() {
@@ -129,7 +186,10 @@ int ElementalSprite::NewbornFire::texOffset() {
 watabou::noosa::particles::Emitter*
 ElementalSprite::NewbornFire::createEmitter() {
 	watabou::noosa::particles::Emitter* emitter = CharSprite::emitter();
-	// Java: emitter.pour( ElmoParticle.FACTORY, 0.06f ); -- unported.
+	if (emitter != nullptr) {
+		// Java: emitter.pour( ElmoParticle.FACTORY, 0.06f );
+		emitter->pour(effects::particles::ElmoParticle::FACTORY, 0.06f);
+	}
 	return emitter;
 }
 
@@ -139,7 +199,7 @@ int ElementalSprite::NewbornFire::blood() {
 
 // Java: public static class Frost (:171-196)
 ElementalSprite::Frost::Frost() : ElementalSprite(28) {
-	boltType = kBoltFrost;
+	boltType = effects::MagicMissile::FROST;
 }
 
 int ElementalSprite::Frost::texOffset() {
@@ -148,8 +208,10 @@ int ElementalSprite::Frost::texOffset() {
 
 watabou::noosa::particles::Emitter* ElementalSprite::Frost::createEmitter() {
 	watabou::noosa::particles::Emitter* emitter = CharSprite::emitter();
-	// Java: emitter.pour( MagicMissile.MagicParticle.FACTORY, 0.06f );
-	// unported.
+	if (emitter != nullptr) {
+		// Java: emitter.pour( MagicMissile.MagicParticle.FACTORY, 0.06f );
+		emitter->pour(effects::MagicMissile::MagicParticle::FACTORY, 0.06f);
+	}
 	return emitter;
 }
 
@@ -158,19 +220,22 @@ int ElementalSprite::Frost::blood() {
 }
 
 // Java: public static class Shock (:198-227)
-ElementalSprite::Shock::Shock() : ElementalSprite(42) {
-	boltType = kBoltLight;
-}
+ElementalSprite::Shock::Shock() : ElementalSprite(42) {}
 
 // Java: @Override public void zap(int cell) (:203-212) -- a different bolt.
 void ElementalSprite::Shock::zap(int cell) {
 	// Java: super.zap(cell, null); -- CharSprite's overload.
 	CharSprite::zap(cell, nullptr);
 	// Java: ((Elemental)ch).onZapComplete();
-	//       parent.add(new Beam.LightRay(center(),
-	//           DungeonTilemap.raisedTileCenterToWorld(cell)));
-	//       Sample.INSTANCE.play( Assets.Sounds.RAY );
-	// The Elemental downcast, Beam and Sample are unported.
+	asElemental(ch, "ShockElementalSprite::zap")->onZapComplete();
+	if (parent != nullptr) {
+		// Java: parent.add( new Beam.LightRay(center(),
+		//     DungeonTilemap.raisedTileCenterToWorld(cell)) );
+		parent->add(spd::makeRef<effects::Beam::LightRay>(
+		    center(), tiles::DungeonTilemap::raisedTileCenterToWorld(cell)));
+	}
+	// Java: Sample.INSTANCE.play( Assets.Sounds.RAY );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::RAY);
 }
 
 int ElementalSprite::Shock::texOffset() {
@@ -179,7 +244,10 @@ int ElementalSprite::Shock::texOffset() {
 
 watabou::noosa::particles::Emitter* ElementalSprite::Shock::createEmitter() {
 	watabou::noosa::particles::Emitter* emitter = CharSprite::emitter();
-	// Java: emitter.pour( SparkParticle.STATIC, 0.06f ); -- unported.
+	if (emitter != nullptr) {
+		// Java: emitter.pour( SparkParticle.STATIC, 0.06f );
+		emitter->pour(effects::particles::SparkParticle::STATIC, 0.06f);
+	}
 	return emitter;
 }
 
@@ -188,15 +256,15 @@ int ElementalSprite::Shock::blood() {
 }
 
 // Java: public static class Chaos (:229-255)
-ElementalSprite::Chaos::Chaos() : ElementalSprite(56) {
-	boltType = kBoltRainbow;
-}
+ElementalSprite::Chaos::Chaos() : ElementalSprite(56) {}
 
 // Java: @Override public void zap(int cell) (:234-239)
 void ElementalSprite::Chaos::zap(int cell) {
 	// Java: zap(cell, null); // effectively super.super.zap
 	CharSprite::zap(cell, nullptr);
-	// Java: ((Elemental)ch).onZapComplete(); -- unported downcast.
+	// relies on cursed wand for effects
+	// Java: ((Elemental)ch).onZapComplete();
+	asElemental(ch, "ChaosElementalSprite::zap")->onZapComplete();
 }
 
 int ElementalSprite::Chaos::texOffset() {
@@ -205,7 +273,10 @@ int ElementalSprite::Chaos::texOffset() {
 
 watabou::noosa::particles::Emitter* ElementalSprite::Chaos::createEmitter() {
 	watabou::noosa::particles::Emitter* emitter = CharSprite::emitter();
-	// Java: emitter.pour( RainbowParticle.BURST, 0.025f ); -- unported.
+	if (emitter != nullptr) {
+		// Java: emitter.pour( RainbowParticle.BURST, 0.025f );
+		emitter->pour(effects::particles::RainbowParticle::BURST, 0.025f);
+	}
 	return emitter;
 }
 

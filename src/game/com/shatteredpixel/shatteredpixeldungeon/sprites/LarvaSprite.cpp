@@ -3,6 +3,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/LarvaSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Splash.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
 namespace spd {
@@ -36,7 +37,8 @@ int LarvaSprite::blood() {
 
 // Java: @Override public void die() (:50-53)
 void LarvaSprite::die() {
-	// Java: Splash.at( center(), blood(), 10 ); -- Splash is unported.
+	// Java: Splash.at( center(), blood(), 10 );
+	effects::Splash::at(center(), blood(), 10);
 	MobSprite::die();
 }
 

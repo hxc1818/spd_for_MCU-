@@ -7,15 +7,14 @@
 // completion.
 //
 // PORTED: the constructor's animation table (perspectiveRaise = 0 included),
-// link()'s sendToBack and renderShadow=false, onComplete()'s zap branch and
-// blood().
+// link()'s sendToBack and renderShadow=false, zap()'s real foliage
+// MagicMissile bolt with its ((Spinner)ch).shootWeb() callback and MISS sample,
+// onComplete()'s zap branch and blood().
 // REPRESENTATION: texture( Assets.Sprites.FUNGAL_SPINNER ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 16x16 frame size are exact and the UVs are the sheet's when it loads.
-// MagicMissile and Sample are unported, and CharSprite has no `aura` field, so
-// zap() only runs the animation half: the foliage bolt, its sound and
-// Spinner.shootWeb() callback have no counterpart here.
-// UNPORTED DEPENDENCIES: MagicMissile, Sample, aura.
+// The ((Spinner)ch) cast is an exact-name check (-fno-rtti). CharSprite has no
+// `aura` field, so link()'s aura half has no counterpart.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

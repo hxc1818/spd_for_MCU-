@@ -3,7 +3,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FungalSpinnerSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include <cstring>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Spinner.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Flare.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/utils/Callback.h"
 
 namespace spd {
 namespace game {
@@ -12,6 +19,40 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace actors {
 namespace sprites {
+
+namespace {
+
+// Java's `(Spinner) ch`: a null char NPEs, a non-Spinner casts.
+mobs::Spinner* asSpinner(Char* ch, const char* where) {
+	if (ch == nullptr) {
+		spd::throwJavaException("NullPointerException", "%s: ch is null", where);
+	}
+	if (std::strcmp(
+	        ch->javaClassName(),
+	        "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Spinner") !=
+	    0) {
+		spd::throwJavaException(
+		    "ClassCastException",
+		    "%s: \"%s\" is not a Spinner (Java's cast would throw)", where,
+		    ch->javaClassName());
+	}
+	return static_cast<mobs::Spinner*>(ch);
+}
+
+// Java's anonymous Callback in zap(): ((Spinner)ch).shootWeb().
+class SpinnerZapCallback : public watabou::utils::Callback {
+public:
+	explicit SpinnerZapCallback(Char* ch) : ch_(ch) {}
+
+	void call() override {
+		asSpinner(ch_, "FungalSpinnerSprite zap callback")->shootWeb();
+	}
+
+private:
+	Char* ch_;
+};
+
+}  // namespace
 
 // Java: public FungalSpinnerSprite() (:26-47)
 FungalSpinnerSprite::FungalSpinnerSprite() {
@@ -38,8 +79,10 @@ void FungalSpinnerSprite::link(Char& ch) {
 	MobSprite::link(ch);
 	if (parent != nullptr) {
 		parent->sendToBack(this);
-		// Java: if (aura != null) parent.sendToBack(aura); -- CharSprite has
-		// no aura field in this port (the Aura gizmo is unported).
+		// Java: if (aura != null) parent.sendToBack(aura);
+		if (aura_ != nullptr) {
+			parent->sendToBack(aura_.get());
+		}
 	}
 	renderShadow = false;
 }
@@ -47,11 +90,19 @@ void FungalSpinnerSprite::link(Char& ch) {
 // Java: public void zap(int cell) (:61-75)
 void FungalSpinnerSprite::zap(int cell) {
 	CharSprite::zap(cell);
+	if (parent == nullptr) {
+		spd::throwJavaException(
+		    "NullPointerException",
+		    "FungalSpinnerSprite::zap(): parent is null (Java NPE'd at "
+		    "MagicMissile.boltFromChar, FungalSpinnerSprite.java:77)");
+	}
 	// Java: MagicMissile.boltFromChar(parent, MagicMissile.FOLIAGE, this,
-	// cell, callback { ((Spinner)ch).shootWeb(); });
-	//       Sample.INSTANCE.play( Assets.Sounds.MISS );
-	// MagicMissile and Sample are unported; the completion callback belongs to
-	// the bolt, so the web is not thrown from here.
+	//       cell, callback { ((Spinner)ch).shootWeb(); });
+	effects::MagicMissile::boltFromChar(
+	    *parent, effects::MagicMissile::FOLIAGE, this, cell,
+	    spd::makeRef<SpinnerZapCallback>(ch));
+	// Java: Sample.INSTANCE.play( Assets.Sounds.MISS );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::MISS);
 }
 
 // Java: @Override public void onComplete(MovieClip.Animation anim) (:77-82)

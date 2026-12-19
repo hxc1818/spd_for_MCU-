@@ -13,11 +13,12 @@
 // exactly like Java's anonymous Emitter.Factory.
 //
 // PORT NOTES
-//   * ASSET SEAM: Assets.Effects.SPECKS is not ported. The sheet is injected
-//     through the constructor (the Banner / DungeonWallsTilemap pattern) and
-//     remembered so factory() can construct fresh particles. The static film
-//     is built once from the first texture, exactly like Java's
-//     `if (film == null)`; a later texture does not rebuild it.
+//   * The effects sheet resolves through Texture::get( Assets.Effects.SPECKS )
+//     (or is pre-injected through the constructor / setTexture() by a host
+//     that owns the texture) and is remembered so factory() can construct
+//     fresh particles. The static film is built once from the first texture,
+//     exactly like Java's `if (film == null)`; a later texture does not
+//     rebuild it.
 //   * `factories` is a SparseArray of spd::Ref<Emitter::Factory> (the C++
 //     Factory is abstract, so it cannot be stored by value). The anonymous
 //     factory class becomes the private nested SpeckFactory. Each id registers

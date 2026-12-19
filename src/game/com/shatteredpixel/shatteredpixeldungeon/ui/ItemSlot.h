@@ -20,8 +20,9 @@
 //     plus a static_cast -- the port has no RTTI.
 //   * BitmapText.text(null) (Java clears a label) becomes the empty string.
 //   * Java's static "virtual item" constants (CHEST, LOCKED_CHEST, ...) are
-//     NOT ported: their only consumers are the bag/window UI, which is not in
-//     the C++ tree yet.
+//     accessor functions here (C++ has no lazily-initialised static field
+//     syntax that keeps Java's shared identity without an init-order
+//     hazard). LootIndicator is the first consumer.
 //   * hoverText(): the port's Button has no hover hook yet (Tooltip is a
 //     separate component), so ItemSlot declares it as its own virtual with
 //     Java's body; nothing calls it in this wave.
@@ -87,6 +88,17 @@ public:
 
 	// Java: public void setMargins( int left, int top, int right, int bottom )
 	void setMargins(int left, int top, int right, int bottom);
+
+	// Java's static "virtual items" (:69-92), used to draw container heaps as
+	// their chest/tomb/remains sprite. Java exposes them as fields; the port
+	// returns the shared instance from a function (same identity on every
+	// call, which LootIndicator's pointer comparison relies on).
+	static spd::Ref<items::Item> CHEST();
+	static spd::Ref<items::Item> LOCKED_CHEST();
+	static spd::Ref<items::Item> CRYSTAL_CHEST();
+	static spd::Ref<items::Item> TOMB();
+	static spd::Ref<items::Item> SKELETON();
+	static spd::Ref<items::Item> REMAINS();
 
 protected:
 	// Java: protected ItemSprite sprite; Item item; BitmapText status,

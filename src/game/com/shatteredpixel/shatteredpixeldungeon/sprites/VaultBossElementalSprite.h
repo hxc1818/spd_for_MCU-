@@ -23,19 +23,13 @@
 //   * VaultBossElemental is UNPORTED, so its nested ElementalForm is a nested
 //     stand-in enum here with the same names and order (FIRE, FROST, SHOCK);
 //     Java's null form is std::optional.
-//   * linkVisuals()/updateForm()'s `ch instanceof VaultBossElemental` branch
-//     is unreachable without the mob (documented at the call site).
-//   * createDoorEmitters() needs VaultFinalRoom, which is unported, so it
-//     returns null exactly like Java's non-VaultFinalRoom branch.
-//   * MagicMissile/Lightning bolts, the ((VaultBossElemental)ch)
-//     .onZapComplete() callbacks and Sample are effect/audio wiring the
-//     sprites batch does not do; the switch on form is kept.
+//   * linkVisuals()/updateForm() copy the ported VaultBossElemental's current
+//     form (mapped by ordinal onto the local enum, which mirrors Java's).
+//   * createDoorEmitters() needs VaultFinalRoom; the room is now ported, so
+//     the door emitters are real (null when the room is not the final room).
 //   * The emitter pool may be absent (headless), so createEmitter() returns
 //     null and every particle guard keeps Java's null check.
 //   * link()/die()/zap(int) SHADOW non-virtual CharSprite members.
-//
-// UNPORTED DEPENDENCIES: VaultBossElemental,
-// VaultFinalRoom, MagicMissile, Lightning, Sample, emitter pool.
 #pragma once
 
 #include <array>
@@ -54,9 +48,10 @@ namespace sprites {
 
 class VaultBossElementalSprite : public MobSprite {
 public:
-	// Stand-in for the unported VaultBossElemental.ElementalForm (same names
-	// and declaration order, so ordinal() == static_cast<int>).
-	enum class ElementalForm { FIRE, FROST, SHOCK };
+	// Mirror of VaultBossElemental.ElementalForm (same names and declaration
+	// order, so ordinal() == static_cast<int>); mapped by ordinal in
+	// linkVisuals()/updateForm().
+	enum class ElementalForm { FIRE, FROST, SHOCK, UNSTABLE };
 
 	VaultBossElementalSprite();
 

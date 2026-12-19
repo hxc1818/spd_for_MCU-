@@ -11,9 +11,9 @@
 // the table when it dies. It is Bundlable (pos/time survive a save).
 //
 // PORT NOTES
-//   * Assets/Icons are not ported: the reticle texture is injected with
-//     setTexture() (Java: Icons.get( Icons.TARGET )). reset() copies it exactly
-//     like Java's `copy( Icons.get( ... ) )`.
+//   * The reticle texture is Icons.get( Icons.TARGET ): reset() copies it from
+//     ui::get( ui::Icons::TARGET ) exactly like Java, or from an injected
+//     texture when setTexture() was called first (host seam).
 //   * `camera = null` is `camera_ = nullptr` here: Gizmo's Java field `camera`
 //     is the private `camera_` in the port (Gizmo.h).
 //   * Java's `private float alpha` conflicts with Visual's alpha(float)
@@ -22,6 +22,10 @@
 //     entries, but the C++ reticle is owned by the scene Group
 //     (spd::Ref<Gizmo>); the table is a non-owning index, exactly like
 //     Dungeon's actor tables that hold raw pointers.
+//   * SEAM(Wave 59 lane C): GameScene::targetedCell( int pos, float delay )
+//     (and its Group targetedCells) is not ported -- scenes/GameScene belongs
+//     to lane A. Nothing creates a TargetedCell in this build yet; the class
+//     itself is complete (the real Icons.TARGET reticle included).
 #pragma once
 
 #include "compat/Bundle.h"

@@ -3,6 +3,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CrystalGuardianSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include <cstring>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalGuardian.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
 namespace spd {
@@ -57,7 +60,14 @@ void CrystalGuardianSprite::endCrumple() {
 void CrystalGuardianSprite::link(Char& ch) {
 	CharSprite::link(ch);
 	// Java: if (ch instanceof CrystalGuardian && ((CrystalGuardian) ch)
-	//           .recovering()) crumple(); -- CrystalGuardian is unported.
+	//           .recovering()) crumple();
+	if (std::strcmp(
+	        ch.javaClassName(),
+	        "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	        "CrystalGuardian") == 0 &&
+	    static_cast<mobs::CrystalGuardian*>(&ch)->recovering()) {
+		crumple();
+	}
 }
 
 // Java: public static class Blue (:63-71)

@@ -108,11 +108,31 @@ void LootIndicator::update() {
 			spd::Ref<items::Heap> heap =
 			    Dungeon::level->heaps.get(Dungeon::hero->pos);
 			if (heap != nullptr) {
-				// TODO: Java maps the heap type to ItemSlot's virtual items
-				// (CHEST, LOCKED_CHEST, CRYSTAL_CHEST, TOMB, SKELETON,
-				// REMAINS); those constants are not ported, so the real top
-				// item is shown for every heap type.
-				spd::Ref<items::Item> item = heap->peek();
+				// Java (:104-111): container heaps show their virtual item.
+				spd::Ref<items::Item> item;
+				switch (heap->type) {
+				case items::Heap::Type::CHEST:
+					item = ItemSlot::CHEST();
+					break;
+				case items::Heap::Type::LOCKED_CHEST:
+					item = ItemSlot::LOCKED_CHEST();
+					break;
+				case items::Heap::Type::CRYSTAL_CHEST:
+					item = ItemSlot::CRYSTAL_CHEST();
+					break;
+				case items::Heap::Type::TOMB:
+					item = ItemSlot::TOMB();
+					break;
+				case items::Heap::Type::SKELETON:
+					item = ItemSlot::SKELETON();
+					break;
+				case items::Heap::Type::REMAINS:
+					item = ItemSlot::REMAINS();
+					break;
+				default:
+					item = heap->peek();
+					break;
+				}
 				const int quantity = item ? item->quantity() : 0;
 				if (item != lastItem || quantity != lastQuantity) {
 					lastItem = item;

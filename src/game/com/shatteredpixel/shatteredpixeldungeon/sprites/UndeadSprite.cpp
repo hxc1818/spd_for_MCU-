@@ -75,8 +75,8 @@ void UndeadSprite::die() {
 	}
 	if (flagAt(level.heroFOV, ch->pos, "UndeadSprite::die")) {
 		// Java: emitter().burst( Speck.factory( Speck.BONE ), 3 );
-		// The emitter pool is unported (emitter() is null headless), so the
-		// bones are not spawned.
+		// The emitter pool is absent without a live GameScene, so the burst is
+		// guarded (Java would NPE there).
 		watabou::noosa::particles::Emitter* const emitter = this->emitter();
 		if (emitter != nullptr) {
 			emitter->burst(effects::Speck::factory(effects::Speck::BONE), 3);

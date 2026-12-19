@@ -3,6 +3,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/LotusSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include <cstring>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/LeafParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfRegrowth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
 namespace spd {
@@ -37,10 +44,35 @@ void LotusSprite::link(Char& ch) {
 
 	renderShadow = false;
 
-	// Java: if (grassVfx == null && ch instanceof WandOfRegrowth.Lotus) {
-	//         ... CellEmitter.get(i).pour(LeafParticle.LEVEL_SPECIFIC, 0.5f) }
-	// WandOfRegrowth::Lotus is only forward-declared and the particles are
-	// unported.
+	// Java: if (grassVfx == null && ch instanceof WandOfRegrowth.Lotus)
+	if (grassVfx.empty() &&
+	    std::strcmp(ch.javaClassName(),
+	                "com.shatteredpixel.shatteredpixeldungeon.items.wands."
+	                "WandOfRegrowth$Lotus") == 0) {
+		items::wands::WandOfRegrowth::Lotus& l =
+		    static_cast<items::wands::WandOfRegrowth::Lotus&>(ch);
+		if (Dungeon::level == nullptr) {
+			spd::throwJavaException(
+			    "NullPointerException",
+			    "LotusSprite::link(): Dungeon.level is null (Java NPE'd at "
+			    "Dungeon.level.length, LotusSprite.java:73)");
+		}
+		for (int i = 0; i < Dungeon::level->length(); i++) {
+			if (Dungeon::level->solid[static_cast<size_t>(i)] == 0 &&
+			    l.inRange(i)) {
+				// Java: Emitter e = CellEmitter.get(i);
+				//       e.pour( LeafParticle.LEVEL_SPECIFIC, 0.5f );
+				//       grassVfx.add( e );
+				watabou::noosa::particles::Emitter* const e =
+				    effects::CellEmitter::get(i);
+				if (e != nullptr) {
+					e->pour(effects::particles::LeafParticle::LEVEL_SPECIFIC,
+					        0.5f);
+					grassVfx.push_back(e);
+				}
+			}
+		}
+	}
 }
 
 // Java: @Override public void place(int cell) (:82-85)

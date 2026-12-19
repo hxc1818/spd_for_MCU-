@@ -3,6 +3,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/TargetedCell.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/utils/PointF.h"
 
@@ -32,6 +33,12 @@ void TargetedCell::reset(int cellPos, float timeValue) {
 	if (targetIcon_ != nullptr) {
 		Image icon(targetIcon_);
 		copy(icon);
+	} else {
+		// The icons sheet has a sized placeholder when the real atlas is
+		// unavailable, so this is Java's reticle either way.
+		const spd::Ref<watabou::noosa::Image> icon =
+		    ui::get(ui::Icons::TARGET);
+		copy(*icon);
 	}
 	origin.set(width / 2.0f);
 	camera_ = nullptr;

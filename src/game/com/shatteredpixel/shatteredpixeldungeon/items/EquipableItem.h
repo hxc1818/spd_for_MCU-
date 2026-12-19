@@ -23,8 +23,8 @@
 //     ported doUnequip().
 //
 // doEquip() stays pure virtual, exactly like Java's abstract method: the
-// concrete item families implement it (KindOfWeapon::doEquip is ported;
-// Armor::doEquip is still a stub in Armor.cpp).
+// concrete item families implement it (KindOfWeapon::doEquip and
+// Armor::doEquip are ported).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"

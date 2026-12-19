@@ -17,13 +17,12 @@
 //     they are pumpAttack_ and spray_.
 //   * play(Animation) SHADOWS CharSprite::play (non-virtual here); it
 //     forwards to CharSprite::play explicitly.
-//   * GooParticle and CellEmitter are unported. updateEmitters() keeps
-//     Java's field-of-view/Ballistica walk and its lastPumpUpPos bookkeeping
-//     but pours nothing; clearEmitters()/triggerEmitters() manage the (always
-//     empty) list without particle calls. The CHARGEUP/BURNING sounds are real
-//     (Sample is ported).
-// UNPORTED DEPENDENCIES: GooParticle, CellEmitter,
-// ElmoParticle.
+//   * GooParticle is unported. updateEmitters() keeps Java's
+//     field-of-view/Ballistica walk and its lastPumpUpPos bookkeeping but
+//     pours nothing; clearEmitters()/triggerEmitters() manage the list
+//     without the Goo/Elmo particle calls. CellEmitter is ported but has no
+//     factory to pour here, and the CHARGEUP/BURNING sounds are real.
+// UNPORTED DEPENDENCIES: GooParticle, ElmoParticle.
 #pragma once
 
 #include <vector>

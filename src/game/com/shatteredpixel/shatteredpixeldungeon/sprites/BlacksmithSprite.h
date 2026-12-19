@@ -6,20 +6,17 @@
 // blacksmith's animation set and his forge emitter.
 //
 // PORTED: the constructor's animation table, link()'s emitter setup, update()'s
-// visibility propagation and onComplete()'s forge burst gate.
+// visibility propagation and onComplete()'s forge burst gate (Speck.FORGE)
+// with the EVOKE sample gated on unpaused music.
 // REPRESENTATION: texture( Assets.Sprites.TROLL ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 13x16 frame size are exact and the UVs are the sheet's when it loads.
 //   * NAME DEVIATION: the `emitter` field is emitter_ (Java's emitter() method
-//     is inherited from CharSprite).
+//     is inherited from CharSprite). It is a spd::Ref so the sprite can own the
+//     freshly-created emitter before parent.add() adopts it.
 //   * link(Char) SHADOWS CharSprite::link (non-virtual in this port).
-//   * The emitter pool is unported, so CharSprite::emitter() is null and every
-//     emitter branch is inert. parent.add(emitter) needs a Ref<Gizmo> that a
-//     raw emitter pointer cannot provide, so it is omitted too.
-//   * Speck, Music and Sample are unported: the forge particles and the evok
-//     sound are no-ops.
-// UNPORTED DEPENDENCIES: emitter pool, Speck, Music,
-// Sample.
+//   * CharSprite::emitter() returns null without a live GameScene; every
+//     emitter branch is guarded for that headless case.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"
@@ -49,7 +46,7 @@ public:
 
 private:
 	// Java: private Emitter emitter; (:30). NAME DEVIATION: emitter_.
-	watabou::noosa::particles::Emitter* emitter_ = nullptr;
+	spd::Ref<watabou::noosa::particles::Emitter> emitter_;
 };
 
 }  // namespace sprites

@@ -9,9 +9,10 @@
 // base class points an Image from start to end (angle + x scale from the
 // distance) and shrinks it vertically while fading out.
 //
-// ASSET SEAM: Assets is not ported, so the effects sheet comes from
-// Effects::setTexture (Effects.h). The private base constructor keeps Java's
-// signature; the public nested rays have the same signatures as Java.
+// ASSET SEAM: the effects sheet comes from Effects::get (which resolves
+// Assets.Effects.EFFECTS through Texture::get, or an injected sheet). The
+// private base constructor keeps Java's signature; the public nested rays have
+// the same signatures as Java.
 //
 // BLENDING: Java's draw() switches to additive light mode around super.draw().
 // The software Renderer carries the same two blend functions

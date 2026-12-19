@@ -95,8 +95,9 @@ void Artifact::activate(actors::Char* ch) {
 	passiveBuff_->attachTo(*ch);
 }
 
-// Java (:107-123). super.doUnequip is KindofMisc's, which reaches
-// EquipableItem's loud stub, so the success branch cannot run in this build.
+// Java (:107-123). super.doUnequip is KindofMisc's, which reaches the ported
+// EquipableItem::doUnequip (Wave 58); only the ARTIFACT-slot tail of
+// KindofMisc::doUnequip still refuses.
 bool Artifact::doUnequip(actors::hero::Hero* hero, bool collect, bool single) {
 	if (KindofMisc::doUnequip(hero, collect, single)) {
 		if (passiveBuff_ != nullptr) {

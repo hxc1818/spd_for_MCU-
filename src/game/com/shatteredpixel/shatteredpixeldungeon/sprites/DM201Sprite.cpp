@@ -3,7 +3,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/DM201Sprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include <cstring>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM201.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
+#include "game/com/watabou/utils/Callback.h"
 
 namespace spd {
 namespace game {
@@ -43,19 +51,68 @@ void DM201Sprite::place(int cell) {
 
 // Java: @Override public void die() (:59-63)
 void DM201Sprite::die() {
-	// Java: emitter().burst( Speck.factory( Speck.WOOL ), 8 ); -- unported.
+	// Java: emitter().burst( Speck.factory( Speck.WOOL ), 8 );
+	watabou::noosa::particles::Emitter* const emitter = this->emitter();
+	if (emitter != nullptr) {
+		emitter->burst(effects::Speck::factory(effects::Speck::WOOL), 8);
+	}
 	MobSprite::die();
 }
+
+namespace {
+
+// Java's anonymous Callback in zap(): Sample GAS then
+// ((DM201)ch).onZapComplete().
+class DM201ZapCallback : public watabou::utils::Callback {
+public:
+	explicit DM201ZapCallback(Char* ch) : ch_(ch) {}
+
+	void call() override {
+		// Java: Sample.INSTANCE.play( Assets.Sounds.GAS );
+		watabou::noosa::Sample::instance().play(Assets::Sounds::GAS);
+
+		if (ch_ == nullptr) {
+			spd::throwJavaException(
+			    "NullPointerException",
+			    "DM201Sprite zap callback: ch is null");
+		}
+		if (std::strcmp(ch_->javaClassName(),
+		                "com.shatteredpixel.shatteredpixeldungeon.actors."
+		                "mobs.DM201") != 0) {
+			spd::throwJavaException(
+			    "ClassCastException",
+			    "DM201Sprite zap callback: \"%s\" is not a DM201 (Java's "
+			    "cast would throw)",
+			    ch_->javaClassName());
+		}
+		static_cast<mobs::DM201*>(ch_)->onZapComplete();
+	}
+
+private:
+	Char* ch_;
+};
+
+}  // namespace
 
 // Java: public void zap(int cell) (:65-83)
 void DM201Sprite::zap(int cell) {
 	CharSprite::zap(cell);
 
-	// Java: MagicMissile.boltFromChar(parent, MagicMissile.CORROSION, this,
-	//       cell, callback { Sample...; ((DM201)ch).onZapComplete(); });
-	//       Sample.INSTANCE.play( Assets.Sounds.MISS, 1f, 1.5f );
-	//       GLog.w(Messages.get(DM201.class, "vent"));
-	// MagicMissile, Sample, Messages and GLog are unported.
+	// Java: MagicMissile.boltFromChar( parent, MagicMissile.CORROSION, this,
+	//       cell, callback );
+	if (parent == nullptr) {
+		spd::throwJavaException(
+		    "NullPointerException",
+		    "DM201Sprite::zap(): parent is null (Java NPE'd at "
+		    "MagicMissile.boltFromChar, DM201Sprite.java:78)");
+	}
+	effects::MagicMissile::boltFromChar(
+	    *parent, effects::MagicMissile::CORROSION, this, cell,
+	    spd::makeRef<DM201ZapCallback>(ch));
+	// Java: Sample.INSTANCE.play( Assets.Sounds.MISS, 1f, 1.5f );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::MISS, 1.0f, 1.5f);
+	// SEAM: GLog.w( Messages.get( DM201.class, "vent" ) ) -- the mob's message
+	// class lives outside this lane (actors/mobs/DM201).
 }
 
 // Java: @Override public void onComplete(Animation anim) (:85-92)

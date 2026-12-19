@@ -5,25 +5,35 @@
 //   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/
 //   TitleScene.java
 //
-// WHAT THIS IS: the start screen of the playable shell. It paints a dark
-// dungeon backdrop, the game title and subtitle, a PLAY button and an ABOUT
-// button that opens a modal Window.
+// WHAT THIS IS: the start screen of the playable shell. It paints the
+// animated title backdrop (TitleBackground over the four splashes/title
+// atlases), the title banner and its pulsing glow, the torch fireballs, the
+// game title and subtitle, a PLAY button and an ABOUT button that opens a
+// modal Window.
 //
 // PORT NOTES
 //   * Java switches to concrete scenes (HeroSelectScene, StartScene,
 //     AboutScene, ...). The shell must not depend on GameScene.h, so PLAY
 //     consults the static playSceneFactory_ seam; when the host has not
 //     installed a factory it opens a modal Window instead of doing nothing.
-//   * The Java banners, torches, badges and music are asset/settings layers
-//     that are not ported yet; the title uses the self-contained BitmapText.
-//   * The lower navigation row switches to the now-ported menu scenes
-//     (StartScene, HeroSelectScene, ChangesScene, JournalScene, RankingsScene,
-//     NewsScene, SupporterScene) through PixelScene::switchNoFade. PLAY keeps
-//     its pinned playSceneFactory seam and ABOUT keeps its modal window.
+//   * The title art is the Java layout: TitleBackground fills the screen,
+//     BannerSprites TITLE_LAND/TITLE_PORT is centred in the top region and
+//     the matching TITLE_GLOW is drawn over it with the light blend mode and
+//     Java's sin() pulse. The two Fireball torches flank it; they are created
+//     only when their effects/fireball-tall.png / -short.png textures resolve
+//     (Fireball takes them through setTextures()).
+//   * Badges, music, news/update services and the settings/exit buttons stay
+//     unported; the BitmapText title/subtitle below the banner and the lower
+//     navigation row (StartScene, HeroSelectScene, ChangesScene, JournalScene,
+//     RankingsScene, NewsScene, SupporterScene via switchNoFade) keep the
+//     shell navigable. PLAY keeps its pinned playSceneFactory seam and ABOUT
+//     keeps its modal window.
 //   * Widgets are laid out in PixelScene::uiCamera coordinates and carry that
 //     camera explicitly, so Button's PointerArea hit-testing resolves to the
 //     same camera the widgets are drawn with (Scene::camera() returns
-//     Camera::main, which would otherwise be inherited).
+//     Camera::main, which would otherwise be inherited). Java instead hides
+//     uiCamera on this screen; both cameras are fullscreen at the same zoom,
+//     so the result is identical.
 #pragma once
 
 #include <string>
@@ -34,12 +44,22 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Image.h"
 
 namespace spd {
 namespace game {
 namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
+
+namespace effects {
+class Fireball;
+}  // namespace effects
+
+namespace ui {
+class TitleBackground;
+}  // namespace ui
+
 namespace scenes {
 
 class TitleScene : public PixelScene {
@@ -59,6 +79,11 @@ public:
 	spd::Ref<ui::RedButton> playButton() const;
 	spd::Ref<ui::StyledButton> aboutButton() const;
 	spd::Ref<watabou::noosa::BitmapText> titleText() const;
+	spd::Ref<ui::TitleBackground> titleBackground() const;
+	spd::Ref<watabou::noosa::Image> titleBanner() const;
+	spd::Ref<watabou::noosa::Image> titleGlow() const;
+	spd::Ref<effects::Fireball> leftTorch() const;
+	spd::Ref<effects::Fireball> rightTorch() const;
 
 private:
 	void onPlay();
@@ -66,7 +91,16 @@ private:
 	void showMessage(const std::string& heading, const std::string& body,
 	                 int headingColor, int bodyColor);
 
+	// Places one Fireball torch at Java's (x, y) hot-spot; returns null when
+	// the fireball sheets are unavailable.
+	spd::Ref<effects::Fireball> placeTorch(float x, float y);
+
 	spd::Ref<watabou::noosa::ColorBlock> background_;
+	spd::Ref<ui::TitleBackground> titleBackground_;
+	spd::Ref<watabou::noosa::Image> titleBanner_;
+	spd::Ref<watabou::noosa::Image> titleGlow_;
+	spd::Ref<effects::Fireball> leftTorch_;
+	spd::Ref<effects::Fireball> rightTorch_;
 	spd::Ref<watabou::noosa::BitmapText> titleText_;
 	spd::Ref<watabou::noosa::BitmapText> subtitleText_;
 	spd::Ref<ui::RedButton> playButton_;

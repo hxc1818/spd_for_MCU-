@@ -23,9 +23,10 @@
 //     it -- every call site holds a FloatingText*, so dispatch matches Java.
 //   * setHightlighting(false)/zoom() have no BitmapText counterpart; the
 //     constructor pins the 9px size and the layout note documents the rest.
-//   * Assets is not ported: the text-icon sheet is injected with
-//     setTexture(). GameScene.status() is not ported either, so show() takes
-//     its pooled text from a provider seam (Actor's set* pattern).
+//   * The text-icon sheet resolves through Texture::get( Assets.Effects
+//     .TEXT_ICONS ) or is pre-injected with setTexture(). show() takes its
+//     pooled text from a provider seam (Actor's set* pattern); GameScene
+//     installs GameScene::status() as that provider when the scene is created.
 //   * `stacks` stores non-owning FloatingText pointers: Java's lists pinned
 //     the texts, the scene's group owns them here.
 //   * getHitReasonIcon()/getMissReasonIcon(): the sort-then-unwind algorithm

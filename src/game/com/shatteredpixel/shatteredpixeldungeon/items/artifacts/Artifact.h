@@ -42,10 +42,10 @@
 //     the outer Artifact's Item.cursed through `artifact_`.
 //
 // REFUSALS AND REPRESENTABLE REDUCTIONS:
-//   * doUnequip() reaches EquipableItem::doUnequip(), still a loud stub
-//     (Hero/Belongings/MagicImmune/quickslot/Bag/Level::drop), so the
-//     success branch of Artifact::doUnequip and CloakOfShadows::doUnequip is
-//     unreachable until that lands.
+//   * doUnequip() reaches EquipableItem::doUnequip(), ported in Wave 58, so
+//     the success branch of Artifact::doUnequip and CloakOfShadows::doUnequip
+//     runs; KindofMisc's artifact-slot tail still refuses when the item is in
+//     the ARTIFACT slot (the misc/ring slots are real).
 //   * rechargeSpeedMultiplier(): the generated RingOfEnergy has its
 //     CHRG_FACTOR constant but not the static helper (no C++ caller). The
 //     helper's whole body is Ring::getBuffedBonus(target, Energy.class) fed

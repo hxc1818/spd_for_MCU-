@@ -211,8 +211,8 @@ int32_t HolyTome::targetingPos(actors::hero::Hero* user, int32_t dst) {
 // Equip/collect/detach (:111-143).
 // ---------------------------------------------------------------------------
 
-// Java (:111-121). super.doUnequip is Artifact's, which reaches
-// EquipableItem's loud stub, so the success branch cannot run yet.
+// Java (:111-121). super.doUnequip is Artifact's, which reaches the ported
+// EquipableItem::doUnequip (Wave 58).
 bool HolyTome::doUnequip(actors::hero::Hero* hero, bool collect, bool single) {
 	if (Artifact::doUnequip(hero, collect, single)) {
 		bool lightReading = false;
@@ -234,8 +234,8 @@ bool HolyTome::doUnequip(actors::hero::Hero* hero, bool collect, bool single) {
 	return false;
 }
 
-// Java (:123-135). super.collect is Item's loud stub, so the body below
-// cannot run yet; it is kept verbatim for when Bag/Item::collect lands.
+// Java (:123-135). super.collect is the ported Item::collect, so the body
+// below runs with a real container.
 bool HolyTome::collect(bags::Bag* container) {
 	if (Item::collect(container)) {
 		if (container == nullptr) {

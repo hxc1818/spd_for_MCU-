@@ -107,8 +107,7 @@ protected:
 	}
 
 	// Java: @Override protected String hoverText() (:137-139).
-	// Button has no hover hook in the C++ port yet, so this is a plain method.
-	std::string hoverText() {
+	std::string hoverText() override {
 		return messages::Messages::titleCase(
 		           messages::Messages::get(&kWndKeyBindingsClass, "hero_info"))
 		    .str();
@@ -191,14 +190,16 @@ StatusPane::StatusPane(bool large) : large(large) {
 
 	talentBlink = 0.0f;
 
-	// Java NPEs without a level; the port points the compass at cell 0.
-	int compassCell = 0;
+	// Java NPEs without a level. Compass's constructor resolves the cell's
+	// world position (which refuses loudly with no Dungeon.level), so the
+	// compass only exists inside a run; layout()/alpha() guard the null.
 	if (Dungeon::level != nullptr) {
-		compassCell = Statistics::amuletObtained ? Dungeon::level->entrance()
-		                                         : Dungeon::level->exit();
+		const int compassCell = Statistics::amuletObtained
+		                            ? Dungeon::level->entrance()
+		                            : Dungeon::level->exit();
+		compass = spd::makeRef<Compass>(compassCell);
+		add(compass);
 	}
-	compass = spd::makeRef<Compass>(compassCell);
-	add(compass);
 
 	if (large) {
 		shieldHP = spd::makeRef<watabou::noosa::Image>(asset, 0, 112, 128, 9);
@@ -259,6 +260,11 @@ StatusPane::StatusPane(bool large) : large(large) {
 	counter->show(*this, *busy, 0.0f);
 }
 
+// Port-only test view, see StatusPane.h.
+StatusPane::Bars StatusPane::bars() const {
+	return Bars{hp, shieldHP, Dot, exp, hpCutout};
+}
+
 // Java: @Override protected void layout() (:215-315)
 void StatusPane::layout() {
 	height_ = large ? 39.0f : 38.0f;
@@ -279,9 +285,11 @@ void StatusPane::layout() {
 
 	heroInfo->setRect(x_, y_, heroPaneWidth, large ? 40.0f : 36.0f);
 
-	compass->x = avatar->x + avatar->width / 2.0f - compass->origin.x;
-	compass->y = avatar->y + avatar->height / 2.0f - compass->origin.y;
-	scenes::PixelScene::align(compass.get());
+	if (compass) {
+		compass->x = avatar->x + avatar->width / 2.0f - compass->origin.x;
+		compass->y = avatar->y + avatar->height / 2.0f - compass->origin.y;
+		scenes::PixelScene::align(compass.get());
+	}
 
 	if (large) {
 		exp->x = x_ + 30;
@@ -516,7 +524,7 @@ void StatusPane::alpha(float value) {
 	exp->alpha(value);
 	if (expText) expText->alpha(0.6f * value);
 	level->alpha(value);
-	compass->alpha(value);
+	if (compass) compass->alpha(value);
 	busy->alpha(value);
 	counter->alpha(value);
 }

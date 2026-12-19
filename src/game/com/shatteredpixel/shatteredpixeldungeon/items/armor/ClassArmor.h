@@ -11,8 +11,7 @@
 //     ABILITY default action and bones = false, plus super(5) (:67-69);
 //   * activate() (:71-76) -- the Charger is created and attached;
 //   * doUnequip() (:78-91) -- the charger detach once the super call succeeds
-//     (Armor::doUnequip is still a loud stub, so the success branch aborts
-//     there first);
+//     (Armor::doUnequip is ported since Wave 58);
 //   * upgrade(Hero, Armor) (:98-144) -- the per-class construction and every
 //     field copy, including the seal/glyph and identify branches;
 //   * the save pair (:146-161) with Java's exact "armortier"/"charge" keys,

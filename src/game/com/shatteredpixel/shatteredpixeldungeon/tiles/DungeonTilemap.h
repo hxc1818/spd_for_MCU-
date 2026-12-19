@@ -52,6 +52,16 @@ public:
 	// Keeps the terrain array in map_ and gives Tilemap a zeroed visual array.
 	void map(const std::vector<int>& cells, int cols) override;
 
+	// Port-only: re-copy Dungeon.level.map into map_. Java's map field IS
+	// Dungeon.level.map (one array), so its updateMap()/updateMapCell() see
+	// every later mutation for free; the port's map_ is a copy and must be
+	// refreshed before an incremental update (GameScene::updateMap does it).
+	void syncMapFromLevel();
+
+	// Port-only: the visual id resolved for a cell by the last update
+	// (Java's protected data[] read through a probe subclass in tests).
+	int visualAt(int pos) const;
+
 	// Java: @Override public synchronized void updateMap()
 	void updateMap() override;
 

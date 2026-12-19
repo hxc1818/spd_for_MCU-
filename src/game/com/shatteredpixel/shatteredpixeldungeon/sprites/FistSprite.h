@@ -6,23 +6,21 @@
 // bookkeeping and the Burning/Soiled/Rotting/Rusted/Bright/Dark variants.
 //
 // PORTED: the constructor's animation table (per-variant frame offset, attack
-// fps from SLAM_TIME), link()/update()/die()/kill()'s particle guards,
-// attack()'s jump, zap()'s call order, onComplete()'s shake/zap branches, and
-// every variant's offset, blood() and createEmitter().
+// fps from SLAM_TIME), link()/update()/die()/kill()'s particle emitters,
+// attack()'s jump, zap()'s real MagicMissile bolt with its
+// ((YogFist)ch).onZapComplete() callback and ZAP sample, onComplete()'s
+// shake/zap branches, Bright's LightRay + RAY sample, and every variant's
+// offset, bolt id, blood() and createEmitter() pour.
 // REPRESENTATION: texture( Assets.Sprites.FISTS ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 24x17 frame size are exact and the UVs are the sheet's when it loads.
 //   * Java's virtual texOffset() is read from a constructor, where C++ cannot
 //     dispatch to a subclass override, so the constructor takes the offset.
 //     texOffset() stays pure virtual for the variants.
-//   * MagicMissile is unported: boltType keeps each variant's bolt distinct
-//     through file-local constants, the bolts are not spawned and the
-//     ((YogFist)ch).onZapComplete() callbacks do not run.
-//   * The emitter pool is unported, so createEmitter() returns null and the
-//     particles are never poured. Sample is unported too.
+//   * The ((YogFist)ch) cast is a dotted-name family check (-fno-rtti).
+//   * The emitter pool can be absent (headless), so createEmitter() guards
+//     every pour.
 //   * attack(int)/zap(int) SHADOW CharSprite members (non-virtual here).
-// UNPORTED DEPENDENCIES: MagicMissile, emitter pool,
-// particles, Sample.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

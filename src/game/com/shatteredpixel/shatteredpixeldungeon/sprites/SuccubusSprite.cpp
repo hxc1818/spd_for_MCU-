@@ -39,8 +39,8 @@ void SuccubusSprite::die() {
 	MobSprite::die();
 	// Java: emitter().burst( Speck.factory( Speck.HEART ), 6 );
 	//       emitter().burst( ShadowParticle.UP, 8 );
-	// The emitter pool is unported (emitter() is null headless), so the
-	// hearts and shadow wisps are not spawned.
+	// The emitter pool is absent without a live GameScene, so both bursts are
+	// guarded (Java would NPE there).
 	watabou::noosa::particles::Emitter* const emitter = this->emitter();
 	if (emitter != nullptr) {
 		emitter->burst(effects::Speck::factory(effects::Speck::HEART), 6);

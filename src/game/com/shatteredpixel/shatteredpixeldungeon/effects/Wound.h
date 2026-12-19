@@ -15,8 +15,9 @@
 //     Group::recycle<Wound>() does the same: it reuses a dead member created
 //     as exactly Wound, or creates and adds one (no reflection, -fno-rtti;
 //     see Group.h).
-//   * Assets is not ported: the effects sheet comes from Effects::setTexture
-//     (Effects.h), so the constructor keeps Java's no-argument signature.
+//   * The effects sheet comes from Effects::get (which resolves
+//     Assets.Effects.EFFECTS through Texture::get, or an injected sheet), so
+//     the constructor keeps Java's no-argument signature.
 #pragma once
 
 #include "compat/compat.h"

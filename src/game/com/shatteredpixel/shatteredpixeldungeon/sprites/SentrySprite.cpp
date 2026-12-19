@@ -4,14 +4,17 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include <cmath>
+#include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Beam.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SentryRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Group.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -72,8 +75,26 @@ void SentrySprite::zap(int pos) {
 		}
 	}
 
-	// Java: Sample.INSTANCE.play( Assets.Sounds.RAY ); -- Sample is unported.
-	// Java: ((SentryRoom.Sentry)ch).onZapComplete(); -- SentryRoom is unported.
+	// Java: Sample.INSTANCE.play( Assets.Sounds.RAY );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::RAY);
+	// Java: ((SentryRoom.Sentry)ch).onZapComplete();
+	if (ch == nullptr) {
+		spd::throwJavaException(
+		    "NullPointerException",
+		    "SentrySprite::zap(): ch is null (Java NPE'd at the Sentry cast, "
+		    "SentrySprite.java:71)");
+	}
+	if (std::strcmp(ch->javaClassName(),
+	                "com.shatteredpixel.shatteredpixeldungeon.levels.rooms."
+	                "special.SentryRoom$Sentry") != 0) {
+		spd::throwJavaException(
+		    "ClassCastException",
+		    "SentrySprite::zap(): \"%s\" is not a SentryRoom.Sentry (Java's "
+		    "cast would throw)",
+		    ch->javaClassName());
+	}
+	static_cast<levels::rooms::special::SentryRoom::Sentry*>(ch)
+	    ->onZapComplete();
 }
 
 // Java: @Override public void link(Char ch) (:74-83)
@@ -108,8 +129,10 @@ void SentrySprite::kill() {
 // Java: public void charge() (:101-104)
 void SentrySprite::charge() {
 	play(charging);
-	// Java: if (visible && ch != null)
-	//           Sample.INSTANCE.play( Assets.Sounds.CHARGEUP ); -- unported.
+	// Java: if (visible && ch != null) Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
+	if (visible && ch != nullptr) {
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CHARGEUP);
+	}
 }
 
 // Java: @Override public void play(Animation anim) (:106-110)

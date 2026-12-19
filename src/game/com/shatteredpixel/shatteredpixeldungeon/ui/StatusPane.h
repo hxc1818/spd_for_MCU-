@@ -88,6 +88,18 @@ public:
 	// Java: public void showStarParticles() (:439-444)
 	void showStarParticles();
 
+	// Port-only test view (Java keeps these Images private): the HP, shield,
+	// DOT and exp bars plus the HP cutout, so a HUD test can pin their
+	// status_pane.png source frames without RTTI.
+	struct Bars {
+		spd::Ref<watabou::noosa::Image> hp;
+		spd::Ref<watabou::noosa::Image> shield;
+		spd::Ref<watabou::noosa::Image> dot;
+		spd::Ref<watabou::noosa::Image> exp;
+		spd::Ref<watabou::noosa::Image> hpCutout;
+	};
+	Bars bars() const;
+
 protected:
 	// Java: @Override protected void layout() (:215-315)
 	void layout() override;

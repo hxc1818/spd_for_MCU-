@@ -3,6 +3,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollGeomancerSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include <cstring>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollGeomancer.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/EarthParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
 namespace spd {
@@ -12,6 +16,16 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace actors {
 namespace sprites {
+
+namespace {
+
+// GnollGeomancer.RockArmor's dotted JVM name (the registry identity in
+// GnollGeomancer.cpp).
+constexpr const char* kRockArmorName =
+    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer$"
+    "RockArmor";
+
+}  // namespace
 
 // Java: public GnollGeomancerSprite() (:31-39)
 GnollGeomancerSprite::GnollGeomancerSprite() {
@@ -25,10 +39,20 @@ void GnollGeomancerSprite::link(Char& ch) {
 	CharSprite::link(ch);
 
 	// Java: if (ch instanceof GnollGeomancer && ((GnollGeomancer) ch)
-	//           .hasSapper()) setupArmor(); -- GnollGeomancer is unported.
+	//           .hasSapper()) setupArmor();
+	if (std::strcmp(
+	        ch.javaClassName(),
+	        "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	        "GnollGeomancer") == 0 &&
+	    static_cast<mobs::GnollGeomancer*>(&ch)->hasSapper()) {
+		setupArmor();
+	}
 	// Java: if (ch != null && (ch.buff(RockArmor.class) != null) != isStatue)
-	//           { isStatue = !isStatue; updateAnims(); } -- the buff is
-	//           unported.
+	//           { isStatue = !isStatue; updateAnims(); }
+	if ((ch.buff(kRockArmorName) != nullptr) != isStatue) {
+		isStatue = !isStatue;
+		updateAnims();
+	}
 }
 
 // Java: private void updateAnims() (:52-63)
@@ -65,11 +89,12 @@ void GnollGeomancerSprite::setupArmor() {
 		earthArmor = CharSprite::emitter();
 		if (earthArmor != nullptr) {
 			earthArmor->fillTarget = false;
-			earthArmor->y = height / 2.0f;
+			earthArmor->y = heightScaled() / 2.0f;
 			earthArmor->x = 2 * scale.x;
-			earthArmor->width = width - 4 * scale.x;
-			earthArmor->height = height - 10 * scale.y;
-			// Java: earthArmor.pour(EarthParticle.SMALL, 0.15f); -- unported.
+			earthArmor->width = widthScaled() - 4 * scale.x;
+			earthArmor->height = heightScaled() - 10 * scale.y;
+			// Java: earthArmor.pour(EarthParticle.SMALL, 0.15f);
+			earthArmor->pour(effects::particles::EarthParticle::SMALL, 0.15f);
 		}
 	}
 }
@@ -121,7 +146,11 @@ void GnollGeomancerSprite::idle() {
 	CharSprite::idle();
 	// Java: if (ch != null &&
 	//   (ch.buff(GnollGeomancer.RockArmor.class) != null) != isStatue)
-	//   { isStatue = !isStatue; updateAnims(); } -- the buff is unported.
+	//   { isStatue = !isStatue; updateAnims(); }
+	if (ch != nullptr && (ch->buff(kRockArmorName) != nullptr) != isStatue) {
+		isStatue = !isStatue;
+		updateAnims();
+	}
 }
 
 // Java: @Override public int blood() (:130-133)

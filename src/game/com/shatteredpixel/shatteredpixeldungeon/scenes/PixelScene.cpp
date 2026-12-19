@@ -98,12 +98,22 @@ void PixelScene::align(watabou::noosa::ui::Component* c) {
 	}
 }
 
-// Java (:334-345). RenderedTextBlock does not exist in the port; BitmapText is
-// the deterministic, font-image-free equivalent.
+// Java: public static RenderedTextBlock renderTextBlock( int size ) (:334-336)
+spd::Ref<watabou::noosa::BitmapText> PixelScene::renderTextBlock(int pxSize) {
+	return renderTextBlock(std::string(), pxSize);
+}
+
+// Java (:338-345). RenderedTextBlock does not exist in the port; BitmapText is
+// the deterministic equivalent. DeviceCompat.getRealPixelScaleX() is 1 here
+// (the HAL has no logical-pixel scaling), so the scale is round(defaultZoom).
 spd::Ref<watabou::noosa::BitmapText> PixelScene::renderTextBlock(
     const std::string& str, int pxSize) {
 	auto text = spd::makeRef<watabou::noosa::BitmapText>(str);
-	text->setPixelSize(pxSize);
+	const int zoom = std::max(1, static_cast<int>(std::lround(defaultZoom)));
+	text->setPixelSize(pxSize * zoom);
+	// Java: result.zoom( 1/(float)Math.round(defaultZoom*scale) ).
+	text->scale.set(text->scale.x / static_cast<float>(zoom),
+	                text->scale.y / static_cast<float>(zoom));
 	text->measure();
 	return text;
 }

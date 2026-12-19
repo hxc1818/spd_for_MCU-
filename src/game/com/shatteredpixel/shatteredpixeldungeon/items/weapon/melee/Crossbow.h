@@ -38,8 +38,8 @@ public:
 	// Java (:39-47): the instance initializer.
 	Crossbow();
 
-	// Java (:49-62). PARTIAL: super.doUnequip() is a loud stub itself; the
-	// charged-shot cleanup after it is another.
+	// Java (:49-62). PARTIAL: super.doUnequip() is ported (Wave 58); the
+	// charged-shot cleanup after it is the remaining loud stub.
 	bool doUnequip(actors::hero::Hero* hero, bool collect,
 	               bool single) override;
 

@@ -45,8 +45,8 @@ void WandmakerSprite::die() {
 
 	processStateRemoval(State::SHIELDED);
 	// Java: emitter().start( ElmoParticle.FACTORY, 0.03f, 60 );
-	// The emitter pool is unported (emitter() is null headless), so the flame
-	// is not spawned.
+	// The emitter pool is absent without a live GameScene, so the flame is
+	// guarded (Java would NPE there).
 	watabou::noosa::particles::Emitter* const emitter = this->emitter();
 	if (emitter != nullptr) {
 		emitter->start(effects::particles::ElmoParticle::FACTORY, 0.03f, 60);

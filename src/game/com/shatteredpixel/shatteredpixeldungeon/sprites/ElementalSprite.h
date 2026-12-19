@@ -7,25 +7,20 @@
 // NewbornFire, Frost, Shock and Chaos variants.
 //
 // PORTED: the constructor's animation table (per-variant frame offset),
-// link()/update()/die()/kill()'s particle guards, zap()'s call order,
-// onComplete()'s zap branch, and every variant's offset, blood() and
-// createEmitter().
+// link()/update()/die()/kill()'s particle emitters, zap()'s real
+// MagicMissile bolt with its ((Elemental)ch).onZapComplete() callback and ZAP
+// sample, onComplete()'s zap branch, and every variant's offset, blood(),
+// bolt id and createEmitter() pour.
 // REPRESENTATION: texture( Assets.Sprites.ELEMENTAL ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 12x14 frame size are exact and the UVs are the sheet's when it loads.
 //   * Java's virtual texOffset() is read from a constructor, where C++ cannot
 //     dispatch to a subclass override, so the constructor takes the offset.
 //     texOffset() stays pure virtual for the variants.
-//   * MagicMissile is unported: boltType keeps each variant's bolt distinct
-//     through file-local constants (the real MagicMissile ids cannot be
-//     referenced), the bolts are not spawned and the ((Elemental)ch)
-//     .onZapComplete() callbacks do not run.
-//   * The emitter pool is unported, so createEmitter() returns null and
-//     FlameParticle/ElmoParticle/MagicParticle/SparkParticle/RainbowParticle
-//     are not poured. Sample is unported too.
+//   * The ((Elemental)ch) cast is a dotted-name family check (-fno-rtti).
+//   * The emitter pool can be absent (headless), so createEmitter() guards
+//     every pour.
 //   * zap(int)/die() SHADOW CharSprite members (non-virtual here).
-// UNPORTED DEPENDENCIES: MagicMissile, emitter pool,
-// particles, Sample.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

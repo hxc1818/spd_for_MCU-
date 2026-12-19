@@ -4,10 +4,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Splash.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonWallsTilemap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/RaisedTerrainTilemap.h"
 
 namespace spd {
 namespace game {
@@ -75,13 +77,19 @@ void CrystalSpireSprite::update() {
 			    ch->pos - 2 * Dungeon::level->width());
 			tiles::DungeonWallsTilemap::skipCells.add(
 			    ch->pos - Dungeon::level->width());
-			// Java: RaisedTerrainTilemap.skipCells.add(...) -- unported.
+			tiles::RaisedTerrainTilemap::skipCells.add(
+			    ch->pos - 2 * Dungeon::level->width());
+			tiles::RaisedTerrainTilemap::skipCells.add(
+			    ch->pos - Dungeon::level->width());
 		} else {
 			tiles::DungeonWallsTilemap::skipCells.remove(
 			    ch->pos - 2 * Dungeon::level->width());
 			tiles::DungeonWallsTilemap::skipCells.remove(
 			    ch->pos - Dungeon::level->width());
-			// Java: RaisedTerrainTilemap.skipCells.remove(...) -- unported.
+			tiles::RaisedTerrainTilemap::skipCells.remove(
+			    ch->pos - 2 * Dungeon::level->width());
+			tiles::RaisedTerrainTilemap::skipCells.remove(
+			    ch->pos - Dungeon::level->width());
 		}
 		scenes::GameScene::updateMap(ch->pos - 2 * Dungeon::level->width());
 		scenes::GameScene::updateMap(ch->pos - Dungeon::level->width());
@@ -92,7 +100,8 @@ void CrystalSpireSprite::update() {
 // Java: @Override public void die() (:94-104)
 void CrystalSpireSprite::die() {
 	MobSprite::die();
-	// Java: Splash.around(this, blood(), 100); -- Splash is unported.
+	// Java: Splash.around(this, blood(), 100);
+	effects::Splash::around(this, blood(), 100);
 	if (ch != nullptr && visible) {
 		tiles::DungeonWallsTilemap::skipCells.remove(
 		    ch->pos - 2 * Dungeon::level->width());

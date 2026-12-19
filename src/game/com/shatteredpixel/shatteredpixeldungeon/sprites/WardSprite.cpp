@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/noosa/tweeners/AlphaTweener.h"
 
 namespace spd {
@@ -147,7 +148,8 @@ void WardSprite::zap(int pos) {
 			                  pos)));
 		}
 	}
-	// Java: Sample.INSTANCE.play( Assets.Sounds.RAY ); -- Sample is unported.
+	// Java: Sample.INSTANCE.play( Assets.Sounds.RAY );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::RAY);
 	asWard(ch, "WardSprite::zap")->onZapComplete();
 }
 

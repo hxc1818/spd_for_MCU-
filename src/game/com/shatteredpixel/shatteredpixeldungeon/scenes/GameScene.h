@@ -7,22 +7,30 @@
 //
 // WHAT THIS IS
 //   The in-game screen: the ordered scene groups (terrain, heaps, mobs,
-//   effects, ui), a deterministic placeholder tilemap, a hero marker, the
-//   real HUD panes (StatusPane, Toolbar, GameLog, AttackIndicator, and the
-//   InventoryPane at interface size 2), the modal Window helpers (WndBag/
-//   WndGame/WndSettings open helpers included), and the scene lifecycle
-//   (create/update/destroy/onBackPressed).
+//   effects, ui), the real terrain tilemap stack (DungeonTerrainTilemap,
+//   TerrainFeaturesTilemap, DungeonWallsTilemap), the FogOfWar layer, a hero
+//   marker, the real HUD panes (StatusPane, Toolbar, GameLog,
+//   AttackIndicator, and the InventoryPane at interface size 2), the modal
+//   Window helpers (WndBag/WndGame/WndSettings open helpers included), and
+//   the scene lifecycle (create/update/destroy/onBackPressed).
 //
 // PORT NOTES
 //   * Java bails out through TitleScene.class. The fallback is a factory
 //     seam (setFallbackSceneFactory) with no dependency on a concrete scene.
-//   * The visible tilemap is one Image over a procedurally filled Bitmap.
-//     The real DungeonTerrainTilemap IS constructed (hidden) because its
-//     static instance backs WndInfoCell's tile() lookup; Java's walls /
-//     occlusion stack is not ported. updateMap() rebuilds the placeholder
-//     from Level::map. The CellSelector is attached to a hidden placeholder
-//     DungeonTilemap that mirrors the level grid for its screen<->cell math
-//     (the visible layer stays the Image).
+//   * The world unit is TILE_PX (8) px per dungeon cell: the M1 port's
+//     compact world. The real tilemaps are built at DungeonTilemap::SIZE
+//     (16) cell geometry and scaled by TILE_PX / SIZE when they join the
+//     scene, exactly like the FogOfWar mask already is. Java is always at 16.
+//   * The terrain group holds the real layers in Java's order (terrain, then
+//     features) followed by the walls layer. Java adds the walls directly to
+//     the scene above the mobs group; the port keeps them inside the terrain
+//     group so the top-level group indices pinned by
+//     tests/scenes/test_game_scene.cpp stay valid (documented deviation).
+//   * The CellSelector wraps the real DungeonTerrainTilemap, like Java
+//     (:380). DungeonTilemap::screenToTile divides by the drawn cell size,
+//     which is SIZE * scale, so pointer selection lands on the rendered cell.
+//   * Java's WallBlockingTilemap (the wall darkening under the fog) is not in
+//     the tree; updateFog() leaves a documented seam at the Java call sites.
 //   * flash() records the colour and counts calls instead of fading: Java
 //     posts the fade to the render thread, and the visual layer has no flash
 //     overlay yet.
@@ -121,7 +129,9 @@ class Item;
 namespace tiles {
 class DungeonTerrainTilemap;
 class DungeonTilemap;
+class DungeonWallsTilemap;
 class FogOfWar;
+class TerrainFeaturesTilemap;
 }  // namespace tiles
 
 namespace levels {
@@ -132,9 +142,14 @@ namespace scenes {
 
 class GameScene : public PixelScene {
 public:
-	// Edge length in pixels of one placeholder tilemap cell. Java's
-	// DungeonTilemap.SIZE is 16; the M1 placeholder is a compact 8 so the
-	// whole level fits the 480x320 target.
+	// Edge length in pixels of one dungeon cell in the port's world. Java's
+	// DungeonTilemap.SIZE is 16; the M1 port keeps a compact 8 px world so a
+	// whole level fits the 480x320 target, so the real 16 px layers (tilemaps
+	// and FogOfWar) are scaled by TILE_PX / DungeonTilemap::SIZE.
+	// TODO(Wave 59 lane A): sprites and effects are placed at
+	// DungeonTilemap::SIZE world coordinates, so they are twice the cell size
+	// until the world moves to 16 px (which needs the probe geometry in
+	// tests/scenes/test_game_scene.cpp updated, outside this lane's files).
 	static constexpr int TILE_PX = 8;
 
 	// Port cap on each emitter pool (emitters and floorEmitters). Java's
@@ -338,17 +353,18 @@ public:
 	spd::Ref<ui::StyledButton> gameOverMenuButton() const;
 
 	// Java: public static void updateMap() / updateMap(int cell)
-	// (:1373-1402). Marks the placeholder tilemap for a rebuild on the next
-	// update(); the per-cell variant accepts Java's cell argument but the
-	// placeholder rebuilds the whole map.
+	// (:1373-1402). Re-syncs every terrain layer from Dungeon.level.map (the
+	// port's tilemaps hold a copy; Java's map[] is the level array) and marks
+	// it for a full or per-cell redraw, then updates the fog like Java.
 	static void updateMap();
 	static void updateMap(int cell);
 
 	// Java: public static void updateFog() (:1488-1493),
 	// updateFog(int x, int y, int w, int h) (:1495-1500) and
-	// updateFog(int cell, int radius) (:1502-1507). The fog layer is ported
-	// (tiles::FogOfWar); Java's matching wallBlocking updates are a seam (the
-	// occlusion atlas texture is not wired).
+	// updateFog(int cell, int radius) (:1502-1507). The fog layer is the real
+	// tiles::FogOfWar. TODO(Wave 59 lane A): Java's matching
+	// WallBlockingTilemap updateMap()/updateArea() calls need
+	// tiles/WallBlockingTilemap, which is not in the tree.
 	static void updateFog();
 	static void updateFog(int x, int y, int w, int h);
 	static void updateFog(int cell, int radius);
@@ -418,6 +434,12 @@ public:
 	// `fog` field, GameScene.java:170).
 	spd::Ref<tiles::FogOfWar> fogLayer() const;
 
+	// Port-only test accessors for the terrain stack (Java's private
+	// tiles/terrainFeatures/walls fields, :162-166).
+	tiles::DungeonTerrainTilemap* terrainTilemap() const;
+	tiles::DungeonWallsTilemap* wallsTilemap() const;
+	tiles::TerrainFeaturesTilemap* terrainFeaturesTilemap() const;
+
 	// Port-only test accessor: the inventory pane (Java's private `inventory`
 	// field, :205); null unless the interface size is 2.
 	ui::InventoryPane* inventoryPane() const;
@@ -457,9 +479,13 @@ protected:
 	void onBackPressed() override;
 
 private:
-	// Paints Level::map into the placeholder Bitmap (TILE_PX cells) and
-	// installs/replaces the Image texture.
-	void rebuildTilemap();
+	// Re-copies Level::map into every terrain layer and marks it for a full
+	// redraw (Java's tilemaps share the level array by reference; the port's
+	// DungeonTilemap owns a copy, see DungeonTilemap::syncMapFromLevel).
+	void remapTilemaps();
+	// The per-cell variant: re-copy, then update the 3x3 neighbourhood of
+	// `cell` exactly like DungeonTilemap::updateMapCell.
+	void remapTilemapCell(int cell);
 	void updateHeroMarker();
 	void updateHud();
 
@@ -482,23 +508,23 @@ private:
 	    nullptr;
 	inline static bool ready_ = false;
 
-	spd::Ref<watabou::noosa::Image> tilemap_;
-	// Java: private DungeonTerrainTilemap tiles (:..); the real terrain layer.
-	// The port keeps the placeholder Image as the visible terrain (header
-	// note) but still constructs this layer, hidden, because its static
-	// instance backs DungeonTerrainTilemap::tile() (WndInfoCell).
-	spd::Ref<tiles::DungeonTerrainTilemap> terrainTilemap_;
 	spd::Ref<watabou::noosa::ColorBlock> heroMarker_;
 	spd::Ref<watabou::noosa::BitmapText> hudText_;
+
+	// Java: private DungeonTerrainTilemap tiles (:162); private
+	// TerrainFeaturesTilemap terrainFeatures (:165); private
+	// DungeonWallsTilemap walls (:166). The terrain layer's static instance
+	// backs DungeonTerrainTilemap::tile() (WndInfoCell).
+	spd::Ref<tiles::DungeonTerrainTilemap> terrainTilemap_;
+	spd::Ref<tiles::TerrainFeaturesTilemap> terrainFeatures_;
+	spd::Ref<tiles::DungeonWallsTilemap> wallsTilemap_;
 
 	// Java: private FogOfWar fog (:170).
 	spd::Ref<tiles::FogOfWar> fog_;
 
-	// Java: private static CellSelector cellSelector (:180) and the tiles it
-	// wraps. The tilemap is hidden: the placeholder Image above is the visible
-	// terrain, this one only feeds the selector's screen<->cell conversions.
+	// Java: private static CellSelector cellSelector (:180), wrapping the real
+	// terrain tilemap like Java's `new CellSelector( tiles )`.
 	spd::Ref<CellSelector> cellSelector_;
-	spd::Ref<tiles::DungeonTilemap> selectorMap_;
 	// Java: private HeroSprite hero (:171). Kept for per-frame placement.
 	spd::Ref<actors::sprites::HeroSprite> heroSprite_;
 
@@ -557,7 +583,6 @@ private:
 	std::vector<spd::Ref<watabou::noosa::particles::Emitter>> emitterPool_;
 	std::vector<spd::Ref<watabou::noosa::particles::Emitter>> floorEmitterPool_;
 
-	bool mapDirty_ = true;
 	int flashCount_ = 0;
 	int lastFlashColor_ = 0;
 

@@ -6,21 +6,16 @@
 // geomancer's animation set, its statue form (rock armor swaps the frame
 // offset) and its earth-armor emitter.
 //
-// PORTED: updateAnims()'s two animation tables (statue offset 21), link(),
-// setupArmor()/loseArmor(), update(), die(), kill(), onComplete(), idle() and
-// blood().
+// PORTED: updateAnims()'s two animation tables (statue offset 21), link()'s
+// sapper and RockArmor checks, setupArmor()/loseArmor() with the earth pour,
+// update(), die(), kill(), onComplete(), idle()'s armor check and blood().
 // REPRESENTATION: texture( Assets.Sprites.GNOLL_GEOMANCER ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 12x16 frame size are exact and the UVs are the sheet's when it loads.
-//   * The GnollGeomancer mob (and GnollGeomancer.RockArmor) is unported, so
-//     link()'s sapper/rock-armor checks and idle()'s armor check are
-//     documented no-ops; the isStatue state and its animation swap stay.
 //   * idle() SHADOWS CharSprite::idle (non-virtual here). link(Char) and die()
 //     shadow too.
-//   * The emitter pool is unported, so earthArmor is always null and its
-//     branches are inert; EarthParticle is unported too.
-// UNPORTED DEPENDENCIES: GnollGeomancer, emitter pool,
-// EarthParticle.
+//   * The emitter pool can be absent (headless), so earthArmor may be null and
+//     its branches are guarded.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/BArray.h"
 
 namespace spd {
@@ -171,7 +172,8 @@ void SpectralNecromancerSprite::finishSummoning() {
 		    "SpectralNecromancerSprite.java:107)");
 	}
 	if (summoningParticles->visible) {
-		// Java: Sample.INSTANCE.play(Assets.Sounds.CURSED); -- unported.
+		// Java: Sample.INSTANCE.play(Assets.Sounds.CURSED);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CURSED);
 		summoningParticles->burst(effects::particles::ShadowParticle::CURSE,
 		                          5);
 	} else {
@@ -207,7 +209,9 @@ void SpectralNecromancerSprite::zap(int cell) {
 			    necro->summoningPos, "SpectralNecromancerSprite::zap");
 			if (visible || summoningParticles->visible) {
 				// Java: Sample.INSTANCE.play( Assets.Sounds.CHARGEUP, 1f,
-				// 0.8f ); -- unported.
+				// 0.8f );
+				watabou::noosa::Sample::instance().play(
+				    Assets::Sounds::CHARGEUP, 1.0f, 0.8f);
 			}
 		}
 	}

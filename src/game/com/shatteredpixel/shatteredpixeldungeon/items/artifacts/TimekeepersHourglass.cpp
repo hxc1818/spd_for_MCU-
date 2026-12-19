@@ -240,8 +240,8 @@ void TimekeepersHourglass::activate(actors::Char* ch) {
 	}
 }
 
-// Java (:162-172). super.doUnequip is Artifact's, which reaches
-// EquipableItem's loud stub, so the success branch cannot run yet.
+// Java (:162-172). super.doUnequip is Artifact's, which reaches the ported
+// EquipableItem::doUnequip (Wave 58), so the success branch runs.
 bool TimekeepersHourglass::doUnequip(actors::hero::Hero* hero, bool collect,
                                      bool single) {
 	if (Artifact::doUnequip(hero, collect, single)) {

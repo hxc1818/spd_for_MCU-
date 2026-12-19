@@ -3,7 +3,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/BlacksmithSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/audio/Music.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -32,11 +39,13 @@ BlacksmithSprite::BlacksmithSprite() {
 void BlacksmithSprite::link(Char& ch) {
 	CharSprite::link(ch);
 
-	emitter_ = CharSprite::emitter();
-	if (emitter_ != nullptr) {
-		emitter_->autoKill = false;
-		emitter_->pos(x + 7, y + 12);
-		// Java: parent.add(emitter); -- needs a Ref<Gizmo>, see the header.
+	// Java: emitter = new Emitter(); emitter.autoKill = false;
+	//       emitter.pos( x + 7, y + 12 ); parent.add( emitter );
+	emitter_ = spd::makeRef<watabou::noosa::particles::Emitter>();
+	emitter_->autoKill = false;
+	emitter_->pos(x + 7, y + 12);
+	if (parent != nullptr) {
+		parent->add(emitter_);
 	}
 }
 
@@ -54,13 +63,31 @@ void BlacksmithSprite::onComplete(Animation& anim) {
 
 	if (visible && emitter_ != nullptr && &anim == idle_.get()) {
 		// Java: emitter.burst( Speck.factory( Speck.FORGE ), 3 );
-		//       if (!Music.INSTANCE.paused()) {
-		//         float volume = 0.2f / (Dungeon.level.distance(ch.pos,
-		//                                   Dungeon.hero.pos));
-		//         Sample.INSTANCE.play(Assets.Sounds.EVOKE, volume, volume,
-		//                               0.8f);
+		emitter_->burst(effects::Speck::factory(effects::Speck::FORGE), 3);
+		// Java: if (!Music.INSTANCE.paused()) {
+		//           float volume = 0.2f / (Dungeon.level.distance(ch.pos,
+		//                                     Dungeon.hero.pos));
+		//           Sample.INSTANCE.play(Assets.Sounds.EVOKE, volume, volume,
+		//                                0.8f);
 		//       }
-		// Speck, Music and Sample are unported.
+		if (!watabou::noosa::Music::instance().paused()) {
+			if (Dungeon::level == nullptr || Dungeon::hero == nullptr ||
+			    ch == nullptr) {
+				spd::throwJavaException(
+				    "NullPointerException",
+				    "BlacksmithSprite::onComplete(): level/hero/ch is null "
+				    "(Java NPE'd at Dungeon.level.distance, "
+				    "BlacksmithSprite.java:82)");
+			}
+			const float volume =
+			    0.2f / static_cast<float>(
+			               Dungeon::level->distance(ch->pos, Dungeon::hero->pos));
+			// Java: play( EVOKE, volume, volume, 0.8f ) -- left/right volume
+			// and pitch; the port's play( asset, volume, pitch ) keeps the
+			// mono volume and the pitch.
+			watabou::noosa::Sample::instance().play(Assets::Sounds::EVOKE,
+			                                       volume, 0.8f);
+		}
 	}
 }
 

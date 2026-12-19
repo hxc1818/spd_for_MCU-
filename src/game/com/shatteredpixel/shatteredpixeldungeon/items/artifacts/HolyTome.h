@@ -32,8 +32,8 @@
 //     slot is non-null (that batch predates Artifact). The unit test places the
 //     tome in the misc slot to exercise the real charge/activation logic.
 //   * doUnequip() reaches EquipableItem::doUnequip() and collect() reaches
-//     Item::collect(), both loud stubs, so their success branches are
-//     unreachable in this build.
+//     Item::collect(), both ported, so their success branches run (the
+//     artifact-slot tail of KindofMisc::doUnequip still refuses).
 //
 // GUARDED STUBS (an unported dependency is named, never silently dropped):
 //   * ClericSpell is unported and is only FORWARD-DECLARED here -- no

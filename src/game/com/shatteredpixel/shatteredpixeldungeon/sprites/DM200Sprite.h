@@ -4,20 +4,18 @@
 // Faithful port of sprites/DM200Sprite.java (94 lines): the DM-200's animation
 // set, its toxic-vent zap, front placement, die burst and the Vault variant.
 //
-// PORTED: the constructor's animation table, zap()'s call order
-// (super.zap(cell)), place()'s bringToFront, die()'s control flow,
-// onComplete()'s zap branch, blood(), and the Vault subclass (offset 24).
+// PORTED: the constructor's animation table, zap()'s bolt with its
+// ((DM200)ch).onZapComplete() callback and GAS sample, place()'s
+// bringToFront, die()'s wool burst, onComplete()'s zap branch, blood(), and
+// the Vault subclass (offset 24).
 // REPRESENTATION: texture( Assets.Sprites.DM200 ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 21x18 frame size are exact and the UVs are the sheet's when it loads.
 //   * Vault passes 24 to the protected DM200Sprite(int) constructor (Java's
 //     virtual texOffset() cannot dispatch from a C++ constructor).
-//   * MagicMissile, Speck, Sample, Messages and GLog are unported: the bolt
-//     (and its ((DM200)ch).onZapComplete() callback), the wool burst and the
-//     "vent" log line are no-ops.
+//   * SEAM: GLog.w( Messages.get( DM200.class, "vent" ) ) -- the mob's message
+//     class lives outside this lane (actors/mobs/DM200).
 //   * zap(int)/place(int)/die() SHADOW CharSprite members (non-virtual here).
-// UNPORTED DEPENDENCIES: MagicMissile, Speck, Sample,
-// Messages, GLog.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

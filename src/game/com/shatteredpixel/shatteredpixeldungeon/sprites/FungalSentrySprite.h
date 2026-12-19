@@ -7,15 +7,12 @@
 // completion.
 //
 // PORTED: the constructor's animation table, attack()'s adjacency split (via
-// Level::adjacent), onComplete()'s zap branch and control flow, turnTo()'s
-// no-op and blood().
+// Level::adjacent), onComplete()'s zap branch with the real poison
+// MagicMissile bolt and its ch.onAttackComplete() callback, turnTo()'s no-op
+// and blood().
 // REPRESENTATION: texture( Assets.Sprites.FUNGAL_SENTRY ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 18x18 frame size are exact and the UVs are the sheet's when it loads.
-// MagicMissile is unported: the poison bolt is not spawned, and
-// ch.onAttackComplete() (Char-level, so no mob cast is needed) runs directly at
-// the end of the zap animation instead of on the bolt's arrival.
-// UNPORTED DEPENDENCIES: MagicMissile.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

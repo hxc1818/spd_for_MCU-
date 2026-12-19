@@ -3,7 +3,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/RatKingSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include <cstring>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/Ratmogrify.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/Holiday.h"
 
 namespace spd {
 namespace game {
@@ -12,6 +18,25 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace actors {
 namespace sprites {
+
+namespace {
+
+// Ratmogrify's dotted JVM name (abilities/Ratmogrify.cpp kName).
+constexpr const char* kRatmogrifyName =
+    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+    "Ratmogrify";
+
+// Java: Dungeon.hero != null && Dungeon.hero.armorAbility instanceof
+// Ratmogrify.
+bool heroHasRatmogrify() {
+	if (Dungeon::hero == nullptr || Dungeon::hero->armorAbility == nullptr) {
+		return false;
+	}
+	return std::strcmp(Dungeon::hero->armorAbility->javaClassName(),
+	                   kRatmogrifyName) == 0;
+}
+
+}  // namespace
 
 // Java: public RatKingSprite() (:35-39)
 RatKingSprite::RatKingSprite() {
@@ -26,12 +51,28 @@ void RatKingSprite::resetAnims() {
 	// Java: switch (Holiday.getCurrentHoliday()) { default: c = 0;
 	//       case APRIL_FOOLS: height = 17; c = 16;
 	//       case WINTER_HOLIDAYS: height = 17; c = 24; }
-	// Holiday is unported: the default branch is the only one reachable.
-	c = 0;
+	switch (utils::Holiday::getCurrentHoliday()) {
+	case utils::Holiday::Type::APRIL_FOOLS:
+		height = 17;
+		c = 16;
+		break;
+	case utils::Holiday::Type::WINTER_HOLIDAYS:
+		height = 17;
+		c = 24;
+		break;
+	default:
+		c = 0;
+		break;
+	}
 
 	// Java: if (Dungeon.hero != null && Dungeon.hero.armorAbility instanceof
 	//       Ratmogrify) { c = 8; if (parent != null) aura(0xFFFF00, 5); }
-	// Ratmogrify is unported (see the header).
+	if (heroHasRatmogrify()) {
+		c = 8;
+		if (parent != nullptr) {
+			aura(0xFFFF00, 5);
+		}
+	}
 
 	// Java: texture( Assets.Sprites.RATKING );
 	const watabou::noosa::TextureFilm frames = sheet(Assets::Sprites::RATKING, 16, height);
@@ -53,7 +94,9 @@ void RatKingSprite::link(Char& ch) {
 	CharSprite::link(ch);
 	// Java: if (Dungeon.hero != null && Dungeon.hero.armorAbility instanceof
 	//       Ratmogrify) aura(0xFFFF00, 5);
-	// Ratmogrify is unported (see the header).
+	if (heroHasRatmogrify()) {
+		aura(0xFFFF00, 5);
+	}
 }
 
 }  // namespace sprites

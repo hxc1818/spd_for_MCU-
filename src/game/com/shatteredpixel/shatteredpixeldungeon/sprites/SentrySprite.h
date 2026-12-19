@@ -19,14 +19,12 @@
 //     dispatch to a subclass override, so the constructor takes the offset.
 //     texOffset() stays pure virtual for the variants (ElementalSprite's
 //     pattern).
-//   * SentryRoom.Sentry is unported: zap() keeps everything up to the final
-//     ((SentryRoom.Sentry)ch).onZapComplete() and omits only that call.
-//   * The emitter pool is unported, so chargeParticles is null without a scene
-//     and the pour/burst are skipped. Sample is unported too.
+//   * SentryRoom.Sentry IS ported: zap() runs its onZapComplete() through an
+//     exact-name cast (-fno-rtti) and plays the RAY sample.
+//   * The emitter pool can be absent (headless), so chargeParticles may be
+//     null and the pour/burst are guarded.
 //   * zap(int)/die()/link(Char)/play/place/turnTo SHADOW CharSprite members
 //     (non-virtual here).
-// UNPORTED DEPENDENCIES: SentryRoom, emitter pool,
-// Sample.
 #pragma once
 
 #include <limits>

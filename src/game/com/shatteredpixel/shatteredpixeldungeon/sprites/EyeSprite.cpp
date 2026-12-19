@@ -5,8 +5,13 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Eye.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Beam.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -65,7 +70,9 @@ void EyeSprite::link(Char& ch) {
 	if (chargeParticles != nullptr) {
 		chargeParticles->autoKill = false;
 		// Java: chargeParticles.pour(MagicMissile.MagicParticle.ATTRACTING,
-		// 0.05f); -- unported.
+		// 0.05f);
+		chargeParticles->pour(
+		    effects::MagicMissile::MagicParticle::ATTRACTING, 0.05f);
 		chargeParticles->on = false;
 	}
 
@@ -104,7 +111,9 @@ void EyeSprite::charge(int pos) {
 	turnTo(ch->pos, pos);
 	play(charging);
 	// Java: if (visible) Sample.INSTANCE.play( Assets.Sounds.CHARGEUP );
-	// Sample is unported.
+	if (visible) {
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CHARGEUP);
+	}
 }
 
 // Java: @Override public void play(Animation anim) (:109-113)
@@ -127,12 +136,24 @@ void EyeSprite::onComplete(Animation& anim) {
 
 	if (&anim == zap_.get()) {
 		idle();
-		// Java: if (Actor.findChar(zapPos) != null) parent.add(new
-		//   Beam.DeathRay(center(), Actor.findChar(zapPos).sprite.center()));
-		//   else parent.add(new Beam.DeathRay(center(),
-		//   DungeonTilemap.raisedTileCenterToWorld(zapPos)));
+		// Java: if (Actor.findChar(zapPos) != null)
+		//           parent.add(new Beam.DeathRay(center(),
+		//               Actor.findChar(zapPos).sprite.center()));
+		//       else parent.add(new Beam.DeathRay(center(),
+		//           DungeonTilemap.raisedTileCenterToWorld(zapPos)));
 		//       Sample.INSTANCE.play( Assets.Sounds.RAY );
-		// Beam and Sample are unported.
+		if (parent != nullptr) {
+			Char* const target = actors::Actor::findChar(zapPos);
+			if (target != nullptr && target->sprite != nullptr) {
+				parent->add(spd::makeRef<effects::Beam::DeathRay>(
+				    center(), target->sprite->center()));
+			} else {
+				parent->add(spd::makeRef<effects::Beam::DeathRay>(
+				    center(),
+				    tiles::DungeonTilemap::raisedTileCenterToWorld(zapPos)));
+			}
+		}
+		watabou::noosa::Sample::instance().play(Assets::Sounds::RAY);
 		asEye(ch, "EyeSprite::onComplete(zap)")->deathGaze();
 		if (ch != nullptr) {
 			ch->next();

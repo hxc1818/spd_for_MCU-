@@ -10,11 +10,11 @@
 // through the animation so two fireballs don't look identical.
 //
 // PORT NOTES
-//   * Assets is not ported. The two sheets (tall for landscape, short for
-//     portrait) are injected with setTextures(); Java loads
-//     "effects/fireball-tall.png" / "effects/fireball-short.png" and picks by
-//     PixelScene.landscape(). The no-argument constructor keeps Java's
-//     alternate-instance behaviour.
+//   * The two sheets (tall for landscape, short for portrait) are resolved
+//     through Texture::get("effects/fireball-tall.png"/"-short.png") exactly
+//     like Java; setTextures() can still pre-inject them (TitleScene does).
+//     With no sheet (headless) the fireball stays textureless like Speck.
+//     The no-argument constructor keeps Java's alternate-instance behaviour.
 //   * `curAnim` and `curFrame` are MovieClip's protected fields in the port
 //     (MovieClip.h), so the half-way offset is ported literally.
 #pragma once

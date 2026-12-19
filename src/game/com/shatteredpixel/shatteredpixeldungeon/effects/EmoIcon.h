@@ -10,8 +10,9 @@
 // the four subclasses differ only in their icon, size, speed and pivot.
 //
 // PORT NOTES
-//   * Assets/Icons are not ported: each constructor takes the icon Texture
-//     (Java: Icons.get( Icons.SLEEP ) ...).
+//   * Each constructor takes the icon Texture + frame instead of calling
+//     Icons.get() itself (Java: Icons.get( Icons.SLEEP ) ...): the caller is
+//     CharSprite, which resolves the real Icons sheet through ui::get().
 //   * GameScene.add(this) in the base constructor cannot be reproduced without
 //     a Ref to `this`; the CALLER adds the icon to a group (documented, like
 //     every other effect in this wave). CharSprite does so through

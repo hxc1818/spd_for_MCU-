@@ -3,6 +3,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollGuardSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include <cstring>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollGuard.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/EarthParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 
 namespace spd {
@@ -34,7 +38,14 @@ void GnollGuardSprite::link(Char& ch) {
 	CharSprite::link(ch);
 
 	// Java: if (ch instanceof GnollGuard && ((GnollGuard) ch).hasSapper())
-	//           setupArmor(); -- GnollGuard is unported.
+	//           setupArmor();
+	if (std::strcmp(
+	        ch.javaClassName(),
+	        "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGuard") ==
+	        0 &&
+	    static_cast<mobs::GnollGuard*>(&ch)->hasSapper()) {
+		setupArmor();
+	}
 }
 
 // Java: public void setupArmor() (:55-64)
@@ -43,11 +54,12 @@ void GnollGuardSprite::setupArmor() {
 		earthArmor = CharSprite::emitter();
 		if (earthArmor != nullptr) {
 			earthArmor->fillTarget = false;
-			earthArmor->y = height / 2.0f;
+			earthArmor->y = heightScaled() / 2.0f;
 			earthArmor->x = 2 * scale.x;
-			earthArmor->width = width - 4 * scale.x;
-			earthArmor->height = height - 10 * scale.y;
-			// Java: earthArmor.pour(EarthParticle.SMALL, 0.15f); -- unported.
+			earthArmor->width = widthScaled() - 4 * scale.x;
+			earthArmor->height = heightScaled() - 10 * scale.y;
+			// Java: earthArmor.pour(EarthParticle.SMALL, 0.15f);
+			earthArmor->pour(effects::particles::EarthParticle::SMALL, 0.15f);
 		}
 	}
 }

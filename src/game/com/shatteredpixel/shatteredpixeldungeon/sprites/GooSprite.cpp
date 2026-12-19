@@ -95,7 +95,8 @@ void GooSprite::updateEmitters() {
 				// Java: Emitter e = CellEmitter.get(i);
 				//       e.pour(GooParticle.FACTORY, 0.04f);
 				//       pumpUpEmitters.add(e);
-				// CellEmitter and GooParticle are unported.
+				// GooParticle is unported, so there is no factory to pour and
+				// the list stays empty (CellEmitter itself is ported).
 			}
 		}
 	}
@@ -113,7 +114,8 @@ void GooSprite::clearEmitters() {
 void GooSprite::triggerEmitters() {
 	// Java: for (Emitter e : pumpUpEmitters) e.burst(ElmoParticle.FACTORY, 10);
 	//       Sample.INSTANCE.play( Assets.Sounds.BURNING );
-	// ElmoParticle and the emitter pool are unported; the sound is real.
+	// pumpUpEmitters is always empty (GooParticle is unported, see
+	// updateEmitters()); the sound is real.
 	watabou::noosa::Sample::instance().play(Assets::Sounds::BURNING);
 	pumpUpEmitterDist = 0;
 	pumpUpEmitters.clear();

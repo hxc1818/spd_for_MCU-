@@ -28,8 +28,8 @@
 // REFUSALS AND REPRESENTABLE REDUCTIONS (each is guarded, never silently
 // dropped):
 //   * doUnequip()/collect() reach EquipableItem::doUnequip() and
-//     Item::collect(), both loud stubs, so their success branches are not
-//     reachable in this build.
+//     Item::collect(), both ported, so their success branches run (the
+//     artifact-slot tail of KindofMisc::doUnequip still refuses).
 //   * isEquipped(hero) is KindofMisc's, which still refuses when the ARTIFACT
 //     slot is non-null (that batch predates Artifact). The cloak's in-game
 //     artifact-slot path therefore stays a loud stub; the unit test places it

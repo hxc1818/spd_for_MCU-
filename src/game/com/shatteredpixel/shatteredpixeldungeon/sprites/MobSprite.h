@@ -28,7 +28,7 @@
 //     Tweener::update would destroy the tweener before its trailing kill()
 //     (Java's GC kept it alive). The dead member is skipped by
 //     Group::update()/draw(), so behaviour is unchanged.
-//   * CharHealthIndicator is unported, so fall() skips the health erase.
+//   * fall() erases the linked CharHealthIndicator exactly like Java.
 //
 // NAMESPACE: see CharSprite.h -- Char.h/Mob.h place CharSprite in
 // actors::sprites, so MobSprite lives there too.

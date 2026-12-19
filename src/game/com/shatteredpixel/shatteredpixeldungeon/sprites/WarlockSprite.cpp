@@ -3,7 +3,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WarlockSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include <cstring>
+
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Warlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/utils/Callback.h"
 
 namespace spd {
 namespace game {
@@ -12,6 +18,38 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace actors {
 namespace sprites {
+
+namespace {
+
+// Java's anonymous Callback in zap(): ((Warlock)ch).onZapComplete().
+class WarlockZapCallback : public watabou::utils::Callback {
+public:
+	explicit WarlockZapCallback(Char* ch) : ch_(ch) {}
+
+	void call() override {
+		if (ch_ == nullptr) {
+			spd::throwJavaException(
+			    "NullPointerException",
+			    "WarlockSprite zap callback: ch is null");
+		}
+		if (std::strcmp(
+		        ch_->javaClassName(),
+		        "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Warlock") !=
+		    0) {
+			spd::throwJavaException(
+			    "ClassCastException",
+			    "WarlockSprite zap callback: \"%s\" is not a Warlock "
+			    "(Java's cast would throw)",
+			    ch_->javaClassName());
+		}
+		static_cast<mobs::Warlock*>(ch_)->onZapComplete();
+	}
+
+private:
+	Char* ch_;
+};
+
+}  // namespace
 
 // Java: public WarlockSprite() (:33-48)
 WarlockSprite::WarlockSprite() {
@@ -35,13 +73,19 @@ WarlockSprite::WarlockSprite() {
 void WarlockSprite::zap(int cell) {
 	CharSprite::zap(cell);
 
-	// Java:
-	//   MagicMissile.boltFromChar( parent, MagicMissile.SHADOW, this, cell,
-	//       new Callback() { public void call() {
-	//           ((Warlock)ch).onZapComplete(); } } );
-	//   Sample.INSTANCE.play( Assets.Sounds.ZAP );
-	// Bolt spawning is effect wiring the sprites batch does not do (see the
-	// header); the ((Warlock)ch) callback and Sample ride on it.
+	if (parent == nullptr) {
+		spd::throwJavaException(
+		    "NullPointerException",
+		    "WarlockSprite::zap(): parent is null (Java NPE'd at "
+		    "MagicMissile.boltFromChar, WarlockSprite.java:61)");
+	}
+	// Java: MagicMissile.boltFromChar( parent, MagicMissile.SHADOW, this,
+	// cell, callback );
+	effects::MagicMissile::boltFromChar(
+	    *parent, effects::MagicMissile::SHADOW, this, cell,
+	    spd::makeRef<WarlockZapCallback>(ch));
+	// Java: Sample.INSTANCE.play( Assets.Sounds.ZAP );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::ZAP);
 }
 
 // Java: @Override public void onComplete( Animation anim ) (:71-78)

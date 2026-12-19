@@ -6,21 +6,18 @@
 // crystal wisp's animation set, its floating bob, its zap/attack halo flashes
 // and the Blue/Green/Red variants.
 //
-// PORTED: the constructor's animation table, zap()/attack()'s call into
-// CharSprite, link(), die(), kill(), onComplete()'s zap branch, place()/point()
-// baseY tracking, update()'s sine bob and shadow offset, turnTo()'s no-op and
-// the variants' offsets and blood().
+// PORTED: the constructor's animation table, zap()/attack()'s halo flashes
+// (TorchHalo + AlphaTweener), link()'s halo, die(), kill(), onComplete()'s zap
+// branch, place()/point() baseY tracking, update()'s sine bob and shadow
+// offset, turnTo()'s no-op and the variants' offsets and blood().
 // REPRESENTATION: texture( Assets.Sprites.CRYSTAL_WISP ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 12x14 frame size are exact and the UVs are the sheet's when it loads.
 //   * Java's virtual texOffset() is read from a constructor, where C++ cannot
 //     dispatch to a subclass override, so the constructor takes the offset.
 //     texOffset() stays pure virtual for the variants.
-//   * TorchHalo, Beam, Sample and the AlphaTweener halo flashes are unported,
-//     so no halo field exists and those branches are omitted.
 //   * point(PointF) SHADOWS Visual::point (non-virtual); link(Char)/zap(int)/
 //     attack(int)/die()/turnTo() shadow CharSprite members too.
-// UNPORTED DEPENDENCIES: TorchHalo, Beam, Sample.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"
@@ -82,6 +79,9 @@ protected:
 	virtual int texOffset() = 0;
 
 private:
+	// Java: private TorchHalo light; (:39)
+	spd::Ref<effects::TorchHalo> light;
+
 	// Java: private float baseY = Float.NaN; (:116)
 	float baseY = 0.0f;
 	bool baseYSet = false;

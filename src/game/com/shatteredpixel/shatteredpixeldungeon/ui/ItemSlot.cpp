@@ -64,6 +64,32 @@ const spd::Ref<Texture>& itemIconsAtlas() {
 	return fallback;
 }
 
+// Java's anonymous Item subclasses (:69-92): a fixed sprite id and a fixed
+// name, everything else is Item's default.
+class VirtualItem : public items::Item {
+public:
+	VirtualItem(int image, const std::string& name) : name_(name) {
+		setImage(image);
+	}
+
+	spd::String name() override { return spd::String(name_); }
+
+private:
+	std::string name_;
+};
+
+// Java: Messages.get( Heap.class, "chest" ) etc.
+const messages::MessageClass* heapMessageClass() {
+	static const messages::MessageClass cls = {
+	    "com.shatteredpixel.shatteredpixeldungeon.items.Heap", nullptr};
+	return &cls;
+}
+
+spd::Ref<items::Item> makeVirtualItem(int image, const char* messageKey) {
+	return spd::makeRef<VirtualItem>(
+	    image, messages::Messages::get(heapMessageClass(), messageKey).str());
+}
+
 }  // namespace
 
 // Java: public ItemSlot() (:94-98)
@@ -71,6 +97,47 @@ ItemSlot::ItemSlot() = default;
 
 // Java: public ItemSlot( Item item ) (:100-103)
 ItemSlot::ItemSlot(spd::Ref<items::Item> item) : initialItem_(std::move(item)) {}
+
+// The virtual items stay alive for the whole program (Java's static fields),
+// so every call returns the same instance and pointer comparisons keep
+// working across frames.
+spd::Ref<items::Item> ItemSlot::CHEST() {
+	static const spd::Ref<items::Item> item =
+	    makeVirtualItem(sprites::ItemSpriteSheet::CHEST, "chest");
+	return item;
+}
+
+spd::Ref<items::Item> ItemSlot::LOCKED_CHEST() {
+	static const spd::Ref<items::Item> item =
+	    makeVirtualItem(sprites::ItemSpriteSheet::LOCKED_CHEST,
+	                    "locked_chest");
+	return item;
+}
+
+spd::Ref<items::Item> ItemSlot::CRYSTAL_CHEST() {
+	static const spd::Ref<items::Item> item =
+	    makeVirtualItem(sprites::ItemSpriteSheet::CRYSTAL_CHEST,
+	                    "crystal_chest");
+	return item;
+}
+
+spd::Ref<items::Item> ItemSlot::TOMB() {
+	static const spd::Ref<items::Item> item =
+	    makeVirtualItem(sprites::ItemSpriteSheet::TOMB, "tomb");
+	return item;
+}
+
+spd::Ref<items::Item> ItemSlot::SKELETON() {
+	static const spd::Ref<items::Item> item =
+	    makeVirtualItem(sprites::ItemSpriteSheet::BONES, "skeleton");
+	return item;
+}
+
+spd::Ref<items::Item> ItemSlot::REMAINS() {
+	static const spd::Ref<items::Item> item =
+	    makeVirtualItem(sprites::ItemSpriteSheet::REMAINS, "remains");
+	return item;
+}
 
 // Java: @Override protected void createChildren() (:105-121)
 void ItemSlot::createChildren() {

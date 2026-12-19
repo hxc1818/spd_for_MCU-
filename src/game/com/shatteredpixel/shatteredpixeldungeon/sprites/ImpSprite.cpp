@@ -3,7 +3,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ImpSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -35,7 +37,10 @@ ImpSprite::ImpSprite() {
 void ImpSprite::onComplete(Animation& anim) {
 	if (&anim == die_.get()) {
 		// Java: emitter().burst( Speck.factory( Speck.WOOL ), 15 );
-		// Speck and the emitter pool are unported.
+		watabou::noosa::particles::Emitter* const emitter = this->emitter();
+		if (emitter != nullptr) {
+			emitter->burst(effects::Speck::factory(effects::Speck::WOOL), 15);
+		}
 		killAndErase();
 	} else {
 		MobSprite::onComplete(anim);

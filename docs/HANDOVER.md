@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`e25360c` (2026-12-19), after Waves 5-57.
+`791ab12` (2026-12-19), after Waves 5-58.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -57,7 +57,13 @@ so no hand-registration TU is dropped from the link. Wave 57 closed the wand
 tails (Java's `onZap(Ballistica)` signature threaded through every wand,
 `Wand$Charger`'s identity and the magic-missile zap/hit), the consumable
 selectors and the remaining scroll tails, and wired the hero sprite's
-armor-tier film.
+armor-tier film. Wave 58 finished the equip/unequip paths (the shared
+`EquipableItem`/`KindOfWeapon` core, the real `Armor` overrides and the
+equipped-transmutation branch), ported the remaining selector windows
+(enchant/glyph with their cancel dialog, metamorph choose/replace, the
+`WndUpgrade` tails), and closed the wand leftovers (real
+`Wand::fx`/`execute(ZAP)`/`collect`, the concrete wand fx overrides,
+`MindForm`'s callback, the `GameScene` avatar hook and `DM201`'s sprite zap).
 All five main dungeon region levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
@@ -66,9 +72,9 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `e25360c` (after Wave 57): **396**
+- **CI:** the last recorded full run is at `791ab12` (after Wave 58): **399**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **396/396**. The Debug
+  `gcc-release` and `gcc-debug-noexcept` - passed **399/399**. The Debug
   noexcept leg had exhausted the ubuntu runner's disk at Wave 53 (the final
   links died with `No space left on device` while every test passed on the
   other legs), so `pc.yml` removes preinstalled SDKs (dotnet, Android, ghc,
@@ -79,11 +85,12 @@ this first when resuming work.
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
   once-seen transient flake (risk 6) stays unexplained.
-- **Counts at `e25360c`:** source list **1316** core source files
-  (`cmake/spd_sources.cmake`, unchanged since Wave 51); class registry **1106
-  restorable** bundlable classes with **8 unported stubs** (the permanent
-  Java-semantics exclusions - see "What is not ported yet"), 1 alias, and
-  every hand-registration TU anchored into the link (Wave 56); and the
+- **Counts at `791ab12`:** source list **1320** core source files
+  (`cmake/spd_sources.cmake`; +4 in Wave 58 for the four new selector
+  windows); class registry **1106 restorable** bundlable classes with **8
+  unported stubs** (the permanent Java-semantics exclusions - see "What is
+  not ported yet"), **1131 hand-registered**, 1 alias, and every
+  hand-registration TU anchored into the link (Wave 56); and the
   `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last recorded at the Wave 37
   gate).
 - **PC runtime smoke test passes:** `spd_pc.exe --selftest` exits 0
@@ -141,7 +148,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (pins
-  unassigned through Wave 57).** The
+  unassigned through Wave 58).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `src/hal/rp2350/board_pins.h` (included by `boards/spd_rp2350.h`) is
   unassigned (`0xFF`) until the schematic is fixed, and the RP2350 HAL keeps
@@ -985,6 +992,41 @@ this first when resuming work.
     asserting 14 immunity names; it now derives its count from the expected
     table (17) and checks every name resolves through `spd::findClass()`.
     396/396 on all three legs.
+- **Wave 58 - equip paths, selector windows, wand fx leftovers**
+  (`791ab12`; three lanes A-C plus the docs lane D, then the fixes
+  `9171962`, `0ca5dc5`, `791ab12`).
+  - Equip paths (lane A): `EquipableItem::doUnequip` is real (the
+    cursed/lost-inventory gate with the `keptThroughLostInventory` escape,
+    the time spend, quickslot bookkeeping and the collect-or-drop tail), as
+    are `execute()`'s EQUIP quickslot reassignment and `equipCursed()`;
+    `KindOfWeapon::doEquip`/`equipSecondary`/`doUnequip` (the swift-equip
+    head, old-weapon collect, the cursed tail, the dual-wield slot rules);
+    `Armor::doEquip`/`doUnequip` (the Warrior seal-transfer `WndOptions`,
+    `WarriorShield`, the guarded sprite refresh); `MissileWeapon::random()`;
+    and `ScrollOfTransmutation`'s EQUIPPED branch (unequip + re-equip, the
+    artifact->ring fallback, the second-weapon swap and the equip-time
+    cancel) (`tests/items/test_wave58_equip.cpp`).
+  - Selector windows (lane B): `WndEnchantSelect`/`WndGlyphSelect` with the
+    shared `WndConfirmCancel`, `WndMetamorphChoose`/`WndMetamorphReplace`,
+    and `WndUpgrade`'s Cancel/Back path + `getItemSelector()`;
+    `ScrollOfEnchantment`/`ScrollOfMetamorphosis` wired to them, and
+    `WndUpgrade`'s moved-from upgrader icon fixed
+    (`tests/ui/test_wave58_selector_windows.cpp`).
+  - Wand leftovers (lane C): `Wand::fx(Ballistica, Callback)` (+`fxBolt`),
+    the full zapper listener for `execute(ZAP)`, `collect(Bag)` with the
+    MagicalHolster scale factor; the 12 concrete wand fx overrides
+    (`BlastWave`, `Corrosion`, `Corruption`, `Disintegration`, `Fireblast`,
+    `Frost`, `Lightning`, `LivingEarth`, `PrismaticLight`, `Regrowth`,
+    `Transfusion`, `Warding`) migrated, `CursedWand`'s FX, `MindForm`'s
+    callback (`onZap` + resin roll + ClassArmor charge + `wandUsed`),
+    `GameScene::updateAvatar()` and `DM201::Hunting`'s real `sprite.zap`
+    branch (`tests/items/test_wave58_wand_leftovers.cpp`).
+  - Docs (lane D): this file through Wave 57 at `e25360c`, `README.md` and
+    `docs/CI.md` test counts 393 -> 396, the `docs/BUFFS.md` status note,
+    and 10 comment-only fixes (`ui/StatusPane.cpp`, `GamesInProgress.h`,
+    `MirrorImage`/`PrismaticImage`, `MirrorSprite`/`PrismaticSprite`,
+    `LostBackpack.cpp`).
+  - CI (`791ab12`): 399/399 on all three legs.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -1104,8 +1146,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 396/396 in CI
-   at `e25360c`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 399/399 in CI
+   at `791ab12`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -1178,21 +1220,21 @@ After adding sources or registering classes, regenerate (never hand-edit):
 
 1. **Remaining UI seams and art** - the documented per-window TODOs (the
    catalog bestiary grid entries, `WndBag$Placeholder` registry exclusion,
-   `WndUpgrade`'s cancel/back path, the unported `WndEnchantSelect`/
-   `WndGlyphSelect` and `WndMetamorphChoose`/`WndMetamorphReplace` windows),
-   the one-line `GameScene` hook for `HeroDisguise::updateAvatar`, the last
-   placeholder HUD/buff art and the particle sheets.
+   `TalentButton`'s METAMORPH_CHOOSE/METAMORPH_REPLACE click branches now
+   that the windows exist, `PixelScene.saveWindows`/`restoreWindows`), the
+   `HeroDisguise::updateAvatar` call site (the `GameScene` hook exists), the
+   last placeholder HUD/buff art and the particle sheets.
 2. **RP2350 hardware bring-up** - settle the schematic pinout, compile
    `boards/spd_rp2350.h` against the real SDK, validate the PIO I2S sink on a
    board and validate the Pico HAL (`docs/RP2350.md` walks the pin worksheet
    and the bring-up order).
-3. **Remaining loud refusals inside ported classes** - the legacy no-arg
-   `Wand::onZap()` call sites (MindForm and two test doubles), `Wand::execute`
-   (ZAP cell selector), `Wand::collect(Bag)`, `Wand::fx()`, the per-wand
-   visual/audio tails, `ScrollOfRemoveCurse` still deriving from `Scroll`,
-   `PotionOfPurity::apply`'s skipped buff/GLog/SpellSprite,
+3. **Remaining loud refusals inside ported classes** - `WildMagic`'s no-arg
+   `Wand::fx()` call (migrate it to `fx(bolt, callback)` and delete the
+   overload), the per-wand visual/audio tails, `ScrollOfRemoveCurse` still
+   deriving from `Scroll`, `PotionOfPurity::apply`'s skipped buff/GLog/SpellSprite,
    `AllyBuff::affectAndLoot` for non-immune targets, `Weapon::onHeroGainExp`
-   (Talent) and the tracker hooks each name at their call site.
+   (Talent), `KindofMisc`'s artifact-slot equip/unequip tails and the tracker
+   hooks each name at their call site.
 4. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
    path (or keep the offline staging) now that the I2S sink exists.
 5. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`,
