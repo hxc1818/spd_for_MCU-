@@ -5,8 +5,13 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BadgeBanner.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndJournal.h"
 #include "game/com/watabou/input/PointerEvent.h"
 
@@ -16,6 +21,94 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace scenes {
+
+namespace {
+
+// The zero-arg factories behind Java's `Reflection.newInstanceUnhandled(w)`.
+struct WindowRestoreEntry {
+	std::string name;
+	PixelScene::WindowFactory factory;
+};
+
+std::vector<WindowRestoreEntry>& windowRestoreRegistry() {
+	static std::vector<WindowRestoreEntry> registry;
+	return registry;
+}
+
+// The windows created through a factory, keyed by address. The weak Ref makes
+// a recycled address safe: a stale entry never matches a new window.
+struct FactoryCreatedWindow {
+	std::weak_ptr<ui::Window> window;
+	std::size_t entry = 0;
+};
+
+std::map<const ui::Window*, FactoryCreatedWindow>& factoryCreatedWindows() {
+	static std::map<const ui::Window*, FactoryCreatedWindow> created;
+	return created;
+}
+
+// Java: private static ArrayList<Class<?extends Window>> savedWindows (:289).
+// The port stores the registry entry of each saved window class.
+std::vector<std::size_t>& savedWindows() {
+	static std::vector<std::size_t> entries;
+	return entries;
+}
+
+// Java: private static Class<?extends PixelScene> savedClass (:290) -- null
+// until the first saveWindows().
+bool& savedSceneValid() {
+	static bool valid = false;
+	return valid;
+}
+
+// No RTTI: the scene-kind flag stands in for getClass() (the
+// ShatteredPixelDungeon.h convention for `instanceof PixelScene`).
+bool& savedInGameScene() {
+	static bool inGame = false;
+	return inGame;
+}
+
+}  // namespace
+
+bool PixelScene::registerWindowFactory(const char* javaName,
+                                       WindowFactory factory) {
+	if (javaName == nullptr || factory == nullptr) {
+		return false;
+	}
+	for (const WindowRestoreEntry& entry : windowRestoreRegistry()) {
+		if (entry.name == javaName) {
+			return false;
+		}
+	}
+	windowRestoreRegistry().push_back(WindowRestoreEntry{javaName, factory});
+	return true;
+}
+
+spd::Ref<ui::Window> PixelScene::makeRestorableWindow(const char* javaName) {
+	if (javaName == nullptr) {
+		return nullptr;
+	}
+	std::vector<WindowRestoreEntry>& registry = windowRestoreRegistry();
+	for (std::size_t i = 0; i < registry.size(); ++i) {
+		if (registry[i].name != javaName || registry[i].factory == nullptr) {
+			continue;
+		}
+		spd::Ref<ui::Window> window = registry[i].factory();
+		if (window != nullptr) {
+			factoryCreatedWindows()[window.get()] =
+			    FactoryCreatedWindow{window, i};
+		}
+		return window;
+	}
+	return nullptr;
+}
+
+void PixelScene::clearWindowFactoriesForTest() {
+	windowRestoreRegistry().clear();
+	factoryCreatedWindows().clear();
+	savedWindows().clear();
+	savedSceneValid() = false;
+}
 
 // Java (:97-183). Only the parts that do not depend on SPDSettings, platform
 // insets, the texture cache or the pixel font are ported.
@@ -51,6 +144,63 @@ void PixelScene::create() {
 
 	uiCamera = watabou::noosa::Camera::createFullscreen(defaultZoom);
 	watabou::noosa::Camera::add(uiCamera);
+}
+
+// Java: public synchronized void saveWindows() (:292-302).
+void PixelScene::saveWindows() {
+	// Java: if (members == null) return; -- members_ always exists in the port.
+	savedWindows().clear();
+	savedSceneValid() = true;
+	savedInGameScene() = inGameScene;
+
+	// Java iterates members.toArray(new Gizmo[0]) and records g.getClass() for
+	// every Window. Without RTTI the class is known only for windows created
+	// through a registered factory (see the header note).
+	std::map<const ui::Window*, FactoryCreatedWindow>& created =
+	    factoryCreatedWindows();
+	for (int i = 0; i < length; ++i) {
+		const spd::Ref<watabou::noosa::Gizmo> member = get(i);
+		if (member == nullptr || !ui::Window::isWindow(member.get())) {
+			continue;
+		}
+		const auto it = created.find(static_cast<ui::Window*>(member.get()));
+		if (it == created.end()) {
+			continue;
+		}
+		const spd::Ref<ui::Window> tracked = it->second.window.lock();
+		if (tracked == nullptr || tracked.get() != member.get()) {
+			// A recycled address: the tracked window is gone.
+			created.erase(it);
+			continue;
+		}
+		savedWindows().push_back(it->second.entry);
+	}
+}
+
+// Java: public synchronized void restoreWindows() (:304-315).
+void PixelScene::restoreWindows() {
+	// Java: if (getClass().equals(savedClass)) { for each saved class,
+	// add(Reflection.newInstanceUnhandled(w)); } savedWindows.clear();
+	if (savedSceneValid() && savedInGameScene() == inGameScene) {
+		const std::vector<std::size_t> entries = savedWindows();
+		for (const std::size_t entry : entries) {
+			// Java eats any exception from the no-arg constructor: an
+			// unregistered or failing factory just restores nothing.
+			const spd::Ref<ui::Window> window = makeRestorableWindow(
+			    entry < windowRestoreRegistry().size()
+			        ? windowRestoreRegistry()[entry].name.c_str()
+			        : nullptr);
+			if (window != nullptr) {
+				add(window);
+			}
+		}
+	}
+	savedWindows().clear();
+	savedSceneValid() = false;
+}
+
+int PixelScene::savedWindowCount() {
+	return static_cast<int>(savedWindows().size());
 }
 
 // Java (:318-327).

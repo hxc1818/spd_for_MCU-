@@ -613,12 +613,6 @@ void Wand::fx(const mechanics::Ballistica& bolt,
 	       Assets::Sounds::ZAP);
 }
 
-// Port-only reduced seam; see Wand.h.
-void Wand::fx() {
-	unportedMethod("Wand::fx()",
-	               "the port-only no-argument seam (call fx(bolt, callback))");
-}
-
 // Java's MagicMissile.boltFromChar( curUser.sprite.parent, type,
 // curUser.sprite, bolt.collisionPos, callback ) + Sample.INSTANCE.play(sound),
 // shared by fx() and the wands that override it.

@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`791ab12` (2026-12-19), after Waves 5-58.
+`3289c80` (2026-12-19), after Waves 5-59.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -64,6 +64,10 @@ equipped-transmutation branch), ported the remaining selector windows
 `WndUpgrade` tails), and closed the wand leftovers (real
 `Wand::fx`/`execute(ZAP)`/`collect`, the concrete wand fx overrides,
 `MindForm`'s callback, the `GameScene` avatar hook and `DM201`'s sprite zap).
+Wave 59 turned the visible dungeon over to the real tilemap stack (terrain,
+walls, terrain features and fog in `GameScene`), polished the title screen,
+HUD and window chrome, and closed entity/effect visual gaps (real sprite
+films, effect atlas frames, particle colours and blend modes).
 All five main dungeon region levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
@@ -72,9 +76,9 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `791ab12` (after Wave 58): **399**
+- **CI:** the last recorded full run is at `3289c80` (after Wave 59): **402**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **399/399**. The Debug
+  `gcc-release` and `gcc-debug-noexcept` - passed **402/402**. The Debug
   noexcept leg had exhausted the ubuntu runner's disk at Wave 53 (the final
   links died with `No space left on device` while every test passed on the
   other legs), so `pc.yml` removes preinstalled SDKs (dotnet, Android, ghc,
@@ -85,11 +89,11 @@ this first when resuming work.
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
   once-seen transient flake (risk 6) stays unexplained.
-- **Counts at `791ab12`:** source list **1320** core source files
-  (`cmake/spd_sources.cmake`; +4 in Wave 58 for the four new selector
-  windows); class registry **1106 restorable** bundlable classes with **8
-  unported stubs** (the permanent Java-semantics exclusions - see "What is
-  not ported yet"), **1131 hand-registered**, 1 alias, and every
+- **Counts at `3289c80`:** source list **1320** core source files
+  (`cmake/spd_sources.cmake`; unchanged in Wave 59 - its three new tests are
+  test files, not core sources); class registry **1106 restorable** bundlable
+  classes with **8 unported stubs** (the permanent Java-semantics exclusions -
+  see "What is not ported yet"), **1131 hand-registered**, 1 alias, and every
   hand-registration TU anchored into the link (Wave 56); and the
   `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last recorded at the Wave 37
   gate).
@@ -148,7 +152,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (pins
-  unassigned through Wave 58).** The
+  unassigned through Wave 59).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `src/hal/rp2350/board_pins.h` (included by `boards/spd_rp2350.h`) is
   unassigned (`0xFF`) until the schematic is fixed, and the RP2350 HAL keeps
@@ -182,7 +186,7 @@ this first when resuming work.
 | Text | `Messages` with baked `.properties` data and a language seam |
 | Video | noosa core (`Game`, `Scene`, `Group`, `Camera`, `Visual`, `Image`, `Texture`, `Bitmap`, `Color`, `Renderer`) and input framework |
 | PC desktop | `pc_sdl2` SDL2 HAL (`src/hal/pc_sdl2/sdl_hal.cpp`), `src/main_pc.cpp`, `cmake/spd_pc.cmake` (`spd_pc` -> `spd_game_main`) |
-| UI & Scenes (Playable Shell) | `Component`, `NinePatch`, `BitmapText` (real 8x8 `pixel_font.png`, 5x7 fallback), `Chrome` (procedural placeholder seam), `Button`, `Window` + the concrete `windows/` classes, `StyledButton`, `RedButton`, `PixelScene` (`Fader`), and the full `scenes/` set (`TitleScene`, `GameScene`, `InterlevelScene`, `HeroSelectScene`, `JournalScene`, `RankingsScene`, `StartScene`, `WelcomeScene`, `NewsScene`, `ChangesScene`, `AboutScene`, `SupporterScene`, `SurfaceScene`, `AlchemyScene`, `AmuletScene`), `GameMain` (`spd_game_main`) |
+| UI & Scenes (Playable Shell) | `Component`, `NinePatch`, `BitmapText` (real 8x8 `pixel_font.png`, 5x7 fallback), `Chrome` (real `interfaces/chrome.png` nine-patches, procedural headless fallback), `Button`, `Window` + the concrete `windows/` classes, `StyledButton`, `RedButton`, `PixelScene` (`Fader`), and the full `scenes/` set (`TitleScene`, `GameScene`, `InterlevelScene`, `HeroSelectScene`, `JournalScene`, `RankingsScene`, `StartScene`, `WelcomeScene`, `NewsScene`, `ChangesScene`, `AboutScene`, `SupporterScene`, `SurfaceScene`, `AlchemyScene`, `AmuletScene`), `GameMain` (`spd_game_main`) |
 
 ### Completed since the Playable Shell
 
@@ -1027,6 +1031,41 @@ this first when resuming work.
     `MirrorImage`/`PrismaticImage`, `MirrorSprite`/`PrismaticSprite`,
     `LostBackpack.cpp`).
   - CI (`791ab12`): 399/399 on all three legs.
+- **Wave 59 - real tilemap rendering, HUD polish, entity visuals**
+  (`3289c80`; three lanes A-C plus the docs lane D, then the fixes
+  `5da8a4b`, `3289c80`).
+  - Tilemaps (lane A): `GameScene` now builds the real terrain stack as live
+    members of its terrain group - `DungeonTerrainTilemap`,
+    `TerrainFeaturesTilemap`, `DungeonWallsTilemap` and `FogOfWar` (the
+    placeholder Image is gone), scaled by `TILE_PX / DungeonTilemap::SIZE`
+    with `DungeonTileSheet` floor/raised-wall/overhang stitching;
+    `DungeonTerrainTilemap::instance` is the scene's layer (the cell selector
+    wraps it and destroy() unregisters it), and
+    `updateMap()`/`updateMap(cell)`/`updateFog()`/`afterObserve()` drive the
+    real layers instead of the mirror helpers
+    (`tests/tiles/test_wave59_tilemap_scene.cpp`).
+  - HUD, chrome and title (lane B): `TitleScene` builds the real title stack
+    (`TitleBackground`, the `BannerSprites` logo with its pulsing glow and
+    the two `Fireball` torches at Java's hot spots); `StatusPane` slices the
+    real `interfaces/status_pane.png` bar rects (small 50x4 HP/shield, 17x4
+    exp, 12x9 HP cutout; large 128x9 bars, 128x7 exp) and exposes them through
+    the port-only `bars()` view; `Toolbar` lays out all 6 quickslots;
+    `Window` derives its camera from the chrome nine-patch margins (WINDOW
+    6 px, GEM 13 px); and `PixelScene::renderTextBlock` keeps Java's text zoom
+    (`tests/ui/test_wave59_hud.cpp`).
+  - Entity and effect visuals (lane C): real sprite film geometry
+    (`GooSprite` 20x14 over `sprites/goo.png`, `FetidRatSprite`'s multi-row
+    frame ids), real `Effects` atlas frames (WOUND), particle colours and
+    blend modes (`FlameParticle` additive 0xEE7722, `ShadowParticle` normal),
+    `Fireball`'s tall/short split sheets resolved by manifest name, and
+    `TargetedCell`'s real `Icons.TARGET` reticle
+    (`tests/ui/test_wave59_entity_visuals.cpp`).
+  - Fixes (`5da8a4b`, `3289c80`): the dropped item sprite needs a level, the
+    Rat King frames follow the holiday, and the item sprite's landing ends on
+    `place()`'s shadow offset.
+  - Docs (lane D): this file through Wave 58 at `791ab12`, and the
+    `README.md`/`docs/CI.md` test counts 396 -> 399.
+  - CI (`3289c80`): 402/402 on all three legs.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -1081,8 +1120,9 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   `glscripts.Script`/`Program`/`Shader` -> `noosa/NoosaScript.h`,
   `Attribute`/`Blending`/`Quad`/`Vertexbuffer` -> `noosa/Renderer.h`,
   `Uniform` -> `noosa/Visual.h`, and `Framebuffer`/`Renderbuffer` ->
-  `hal/hal.h`. The tilemap classes (`GridTileMap`, `TerrainFeaturesTilemap`,
-  `WallBlockingTilemap`) are rendering-only and genuinely unported.
+  `hal/hal.h`. The tilemap classes `GridTileMap` and `WallBlockingTilemap`
+  are rendering-only and genuinely unported (`TerrainFeaturesTilemap` landed
+  in Wave 59).
 - **Blob persistence and cell flags**: all six real seams are wired.
   `Level::storeInBundle(blobs)`/`restoreFromBundle(blobs)` round-trip the blob
   map, `buildFlagMaps()`/`updateCellFlags()` dispatch to
@@ -1146,8 +1186,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 399/399 in CI
-   at `791ab12`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 402/402 in CI
+   at `3289c80`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -1223,21 +1263,29 @@ After adding sources or registering classes, regenerate (never hand-edit):
    `TalentButton`'s METAMORPH_CHOOSE/METAMORPH_REPLACE click branches now
    that the windows exist, `PixelScene.saveWindows`/`restoreWindows`), the
    `HeroDisguise::updateAvatar` call site (the `GameScene` hook exists), the
-   last placeholder HUD/buff art and the particle sheets.
-2. **RP2350 hardware bring-up** - settle the schematic pinout, compile
+   `GameScene::targetedCell` hook (`TargetedCell` is complete but nothing
+   creates one), the last placeholder HUD/buff art and the particle sheets
+   (`GooParticle` has no port yet).
+2. **World scale and the remaining tilemap layers** - sprites and effects are
+   placed at 16 px world coordinates while `GameScene::TILE_PX` is 8 (the real
+   layers are scaled into the smaller world), `WallBlockingTilemap` is not
+   ported, `RaisedTerrainTilemap`/`WallOcclusionTilemap` are ported but
+   unwired, and `growPlant`/`plantSeed` is not driven by the scene yet (each
+   gap is a TODO in `GameScene.h`/`GameScene.cpp`).
+3. **RP2350 hardware bring-up** - settle the schematic pinout, compile
    `boards/spd_rp2350.h` against the real SDK, validate the PIO I2S sink on a
    board and validate the Pico HAL (`docs/RP2350.md` walks the pin worksheet
    and the bring-up order).
-3. **Remaining loud refusals inside ported classes** - `WildMagic`'s no-arg
+4. **Remaining loud refusals inside ported classes** - `WildMagic`'s no-arg
    `Wand::fx()` call (migrate it to `fx(bolt, callback)` and delete the
    overload), the per-wand visual/audio tails, `ScrollOfRemoveCurse` still
    deriving from `Scroll`, `PotionOfPurity::apply`'s skipped buff/GLog/SpellSprite,
    `AllyBuff::affectAndLoot` for non-immune targets, `Weapon::onHeroGainExp`
    (Talent), `KindofMisc`'s artifact-slot equip/unequip tails and the tracker
    hooks each name at their call site.
-4. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
+5. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
    path (or keep the offline staging) now that the I2S sink exists.
-5. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`,
+6. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`,
    `docs/RP2350.md` and `docs/PORTING.md` current as the tree moves.
 
 Java reference tree (read-only): `E:\整合\项目\spn\shattered-pixel-dungeon`.

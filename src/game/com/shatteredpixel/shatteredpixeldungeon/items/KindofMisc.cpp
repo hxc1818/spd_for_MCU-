@@ -7,7 +7,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -46,15 +49,24 @@ bool KindofMisc::doEquip(actors::hero::Hero* hero) {
 	    hero->belongings.artifact_ != nullptr &&
 	    hero->belongings.misc_ != nullptr) {
 		// Java (:44-54): re-arrange a ring out of the misc slot, or swap.
-		unportedMethod("KindofMisc::doEquip(artifact)", "Artifact");
+		if (hero->belongings.misc_->isInstanceOf(kRingName) &&
+		    hero->belongings.ring_ == nullptr) {
+			hero->belongings.ring_ = std::static_pointer_cast<rings::Ring>(
+				hero->belongings.misc_);
+			hero->belongings.misc_ = nullptr;
+		} else {
+			equipFull = true;
+		}
 	} else if (isInstanceOf(kRingName) &&
 	           hero->belongings.misc_ != nullptr &&
 	           hero->belongings.ring_ != nullptr) {
 		// Java (:55-66): re-arrange an artifact out of misc, or swap.
 		if (hero->belongings.misc_->isInstanceOf(kArtifactName) &&
 		    hero->belongings.artifact_ == nullptr) {
-			unportedMethod("KindofMisc::doEquip(artifact rearrange)",
-			               "Artifact");
+			hero->belongings.artifact_ =
+				std::static_pointer_cast<artifacts::Artifact>(
+					hero->belongings.misc_);
+			hero->belongings.misc_ = nullptr;
 		} else {
 			equipFull = true;
 		}
@@ -62,12 +74,14 @@ bool KindofMisc::doEquip(actors::hero::Hero* hero) {
 
 	if (equipFull) {
 		// Java (:68-133): the three-slot swap window.
+		// TODO(Wave 60 lane C): the window needs an ItemSprite icon and the
+		// quickslot dance around WndOptions; the slot bookkeeping above is
+		// real. See KindofMisc.h.
 		unportedMethod("KindofMisc::doEquip(swap window)",
-		               "GameScene, WndOptions, the quickslot and the Bag");
+		               "the WndOptions three-slot swap window");
 	}
 
-	// Java (:137-144): Holy Intuition. The talent table is ported; the
-	// GLog message is not (it is the only unported piece of this branch).
+	// Java (:137-144): Holy Intuition. 15/25% chance.
 	if (hero->heroClass != actors::hero::HeroClass::CLERIC &&
 	    hero->hasTalent(actors::hero::Talent::HOLY_INTUITION) &&
 	    cursed && !cursedKnown &&
@@ -75,17 +89,22 @@ bool KindofMisc::doEquip(actors::hero::Hero* hero) {
 	        1 + 2 * hero->pointsInTalent(
 	                actors::hero::Talent::HOLY_INTUITION)) {
 		cursedKnown = true;
-		// GLog.p(Messages.get(this, "curse_detected")) -- unported message log.
+		utils::GLog::p(
+			messages::Messages::get(messageClass(), "curse_detected"));
 		return false;
 	}
 
-	// Java (:146-152): slot assignment. Artifact is unported; Ring is the
-	// one ported subclass.
+	// Java (:146-152): slot assignment.
+	const spd::Ref<KindofMisc> self =
+		std::static_pointer_cast<KindofMisc>(selfRef());
 	if (isInstanceOf(kArtifactName)) {
-		unportedMethod("KindofMisc::doEquip(artifact slot)", "Artifact");
+		if (hero->belongings.artifact_ == nullptr) {
+			hero->belongings.artifact_ =
+				std::static_pointer_cast<artifacts::Artifact>(self);
+		} else {
+			hero->belongings.misc_ = self;
+		}
 	} else if (isInstanceOf(kRingName)) {
-		const spd::Ref<KindofMisc> self =
-			std::static_pointer_cast<KindofMisc>(selfRef());
 		if (hero->belongings.ring_ == nullptr) {
 			hero->belongings.ring_ = std::static_pointer_cast<rings::Ring>(self);
 		} else {
@@ -93,11 +112,20 @@ bool KindofMisc::doEquip(actors::hero::Hero* hero) {
 		}
 	}
 
-	// Java (:154-166): detach(backpack), Talent.onItemEquipped, activate,
-	// cursedKnown, equipCursed, spendAndNext.
-	unportedMethod("KindofMisc::doEquip(detach and activate)",
-	               "Bag (belongings.backpack), Talent's item hooks, GLog and "
-	               "EquipableItem::equipCursed");
+	// Java (:154-166).
+	detach(&hero->belongings.backpack);
+	actors::hero::talent::onItemEquipped(*hero, *this);
+	activate(hero);
+
+	cursedKnown = true;
+	if (cursed) {
+		equipCursed(hero);
+		utils::GLog::n(
+			messages::Messages::get(messageClass(), "equip_cursed"));
+	}
+
+	hero->spendAndNext(timeToEquip(hero));
+	return true;
 }
 
 // Java (:172-191).
@@ -110,8 +138,8 @@ bool KindofMisc::doUnequip(actors::hero::Hero* hero, bool collect,
 				"KindofMisc::doUnequip: hero is null (Java NPE'd at "
 				"hero.belongings, KindofMisc.java:176)");
 		}
-		if (hero->belongings.artifact_ != nullptr) {
-			unportedMethod("KindofMisc::doUnequip(artifact)", "Artifact");
+		if (hero->belongings.artifact_.get() == this) {
+			hero->belongings.artifact_ = nullptr;
 		} else if (hero->belongings.misc_ != nullptr &&
 		           hero->belongings.misc_.get() == this) {
 			hero->belongings.misc_ = nullptr;
@@ -124,19 +152,14 @@ bool KindofMisc::doUnequip(actors::hero::Hero* hero, bool collect,
 	return false;
 }
 
-// Java (:193-198). The artifact slot is compared through a refusal: Artifact
-// is unported and its type is incomplete here.
+// Java (:193-198): the lost-inventory filtered accessors, in Java's order.
 bool KindofMisc::isEquipped(actors::hero::Hero* hero) {
 	if (hero == nullptr) {
 		return false;
 	}
-	if (hero->belongings.artifact_ != nullptr) {
-		unportedMethod("KindofMisc::isEquipped(artifact)", "Artifact");
-	}
-	return (hero->belongings.misc_ != nullptr &&
-	        hero->belongings.misc_.get() == this) ||
-	       (hero->belongings.ring_ != nullptr &&
-	        hero->belongings.ring_.get() == this);
+	return hero->belongings.artifact().get() == this ||
+	       hero->belongings.misc().get() == this ||
+	       hero->belongings.ring().get() == this;
 }
 
 // ---------------------------------------------------------------------------
@@ -170,8 +193,9 @@ bool KindofMisc::isInstanceOf(const char* javaClassName) const {
 }
 
 // Deliberately NOT registered: Java's KindofMisc is abstract and is never
-// instantiated or saved. doEquip() is implemented here (with stubs) only
-// because Ring inherits it; Ring itself is the registered class.
+// instantiated or saved. doEquip() is implemented here (only the swap window
+// still refuses) because Ring and Artifact inherit it; those are the
+// registered classes.
 
 }  // namespace items
 }  // namespace shatteredpixeldungeon

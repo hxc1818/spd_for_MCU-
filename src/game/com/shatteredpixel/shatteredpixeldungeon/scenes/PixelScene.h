@@ -37,6 +37,11 @@ namespace game {
 namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
+
+namespace ui {
+class Window;
+}  // namespace ui
+
 namespace scenes {
 
 class PixelScene : public watabou::noosa::Scene {
@@ -92,6 +97,50 @@ public:
 	void create() override;
 	void destroy() override;
 
+	// Java: private static ArrayList<Class<?extends Window>> savedWindows
+	// (:289) and private static Class<?extends PixelScene> savedClass (:290).
+	// Java: public synchronized void saveWindows() (:292-302) /
+	//       public synchronized void restoreWindows() (:304-315).
+	//
+	// PORT DESIGN (no RTTI): C++ cannot re-instantiate a window from its
+	// Class. A window class instead registers a zero-arg factory under its
+	// Java binary name (SPD_REGISTER_WINDOW), and windows are created through
+	// makeRestorableWindow() so saveWindows() can identify them without RTTI.
+	// The saved bundle is the list of factory entries; restoreWindows() calls
+	// them to build FRESH windows (reused instances would have lost their
+	// PointerArea listeners and window cameras to the scene teardown) when the
+	// scene kind matches. Java's `getClass().equals(savedClass)` check becomes
+	// the inGameScene scene-kind flag, the port's documented stand-in for
+	// `instanceof PixelScene` (ShatteredPixelDungeon.h). Call restoreWindows()
+	// after the new scene's create(): Java calls it from
+	// ShatteredPixelDungeon.switchScene(), which is outside this lane.
+	void saveWindows();
+	void restoreWindows();
+
+	// The zero-arg factory a window class registers (Java's public zero-arg
+	// constructor, reached through Reflection.newInstanceUnhandled).
+	using WindowFactory = spd::Ref<ui::Window> (*)();
+
+	// Java: Reflection.newInstanceUnhandled(w) -- the registered factory.
+	// Returns false when the name is already registered (first wins).
+	static bool registerWindowFactory(const char* javaName,
+	                                  WindowFactory factory);
+
+	// Creates a window through its registered factory and records it for
+	// saveWindows(); null when the name is not registered.
+	static spd::Ref<ui::Window> makeRestorableWindow(const char* javaName);
+
+	// Registration helper for SPD_REGISTER_WINDOW.
+	template <class T>
+	static bool registerWindowType(const char* javaName) {
+		return registerWindowFactory(
+		    javaName, []() -> spd::Ref<ui::Window> { return spd::makeRef<T>(); });
+	}
+
+	// Port-only probes for tests (Java keeps the fields private).
+	static int savedWindowCount();
+	static void clearWindowFactoriesForTest();
+
 	// Java: public static boolean landscape() (:329-331).
 	static bool landscape();
 
@@ -141,3 +190,12 @@ public:
 }  // namespace com
 }  // namespace game
 }  // namespace spd
+
+// Registers a window class for PixelScene::saveWindows()/restoreWindows():
+// Java's `savedWindows.add((Class<? extends Window>) g.getClass())` plus the
+// public zero-arg constructor Reflection.newInstanceUnhandled calls. Put it in
+// the window's .cpp, next to that constructor.
+#define SPD_REGISTER_WINDOW(javaName, T)                                       \
+	((void)::spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::    \
+	     PixelScene::registerWindowType<T>(javaName),                           \
+	 0)

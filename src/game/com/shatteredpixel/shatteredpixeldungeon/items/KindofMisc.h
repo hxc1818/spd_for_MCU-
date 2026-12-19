@@ -7,21 +7,22 @@
 // for the shared base of the misc-slot items (Ring today, Artifact later):
 //
 //   * doEquip()'s slot bookkeeping: the "equip full" re-arrangement decision
-//     (:44-66) and the ring slot assignment (:149-152);
-//   * isEquipped() (:193-198) against the raw Belongings slots;
-//   * doUnequip()'s slot clearing (:172-191).
+//     (:44-66), the artifact and ring slot assignment (:146-152) and the
+//     equipping tail (:154-166: detach(backpack), Talent.onItemEquipped,
+//     activate, cursedKnown/equipCursed/GLog, spendAndNext);
+//   * Holy Intuition (:138-144), including its GLog message;
+//   * isEquipped() (:193-198) through Belongings' lost-inventory filtered
+//     accessors;
+//   * doUnequip()'s slot clearing (:172-191), artifact slot included.
 //
 // WHAT IS A LOUD STUB (each names its missing dependencies):
-//   * doEquip()'s swap window (:68-133) -- GameScene, WndOptions, the quickslot
-//     and the Bag.
-//   * doEquip()'s detach(backpack) and everything after it (:154-166) --
-//     Bag, Talent.onItemEquipped's item hooks, GLog and equipCursed. The slot
-//     assignment before it is real.
-//   * the Artifact branches -- Artifact is unported; a run that would touch
-//     an artifact slot aborts.
+//   * doEquip()'s swap window (:68-133) -- the WndOptions three-slot window
+//     with its ItemSprite icon and quickslot bookkeeping.
 //
-// Holy Intuition (:138-144) IS ported: the talent table and points exist; the
-// only unported piece is its GLog message, which is skipped with a comment.
+// NOTE: Java's Artifact overrides doEquip() (:66-96) with a cannot-wear-two
+// check, a VaultLevel gate and an identify() after super.doEquip. The port's
+// Artifact does not override it yet (Artifact.h documents this), so artifact
+// equipping goes through this KindofMisc body.
 #pragma once
 
 #include <cstdint>

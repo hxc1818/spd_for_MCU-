@@ -17,12 +17,12 @@
 //     they are pumpAttack_ and spray_.
 //   * play(Animation) SHADOWS CharSprite::play (non-virtual here); it
 //     forwards to CharSprite::play explicitly.
-//   * GooParticle is unported. updateEmitters() keeps Java's
-//     field-of-view/Ballistica walk and its lastPumpUpPos bookkeeping but
-//     pours nothing; clearEmitters()/triggerEmitters() manage the list
-//     without the Goo/Elmo particle calls. CellEmitter is ported but has no
-//     factory to pour here, and the CHARGEUP/BURNING sounds are real.
-// UNPORTED DEPENDENCIES: GooParticle, ElmoParticle.
+//   * The particle wiring is real (Wave 60): the constructor's spray pours
+//     effects::GooParticle::FACTORY, updateEmitters() pours it from every
+//     CellEmitter in Goo's field of view, and triggerEmitters() bursts
+//     ElmoParticle::FACTORY. CellEmitter::get returns null when no GameScene
+//     is active, so a headless run pours nothing there (documented in
+//     CellEmitter.h); the CHARGEUP/BURNING sounds are real.
 #pragma once
 
 #include <vector>

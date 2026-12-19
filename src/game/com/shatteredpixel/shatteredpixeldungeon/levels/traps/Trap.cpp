@@ -60,8 +60,8 @@ Trap& Trap::set(int pos) {
 // Java: public Trap reveal() (:78-82)
 Trap& Trap::reveal() {
 	visible = true;
-	// Java: GameScene.updateMap(pos) -- ported; the placeholder tilemap just
-	// marks itself dirty when a GameScene exists.
+	// Java: GameScene.updateMap(pos) -- the real tilemap layers repaint the
+	// cell when a GameScene exists.
 	scenes::GameScene::updateMap(pos);
 	return *this;
 }

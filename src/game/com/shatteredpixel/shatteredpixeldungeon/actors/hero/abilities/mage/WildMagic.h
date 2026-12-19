@@ -24,9 +24,12 @@
 //     arithmetic and the tracker/Invisibility/turn tail.
 //
 // LOUD STUBS / SKIPPED:
-//   * zapWand() still calls the port-only no-arg Wand::fx(), which refuses;
-//     migrate it to fx(bolt, callback) (Wand.h's TODO) and delete the
-//     overload. The cursed branch needs CursedWand::cursedZap (unported).
+//   * zapWand() now calls the real Wand::fx(bolt, callback) (Wave 60; the
+//     port-only no-arg overload is deleted). The callback runs onZap() and
+//     the WondrousResin extra-curse roll; its Java Delayer timing branch is
+//     skipped (the sprite animation is unported), so the completion body runs
+//     synchronously, exactly like Wand$Zapper's callback. The cursed branch
+//     runs CursedWand::cursedZap with the same synchronous callback.
 //   * afterZap()'s VFX Actor scheduling (Delayer timing, hero.next()) is
 //     refused when more wands remain; the no-wands-left tail is real.
 //   * hero.sprite.zap(cell) is a sprite call, skipped.
@@ -88,6 +91,13 @@ protected:
 private:
 	// Java: Actor wildMagicActor = null; (:135)
 	spd::Ref<Actor> wildMagicActor;
+
+	// Java's anonymous Callback classes in zapWand() (:147-211). Nested so
+	// they can call the private afterZap(), exactly like Java's inner
+	// classes; defined in the .cpp.
+	class ZapFxCallback;
+	class ResinAfterZapCallback;
+	class CursedFxCallback;
 
 	// Java: private void zapWand(ArrayList<Wand>, Hero, int) (:137-216).
 	void zapWand(spd::ArrayList<spd::Ref<items::wands::Wand>> wands,

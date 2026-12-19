@@ -14,9 +14,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/WondrousResin.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/CursedWand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
+#include "game/com/watabou/utils/Callback.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -201,28 +204,119 @@ void WildMagic::activate(items::armor::ClassArmor& armor, Hero& hero,
 	zapWand(wands, hero, target);
 }
 
+// Java's anonymous Callback in the WondrousResin branch (:161-167,
+// :179-185): forcePositive = false, then the next wand's turn.
+class WildMagic::ResinAfterZapCallback
+    : public com::watabou::utils::Callback {
+public:
+	ResinAfterZapCallback(WildMagic& owner, spd::Ref<items::wands::Wand> cur,
+	                      spd::ArrayList<spd::Ref<items::wands::Wand>> wands,
+	                      Hero& hero, int32_t cell)
+		: owner_(&owner), cur_(cur), wands_(wands), hero_(&hero),
+		  cell_(cell) {}
+
+	void call() override {
+		items::trinkets::WondrousResin::forcePositive = false;
+		owner_->afterZap(cur_, wands_, *hero_, cell_);
+	}
+
+private:
+	WildMagic* owner_;
+	spd::Ref<items::wands::Wand> cur_;
+	spd::ArrayList<spd::Ref<items::wands::Wand>> wands_;
+	Hero* hero_;
+	int32_t cell_;
+};
+
+// Java's anonymous Callback passed to cur.fx(aim, ...) in the non-cursed
+// branch (:147-191): onZap, then the WondrousResin extra-curse roll, then
+// either a cursed zap (whose callback runs afterZap) or afterZap directly.
+//
+// Java wraps the tail in a Delayer when the bolt animation took less than
+// 0.33s. The port has no live sprite parent in the headless path, so the
+// completion body runs synchronously; Wand$Zapper's ZapCallback is the same
+// precedent. RNG draw order is Java's: onZap's draws first, then the resin
+// roll.
+class WildMagic::ZapFxCallback : public com::watabou::utils::Callback {
+public:
+	ZapFxCallback(WildMagic& owner, spd::Ref<items::wands::Wand> cur,
+	              spd::ArrayList<spd::Ref<items::wands::Wand>> wands,
+	              Hero& hero, int32_t cell,
+	              const mechanics::Ballistica& aim)
+		: owner_(&owner), cur_(cur), wands_(wands), hero_(&hero),
+		  cell_(cell), aim_(aim) {}
+
+	void call() override {
+		cur_->onZap(aim_);
+		// Java: boolean alsoCursedZap =
+		//   Random.Float() < WondrousResin.extraCurseEffectChance();
+		const bool alsoCursedZap =
+			watabou::utils::Random::Float() <
+			items::trinkets::WondrousResin::extraCurseEffectChance();
+		if (alsoCursedZap) {
+			items::trinkets::WondrousResin::forcePositive = true;
+			items::wands::CursedWand::cursedZap(
+				cur_.get(), hero_,
+				mechanics::Ballistica(hero_->pos, cell_,
+				                      mechanics::Ballistica::MAGIC_BOLT),
+				spd::makeRef<ResinAfterZapCallback>(
+					*owner_, cur_, wands_, *hero_, cell_));
+		} else {
+			owner_->afterZap(cur_, wands_, *hero_, cell_);
+		}
+	}
+
+private:
+	WildMagic* owner_;
+	spd::Ref<items::wands::Wand> cur_;
+	spd::ArrayList<spd::Ref<items::wands::Wand>> wands_;
+	Hero* hero_;
+	int32_t cell_;
+	mechanics::Ballistica aim_;
+};
+
+// Java's anonymous Callback passed to CursedWand.cursedZap in the cursed
+// branch (:197-211). Its Delayer timing branch is skipped like the one above,
+// so it runs afterZap.
+class WildMagic::CursedFxCallback : public com::watabou::utils::Callback {
+public:
+	CursedFxCallback(WildMagic& owner, spd::Ref<items::wands::Wand> cur,
+	                 spd::ArrayList<spd::Ref<items::wands::Wand>> wands,
+	                 Hero& hero, int32_t cell)
+		: owner_(&owner), cur_(cur), wands_(wands), hero_(&hero),
+		  cell_(cell) {}
+
+	void call() override { owner_->afterZap(cur_, wands_, *hero_, cell_); }
+
+private:
+	WildMagic* owner_;
+	spd::Ref<items::wands::Wand> cur_;
+	spd::ArrayList<spd::Ref<items::wands::Wand>> wands_;
+	Hero* hero_;
+	int32_t cell_;
+};
+
 // Java (:137-216).
 void WildMagic::zapWand(spd::ArrayList<spd::Ref<items::wands::Wand>> wands,
                         Hero& hero, int32_t cell) {
 	const spd::Ref<items::wands::Wand> cur = wands.remove(0);
 
-	mechanics::Ballistica aim(hero.pos, cell, cur->collisionProperties(cell));
+	const mechanics::Ballistica aim(hero.pos, cell,
+	                                cur->collisionProperties(cell));
 
 	// Java: hero.sprite.zap(cell); -- CharSprite is unported, skipped.
 
 	if (cur->tryToZap(&hero, cell)) {
 		if (!cur->cursed) {
-			// Java: cur.fx(aim, new Callback() { call() { cur.onZap(aim);
-			// WondrousResin ... CursedWand ... afterZap(...); }});
-			// fx(bolt, callback) IS ported (Wave 58); this call site still
-			// uses the port-only no-arg overload, which refuses. Migrate it
-			// (Wand.h's TODO) and delete the overload.
-			cur->fx();
+			cur->fx(aim, spd::makeRef<ZapFxCallback>(*this, cur, wands, hero,
+			                                        cell, aim));
 		} else {
-			// Java: CursedWand.cursedZap(cur, hero, new Ballistica(...),
-			// callback).
-			items::unportedMethod("WildMagic::zapWand(cursed)",
-			                      "CursedWand::cursedZap");
+			items::wands::CursedWand::cursedZap(
+				cur.get(), &hero,
+				mechanics::Ballistica(hero.pos, cell,
+				                      mechanics::Ballistica::MAGIC_BOLT),
+				spd::makeRef<CursedFxCallback>(*this, cur, wands, hero,
+				                              cell));
 		}
 	} else {
 		afterZap(cur, wands, hero, cell);

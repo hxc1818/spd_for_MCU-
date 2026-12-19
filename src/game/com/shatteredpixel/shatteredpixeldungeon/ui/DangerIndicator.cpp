@@ -10,10 +10,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndKeyBindings.h"
+#include "game/com/watabou/noosa/Camera.h"
+#include "game/com/watabou/noosa/Group.h"
 
 namespace spd {
 namespace game {
@@ -99,6 +102,28 @@ void DangerIndicator::onPointerDown() { brightnessWithColor(1.5f); }
 // Java: @Override protected void onPointerUp() (:115-118)
 void DangerIndicator::onPointerUp() { brightnessWithColor(1.0f); }
 
+// Port-only: the owning reference path for Camera.main.panFollow. The sprite
+// is owned by the Group it was added to (Group keeps spd::Ref<Gizmo>
+// members), so the raw Char::sprite back-reference can be turned back into an
+// owning Ref without RTTI: find its slot by address and downcast it (the
+// pointer match proves the member is the same Visual).
+spd::Ref<watabou::noosa::Visual> DangerIndicator::owningSpriteRef(
+    watabou::noosa::Visual* sprite) {
+	if (sprite == nullptr || sprite->parent == nullptr) {
+		return nullptr;
+	}
+	watabou::noosa::Group* const group = sprite->parent;
+	const int index = group->indexOf(sprite);
+	if (index < 0) {
+		return nullptr;
+	}
+	const spd::Ref<watabou::noosa::Gizmo> member = group->get(index);
+	if (member == nullptr || member.get() != sprite) {
+		return nullptr;
+	}
+	return std::static_pointer_cast<watabou::noosa::Visual>(member);
+}
+
 // Java: @Override protected void onClick() (:120-134)
 void DangerIndicator::onClick() {
 	Tag::onClick();
@@ -114,8 +139,12 @@ void DangerIndicator::onClick() {
 
 		if (!Dungeon::hero->curAction &&
 		    target->actors::Char::sprite != nullptr) {
-			// TODO: Camera.main.panFollow(target.sprite, 5f) -- needs a
-			// non-owning Ref<Visual> handle for the char sprite.
+			// Java: Camera.main.panFollow(target.sprite, 5f).
+			const spd::Ref<watabou::noosa::Visual> follow =
+			    owningSpriteRef(target->actors::Char::sprite);
+			if (follow != nullptr && watabou::noosa::Camera::main != nullptr) {
+				watabou::noosa::Camera::main->panFollow(follow, 5.0f);
+			}
 		}
 	}
 }

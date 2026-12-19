@@ -4,6 +4,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/GooParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
@@ -40,7 +43,8 @@ GooSprite::GooSprite() {
 	spray_ = centerEmitter();
 	if (spray_ != nullptr) {
 		spray_->autoKill = false;
-		// Java: spray.pour( GooParticle.FACTORY, 0.04f ); -- unported.
+		// Java: spray.pour( GooParticle.FACTORY, 0.04f );
+		spray_->pour(effects::GooParticle::FACTORY, 0.04f);
 		spray_->on = false;
 	}
 }
@@ -95,8 +99,15 @@ void GooSprite::updateEmitters() {
 				// Java: Emitter e = CellEmitter.get(i);
 				//       e.pour(GooParticle.FACTORY, 0.04f);
 				//       pumpUpEmitters.add(e);
-				// GooParticle is unported, so there is no factory to pour and
-				// the list stays empty (CellEmitter itself is ported).
+				// CellEmitter::get returns null when no GameScene is active
+				// (CellEmitter.h's documented convention; Java would NPE on
+				// the next pos()). Headless there is nothing to pour into.
+				watabou::noosa::particles::Emitter* const e =
+					effects::CellEmitter::get(i);
+				if (e != nullptr) {
+					e->pour(effects::GooParticle::FACTORY, 0.04f);
+					pumpUpEmitters.push_back(e);
+				}
 			}
 		}
 	}
@@ -113,9 +124,10 @@ void GooSprite::clearEmitters() {
 // Java: public void triggerEmitters() (:124-131)
 void GooSprite::triggerEmitters() {
 	// Java: for (Emitter e : pumpUpEmitters) e.burst(ElmoParticle.FACTORY, 10);
-	//       Sample.INSTANCE.play( Assets.Sounds.BURNING );
-	// pumpUpEmitters is always empty (GooParticle is unported, see
-	// updateEmitters()); the sound is real.
+	for (watabou::noosa::particles::Emitter* e : pumpUpEmitters) {
+		e->burst(effects::particles::ElmoParticle::FACTORY, 10);
+	}
+	// Java: Sample.INSTANCE.play( Assets.Sounds.BURNING );
 	watabou::noosa::Sample::instance().play(Assets::Sounds::BURNING);
 	pumpUpEmitterDist = 0;
 	pumpUpEmitters.clear();

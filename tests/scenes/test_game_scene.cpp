@@ -260,16 +260,18 @@ int main() {
 	checkEq(active->lastFlashColor(), 0xFFFFFF,
 	        "flash() records the last colour");
 
-	// Cell 15 is (5,1): an interior EMPTY cell. The camera is centred on the
-	// hero (cell 45 -> centre (44,36)), so its scroll is (-196,-124) and the
-	// centre of cell 15 lands on screen (240,136).
+	// Cell 25 is (5,2): an interior EMPTY cell two rows above the hero. The
+	// camera is centred on the hero (cell 45 -> centre (88,72)), so its scroll
+	// is (-152,-88) and the centre of cell 25 (world (88,40)) lands on screen
+	// (240,128). It is clear of the hero sprite and of every wall-adjacent
+	// shadow layer, so the probe reads the terrain tile itself.
 	const int probeX = 240;
-	const int probeY = 136;
+	const int probeY = 128;
 	const uint16_t emptyPixel = renderer->pixelAt(probeX, probeY);
 	check(emptyPixel != 0, "the probe cell is painted");
 
-	Dungeon::level->map[15] = Terrain::WATER;
-	GameScene::updateMap(15);
+	Dungeon::level->map[25] = Terrain::WATER;
+	GameScene::updateMap(25);
 	// draw() runs before update(): the first frame rebuilds the tilemap, the
 	// second draws it.
 	game.render();

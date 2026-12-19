@@ -8,9 +8,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfMetamorphosis.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoTalent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMetamorphChoose.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMetamorphReplace.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/PointerArea.h"
 #include "game/com/watabou/noosa/Texture.h"
@@ -138,6 +142,158 @@ private:
 	TalentButton* owner_;
 };
 
+// Java's anonymous WndInfoTalent.TalentButtonCallback for the
+// METAMORPH_CHOOSE branch: hides the choose window and opens the replace one.
+class MetamorphChooseCallback
+    : public windows::WndInfoTalent::TalentButtonCallback {
+public:
+	explicit MetamorphChooseCallback(TalentButton* owner) : owner_(owner) {}
+
+	std::string prompt() override {
+		return messages::Messages::titleCase(
+		           messages::Messages::get(
+		               items::scrolls::exotic::ScrollOfMetamorphosis::
+		                   staticMessageClass(),
+		               "metamorphose_talent"))
+		    .str();
+	}
+
+	// Java: public boolean metamorphDesc() { return true; }
+	bool metamorphDesc() override { return true; }
+
+	void call() override {
+		if (owner_ == nullptr) return;
+		// Copy first: hiding the choose window destroys the TalentButton
+		// that `owner_` points at (Java's GC kept it alive mid-call).
+		const actors::hero::Talent talent = owner_->talent;
+		const int tier = owner_->tier;
+
+		// Java: if (WndMetamorphChoose.INSTANCE != null) INSTANCE.hide();
+		if (windows::WndMetamorphChoose::INSTANCE != nullptr) {
+			windows::WndMetamorphChoose::INSTANCE->hide();
+		}
+		// Java: GameScene.show(new WndMetamorphReplace(talent, tier));
+		scenes::GameScene::show(
+		    spd::makeRef<windows::WndMetamorphReplace>(talent, tier));
+	}
+
+private:
+	TalentButton* owner_;
+};
+
+// Java's anonymous WndInfoTalent.TalentButtonCallback for the
+// METAMORPH_REPLACE branch: rewrites the hero's talent maps and finishes the
+// metamorphosis.
+class MetamorphReplaceCallback
+    : public windows::WndInfoTalent::TalentButtonCallback {
+public:
+	explicit MetamorphReplaceCallback(TalentButton* owner) : owner_(owner) {}
+
+	std::string prompt() override {
+		return messages::Messages::titleCase(
+		           messages::Messages::get(
+		               items::scrolls::exotic::ScrollOfMetamorphosis::
+		                   staticMessageClass(),
+		               "metamorphose_talent"))
+		    .str();
+	}
+
+	// Java: public boolean metamorphDesc() { return true; }
+	bool metamorphDesc() override { return true; }
+
+	void call() override {
+		if (owner_ == nullptr) return;
+		// Copy first: the window is hidden at the end and owns the button.
+		const actors::hero::Talent talent = owner_->talent;
+
+		// Java reads WndMetamorphReplace.INSTANCE directly (NPE when null).
+		windows::WndMetamorphReplace* const replace =
+		    windows::WndMetamorphReplace::INSTANCE;
+		if (replace == nullptr) {
+			spd::throwJavaException(
+			    "NullPointerException",
+			    "TalentButton METAMORPH_REPLACE: WndMetamorphReplace.INSTANCE "
+			    "is null (Java NPE'd)");
+			return;
+		}
+		const actors::hero::Talent replacing = replace->replacing;
+
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+			    "NullPointerException",
+			    "TalentButton METAMORPH_REPLACE: Dungeon.hero is null (Java "
+			    "NPE'd at Dungeon.hero.talents)");
+			return;
+		}
+
+		// Java: for (LinkedHashMap<Talent, Integer> tier : Dungeon.hero.talents)
+		for (int i = 0; i < Dungeon::hero->talents.size(); ++i) {
+			spd::LinkedHashMap<actors::hero::Talent, int32_t>& tier =
+			    Dungeon::hero->talents.get(i);
+			if (!tier.containsKey(replacing)) {
+				continue;
+			}
+
+			// Java: LinkedHashMap<Talent, Integer> newTier =
+			//           new LinkedHashMap<>();
+			spd::LinkedHashMap<actors::hero::Talent, int32_t> newTier;
+			// keySet() is a snapshot in the port, exactly like iterating
+			// Java's live view while only replacing values.
+			for (const actors::hero::Talent t : tier.keySet()) {
+				if (t != replacing) {
+					newTier.put(t, tier.get(t));
+					continue;
+				}
+
+				newTier.put(talent, tier.get(replacing));
+
+				// Java: if (!metamorphedTalents.containsValue(replacing))
+				//           metamorphedTalents.put(replacing, talent);
+				if (!Dungeon::hero->metamorphedTalents.containsValue(
+				        replacing)) {
+					Dungeon::hero->metamorphedTalents.put(replacing, talent);
+				} else if (Dungeon::hero->metamorphedTalents.containsKey(
+				               talent) &&
+				           Dungeon::hero->metamorphedTalents.get(talent) ==
+				               replacing) {
+					// Java: a->b->a, remove the entry entirely. The
+					// containsKey guard is Java's `get(talent) == null`
+					// miss (get() cannot return null here).
+					Dungeon::hero->metamorphedTalents.remove(talent);
+				} else {
+					// Java: a->b->c, simplify to a->c.
+					for (const actors::hero::Talent t2 :
+					     Dungeon::hero->metamorphedTalents.keySet()) {
+						if (Dungeon::hero->metamorphedTalents.containsKey(t2) &&
+						    Dungeon::hero->metamorphedTalents.get(t2) ==
+						        replacing) {
+							Dungeon::hero->metamorphedTalents.put(t2,
+							                                     talent);
+						}
+					}
+				}
+			}
+
+			// Java: Dungeon.hero.talents.set(
+			//           WndMetamorphReplace.INSTANCE.tier-1, newTier);
+			Dungeon::hero->talents.set(replace->tier - 1, newTier);
+			break;
+		}
+
+		// Java: ScrollOfMetamorphosis.onMetamorph(replacing, talent);
+		items::scrolls::exotic::ScrollOfMetamorphosis::onMetamorph(replacing,
+		                                                           talent);
+
+		// Java: if (WndMetamorphReplace.INSTANCE != null) INSTANCE.hide();
+		if (windows::WndMetamorphReplace::INSTANCE != nullptr) {
+			windows::WndMetamorphReplace::INSTANCE->hide();
+		}
+	}
+
+private:
+	TalentButton* owner_;
+};
+
 // Java: @Override protected void onClick()
 void TalentButton::onClick() {
 	Button::onClick();
@@ -154,16 +310,18 @@ void TalentButton::onClick() {
 		    spd::makeRef<TalentUpgradeCallback>(this)));
 	} else if (mode == Mode::METAMORPH_CHOOSE && hero != nullptr &&
 	           hero->isAlive()) {
-		// TODO(windows): new WndInfoTalent(talent, pointsInTalent, callback)
-		// whose callback hides ScrollOfMetamorphosis.WndMetamorphChoose and
-		// shows WndMetamorphReplace. WndInfoTalent is ported, but both
-		// metamorph windows are still unported, so the callback would have
-		// nothing to drive.
+		// Java: new WndInfoTalent(talent, pointsInTalent, callback) whose
+		// callback hides WndMetamorphChoose and shows WndMetamorphReplace.
+		scenes::GameScene::show(spd::makeRef<windows::WndInfoTalent>(
+		    talent, pointsInTalent, spd::makeRef<MetamorphChooseCallback>(this)));
 	} else if (mode == Mode::METAMORPH_REPLACE && hero != nullptr &&
 	           hero->isAlive()) {
-		// TODO(windows): new WndInfoTalent(talent, pointsInTalent, callback)
-		// whose callback rewrites hero.metamorphedTalents and calls
-		// ScrollOfMetamorphosis.onMetamorph. WndMetamorphReplace is unported.
+		// Java: new WndInfoTalent(talent, pointsInTalent, callback) whose
+		// callback rewrites hero.talents/metamorphedTalents and calls
+		// ScrollOfMetamorphosis.onMetamorph.
+		scenes::GameScene::show(spd::makeRef<windows::WndInfoTalent>(
+		    talent, pointsInTalent,
+		    spd::makeRef<MetamorphReplaceCallback>(this)));
 	} else {
 		// Java: new WndInfoTalent(talent, pointsInTalent, null).
 		scenes::GameScene::show(

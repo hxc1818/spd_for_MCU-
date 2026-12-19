@@ -108,10 +108,10 @@ int DungeonTilemap::screenToTile(int screenX, int screenY, bool wallAssist) {
 	PointF origin = point();
 	origin.negate();
 	p.offset(origin);
-	// Java's tilemaps are never scaled, so it divides by SIZE. The port's
-	// terrain layer draws at GameScene::TILE_PX / SIZE in the compact 8 px
-	// world (see GameScene.h), so the drawn cell is SIZE * scale; dividing by
-	// that keeps pointer selection on the cell under the cursor.
+	// Java's tilemaps are never scaled, so it divides by SIZE. The port keeps
+	// the division by the drawn cell size (SIZE * scale) so a rescaled world
+	// still lands pointer selection on the cell under the cursor; at the
+	// current world scale (GameScene::TILE_PX == SIZE) scale is 1.
 	const float cellSize =
 	    static_cast<float>(SIZE) * (scale.x > 0.0f ? scale.x : 1.0f);
 	p.invScale(cellSize);

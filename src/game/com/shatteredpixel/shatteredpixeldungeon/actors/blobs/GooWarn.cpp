@@ -10,6 +10,8 @@
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/GooParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
@@ -137,11 +139,8 @@ void GooWarn::use(effects::BlobEmitter* emitter) {
 			"GooWarn.java:77)");
 	}
 	// Java: emitter.pour( GooSprite.GooParticle.FACTORY, 0.03f );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"GooWarn::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::pour and sprites.GooSprite.GooParticle are not ported "
-		"(GooWarn.java:77)");
+	// GooParticle is effects::GooParticle in the port (see its header).
+	emitter->pour(effects::GooParticle::FACTORY, 0.03f);
 }
 
 // Java: @Override public String tileDesc() (:80-83).

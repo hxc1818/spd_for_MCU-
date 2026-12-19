@@ -26,6 +26,7 @@
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/Renderer.h"
 #include "game/com/watabou/noosa/Texture.h"
+#include "game/com/watabou/utils/DeviceCompat.h"
 
 namespace spd {
 namespace game {
@@ -113,6 +114,10 @@ spd::Ref<ui::StyledButton> TitleScene::aboutButton() const {
 
 spd::Ref<watabou::noosa::BitmapText> TitleScene::titleText() const {
 	return titleText_;
+}
+
+spd::Ref<watabou::noosa::BitmapText> TitleScene::versionText() const {
+	return versionText_;
 }
 
 spd::Ref<ui::TitleBackground> TitleScene::titleBackground() const {
@@ -283,6 +288,22 @@ void TitleScene::create() {
 	    []() { PixelScene::switchNoFade(&SupporterScene::createScene); });
 	add(supportButton);
 
+	// Java (:245-250): version = new BitmapText("v" + Game.version, pixelFont);
+	// measure; hardlight(0x888888); bottom-right, with the desktop insets.
+	versionText_ = spd::makeRef<watabou::noosa::BitmapText>(
+	    std::string("v") + GAME_VERSION);
+	versionText_->setPixelSize(6);
+	versionText_->measure();
+	versionText_->hardlight(0x888888);
+	versionText_->camera_ = ui;
+	const bool desktop = watabou::utils::DeviceCompat::isDesktop();
+	versionText_->x = screenW - versionText_->widthScaled() -
+	                  (desktop ? 4.0f : 8.0f);
+	versionText_->y = screenH - versionText_->heightScaled() -
+	                  (desktop ? 2.0f : 4.0f);
+	align(versionText_.get());
+	add(versionText_);
+
 	// Java: Badges.loadGlobal(); Journal is loaded as well so every shell
 	// entry scene sees both profiles initialised (a missing file is empty).
 	Badges::loadGlobal();
@@ -296,6 +317,7 @@ void TitleScene::destroy() {
 	aboutButton_ = nullptr;
 	titleText_ = nullptr;
 	subtitleText_ = nullptr;
+	versionText_ = nullptr;
 	titleGlow_ = nullptr;
 	titleBanner_ = nullptr;
 	titleBackground_ = nullptr;

@@ -202,12 +202,6 @@ public:
 	virtual void fx(const mechanics::Ballistica& bolt,
 	                const spd::Ref<com::watabou::utils::Callback>& callback);
 
-	// Port-only reduced seam: WildMagic.cpp (outside this lane's files) still
-	// calls fx() with no arguments.
-	// TODO(Wave 58 lane C): migrate WildMagic::zapWand to fx(bolt, callback)
-	// and delete this overload.
-	virtual void fx();
-
 	// Java (:450-456): public void staffFx( MagesStaff.StaffParticle particle )
 	// -- white, semi-transparent, one-second particles radiating from the
 	// staff tip. Concrete wands override this with their own colour/behaviour.

@@ -202,16 +202,17 @@ int main() {
 	          active->wallsTilemap()->parent == active->terrain.get(),
 	      "the walls layer is in the terrain group");
 
-	// The M1 world is TILE_PX per cell; the 16px layers are scaled into it.
+	// The world is TILE_PX per cell; the 16px layers are scaled into it
+	// (1:1 while TILE_PX == DungeonTilemap::SIZE).
 	checkEq(active->terrainTilemap() != nullptr
 	            ? static_cast<int>(active->terrainTilemap()->widthScaled())
 	            : -1,
 	        GameScene::TILE_PX * kWidth, "the terrain layer is TILE_PX scaled");
 	check(active->fogLayer() != nullptr &&
 	          active->fogLayer()->scale.x ==
-	              static_cast<float>(GameScene::TILE_PX) /
-	                  static_cast<float>(DungeonTilemap::SIZE),
-	      "the fog mask uses the same world scale");
+	              static_cast<float>(DungeonTilemap::SIZE) /
+	                  static_cast<float>(FogOfWar::PIX_PER_TILE),
+	      "the fog mask keeps its own 16px-cell world scale");
 
 	// The cell selector targets the real terrain layer, like Java.
 	check(active->cellSelector() != nullptr,

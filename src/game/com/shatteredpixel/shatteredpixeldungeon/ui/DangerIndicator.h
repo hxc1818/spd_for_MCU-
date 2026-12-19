@@ -15,9 +15,14 @@
 //     create() factory) is the pattern here, exactly like Tag.
 //   * QuickSlotButton is ported, so onClick() forwards the target there like
 //     Java.
-//   * Camera.main.panFollow(target.sprite, 5f) needs a Ref<Visual>, but the
-//     char's sprite is a non-owning raw pointer in the port, so the camera pan
-//     is a TODO until a non-owning Visual handle exists.
+//   * Camera.main.panFollow(target.sprite, 5f): Camera::panFollow takes a
+//     Ref<Visual> and keeps it, exactly like Java's strong reference in the
+//     camera. Char::sprite is a non-owning raw pointer, so the owning
+//     reference path is the parent Group's member slot: owningSpriteRef()
+//     finds the sprite in the Group that owns it and returns that Ref. The
+//     camera then holds it for the duration of the pan (Java behaves the
+//     same way: the camera's reference keeps a dead mob's sprite alive).
+//     When the sprite has no owning Group (headless), the pan is skipped.
 //   * hoverText() needs WndKeyBindings, which is not ported; it is kept as a
 //     port-only method with a TODO.
 #pragma once
@@ -51,6 +56,12 @@ public:
 
 	// Java: @Override public void update() (:88-108)
 	void update() override;
+
+	// Port-only: the owning reference path for Java's
+	// Camera.main.panFollow(target.sprite, 5f) -- see the header note. Returns
+	// the Group-owned Ref of `sprite`, or null when it has no owning parent.
+	static spd::Ref<watabou::noosa::Visual> owningSpriteRef(
+	    watabou::noosa::Visual* sprite);
 
 protected:
 	// Java: @Override public GameAction keyAction() (:56-59)

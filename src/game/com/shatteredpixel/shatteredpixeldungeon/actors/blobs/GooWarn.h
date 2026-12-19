@@ -13,10 +13,9 @@
 //   * seed(Level, int, int) (:61-72) -- the non-stacking seed: only raises a
 //     cell to `amount` (never lowers it) and unions the cell into the area.
 //   * tileDesc() (:80-83) -- the "desc" message.
-//
-// GUARDED (loud, never a silent state change):
-//   * use(BlobEmitter) (:74-78): effects.BlobEmitter and
-//     sprites.GooSprite.GooParticle are NOT ported (emitter.pour).
+//   * use(BlobEmitter) (:74-78): emitter.pour(GooParticle.FACTORY, 0.03f) --
+//     Wave 60 ports GooParticle (effects/GooParticle.*), so the pour is real;
+//     a null emitter is Java's NPE and refuses loudly.
 //
 // Java's `protected int pos;` (:40) is declared but never read; the port
 // keeps the field for a faithful diff.

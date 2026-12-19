@@ -22,7 +22,7 @@
 //   * journal.Notes is NOT ported: landmark() returns the dotted enum constant
 //     name (Mob.h/Foliage.h convention) and Notes.remove() is skipped with a
 //     comment -- journal bookkeeping, not gameplay state (DemonSpawner.cpp).
-//   * GameScene.updateMap(cell) IS ported (a placeholder repaint) and is
+//   * GameScene.updateMap(cell) IS ported (the real tilemap repaint) and is
 //     called exactly like Java.
 //   * Heap::sprite / the dropped heap's sprite are ItemSprite, unported: the
 //     headless sprite is null and the calls are skipped; a non-null sprite

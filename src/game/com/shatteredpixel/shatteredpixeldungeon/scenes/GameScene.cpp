@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
@@ -52,7 +53,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonWallsTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/FogOfWar.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/RaisedTerrainTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/TerrainFeaturesTilemap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/WallBlockingTilemap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/WallOcclusionTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ActionIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Banner.h"
@@ -126,6 +130,38 @@ const spd::Ref<watabou::noosa::Texture>& fallbackTileSheet() {
 	}();
 	return sheet;
 }
+
+// The real sheet when the HAL asset loader is installed, the deterministic
+// fallback otherwise (headless tests keep every film index valid).
+spd::Ref<watabou::noosa::Texture> loadTileTexture(const char* assetName) {
+	const spd::Ref<watabou::noosa::Texture> tex =
+	    watabou::noosa::Texture::get(assetName);
+	if (tex != nullptr) {
+		return tex;
+	}
+	return fallbackTileSheet();
+}
+
+// WallOcclusionTilemap's frame 0 is the "nothing here" visual, fully
+// transparent in the real occlusion_shadows.png, and the shadow frames are
+// soft overlays. The shared fallback sheet is opaque (the terrain floor is
+// frame 0), which would paint over the terrain in headless renders, so the
+// occlusion layer gets a fully transparent fallback instead: its visuals are
+// pinned through the tilemap data, never through pixels.
+const spd::Ref<watabou::noosa::Texture>& fallbackTransparentSheet() {
+	static const spd::Ref<watabou::noosa::Texture> sheet = [] {
+		const int cell = tiles::DungeonTilemap::SIZE;
+		auto bitmap =
+		    spd::makeRef<watabou::noosa::Bitmap>(16 * cell, 16 * cell, 0u);
+		return spd::makeRef<watabou::noosa::Texture>(bitmap);
+	}();
+	return sheet;
+}
+
+// The world unit and the tilemaps' geometry are the same by construction now
+// (see GameScene.h); this keeps a future change from drifting them apart.
+static_assert(GameScene::TILE_PX == tiles::DungeonTilemap::SIZE,
+              "GameScene::TILE_PX must equal DungeonTilemap::SIZE");
 
 // Bright yellow, fully opaque: the hero placeholder marker.
 constexpr int kHeroMarkerColor = static_cast<int>(0xFFFFFF00u);
@@ -1285,26 +1321,44 @@ void GameScene::updateMap(int cell) {
 
 // Java: public static void updateFog() (:1488-1493)
 void GameScene::updateFog() {
-	if (scene != nullptr && scene->fog_ != nullptr) {
-		scene->fog_->updateFog();
-		// TODO(Wave 59 lane A): Java also updates scene.wallBlocking here;
-		// tiles/WallBlockingTilemap is not in the tree yet.
+	if (scene != nullptr) {
+		if (scene->fog_ != nullptr) {
+			scene->fog_->updateFog();
+		}
+		if (scene->wallBlocking_ != nullptr) {
+			scene->wallBlocking_->updateMap();
+		}
 	}
 }
 
 // Java: public static void updateFog(int x, int y, int w, int h) (:1495-1500)
 void GameScene::updateFog(int x, int y, int w, int h) {
-	if (scene != nullptr && scene->fog_ != nullptr) {
-		scene->fog_->updateFogArea(x, y, w, h);
-		// TODO(Wave 59 lane A): scene.wallBlocking.updateArea(x, y, w, h).
+	if (scene != nullptr) {
+		if (scene->fog_ != nullptr) {
+			scene->fog_->updateFogArea(x, y, w, h);
+		}
+		if (scene->wallBlocking_ != nullptr) {
+			scene->wallBlocking_->updateArea(x, y, w, h);
+		}
 	}
 }
 
 // Java: public static void updateFog(int cell, int radius) (:1502-1507)
 void GameScene::updateFog(int cell, int radius) {
-	if (scene != nullptr && scene->fog_ != nullptr) {
-		scene->fog_->updateFog(cell, radius);
-		// TODO(Wave 59 lane A): scene.wallBlocking.updateArea(cell, radius).
+	if (scene != nullptr) {
+		if (scene->fog_ != nullptr) {
+			scene->fog_->updateFog(cell, radius);
+		}
+		if (scene->wallBlocking_ != nullptr) {
+			scene->wallBlocking_->updateArea(cell, radius);
+		}
+	}
+}
+
+// Java: public static void plantSeed( int cell ) (:1404-1408)
+void GameScene::plantSeed(int cell) {
+	if (scene != nullptr && scene->terrainFeatures_ != nullptr) {
+		scene->terrainFeatures_->growPlant(cell);
 	}
 }
 
@@ -1482,6 +1536,18 @@ tiles::TerrainFeaturesTilemap* GameScene::terrainFeaturesTilemap() const {
 	return terrainFeatures_.get();
 }
 
+tiles::RaisedTerrainTilemap* GameScene::raisedTerrainTilemap() const {
+	return raisedTerrain_.get();
+}
+
+tiles::WallOcclusionTilemap* GameScene::occlusionTilemap() const {
+	return occlusion_.get();
+}
+
+tiles::WallBlockingTilemap* GameScene::wallBlockingTilemap() const {
+	return wallBlocking_.get();
+}
+
 ui::InventoryPane* GameScene::inventoryPane() const {
 	return inventory.get();
 }
@@ -1569,10 +1635,19 @@ void GameScene::create() {
 	tiles::DungeonTileSheet::setupVariance(Dungeon::level->length(),
 	                                      Dungeon::seedCurDepth());
 
-	// The real terrain stack. Java builds every layer at DungeonTilemap.SIZE
-	// (16) cell geometry; the port's world is TILE_PX (8) per cell, so each
-	// layer is scaled by TILE_PX / SIZE when it joins the scene (the same
-	// transform FogOfWar already gets below).
+	// Java levels always run cleanWalls() in Level::create(), so discoverable
+	// is populated before the tilemaps read it. A hand-built level (tests,
+	// tools) can leave it empty; fill only a stale array, never override level
+	// gen's own values. The wall-blocking layer below reads it from its
+	// constructor, so this runs before the stack is built.
+	if (Dungeon::level->discoverable.size() !=
+	    static_cast<size_t>(Dungeon::level->length())) {
+		Dungeon::level->cleanWalls();
+	}
+
+	// The real terrain stack in Java's relative paint order. Every layer is
+	// built at DungeonTilemap.SIZE (16) cell geometry and scaled by
+	// TILE_PX / SIZE when it joins the scene (1 at the current world scale).
 	const float tileScale = static_cast<float>(TILE_PX) /
 	                        static_cast<float>(tiles::DungeonTilemap::SIZE);
 
@@ -1594,6 +1669,18 @@ void GameScene::create() {
 	terrainTilemap_->scale.set(tileScale, tileScale);
 	terrain->add(terrainTilemap_);
 
+	// Java :273-274: occlusion = new WallOcclusionTilemap();
+	// terrain.add( occlusion ). The transparent fallback keeps the headless
+	// render free of its soft shadow overlay (see the helper above).
+	spd::Ref<watabou::noosa::Texture> occlusionTexture =
+	    watabou::noosa::Texture::get(Assets::Environment::OCCLUSION_SHADOWS);
+	if (occlusionTexture == nullptr) {
+		occlusionTexture = fallbackTransparentSheet();
+	}
+	occlusion_ = spd::makeRef<tiles::WallOcclusionTilemap>(occlusionTexture);
+	occlusion_->scale.set(tileScale, tileScale);
+	terrain->add(occlusion_);
+
 	// Java :276-277: terrainFeatures = new TerrainFeaturesTilemap(
 	// Dungeon.level.plants, Dungeon.level.traps ); terrain.add( terrainFeatures ).
 	terrainFeatures_ = spd::makeRef<tiles::TerrainFeaturesTilemap>(
@@ -1601,13 +1688,27 @@ void GameScene::create() {
 	terrainFeatures_->scale.set(tileScale, tileScale);
 	terrain->add(terrainFeatures_);
 
+	// Java :313-314: raisedTerrain = new RaisedTerrainTilemap();
+	// add( raisedTerrain ).
+	raisedTerrain_ = spd::makeRef<tiles::RaisedTerrainTilemap>(
+	    loadTileTexture(Assets::Environment::RAISED_TERRAIN));
+	raisedTerrain_->scale.set(tileScale, tileScale);
+	terrain->add(raisedTerrain_);
+
 	// Java :316-317: walls = new DungeonWallsTilemap(); add( walls ). Java adds
 	// it directly to the scene above the mobs group; the port keeps it in the
-	// terrain group (last, so it still overhangs the terrain and features) to
-	// keep the top-level indices pinned by tests/scenes/test_game_scene.cpp.
+	// terrain group (still after the layers it overhangs) to keep the
+	// top-level indices pinned by tests/scenes/test_game_scene.cpp.
 	wallsTilemap_ = spd::makeRef<tiles::DungeonWallsTilemap>(terrainTexture);
 	wallsTilemap_->scale.set(tileScale, tileScale);
 	terrain->add(wallsTilemap_);
+
+	// Java :325-326: wallBlocking = new WallBlockingTilemap();
+	// add( wallBlocking ). Driven by updateFog() below, like Java.
+	wallBlocking_ = spd::makeRef<tiles::WallBlockingTilemap>(
+	    loadTileTexture(Assets::Environment::WALL_BLOCKING));
+	wallBlocking_->scale.set(tileScale, tileScale);
+	terrain->add(wallBlocking_);
 
 	heaps = spd::makeRef<watabou::noosa::Group>();
 	add(heaps);
@@ -1626,20 +1727,13 @@ void GameScene::create() {
 	add(effects);
 
 	// Fog of war (Java :340: fog = new FogOfWar( width, height ); add( fog )).
-	// Java levels always run cleanWalls() in Level::create(), so discoverable
-	// is populated before the fog reads it. A hand-built level (tests, tools)
-	// can leave it empty, and FogOfWar then paints the whole map opaque;
-	// fill only a stale array, never override level gen's own values.
-	if (Dungeon::level->discoverable.size() !=
-	    static_cast<size_t>(Dungeon::level->length())) {
-		Dungeon::level->cleanWalls();
-	}
 	fog_ = spd::makeRef<tiles::FogOfWar>(Dungeon::level->width(),
 	                                    Dungeon::level->height());
-	// FogOfWar is built at DungeonTilemap.SIZE (16) / PIX_PER_TILE texels per
-	// cell; scale it into the TILE_PX world so it lines up with the terrain
-	// stack above.
-	fog_->scale.set(tileScale, tileScale);
+	// FogOfWar already draws DungeonTilemap.SIZE per cell (its own scale is
+	// SIZE / PIX_PER_TILE), so only rescale it when the world is not 16 px.
+	if (tileScale != 1.0f) {
+		fog_->scale.set(fog_->scale.x * tileScale, fog_->scale.y * tileScale);
+	}
 	add(fog_);
 
 	uiGroup = spd::makeRef<watabou::noosa::Group>();
@@ -1788,7 +1882,7 @@ void GameScene::create() {
 
 	// CellSelector (Java :380: add( cellSelector = new CellSelector( tiles ) )).
 	// The target is the real terrain tilemap, like Java; DungeonTilemap::
-	// screenToTile accounts for the port's TILE_PX scale. CellSelector's
+	// screenToTile accounts for the layer's world scale. CellSelector's
 	// constructor also installs the movement key listener and its pointer
 	// area.
 	cellSelector_ = spd::makeRef<CellSelector>(terrainTilemap_);
@@ -2049,6 +2143,9 @@ void GameScene::destroy() {
 		tiles::DungeonTerrainTilemap::instance = nullptr;
 	}
 	terrainTilemap_ = nullptr;
+	occlusion_ = nullptr;
+	raisedTerrain_ = nullptr;
+	wallBlocking_ = nullptr;
 	wallsTilemap_ = nullptr;
 	// TerrainFeaturesTilemap's destructor unregisters its own static instance
 	// once the terrain group below releases it.
@@ -2111,11 +2208,21 @@ void GameScene::remapTilemaps() {
 	                             Dungeon::level->map.end());
 	const int width = Dungeon::level->width();
 	const spd::Ref<tiles::DungeonTilemap> layers[] = {
-	    terrainTilemap_, terrainFeatures_, wallsTilemap_};
+	    terrainTilemap_, occlusion_, terrainFeatures_, raisedTerrain_,
+	    wallsTilemap_};
 	for (const spd::Ref<tiles::DungeonTilemap>& layer : layers) {
 		if (layer != nullptr) {
 			layer->map(cells, width);
 		}
+	}
+	// WallBlockingTilemap extends Tilemap, not DungeonTilemap: its data holds
+	// resolved visual ids, not the level map, so it is not in the list above.
+	// A level swap can change the map size; rebuild the grid and let its
+	// updateMap() recompute (the updateFog() that follows does the same).
+	if (wallBlocking_ != nullptr) {
+		wallBlocking_->map(
+		    std::vector<int>(static_cast<size_t>(Dungeon::level->length()), 0),
+		    width);
 	}
 }
 
@@ -2124,7 +2231,8 @@ void GameScene::remapTilemapCell(int cell) {
 		return;
 	}
 	const spd::Ref<tiles::DungeonTilemap> layers[] = {
-	    terrainTilemap_, terrainFeatures_, wallsTilemap_};
+	    terrainTilemap_, occlusion_, terrainFeatures_, raisedTerrain_,
+	    wallsTilemap_};
 	for (const spd::Ref<tiles::DungeonTilemap>& layer : layers) {
 		if (layer != nullptr) {
 			layer->syncMapFromLevel();

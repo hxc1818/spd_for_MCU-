@@ -41,8 +41,8 @@
 //     from a name. The Char-assignability clause is answered exactly for the
 //     damage() path (the DamageSource keeps its Char pointer) and assumes the
 //     attacker-is-Char shape for Char::attack's direct call; see the .cpp.
-//   * GameScene.updateMap is ported (placeholder tilemap); Splash/Sample are
-//     unported VFX/SFX.
+//   * GameScene.updateMap is ported (the real tilemap stack); Splash/Sample
+//     are unported VFX/SFX.
 //   * The "sprite" key is written as Java's Class toString ("class X") but
 //     restoring a sprite class is a no-op: sprites are unported and only
 //     select a visual.

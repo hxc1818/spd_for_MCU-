@@ -8,7 +8,8 @@
 // WHAT THIS IS
 //   The in-game screen: the ordered scene groups (terrain, heaps, mobs,
 //   effects, ui), the real terrain tilemap stack (DungeonTerrainTilemap,
-//   TerrainFeaturesTilemap, DungeonWallsTilemap), the FogOfWar layer, a hero
+//   WallOcclusionTilemap, TerrainFeaturesTilemap, RaisedTerrainTilemap,
+//   DungeonWallsTilemap, WallBlockingTilemap), the FogOfWar layer, a hero
 //   marker, the real HUD panes (StatusPane, Toolbar, GameLog,
 //   AttackIndicator, and the InventoryPane at interface size 2), the modal
 //   Window helpers (WndBag/WndGame/WndSettings open helpers included), and
@@ -17,20 +18,22 @@
 // PORT NOTES
 //   * Java bails out through TitleScene.class. The fallback is a factory
 //     seam (setFallbackSceneFactory) with no dependency on a concrete scene.
-//   * The world unit is TILE_PX (8) px per dungeon cell: the M1 port's
-//     compact world. The real tilemaps are built at DungeonTilemap::SIZE
-//     (16) cell geometry and scaled by TILE_PX / SIZE when they join the
-//     scene, exactly like the FogOfWar mask already is. Java is always at 16.
-//   * The terrain group holds the real layers in Java's order (terrain, then
-//     features) followed by the walls layer. Java adds the walls directly to
-//     the scene above the mobs group; the port keeps them inside the terrain
-//     group so the top-level group indices pinned by
-//     tests/scenes/test_game_scene.cpp stay valid (documented deviation).
+//   * The world unit is TILE_PX px per dungeon cell (16, the same geometry
+//     every sprite, effect and DungeonTilemap helper already uses). The
+//     tilemaps are built at DungeonTilemap::SIZE and scaled by TILE_PX / SIZE
+//     when they join the scene, so the two stay in step if the world scale
+//     ever changes again. Java is always at 16.
+//   * The terrain group holds the real layers in Java's relative paint order
+//     (terrain, occlusion, features, raised terrain, walls, wall blocking).
+//     Java adds the raised/walls/wall-blocking layers directly to the scene
+//     above the mobs group; the port keeps them inside the terrain group so
+//     the top-level group indices pinned by tests/scenes/test_game_scene.cpp
+//     stay valid (documented deviation).
 //   * The CellSelector wraps the real DungeonTerrainTilemap, like Java
 //     (:380). DungeonTilemap::screenToTile divides by the drawn cell size,
 //     which is SIZE * scale, so pointer selection lands on the rendered cell.
-//   * Java's WallBlockingTilemap (the wall darkening under the fog) is not in
-//     the tree; updateFog() leaves a documented seam at the Java call sites.
+//   * updateFog() drives both FogOfWar and WallBlockingTilemap, like Java's
+//     (:1488-1507) three overloads.
 //   * flash() records the colour and counts calls instead of fading: Java
 //     posts the fade to the render thread, and the visual layer has no flash
 //     overlay yet.
@@ -131,7 +134,10 @@ class DungeonTerrainTilemap;
 class DungeonTilemap;
 class DungeonWallsTilemap;
 class FogOfWar;
+class RaisedTerrainTilemap;
 class TerrainFeaturesTilemap;
+class WallBlockingTilemap;
+class WallOcclusionTilemap;
 }  // namespace tiles
 
 namespace levels {
@@ -142,15 +148,11 @@ namespace scenes {
 
 class GameScene : public PixelScene {
 public:
-	// Edge length in pixels of one dungeon cell in the port's world. Java's
-	// DungeonTilemap.SIZE is 16; the M1 port keeps a compact 8 px world so a
-	// whole level fits the 480x320 target, so the real 16 px layers (tilemaps
-	// and FogOfWar) are scaled by TILE_PX / DungeonTilemap::SIZE.
-	// TODO(Wave 59 lane A): sprites and effects are placed at
-	// DungeonTilemap::SIZE world coordinates, so they are twice the cell size
-	// until the world moves to 16 px (which needs the probe geometry in
-	// tests/scenes/test_game_scene.cpp updated, outside this lane's files).
-	static constexpr int TILE_PX = 8;
+	// Edge length in pixels of one dungeon cell in the port's world. It is
+	// DungeonTilemap::SIZE (16): the tilemaps, sprites, effects and the
+	// DungeonTilemap conversion helpers all share that geometry, so nothing
+	// needs rescaling (a static_assert in the .cpp keeps the two equal).
+	static constexpr int TILE_PX = 16;
 
 	// Port cap on each emitter pool (emitters and floorEmitters). Java's
 	// Group.recycle grows without bound; the MCU port keeps the pool's memory
@@ -359,12 +361,15 @@ public:
 	static void updateMap();
 	static void updateMap(int cell);
 
+	// Java: public static void plantSeed( int cell ) (:1404-1408): grow the
+	// plant at `cell` on the features layer (a no-op with no active scene).
+	static void plantSeed(int cell);
+
 	// Java: public static void updateFog() (:1488-1493),
 	// updateFog(int x, int y, int w, int h) (:1495-1500) and
 	// updateFog(int cell, int radius) (:1502-1507). The fog layer is the real
-	// tiles::FogOfWar. TODO(Wave 59 lane A): Java's matching
-	// WallBlockingTilemap updateMap()/updateArea() calls need
-	// tiles/WallBlockingTilemap, which is not in the tree.
+	// tiles::FogOfWar; each overload also drives the real
+	// tiles::WallBlockingTilemap exactly like Java.
 	static void updateFog();
 	static void updateFog(int x, int y, int w, int h);
 	static void updateFog(int cell, int radius);
@@ -435,10 +440,14 @@ public:
 	spd::Ref<tiles::FogOfWar> fogLayer() const;
 
 	// Port-only test accessors for the terrain stack (Java's private
-	// tiles/terrainFeatures/walls fields, :162-166).
+	// tiles/terrainFeatures/walls fields, :162-166, and the raised/occlusion/
+	// wallBlocking fields at :164-168).
 	tiles::DungeonTerrainTilemap* terrainTilemap() const;
 	tiles::DungeonWallsTilemap* wallsTilemap() const;
 	tiles::TerrainFeaturesTilemap* terrainFeaturesTilemap() const;
+	tiles::RaisedTerrainTilemap* raisedTerrainTilemap() const;
+	tiles::WallOcclusionTilemap* occlusionTilemap() const;
+	tiles::WallBlockingTilemap* wallBlockingTilemap() const;
 
 	// Port-only test accessor: the inventory pane (Java's private `inventory`
 	// field, :205); null unless the interface size is 2.
@@ -513,11 +522,17 @@ private:
 
 	// Java: private DungeonTerrainTilemap tiles (:162); private
 	// TerrainFeaturesTilemap terrainFeatures (:165); private
-	// DungeonWallsTilemap walls (:166). The terrain layer's static instance
-	// backs DungeonTerrainTilemap::tile() (WndInfoCell).
+	// DungeonWallsTilemap walls (:166); private WallOcclusionTilemap
+	// occlusion (:164); private RaisedTerrainTilemap raisedTerrain (:166);
+	// private WallBlockingTilemap wallBlocking (:168). The terrain layer's
+	// static instance backs DungeonTerrainTilemap::tile() (WndInfoCell).
+	// All six live in the port's terrain group (see the header note).
 	spd::Ref<tiles::DungeonTerrainTilemap> terrainTilemap_;
+	spd::Ref<tiles::WallOcclusionTilemap> occlusion_;
 	spd::Ref<tiles::TerrainFeaturesTilemap> terrainFeatures_;
+	spd::Ref<tiles::RaisedTerrainTilemap> raisedTerrain_;
 	spd::Ref<tiles::DungeonWallsTilemap> wallsTilemap_;
+	spd::Ref<tiles::WallBlockingTilemap> wallBlocking_;
 
 	// Java: private FogOfWar fog (:170).
 	spd::Ref<tiles::FogOfWar> fog_;

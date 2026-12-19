@@ -163,11 +163,12 @@ spd::Ref<Texture> gradientTexture(std::initializer_list<uint32_t> colors) {
 	return spd::makeRef<Texture>(bmp);
 }
 
-// Java: new ShadowBox() reads Assets.Interfaces.SHADOW. The asset is not wired
-// in this scene, so a neutral placeholder is injected (ShadowBox's documented
-// constructor seam).
+// Java: new ShadowBox() reads Assets.Interfaces.SHADOW. The real
+// interfaces/shadow.png is loaded through the HAL bitmap cache; headless (no
+// asset loader) Texture::get returns null, so the neutral placeholder stays as
+// the documented fallback (ShadowBox's constructor seam).
 const spd::Ref<Texture>& shadowTexture() {
-	static spd::Ref<Texture> tx;
+	static spd::Ref<Texture> tx = Texture::get(Assets::Interfaces::SHADOW);
 	if (tx == nullptr) {
 		tx = spd::makeRef<Texture>(spd::makeRef<Bitmap>(64, 64, 0x80000000u));
 	}

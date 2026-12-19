@@ -20,9 +20,14 @@
 //     hover/tooltip hook (Tooltip is not wired into Button), so it is not
 //     represented. The same text is available from
 //     Messages.titleCase(talentTitle(talent)).
-//   * WndInfoTalent is ported. onClick() opens it for the INFO and UPGRADE
-//     branches (the upgrade callback runs upgradeTalent()); the two metamorph
-//     branches stay TODOs because WndMetamorphChoose/Replace are unported.
+//   * WndInfoTalent is ported. onClick() opens it for every branch: UPGRADE
+//     (the callback runs upgradeTalent()), METAMORPH_CHOOSE (the callback
+//     hides WndMetamorphChoose and shows WndMetamorphReplace) and
+//     METAMORPH_REPLACE (the callback rewrites the hero's talent maps, calls
+//     ScrollOfMetamorphosis::onMetamorph and hides WndMetamorphReplace).
+//     The two metamorph callbacks copy the button's talent/tier before hiding
+//     a window: hiding destroys the button they were reached through (Java's
+//     GC kept it alive mid-call).
 //   * upgradeTalent()'s Java emitter recycle has no C++ equivalent (Group's
 //     recycle() has no Class filter and there is no RTTI); the port keeps a
 //     per-button Emitter added to the parent instead. The Speck burst needs the

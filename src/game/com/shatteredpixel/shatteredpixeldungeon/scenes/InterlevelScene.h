@@ -33,8 +33,10 @@
 //   * Java's anonymous Tweener fades become UiFadeTweener, a Tweener driven by
 //     a callback; the anonymous KeyEvent listener becomes ContinueKeyListener
 //     and the anonymous IconButton becomes HideStoryButton.
-//   * effects.ShadowBox needs its shadow texture injected: shadowTexture() is
-//     a neutral placeholder (the constructor's documented asset seam).
+//   * effects.ShadowBox takes its texture as a constructor argument: the story
+//     background now uses the real Assets.Interfaces.SHADOW
+//     (interfaces/shadow.png) through Texture::get, with the neutral placeholder
+//     only as the headless fallback when no asset loader is installed.
 //   * The loading functions keep Java's structure and drive the ported
 //     save/load stack (Dungeon::saveAll/loadGame/loadLevel). Java's
 //     IOException dispatch collapses to errorMsg_: the port has no
