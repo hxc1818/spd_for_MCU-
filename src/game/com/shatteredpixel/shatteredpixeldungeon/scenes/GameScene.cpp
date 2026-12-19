@@ -1152,6 +1152,14 @@ void GameScene::updateKeyDisplay() {
 	}
 }
 
+// Java: public static void updateAvatar() (:1356-1358):
+//   if (scene != null && scene.status != null) scene.status.updateAvatar();
+void GameScene::updateAvatar() {
+	if (scene != nullptr && scene->statusPane_ != nullptr) {
+		scene->statusPane_->updateAvatar();
+	}
+}
+
 void GameScene::flash(int col) {
 	if (scene != nullptr) {
 		scene->lastFlashColor_ = col;

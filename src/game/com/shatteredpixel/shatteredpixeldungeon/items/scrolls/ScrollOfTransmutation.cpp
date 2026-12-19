@@ -45,8 +45,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace scrolls {
 
-using items::unportedMethod;
-
 namespace {
 
 const char* const kName =
@@ -82,6 +80,10 @@ const char* const kSeedName =
 	"com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed";
 const char* const kRunestoneName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone";
+const char* const kEquipableItemName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem";
+const char* const kKindOfWeaponName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon";
 
 // Families named only by dotted string in usableOnItem()/changeItem(); none
 // has a C++ class in this build, so isInstanceOf can only answer false for
@@ -147,6 +149,28 @@ Generator::Category tierCategory(const std::array<Generator::Category, 5>& tiers
 			method, tier);
 	}
 	return tiers[static_cast<size_t>(tier - 1)];
+}
+
+// Java's `(EquipableItem) item` / `(KindOfWeapon) result` casts. -fno-rtti:
+// a wrong runtime type is Java's ClassCastException, raised loudly.
+EquipableItem& asEquipable(Item& item, const char* method) {
+	if (!item.isInstanceOf(kEquipableItemName)) {
+		spd::throwJavaException(
+			"ClassCastException",
+			"ScrollOfTransmutation::%s: %s cannot be cast to EquipableItem",
+			method, item.javaClassName());
+	}
+	return static_cast<EquipableItem&>(item);
+}
+
+KindOfWeapon& asKindOfWeapon(Item& item, const char* method) {
+	if (!item.isInstanceOf(kKindOfWeaponName)) {
+		spd::throwJavaException(
+			"ClassCastException",
+			"ScrollOfTransmutation::%s: %s cannot be cast to KindOfWeapon",
+			method, item.javaClassName());
+	}
+	return static_cast<KindOfWeapon&>(item);
 }
 
 // Java (:203-220).
@@ -505,12 +529,40 @@ void ScrollOfTransmutation::onItemSelected(Item& item) {
 		if (item.isEquipped(&hero)) {
 			// Java (:111-126): unequip the old item, equip the new one (or
 			// drop it into the backpack when an artifact became a ring), then
-			// cancel the equip time. Every helper below is still a loud stub.
-			item.cursed = false;
-			unportedMethod(
-				"ScrollOfTransmutation::onItemSelected(equipped)",
-				"EquipableItem::doUnequip/doEquip and "
-				"KindOfWeapon::equipSecondary");
+			// cancel the equip time.
+			item.cursed = false;  // to allow it to be unequipped
+			if (item.isInstanceOf(kArtifactName) &&
+			    result->isInstanceOf(kRingName)) {
+				// If we turned an equipped artifact into a ring, the ring
+				// goes into the inventory.
+				asEquipable(item, "onItemSelected(artifact to ring)")
+					.doUnequip(&hero, false);
+				if (!result->collect()) {
+					if (Dungeon::level == nullptr || curUser == nullptr) {
+						spd::throwJavaException(
+							"NullPointerException",
+							"ScrollOfTransmutation::onItemSelected: "
+							"Dungeon.level/curUser is null (Java NPE'd at "
+							"Dungeon.level.drop, ScrollOfTransmutation.java"
+							":117)");
+					}
+					// .sprite.drop() is the heap sprite, VFX only.
+					(void)Dungeon::level->drop(result, curUser->pos);
+				}
+			} else if (item.isInstanceOf(kKindOfWeaponName) &&
+			           hero.belongings.secondWep().get() == &item) {
+				asEquipable(item, "onItemSelected(second weapon)")
+					.doUnequip(&hero, false);
+				asKindOfWeapon(*result, "onItemSelected(second weapon)")
+					.equipSecondary(&hero);
+			} else {
+				asEquipable(item, "onItemSelected(equipped)")
+					.doUnequip(&hero, false);
+				asEquipable(*result, "onItemSelected(equipped)")
+					.doEquip(&hero);
+			}
+			// Cancel the equip/unequip time.
+			hero.spend(-hero.cooldown());
 		} else {
 			// Java (:127-138).
 			if (item.isInstanceOf(kMissileWeaponName) &&

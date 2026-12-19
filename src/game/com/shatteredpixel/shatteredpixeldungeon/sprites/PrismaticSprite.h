@@ -9,17 +9,17 @@
 // armTier read and update()'s per-frame tint.
 // REPRESENTATION:
 //   * MirrorSprite is ported; its updateArmor() reads a tier that MirrorImage
-//     (unported) would provide. PrismaticImage IS ported, so the cast is done
-//     through its JVM class name (-fno-rtti): a null ch NPEs and a non-image
-//     throws ClassCastException, exactly like Java's cast.
+//     would provide, but the push is not wired. PrismaticImage IS ported, so
+//     the cast is done through its JVM class name (-fno-rtti): a null ch NPEs
+//     and a non-image throws ClassCastException, exactly like Java's cast.
 //   * updateArmor() SHADOWS MirrorSprite::updateArmor() (non-virtual here);
 //     the using-declaration keeps the int overload visible. MirrorSprite::link()
 //     calls updateArmor() statically, so a linked PrismaticSprite keeps the
 //     tier-0 set: Java's virtual dispatch would pick this armTier overload.
-//     That is the accepted shadow limitation (MirrorImage's own tier path is
-//     unported too), not a new one.
-// UNPORTED DEPENDENCIES: MirrorImage (for MirrorSprite's
-// own armTier path).
+//     That is the accepted shadow limitation (MirrorImage's own tier path has
+//     the same unwired push), not a new one.
+// UNPORTED DEPENDENCIES: none in this class; the armTier push is the
+// documented seam.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MirrorSprite.h"

@@ -25,9 +25,8 @@
 //   * onHit()'s proc-chance loop (:160-177).
 //
 // SEAMS (the base Wand signatures dropped parameters this port cannot pass):
-//   * Wand::fx() has no Ballistica/Callback. buildCone(Ballistica) is the
-//     non-visual half (ConeAOE is ported); fx() refuses at MagicMissile and
-//     Sample.
+//   * fx() builds the cone (buildCone; ConeAOE is ported) and plays the
+//     sounds; the FIRE_CONE MagicMissile rays are VFX.
 //   * Wand::onHit() has no MagesStaff parameter; the Java body never uses the
 //     staff, so the whole signature is representable.
 //   * Wand::staffFx(MagesStaff.StaffParticle&) IS ported: orange sparks that
@@ -92,9 +91,10 @@ public:
 	void onHit(actors::Char* attacker, actors::Char* defender,
 	           int32_t damage) override;
 
-	// Java (:215-248). Base seam: the visuals (MagicMissile, Sample) are
-	// unported; only the cone half is representable.
-	void fx() override;
+	// Java (:215-248). The cone (buildCone) is real; the FIRE_CONE
+	// MagicMissile rays are VFX while the sounds and callback are real.
+	void fx(const mechanics::Ballistica& bolt,
+	        const spd::Ref<com::watabou::utils::Callback>& callback) override;
 	// The cone half of fx() (:219-224), split out so it is reachable.
 	void buildCone(mechanics::Ballistica bolt);
 

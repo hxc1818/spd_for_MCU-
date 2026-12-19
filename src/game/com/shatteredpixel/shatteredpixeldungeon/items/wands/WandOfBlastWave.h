@@ -24,7 +24,7 @@
 //
 // LOUD STUBS (abort naming the missing dependency, never a silent no-op):
 //   * onHit's damage roll: BlastWave and Sample.
-//   * fx(): MagicMissile and Sample (staffFx is ported).
+//   * fx(): the FORCE MagicMissile is VFX (staffFx is ported).
 //   * the hero-death tail of throwChar: Badges, GLog and Dungeon.fail.
 //   * closeDoors over an OPEN_DOOR: Door::leave is unported.
 //
@@ -103,8 +103,9 @@ public:
 	spd::String upgradeStat2(int32_t level) override;
 
 	// Java (:219-227) fx(Ballistica, Callback) / (:229-236) staffFx(...).
-	// LOUD STUB: fx() (MagicMissile and Sample). staffFx is ported.
-	void fx() override;
+	// The FORCE bolt animation is VFX; the callback and ZAP sound are real.
+	void fx(const mechanics::Ballistica& bolt,
+	        const spd::Ref<com::watabou::utils::Callback>& callback) override;
 	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 
 	// -fno-rtti seams (see Item.h).

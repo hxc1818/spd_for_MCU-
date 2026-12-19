@@ -120,8 +120,17 @@ public:
 
 	static void setCurUser(Hero* user) { curUser = user; }
 
-	void fx() override { ++fxCount; }
-	void onZap() override { ++zapCount; }
+	void fx(const game::mechanics::Ballistica& bolt,
+	        const spd::Ref<spd::game::com::watabou::utils::Callback>& callback)
+		override {
+		(void)bolt;
+		++fxCount;
+		if (callback != nullptr) callback->call();
+	}
+	void onZap(const game::mechanics::Ballistica& bolt) override {
+		(void)bolt;
+		++zapCount;
+	}
 	int chargesPerCast() override { return chargesPerCastValue; }
 };
 

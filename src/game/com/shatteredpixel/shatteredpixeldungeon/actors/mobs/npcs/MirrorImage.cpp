@@ -155,8 +155,8 @@ bool MirrorImage::act() {
 	}
 
 	// SEAM: Java (:81-84) updates armTier from hero.tier() and calls
-	// MirrorSprite.updateArmor. Hero::tier() is ported but MirrorSprite is
-	// not, and the update is VFX-only, so armTier keeps its initial/saved
+	// MirrorSprite.updateArmor. Hero::tier() and MirrorSprite are ported but
+	// the push is not wired (VFX-only), so armTier keeps its initial/saved
 	// value.
 
 	return NPC::act();

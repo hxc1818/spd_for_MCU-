@@ -270,6 +270,13 @@ public:
 	// menu pane's journal-button key display after keys change.
 	static void updateKeyDisplay();
 
+	// Java: public static void updateAvatar() (:1356-1358): refresh the
+	// status pane's class avatar (HeroDisguise swaps it). A no-op with no
+	// active scene. TODO(Wave 58 lane C): HeroDisguise::fx
+	// (actors/buffs/HeroDisguise.cpp:95-100, outside this lane's files) still
+	// has to call this instead of its GameScene TODO.
+	static void updateAvatar();
+
 	// Java call sites: the inventory window (WndBag), onBackPressed()
 	// (WndGame) and WndGame's settings button (WndSettings). The Toolbar now
 	// drives the first through show()/selectItem() like Java; these helpers

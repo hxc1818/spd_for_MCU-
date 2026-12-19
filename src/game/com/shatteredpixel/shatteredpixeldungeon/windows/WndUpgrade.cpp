@@ -5,8 +5,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
@@ -33,6 +35,7 @@
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/ColorBlock.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -101,6 +104,40 @@ void showWindow(const spd::Ref<ui::Window>& w) {
 		watabou::noosa::Game::scene()->addToFront(w);
 	}
 }
+
+// Java: MagicalInfusion's anonymous WndBag.ItemSelector. The port's
+// MagicalInfusion::getSelector() returns the spell itself (InventorySpell
+// carries the selector logic), so this adapter forwards to those methods.
+// preferredBag() keeps the ItemSelector default: MagicalInfusion never sets
+// InventorySpell's protected preferredBag (null in Java too).
+class MagicalInfusionSelector : public WndBag::ItemSelector {
+public:
+	explicit MagicalInfusionSelector(
+	    const spd::Ref<items::spells::MagicalInfusion>& spell)
+	    : spell_(spell) {
+		// Java: getSelector() sets curItem = this as a side effect.
+		spell_->getSelector();
+	}
+
+	std::string textPrompt() override { return spell_->textPrompt().str(); }
+
+	bool itemSelectable(spd::Ref<items::Item> item) override {
+		if (item == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"WndUpgrade::getItemSelector: item is null (Java NPE'd in "
+				"usableOnItem)");
+		}
+		return spell_->itemSelectable(*item);
+	}
+
+	void onSelect(spd::Ref<items::Item> item) override {
+		spell_->onSelect(item.get());
+	}
+
+private:
+	spd::Ref<items::spells::MagicalInfusion> spell_;
+};
 
 }  // namespace
 
@@ -609,8 +646,10 @@ WndUpgrade::WndUpgrade(spd::Ref<items::Item> upgrader,
 		if (items::scrolls::ScrollOfUpgrade* s =
 		        as<items::scrolls::ScrollOfUpgrade>(upgrader.get(),
 		                                            SCROLL_OF_UPGRADE)) {
-			// TODO: s->readAnimation() is not declared in this tree.
+			s->readAnimation();
 			(void)s->upgradeItem(*toUpgrade);
+			// Java: Sample.INSTANCE.play(Assets.Sounds.READ).
+			watabou::noosa::Sample::instance().play(Assets::Sounds::READ);
 		} else if (items::spells::MagicalInfusion* m =
 		               as<items::spells::MagicalInfusion>(
 		                   upgrader.get(), MAGICAL_INFUSION)) {
@@ -639,16 +678,19 @@ WndUpgrade::WndUpgrade(spd::Ref<items::Item> upgrader,
 
 	btnCancel = ui::RedButton::create(
 	    messages::Messages::get(&WND_UPGRADE, "back").str());
-	btnCancel->setOnClick([this, upgrader = upgrader_]() {
-		const bool force = force_;
+	btnCancel->setOnClick([this, upgrader = upgrader_, force = force_]() {
+		// Java: hide(); then reShowSelector() on the upgrader. The port
+		// copies what it needs first: hide() may destroy this window (and
+		// this closure), and the local copies keep the objects alive.
+		const spd::Ref<items::Item> up = upgrader;
 		hide();
-		// TODO: reShowSelector() is not declared in this tree:
-		//   if (upgrader instanceof ScrollOfUpgrade)
-		//       ((ScrollOfUpgrade)upgrader).reShowSelector(force);
-		//   else if (upgrader instanceof MagicalInfusion)
-		//       ((MagicalInfusion)upgrader).reShowSelector();
-		(void)force;
-		(void)upgrader;
+		if (up->isInstanceOf(SCROLL_OF_UPGRADE)) {
+			static_cast<items::scrolls::ScrollOfUpgrade*>(up.get())
+				->reShowSelector(force);
+		} else if (up->isInstanceOf(MAGICAL_INFUSION)) {
+			static_cast<items::spells::MagicalInfusion*>(up.get())
+				->reShowSelector();
+		}
 	});
 	btnCancel->setRect(btnUpgrade->right() + 1.0f,
 	                   bottom + 2.0f * static_cast<float>(GAP),
@@ -678,14 +720,38 @@ void WndUpgrade::update() {
 }
 
 void WndUpgrade::onBackPressed() {
+	// Java: super.onBackPressed(); then the same reShowSelector() tail as the
+	// Cancel button. The port copies upgrader/force first because the base
+	// call hides (and may destroy) this window.
+	const spd::Ref<items::Item> up = upgrader_;
+	const bool force = force_;
 	ui::Window::onBackPressed();
-	// TODO: reShowSelector() -- see the Cancel button.
+	if (up->isInstanceOf(SCROLL_OF_UPGRADE)) {
+		static_cast<items::scrolls::ScrollOfUpgrade*>(up.get())
+			->reShowSelector(force);
+	} else if (up->isInstanceOf(MAGICAL_INFUSION)) {
+		static_cast<items::spells::MagicalInfusion*>(up.get())
+			->reShowSelector();
+	}
 }
 
 spd::Ref<WndBag::ItemSelector> WndUpgrade::getItemSelector() {
-	// TODO: ScrollOfUpgrade::getSelector() is not declared in this tree, and
-	// MagicalInfusion::getSelector() returns the spell itself (its
-	// InventorySpell selector logic), not a WndBag::ItemSelector.
+	// Java (:506-513): the upgrader's selector, or null for any other item.
+	if (upgrader_ == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"WndUpgrade::getItemSelector: upgrader is null (Java NPE'd at "
+			"upgrader instanceof)");
+	}
+	if (upgrader_->isInstanceOf(SCROLL_OF_UPGRADE)) {
+		return static_cast<items::scrolls::ScrollOfUpgrade*>(upgrader_.get())
+			->getSelector(force_);
+	}
+	if (upgrader_->isInstanceOf(MAGICAL_INFUSION)) {
+		return spd::makeRef<MagicalInfusionSelector>(
+			std::static_pointer_cast<items::spells::MagicalInfusion>(
+				upgrader_));
+	}
 	return nullptr;
 }
 

@@ -36,7 +36,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 
 namespace spd {
 namespace game {
@@ -309,12 +313,135 @@ bool Armor::readyToIdentify() {
 	return !isIdentified() && usesLeftToID <= 0;
 }
 
+namespace {
+
+// Java's anonymous WndOptions subclass in doEquip() (:265-284).
+class SealTransferOptions : public windows::WndOptions {
+public:
+	SealTransferOptions(spd::Ref<watabou::noosa::Image> icon,
+	                    const std::string& title,
+	                    const std::string& message,
+	                    const std::vector<std::string>& options,
+	                    spd::Ref<BrokenSeal> seal, spd::Ref<Armor> armor,
+	                    spd::Ref<Armor> oldArmor)
+	    : WndOptions(icon, title, message, options),
+	      seal_(seal),
+	      armor_(armor),
+	      oldArmor_(oldArmor) {}
+
+	void hide() override {
+		// Java: public void hide() { //do nothing, must press button }
+	}
+
+protected:
+	void onSelect(int index) override {
+		WndOptions::onSelect(index);
+		if (index == 0) {
+			seal_->affixToArmor(armor_.get(), oldArmor_.get());
+			armor_->updateQuickslot();
+		}
+		// Java: super.hide();
+		WndOptions::hide();
+	}
+
+private:
+	spd::Ref<BrokenSeal> seal_;
+	spd::Ref<Armor> armor_;
+	spd::Ref<Armor> oldArmor_;
+};
+
+}  // namespace
+
 // Java (:231-299).
 bool Armor::doEquip(actors::hero::Hero* hero) {
-	(void)hero;
-	unportedMethod("Armor::doEquip",
-	               "Hero, Talent, Belongings, BrokenSeal, HeroSprite, "
-	               "GameScene, WndOptions and GLog");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Armor::doEquip: hero is null (Java NPE'd at hero.belongings, "
+			"Armor.java:235)");
+	}
+
+	// 15/25% chance.
+	if (hero->heroClass != actors::hero::HeroClass::CLERIC &&
+	    hero->hasTalent(actors::hero::Talent::HOLY_INTUITION) && cursed &&
+	    !cursedKnown &&
+	    watabou::utils::Random::Int(20) <
+	        1 + 2 * hero->pointsInTalent(
+	                actors::hero::Talent::HOLY_INTUITION)) {
+		cursedKnown = true;
+		utils::GLog::p(
+			messages::Messages::get(messageClass(), "curse_detected"));
+		return false;
+	}
+
+	detach(&hero->belongings.backpack);
+
+	const spd::Ref<Armor> oldArmor = hero->belongings.armor_;
+	const spd::Ref<Armor> self = std::static_pointer_cast<Armor>(selfRef());
+	if (hero->belongings.armor_ == nullptr ||
+	    hero->belongings.armor_->doUnequip(hero, true, false)) {
+
+		hero->belongings.armor_ = self;
+
+		cursedKnown = true;
+		if (cursed) {
+			equipCursed(hero);
+			utils::GLog::n(
+				messages::Messages::get(staticMessageClass(), "equip_cursed"));
+		}
+
+		// Java: ((HeroSprite)hero.sprite).updateArmor(); -- headless has no
+		// sprite (Char::sprite policy).
+		if (hero->sprite != nullptr) {
+			static_cast<actors::sprites::HeroSprite*>(hero->sprite)
+				->updateArmor();
+		}
+		activate(hero);
+		actors::hero::talent::onItemEquipped(*hero, *this);
+		hero->spend(timeToEquip(hero));
+
+		// Java reads Dungeon.hero here, not the parameter.
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Armor::doEquip: Dungeon.hero is null (Java NPE'd at "
+				"Dungeon.hero.heroClass, Armor.java:261)");
+		}
+		if (Dungeon::hero->heroClass == actors::hero::HeroClass::WARRIOR &&
+		    checkSeal() == nullptr) {
+			const spd::Ref<BrokenSeal> seal =
+				oldArmor != nullptr ? oldArmor->checkSeal() : nullptr;
+			if (seal != nullptr &&
+			    (!cursed || (seal->getGlyph() != nullptr &&
+			                 seal->getGlyph()->curse()))) {
+				scenes::GameScene::show(spd::makeRef<SealTransferOptions>(
+					spd::makeRef<sprites::ItemSprite>(
+						sprites::ItemSpriteSheet::SEAL),
+					messages::Messages::titleCase(seal->trueName()).str(),
+					messages::Messages::get(staticMessageClass(),
+					                        "seal_transfer")
+						.str(),
+					std::vector<std::string>{
+						messages::Messages::get(staticMessageClass(),
+						                        "seal_transfer_yes")
+							.str(),
+						messages::Messages::get(staticMessageClass(),
+						                        "seal_transfer_no")
+							.str()},
+					seal, self, oldArmor));
+			} else {
+				hero->next();
+			}
+		} else {
+			hero->next();
+		}
+		return true;
+
+	} else {
+
+		collect(&hero->belongings.backpack);
+		return false;
+	}
 }
 
 // Java (:301-304).
@@ -394,7 +521,21 @@ spd::Ref<BrokenSeal> Armor::checkSeal() {
 // Java (:351-368).
 bool Armor::doUnequip(actors::hero::Hero* hero, bool collect, bool single) {
 	if (EquipableItem::doUnequip(hero, collect, single)) {
-		unportedMethod("Armor::doUnequip", "Hero, Belongings, HeroSprite and BrokenSeal");
+		hero->belongings.armor_ = nullptr;
+
+		// Java: ((HeroSprite)hero.sprite).updateArmor();
+		if (hero->sprite != nullptr) {
+			static_cast<actors::sprites::HeroSprite*>(hero->sprite)
+				->updateArmor();
+		}
+
+		const spd::Ref<actors::buffs::Buff> sealBuff =
+			hero->buff(kWarriorShieldName);
+		if (sealBuff != nullptr) {
+			static_cast<BrokenSeal::WarriorShield*>(sealBuff.get())
+				->setArmor(nullptr);
+		}
+		return true;
 	}
 	return false;
 }

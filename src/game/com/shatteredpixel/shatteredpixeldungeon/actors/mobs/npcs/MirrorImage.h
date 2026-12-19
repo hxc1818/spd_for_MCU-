@@ -26,9 +26,9 @@
 //   * MirrorInvis (:222-232): announced = false and BuffIndicator.NONE.
 //
 // GUARDED (loud, never a silent state change):
-//   * the armTier/sprite update in act() (:81-84): Hero::tier() and
-//     MirrorSprite are not ported, and the update is VFX-only. armTier stays
-//     at its initial/saved value, documented at the site.
+//   * the armTier/sprite update in act() (:81-84): the update is VFX-only and
+//     the sprite push is not wired (MirrorSprite::link reads no armTier).
+//     armTier stays at its initial/saved value, documented at the site.
 //   * sprite() (:201-213): the whole body is the sprite factory + armour
 //     update; not overridden, Mob::sprite()'s refusal is the base behaviour.
 //   * attackProc()'s weapon-proc tail (Dungeon.fail/GLog) and the unarmed

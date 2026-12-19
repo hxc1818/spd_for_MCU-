@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -20,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
@@ -292,10 +294,17 @@ spd::String WandOfPrismaticLight::upgradeStat3(int32_t level) {
 	return spd::String(std::to_string(10 + 5 * level));
 }
 
-// Java (:155-161). Base seam: Beam.LightRay, DungeonTilemap and Sample.
-void WandOfPrismaticLight::fx() {
-	unportedMethod("WandOfPrismaticLight::fx",
-	               "Beam.LightRay, DungeonTilemap and Sample");
+// Java (:155-161).
+void WandOfPrismaticLight::fx(
+	const mechanics::Ballistica& bolt,
+	const spd::Ref<com::watabou::utils::Callback>& callback) {
+	(void)bolt;
+	// Java adds a Beam.LightRay from the hero sprite to the collision cell;
+	// the beam is VFX. The sound and the callback are real.
+	watabou::noosa::Sample::instance().play(Assets::Sounds::RAY);
+	if (callback != nullptr) {
+		callback->call();
+	}
 }
 
 // Java (:169-177).

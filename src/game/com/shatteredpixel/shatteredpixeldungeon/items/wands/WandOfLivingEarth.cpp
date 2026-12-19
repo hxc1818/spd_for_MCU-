@@ -8,12 +8,14 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
@@ -350,9 +352,11 @@ spd::String WandOfLivingEarth::upgradeStat3(int32_t level) {
 	       spd::String(std::to_string(3 + 3 * level));
 }
 
-// Java (:214-222). Visual seam: MagicMissile, the hero sprite and Sample.
-void WandOfLivingEarth::fx() {
-	unportedMethod("WandOfLivingEarth::fx", "MagicMissile and Sample");
+// Java (:214-222).
+void WandOfLivingEarth::fx(
+	const mechanics::Ballistica& bolt,
+	const spd::Ref<com::watabou::utils::Callback>& callback) {
+	fxBolt(effects::MagicMissile::EARTH, bolt, callback, Assets::Sounds::ZAP);
 }
 
 // Java (:224-243).

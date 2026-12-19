@@ -16,6 +16,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMetamorphChoose.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 
 namespace spd {
@@ -71,9 +73,9 @@ void ScrollOfMetamorphosis::doRead() {
 	if (chooseHook != nullptr) {
 		chooseHook(*this);
 	} else {
-		// GameScene.show(new WndMetamorphChoose()) -- the window is unported.
-		unportedMethod("ScrollOfMetamorphosis::doRead()",
-		               "WndMetamorphChoose (Window, TalentsPane, TalentButton)");
+		// Java: GameScene.show(new WndMetamorphChoose()).
+		scenes::GameScene::show(
+			spd::makeRef<windows::WndMetamorphChoose>());
 	}
 }
 
@@ -109,12 +111,13 @@ void ScrollOfMetamorphosis::onMetamorph(actors::hero::Talent oldTalent,
 	}
 }
 
-// Java (:92-120): GameScene.show(new WndOptions(...)). The choose window's
-// hide() is UI and is skipped; the switch itself is onCancelSelected().
-void ScrollOfMetamorphosis::confirmCancelation(bool byID) {
+// Java (:92-120): GameScene.show(new WndOptions(...)).
+void ScrollOfMetamorphosis::confirmCancelation(ui::Window* chooseWindow,
+                                               bool byID) {
 	class WndConfirmCancel : public windows::WndOptions {
 	public:
-		WndConfirmCancel(ScrollOfMetamorphosis& scroll, bool byID)
+		WndConfirmCancel(ScrollOfMetamorphosis& scroll, ui::Window* chooseWindow,
+		                 bool byID)
 		    : WndOptions(
 		          spd::makeRef<sprites::ItemSprite>(&scroll),
 		          messages::Messages::titleCase(scroll.name()).str(),
@@ -131,25 +134,28 @@ void ScrollOfMetamorphosis::confirmCancelation(bool byID) {
 		              messages::Messages::get(
 		                  InventoryScroll::staticMessageClass(), "no")
 		                  .str()}),
-		      scroll_(scroll) {}
+		      scroll_(scroll), chooseWindow_(chooseWindow) {}
 
 		// Java: public void onBackPressed() {} -- intentionally empty.
 		void onBackPressed() override {}
 
 	protected:
 		void onSelect(int index) override {
-			scroll_.onCancelSelected(index);
+			scroll_.onCancelSelected(index, chooseWindow_);
 		}
 
 	private:
 		ScrollOfMetamorphosis& scroll_;
+		ui::Window* chooseWindow_;
 	};
 
-	scenes::GameScene::show(spd::makeRef<WndConfirmCancel>(*this, byID));
+	scenes::GameScene::show(
+		spd::makeRef<WndConfirmCancel>(*this, chooseWindow, byID));
 }
 
 // Java WndOptions.onSelect (:104-114).
-void ScrollOfMetamorphosis::onCancelSelected(int32_t index) {
+void ScrollOfMetamorphosis::onCancelSelected(int32_t index,
+                                             ui::Window* chooseWindow) {
 	switch (index) {
 	case 0:
 		if (curUser == nullptr) {
@@ -161,7 +167,9 @@ void ScrollOfMetamorphosis::onCancelSelected(int32_t index) {
 		}
 		curUser->spendAndNext(TIME_TO_READ);
 		identifiedByUse = false;
-		// chooseWindow.hide() -- UI.
+		if (chooseWindow != nullptr) {
+			chooseWindow->hide();
+		}
 		break;
 	case 1:
 		// Java: do nothing.
@@ -169,6 +177,24 @@ void ScrollOfMetamorphosis::onCancelSelected(int32_t index) {
 	default:
 		break;
 	}
+}
+
+// Port-only (see the header): the standalone windows are Java's nested
+// classes and read Item's protected statics plus identifiedByUse.
+spd::Ref<Item> ScrollOfMetamorphosis::currentItem() {
+	return curItem;
+}
+
+actors::hero::Hero* ScrollOfMetamorphosis::currentUser() {
+	return curUser;
+}
+
+bool ScrollOfMetamorphosis::identifiedByUseNow() {
+	return identifiedByUse;
+}
+
+void ScrollOfMetamorphosis::clearIdentifiedByUse() {
+	identifiedByUse = false;
 }
 
 // ---------------------------------------------------------------------------

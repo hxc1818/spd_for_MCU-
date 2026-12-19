@@ -7,11 +7,13 @@
 // PORTED: updateArmor(int tier) (idle/run/die/attack tables from
 // HeroSprite::tiers()), link()'s call order, the no-op bloodBurstA and
 // updateArmor()'s control flow.
-// REPRESENTATION: no texture is set (Dungeon.hero's class spritesheet needs
-// Assets). MirrorImage is unported, so link()'s updateArmor() reads no armTier;
-// it keeps the tier-0 animations instead, documented at the call site.
+// REPRESENTATION: the texture resolves through Texture::get (the BitmapCache
+// HAL loader). MirrorImage is ported, but its act() does not push armTier into
+// the sprite, so link()'s updateArmor() reads no armTier and keeps the tier-0
+// animations, documented at the call site.
 // bloodBurstA SHADOWS CharSprite::bloodBurstA (non-virtual here).
-// UNPORTED DEPENDENCIES: MirrorImage.
+// UNPORTED DEPENDENCIES: none in this class; the armTier push is the
+// documented seam.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

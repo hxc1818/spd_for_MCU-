@@ -712,10 +712,8 @@ public:
 		if (wand_ == nullptr) {
 			wand_ = randomWand("CursedWand$RandomWand::FX");
 		}
-		// Java: wand.fx(bolt, callback); -- the magic-missile animation is
-		// visual only and Wand::fx() lost its parameters (Wand.h), so the
-		// callback runs synchronously.
-		invokeCallback(callback, "CursedWand$RandomWand::FX");
+		// Java: wand.fx(bolt, callback);
+		wand_->fx(bolt, callback);
 	}
 
 	bool effect(items::Item* origin, actors::Char* user,

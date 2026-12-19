@@ -32,8 +32,8 @@
 //     and refuses (the buff is unported).
 //   * duplicate() (:144-149): HT = PrismaticGuard.maxHP(hero) refuses after
 //     the hero id and HP are assigned.
-//   * Hero::tier() is not ported, so the armTier update is a documented
-//     VFX-only skip.
+//   * the armTier update is a documented VFX-only skip (the sprite push is
+//     not wired).
 #pragma once
 
 #include <cstdint>

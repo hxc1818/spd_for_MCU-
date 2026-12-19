@@ -6,11 +6,15 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -29,6 +33,11 @@ const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon";
 const char* const kHeroName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
+// Talent.SwiftEquipCooldown's binary name (Talent.cpp keeps the same string
+// file-local; a buff query is by name in this build).
+const char* const kSwiftEquipCooldown =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"SwiftEquipCooldown";
 
 // Java: owner instanceof Hero. Hero has no subclasses in the Java tree, so
 // the exact-name compare is the same test; documented here because it is an
@@ -38,16 +47,55 @@ bool isHero(const actors::Char* ch) {
 	       std::strcmp(ch->javaClassName(), kHeroName) == 0;
 }
 
+// The shared reference Java passed around freely. Char is Ref-owned (see
+// Char.h); an unmanaged char refuses loudly rather than fabricate a dangling
+// reference (Buff::selfRef's rule).
+spd::Ref<actors::Char> charRef(actors::Char& c) {
+	if (c.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"KindOfWeapon: an unmanaged Char (%s) cannot be passed where "
+			"Java passed the hero reference; construct it with spd::makeRef",
+			c.javaClassName());
+	}
+	return c.shared_from_this();
+}
+
+// The swift-equip tail shared by doEquip() and equipSecondary()
+// (KindOfWeapon.java:142-151 / :189-198). Only called when the static flag
+// was set by the head of those methods.
+void applySwiftEquip(actors::hero::Hero& hero, bool& isSwiftEquipping,
+                     const messages::MessageClass* messageClass) {
+	// Java: Messages.get(this, "swift_equip") -- the runtime class chain.
+	utils::GLog::i(messages::Messages::get(messageClass, "swift_equip"));
+	const spd::Ref<actors::hero::talent::SwiftEquipCooldown> cooldown =
+		std::static_pointer_cast<actors::hero::talent::SwiftEquipCooldown>(
+			hero.buff(kSwiftEquipCooldown));
+	if (cooldown == nullptr) {
+		actors::buffs::Buff::affect<actors::hero::talent::SwiftEquipCooldown>(
+			charRef(hero), kSwiftEquipCooldown, 19.0f)
+			->secondUse =
+			hero.pointsInTalent(actors::hero::Talent::SWIFT_EQUIP) == 2;
+	} else if (cooldown->hasSecondUse()) {
+		cooldown->secondUse = false;
+	}
+	isSwiftEquipping = false;
+}
+
 }  // namespace
 
 bool KindOfWeapon::isSwiftEquipping = false;
 
-// Java (:49-92).
+// Java (:49-92). Only the Champion's target-selection window is unported;
+// the guard keeps Java's exact condition so every other hero falls through
+// to EquipableItem::execute() like Java.
 void KindOfWeapon::execute(actors::hero::Hero* hero,
                            const spd::String& action) {
-	if (hero != nullptr && action.equals(AC_EQUIP)) {
+	if (hero != nullptr &&
+	    hero->subClass == actors::hero::HeroSubClass::CHAMPION &&
+	    action.equals(AC_EQUIP)) {
 		unportedMethod("KindOfWeapon::execute(champion equip)",
-		               "Hero, HeroSubClass, Belongings and WndOptions");
+		               "the WndOptions primary/secondary selection window");
 	}
 	EquipableItem::execute(hero, action);
 }
@@ -68,25 +116,155 @@ float KindOfWeapon::timeToEquip(actors::hero::Hero* hero) {
 
 // Java (:105-159).
 bool KindOfWeapon::doEquip(actors::hero::Hero* hero) {
-	(void)hero;
-	unportedMethod("KindOfWeapon::doEquip",
-	               "Hero, Belongings, Talent, Badges, Buff and GLog");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"KindOfWeapon::doEquip: hero is null (Java NPE'd at "
+			"hero.belongings, KindOfWeapon.java:109)");
+	}
+
+	isSwiftEquipping = false;
+	if (hero->belongings.contains(this) &&
+	    hero->hasTalent(actors::hero::Talent::SWIFT_EQUIP)) {
+		const spd::Ref<actors::buffs::Buff> cooldown =
+			hero->buff(kSwiftEquipCooldown);
+		if (cooldown == nullptr ||
+		    static_cast<actors::hero::talent::SwiftEquipCooldown*>(cooldown.get())
+		        ->hasSecondUse()) {
+			isSwiftEquipping = true;
+		}
+	}
+
+	// 15/25% chance.
+	if (hero->heroClass != actors::hero::HeroClass::CLERIC &&
+	    hero->hasTalent(actors::hero::Talent::HOLY_INTUITION) && cursed &&
+	    !cursedKnown &&
+	    watabou::utils::Random::Int(20) <
+	        1 + 2 * hero->pointsInTalent(
+	                actors::hero::Talent::HOLY_INTUITION)) {
+		cursedKnown = true;
+		utils::GLog::p(messages::Messages::get(messageClass(),
+		                                     "curse_detected"));
+		return false;
+	}
+
+	detachAll(&hero->belongings.backpack);
+
+	const spd::Ref<KindOfWeapon> self =
+		std::static_pointer_cast<KindOfWeapon>(selfRef());
+	if (hero->belongings.weapon_ == nullptr ||
+	    hero->belongings.weapon_->doUnequip(hero, true)) {
+		hero->belongings.weapon_ = self;
+		activate(hero);
+		actors::hero::talent::onItemEquipped(*hero, *this);
+		Badges::validateDuelistUnlock();
+		updateQuickslot();
+
+		cursedKnown = true;
+		if (cursed) {
+			equipCursed(hero);
+			utils::GLog::n(
+				messages::Messages::get(staticMessageClass(), "equip_cursed"));
+		}
+
+		hero->spendAndNext(timeToEquip(hero));
+		if (isSwiftEquipping) {
+			applySwiftEquip(*hero, isSwiftEquipping, messageClass());
+		}
+		return true;
+	} else {
+		isSwiftEquipping = false;
+		collect(&hero->belongings.backpack);
+		return false;
+	}
 }
 
 // Java (:161-206).
 bool KindOfWeapon::equipSecondary(actors::hero::Hero* hero) {
-	(void)hero;
-	unportedMethod("KindOfWeapon::equipSecondary",
-	               "Hero, Belongings, Talent, Badges, Buff and GLog");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"KindOfWeapon::equipSecondary: hero is null (Java NPE'd at "
+			"hero.belongings, KindOfWeapon.java:164)");
+	}
+
+	isSwiftEquipping = false;
+	if (hero->belongings.contains(this) &&
+	    hero->hasTalent(actors::hero::Talent::SWIFT_EQUIP)) {
+		const spd::Ref<actors::buffs::Buff> cooldown =
+			hero->buff(kSwiftEquipCooldown);
+		if (cooldown == nullptr ||
+		    static_cast<actors::hero::talent::SwiftEquipCooldown*>(cooldown.get())
+		        ->hasSecondUse()) {
+			isSwiftEquipping = true;
+		}
+	}
+
+	// Java reads it and never uses it: kept so the statement order (and the
+	// belongs-check side effect, none today) stays Java's.
+	const bool wasInInv = hero->belongings.contains(this);
+	(void)wasInInv;
+	detachAll(&hero->belongings.backpack);
+
+	const spd::Ref<KindOfWeapon> self =
+		std::static_pointer_cast<KindOfWeapon>(selfRef());
+	if (hero->belongings.secondWep_ == nullptr ||
+	    hero->belongings.secondWep_->doUnequip(hero, true)) {
+		hero->belongings.secondWep_ = self;
+		activate(hero);
+		actors::hero::talent::onItemEquipped(*hero, *this);
+		Badges::validateDuelistUnlock();
+		updateQuickslot();
+
+		cursedKnown = true;
+		if (cursed) {
+			equipCursed(hero);
+			utils::GLog::n(
+				messages::Messages::get(staticMessageClass(), "equip_cursed"));
+		}
+
+		hero->spendAndNext(timeToEquip(hero));
+		if (isSwiftEquipping) {
+			applySwiftEquip(*hero, isSwiftEquipping, messageClass());
+		}
+		return true;
+	} else {
+		isSwiftEquipping = false;
+		collect(&hero->belongings.backpack);
+		return false;
+	}
 }
 
 // Java (:208-232).
 bool KindOfWeapon::doUnequip(actors::hero::Hero* hero, bool collect,
                              bool single) {
-	(void)hero;
-	(void)collect;
-	(void)single;
-	unportedMethod("KindOfWeapon::doUnequip", "Hero::belongings");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"KindOfWeapon::doUnequip: hero is null (Java NPE'd at "
+			"hero.belongings, KindOfWeapon.java:210)");
+	}
+
+	const bool second = hero->belongings.secondWep_.get() == this;
+
+	const spd::Ref<KindOfWeapon> secondRef =
+		second ? hero->belongings.secondWep_ : nullptr;
+	if (second) {
+		// Do this first so the item can go to a full inventory.
+		hero->belongings.secondWep_ = nullptr;
+	}
+
+	if (EquipableItem::doUnequip(hero, collect, single)) {
+		if (!second) {
+			hero->belongings.weapon_ = nullptr;
+		}
+		return true;
+	} else {
+		if (second) {
+			hero->belongings.secondWep_ = secondRef;
+		}
+		return false;
+	}
 }
 
 // Java (:234-243).

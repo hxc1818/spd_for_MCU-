@@ -24,8 +24,8 @@
 //     their Seed items, and the Lotus NPC (:417-510).
 //
 // SEAMS / LOUD STUBS (each names its missing dependency):
-//   * Wand::fx() has no Ballistica/Callback: buildCone() is the non-visual
-//     half; fx() refuses at MagicMissile/Sample.
+//   * fx() builds the cone (buildCone) and plays the sound; the FOLIAGE_CONE
+//     MagicMissile rays are VFX.
 //   * Wand::onHit() has no MagesStaff: the staff's buffed level is
 //     unreachable, and Sungrass.Health is not ported; onHit() refuses whenever
 //     the grass condition holds.
@@ -101,8 +101,10 @@ public:
 	void onHit(actors::Char* attacker, actors::Char* defender,
 	           int32_t damage) override;
 
-	// Java (:244-275). Base seam: the visuals are unported.
-	void fx() override;
+	// Java (:244-275). The cone (buildCone) is real; the FOLIAGE_CONE
+	// MagicMissile rays are VFX while the ZAP sound and callback are real.
+	void fx(const mechanics::Ballistica& bolt,
+	        const spd::Ref<com::watabou::utils::Callback>& callback) override;
 	// The cone half of fx() (:249-252), split out so it is reachable.
 	void buildCone(const mechanics::Ballistica& bolt);
 

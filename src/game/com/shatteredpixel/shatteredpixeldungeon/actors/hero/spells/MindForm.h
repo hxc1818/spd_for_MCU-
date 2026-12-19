@@ -26,14 +26,14 @@
 //   * `effect instanceof Wand / MissileWeapon`: Bundlable has no isInstanceOf
 //     seam (-fno-rtti), so the downcast goes through the item package prefix
 //     and Item's own isInstanceOf chain, the Trinity::itemOrNull rule.
-//   * Java's wand.fx(shot, callback) is split: Wand::fx() lost both
-//     parameters (the visual layer is unported), so onSelect runs the
-//     callback body synchronously after the target checks, the
-//     CursedWand::RandomWand::FX convention.
+//   * Java's wand.fx(shot, callback) is called with a real callback
+//     (MindZapCallback) carrying onZap, the WondrousResin roll, the ClassArmor
+//     charge spend and wandUsed, exactly Java's onSelect body. Headless, fx
+//     runs the callback synchronously; with a hero sprite the MagicMissile
+//     bolt runs it on arrival.
 //
 // UNPORTED DEPENDENCIES / TODOs (named at the call site):
-//   * Hero.sprite.zap() is called only when a sprite exists (headless null);
-//   * Wand::fx()/onZap() remain the wand family's own effect seams.
+//   * Hero.sprite.zap() is called only when a sprite exists (headless null).
 #pragma once
 
 #include <cstdint>

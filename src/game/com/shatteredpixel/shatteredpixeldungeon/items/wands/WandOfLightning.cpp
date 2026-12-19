@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -15,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -220,15 +222,10 @@ void WandOfLightning::arc(actors::Char& ch) {
 	}
 }
 
-// Java (:172-198). LOUD STUB -- the base seam dropped the Ballistica/Callback.
-void WandOfLightning::fx() {
-	unportedMethod("WandOfLightning::fx",
-	               "the Ballistica and Callback parameters (the base seam "
-	               "dropped them; call fx(Ballistica))");
-}
-
-// Java (:172-198), the gameplay-visible part.
-void WandOfLightning::fx(const mechanics::Ballistica& bolt) {
+// Java (:172-198).
+void WandOfLightning::fx(
+	const mechanics::Ballistica& bolt,
+	const spd::Ref<com::watabou::utils::Callback>& callback) {
 	affected.clear();
 
 	if (!Dungeon::level) {
@@ -265,6 +262,16 @@ void WandOfLightning::fx(const mechanics::Ballistica& bolt) {
 		// Java: arcs.add(...DungeonTilemap.raisedTileCenterToWorld...) and
 		// CellEmitter.center(cell).burst(SparkParticle.FACTORY, 3). Both are
 		// unported visuals; nothing gameplay-visible happens on an empty cell.
+	}
+
+	// Java: curUser.sprite.parent.addToFront( new Lightning( arcs, null ) );
+	// Sample.INSTANCE.play( Assets.Sounds.LIGHTNING ); -- the arc layer is
+	// VFX, the sound is real.
+	watabou::noosa::Sample::instance().play(Assets::Sounds::LIGHTNING);
+	// Java: callback.call() -- do not wait for the effect before processing
+	// damage.
+	if (callback != nullptr) {
+		callback->call();
 	}
 }
 

@@ -8,6 +8,7 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -17,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Ooze.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DwarfKing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/ColorMath.h"
@@ -192,9 +194,12 @@ void WandOfCorrosion::onHit(actors::Char* attacker,
 	(void)kLinkOoze;
 }
 
-// Java (:81-90). Base seam: MagicMissile, the hero sprite and Sample.
-void WandOfCorrosion::fx() {
-	unportedMethod("WandOfCorrosion::fx", "MagicMissile and Sample");
+// Java (:81-90).
+void WandOfCorrosion::fx(
+	const mechanics::Ballistica& bolt,
+	const spd::Ref<com::watabou::utils::Callback>& callback) {
+	fxBolt(effects::MagicMissile::CORROSION, bolt, callback,
+	       Assets::Sounds::ZAP);
 }
 
 // Java (:110-118).

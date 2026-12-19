@@ -143,6 +143,42 @@ public:
 	}
 };
 
+// Java's anonymous Callback passed to wand.fx(shot, ...) in onSelect:
+//   wand.onZap(shot);
+//   if (Random.Float() < WondrousResin.extraCurseEffectChance()) { ... }
+//   ((ClassArmor)Dungeon.hero.belongings.armor()).charge -=
+//       Trinity.trinityChargeUsePerEffect(wand.getClass());
+//   wand.wandUsed();
+class MindZapCallback : public com::watabou::utils::Callback {
+public:
+	MindZapCallback(items::wands::Wand& wand, Hero& hero,
+	                const mechanics::Ballistica& shot, int32_t cell)
+		: wand_(&wand), hero_(&hero), shot_(shot), cell_(cell) {}
+
+	void call() override {
+		wand_->onZap(shot_);
+		if (com::watabou::utils::Random::Float() <
+		    items::trinkets::WondrousResin::extraCurseEffectChance()) {
+			items::trinkets::WondrousResin::forcePositive = true;
+			items::wands::CursedWand::cursedZap(
+				wand_, hero_,
+				mechanics::Ballistica(hero_->pos, cell_,
+				                      mechanics::Ballistica::MAGIC_BOLT),
+				spd::makeRef<ResetForcePositiveCallback>());
+		}
+		requireClassArmor(*hero_, "MindForm$targetSelector::onSelect")
+			.charge -=
+			abilities::cleric::Trinity::trinityChargeUsePerEffect(*wand_);
+		wand_->wandUsed();
+	}
+
+private:
+	items::wands::Wand* wand_;
+	Hero* hero_;
+	mechanics::Ballistica shot_;
+	int32_t cell_;
+};
+
 }  // namespace
 
 MindForm& MindForm::INSTANCE = mindFormInstance();
@@ -230,23 +266,9 @@ void MindForm::targetSelector::onSelect(std::optional<int32_t> target) {
 			}
 
 			// Java: wand.fx(shot, new Callback() { public void call() {
-			// ... }}); -- Wand::fx() lost the Ballistica and Callback
-			// parameters (the visual layer is unported), so the callback body
-			// runs synchronously (the CursedWand::RandomWand::FX convention).
-			w->onZap();
-			if (com::watabou::utils::Random::Float() <
-			    items::trinkets::WondrousResin::extraCurseEffectChance()) {
-				items::trinkets::WondrousResin::forcePositive = true;
-				items::wands::CursedWand::cursedZap(
-					w, &hero,
-					mechanics::Ballistica(hero.pos, cell,
-					                      mechanics::Ballistica::MAGIC_BOLT),
-					spd::makeRef<ResetForcePositiveCallback>());
-			}
-			requireClassArmor(hero, "MindForm$targetSelector::onSelect")
-				.charge -=
-				abilities::cleric::Trinity::trinityChargeUsePerEffect(*w);
-			w->wandUsed();
+			// ... }}); -- with no hero sprite fx runs the callback now.
+			w->fx(shot, spd::makeRef<MindZapCallback>(*w, hero, shot,
+			                                         cell));
 		}
 	} else if (thrown() != nullptr) {
 		Hero& hero = requireHero("MindForm$targetSelector::onSelect");

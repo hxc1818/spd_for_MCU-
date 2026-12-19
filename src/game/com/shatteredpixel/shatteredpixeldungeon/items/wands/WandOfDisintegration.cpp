@@ -7,6 +7,7 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -16,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -202,10 +204,17 @@ spd::String WandOfDisintegration::upgradeStat2(int32_t level) {
 	return spd::String(std::to_string(6 + level * 2));
 }
 
-// Java (:146-153). Base seam: Beam.DeathRay, DungeonTilemap and Sample.
-void WandOfDisintegration::fx() {
-	unportedMethod("WandOfDisintegration::fx",
-	               "Beam.DeathRay, DungeonTilemap and Sample");
+// Java (:146-153).
+void WandOfDisintegration::fx(
+	const mechanics::Ballistica& bolt,
+	const spd::Ref<com::watabou::utils::Callback>& callback) {
+	(void)bolt;
+	// Java draws a Beam.DeathRay and starts it from the hero sprite; the
+	// beam is VFX. The sound and the callback are real.
+	watabou::noosa::Sample::instance().play(Assets::Sounds::RAY);
+	if (callback != nullptr) {
+		callback->call();
+	}
 }
 
 // Java (:155-163).

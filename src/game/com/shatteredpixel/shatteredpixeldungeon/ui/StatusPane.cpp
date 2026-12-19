@@ -485,10 +485,8 @@ void StatusPane::update() {
 	const int tier = Dungeon::hero->tier();
 	if (tier != lastTier) {
 		lastTier = tier;
-		// TODO(Wave 46 lane C): sprites/HeroSprite::avatar(Hero&) still
-		// passes armor tier 0 (sprites/HeroSprite.* is outside this lane), so
-		// the copied image only changes once that file forwards
-		// Hero::tier().
+		// HeroSprite::avatar(Hero&) forwards Hero::tier() (Wave 57), so the
+		// copied image follows the armor tier exactly like Java.
 		avatar->copy(*actors::sprites::HeroSprite::avatar(*Dungeon::hero));
 	}
 

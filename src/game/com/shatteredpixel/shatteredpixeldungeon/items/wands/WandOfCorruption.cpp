@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -40,6 +41,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Vulnerable.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Weakness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Random.h"
@@ -539,9 +541,11 @@ spd::String WandOfCorruption::upgradeStat2(int32_t level) {
 	return spd::String(std::to_string(6 + 3 * level));
 }
 
-// Java (:264-272). Visual seam: MagicMissile, the hero sprite and Sample.
-void WandOfCorruption::fx() {
-	unportedMethod("WandOfCorruption::fx", "MagicMissile and Sample");
+// Java (:264-272).
+void WandOfCorruption::fx(
+	const mechanics::Ballistica& bolt,
+	const spd::Ref<com::watabou::utils::Callback>& callback) {
+	fxBolt(effects::MagicMissile::SHADOW, bolt, callback, Assets::Sounds::ZAP);
 }
 
 // Java (:274-282).

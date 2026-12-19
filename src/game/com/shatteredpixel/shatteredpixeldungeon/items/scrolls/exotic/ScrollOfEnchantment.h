@@ -11,8 +11,8 @@
 //   * enchantable(Item) (:70-73): the Weapon/Armor + upgradable/SpiritBow rule;
 //   * the anonymous WndBag.ItemSelector's non-UI methods (:89-173):
 //     textPrompt(), itemSelectable() and onSelect() -- the weapon/armor
-//     branches reach the unported enchantment/glyph content family, and the
-//     cancel branch is confirmCancelation();
+//     branches open the real WndEnchantSelect/WndGlyphSelect windows
+//     (windows/), and the cancel branch is confirmCancelation();
 //   * confirmCancelation()'s WndConfirmCancel switch as onCancelSelected()
 //     (:75-87, :175-199).
 //
@@ -20,13 +20,15 @@
 // setSelectItemHookForTest() still lets a test receive the scroll instead.
 // confirmCancelation() shows the real WndOptions.
 //
-// LOUD REFUSALS (each names its dependency):
-//   * onSelect() on a Weapon/Armor: WndEnchantSelect/WndGlyphSelect are
-//     unported windows (the enchantment/glyph random* tables are real);
+// PORT NOTES / SEAMS
 //   * curItem = detach(curUser.belongings.backpack) in the weapon/armor
 //     branches is skipped, like the sibling scrolls;
-//   * the nested WndEnchantSelect/WndGlyphSelect/WndConfirmCancel windows are
-//     UI, not ported (they are not Bundlables and were never in the registry).
+//   * the nested WndEnchantSelect/WndGlyphSelect/WndConfirmCancel windows live
+//     in windows/WndEnchantSelect.* and windows/WndGlyphSelect.* (Java nests
+//     them here). They are UI, not Bundlables, so they have no registry entry.
+//   * currentItem()/currentUser() below are port-only: the standalone windows
+//     are Java's nested classes and read Item's protected static
+//     curItem/curUser directly.
 //
 // BUNDLE: ScrollOfEnchantment adds no save keys.
 #pragma once
@@ -38,6 +40,13 @@ namespace game {
 namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
+
+namespace actors {
+namespace hero {
+class Hero;
+}  // namespace hero
+}  // namespace actors
+
 namespace items {
 namespace scrolls {
 namespace exotic {
@@ -73,6 +82,12 @@ public:
 
 	// Java (:75-87): shows the real WndOptions.
 	void confirmCancelation();
+
+	// Port-only accessors for the standalone selector windows: Java's nested
+	// WndEnchantSelect/WndGlyphSelect/WndConfirmCancel read Item's protected
+	// static curItem/curUser directly.
+	static spd::Ref<Item> currentItem();
+	static actors::hero::Hero* currentUser();
 
 	// -fno-rtti seams (see Item.h).
 	static const messages::MessageClass* staticMessageClass();

@@ -19,7 +19,7 @@
 //
 // REMAINING SEAM
 //   * none in this file's own scope: set() fills armorTier from the equipped
-//     armor (Hero::tier()'s body inline, since that method is not ported).
+//     armor through Hero::tier().
 //
 // REPRESENTATION DECISIONS
 //   * Java's `delete(int)` is `deleteSlot(int)` (delete is a C++ keyword).

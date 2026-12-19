@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -25,6 +26,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/ColorMath.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -382,11 +384,17 @@ void WandOfRegrowth::onHit(actors::Char* attacker, actors::Char* defender,
 	}
 }
 
-// Java (:244-275). Base seam: the visuals are unported.
-void WandOfRegrowth::fx() {
-	unportedMethod("WandOfRegrowth::fx",
-	               "MagicMissile, the hero sprite and Sample (buildCone is the "
-	               "ported cone half)");
+// Java (:244-275).
+void WandOfRegrowth::fx(
+	const mechanics::Ballistica& bolt,
+	const spd::Ref<com::watabou::utils::Callback>& callback) {
+	buildCone(bolt);
+	// Java also recycles FOLIAGE_CONE MagicMissiles along every cone ray and
+	// runs the final bolt to the longest ray's half distance: VFX.
+	watabou::noosa::Sample::instance().play(Assets::Sounds::ZAP);
+	if (callback != nullptr) {
+		callback->call();
+	}
 }
 
 // Java (:249-252), the cone construction from fx().

@@ -8,6 +8,7 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -21,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -334,11 +336,18 @@ void WandOfFireblast::onHit(actors::Char* attacker,
 	}
 }
 
-// Java (:215-248). Base seam -- see the header.
-void WandOfFireblast::fx() {
-	unportedMethod("WandOfFireblast::fx",
-	               "MagicMissile, the hero sprite and Sample "
-	               "(buildCone is the ported cone half)");
+// Java (:215-248).
+void WandOfFireblast::fx(
+	const mechanics::Ballistica& bolt,
+	const spd::Ref<com::watabou::utils::Callback>& callback) {
+	buildCone(bolt);
+	// Java also recycles FIRE_CONE MagicMissiles along every cone ray and runs
+	// the final bolt to the longest ray's half distance: VFX.
+	watabou::noosa::Sample::instance().play(Assets::Sounds::ZAP);
+	watabou::noosa::Sample::instance().play(Assets::Sounds::BURNING);
+	if (callback != nullptr) {
+		callback->call();
+	}
 }
 
 // Java (:219-224): the ConeAOE construction from fx().

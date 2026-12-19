@@ -4,6 +4,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfEnchantment.h"
 
 #include <cstring>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -17,6 +18,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndEnchantSelect.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndGlyphSelect.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 
 namespace spd {
@@ -39,6 +42,25 @@ const char* const kArmorName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor";
 const char* const kSpiritBowName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow";
+
+// The selector hands the scroll a raw Item*, but the windows it opens keep a
+// spd::Ref (Java's window pins the object). An unmanaged item cannot supply
+// one; refuse loudly instead of constructing a dangling window.
+spd::Ref<items::Item> requireManaged(items::Item* item, const char* where) {
+	if (item == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"ScrollOfEnchantment::%s: item is null (Java NPE'd)", where);
+	}
+	if (item->weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"ScrollOfEnchantment::%s: unmanaged Item (%s); the window holds "
+			"spd::Refs, the ownership Java's GC always had",
+			where, item->javaClassName());
+	}
+	return item->shared_from_this();
+}
 
 }  // namespace
 
@@ -121,11 +143,14 @@ void ScrollOfEnchantment::onSelect(Item* item) {
 		ignore2.push_back(ench1->javaClassName());
 		const spd::Ref<weapon::Weapon::Enchantment> ench2 =
 			weapon::Weapon::Enchantment::random(ignore2);
-		// GameScene.show(new WndEnchantSelect(weapon, ench0, ench1, ench2)) --
-		// the window is unported.
-		(void)ench2;
-		unportedMethod("ScrollOfEnchantment::onSelect(weapon)",
-		               "WndEnchantSelect");
+		// Java: GameScene.show(new WndEnchantSelect(weapon, ench0, ench1,
+		// ench2)). The window pins the weapon (a Java reference), so it
+		// needs the shared owner.
+		const spd::Ref<items::Item> weaponRef =
+			requireManaged(item, "onSelect(weapon)");
+		scenes::GameScene::show(spd::makeRef<windows::WndEnchantSelect>(
+		    std::static_pointer_cast<weapon::Weapon>(weaponRef), ench0, ench1,
+		    ench2));
 	} else if (item != nullptr && item->isInstanceOf(kArmorName)) {
 		if (!identifiedByUse) {
 			// curItem.detach(curUser.belongings.backpack) -- no Backpack Bag.
@@ -146,11 +171,13 @@ void ScrollOfEnchantment::onSelect(Item* item) {
 		ignore2.push_back(glyph1->javaClassName());
 		const spd::Ref<armor::Armor::Glyph> glyph2 =
 			armor::Armor::Glyph::random(ignore2);
-		// GameScene.show(new WndGlyphSelect(armor, glyph0, glyph1, glyph2)) --
-		// the window is unported.
-		(void)glyph2;
-		unportedMethod("ScrollOfEnchantment::onSelect(armor)",
-		               "WndGlyphSelect");
+		// Java: GameScene.show(new WndGlyphSelect(armor, glyph0, glyph1,
+		// glyph2)). The window pins the armor, so it needs the shared owner.
+		const spd::Ref<items::Item> armorRef =
+			requireManaged(item, "onSelect(armor)");
+		scenes::GameScene::show(spd::makeRef<windows::WndGlyphSelect>(
+		    std::static_pointer_cast<armor::Armor>(armorRef), glyph0, glyph1,
+		    glyph2));
 	} else if (identifiedByUse) {
 		confirmCancelation();
 	}
@@ -209,6 +236,16 @@ void ScrollOfEnchantment::confirmCancelation() {
 	};
 
 	scenes::GameScene::show(spd::makeRef<WndConfirmCancel>(*this));
+}
+
+// Port-only (see the header): the standalone selector windows are Java's
+// nested classes and read Item's protected statics.
+spd::Ref<Item> ScrollOfEnchantment::currentItem() {
+	return curItem;
+}
+
+actors::hero::Hero* ScrollOfEnchantment::currentUser() {
+	return curUser;
 }
 
 // Java: GameScene.selectItem(itemSelector). The hook replaces the UI.

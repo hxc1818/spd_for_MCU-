@@ -13,18 +13,24 @@
 //     guarded by a real sprite), the VFX skip, and the real
 //     Dungeon.hero.hasTalent() -> Talent.onTalentUpgraded() tail;
 //   * confirmCancelation()'s WndOptions switch as onCancelSelected()
-//     (:92-120): index 0 spends the read turn and clears identifiedByUse,
-//     index 1 does nothing.
+//     (:92-120): index 0 spends the read turn, clears identifiedByUse and
+//     hides the choose window, index 1 does nothing.
 //
-// THE CHOOSE WINDOW: GameScene.show(new WndMetamorphChoose()) needs the
-// TalentsPane-based choose/replace windows, which are not ported.
-// setChooseHookForTest() installs a hook that receives the scroll instead
-// (the InventoryScroll pattern); without a hook doRead() refuses loudly.
-// confirmCancelation() now shows the real WndOptions (the choose window's
-// hide() is UI and is skipped).
+// THE CHOOSE WINDOW: doRead() shows the real WndMetamorphChoose
+// (windows/WndMetamorphChoose.*, which hosts WndMetamorphReplace too).
+// setChooseHookForTest() still installs a hook that receives the scroll
+// instead (the InventoryScroll pattern).
 //
-// curItem = detach(curUser.belongings.backpack) in doRead() is skipped: the
-// detach bookkeeping belongs to the unported choose window flow.
+// PORT NOTES / SEAMS
+//   * curItem = detach(curUser.belongings.backpack) in doRead() is skipped,
+//     like the sibling scrolls (WndMetamorphReplace keeps its own Java detach).
+//   * The talent buttons inside the windows go through TalentButton, whose
+//     METAMORPH_CHOOSE/METAMORPH_REPLACE click branches are still TODO there
+//     (TalentButton.* is outside this lane's files).
+//   * currentItem()/currentUser()/identifiedByUseNow()/clearIdentifiedByUse()
+//     below are port-only: the standalone windows are Java's nested classes
+//     and read Item's protected statics plus the protected identifiedByUse
+//     directly.
 //
 // BUNDLE: ScrollOfMetamorphosis adds no save keys.
 #pragma once
@@ -39,11 +45,16 @@ namespace shatteredpixeldungeon {
 
 namespace actors {
 namespace hero {
+class Hero;
 // Talent is a scoped enum with an explicit int32_t base (Talent.h); the
 // forward declaration lets this header name it without the whole table.
 enum class Talent : int32_t;
 }  // namespace hero
 }  // namespace actors
+
+namespace ui {
+class Window;
+}  // namespace ui
 
 namespace items {
 namespace scrolls {
@@ -64,10 +75,20 @@ public:
 	static void onMetamorph(actors::hero::Talent oldTalent,
 	                        actors::hero::Talent newTalent);
 
-	// Java (:92-120). The window parameter is reduced away (UI unported).
-	void confirmCancelation(bool byID);
-	// Java WndOptions.onSelect (:104-114).
-	void onCancelSelected(int32_t index);
+	// Java (:92-120). `chooseWindow` is Java's Window parameter (may be
+	// null); its hide() is run by onCancelSelected(0, chooseWindow).
+	void confirmCancelation(ui::Window* chooseWindow, bool byID);
+	// Java WndOptions.onSelect (:104-114). The default keeps the older
+	// callers/tests that have no choose window to hide.
+	void onCancelSelected(int32_t index, ui::Window* chooseWindow = nullptr);
+
+	// Port-only accessors for the standalone windows: Java's nested classes
+	// read Item's protected static curItem/curUser and the protected
+	// identifiedByUse directly.
+	static spd::Ref<Item> currentItem();
+	static actors::hero::Hero* currentUser();
+	static bool identifiedByUseNow();
+	static void clearIdentifiedByUse();
 
 	// -fno-rtti seams (see Item.h).
 	static const messages::MessageClass* staticMessageClass();

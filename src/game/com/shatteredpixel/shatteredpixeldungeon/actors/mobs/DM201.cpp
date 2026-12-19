@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/MetalShard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -316,14 +317,39 @@ bool DM201::Hunting::act(bool enemyInFOV, bool justAlerted) {
 	if (dm_.threatened && enemyInFOV) {
 		// Java: if (sprite != null && (sprite.visible || enemy.sprite.visible))
 		// { sprite.zap(enemy.pos); return false; } else { zap(); return true; }
-		// With a null sprite the condition is false and the else branch is
-		// exact. A non-null sprite would need CharSprite.visible, which is
-		// not ported, so refuse instead of guessing the branch.
 		if (dm_.Char::sprite != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"DM201::Hunting::act(): the sprite.zap branch needs "
-				"CharSprite, which is not ported (DM201.java:117-122)");
+			// Java's short-circuit: enemy.sprite is only read when the mob's
+			// own sprite is not visible.
+			bool visible = dm_.Char::sprite->visible;
+			if (!visible) {
+				if (dm_.enemy == nullptr) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"DM201::Hunting::act(): enemy is null (Java NPE'd "
+						"at enemy.sprite.visible, DM201.java:120)");
+				}
+				if (dm_.enemy->sprite == nullptr) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"DM201::Hunting::act(): enemy.sprite is null (Java "
+						"NPE'd at enemy.sprite.visible, DM201.java:120)");
+				}
+				visible = dm_.enemy->sprite->visible;
+			}
+			if (visible) {
+				if (dm_.enemy == nullptr) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"DM201::Hunting::act(): enemy is null (Java NPE'd "
+						"at enemy.pos, DM201.java:121)");
+				}
+				// CharSprite::zap is non-virtual, so this reaches the base
+				// animation; DM201Sprite::zap's corrosion tint is a SHADOW
+				// (see DM201Sprite.h) and is skipped, like every other
+				// non-virtual sprite override in the port.
+				dm_.Char::sprite->zap(dm_.enemy->pos);
+				return false;
+			}
 		}
 		dm_.zap();
 		return true;

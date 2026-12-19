@@ -1,0 +1,103 @@
+// SPD-MCU -- port of the nested windows of
+// com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic
+// .ScrollOfEnchantment (SPN v4.0.3): WndEnchantSelect and WndConfirmCancel.
+//
+// Faithful port of
+//   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/
+//   exotic/ScrollOfEnchantment.java (:151-211, :275-306).
+//
+// WHAT THIS IS: the three-option weapon-enchantment picker behind a Scroll of
+// Enchantment (each option has an INFO button showing its WndTitledMessage)
+// and the cancel-confirmation dialog shared with WndGlyphSelect. The fourth
+// "cancel" option opens WndConfirmCancel, which either reopens the picker
+// ("no") or clears the saved selection ("yes"). The static saved selection
+// mirrors Java's static fields, which PixelScene.restoreWindows reads back.
+//
+// PORT NOTES / SEAMS
+//   * Java nests both classes inside ScrollOfEnchantment; the port keeps them
+//     as windows/ classes (the Wave 58 lane B brief). WndConfirmCancel lives
+//     with the enchant picker because Java declares it there; WndGlyphSelect
+//     is its own file.
+//   * WndEnchantSelect extends WndOptions and overrides hasInfo()/onInfo().
+//     C++ cannot dispatch to a subclass from a base constructor, so the
+//     constructor calls clearBody() and re-runs layoutBody() once the dynamic
+//     type is complete (see WndOptions.h).
+//   * The Java private static fields wep/enchantments are exposed through
+//     savedWeapon()/savedEnchantments()/clearSaved() (Java's nested classes
+//     assign them directly; the port's WndConfirmCancel is a separate class).
+//   * PixelScene.restoreWindows is not ported, so the no-arg constructor
+//     (Java's window-restore path) is kept for faithfulness but unreachable
+//     from the game.
+//   * The ItemSprite icon is built from a temporary ScrollOfEnchantment:
+//     ItemSprite::view(Item*) only copies image/glowing/emitter, it does not
+//     keep the item pointer.
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+
+namespace spd {
+namespace game {
+namespace com {
+namespace shatteredpixel {
+namespace shatteredpixeldungeon {
+namespace windows {
+
+// Java: public static class WndEnchantSelect extends WndOptions
+// (ScrollOfEnchantment.java:151).
+class WndEnchantSelect : public WndOptions {
+public:
+	WndEnchantSelect(spd::Ref<items::weapon::Weapon> wep,
+	                 spd::Ref<items::weapon::Weapon::Enchantment> ench1,
+	                 spd::Ref<items::weapon::Weapon::Enchantment> ench2,
+	                 spd::Ref<items::weapon::Weapon::Enchantment> ench3);
+	// Java's no-arg constructor for PixelScene.restoreWindows (:157-159).
+	WndEnchantSelect();
+	~WndEnchantSelect() override = default;
+
+	// The Java private statics (:153-154), read by WndConfirmCancel and
+	// tests. savedWeapon() may be null exactly like Java's wep.
+	static const spd::Ref<items::weapon::Weapon>& savedWeapon();
+	static const std::vector<spd::Ref<items::weapon::Weapon::Enchantment>>&
+	savedEnchantments();
+	static void clearSaved();
+
+	// Java (:206-209): do nothing, the reader has to cancel.
+	void onBackPressed() override;
+
+protected:
+	// Java (:179-204).
+	void onSelect(int index) override;
+	bool hasInfo(int index) override;
+	void onInfo(int index) override;
+
+private:
+	// Java (:153-154): private static Weapon wep; Enchantment[] enchantments.
+	static spd::Ref<items::weapon::Weapon> wep_;
+	static std::vector<spd::Ref<items::weapon::Weapon::Enchantment>> enchantments_;
+};
+
+// Java: public static class WndConfirmCancel extends WndOptions (:275).
+class WndConfirmCancel : public WndOptions {
+public:
+	WndConfirmCancel();
+	~WndConfirmCancel() override = default;
+
+	// Java (:302-305): do nothing.
+	void onBackPressed() override;
+
+protected:
+	// Java (:285-300).
+	void onSelect(int index) override;
+};
+
+}  // namespace windows
+}  // namespace shatteredpixeldungeon
+}  // namespace shatteredpixel
+}  // namespace com
+}  // namespace game
+}  // namespace spd

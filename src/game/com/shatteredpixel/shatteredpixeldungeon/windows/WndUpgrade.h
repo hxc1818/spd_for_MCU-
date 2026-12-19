@@ -13,7 +13,8 @@
 // Upgrade/Cancel buttons.
 //
 // PORT NOTES / SEAMS
-//   * IconTitle is not ported: WndTitledMessage's TextTitleBar renders the
+//   * The title is WndTitledMessage's TextTitleBar: Java builds an
+//     IconTitle(new ItemSprite(upgrader), title), but this window draws the
 //     title text without the upgrader sprite.
 //   * RenderedTextBlock is replaced by BitmapText.
 //   * Reflection.newInstance(wandClass) has no direct C++ form. The staff's
@@ -22,10 +23,13 @@
 //     wand is not registered.
 //   * Languages is not ported: the Chinese '~' replacement checks the language
 //     code ("zh"/"zh-hant") through Messages::languageCode().
-//   * MagicalInfusion::getSelector() returns the spell itself in this tree and
-//     ScrollOfUpgrade::getSelector() is not declared, so getItemSelector()
-//     returns null with a TODO.
-//   * Re-showing the item selector after Cancel/Back is a documented TODO.
+//   * getItemSelector() returns ScrollOfUpgrade::getSelector(force) directly.
+//     MagicalInfusion::getSelector() returns the spell itself in this tree
+//     (InventorySpell carries the selector logic), so a small ItemSelector
+//     adapter forwards to its textPrompt()/itemSelectable()/onSelect().
+//   * Cancel/Back re-show the upgrader's item selector, exactly like Java.
+//     The port copies the upgrader and `force` before hide(), because hide()
+//     may destroy this window (Java's GC keeps the objects alive).
 #pragma once
 
 #include "compat/compat.h"

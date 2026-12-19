@@ -11,15 +11,20 @@
 //   * actions() (:48-53) and the action constants (:41-42);
 //   * activate() (:159), the empty default;
 //   * timeToEquip() (:118-120), the 1f default;
-//   * the doUnequip() overload pair (:124-157) with the cursed gate;
+//   * the doUnequip() overload pair (:124-157): the cursed/lost-inventory
+//     gate, the time spend, the quickslot bookkeeping and the
+//     collect-or-drop tail;
+//   * equipCursed() (:113-116): the ShadowParticle burst on a linked sprite
+//     (a headless hero has none) and the CURSED sample;
 //   * doPickUp() (:55-65) fully wired: Item's pickup plus the
 //     Document/GameScene identification hint;
-//   * execute() (:69-92), doDrop() (:94-99) and cast() (:101-111) as LOUD
-//     STUBS where they need unported classes.
+//   * execute() (:69-92): the EQUIP branch's quickslot reassignment, the
+//     UNEQUIP branch, and doDrop() (:94-99)/cast() (:101-111) over the
+//     ported doUnequip().
 //
-// LOUD STUBS name their missing dependencies: doEquip (abstract, implemented
-// by the concrete item families), MagicImmune, Bag and the heap sprite.
-// doEquip() stays pure virtual, exactly like Java's abstract method.
+// doEquip() stays pure virtual, exactly like Java's abstract method: the
+// concrete item families implement it (KindOfWeapon::doEquip is ported;
+// Armor::doEquip is still a stub in Armor.cpp).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
@@ -47,19 +52,17 @@ public:
 	// item is unidentified and the IDing page has not been read yet.
 	bool doPickUp(actors::hero::Hero* hero, int32_t pos) override;
 
-	// Java (:69-92). The EQUIP branch needs the quickslot and doEquip(); the
-	// UNEQUIP branch needs doUnequip(). Both abort.
+	// Java (:69-92). Fully ported over the quickslot and doEquip/doUnequip.
 	void execute(actors::hero::Hero* hero, const spd::String& action) override;
 
-	// Java (:94-99). doUnequip() aborts before this can drop; Item::doDrop()
-	// is the second abort.
+	// Java (:94-99). Fully ported over doUnequip() and Item::doDrop().
 	void doDrop(actors::hero::Hero* hero) override;
 
-	// Java (:101-111). isEquipped() and doUnequip() abort for a real hero;
-	// Item::cast() is the final abort.
+	// Java (:101-111). Fully ported over doUnequip() and Item::cast().
 	void cast(actors::hero::Hero* user, int32_t dst) override;
 
-	// Java (:113-116). LOUD STUB: Hero::sprite, ShadowParticle, Sample.
+	// Java (:113-116). The ShadowParticle burst is VFX (a headless hero has no
+	// sprite); the CURSED sample plays.
 	static void equipCursed(actors::hero::Hero* hero);
 
 	// Java (:118-120). Fully ported.
@@ -68,9 +71,10 @@ public:
 	// Java (:122): public abstract boolean doEquip(Hero hero);
 	virtual bool doEquip(actors::hero::Hero* hero) = 0;
 
-	// Java (:124-153). LOUD STUB: the cursed gate needs MagicImmune and
-	// Belongings::lostInventory; the rest needs hero.spend[AndNext](),
-	// Dungeon.quickslot, Bag::collect and Dungeon.level.drop.
+	// Java (:124-153). Fully ported: the cursed/lost-inventory gate
+	// (MagicImmune is a dotted-name buff query), hero.spend[AndNext](),
+	// Dungeon.quickslot, Bag::collect and Dungeon.level.drop. The heap
+	// sprite's drop is VFX.
 	virtual bool doUnequip(actors::hero::Hero* hero, bool collect,
 	                       bool single);
 

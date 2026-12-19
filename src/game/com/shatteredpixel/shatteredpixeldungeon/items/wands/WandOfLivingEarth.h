@@ -25,8 +25,8 @@
 //     the hero's RockArmor and destroys itself when no enemy is in FOV.
 //
 // LOUD STUBS (abort naming the missing dependency, never a silent no-op):
-//   * fx() with no argument -- the base seam dropped the Ballistica/Callback
-//     parameters (Wand.h); fx() is MagicMissile/Sample.
+//   * fx() draws the EARTH MagicMissile when a sprite exists; headless it
+//     runs the callback.
 //     staffFx(StaffParticle&) IS ported (:245-259).
 //
 // PORT DECISIONS (each documented at its site in the .cpp):
@@ -94,7 +94,8 @@ public:
 	spd::String upgradeStat3(int32_t level) override;
 
 	// Java (:214-222) / (:245-259).
-	void fx() override;
+	void fx(const mechanics::Ballistica& bolt,
+	        const spd::Ref<com::watabou::utils::Callback>& callback) override;
 	// Java (:245-259). Earth-coloured motes drifting down-left.
 	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 

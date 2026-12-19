@@ -18,8 +18,8 @@
 // SEAMS (the base Wand signatures dropped parameters this port cannot pass):
 //   * Wand::onHit() has no MagesStaff parameter; Java's body never uses the
 //     staff, so the whole signature is representable.
-//   * fx() is a visual seam (MagicMissile, Sample): loud stub. staffFx is
-//     ported.
+//   * fx() draws the CORROSION MagicMissile when a sprite exists; headless it
+//     runs the callback. staffFx is ported.
 //
 // ASSETS: image = ItemSpriteSheet.WAND_CORROSION (:52) is unported; image_
 // keeps Item's default 0, the WandOfMagicMissile policy.
@@ -53,8 +53,10 @@ public:
 	void onHit(actors::Char* attacker, actors::Char* defender,
 	           int32_t damage) override;
 
-	// Java (:81-90). Base seam: MagicMissile, the hero sprite and Sample.
-	void fx() override;
+	// Java (:81-90). The CORROSION bolt animation is VFX; the callback and
+	// ZAP sound are real.
+	void fx(const mechanics::Ballistica& bolt,
+	        const spd::Ref<com::watabou::utils::Callback>& callback) override;
 
 	// Java (:110-118). Grey-to-orange motes falling.
 	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;

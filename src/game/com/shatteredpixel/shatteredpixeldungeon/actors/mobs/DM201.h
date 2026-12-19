@@ -16,10 +16,12 @@
 // documented SHADOWS (see below).
 //
 // GUARDED (unported dependencies, loudly refused at the site in DM201.cpp):
-//   * sprites -- CharSprite is NOT ported, so `sprite` is always null. Java's
+//   * sprites -- CharSprite IS ported now, so Hunting takes Java's real
 //     `if (sprite != null && (sprite.visible || enemy.sprite.visible))`
-//     (DM201.java:117, :120) is false and only the else branch (call zap())
-//     is representable.
+//     branch: a visible sprite plays zap(enemy.pos) and returns false,
+//     otherwise zap() runs and returns true. A null enemy sprite is Java's
+//     NPE and is refused loudly. CharSprite::zap is non-virtual, so the
+//     DM201Sprite shadow (its corrosion tint) is not reached.
 //
 // C++ SHADOW, NOT AN OVERRIDE: Mob::getCloser(int) and Mob::getFurther(int)
 // are NON-VIRTUAL in the frozen Mob.h, so DM201's Java overrides cannot

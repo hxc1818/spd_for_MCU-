@@ -128,8 +128,9 @@ bool LostBackpack::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 	// (GameScene.java:1282-1284); the headless port has no toolbar.
 	(void)pos;
 
-	// Java: ((HeroSprite)hero.sprite).updateArmor(); -- HeroSprite is
-	// unported; a headless hero has no sprite (Java's own no-op state).
+	// Java: ((HeroSprite)hero.sprite).updateArmor(); -- the port does not
+	// downcast the hero's sprite here yet; a headless hero has no sprite
+	// (Java's own no-op state), a real one refuses.
 	if (hero->sprite != nullptr) {
 		unportedMethod("LostBackpack::doPickUp(updateArmor)", "HeroSprite");
 	}

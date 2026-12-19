@@ -22,8 +22,8 @@
 //   * Wand::onHit() has no MagesStaff parameter; Java's body is empty
 //     ("no direct effect, see magesStaff.reachfactor"), so the override is
 //     a real no-op.
-//   * fx() is a visual seam (Beam.DeathRay, DungeonTilemap, Sample): loud
-//     stub. staffFx(MagesStaff.StaffParticle&) IS ported (:155-163).
+//   * fx() plays the RAY sound and runs the callback; the DeathRay beam is
+//     VFX. staffFx(MagesStaff.StaffParticle&) IS ported (:155-163).
 //
 // LOUD STUBS beyond the seams: Wand::wandProc() and DamageWand::damageRoll()
 // are base loud stubs, so a beam that reaches a char refuses there (a test
@@ -75,8 +75,10 @@ public:
 	// Java (:141-144).
 	spd::String upgradeStat2(int32_t level) override;
 
-	// Java (:146-153). Base seam: Beam.DeathRay, DungeonTilemap and Sample.
-	void fx() override;
+	// Java (:146-153). The DeathRay beam is VFX; the RAY sound and callback
+	// are real.
+	void fx(const mechanics::Ballistica& bolt,
+	        const spd::Ref<com::watabou::utils::Callback>& callback) override;
 
 	// Java (:155-163). Dark violet sparks drifting up-right.
 	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;

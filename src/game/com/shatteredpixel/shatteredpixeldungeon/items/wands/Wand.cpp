@@ -6,6 +6,7 @@
 #include <cstring>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
@@ -23,14 +24,23 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/DivineSense.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/GuidingLight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Flare.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TalismanOfForesight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/MagicalHolster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfEnergy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/WondrousResin.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/CursedWand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfMagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "compat/java_math.h"
 #include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
@@ -83,6 +93,9 @@ const char* const kWandUseTrackerName =
 	"ShardOfOblivion$WandUseTracker";
 const char* const kLostInventoryName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory";
+// Java: container instanceof MagicalHolster (:170).
+const char* const kMagicalHolsterName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster";
 
 // Wand::wandProc (:209-244) looks these classes up by name.
 const char* const kSoulMarkName =
@@ -154,18 +167,6 @@ spd::ArrayList<spd::String> Wand::actions(actors::hero::Hero* hero) {
 	return actions;
 }
 
-// Java (:115-127).
-void Wand::execute(actors::hero::Hero* hero, const spd::String& action) {
-	Item::execute(hero, action);
-	if (action.equals(AC_ZAP)) {
-		curUser = hero;
-		curItem = selfRef();
-		// Java: GameScene.selectCell(zapper); -- the CellSelector UI is
-		// unported, and with it the whole zap flow.
-		unportedMethod("Wand::execute(ZAP)", "GameScene and CellSelector");
-	}
-}
-
 // Java (:129-136). A cursed, known wand always uses the magic-bolt profile;
 // otherwise the wand's collisionProperties field decides.
 int32_t Wand::targetingPos(actors::hero::Hero* user, int32_t dst) {
@@ -190,13 +191,6 @@ void Wand::onZap(const mechanics::Ballistica& bolt) {
 	(void)bolt;
 	unportedMethod("Wand::onZap",
 	               "the wand effect (no concrete wand is instantiated)");
-}
-
-// Port-only reduced seam; see Wand.h. TODO(Wave 57 lane A): delete once
-// MindForm and the hero test doubles pass the bolt.
-void Wand::onZap() {
-	unportedMethod("Wand::onZap()",
-	               "the legacy no-Ballistica seam (call onZap(bolt))");
 }
 
 // Java (:140). The effect seam.
@@ -248,10 +242,21 @@ bool Wand::tryToZap(actors::hero::Hero* owner, int32_t target) {
 	return false;
 }
 
-// Java (:166-179). LOUD STUB: Bag.
+// Java (:166-179): a wand starts charging as soon as it lands in a container
+// that has an owner; a MagicalHolster charges it more slowly.
 bool Wand::collect(bags::Bag* container) {
-	// Item::collect is the loud stub that names the missing Bag machinery.
-	return Item::collect(container);
+	if (Item::collect(container)) {
+		if (container->owner != nullptr) {
+			if (container->isInstanceOf(kMagicalHolsterName)) {
+				charge(container->owner,
+				       bags::MagicalHolster::HOLSTER_SCALE_FACTOR);
+			} else {
+				charge(container->owner);
+			}
+		}
+		return true;
+	}
+	return false;
 }
 
 // Java (:181-183).
@@ -601,9 +606,49 @@ int Wand::chargesPerCast() {
 	return 1;
 }
 
-// Java (:441-448). The effect seam.
+// Java (:441-448).
+void Wand::fx(const mechanics::Ballistica& bolt,
+              const spd::Ref<com::watabou::utils::Callback>& callback) {
+	fxBolt(effects::MagicMissile::MAGIC_MISSILE, bolt, callback,
+	       Assets::Sounds::ZAP);
+}
+
+// Port-only reduced seam; see Wand.h.
 void Wand::fx() {
-	unportedMethod("Wand::fx", "MagicMissile, the hero sprite and Sample");
+	unportedMethod("Wand::fx()",
+	               "the port-only no-argument seam (call fx(bolt, callback))");
+}
+
+// Java's MagicMissile.boltFromChar( curUser.sprite.parent, type,
+// curUser.sprite, bolt.collisionPos, callback ) + Sample.INSTANCE.play(sound),
+// shared by fx() and the wands that override it.
+void Wand::fxBolt(int type, const mechanics::Ballistica& bolt,
+                  const spd::Ref<com::watabou::utils::Callback>& callback,
+                  const char* sound) {
+	if (curUser == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Wand::fx: curUser is null (Java NPE'd at curUser.sprite, "
+			"Wand.java:442)");
+	}
+	if (!bolt.collisionPos.has_value()) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Wand::fx: Ballistica.collisionPos is null (Java unboxed it, "
+			"Wand.java:445)");
+	}
+	actors::sprites::CharSprite* const sprite = curUser->sprite;
+	const bool canDrawBolt = sprite != nullptr && sprite->parent != nullptr;
+	if (canDrawBolt) {
+		effects::MagicMissile::boltFromChar(*sprite->parent, type, sprite,
+		                                    *bolt.collisionPos, callback);
+	}
+	watabou::noosa::Sample::instance().play(sound);
+	if (!canDrawBolt && callback != nullptr) {
+		// No bolt animation can run: run the callback body now, like
+		// CursedWand::FX does for its MagicMissile bolts.
+		callback->call();
+	}
 }
 
 // Java (:450-456).
@@ -846,6 +891,290 @@ int Wand::collisionProperties(int32_t target) {
 		return mechanics::Ballistica::MAGIC_BOLT;
 	}
 	return collisionProperties_;
+}
+
+// ---------------------------------------------------------------------------
+// zapper (:663-799)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+// Java: curWand.wandUsed() -- the afterZap callback of CursedWand.cursedZap
+// in the cursed branch and of the zap callback in the non-cursed one.
+class WandUsedCallback : public com::watabou::utils::Callback {
+public:
+	explicit WandUsedCallback(Wand& wand) : wand_(&wand) {}
+	void call() override { wand_->wandUsed(); }
+
+private:
+	Wand* wand_;
+};
+
+// Java's anonymous Callback in the resin branch:
+//   WondrousResin.forcePositive = false;
+//   curWand.wandUsed();
+class ResetResinCallback : public com::watabou::utils::Callback {
+public:
+	explicit ResetResinCallback(Wand& wand) : wand_(&wand) {}
+	void call() override {
+		items::trinkets::WondrousResin::forcePositive = false;
+		wand_->wandUsed();
+	}
+
+private:
+	Wand* wand_;
+};
+
+// Java's anonymous Callback passed to curWand.fx(shot, ...) in the non-cursed
+// branch: onZap, then the WondrousResin extra-curse roll, then wandUsed.
+class ZapCallback : public com::watabou::utils::Callback {
+public:
+	ZapCallback(Wand& wand, actors::hero::Hero& user,
+	            const mechanics::Ballistica& shot, int32_t target)
+		: wand_(&wand), user_(&user), shot_(shot), target_(target) {}
+
+	void call() override {
+		wand_->onZap(shot_);
+		if (com::watabou::utils::Random::Float() <
+		    items::trinkets::WondrousResin::extraCurseEffectChance()) {
+			items::trinkets::WondrousResin::forcePositive = true;
+			CursedWand::cursedZap(
+				wand_, user_,
+				mechanics::Ballistica(
+					user_->pos, target_,
+					mechanics::Ballistica::MAGIC_BOLT),
+				spd::makeRef<ResetResinCallback>(*wand_));
+		} else {
+			wand_->wandUsed();
+		}
+	}
+
+private:
+	Wand* wand_;
+	actors::hero::Hero* user_;
+	mechanics::Ballistica shot_;
+	int32_t target_;
+};
+
+// Java: curUser.belongings.getAllItems(Wand.class) (Belongings.java:269-283):
+// walk the belongings in Java's order and keep Wand instances, honouring the
+// lost-inventory filter.
+std::vector<spd::Ref<items::Item>> getAllWands(actors::hero::Hero& hero) {
+	std::vector<spd::Ref<items::Item>> result;
+	const bool lostInvent = hero.belongings.lostInventory();
+	actors::hero::Belongings::ItemIterator it = hero.belongings.iterator();
+	while (it.hasNext()) {
+		const spd::Ref<items::Item> item = it.next();
+		if (item->isInstanceOf(
+			    "com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand")) {
+			if (!lostInvent || item->keptThroughLostInventory()) {
+				result.push_back(item);
+			}
+		}
+	}
+	return result;
+}
+
+}  // namespace
+
+// Java (:663): protected static CellSelector.Listener zapper = new ... { }.
+class Wand::Zapper : public scenes::CellSelector::Listener {
+public:
+	void onSelect(std::optional<int32_t> targetOpt) override {
+		if (!targetOpt.has_value()) {
+			return;  // Java: if (target != null)
+		}
+		const int32_t target = *targetOpt;
+
+		// FIXME this safety check shouldn't be necessary
+		// it would be better to eliminate the curItem static variable.
+		if (curItem == nullptr || !curItem->isInstanceOf(kName)) {
+			return;
+		}
+		Wand* const curWand = static_cast<Wand*>(curItem.get());
+
+		if (curUser == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Wand$Zapper::onSelect: curUser is null (Java NPE'd at "
+				"curUser.pos, Wand.java:679)");
+		}
+
+		const mechanics::Ballistica shot(
+			curUser->pos, target, curWand->collisionProperties(target));
+		if (!shot.collisionPos.has_value()) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Wand$Zapper::onSelect: Ballistica.collisionPos is null "
+				"(Java unboxed it, Wand.java:680)");
+		}
+		const int32_t cell = *shot.collisionPos;
+
+		if (target == curUser->pos || cell == curUser->pos) {
+			if (target == curUser->pos &&
+			    curUser->hasTalent(actors::hero::Talent::SHIELD_BATTERY)) {
+				if (curUser->buff(kMagicImmuneName) != nullptr) {
+					utils::GLog::w(messages::Messages::get(
+						Wand::staticMessageClass(), "no_magic"));
+					return;
+				}
+
+				if (curWand->curCharges == 0) {
+					utils::GLog::w(messages::Messages::get(
+						Wand::staticMessageClass(), "fizzles"));
+					return;
+				}
+
+				float shield = static_cast<float>(curUser->HT) *
+				               (0.04f *
+				                static_cast<float>(curWand->curCharges));
+				if (curUser->pointsInTalent(
+				        actors::hero::Talent::SHIELD_BATTERY) == 2) {
+					shield *= 1.5f;
+				}
+				const int roundedShield = spd::Math::round(shield);
+				actors::buffs::Buff::affect<actors::buffs::Barrier>(
+					refOf(*curUser), kBarrierName)
+					->setShield(roundedShield);
+				if (curUser->sprite != nullptr) {
+					curUser->sprite->showStatusWithIcon(
+						actors::sprites::CharSprite::POSITIVE,
+						spd::String(
+							std::to_string(roundedShield).c_str()),
+						effects::FloatingText::SHIELDING);
+				}
+				curWand->curCharges = 0;
+				if (curUser->sprite != nullptr) {
+					curUser->sprite->operate(curUser->pos);
+				}
+				watabou::noosa::Sample::instance().play(
+					Assets::Sounds::CHARGEUP);
+				items::scrolls::ScrollOfRecharging::charge(*curUser);
+				Wand::updateQuickslot();
+				curUser->spendAndNext(actors::Actor::TICK);
+				return;
+			}
+			utils::GLog::i(messages::Messages::get(
+				Wand::staticMessageClass(), "self_target"));
+			return;
+		}
+
+		if (curUser->sprite != nullptr) {
+			curUser->sprite->zap(cell);
+		}
+
+		// attempts to target the cell aimed at if something is there,
+		// otherwise targets the collision pos.
+		if (actors::Actor::findChar(target) != nullptr) {
+			ui::QuickSlotButton::target(actors::Actor::findChar(target));
+		} else {
+			ui::QuickSlotButton::target(actors::Actor::findChar(cell));
+		}
+
+		if (curWand->tryToZap(curUser, target)) {
+			curUser->busy();
+
+			// backup barrier logic
+			// This triggers before the wand zap, mostly so the barrier helps
+			// vs skeletons.
+			if (curUser->hasTalent(
+			        actors::hero::Talent::BACKUP_BARRIER) &&
+			    curWand->curCharges == curWand->chargesPerCast() &&
+			    curWand->charger != nullptr &&
+			    curWand->charger->target == curUser) {
+				// regular. If hero owns wand but it isn't in belongings it
+				// must be in the staff.
+				if (curUser->heroClass ==
+				        actors::hero::HeroClass::MAGE &&
+				    !curUser->belongings.contains(curWand)) {
+					// grants 3/5 shielding
+					backupBarrierShield();
+				// metamorphed. Triggers if wand is highest level hero has.
+				} else if (curUser->heroClass !=
+				           actors::hero::HeroClass::MAGE) {
+					bool highest = true;
+					for (const spd::Ref<items::Item>& i :
+					     getAllWands(*curUser)) {
+						if (i->level() > curWand->level()) {
+							highest = false;
+						}
+					}
+					if (highest) {
+						// grants 3/5 shielding
+						backupBarrierShield();
+					}
+				}
+			}
+
+			if (curWand->cursed) {
+				if (!curWand->cursedKnown) {
+					utils::GLog::n(messages::Messages::get(
+						Wand::staticMessageClass(), "curse_discover",
+						curWand->name()));
+				}
+				CursedWand::cursedZap(
+					curWand, curUser,
+					mechanics::Ballistica(
+						curUser->pos, target,
+						mechanics::Ballistica::MAGIC_BOLT),
+					spd::makeRef<WandUsedCallback>(*curWand));
+			} else {
+				curWand->fx(
+					shot,
+					spd::makeRef<ZapCallback>(*curWand, *curUser, shot,
+					                          target));
+			}
+			curWand->cursedKnown = true;
+		}
+	}
+
+	std::string prompt() override {
+		return messages::Messages::get(Wand::staticMessageClass(),
+		                               "prompt")
+			.str();
+	}
+
+private:
+	// Java: int shieldToGive = 1 + 2 * Dungeon.hero.pointsInTalent(
+	//     Talent.BACKUP_BARRIER);
+	// Buff.affect(Dungeon.hero, Barrier.class).setShield(shieldToGive);
+	// Dungeon.hero.sprite.showStatusWithIcon(...);
+	static void backupBarrierShield() {
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Wand$Zapper::onSelect: Dungeon.hero is null (Java NPE'd "
+				"at Dungeon.hero.pointsInTalent, Wand.java:732)");
+		}
+		const int32_t shieldToGive =
+			1 + 2 * Dungeon::hero->pointsInTalent(
+				        actors::hero::Talent::BACKUP_BARRIER);
+		actors::buffs::Buff::affect<actors::buffs::Barrier>(
+			refOf(*Dungeon::hero), kBarrierName)
+			->setShield(shieldToGive);
+		if (Dungeon::hero->sprite != nullptr) {
+			Dungeon::hero->sprite->showStatusWithIcon(
+				actors::sprites::CharSprite::POSITIVE,
+				spd::String(std::to_string(shieldToGive).c_str()),
+				effects::FloatingText::SHIELDING);
+		}
+	}
+};
+
+spd::Ref<Wand::Zapper> Wand::zapper() {
+	static spd::Ref<Zapper> instance = spd::makeRef<Zapper>();
+	return instance;
+}
+
+// Java (:115-127). Defined here, after Zapper, so the Ref<Zapper> -> 
+// Ref<CellSelector::Listener> conversion sees the complete class.
+void Wand::execute(actors::hero::Hero* hero, const spd::String& action) {
+	Item::execute(hero, action);
+	if (action.equals(AC_ZAP)) {
+		curUser = hero;
+		curItem = selfRef();
+		scenes::GameScene::selectCell(zapper());
+	}
 }
 
 // ---------------------------------------------------------------------------

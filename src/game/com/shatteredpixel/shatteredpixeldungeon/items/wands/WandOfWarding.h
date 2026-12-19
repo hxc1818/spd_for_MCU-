@@ -24,9 +24,9 @@
 //   * the nested Ward.WardSentry (:298-299), the second Bestiary entry.
 //
 // LOUD STUBS / SEAMS (each names its missing dependency):
-//   * Wand::fx()/onHit() dropped Java's Ballistica/Callback/MagesStaff
-//     parameters (Wand.h); fx() refuses (MagicMissile, Sample); staffFx is
-//     ported; onHit() refuses only when a Ward exists (with none its
+//   * Wand::onHit() dropped Java's MagesStaff parameter (Wand.h);
+//     fx(Ballistica, Callback) is ported (MagicMissile bolt + sound); staffFx
+//     is ported; onHit() refuses only when a Ward exists (with none its
 //     loop is empty) because the staff level is unreachable.
 //   * Stasis.getStasisAlly() is unported. It is a hero spell with no ported
 //     instance, so no stasis ally can be a Ward in this build; the branch is
@@ -86,8 +86,10 @@ public:
 	// Java (:125-168). The Ballistica is threaded through the base override.
 	void onZap(const mechanics::Ballistica& bolt) override;
 
-	// Java (:170-182). Base seam: the visuals are unported.
-	void fx() override;
+	// Java (:170-182). The WARD bolt animation is VFX; the callback and ZAP
+	// sound are real.
+	void fx(const mechanics::Ballistica& bolt,
+	        const spd::Ref<com::watabou::utils::Callback>& callback) override;
 
 	// Java (:184-203). The MagesStaff parameter is reduced away by the seam.
 	void onHit(actors::Char* attacker, actors::Char* defender,

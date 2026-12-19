@@ -126,9 +126,8 @@ bool PrismaticImage::act() {
 	}
 
 	// SEAM: Java (:102-105) updates armTier from hero.tier() and calls
-	// PrismaticSprite.updateArmor. Hero::tier() is ported but PrismaticSprite
-	// is not, and the update is VFX-only, so armTier keeps its initial/saved
-	// value.
+	// PrismaticSprite.updateArmor. Both are ported but the push is not wired
+	// (VFX-only), so armTier keeps its initial/saved value.
 
 	return NPC::act();
 }

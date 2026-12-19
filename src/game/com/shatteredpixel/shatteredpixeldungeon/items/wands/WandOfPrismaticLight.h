@@ -17,8 +17,8 @@
 //     terrain discovery of the 3x3 around every beam cell;
 //   * upgradeStat2()/upgradeStat3() (:141-153);
 //   * onHit(...) (:163-167): the Cripple prolong;
-//   * fx() as a loud stub (Beam.LightRay, DungeonTilemap, Sample); staffFx
-//     is ported.
+//   * fx() plays the RAY sound and runs the callback; the LightRay beam is
+//     VFX. staffFx is ported.
 //
 // SEAMS (the base Wand signatures dropped parameters this port cannot pass):
 //   * Wand::onHit() has no MagesStaff parameter. Java reads
@@ -74,8 +74,10 @@ public:
 	spd::String upgradeStat2(int32_t level) override;
 	spd::String upgradeStat3(int32_t level) override;
 
-	// Java (:155-161). Base seam: Beam.LightRay, DungeonTilemap and Sample.
-	void fx() override;
+	// Java (:155-161). The LightRay beam is VFX; the RAY sound and callback
+	// are real.
+	void fx(const mechanics::Ballistica& bolt,
+	        const spd::Ref<com::watabou::utils::Callback>& callback) override;
 
 	// Java (:169-177). A random full-spectrum colour radiating outward.
 	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;

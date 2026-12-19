@@ -12,9 +12,13 @@
 //     static, min()/max() (:234-243), the abstract min(int)/max(int),
 //     damageRoll() (:245-251), accuracyFactor()/delayFactor()/reachFactor()
 //     (:253-263), canReach() (:265-279), defenseFactor()/proc() (:281-287);
-//   * execute() (:49-92) and the equip/unequip family (:105-232) as LOUD
-//     STUBS where they need Hero, Belongings, Talent, Badges, Buffs, GLog or
-//     the windows/sprites.
+//   * doEquip() (:105-159), equipSecondary() (:161-206) and doUnequip()
+//     (:208-232): the hero/belongings slot rules, the cursed and holy-
+//     intuition gates, the swift-equip cooldown and the quickslot updates.
+//     The GLog messages are real; the sprite/window tails are seams.
+//   * execute() (:49-92): the Champion target-selection window is still a
+//     LOUD STUB (WndOptions callback flow); every other subclass falls
+//     through to EquipableItem::execute().
 //
 // ASSETS: hitSound is Assets.Sounds.HIT in Java. By the port's asset-gap
 // convention the FIELD keeps the empty string as "not overridden" (the many
@@ -58,15 +62,24 @@ public:
 	// Java (:101-103).
 	float timeToEquip(actors::hero::Hero* hero) override;
 
-	// Java (:105-159). LOUD STUB: Talent, Belongings, Badges, Buff, GLog.
+	// Java (:105-159). Fully ported; the only seam is the sprite/audio tail
+	// inside equipCursed (a headless hero has no sprite).
 	bool doEquip(actors::hero::Hero* hero) override;
 
-	// Java (:161-206). LOUD STUB, same dependencies plus secondWep.
+	// Java (:161-206). The dual-wield slot rules: detaches, unequips the old
+	// second weapon, installs this one, and applies the same cursed / swift-
+	// equip / quickslot bookkeeping as doEquip().
 	bool equipSecondary(actors::hero::Hero* hero);
 
-	// Java (:208-232). LOUD STUB: Belongings.secondWep before the super call.
+	// Java (:208-232). Clears the second-weapon slot before the super call so
+	// a full inventory can still take the item, and clears the primary slot
+	// afterwards when this was not the second weapon.
 	bool doUnequip(actors::hero::Hero* hero, bool collect,
 	               bool single) override;
+	// Java's final doUnequip(Hero, boolean) overload is inherited; the
+	// override above would hide it in C++, so the overload set is re-exposed
+	// exactly like Java's inheritance does.
+	using EquipableItem::doUnequip;
 
 	// Java (:234-243).
 	int min();

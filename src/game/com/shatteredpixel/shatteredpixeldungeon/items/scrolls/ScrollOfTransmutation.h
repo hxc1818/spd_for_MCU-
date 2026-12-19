@@ -37,10 +37,12 @@
 //
 // onItemSelected() runs Java's whole tail: the quickslot lookup, the
 // non-equipped branch (detach/detachAll, collect, Level::drop, getSimilar
-// merge, quickslot set) and the Statistics discovery entry. The EQUIPPED
-// branch still ends in a loud refusal: EquipableItem::doUnequip/doEquip and
-// KindOfWeapon::equipSecondary are themselves stubs in this tree.
+// merge, quickslot set), the EQUIPPED branch (unequip + re-equip, the
+// artifact->ring collect fallback, the second-weapon equipSecondary swap and
+// the equip-time cancellation) and the Statistics discovery entry.
 // Transmuting.show(), the Speck CHANGE particles and GLog are VFX/messages.
+// The artifact->ring branch is reachable only once KindofMisc::isEquipped
+// stops refusing for a non-null artifact slot (KindofMisc.cpp).
 //
 // BUNDLE: ScrollOfTransmutation adds no save keys (Item's format is the whole
 // item).

@@ -24,12 +24,12 @@
 //     grant a free charge and a Barrier of 2*(5+buffedLvl()) times the proc
 //     multiplier;
 //   * statsDesc()/upgradeStat1..3 (:191-214);
-//   * fx() (:173-180): LOUD STUB (Beam.HealthRay/Sample are unported);
-//     staffFx(MagesStaff.StaffParticle&) (:181-189) IS ported.
+//   * fx() (:173-180): plays the RAY sound and runs the callback; the
+//     HealthRay beam is VFX. staffFx(MagesStaff.StaffParticle&) (:181-189) IS
+//     ported.
 //
 // LOUD STUBS (abort naming the missing dependency, never a silent no-op):
 //   * the hero-death tail of damageHero(): Badges, Dungeon.fail and GLog.
-//   * fx().
 //
 // SKIPPED (visual/audio only, no headless state): Sample.INSTANCE.play at
 // every site, CellEmitter/BloodParticle, the Speck bursts, the
@@ -77,8 +77,10 @@ public:
 	void onHit(actors::Char* attacker, actors::Char* defender,
 	           int32_t damage) override;
 
-	// Java (:173-189).
-	void fx() override;
+	// Java (:173-189). The HealthRay beam is VFX; the RAY sound and callback
+	// are real.
+	void fx(const mechanics::Ballistica& bolt,
+	        const spd::Ref<com::watabou::utils::Callback>& callback) override;
 	// Java (:181-189). Red blood motes radiating outward.
 	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 

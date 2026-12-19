@@ -23,8 +23,8 @@
 //   * upgradeStat1/2 (:254-262), fx()/staffFx() (:264-282).
 //
 // LOUD STUBS (abort naming the missing dependency, never a silent no-op):
-//   * fx() (:264-273): MagicMissile/Sample. staffFx(StaffParticle&) (:274-282)
-//     IS ported.
+//   * fx() (:264-273): the SHADOW MagicMissile is VFX; the callback and the
+//     ZAP sound are real. staffFx(StaffParticle&) (:274-282) IS ported.
 //
 // PORT DECISIONS (each documented at its site in the .cpp):
 //   * corrupt(Mob&) is Java's onZap body from the `instanceof Mob` check up
@@ -114,7 +114,8 @@ public:
 	spd::String upgradeStat2(int32_t level) override;
 
 	// Java (:264-282).
-	void fx() override;
+	void fx(const mechanics::Ballistica& bolt,
+	        const spd::Ref<com::watabou::utils::Callback>& callback) override;
 	// Java (:274-282). Black motes falling straight down.
 	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;
 

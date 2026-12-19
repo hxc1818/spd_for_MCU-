@@ -24,8 +24,8 @@
 //     icon()/tintIcon().
 //
 // LOUD STUBS (abort naming the missing dependency, never a silent no-op):
-//   * fx() with no argument -- the base seam dropped the Ballistica/Callback
-//     parameter (Wand.h).
+//   * fx()'s Lightning arcs and the hero sprite -- the affected chain, the
+//     LIGHTNING sound and the callback are real.
 //   * the curUser death tail in onZap -- Badges, Dungeon.fail and GLog.
 //
 // DIVERGENCES (documented, structural only):
@@ -79,9 +79,13 @@ public:
 	void onHit(actors::Char* attacker, actors::Char* defender,
 	           int32_t damage) override;
 
-	// Java (:172-198). The Callback parameter is reduced away.
-	void fx() override;
-	void fx(const mechanics::Ballistica& bolt);
+	// Java (:172-198). The arc/Lightning sprite is VFX; the affected-chain
+	// build, the LIGHTNING sound and the callback are real. The callback
+	// defaults to null for the pre-migration one-argument probe tests
+	// (tests/items/test_wand_lightning.cpp).
+	void fx(const mechanics::Ballistica& bolt,
+	        const spd::Ref<com::watabou::utils::Callback>& callback =
+	            nullptr) override;
 
 	// Java (:200-213). White electric sparks with size jitter.
 	void staffFx(weapon::melee::MagesStaff::StaffParticle& particle) override;

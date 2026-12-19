@@ -8,11 +8,13 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
@@ -349,9 +351,11 @@ spd::String WandOfBlastWave::upgradeStat2(int32_t level) {
 	return spd::String(std::to_string(3 + level));
 }
 
-// Java (:219-227). Visual seam: MagicMissile, the hero sprite and Sample.
-void WandOfBlastWave::fx() {
-	unportedMethod("WandOfBlastWave::fx", "MagicMissile and Sample");
+// Java (:219-227).
+void WandOfBlastWave::fx(
+	const mechanics::Ballistica& bolt,
+	const spd::Ref<com::watabou::utils::Callback>& callback) {
+	fxBolt(effects::MagicMissile::FORCE, bolt, callback, Assets::Sounds::ZAP);
 }
 
 // Java (:229-236).

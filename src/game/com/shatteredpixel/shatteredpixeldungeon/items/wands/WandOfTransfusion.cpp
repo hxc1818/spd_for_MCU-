@@ -7,6 +7,7 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -15,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -257,9 +259,17 @@ void WandOfTransfusion::onHit(actors::Char* attacker,
 	}
 }
 
-// Java (:173-179). LOUD STUB: Beam.HealthRay and Sample.
-void WandOfTransfusion::fx() {
-	unportedMethod("WandOfTransfusion::fx", "Beam.HealthRay and Sample");
+// Java (:173-179).
+void WandOfTransfusion::fx(
+	const mechanics::Ballistica& bolt,
+	const spd::Ref<com::watabou::utils::Callback>& callback) {
+	(void)bolt;
+	// Java adds a Beam.HealthRay from the hero sprite to the collision cell;
+	// the beam is VFX. The sound and the callback are real.
+	watabou::noosa::Sample::instance().play(Assets::Sounds::RAY);
+	if (callback != nullptr) {
+		callback->call();
+	}
 }
 
 // Java (:181-189).

@@ -42,8 +42,8 @@ void MirrorSprite::bloodBurstA(const watabou::utils::PointF& from,
 
 // Java: public void updateArmor() (:56-58)
 void MirrorSprite::updateArmor() {
-	// Java: updateArmor( ((MirrorImage)ch).armTier ); -- MirrorImage is
-	// unported, so the tier-0 animation set is kept.
+	// Java: updateArmor( ((MirrorImage)ch).armTier ); -- MirrorImage::act()
+	// does not push armTier into the sprite, so the tier-0 set is kept.
 	updateArmor(0);
 }
 

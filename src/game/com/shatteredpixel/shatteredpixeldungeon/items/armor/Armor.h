@@ -20,11 +20,13 @@
 //     surface (:833-850) and empty save hooks (:852-858).
 //
 // WHAT IS A LOUD STUB:
-//   * doEquip() (:231-299), doUnequip() (:351-368), onHeroGainExp(),
-//     random(), inscribe()'s glyph choice, hasGlyph() for a real owner,
-//     name()'s Hero/glyph half, and Glyph::random*(). collect() and
-//     identify() are fully ported, including the glyph Catalog/Statistics
+//   * onHeroGainExp(), random(), inscribe()'s glyph choice, hasGlyph() for a
+//     real owner, name()'s Hero/glyph half, and Glyph::random*(). collect()
+//     and identify() are fully ported, including the glyph Catalog/Statistics
 //     bookkeeping.
+//   * doEquip()/doUnequip() are ported: the armor slot, cursed handling,
+//     talent hooks, time spend, the Warrior seal-transfer window and the
+//     WarriorShield buff clear. Only the HeroSprite tail is a headless seam.
 //   * the nested Glyph content family: no concrete glyph is ported, so a save
 //     that carries one aborts in the registry with the glyph's Java name.
 //
@@ -188,7 +190,10 @@ public:
 	void setIDReady();
 	bool readyToIdentify();
 
-	// Java (:231-299). LOUD STUB.
+	// Java (:231-299). Ported: the Holy Intuition gate, slot handling through
+	// the shared doUnequip, cursed equip, talent hook, time spend and the
+	// Warrior seal-transfer window (shown through GameScene; a headless
+	// world simply has no scene to show it in).
 	bool doEquip(actors::hero::Hero* hero) override;
 
 	// Java (:301-304).
@@ -201,9 +206,15 @@ public:
 	spd::Ref<BrokenSeal> detachSeal();
 	spd::Ref<BrokenSeal> checkSeal();
 
-	// Java (:351-368).
+	// Java (:351-368). After the shared core: clears the armor slot, refreshes
+	// the hero sprite (headless seam) and clears the WarriorShield buff's
+	// armor back-reference.
 	bool doUnequip(actors::hero::Hero* hero, bool collect,
 	               bool single) override;
+	// Java's final doUnequip(Hero, boolean) overload is inherited; the
+	// override above would hide it in C++, so the overload set is
+	// re-exposed exactly like Java's inheritance does.
+	using EquipableItem::doUnequip;
 
 	// Java (:370-373).
 	bool isEquipped(actors::hero::Hero* hero) override;

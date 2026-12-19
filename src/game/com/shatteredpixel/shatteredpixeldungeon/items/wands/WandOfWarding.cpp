@@ -10,8 +10,10 @@
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AllyBuff.h"
@@ -279,10 +281,12 @@ void WandOfWarding::onZap(const mechanics::Ballistica& bolt) {
 	}
 }
 
-// Java (:170-182). Base seam: the visuals are unported.
-void WandOfWarding::fx() {
-	unportedMethod("WandOfWarding::fx",
-	               "MagicMissile, the hero sprite and Sample");
+// Java (:170-182).
+void WandOfWarding::fx(
+	const mechanics::Ballistica& bolt,
+	const spd::Ref<com::watabou::utils::Callback>& callback) {
+	// Java slows the bolt past 10 cells (m.setSpeed(bolt.dist*20)): VFX only.
+	fxBolt(effects::MagicMissile::WARD, bolt, callback, Assets::Sounds::ZAP);
 }
 
 // Java (:184-203). The MagesStaff parameter is reduced away by the seam.

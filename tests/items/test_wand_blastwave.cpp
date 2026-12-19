@@ -12,7 +12,6 @@
 //     outside the blast untouched. A char inside the blast reaches
 //     Wand::wandProc, still a loud stub -- covered by a subprocess case, like
 //     tests/levels/test_wave24_traps_b.cpp;
-//   * the no-argument onZap() seam (the base dropped the Ballistica);
 //   * the Wand save format round-trip through the registry, and the identity/
 //     Messages chain.
 //
@@ -449,12 +448,6 @@ void fatalOnZapChar() {
 	w.onZap(bolt);
 }
 
-// The no-argument seam refuses: Wand.h dropped the Ballistica parameter.
-void fatalOnZapNoArg() {
-	wands::WandOfBlastWave w;
-	w.onZap();
-}
-
 struct Case {
 	const char* name;
 	void (*fn)();
@@ -462,7 +455,6 @@ struct Case {
 
 const Case kFatalCases[] = {
 	{"onZap-char", fatalOnZapChar},
-	{"onZap-no-arg", fatalOnZapNoArg},
 };
 
 std::string selfExePath() {

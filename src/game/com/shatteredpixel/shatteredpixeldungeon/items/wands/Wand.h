@@ -19,16 +19,17 @@
 //   * the nested PlaceHolder (:642-661).
 //
 // WHAT IS A LOUD STUB:
-//   * execute(ZAP) -- GameScene.selectCell (the CellSelector UI).
-//   * onZap(Ballistica)/onHit()/fx() -- the wand effect SEAMS. onZap carries
-//     Java's Ballistica now; onHit drops the MagesStaff parameter and fx
-//     drops Ballistica/Callback (not all ported), and the base body of each
+//   * onZap(Ballistica)/onHit() -- the wand effect SEAMS. onHit drops the
+//     MagesStaff parameter (no wand body reads the staff) and the base body
 //     refuses. A generated wand inherits these and documents it.
 //   * staffFx( MagesStaff.StaffParticle& ) IS ported (Java :450-456) now that
 //     MagesStaff::StaffParticle exists, and every concrete wand that overrides
 //     it in Java now overrides the same particle signature (the old reduced
 //     parameterless overload is gone).
-//   * collect(Bag) -- Bag.
+//   * execute(ZAP) installs Java's zapper listener in GameScene's cell
+//     selector; collect(Bag) is the real Java body (Bag and MagicalHolster
+//     are ported); fx(Ballistica, Callback) draws the MagicMissile bolt when
+//     the hero has a sprite and always plays the sound.
 //   * wandProc() is ported (Java :209-244): every dependency
 //     (TalismanOfForesight.CharAwareness, SoulMark, GuidingLight.Illuminated,
 //     Talent.SearingLightCooldown, Blindness) is a registered buff.
@@ -62,6 +63,7 @@
 // MagesStaff.StaffParticle the same way).
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/watabou/utils/Callback.h"
 
 namespace spd {
 namespace game {
@@ -101,7 +103,7 @@ public:
 	// Java (:105-113).
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:115-127). LOUD STUB at the CellSelector call.
+	// Java (:115-127): installs the zapper in GameScene's cell selector.
 	void execute(actors::hero::Hero* hero, const spd::String& action) override;
 
 	// Java (:129-136).
@@ -111,13 +113,6 @@ public:
 	// is ported, so the signature is Java's and every concrete wand overrides
 	// THIS one.
 	virtual void onZap(const mechanics::Ballistica& bolt);
-
-	// Port-only reduced seam from before Ballistica was threaded through:
-	// MindForm's target selector and two hero test doubles still call or
-	// override it. TODO(Wave 57 lane A): migrate those call sites
-	// (actors/hero/spells/MindForm.cpp, tests/hero/test_wave43_hero_forms.cpp,
-	// tests/hero/test_wave49_trinity_flow.cpp) and delete this overload.
-	virtual void onZap();
 
 	// Java (:140): public abstract void onHit(MagesStaff, Char, Char, int); --
 	// no wand body reads the staff, so the parameter is reduced away.
@@ -130,7 +125,7 @@ public:
 	// Java (:150-164).
 	bool tryToZap(actors::hero::Hero* owner, int32_t target);
 
-	// Java (:166-179). LOUD STUB: Bag.
+	// Java (:166-179): starts the Charger when the container has an owner.
 	bool collect(bags::Bag* container) override;
 
 	// Java (:181-193).
@@ -199,8 +194,18 @@ public:
 	// Java (:437-439).
 	virtual int chargesPerCast();
 
-	// Java (:441-448). fx() takes Ballistica + Callback in Java and is reduced
-	// away; staffFx() takes the staff's particle and is ported below.
+	// Java (:441-448): public void fx( Ballistica bolt, Callback callback ).
+	// The bolt animation is real when the hero has a sprite (MagicMissile is
+	// ported); headless, the callback runs synchronously so the effect is
+	// still applied. Every wand that overrides fx() in Java overrides THIS
+	// signature.
+	virtual void fx(const mechanics::Ballistica& bolt,
+	                const spd::Ref<com::watabou::utils::Callback>& callback);
+
+	// Port-only reduced seam: WildMagic.cpp (outside this lane's files) still
+	// calls fx() with no arguments.
+	// TODO(Wave 58 lane C): migrate WildMagic::zapWand to fx(bolt, callback)
+	// and delete this overload.
 	virtual void fx();
 
 	// Java (:450-456): public void staffFx( MagesStaff.StaffParticle particle )
@@ -236,6 +241,18 @@ public:
 protected:
 	// Java (:97): protected int collisionProperties = Ballistica.MAGIC_BOLT;
 	int32_t collisionProperties_ = mechanics::Ballistica::MAGIC_BOLT;
+
+	// Java's `curUser.sprite.parent` MagicMissile.boltFromChar(...) plus
+	// Sample.INSTANCE.play(sound): the shared body of fx() and its overrides.
+	// With no hero sprite the bolt cannot be drawn and the callback runs now
+	// (a null callback is Java's MagicMissile null guard, not an error).
+	void fxBolt(int type, const mechanics::Ballistica& bolt,
+	            const spd::Ref<com::watabou::utils::Callback>& callback,
+	            const char* sound);
+
+	// Java (:663-799): protected static CellSelector.Listener zapper.
+	class Zapper;
+	static spd::Ref<Zapper> zapper();
 
 private:
 	// Java (:93-95): private float usesLeftToID / availableUsesToID.
