@@ -9,17 +9,21 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Blindness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Degrade.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Recharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ScrollEmpower.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/SoulMark.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/DivineSense.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/GuidingLight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Flare.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TalismanOfForesight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfEnergy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfMagicMissile.h"
@@ -45,6 +49,8 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand";
+const char* const kChargerName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand$Charger";
 const char* const kPlaceHolderName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand$PlaceHolder";
 const char* const kHeroName =
@@ -77,6 +83,23 @@ const char* const kWandUseTrackerName =
 	"ShardOfOblivion$WandUseTracker";
 const char* const kLostInventoryName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory";
+
+// Wand::wandProc (:209-244) looks these classes up by name.
+const char* const kSoulMarkName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SoulMark";
+const char* const kBlindnessName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness";
+const char* const kCharAwarenessName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"TalismanOfForesight$CharAwareness";
+const char* const kIlluminatedName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
+	"GuidingLight$Illuminated";
+const char* const kSearingLightCooldownName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"SearingLightCooldown";
+const char* const kGuidingLightName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.GuidingLight";
 
 // The shared reference Java passed around freely: Buff::prolong takes a
 // Ref<Char> while wandUsed holds a bare Hero*. An unmanaged char is outside the
@@ -161,9 +184,19 @@ int32_t Wand::targetingPos(actors::hero::Hero* user, int32_t dst) {
 	return *bolt.collisionPos;
 }
 
-// Java (:138). The effect seam.
+// Java (:138). The effect seam. The Ballistica is threaded through: concrete
+// wands override this signature.
+void Wand::onZap(const mechanics::Ballistica& bolt) {
+	(void)bolt;
+	unportedMethod("Wand::onZap",
+	               "the wand effect (no concrete wand is instantiated)");
+}
+
+// Port-only reduced seam; see Wand.h. TODO(Wave 57 lane A): delete once
+// MindForm and the hero test doubles pass the bolt.
 void Wand::onZap() {
-	unportedMethod("Wand::onZap", "the wand effect and Ballistica");
+	unportedMethod("Wand::onZap()",
+	               "the legacy no-Ballistica seam (call onZap(bolt))");
 }
 
 // Java (:140). The effect seam.
@@ -266,15 +299,69 @@ void Wand::wandProc(actors::Char& target, int32_t chargesUsed) {
 	wandProc(target, buffedLvl(), chargesUsed);
 }
 
-// Java (:209-244).
+// Java (:209-244), the static body. Every dependency is a ported class:
+// TalismanOfForesight.CharAwareness, SoulMark, GuidingLight.Illuminated,
+// Talent.SearingLightCooldown and Blindness are all registered buffs.
 void Wand::wandProc(actors::Char& target, int32_t wandLevel,
                     int32_t chargesUsed) {
-	(void)target;
-	(void)wandLevel;
-	(void)chargesUsed;
-	unportedMethod("Wand::wandProc",
-	               "the Arcane Vision talent, TalismanOfForesight, SoulMark, "
-	               "GuidingLight and Hero subclasses");
+	if (Dungeon::hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Wand::wandProc: Dungeon.hero is null (Java NPE'd at "
+			"Dungeon.hero.hasTalent, Wand.java:211)");
+	}
+	actors::hero::Hero& hero = *Dungeon::hero;
+
+	if (hero.hasTalent(actors::hero::Talent::ARCANE_VISION)) {
+		const int dur =
+			5 + 5 * hero.pointsInTalent(actors::hero::Talent::ARCANE_VISION);
+		actors::buffs::Buff::append<
+			items::artifacts::TalismanOfForesight::CharAwareness>(
+			refOf(hero), kCharAwarenessName, static_cast<float>(dur))
+			->charID = target.id();
+	}
+
+	if (&target != &hero &&
+	    hero.subClass == actors::hero::HeroSubClass::WARLOCK &&
+	    // standard 1 - 0.92^x chance, plus 7%. Starts at 15%. The float
+	    // literals widen to double exactly as Java's Math.pow(0.92f, ...) does.
+	    com::watabou::utils::Random::Float() >
+	        (spd::Math::pow(static_cast<double>(0.92f),
+	                        static_cast<double>(wandLevel * chargesUsed + 1)) -
+	         static_cast<double>(0.07f))) {
+		actors::buffs::Buff::prolong<actors::buffs::SoulMark>(
+			refOf(target), kSoulMarkName,
+			actors::buffs::SoulMark::DURATION +
+				static_cast<float>(wandLevel));
+	}
+
+	if (hero.subClass == actors::hero::HeroSubClass::PRIEST &&
+	    target.buff(kIlluminatedName) != nullptr) {
+		target.buff(kIlluminatedName)->detach();
+		target.damage(hero.lvl + 5,
+		              actors::Char::DamageSource(kGuidingLightName));
+	}
+
+	if (target.alignment != actors::Char::Alignment::ALLY &&
+	    hero.heroClass != actors::hero::HeroClass::CLERIC &&
+	    hero.hasTalent(actors::hero::Talent::SEARING_LIGHT) &&
+	    hero.buff(kSearingLightCooldownName) == nullptr) {
+		actors::buffs::Buff::affect<actors::hero::spells::GuidingLight::Illuminated>(
+			refOf(target), kIlluminatedName);
+		actors::buffs::Buff::affect<actors::hero::talent::SearingLightCooldown>(
+			refOf(hero), kSearingLightCooldownName, 20.0f);
+	}
+
+	if (target.alignment != actors::Char::Alignment::ALLY &&
+	    hero.heroClass != actors::hero::HeroClass::CLERIC &&
+	    hero.hasTalent(actors::hero::Talent::SUNRAY)) {
+		// 15/25% chance
+		if (com::watabou::utils::Random::Int(20) <
+		    1 + 2 * hero.pointsInTalent(actors::hero::Talent::SUNRAY)) {
+			actors::buffs::Buff::prolong<actors::buffs::Blindness>(
+				refOf(target), kBlindnessName, 4.0f);
+		}
+	}
 }
 
 // Java (:246-249).
@@ -776,7 +863,9 @@ bool Wand::PlaceHolder::isSimilar(const Item& item) const {
 }
 
 // Java (:653-654).
-void Wand::PlaceHolder::onZap() {}
+void Wand::PlaceHolder::onZap(const mechanics::Ballistica& bolt) {
+	(void)bolt;
+}
 
 void Wand::PlaceHolder::onHit(actors::Char* attacker, actors::Char* defender,
                               int32_t damage) {
@@ -927,6 +1016,24 @@ void Wand::Charger::setScaleFactor(float value) {
 	scalingFactor = value;
 }
 
+// The -fno-rtti identity: Java's Wand.Charger.class lookups (Char::buffs,
+// Char::buff) match through these. The save registry still cannot construct a
+// Charger without its enclosing Wand (see Wand.h), so none is registered.
+const char* Wand::Charger::javaClassName() const {
+	return kChargerName;
+}
+
+bool Wand::Charger::isInstanceOf(const char* javaClassName) const {
+	return std::strcmp(javaClassName, kChargerName) == 0 ||
+	       actors::buffs::Buff::isInstanceOf(javaClassName);
+}
+
+const messages::MessageClass* Wand::Charger::messageClass() const {
+	static const messages::MessageClass kChain{
+		kChargerName, actors::buffs::Buff::messageClass()};
+	return &kChain;
+}
+
 // ---------------------------------------------------------------------------
 // -fno-rtti / Messages seams.
 // ---------------------------------------------------------------------------
@@ -956,7 +1063,10 @@ bool Wand::isInstanceOf(const char* javaClassName) const {
 // The registry drops its unportedClass() stub for these names when these
 // registrations exist (tools/gen_class_registry.py). Charger is NOT
 // registered: it needs its enclosing Wand to construct, so the registry
-// cannot build it (a save holding one refuses, documented in Wand.h).
+// cannot build it (a save holding one refuses, documented in Wand.h). It does
+// carry its -fno-rtti identity (javaClassName/isInstanceOf above), so
+// Char::buffs("...Wand$Charger") finds an attached one like Java's
+// buffs(Wand.Charger.class) does.
 namespace {
 
 const bool kRegisteredWand = SPD_REGISTER_CLASS(

@@ -24,20 +24,13 @@
 //   * the nested Ward.WardSentry (:298-299), the second Bestiary entry.
 //
 // LOUD STUBS / SEAMS (each names its missing dependency):
-//   * Wand::onZap()/fx()/onHit() dropped Java's Ballistica/Callback/
-//     MagesStaff parameters (Wand.h). onZap() refuses and the real body is
-//     onZap(Ballistica); fx() refuses (MagicMissile, Sample); staffFx is
+//   * Wand::fx()/onHit() dropped Java's Ballistica/Callback/MagesStaff
+//     parameters (Wand.h); fx() refuses (MagicMissile, Sample); staffFx is
 //     ported; onHit() refuses only when a Ward exists (with none its
 //     loop is empty) because the staff level is unreachable.
-//   * Wand::wandProc() is a base loud stub: a surviving enemy after a Ward zap
-//     reaches it.
 //   * Stasis.getStasisAlly() is unported. It is a hero spell with no ported
 //     instance, so no stasis ally can be a Ward in this build; the branch is
 //     documented and skipped.
-//   * Wand.Charger has no -fno-rtti identity seam (WandOfMagicMissile.h
-//     documents the base-class gap). The chargers are therefore counted
-//     through their owning wands in the hero's belongings, plus this wand's
-//     own charger when it is attached to the hero.
 //   * GLog, Bestiary, Badges, Dungeon.fail, MagicMissile/WardParticle,
 //     WardSprite/CharSprite and GameScene.updateFog are unported: message
 //     logs and rendering are skipped or refused where their state exists,
@@ -90,10 +83,8 @@ public:
 	// Java (:80-123). SHADOW of the non-virtual Wand::tryToZap.
 	bool tryToZap(actors::hero::Hero* owner, int32_t target);
 
-	// Java (:125-168). Base seam: Wand::onZap() dropped the bolt parameter.
-	void onZap() override;
-	// The Java body, reachable through the ported Ballistica.
-	void onZap(const mechanics::Ballistica& bolt);
+	// Java (:125-168). The Ballistica is threaded through the base override.
+	void onZap(const mechanics::Ballistica& bolt) override;
 
 	// Java (:170-182). Base seam: the visuals are unported.
 	void fx() override;

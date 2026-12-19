@@ -115,13 +115,6 @@ int WandOfLivingEarth::max(int32_t lvl) {
 	return 6 + 2 * lvl;
 }
 
-// The base seam dropped Java's Ballistica parameter -- see the header.
-void WandOfLivingEarth::onZap() {
-	unportedMethod("WandOfLivingEarth::onZap",
-	               "the Ballistica parameter (Wand.h's onZap() seam dropped "
-	               "it; call onZap(bolt))");
-}
-
 // Java (:72-198).
 void WandOfLivingEarth::onZap(const mechanics::Ballistica& bolt) {
 	if (curUser == nullptr) {

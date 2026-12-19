@@ -64,13 +64,6 @@ int WandOfLightning::max(int32_t lvl) {
 	return 10 + 5 * lvl;
 }
 
-// Java (:70-103). LOUD STUB -- the base seam dropped the Ballistica.
-void WandOfLightning::onZap() {
-	unportedMethod("WandOfLightning::onZap",
-	               "the Ballistica parameter (the base seam dropped it; call "
-	               "onZap(Ballistica))");
-}
-
 // Java (:70-103).
 void WandOfLightning::onZap(const mechanics::Ballistica& bolt) {
 	if (curUser == nullptr) {

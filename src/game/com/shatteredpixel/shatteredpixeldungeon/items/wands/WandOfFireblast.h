@@ -25,8 +25,6 @@
 //   * onHit()'s proc-chance loop (:160-177).
 //
 // SEAMS (the base Wand signatures dropped parameters this port cannot pass):
-//   * Wand::onZap() has no Ballistica parameter (Wand.h), so onZap() refuses
-//     loudly and the Java body lives in the onZap(Ballistica) overload.
 //   * Wand::fx() has no Ballistica/Callback. buildCone(Ballistica) is the
 //     non-visual half (ConeAOE is ported); fx() refuses at MagicMissile and
 //     Sample.
@@ -86,10 +84,9 @@ public:
 	// tests can inspect the built cone. Java's null is an empty optional.
 	std::optional<mechanics::ConeAOE> cone;
 
-	// Java (:85-154). Base seam: Wand::onZap() dropped the bolt parameter.
-	void onZap() override;
-	// The Java body, reachable through the ported Ballistica.
-	void onZap(mechanics::Ballistica bolt);
+	// Java (:85-154). The Ballistica is threaded through the base override
+	// (by const reference, Java's reference semantics).
+	void onZap(const mechanics::Ballistica& bolt) override;
 
 	// Java (:157-212).
 	void onHit(actors::Char* attacker, actors::Char* defender,

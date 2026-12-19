@@ -52,8 +52,8 @@ const char* const kWardName =
 const char* const kWardSentryName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands."
 	"WandOfWarding$Ward$WardSentry";
-const char* const kWandName =
-	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand";
+const char* const kChargerName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand$Charger";
 
 const char* const kSleepName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep";
@@ -188,35 +188,15 @@ bool WandOfWarding::tryToZap(actors::hero::Hero* owner, int32_t target) {
 	// ((Ward) Stasis.getStasisAlly()).tier; (:94-96). Stasis is a hero spell
 	// with no ported instance, so no stasis ally can be a Ward in this build.
 
-	// Java loops curUser.buffs() for Wand.Charger (:98-105). Wand.Charger has
-	// no -fno-rtti identity seam (WandOfMagicMissile.h documents the base-class
-	// gap), so the same chargers are counted through their owning wands.
+	// Java (:98-105): every Wand.Charger attached to the hero counts 2+level
+	// when its wand is a WandOfWarding. Charger carries its identity now.
 	int32_t maxWardEnergy = 0;
-	bool countedThis = false;
-	for (actors::hero::Belongings::ItemIterator it =
-	         curUser->belongings.iterator();
-	     it.hasNext();) {
-		const spd::Ref<items::Item> item = it.next();
-		if (item == nullptr || !item->isInstanceOf(kWandName)) {
-			continue;
+	for (const spd::Ref<actors::buffs::Buff>& buff :
+	     curUser->buffs(kChargerName)) {
+		Wand::Charger* const c = static_cast<Wand::Charger*>(buff.get());
+		if (c->wand().isInstanceOf(kName)) {
+			maxWardEnergy += 2 + c->wand().level();
 		}
-		Wand& w = static_cast<Wand&>(*item);
-		if (w.charger == nullptr || w.charger->target != curUser) {
-			continue;
-		}
-		if (w.isInstanceOf(
-			    "com.shatteredpixel.shatteredpixeldungeon.items.wands."
-			    "WandOfWarding")) {
-			maxWardEnergy += 2 + w.level();
-		}
-		if (&w == this) {
-			countedThis = true;
-		}
-	}
-	// The wand may be used while not in the hero's belongings (a staff zap).
-	if (!countedThis && charger != nullptr && charger->target == curUser &&
-	    isInstanceOf(kName)) {
-		maxWardEnergy += 2 + level();
 	}
 
 	wardAvailable = currentWardEnergy < maxWardEnergy;
@@ -239,12 +219,6 @@ bool WandOfWarding::tryToZap(actors::hero::Hero* owner, int32_t target) {
 }
 
 // Java (:125-168). Base seam -- the bolt parameter was dropped.
-void WandOfWarding::onZap() {
-	unportedMethod("WandOfWarding::onZap",
-	               "the Ballistica parameter (the base seam dropped it; call "
-	               "onZap(bolt))");
-}
-
 // Java (:125-168), the full body.
 void WandOfWarding::onZap(const mechanics::Ballistica& bolt) {
 	levels::Level& level = levelOrThrow("WandOfWarding::onZap");

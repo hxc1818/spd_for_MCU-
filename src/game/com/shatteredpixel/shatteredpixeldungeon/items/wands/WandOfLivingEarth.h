@@ -25,11 +25,9 @@
 //     the hero's RockArmor and destroys itself when no enemy is in FOV.
 //
 // LOUD STUBS (abort naming the missing dependency, never a silent no-op):
-//   * onZap()/fx() with no argument -- the base seam dropped the
-//     Ballistica/Callback parameters (Wand.h); fx() is MagicMissile/Sample.
+//   * fx() with no argument -- the base seam dropped the Ballistica/Callback
+//     parameters (Wand.h); fx() is MagicMissile/Sample.
 //     staffFx(StaffParticle&) IS ported (:245-259).
-//   * every wandProc() call in onZap -- Wand::wandProc is itself a base stub.
-//   * DamageWand::damageRoll(int) -- Hero::heroDamageIntRange and WandEmpower.
 //
 // PORT DECISIONS (each documented at its site in the .cpp):
 //   * The reusable pieces of onZap() are extracted so the tests can drive
@@ -84,9 +82,8 @@ public:
 	using DamageWand::max;
 	int max(int32_t lvl) override;
 
-	// Java (:72-198). The base seam dropped the Ballistica parameter.
-	void onZap() override;
-	void onZap(const mechanics::Ballistica& bolt);
+	// Java (:72-198). The Ballistica is threaded through the base override.
+	void onZap(const mechanics::Ballistica& bolt) override;
 
 	// Java (:224-243). The MagesStaff parameter is reduced away by the seam.
 	void onHit(actors::Char* attacker, actors::Char* defender,

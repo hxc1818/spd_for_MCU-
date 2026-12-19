@@ -19,8 +19,6 @@
 //   * upgradeStat2() = 6 + level*2 (:141-144).
 //
 // SEAMS (the base Wand signatures dropped parameters this port cannot pass):
-//   * Wand::onZap() has no Ballistica parameter (Wand.h), so onZap() refuses
-//     loudly and the Java body lives in the onZap(Ballistica) overload.
 //   * Wand::onHit() has no MagesStaff parameter; Java's body is empty
 //     ("no direct effect, see magesStaff.reachfactor"), so the override is
 //     a real no-op.
@@ -67,10 +65,8 @@ public:
 	// Java (:63-70).
 	int32_t targetingPos(actors::hero::Hero* user, int32_t dst) override;
 
-	// Java (:72-130). Base seam: Wand::onZap() dropped the bolt parameter.
-	void onZap() override;
-	// The Java body, reachable through the ported Ballistica.
-	void onZap(const mechanics::Ballistica& beam);
+	// Java (:72-130). The Ballistica is threaded through the base override.
+	void onZap(const mechanics::Ballistica& beam) override;
 
 	// Java (:132-135): no direct effect.
 	void onHit(actors::Char* attacker, actors::Char* defender,

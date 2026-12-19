@@ -23,9 +23,6 @@
 //   * upgradeStat1/2 (:254-262), fx()/staffFx() (:264-282).
 //
 // LOUD STUBS (abort naming the missing dependency, never a silent no-op):
-//   * onZap() (the no-argument base seam): Wand.h reduced Java's
-//     onZap(Ballistica) to no parameter; the real body is the overload.
-//   * wandProc() at the end of onZap: Wand::wandProc is a base loud stub.
 //   * fx() (:264-273): MagicMissile/Sample. staffFx(StaffParticle&) (:274-282)
 //     IS ported.
 //
@@ -101,10 +98,8 @@ public:
 	static const DebuffTable& minorDebuffs();
 	static const DebuffTable& majorDebuffs();
 
-	// Java (:126-193). The base seam dropped the Ballistica parameter
-	// (Wand.h), so the override refuses and the overload carries Java's body.
-	void onZap() override;
-	void onZap(const mechanics::Ballistica& bolt);
+	// Java (:126-193). The Ballistica is threaded through the base override.
+	void onZap(const mechanics::Ballistica& bolt) override;
 
 	// Java (:238-252). The MagesStaff parameter is reduced away by the seam.
 	void onHit(actors::Char* attacker, actors::Char* defender,

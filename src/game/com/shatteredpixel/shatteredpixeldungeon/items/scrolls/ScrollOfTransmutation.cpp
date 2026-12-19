@@ -16,7 +16,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/DriedRose.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
@@ -24,11 +26,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ExoticScroll.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/Runestone.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/Trinket.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/TippedDart.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
@@ -164,6 +168,18 @@ spd::Ref<Item> changeStaff(
 	replacement->identify();
 	staff->imbueWand(replacement, nullptr);
 	return staff;
+}
+
+// Java (:222-229).
+spd::Ref<Item> changeTippedDart(
+	const spd::Ref<weapon::missiles::darts::TippedDart>& dart) {
+	spd::Ref<weapon::missiles::darts::TippedDart> replacement;
+	do {
+		replacement =
+			weapon::missiles::darts::TippedDart::randomTipped(1);
+	} while (std::strcmp(replacement->javaClassName(),
+	                     dart->javaClassName()) == 0);
+	return replacement;
 }
 
 // Java (:231-271).
@@ -303,11 +319,22 @@ spd::Ref<Item> changeArtifact(const spd::Ref<artifacts::Artifact>& a) {
 	return nullptr;
 }
 
-// Java (:322-334). Trinket is unported: no object can reach this branch.
+// Java (:322-334).
 spd::Ref<Item> changeTrinket(const spd::Ref<Item>& t) {
-	(void)t;
-	unportedMethod("ScrollOfTransmutation::changeTrinket", "Trinket");
-	return nullptr;  // unreachable: unportedMethod never returns
+	spd::Ref<items::trinkets::Trinket> replacement;
+	do {
+		replacement = std::static_pointer_cast<items::trinkets::Trinket>(
+			Generator::random(Generator::Category::TRINKET));
+	} while (itemBlocked(*replacement) ||
+	         std::strcmp(replacement->javaClassName(), t->javaClassName()) ==
+	             0);
+
+	replacement->level(t->trueLevel());
+	replacement->levelKnown = t->levelKnown;
+	replacement->cursedKnown = t->cursedKnown;
+	replacement->cursed = t->cursed;
+
+	return replacement;
 }
 
 // Java (:336-357).
@@ -448,7 +475,8 @@ void ScrollOfTransmutation::onItemSelected(Item& item) {
 			"changeItem needs the shared reference Java's GC always had",
 			item.javaClassName());
 	}
-	const spd::Ref<Item> result = changeItem(item.shared_from_this());
+	const spd::Ref<Item> itemRef = item.shared_from_this();
+	spd::Ref<Item> result = changeItem(itemRef);
 
 	if (result == nullptr) {
 		// This shouldn't ever trigger (Java comment).
@@ -461,28 +489,73 @@ void ScrollOfTransmutation::onItemSelected(Item& item) {
 				"ScrollOfTransmutation.java:107)");
 		}
 		curItem->collect(&curUser->belongings.backpack);
-	} else {
-		if (result.get() != &item) {
-			// slot = Dungeon.quickslot.getSlot(item); item.isEquipped(...);
-			// doUnequip()/doEquip(); item.detach(backpack); result.collect();
-			// Dungeon.level.drop(...); Dungeon.quickslot.setSlot(...) --
-			// the inventory reshuffle needs EquipableItem's stubs, Item's
-			// detach stub and Level::drop, all unported.
-			unportedMethod("ScrollOfTransmutation::onItemSelected",
-			               "Dungeon::quickslot inventory reshuffle, "
-			               "EquipableItem::doUnequip/doEquip, Item::detach and "
-			               "Level::drop");
+		return;
+	}
+
+	if (result.get() != &item) {
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"ScrollOfTransmutation::onItemSelected: Dungeon.hero is null "
+				"(Java NPE'd at Dungeon.hero, ScrollOfTransmutation.java:111)");
 		}
-		if (result->isIdentified()) {
-			// Catalog.setSeen(result.getClass()) -- Catalog is unported.
-			const spd::Class* const cls = spd::findClass(result->javaClassName());
-			if (cls != nullptr) {
-				Statistics::itemTypesDiscovered.add(cls);
+		actors::hero::Hero& hero = *Dungeon::hero;
+		const int slot = Dungeon::quickslot.getSlot(itemRef);
+
+		if (item.isEquipped(&hero)) {
+			// Java (:111-126): unequip the old item, equip the new one (or
+			// drop it into the backpack when an artifact became a ring), then
+			// cancel the equip time. Every helper below is still a loud stub.
+			item.cursed = false;
+			unportedMethod(
+				"ScrollOfTransmutation::onItemSelected(equipped)",
+				"EquipableItem::doUnequip/doEquip and "
+				"KindOfWeapon::equipSecondary");
+		} else {
+			// Java (:127-138).
+			if (item.isInstanceOf(kMissileWeaponName) &&
+			    !item.isInstanceOf(kTippedDartName)) {
+				item.detachAll(&hero.belongings.backpack);
+			} else {
+				item.detach(&hero.belongings.backpack);
+			}
+			if (!result->collect()) {
+				if (Dungeon::level == nullptr || curUser == nullptr) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"ScrollOfTransmutation::onItemSelected: "
+						"Dungeon.level/curUser is null (Java NPE'd at "
+						"Dungeon.level.drop, "
+						"ScrollOfTransmutation.java:134)");
+				}
+				// .sprite.drop() is the heap sprite, VFX only.
+				(void)Dungeon::level->drop(result, curUser->pos);
+			} else if (result->stackable) {
+				const spd::Ref<Item> similar =
+					hero.belongings.getSimilar(result.get());
+				if (similar != nullptr) {
+					result = similar;
+				}
 			}
 		}
-		// Transmuting.show(), the Speck CHANGE particles and GLog.p() --
-		// VFX and the message log.
+
+		// Java (:139-144).
+		if (slot != -1 && !result->defaultAction().empty() &&
+		    !Dungeon::quickslot.isNonePlaceholder(slot) &&
+		    hero.belongings.contains(result.get())) {
+			Dungeon::quickslot.setSlot(slot, result);
+		}
 	}
+
+	if (result->isIdentified()) {
+		// Catalog.setSeen(result.getClass()) -- Catalog is unported.
+		const spd::Class* const cls = spd::findClass(result->javaClassName());
+		if (cls != nullptr) {
+			Statistics::itemTypesDiscovered.add(cls);
+		}
+	}
+	// Transmuting.show(), the Speck CHANGE particles and GLog.p() --
+	// VFX and the message log.
 }
 
 // Java (:157-201).
@@ -497,9 +570,9 @@ spd::Ref<Item> ScrollOfTransmutation::changeItem(const spd::Ref<Item>& item) {
 		return changeStaff(std::static_pointer_cast<weapon::melee::MagesStaff>(
 			item));
 	} else if (item->isInstanceOf(kTippedDartName)) {
-		// TippedDart has no C++ port: its randomTipped() table cannot be
-		// reproduced. Unreachable today, refuses if the class ever lands.
-		unportedMethod("ScrollOfTransmutation::changeItem", "TippedDart");
+		return changeTippedDart(
+			std::static_pointer_cast<weapon::missiles::darts::TippedDart>(
+				item));
 	} else if (item->isInstanceOf(kMeleeWeaponName) ||
 	           item->isInstanceOf(kMissileWeaponName)) {
 		return changeWeapon(

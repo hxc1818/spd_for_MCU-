@@ -23,14 +23,7 @@
 //   * the identity/Messages seams and SPD_REGISTER_CLASS.
 //
 // LOUD STUBS (abort naming the missing dependency, never a silent no-op):
-//   * onZap() (the no-argument base seam): Wand.h reduced Java's
-//     onZap(Ballistica) to no parameter because Ballistica was unported when
-//     the base was written. Ballistica IS ported now, so the real body lives
-//     in the onZap(const Ballistica&) overload; the override refuses.
-//   * wandProc() inside onZap: Wand::wandProc is still a loud stub (hero
-//     talents, TalismanOfForesight, SoulMark, GuidingLight).
-//   * damageRoll(): DamageWand's stub (Hero.heroDamageIntRange, WandEmpower).
-//   * onHit's damage roll: Hero.heroDamageIntRange, BlastWave and Sample.
+//   * onHit's damage roll: BlastWave and Sample.
 //   * fx(): MagicMissile and Sample (staffFx is ported).
 //   * the hero-death tail of throwChar: Badges, GLog and Dungeon.fail.
 //   * closeDoors over an OPEN_DOOR: Door::leave is unported.
@@ -82,10 +75,11 @@ public:
 	using DamageWand::max;
 	int max(int32_t lvl) override;
 
-	// Java (:72-118). The base seam dropped the Ballistica parameter (Wand.h),
-	// so the override refuses and the overload carries Java's body.
-	void onZap() override;
-	void onZap(const mechanics::Ballistica& bolt);
+	// Java (:72-118). The Ballistica is threaded through the base override.
+	void onZap(const mechanics::Ballistica& bolt) override;
+	// The port-only no-arg seam (Wand.h) stays visible for
+	// tests/items/test_wand_blastwave.cpp's fatal case.
+	using Wand::onZap;
 
 	// Java (:120-193). `cause` is Java's Object; see the representation note.
 	static void throwChar(actors::Char& ch,

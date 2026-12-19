@@ -16,16 +16,15 @@
 //     (:92-120): index 0 spends the read turn and clears identifiedByUse,
 //     index 1 does nothing.
 //
-// THE CHOOSE WINDOW: GameScene.show(new WndMetamorphChoose()) is UI (Window,
-// IconTitle, RenderedTextBlock, TalentsPane, TalentButton). setChooseHook
-// ForTest() installs a hook that receives the scroll instead (the
-// InventoryScroll pattern); without a hook doRead() refuses loudly. The
-// WndMetamorphChoose/WndMetamorphReplace classes themselves are not ported:
-// they are UI windows, never Bundlables and never in the registry.
+// THE CHOOSE WINDOW: GameScene.show(new WndMetamorphChoose()) needs the
+// TalentsPane-based choose/replace windows, which are not ported.
+// setChooseHookForTest() installs a hook that receives the scroll instead
+// (the InventoryScroll pattern); without a hook doRead() refuses loudly.
+// confirmCancelation() now shows the real WndOptions (the choose window's
+// hide() is UI and is skipped).
 //
-// confirmCancelation() is a LOUD REFUSAL (GameScene.show + WndOptions).
-// curItem = detach(curUser.belongings.backpack) is skipped: no Backpack Bag
-// (the sibling scrolls' policy).
+// curItem = detach(curUser.belongings.backpack) in doRead() is skipped: the
+// detach bookkeeping belongs to the unported choose window flow.
 //
 // BUNDLE: ScrollOfMetamorphosis adds no save keys.
 #pragma once

@@ -484,8 +484,7 @@ void CursedWand::CursedEffect::FX(
 void CursedWand::tryForWandProc(actors::Char* target, items::Item* origin) {
 	if (target != nullptr && !sameAsHero(target) && origin != nullptr &&
 	    origin->isInstanceOf(kWand)) {
-		// Wand::wandProc is a loud stub in this build (hero talents,
-		// TalismanOfForesight, SoulMark, GuidingLight).
+		// Java: Wand.wandProc(target, origin.buffedLvl(), 1);
 		Wand::wandProc(*target, origin->buffedLvl(), 1);
 	}
 }
@@ -735,9 +734,8 @@ public:
 				Dungeon::scalingDepth() / 5);
 		}
 		wand_->levelKnown = false;
-		// Java: wand.onZap(bolt); -- Wand.h's onZap() seam dropped the
-		// Ballistica parameter, so this refuses for every wand.
-		wand_->onZap();
+		// Java: wand.onZap(bolt);
+		wand_->onZap(bolt);
 		wand_ = nullptr;
 		return true;
 	}

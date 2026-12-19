@@ -4,12 +4,19 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfMetamorphosis.h"
 
 #include <cstring>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/InventoryScroll.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 
 namespace spd {
 namespace game {
@@ -102,11 +109,43 @@ void ScrollOfMetamorphosis::onMetamorph(actors::hero::Talent oldTalent,
 	}
 }
 
-// Java (:92-120). LOUD STUB: GameScene.show and WndOptions.
+// Java (:92-120): GameScene.show(new WndOptions(...)). The choose window's
+// hide() is UI and is skipped; the switch itself is onCancelSelected().
 void ScrollOfMetamorphosis::confirmCancelation(bool byID) {
-	(void)byID;
-	unportedMethod("ScrollOfMetamorphosis::confirmCancelation",
-	               "GameScene::show and WndOptions");
+	class WndConfirmCancel : public windows::WndOptions {
+	public:
+		WndConfirmCancel(ScrollOfMetamorphosis& scroll, bool byID)
+		    : WndOptions(
+		          spd::makeRef<sprites::ItemSprite>(&scroll),
+		          messages::Messages::titleCase(scroll.name()).str(),
+		          byID ? messages::Messages::get(
+		                     InventoryScroll::staticMessageClass(), "warning")
+		                     .str()
+		               : messages::Messages::get(
+		                     scroll.messageClass(), "cancel_warn")
+		                     .str(),
+		          std::vector<std::string>{
+		              messages::Messages::get(
+		                  InventoryScroll::staticMessageClass(), "yes")
+		                  .str(),
+		              messages::Messages::get(
+		                  InventoryScroll::staticMessageClass(), "no")
+		                  .str()}),
+		      scroll_(scroll) {}
+
+		// Java: public void onBackPressed() {} -- intentionally empty.
+		void onBackPressed() override {}
+
+	protected:
+		void onSelect(int index) override {
+			scroll_.onCancelSelected(index);
+		}
+
+	private:
+		ScrollOfMetamorphosis& scroll_;
+	};
+
+	scenes::GameScene::show(spd::makeRef<WndConfirmCancel>(*this, byID));
 }
 
 // Java WndOptions.onSelect (:104-114).

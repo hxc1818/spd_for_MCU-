@@ -4,15 +4,20 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfUpgrade.h"
 
 #include <cstring>
+#include <utility>
 
+#include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUpgrade.h"
 
 namespace spd {
 namespace game {
@@ -30,12 +35,6 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade";
-// The Java-only abstract base (see the header): kept for the Messages chain
-// and for isInstanceOf, exactly as Java's Class object would be.
-const char* const kInventoryScrollName =
-	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.InventoryScroll";
-const char* const kScrollName =
-	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll";
 
 // The four item families upgradeItem() dispatches on. -fno-rtti: Java's
 // `instanceof` is isInstanceOf(JVM binary name).
@@ -47,37 +46,112 @@ const char* const kWandName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand";
 const char* const kRingName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring";
+const char* const kDegradeName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade";
+
+// Buff statics take a Ref<Char> because Char is Ref-owned (Potion.cpp).
+spd::Ref<actors::Char> refOf(actors::Char& ch, const char* where) {
+	if (ch.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"%s: %s has no shared owner, so Buff::detach cannot take a "
+			"Ref<Char>",
+			where, ch.javaClassName());
+	}
+	return ch.shared_from_this();
+}
 
 }  // namespace
 
 // Java (:47-54).
 ScrollOfUpgrade::ScrollOfUpgrade() {
 	// icon = ItemSpriteSheet.Icons.SCROLL_UPGRADE -- unported asset id.
-	// preferredBag = Belongings.Backpack.class -- Bag is unported; the
-	// selector flow that reads it is unported too (see the header).
+	// preferredBag = Belongings.Backpack.class -- the registry entry.
+	preferredBag = spd::findClass(
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$"
+		"Backpack");
 	unique = true;
 	talentFactor = 2.0f;
 }
 
 // Java (:56-59).
-bool ScrollOfUpgrade::usableOnItem(Item& item) const {
+bool ScrollOfUpgrade::usableOnItem(Item& item) {
 	return item.isUpgradable();
 }
 
-// Java (:61-66).
+// Java (:61-66): GameScene.show(new WndUpgrade(this, item, identifiedByUse)).
 void ScrollOfUpgrade::onItemSelected(Item& item) {
-	(void)item;
-	// GameScene.show(new WndUpgrade(this, item, identifiedByUse)) -- the
-	// upgrade window and its selector flow are unported.
-	unportedMethod("ScrollOfUpgrade::onItemSelected", "WndUpgrade");
+	// WndUpgrade holds Refs (Java's window pins the objects); an unmanaged
+	// item cannot supply one.
+	const spd::Ref<Item> toUpgrade = item.weak_from_this().lock();
+	if (toUpgrade == nullptr) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"ScrollOfUpgrade::onItemSelected: unmanaged Item (%s); WndUpgrade "
+			"holds spd::Refs, the ownership Java's GC always had",
+			item.javaClassName());
+	}
+	scenes::GameScene::show(
+		spd::makeRef<windows::WndUpgrade>(selfRef(), toUpgrade, identifiedByUse));
+}
+
+// Java (:68-72).
+void ScrollOfUpgrade::reShowSelector(bool force) {
+	identifiedByUse = force;
+	curItem = selfRef();
+	selectItem();
+}
+
+// Java (:74-78). The anonymous WndBag.ItemSelector is rebuilt from this
+// class's selector methods (InventoryScroll::selectItem builds the same
+// adapter for the open flow).
+spd::Ref<windows::WndBag::ItemSelector> ScrollOfUpgrade::getSelector(
+	bool force) {
+	identifiedByUse = force;
+	curItem = selfRef();
+
+	class Selector : public windows::WndBag::ItemSelector {
+	public:
+		explicit Selector(ScrollOfUpgrade& scroll) : scroll_(scroll) {}
+
+		std::string textPrompt() override {
+			return scroll_.textPrompt().str();
+		}
+
+		const spd::Class* preferredBag() override {
+			return scroll_.preferredBag;
+		}
+
+		bool itemSelectable(spd::Ref<items::Item> item) override {
+			if (item == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"ScrollOfUpgrade::Selector::itemSelectable: item is null "
+					"(Java NPE'd in usableOnItem)");
+			}
+			return scroll_.itemSelectable(*item);
+		}
+
+		void onSelect(spd::Ref<items::Item> item) override {
+			scroll_.onSelect(item.get());
+		}
+
+	private:
+		ScrollOfUpgrade& scroll_;
+	};
+
+	return spd::makeRef<Selector>(*this);
 }
 
 // Java (:80-147).
 Item& ScrollOfUpgrade::upgradeItem(Item& item) {
 	ScrollOfUpgrade::upgrade(curUser);
 
-	// Degrade.detach(curUser, Degrade.class) -- Degrade is unported, so no
-	// Degrade buff can be attached; there is nothing to detach.
+	// Java: Degrade.detach( curUser, Degrade.class );
+	if (curUser != nullptr && curUser->buff(kDegradeName) != nullptr) {
+		actors::buffs::Buff::detach(
+			refOf(*curUser, "ScrollOfUpgrade::upgradeItem"), kDegradeName);
+	}
 
 	// Java reassigns `item = <upgrade>()`; every ported override returns
 	// *this, so the parameter already names the same object.
@@ -168,26 +242,6 @@ void ScrollOfUpgrade::removeCurse(actors::hero::Hero* hero) {
 	}
 }
 
-// Java InventoryScroll (:38-50).
-void ScrollOfUpgrade::doRead() {
-	if (!isKnown()) {
-		// Java's identify() is Item's final no-arg form; Scroll only overrides
-		// identify(boolean), which would otherwise hide it here.
-		Item::identify();
-		if (curUser == nullptr) {
-			spd::throwJavaException(
-				"NullPointerException",
-				"ScrollOfUpgrade::doRead: curUser is null (Java NPE'd at "
-				"curUser.belongings, InventoryScroll.java:43)");
-		}
-		// curItem = detach(curUser.belongings.backpack) -- Bag is unported.
-	}
-	// The identifiedByUse bookkeeping and GameScene.selectItem(itemSelector)
-	// belong to the unported WndBag flow.
-	unportedMethod("ScrollOfUpgrade::doRead",
-	               "Bag (backpack detach), GameScene.selectItem and WndBag");
-}
-
 // Java (:164-167).
 int ScrollOfUpgrade::value() {
 	return isKnown() ? 50 * quantity() : Scroll::value();
@@ -207,16 +261,8 @@ const char* ScrollOfUpgrade::javaClassName() const {
 }
 
 const messages::MessageClass* ScrollOfUpgrade::staticMessageClass() {
-	static const messages::MessageClass kObjectClass{"java.lang.Object",
-	                                                  nullptr};
-	static const messages::MessageClass kItemClass{
-		"com.shatteredpixel.shatteredpixeldungeon.items.Item", &kObjectClass};
-	static const messages::MessageClass kScrollClass{kScrollName,
-	                                                 &kItemClass};
-	static const messages::MessageClass kInventoryScrollClass{
-		kInventoryScrollName, &kScrollClass};
 	static const messages::MessageClass kScrollOfUpgradeClass{
-		kName, &kInventoryScrollClass};
+		kName, InventoryScroll::staticMessageClass()};
 	return &kScrollOfUpgradeClass;
 }
 
@@ -226,8 +272,7 @@ const messages::MessageClass* ScrollOfUpgrade::messageClass() const {
 
 bool ScrollOfUpgrade::isInstanceOf(const char* javaClassName) const {
 	return std::strcmp(javaClassName, kName) == 0 ||
-	       std::strcmp(javaClassName, kInventoryScrollName) == 0 ||
-	       Scroll::isInstanceOf(javaClassName);
+	       InventoryScroll::isInstanceOf(javaClassName);
 }
 
 // The registry drops its unportedClass() stub for this name when this

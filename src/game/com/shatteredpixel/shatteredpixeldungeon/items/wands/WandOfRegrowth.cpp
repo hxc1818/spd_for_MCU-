@@ -143,12 +143,6 @@ bool WandOfRegrowth::tryToZap(actors::hero::Hero* owner, int32_t target) {
 }
 
 // Java (:86-201). Base seam -- the bolt parameter was dropped.
-void WandOfRegrowth::onZap() {
-	unportedMethod("WandOfRegrowth::onZap",
-	               "the Ballistica parameter (the base seam dropped it; call "
-	               "onZap(Ballistica))");
-}
-
 // Java (:86-201), the full body.
 void WandOfRegrowth::onZap(const mechanics::Ballistica& bolt) {
 	if (!cone.has_value()) {

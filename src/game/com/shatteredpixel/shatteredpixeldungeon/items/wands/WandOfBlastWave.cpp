@@ -134,13 +134,6 @@ int WandOfBlastWave::max(int32_t lvl) {
 	return 3 + 3 * lvl;
 }
 
-// The base seam dropped Java's Ballistica parameter -- see the header.
-void WandOfBlastWave::onZap() {
-	unportedMethod("WandOfBlastWave::onZap",
-	               "the Ballistica parameter (Wand.h's onZap() seam dropped "
-	               "it; call onZap(bolt))");
-}
-
 // Java (:72-118).
 void WandOfBlastWave::onZap(const mechanics::Ballistica& bolt) {
 	levels::Level& level = requireLevel("WandOfBlastWave::onZap");

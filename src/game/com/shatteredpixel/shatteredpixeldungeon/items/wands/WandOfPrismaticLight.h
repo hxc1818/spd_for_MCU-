@@ -21,8 +21,6 @@
 //     is ported.
 //
 // SEAMS (the base Wand signatures dropped parameters this port cannot pass):
-//   * Wand::onZap() has no Ballistica parameter (Wand.h), so onZap() refuses
-//     and the Java body lives in the onZap(Ballistica) overload.
 //   * Wand::onHit() has no MagesStaff parameter. Java reads
 //     staff.buffedLvl(); MagesStaff::updateWand keeps the imbued wand's level
 //     equal to the staff's, so buffedLvl() is the same value on the real proc
@@ -65,10 +63,8 @@ public:
 	using DamageWand::max;
 	int max(int32_t lvl) override;
 
-	// Java (:68-85). Base seam: Wand::onZap() dropped the bolt parameter.
-	void onZap() override;
-	// The Java body, reachable through the ported Ballistica.
-	void onZap(const mechanics::Ballistica& beam);
+	// Java (:68-85). The Ballistica is threaded through the base override.
+	void onZap(const mechanics::Ballistica& beam) override;
 
 	// Java (:163-167).
 	void onHit(actors::Char* attacker, actors::Char* defender,

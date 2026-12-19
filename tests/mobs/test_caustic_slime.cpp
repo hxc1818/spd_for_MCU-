@@ -11,9 +11,8 @@
 //     the Ooze at Ooze.DURATION (20f), on a 1 roll nothing is applied, and an
 //     existing Ooze is reset to the full duration, not extended.
 //  3. rollToDropLoot()'s loot guard (:53): a hero above maxLvl + 2 returns
-//     without a single RNG draw. (Past the guard the GooBlob drop is a loud
-//     refusal; a fatal-path test would need a subprocess, see
-//     test_mob_fatal.cpp.)
+//     without a single RNG draw. (Past the guard the GooBlob drop is real
+//     since Wave 56; only the guard is pinned here.)
 //  4. The dotted class name is registered, so Bundle can rebuild a
 //     CausticSlime, and through the save layer a field round-trips.
 //

@@ -23,12 +23,8 @@
 // FlavourBuff (:142-151): C++ has no anonymous classes. It is a concrete
 // Bundlable subclass, so it is registered like any other nested buff.
 //
-// SEAMS: Wand::onZap() has no Ballistica parameter (Wand.h), so onZap()
-// refuses loudly and the Java body lives in the onZap(Ballistica) overload.
-// Wand::onHit() has no MagesStaff parameter; Java's body never uses the staff.
-//
-// LOUD STUBS beyond the seams: Wand::wandProc() and DamageWand::damageRoll()
-// are base loud stubs (a Probe below overrides damageRoll for the tests).
+// SEAMS: Wand::onHit() has no MagesStaff parameter; Java's body never uses
+// the staff. Wand::onZap(Ballistica) is the threaded base override.
 //
 // ASSETS: image = ItemSpriteSheet.WAND_FROST (:47) is unported; image_ keeps
 // Item's default 0.
@@ -63,10 +59,8 @@ public:
 	using DamageWand::max;
 	int max(int32_t lvl) override;
 
-	// Java (:58-110). Base seam: Wand::onZap() dropped the bolt parameter.
-	void onZap() override;
-	// The Java body, reachable through the ported Ballistica.
-	void onZap(const mechanics::Ballistica& bolt);
+	// Java (:58-110). The Ballistica is threaded through the base override.
+	void onZap(const mechanics::Ballistica& bolt) override;
 
 	// Java (:127-154).
 	void onHit(actors::Char* attacker, actors::Char* defender,

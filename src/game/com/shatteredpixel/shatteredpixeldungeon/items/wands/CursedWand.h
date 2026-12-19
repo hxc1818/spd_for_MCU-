@@ -34,9 +34,9 @@
 //   Petrify, ForestFire, HeroShapeShift, SuperNova, SinkHole, GravityChaos.
 //
 // PORTED UP TO A LOUD REFUSAL (the refusal names the missing piece):
-//   * RandomWand -- Wand::fx()/onZap() lost Java's Ballistica parameter
-//     (Wand.h), so the wand effect itself refuses; the generator draw, the
-//     upgrade and levelKnown bookkeeping are real.
+//   * RandomWand -- the generator draw, the upgrade and levelKnown
+//     bookkeeping are real, and onZap(bolt) now reaches the chosen wand's own
+//     effect (each wand documents its remaining stubs).
 //   * RandomPlant -- Level::plant() is not ported (Level.h); the seed is
 //     drawn from the Generator FIRST (Java evaluates the argument before the
 //     call), then the refusal.

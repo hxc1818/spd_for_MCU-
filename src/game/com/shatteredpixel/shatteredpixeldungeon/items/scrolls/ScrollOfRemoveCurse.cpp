@@ -7,7 +7,9 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/TormentedSpirit.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
@@ -22,8 +24,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace scrolls {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -45,20 +45,36 @@ const char* const kWandName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand";
 const char* const kTormentedSpiritName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.TormentedSpirit";
-// Degrade is unported; Char::buff() can only answer null for it in this build.
+// The buff's dotted name for Char::buff()/Buff::detach().
 const char* const kDegradeName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade";
+
+// Buff::detach takes a Ref<Char> because Char is Ref-owned. A Char without a
+// shared owner cannot yield one (shared_from_this would terminate), so refuse
+// first -- the Potion.cpp convention.
+spd::Ref<actors::Char> refOf(actors::Char& ch, const char* where) {
+	if (ch.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"%s: %s has no shared owner, so Buff::detach cannot take a "
+			"Ref<Char>",
+			where, ch.javaClassName());
+	}
+	return ch.shared_from_this();
+}
 
 // Java InventoryScroll.itemSelector.onSelect() -> ScrollOfRemoveCurse.
 // onItemSelected(): the item effect, then the Degrade detach. The Flare VFX
 // and the GLog messages are unported (rendering / message log).
 void applyToItem(actors::hero::Hero* hero, Item& item) {
-	const bool procced = ScrollOfRemoveCurse::uncurse(hero, item);
+	bool procced = ScrollOfRemoveCurse::uncurse(hero, item);
 
 	if (hero != nullptr && hero->buff(kDegradeName) != nullptr) {
-		// Degrade.detach(curUser, Degrade.class) -- the buff is unported.
-		unportedMethod("ScrollOfRemoveCurse::onItemSelected(Degrade)",
-		               "Degrade");
+		// Java: Degrade.detach(curUser, Degrade.class); procced = true;
+		actors::buffs::Buff::detach(
+			refOf(*hero, "ScrollOfRemoveCurse::onItemSelected"),
+			kDegradeName);
+		procced = true;
 	}
 	// GLog.p(Messages.get(this, "cleansed")) /
 	// GLog.i(Messages.get(this, "not_cleansed")) -- the message log is not
@@ -186,12 +202,14 @@ void ScrollOfRemoveCurse::doRead() {
 			"curUser.pos, ScrollOfRemoveCurse.java:57)");
 	}
 
-	// The adjacent TormentedSpirit check. The class is unported, so no char in
-	// this build can match; the loop is still Java's.
+	// The adjacent TormentedSpirit check.
 	actors::Char* spirit = nullptr;
 	for (int32_t offset : com::watabou::utils::PathFinder::NEIGHBOURS8) {
 		actors::Char* const ch =
 			actors::Actor::findChar(curUser->pos + offset);
+		// -fno-rtti: TormentedSpirit has no isInstanceOf seam, but its
+		// javaClassName() is the exact runtime class name (no subclass in
+		// this tree), which is Java's instanceof for this check.
 		if (ch != nullptr &&
 		    std::strcmp(ch->javaClassName(), kTormentedSpiritName) == 0) {
 			spirit = ch;
@@ -204,28 +222,33 @@ void ScrollOfRemoveCurse::doRead() {
 		// Sample.INSTANCE.play(Assets.Sounds.READ) -- audio.
 		// new Flare(6, 32).show(...) -- VFX.
 		if (curUser->buff(kDegradeName) != nullptr) {
-			// Degrade.detach(curUser, Degrade.class) -- unported.
-			unportedMethod("ScrollOfRemoveCurse::doRead(spirit)", "Degrade");
+			// Java: Degrade.detach(curUser, Degrade.class);
+			actors::buffs::Buff::detach(
+				refOf(*curUser, "ScrollOfRemoveCurse::doRead"),
+				kDegradeName);
 		}
-		// detach(curUser.belongings.backpack): Bag. GLog.p(...): message log.
-		// spirit.cleanse(): the mob is unported.
-		unportedMethod("ScrollOfRemoveCurse::doRead(spirit)",
-		               "Bag, GLog and TormentedSpirit::cleanse");
-	}
+		// Java: detach(curUser.belongings.backpack);
+		const spd::Ref<Item> detached =
+			detach(&curUser->belongings.backpack);
+		(void)detached;
+		// GLog.p(Messages.get(this, "spirit")) -- message log.
+		// Java: spirit.cleanse();
+		static_cast<actors::mobs::TormentedSpirit*>(spirit)->cleanse();
+	} else {
+		// InventoryScroll.doRead(): identify the scroll on first use.
+		if (!isKnown()) {
+			// Java's identify() is Item's final no-arg form; Scroll only
+			// overrides identify(boolean), which would otherwise hide it here.
+			Item::identify();
+			// curItem = detach(curUser.belongings.backpack) -- the port keeps
+			// the headless substitute below; Item::execute already set
+			// curItem for quantity 1.
+		}
 
-	// InventoryScroll.doRead(): identify the scroll on first use.
-	if (!isKnown()) {
-		// Java's identify() is Item's final no-arg form; Scroll only overrides
-		// identify(boolean), which would otherwise hide it here.
-		Item::identify();
-		// curItem = detach(curUser.belongings.backpack) -- Bag is unported.
-		// identifiedByUse = true -- InventoryScroll's static UI state.
+		// GameScene.selectItem(itemSelector). Headless substitute: apply the
+		// scroll to every item the selector would offer (see the header).
+		cleanseBelongings(*curUser);
 	}
-
-	// GameScene.selectItem(itemSelector): the WndBag selector is unported.
-	// Headless substitute: apply the scroll to every item the selector would
-	// offer (see the header).
-	cleanseBelongings(*curUser);
 }
 
 // Java (:160-163).

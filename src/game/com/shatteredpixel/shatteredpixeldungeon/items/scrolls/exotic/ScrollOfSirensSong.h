@@ -18,10 +18,9 @@
 //     real sprite exists).
 //   * the instance initializer (:44-46) only sets the icon.
 //
-// THE CELL SELECTOR: GameScene.selectCell(targeter) is the UI call the port
-// cannot make. setSelectCellHookForTest() installs a hook that receives the
-// scroll instead (the InventoryScroll pattern); without a hook selectCell()
-// refuses loudly.
+// THE CELL SELECTOR: GameScene.selectCell(targeter) is the real CellSelector
+// flow; setSelectCellHookForTest() still lets a test receive the scroll
+// instead.
 //
 // LOUD REFUSALS (each names its dependency):
 //   * Enthralled::fx() with a real sprite (CharSprite.State);

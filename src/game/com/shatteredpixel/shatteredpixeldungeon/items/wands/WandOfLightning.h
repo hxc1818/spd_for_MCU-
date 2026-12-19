@@ -24,12 +24,8 @@
 //     icon()/tintIcon().
 //
 // LOUD STUBS (abort naming the missing dependency, never a silent no-op):
-//   * onZap()/fx() with no argument -- the base seam dropped the Ballistica
-//     parameter (Wand.h); the real bodies are the Ballistica overloads here.
-//   * the wandProc() call in onZap -- Wand::wandProc is itself a base loud stub
-//     (hero subclasses, TalismanOfForesight, SoulMark, GuidingLight).
-//   * the damageRoll() in onZap -- DamageWand's own stub (Hero's damage range
-//     and WandEmpower).
+//   * fx() with no argument -- the base seam dropped the Ballistica/Callback
+//     parameter (Wand.h).
 //   * the curUser death tail in onZap -- Badges, Dungeon.fail and GLog.
 //
 // DIVERGENCES (documented, structural only):
@@ -76,10 +72,8 @@ public:
 	using DamageWand::max;
 	int max(int32_t lvl) override;
 
-	// Java (:70-103). The base seam has no Ballistica, so the no-arg override
-	// refuses and the real body is the overload.
-	void onZap() override;
-	void onZap(const mechanics::Ballistica& bolt);
+	// Java (:70-103). The Ballistica is threaded through the base override.
+	void onZap(const mechanics::Ballistica& bolt) override;
 
 	// Java (:105-122). The MagesStaff parameter is reduced away by the seam.
 	void onHit(actors::Char* attacker, actors::Char* defender,

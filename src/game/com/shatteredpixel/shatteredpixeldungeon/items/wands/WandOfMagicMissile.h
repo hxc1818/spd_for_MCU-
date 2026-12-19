@@ -18,18 +18,10 @@
 //     (:151-163, LEVEL = "level"). It is registered as a Bundlable, like the
 //     Java static member class Bundle can restore.
 //
-// LOUD STUBS (abort naming the missing dependency, never a silent no-op):
-//   * onZap() (:55-78) -- Java takes a Ballistica and reads bolt.collisionPos.
-//     The Ballistica trajectory class is unported (mechanics/Ballistica.h is
-//     constants only) and the base seam dropped the parameter (Wand.h), so no
-//     part of the body is reachable: Actor.findChar, wandProc, damageRoll(),
-//     the hit sound, the sprite burst, the MagicCharge application (:67-73)
-//     and Level.pressCell all hang off the missing bolt.
-//   * onHit() (:80-89) -- SpellSprite.show() is unported, and the
-//     charge-sharing loop cannot be written faithfully yet: Wand::Charger does
-//     not override javaClassName()/isInstanceOf(), so Char::buffs(
-//     "...Wand$Charger") can never match one (a base-class gap, reported, not
-//     fixed here). MagesStaff is unported too, so nothing can call onHit.
+// TAILS: Wand::wandProc() is real (Wand.cpp) and Wand::Charger carries its
+// -fno-rtti identity, so onZap()/onHit() run Java's bodies. The sprite burst
+// in onZap is guarded (no sprite headlessly) and SpellSprite.show is a no-op
+// without one; the dropped MagesStaff parameter of onHit is never read.
 //
 // ASSETS: `image = ItemSpriteSheet.WAND_MAGIC_MISSILE` (:43-45) is an unported
 // asset constant; image_ keeps Item's default of 0, the Rapier/Dagger policy.
@@ -46,15 +38,15 @@
 // constructor, so Wand starts at 2/2 and this constructor re-applies Java's
 // initializer once the base is built.
 //
-// BASE-CLASS GAP: Wand::buffedLvl() still loudly refuses when the charger
-// target carries MagicCharge (Wand.cpp). MagicCharge itself is complete; the
-// refusal is in Wand's file, which this port does not own.
+// NOTE: Wand::buffedLvl()'s MagicCharge branch is ported (Wand.cpp), so the
+// charge buff's level boost is reachable from a charger-carrying target.
 #pragma once
 
 #include <cstdint>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/DamageWand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 
 namespace spd {
 namespace game {
@@ -80,10 +72,11 @@ public:
 	using DamageWand::max;
 	int max(int32_t lvl) override;
 
-	// Java (:55-78). LOUD STUB: Ballistica.
-	void onZap() override;
+	// Java (:55-78). The Ballistica is threaded through the base override.
+	void onZap(const mechanics::Ballistica& bolt) override;
 
-	// Java (:80-89). LOUD STUB: SpellSprite and Wand::Charger's identity.
+	// Java (:80-89). The MagesStaff parameter is reduced away by the seam
+	// (Java's body never reads it).
 	void onHit(actors::Char* attacker, actors::Char* defender,
 	           int32_t damage) override;
 

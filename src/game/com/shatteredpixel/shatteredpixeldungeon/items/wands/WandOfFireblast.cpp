@@ -168,15 +168,8 @@ int WandOfFireblast::chargesPerCast() {
 		wu::GameMath::gate(1.0f, static_cast<float>(fromCharges), 3.0f));
 }
 
-// Java (:85-154). Base seam -- see the header.
-void WandOfFireblast::onZap() {
-	unportedMethod("WandOfFireblast::onZap",
-	               "Ballistica (Wand::onZap dropped the bolt parameter; call "
-	               "onZap(Ballistica))");
-}
-
 // Java (:85-154), the full body.
-void WandOfFireblast::onZap(mechanics::Ballistica bolt) {
+void WandOfFireblast::onZap(const mechanics::Ballistica& bolt) {
 	if (!cone.has_value()) {
 		spd::throwJavaException(
 			"NullPointerException",

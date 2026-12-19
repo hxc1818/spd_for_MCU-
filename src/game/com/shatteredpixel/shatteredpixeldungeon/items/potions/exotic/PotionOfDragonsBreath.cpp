@@ -8,8 +8,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <functional>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "compat/java_list.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -26,7 +32,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -126,6 +136,52 @@ void seedFire(int32_t cell, int32_t amount, const spd::Class* fireClass,
 	actors::Actor::add(fire);
 }
 
+// Java's anonymous CellSelector.Listener `targeter` (:78-221). The listener
+// only forwards; the showingWindow/potionAlreadyUsed state lives on the
+// potion (see the header).
+class DragonBreathTargeter : public scenes::CellSelector::Listener {
+public:
+	explicit DragonBreathTargeter(spd::Ref<PotionOfDragonsBreath> potion)
+	    : potion_(std::move(potion)) {}
+
+	void onSelect(std::optional<int32_t> cell) override {
+		potion_->onCellSelected(cell);
+	}
+
+	std::string prompt() override {
+		return messages::Messages::get(
+		           PotionOfDragonsBreath::staticMessageClass(), "prompt")
+		    .str();
+	}
+
+private:
+	spd::Ref<PotionOfDragonsBreath> potion_;
+};
+
+// Java's anonymous WndOptions in the null-cell branch (:99-119).
+class DragonBreathCancelOptions : public windows::WndOptions {
+public:
+	DragonBreathCancelOptions(spd::Ref<watabou::noosa::Image> icon,
+	                          const std::string& title,
+	                          const std::string& message,
+	                          const std::vector<std::string>& options,
+	                          std::function<void(int)> onSelect)
+	    : WndOptions(std::move(icon), title, message, options),
+	      onSelect_(std::move(onSelect)) {}
+
+	void onBackPressed() override {}  // Java: public void onBackPressed() {}
+
+protected:
+	void onSelect(int index) override {
+		if (onSelect_) {
+			onSelect_(index);
+		}
+	}
+
+private:
+	std::function<void(int)> onSelect_;
+};
+
 }  // namespace
 
 // Java (:60).
@@ -150,10 +206,94 @@ void PotionOfDragonsBreath::drink(actors::hero::Hero* hero) {
 		identifiedByUse = false;
 	}
 
-	// Java (:72): GameScene.selectCell(targeter); -- the cell selector is
-	// unported. breathe() is the targeter's callback body.
-	unportedMethod("PotionOfDragonsBreath::drink",
-	               "GameScene.selectCell, CellSelector and ItemSprite");
+	// Java (:72): GameScene.selectCell(targeter);
+	selectCell();
+}
+
+// Java: GameScene.selectCell(targeter). The real selector flow; a run with no
+// active scene installs nothing, exactly like GameScene's null guard.
+void PotionOfDragonsBreath::selectCell() {
+	const spd::Ref<PotionOfDragonsBreath> self =
+		std::static_pointer_cast<PotionOfDragonsBreath>(selfRef());
+	scenes::GameScene::selectCell(spd::makeRef<DragonBreathTargeter>(self));
+}
+
+// Java targeter.onSelect (:84-215).
+void PotionOfDragonsBreath::onCellSelected(std::optional<int32_t> cell) {
+	if (showingWindow_) {
+		return;
+	}
+	if (potionAlreadyUsed_) {
+		potionAlreadyUsed_ = false;
+		return;
+	}
+
+	if (!cell.has_value() && identifiedByUse) {
+		// Java (:94-120): the "potion will be consumed" confirmation.
+		showingWindow_ = true;
+		const spd::Ref<PotionOfDragonsBreath> self =
+			std::static_pointer_cast<PotionOfDragonsBreath>(selfRef());
+		scenes::GameScene::show(spd::makeRef<DragonBreathCancelOptions>(
+			spd::makeRef<sprites::ItemSprite>(this),
+			messages::Messages::titleCase(name()).str(),
+			messages::Messages::get(ExoticPotion::staticMessageClass(),
+			                        "warning")
+				.str(),
+			std::vector<std::string>{
+				messages::Messages::get(ExoticPotion::staticMessageClass(),
+				                        "yes")
+					.str(),
+				messages::Messages::get(ExoticPotion::staticMessageClass(),
+				                        "no")
+					.str()},
+			[self](int index) {
+				self->showingWindow_ = false;
+				switch (index) {
+				case 0:
+					if (curUser == nullptr) {
+						spd::throwJavaException(
+							"NullPointerException",
+							"PotionOfDragonsBreath targeter: curUser is null "
+							"(Java NPE'd at curUser.spendAndNext, "
+							"PotionOfDragonsBreath.java:109)");
+					}
+					curUser->spendAndNext(1.0f);
+					identifiedByUse = false;
+					break;
+				case 1:
+					self->selectCell();
+					break;
+				default:
+					break;
+				}
+			}));
+	} else if (cell.has_value()) {
+		if (curUser == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"PotionOfDragonsBreath targeter: curUser is null (Java NPE'd "
+				"at curUser.belongings, PotionOfDragonsBreath.java:123)");
+		}
+		if (!identifiedByUse) {
+			// Java (:122-124): curItem.detach(curUser.belongings.backpack);
+			if (curItem == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"PotionOfDragonsBreath targeter: curItem is null (Java "
+					"NPE'd at curItem.detach, "
+					"PotionOfDragonsBreath.java:123)");
+			}
+			(void)curItem->detach(&curUser->belongings.backpack);
+		}
+		potionAlreadyUsed_ = true;
+		identifiedByUse = false;
+		curUser->busy();
+		// Java: Sample.INSTANCE.play( Assets.Sounds.DRINK );
+		watabou::noosa::Sample::instance().play(Assets::Sounds::DRINK);
+		// Java: curUser.sprite.operate(curUser.pos, callback) -- the sprite
+		// animation is VFX; its callback body runs synchronously here.
+		breathe(*curUser, *cell);
+	}
 }
 
 // Java (:110-190): the targeter's onSelect(Integer cell) with a non-null

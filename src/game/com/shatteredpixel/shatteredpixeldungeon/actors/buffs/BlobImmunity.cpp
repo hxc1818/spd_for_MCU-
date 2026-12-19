@@ -18,7 +18,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/StenchGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/StormCloud.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ToxicGas.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/VaultFlameTraps.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Web.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Tengu.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/MagicalFireRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -64,6 +67,14 @@ const char* const kToxicGas =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas";
 const char* const kWeb =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Web";
+const char* const kEternalFire =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special."
+	"MagicalFireRoom$EternalFire";
+const char* const kFireBlob =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu$FireAbility$"
+	"FireBlob";
+const char* const kVaultFlameTraps =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.VaultFlameTraps";
 
 // Linker anchors. The immunity list names these Blobs only as dotted strings,
 // so this TU references no out-of-line Blob symbol of its own; a static
@@ -112,6 +123,16 @@ spd::Ref<blobs::ToxicGas> (*volatile const kLinkToxicGas)() = []() {
 spd::Ref<blobs::Web> (*volatile const kLinkWeb)() = []() {
 	return spd::makeRef<blobs::Web>();
 };
+spd::Ref<levels::rooms::special::MagicalFireRoom::EternalFire> (
+	*volatile const kLinkEternalFire)() = []() {
+	return spd::makeRef<levels::rooms::special::MagicalFireRoom::EternalFire>();
+};
+spd::Ref<mobs::Tengu::FireAbility::FireBlob> (
+	*volatile const kLinkFireBlob)() = []() {
+	return spd::makeRef<mobs::Tengu::FireAbility::FireBlob>();
+};
+spd::Ref<blobs::VaultFlameTraps> (*volatile const kLinkVaultFlameTraps)() =
+	[]() { return spd::makeRef<blobs::VaultFlameTraps>(); };
 
 }  // namespace
 
@@ -125,7 +146,7 @@ BlobImmunity::BlobImmunity() {
 	immunities_.add(spd::String(kCorrosiveGas));
 	immunities_.add(spd::String(kElectricity));
 	immunities_.add(spd::String(kFire));
-	// NOT PORTED: MagicalFireRoom.EternalFire (no C++ class in this tree).
+	immunities_.add(spd::String(kEternalFire));
 	immunities_.add(spd::String(kFreezing));
 	immunities_.add(spd::String(kInferno));
 	immunities_.add(spd::String(kParalyticGas));
@@ -136,7 +157,9 @@ BlobImmunity::BlobImmunity() {
 	immunities_.add(spd::String(kToxicGas));
 	immunities_.add(spd::String(kWeb));
 
-	// NOT PORTED: Tengu.FireAbility.FireBlob and VaultFlameTraps.
+	immunities_.add(spd::String(kFireBlob));
+
+	immunities_.add(spd::String(kVaultFlameTraps));
 
 	// Linker anchors, not calls: see kLinkBlizzard.
 	(void)kLinkBlizzard;
@@ -153,6 +176,9 @@ BlobImmunity::BlobImmunity() {
 	(void)kLinkStormCloud;
 	(void)kLinkToxicGas;
 	(void)kLinkWeb;
+	(void)kLinkEternalFire;
+	(void)kLinkFireBlob;
+	(void)kLinkVaultFlameTraps;
 }
 
 // Java (:51-54).
@@ -163,6 +189,12 @@ int32_t BlobImmunity::icon() {
 // Java (:56-59).
 float BlobImmunity::iconFadePercent() {
 	return spd::Math::max(0.0f, (DURATION - visualcooldown()) / DURATION);
+}
+
+// Java: Buff.immunities() (:63-65), inherited by BlobImmunity. A fresh copy,
+// exactly like Java's `new HashSet<>(immunities)`.
+spd::ArrayList<spd::String> BlobImmunity::immunities() const {
+	return actors::buffs::Buff::immunities();
 }
 
 const char* BlobImmunity::javaClassName() const {

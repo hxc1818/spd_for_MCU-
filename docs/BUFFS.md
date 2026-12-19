@@ -6,7 +6,7 @@ logic is expressible on the already-ported base (`Buff`, `FlavourBuff`,
 `CounterBuff`, `Char`, `Actor`, `Hero` core, `Mob` core, `Level`, `Dungeon`,
 `Messages`, item foundation).
 
-## Current status (Wave 53; unchanged through Wave 55)
+## Current status (Wave 53; unchanged through Wave 56)
 
 Every Java file in `actors.buffs` has a C++ counterpart: all 88 `*.java` files
 under `core/src/main/java/.../actors/buffs/` match a header in

@@ -292,13 +292,6 @@ const WandOfCorruption::DebuffTable& WandOfCorruption::majorDebuffs() {
 
 WandOfCorruption::WandOfCorruption() = default;
 
-// The base seam dropped Java's Ballistica parameter -- see the header.
-void WandOfCorruption::onZap() {
-	unportedMethod("WandOfCorruption::onZap",
-	               "the Ballistica parameter (Wand.h's onZap() seam dropped "
-	               "it; call onZap(bolt))");
-}
-
 // Java (:126-193).
 void WandOfCorruption::onZap(const mechanics::Ballistica& bolt) {
 	if (!bolt.collisionPos.has_value()) {

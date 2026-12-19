@@ -114,12 +114,6 @@ int WandOfFrost::max(int32_t lvl) {
 }
 
 // Java (:58-110). Base seam -- see the header.
-void WandOfFrost::onZap() {
-	unportedMethod("WandOfFrost::onZap",
-	               "Ballistica (Wand::onZap dropped the bolt parameter; call "
-	               "onZap(Ballistica))");
-}
-
 // Java (:58-110), the full body.
 void WandOfFrost::onZap(const mechanics::Ballistica& bolt) {
 	if (!bolt.collisionPos.has_value()) {

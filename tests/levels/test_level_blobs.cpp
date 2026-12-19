@@ -17,11 +17,13 @@
 //       - a non-immune char standing on a web clears it and is rooted by the
 //         real Web::affectChar()/Roots buff;
 //       - a Web-immune char (Spinner) leaves the web and is not rooted;
-//       - the unported SacrificialFire block stays a loud refusal.
+//       - the SacrificialFire Marked branch is ported (Wave 56; pinned in
+//         tests/levels/test_wave56_level_tails.cpp, not here).
 //
 // FATAL PATHS (documented, never run in-process -- throwJavaException aborts):
-//   * occupyCell on a cell carrying SacrificialFire volume: SacrificialFire and
-//     its Marked buff are unported.
+//   * occupyCell on water with a Burning/Ooze char, or on grass/embers for the
+//     hero: unportedMethod refusals (Burning/Ooze::act; hero talents and
+//     Regeneration).
 //   * Web::use(): BlobEmitter/WebParticle are unported.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.

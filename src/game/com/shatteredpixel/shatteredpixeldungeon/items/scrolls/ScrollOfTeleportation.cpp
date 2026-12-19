@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultTreasureRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SpecialRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -35,8 +36,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace scrolls {
 
-using items::unportedMethod;
-
 namespace buffs = actors::buffs;
 
 namespace {
@@ -47,11 +46,6 @@ const char* const kScrollName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll";
 const char* const kRootsName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots";
-// Not ported; isInstanceOf can never answer true for it (Room.h), so Java's
-// `r instanceof VaultTreasureRoom` branches stay false.
-const char* const kVaultTreasureRoomName =
-	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault."
-	"treasure.VaultTreasureRoom";
 
 // Static-archive linkage anchor (see the wave brief): Roots is named only by
 // its dotted string in detachRoots(), so keep its translation unit alive.
@@ -274,19 +268,26 @@ bool ScrollOfTeleportation::teleportPreferringUnseen(
 		}
 
 		// Special rooms have extra considerations, as we teleport to their
-		// entrance door. VaultTreasureRoom is unported: isInstanceOf answers
-		// false for it today, and the guard below refuses loudly instead of
-		// silently treating a future VaultTreasureRoom as a plain room.
-		if (r->isInstanceOf(kVaultTreasureRoomName)) {
-			unportedMethod("ScrollOfTeleportation::teleportPreferringUnseen",
-			               "VaultTreasureRoom");
-		}
+		// entrance door. VaultTreasureRoom is a SpecialRoom-like prize room
+		// with its own cached entrance.
 		const bool isSpecial = r->isInstanceOf(
 			levels::rooms::special::SpecialRoom::JAVA_CLASS_NAME);
-		if (isSpecial) {
-			const spd::Ref<levels::rooms::Room::Door> entrance =
-				static_cast<levels::rooms::special::SpecialRoom*>(r)
-					->entrance();
+		const bool isVault = r->isInstanceOf(
+			levels::rooms::quest::vault::treasure::VaultTreasureRoom::
+				JAVA_CLASS_NAME);
+		if (isSpecial || isVault) {
+			spd::Ref<levels::rooms::Room::Door> entrance;
+			if (isSpecial) {
+				entrance = static_cast<levels::rooms::special::SpecialRoom*>(r)
+				               ->entrance();
+			}
+			if (isVault) {
+				entrance =
+					static_cast<
+						levels::rooms::quest::vault::treasure::
+							VaultTreasureRoom*>(r)
+						->entrance();
+			}
 			if (entrance == nullptr) {
 				spd::throwJavaException(
 					"NullPointerException",
@@ -346,10 +347,23 @@ bool ScrollOfTeleportation::teleportPreferringUnseen(
 		levels::rooms::Room* const room = roomRef.get();
 		const bool isSpecial = room->isInstanceOf(
 			levels::rooms::special::SpecialRoom::JAVA_CLASS_NAME);
-		if (isSpecial) {
-			const spd::Ref<levels::rooms::Room::Door> entrance =
-				static_cast<levels::rooms::special::SpecialRoom*>(room)
-					->entrance();
+		const bool isVault = room->isInstanceOf(
+			levels::rooms::quest::vault::treasure::VaultTreasureRoom::
+				JAVA_CLASS_NAME);
+		if (isSpecial || isVault) {
+			spd::Ref<levels::rooms::Room::Door> entrance;
+			if (isSpecial) {
+				entrance = static_cast<levels::rooms::special::SpecialRoom*>(
+				               room)
+				               ->entrance();
+			}
+			if (isVault) {
+				entrance =
+					static_cast<
+						levels::rooms::quest::vault::treasure::
+							VaultTreasureRoom*>(room)
+						->entrance();
+			}
 			if (entrance != nullptr) {
 				doorPos = level.pointToCell(*entrance);
 				for (const int32_t i :

@@ -6,9 +6,19 @@
 #include <cstring>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -18,8 +28,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace wands {
 
-using items::unportedMethod;
-
 namespace {
 
 const char* const kName =
@@ -27,9 +35,24 @@ const char* const kName =
 const char* const kMagicChargeName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands."
 	"WandOfMagicMissile$MagicCharge";
+const char* const kChargerName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand$Charger";
 
 // Java (:151): private static final String LEVEL = "level";
 const char* const kLevel = "level";
+
+// The Wand.Charger loop hands `this` (a Hero) to Buff.prolong, which takes a
+// Ref<Char> in the port; an unmanaged Char has none (Wand.cpp's refOf rule).
+spd::Ref<actors::Char> refOf(actors::Char& c) {
+	if (c.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"WandOfMagicMissile: an unmanaged Char (%s) cannot be passed "
+			"where Java passed `this`; construct it with spd::makeRef",
+			c.javaClassName());
+	}
+	return c.shared_from_this();
+}
 
 }  // namespace
 
@@ -51,21 +74,82 @@ int WandOfMagicMissile::max(int32_t lvl) {
 	return 8 + 2 * lvl;
 }
 
-// Java (:55-78). LOUD STUB -- see the header.
-void WandOfMagicMissile::onZap() {
-	unportedMethod("WandOfMagicMissile::onZap",
-	               "Ballistica (the bolt's collisionPos is not ported)");
+// Java (:55-78).
+void WandOfMagicMissile::onZap(const mechanics::Ballistica& bolt) {
+	if (!bolt.collisionPos.has_value()) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"WandOfMagicMissile::onZap: Ballistica.collisionPos is null "
+			"(Java unboxed it, WandOfMagicMissile.java:58)");
+	}
+	const int32_t collisionPos = *bolt.collisionPos;
+
+	actors::Char* const ch = actors::Actor::findChar(collisionPos);
+	if (ch != nullptr) {
+		wandProc(*ch, chargesPerCast());
+		ch->damage(damageRoll(),
+		           actors::Char::DamageSource(javaClassName()));
+		watabou::noosa::Sample::instance().play(
+			Assets::Sounds::HIT_MAGIC, 1.0f,
+			com::watabou::utils::Random::Float(0.87f, 1.15f));
+
+		if (ch->sprite != nullptr) {
+			ch->sprite->burst(0xFFFFFFFF, buffedLvl() / 2 + 2);
+		}
+
+		// apply the magic charge buff if we have another wand in inventory of
+		// a lower level, or already have the buff
+		if (curUser == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"WandOfMagicMissile::onZap: curUser is null (Java NPE'd at "
+				"curUser.buffs, WandOfMagicMissile.java:68)");
+		}
+		for (const spd::Ref<actors::buffs::Buff>& buff :
+		     curUser->buffs(kChargerName)) {
+			Wand::Charger* const wandCharger =
+				static_cast<Wand::Charger*>(buff.get());
+			if (wandCharger->wand().buffedLvl() < buffedLvl() ||
+			    curUser->buff(kMagicChargeName) != nullptr) {
+				actors::buffs::Buff::prolong<MagicCharge>(
+					refOf(*curUser), kMagicChargeName,
+					MagicCharge::DURATION)
+					->setup(*this);
+				break;
+			}
+		}
+	} else {
+		if (Dungeon::level == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"WandOfMagicMissile::onZap: Dungeon.level is null (Java "
+				"NPE'd at Dungeon.level.pressCell, WandOfMagicMissile.java:76)");
+		}
+		Dungeon::level->pressCell(collisionPos);
+	}
 }
 
-// Java (:80-89). LOUD STUB -- see the header.
-void WandOfMagicMissile::onHit(actors::Char* attacker, actors::Char* defender,
-                               int32_t damage) {
-	(void)attacker;
+// Java (:80-89). The MagesStaff parameter is reduced away; Java's body never
+// reads it. SpellSprite.show is a no-op without a sprite, and the charge
+// sharing runs over the Wand.Charger identity now.
+void WandOfMagicMissile::onHit(actors::Char* attacker,
+                               actors::Char* defender, int32_t damage) {
 	(void)defender;
 	(void)damage;
-	unportedMethod("WandOfMagicMissile::onHit",
-	               "SpellSprite and Wand::Charger's identity seams "
-	               "(Char::buffs cannot find a Charger)");
+	if (attacker == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"WandOfMagicMissile::onHit: attacker is null (Java NPE'd at "
+			"SpellSprite.show, WandOfMagicMissile.java:82)");
+	}
+	effects::SpellSprite::show(*attacker, effects::SpellSprite::CHARGE);
+	for (const spd::Ref<actors::buffs::Buff>& buff :
+	     attacker->buffs(kChargerName)) {
+		Wand::Charger* const c = static_cast<Wand::Charger*>(buff.get());
+		if (&c->wand() != this) {
+			c->gainCharge(0.5f * procChanceMultiplier(*attacker));
+		}
+	}
 }
 
 // Java (:91-93).

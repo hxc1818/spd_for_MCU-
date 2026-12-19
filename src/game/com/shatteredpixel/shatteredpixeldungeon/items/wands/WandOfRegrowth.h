@@ -24,8 +24,6 @@
 //     their Seed items, and the Lotus NPC (:417-510).
 //
 // SEAMS / LOUD STUBS (each names its missing dependency):
-//   * Wand::onZap() has no Ballistica parameter (Wand.h): onZap() refuses and
-//     the Java body is the onZap(Ballistica) overload.
 //   * Wand::fx() has no Ballistica/Callback: buildCone() is the non-visual
 //     half; fx() refuses at MagicMissile/Sample.
 //   * Wand::onHit() has no MagesStaff: the staff's buffed level is
@@ -33,9 +31,9 @@
 //     the grass condition holds.
 //   * Wand::staffFx(MagesStaff.StaffParticle&) IS ported (:311-321): green
 //     motes drifting down-left.
-//   * Wand::wandProc() is a base loud stub. applyRoots() is the factored Roots
-//     half of the per-char block (the WandOfFireblast::applyBurnEffects
-//     convention), so the Roots interaction stays reachable/testable.
+//   * applyRoots() is the factored Roots half of the per-char block (the
+//     WandOfFireblast::applyBurnEffects convention), so the Roots interaction
+//     stays reachable/testable without the rest of the zap.
 //   * MagicMissile/LotusSprite/Sample/CharSprite are unported: visual tails
 //     are refused (a non-null sprite) or omitted (pure VFX), as their owning
 //     classes document.
@@ -96,10 +94,8 @@ public:
 	// rule): a Wand-typed expression binds the base.
 	bool tryToZap(actors::hero::Hero* owner, int32_t target);
 
-	// Java (:86-201). Base seam: Wand::onZap() dropped the bolt parameter.
-	void onZap() override;
-	// The Java body, reachable through the ported Ballistica.
-	void onZap(const mechanics::Ballistica& bolt);
+	// Java (:86-201). The Ballistica is threaded through the base override.
+	void onZap(const mechanics::Ballistica& bolt) override;
 
 	// Java (:218-242). The MagesStaff parameter is reduced away by the seam.
 	void onHit(actors::Char* attacker, actors::Char* defender,

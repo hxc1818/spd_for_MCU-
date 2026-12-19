@@ -99,12 +99,6 @@ WandOfCorrosion::WandOfCorrosion() {
 }
 
 // Java (:57-79). Base seam -- see the header.
-void WandOfCorrosion::onZap() {
-	unportedMethod("WandOfCorrosion::onZap",
-	               "Ballistica (Wand::onZap dropped the bolt parameter; call "
-	               "onZap(Ballistica))");
-}
-
 // Java (:57-79), the full body.
 void WandOfCorrosion::onZap(const mechanics::Ballistica& bolt) {
 	if (!bolt.collisionPos.has_value()) {

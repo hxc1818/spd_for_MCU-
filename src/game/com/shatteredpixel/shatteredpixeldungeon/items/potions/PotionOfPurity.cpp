@@ -4,13 +4,19 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfPurity.h"
 
 #include <cstring>
+#include <cstdint>
 
+#include "compat/java_list.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/BlobImmunity.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/utils/BArray.h"
+#include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
 namespace game {
@@ -19,8 +25,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace potions {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -32,33 +36,71 @@ const char* const kPotionName =
 }  // namespace
 
 // Java (:48-52): icon = ItemSpriteSheet.Icons.POTION_PURITY -- an unported
-// asset id, so image_ keeps its base default (the Dagger policy) -- and the
-// static affectedBlobs list from BlobImmunity.immunities(), which is unported
-// (see shatter()).
+// asset id, so image_ keeps its base default (the Dagger policy). Java's
+// static affectedBlobs list is built from BlobImmunity.immunities() in
+// shatter(), where it is used.
 PotionOfPurity::PotionOfPurity() = default;
 
-// Java (:54-90). The blob sweep (:57-79) needs BlobImmunity's class list,
-// which the port's BlobImmunity does not expose, and the FOV burst is
-// CellEmitter/Speck VFX. The splash, shatter sound, identify and freshness
-// message (:82-88) are real.
+// Java (:54-90). The blob sweep (:57-79) is real; the Speck DISCOVER burst is
+// rendering-only. The splash, shatter sound, identify and freshness message
+// (:82-88) follow.
 void PotionOfPurity::shatter(int32_t cell) {
-	// TODO(Wave 56 lane A): the blob sweep needs a public
-	// BlobImmunity::immunities() accessor (actors/buffs/BlobImmunity.h) plus
-	// PathFinder::buildDistanceMap over Dungeon.level.solid.
-	splash(cell);
 	if (Dungeon::level == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",
 			"PotionOfPurity::shatter: Dungeon.level is null (Java NPE'd at "
-			"Dungeon.level.heroFOV, PotionOfPurity.java:83)");
+			"Dungeon.level.solid, PotionOfPurity.java:57)");
 	}
-	if (static_cast<size_t>(cell) >= Dungeon::level->heroFOV.size()) {
+	levels::Level& level = *Dungeon::level;
+
+	// Java (:57): PathFinder.buildDistanceMap( cell, BArray.not(
+	// Dungeon.level.solid, null ), DISTANCE );
+	watabou::utils::PathFinder::buildDistanceMap(
+		cell, watabou::utils::BArray::not_(level.solid, nullptr), DISTANCE);
+
+	// Java (:59-65): every affected blob that exists and has volume.
+	spd::ArrayList<spd::Ref<actors::blobs::Blob>> blobs;
+	{
+		// Java: affectedBlobs = new ArrayList<>(new BlobImmunity()
+		// .immunities()).
+		actors::buffs::BlobImmunity immunity;
+		for (const spd::String& blobName : immunity.immunities()) {
+			const spd::Class* const blobClass = spd::findClass(blobName.c_str());
+			if (blobClass == nullptr) {
+				// An unported class can have no blob instance; Java's map
+				// simply has no key for it either.
+				continue;
+			}
+			const spd::Ref<actors::blobs::Blob> blob =
+				level.blobs.get(blobClass);
+			if (blob != nullptr && blob->volume > 0) {
+				blobs.add(blob);
+			}
+		}
+	}
+
+	// Java (:67-79): clear every affected blob on each cell within DISTANCE.
+	for (int32_t i = 0; i < level.length(); ++i) {
+		if (watabou::utils::PathFinder::distance[static_cast<size_t>(i)] <
+		    INT32_MAX) {
+			for (const spd::Ref<actors::blobs::Blob>& blob : blobs) {
+				blob->clear(i);
+			}
+			if (level.heroFOV[static_cast<size_t>(i)] != 0) {
+				// Java: CellEmitter.get( i ).burst( Speck.factory(
+				// Speck.DISCOVER ), 2 ); -- particle VFX, rendering-only.
+			}
+		}
+	}
+
+	splash(cell);
+	if (static_cast<size_t>(cell) >= level.heroFOV.size()) {
 		spd::throwJavaException(
 			"ArrayIndexOutOfBoundsException",
 			"PotionOfPurity::shatter: cell %d, heroFOV length %d", cell,
-			static_cast<int>(Dungeon::level->heroFOV.size()));
+			static_cast<int>(level.heroFOV.size()));
 	}
-	if (Dungeon::level->heroFOV[static_cast<size_t>(cell)] != 0) {
+	if (level.heroFOV[static_cast<size_t>(cell)] != 0) {
 		// Java: Sample.INSTANCE.play( Assets.Sounds.SHATTER );
 		watabou::noosa::Sample::instance().play(Assets::Sounds::SHATTER);
 		// Java: identify(); -- Item's final no-arg form (Potion hides it with
@@ -79,11 +121,9 @@ void PotionOfPurity::apply(actors::hero::Hero* hero) {
 	}
 	// GLog.w(Messages.get(this, "protected")) -- GLog is unported; log only,
 	// so it is skipped, not faked.
-	// Buff.prolong(hero, BlobImmunity.class, BlobImmunity.DURATION) --
-	// BlobImmunity is unported. No Blob can exist in this build
-	// (Level::restoreFromBundle refuses blobs), so the immunity would have
-	// nothing to act on; attaching a stand-in buff would be worse than
-	// skipping it.
+	// Buff.prolong(hero, BlobImmunity.class, BlobImmunity.DURATION) -- the
+	// buff class is ported, but attaching it needs a hero with a shared owner
+	// (Buff::affect takes a Ref<Char>); a stack hero has none.
 	// SpellSprite.show(hero, SpellSprite.PURITY) -- unported VFX.
 	// Java's last statement is the only headless effect:
 	Item::identify();

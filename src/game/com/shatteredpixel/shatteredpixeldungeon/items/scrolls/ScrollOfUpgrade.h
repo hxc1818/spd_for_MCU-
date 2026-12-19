@@ -3,49 +3,40 @@
 //
 // Faithful port of
 //   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/
-//   ScrollOfUpgrade.java (173 lines)
-// for the headless item core:
+//   ScrollOfUpgrade.java (173 lines).
 //
 //   * the instance initializer (:47-54): unique = true and talentFactor = 2f
-//     (icon and preferredBag are unported);
+//     (icon is an unported asset id; preferredBag is the backpack registry
+//     entry when one exists);
 //   * usableOnItem() (:56-59): only items the item itself calls upgradable;
+//   * onItemSelected() (:61-66): the real WndUpgrade window;
+//   * reShowSelector()/getSelector() (:68-78): the selector refresh the
+//     WndUpgrade Cancel/Back path uses;
 //   * upgradeItem() (:80-147): the real Weapon/Armor/Wand/Ring dispatch, the
-//     curse-state branches and the ported Statistics counter;
+//     Degrade detach, the curse-state branches and the ported Statistics
+//     counter;
 //   * upgrade()/weakenCurse()/removeCurse() (:149-162) as guarded VFX hooks;
 //   * value()/energyVal() (:164-172): 50*quantity / 10*quantity once known,
 //     the inherited Scroll price otherwise.
 //
-// INVENTORYSCROLL: Java's direct superclass is InventoryScroll, an abstract
-// UI base (WndBag item selector, WndOptions cancellation, Sample) that the
-// item converter skips as an abstract base class. This port therefore derives
-// straight from Scroll and carries only the members ScrollOfUpgrade uses.
-// messageClass()/isInstanceOf() still model the REAL Java chain, including
-// InventoryScroll, because Messages resolution and class identity are defined
-// by it (the same reduction ScrollOfIdentify documents).
+// INVENTORYSCROLL: the port now derives from the real InventoryScroll class
+// (it is no longer a Java-only base), so doRead() is Java's inherited
+// InventoryScroll.doRead() -- identify on first use, detach, then the WndBag
+// item selector -- with no ScrollOfUpgrade override.
 //
-// WHAT IS A LOUD STUB / NOT PORTED:
-//   * doRead() -- InventoryScroll (:38-50) detaches the scroll from the
-//     backpack and opens the WndBag selector. Bag and GameScene.selectItem
-//     are unported; the identify-by-use head is real, then the port refuses.
-//   * onItemSelected() (:61-66) -- opens WndUpgrade, which is unported.
-//   * reShowSelector() (:68-72) and getSelector() (:74-78) -- both return or
-//     refresh a WndBag.ItemSelector. WndBag is unported, so they are not
-//     declared; the identifiedByUse bookkeeping they share belongs to that
-//     unported flow.
-//   * upgrade()/weakenCurse()/removeCurse() -- the sprite emitter particles,
-//     GLog and Badges hooks are unported. They are guarded: a headless hero
-//     (null sprite) is a no-op, a real sprite refuses loudly.
-//   * Degrade.detach(curUser, Degrade.class) in upgradeItem() -- Degrade is
-//     unported, so no such buff can be attached; there is nothing to detach.
+// NOT PORTED (skipped, never faked):
+//   * the sprite emitter particles, GLog and Badges hooks in
+//     upgrade()/weakenCurse()/removeCurse() -- a headless hero (null sprite) is
+//     a no-op, a real sprite refuses loudly;
 //   * Badges.validateItemLevelAquired()/validateMageUnlock()/validateClericUnlock()
 //     and Catalog.countUse() -- unported achievement/journal hooks.
 //     Statistics.upgradesUsed is real and is incremented.
 //
-// BUNDLE: ScrollOfUpgrade adds no save keys (Item's format is the whole
-// item).
+// BUNDLE: ScrollOfUpgrade adds no save keys (Item's format is the whole item).
 #pragma once
 
-#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/InventoryScroll.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 
 namespace spd {
 namespace game {
@@ -55,7 +46,7 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace scrolls {
 
-class ScrollOfUpgrade : public Scroll {
+class ScrollOfUpgrade : public InventoryScroll {
 public:
 	const char* javaClassName() const override;
 
@@ -65,11 +56,15 @@ public:
 
 	// Java (:56-59). protected in Java; public here so callers and tests can
 	// reach it (the same rule ScrollOfIdentify follows).
-	virtual bool usableOnItem(Item& item) const;
+	bool usableOnItem(Item& item) override;
 
-	// Java (:61-66). protected/abstract in Java; public here. LOUD STUB at
-	// the WndUpgrade window.
-	virtual void onItemSelected(Item& item);
+	// Java (:61-66). protected in Java; public here.
+	void onItemSelected(Item& item) override;
+
+	// Java (:68-72) / (:74-78): refresh the WndBag selector with the given
+	// identifiedByUse value.
+	void reShowSelector(bool force);
+	spd::Ref<windows::WndBag::ItemSelector> getSelector(bool force);
 
 	// Java (:80-147). Returns the upgraded item (Java reassigns `item`; every
 	// ported upgrade() override returns *this, so the reference is unchanged).
@@ -84,9 +79,6 @@ public:
 	// C++ hides the inherited Item::upgrade() overloads behind a same-named
 	// static member; this keeps them visible, exactly like Java.
 	using Item::upgrade;
-
-	// Java InventoryScroll (:38-50). LOUD STUB at the selector.
-	void doRead() override;
 
 	// Java (:164-167).
 	int value() override;

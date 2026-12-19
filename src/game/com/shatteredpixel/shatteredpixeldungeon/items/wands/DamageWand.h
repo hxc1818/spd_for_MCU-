@@ -7,11 +7,9 @@
 //   DamageWand.java (77 lines)
 //
 // PORTED: the min()/max() accessor pair over the abstract min(int)/max(int),
-// statsDesc() over the ported Messages text layer, and upgradeStat1().
-//
-// LOUD STUB: damageRoll(int) (:51-63) -- Hero.heroDamageIntRange and the
-// WandEmpower buff are unported (the Sample tail too). damageRoll() keeps
-// Java's delegation to it.
+// statsDesc() over the ported Messages text layer, upgradeStat1(), and
+// damageRoll(int) (Hero::heroDamageIntRange and WandEmpower are real classes;
+// the HIT_STRONG Sample plays through the ported audio facade).
 //
 // This class is abstract in Java (min(int)/max(int) are abstract) and is not
 // registered; generated wands derive from it.

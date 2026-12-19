@@ -107,13 +107,6 @@ int WandOfTransfusion::max(int32_t lvl) {
 	return 6 + 2 * lvl;
 }
 
-// The base seam dropped Java's Ballistica parameter -- see the header.
-void WandOfTransfusion::onZap() {
-	unportedMethod("WandOfTransfusion::onZap",
-	               "the Ballistica parameter (Wand.h's onZap() seam dropped "
-	               "it; call onZap(beam))");
-}
-
 // Java (:73-146).
 void WandOfTransfusion::onZap(const mechanics::Ballistica& beam) {
 	if (curUser == nullptr) {

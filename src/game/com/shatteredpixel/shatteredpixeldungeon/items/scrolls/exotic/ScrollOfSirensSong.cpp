@@ -5,6 +5,8 @@
 
 #include <cstring>
 #include <optional>
+#include <string>
+#include <utility>
 
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
@@ -16,6 +18,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -104,14 +108,36 @@ void ScrollOfSirensSong::doRead() {
 	selectCell();
 }
 
-// Java: GameScene.selectCell(targeter). The hook replaces the UI.
+// Java: GameScene.selectCell(targeter). The hook replaces the UI in tests.
 void ScrollOfSirensSong::selectCell() {
 	if (selectCellHook != nullptr) {
 		selectCellHook(*this);
 		return;
 	}
-	unportedMethod("ScrollOfSirensSong::selectCell",
-	               "GameScene::selectCell and CellSelector");
+
+	// Java's anonymous CellSelector.Listener (:62-123).
+	class Targeter : public scenes::CellSelector::Listener {
+	public:
+		explicit Targeter(spd::Ref<ScrollOfSirensSong> scroll)
+		    : scroll_(std::move(scroll)) {}
+
+		void onSelect(std::optional<int32_t> cell) override {
+			scroll_->onCellSelected(cell);
+		}
+
+		std::string prompt() override {
+			return messages::Messages::get(
+			           ScrollOfSirensSong::staticMessageClass(), "prompt")
+			    .str();
+		}
+
+	private:
+		spd::Ref<ScrollOfSirensSong> scroll_;
+	};
+
+	const spd::Ref<ScrollOfSirensSong> self =
+		std::static_pointer_cast<ScrollOfSirensSong>(selfRef());
+	scenes::GameScene::selectCell(spd::makeRef<Targeter>(self));
 }
 
 // Java targeter.onSelect (:62-120).

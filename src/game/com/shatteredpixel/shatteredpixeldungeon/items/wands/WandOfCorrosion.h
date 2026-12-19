@@ -16,16 +16,10 @@
 //   * statsDesc()/upgradeStat1()/upgradeStat2() (:120-136).
 //
 // SEAMS (the base Wand signatures dropped parameters this port cannot pass):
-//   * Wand::onZap() has no Ballistica parameter (Wand.h), so onZap() refuses
-//     loudly and the Java body lives in the onZap(Ballistica) overload.
 //   * Wand::onHit() has no MagesStaff parameter; Java's body never uses the
 //     staff, so the whole signature is representable.
 //   * fx() is a visual seam (MagicMissile, Sample): loud stub. staffFx is
 //     ported.
-//
-// LOUD STUBS beyond the seams: Wand::wandProc() is itself a base loud stub, so
-// a bolt that hits a char refuses there (the same limit WandOfLightning's
-// tests document).
 //
 // ASSETS: image = ItemSpriteSheet.WAND_CORROSION (:52) is unported; image_
 // keeps Item's default 0, the WandOfMagicMissile policy.
@@ -52,10 +46,8 @@ public:
 	WandOfCorrosion();
 	~WandOfCorrosion() override = default;
 
-	// Java (:57-79). Base seam: Wand::onZap() dropped the bolt parameter.
-	void onZap() override;
-	// The Java body, reachable through the ported Ballistica.
-	void onZap(const mechanics::Ballistica& bolt);
+	// Java (:57-79). The Ballistica is threaded through the base override.
+	void onZap(const mechanics::Ballistica& bolt) override;
 
 	// Java (:92-108).
 	void onHit(actors::Char* attacker, actors::Char* defender,

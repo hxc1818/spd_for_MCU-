@@ -28,25 +28,19 @@
 // reference and `result != item` is pointer identity, exactly like Java's
 // `!=`.
 //
-// FAMILIES AND TABLES THAT ARE NOT PORTED -- guarded by name, never silently
-// skipped:
-//   * TippedDart (and Dart) -- no C++ port; isInstanceOf is false for them
-//     today, so the branch is unreachable, but it refuses loudly if it ever
-//     becomes true.
-//   * Trinket -- same treatment (changeTrinket refuses).
+// FAMILIES AND TABLES:
+//   * TippedDart and Trinket are now ported and their change* helpers run the
+//     Java random loops.
 //   * Pickaxe / MiningLevel / Brew / Elixir -- named only in usableOnItem();
 //     isInstanceOf is false for them today, exactly like Java's instanceof on
 //     an object that cannot exist here.
-//   * MissileWeapon.UpgradedSetTracker -- changeWeapon refuses when an
-//     upgradable missile weapon reaches that branch.
-//   * DriedRose -- no C++ port; its ghostWeapon()/ghostArmor() branch is
-//     guarded by name like VaultTreasureRoom in ScrollOfTeleportation.
 //
-// onItemSelected() is LOUD after changeItem(): the inventory reshuffle
-// (quickslot, equip/unequip, detach, Level::drop) belongs to
-// EquipableItem::doUnequip/Item::detach/Level::drop, all still stubs. The tail
-// that can run (Statistics::itemTypesDiscovered for an identified result) is
-// ported; Catalog and the VFX/messages are not.
+// onItemSelected() runs Java's whole tail: the quickslot lookup, the
+// non-equipped branch (detach/detachAll, collect, Level::drop, getSimilar
+// merge, quickslot set) and the Statistics discovery entry. The EQUIPPED
+// branch still ends in a loud refusal: EquipableItem::doUnequip/doEquip and
+// KindOfWeapon::equipSecondary are themselves stubs in this tree.
+// Transmuting.show(), the Speck CHANGE particles and GLog are VFX/messages.
 //
 // BUNDLE: ScrollOfTransmutation adds no save keys (Item's format is the whole
 // item).

@@ -30,12 +30,13 @@
 //     has a read() method.
 //   * Camera.main.panFollow(this, ...) is omitted in place/move/jump: the port
 //     takes a spd::Ref<Visual>, and a sprite has no owning Ref to itself.
-//   * Hero::tier() is ported, but updateArmor() still slices tier 0 (the tier
-//     wiring is a TODO there). avatar(Hero&) now consults HeroDisguise and
-//     forwards Hero::tier(), exactly like Java.
-//   * place()/move()/idle()/jump()/bloodBurstA() SHADOW CharSprite members (in
-//     Java everything is virtual); calls through HeroSprite* behave like
-//     Java, calls through CharSprite* bind the base version.
+//   * updateArmor() slices Hero::tier() (the equipped armor's tier, 6 for
+//     class armor, 0 with none), and avatar(Hero&) consults HeroDisguise and
+//     forwards the same Hero::tier(), exactly like Java.
+//   * place()/move()/idle()/jump() SHADOW CharSprite members (in Java
+//     everything is virtual): calls through HeroSprite* behave like Java,
+//     calls through CharSprite* bind the base version. bloodBurstA() is a
+//     real override (CharSprite's is virtual, as in Java).
 //
 // UNPORTED DEPENDENCIES: HeroClass::spritesheet() (mapped locally),
 // Camera panning, GameScene check.
@@ -89,8 +90,8 @@ public:
 	void read();
 
 	// Java: @Override public void bloodBurstA(PointF from, int damage)
-	// (:140-149). Intentionally empty: content rating. SHADOW, see the header.
-	void bloodBurstA(const watabou::utils::PointF& from, int damage);
+	// (:140-149). Intentionally empty: content rating.
+	void bloodBurstA(const watabou::utils::PointF& from, int damage) override;
 
 	// Java: @Override public void update() (:151-156).
 	void update() override;

@@ -20,16 +20,18 @@
 //
 // WHAT IS A LOUD STUB:
 //   * execute(ZAP) -- GameScene.selectCell (the CellSelector UI).
-//   * onZap()/onHit()/fx() -- the wand effect SEAMS. Java's signatures take
-//     Ballistica, MagesStaff and Callback, not all ported; the parameter is
-//     reduced to nothing (the Dungeon::preview policy) and the base body
+//   * onZap(Ballistica)/onHit()/fx() -- the wand effect SEAMS. onZap carries
+//     Java's Ballistica now; onHit drops the MagesStaff parameter and fx
+//     drops Ballistica/Callback (not all ported), and the base body of each
 //     refuses. A generated wand inherits these and documents it.
 //   * staffFx( MagesStaff.StaffParticle& ) IS ported (Java :450-456) now that
 //     MagesStaff::StaffParticle exists, and every concrete wand that overrides
 //     it in Java now overrides the same particle signature (the old reduced
 //     parameterless overload is gone).
 //   * collect(Bag) -- Bag.
-//   * wandProc() -- hero subclasses, TalismanOfForesight, SoulMark, GuidingLight.
+//   * wandProc() is ported (Java :209-244): every dependency
+//     (TalismanOfForesight.CharAwareness, SoulMark, GuidingLight.Illuminated,
+//     Talent.SearingLightCooldown, Blindness) is a registered buff.
 //   * wandUsed()'s Charge-cleanup and talent tail is ported against the real
 //     MagicCharge/ScrollEmpower/Barrier/tracker classes; only the sprite VFX
 //     (the barrier status line, the Cleanse flare) is skipped headlessly.
@@ -105,12 +107,20 @@ public:
 	// Java (:129-136).
 	int32_t targetingPos(actors::hero::Hero* user, int32_t dst) override;
 
-	// Java (:138): public abstract void onZap(Ballistica attack); -- the
-	// Ballistica parameter is unported, reduced to nothing.
+	// Java (:138): public abstract void onZap(Ballistica attack). Ballistica
+	// is ported, so the signature is Java's and every concrete wand overrides
+	// THIS one.
+	virtual void onZap(const mechanics::Ballistica& bolt);
+
+	// Port-only reduced seam from before Ballistica was threaded through:
+	// MindForm's target selector and two hero test doubles still call or
+	// override it. TODO(Wave 57 lane A): migrate those call sites
+	// (actors/hero/spells/MindForm.cpp, tests/hero/test_wave43_hero_forms.cpp,
+	// tests/hero/test_wave49_trinity_flow.cpp) and delete this overload.
 	virtual void onZap();
 
 	// Java (:140): public abstract void onHit(MagesStaff, Char, Char, int); --
-	// MagesStaff is unported, so the staff parameter is reduced away.
+	// no wand body reads the staff, so the parameter is reduced away.
 	virtual void onHit(actors::Char* attacker, actors::Char* defender,
 	                   int32_t damage);
 
@@ -243,7 +253,7 @@ public:
 	bool isSimilar(const Item& item) const override;
 
 	// Java (:654-655).
-	void onZap() override;
+	void onZap(const mechanics::Ballistica& bolt) override;
 	void onHit(actors::Char* attacker, actors::Char* defender,
 	           int32_t damage) override;
 
@@ -269,6 +279,15 @@ public:
 	Wand& wand();
 
 	void gainCharge(float charge);
+
+	// The -fno-rtti identity Java's `buffs(Wand.Charger.class)` lookups need:
+	// Char::buffs(name) matches through isInstanceOf, and Char::buff(name)
+	// compares javaClassName. The save registry still cannot construct a
+	// Charger (a non-static inner class needs its enclosing Wand, exactly like
+	// Java's Reflection), so it is not SPD_REGISTER_CLASS'd.
+	const char* javaClassName() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+	const messages::MessageClass* messageClass() const override;
 
 	// Java private; public here because the enclosing class has no access to a
 	// nested class's private members in C++.

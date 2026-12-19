@@ -10,12 +10,12 @@
 // The Java class fills `immunities` from a second instance initializer with
 // one Class per blob (:61-82). The port's HashSet<Class> replacement is an
 // ArrayList of dotted Java names (Buff.h's representation decision), so each
-// entry below is Blob's own javaClassName() string.
+// entry below is Blob's own javaClassName() string. Every name Java lists now
+// has a C++ class in this tree: MagicalFireRoom.EternalFire,
+// Tengu.FireAbility.FireBlob and VaultFlameTraps included.
 //
-// ONLY PORTED BLOBS ARE LISTED. MagicalFireRoom.EternalFire,
-// Tengu.FireAbility.FireBlob and VaultFlameTraps have no C++ class in this
-// tree; adding a name no object can ever answer to would be dead data, so
-// they are documented here instead (see BlobImmunity.cpp).
+// immunities() is Buff's accessor, declared here explicitly so the list is
+// reachable through a BlobImmunity the way Java's HashSet getter is.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
@@ -38,6 +38,10 @@ public:
 
 	int32_t icon() override;
 	float iconFadePercent() override;
+
+	// Java: HashSet<Class> immunities() (Buff.java:63-65, inherited here).
+	// Returns a fresh copy of the list, exactly like Java.
+	spd::ArrayList<spd::String> immunities() const override;
 
 	const char* javaClassName() const override;
 	bool isInstanceOf(const char* javaClassName) const override;

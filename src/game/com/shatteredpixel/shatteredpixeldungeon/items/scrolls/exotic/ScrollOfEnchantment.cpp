@@ -4,6 +4,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfEnchantment.h"
 
 #include <cstring>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include "compat/compat.h"
@@ -12,6 +14,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/SpiritBow.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 
 namespace spd {
 namespace game {
@@ -172,10 +178,37 @@ void ScrollOfEnchantment::onCancelSelected(int32_t index) {
 	}
 }
 
-// Java (:75-87). LOUD STUB: GameScene.show and WndOptions.
+// Java (:75-87): GameScene.show(new WndOptions(...)).
 void ScrollOfEnchantment::confirmCancelation() {
-	unportedMethod("ScrollOfEnchantment::confirmCancelation",
-	               "GameScene::show and WndOptions");
+	class WndConfirmCancel : public windows::WndOptions {
+	public:
+		explicit WndConfirmCancel(ScrollOfEnchantment& scroll)
+		    : WndOptions(
+		          spd::makeRef<sprites::ItemSprite>(&scroll),
+		          messages::Messages::titleCase(scroll.name()).str(),
+		          messages::Messages::get(
+		              scroll.messageClass(), "warning")
+		              .str(),
+		          std::vector<std::string>{
+		              messages::Messages::get(scroll.messageClass(), "yes")
+		                  .str(),
+		              messages::Messages::get(scroll.messageClass(), "no")
+		                  .str()}),
+		      scroll_(scroll) {}
+
+		// Java: public void onBackPressed() {} -- intentionally empty.
+		void onBackPressed() override {}
+
+	protected:
+		void onSelect(int index) override {
+			scroll_.onCancelSelected(index);
+		}
+
+	private:
+		ScrollOfEnchantment& scroll_;
+	};
+
+	scenes::GameScene::show(spd::makeRef<WndConfirmCancel>(*this));
 }
 
 // Java: GameScene.selectItem(itemSelector). The hook replaces the UI.
@@ -184,8 +217,40 @@ void ScrollOfEnchantment::selectItem() {
 		selectItemHook(*this);
 		return;
 	}
-	unportedMethod("ScrollOfEnchantment::selectItem",
-	               "GameScene::selectItem and WndBag::ItemSelector");
+
+	class Selector : public windows::WndBag::ItemSelector {
+	public:
+		explicit Selector(ScrollOfEnchantment& scroll) : scroll_(scroll) {}
+
+		std::string textPrompt() override {
+			return scroll_.textPrompt().str();
+		}
+
+		const spd::Class* preferredBag() override {
+			return spd::findClass(
+				"com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+				"Belongings$Backpack");
+		}
+
+		bool itemSelectable(spd::Ref<items::Item> item) override {
+			if (item == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"ScrollOfEnchantment::Selector::itemSelectable: item is "
+					"null (Java NPE'd in enchantable)");
+			}
+			return scroll_.itemSelectable(*item);
+		}
+
+		void onSelect(spd::Ref<items::Item> item) override {
+			scroll_.onSelect(item.get());
+		}
+
+	private:
+		ScrollOfEnchantment& scroll_;
+	};
+
+	scenes::GameScene::selectItem(spd::makeRef<Selector>(*this));
 }
 
 // ---------------------------------------------------------------------------

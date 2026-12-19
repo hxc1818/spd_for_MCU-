@@ -117,12 +117,6 @@ int WandOfPrismaticLight::max(int32_t lvl) {
 }
 
 // Java (:68-85). Base seam -- see the header.
-void WandOfPrismaticLight::onZap() {
-	unportedMethod("WandOfPrismaticLight::onZap",
-	               "Ballistica (Wand::onZap dropped the bolt parameter; call "
-	               "onZap(Ballistica))");
-}
-
 // Java (:68-85), the full body.
 void WandOfPrismaticLight::onZap(const mechanics::Ballistica& beam) {
 	levels::Level& level = requireLevel("WandOfPrismaticLight::onZap");

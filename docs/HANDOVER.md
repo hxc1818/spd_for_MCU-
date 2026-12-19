@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`7397dc4` (2026-12-18), after Waves 5-55.
+`b3eb83e` (2026-12-19), after Waves 5-56.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -48,6 +48,12 @@ Wave 55 made the pickup animation real (`GameScene::pickUp` + the toolbar's
 flying item), wired the boss quest-item drops (Goo, DM300, Tengu,
 DwarfKing) with the hero death-cause plumbing into `Hero::Doom`, and added the
 RP2350 board layer (pin policy, compile-time checks, `docs/RP2350.md`).
+Wave 56 closed the consumable use tails (`Potion::drink`/`shatter`/`splash`,
+`InventoryScroll::doRead`), the weapon/wand tails (`Weapon::random`/`enchant`,
+the true upgrade, `Wand::buffedLvl`) with the `Char::die` death-cause token, the
+level tails (boss bones remains, the non-boss quest drops, the sacrifice prize,
+`Level::occupyCell`'s SacrificialFire branch), and anchored the class registry
+so no hand-registration TU is dropped from the link.
 All five main dungeon region levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
@@ -56,23 +62,26 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `7397dc4` (after Wave 55): **390**
+- **CI:** the last recorded full run is at `b3eb83e` (after Wave 56): **393**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **390/390**. The Debug
+  `gcc-release` and `gcc-debug-noexcept` - passed **393/393**. The Debug
   noexcept leg had exhausted the ubuntu runner's disk at Wave 53 (the final
   links died with `No space left on device` while every test passed on the
   other legs), so `pc.yml` removes preinstalled SDKs (dotnet, Android, ghc,
-  CodeQL) and prunes docker images before installing its toolchain
-  (`docs/CI.md`). The Wave 45 RNG-order fixes (left-to-right evaluation of
+  CodeQL) and prunes docker images before installing its toolchain, and since
+  `b3eb83e` links that leg with `-Wl,--strip-debug` (the leg proves the
+  no-exceptions/no-RTTI semantics, not debuggability; `docs/CI.md`). The
+  Wave 45 RNG-order fixes (left-to-right evaluation of
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
   once-seen transient flake (risk 6) stays unexplained.
-- **Counts at `7397dc4`:** source list **1316** core source files
+- **Counts at `b3eb83e`:** source list **1316** core source files
   (`cmake/spd_sources.cmake`, unchanged since Wave 51); class registry **1106
-  restorable** bundlable classes with **8 unported stubs** (unchanged since
-  Wave 38; permanent Java-semantics exclusions - see "What is not ported
-  yet"), 1 alias; and the `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last
-  recorded at the Wave 37 gate).
+  restorable** bundlable classes with **8 unported stubs** (the permanent
+  Java-semantics exclusions - see "What is not ported yet"), 1 alias, and
+  every hand-registration TU anchored into the link (Wave 56); and the
+  `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last recorded at the Wave 37
+  gate).
 - **PC runtime smoke test passes:** `spd_pc.exe --selftest` exits 0
   (`backend=pc_sdl2 display=480x320 band=320 fps=60 t=113ms`) and
   `spd_pc.exe --frames 2` exits 0 (last recorded at `000d936`; the
@@ -128,7 +137,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (pins
-  unassigned through Wave 55).** The
+  unassigned through Wave 56).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `src/hal/rp2350/board_pins.h` (included by `boards/spd_rp2350.h`) is
   unassigned (`0xFF`) until the schematic is fixed, and the RP2350 HAL keeps
@@ -893,6 +902,39 @@ this first when resuming work.
     pins the same rules (`tests/hal/test_wave55_pico_board.cpp`), and
     `docs/RP2350.md` is the bring-up manual (pin policy, schematic worksheet,
     bring-up order, memory budget).
+- **Wave 56 - consumable use, weapon/wand tails with death causes, level
+  tails, registry anchors** (`b3eb83e`; three lanes A-C plus the docs lane D,
+  then the fixes `8951c2c`, `db18746`, `5f028f7`, `b2ac31f`).
+  - Consumables (lane A): `Potion::drink`, `shatter` and
+    `splashColor`/`splash` are real (backpack detach, turn spend, the
+    DRINK/SHATTER samples, Fire clearing, ally Burning/Ooze detach, the Splash
+    particles), `Potion::execute`'s CHOOSE/harmful-drink branches and
+    `onThrow`'s Catalog/talent tail are wired, and `InventoryScroll::doRead`
+    is real, so `ScrollOfIdentify` derives from it exactly like Java
+    (`tests/items/test_wave56_consumables.cpp`). `PotionOfPurity::shatter`'s
+    blob sweep stays a documented TODO.
+  - Weapons/wands and death causes (lane B): `Weapon::random()`,
+    `Weapon::enchant(...)`/`enchant()`, the Enchantment content factories,
+    `Wand::buffedLvl()` and the true/false upgrade tails are real, and
+    `Char::die` gained the `DamageSource` cause token (`deathCause()`) so a
+    Chasm death skips the sprite block like Java while a subclass override
+    can reproduce Java's cause tests
+    (`tests/items/test_wave56_weapon_wand_tails.cpp`).
+  - Level tails (lane C): the bones-remains drop in all five Boss Levels, the
+    `MetalShard`/`GooBlob` drops of `DM201`/`CausticSlime`, `SacrificeRoom`'s
+    prize and `Level::occupyCell`'s SacrificialFire Marked branch
+    (`tests/levels/test_wave56_level_tails.cpp`; the boss-level suites now set
+    FileUtils' default root).
+  - Registry anchors (fixes `5f028f7`, `db18746`, `b2ac31f`): every
+    `SPD_REGISTER_CLASS` TU carries a weak `ClassAnchor<hash>`
+    (`src/compat/Bundle.h`) that the generated registry
+    (`tools/gen_class_registry.py`) references through `extern template`, so
+    the linker must keep every hand-registration TU; the
+    enchantment/curse/glyph families instantiated by name from random tables
+    keep strong never-invoked factories in `test_wave56_level_tails.cpp`
+    (`docs/SAVES.md`).
+  - CI (`b3eb83e`): the Debug noexcept leg links with `-Wl,--strip-debug` so
+    the 393 test executables fit the runner disk (`docs/CI.md`).
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -954,8 +996,9 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   map, `buildFlagMaps()`/`updateCellFlags()` dispatch to
   `Blob::onBuildFlagMaps()`/`onUpdateCellFlags()` for active blobs, and
   `destroy()` -> `Web::clear` / `occupyCell()` -> `Web::affectChar` handle the
-  Web blob (as does `pressCell()`); the SacrificialFire block in
-  `Level::occupyCell` still refuses loudly.
+  Web blob (as does `pressCell()`), and `occupyCell()` also prolongs
+  `SacrificialFire$Marked` on a sacrificial-fire cell (Wave 56; the heroFOV
+  particle burst is VFX-only).
 - **Audio**: the PC HAL decodes OGG (stb_vorbis, Wave 41) and MP3 (dr_mp3,
   Wave 42) in addition to RIFF/WAVE, preferring the original OGG/MP3 over the
   staged WAV; the RP2350 HAL keeps the WAV-only decode path with a documented
@@ -994,9 +1037,13 @@ the porting policy.
 ## Known risks / open decisions
 
 1. Static-library pruning of registrations: a TU that only registers classes at
-   static-init time can be dropped unless something references it. The
-   generated registry has a link anchor; hand-registered classes rely on being
-   referenced by game code (`docs/SAVES.md`).
+   static-init time can be dropped unless something references it. Since Wave
+   56 every `SPD_REGISTER_CLASS` TU instantiates a weak `ClassAnchor` that the
+   generated registry references (`extern template`), so hand-registration TUs
+   stay linked; the anchors are weak, and GNU ld does not extract for a weak
+   undefined reference, so the name-instantiated enchantment/curse/glyph
+   families keep strong anchors in `tests/levels/test_wave56_level_tails.cpp`
+   (`docs/SAVES.md`).
 2. Exact-name `instanceof` stand-ins (`isInstanceOf`, `isHero`, `asHero`):
    subclasses that forget an override silently fail assignability checks.
 3. Shadows instead of overrides where the frozen base API is non-virtual
@@ -1007,8 +1054,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 390/390 in CI
-   at `7397dc4`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 393/393 in CI
+   at `b3eb83e`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -1087,10 +1134,10 @@ After adding sources or registering classes, regenerate (never hand-edit):
    `boards/spd_rp2350.h` against the real SDK, validate the PIO I2S sink on a
    board and validate the Pico HAL (`docs/RP2350.md` walks the pin worksheet
    and the bring-up order).
-3. **Remaining loud refusals inside ported classes** - `Potion::drink`/
-   `onThrow`/`splash`, the bones-remains drop in the five boss levels,
-   `Weapon::random`/`enchant()` (`Enchantment::random`), `Weapon::upgrade(true)`,
-   the wand fx/zap tails and the tracker hooks each name at its call site.
+3. **Remaining loud refusals inside ported classes** - `PotionOfPurity`'s blob
+   sweep, `Weapon::onHeroGainExp` (Talent), the wand fx/zap tails, the
+   `CursedWand` effect branches and the tracker hooks each name at its call
+   site.
 4. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
    path (or keep the offline staging) now that the I2S sink exists.
 5. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`,

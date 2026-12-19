@@ -9,18 +9,18 @@
 // PORTED:
 //   * the instance initializer's data (:50-53): talentFactor = 2f (the icon is
 //     an unported asset id);
-//   * drink(Hero) (:58-146) up to the window: identify() when unknown,
-//     detach(backpack), identifiedByUse, and the tracker check -- with every
-//     boosted tier the potion returns early exactly like Java;
+//   * drink(Hero) (:58-146): identify() when unknown, detach(backpack),
+//     identifiedByUse, the tracker check -- with every boosted tier the potion
+//     returns early exactly like Java -- and the real WndOptions tier window
+//     (enabled() disables boosted tiers, onSelect boosts, back is refused when
+//     the potion was identified by use);
 //   * the nested DivineInspirationTracker buff (:148-157): POSITIVE,
 //     revivePersists, the "boosted_tiers" save key, setBoosted()/isBoosted();
 //   * the window's onSelect body boostTier(Hero, int) (:166-208): affect the
 //     tracker, detach when needed, busy/spendAndNext, then Catalog/Talent
 //     (Catalog is unported and skipped; Talent.onPotionUsed is real).
 //
-// NOT PORTED -- refused or skipped, never faked (see the .cpp):
-//   * GameScene.show(new WndOptions(...)) (:121-146) -- the window classes,
-//     ItemSprite and TalentsPane are unported, so drink() refuses there;
+// NOT PORTED -- skipped, never faked (see the .cpp):
 //   * GLog, StatusPane/WndHero, GameScene.showlevelUpStars, Sample and Flare
 //     (:114, :186-204) -- UI/audio/VFX only.
 //
@@ -84,7 +84,7 @@ public:
 	bool isInstanceOf(const char* javaClassName) const override;
 
 protected:
-	// Java (:58-146). Refuses at the unported window.
+	// Java (:58-146). Shows the real tier window.
 	//
 	// Override of Potion::drink (virtual since Wave 56 lane A), so a call
 	// through Potion* dispatches here exactly like Java.

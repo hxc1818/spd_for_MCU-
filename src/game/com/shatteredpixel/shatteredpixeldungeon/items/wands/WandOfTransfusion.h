@@ -13,7 +13,7 @@
 //     char is looked up and, for a Mob, wandProc runs, then zapTarget();
 //   * zapTarget(Char) (:83-142), the per-target body of onZap after wandProc,
 //     extracted so the Probe test can drive it (WandOfLightning's arc()
-//     precedent) because Wand::wandProc is still a loud stub:
+//     precedent) without the full zap:
 //       - an ALLY or charmed target is healed by 5% of the user's max HP plus
 //         3*buffedLvl(), the overflow over max HP becoming a Barrier shield,
 //         and the charge is paid as self-damage unless freeCharge was set;
@@ -28,11 +28,6 @@
 //     staffFx(MagesStaff.StaffParticle&) (:181-189) IS ported.
 //
 // LOUD STUBS (abort naming the missing dependency, never a silent no-op):
-//   * onZap() (the no-argument base seam): Wand.h reduced Java's
-//     onZap(Ballistica) to no parameter; the real body is the overload.
-//   * wandProc() inside onZap(): Wand::wandProc is itself a base loud stub.
-//   * damageRoll() inside zapTarget() for undead: DamageWand's own stub
-//     (Hero.heroDamageIntRange and WandEmpower).
 //   * the hero-death tail of damageHero(): Badges, Dungeon.fail and GLog.
 //   * fx().
 //
@@ -75,10 +70,8 @@ public:
 	using DamageWand::max;
 	int max(int32_t lvl) override;
 
-	// Java (:73-146). The base seam dropped the Ballistica parameter
-	// (Wand.h), so the override refuses and the overload carries Java's body.
-	void onZap() override;
-	void onZap(const mechanics::Ballistica& beam);
+	// Java (:73-146). The Ballistica is threaded through the base override.
+	void onZap(const mechanics::Ballistica& beam) override;
 
 	// Java (:160-171). The MagesStaff parameter is reduced away by the seam.
 	void onHit(actors::Char* attacker, actors::Char* defender,

@@ -17,9 +17,10 @@
 //     RegularLevel-vs-plain-level split, the IMMOVABLE/isImmune gate, the
 //     bounded randomRespawnCell retry (secret cells skipped), and the move.
 //   * teleportPreferringUnseen(Hero) (:142-225): the room walk, the
-//     SpecialRoom entrance-door skip rules, the unseen-candidate list, and
-//     the secret-door discovery branch (Level::discover is real; the tilemap
-//     repaint, audio and particle VFX are skipped).
+//     SpecialRoom/VaultTreasureRoom entrance-door skip rules, the
+//     unseen-candidate list, and the secret-door discovery branch
+//     (Level::discover is real; the tilemap repaint, audio and particle VFX
+//     are skipped).
 //   * teleportInNonRegularLevel(Char, boolean) (:227-290): the
 //     PathFinder distance flood over passable (AND openSpace for LARGE
 //     chars), the not-seen > not-visible > visible priority, and the move.
@@ -33,10 +34,8 @@
 //   * `ch instanceof RegularLevel` -> Level::asRegularLevel() (Level.h).
 //   * `r instanceof SpecialRoom` -> Room::isInstanceOf(SpecialRoom's name).
 //   * `r instanceof SecretRoom` -> the same with SecretRoom's name.
-//   * `r instanceof VaultTreasureRoom` -- VaultTreasureRoom is NOT ported, so
-//     its branch is guarded by isInstanceOf too: an unported class can never
-//     be the runtime class of an object (Room.h), so the branch is false
-//     until the class lands. No VaultTreasureRoom header is included.
+//   * `r instanceof VaultTreasureRoom` -> the same with
+//     VaultTreasureRoom::JAVA_CLASS_NAME (the class is ported).
 //   * `ch.isImmune(Class source)` -> Char::isImmune(Char::DamageSource)
 //     with the source's dotted class name (Char.h documents the token).
 //

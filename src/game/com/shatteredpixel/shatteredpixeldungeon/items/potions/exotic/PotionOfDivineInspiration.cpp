@@ -4,16 +4,24 @@
 // PotionOfDivineInspiration.h owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfDivineInspiration.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -51,6 +59,59 @@ spd::Ref<actors::Char> refOf(actors::Char& ch, const char* where) {
 	return ch.shared_from_this();
 }
 
+// Java TalentsPane's Messages identity (ui/TalentsPane.cpp keeps the same name
+// file-local). Only the tier labels are read here.
+const messages::MessageClass TALENTS_PANE = {
+	"com.shatteredpixel.shatteredpixeldungeon.ui.TalentsPane", nullptr};
+
+// Java's anonymous WndOptions in drink() (:92-146). The enabled() override is
+// consulted while WndOptions lays its body out in the constructor, so the
+// constructor rebuilds the body once enabled_ is set (the
+// WndOptionsCondensed pattern).
+class DivineTierOptions : public windows::WndOptions {
+public:
+	DivineTierOptions(spd::Ref<watabou::noosa::Image> icon,
+	                  const std::string& title, const std::string& message,
+	                  const std::vector<std::string>& options,
+	                  const std::array<bool, 5>& enabled,
+	                  std::function<void(int)> onSelect)
+	    : WndOptions(std::move(icon), title, message, options),
+	      enabled_(enabled),
+	      onSelect_(std::move(onSelect)) {
+		// Java's WndOptions constructor dispatched to enabled().
+		clearBody();
+		layoutBody(bodyPos_, message, options);
+	}
+
+	// Java onBackPressed (:148-154): the window can only be closed when the
+	// potion was already identified.
+	void onBackPressed() override {
+		if (canClose_) {
+			WndOptions::onBackPressed();
+		}
+	}
+
+	bool canClose_ = true;
+
+protected:
+	// Java (:97-99): enabled(index) reads enabled[index+1].
+	bool enabled(int index) override {
+		return enabled_[static_cast<size_t>(index + 1)];
+	}
+
+	void onSelect(int index) override {
+		// Java: super.onSelect(index); -- WndOptions' own hook is empty here.
+		WndOptions::onSelect(index);
+		if (index != -1 && onSelect_) {
+			onSelect_(index);
+		}
+	}
+
+private:
+	std::array<bool, 5> enabled_{};
+	std::function<void(int)> onSelect_;
+};
+
 }  // namespace
 
 // Java (:55).
@@ -80,8 +141,10 @@ void PotionOfDivineInspiration::drink(actors::hero::Hero* hero) {
 		identifiedByUse = false;
 	}
 
-	// Java (:70-72): enabled[1..4] = true; the array is read only by the
-	// unported window's enabled(index) override.
+	// Java (:70-72): enabled[1..4] = true; enabled[0] stays false (never read:
+	// enabled(index) looks at index+1).
+	std::array<bool, 5> enabled{};
+	enabled[1] = enabled[2] = enabled[3] = enabled[4] = true;
 	const spd::Ref<actors::buffs::Buff> tracker = hero->buff(kTracker);
 	if (tracker != nullptr) {
 		bool allBoosted = true;
@@ -89,6 +152,7 @@ void PotionOfDivineInspiration::drink(actors::hero::Hero* hero) {
 			if (static_cast<DivineInspirationTracker*>(tracker.get())
 			        ->isBoosted(i)) {
 				// Java (:82): enabled[i] = false;
+				enabled[static_cast<size_t>(i)] = false;
 			} else {
 				allBoosted = false;
 			}
@@ -101,12 +165,38 @@ void PotionOfDivineInspiration::drink(actors::hero::Hero* hero) {
 		}
 	}
 
-	// Java (:92-113): GameScene.show(new WndOptions(...)) -- WndOptions,
-	// ItemSprite, GameScene and TalentsPane are unported. boostTier() is the
-	// window's onSelect body.
-	unportedMethod(
-		"PotionOfDivineInspiration::drink",
-		"WndOptions, ItemSprite, GameScene, TalentsPane and StatusPane");
+	// Java (:92-155): GameScene.show(new WndOptions(...)).
+	const spd::Ref<PotionOfDivineInspiration> self =
+		std::static_pointer_cast<PotionOfDivineInspiration>(selfRef());
+	spd::Ref<DivineTierOptions> window = spd::makeRef<DivineTierOptions>(
+		spd::makeRef<sprites::ItemSprite>(this),
+		messages::Messages::titleCase(trueName()).str(),
+		messages::Messages::get(staticMessageClass(), "select_tier").str(),
+		std::vector<std::string>{
+			messages::Messages::titleCase(
+				messages::Messages::get(&TALENTS_PANE, "tier", 1))
+				.str(),
+			messages::Messages::titleCase(
+				messages::Messages::get(&TALENTS_PANE, "tier", 2))
+				.str(),
+			messages::Messages::titleCase(
+				messages::Messages::get(&TALENTS_PANE, "tier", 3))
+				.str(),
+			messages::Messages::titleCase(
+				messages::Messages::get(&TALENTS_PANE, "tier", 4))
+				.str()},
+		enabled, [self](int index) {
+			if (curUser == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"PotionOfDivineInspiration tier window: curUser is null "
+					"(Java NPE'd at curUser, "
+					"PotionOfDivineInspiration.java:106)");
+			}
+			self->boostTier(*curUser, index + 1);
+		});
+	window->canClose_ = !identifiedByUse;
+	scenes::GameScene::show(window);
 }
 
 // Java (:166-208).

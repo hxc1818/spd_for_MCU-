@@ -6,15 +6,18 @@
 //   ScrollOfRemoveCurse.java (164 lines)
 // for the headless item core:
 //
-//   * the instance initializer (:47-50): icon/preferredBag are unported asset
-//     and Bag ids, so only the fields survive (none here -- bones stays Java's
-//     default false, unlike ScrollOfIdentify);
-//   * doRead() (:52-78): the adjacent TormentedSpirit check is real; the
-//     spirit branch's unported tail refuses. The normal branch is Java's
+//   * the instance initializer (:47-50): icon is an unported asset id;
+//     preferredBag belongs to InventoryScroll, which this class does not
+//     derive from yet, so only the inherited fields survive (none here --
+//     bones stays Java's default false, unlike ScrollOfIdentify);
+//   * doRead() (:52-78): the adjacent TormentedSpirit check is real, and so is
+//     its branch now that the mob is ported (identify, readAnimation, Degrade
+//     detach, backpack detach, spirit.cleanse()). The normal branch is Java's
 //     InventoryScroll.doRead() head (identify when unknown), then the headless
-//     substitute for the unported WndBag selector -- see below;
+//     substitute for the WndBag selector -- see below;
 //   * usableOnItem() (:80-83) and uncursable() (:85-97);
-//   * onItemSelected() (:99-115) minus the Flare VFX and GLog;
+//   * onItemSelected() (:99-115) minus the Flare VFX and GLog: the item is
+//     uncursed and an attached Degrade buff is detached (procced = true);
 //   * uncurse() (:117-158): the whole item loop, including Wand.updateLevel()
 //     and the Weapon/Armor enchantment/glyph removal; the hero block calls
 //     updateHT(false), skips the ShadowParticle emitter (sprite layer), and
@@ -29,9 +32,9 @@
 // Java chain, including InventoryScroll, because Messages resolution and
 // class identity are defined by it.
 //
-// THE SELECTOR (doRead's normal branch): GameScene.selectItem(itemSelector)
-// and WndBag are unported. The headless substitute is
-// cleanseBelongings(): every item the Java selector would offer
+// THE SELECTOR (doRead's normal branch): the real WndBag flow lives on
+// InventoryScroll, but this class still derives from Scroll, so the headless
+// substitute is cleanseBelongings(): every item the Java selector would offer
 // (usableOnItem()) in Belongings' exact iteration order (equipped slots, then
 // the backpack) is passed through onItemSelected()'s real effect. Java applies
 // the scroll to the ONE item the user picks and then consumes it; this port
@@ -39,22 +42,17 @@
 // of them and never detaches -- documented, not silently different.
 //
 // WHAT IS A LOUD STUB / NOT PORTED:
-//   * doRead()'s TormentedSpirit branch -- the mob's cleanse() is unported,
-//     and so are the Bag detach, Degrade.detach, GLog and the Flare/Sample
-//     calls. A TormentedSpirit cannot exist in this build, so the branch is
-//     unreachable today, but it refuses rather than pretending.
-//   * preferredBag (Belongings.Backpack.class) -- no Bag selector exists.
-//   * Flare, ShadowParticle, Sample, GLog and Badges -- UI/VFX/achievement
-//     hooks; skipped, never faked.
-//   * Degrade -- unported. Char::buff() answers null for its name in this
-//     build; if a stand-in buff with that Java name exists, the port refuses
-//     loudly instead of guessing its level reduction.
+//   * Flare, ShadowParticle, Sample and GLog -- UI/VFX/message hooks; skipped,
+//     never faked.
+//   * preferredBag (Belongings.Backpack.class) -- this class still derives from
+//     Scroll rather than InventoryScroll.
+//   * Badges.validateClericUnlock() -- unported achievement hook.
 //
 // UNPORTED-BUFF ORDERING: Java evaluates item.isEquipped(Dungeon.hero) first
-// and Dungeon.hero.buff(Degrade.class) second. isEquipped() is itself a loud
-// stub for a non-null hero on Weapon/Armor in this port, so uncursable()
-// evaluates the Degrade check first. The boolean result is identical (both
-// operands are pure) and the common no-Degrade case stays usable.
+// and Dungeon.hero.buff(Degrade.class) second. isEquipped() is a loud stub for
+// a non-null hero on Weapon/Armor in this port, so uncursable() evaluates the
+// Degrade check first. The boolean result is identical (both operands are
+// pure) and the common no-Degrade case stays usable.
 //
 // BUNDLE: ScrollOfRemoveCurse adds no save keys (Item's format is the whole
 // item).

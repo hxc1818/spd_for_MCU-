@@ -102,9 +102,9 @@ void HeroSprite::updateArmor() {
 	}
 	// Java: new TextureFilm( tiers(), Dungeon.hero.tier(), FRAME_WIDTH,
 	//                        FRAME_HEIGHT )
-	// Hero::tier() is ported, but the sprite's armor tier is not wired here
-	// yet; tier 0 keeps the film geometry exact.
-	const int tier = 0;
+	// Hero::tier() is the armor tier (the equipped armor's, 6 for class armor,
+	// 0 with none), so the film slices the hero's current band.
+	const int tier = Dungeon::hero->tier();
 	const watabou::noosa::TextureFilm film(tiers(), tier, FRAME_WIDTH,
 	                                       FRAME_HEIGHT);
 

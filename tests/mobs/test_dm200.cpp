@@ -36,7 +36,8 @@
 //     directly (they are C++ SHADOWS of the non-virtual Mob methods, see
 //     DM201.h -- the AI cannot dispatch to them).
 // 14. DM201 rollToDropLoot()'s hero guard: an over-levelled hero returns
-//     before any RNG draw. Past it the MetalShard drop is a loud refusal.
+//     before any RNG draw. (Past it the MetalShard drop is real since Wave 56;
+//     only the guard is pinned here.)
 // 15. The vent_cooldown key round-trips through DM201 too (inherited).
 // 16. DM201::zap() seeds CorrosiveGas exactly like Java: 15 on the enemy cell,
 //     5 on every non-solid neighbour (all eight on an open interior cell),

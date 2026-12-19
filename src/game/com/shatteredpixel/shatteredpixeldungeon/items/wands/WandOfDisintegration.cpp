@@ -93,12 +93,6 @@ int32_t WandOfDisintegration::distance() {
 }
 
 // Java (:72-130). Base seam -- see the header.
-void WandOfDisintegration::onZap() {
-	unportedMethod("WandOfDisintegration::onZap",
-	               "Ballistica (Wand::onZap dropped the bolt parameter; call "
-	               "onZap(Ballistica))");
-}
-
 // Java (:72-130), the full body.
 void WandOfDisintegration::onZap(const mechanics::Ballistica& beam) {
 	levels::Level& level = requireLevel("WandOfDisintegration::onZap");

@@ -16,20 +16,17 @@
 //   * confirmCancelation()'s WndConfirmCancel switch as onCancelSelected()
 //     (:75-87, :175-199).
 //
-// THE SELECTOR: GameScene.selectItem(itemSelector) is the UI call the port
-// cannot make. setSelectItemHookForTest() installs a hook that receives the
-// scroll instead (the InventoryScroll pattern), so a test can drive doRead()'s
-// bookkeeping and call onSelect() itself; without a hook selectItem() refuses
-// loudly.
+// THE SELECTOR: GameScene.selectItem(itemSelector) is the real WndBag flow;
+// setSelectItemHookForTest() still lets a test receive the scroll instead.
+// confirmCancelation() shows the real WndOptions.
 //
 // LOUD REFUSALS (each names its dependency):
-//   * onSelect() on a Weapon/Armor: Weapon.Enchantment.random*/Armor.Glyph
-//     .random* and the WndEnchantSelect/WndGlyphSelect windows;
-//   * confirmCancelation(): GameScene.show and WndOptions;
-//   * curItem = detach(curUser.belongings.backpack): no Backpack Bag (the
-//     assignment is skipped, like the sibling scrolls);
-//   * the nested WndEnchantSelect/WndGlyphSelect/WndConfirmCancel: UI windows,
-//     not ported (they are not Bundlables and were never in the registry).
+//   * onSelect() on a Weapon/Armor: WndEnchantSelect/WndGlyphSelect are
+//     unported windows (the enchantment/glyph random* tables are real);
+//   * curItem = detach(curUser.belongings.backpack) in the weapon/armor
+//     branches is skipped, like the sibling scrolls;
+//   * the nested WndEnchantSelect/WndGlyphSelect/WndConfirmCancel windows are
+//     UI, not ported (they are not Bundlables and were never in the registry).
 //
 // BUNDLE: ScrollOfEnchantment adds no save keys.
 #pragma once
@@ -74,7 +71,7 @@ public:
 	// clears identifiedByUse; index 1 reopens the selector.
 	void onCancelSelected(int32_t index);
 
-	// Java (:75-87): LOUD REFUSAL, it opens GameScene.show(new WndOptions).
+	// Java (:75-87): shows the real WndOptions.
 	void confirmCancelation();
 
 	// -fno-rtti seams (see Item.h).
