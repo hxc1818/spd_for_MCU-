@@ -27,6 +27,7 @@
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit on
 // failure.
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <string>
@@ -44,8 +45,43 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Annoying.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Dazzling.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Displacing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Explosive.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Friendly.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Polarized.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Pressurized.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Sacrificial.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Wayward.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Wondrous.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blazing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blocking.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blooming.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Chilling.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Corrupting.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Crystal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Elastic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Eldritch.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Grim.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Kinetic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Lucky.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Projecting.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Shocking.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Unstable.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Vampiric.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Venomous.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Vorpal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Cudgel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Gloves.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Rapier.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WornShortsword.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingKnife.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingSpike.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingStone.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/Dart.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/watabou/utils/Random.h"
@@ -62,6 +98,67 @@ namespace melee = weapon_ns::melee;
 namespace missiles = weapon_ns::missiles;
 namespace armor_ns = items::armor;
 namespace scrolls = items::scrolls;
+
+// ---------------------------------------------------------------------------
+// Family registry anchors
+// ---------------------------------------------------------------------------
+// The transmute roll instantiates weapon enchantments, weapon curses and the
+// tier-1 weapon tables BY NAME, so the defining TUs are only reachable through
+// the registry. The ClassAnchor<K>::value mechanism in Bundle.h does not
+// survive clang: the generated kAnchor_* variables have internal linkage
+// (anonymous namespace) and clang discards them as unused, so nothing in that
+// TU references the registration TUs. An explicit instantiation cannot be
+// added to the SPD_REGISTER_CLASS macro either: it must be at namespace scope
+// in a namespace enclosing spd, while the macro is used inside nested
+// namespaces (clang: "explicit instantiation of 'ClassAnchor' not in a
+// namespace enclosing 'spd'"). So every class the roll can pick gets one
+// strong, never-invoked factory here -- the test_wave56_level_tails.cpp
+// pattern -- and main() reads the volatile array.
+using RegistryAnchorFactory = void* (*)();
+
+RegistryAnchorFactory volatile const kRegistryAnchors[] = {
+	// Melee tier 1 (Generator WEP_T1 table).
+	[]() -> void* { return new melee::WornShortsword(); },
+	[]() -> void* { return new melee::MagesStaff(); },
+	[]() -> void* { return new melee::Dagger(); },
+	[]() -> void* { return new melee::Gloves(); },
+	[]() -> void* { return new melee::Rapier(); },
+	[]() -> void* { return new melee::Cudgel(); },
+	// Missile tier 1 (Generator MIS_T1 table).
+	[]() -> void* { return new missiles::ThrowingStone(); },
+	[]() -> void* { return new missiles::ThrowingKnife(); },
+	[]() -> void* { return new missiles::ThrowingSpike(); },
+	[]() -> void* { return new missiles::darts::Dart(); },
+	// Weapon curses (10).
+	[]() -> void* { return new weapon_ns::curses::Annoying(); },
+	[]() -> void* { return new weapon_ns::curses::Dazzling(); },
+	[]() -> void* { return new weapon_ns::curses::Displacing(); },
+	[]() -> void* { return new weapon_ns::curses::Explosive(); },
+	[]() -> void* { return new weapon_ns::curses::Friendly(); },
+	[]() -> void* { return new weapon_ns::curses::Polarized(); },
+	[]() -> void* { return new weapon_ns::curses::Pressurized(); },
+	[]() -> void* { return new weapon_ns::curses::Sacrificial(); },
+	[]() -> void* { return new weapon_ns::curses::Wayward(); },
+	[]() -> void* { return new weapon_ns::curses::Wondrous(); },
+	// Weapon enchantments (5 common, 8 uncommon, 4 rare).
+	[]() -> void* { return new weapon_ns::enchantments::Blazing(); },
+	[]() -> void* { return new weapon_ns::enchantments::Blocking(); },
+	[]() -> void* { return new weapon_ns::enchantments::Blooming(); },
+	[]() -> void* { return new weapon_ns::enchantments::Chilling(); },
+	[]() -> void* { return new weapon_ns::enchantments::Corrupting(); },
+	[]() -> void* { return new weapon_ns::enchantments::Crystal(); },
+	[]() -> void* { return new weapon_ns::enchantments::Elastic(); },
+	[]() -> void* { return new weapon_ns::enchantments::Eldritch(); },
+	[]() -> void* { return new weapon_ns::enchantments::Grim(); },
+	[]() -> void* { return new weapon_ns::enchantments::Kinetic(); },
+	[]() -> void* { return new weapon_ns::enchantments::Lucky(); },
+	[]() -> void* { return new weapon_ns::enchantments::Projecting(); },
+	[]() -> void* { return new weapon_ns::enchantments::Shocking(); },
+	[]() -> void* { return new weapon_ns::enchantments::Unstable(); },
+	[]() -> void* { return new weapon_ns::enchantments::Vampiric(); },
+	[]() -> void* { return new weapon_ns::enchantments::Venomous(); },
+	[]() -> void* { return new weapon_ns::enchantments::Vorpal(); },
+};
 
 int g_failures = 0;
 int g_checks = 0;
@@ -583,15 +680,20 @@ void testTransmuteSecondWeapon() {
 }  // namespace
 
 int main() {
-	// Keep the generated registry anchors linked (Bundle.h's static-archive
-	// anchors, the same call test_bundle.cpp makes): without a reference to
-	// registeredClassCount() the linker may prune
-	// bundle_class_registry.generated.cpp, and with it every registration TU
-	// it anchors -- which is how a random enchantment such as Vorpal vanished
-	// on the clang-release leg while gcc kept it.
+	// Keep the generated registry TU linked (Bundle.h's static-archive
+	// anchors, the same call test_bundle.cpp makes). Necessary but NOT
+	// sufficient under clang: the generated kAnchor_* variables live in an
+	// anonymous namespace and clang discards them as unused, so the TU ends up
+	// with no reference to ClassAnchor<K>::value at all. The family anchor
+	// array supplies the strong references instead.
 	check(spd::registeredClassCount() > 0,
-	      "the generated class registry anchors are linked in");
-	// The specific registration the clang-release link had pruned: the
+	      "the generated class registry TU is linked in");
+	// Keep every family anchor TU in the link: volatile reads of the entries.
+	for (std::size_t i = 0;
+	     i < sizeof(kRegistryAnchors) / sizeof(kRegistryAnchors[0]); ++i) {
+		(void)kRegistryAnchors[i];
+	}
+	// The specific registration that vanished on the clang-release leg: the
 	// transmute roll can pick any enchantment, so all of them must exist.
 	check(spd::findClass(
 	          "com.shatteredpixel.shatteredpixeldungeon.items.weapon."
