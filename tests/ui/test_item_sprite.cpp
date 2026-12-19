@@ -457,10 +457,30 @@ int main() {
 	dropping.update();
 	check(dropping.speed.isZero(), "drop interval zeroes speed");
 	check(dropping.acc.isZero(), "drop interval zeroes acc");
-	checkNear(dropping.shadowOffsetValue(), 0.25f,
-	          "landing resets the shadow offset");
+	// Java sets shadowOffset = 0.25f and then calls place(heap.pos), which
+	// (Dungeon.level != null) overwrites it with 0.5f (ItemSprite.java:339-340
+	// and :156-161). 0.5 is the observable post-landing value.
+	checkNear(dropping.shadowOffsetValue(), 0.5f,
+	          "landing ends on place()'s shadow offset");
 
 	Dungeon::level = nullptr;
+
+	// The reverse order matters: with no level Java's place() is a no-op, so
+	// the 0.25f assignment survives -- but only when the sprite is invisible
+	// (the water read after it would NPE otherwise).
+	{
+		auto heap2 = spd::makeRef<Heap>();
+		heap2->items.add(item);
+		heap2->pos = 7;
+		heap2->seen = false;  // link() makes the sprite invisible
+		ProbeItemSprite dropping2;
+		dropping2.link(heap2.get());
+		dropping2.drop();
+		Game::elapsed = 1.0f;
+		dropping2.update();
+		checkNear(dropping2.shadowOffsetValue(), 0.25f,
+		          "without a level the landing keeps 0.25");
+	}
 
 	// ------------------------------------------------ 8: Glowing/glow
 	{
