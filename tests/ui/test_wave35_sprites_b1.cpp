@@ -47,6 +47,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ShopkeeperSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/TenguSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/Holiday.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Group.h"
 #include "game/com/watabou/noosa/MovieClip.h"
@@ -374,13 +375,38 @@ int main() {
 	}
 
 	// ------------------------------------------------------------ 9: RatKing
-	checkSprite<RatKingSprite>({16,
-	                            16,
-	                            {2, true, {0, 0, 0, 1}},
-	                            {10, true, {2, 3, 4, 5, 6}},
-	                            {15, false, {0}},
-	                            {10, false, {0}}},
-	                           "RatKingSprite");
+	// Java's resetAnims() picks the film height and frame offset from the
+	// current holiday (APRIL_FOOLS -> 16/17, WINTER_HOLIDAYS -> 24/17, else
+	// 0/16), so the expectation is derived from the same holiday clock the
+	// sprite reads instead of pinning one season.
+	int ratKingC = 0;
+	int ratKingHeight = 16;
+	switch (spd::game::com::shatteredpixel::shatteredpixeldungeon::utils::
+	            Holiday::getCurrentHoliday()) {
+	case spd::game::com::shatteredpixel::shatteredpixeldungeon::utils::
+	    Holiday::Type::APRIL_FOOLS:
+		ratKingC = 16;
+		ratKingHeight = 17;
+		break;
+	case spd::game::com::shatteredpixel::shatteredpixeldungeon::utils::
+	    Holiday::Type::WINTER_HOLIDAYS:
+		ratKingC = 24;
+		ratKingHeight = 17;
+		break;
+	default:
+		break;
+	}
+	checkSprite<RatKingSprite>(
+	    {16,
+	     ratKingHeight,
+	     {2, true, {ratKingC + 0, ratKingC + 0, ratKingC + 0, ratKingC + 1}},
+	     {10,
+	      true,
+	      {ratKingC + 2, ratKingC + 3, ratKingC + 4, ratKingC + 5,
+	       ratKingC + 6}},
+	     {15, false, {ratKingC + 0}},
+	     {10, false, {ratKingC + 0}}},
+	    "RatKingSprite");
 	{
 		Probe<RatKingSprite> s;
 		check(!s.festive, "RatKingSprite festive defaults to false");

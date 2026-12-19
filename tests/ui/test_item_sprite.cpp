@@ -447,12 +447,20 @@ int main() {
 	checkNear(dropping.shadowOffsetValue(), 4.5f,
 	          "shadow offset integrates speed while dropping");
 
+	// The landing branch below reads Dungeon.level (Java NPEs without one), so
+	// install the same minimal floor section 10 uses; tear it down after.
+	auto dropLevel = spd::makeRef<TestLevel>();
+	dropLevel->setSize(16, 16);
+	Dungeon::level = dropLevel;
+
 	Game::elapsed = 1.0f;
 	dropping.update();
 	check(dropping.speed.isZero(), "drop interval zeroes speed");
 	check(dropping.acc.isZero(), "drop interval zeroes acc");
 	checkNear(dropping.shadowOffsetValue(), 0.25f,
 	          "landing resets the shadow offset");
+
+	Dungeon::level = nullptr;
 
 	// ------------------------------------------------ 8: Glowing/glow
 	{
