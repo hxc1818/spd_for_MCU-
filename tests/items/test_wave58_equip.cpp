@@ -83,6 +83,12 @@ void checkEq(long long got, long long want, const char* what) {
 	}
 }
 
+// The no-exceptions abort has no stack trace, so a marker before each step
+// tells a CI log which call aborted.
+void step(const char* name) {
+	std::fprintf(stderr, "[step] %s\n", name);
+}
+
 // The smallest concrete Level (Level is abstract in Java too); same shape as
 // test_armor_curses.cpp's.
 class TestLevel : public levels::Level {
@@ -276,14 +282,20 @@ void testEquipFailsUnderCursedWeapon() {
 	const spd::Ref<melee::Dagger> cursed = spd::makeRef<melee::Dagger>();
 	cursed->cursed = true;
 	cursed->cursedKnown = true;
+	step("  cursed->collect");
 	cursed->collect(&hero->belongings.backpack);
+	step("  cursed->doEquip");
 	check(cursed->doEquip(hero.get()), "the cursed weapon equips");
 
+	step("  fresh->makeRef");
 	const spd::Ref<missiles::ThrowingKnife> fresh =
 		spd::makeRef<missiles::ThrowingKnife>();
+	step("  fresh->collect");
 	fresh->collect(&hero->belongings.backpack);
+	step("  fresh->doEquip (must fail on the cursed old weapon)");
 	check(!fresh->doEquip(hero.get()),
 	      "a new weapon cannot equip while the old one is cursed");
+	step("  post-checks");
 	check(hero->belongings.weapon_.get() == cursed.get(),
 	      "the cursed weapon stays equipped");
 	check(hero->belongings.backpack.contains(fresh.get()),
@@ -568,15 +580,24 @@ void testTransmuteSecondWeapon() {
 	      "the primary weapon is untouched");
 }
 
-// The no-exceptions abort has no stack trace, so a marker before each case
-// tells a CI log which test aborted.
-void step(const char* name) {
-	std::fprintf(stderr, "[step] %s\n", name);
-}
-
 }  // namespace
 
 int main() {
+	// Keep the generated registry anchors linked (Bundle.h's static-archive
+	// anchors, the same call test_bundle.cpp makes): without a reference to
+	// registeredClassCount() the linker may prune
+	// bundle_class_registry.generated.cpp, and with it every registration TU
+	// it anchors -- which is how a random enchantment such as Vorpal vanished
+	// on the clang-release leg while gcc kept it.
+	check(spd::registeredClassCount() > 0,
+	      "the generated class registry anchors are linked in");
+	// The specific registration the clang-release link had pruned: the
+	// transmute roll can pick any enchantment, so all of them must exist.
+	check(spd::findClass(
+	          "com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+	          "enchantments.Vorpal") != nullptr,
+	      "Vorpal is registered (the enchantment family is anchored)");
+
 	// Badges is a process-wide profile: an empty in-memory bundle avoids
 	// file I/O (test_wave54_collect.cpp's pattern).
 	spd::Bundle emptyBadges;
