@@ -272,18 +272,22 @@ void testGlyphSelector() {
 	const spd::Ref<exotic::ScrollOfEnchantment> scroll =
 		spd::makeRef<exotic::ScrollOfEnchantment>();
 	scroll->setCurrent(spdn::Dungeon::hero.get());
+	step("glyph selector: scroll reader installed");
 
 	const spd::Ref<armor::ClothArmor> cloth =
 		spd::makeRef<armor::ClothArmor>();
+	step("glyph selector: armor created");
 	const spd::Ref<armor::Armor::Glyph> g0 =
 		spd::makeRef<armor::glyphs::Thorns>();
 	const spd::Ref<armor::Armor::Glyph> g1 =
 		spd::makeRef<armor::glyphs::Viscosity>();
 	const spd::Ref<armor::Armor::Glyph> g2 =
 		spd::makeRef<armor::glyphs::Flow>();
+	step("glyph selector: three glyphs created");
 
 	const spd::Ref<ProbeGlyphSelect> wnd =
 		spd::makeRef<ProbeGlyphSelect>(cloth, g0, g1, g2);
+	step("glyph selector: window constructed");
 
 	check(windows::WndGlyphSelect::savedArmor() == cloth,
 	      "the glyph selector saves the armor");
@@ -293,17 +297,20 @@ void testGlyphSelector() {
 	      "the glyph selector clears the saved weapon");
 	check(wnd->hasInfoAt(1) && !wnd->hasInfoAt(3),
 	      "glyph options have INFO rows, cancel does not");
+	step("glyph selector: saved state checked");
 
 	step("glyph selector: choice");
 	wnd->choose(1);
 	check(cloth->glyph == g1, "the glyph choice inscribes the armor");
 	spdn::Dungeon::hero->ready_ = true;
+	step("glyph selector: choice applied");
 
 	step("confirm cancel: No reopens the glyph picker");
 	const int windowsBeforeNo = windowCount();
 	const spd::Ref<ProbeConfirmCancel> confirm =
 		spd::makeRef<ProbeConfirmCancel>();
 	confirm->choose(1);
+	step("confirm cancel: glyph picker reopened");
 	checkEq(windowCount(), windowsBeforeNo + 1,
 	        "No reopens a picker when no weapon is saved");
 	const spd::Ref<noosa::Gizmo> top = topMember();
@@ -439,6 +446,7 @@ void testUpgradeWindow() {
 		spd::makeRef<weapon::melee::Dagger>();
 	const spd::Ref<windows::WndUpgrade> plainWnd =
 		spd::makeRef<windows::WndUpgrade>(plainUpgrader, target, false);
+	step("upgrade window: plain window constructed");
 	check(plainWnd->getItemSelector() == nullptr,
 	      "a non-scroll upgrader has no item selector");
 
@@ -449,6 +457,7 @@ void testUpgradeWindow() {
 		spd::makeRef<weapon::melee::Dagger>();
 	const spd::Ref<windows::WndUpgrade> wnd =
 		spd::makeRef<windows::WndUpgrade>(scroll, target2, true);
+	step("upgrade window: ScrollOfUpgrade window constructed");
 	scroll->setCurrent(spdn::Dungeon::hero.get());
 	const spd::Ref<windows::WndBag::ItemSelector> selector =
 		wnd->getItemSelector();
@@ -471,6 +480,7 @@ void testUpgradeWindow() {
 		spd::makeRef<weapon::melee::Dagger>();
 	const spd::Ref<windows::WndUpgrade> infusionWnd =
 		spd::makeRef<windows::WndUpgrade>(infusion, target3, false);
+	step("upgrade window: MagicalInfusion window constructed");
 	const spd::Ref<windows::WndBag::ItemSelector> infusionSelector =
 		infusionWnd->getItemSelector();
 	check(infusionSelector != nullptr,

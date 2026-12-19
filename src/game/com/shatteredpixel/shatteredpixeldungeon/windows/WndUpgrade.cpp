@@ -703,7 +703,8 @@ WndUpgrade::WndUpgrade(spd::Ref<items::Item> upgrader,
 		btnUpgrade->enable(false);
 	}
 
-	btnUpgrade->icon(spd::makeRef<sprites::ItemSprite>(upgrader.get()));
+	// upgrader_ (not the constructor parameter, which was moved from).
+	btnUpgrade->icon(spd::makeRef<sprites::ItemSprite>(upgrader_.get()));
 	btnCancel->icon(ui::get(ui::Icons::EXIT));
 
 	bottom = btnCancel->bottom();

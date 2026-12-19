@@ -184,15 +184,24 @@ void testUnequipLostInventory() {
 	dagger->collect(&hero->belongings.backpack);
 	check(dagger->doEquip(hero.get()), "the cursed weapon equips");
 
+	// Java's gate refuses only when the item is KEPT through the lost
+	// inventory: `!hero.belongings.lostInventory() || keptThroughLostInventory()`.
+	// A lost, unkept item is going to be lost anyway, so the unequip runs.
 	hero->belongings.lostInventory(true);
-	check(!dagger->doUnequip(hero.get(), true),
-	      "a lost inventory refuses the unequip");
-
-	dagger->keptThoughLostInvent = true;
 	check(dagger->doUnequip(hero.get(), true),
-	      "keptThroughLostInventory lets it through");
+	      "a lost, unkept inventory does not gate the unequip");
 	check(hero->belongings.weapon_ == nullptr, "the slot is cleared");
+
+	check(dagger->doEquip(hero.get()), "the dagger re-equips");
+	dagger->keptThoughLostInvent = true;
+	check(!dagger->doUnequip(hero.get(), true),
+	      "keptThroughLostInventory keeps the cursed gate");
+	check(hero->belongings.weapon_.get() == dagger.get(),
+	      "the kept cursed weapon stays equipped");
+	dagger->keptThoughLostInvent = false;
 	hero->belongings.lostInventory(false);
+	dagger->cursed = false;
+	check(dagger->doUnequip(hero.get(), true), "finally unequips");
 }
 
 void testUnequipWithoutCollecting() {
@@ -559,6 +568,12 @@ void testTransmuteSecondWeapon() {
 	      "the primary weapon is untouched");
 }
 
+// The no-exceptions abort has no stack trace, so a marker before each case
+// tells a CI log which test aborted.
+void step(const char* name) {
+	std::fprintf(stderr, "[step] %s\n", name);
+}
+
 }  // namespace
 
 int main() {
@@ -567,22 +582,39 @@ int main() {
 	spd::Bundle emptyBadges;
 	spdn::Badges::loadGlobal(emptyBadges);
 
+	step("testUnequipCollectsKeepsQuickslot");
 	testUnequipCollectsKeepsQuickslot();
+	step("testUnequipCursedRefusal");
 	testUnequipCursedRefusal();
+	step("testUnequipLostInventory");
 	testUnequipLostInventory();
+	step("testUnequipWithoutCollecting");
 	testUnequipWithoutCollecting();
+	step("testDropUnequipsThenDrops");
 	testDropUnequipsThenDrops();
+	step("testEquipReplacesOldWeapon");
 	testEquipReplacesOldWeapon();
+	step("testEquipFailsUnderCursedWeapon");
 	testEquipFailsUnderCursedWeapon();
+	step("testEquipSecondary");
 	testEquipSecondary();
+	step("testEquipSecondaryReplaces");
 	testEquipSecondaryReplaces();
+	step("testExecuteKeepsQuickslot");
 	testExecuteKeepsQuickslot();
+	step("testExecuteTakesReplacedItemsQuickslot");
 	testExecuteTakesReplacedItemsQuickslot();
+	step("testArmorEquipAndUnequip");
 	testArmorEquipAndUnequip();
+	step("testArmorEquipReplacesOld");
 	testArmorEquipReplacesOld();
+	step("testArmorCursed");
 	testArmorCursed();
+	step("testTransmuteEquippedWeapon");
 	testTransmuteEquippedWeapon();
+	step("testTransmuteMeleeEquippedWeapon");
 	testTransmuteMeleeEquippedWeapon();
+	step("testTransmuteSecondWeapon");
 	testTransmuteSecondWeapon();
 
 	resetWorld();

@@ -23,7 +23,7 @@
 //
 // WHAT IS A LOUD STUB (aborts naming the missing classes, never a silent
 // no-op): the throw/targeting path (throwPos, onThrow, proc,
-// rangedHit/rangedMiss, castDelay's actor branch is real), random(),
+// rangedHit/rangedMiss, castDelay's actor branch is real),
 // decrementDurability's message-only branches are skipped (GLog is unported,
 // the durability arithmetic is real), merge()/split()'s Explosive tail,
 // doPickUp() (Item's own doPickUp is the unported tail), and info()'s

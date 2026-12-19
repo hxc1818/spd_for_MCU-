@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ParchmentScrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Bolas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/FishingSpear.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ForceCube.h"
@@ -483,8 +484,8 @@ int32_t MissileWeapon::defaultQuantity() {
 	return 3;
 }
 
-// Java (:364-395). The level roll is real; the enchant/curse roll needs
-// Enchantment and ParchmentScrap.
+// Java (:364-395): the same roll Weapon::random() makes, over this class's
+// own enchant/curse tail.
 Item& MissileWeapon::random() {
 	// +0: 75% (3/4), +1: 20% (4/20), +2: 5% (1/20)
 	int n = 0;
@@ -496,12 +497,23 @@ Item& MissileWeapon::random() {
 	}
 	level(n);
 
-	// Java pushes a generator here so that the enchant roll cannot disturb
-	// levelgen. The roll itself is unported, so the pushed generator would
-	// never be popped: abort before pushing.
-	unportedMethod("MissileWeapon::random",
-	               "Enchantment, ParchmentScrap and the pushed Random "
-	               "generator");
+	// A separate RNG so parchment-scrap variance does not affect levelgen.
+	watabou::utils::Random::pushGenerator(watabou::utils::Random::Long());
+
+	// 30% chance to be cursed, 10% chance to be enchanted.
+	const float effectRoll = watabou::utils::Random::Float();
+	if (effectRoll < 0.3f * trinkets::ParchmentScrap::curseChanceMultiplier()) {
+		enchant(Enchantment::randomCurse());
+		cursed = true;
+	} else if (effectRoll >=
+	           1.0f - (0.1f *
+	                   trinkets::ParchmentScrap::enchantChanceMultiplier())) {
+		enchant();
+	}
+
+	watabou::utils::Random::popGenerator();
+
+	return *this;
 }
 
 // Java (:397-400): show quantity even when it is 1.
