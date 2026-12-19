@@ -137,6 +137,17 @@ jobs:
             preset: ci-linux-noexcept
             cc: gcc
             cxx: g++
+            # This leg exists to prove -fno-exceptions/-fno-rtti semantics, not
+            # debuggability. Its Debug -O0 -g build of ~393 test executables is
+            # what filled the runner disk (ld.bfd: No space left on device).
+            # Strip debug sections from the linked binaries - test registration
+            # and every other flag stay identical.
+            #
+            # Why the linker and not -g0: cmake/spd_options.cmake FORCEs
+            # CMAKE_CXX_FLAGS_DEBUG to "-O0 -g", so a command-line
+            # -DCMAKE_CXX_FLAGS_DEBUG=-g0 would be silently overwritten at
+            # configure time.
+            extra_cmake_args: -DCMAKE_EXE_LINKER_FLAGS=-Wl,--strip-debug
           - name: clang-release
             preset: ci-linux
             cc: clang
@@ -145,8 +156,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The Debug noexcept leg builds 384 test executables and the runner's
-      # stock disk is not enough: the final links died with
+      # The Debug noexcept leg builds ~393 test executables and the runner's
+      # stock disk is not enough even with this cleanup: the final links died with
       #   /usr/bin/x86_64-linux-gnu-ld.bfd: final link failed: No space left on device
       # while every test passed on the other two legs. Remove preinstalled
       # SDKs this project never uses. Deliberately scoped:
@@ -226,9 +237,16 @@ jobs:
         run: |
           set -o pipefail
           echo "=== configure ===" | tee -a out/pc/build.log
+          # Empty for most legs; the noexcept leg uses it to strip debug info
+          # at link time (see the matrix entry).
+          extra="${{ matrix.extra_cmake_args }}"
+          if [ -n "$extra" ]; then
+            echo "extra cmake args: $extra" | tee -a out/pc/build.log
+          fi
           # Record that cmake was actually invoked, before it can fail.
           sed -i 's/^cmake_invoked=.*/cmake_invoked=true/' out/pc/stages.env
-          if cmake --preset ${{ matrix.preset }} 2>&1 | tee -a out/pc/build.log; then
+          if cmake --preset ${{ matrix.preset }} $extra \
+               2>&1 | tee -a out/pc/build.log; then
             sed -i 's/^configure=.*/configure=success/' out/pc/stages.env
             echo "configure ok"
           else

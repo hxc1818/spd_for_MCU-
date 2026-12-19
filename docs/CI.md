@@ -206,13 +206,18 @@ bash tools/test_publish_ci_artifacts.sh
   conclusions.
 - A `concurrency` group shared across two workflows cancels one of them; they
   must be scoped per workflow when both feed one branch.
-- The Debug noexcept leg builds one executable per test (384 at the time, 390
+- The Debug noexcept leg builds one executable per test (384 at the time, 393
   today) and filled the ubuntu runner's disk - the final links died with
   `ld.bfd: final link failed: No space left on device` while every test passed
-  on the other legs. The build
-  job now removes preinstalled SDKs (dotnet, Android, ghc, CodeQL) and prunes
-  docker images before installing its toolchain; `/opt/hostedtoolcache/Python`
-  and `/usr/lib` are deliberately left alone (setup-python and apt need them).
+  on the other legs. Two fixes, both scoped to the build job: remove
+  preinstalled SDKs (dotnet, Android, ghc, CodeQL) and prune docker images
+  before installing the toolchain, and link that leg with
+  `-Wl,--strip-debug` via `CMAKE_EXE_LINKER_FLAGS` (the leg proves
+  `-fno-exceptions`/`-fno-rtti` semantics, not debuggability).
+  `/opt/hostedtoolcache/Python` and `/usr/lib` are deliberately left alone
+  (setup-python and apt need them). Note `-DCMAKE_CXX_FLAGS_DEBUG=-g0` does NOT
+  work: `spd_options.cmake` FORCEs that variable to `-O0 -g` at configure time,
+  so the linker is the only workflow-level place to drop debug info.
 
 ## If the push fails
 
