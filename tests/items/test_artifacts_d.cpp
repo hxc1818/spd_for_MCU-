@@ -259,6 +259,10 @@ public:
 	const char* javaClassName() const override {
 		return "com.testartifactsd.ProbePlant";
 	}
+
+	// Plant.activate() is Java-abstract. This probe is only ever uprooted by
+	// timeFreeze::disarmPresses(), never activated, so the body is empty.
+	void activate(actors::Char* ch) override { (void)ch; }
 };
 
 // A stand-in for MagicImmune: buff(name) is an exact javaClassName match.
