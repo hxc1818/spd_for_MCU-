@@ -432,9 +432,19 @@ int main() {
 		// at the tips (texel 3 is already transparent), so the bright core
 		// paints and nothing near the 12 px rim does. With the gradient
 		// sampled the wrong way round the whole ray would paint.
+		//
+		// The gradient texture is LINEAR-filtered, exactly like Java's
+		// TextureCache.createGradient(), so bilinear sampling bleeds the
+		// transparent tail slightly past the last opaque texel: the measured
+		// reach is 11.31 px (8*sqrt2), versus 8.94 px under nearest sampling.
+		// The lower bound pins that bilinear bleed (a revert to NEAREST drops
+		// back to ~8.9), the upper bound keeps the reach short of the 12 px
+		// tips where the gradient is fully transparent.
 		const float flareReach = maxPaintedRadius(*renderer, 32.5f, 32.5f);
 		check(flareReach >= 4.0f, "Flare paints its bright core");
-		check(flareReach <= 9.5f, "Flare's gradient fades out before the tips");
+		check(flareReach >= 10.5f,
+		      "Flare samples its gradient LINEAR (bilinear tail bleed)");
+		check(flareReach <= 11.5f, "Flare's gradient fades out before the tips");
 
 		// A non-light Flare leaves the current blend mode untouched.
 		flare->color(0xFFFF0000, false);
