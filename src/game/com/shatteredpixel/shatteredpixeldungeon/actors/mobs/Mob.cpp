@@ -836,13 +836,16 @@ bool Mob::act() {
 
 	if (justAlerted) {
 		if (spriteField() != nullptr) {
-			unportedMethod("Mob::act()", "CharSprite::showAlert (Mob.java:271)");
+			// Java: sprite.showAlert(); (Mob.java:271)
+			spriteField()->showAlert();
 		}
 	} else {
 		if (spriteField() != nullptr) {
-			unportedMethod("Mob::act()",
-			               "CharSprite::hideAlert/hideLost/hideInvestigate "
-			               "(Mob.java:274-276)");
+			// Java: sprite.hideAlert(); sprite.hideLost();
+			//       sprite.hideInvestigate(); (Mob.java:273-275)
+			spriteField()->hideAlert();
+			spriteField()->hideLost();
+			spriteField()->hideInvestigate();
 		}
 	}
 
