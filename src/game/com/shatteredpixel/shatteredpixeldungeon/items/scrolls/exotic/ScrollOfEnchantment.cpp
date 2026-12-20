@@ -148,6 +148,11 @@ void ScrollOfEnchantment::onSelect(Item* item) {
 		// needs the shared owner.
 		const spd::Ref<items::Item> weaponRef =
 			requireManaged(item, "onSelect(weapon)");
+		// TODO(Wave 62 lane C): WndEnchantSelect is not restorable from this
+		// site: PixelScene only has a zero-arg factory, and the no-arg
+		// constructor reads the static saved weapon/enchantments that this
+		// argument constructor sets afterwards, so an argument-taking factory
+		// in scenes/PixelScene.h is needed first.
 		scenes::GameScene::show(spd::makeRef<windows::WndEnchantSelect>(
 		    std::static_pointer_cast<weapon::Weapon>(weaponRef), ench0, ench1,
 		    ench2));
@@ -175,6 +180,11 @@ void ScrollOfEnchantment::onSelect(Item* item) {
 		// glyph2)). The window pins the armor, so it needs the shared owner.
 		const spd::Ref<items::Item> armorRef =
 			requireManaged(item, "onSelect(armor)");
+		// TODO(Wave 62 lane C): WndGlyphSelect is not restorable from this
+		// site: PixelScene only has a zero-arg factory, and the no-arg
+		// constructor reads the static saved armor/glyphs that this argument
+		// constructor sets afterwards, so an argument-taking factory in
+		// scenes/PixelScene.h is needed first.
 		scenes::GameScene::show(spd::makeRef<windows::WndGlyphSelect>(
 		    std::static_pointer_cast<armor::Armor>(armorRef), glyph0, glyph1,
 		    glyph2));

@@ -209,10 +209,10 @@ spd::String AlchemistsToolkit::desc() {
 	return result;
 }
 
-// Java (:195-203). super.doEquip is KindofMisc's (Artifact does not override
-// it), whose artifact-slot path is still a loud stub in this build.
+// Java (:195-203). super.doEquip is Artifact's: the cannot-wear-two/VaultLevel
+// gates, then KindofMisc's slot bookkeeping and identify().
 bool AlchemistsToolkit::doEquip(actors::hero::Hero* hero) {
-	if (KindofMisc::doEquip(hero)) {
+	if (Artifact::doEquip(hero)) {
 		warmUpDelay = WARM_UP_FULL;
 		return true;
 	}

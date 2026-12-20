@@ -2,15 +2,33 @@
 // (SPN v4.0.3), implementation. Plant.h owns the port's scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 
+#include <cstdint>
 #include <cstring>
+#include <memory>
 
+#include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barkskin.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/LeafParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfRegrowth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/BlandfruitBush.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Blindweed.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Earthroot.h"
@@ -46,19 +64,21 @@ const char* const kSeedName =
 	"com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed";
 const char* const kPlaceHolderName =
 	"com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed$PlaceHolder";
-const char* const kHeroName =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
 const char* const kLotusName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth$Lotus";
+const char* const kRotberrySeedName =
+	"com.shatteredpixel.shatteredpixeldungeon.plants.Rotberry$Seed";
 
 // Java (:109): the only save key Plant adds.
 const char* const POS = "pos";
 
-// Java: ch instanceof Hero. Hero has no subclasses in the Java tree, so the
-// exact-name compare is the same test (an instanceof stand-in).
-bool isHero(const actors::Char* ch) {
-	return ch != nullptr &&
-	       std::strcmp(ch->javaClassName(), kHeroName) == 0;
+// Java (:137): private static final float TIME_TO_PLANT = 1f;
+constexpr float TIME_TO_PLANT = 1.0f;
+
+// Java int arithmetic wraps; C++ signed overflow is UB.
+int32_t javaMul(int32_t a, int32_t b) {
+	return static_cast<int32_t>(static_cast<uint32_t>(a) *
+	                            static_cast<uint32_t>(b));
 }
 
 }  // namespace
@@ -224,9 +244,21 @@ void Plant::trigger() {
 
 	actors::Char* const ch = actors::Actor::findChar(pos);
 
-	if (ch != nullptr && isHero(ch)) {
-		unportedMethod("Plant::trigger(Hero)",
-		               "Hero, Talent and Barkskin");
+	// Java: if (ch instanceof Hero){ ((Hero) ch).interrupt();
+	//             if (((Hero) ch).hasTalent(Talent.BARKSKIN)) { ... } }
+	if (actors::hero::Hero* const hero =
+	        ch == nullptr ? nullptr : ch->asHero()) {
+		hero->interrupt();
+		if (hero->hasTalent(actors::hero::Talent::BARKSKIN)) {
+			// Java: Barkskin.conditionallyAppend(ch,
+			//   (((Hero) ch).lvl * ((Hero) ch).pointsInTalent(BARKSKIN))/3, 1);
+			actors::buffs::Barkskin::conditionallyAppend(
+				*ch,
+				javaMul(hero->lvl,
+				        hero->pointsInTalent(actors::hero::Talent::BARKSKIN)) /
+					3,
+				1);
+		}
 	}
 
 	if (Dungeon::level == nullptr) {
@@ -235,14 +267,36 @@ void Plant::trigger() {
 			"Plant::trigger: Dungeon.level is null (Java NPE'd at "
 			"Dungeon.level.heroFOV, Plant.java:71)");
 	}
+	// Java: if (Dungeon.level.heroFOV[pos] && Dungeon.hero.hasTalent(NATURES_AID))
 	if (Dungeon::level->heroFOV[static_cast<size_t>(pos)]) {
-		// Java then calls Dungeon.hero.hasTalent(NATURES_AID).
-		unportedMethod("Plant::trigger(hero in FOV)", "Hero and Talent");
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Plant::trigger: Dungeon.hero is null (Java NPE'd at "
+				"Dungeon.hero.hasTalent, Plant.java:71)");
+		}
+		if (Dungeon::hero->hasTalent(actors::hero::Talent::NATURES_AID)) {
+			// Java: Barkskin.conditionallyAppend(Dungeon.hero, 2,
+			//           1 + 2*(Dungeon.hero.pointsInTalent(NATURES_AID)));
+			actors::buffs::Barkskin::conditionallyAppend(
+				*Dungeon::hero, 2,
+				1 + 2 * Dungeon::hero->pointsInTalent(
+				        actors::hero::Talent::NATURES_AID));
+		}
 	}
 
 	wither();
 	activate(ch);
-	unportedMethod("Plant::trigger", "Bestiary");
+
+	// Java: Bestiary.setSeen(getClass()); Bestiary.countEncounter(getClass());
+	// getClass() is the runtime class; with -fno-rtti the virtual Java name is
+	// looked up in the class registry (the GameScene examine path does the
+	// same and skips an unregistered name).
+	const spd::Class* const cls = spd::findClass(javaClassName());
+	if (cls != nullptr) {
+		journal::Bestiary::setSeen(cls);
+		journal::Bestiary::countEncounter(cls);
+	}
 }
 
 // Java (:84-107).
@@ -255,8 +309,14 @@ void Plant::wither() {
 	}
 	Dungeon::level->uproot(pos);
 
+	// Java: if (Dungeon.level.heroFOV[pos])
+	//           CellEmitter.get(pos).burst(LeafParticle.GENERAL, 6);
 	if (Dungeon::level->heroFOV[static_cast<size_t>(pos)]) {
-		unportedMethod("Plant::wither(leaf burst)", "CellEmitter and LeafParticle");
+		watabou::noosa::particles::Emitter* const emitter =
+			effects::CellEmitter::get(pos);
+		if (emitter != nullptr) {
+			emitter->burst(effects::particles::LeafParticle::GENERAL, 6);
+		}
 	}
 
 	float seedChance = 0.0f;
@@ -264,15 +324,38 @@ void Plant::wither() {
 		actors::Char* const c = actor->asChar();
 		if (c != nullptr &&
 		    std::strcmp(c->javaClassName(), kLotusName) == 0) {
-			unportedMethod("Plant::wither(seed preservation)",
-			               "WandOfRegrowth.Lotus");
+			items::wands::WandOfRegrowth::Lotus* const lotus =
+				static_cast<items::wands::WandOfRegrowth::Lotus*>(c);
+			if (lotus->inRange(pos)) {
+				seedChance = spd::Math::max(seedChance,
+				                            lotus->seedPreservation());
+			}
 		}
 	}
 
 	if (watabou::utils::Random::Float() < seedChance) {
-		if (seedClassName != nullptr) {
-			unportedMethod("Plant::wither(seed drop)",
-			               "Seed registry instance and Level::drop");
+		// Java: if (seedClass != null && seedClass != Rotberry.Seed.class)
+		if (seedClassName != nullptr &&
+		    std::strcmp(seedClassName, kRotberrySeedName) != 0) {
+			// Java: Dungeon.level.drop(
+			//     Reflection.newInstance(seedClass), pos).sprite.drop();
+			spd::Bundlable* const raw = spd::newInstance(seedClassName);
+			if (raw == nullptr) {
+				// A save would hold this seed class, so a missing entry is a
+				// port wiring bug (Bundle::getBundlable aborts the same way).
+				spd::throwJavaException(
+					"NullPointerException",
+					"Plant::wither: no C++ class is registered for \"%s\" "
+					"(Java's Reflection.newInstance returned null and "
+					"drop(null).sprite NPE'd, Plant.java:103)",
+					seedClassName);
+			}
+			const spd::Ref<items::Item> seed(static_cast<items::Item*>(raw));
+			const spd::Ref<items::Heap> heap = Dungeon::level->drop(seed, pos);
+			// The heap sprite is the scene layer; it is null headless.
+			if (heap->sprite != nullptr) {
+				heap->sprite->drop();
+			}
 		}
 	}
 }
@@ -294,8 +377,13 @@ spd::String Plant::name() {
 // Java (:125-131).
 spd::String Plant::desc() {
 	spd::String desc = messages::Messages::get(messageClass(), "desc");
-	if (Dungeon::hero != nullptr) {
-		unportedMethod("Plant::desc", "Hero, HeroSubClass and WARDEN");
+	// Java: if (Dungeon.hero != null &&
+	//           Dungeon.hero.subClass == HeroSubClass.WARDEN)
+	//           desc += "\n\n" + Messages.get(this, "warden_desc");
+	if (Dungeon::hero != nullptr &&
+	    Dungeon::hero->subClass == actors::hero::HeroSubClass::WARDEN) {
+		desc = desc + spd::String("\n\n") +
+		       messages::Messages::get(messageClass(), "warden_desc");
 	}
 	return desc;
 }
@@ -351,8 +439,63 @@ void Plant::Seed::onThrow(int32_t cell) {
 	    Dungeon::isChallenged(Challenges::NO_HERBALISM)) {
 		Item::onThrow(cell);
 	} else {
-		unportedMethod("Plant::Seed::onThrow",
-		               "Catalog, Level::plant, GameScene and Warden");
+		// Java: Catalog.countUse(getClass());
+		const spd::Class* const cls = spd::findClass(javaClassName());
+		if (cls != nullptr) {
+			journal::Catalog::countUse(cls);
+		}
+
+		// Java: Dungeon.level.plant( this, cell );
+		Dungeon::level->plant(*this, cell);
+
+		// Java: if (Dungeon.hero.subClass == HeroSubClass.WARDEN) { ... }
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Plant::Seed::onThrow: Dungeon.hero is null (Java NPE'd at "
+				"Dungeon.hero.subClass, Plant.java:163)");
+		}
+		if (Dungeon::hero->subClass ==
+		    actors::hero::HeroSubClass::WARDEN) {
+			// Java: for (int i : PathFinder.NEIGHBOURS8) {
+			//           int c = Dungeon.level.map[cell + i];
+			//           if ( c == EMPTY || c == EMPTY_DECO
+			//                   || c == EMBERS || c == GRASS){
+			//               Level.set(cell + i, FURROWED_GRASS);
+			//               GameScene.updateMap(cell + i);
+			//               CellEmitter.get( cell + i ).burst(
+			//                   LeafParticle.LEVEL_SPECIFIC, 4 );
+			//           }
+			//       }
+			for (const int32_t i :
+			     watabou::utils::PathFinder::NEIGHBOURS8) {
+				const int c = cell + i;
+				if (c < 0 ||
+				    static_cast<size_t>(c) >= Dungeon::level->map.size()) {
+					// Java indexes map unchecked.
+					spd::throwJavaException(
+						"ArrayIndexOutOfBoundsException",
+						"Plant::Seed::onThrow: map[%d], length %d", c,
+						static_cast<int>(Dungeon::level->map.size()));
+				}
+				const int32_t terrain =
+					Dungeon::level->map[static_cast<size_t>(c)];
+				if (terrain == levels::Terrain::EMPTY ||
+				    terrain == levels::Terrain::EMPTY_DECO ||
+				    terrain == levels::Terrain::EMBERS ||
+				    terrain == levels::Terrain::GRASS) {
+					levels::Level::set(c, levels::Terrain::FURROWED_GRASS);
+					scenes::GameScene::updateMap(c);
+					watabou::noosa::particles::Emitter* const emitter =
+						effects::CellEmitter::get(c);
+					if (emitter != nullptr) {
+						emitter->burst(
+							effects::particles::LeafParticle::LEVEL_SPECIFIC,
+							4);
+					}
+				}
+			}
+		}
 	}
 }
 
@@ -361,15 +504,53 @@ void Plant::Seed::execute(actors::hero::Hero* hero,
                           const spd::String& action) {
 	Item::execute(hero, action);
 	if (action.equals(AC_PLANT)) {
-		unportedMethod("Plant::Seed::execute(PLANT)",
-		               "Hero::busy, detach, onThrow, sprite and spend");
+		if (hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Plant::Seed::execute(PLANT): hero is null (Java NPE'd at "
+				"hero.busy, Plant.java:184)");
+		}
+
+		hero->busy();
+
+		// Java: ((Seed)detach( hero.belongings.backpack )).onThrow( hero.pos );
+		const spd::Ref<items::Item> detached =
+			detach(&hero->belongings.backpack);
+		if (detached == nullptr) {
+			// Java casts null and NPEs at the onThrow call (:185).
+			spd::throwJavaException(
+				"NullPointerException",
+				"Plant::Seed::execute(PLANT): detach returned null (Java "
+				"NPE'd at onThrow, Plant.java:185)");
+		}
+		if (!detached->isInstanceOf(kSeedName)) {
+			// Java's cast would throw ClassCastException.
+			spd::throwJavaException(
+				"ClassCastException",
+				"Plant::Seed::execute(PLANT): detached %s is not a Seed",
+				detached->javaClassName());
+		}
+		const spd::Ref<Plant::Seed> seed =
+			std::static_pointer_cast<Plant::Seed>(detached);
+		seed->onThrow(hero->pos);
+
+		hero->spend(TIME_TO_PLANT);
+
+		// Java: hero.sprite.operate( hero.pos );
+		if (hero->sprite != nullptr) {
+			hero->sprite->operate(hero->pos);
+		}
 	}
 }
 
 // Java (:193-200).
 spd::Ref<Plant> Plant::Seed::couch(int32_t pos, levels::Level* level) {
-	if (level != nullptr && level->heroFOV[static_cast<size_t>(pos)]) {
-		unportedMethod("Plant::Seed::couch", "Sample");
+	// Java: if (level != null && level.heroFOV != null && level.heroFOV[pos])
+	// The port's heroFOV is a value (never null), so only the level check is
+	// needed.
+	if (level != nullptr &&
+	    level->heroFOV[static_cast<size_t>(pos)]) {
+		watabou::noosa::Sample::instance().play(Assets::Sounds::PLANT);
 	}
 	if (plantClassName == nullptr) {
 		spd::throwJavaException(
@@ -419,8 +600,13 @@ spd::String Plant::Seed::desc() {
 			"initializer did not set it; Java had plantClass)");
 	}
 	spd::String desc = messages::Messages::get(plantMessageClass, "desc");
-	if (Dungeon::hero != nullptr) {
-		unportedMethod("Plant::Seed::desc", "Hero, HeroSubClass and WARDEN");
+	// Java: if (Dungeon.hero != null &&
+	//           Dungeon.hero.subClass == HeroSubClass.WARDEN)
+	//           desc += "\n\n" + Messages.get(plantClass, "warden_desc");
+	if (Dungeon::hero != nullptr &&
+	    Dungeon::hero->subClass == actors::hero::HeroSubClass::WARDEN) {
+		desc = desc + spd::String("\n\n") +
+		       messages::Messages::get(plantMessageClass, "warden_desc");
 	}
 	return desc;
 }

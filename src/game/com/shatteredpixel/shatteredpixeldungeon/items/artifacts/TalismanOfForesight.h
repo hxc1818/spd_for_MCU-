@@ -34,8 +34,8 @@
 //
 // REFUSALS AND REPRESENTABLE REDUCTIONS (each guarded, never silently
 // dropped):
-//   * isEquipped(hero) is KindofMisc's, which refuses when the ARTIFACT slot is
-//     non-null; tests place the talisman in the misc slot.
+//   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
+//     ring slots; tests place the talisman in the misc slot.
 //   * CellSelector/GameScene.selectCell is UI and unported: execute(SCRY)
 //     refuses when a GameScene exists; the listener body is onSelectScry(),
 //     callable directly.

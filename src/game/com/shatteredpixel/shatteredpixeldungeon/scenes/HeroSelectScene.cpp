@@ -1212,7 +1212,7 @@ void HeroSelectScene::create() {
 		// Java: SPDSettings.victoryNagged(true);
 		//       add(new WndVictoryCongrats());
 		SPDSettings::victoryNagged(true);
-		add(spd::makeRef<windows::WndVictoryCongrats>());
+		add(PixelScene::makeRestorableWindow<windows::WndVictoryCongrats>());
 	}
 
 	fadeIn();

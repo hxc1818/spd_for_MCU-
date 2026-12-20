@@ -1,6 +1,6 @@
 // SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.bombs.
 // FrostBomb (SPN v4.0.3), implementation. FrostBomb.h owns the port's scope
-// and the shadow note; the bodies cite the Java lines.
+// and the dispatch note; the bodies cite the Java lines.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/FrostBomb.h"
 
 #include <cstddef>

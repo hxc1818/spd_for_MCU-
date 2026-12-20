@@ -76,11 +76,11 @@
 //     plant() (:1057-1093) is ported too: the grass rewrite, the NO_HERBALISM
 //     early return, Seed::couch through the registry, the GameScene.updateMap/
 //     plantSeed hooks (real statics that no-op without a scene) and the
-//     in-range Lotus trigger. Seed::couch itself still refuses the Sample
-//     when the cell is in the hero's FOV (Plant.cpp, another lane's file).
-//   * occupyCell()/pressCell() (:1169-1315) -- Burning/Ooze on water, the
-//     Hero talent branch, traps and plants. The Web, SacrificialFire, Chasm,
-//     Door and Piranha paths ARE ported.
+//     in-range Lotus trigger.
+//   * occupyCell()/pressCell() (:1169-1315) -- Burning/Ooze on water and the
+//     Hero talent branch still refuse; the Web, SacrificialFire, Chasm, Door,
+//     Piranha and the pressCell plant branch (trigger or the TimeBubble/
+//     timeFreeze delayed press) ARE ported.
 //   * updateFieldOfView() (:1321-1535) -- fully ported, hero sight family
 //     included (see the method's note).
 //   * activateTransition()/beforeTransition() (:596-649) -- ported (Hero,

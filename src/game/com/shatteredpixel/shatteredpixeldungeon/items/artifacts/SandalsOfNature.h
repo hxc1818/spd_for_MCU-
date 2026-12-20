@@ -44,8 +44,8 @@
 // The CellSelector.Listener is likewise reduced to onSelectCell(optional).
 //
 // REFUSALS AND REPRESENTABLE REDUCTIONS (each guarded, never silently dropped):
-//   * isEquipped(hero) is KindofMisc's, which refuses when the ARTIFACT slot is
-//     non-null; tests place the sandals in the misc slot.
+//   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
+//     ring slots; tests place the sandals in the misc slot.
 //   * GameScene.selectItem/selectCell are UI: execute() refuses when a
 //     GameScene exists and does nothing headless; the selector bodies below
 //     are the logic those windows would run.

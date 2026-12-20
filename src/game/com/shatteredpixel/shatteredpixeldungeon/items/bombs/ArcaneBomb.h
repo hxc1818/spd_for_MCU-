@@ -19,18 +19,13 @@
 // OMITTED: image = ItemSpriteSheet.ARCANE_BOMB (asset id) and the ElmoParticle
 //   bursts in explode() -- pure VFX with no headless state.
 //
-// DISPATCH NOTE: Bomb::explode is non-virtual in this port, so this class's
-// explode() is a C++ SHADOW of it (the Mob::beckon rule): the Fuse, which holds
-// a Bomb*, runs Bomb::explode. Tests call it through ArcaneBomb.
+// DISPATCH: Bomb::explode is virtual, so this class's explode() is the real
+// override Java dispatches to: the Fuse triggers it through its Bomb*.
 //
-// FUSE DISPATCH SEAM: Bomb::Fuse::ignite(Bomb) and snuff() are non-virtual in
-// the frozen Bomb.h (not this lane's file), so ArcaneBombFuse's Java overrides
-// are C++ SHADOWS here: a call through Bomb::Fuse* (Bomb::onThrow,
-// Fuse::act/trigger, Bomb::doPickUp) binds the base bodies and the goo warning
-// is neither poured nor stopped in the live path. Direct calls on an
-// ArcaneBombFuse run the ported bodies (the tests do that).
-// TODO(Wave 61 lane C): mark Bomb::Fuse::ignite(Bomb&) and snuff() virtual in
-// items/bombs/Bomb.h and delete this note; no body changes are needed.
+// FUSE DISPATCH: Bomb::Fuse::ignite(Bomb&)/snuff() are virtual, so
+// ArcaneBombFuse's overrides run in the live path (Bomb::onThrow,
+// Fuse::act/trigger, Bomb::doPickUp, Bomb::explode, Bomb::restoreFromBundle):
+// the goo warning is poured on ignite and stopped on snuff.
 #pragma once
 
 #include <cstdint>
@@ -62,9 +57,8 @@ public:
 	// for the tests (the Sheep::lifespan rule).
 	int32_t explosionRange() override;
 
-	// Java: @Override public void explode(int cell) (:52-78). SHADOW of the
-	// non-virtual Bomb::explode -- see the header note.
-	void explode(int32_t cell);
+	// Java: @Override public void explode(int cell) (:52-78).
+	void explode(int32_t cell) override;
 
 	// Java: @Override public int value() (:80-84).
 	int value() override;
@@ -79,16 +73,15 @@ protected:
 	spd::Ref<Fuse> createFuse() override;
 };
 
-// Java (:87-142). Java's overrides of the fuse's ignite/snuff are shadows in
-// the port (see the header's FUSE DISPATCH SEAM note).
+// Java (:87-142). Java's ignite/snuff overrides are real overrides here.
 class ArcaneBomb::ArcaneBombFuse : public Bomb::Fuse {
 public:
 	// Java (:101-131): @Override public Fuse ignite(Bomb bomb). Pours the goo
 	// warning one turn later through a VFX-priority actor.
-	Fuse& ignite(Bomb& bomb);
+	Fuse& ignite(Bomb& bomb) override;
 
 	// Java (:133-140): @Override public void snuff().
-	void snuff();
+	void snuff() override;
 
 	const char* javaClassName() const override;
 

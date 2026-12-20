@@ -314,7 +314,9 @@ CustomNoteButton::CustomNoteWindow::CustomNoteWindow(
 			    journal::Notes::remove(*rec);
 			    self->hide();
 			    if (parentJournal || parentWindow == nullptr) {
-				    addWindowToFront(spd::makeRef<windows::WndJournal>());
+				    addWindowToFront(
+				        scenes::PixelScene::makeRestorableWindow<
+				            windows::WndJournal>());
 			    } else if (parentUse != nullptr) {
 				    scenes::GameScene::show(spd::makeRef<windows::WndUseItem>(
 				        useOwner, useItem));
@@ -554,7 +556,8 @@ void CustomNoteButton::addNote(Window* parentWindow,
 		    if (NOTE_SELECT_INSTANCE != nullptr) {
 			    NOTE_SELECT_INSTANCE->onBackPressed();
 		    }
-		    auto wnd = spd::makeRef<windows::WndJournal>();
+		    auto wnd = scenes::PixelScene::makeRestorableWindow<
+		        windows::WndJournal>();
 		    addWindowToFront(wnd);
 		    addWindowToFront(spd::makeRef<CustomNoteWindow>(note, wnd.get(),
 		                                              nullptr, true));

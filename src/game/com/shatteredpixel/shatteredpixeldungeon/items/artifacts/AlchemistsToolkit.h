@@ -29,9 +29,9 @@
 //   * Catalog.countUse()/countUses() are statistics and are skipped with a
 //     comment; Sample audio and hero.sprite.operate() are guarded on the null
 //     headless sprite.
-//   * doEquip() calls KindofMisc::doEquip(), whose artifact-slot path is still
-//     a loud stub in this build (KindofMisc.h), so its success branch is
-//     unreachable until that lands.
+//   * doEquip() calls Artifact::doEquip() (Java's super.doEquip), so the
+//     cannot-wear-two/VaultLevel gates, the KindofMisc slot bookkeeping and
+//     identify() all run before the warm-up reset.
 //
 // kitEnergy is a non-static inner class in Java, so the port keeps an
 // explicit `toolkit_` borrow, set by AlchemistsToolkit::passiveBuff().

@@ -9,8 +9,6 @@
 
 #include "compat/compat.h"
 #include "compat/java_math.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -37,52 +35,7 @@ using plants::Plant;
 
 namespace {
 
-// Java indexes level.map unchecked; a bad cell is an
-// ArrayIndexOutOfBoundsException there, never undefined behaviour.
-int32_t mapAt(const Level& level, int cell) {
-	if (cell < 0 || static_cast<size_t>(cell) >= level.map.size()) {
-		spd::throwJavaException("ArrayIndexOutOfBoundsException",
-		                        "PlantsRoom: map index %d, map %d", cell,
-		                        static_cast<int>(level.map.size()));
-	}
-	return level.map[static_cast<size_t>(cell)];
-}
-
-// Java: public Plant plant(Plant.Seed seed, int pos) (Level.java:1057-1092).
-//
-// Level.h does not declare it yet, so the representable part is reproduced
-// here: wither an existing plant, convert eligible terrain to GRASS, honour the
-// NO_HERBALISM challenge, couch the seed and store the plant. Omitted, with the
-// Java lines they stand for:
-//   * GameScene.updateMap()/plantSeed() (rendering only);
-//   * the Actor.chars() / WandOfRegrowth.Lotus trigger loop (Actor and the
-//     Lotus are unported; with no characters in the headless build it is a
-//     no-op in Java too).
-spd::Ref<Plant> plantSeed(Level& level, const spd::Ref<Plant::Seed>& seed,
-                          int pos) {
-	spd::Ref<Plant> plant = level.plants.get(pos);
-	if (plant != nullptr) {
-		plant->wither();
-	}
-
-	const int32_t terrain = mapAt(level, pos);
-	if (terrain == Terrain::HIGH_GRASS || terrain == Terrain::FURROWED_GRASS ||
-	    terrain == Terrain::EMPTY || terrain == Terrain::EMBERS ||
-	    terrain == Terrain::EMPTY_DECO) {
-		Level::set(pos, Terrain::GRASS, &level);
-	}
-
-	// Java: if (Dungeon.isChallenged(Challenges.NO_HERBALISM)) return null;
-	if (Dungeon::isChallenged(Challenges::NO_HERBALISM)) {
-		return nullptr;
-	}
-
-	plant = seed->couch(pos, &level);
-	level.plants.put(pos, plant);
-	return plant;
-}
-
-// Java: private static Plant.Seed randomSeed() (PlantsRoom.java:131-137).
+// Java: private static Plant.Seed randomSeed() (PlantsRoom.java:121-127).
 // Generator is ported and every seed it can select has a C++ port; the cast
 // back to Plant.Seed is guarded by isInstanceOf (the -fno-rtti pattern).
 spd::Ref<Plant::Seed> randomSeed() {
@@ -103,6 +56,14 @@ spd::Ref<Plant::Seed> randomSeed() {
 		}
 	} while (result->isInstanceOf(kFirebloomSeed));
 	return std::static_pointer_cast<Plant::Seed>(result);
+}
+
+// Java: level.plant( randomSeed(), pos ) -- Level::plant is the real port now
+// (Level.h): the grass rewrite, NO_HERBALISM, Seed::couch, the GameScene
+// statics and the Lotus trigger all live there.
+void plantSeed(Level& level, int pos) {
+	const spd::Ref<Plant::Seed> seed = randomSeed();
+	level.plant(*seed, pos);
 }
 
 }  // namespace
@@ -163,13 +124,13 @@ void PlantsRoom::paint(Level& level) {
 			                  Point(right - 2, center.y), Terrain::HIGH_GRASS);
 			Painter::drawLine(level, Point(center.x, top + 2),
 			                  Point(center.x, bottom - 2), Terrain::HIGH_GRASS);
-			plantSeed(level, randomSeed(),
+			plantSeed(level,
 			          level.pointToCell(Point(center.x - 1, center.y - 1)));
-			plantSeed(level, randomSeed(),
+			plantSeed(level,
 			          level.pointToCell(Point(center.x + 1, center.y - 1)));
-			plantSeed(level, randomSeed(),
+			plantSeed(level,
 			          level.pointToCell(Point(center.x - 1, center.y + 1)));
-			plantSeed(level, randomSeed(),
+			plantSeed(level,
 			          level.pointToCell(Point(center.x + 1, center.y + 1)));
 
 			// Place 2 plants otherwise: left/right.
@@ -177,24 +138,24 @@ void PlantsRoom::paint(Level& level) {
 		           (width() == height() && Random::Int(2) == 0)) {
 			Painter::drawLine(level, Point(center.x, top + 2),
 			                  Point(center.x, bottom - 2), Terrain::HIGH_GRASS);
-			plantSeed(level, randomSeed(),
+			plantSeed(level,
 			          level.pointToCell(Point(center.x - 1, center.y)));
-			plantSeed(level, randomSeed(),
+			plantSeed(level,
 			          level.pointToCell(Point(center.x + 1, center.y)));
 
 			// Top/bottom.
 		} else {
 			Painter::drawLine(level, Point(left + 2, center.y),
 			                  Point(right - 2, center.y), Terrain::HIGH_GRASS);
-			plantSeed(level, randomSeed(),
+			plantSeed(level,
 			          level.pointToCell(Point(center.x, center.y - 1)));
-			plantSeed(level, randomSeed(),
+			plantSeed(level,
 			          level.pointToCell(Point(center.x, center.y + 1)));
 		}
 
 		// Place just one plant for smaller sized rooms.
 	} else {
-		plantSeed(level, randomSeed(), level.pointToCell(center));
+		plantSeed(level, level.pointToCell(center));
 	}
 
 	for (const auto& entry : connected.entries()) {

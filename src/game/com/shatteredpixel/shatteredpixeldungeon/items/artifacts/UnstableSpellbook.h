@@ -32,8 +32,8 @@
 //
 // REFUSALS AND REPRESENTABLE REDUCTIONS (each guarded, never silently
 // dropped):
-//   * isEquipped(hero) is KindofMisc's, which refuses when the ARTIFACT slot is
-//     non-null; tests place the book in the misc slot.
+//   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
+//     ring slots; tests place the book in the misc slot.
 //   * WndBag/WndOptions/GameScene.selectItem/show are UI: execute(ADD) and
 //     doReadEffect()'s menu branch refuse when a GameScene exists; headless
 //     they leave the ExploitHandler attached for onSelectReadOption().

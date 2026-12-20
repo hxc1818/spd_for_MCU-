@@ -109,7 +109,8 @@ protected:
 		// Java: ShatteredPixelDungeon.scene().addToFront( new WndDailies() ).
 		// The button's parent is the scene, so adding there is the same.
 		if (parent != nullptr) {
-			parent->addToFront(spd::makeRef<windows::WndDailies>());
+			parent->addToFront(
+			    PixelScene::makeRestorableWindow<windows::WndDailies>());
 		}
 	}
 
@@ -414,12 +415,12 @@ void RankingsScene::create() {
 
 	if (Dungeon::daily) {
 		// Java: addToFront(new WndDailies()).
-		addToFront(spd::makeRef<windows::WndDailies>());
+		addToFront(PixelScene::makeRestorableWindow<windows::WndDailies>());
 	} else if (Badges::isUnlocked(Badges::Badge::VICTORY) &&
 	           !SPDSettings::victoryNagged()) {
 		// Java: SPDSettings.victoryNagged(true); add(new WndVictoryCongrats()).
 		SPDSettings::victoryNagged(true);
-		add(spd::makeRef<windows::WndVictoryCongrats>());
+		add(PixelScene::makeRestorableWindow<windows::WndVictoryCongrats>());
 	}
 
 	fadeIn();

@@ -1,6 +1,6 @@
 // SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.bombs.
 // ShrapnelBomb (SPN v4.0.3), implementation. ShrapnelBomb.h owns the port's
-// scope and the shadow note; the bodies cite the Java lines.
+// scope and the dispatch note; the bodies cite the Java lines.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/ShrapnelBomb.h"
 
 #include <cstddef>

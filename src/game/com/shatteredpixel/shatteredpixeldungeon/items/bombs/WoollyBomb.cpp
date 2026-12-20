@@ -1,6 +1,6 @@
 // SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.bombs.
 // WoollyBomb (SPN v4.0.3), implementation. WoollyBomb.h owns the port's scope
-// and the shadow note; the bodies cite the Java lines.
+// and the dispatch note; the bodies cite the Java lines.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/WoollyBomb.h"
 
 #include <cmath>

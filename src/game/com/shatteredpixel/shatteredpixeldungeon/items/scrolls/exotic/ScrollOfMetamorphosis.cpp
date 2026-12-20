@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/InventoryScroll.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMetamorphChoose.h"
@@ -75,7 +76,8 @@ void ScrollOfMetamorphosis::doRead() {
 	} else {
 		// Java: GameScene.show(new WndMetamorphChoose()).
 		scenes::GameScene::show(
-			spd::makeRef<windows::WndMetamorphChoose>());
+		    scenes::PixelScene::makeRestorableWindow<
+		        windows::WndMetamorphChoose>());
 	}
 }
 

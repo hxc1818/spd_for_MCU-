@@ -29,17 +29,15 @@
 //
 // PORTED IN FULL (only visual/audio statements omitted):
 //   BurnAndFreeze, SpawnRegrowth, RandomTeleport, RandomGas,
-//   RandomAreaEffect, Bubbles, SelfOoze, Explosion, Geyser, SummonSheep,
-//   Levitate, Alarm, CurseEquipment, SummonMonsters, FireBall, MassInvuln,
-//   Petrify, ForestFire, HeroShapeShift, SuperNova, SinkHole, GravityChaos.
+//   RandomAreaEffect, Bubbles, SelfOoze, RandomPlant, Explosion, Geyser,
+//   SummonSheep, Levitate, Alarm, CurseEquipment, SummonMonsters, FireBall,
+//   MassInvuln, Petrify, ForestFire, HeroShapeShift, SuperNova, SinkHole,
+//   GravityChaos.
 //
 // PORTED UP TO A LOUD REFUSAL (the refusal names the missing piece):
 //   * RandomWand -- the generator draw, the upgrade and levelKnown
 //     bookkeeping are real, and onZap(bolt) now reaches the chosen wand's own
 //     effect (each wand documents its remaining stubs).
-//   * RandomPlant -- Level::plant() is not ported (Level.h); the seed is
-//     drawn from the Generator FIRST (Java evaluates the argument before the
-//     call), then the refusal.
 //   * HealthTransfer / LightningBolt / ConeOfColors -- the hero-death tail
 //     calls Dungeon.fail(), which has no port; Badges is ported and runs.
 //   * InterFloorTeleport -- the weighted depth draw is real, then

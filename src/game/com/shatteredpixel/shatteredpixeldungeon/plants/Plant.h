@@ -8,22 +8,22 @@
 //
 //   * image/pos, the Bundlable format (only the "pos" key, :109-119),
 //     name()/desc() (:121-131) and the MessageClass surface;
+//   * trigger() (:60-80): the Hero interrupt/Barkskin talent, the
+//     NATURES_AID branch on a visible cell, wither(), activate() and the
+//     Bestiary record;
+//   * wither() (:84-107): uproot, the leaf burst, the Lotus seed
+//     preservation scan and the seed re-drop (Rotberry's seed excepted);
 //   * Seed: stackable/default action (:139-142), actions() (:146-151),
+//     onThrow() (:153-175: the terrain/challenge fallback and the Warden
+//     grass ring), execute(PLANT) (:177-191), couch() (:193-200),
 //     isUpgradable()/isIdentified()/value()/energyVal() (:202-220),
 //     desc()/info() (:222-234), and the seed's own save format (inherited
 //     from Item -- Seed adds no keys).
 //
 // WHAT IS A LOUD STUB:
-//   * Plant::trigger() (:60-80) -- Hero interruption/Talent/Barkskin, Warden,
-//     Bestiary.
-//   * Plant::wither() (:84-107) -- the leaf burst (CellEmitter) and the
-//     WandOfRegrowth.Lotus seed-preservation scan; the uproot() itself and
-//     the zero-chance default path are real.
-//   * Seed::onThrow() (:153-175) -- Level::plant, Catalog, GameScene and the
-//     Warden grass loop.
-//   * Seed::execute(PLANT) (:177-191) -- Hero::busy, detach, sprite, spend.
-//   * Seed::couch() (:193-200) -- Sample, plus the plant instance created
-//     through the registry (any unported plant aborts with its Java name).
+//   * Plant::activate() (:82) -- the abstract effect. Each concrete plant
+//     overrides it; a plant whose effect is unported aborts with its Java
+//     name.
 //
 // SEED'S PLANT CLASS: Java stores `Class<? extends Plant> plantClass` and
 // uses it for two different things: Messages.get(plantClass, "desc") and
@@ -61,7 +61,7 @@ public:
 	int32_t image = 0;
 	int32_t pos = 0;
 
-	// Java (:60-80). LOUD STUB at the first unported dependency.
+	// Java (:60-80).
 	virtual void trigger();
 
 	// Java (:82): public abstract void activate(Char ch). A loud stub rather
@@ -103,10 +103,10 @@ public:
 		spd::ArrayList<spd::String> actions(
 			actors::hero::Hero* hero) override;
 
-		// Java (:153-175). LOUD STUB past the terrain checks.
+		// Java (:153-175).
 		void onThrow(int32_t cell) override;
 
-		// Java (:177-191). LOUD STUB for the PLANT action.
+		// Java (:177-191).
 		void execute(actors::hero::Hero* hero,
 		             const spd::String& action) override;
 

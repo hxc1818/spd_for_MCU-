@@ -17,9 +17,8 @@
 //   the centre is in the hero's FOV, the ShadowParticle emitter on each
 //   unholy target, and the READ sound -- pure VFX/audio, no headless state.
 //
-// DISPATCH NOTE: Bomb::explode is non-virtual in this port, so this class's
-// explode() is a C++ SHADOW of it (the Mob::beckon rule): the Fuse, which holds
-// a Bomb*, runs Bomb::explode. Tests call it through HolyBomb.
+// DISPATCH: Bomb::explode is virtual, so the Fuse's Bomb* reaches this
+// override.
 #pragma once
 
 #include <cstdint>
@@ -47,9 +46,8 @@ public:
 	// for the tests (the Sheep::lifespan rule).
 	int32_t explosionRange() override;
 
-	// Java: @Override public void explode(int cell) (:55-84). SHADOW of the
-	// non-virtual Bomb::explode -- see the header note.
-	void explode(int32_t cell);
+	// Java: @Override public void explode(int cell) (:55-84).
+	void explode(int32_t cell) override;
 
 	// Java: @Override public int value() (:90-94).
 	int value() override;

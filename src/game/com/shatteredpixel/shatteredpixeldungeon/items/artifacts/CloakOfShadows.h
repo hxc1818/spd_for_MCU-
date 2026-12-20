@@ -28,12 +28,11 @@
 // REFUSALS AND REPRESENTABLE REDUCTIONS (each is guarded, never silently
 // dropped):
 //   * doUnequip()/collect() reach EquipableItem::doUnequip() and
-//     Item::collect(), both ported, so their success branches run (the
-//     artifact-slot tail of KindofMisc::doUnequip still refuses).
-//   * isEquipped(hero) is KindofMisc's, which still refuses when the ARTIFACT
-//     slot is non-null (that batch predates Artifact). The cloak's in-game
-//     artifact-slot path therefore stays a loud stub; the unit test places it
-//     in the misc slot to exercise the real charge/activation logic.
+//     Item::collect(), both ported, so their success branches run (and
+//     KindofMisc::doUnequip clears the artifact slot).
+//   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
+//     ring slots; the unit test places the cloak in the misc slot to exercise
+//     the real charge/activation logic.
 //   * cloakRecharge::act() calls Regeneration.regenOn(), an unported class.
 //     Its whole body is the ported LockedFloor consult (Regeneration.java:
 //     115-121), reproduced here; nothing else of Regeneration is invented.

@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -63,6 +64,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -2040,11 +2042,11 @@ void Level::pressCell(int cell) {
 
 // Java: private void pressCell(int cell, boolean hard) (:1239-1315).
 //
-// PORTED: the map switch's "nothing here" and DOOR paths, the hero-buff reads
-// (which are exact when the hero exists and has neither buff), the empty
-// trap/plant containers, and the hard-press Web clearing.
-// LOUD REFUSAL otherwise: trap/plant/high-grass/well terrain, a trap or plant
-// on the cell, or a frozen/bubbled hero.
+// PORTED: the map switch's "nothing here" and DOOR paths, the hero-buff reads,
+// the empty trap container, the plant press (trigger, or the TimeBubble/
+// timeFreeze delayed press) and the hard-press Web clearing.
+// LOUD REFUSAL otherwise: trap/high-grass/well terrain or a frozen/bubbled
+// hero's still-unported trap press.
 void Level::pressCell(int cell, bool hard) {
 	if (cell < 0 || cell >= length_) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
@@ -2082,17 +2084,41 @@ void Level::pressCell(int cell, bool hard) {
 
 	// Java: TimekeepersHourglass.timeFreeze timeFreeze =
 	//           Dungeon.hero.buff(...); Swiftthistle.TimeBubble bubble = ...
-	if (actors::Char* const hero = Dungeon::heroChar(); hero != nullptr) {
-		if (hero->buff(TIME_FREEZE) != nullptr ||
-		    hero->buff(TIME_BUBBLE) != nullptr) {
-			unportedMethod("Level::pressCell",
-			               "the delayed trap/plant press of TimeBubble/timeFreeze");
-		}
-	}
+	// Both buffs are read before the trap/plant blocks in Java; the trap block
+	// is unreachable above (every terrain that can hold a trap refused), so
+	// only the plant block below consumes them. A null hero is tolerated here
+	// (the headless test world); Java would NPE at Dungeon.hero.buff.
+	actors::Char* const hero = Dungeon::heroChar();
+	const spd::Ref<actors::buffs::Buff> timeFreeze =
+		hero == nullptr ? nullptr : hero->buff(TIME_FREEZE);
+	const spd::Ref<actors::buffs::Buff> timeBubble =
+		hero == nullptr ? nullptr : hero->buff(TIME_BUBBLE);
 
-	// Java: Plant plant = plants.get(cell); ... if (plant != null) ...
-	if (plants.get(cell) != nullptr) {
-		unportedMethod("Level::pressCell", "Plant::trigger");
+	// Java: Plant plant = plants.get( cell );
+	//       if (plant != null) {
+	//           if (bubble != null){ Sample...; bubble.setDelayedPress(cell); }
+	//           else if (timeFreeze != null){ Sample...; ... }
+	//           else { plant.trigger(); }
+	//       }
+	const spd::Ref<plants::Plant> plant = plants.get(cell);
+	if (plant != nullptr) {
+		if (timeBubble != nullptr) {
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::TRAMPLE, 1.0f,
+				Random::Float(0.96f, 1.05f));
+			static_cast<plants::Swiftthistle::TimeBubble*>(
+				timeBubble.get())
+				->setDelayedPress(cell);
+		} else if (timeFreeze != nullptr) {
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::TRAMPLE, 1.0f,
+				Random::Float(0.96f, 1.05f));
+			static_cast<items::artifacts::TimekeepersHourglass::timeFreeze*>(
+				timeFreeze.get())
+				->setDelayedPress(cell);
+		} else {
+			plant->trigger();
+		}
 	}
 
 	// Java: if (hard && Blob.volumeAt(cell, Web.class) > 0)

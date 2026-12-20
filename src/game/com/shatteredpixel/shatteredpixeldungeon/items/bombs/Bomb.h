@@ -96,16 +96,20 @@ public:
 		Fuse();
 		~Fuse() override = default;
 
-		// Java: public Fuse ignite(Bomb bomb) (:285-288). Java's null Bomb
-		// would NPE on the first use; the port documents that bomb must be a
-		// live object owned elsewhere (see OWNERSHIP above).
-		Fuse& ignite(Bomb& bomb);
+		// Java: public Fuse ignite(Bomb bomb) (:285-288). Virtual: Java's
+		// ArcaneBombFuse override schedules its goo warning, and the live
+		// callers (Bomb::onThrow, Bomb::restoreFromBundle) hold a Fuse.
+		// Java's null Bomb would NPE on the first use; the port documents
+		// that bomb must be a live object owned elsewhere (see OWNERSHIP).
+		virtual Fuse& ignite(Bomb& bomb);
 
-		// Java: public boolean freeze() (:321-325).
-		bool freeze();
+		// Java: public boolean freeze() (:321-325). Virtual: NoisemakerFuse
+		// refuses once its alarm is armed.
+		virtual bool freeze();
 
 		// Java: public void snuff() (:327-329) -- Actor.remove(this).
-		void snuff();
+		// Virtual: ArcaneBombFuse also stops its goo emitters.
+		virtual void snuff();
 
 		const char* javaClassName() const override;
 
@@ -113,8 +117,9 @@ public:
 		// Java: @Override protected boolean act() (:290-312).
 		bool act() override;
 
-		// Java: protected void trigger(Heap heap) (:314-319).
-		void trigger(Heap& heap);
+		// Java: protected void trigger(Heap heap) (:314-319). Virtual:
+		// NoisemakerFuse arms its alarm on the first trigger.
+		virtual void trigger(Heap& heap);
 
 	private:
 		// Java: protected Bomb bomb (:283). Non-owning here; see the
@@ -145,8 +150,10 @@ public:
 	// Java: @Override public boolean doPickUp(Hero hero, int pos) (:128-136).
 	bool doPickUp(actors::hero::Hero* hero, int32_t pos) override;
 
-	// Java: public void explode(int cell) (:138-216).
-	void explode(int32_t cell);
+	// Java: public void explode(int cell) (:138-216). Virtual: every
+	// specialized bomb overrides it (Firebomb, ArcaneBomb, ...), and the Fuse
+	// calls it through a Bomb*.
+	virtual void explode(int32_t cell);
 
 	// Java: @Override public boolean isUpgradable() (:218-221).
 	bool isUpgradable() override;

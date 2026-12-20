@@ -26,9 +26,8 @@
 //     reproduction of its non-visual body (including the Lotus scan) and is
 //     reused here.
 //
-// DISPATCH NOTE: Bomb::explode is non-virtual in this port, so this class's
-// explode() is a C++ SHADOW of it (the Mob::beckon rule): the Fuse, which holds
-// a Bomb*, runs Bomb::explode. Tests call it through RegrowthBomb.
+// DISPATCH: Bomb::explode is virtual, so the Fuse's Bomb* reaches this
+// override.
 #pragma once
 
 #include <cstdint>
@@ -55,9 +54,8 @@ public:
 	// the tests (the Sheep::lifespan rule).
 	int32_t explosionRange() override;
 
-	// Java: @Override public void explode(int cell) (:61-117). SHADOW of the
-	// non-virtual Bomb::explode -- see the header note.
-	void explode(int32_t cell);
+	// Java: @Override public void explode(int cell) (:61-117).
+	void explode(int32_t cell) override;
 
 	// Java: @Override public int value() (:119-123).
 	int value() override;

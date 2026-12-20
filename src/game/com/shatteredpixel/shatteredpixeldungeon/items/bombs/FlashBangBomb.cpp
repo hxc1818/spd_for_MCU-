@@ -1,6 +1,6 @@
 // SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.bombs.
 // FlashBangBomb (SPN v4.0.3), implementation. FlashBangBomb.h owns the port's
-// scope, the shadow note and the VFX omissions; bodies cite the Java lines.
+// scope, the dispatch note and the VFX omissions; bodies cite the Java lines.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/FlashBangBomb.h"
 
 #include <cstddef>

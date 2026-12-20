@@ -41,8 +41,8 @@
 // artifact->ring collect fallback, the second-weapon equipSecondary swap and
 // the equip-time cancellation) and the Statistics discovery entry.
 // Transmuting.show(), the Speck CHANGE particles and GLog are VFX/messages.
-// The artifact->ring branch is reachable only once KindofMisc::isEquipped
-// stops refusing for a non-null artifact slot (KindofMisc.cpp).
+// The artifact->ring branch is reachable now that KindofMisc::isEquipped
+// checks the artifact slot too (KindofMisc.cpp).
 //
 // BUNDLE: ScrollOfTransmutation adds no save keys (Item's format is the whole
 // item).

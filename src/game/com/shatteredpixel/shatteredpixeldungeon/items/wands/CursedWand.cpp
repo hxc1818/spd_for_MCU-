@@ -827,8 +827,11 @@ public:
 				"CursedWand$RandomPlant: %s is not a Plant.Seed",
 				item->javaClassName());
 		}
-		(void)std::static_pointer_cast<plants::Plant::Seed>(item);
-		unportedMethod("CursedWand$RandomPlant::effect", "Level::plant");
+		const spd::Ref<plants::Plant::Seed> seed =
+			std::static_pointer_cast<plants::Plant::Seed>(item);
+		levels::Level& level = requireLevel("CursedWand$RandomPlant");
+		level.plant(*seed, pos);
+		return true;
 	}
 };
 

@@ -1,6 +1,6 @@
 // SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.bombs.
 // Noisemaker (SPN v4.0.3), implementation. Noisemaker.h owns the port's
-// scope, the seams and the shadow notes; the bodies cite the Java lines.
+// scope and the seams; the bodies cite the Java lines.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Noisemaker.h"
 
 #include <cstddef>
@@ -132,9 +132,7 @@ bool Noisemaker::isInstanceOf(const char* javaClassName) const {
 
 Noisemaker::NoisemakerFuse::NoisemakerFuse() = default;
 
-// Java (:69-119). The first branch reproduces Fuse::act() because Java's
-// super.act() dispatched trigger() to this class's override, while C++'s
-// Fuse::trigger is non-virtual (see the header note).
+// Java (:69-119).
 bool Noisemaker::NoisemakerFuse::act() {
 	// Pin this fuse for the whole act (Bomb::Fuse::act's reason): the act can
 	// clear the last owning Ref.
@@ -143,23 +141,10 @@ bool Noisemaker::NoisemakerFuse::act() {
 	(void)self;
 
 	if (!triggered) {
-		// Java: return super.act(); (:71)
-		if (bomb == nullptr || bomb->fuse.get() != this) {
-			snuff();
-			return true;
-		}
-		levels::Level& level = requireLevel("NoisemakerFuse::act");
-		for (const spd::Ref<Heap>& heap : level.heaps.valueList()) {
-			if (heap != nullptr && heapHolds(*heap, *bomb)) {
-				// Java's virtual dispatch reached NoisemakerFuse::trigger,
-				// which only arms the alarm on the first trigger.
-				trigger(*heap);
-				return true;
-			}
-		}
-		bomb->fuse = nullptr;
-		snuff();
-		return true;
+		// Java: return super.act(); (:71) -- Fuse::act's trigger() call is
+		// virtual and reaches this class's override, which only arms the
+		// alarm on the first trigger.
+		return Fuse::act();
 	}
 
 	// Java: for (Heap heap : Dungeon.level.heaps.valueList())
@@ -212,7 +197,7 @@ bool Noisemaker::NoisemakerFuse::act() {
 	return true;
 }
 
-// Java (:123-129). C++ SHADOW of the non-virtual Fuse::trigger.
+// Java (:123-129). Real override of the virtual Fuse::trigger.
 void Noisemaker::NoisemakerFuse::trigger(Heap& heap) {
 	if (!triggered) {
 		// First trigger sets the alarm mechanism.
@@ -223,8 +208,7 @@ void Noisemaker::NoisemakerFuse::trigger(Heap& heap) {
 	}
 }
 
-// Java (:132-139). C++ SHADOW of the non-virtual Fuse::freeze (see the header
-// note): Heap::freeze(), which holds a Fuse, runs the base version.
+// Java (:132-139). Real override of the virtual Fuse::freeze.
 bool Noisemaker::NoisemakerFuse::freeze() {
 	if (!triggered) {
 		return Fuse::freeze();

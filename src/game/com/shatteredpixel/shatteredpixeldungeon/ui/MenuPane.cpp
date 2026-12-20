@@ -96,7 +96,8 @@ protected:
 		                              : levels::Level::Feeling::NONE;
 		if (feeling == levels::Level::Feeling::NONE) {
 			scenes::GameScene::show(
-			    spd::makeRef<windows::WndJournal>());
+			    scenes::PixelScene::makeRestorableWindow<
+			        windows::WndJournal>());
 		} else {
 			auto wnd = spd::makeRef<windows::WndTitledMessage>(
 			    ui::getLarge(feeling),
@@ -264,7 +265,8 @@ protected:
 			    *flashingDoc == journal::Document::ALCHEMY_GUIDE) {
 				windows::WndJournal::last_index = 2;
 				scenes::GameScene::show(
-				    spd::makeRef<windows::WndJournal>());
+				    scenes::PixelScene::makeRestorableWindow<
+				        windows::WndJournal>());
 			} else if (flashingDoc.has_value() &&
 			           journal::Document::pageNames(*flashingDoc)
 			               .contains(spd::String(*flashingPage))) {
@@ -289,11 +291,14 @@ protected:
 				                            spd::String(*flashingPage));
 			} else {
 				scenes::GameScene::show(
-				    spd::makeRef<windows::WndJournal>());
+				    scenes::PixelScene::makeRestorableWindow<
+				        windows::WndJournal>());
 			}
 			flashingPage.reset();
 		} else {
-			scenes::GameScene::show(spd::makeRef<windows::WndJournal>());
+			scenes::GameScene::show(
+			    scenes::PixelScene::makeRestorableWindow<
+			        windows::WndJournal>());
 		}
 	}
 
@@ -357,7 +362,8 @@ protected:
 
 	// Java: @Override protected void onClick() (:406-409)
 	void onClick() override {
-		scenes::GameScene::show(spd::makeRef<windows::WndGame>());
+		scenes::GameScene::show(
+		    scenes::PixelScene::makeRestorableWindow<windows::WndGame>());
 	}
 
 	// Java: @Override public GameAction keyAction() (:411-414)

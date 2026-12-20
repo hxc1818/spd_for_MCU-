@@ -23,8 +23,8 @@
 //     reproduced exactly (its whole body is a LockedFloor consult).
 //
 // REFUSALS AND REPRESENTABLE REDUCTIONS (each guarded, never silently dropped):
-//   * isEquipped(hero) is KindofMisc's, which refuses when the ARTIFACT slot is
-//     non-null; tests place the beacon in the misc slot.
+//   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
+//     ring slots; tests place the beacon in the misc slot.
 //   * CellSelector/GameScene.selectCell, QuickSlotButton.cancel(), the sprite
 //     zap/place/visible calls and MagicMissile are unported: execute() refuses
 //     when a GameScene exists, and onSelectZap() refuses if the hero has a

@@ -14,11 +14,9 @@
 // OMITTED: image = ItemSpriteSheet.FIRE_BOMB (asset id), CellEmitter flame
 //   burst and Sample/Assets BURNING -- pure VFX/audio, no headless state.
 //
-// DISPATCH NOTE: Bomb::explode is non-virtual in this port, so this class's
-// explode() is a C++ SHADOW of it (the Mob::beckon rule): the Fuse, which holds
-// a Bomb*, runs Bomb::explode. Tests call it through Firebomb. The shared
-// Bomb::explode still runs first (its destructive blast), exactly as
-// super.explode(cell) does in Java.
+// DISPATCH: Bomb::explode is virtual, so the Fuse's Bomb* reaches this
+// override. The shared Bomb::explode still runs first (its destructive
+// blast), exactly as super.explode(cell) does in Java.
 #pragma once
 
 #include <cstdint>
@@ -42,9 +40,8 @@ public:
 	// Java; public here so the tests can read it (the Sheep::lifespan rule).
 	int32_t explosionRange() override;
 
-	// Java: @Override public void explode(int cell) (:56-71). SHADOW of the
-	// non-virtual Bomb::explode -- see the header note.
-	void explode(int32_t cell);
+	// Java: @Override public void explode(int cell) (:56-71).
+	void explode(int32_t cell) override;
 
 	// Java: @Override public int value() (:74-78).
 	int value() override;

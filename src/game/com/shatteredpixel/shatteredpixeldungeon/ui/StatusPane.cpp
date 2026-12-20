@@ -98,7 +98,8 @@ protected:
 		// Java opens WndHero unconditionally; the port guards the hero because
 		// the window's tabs read Dungeon.hero.
 		if (Dungeon::hero != nullptr) {
-			scenes::GameScene::show(spd::makeRef<windows::WndHero>());
+			scenes::GameScene::show(
+			    scenes::PixelScene::makeRestorableWindow<windows::WndHero>());
 		}
 	}
 
@@ -144,7 +145,8 @@ protected:
 		}
 		// Same WndHero open as HeroInfoButton::onClick.
 		if (Dungeon::hero != nullptr) {
-			scenes::GameScene::show(spd::makeRef<windows::WndHero>());
+			scenes::GameScene::show(
+			    scenes::PixelScene::makeRestorableWindow<windows::WndHero>());
 		}
 	}
 

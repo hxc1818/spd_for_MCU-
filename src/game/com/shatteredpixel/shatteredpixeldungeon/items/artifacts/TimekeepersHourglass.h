@@ -35,8 +35,8 @@
 //
 // REFUSALS AND REPRESENTABLE REDUCTIONS (each guarded, never silently
 // dropped):
-//   * isEquipped(hero) is KindofMisc's, which refuses when the ARTIFACT slot is
-//     non-null; tests place the hourglass in the misc slot.
+//   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
+//     ring slots; tests place the hourglass in the misc slot.
 //   * WndOptions (:113-151) is UI-only: execute(ACTIVATE) refuses when a
 //     GameScene exists; onSelectActivateOption(index) is the option body.
 //   * Sample audio, GLog lines, Catalog.setSeen/countUses, GameScene.pickUp,

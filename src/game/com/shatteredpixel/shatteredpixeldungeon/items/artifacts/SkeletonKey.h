@@ -46,8 +46,8 @@
 // need none.
 //
 // REFUSALS AND REPRESENTABLE REDUCTIONS (each guarded, never silently dropped):
-//   * isEquipped(hero) is KindofMisc's, which refuses when the ARTIFACT slot is
-//     non-null; tests place the key in the misc slot.
+//   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
+//     ring slots; tests place the key in the misc slot.
 //   * GameScene.selectCell, updateMap/updateFog, the sprite operate/idle
 //     animations, Sample audio, CellEmitter particles and GLog lines are
 //     UI/audio: execute() refuses when a GameScene exists, and the headless

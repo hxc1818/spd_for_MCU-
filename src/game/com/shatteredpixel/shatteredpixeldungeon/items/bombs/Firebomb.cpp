@@ -1,6 +1,6 @@
 // SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.bombs.
 // Firebomb (SPN v4.0.3), implementation. Firebomb.h owns the port's scope,
-// the shadow note and the VFX omissions; the bodies cite the Java lines.
+// the dispatch note and the VFX omissions; the bodies cite the Java lines.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Firebomb.h"
 
 #include <cstddef>

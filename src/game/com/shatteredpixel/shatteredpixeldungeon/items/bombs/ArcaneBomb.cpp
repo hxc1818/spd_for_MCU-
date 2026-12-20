@@ -1,6 +1,6 @@
 // SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.bombs.
 // ArcaneBomb (SPN v4.0.3), implementation. ArcaneBomb.h owns the port's
-// scope, the shadow note and the VFX omissions; bodies cite the Java lines.
+// scope, the dispatch notes and the VFX omissions; bodies cite the Java lines.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/ArcaneBomb.h"
 
 #include <cstddef>
@@ -234,16 +234,22 @@ private:
 	spd::Ref<ArcaneBombFuse> fuse_;
 };
 
-// Java (:102-131). C++ SHADOW of the non-virtual Fuse::ignite -- see the
-// header's FUSE DISPATCH SEAM note.
+// Java (:102-131). Real override of the virtual Fuse::ignite: Bomb::onThrow
+// and Bomb::restoreFromBundle call it through a Fuse, so the goo warning is
+// poured in the live path.
 Bomb::Fuse& ArcaneBomb::ArcaneBombFuse::ignite(Bomb& bomb) {
 	Bomb::Fuse::ignite(bomb);
 
-	// Java's actor calls bomb.explosionRange() (protected in Bomb). A nested
-	// class may only reach a protected member through an object of the
-	// derived class, so the port uses the public ArcaneBomb override after a
-	// guarded downcast: the fuse is created by ArcaneBomb::createFuse for its
-	// own bomb, so the cast is Java's dynamic dispatch on that same object.
+	// Java's actor calls bomb.explosionRange() (protected in Bomb; Java's
+	// same-package access allows it). A C++ nested class may only reach a
+	// protected member through an object of the derived class, so the port
+	// uses the public ArcaneBomb override after a guarded downcast.
+	//
+	// The refusal stays as a defensive precondition check rather than a
+	// live-path branch: ArcaneBomb::createFuse is the only producer of this
+	// fuse, and every live ignite pairs it with its own ArcaneBomb
+	// (Bomb::onThrow, Bomb::restoreFromBundle). ignite(Bomb&) is public, so
+	// a mismatched pair is still representable in C++ and must not be UB.
 	if (!bomb.isInstanceOf(kName)) {
 		unportedMethod(
 			"ArcaneBomb$ArcaneBombFuse::ignite",
@@ -258,8 +264,8 @@ Bomb::Fuse& ArcaneBomb::ArcaneBombFuse::ignite(Bomb& bomb) {
 	return *this;
 }
 
-// Java (:133-140). C++ SHADOW of the non-virtual Fuse::snuff -- see the
-// header's FUSE DISPATCH SEAM note.
+// Java (:133-140). Real override of the virtual Fuse::snuff: Bomb::doPickUp
+// and Bomb::explode reach it through a Fuse.
 void ArcaneBomb::ArcaneBombFuse::snuff() {
 	Bomb::Fuse::snuff();
 	// Java: for (Emitter e : gooWarnEmitters) e.on = false;

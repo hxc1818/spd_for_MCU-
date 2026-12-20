@@ -23,8 +23,8 @@
 //   * StolenTracker (:213-218): revivePersists and the two counter helpers.
 //
 // REFUSALS AND REPRESENTABLE REDUCTIONS (each guarded, never silently dropped):
-//   * isEquipped(hero) is KindofMisc's, which refuses when the ARTIFACT slot is
-//     non-null; tests place the armband in the misc slot.
+//   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
+//     ring slots; tests place the armband in the misc slot.
 //   * CellSelector/GameScene.selectCell, the sprite attack animation and its
 //     Callback are unported: execute() refuses when a GameScene exists, and
 //     onSelectTarget() runs stealFromMob() synchronously (headless, no

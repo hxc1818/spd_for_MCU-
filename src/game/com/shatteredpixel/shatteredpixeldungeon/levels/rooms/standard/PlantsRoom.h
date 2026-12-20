@@ -13,11 +13,6 @@
 // StandardRoom's DeferSizeCat tag and calls setSizeCat() once (StandardRoom.h).
 //
 // UNPORTED DEPENDENCIES (documented, not silent):
-//   * Level::plant() is not declared in the C++ Level yet. The .cpp reproduces
-//     its representable body (wither, terrain conversion, Seed::couch,
-//     plants.put) and omits GameScene and the Actor/Lotus trigger loop.
-//   * GameScene and WandOfRegrowth.Lotus are unported; the omitted lines are
-//     named in the .cpp.
 //   * `other instanceof GrassyGraveRoom` is asked through isInstanceOf and is
 //     false until GrassyGraveRoom is ported (Room.h documents the hazard).
 #pragma once

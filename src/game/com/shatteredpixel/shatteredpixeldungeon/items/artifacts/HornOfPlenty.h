@@ -22,8 +22,8 @@
 //     curve, the recharge-speed multiplier, the rollover and the full reset.
 //
 // REFUSALS AND REPRESENTABLE REDUCTIONS (each guarded, never silently dropped):
-//   * isEquipped(hero) is KindofMisc's, which refuses when the ARTIFACT slot is
-//     non-null; the unit test places the horn in the misc slot.
+//   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
+//     ring slots; the unit test places the horn in the misc slot.
 //   * item.detach(backpack) in onSelectFood() reaches Item::detachAll() for a
 //     single item (loud stub); a stacked food splits for real.
 //   * Pasty, MeatPie and Blandfruit are unported: gainFoodValue() tests them by

@@ -64,24 +64,16 @@ void GardenRoom::paint(Level& level) {
 	level.addItemToSpawn(spd::makeRef<items::keys::IronKey>(Dungeon::depth));
 
 	// Java evaluates the seed argument before plantPos(level). The seed
-	// constructors draw no RNG, but the port keeps the order explicit.
+	// constructors draw no RNG; Level::plant (Level.h) owns the placement.
 	const int bushes = Random::Int(3);
 	if (bushes == 0) {
 		const spd::Ref<plants::Sungrass::Seed> seed =
 			spd::makeRef<plants::Sungrass::Seed>();
-		const int pos = plantPos(level);
-		// TODO(Level.plant): Level has no plant() yet (Level.h documents
-		// it), so the seed is not placed. Java:
-		//   level.plant(seed, pos);
-		(void)seed;
-		(void)pos;
+		level.plant(*seed, plantPos(level));
 	} else if (bushes == 1) {
 		const spd::Ref<plants::BlandfruitBush::Seed> seed =
 			spd::makeRef<plants::BlandfruitBush::Seed>();
-		const int pos = plantPos(level);
-		// TODO(Level.plant): not ported; Java: level.plant(seed, pos);
-		(void)seed;
-		(void)pos;
+		level.plant(*seed, plantPos(level));
 	} else if (Random::Int(5) == 0) {
 		const spd::Ref<plants::Sungrass::Seed> sungrass =
 			spd::makeRef<plants::Sungrass::Seed>();
@@ -89,13 +81,8 @@ void GardenRoom::paint(Level& level) {
 		const spd::Ref<plants::BlandfruitBush::Seed> bush =
 			spd::makeRef<plants::BlandfruitBush::Seed>();
 		const int pos2 = plantPos(level);
-		// TODO(Level.plant): not ported; Java:
-		//   level.plant(sungrass, pos1);
-		//   level.plant(bush, pos2);
-		(void)sungrass;
-		(void)pos1;
-		(void)bush;
-		(void)pos2;
+		level.plant(*sungrass, pos1);
+		level.plant(*bush, pos2);
 	}
 
 	// Java: Foliage light = (Foliage)level.blobs.get( Foliage.class );

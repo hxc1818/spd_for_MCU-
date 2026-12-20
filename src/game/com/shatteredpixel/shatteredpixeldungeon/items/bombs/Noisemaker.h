@@ -19,14 +19,9 @@
 //   emitter and the ALERT sound -- pure VFX/audio.
 //
 // SEAMS (documented at each site in the .cpp):
-//   * Fuse::trigger and Fuse::freeze are NON-virtual in the C++ Fuse, so
-//     NoisemakerFuse::act() reproduces Fuse::act()'s body (Java's virtual
-//     dispatch reached the override on the first trigger), and trigger()/
-//     freeze() are C++ SHADOWs: Heap::freeze(), which holds a Fuse, runs the
-//     base freeze exactly as the Fuse path runs the base explode.
 //   * Fuse's bomb field is private in the C++ port, so NoisemakerFuse keeps
-//     its own `bomb` pointer, bound by createFuse() and patched after a
-//     bundle restore.
+//     its own `bomb` pointer for the armed branch, bound by createFuse() and
+//     patched after a bundle restore (ignite() binds the base field).
 //   * Java removes the bomb from the heap before triggering; Fuse::trigger
 //     refuses an already-emptied heap, so the port lets Heap::remove (inside
 //     Fuse::trigger) do the same removal and empty-heap destroy.
@@ -98,9 +93,8 @@ public:
 	// Blob::act rule: Java's protected override stays callable).
 	bool act() override;
 
-	// Java: @Override public boolean freeze() (:132-139). C++ SHADOW of the
-	// non-virtual Fuse::freeze -- see the header note.
-	bool freeze();
+	// Java: @Override public boolean freeze() (:132-139).
+	bool freeze() override;
 
 	// Java: @Override public void storeInBundle(Bundle) (:145-150) /
 	// restoreFromBundle(Bundle) (:152-157).
@@ -111,8 +105,7 @@ public:
 
 protected:
 	// Java: @Override protected void trigger(Heap heap) (:123-129).
-	// C++ SHADOW of the non-virtual Fuse::trigger -- see the header note.
-	void trigger(Heap& heap);
+	void trigger(Heap& heap) override;
 };
 
 }  // namespace bombs

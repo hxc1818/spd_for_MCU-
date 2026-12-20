@@ -64,8 +64,8 @@
 // it to reach the completed branches. Same pattern as Dungeon's observe hook.
 //
 // REFUSALS AND REPRESENTABLE REDUCTIONS (each guarded, never silently dropped):
-//   * isEquipped(hero) is KindofMisc's, which refuses when the ARTIFACT slot is
-//     non-null; tests place the rose in the misc slot.
+//   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
+//     ring slots; tests place the rose in the misc slot.
 //   * GhostHero/WndGhostHero/WndQuest/WndUseItem/CellSelector and the sprite
 //     operate/idle calls are unported; the windows are skipped when no scene
 //     exists and refuse when one does.

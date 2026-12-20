@@ -586,7 +586,7 @@ void GameScene::openGameWindow() {
 	if (scene == nullptr) {
 		return;
 	}
-	show(spd::makeRef<windows::WndGame>());
+	show(PixelScene::makeRestorableWindow<windows::WndGame>());
 }
 
 // Java: WndGame's settings button -> add( new WndSettings() ).
@@ -594,7 +594,7 @@ void GameScene::openSettingsWindow() {
 	if (scene == nullptr) {
 		return;
 	}
-	show(spd::makeRef<windows::WndSettings>());
+	show(PixelScene::makeRestorableWindow<windows::WndSettings>());
 }
 
 // Java (:1616-1625): cancel the pending listener, install the new one, sync
@@ -816,7 +816,7 @@ private:
 void examineObject(const CellObject& o) {
 	switch (o.type) {
 	case CellObject::Type::HERO:
-		GameScene::show(spd::makeRef<windows::WndHero>());
+		GameScene::show(PixelScene::makeRestorableWindow<windows::WndHero>());
 		return;
 	case CellObject::Type::CHAR:
 		// Java: o instanceof Mob && ((Mob)o).isActive(). No RTTI: every
@@ -1268,7 +1268,7 @@ void GameScene::gameOver() {
 	    gameOverBanner);
 	menu->init();
 	menu->setOnClick([]() {
-		GameScene::show(spd::makeRef<windows::WndGame>());
+		GameScene::show(PixelScene::makeRestorableWindow<windows::WndGame>());
 	});
 	menu->icon(ui::get(ui::Icons::PREFS));
 	menu->alpha(0.0f);

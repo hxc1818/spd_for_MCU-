@@ -1,6 +1,6 @@
 // SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.items.bombs.
 // RegrowthBomb (SPN v4.0.3), implementation. RegrowthBomb.h owns the port's
-// scope, the seams and the shadow note; bodies cite the Java lines.
+// scope, the seams and the dispatch note; bodies cite the Java lines.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/RegrowthBomb.h"
 
 #include <algorithm>

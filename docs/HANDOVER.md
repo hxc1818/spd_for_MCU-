@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`8d717aa7` (2026-12-19), after Waves 5-60.
+`778ab29c` (2026-12-19), after Waves 5-61.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -73,7 +73,11 @@ ported `WallBlockingTilemap` and wired the raised-terrain and occlusion
 layers, closed the UI tails (metamorph clicks, window save/restore, the
 title version label, the danger indicator's camera pan) and finished the
 entity leftovers (`GooParticle`, `WildMagic`'s wand fx, `KindofMisc`
-slots).
+slots). Wave 61 wired the window save/restore paths (15 zero-arg windows
+registered, resize/reset/switch restoring into the fresh scene), made
+`Level::plant` real and moved its garden/larder/regrowth call sites onto it,
+and finished the misc-slot tails (artifact equip, the three-slot swap
+window, the arcane bomb's goo warning).
 All five main dungeon region levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
@@ -82,9 +86,9 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `8d717aa7` (after Wave 60): **405**
+- **CI:** the last recorded full run is at `778ab29c` (after Wave 61): **408**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **405/405**. The Debug
+  `gcc-release` and `gcc-debug-noexcept` - passed **408/408**. The Debug
   noexcept leg had exhausted the ubuntu runner's disk at Wave 53 (the final
   links died with `No space left on device` while every test passed on the
   other legs), so `pc.yml` removes preinstalled SDKs (dotnet, Android, ghc,
@@ -95,12 +99,13 @@ this first when resuming work.
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
   once-seen transient flake (risk 6) stays unexplained.
-- **Counts at `8d717aa7`:** source list **1322** core source files
-  (`cmake/spd_sources.cmake`; +2 in Wave 60 for `GooParticle.cpp` and
-  `WallBlockingTilemap.cpp`); class registry **1106 restorable** bundlable
-  classes with **8 unported stubs** (the permanent Java-semantics exclusions -
-  see "What is not ported yet"), **1131 hand-registered**, 1 alias (unchanged
-  in Wave 60), and every hand-registration TU anchored into the link
+- **Counts at `778ab29c`:** source list **1322** core source files
+  (`cmake/spd_sources.cmake`; unchanged in Wave 61 after Wave 60 added
+  `GooParticle.cpp` and `WallBlockingTilemap.cpp`); class registry **1106
+  restorable** bundlable classes with **8 unported stubs** (the permanent
+  Java-semantics exclusions - see "What is not ported yet"), **1131
+  hand-registered**, 1 alias (unchanged in Wave 61), and every
+  hand-registration TU anchored into the link
   (Wave 56); and the
   `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last recorded at the Wave 37
   gate).
@@ -159,7 +164,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (pins
-  unassigned through Wave 60).** The
+  unassigned through Wave 61).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `src/hal/rp2350/board_pins.h` (included by `boards/spd_rp2350.h`) is
   unassigned (`0xFF`) until the schematic is fixed, and the RP2350 HAL keeps
@@ -1108,6 +1113,45 @@ this first when resuming work.
     `README.md`/`docs/CI.md` test counts 399 -> 402, and the stale tilemap
     comments corrected.
   - CI (`8d717aa7`): 405/405 on all three legs.
+- **Wave 61 - window restore wiring, `Level::plant`, misc-slot tails**
+  (`778ab29c`; three lanes A-C plus the docs lane D).
+  - Window restore (lane A): every zero-arg window (15: `WndGame`,
+    `WndHero`, `WndJournal`, `WndSettings`, `WndTabbed`, `WndDailies`,
+    `WndScoreBreakdown`, `WndSupportPrompt`, `WndVictoryCongrats`,
+    `WndEnchantSelect`, `WndConfirmCancel`, `WndGlyphSelect`,
+    `WndMetamorphChoose`, `WndMetamorphReplace`,
+    `WndAndroidLocalBackupRestore`) registers with `SPD_REGISTER_WINDOW`, so
+    `PixelScene::makeRestorableWindow` rebuilds them by Java name (not every
+    creation site routes through it yet).
+    `ShatteredPixelDungeon::switchNoFade` installs the restore callback
+    (`WindowRestoreCallback::afterCreate`), while `resize()` and
+    `seamlessResetScene()` save and request a deferred restore consumed by the
+    new scene's first `update()` (noosa's `Game::resetScene` carries no
+    callback slot); the `inGameScene` scene-kind token stands in for Java's
+    `getClass()` guard without RTTI
+    (`tests/ui/test_wave61_window_restore.cpp`).
+  - `Level::plant` (lane B): the real Java body - the grass rewrite for the
+    whitelisted terrains through `Level::set` (so the cell flags follow), the
+    pre-existing plant withered first, the `NO_HERBALISM` early return after
+    the grass placement (Java's RNG-order note in levelgen), `seed.couch()`
+    into the plants map, the `GameScene::plantSeed` hook and the Lotus
+    immediate-trigger loop. `SecretGardenRoom::paint`,
+    `SecretLarderRoom::paint` and `WandOfRegrowth::plantSeed` now call it
+    instead of their local workarounds
+    (`tests/levels/test_wave61_plant.cpp`).
+  - Misc-slot tails (lane C): `Artifact::doEquip` (the cannot-wear-two check
+    across the artifact and misc slots, the `VaultLevel` gate for non-unique
+    artifacts, identify on success); `KindofMisc::doEquip`'s three-slot swap
+    window as the named `KindofMisc::SwapWindow` (`WndOptions` with the
+    enabled rows, the forced-swap rules and `onSelect`'s
+    unequip/re-arrange/re-equip/quickslot dance); and
+    `ArcaneBombFuse::ignite`/`snuff` pouring and stopping
+    `GooParticle::FACTORY` over the reachable cells
+    (`tests/items/test_wave61_slots.cpp`).
+  - Docs (lane D): this file through Wave 60 at `8d717aa7`, the
+    `README.md`/`docs/CI.md` test counts 402 -> 405, and the named stale
+    comments.
+  - CI (`778ab29c`): 408/408 on all three legs.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -1228,8 +1272,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 405/405 in CI
-   at `8d717aa7`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 408/408 in CI
+   at `778ab29c`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -1302,12 +1346,13 @@ After adding sources or registering classes, regenerate (never hand-edit):
 
 1. **Remaining UI seams and art** - the documented per-window TODOs (the
    catalog bestiary grid entries, `WndBag$Placeholder` registry exclusion),
-   the window save/restore wiring (`PixelScene.saveWindows`/`restoreWindows`
-   and `SPD_REGISTER_WINDOW` are ported, but no window registers yet and
-   `ShatteredPixelDungeon` does not call them), the
-   `HeroDisguise::updateAvatar` call site (the `GameScene` hook exists), the
-   `GameScene::targetedCell` hook (`TargetedCell` is complete but nothing
-   creates one), the last placeholder HUD/buff art and the particle sheets.
+   the remaining window creation sites that still bypass
+   `PixelScene::makeRestorableWindow` (the 15 zero-arg windows and
+   `ShatteredPixelDungeon`'s resize/reset/switch paths are wired since Wave
+   61), the `HeroDisguise::updateAvatar` call site (the `GameScene` hook
+   exists), the `GameScene::targetedCell` hook (`TargetedCell` is complete
+   but nothing creates one), the last placeholder HUD/buff art and the
+   particle sheets.
 2. **Remaining tilemap seams** - `GridTileMap` is the only unported tilemap
    class (rendering-only), and `TerrainFeaturesTilemap::growPlant`'s
    `ScaleTweener` waits on noosa tweeners.
@@ -1315,9 +1360,8 @@ After adding sources or registering classes, regenerate (never hand-edit):
    `boards/spd_rp2350.h` against the real SDK, validate the PIO I2S sink on a
    board and validate the Pico HAL (`docs/RP2350.md` walks the pin worksheet
    and the bring-up order).
-4. **Remaining loud refusals inside ported classes** - `KindofMisc::doEquip`'s
-   three-slot swap window, the per-wand visual/audio tails,
-   `ScrollOfRemoveCurse` still deriving from `Scroll`,
+4. **Remaining loud refusals inside ported classes** - the per-wand
+   visual/audio tails, `ScrollOfRemoveCurse` still deriving from `Scroll`,
    `PotionOfPurity::apply`'s skipped buff/GLog/SpellSprite,
    `Weapon::onHeroGainExp` (Talent) and the tracker hooks each name at their
    call site.
