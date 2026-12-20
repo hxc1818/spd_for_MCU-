@@ -61,7 +61,7 @@ void Mageroyal::activate(actors::Char* ch) {
 		actors::hero::Hero* const hero = ch->asHero();
 		if (hero != nullptr) {
 			// Java: GLog.i( Messages.get(this, "refreshed") ); -- message
-			// only; GLog is unported.
+			// only, not wired here.
 
 			// Java: if (subClass == WARDEN)
 			//           Buff.affect(ch, BlobImmunity.class, DURATION/2f);

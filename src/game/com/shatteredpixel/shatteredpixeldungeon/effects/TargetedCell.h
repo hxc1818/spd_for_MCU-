@@ -22,10 +22,13 @@
 //     entries, but the C++ reticle is owned by the scene Group
 //     (spd::Ref<Gizmo>); the table is a non-owning index, exactly like
 //     Dungeon's actor tables that hold raw pointers.
-//   * SEAM(Wave 59 lane C): GameScene::targetedCell( int pos, float delay )
-//     (and its Group targetedCells) is not ported -- scenes/GameScene belongs
-//     to lane A. Nothing creates a TargetedCell in this build yet; the class
-//     itself is complete (the real Icons.TARGET reticle included).
+//   * GameScene::targetedCell( int pos, float delay ) and its targetedCells
+//     group are ported (Wave 64): the group owns the reticles and this table
+//     indexes them by cell. Because the table does not own, it can only hold
+//     cells the scene group owns; GameScene::destroy() drops their entries.
+//     Java's save round-trip (Level's `targeted_cells` collection, which
+//     repopulates this table before the next GameScene restores it) is still
+//     a Level seam -- Level.cpp refuses it (lane B owns Level).
 #pragma once
 
 #include "compat/Bundle.h"

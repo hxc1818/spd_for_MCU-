@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`b3a601d6` (2026-12-19), after Waves 5-62.
+`aa966fdd` (2026-12-20), after Waves 5-63.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -83,7 +83,16 @@ window, the arcane bomb's goo warning). Wave 62 completed the plant family
 branch, `CursedWand`'s random plant, and the garden rooms on `Level::plant`),
 made the bomb fuse dispatch virtual (`Bomb::Fuse::ignite`/`freeze`/`snuff`/
 `trigger` and `Bomb::explode`) and routed the remaining window creation
-sites through `PixelScene::makeRestorableWindow`.
+sites through `PixelScene::makeRestorableWindow`. Wave 63 closed the cell
+press tails (`Level::pressCell`'s trap reveal/trigger with the
+TimeBubble/timeFreeze delayed press, grass trample and well), finished the
+plant activate family (`BlandfruitBush::activate` dropping a Blandfruit and
+`Fadeleaf`'s Warden inter-floor return), made the argument-taking windows
+(`WndEnchantSelect`, `WndGlyphSelect`, `WndMetamorphReplace`) restorable
+through the new `PixelScene::makeRestorableWindow<T>(args...)` factory, and
+swept the effects/noosa refusals (ShadowBox's Java no-arg constructor,
+`Pushing`'s camera pan, Halo's LINEAR glow filter, `IceBlock::melt`'s
+Splash).
 All five main dungeon region levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
@@ -92,9 +101,9 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `b3a601d6` (after Wave 62): **411**
+- **CI:** the last recorded full run is at `aa966fdd` (after Wave 63): **414**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **411/411**. The Debug
+  `gcc-release` and `gcc-debug-noexcept` - passed **414/414**. The Debug
   noexcept leg had exhausted the ubuntu runner's disk at Wave 53 (the final
   links died with `No space left on device` while every test passed on the
   other legs), so `pc.yml` removes preinstalled SDKs (dotnet, Android, ghc,
@@ -105,14 +114,13 @@ this first when resuming work.
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
   once-seen transient flake (risk 6) stays unexplained.
-- **Counts at `b3a601d6`:** source list **1322** core source files
-  (`cmake/spd_sources.cmake`; unchanged in Wave 62 after Wave 60 added
-  `GooParticle.cpp` and `WallBlockingTilemap.cpp`); class registry **1106
-  restorable** bundlable classes with **8 unported stubs** (the permanent
-  Java-semantics exclusions - see "What is not ported yet"), **1131
-  hand-registered**, 1 alias (unchanged in Wave 62), and every
-  hand-registration TU anchored into the link
-  (Wave 56); and the
+- **Counts at `aa966fdd`:** source list **1322** core source files
+  (`cmake/spd_sources.cmake`; unchanged in Wave 63 - the last production
+  additions were Wave 60's `GooParticle.cpp` and `WallBlockingTilemap.cpp`);
+  class registry **1106 restorable** bundlable classes with **8 unported
+  stubs** (the permanent Java-semantics exclusions - see "What is not ported
+  yet"), **1131 hand-registered**, 1 alias (both unchanged in Wave 63), and
+  every hand-registration TU anchored into the link (Wave 56); and the
   `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last recorded at the Wave 37
   gate).
 - **PC runtime smoke test passes:** `spd_pc.exe --selftest` exits 0
@@ -170,7 +178,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (pins
-  unassigned through Wave 62).** The
+  unassigned through Wave 63).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `src/hal/rp2350/board_pins.h` (included by `boards/spd_rp2350.h`) is
   unassigned (`0xFF`) until the schematic is fixed, and the RP2350 HAL keeps
@@ -1193,6 +1201,38 @@ this first when resuming work.
     instead of `KindofMisc::doEquip`, restoring the cannot-wear-two /
     VaultLevel gates and `identify()`.
   - CI (`b3a601d6`): 411/411 on all three legs.
+- **Wave 63 - press tails and plant activation, argument window factories,
+  effects sweep** (`aa966fdd`; three lanes A-C plus the docs lane D).
+  - Press/plants (lane A): `Level::pressCell`'s map switch per Java - the
+    SECRET_TRAP reveal with the `Messages` hidden-trap GLog line, the
+    TimeBubble/timeFreeze delayed press (TRAP sample, discover,
+    `setDelayedPress`), the hero interrupt + `Trap::trigger`, the
+    HIGH_GRASS/FURROWED_GRASS `HighGrass::trample` and the WELL
+    `WellWater::affectCell`; the `BlandfruitBush::activate` override drops a
+    fresh `Blandfruit`; and `Fadeleaf`'s Warden inter-floor branch runs
+    `Level::beforeTransition` and sets the InterlevelScene RETURN statics
+    (`returnDepth` clamped to 1). `Trap::trigger`'s Bestiary guard stays a
+    documented TODO in `Level.cpp`
+    (`tests/levels/test_wave63_press_plants.cpp`).
+  - Windows (lane B): the argument-taking
+    `PixelScene::makeRestorableWindow<T>(args...)` builds the window with its
+    constructor arguments and records it under T's zero-arg factory entry, so
+    `saveWindows()` saves it exactly like a zero-arg creation.
+    `WndEnchantSelect`, `WndGlyphSelect` and `WndMetamorphReplace` (and their
+    sites in `ScrollOfEnchantment`, `ScrollOfMetamorphosis` and
+    `TalentButton`) now round-trip a scene-switch save/restore, with the
+    argument constructors snapshotting the static restore state
+    (`tests/ui/test_wave63_arg_windows.cpp`).
+  - Effects/noosa (lane C): the refusal sweep closed `ShadowBox`'s Java no-arg
+    constructor (Assets.Interfaces.SHADOW through `Texture::get`, keeping the
+    explicit-texture host seam), `Pushing`'s `Camera.main.panFollow` to the
+    hero sprite (the owning Ref recovered from the sprite's parent group),
+    `Halo`'s glow texture filtering LINEAR like Java's TextureCache, and
+    `IceBlock::melt` (the ported Splash, then the SHATTER sample); the
+    `Enchanting::show` refusal stays pinned because the items sheet is not
+    initialised headless (`tests/ui/test_wave63_effects_sweep.cpp`).
+  - Docs (lane D): this file through Wave 62 at `b3a601d6`.
+  - CI (`aa966fdd`): 414/414 on all three legs.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -1221,10 +1261,7 @@ Everything below is a loud stub or a documented seam, never a silent no-op:
   (all scenes including `InterlevelScene`, and the concrete `Window`
   subclasses), but individual windows keep documented TODO seams where a
   Java sub-window or helper is missing (each names the missing class at its
-  call site), the three argument-taking windows (`WndMetamorphReplace`,
-  `WndEnchantSelect`, `WndGlyphSelect`) still bypass the restore factory
-  because their no-arg constructors rebuild from static saved state, and
-  `windows.WndBag$Placeholder` is still a registry stub (its
+  call site), and `windows.WndBag$Placeholder` is still a registry stub (its
   C++ class exists in `WndBag.cpp`; the stub is a no-no-arg-ctor exclusion).
   Sprites (`CharSprite`, `ItemSprite`, `MobSprite`, `HeroSprite`) are ported
   and live in `GameScene` (Waves 39/42/43), and the main sprite/UI atlases
@@ -1316,8 +1353,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 411/411 in CI
-   at `b3a601d6`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 414/414 in CI
+   at `aa966fdd`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -1390,10 +1427,7 @@ After adding sources or registering classes, regenerate (never hand-edit):
 
 1. **Remaining UI seams and art** - the documented per-window TODOs (the
    catalog bestiary grid entries, `WndBag$Placeholder` registry exclusion),
-   the argument-taking windows that still bypass
-   `PixelScene::makeRestorableWindow` (`WndMetamorphReplace`,
-   `WndEnchantSelect`, `WndGlyphSelect`; every zero-arg site is wired since
-   Wave 62), the `HeroDisguise::updateAvatar` call site (the `GameScene` hook
+   the `HeroDisguise::updateAvatar` call site (the `GameScene` hook
    exists), the `GameScene::targetedCell` hook (`TargetedCell` is complete
    but nothing creates one), the last placeholder HUD/buff art and the
    particle sheets.
@@ -1404,11 +1438,11 @@ After adding sources or registering classes, regenerate (never hand-edit):
    `boards/spd_rp2350.h` against the real SDK, validate the PIO I2S sink on a
    board and validate the Pico HAL (`docs/RP2350.md` walks the pin worksheet
    and the bring-up order).
-4. **Remaining loud refusals inside ported classes** - the plant VFX/
-   activate tails (`Plant::activate` base, `BlandfruitBush` waiting on
-   Blandfruit, Fadeleaf's inter-floor branch), the per-wand
-   visual/audio tails, `ScrollOfRemoveCurse` still deriving from `Scroll`,
-   `PotionOfPurity::apply`'s skipped buff/GLog/SpellSprite,
+4. **Remaining loud refusals inside ported classes** - `Trap::trigger`'s
+   Bestiary guard (the `Level::pressCell` TODO), the remaining plant VFX
+   bursts (`Fadeleaf`'s heroFOV Speck, the per-plant CellEmitter tails), the
+   per-wand visual/audio tails, `ScrollOfRemoveCurse` still deriving from
+   `Scroll`, `PotionOfPurity::apply`'s skipped buff/GLog/SpellSprite,
    `Weapon::onHeroGainExp` (Talent) and the tracker hooks each name at their
    call site.
 5. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode

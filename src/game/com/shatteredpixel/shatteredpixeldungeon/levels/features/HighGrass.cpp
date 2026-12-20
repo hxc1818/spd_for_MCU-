@@ -15,11 +15,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Dewdrop.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Camouflage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/SandalsOfNature.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/Berry.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/PetrifiedSeed.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/VaultLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -189,21 +193,51 @@ void HighGrass::trample(Level& level, int pos) {
 
 		if (naturalismLevel >= 0) {
 			// Seed, scales from 1/25 to 1/9
-			const float lootChance = 1 / (25.0f - naturalismLevel * 4.0f);
-			(void)lootChance;  // Java uses it after the unported multiplier
+			float lootChance = 1 / (25.0f - naturalismLevel * 4.0f);
 
-			// Java: lootChance *= PetrifiedSeed.grassLootMultiplier();
-			//       if (Dungeon.level instanceof VaultLevel) lootChance /= 3;
-			//       if (Random.Float() < lootChance) { ... }
-			unportedMethod("HighGrass::trample(seed loot)",
-			               "PetrifiedSeed");
+			// absolute max drop rate is ~1/6.5 with footwear of nature, ~1/18
+			// without
+			lootChance *=
+				items::trinkets::PetrifiedSeed::grassLootMultiplier();
+
+			// vault level spawns significantly fewer seeds from grass
+			if (Dungeon::level != nullptr &&
+			    std::strcmp(Dungeon::level->javaClassName(),
+			                VaultLevel::JAVA_CLASS_NAME) == 0) {
+				lootChance /= 3;
+			}
+
+			if (Random::Float() < lootChance) {
+				if (Random::Float() <
+				    items::trinkets::PetrifiedSeed::stoneInsteadOfSeedChance()) {
+					// Java: level.drop(Generator.randomUsingDefaults(
+					//           Generator.Category.STONE), pos).sprite.drop();
+					// -- the sprite drop is VFX.
+					level.drop(items::Generator::randomUsingDefaults(
+					               items::Generator::Category::STONE),
+					           pos);
+				} else {
+					// Java: level.drop(Generator.random(
+					//           Generator.Category.SEED), pos).sprite.drop();
+					level.drop(items::Generator::random(
+					               items::Generator::Category::SEED),
+					           pos);
+				}
+			}
 
 			// Dew, scales from 1/6 to 1/4
-			// Java: lootChance = 1/(6f - naturalismLevel/2f);
-			//       if (Dungeon.level != null &&
-			//           Dungeon.level.feeling == Level.Feeling.GRASS)
-			//           lootChance /= 2;
-			//       if (Random.Float() < lootChance) level.drop(new Dewdrop(), pos)
+			lootChance = 1 / (6.0f - naturalismLevel / 2.0f);
+
+			// grassy levels spawn half as much dew
+			if (Dungeon::level != nullptr &&
+			    Dungeon::level->feeling == Level::Feeling::GRASS) {
+				lootChance /= 2;
+			}
+
+			if (Random::Float() < lootChance) {
+				// Java: level.drop(new Dewdrop(), pos).sprite.drop();
+				level.drop(spd::makeRef<items::Dewdrop>(), pos);
+			}
 		}
 
 		if (ch != nullptr) {

@@ -105,6 +105,9 @@ class CharSprite;
 namespace hero {
 class Hero;
 }
+namespace mobs {
+class Mob;
+}
 
 class Char : public Actor, public std::enable_shared_from_this<Char> {
 public:
@@ -523,6 +526,14 @@ public:
 	// in the Java tree, so the exact class-name comparison is faithful; a
 	// non-Hero returns null. Defined in Char.cpp (Hero is incomplete here).
 	hero::Hero* asHero();
+
+	// -fno-rtti `instanceof Mob` + `(Mob) ch` cast. No exact class-name test
+	// can answer this (Mob has many subclasses and test doubles derive from
+	// Char), so the exact identity test is membership in Level::mobs, a
+	// HashSet<Ref<Mob>> (Hero::handle and CellSelector::onClick use the same
+	// technique). A Mob outside a level answers null: a false negative, never
+	// an unsound downcast. Defined in Char.cpp (Mob is incomplete here).
+	mobs::Mob* asMob();
 
 private:
 	// Java: private int cachedShield = 0; (:791)

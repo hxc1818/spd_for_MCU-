@@ -65,8 +65,10 @@ spd::Ref<Texture> createCachedTexture(const std::string& key, int w, int h) {
 	if (it != cache.end()) return it->second;
 
 	// Java TextureCache.create allocates an empty Pixmap; the FogOfWar
-	// constructor fills it black afterwards.
+	// constructor fills it black afterwards. create() filters LINEAR and
+	// clamps (TextureCache.java:94), so the fog mask is stretched bilinearly.
 	auto tex = spd::makeRef<Texture>(spd::makeRef<Bitmap>(w, h));
+	tex->filter(Texture::Filter::LINEAR);
 	cache[key] = tex;
 	return tex;
 }

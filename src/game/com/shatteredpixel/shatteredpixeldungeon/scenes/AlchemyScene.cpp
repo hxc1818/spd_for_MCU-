@@ -40,9 +40,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMessage.h"
+#include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/NinePatch.h"
+#include "game/com/watabou/noosa/Texture.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/noosa/ui/Component.h"
 #include "game/com/watabou/utils/RectF.h"
@@ -702,12 +704,25 @@ void AlchemyScene::create() {
 	    static_cast<int>(0xFF1E4A6Eu));
 	add(water);
 
-	// Java: Image im = new Image( TextureCache.createGradient(...) ); The
-	// gradient cache is not ported; the five stops collapse to one
-	// translucent black block covering the same area.
-	auto im = spd::makeRef<watabou::noosa::ColorBlock>(
-	    static_cast<float>(w), static_cast<float>(h),
-	    static_cast<int>(0xAA000000u));
+	// Java: Image im = new Image( TextureCache.createGradient(0x66000000,
+	//         0x88000000, 0xAA000000, 0xCC000000, 0xFF000000) );
+	//       im.angle = 90; im.x = w; im.scale.x = h/5f; im.scale.y = w;
+	// createGradient filters LINEAR (TextureCache:73), so the stretched and
+	// rotated 5 x 1 ramp interpolates between the five stops like the GL
+	// original; the port builds the same ramp as a Bitmap.
+	auto gradientBmp = spd::makeRef<watabou::noosa::Bitmap>(5, 1);
+	gradientBmp->set(0, 0, 0x66000000u);
+	gradientBmp->set(1, 0, 0x88000000u);
+	gradientBmp->set(2, 0, 0xAA000000u);
+	gradientBmp->set(3, 0, 0xCC000000u);
+	gradientBmp->set(4, 0, 0xFF000000u);
+	auto gradientTex = spd::makeRef<watabou::noosa::Texture>(gradientBmp);
+	gradientTex->filter(watabou::noosa::Texture::Filter::LINEAR);
+	auto im = spd::makeRef<Image>(gradientTex);
+	im->angle = 90;
+	im->x = static_cast<float>(w);
+	im->scale.x = static_cast<float>(h) / 5.0f;
+	im->scale.y = static_cast<float>(w);
 	add(im);
 
 	w -= static_cast<int>(insets.left + insets.right);

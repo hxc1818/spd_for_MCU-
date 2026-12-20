@@ -18,8 +18,9 @@
 //     owning spd::Ref<Visual> is recovered from the group by address (the
 //     raw Char::sprite back-reference cannot own). Headless (no camera, no
 //     parent) it is skipped.
-//   * SEAM: GameScene.sortMobSprites() is a private instance method in the port
-//     (scenes/GameScene.h); the scene re-sorts on its next frame instead.
+//   * The completion hook calls the public GameScene::sortMobSprites()
+//     (Wave 64 gave it Java's public static shape); it no-ops without a live
+//     scene, exactly like Java's `if (scene != null)`.
 //   * OWNERSHIP: Java's inner Effect holds its outer Pushing implicitly, so
 //     the animation keeps it alive after act() removes it from the scheduler.
 //     shared_ptr cannot express that both ways, so the port inverts the edge

@@ -15,7 +15,7 @@
 // exactly), place()/move()/idle()/jump() delegation, read()'s callback,
 // bloodBurstA() (a no-op by design: content rating), update()'s resting state,
 // sprint(), and avatar() (HeroDisguise-aware, with Hero::tier() as the armor
-// tier).
+// tier). place()/move()/jump() also pan the camera now (see panFollow()).
 //
 // REPRESENTATION DECISIONS:
 //   * texture( HeroClass.spritesheet() ) resolves through Texture::get
@@ -28,8 +28,11 @@
 //     class has a method of the same name and C++ cannot have both.
 //   * NAME DEVIATION: the `read` Animation field is `read_` because Java also
 //     has a read() method.
-//   * Camera.main.panFollow(this, ...) is omitted in place/move/jump: the port
-//     takes a spd::Ref<Visual>, and a sprite has no owning Ref to itself.
+//   * Camera.main.panFollow(this, ...) goes through panFollow(): Camera takes
+//     a spd::Ref<Visual> and a sprite has no owning Ref to itself, so the Ref
+//     is recovered from the parent Group's member slot by address (the
+//     DangerIndicator::owningSpriteRef pattern). Headless (no camera, no
+//     parent group) the pan is skipped; the movement itself still runs.
 //   * updateArmor() slices Hero::tier() (the equipped armor's tier, 6 for
 //     class armor, 0 with none), and avatar(Hero&) consults HeroDisguise and
 //     forwards the same Hero::tier(), exactly like Java.
@@ -38,8 +41,7 @@
 //     calls through CharSprite* bind the base version. bloodBurstA() is a
 //     real override (CharSprite's is virtual, as in Java).
 //
-// UNPORTED DEPENDENCIES: HeroClass::spritesheet() (mapped locally),
-// Camera panning, GameScene check.
+// UNPORTED DEPENDENCIES: HeroClass::spritesheet() (mapped locally).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -117,6 +119,12 @@ private:
 	// Java: private Animation fly/read (:44-45). NAME DEVIATION: read_.
 	spd::Ref<Animation> fly;
 	spd::Ref<Animation> read_;
+
+	// Port-only: the owning Ref of this sprite, recovered from the parent
+	// Group's member slot by address, and Java's Camera.main.panFollow(this,
+	// intensity) through it. See the header note above.
+	spd::Ref<watabou::noosa::Visual> owningRef();
+	void panFollow(float intensity);
 };
 
 }  // namespace sprites

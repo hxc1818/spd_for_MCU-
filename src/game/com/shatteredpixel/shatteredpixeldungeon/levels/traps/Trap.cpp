@@ -6,10 +6,13 @@
 #include <cstring>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -38,16 +41,6 @@ const char* const kActive = "active";
 // there (no superclass walk is ever taken for this key).
 const messages::MessageClass kWndInfoTrap = {
 	"com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoTrap", nullptr};
-
-// Loud refusal for a dependency that has no port yet. Same policy as
-// Level.cpp's file-local helper and the registry's unportedClass(): a silent
-// skip would act on missing state, which is the undiagnosable failure mode.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 }  // namespace
 
@@ -96,27 +89,25 @@ void Trap::trigger() {
 	}
 
 	if (level->heroFOV[static_cast<size_t>(pos)] != 0) {
-		// Java: Sample.INSTANCE.play(Assets.Sounds.TRAP). Audio only: the
-		// sound layer is not ported and carries no headless game state.
+		// Java: Sample.INSTANCE.play(Assets.Sounds.TRAP).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::TRAP);
 	}
 
 	if (disarmedByActivation) {
 		disarm();
 	}
 
-	// Ported. NOTE: Level::discover() still refuses at its `traps.containsKey`
-	// branch (Level.cpp, "Trap::reveal()"), because this batch is forbidden to
-	// change Level.cpp. Triggering a trap that is registered in Level::traps
-	// therefore aborts there until the Level trap-reveal branch lands.
+	// Java: Dungeon.level.discover(pos) -- Level::discover() is ported and
+	// reveals a trap registered in Level::traps (Trap::reveal()).
 	level->discover(pos);
 
-	if (Dungeon::hero != nullptr) {
-		// Java: Bestiary.setSeen(getClass()); Bestiary.countEncounter(getClass()).
-		// The bestiary is the hero's journal and is not ported. With no hero
-		// there is no journal to update (the hero-gated policy Mob::destroy
-		// documents); with one, the update is real state and refuses loudly.
-		unportedMethod("Trap::trigger", "Bestiary");
-	}
+	// Java: Bestiary.setSeen(getClass()); Bestiary.countEncounter(getClass()).
+	// Bestiary is ported (journal/Bestiary); getClass() is the object's
+	// concrete binary name (-fno-rtti), resolved through the class registry
+	// exactly like Mob::destroy() does.
+	const spd::Class* const trapClass = spd::findClass(javaClassName());
+	journal::Bestiary::setSeen(trapClass);
+	journal::Bestiary::countEncounter(trapClass);
 
 	activate();
 }

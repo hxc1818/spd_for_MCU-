@@ -5,7 +5,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HeroDisguise.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/watabou/noosa/Camera.h"
+#include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Group.h"
 #include "game/com/watabou/noosa/Texture.h"
 #include "game/com/watabou/utils/RectF.h"
 
@@ -133,11 +137,50 @@ void HeroSprite::updateArmor() {
 	}
 }
 
+// Port-only: the owning reference path for Camera.main.panFollow. The sprite
+// is owned by the Group it was added to (Group keeps spd::Ref<Gizmo>
+// members), so a raw Visual* can be turned back into an owning Ref without
+// RTTI: find its slot by address and downcast it (the pointer match proves
+// the member is this Visual). Same helper shape as
+// DangerIndicator::owningSpriteRef.
+spd::Ref<watabou::noosa::Visual> HeroSprite::owningRef() {
+	if (parent == nullptr) {
+		return nullptr;
+	}
+	const int index = parent->indexOf(this);
+	if (index < 0) {
+		return nullptr;
+	}
+	const spd::Ref<watabou::noosa::Gizmo> member = parent->get(index);
+	if (member == nullptr || member.get() != this) {
+		return nullptr;
+	}
+	return std::static_pointer_cast<watabou::noosa::Visual>(member);
+}
+
+// Java: Camera.main.panFollow( this, intensity ) -- at HeroSprite.java:107,
+// :116 and :131. Guarded for the headless cases (no camera, no parent group).
+void HeroSprite::panFollow(float intensity) {
+	if (watabou::noosa::Camera::main == nullptr) {
+		return;
+	}
+	const spd::Ref<watabou::noosa::Visual> self = owningRef();
+	if (self != nullptr) {
+		watabou::noosa::Camera::main->panFollow(self, intensity);
+	}
+}
+
 // Java: @Override public void place(int p) (:100-104)
 void HeroSprite::place(int p) {
 	CharSprite::place(p);
-	// Java: if (Game.scene() instanceof GameScene) Camera.main.panFollow(this,
-	// 5f); -- panFollow takes a Ref<Visual>; see HeroSprite.h.
+	// Java: if (Game.scene() instanceof GameScene) Camera.main.panFollow(this, 5f);
+	// -fno-rtti: the active GameScene is its static instance (destroy() clears
+	// it), so identity with Game::scene() is exactly Java's instanceof for the
+	// port's scene hierarchy.
+	if (scenes::GameScene::scene != nullptr &&
+	    watabou::noosa::Game::scene() == scenes::GameScene::scene) {
+		panFollow(5.0f);
+	}
 }
 
 // Java: @Override public void move(int from, int to) (:106-113)
@@ -147,6 +190,7 @@ void HeroSprite::move(int from, int to) {
 		play(fly);
 	}
 	// Java: Camera.main.panFollow(this, 20f);
+	panFollow(20.0f);
 }
 
 // Java: @Override public void idle() (:115-120)
@@ -164,6 +208,7 @@ void HeroSprite::jump(int from, int to, float height, float duration,
 	CharSprite::jump(from, to, height, duration, callback);
 	play(fly);
 	// Java: Camera.main.panFollow(this, 20f);
+	panFollow(20.0f);
 }
 
 // Java: public synchronized void read() (:128-138)

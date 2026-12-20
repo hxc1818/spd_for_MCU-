@@ -1404,6 +1404,26 @@ hero::Hero* Char::asHero() {
 	return nullptr;
 }
 
+// The -fno-rtti `instanceof Mob` + `(Mob)` cast, the companion of asHero().
+// An exact class-name test like asHero's cannot work: Mob has dozens of
+// concrete subclasses, and test doubles derive from Char as well. The exact
+// identity test is membership in Level::mobs -- a HashSet<Ref<Mob>>, so a
+// match proves the dynamic type is a Mob (the same technique Hero::handle and
+// CellSelector::onClick use). A Mob outside any level (held ally, mid-spawn,
+// or a standalone test double) answers null: a false negative keeps the
+// caller on a documented no-op path instead of an unsound downcast.
+mobs::Mob* Char::asMob() {
+	if (Dungeon::level == nullptr) {
+		return nullptr;
+	}
+	for (const spd::Ref<mobs::Mob>& mob : Dungeon::level->mobs) {
+		if (mob.get() == this) {
+			return mob.get();
+		}
+	}
+	return nullptr;
+}
+
 // Java's `Object src`, see Char.h's DamageSource. The class name comes from
 // the virtual javaClassName(); a null bare token was Java's getClass() NPE.
 Char::DamageSource::DamageSource(Char& src)

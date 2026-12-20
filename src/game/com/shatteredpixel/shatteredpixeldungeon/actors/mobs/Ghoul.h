@@ -35,10 +35,11 @@
 //     Char-typed calls reach Char::isActive, whose virtual isAlive() still
 //     sees beingLifeLinked. The only lost part is the extra !beingLifeLinked
 //     gate, and a downed Ghoul has been removed from the scheduler anyway.
-//   * sprite/VFX: GhoulSprite, CharSprite::crumple/idle/showStatusWithIcon,
-//     FloatingText, Pushing and GameScene.addSprite are unported. Every
-//     visual site is skipped while the headless sprite is null and refuses
-//     loudly if a sprite ever exists. GhoulLifeLink::updateVisibility() is
+//   * sprite/VFX: GhoulSprite (and its CharSprite tails: crumple/idle/
+//     showStatusWithIcon) is unported, so the Pushing/FloatingText visual
+//     sites and GameScene.addSprite are not wired. Every visual site is
+//     skipped while the headless sprite is null and refuses loudly if a
+//     sprite ever exists. GhoulLifeLink::updateVisibility() is
 //     fully ported (it only sets CharSprite::visible from the hero FOV);
 //     GameScene.afterObserve still has to call it (a scene seam).
 //   * SacrificialFire.Marked (:184-186): the blob is unported, so prolonging

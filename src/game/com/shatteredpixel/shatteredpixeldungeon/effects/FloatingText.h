@@ -33,8 +33,8 @@
 //     is fully ported over the reasons that only need ported Char/ring/armor
 //     APIs (hero weapon/armor, MirrorImage/Statue/GhostHero weapons,
 //     PrismaticImage/ArmoredStatue/GhostHero armor, ChampionEnemy, Bless,
-//     talents, rings, Hex, Daze, paralysis, FerretTuft). The one reason
-//     source left out is the Mob surprise check, named in FloatingText.cpp.
+//     talents, rings, Hex, Daze, paralysis, FerretTuft) and the Mob surprise
+//     check (Char::asMob()).
 #pragma once
 
 #include "compat/compat.h"

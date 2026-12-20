@@ -122,6 +122,7 @@ namespace effects {
 class FloatingText;
 class Ripple;
 class SpellSprite;
+class TargetedCell;
 }  // namespace effects
 
 namespace items {
@@ -222,6 +223,10 @@ public:
 	// Java: private Group spells; (:197) -- the SpellSprite pool behind
 	// spellSprite(). Appended after healthIndicators for the same reason.
 	spd::Ref<watabou::noosa::Group> spells;
+	// Java: private Group targetedCells; (:202) -- the TargetedCell pool
+	// behind targetedCell(). Appended after spells so the earlier pinned group
+	// indices stay valid (the same policy emoicons followed).
+	spd::Ref<watabou::noosa::Group> targetedCells;
 
 	// Java: public static void show(Window wnd) (:1416-1438): cancel first,
 	// then inherit the offset of a window that was just erased (lastOffset) or
@@ -409,6 +414,24 @@ public:
 	// Ripple from the ripples group; null without a scene.
 	static effects::Ripple* ripple(int pos);
 
+	// Java: public static TargetedCell targetedCell( int pos, int color,
+	// float delay ) (:1222-1224) and targetedCell( int pos, float delay )
+	// (:1226-1242) -- recycle the reticle for `pos` from the targetedCells
+	// group (or reuse the live one already indexed in TargetedCell::cells) and
+	// arm it for Actor.now() + delay. The color overload is Java's, which
+	// ignores the color. Returns the non-owning pointer (the group owns it),
+	// or null without a scene, exactly like ripple().
+	static effects::TargetedCell* targetedCell(int pos, int color, float delay);
+	static effects::TargetedCell* targetedCell(int pos, float delay);
+
+	// Java: public static void sortMobSprites() (:1086-1104) -- the public
+	// static entry point. The port's work happens on the active scene's mobs
+	// group; Pushing::Effect is the first caller outside the scene. Returning
+	// void and no-oping without a scene matches Java's `if (scene != null)`.
+	// (Java's method is public static; the port's instance half is
+	// sortMobSpritesInScene() below.)
+	static void sortMobSprites();
+
 	// Java: public static FloatingText status() (:1278-1280) -- recycle a
 	// FloatingText from the statuses group; null without a scene. Also the
 	// provider CharSprite::showStatus installs through FloatingText.
@@ -498,12 +521,14 @@ private:
 	void updateHeroMarker();
 	void updateHud();
 
-	// Java addMobSprite (:1077-1083) / sortMobSprites (:1086-...), split into
+	// Java addMobSprite (:1077-1083) / sortMobSprites (:1086-1104), split into
 	// a reconcile pass (add new, drop dead/departed) and a placement pass.
 	void addMobSprite(const spd::Ref<actors::mobs::Mob>& mob);
 	void syncMobSprites();
 	void updateMobSprites();
-	void sortMobSprites();
+	// The instance half of Java's static sortMobSprites(); the public static
+	// wrapper above dispatches here for the active scene.
+	void sortMobSpritesInScene();
 	void clearMobSprites();
 	// Java: private void showBanner( Banner banner ) (:1135-1143) -- centre it
 	// on the UI camera above the hero and put it in front.

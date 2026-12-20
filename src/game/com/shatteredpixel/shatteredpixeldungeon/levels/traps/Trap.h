@@ -23,11 +23,11 @@
 //     names and Java defaults.
 //
 // GUARDS FOR UNPORTED DEPENDENCIES
-//   * trigger(): Sample/Assets.Sounds.TRAP is audio only -- a documented no-op.
-//   * trigger(): Bestiary is unported. Its two calls update the hero's
-//     journal, so with no hero there is no journal and they are skipped (the
-//     hero-gated policy Mob::destroy documents); with a hero present the
-//     update is real state and refuses loudly instead of vanishing.
+//   * trigger(): Sample/Assets.Sounds.TRAP plays the named Java sound (Sample
+//     is ported; headless HAL stubs it).
+//   * trigger(): Bestiary IS ported (journal/Bestiary): setSeen/countEncounter
+//     run for real on the object's concrete binary name (findClass, the
+//     -fno-rtti getClass()).
 //   * A null Dungeon.level is Java's NPE, raised as spd::throwJavaException.
 //   * GameScene::updateMap() IS ported and is called for real by
 //     reveal()/hide().

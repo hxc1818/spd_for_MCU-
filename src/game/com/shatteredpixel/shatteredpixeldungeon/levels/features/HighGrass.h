@@ -21,7 +21,11 @@
 //   * the naturalism level read (only when no Naturalism buff exists; the
 //     buff's itemLevel()/isCursed() are not ported -- see GUARDED);
 //   * the Nature's Bounty berry target-floor formula and its three 1/10,
-//     1/30, 1/90 rolls (the drop itself reaches Level::drop, a loud stub);
+//     1/30, 1/90 rolls, with the real Level::drop for the Berry;
+//   * the seed loot: PetrifiedSeed::grassLootMultiplier()/
+//     stoneInsteadOfSeedChance(), the VaultLevel /3 reduction, and the
+//     Generator SEED/STONE drop through Level::drop;
+//   * the dew loot with the grassy-level halving through Level::feeling;
 //   * Camouflage::activate;
 //   * the GameScene tail: updateMap(pos), and Dungeon::observe() when the
 //     trampled cell is in the hero's FOV.
@@ -33,11 +37,6 @@
 //   * Blacksmith.Quest.Type() for the MiningLevel fungi reduction -- Blacksmith
 //     is not ported (Wave 32A). A MiningLevel refuses; a non-mining level
 //     short-circuits before the quest read, exactly like Java's &&.
-//   * PetrifiedSeed.grassLootMultiplier()/stoneInsteadOfSeedChance() -- not
-//     ported. The seed-loot branch refuses after computing lootChance, before
-//     any further random draw.
-//   * Level::drop for the Berry and the seed/dew drops -- Item and Heap are
-//     unported in Level.cpp, so the call is the documented refusal.
 //
 // SKIPPED (pure VFX/audio, no headless state):
 //   CellEmitter.get(pos).burst(LeafParticle.LEVEL_SPECIFIC, 4) -- effects are

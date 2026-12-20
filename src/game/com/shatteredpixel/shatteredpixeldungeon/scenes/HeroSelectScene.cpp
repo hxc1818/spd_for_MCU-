@@ -164,7 +164,8 @@ std::string formatHms(int64_t millis) {
 
 // Java: TextureCache.createGradient( colors... ). Java builds a
 // colors.length x 1 pixmap; the port builds the same 1-row ARGB bitmap
-// directly (the texture cache is not part of the software renderer).
+// directly (the texture cache is not part of the software renderer) and
+// filters it LINEAR like createGradient (TextureCache.java:73).
 spd::Ref<watabou::noosa::Texture> gradientTexture(
     std::initializer_list<uint32_t> colors) {
 	const int n = static_cast<int>(colors.size());
@@ -173,7 +174,10 @@ spd::Ref<watabou::noosa::Texture> gradientTexture(
 	for (const uint32_t color : colors) {
 		bitmap->set(column++, 0, color);
 	}
-	return spd::makeRef<watabou::noosa::Texture>(bitmap);
+	spd::Ref<watabou::noosa::Texture> tex =
+	    spd::makeRef<watabou::noosa::Texture>(bitmap);
+	tex->filter(watabou::noosa::Texture::Filter::LINEAR);
+	return tex;
 }
 
 // Java's anonymous IconButton overrides: C++ installs callbacks instead.

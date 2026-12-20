@@ -28,6 +28,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Ripple.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/TargetedCell.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
@@ -1495,6 +1496,44 @@ effects::Ripple* GameScene::ripple(int pos) {
 	return ripple.get();
 }
 
+// Java: public static TargetedCell targetedCell( int pos, int color, float delay )
+// (:1222-1224) -- Java ignores the color too.
+effects::TargetedCell* GameScene::targetedCell(int pos, int color,
+                                               float delay) {
+	(void)color;
+	return targetedCell(pos, delay);
+}
+
+// Java: public static TargetedCell targetedCell( int pos, float delay )
+// (:1226-1242)
+effects::TargetedCell* GameScene::targetedCell(int pos, float delay) {
+	if (scene == nullptr) {
+		return nullptr;
+	}
+	// Java: synchronized (TargetedCell.cells) { if (containsKey(pos)) {
+	//   cell = get(pos); cell.reset(pos, Actor.now()+delay); return cell; } }
+	// The port is single-threaded, so the lock is dropped (SparseArray.h).
+	effects::TargetedCell** const existing =
+		effects::TargetedCell::cells.find(pos);
+	if (existing != nullptr && *existing != nullptr) {
+		effects::TargetedCell* const cell = *existing;
+		cell->reset(pos, actors::Actor::now() + delay);
+		return cell;
+	}
+	spd::Ref<effects::TargetedCell> cell =
+		acquireTyped<effects::TargetedCell>(scene->targetedCells);
+	if (cell == nullptr) {
+		return nullptr;
+	}
+	// Java's recycle() hands out a dead member and TargetedCell.reset() does
+	// not revive it; the group's killAndErase() normally removes dead cells
+	// from the group entirely, so this is the defensive revive for a member
+	// that was killed without being erased.
+	cell->revive();
+	cell->reset(pos, actors::Actor::now() + delay);
+	return cell.get();
+}
+
 // Java: public static FloatingText status() (:1278-1280)
 spd::Ref<effects::FloatingText> GameScene::status() {
 	if (scene == nullptr) {
@@ -1772,6 +1811,20 @@ void GameScene::create() {
 	spells = spd::makeRef<watabou::noosa::Group>();
 	add(spells);
 
+	// Java (:351-356): targetedCells = new Group(); add( targetedCells );
+	// then re-add every reticle the cells table still holds. Appended after
+	// spells for the same pinned-index reason as above.
+	targetedCells = spd::makeRef<watabou::noosa::Group>();
+	add(targetedCells);
+	// The table is a non-owning index (TargetedCell.h): a raw pointer cannot be
+	// re-parented into the owning Group, and Level's targeted_cells restore
+	// (which is what repopulates the table in Java) still refuses in
+	// Level.cpp. Nothing can therefore be in the table before create() today.
+	// TODO(Wave 64 lane A): once Level::restoreFromBundle() owns saved
+	// TargetedCells (lane B's Level), hand them here as Refs and run Java's
+	// `for (TargetedCell cell : cells.valueList()) { cell.reset(...);
+	// targetedCells.add(cell); }`.
+
 	// Hero marker (the placeholder stand-in for Java's HeroSprite).
 	heroMarker_ = spd::makeRef<watabou::noosa::ColorBlock>(
 	    static_cast<float>(TILE_PX), static_cast<float>(TILE_PX),
@@ -1913,6 +1966,10 @@ void GameScene::create() {
 	// scheduled. The hero-alive seam is what Java reads directly (:315).
 	actors::Actor::setHeroAliveCheck(&heroAlive);
 	actors::Actor::init();
+	// Java: Actor.fixTime() shifts TargetedCell.cells with the scheduler
+	// (Actor.java:196). The port's seam defaults to a no-op; the live scene
+	// installs the real static for as long as it exists.
+	actors::Actor::setTargetedCellFixTime(&effects::TargetedCell::fixTime);
 
 	// Java snaps Camera.main to the hero after the sprites exist (:594-606).
 	if (watabou::noosa::Camera::main != nullptr) {
@@ -2103,6 +2160,25 @@ void GameScene::destroy() {
 	statuses = nullptr;
 	healthIndicators = nullptr;
 	spells = nullptr;
+	// Drop this group's entries from the non-owning cells index before the
+	// group releases the cells (TargetedCell.h). Java's GC keeps them alive and
+	// Level's save round-trips them; the port's Level restore is a seam.
+	if (targetedCells != nullptr) {
+		for (int i = 0; i < targetedCells->length; ++i) {
+			const spd::Ref<watabou::noosa::Gizmo> member = targetedCells->get(i);
+			if (member == nullptr) {
+				continue;
+			}
+			effects::TargetedCell* const cell =
+			    static_cast<effects::TargetedCell*>(member.get());
+			effects::TargetedCell** const indexed =
+			    effects::TargetedCell::cells.find(cell->pos);
+			if (indexed != nullptr && *indexed == cell) {
+				effects::TargetedCell::cells.remove(cell->pos);
+			}
+		}
+	}
+	targetedCells = nullptr;
 	ripples = nullptr;
 
 	// The target health indicator's static instance points into this scene's
@@ -2119,6 +2195,9 @@ void GameScene::destroy() {
 	// A newer scene may already have installed its own provider.
 	if (wasActive) {
 		effects::FloatingText::setProvider(nullptr);
+		// The scheduler's TargetedCell time shift belongs to this scene; the
+		// seam falls back to its no-op default (Actor.cpp).
+		actors::Actor::setTargetedCellFixTime(nullptr);
 	}
 
 	// Release the recycling pools before the effects group destroys its
@@ -2339,7 +2418,7 @@ void GameScene::addMobSprite(const spd::Ref<actors::mobs::Mob>& mob) {
 	mobSprites_.push_back(MobSpriteEntry{mob, sprite});
 
 	// Java: sortMobSprites();
-	sortMobSprites();
+	sortMobSpritesInScene();
 }
 
 // Reconciles mobSprites_ with Dungeon.level.mobs: new mobs get a sprite, dead
@@ -2428,10 +2507,18 @@ void GameScene::updateMobSprites() {
 	}
 }
 
-// Java: public static void sortMobSprites() (:1086-1104). Java's comparator
+// Java: public static void sortMobSprites() (:1086-1104). The port's work is
+// the instance pass below; this wrapper is Java's `if (scene != null)`.
+void GameScene::sortMobSprites() {
+	if (scene != nullptr) {
+		scene->sortMobSpritesInScene();
+	}
+}
+
+// The instance half of Java's static sortMobSprites(). Java's comparator
 // checks `instanceof Visual`; without RTTI the port relies on this group only
 // holding Visual members (hero marker, hero sprite, char sprites).
-void GameScene::sortMobSprites() {
+void GameScene::sortMobSpritesInScene() {
 	if (mobs == nullptr) {
 		return;
 	}

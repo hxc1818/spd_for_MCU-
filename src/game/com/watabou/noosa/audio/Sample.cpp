@@ -24,6 +24,19 @@ namespace {
 // that id silent.
 bool g_bankRequested = false;
 
+int loadSampleAsset(int id, const char* asset) {
+	char original[512];
+	if (audio_detail::originalAudioPath(asset, original, sizeof(original)) &&
+	    hal_audio_load_sample(id, original) == HAL_OK) {
+		return HAL_OK;
+	}
+	char staged[512];
+	if (!audio_detail::stagedAudioPath(asset, staged, sizeof(staged))) {
+		return HAL_ERR_NOENT;
+	}
+	return hal_audio_load_sample(id, staged);
+}
+
 void ensureSampleBank() {
 	if (g_bankRequested) return;
 	g_bankRequested = true;
@@ -31,18 +44,8 @@ void ensureSampleBank() {
 	const char* const* all =
 	    spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets::Sounds::
 	        all(&count);
-	char original[512];
-	char staged[512];
 	for (int i = 0; i < count; ++i) {
-		if (audio_detail::originalAudioPath(all[i], original,
-		                                    sizeof(original)) &&
-		    hal_audio_load_sample(i, original) == HAL_OK) {
-			continue;
-		}
-		if (!audio_detail::stagedAudioPath(all[i], staged, sizeof(staged))) {
-			continue;
-		}
-		hal_audio_load_sample(i, staged);
+		loadSampleAsset(i, all[i]);
 	}
 }
 
@@ -51,6 +54,13 @@ void ensureSampleBank() {
 Sample& Sample::instance() {
 	static Sample sample;
 	return sample;
+}
+
+int Sample::load(const char* asset) {
+	// Java: ids.put( asset, Gdx.audio.newSound( asset ) ) -- one sound by name.
+	const int id = idFor(asset);
+	if (id < 0) return -1;
+	return loadSampleAsset(id, asset);
 }
 
 int Sample::play(int id, float volume, float pitch) {
@@ -113,10 +123,12 @@ void Sample::update() {
 		}
 	}
 
-	// One-shot voices cannot be tracked: hal_audio_play_sample() returns a
-	// handle but the HAL has no stop/query/completion signal, so the facade
-	// cannot know when a sample ends. Voice retirement belongs to the mixer
-	// seam; pretending to track it here would be a lie.
+	// Voice retirement is the backend's job, not the facade's: the HAL mixer
+	// retires a one-shot voice when its PCM ends (and steals the oldest beyond
+	// HAL_AUDIO_MAX_VOICES), and there is no stop/query/completion call the
+	// facade could use to second-guess that. Java's Sample never tracks voice
+	// ids either - it only disposes whole Sound objects, which the HAL cannot
+	// unload - so nothing is tracked here.
 	audio_detail::pumpAudioFrame();
 }
 

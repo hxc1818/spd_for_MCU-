@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/ArmoredStatue.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Statue.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
@@ -469,9 +470,6 @@ void FloatingText::push(FloatingText& txt, int key) {
 // PrismaticImage), ChampionEnemy/Bless/talent/RingOfAccuracy/FerretTuft
 // boost factors, the Hex/Daze/paralysis reductions and the final
 // sort-then-unwind loop, all over the ported Char/Ring/Armor APIs.
-// SEAM: the `defender instanceof Mob && surprisedBy` surprise check (the
-// -fno-rtti hierarchy seam cannot tell a Mob from a test double -- Hero is
-// the only class Char::asHero identifies).
 int FloatingText::getHitReasonIcon(Char& attacker, float accRoll,
                                   Char& defender, float defRoll) {
 	std::vector<std::pair<int, float>> hitReasons;
@@ -486,8 +484,15 @@ int FloatingText::getHitReasonIcon(Char& attacker, float accRoll,
 	if (infiniteAcc && attacker.invisible > 0) {
 		return HIT_SUPR;
 	}
-	// SEAM: defRoll == 0 && defender instanceof Mob &&
+	// Java: defRoll == 0 && defender instanceof Mob &&
 	//       ((Mob) defender).surprisedBy(attacker) -> HIT_SUPR.
+	// Char::asMob() is the -fno-rtti instanceof+cast seam.
+	if (defRoll == 0) {
+		actors::mobs::Mob* const mob = defender.asMob();
+		if (mob != nullptr && mob->surprisedBy(&attacker)) {
+			return HIT_SUPR;
+		}
+	}
 	if (infiniteAcc && hasBuffOf(attacker, kPreciseAssaultTracker)) {
 		return HIT_PRES;
 	}
@@ -615,8 +620,8 @@ int FloatingText::getHitReasonIcon(Char& attacker, float accRoll,
 // Java: public static int getMissReasonIcon( Char attacker, float accRoll,
 //     Char defender, float defRoll ) (:429-510)
 //
-// Same sources and seam as getHitReasonIcon (every wep/arm owner is ported;
-// the Mob-surprise check stays the only seam).
+// Same sources as getHitReasonIcon (every wep/arm owner is ported; the
+// Mob-surprise check exists only in the hit side, exactly like Java).
 int FloatingText::getMissReasonIcon(Char& attacker, float accRoll,
                                     Char& defender, float defRoll) {
 	std::vector<std::pair<int, float>> missReasons;

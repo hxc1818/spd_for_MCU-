@@ -1,6 +1,9 @@
 // SPD C++17 port -- com.watabou.noosa.ui.Cursor. See Cursor.h.
 #include "game/com/watabou/noosa/ui/Cursor.h"
 
+#include <cstddef>
+#include <cstdint>
+
 #include "game/com/watabou/input/ControllerHandler.h"
 #include "game/com/watabou/input/PointerEvent.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -14,10 +17,37 @@ namespace watabou {
 namespace noosa {
 namespace ui {
 
+namespace {
+
+// Java: new Pixmap( FileUtils.getFileHandle( Files.FileType.Internal, type.file ) ).
+// Decoded once per type through the HAL asset pipeline (PNG -> ARGB32); null
+// when the staging tree is absent, which is the Java "failed decode" outcome
+// without the exception. asset_io.h prints the one-line loud fallback.
+const spd::Ref<noosa::Bitmap>& cursorImage(Cursor::Type type) {
+	static spd::Ref<noosa::Bitmap> images[2];
+	spd::Ref<noosa::Bitmap>& slot =
+	    images[type == Cursor::Type::CONTROLLER ? 1 : 0];
+	if (slot == nullptr) {
+		spd::hal::asset::Image image;
+		if (spd::hal::asset::loadPng(Cursor::file(type), image) ==
+		    spd::hal::asset::Status::Ok) {
+			slot = spd::makeRef<noosa::Bitmap>(image.width, image.height);
+			std::uint32_t* dst = slot->data();
+			for (std::size_t i = 0; i < image.pixels.size(); ++i) {
+				dst[i] = image.pixels[i];
+			}
+		}
+	}
+	return slot;
+}
+
+}  // namespace
+
 // Java: private static Type lastType; private static int lastZoom;
 Cursor::Type Cursor::lastType_ = Type::DEFAULT;
 int Cursor::lastZoom_ = 0;
 bool Cursor::hasLastCursor_ = false;
+spd::Ref<noosa::Bitmap> Cursor::scaledCursor_;
 
 // Java: private static boolean cursorCaptured = false;
 bool Cursor::cursorCaptured_ = false;
@@ -58,23 +88,40 @@ void Cursor::setCustomCursor(Type type, int zoom) {
 
 	// Java: if (currentCursor != null) { if (lastType == type && lastZoom ==
 	//         zoom) return; currentCursor.dispose(); currentCursor = null; }
-	// The image handle does not exist in the port; the short circuit does.
 	if (hasLastCursor_ && lastType_ == type && lastZoom_ == zoom) {
 		return;
 	}
 
-	// Java: scaledWidth = cursorImg.getWidth()*zoom; width2 = pow2 >= that.
-	// The HAL has no cursor-install entry, so the pixmap can only be resolved:
-	// when it is staged we still cannot install it, and when it is not the
-	// fallback is loud but harmless. The pure rounding is applied either way.
-	const char* assetName = file(type);
-	if (!spd::hal::asset::assetExists(assetName)) {
-		spd::hal::asset::warnOnce(
-		    assetName,
-		    "cursor pixmap is not staged - keeping the OS default cursor "
-		    "(the HAL has no cursor-install entry yet)");
+	// Java's drawPixmap target must be positive; every real caller passes the
+	// scene zoom (>= 1), so a bad value is treated as 1 instead of allocating
+	// an empty pixmap.
+	if (zoom < 1) zoom = 1;
+
+	const spd::Ref<noosa::Bitmap>& cursorImg = cursorImage(type);
+	if (cursorImg != nullptr) {
+		const int scaledWidth = cursorImg->width() * zoom;
+		const int scaledHeight = cursorImg->height() * zoom;
+		const int width2 = cursorTextureSize(scaledWidth);
+		const int height2 = cursorTextureSize(scaledHeight);
+
+		// Java: scaledImg.setFilter( Pixmap.Filter.NearestNeighbour );
+		//       scaledImg.drawPixmap( cursorImg, 0, 0, w, h, 0, 0, sw, sh );
+		// The destination stays transparent outside the drawn region, like a
+		// fresh Pixmap.
+		spd::Ref<noosa::Bitmap> scaled =
+		    spd::makeRef<noosa::Bitmap>(width2, height2);
+		for (int y = 0; y < scaledHeight; y++) {
+			for (int x = 0; x < scaledWidth; x++) {
+				scaled->set(x, y, cursorImg->get(x / zoom, y / zoom));
+			}
+		}
+
+		// Java: currentCursor = Gdx.graphics.newCursor( scaledImg, 0, 0 );
+		//       Gdx.graphics.setCursor( currentCursor );
+		// The HAL has no cursor-install entry: the prepared image is kept for
+		// the backend that eventually installs it.
+		scaledCursor_ = scaled;
 	}
-	(void)cursorTextureSize(zoom);
 
 	lastType_ = type;
 	lastZoom_ = zoom;
@@ -131,6 +178,10 @@ int Cursor::lastZoom() {
 
 bool Cursor::hasLastCursor() {
 	return hasLastCursor_;
+}
+
+const spd::Ref<noosa::Bitmap>& Cursor::scaledCursor() {
+	return scaledCursor_;
 }
 
 }  // namespace ui

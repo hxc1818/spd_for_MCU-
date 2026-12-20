@@ -119,8 +119,9 @@ const spd::Ref<Texture>& avatarsTexture() {
 }
 
 // Java's GL gradient (Sky, and TextureCache in general) interpolates its
-// stops per fragment. The software renderer only samples nearest, so the port
-// pre-bakes a 1 x height ramp: the documented visual approximation.
+// stops per fragment and filters LINEAR (TextureCache.java:73). The port
+// pre-bakes a 1 x height ramp and marks it LINEAR, so the stretched quad
+// interpolates between the baked rows exactly like the GL original.
 spd::Ref<Texture> verticalGradient(uint32_t top, uint32_t bottom, int height) {
 	auto bmp = spd::makeRef<Bitmap>(1, height);
 	const int denom = height > 1 ? height - 1 : 1;
@@ -140,7 +141,10 @@ spd::Ref<Texture> verticalGradient(uint32_t top, uint32_t bottom, int height) {
 		                       channel(top, bottom, 0);
 		bmp->set(0, y, color);
 	}
-	return spd::makeRef<Texture>(bmp);
+	spd::Ref<Texture> tex = spd::makeRef<Texture>(bmp);
+	// Java: TextureCache.createGradient() filters LINEAR (TextureCache:73).
+	tex->filter(Texture::Filter::LINEAR);
+	return tex;
 }
 
 }  // namespace

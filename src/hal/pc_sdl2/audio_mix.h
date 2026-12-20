@@ -513,6 +513,21 @@ inline bool original_asset_path(const char* name, const char* root, char* out,
 	return n > 0 && (size_t)n < cap;
 }
 
+// ---- loop / completion state ------------------------------------------
+//
+// Java's libGDX Music has setLooping(boolean) and an OnCompletionListener. The
+// HAL's music stream is a pull mixer with neither, so each decoder below
+// carries this state: a LOOPING stream wraps at the end of its data exactly
+// like before; a NON-LOOPING stream stops advancing there and reports
+// completed(), which a backend can surface to the game (hal.h has no
+// music-completion entry yet - see noosa/audio/Music.h's port notes). On the
+// RP2350 the same state belongs in src/hal/rp2350/pico_audio.cpp's mix_music,
+// which also loops forever today.
+struct StreamLoop {
+	bool looping = true;
+	bool completed = false;
+};
+
 // Incremental WAV reader: decodes the file to one mono float stream at the
 // source rate and linearly resamples it to HAL_AUDIO_RATE, looping at the end
 // of the data chunk. The whole file is never loaded: a 512-frame cache is
@@ -541,6 +556,14 @@ public:
 
 	bool is_open() const { return fp_ != nullptr; }
 
+	// Loop/completion control (see StreamLoop above). The default loops, so
+	// every existing caller behaves exactly as before; completion is only
+	// ever reported for a stream switched to non-looping.
+	void set_looping(bool looping) { loop_.looping = looping; }
+	bool looping() const { return loop_.looping; }
+	bool completed() const { return loop_.completed; }
+	void clear_completed() { loop_.completed = false; }
+
 	// Add `frames` mono samples (each source sample scaled by gain and
 	// 32767) into acc[0..frames), looping the source as needed. Never
 	// touches an audio device.
@@ -561,6 +584,7 @@ private:
 	float    cache_[512];
 	uint32_t cache_first_;
 	uint32_t cache_len_;
+	StreamLoop loop_;
 };
 
 inline int WavStream::open_one(const char* path) {
@@ -632,6 +656,7 @@ inline void WavStream::close() {
 	ratio_ = 1.0;
 	cache_first_ = 0;
 	cache_len_ = 0;
+	loop_.completed = false;  // looping_ persists across opens
 }
 
 // Decode source frames [first, first + kCacheFrames) into cache_.
@@ -676,15 +701,23 @@ inline void WavStream::mix_into(int32_t* acc, int frames, float gain) {
 	if (!acc || frames <= 0 || !fp_ || total_frames_ == 0) return;
 	const double total = (double)total_frames_;
 	for (int f = 0; f < frames; ++f) {
+		if (loop_.completed) break;
 		const uint32_t i0 = (uint32_t)pos_;
 		const float frac = (float)(pos_ - (double)i0);
 		uint32_t i1 = i0 + 1;
-		if (i1 >= total_frames_) i1 = 0;  // loop point
+		if (i1 >= total_frames_) i1 = loop_.looping ? 0 : i0;
 		const float a = sample_at(i0);
 		const float b = sample_at(i1);
 		acc[f] += (int32_t)((a + (b - a) * frac) * gain * 32767.0f);
 		pos_ += ratio_;
-		while (pos_ >= total) pos_ -= total;
+		if (pos_ >= total) {
+			if (loop_.looping) {
+				while (pos_ >= total) pos_ -= total;
+			} else {
+				pos_ = total;
+				loop_.completed = true;
+			}
+		}
 	}
 }
 
@@ -723,6 +756,12 @@ public:
 	int channels() const { return channels_; }
 	uint32_t total_frames() const { return total_frames_; }  // per channel
 
+	// Loop/completion control (see StreamLoop above).
+	void set_looping(bool looping) { loop_.looping = looping; }
+	bool looping() const { return loop_.looping; }
+	bool completed() const { return loop_.completed; }
+	void clear_completed() { loop_.completed = false; }
+
 	// Same contract as WavStream::mix_into: add `frames` mono samples into
 	// acc[0..frames), looping at the end of the stream.
 	void mix_into(int32_t* acc, int frames, float gain);
@@ -749,6 +788,7 @@ private:
 	// would seek back and forth between the end and the start.
 	float       head_cache_[kCacheFrames];
 	uint32_t    head_len_;
+	StreamLoop  loop_;
 };
 
 inline int OggStream::open(const char* path) {
@@ -808,6 +848,7 @@ inline void OggStream::close() {
 	cache_first_ = 0;
 	cache_len_ = 0;
 	head_len_ = 0;
+	loop_.completed = false;  // looping_ persists across opens
 }
 
 // Decode source frames [first, first + kCacheFrames) into cache_. stb_vorbis is
@@ -885,15 +926,23 @@ inline void OggStream::mix_into(int32_t* acc, int frames, float gain) {
 	if (!acc || frames <= 0 || !v_ || total_frames_ == 0) return;
 	const double total = (double)total_frames_;
 	for (int f = 0; f < frames; ++f) {
+		if (loop_.completed) break;
 		const uint32_t i0 = (uint32_t)pos_;
 		const float frac = (float)(pos_ - (double)i0);
 		uint32_t i1 = i0 + 1;
-		if (i1 >= total_frames_) i1 = 0;  // loop point
+		if (i1 >= total_frames_) i1 = loop_.looping ? 0 : i0;
 		const float a = sample_at(i0);
 		const float b = sample_at(i1);
 		acc[f] += (int32_t)((a + (b - a) * frac) * gain * 32767.0f);
 		pos_ += ratio_;
-		while (pos_ >= total) pos_ -= total;
+		if (pos_ >= total) {
+			if (loop_.looping) {
+				while (pos_ >= total) pos_ -= total;
+			} else {
+				pos_ = total;
+				loop_.completed = true;
+			}
+		}
 	}
 }
 
@@ -944,6 +993,12 @@ public:
 	uint32_t rate() const { return rate_; }
 	uint32_t total_frames() const { return total_frames_; }
 
+	// Loop/completion control (see StreamLoop above).
+	void set_looping(bool looping) { loop_.looping = looping; }
+	bool looping() const { return loop_.looping; }
+	bool completed() const { return loop_.completed; }
+	void clear_completed() { loop_.completed = false; }
+
 	// Same contract as WavStream::mix_into: add `frames` mono samples into
 	// acc[0..frames), looping at the end of the stream.
 	void mix_into(int32_t* acc, int frames, float gain);
@@ -968,6 +1023,7 @@ private:
 	// OggStream: without it every loop would seek back and forth).
 	float    head_cache_[kCacheFrames];
 	uint32_t head_len_;
+	StreamLoop loop_;
 };
 
 inline int Mp3Stream::open(const char* path) {
@@ -1031,6 +1087,7 @@ inline void Mp3Stream::close() {
 	cache_first_ = 0;
 	cache_len_ = 0;
 	head_len_ = 0;
+	loop_.completed = false;  // looping_ persists across opens
 }
 
 inline void Mp3Stream::refill(uint32_t first) {
@@ -1090,15 +1147,23 @@ inline void Mp3Stream::mix_into(int32_t* acc, int frames, float gain) {
 	if (!acc || frames <= 0 || !state_ || total_frames_ == 0) return;
 	const double total = (double)total_frames_;
 	for (int f = 0; f < frames; ++f) {
+		if (loop_.completed) break;
 		const uint32_t i0 = (uint32_t)pos_;
 		const float frac = (float)(pos_ - (double)i0);
 		uint32_t i1 = i0 + 1;
-		if (i1 >= total_frames_) i1 = 0;  // loop point
+		if (i1 >= total_frames_) i1 = loop_.looping ? 0 : i0;
 		const float a = sample_at(i0);
 		const float b = sample_at(i1);
 		acc[f] += (int32_t)((a + (b - a) * frac) * gain * 32767.0f);
 		pos_ += ratio_;
-		while (pos_ >= total) pos_ -= total;
+		if (pos_ >= total) {
+			if (loop_.looping) {
+				while (pos_ >= total) pos_ -= total;
+			} else {
+				pos_ = total;
+				loop_.completed = true;
+			}
+		}
 	}
 }
 
@@ -1136,6 +1201,20 @@ public:
 	bool ogg_active() const { return ogg_.is_open(); }
 	bool mp3_active() const { return mp3_.is_open(); }
 
+	// Loop/completion control (see StreamLoop above): the setting survives
+	// open()/close() so a playlist can keep a stream non-looping across
+	// tracks; completion clears when the stream closes.
+	void set_looping(bool looping) {
+		looping_ = looping;
+		wav_.set_looping(looping);
+		ogg_.set_looping(looping);
+		mp3_.set_looping(looping);
+	}
+	bool looping() const { return looping_; }
+	bool completed() const {
+		return wav_.completed() || ogg_.completed() || mp3_.completed();
+	}
+
 	void mix_into(int32_t* acc, int frames, float gain) {
 		if (ogg_.is_open()) {
 			ogg_.mix_into(acc, frames, gain);
@@ -1150,6 +1229,7 @@ private:
 	WavStream wav_;
 	OggStream ogg_;
 	Mp3Stream mp3_;
+	bool looping_ = true;
 };
 
 inline int MusicStream::open(const char* path, const char* asset_root) {

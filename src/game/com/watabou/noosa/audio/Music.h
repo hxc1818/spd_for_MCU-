@@ -1,14 +1,41 @@
 // SPD C++17 port -- com.watabou.noosa.audio.Music, mapped onto the HAL Audio
 // group.
 //
-// Java: a singleton backed by libGDX/OpenAL streaming music. The port has
-// hal_audio_music_stream_open/stop (src/hal/hal.h), with the requested path
-// remembered so pause/resume can reopen the stream (the HAL has no pause).
+// Faithful port of
+//   shattered-pixel-dungeon/SPD-classes/src/main/java/com/watabou/noosa/audio/Music.java
 //
-// What is NOT real: the music decoder behind hal_audio_pump. See audio_pump.h.
+// Java: an enum singleton backed by libGDX/OpenAL streaming music. The port
+// drives hal_audio_music_stream_open/stop (src/hal/hal.h) and keeps Java's
+// whole facade state: lastPlayed, looping, the playlist (trackList/trackChances/
+// trackQueue/shuffle), the fade envelope (fadeTime/fadeTotal/onFadeOut) and the
+// paused flag. Pause/resume close and reopen the stream because the HAL has no
+// pause.
+//
+// COMPLETION SIGNAL. Java's playlist advances from libGDX's
+// Music.OnCompletionListener (trackLooper -> playNextTrack). The HAL has no
+// music-completion entry yet, so the port keeps the listener's logic behind
+// onTrackCompleted() and an installable CompletionProbe: whoever wires the
+// backend installs a probe (for the PC mixer, MusicStream::completed() in
+// src/hal/pc_sdl2/audio_mix.h already tracks the end of a non-looping stream;
+// hal.h still needs the entry and sdl_hal.cpp the two-line forward), and
+// update() then advances the playlist exactly like Java. Until that wiring
+// exists the playlist logic is complete but a track never advances by itself.
+//
+// RP2350: the music stream is RIFF/WAVE only and its mixer loops at the end of
+// the data too (src/hal/rp2350/pico_audio.cpp mix_music), so completion would
+// need the same flag there; the I2S sink is a no-op until the pins are
+// assigned, so nothing is audible on that board either way.
+//
+// What is NOT real: per-source gain. The HAL has ONE master gain shared with
+// Sample, so fadeOut() computes the Java envelope (volumeWithFade()) and fires
+// the callback on time, but the audible fade would need a music-volume mixer
+// seam.
 #pragma once
 
 #include <string>
+#include <vector>
+
+#include "game/com/watabou/utils/Callback.h"
 
 namespace spd {
 namespace game {
@@ -18,49 +45,143 @@ namespace noosa {
 
 class Music {
 public:
+	// Port-only completion source, standing in for libGDX's
+	// Music.OnCompletionListener. Returns true when the current stream has
+	// ended; update() then calls onTrackCompleted(). Null (the default) means
+	// no backend wiring: the playlist never advances by itself.
+	using CompletionProbe = bool (*)();
+
 	static Music& instance();
 
-	// Java: public void play( String assetName )
+	// Java: public synchronized void play( String assetName, boolean looping )
 	// The path is remembered even when disabled/paused, so enable(true) and
 	// resume() can open the stream later. NULL forgets it and stops.
-	void play(const char* path);
-	// Java: public void stop()
+	void play(const char* assetName, bool looping = true);
+
+	// Java: public synchronized void playTracks( String[] tracks,
+	//                                             float[] chances, boolean shuffle )
+	// Plays a random track from `tracks` (each with its own play chance) and
+	// queues the rest; onTrackCompleted() refills and advances it.
+	void playTracks(const char* const* tracks, const float* chances, int count,
+	                bool shuffle);
+
+	// Java: public synchronized void fadeOut( float duration, Callback onComplete )
+	// Fades the CURRENT envelope into a new `duration` and replaces the
+	// completion callback. update() ticks it in game time.
+	void fadeOut(float duration, spd::Ref<utils::Callback> onComplete);
+
+	// Java: public synchronized void end() -- forget the track/playlist and stop.
+	void end();
+
+	// Java: public synchronized void stop()
 	void stop();
 
-	// Java: public void enable( boolean value ) / isEnabled()
+	// Java: public synchronized void enable( boolean value ) / isEnabled()
 	void enable(bool value);
 	bool isEnabled() const;
 
-	// Java: public void volume( float value )
+	// Java: public synchronized void volume( float value )
 	// There is only ONE master gain in the HAL, shared with Sample; the
 	// per-source mix would need the mixer seam.
 	void volume(float value);
 	float volume() const;
 
-	// Java: pause() / resume() / paused()
+	// Java: public synchronized void pause() / resume() / paused()
 	// The HAL has no pause: pause() closes the stream, resume() reopens the
 	// remembered path. Both are honest about the stream really being closed.
 	void pause();
 	void resume();
 	bool paused() const;
 
-	// Java: public boolean isPlaying()
+	// Java: public synchronized boolean isPlaying()
 	bool isPlaying() const;
 
-	// Java: public void update() -- the per-frame streaming/mixer tick.
+	// Java: public synchronized void update() -- the per-frame streaming/mixer
+	// tick. Also polls the CompletionProbe and ticks the fade envelope.
 	void update();
 
-	// Java: public void reset()
+	// Java: public synchronized void reset()
 	void reset();
+
+	// Port-only: what Java's trackLooper.onCompletion does -- advance only when
+	// no fade is in progress (fadeTotal == -1), exactly like Music.java:190.
+	// Called by update() when the completion probe fires, or directly by a
+	// backend that owns the audio thread.
+	void onTrackCompleted();
+
+	// Port-only: the envelope Java applies to the music player's volume.
+	// Exposed because the HAL has no per-source gain (see the header notes).
+	float volumeWithFade() const;
+
+	// Port-only: install/clear the completion source (see CompletionProbe).
+	static void setCompletionProbe(CompletionProbe probe);
+
+	// Port-only: state Java keeps private, for tests and for the eventual HAL
+	// wiring.
+	const std::string& currentTrack() const { return path_; }
+	bool hasTrackList() const { return !trackList_.empty(); }
+	int trackQueueSize() const { return static_cast<int>(trackQueue_.size()); }
+	int trackCount() const { return static_cast<int>(trackList_.size()); }
+	bool shuffle() const { return shuffle_; }
 
 private:
 	Music() = default;
+
+	// Java: private synchronized void play( String track,
+	//                                        Music.OnCompletionListener listener )
+	// `loopToNext` == listener == trackLooper.
+	void playTrack(const std::string& track, bool loopToNext);
+	// Java: private synchronized void playNextTrack( Music music )
+	void playNextTrack();
+	// Java: playTracks' body, taking owned copies so enable(true) can replay
+	// the remembered list without reset() clearing it under itself.
+	void playTracksInternal(const std::vector<std::string>& tracks,
+	                        const std::vector<float>& chances, bool shuffle);
+	// Open `path_` on the HAL (if allowed) and update playing_/hasPlayer_.
+	bool openStream();
+
+	// Java: private com.badlogic.gdx.audio.Music player;
+	// libGDX keeps a player object while paused; the port's stream exists only
+	// while it is really playing, so hasPlayer_ is the closest equivalent and
+	// resumePending_ remembers a stream closed by pause().
+	bool hasPlayer_ = false;
+
+	// Java: private String lastPlayed; (path_ is both lastPlayed and the
+	// currently requested track)
+	std::string path_;
+	// Java: private boolean looping;
+	bool looping_ = true;
+
+	// Java: private boolean enabled = true; private float volume = 1f;
 	bool enabled_ = true;
 	float volume_ = 1.0f;
+
+	// Java: private float fadeTime = -1f; private float fadeTotal = -1f;
+	float fadeTime_ = -1.0f;
+	float fadeTotal_ = -1.0f;
+	// Java: private Callback onFadeOut = null;
+	spd::Ref<utils::Callback> onFadeOut_;
+
+	// Java: String[] trackList; float[] trackChances;
+	std::vector<std::string> trackList_;
+	std::vector<float> trackChances_;
+	// Java: private final ArrayList<String> trackQueue = new ArrayList<>();
+	std::vector<std::string> trackQueue_;
+	// Java: boolean shuffle = false;
+	bool shuffle_ = false;
+
+	// Java: private boolean paused = false;
 	bool paused_ = false;
+	// Java: the player's playing state (player != null && player.isPlaying()).
 	bool playing_ = false;
 	bool resumePending_ = false;
-	std::string path_;
+
+	// Port-only: true while the current track was started by the playlist, so
+	// a completion advances it (Java's listener identity check).
+	bool trackLooper_ = false;
+
+	// Port-only: the installed completion source (shared by the singleton).
+	static CompletionProbe completionProbe_;
 };
 
 }  // namespace noosa

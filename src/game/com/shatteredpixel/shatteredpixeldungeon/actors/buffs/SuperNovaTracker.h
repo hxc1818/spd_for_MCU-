@@ -19,9 +19,9 @@
 //
 // SEAMS (documented at each site in the .cpp):
 //   * NovaVFX (a non-static inner class extending noosa Halo) is a purely
-//     visual halo: Halo is not ported, so the class is omitted and every
-//     halo interaction (creation, radius/alpha/point, killAndErase) is
-//     skipped. fx(on)'s halo branch refuses when it would run.
+//     visual halo: the class is omitted and every halo interaction
+//     (creation, radius/alpha/point, killAndErase) is skipped. fx(on)'s
+//     halo branch refuses when it would run.
 //   * FloatingText.show, Sample playback, PixelScene.shake and
 //     GameScene.targetedCell are visual/audio only and are skipped.
 #pragma once

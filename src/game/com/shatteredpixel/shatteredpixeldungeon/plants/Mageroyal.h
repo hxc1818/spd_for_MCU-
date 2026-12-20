@@ -11,8 +11,8 @@
 //     branch;
 //   * Seed (:57-62): plantClass, plus image (an unported asset id).
 //
-// The GLog "refreshed" line (:49) is a message-only branch: GLog is unported,
-// so it is skipped (the Waterskin precedent) -- it changes no state.
+// The GLog "refreshed" line (:49) is a message-only branch that is not wired
+// here -- it changes no state.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"

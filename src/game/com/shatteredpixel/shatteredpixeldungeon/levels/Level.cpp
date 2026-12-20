@@ -24,9 +24,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Web.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/WellWater.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Awareness.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MagicalSight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MindVision.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Ooze.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/RevealedArea.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
@@ -178,6 +181,14 @@ const char* const BURNING =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning";
 const char* const OOZE =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Ooze";
+// occupyCell()'s RejuvenatingSteps branch (:1196-1207): the two nested
+// Talent buffs.
+const char* const REJUVENATING_STEPS_COOLDOWN =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"RejuvenatingStepsCooldown";
+const char* const REJUVENATING_STEPS_FURROW =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"RejuvenatingStepsFurrow";
 const char* const TIME_FREEZE =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 	"TimekeepersHourglass$timeFreeze";
@@ -225,6 +236,18 @@ const char* const SACRIFICIAL_FIRE_MARKED =
 // Exact dotted-name test, the -fno-rtti stand-in for instanceof.
 bool isNamed(const actors::Char* ch, const char* javaName) {
 	return ch != nullptr && std::strcmp(ch->javaClassName(), javaName) == 0;
+}
+
+// The established Ref-of-Char idiom (HighGrass.cpp): Buff::affect/count take
+// a Ref<Char>, and an object with no shared owner cannot supply one.
+spd::Ref<actors::Char> charRef(actors::Char& ch, const char* where) {
+	if (ch.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"%s: %s has no shared owner, so Buff::affect cannot take a "
+			"Ref<Char>", where, ch.javaClassName());
+	}
+	return ch.shared_from_this();
 }
 
 // Java indexes the FOV arrays unchecked in updateFieldOfView; a malformed
@@ -1915,12 +1938,11 @@ int Level::fallCell(bool fallIntoPit) {
 
 // Java: public void occupyCell(Char ch) (:1169-1230).
 //
-// PORTED: the Web block, the SacrificialFire Marked block, the plain-floor
-// control flow, Chasm on pits (heroFall/mobFall), Door on doors (flying and
-// through pressCell), the Piranha/PhantomPiranha dry-land death, and the
-// hero/sprite-free branches.
-// LOUD REFUSAL whenever an unported object would actually be touched:
-// Burning/Ooze on water, and the hero talent furrow branch.
+// PORTED in full: the Web block, the SacrificialFire Marked block, the
+// Burning/Ooze act() calls on water, the hero RejuvenatingSteps talent branch,
+// the plain-floor control flow, Chasm on pits (heroFall/mobFall), Door on
+// doors (flying and through pressCell), the Piranha/PhantomPiranha dry-land
+// death, and the hero/sprite-free branches.
 void Level::occupyCell(actors::Char& ch) {
 	if (ch.pos < 0 || ch.pos >= length_) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
@@ -1975,20 +1997,73 @@ void Level::occupyCell(actors::Char& ch) {
 	}
 
 	if (!ch.flying) {
-		// Java: water -> Burning/Ooze act()
+		// Java (:1184-1192): "we call act here instead of detach in case the
+		// debuffs haven't managed to deal dmg once yet".
 		if (map[static_cast<size_t>(ch.pos)] == Terrain::WATER) {
-			if (ch.buff(BURNING) != nullptr || ch.buff(OOZE) != nullptr) {
-				unportedMethod("Level::occupyCell", "Burning/Ooze::act");
+			// Java's `ch.buff(Burning.class).act()` is an unchecked cast;
+			// buff() matches the exact class and Burning/Ooze have no
+			// subclasses.
+			const spd::Ref<actors::buffs::Buff> burning = ch.buff(BURNING);
+			if (burning != nullptr) {
+				std::static_pointer_cast<actors::buffs::Burning>(burning)->act();
+			}
+			const spd::Ref<actors::buffs::Buff> ooze = ch.buff(OOZE);
+			if (ooze != nullptr) {
+				std::static_pointer_cast<actors::buffs::Ooze>(ooze)->act();
 			}
 		}
 
-		// Java: grass/embers + ch == Dungeon.hero + REJUVENATING_STEPS
+		// Java (:1194-1208): grass/embers + ch == Dungeon.hero + the
+		// RejuvenatingSteps talent, with no cooldown active.
 		if ((map[static_cast<size_t>(ch.pos)] == Terrain::GRASS ||
 		     map[static_cast<size_t>(ch.pos)] == Terrain::EMBERS) &&
 		    &ch == Dungeon::heroChar()) {
-			unportedMethod("Level::occupyCell",
-			               "Hero talents (REJUVENATING_STEPS), Regeneration and "
-			               "GameScene::updateMap");
+			if (Dungeon::hero == nullptr) {
+				// Java dereferences Dungeon.hero (:1195).
+				spd::throwJavaException(
+					"NullPointerException",
+					"Level::occupyCell(): Dungeon.hero is null (Java NPE'd at "
+					"Dungeon.hero.hasTalent, Level.java:1195)");
+			}
+			actors::hero::Hero& hero = *Dungeon::hero;
+			if (hero.hasTalent(actors::hero::Talent::REJUVENATING_STEPS) &&
+			    ch.buff(REJUVENATING_STEPS_COOLDOWN) == nullptr) {
+				if (!actors::buffs::Regeneration::regenOn()) {
+					set(ch.pos, Terrain::FURROWED_GRASS);
+				} else {
+					const spd::Ref<actors::buffs::Buff> furrow =
+						ch.buff(REJUVENATING_STEPS_FURROW);
+					if (furrow != nullptr &&
+					    std::static_pointer_cast<actors::hero::talent::
+						    RejuvenatingStepsFurrow>(furrow)
+							    ->count() >= 200.0f) {
+						set(ch.pos, Terrain::FURROWED_GRASS);
+					} else {
+						set(ch.pos, Terrain::HIGH_GRASS);
+						// Java: Buff.count(ch, RejuvenatingStepsFurrow.class,
+						//                   3 - points).
+						actors::buffs::Buff::count<
+							actors::hero::talent::RejuvenatingStepsFurrow>(
+							charRef(ch, "Level::occupyCell"),
+							REJUVENATING_STEPS_FURROW,
+							static_cast<float>(
+								3 - hero.pointsInTalent(
+								        actors::hero::Talent::
+								            REJUVENATING_STEPS)));
+					}
+				}
+				scenes::GameScene::updateMap(ch.pos);
+				// Java: Buff.affect(ch, RejuvenatingStepsCooldown.class,
+				//                   15f - 5f*points).
+				actors::buffs::Buff::affect<
+					actors::hero::talent::RejuvenatingStepsCooldown>(
+					charRef(ch, "Level::occupyCell"),
+					REJUVENATING_STEPS_COOLDOWN,
+					15.0f - 5.0f * static_cast<float>(
+						               hero.pointsInTalent(
+						                   actors::hero::Talent::
+						                       REJUVENATING_STEPS)));
+			}
 		}
 
 		// Java: if (pit[ch.pos]) {
@@ -2050,12 +2125,8 @@ void Level::pressCell(int cell) {
 // FULLY PORTED: the map switch (hidden/visible trap, high grass, well, door),
 // the hero-buff reads, the trap block (TimeBubble/timeFreeze delayed press,
 // the hero interrupt, Trap::trigger), the plant press and the hard-press Web
-// clearing.
-//
-// TODO(Wave 63 lane A): levels/traps/Trap.cpp -- Trap::trigger() still refuses
-// at its Bestiary guard whenever a hero is present, so a non-delayed trap
-// press aborts there. journal::Bestiary is ported (Plant::trigger uses it), so
-// that guard can be closed in Trap.cpp.
+// clearing. Trap::trigger()'s Bestiary calls are real since Wave 64 lane B
+// (journal::Bestiary is ported).
 void Level::pressCell(int cell, bool hard) {
 	if (cell < 0 || cell >= length_) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",

@@ -67,7 +67,7 @@ bool SuperNovaTracker::act() {
 	}
 
 	// Java (:78-85): create the halo on the first turn.
-	// SEAM: NovaVFX extends noosa Halo, which is unported.
+	// SEAM: NovaVFX (a Halo subclass) is visual-only and not implemented.
 
 	if (turnsLeft > 0) {
 		// Java (:87-93): FloatingText.show(...); halo.radius(...);

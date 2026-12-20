@@ -52,8 +52,8 @@
 //   * glowing() returns ItemSprite.Glowing (sprite layer) and the seedColors
 //     map only feeds it and Splash.at -- both UI, so neither is declared here.
 //   * onSelectCell()'s visual tail is skipped: CellEmitter bursts, Splash.at,
-//     Sample audio and GLog. Plant::activate() is a loud stub for every plant
-//     in this build, so reaching it aborts with the plant's Java name.
+//     Sample audio and GLog. Plant::activate() is per-plant; a plant refuses
+//     only on its own unported visual branch (each names it).
 //   * Reflection.newInstance(curSeedEffect) is the class registry; classes
 //     whose checked-in registry entry is still an unportedClass() stub abort
 //     with their Java name (integration regenerates the registry).

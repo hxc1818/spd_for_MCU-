@@ -10,8 +10,14 @@
 // Assets.Sounds.all - idFor(path) - and the bank is registered under exactly
 // those ids at boot.
 //
-// What is NOT real: voice retirement -- the HAL has no stop/query/completion
-// signal, so this facade cannot know when a sample ends. See audio_pump.h.
+// What is NOT real: voice retirement. Java's Sample owns the Sound objects and
+// can dispose them (reset), pause/resume them, or unload one; the HAL owns a
+// fixed HAL_AUDIO_MAX_VOICES pool instead, its mixer retires a voice when the
+// sample's PCM ends (stealing the oldest when the pool is full), and there is
+// no per-voice stop/query/completion signal and no sample unload. So play()
+// can only hand back the voice handle it got; the facade can never observe a
+// voice again. load() is ported (Java's explicit preload); pause/resume/unload
+// stay documented gaps. See audio_pump.h.
 #pragma once
 
 #include <cstring>
@@ -59,6 +65,12 @@ public:
 		}
 		return -1;
 	}
+
+	// Java: public synchronized void load( final String asset )
+	// Loads one sound into the HAL sample bank now instead of lazily on first
+	// play (the original asset first, then the converted WAV, like the boot
+	// bank). Returns HAL_OK or a negative HalResult; an unknown asset is -1.
+	int load(const char* asset);
 
 	// Java: playDelayed( id, delay[, volume[, pitch]] ). Fired from update()
 	// once `delay` seconds of game time have elapsed.

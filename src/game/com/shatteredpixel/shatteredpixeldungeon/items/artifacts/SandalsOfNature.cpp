@@ -586,8 +586,8 @@ void SandalsOfNature::onSelectCell(std::optional<int32_t> cell) {
 		static_cast<plants::Plant::Seed*>(asItem);
 
 	const spd::Ref<plants::Plant> plant = seed->couch(target, nullptr);
-	// Java passes the char standing on the cell (possibly null). Every plant
-	// in this build inherits Plant's loud activate() stub.
+	// Java passes the char standing on the cell (possibly null). activate()
+	// is per-plant; an unported visual branch refuses inside the plant.
 	plant->activate(actors::Actor::findChar(target));
 
 	// Sample.INSTANCE.play(Assets.Sounds.PLANT) and the delayed TRAMPLE sound

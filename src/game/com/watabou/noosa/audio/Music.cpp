@@ -1,7 +1,9 @@
 // SPD C++17 port -- com.watabou.noosa.audio.Music. See Music.h.
 #include "game/com/watabou/noosa/audio/Music.h"
 
+#include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/audio/audio_pump.h"
+#include "game/com/watabou/utils/Random.h"
 #include "hal/hal.h"
 
 namespace spd {
@@ -10,39 +12,250 @@ namespace com {
 namespace watabou {
 namespace noosa {
 
+Music::CompletionProbe Music::completionProbe_ = nullptr;
+
 Music& Music::instance() {
 	static Music music;
 	return music;
 }
 
-void Music::play(const char* path) {
-	if (!path) {
-		path_.clear();
-		stop();
-		return;
-	}
-	path_ = path;
-	resumePending_ = false;
-	if (!enabled_ || paused_) {
-		// Java remembers lastPlayed and defers opening until enabled/resumed.
-		if (playing_) {
-			hal_audio_music_stop();
-			playing_ = false;
-		}
-		return;
-	}
-	// `path` is the Java asset name ("music/caves_1.ogg"). Resolution belongs
+void Music::setCompletionProbe(CompletionProbe probe) {
+	completionProbe_ = probe;
+}
+
+bool Music::openStream() {
+	if (path_.empty()) return false;
+	// `path_` is the Java asset name ("music/caves_1.ogg"). Resolution belongs
 	// to the HAL: the PC backend decodes the original OGG or MP3 first and only
 	// then falls back to the WAV staged by tools/convert_audio.py (see
 	// audio_pump.h / src/hal/pc_sdl2/audio_mix.h).
-	playing_ = hal_audio_music_stream_open(path_.c_str()) == HAL_OK;
+	const bool ok = hal_audio_music_stream_open(path_.c_str()) == HAL_OK;
+	playing_ = ok;
+	hasPlayer_ = ok;
+	return ok;
+}
+
+void Music::play(const char* assetName, bool looping) {
+	// Java: if (player != null && lastPlayed != null &&
+	//             lastPlayed.equals(assetName)) { setVolume; if (!isPlaying)
+	//             player.play(); return; }
+	if (hasPlayer_ && !path_.empty() && assetName != nullptr &&
+	    path_ == assetName) {
+		if (!playing_ && !paused_ && enabled_) openStream();
+		return;
+	}
+
+	reset();
+
+	// Java: lastPlayed = assetName; trackList = null; this.looping = looping;
+	//       this.shuffle = false;
+	if (assetName != nullptr) path_ = assetName;
+	looping_ = looping;
+	shuffle_ = false;
+
+	if (!enabled_ || assetName == nullptr) return;
+
+	// Java: play(assetName, null)
+	playTrack(path_, false);
+}
+
+void Music::playTracks(const char* const* tracks, const float* chances,
+                       int count, bool shuffle) {
+	// Java: if (tracks == null || tracks.length == 0 ||
+	//             tracks.length != chances.length) { stop(); return; }
+	if (tracks == nullptr || chances == nullptr || count <= 0) {
+		stop();
+		return;
+	}
+	std::vector<std::string> list;
+	std::vector<float> probs;
+	list.reserve(static_cast<std::size_t>(count));
+	probs.reserve(static_cast<std::size_t>(count));
+	for (int i = 0; i < count; ++i) {
+		list.emplace_back(tracks[i] != nullptr ? tracks[i] : "");
+		probs.push_back(chances[i]);
+	}
+	playTracksInternal(list, probs, shuffle);
+}
+
+void Music::playTracksInternal(const std::vector<std::string>& tracks,
+                               const std::vector<float>& chances,
+                               bool shuffle) {
+	// Java: lists are considered the same if they are identical or merely
+	// shifted, e.g. the regular title theme and the victory theme.
+	if (hasPlayer_ && !trackList_.empty() &&
+	    tracks.size() == trackList_.size()) {
+		bool sameList = false;
+		const int n = static_cast<int>(tracks.size());
+		for (int ofs = 0; ofs < n && !sameList; ++ofs) {
+			sameList = true;
+			for (int j = 0; j < n; ++j) {
+				const int i = (j + ofs) % n;
+				if (tracks[static_cast<std::size_t>(i)] !=
+				        trackList_[static_cast<std::size_t>(j)] ||
+				    chances[static_cast<std::size_t>(i)] !=
+				        trackChances_[static_cast<std::size_t>(j)]) {
+					sameList = false;
+					break;
+				}
+			}
+		}
+		if (sameList) {
+			if (!playing_ && !paused_ && enabled_) openStream();
+			return;
+		}
+	}
+
+	reset();
+
+	// Java: lastPlayed = null; trackList = tracks; trackChances = chances;
+	//       trackQueue.clear();
+	path_.clear();
+	trackList_ = tracks;
+	trackChances_ = chances;
+	trackQueue_.clear();
+
+	// Java creates every player up front (to cache it) and rolls each
+	// track's chance. The HAL opens one stream at a time, so "caching" is
+	// the no-op here; the Random draw must stay for every track, in order.
+	for (std::size_t i = 0; i < trackList_.size(); ++i) {
+		if (utils::Random::Float() < trackChances_[i]) {
+			trackQueue_.push_back(trackList_[i]);
+		}
+	}
+
+	// Java: this.looping = false; this.shuffle = shuffle;
+	looping_ = false;
+	shuffle_ = shuffle;
+
+	if (!enabled_ || trackQueue_.empty()) return;
+
+	// Java: play(trackQueue.remove(0), trackLooper)
+	const std::string first = trackQueue_.front();
+	trackQueue_.erase(trackQueue_.begin());
+	playTrack(first, true);
+}
+
+void Music::playTrack(const std::string& track, bool loopToNext) {
+	// Java: fadeTime = fadeTotal = -1; player = createPlayer(track);
+	//       player.setLooping(looping); player.setVolume(volumeWithFade());
+	//       if (!paused) player.play(); set the listener.
+	fadeTime_ = -1.0f;
+	fadeTotal_ = -1.0f;
+	path_ = track;
+	trackLooper_ = loopToNext;
+	playing_ = false;
+	hasPlayer_ = false;
+
+	if (paused_) {
+		// Java still creates the player while paused and only skips play().
+		// Opening the HAL stream would start sound, so it is deferred to
+		// resume() instead.
+		resumePending_ = true;
+		hasPlayer_ = true;
+		return;
+	}
+	openStream();
+}
+
+void Music::onTrackCompleted() {
+	// Java trackLooper.onCompletion: don't play the next track while a fade
+	// is in progress.
+	if (fadeTotal_ == -1.0f) playNextTrack();
+}
+
+void Music::playNextTrack() {
+	// Java: if (trackList == null || trackList.length == 0 ||
+	//             music != player || player.isLooping()) return;
+	if (trackList_.empty() || !trackLooper_ || looping_) return;
+
+	stop();
+
+	if (trackQueue_.empty()) {
+		for (std::size_t i = 0; i < trackList_.size(); ++i) {
+			if (utils::Random::Float() < trackChances_[i]) {
+				trackQueue_.push_back(trackList_[i]);
+			}
+		}
+		// Java: Collections.shuffle(trackQueue) -- deterministic here, using
+		// the port's Random (same Fisher-Yates as java.util.Collections).
+		if (shuffle_) utils::Random::shuffle(trackQueue_);
+	}
+
+	if (!enabled_ || trackQueue_.empty()) return;
+
+	const std::string next = trackQueue_.front();
+	trackQueue_.erase(trackQueue_.begin());
+	playTrack(next, true);
+}
+
+void Music::fadeOut(float duration, spd::Ref<utils::Callback> onComplete) {
+	// Java: if (fadeTotal == -1f) { fadeTotal = duration; fadeTime = 0; }
+	//       else { fadeTime = (fadeTime/fadeTotal)*duration; fadeTotal = duration; }
+	//       onFadeOut = onComplete;
+	if (fadeTotal_ == -1.0f) {
+		fadeTotal_ = duration;
+		fadeTime_ = 0.0f;
+	} else {
+		fadeTime_ = (fadeTime_ / fadeTotal_) * duration;
+		fadeTotal_ = duration;
+	}
+	onFadeOut_ = std::move(onComplete);
+}
+
+float Music::volumeWithFade() const {
+	// Java: if (fadeTotal > 0) return Math.max(0, volume * ((fadeTotal -
+	//       fadeTime) / fadeTotal)); else return volume;
+	if (fadeTotal_ > 0.0f) {
+		const float value = volume_ * ((fadeTotal_ - fadeTime_) / fadeTotal_);
+		return value > 0.0f ? value : 0.0f;
+	}
+	return volume_;
+}
+
+void Music::update() {
+	// Port-only completion poll (Java gets this from the audio thread).
+	if (completionProbe_ != nullptr && completionProbe_()) {
+		onTrackCompleted();
+	}
+
+	// Java: if (fadeTotal > 0 && !paused) { fadeTime += Game.elapsed;
+	//           if (player != null) player.setVolume(volumeWithFade());
+	//           if (fadeTime >= fadeTotal) { ... onFadeOut.call(); } }
+	if (fadeTotal_ > 0.0f && !paused_) {
+		fadeTime_ += Game::elapsed;
+		// The per-player setVolume is the mixer seam: the HAL has one master
+		// gain shared with Sample, so the envelope stays observable through
+		// volumeWithFade() and is not applied over the master here.
+		if (fadeTime_ >= fadeTotal_) {
+			fadeTime_ = -1.0f;
+			fadeTotal_ = -1.0f;
+			spd::Ref<utils::Callback> callback = onFadeOut_;
+			onFadeOut_.reset();
+			if (callback) callback->call();
+		}
+	}
+
+	audio_detail::pumpAudioFrame();
 }
 
 void Music::stop() {
+	// Java: if (player != null) { player.stop(); player = null; }
 	playing_ = false;
-	paused_ = false;
+	hasPlayer_ = false;
 	resumePending_ = false;
+	trackLooper_ = false;
+	paused_ = false;
 	hal_audio_music_stop();
+}
+
+void Music::end() {
+	// Java: lastPlayed = null; trackList = null; stop();
+	path_.clear();
+	trackList_.clear();
+	trackChances_.clear();
+	trackQueue_.clear();
+	stop();
 }
 
 void Music::enable(bool value) {
@@ -50,16 +263,24 @@ void Music::enable(bool value) {
 	// One HAL master switch is shared with Sample: the last facade to touch it
 	// wins. Per-source gating stays in each facade (play() checks enabled_).
 	hal_audio_set_enabled(value ? 1 : 0);
-	if (!value) {
-		if (playing_) {
-			hal_audio_music_stop();
-			playing_ = false;
-		}
+
+	// Java: if (isPlaying() && !value) stop();
+	//       else if (!isPlaying() && value) {
+	//           if (trackList != null) playTracks(...);
+	//           else if (lastPlayed != null) play(lastPlayed, looping); }
+	if (playing_ && !value) {
+		stop();
 		return;
 	}
-	// Java enable(true) replays whatever was last requested.
-	if (!paused_ && !playing_ && !path_.empty()) {
-		playing_ = hal_audio_music_stream_open(path_.c_str()) == HAL_OK;
+	if (!playing_ && value) {
+		if (!trackList_.empty()) {
+			// Copy first: reset() inside playTracks clears the members.
+			const std::vector<std::string> list = trackList_;
+			const std::vector<float> chances = trackChances_;
+			playTracksInternal(list, chances, shuffle_);
+		} else if (!path_.empty()) {
+			play(path_.c_str(), looping_);
+		}
 	}
 }
 
@@ -79,9 +300,10 @@ float Music::volume() const {
 void Music::pause() {
 	if (paused_) return;
 	paused_ = true;
-	resumePending_ = playing_;
+	// Java keeps the player object; the port's stream must close, so remember
+	// whether resume() should reopen it.
+	resumePending_ = hasPlayer_;
 	if (playing_) {
-		// No pause in the HAL: close the stream and remember to reopen it.
 		hal_audio_music_stop();
 		playing_ = false;
 	}
@@ -91,7 +313,7 @@ void Music::resume() {
 	if (!paused_) return;
 	paused_ = false;
 	if (resumePending_ && enabled_ && !playing_ && !path_.empty()) {
-		playing_ = hal_audio_music_stream_open(path_.c_str()) == HAL_OK;
+		openStream();
 	}
 	resumePending_ = false;
 }
@@ -104,13 +326,20 @@ bool Music::isPlaying() const {
 	return playing_ && !paused_;
 }
 
-void Music::update() {
-	audio_detail::pumpAudioFrame();
-}
-
 void Music::reset() {
+	// Java: stop the player and dispose every cached track player. The port's
+	// stream is the only player, and the remembered track/playlist are the
+	// "cache" the next play()/playTracks() replaces, so they are dropped too.
 	stop();
 	path_.clear();
+	trackList_.clear();
+	trackChances_.clear();
+	trackQueue_.clear();
+	shuffle_ = false;
+	looping_ = true;
+	fadeTime_ = -1.0f;
+	fadeTotal_ = -1.0f;
+	onFadeOut_.reset();
 	audio_detail::resetAudioPump();
 }
 

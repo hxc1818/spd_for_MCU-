@@ -77,10 +77,11 @@
 //     early return, Seed::couch through the registry, the GameScene.updateMap/
 //     plantSeed hooks (real statics that no-op without a scene) and the
 //     in-range Lotus trigger.
-//   * occupyCell()/pressCell() (:1169-1315) -- Burning/Ooze on water and the
-//     Hero talent branch still refuse in occupyCell(); the Web, SacrificialFire,
-//     Chasm, Door, Piranha, the full pressCell (traps, high grass, wells,
-//     plants, the TimeBubble/timeFreeze delayed presses) ARE ported.
+//   * occupyCell()/pressCell() (:1169-1315) -- fully ported: Web,
+//     SacrificialFire, Burning/Ooze on water, the Hero talent branch
+//     (RejuvenatingSteps furrow/cooldown), Chasm, Door, Piranha, and the full
+//     pressCell (traps, high grass, wells, plants, the TimeBubble/timeFreeze
+//     delayed presses).
 //   * updateFieldOfView() (:1321-1535) -- fully ported, hero sight family
 //     included (see the method's note).
 //   * activateTransition()/beforeTransition() (:596-649) -- ported (Hero,
@@ -457,11 +458,10 @@ public:
 	// signature).
 	virtual int fallCell(bool fallIntoPit);
 
-	// Java: public void occupyCell(Char ch) (:1169-1230). PARTIAL: the plain-
-	// floor path, Web, SacrificialFire Marked, Chasm (hero/mob fall), Door and
-	// the Piranha dry-land death are complete; every branch that would touch
-	// an unported object (Burning/Ooze on water, hero talents) refuses loudly.
-	// See Level.cpp.
+	// Java: public void occupyCell(Char ch) (:1169-1230). Fully ported: Web,
+	// SacrificialFire Marked, Burning/Ooze act() on water, the Hero
+	// RejuvenatingSteps talent branch, Chasm (hero/mob fall), Door and the
+	// Piranha dry-land death. See Level.cpp.
 	void occupyCell(actors::Char& ch);
 
 	// Java: public void pressCell(int cell) (:1233-1235) -> the private

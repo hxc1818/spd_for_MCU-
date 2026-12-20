@@ -7,21 +7,22 @@
 //   * The OS mouse cursor (libGDX Gdx.graphics.newCursor/setCursor) has no HAL
 //     entry: hal.h exposes pointer position/buttons only. setCustomCursor()
 //     therefore keeps Java's decision logic (desktop-only, "already this
-//     cursor" short circuit, scaled size rounded up to a power of two) and
-//     records the last type/zoom, but loading and installing the image is a
-//     documented TODO.
+//     cursor" short circuit, scaled size rounded up to a power of two, nearest
+//     neighbour scaling) and prepares the exact scaled Bitmap, but installing
+//     it on the OS is a documented TODO (scaledCursor() is that image).
 //   * captureCursor() drives ControllerHandler::setCursorCaptured(), the
 //     existing C++ seam for Java's cursorCaptured flag (see
 //     ControllerHandler.h). Actually grabbing the OS pointer is a platform
 //     action with no HAL entry; the controller-pointer fallback is kept.
 //   * getCursorDelta() reads Gdx.input.getDeltaX/Y in Java. The HAL pointer
-//     snapshot has no delta and InputHandler keeps its last position private,
-//     so the port returns (0, 0) until a delta source exists.
+//     snapshot has no delta, so the port diffs PointerEvent::currentHoverPos()
+//     between calls (the first call primes the baseline and reports 0).
 //   * Type is a Java enum with a `file` field; C++ enum classes cannot carry
 //     data, so file(Type) supplies the same strings.
-
 #pragma once
 
+#include "compat/compat.h"
+#include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/utils/PointF.h"
 
 namespace spd {
@@ -62,14 +63,20 @@ public:
 	static Type lastType();
 	static int lastZoom();
 	static bool hasLastCursor();
+	// Port-only: the scaled power-of-two cursor image Java hands to
+	// Gdx.graphics.newCursor(). Null until the cursor PNG is staged; no HAL
+	// entry can install it yet.
+	static const spd::Ref<noosa::Bitmap>& scaledCursor();
 
 private:
 	// Java: private static Cursor currentCursor;
-	// (no C++ counterpart -- see PORT NOTES)
+	// (no C++ counterpart -- see PORT NOTES; the prepared image is kept in
+	// scaledCursor_ instead)
 	// Java: private static Type lastType; private static int lastZoom;
 	static Type lastType_;
 	static int lastZoom_;
 	static bool hasLastCursor_;
+	static spd::Ref<noosa::Bitmap> scaledCursor_;
 
 	// Java: private static boolean cursorCaptured = false;
 	static bool cursorCaptured_;

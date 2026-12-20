@@ -5,6 +5,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -179,8 +180,8 @@ void Pushing::Effect::update() {
 		if (self->callback != nullptr) {
 			self->callback->call();
 		}
-		// SEAM: GameScene.sortMobSprites() is a private instance method in the
-		// port (scenes/GameScene.h); the scene re-sorts on its next frame.
+		// Java: GameScene.sortMobSprites(); next();
+		scenes::GameScene::sortMobSprites();
 		self->next();
 	}
 }

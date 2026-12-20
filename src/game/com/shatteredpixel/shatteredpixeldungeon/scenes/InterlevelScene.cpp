@@ -151,16 +151,19 @@ const spd::Ref<Texture>& splashTexture(const std::string& asset) {
 	return it->second;
 }
 
-// Java: TextureCache.createGradient( colors... ). The port has no gradient
-// sampler (the software renderer samples nearest), so the exact ARGB stops
-// become a 1 x N texture -- the TitleBackground convention.
+// Java: TextureCache.createGradient( colors... ). The port has no GL gradient
+// sampler, so the exact ARGB stops become a 1 x N texture -- the
+// TitleBackground convention -- filtered LINEAR like createGradient
+// (TextureCache.java:73) so stretching interpolates between the stops.
 spd::Ref<Texture> gradientTexture(std::initializer_list<uint32_t> colors) {
 	auto bmp = spd::makeRef<Bitmap>(1, static_cast<int>(colors.size()));
 	int y = 0;
 	for (uint32_t c : colors) {
 		bmp->set(0, y++, c);
 	}
-	return spd::makeRef<Texture>(bmp);
+	spd::Ref<Texture> tex = spd::makeRef<Texture>(bmp);
+	tex->filter(Texture::Filter::LINEAR);
+	return tex;
 }
 
 // Java: new ShadowBox() reads Assets.Interfaces.SHADOW. The real
