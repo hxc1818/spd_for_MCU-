@@ -41,13 +41,11 @@ public:
 	// (Renderer) reads it to choose nearest vs bilinear sampling.
 	void filter(Filter mode) { filter_ = mode; }
 	Filter filter() const { return filter_; }
-	// TODO(Wave 44 lane C; updated Wave 64 lane D): effects/Flare.cpp's
-	// gradient fan, noosa/Halo and ui/GradientTexture.h now filter LINEAR
-	// like Java's TextureCache. The Java call sites still without it are
-	// scenes/SurfaceScene, scenes/InterlevelScene, scenes/HeroSelectScene,
-	// scenes/AlchemyScene and tiles/FogOfWar; they should call
-	// filter(Filter::LINEAR) on the textures they build. The renderer side is
-	// implemented.
+	// The Java TextureCache call sites named here now all filter LINEAR like
+	// Java: effects/Flare.cpp's gradient fan, noosa/Halo,
+	// ui/GradientTexture.h and, since Wave 64, scenes/SurfaceScene,
+	// scenes/InterlevelScene, scenes/HeroSelectScene, scenes/AlchemyScene and
+	// tiles/FogOfWar. The renderer side is implemented.
 
 	const Bitmap& bitmap() const;
 	Bitmap& bitmap();

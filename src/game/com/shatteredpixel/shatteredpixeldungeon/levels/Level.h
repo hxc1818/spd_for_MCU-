@@ -143,6 +143,9 @@ class Mob;
 class MobSpawner;
 }  // namespace mobs
 }  // namespace actors
+namespace effects {
+class TargetedCell;
+}  // namespace effects
 namespace items {
 class Heap;
 class Item;
@@ -264,6 +267,13 @@ public:
 	spd::ArrayList<spd::Ref<tiles::CustomTilemap>> customTiles;
 	spd::ArrayList<spd::Ref<tiles::CustomTilemap>> customTerrain;
 	spd::ArrayList<spd::Ref<tiles::CustomTilemap>> customWalls;
+
+	// Port-only ownership for the saved reticles. Java has no Level field:
+	// TargetedCell.cells (a static SparseArray) owns them there. The port's
+	// table is a non-owning index (TargetedCell.h), so restoreFromBundle()
+	// keeps the Refs here and GameScene::create() adopts them into its
+	// targetedCells group. Empty outside load/restore.
+	std::vector<spd::Ref<effects::TargetedCell>> targetedCells;
 
 	// Java: public int color1 = 0x004400; public int color2 = 0x88CC44;
 	// (:198-199)

@@ -30,6 +30,12 @@ bool Music::openStream() {
 	// then falls back to the WAV staged by tools/convert_audio.py (see
 	// audio_pump.h / src/hal/pc_sdl2/audio_mix.h).
 	const bool ok = hal_audio_music_stream_open(path_.c_str()) == HAL_OK;
+	if (ok) {
+		// Java: player.setLooping(looping) right after createPlayer(), then
+		// player.setVolume(volumeWithFade()).
+		hal_audio_music_set_looping(looping_ ? 1 : 0);
+		hal_audio_music_set_volume(fadeGain());
+	}
 	playing_ = ok;
 	hasPlayer_ = ok;
 	return ok;
@@ -41,6 +47,8 @@ void Music::play(const char* assetName, bool looping) {
 	//             player.play(); return; }
 	if (hasPlayer_ && !path_.empty() && assetName != nullptr &&
 	    path_ == assetName) {
+		// Java: player.setVolume(volumeWithFade()); if (!isPlaying) play().
+		hal_audio_music_set_volume(fadeGain());
 		if (!playing_ && !paused_ && enabled_) openStream();
 		return;
 	}
@@ -106,6 +114,8 @@ void Music::playTracksInternal(const std::vector<std::string>& tracks,
 			}
 		}
 		if (sameList) {
+			// Java: player.setVolume(volumeWithFade()); if (!isPlaying) play().
+			hal_audio_music_set_volume(fadeGain());
 			if (!playing_ && !paused_ && enabled_) openStream();
 			return;
 		}
@@ -208,14 +218,19 @@ void Music::fadeOut(float duration, spd::Ref<utils::Callback> onComplete) {
 	onFadeOut_ = std::move(onComplete);
 }
 
+float Music::fadeGain() const {
+	// The fade half of Java's volumeWithFade(): 1 with no fade in progress.
+	if (fadeTotal_ > 0.0f) {
+		const float value = (fadeTotal_ - fadeTime_) / fadeTotal_;
+		return value > 0.0f ? value : 0.0f;
+	}
+	return 1.0f;
+}
+
 float Music::volumeWithFade() const {
 	// Java: if (fadeTotal > 0) return Math.max(0, volume * ((fadeTotal -
 	//       fadeTime) / fadeTotal)); else return volume;
-	if (fadeTotal_ > 0.0f) {
-		const float value = volume_ * ((fadeTotal_ - fadeTime_) / fadeTotal_);
-		return value > 0.0f ? value : 0.0f;
-	}
-	return volume_;
+	return volume_ * fadeGain();
 }
 
 void Music::update() {
@@ -229,9 +244,10 @@ void Music::update() {
 	//           if (fadeTime >= fadeTotal) { ... onFadeOut.call(); } }
 	if (fadeTotal_ > 0.0f && !paused_) {
 		fadeTime_ += Game::elapsed;
-		// The per-player setVolume is the mixer seam: the HAL has one master
-		// gain shared with Sample, so the envelope stays observable through
-		// volumeWithFade() and is not applied over the master here.
+		// Java: player.setVolume(volumeWithFade()). The volume half already
+		// drives the master gain (volume()); the fade half goes to the HAL's
+		// per-source music gain so it does not duck Sample's voices.
+		hal_audio_music_set_volume(fadeGain());
 		if (fadeTime_ >= fadeTotal_) {
 			fadeTime_ = -1.0f;
 			fadeTotal_ = -1.0f;

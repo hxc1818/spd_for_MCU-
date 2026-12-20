@@ -27,8 +27,8 @@
 //   * `Dungeon.hero` may be null in the ported shell (Java would NPE); the
 //     scene falls back to the WARRIOR avatar and skips the hero-only pieces,
 //     documented at each site.
-//   * Music.INSTANCE.playTracks( [THEME_2, THEME_1], ... ) plays a playlist the
-//     HAL-backed Music cannot queue: it starts THEME_2 only.
+//   * Music.INSTANCE.playTracks( [THEME_2, THEME_1], ... ) is ported (Wave 64)
+//     but this scene starts THEME_2 only.
 //   * Java switches to RankingsScene when leaving; RankingsScene is not
 //     ported, so the button goes to TitleScene::createScene (documented
 //     factory seam).

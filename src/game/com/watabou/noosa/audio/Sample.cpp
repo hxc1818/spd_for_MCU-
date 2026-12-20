@@ -76,6 +76,24 @@ int Sample::play(const char* asset, float volume, float pitch) {
 	return play(idFor(asset), volume, pitch);
 }
 
+void Sample::unload(const char* asset) {
+	// Java: if (ids.containsKey(src)) { ids.get(src).dispose(); ids.remove(src); }
+	// An unknown asset is not in the bank, so there is nothing to do.
+	const int id = idFor(asset);
+	if (id >= 0) hal_audio_unload_sample(id);
+}
+
+void Sample::pause() {
+	// Java pauses every Sound instance. The HAL has one voice pool, so this
+	// freezes all one-shot voices (including ones started afterwards - the
+	// documented simplification of libGDX's per-instance pause).
+	hal_audio_pause_samples(1);
+}
+
+void Sample::resume() {
+	hal_audio_pause_samples(0);
+}
+
 void Sample::playDelayed(int id, float delay, float volume, float pitch) {
 	if (delay <= 0.0f) {
 		play(id, volume, pitch);
@@ -134,6 +152,13 @@ void Sample::update() {
 
 void Sample::reset() {
 	delayed_.clear();
+	// Java disposes every Sound in ids. The HAL bank is global and owned by
+	// this facade, so drop every id; the next play() re-registers the bank.
+	// (RP2350 unload only clears the ids - the arena is not reclaimed.)
+	for (int id = 0; id < HAL_AUDIO_MAX_SAMPLES; ++id) {
+		hal_audio_unload_sample(id);
+	}
+	g_bankRequested = false;
 	audio_detail::resetAudioPump();
 }
 

@@ -18,8 +18,8 @@
 //   * onExitClick() runs Java's Dungeon.win( Amulet.class ) through the ported
 //     Dungeon::win()/Rankings::submit() and then Java's deleteGame +
 //     Badges::saveGlobal. Both Delayers switch to the ported RankingsScene.
-//   * Music.INSTANCE.playTracks( [THEME_2, THEME_1], ... ) starts one track in
-//     the HAL-backed Music: THEME_2 only.
+//   * Music.INSTANCE.playTracks( [THEME_2, THEME_1], ... ) is ported (Wave 64)
+//     but this scene starts THEME_2 only.
 //   * PixelScene.renderTextBlock() returns BitmapText here, but the layout
 //     needs RenderedTextBlock's maxWidth(): a local renderText() builds the
 //     widget, like ChangesScene.

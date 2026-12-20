@@ -32,8 +32,7 @@
 //     build and Statistics.questScores[3] takes Java's else branch.
 //   * Badges/Dungeon.fail/GLog (the dead-hero tail) refuse loudly.
 //   * Dungeon.observe() is a loud stub; it runs only when a hero exists.
-//   * GameScene.targetedCell is not ported: skipped with no scene, refused
-//     when a scene exists.
+//   * GameScene.targetedCell is wired (a no-op without a scene).
 //
 // The class registers itself by hand in VaultLaser.cpp, so the generated save
 // registry drops its stub.

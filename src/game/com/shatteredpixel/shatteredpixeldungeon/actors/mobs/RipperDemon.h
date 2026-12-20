@@ -34,8 +34,9 @@
 //     runs immediately). A non-null sprite refuses loudly instead of guessing.
 //   * Pushing: a visual-only actor; skipped with the null sprite (Java's own
 //     Pushing.act does nothing when the sprite has no parent).
-//   * GLog/Messages and GameScene.targetedCell: message/visual only, skipped;
-//     Dungeon.hero.interrupt() (the gameplay effect of that block) is called.
+//   * GLog/Messages: message only, skipped. GameScene.targetedCell is called
+//     (a no-op without a scene), and Dungeon.hero.interrupt() (the gameplay
+//     effect of that block) is called.
 //   * Light: the buff is delivered by Wave 22A; the constructor reads
 //     Light::DISTANCE, exactly like Java.
 //

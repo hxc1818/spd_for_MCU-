@@ -721,15 +721,8 @@ bool Elemental::NewbornFireElemental::doAttack(Char* enemy) {
 				            "NewbornFireElemental::doAttack")) {
 					continue;
 				}
-				// Java: GameScene.targetedCell(cell, delay). The headless
-				// scene is null, where Java's call is a no-op; a real scene
-				// would need effects::TargetedCell (unported).
-				if (scenes::GameScene::scene != nullptr) {
-					unportedMethod(
-						"NewbornFireElemental::doAttack()",
-						"GameScene::targetedCell and effects::TargetedCell "
-						"(Elemental.java:327-329)");
-				}
+				// Java: GameScene.targetedCell(cell, delay); (:328)
+				scenes::GameScene::targetedCell(cell, delay);
 			}
 
 			// Java: GLog.n(Messages.get(this, "charging")); -- text only,

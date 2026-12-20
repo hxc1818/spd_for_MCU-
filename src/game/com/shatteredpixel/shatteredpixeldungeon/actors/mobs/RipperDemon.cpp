@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -485,19 +486,19 @@ bool RipperDemon::Hunting::act(bool enemyInFOV, bool justAlerted) {
 				//       ((RipperSprite)sprite).leapPrep(leapPos);
 				//       Dungeon.hero.interrupt();
 				//   }
-				// GLog and targetedCell are unported message/VFX; leapPrep is
-				// the sprite branch (refused below for a non-null sprite);
-				// the hero interrupt is the gameplay effect and is ported.
+				// GLog is unported (message only) and leapPrep is the sprite
+				// branch (refused below for a non-null sprite); targetedCell
+				// and the hero interrupt are ported.
 				if (flagAt(level.heroFOV, ripper_.pos,
 				           "RipperDemon::Hunting::act(): heroFOV") ||
 				    flagAt(level.heroFOV, ripper_.leapPos,
 				           "RipperDemon::Hunting::act(): heroFOV")) {
+					scenes::GameScene::targetedCell(ripper_.leapPos, delay);
 					if (static_cast<Char&>(ripper_).sprite != nullptr) {
 						unportedMethod(
 							"RipperDemon::Hunting::act()",
-							"RipperSprite::leapPrep, GLog and "
-							"GameScene.targetedCell "
-							"(RipperDemon.java:272-275)");
+							"RipperSprite::leapPrep and GLog "
+							"(RipperDemon.java:272-274)");
 					}
 					if (!Dungeon::hero) {
 						spd::throwJavaException(

@@ -22,8 +22,9 @@
 //     visual halo: the class is omitted and every halo interaction
 //     (creation, radius/alpha/point, killAndErase) is skipped. fx(on)'s
 //     halo branch refuses when it would run.
-//   * FloatingText.show, Sample playback, PixelScene.shake and
-//     GameScene.targetedCell are visual/audio only and are skipped.
+//   * FloatingText.show, Sample playback and PixelScene.shake are visual/audio
+//     only and are skipped; GameScene.targetedCell is wired (a no-op without
+//     a scene).
 #pragma once
 
 #include <cstdint>

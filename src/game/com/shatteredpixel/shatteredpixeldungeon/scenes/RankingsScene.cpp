@@ -302,8 +302,8 @@ void RankingsScene::create() {
 	PixelScene::create();
 
 	// Java: Music.INSTANCE.playTracks({THEME_1, THEME_2}, {1, 1}, false).
-	// Only Music::play(path) exists in the port; the second track and the loop
-	// flag are dropped.
+	// Music::playTracks is ported (Wave 64) but this call site still starts
+	// the first track only.
 	watabou::noosa::Music::instance().play(Assets::Music::THEME_1);
 
 	if (uiCamera) uiCamera->visible = false;

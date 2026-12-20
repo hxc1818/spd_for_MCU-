@@ -32,9 +32,9 @@
 //     a seam; the scene does not need it to lay out.
 //   * Badges.loadGlobal()/saveGlobal() and Journal.loadGlobal() are wired
 //     through the ported FileUtils; a missing save file is an empty profile.
-//   * Music.playTracks(String[], float[], boolean) is not ported: only
-//     Music.play(THEME_1) exists, so the second theme and the loop flag are
-//     dropped.
+//   * Music.playTracks(String[], float[], boolean) is ported (Wave 64), but
+//     this scene still calls Music.play(THEME_1) only, so the second theme
+//     and the loop flag are dropped.
 //   * StyledButton.hoverText() has no counterpart in the ported Button; the
 //     tooltips are therefore not shown.
 #pragma once

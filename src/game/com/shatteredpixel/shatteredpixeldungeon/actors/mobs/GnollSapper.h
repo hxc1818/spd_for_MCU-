@@ -25,9 +25,10 @@
 //   * the save keys (:237-270).
 //
 // SEAMS / LIMITATIONS:
-//   * GameScene.targetedCell warnings, Dungeon.hero.interrupt() and the
-//     sprite/audio tails are unported VFX/UI: skipped (DM300's interrupt
-//     precedent: only when a hero exists).
+//   * GameScene.targetedCell warnings are wired (a no-op without a scene);
+//     Dungeon.hero.interrupt() and the sprite/audio tails are ported/skipped
+//     as documented (DM300's precedent: the interrupt only when a hero
+//     exists).
 //   * Dungeon.level.drop is a loud stub, and doRockThrowAttack inherits the
 //     geomancer's documented seams.
 //   * linkPartner's instanceof chain uses exact dotted names (-fno-rtti);

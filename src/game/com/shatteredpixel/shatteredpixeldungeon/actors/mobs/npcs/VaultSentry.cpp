@@ -364,13 +364,8 @@ bool VaultSentry::act() {
 								"(VaultSentry.java:208)");
 						}
 						Dungeon::hero->interrupt();
-						// targetedCell is not ported. With no scene there is
-						// nothing to draw (skipped); a real scene refuses.
-						if (scenes::GameScene::scene != nullptr) {
-							unportedMethod(
-								"VaultSentry::act()",
-								"GameScene::targetedCell (VaultSentry.java:209)");
-						}
+						scenes::GameScene::targetedCell(
+							cell, 0xFF0000, actors::Actor::TICK);
 					}
 				}
 			}

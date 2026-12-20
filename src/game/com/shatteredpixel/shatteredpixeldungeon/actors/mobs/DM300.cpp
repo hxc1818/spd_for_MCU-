@@ -44,6 +44,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -831,8 +832,8 @@ void DM300::dropRocks(Char* target) {
 			std::ceil(static_cast<double>(target->cooldown())))),
 		3.0f * Actor::TICK);
 	for (const int32_t cell : rockCells) {
-		// Java: GameScene.targetedCell(i, delay); -- unported VFX.
-		(void)cell;
+		// Java: GameScene.targetedCell(i, delay); (:465-467)
+		scenes::GameScene::targetedCell(cell, delay);
 	}
 	// don't want to overly punish players with slow move or attack speed
 	buffs::Buff::append<FallingRockBuff>(refOf(this), kFallingRockName, delay)

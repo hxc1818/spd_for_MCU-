@@ -61,8 +61,9 @@
 //     class name does not match the Wand base name. Documented at the site.
 //   * Dungeon.hero.belongings.charge(0.2f) is unported -> loud refusal.
 //   * Badges/Dungeon.fail on the hero-killed tails -> loud refusal.
-//   * GameScene.targetedCell / checkedCell / bossSlain -- GameScene is
-//     ported without those; skipped headless and refused when a scene exists.
+//   * GameScene.checkedCell / bossSlain -- GameScene is ported without those;
+//     skipped headless and refused when a scene exists. targetedCell is
+//     wired (a no-op without a scene).
 //   * Dungeon.observe() -- a loud stub; only called when a hero exists.
 //
 // C++ SHADOWS, NOT OVERRIDES (the frozen base declares them non-virtual):

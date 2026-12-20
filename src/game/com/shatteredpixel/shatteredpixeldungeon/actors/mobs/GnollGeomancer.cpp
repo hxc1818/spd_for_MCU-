@@ -855,7 +855,20 @@ bool GnollGeomancer::Hunting::act(bool enemyInFOV, bool justAlerted) {
 				}
 				(*self.throwingRocksFromPos)[static_cast<std::size_t>(i)] =
 					*aim->sourcePos;
-				// SEAM: targeted-cell warning along the warn path -- VFX.
+				if (!aim->collisionPos.has_value()) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"GnollGeomancer$Hunting::act(): collisionPos is null "
+						"(GnollGeomancer.java:626)");
+				}
+				// Java (:626-629): the warn path from the rock's source to its
+				// collision cell, one reticle per cell.
+				const mechanics::Ballistica warnPath(
+					*aim->sourcePos, *aim->collisionPos,
+					mechanics::Ballistica::STOP_SOLID);
+				for (const int32_t j : warnPath.subPath(0, warnPath.dist)) {
+					scenes::GameScene::targetedCell(j, delay);
+				}
 				aim = GnollGeomancer::prepRockThrowAttack(enemy, &self);
 			}
 
@@ -1116,7 +1129,10 @@ bool GnollGeomancer::prepRockFallAttack(Char* target, Char* source,
 		static_cast<float>(static_cast<int32_t>(
 			std::ceil(static_cast<double>(target->cooldown())))),
 		3.0f * Actor::TICK);
-	// SEAM: for (int i : rockCells) GameScene.targetedCell(i, delay); -- VFX.
+	for (const int32_t i : rockCells) {
+		// Java: GameScene.targetedCell(i, delay); (:820)
+		scenes::GameScene::targetedCell(i, delay);
+	}
 
 	buffs::Buff::append<GnollRockFall>(
 		charRef(*source, "GnollGeomancer::prepRockFallAttack()"),

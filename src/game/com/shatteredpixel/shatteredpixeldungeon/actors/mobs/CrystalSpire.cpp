@@ -328,8 +328,9 @@ bool CrystalSpire::act() {
 		// SEAM: Sample SHATTER -- SFX.
 
 		if (!targetedCells.empty()) {
-			// SEAM: for (int i : targetedCells.get(0))
-			//           GameScene.targetedCell(i, TICK); -- VFX.
+			for (const int32_t i : targetedCells.front()) {
+				scenes::GameScene::targetedCell(i, Actor::TICK);
+			}
 		}
 	}
 
@@ -359,8 +360,7 @@ bool CrystalSpire::act() {
 				"(CrystalSpire.java:196)");
 		}
 		for (const int32_t i : targetedCells.front()) {
-			// SEAM: GameScene.targetedCell(i, delay); -- VFX.
-			(void)i;
+			scenes::GameScene::targetedCell(i, delay);
 		}
 
 		abilityCooldown += static_cast<float>(ABILITY_CD);

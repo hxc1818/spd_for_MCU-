@@ -200,8 +200,8 @@ void WelcomeScene::create() {
 		return;
 	}
 
-	// Java: Music.INSTANCE.playTracks(THEME_1, THEME_2). The music asset
-	// pipeline is not ported (the same seam as ChangesScene).
+	// Java: Music.INSTANCE.playTracks(THEME_1, THEME_2). Music::playTracks is
+	// ported (Wave 64); this scene does not start its music yet.
 
 	if (uiCamera != nullptr) uiCamera->visible = false;
 

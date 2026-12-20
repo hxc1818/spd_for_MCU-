@@ -10,14 +10,17 @@
 // Assets.Sounds.all - idFor(path) - and the bank is registered under exactly
 // those ids at boot.
 //
-// What is NOT real: voice retirement. Java's Sample owns the Sound objects and
-// can dispose them (reset), pause/resume them, or unload one; the HAL owns a
-// fixed HAL_AUDIO_MAX_VOICES pool instead, its mixer retires a voice when the
-// sample's PCM ends (stealing the oldest when the pool is full), and there is
-// no per-voice stop/query/completion signal and no sample unload. So play()
-// can only hand back the voice handle it got; the facade can never observe a
-// voice again. load() is ported (Java's explicit preload); pause/resume/unload
-// stay documented gaps. See audio_pump.h.
+// What is NOT real: voice retirement. Java's Sample owns the Sound objects
+// and the HAL owns a fixed HAL_AUDIO_MAX_VOICES pool instead; its mixer
+// retires a voice when the sample's PCM ends (stealing the oldest when the
+// pool is full), and there is no per-voice stop/query/completion signal. So
+// play() can only hand back the voice handle it got; the facade can never
+// observe a voice again. load() is ported (Java's explicit preload), and
+// pause()/resume()/unload() are ported to what the HAL can express: the HAL
+// pauses the whole voice pool (no per-instance handles) and can drop a sample
+// by id. What stays a gap: per-Sound disposal with arena reclamation on the
+// RP2350, per-instance pause semantics, and panning (the HAL is mono). See
+// audio_pump.h and the notes on each method.
 #pragma once
 
 #include <cstring>
@@ -71,6 +74,18 @@ public:
 	// play (the original asset first, then the converted WAV, like the boot
 	// bank). Returns HAL_OK or a negative HalResult; an unknown asset is -1.
 	int load(const char* asset);
+
+	// Java: public synchronized void unload( Object src )
+	// Drops the sound registered under `asset` (HAL id = Sounds.all index).
+	// Unknown assets are a no-op, like Java's ids.containsKey check. On the
+	// RP2350 the bounded arena is not reclaimed - the id just goes silent.
+	void unload(const char* asset);
+
+	// Java: public synchronized void pause() / resume()
+	// The HAL has no per-voice handles, so this freezes/continues the WHOLE
+	// one-shot voice pool; music is a separate source and keeps playing.
+	void pause();
+	void resume();
 
 	// Java: playDelayed( id, delay[, volume[, pitch]] ). Fired from update()
 	// once `delay` seconds of game time have elapsed.

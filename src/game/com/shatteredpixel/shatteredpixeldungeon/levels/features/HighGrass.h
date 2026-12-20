@@ -18,8 +18,10 @@
 //   * the FURROWED_GRASS / HIGH_GRASS terrain split and the Huntress branch
 //     (FURROWED_GRASS freeze, Barkskin::conditionallyAppend with Java's
 //     lvl*points/3 formula);
-//   * the naturalism level read (only when no Naturalism buff exists; the
-//     buff's itemLevel()/isCursed() are not ported -- see GUARDED);
+//   * the naturalism level (SandalsOfNature.Naturalism): the cursed branch
+//     gives -1, otherwise the artifact level + 1 feeds the loot chance and
+//     Naturalism::charge() runs -- all read through the buff's own
+//     SandalsOfNature owner (see the .cpp note on ArtifactBuff::artifact_);
 //   * the Nature's Bounty berry target-floor formula and its three 1/10,
 //     1/30, 1/90 rolls, with the real Level::drop for the Berry;
 //   * the seed loot: PetrifiedSeed::grassLootMultiplier()/
@@ -31,9 +33,6 @@
 //     trampled cell is in the hero's FOV.
 //
 // GUARDED (unported dependency; refuses exactly where Java would use it):
-//   * SandalsOfNature.Naturalism::itemLevel()/isCursed()/charge() -- Artifact.h
-//     documents that ArtifactBuff leaves those unported. A present Naturalism
-//     buff refuses; no buff means naturalismLevel 0, exactly Java's default.
 //   * Blacksmith.Quest.Type() for the MiningLevel fungi reduction -- Blacksmith
 //     is not ported (Wave 32A). A MiningLevel refuses; a non-mining level
 //     short-circuits before the quest read, exactly like Java's &&.

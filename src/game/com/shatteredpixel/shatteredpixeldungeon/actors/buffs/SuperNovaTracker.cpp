@@ -123,8 +123,8 @@ bool SuperNovaTracker::act() {
 		for (int32_t i = 0; i < level.length(); i++) {
 			if (fieldOfView[static_cast<size_t>(i)] &&
 			    !level.solid[static_cast<size_t>(i)]) {
-				// Java: GameScene.targetedCell(i, Actor.TICK); -- the
-				// targeted-cell effect layer is unported (visual only).
+				// Java: GameScene.targetedCell(i, Actor.TICK); (:121)
+				scenes::GameScene::targetedCell(i, TICK);
 			}
 		}
 	}

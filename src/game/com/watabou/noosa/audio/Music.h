@@ -12,24 +12,23 @@
 // pause.
 //
 // COMPLETION SIGNAL. Java's playlist advances from libGDX's
-// Music.OnCompletionListener (trackLooper -> playNextTrack). The HAL has no
-// music-completion entry yet, so the port keeps the listener's logic behind
-// onTrackCompleted() and an installable CompletionProbe: whoever wires the
-// backend installs a probe (for the PC mixer, MusicStream::completed() in
-// src/hal/pc_sdl2/audio_mix.h already tracks the end of a non-looping stream;
-// hal.h still needs the entry and sdl_hal.cpp the two-line forward), and
-// update() then advances the playlist exactly like Java. Until that wiring
-// exists the playlist logic is complete but a track never advances by itself.
+// Music.OnCompletionListener (trackLooper -> playNextTrack). The HAL reports
+// the end of a non-looping stream through hal_audio_music_completed() (a
+// one-shot event; the PC mixer tracks it in MusicStream, the RP2350 in
+// mix_music), and noosa::Game polls it every frame and calls
+// onTrackCompleted() - the listener's logic lives there and in
+// playNextTrack(). The port-only CompletionProbe remains for tests and for a
+// backend that owns the audio thread and wants to push instead.
 //
-// RP2350: the music stream is RIFF/WAVE only and its mixer loops at the end of
-// the data too (src/hal/rp2350/pico_audio.cpp mix_music), so completion would
-// need the same flag there; the I2S sink is a no-op until the pins are
-// assigned, so nothing is audible on that board either way.
+// GAIN. Java sets player.setVolume(volumeWithFade()) on one player. The HAL
+// has a per-source music gain (hal_audio_music_set_volume) plus a master gain
+// shared with Sample: update() sends the FADE factor to the music source (so a
+// fade does not duck samples) while volume() keeps driving the master, which
+// makes the audible music level volume * fade - the same product as Java.
 //
-// What is NOT real: per-source gain. The HAL has ONE master gain shared with
-// Sample, so fadeOut() computes the Java envelope (volumeWithFade()) and fires
-// the callback on time, but the audible fade would need a music-volume mixer
-// seam.
+// RP2350: the music stream is RIFF/WAVE only; looping, completion and gain
+// all live in src/hal/rp2350/pico_audio.cpp's mixer, but the I2S sink is a
+// no-op until the pins are assigned, so nothing is audible on that board yet.
 #pragma once
 
 #include <string>
@@ -48,7 +47,9 @@ public:
 	// Port-only completion source, standing in for libGDX's
 	// Music.OnCompletionListener. Returns true when the current stream has
 	// ended; update() then calls onTrackCompleted(). Null (the default) means
-	// no backend wiring: the playlist never advances by itself.
+	// update() polls nothing - noosa::Game's hal_audio_music_completed() poll
+	// is the normal path, and a backend that owns the audio thread can push
+	// through this probe instead.
 	using CompletionProbe = bool (*)();
 
 	static Music& instance();
@@ -109,9 +110,11 @@ public:
 	// backend that owns the audio thread.
 	void onTrackCompleted();
 
-	// Port-only: the envelope Java applies to the music player's volume.
-	// Exposed because the HAL has no per-source gain (see the header notes).
+	// Port-only: the envelope Java applies to the music player's volume
+	// (volume * fade factor), and the fade factor alone - what the HAL's
+	// per-source music gain receives (see the header notes).
 	float volumeWithFade() const;
+	float fadeGain() const;
 
 	// Port-only: install/clear the completion source (see CompletionProbe).
 	static void setCompletionProbe(CompletionProbe probe);

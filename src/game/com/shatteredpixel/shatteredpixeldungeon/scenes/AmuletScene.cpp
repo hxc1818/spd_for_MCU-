@@ -271,8 +271,8 @@ void AmuletScene::onExitClick() {
 
 	add(spd::makeRef<ExitDelayer>(this));
 
-	// Java plays the THEME_2/THEME_1 playlist; the HAL-backed Music starts one
-	// track only.
+	// Java plays the THEME_2/THEME_1 playlist; Music::playTracks is ported
+	// (Wave 64) but this call site still starts one track.
 	watabou::noosa::Music::instance().play(Assets::Music::THEME_2);
 }
 

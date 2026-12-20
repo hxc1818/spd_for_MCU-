@@ -28,6 +28,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -446,9 +448,13 @@ bool ChaoticCenser::produceGas(actors::Char& target) {
 					Dungeon::hero, kGasSpewer, Dungeon::hero->cooldown());
 			spewer->set(*targetCell, gasToSpawn,
 			            static_cast<int32_t>(gasQuantity));
-			// SEAM: GLog.w(Messages.get(ChaoticCenser.class, "spew", ...))
-			//       and GameScene.targetedCell(targetCell, cooldown) are
-			//       UI-only; the sprite branch is unported.
+			// Java: GLog.w(...) is a message only (unported).
+			// Java (:223-225): only when the target has a linked sprite in a
+			// scene group.
+			if (target.sprite != nullptr && target.sprite->parent != nullptr) {
+				scenes::GameScene::targetedCell(*targetCell,
+				                                Dungeon::hero->cooldown());
+			}
 			return true;
 		}
 	}

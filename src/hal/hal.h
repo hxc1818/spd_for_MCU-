@@ -296,8 +296,8 @@ int32_t hal_audio_play_sample(int32_t id, float vol, float pitch);
  * (0..HAL_AUDIO_MAX_SAMPLES-1). The backend decodes it once - RIFF/WAVE PCM
  * 8/16/24/32-bit (float32 where the backend decodes it), mono/stereo, any rate
  * (voices resample to HAL_AUDIO_RATE) - and hal_audio_play_sample() then only
- * looks the id up. Loading an id again replaces it; the bank lives until
- * hal_audio_shutdown().
+ * looks the id up. Loading an id again replaces it; an id lives until
+ * hal_audio_unload_sample() or hal_audio_shutdown().
  * Returns HAL_OK, HAL_ERR_INVAL (bad id / null path), HAL_ERR_NOENT (missing
  * file), HAL_ERR_IO (short read), HAL_ERR_UNSUPPORTED (not a decodable WAV) or
  * HAL_ERR_NOMEM (the backend's bank is full - RP2350 has a bounded arena).
@@ -305,12 +305,50 @@ int32_t hal_audio_play_sample(int32_t id, float vol, float pitch);
  * HalResult, never a synthesized fallback tone and never a crash. */
 int hal_audio_load_sample(int32_t id, const char* path);
 
-/* Start looping background music from a file. Opening is blocking (SD may take
- * tens of ms). Pass NULL to stop. Returns HAL_OK or a negative HalResult.
- * Backends decode RIFF/WAVE only; a `.ogg` name is retried as the matching
- * `.wav` staged by tools/convert_audio.py, so converted music plays. */
+/* SAMPLE VOICE CONTROL. Java's Sample.pause()/resume() act on every Sound
+ * object; the HAL has one voice pool and no per-voice handles, so pausing
+ * freezes every one-shot voice (music keeps playing). Voices started while
+ * paused are frozen too - a documented simplification of libGDX's
+ * per-instance pause. Returns HAL_OK; the getter returns the last value set
+ * (0 until changed). */
+int hal_audio_pause_samples(int paused);
+int hal_audio_samples_paused(void);
+
+/* Drop a loaded sample (Java's Sound.dispose()): voices playing it end on the
+ * next mix. Returns HAL_OK, HAL_ERR_INVAL for an out-of-range id, or
+ * HAL_ERR_NOENT when the id holds nothing. The RP2350's bounded PCM arena is
+ * not reclaimed - see src/hal/rp2350/pico_audio.cpp. */
+int hal_audio_unload_sample(int32_t id);
+
+/* Start background music from a file. Opening is blocking (SD may take tens
+ * of ms). Pass NULL to stop. Returns HAL_OK or a negative HalResult. Backends
+ * decode RIFF/WAVE only; a `.ogg` name is retried as the matching `.wav`
+ * staged by tools/convert_audio.py, so converted music plays. The stream loops
+ * by default; see hal_audio_music_set_looping(). */
 int hal_audio_music_stream_open(const char* path);
 int hal_audio_music_stop(void);
+
+/* MUSIC STREAM CONTROL. The HAL owns one music stream; these entries
+ * configure it while it plays.
+ *
+ * Looping mirrors libGDX Music.setLooping(): 1 (the default) wraps at the end
+ * of the track, 0 plays it once and then reports completion through
+ * hal_audio_music_completed(). The setting is kept across open/stop, so a
+ * playlist can configure it before opening the next track. Returns HAL_OK. */
+int hal_audio_music_set_looping(int looping);
+
+/* MUSIC COMPLETION, the OnCompletionListener signal: returns 1 exactly once
+ * after a non-looping stream has reached its end, and 0 otherwise. Reading it
+ * consumes the event, so the next call returns 0 until another stream ends.
+ * A looping stream never completes (it wraps instead). */
+int hal_audio_music_completed(void);
+
+/* Per-source music gain, 0..1 (clamped), independent of the master
+ * hal_audio_set_volume(): a fade envelope goes here so fading music does not
+ * also duck the one-shot samples. set returns HAL_OK; the getter returns the
+ * last value set (1.0 until changed). */
+int   hal_audio_music_set_volume(float vol);
+float hal_audio_music_volume(void);
 
 /* PULL MODEL: the game's mixer calls this each frame to obtain mono audio.
  * Writes exactly `frames` int16 samples (zero-filled when disabled or starved)

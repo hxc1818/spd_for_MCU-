@@ -128,7 +128,8 @@ void ChangesScene::create() {
 	PixelScene::create();
 	activeScene_ = this;
 
-	// Java starts the title music here; the music asset pipeline is a seam.
+	// Java starts the title music here; Music::playTracks is ported (Wave 64)
+	// but this scene does not start its music yet.
 
 	int w = Camera::main->width;
 	int h = Camera::main->height;

@@ -6,16 +6,26 @@
 #include <cstring>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/Blandfruit.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/Food.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/generated_food.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -25,8 +35,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace artifacts {
 
-using items::unportedMethod;
-
 namespace {
 
 const char* const kName =
@@ -35,9 +43,10 @@ const char* const kHornRechargeName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 	"HornOfPlenty$hornRecharge";
 
-// Classes the ported bodies name. MagicImmune, Pasty, MeatPie and Blandfruit
-// are unported, so only their names can be queried; Hunger and PhantomMeat are
-// ported.
+// Java class identities the ported bodies query. Every one of these classes
+// now has a C++ port (MagicImmune, Hunger, Food, Pasty, PhantomMeat, MeatPie,
+// Blandfruit); the dotted names are still the -fno-rtti form of `instanceof` /
+// `getClass() ==` used throughout the tree (Item::isInstanceOf, Char::buff).
 const char* const kMagicImmune =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
 const char* const kHunger =
@@ -72,6 +81,35 @@ int32_t truncate(float value) {
 	return static_cast<int32_t>(value);
 }
 
+// Java's static WndBag.ItemSelector (:313-347) as an object: the WndBag window
+// is ported (Wave 62), so the horn's plain decision members are forwarded
+// through the real interface instead of being kept window-less.
+class HornItemSelector : public windows::WndBag::ItemSelector {
+public:
+	explicit HornItemSelector(HornOfPlenty& horn) : horn_(horn) {}
+
+	std::string textPrompt() override { return horn_.textPrompt().c_str(); }
+
+	// Java: public Class<?extends Bag> preferredBag() {
+	//           return Belongings.Backpack.class; }
+	const spd::Class* preferredBag() override {
+		return spd::findClass(
+			"com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+			"Belongings$Backpack");
+	}
+
+	bool itemSelectable(spd::Ref<items::Item> item) override {
+		return item != nullptr && horn_.itemSelectable(*item);
+	}
+
+	void onSelect(spd::Ref<items::Item> item) override {
+		horn_.onSelectFood(item.get());
+	}
+
+private:
+	HornOfPlenty& horn_;
+};
+
 }  // namespace
 
 // Java (:57-67).
@@ -103,7 +141,9 @@ spd::ArrayList<spd::String> HornOfPlenty::actions(actors::hero::Hero* hero) {
 			"HornOfPlenty.java:78)");
 	}
 
-	// MagicImmune is unported; the check is exact and can only be null today.
+	// Java: if (hero.buff(MagicImmune.class) != null) return actions;
+	// MagicImmune is registered; the dotted-name query is the port's exact
+	// -fno-rtti class identity.
 	if (hero->buff(kMagicImmune) != nullptr) return actions;
 
 	if (isEquipped(hero) && charge_ > 0) {
@@ -132,10 +172,11 @@ void HornOfPlenty::execute(actors::hero::Hero* hero,
 
 	if (action.equals(AC_EAT) || action.equals(AC_SNACK)) {
 		if (!isEquipped(hero)) {
-			// GLog.i(Messages.get(Artifact.class, "need_to_equip")) --
-			// unported log.
+			utils::GLog::i(messages::Messages::get(
+				Artifact::staticMessageClass(), "need_to_equip"));
 		} else if (charge_ == 0) {
-			// GLog.i(Messages.get(this, "no_food")) -- unported log.
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "no_food"));
 		} else {
 			// consume as much food as it takes to be full, to a minimum of 1
 			int32_t satietyPerCharge =
@@ -166,9 +207,8 @@ void HornOfPlenty::execute(actors::hero::Hero* hero,
 			doEatEffect(hero, chargesToUse);
 		}
 	} else if (action.equals(AC_STORE)) {
-		// Java: GameScene.selectItem(itemSelector); -- the window is UI-only
-		// and unported. Headless there is no scene, so nothing happens; the
-		// selector's decisions are the members below.
+		// Java: GameScene.selectItem(itemSelector);
+		scenes::GameScene::selectItem(spd::makeRef<HornItemSelector>(*this));
 	}
 }
 
@@ -199,13 +239,17 @@ void HornOfPlenty::doEatEffect(actors::hero::Hero* hero,
 	actors::hero::talent::onArtifactUsed();
 
 	if (hero->sprite != nullptr) {
-		unportedMethod("HornOfPlenty::doEatEffect(sprite.operate)",
-		               "HeroSprite");
+		// Java: hero.sprite.operate(hero.pos); -- the headless sprite is null,
+		// and CharSprite::operate is ported (Wave 39).
+		hero->sprite->operate(hero->pos);
 	}
 	hero->busy();
-	// SpellSprite.show(hero, SpellSprite.FOOD) and
-	// Sample.INSTANCE.play(Assets.Sounds.EAT) -- particle sprite and audio.
-	// GLog.i(Messages.get(this, "eat")) -- unported log.
+	// Java: SpellSprite.show(hero, SpellSprite.FOOD);
+	effects::SpellSprite::show(*hero, effects::SpellSprite::FOOD);
+	// Java: Sample.INSTANCE.play(Assets.Sounds.EAT);
+	watabou::noosa::Sample::instance().play(Assets::Sounds::EAT);
+	// Java: GLog.i(Messages.get(this, "eat"));
+	utils::GLog::i(messages::Messages::get(messageClass(), "eat"));
 
 	if (Dungeon::hero == nullptr) {
 		spd::throwJavaException(
@@ -227,7 +271,8 @@ void HornOfPlenty::doEatEffect(actors::hero::Hero* hero,
 	actors::hero::talent::onFoodEaten(
 		*hero, static_cast<float>(satietyPerCharge * chargesToUse), *this);
 
-	// Badges.validateFoodEaten() -- Badges is unported.
+	// Java: Badges.validateFoodEaten();
+	Badges::validateFoodEaten();
 
 	// The four artifact image ids (:160-163) -- asset ids, omitted.
 
@@ -264,7 +309,9 @@ void HornOfPlenty::charge(actors::hero::Hero* target, float amount) {
 		charge_++;
 
 		if (charge_ == chargeCap) {
-			// GLog.p(Messages.get(HornOfPlenty.class, "full")) -- unported.
+			// Java: GLog.p(Messages.get(HornOfPlenty.class, "full"));
+			utils::GLog::p(
+				messages::Messages::get(staticMessageClass(), "full"));
 			partialCharge = 0.0f;
 		}
 
@@ -344,19 +391,28 @@ void HornOfPlenty::gainFoodValue(food::Food& food) {
 		                   static_cast<int32_t>(actors::buffs::Hunger::HUNGRY);
 		upgrades = spd::Math::min(upgrades, 10 - level());
 		Item::upgrade(upgrades);
-		// Catalog.countUse(HornOfPlenty.class) -- statistics only, unported.
+		// Java: Catalog.countUse(HornOfPlenty.class);
+		const spd::Class* const cls = spd::findClass(javaClassName());
+		if (cls != nullptr) {
+			journal::Catalog::countUse(cls);
+		}
 		// The compound assignment narrows the float product back to int.
 		storedFoodEnergy = truncate(
 			static_cast<float>(storedFoodEnergy) -
 			static_cast<float>(upgrades) * actors::buffs::Hunger::HUNGRY);
 		if (level() == 10) {
 			storedFoodEnergy = 0;
-			// GLog.p(Messages.get(this, "maxlevel")) -- unported log.
+			// Java: GLog.p(Messages.get(this, "maxlevel"));
+			utils::GLog::p(
+				messages::Messages::get(messageClass(), "maxlevel"));
 		} else {
-			// GLog.p(Messages.get(this, "levelup")) -- unported log.
+			// Java: GLog.p(Messages.get(this, "levelup"));
+			utils::GLog::p(
+				messages::Messages::get(messageClass(), "levelup"));
 		}
 	} else {
-		// GLog.i(Messages.get(this, "feed")) -- unported log.
+		// Java: GLog.i(Messages.get(this, "feed"));
+		utils::GLog::i(messages::Messages::get(messageClass(), "feed"));
 	}
 }
 
@@ -370,34 +426,38 @@ bool HornOfPlenty::itemSelectable(const Item& item) {
 	return item.isInstanceOf(kFood);
 }
 
-// Java (:330-347), Java's onSelect(Item) body. The window is unported; this is
-// the logic it would run.
+// Java (:330-347), Java's onSelect(Item) body.
 void HornOfPlenty::onSelectFood(Item* item) {
-	if (item != nullptr && item->isInstanceOf(kFood)) {
-		if (item->isInstanceOf(kBlandfruit)) {
-			// Java reads ((Blandfruit) item).potionAttrib, a field of an
-			// unported class, to choose between the reject log and feeding.
-			unportedMethod("HornOfPlenty::onSelectFood(Blandfruit)",
-			               "Blandfruit.potionAttrib");
-		} else {
-			if (Dungeon::hero == nullptr) {
-				spd::throwJavaException(
-					"NullPointerException",
-					"HornOfPlenty::onSelectFood: Dungeon.hero is null (Java "
-					"NPE'd at Dungeon.hero, HornOfPlenty.java:336)");
-			}
-			actors::hero::Hero& hero = *Dungeon::hero;
-			if (hero.sprite != nullptr) {
-				unportedMethod("HornOfPlenty::onSelectFood(sprite.operate)",
-				               "HeroSprite");
-			}
-			hero.busy();
-			hero.spend(food::Food::TIME_TO_EAT);
+	if (item == nullptr || !item->isInstanceOf(kFood)) return;
 
-			gainFoodValue(*static_cast<food::Food*>(item));
-			item->detach(&hero.belongings.backpack);
-		}
+	// Java: if (item instanceof Blandfruit
+	//           && ((Blandfruit)item).potionAttrib == null)
+	//           GLog.w(Messages.get(HornOfPlenty.class, "reject"));
+	//       else { ... feed ... }
+	// Blandfruit is ported (its potionAttrib is a Ref<Potion>, null when raw),
+	// and the exact-name query proves the dynamic type for the cast.
+	if (item->isInstanceOf(kBlandfruit) &&
+	    static_cast<food::Blandfruit*>(item)->potionAttrib == nullptr) {
+		utils::GLog::w(messages::Messages::get(messageClass(), "reject"));
+		return;
 	}
+
+	if (Dungeon::hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"HornOfPlenty::onSelectFood: Dungeon.hero is null (Java "
+			"NPE'd at Dungeon.hero, HornOfPlenty.java:336)");
+	}
+	actors::hero::Hero& hero = *Dungeon::hero;
+	if (hero.sprite != nullptr) {
+		// Java: hero.sprite.operate(hero.pos);
+		hero.sprite->operate(hero.pos);
+	}
+	hero.busy();
+	hero.spend(food::Food::TIME_TO_EAT);
+
+	gainFoodValue(*static_cast<food::Food*>(item));
+	item->detach(&hero.belongings.backpack);
 }
 
 // ---------------------------------------------------------------------------
@@ -465,7 +525,10 @@ void HornOfPlenty::hornRecharge::gainCharge(float levelPortion) {
 			Item::updateQuickslot();
 
 			if (horn_->charge_ == horn_->chargeCap) {
-				// GLog.p(Messages.get(HornOfPlenty.class, "full")) -- unported.
+				// Java: GLog.p(Messages.get(HornOfPlenty.class, "full"));
+				utils::GLog::p(
+					messages::Messages::get(HornOfPlenty::staticMessageClass(),
+					                        "full"));
 				horn_->partialCharge = 0.0f;
 			}
 		}

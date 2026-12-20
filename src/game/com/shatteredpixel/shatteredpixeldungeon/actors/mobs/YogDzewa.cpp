@@ -586,7 +586,7 @@ bool YogDzewa::act() {
 			const mechanics::Ballistica b(
 				pos, i, mechanics::Ballistica::WONT_STOP);
 			for (const int32_t p : b.path) {
-				// Java: GameScene.targetedCell(p, delay); -- VFX.
+				scenes::GameScene::targetedCell(p, delay);
 				affectedCells.add(p);
 			}
 		}

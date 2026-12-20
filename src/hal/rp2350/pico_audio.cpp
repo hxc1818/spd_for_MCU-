@@ -1,8 +1,8 @@
 /* rp2350 HAL backend - the Audio group.
  * Copyright (C) 2026 the spd_mcu authors. GPLv3+ (same as Shattered Pixel Dungeon).
  *
- * hal.h group 4: one-shot voices, a looping music stream and the mono pull
- * pump. The mixer is real and independent of the hardware, so hal_audio_pump
+ * hal.h group 4: one-shot voices, a music stream (looping or one-shot) and
+ * the mono pull pump. The mixer is real and independent of the hardware, so hal_audio_pump
  * always produces PCM; every rendered chunk is also handed to the I2S sink in
  * pico_i2s.cpp, which is a no-op until the board pin map assigns the I2S pins
  * (src/hal/rp2350/board_pins.h). Music is RIFF/WAVE through the HAL Files group.
@@ -84,8 +84,10 @@ uint8_t g_sampleWarned[HAL_AUDIO_MAX_SAMPLES];
 /* Bounded PCM arena: 520 KB of RAM cannot hold the whole Java sound set, so
  * hal_audio_load_sample() refuses with HAL_ERR_NOMEM once this is full
  * instead of overcommitting. 16K mono frames = 32 KB, ~0.75 s of audio.
- * Entries are never reclaimed: ids are loaded once at boot, and reloading an
- * id leaks its previous frames until hal_audio_shutdown(). */
+ * Entries are never reclaimed: ids are loaded once at boot, and reloading or
+ * unloading an id (hal_audio_unload_sample) only clears the id, it does not
+ * return its frames to the arena - a bump allocator has no block headers to
+ * find the allocation again, and the arena is reused in full on reboot. */
 int16_t g_sampleArena[16384];
 int32_t g_sampleArenaUsed = 0;
 
@@ -137,6 +139,14 @@ double g_musicRatio = 1.0;
 float g_musicCache[kCacheFrames];
 uint32_t g_cacheFirst = 0;
 uint32_t g_cacheLen = 0;
+/* hal.h music state: looping (default, like libGDX), the one-shot completion
+ * event and the per-source gain the fade envelope drives. They survive
+ * open/stop like MusicStream's fields on the PC backend. */
+bool g_musicLooping = true;
+bool g_musicCompleted = false;
+float g_musicGain = 1.0f;
+/* hal_audio_pause_samples(): freeze one-shot voices, never music. */
+int g_samplesPaused = 0;
 
 bool parse_wav(HalFile* file, WavInfo& info) {
 	uint8_t riff[12];
@@ -198,6 +208,7 @@ void close_music(void) {
 	g_musicRatio = 1.0;
 	g_cacheFirst = 0;
 	g_cacheLen = 0;
+	g_musicCompleted = false;  /* looping/gain persist across opens */
 }
 
 float decode_pcm(const uint8_t* p, uint16_t format, uint16_t bits) {
@@ -265,17 +276,26 @@ float music_sample(uint32_t index) {
 
 void mix_music(int32_t* acc, int frames) {
 	if (g_music_file == nullptr || g_musicFrames == 0) return;
+	if (g_musicCompleted) return;  /* non-looping stream already ended */
 	const double total = (double)g_musicFrames;
 	for (int f = 0; f < frames; ++f) {
 		const uint32_t i0 = (uint32_t)g_musicPos;
 		const float frac = (float)(g_musicPos - (double)i0);
 		uint32_t i1 = i0 + 1;
-		if (i1 >= g_musicFrames) i1 = 0;  /* loop point */
+		if (i1 >= g_musicFrames) i1 = g_musicLooping ? 0 : i0;  /* loop point */
 		const float a = music_sample(i0);
 		const float b = music_sample(i1);
-		acc[f] += (int32_t)((a + (b - a) * frac) * 32767.0f);
+		acc[f] += (int32_t)((a + (b - a) * frac) * g_musicGain * 32767.0f);
 		g_musicPos += g_musicRatio;
-		while (g_musicPos >= total) g_musicPos -= total;
+		if (g_musicPos >= total) {
+			if (g_musicLooping) {
+				while (g_musicPos >= total) g_musicPos -= total;
+			} else {
+				g_musicPos = total;
+				g_musicCompleted = true;
+				break;
+			}
+		}
 	}
 }
 
@@ -400,7 +420,8 @@ void render_chunk(int16_t* out, int frames) {
 	 * not reentrant (one game loop, no audio callback). */
 	static int32_t acc[kChunkFrames];
 	std::memset(acc, 0, (size_t)frames * sizeof(int32_t));
-	mix_voices(acc, frames);
+	/* Paused samples keep their voices and positions but add nothing. */
+	if (!g_samplesPaused) mix_voices(acc, frames);
 	mix_music(acc, frames);
 	for (int i = 0; i < frames; ++i) {
 		out[i] = clamp16((int32_t)((float)acc[i] * g_volume));
@@ -526,6 +547,45 @@ extern "C" int hal_audio_music_stop(void) {
 	return HAL_OK;
 }
 
+extern "C" int hal_audio_music_set_looping(int looping) {
+	g_musicLooping = looping != 0;
+	return HAL_OK;
+}
+
+extern "C" int hal_audio_music_completed(void) {
+	if (!g_musicCompleted) return 0;
+	g_musicCompleted = false;  /* one-shot event (hal.h) */
+	return g_musicLooping ? 0 : 1;  /* a looping stream wrapped instead */
+}
+
+extern "C" int hal_audio_music_set_volume(float vol) {
+	if (!(vol >= 0.0f)) vol = 0.0f;  /* also clamps NaN */
+	if (vol > 1.0f) vol = 1.0f;
+	g_musicGain = vol;
+	return HAL_OK;
+}
+
+extern "C" float hal_audio_music_volume(void) { return g_musicGain; }
+
+extern "C" int hal_audio_pause_samples(int paused) {
+	g_samplesPaused = paused ? 1 : 0;
+	return HAL_OK;
+}
+
+extern "C" int hal_audio_samples_paused(void) { return g_samplesPaused; }
+
+extern "C" int hal_audio_unload_sample(int32_t id) {
+	if (id < 0 || id >= HAL_AUDIO_MAX_SAMPLES) return HAL_ERR_INVAL;
+	if (g_samples[id].pcm == nullptr) return HAL_ERR_NOENT;
+	/* The arena is a bump allocator: the frames stay reserved (see the
+	 * g_sampleArena note), but the id is silent and its voice ends on the
+	 * next mix. */
+	g_samples[id].pcm = nullptr;
+	g_samples[id].frames = 0;
+	g_samples[id].rate = 0;
+	return HAL_OK;
+}
+
 extern "C" int hal_audio_pump(int16_t* out, int frames) {
 	if (out == nullptr || frames < 0) return HAL_ERR_INVAL;
 	if (frames == 0) return 0;
@@ -574,5 +634,9 @@ extern "C" void hal_audio_shutdown(void) {
 	std::memset(g_sampleWarned, 0, sizeof(g_sampleWarned));
 	g_sampleArenaUsed = 0;
 	g_voice_serial = 0;
+	g_musicLooping = true;
+	g_musicCompleted = false;
+	g_musicGain = 1.0f;
+	g_samplesPaused = 0;
 	g_enabled = 0;
 }

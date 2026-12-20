@@ -955,11 +955,8 @@ void VaultBossElemental::setupFireBall(Char* enemy) {
 		if (!flagAt(level.solid, spTargetCell + i,
 		            "VaultBossElemental::setupFireBall")) {
 			// Java: GameScene.targetedCell(spTargetCell + i, cooldown());
-			if (scenes::GameScene::scene != nullptr) {
-				unportedMethod("VaultBossElemental::setupFireBall()",
-				               "GameScene::targetedCell and TargetedCell "
-				               "(VaultBossElemental.java:646)");
-			}
+			// (:646)
+			scenes::GameScene::targetedCell(spTargetCell + i, cooldown());
 		}
 	}
 }
@@ -1374,13 +1371,8 @@ bool VaultBossElemental::FrostCone::act() {
 			const float dist = level.trueDistance(cell, startPos);
 			if (dist <= static_cast<float>(distance) &&
 			    dist > static_cast<float>(distance - 2)) {
-				// Java: GameScene.targetedCell(cell, cooldown());
-				if (scenes::GameScene::scene != nullptr) {
-					unportedMethod(
-						"VaultBossElemental$FrostCone::act()",
-						"GameScene::targetedCell (VaultBossElemental.java:"
-						"959)");
-				}
+				// Java: GameScene.targetedCell(cell, cooldown()); (:959)
+				scenes::GameScene::targetedCell(cell, cooldown());
 			}
 		}
 	}
@@ -1621,12 +1613,8 @@ void VaultBossElemental::setupFrostCone(Char* enemy) {
 	                              mechanics::Ballistica::STOP_SOLID);
 	for (const int32_t cell : cone.cells) {
 		if (level.trueDistance(cell, pos) <= 2.0f) {
-			// Java: GameScene.targetedCell(cell, cooldown());
-			if (scenes::GameScene::scene != nullptr) {
-				unportedMethod("VaultBossElemental::setupFrostCone()",
-				               "GameScene::targetedCell "
-				               "(VaultBossElemental.java:880)");
-			}
+			// Java: GameScene.targetedCell(cell, cooldown()); (:880)
+			scenes::GameScene::targetedCell(cell, cooldown());
 		}
 	}
 }
@@ -1868,23 +1856,16 @@ void VaultBossElemental::setupLightningBolt(Char* enemy) {
 	const mechanics::Ballistica bolt(
 		pos, spTargetCell, mechanics::Ballistica::STOP_SOLID);
 	for (const int32_t cell : bolt.subPath(0, bolt.dist)) {
-		(void)cell;  // only the targeted-cell VFX below reads it
-		// Java: GameScene.targetedCell(cell, cooldown());
-		if (scenes::GameScene::scene != nullptr) {
-			unportedMethod("VaultBossElemental::setupLightningBolt()",
-			               "GameScene::targetedCell "
-			               "(VaultBossElemental.java:1220)");
-		}
+		// Java: GameScene.targetedCell(cell, cooldown()); (:1220)
+		scenes::GameScene::targetedCell(cell, cooldown());
 	}
 
 	for (int32_t i = lightningOfs % 2;
 	     i < static_cast<int32_t>(PathFinder::CIRCLE8.size()); i += 2) {
 		// Java: GameScene.targetedCell(spTargetCell + CIRCLE8[i], cooldown());
-		if (scenes::GameScene::scene != nullptr) {
-			unportedMethod("VaultBossElemental::setupLightningBolt()",
-			               "GameScene::targetedCell "
-			               "(VaultBossElemental.java:1224)");
-		}
+		// (:1224)
+		const int32_t ofs = PathFinder::CIRCLE8[static_cast<std::size_t>(i)];
+		scenes::GameScene::targetedCell(spTargetCell + ofs, cooldown());
 	}
 }
 

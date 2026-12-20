@@ -951,7 +951,8 @@ void CharSprite::onComplete(watabou::noosa::tweeners::Tweener* tweener) {
 		if (jumpCallback != nullptr) {
 			jumpCallback->call();
 		}
-		// Java: GameScene.sortMobSprites(); -- unported no-op.
+		// Java: GameScene.sortMobSprites(); -- no-op without a live scene.
+		scenes::GameScene::sortMobSprites();
 	} else if (tweener == motion.get()) {
 		isMoving = false;
 
@@ -965,7 +966,9 @@ void CharSprite::onComplete(watabou::noosa::tweeners::Tweener* tweener) {
 		if (ch != nullptr) {
 			ch->onMotionComplete();
 		}
-		// Java: GameScene.sortMobSprites(); notifyAll(); -- no-op here.
+		// Java: GameScene.sortMobSprites(); notifyAll(); -- no-op without a
+		// live scene; notifyAll() has no meaning in the single-threaded port.
+		scenes::GameScene::sortMobSprites();
 	}
 }
 

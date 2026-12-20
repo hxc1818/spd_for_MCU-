@@ -62,9 +62,9 @@
 //     FlavourBuff directly and inlines the representable parts of
 //     DelayedRockFall (act, positions save/restore, affectChar/affectCell);
 //     the CellEmitter/EarthParticle visuals are skipped.
-//   * Badges, GLog, GameScene.bossSlain/targetedCell, Sample, Music and
-//     targeted-cell effects are unported UI/VFX/SFX; each is named where it
-//     would run.
+//   * Badges, GLog, GameScene.bossSlain, Sample, Music and the sprite tails
+//     are unported UI/VFX/SFX; each is named where it would run.
+//     GameScene.targetedCell is wired (a no-op without a scene).
 //
 // NAME DEVIATIONS: none in the game logic. Java's private ability fields are
 // public here so the unit test can drive and observe them (the Goo

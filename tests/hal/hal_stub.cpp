@@ -57,6 +57,10 @@ int   g_samples = 0;
 int   g_pump_calls = 0;
 int   g_pump_frames = 0;
 char  g_music[512] = { 0 };
+int   g_music_looping = 1;
+int   g_music_completed = 0;
+float g_music_gain = 1.0f;
+int   g_samples_paused = 0;
 
 /* ---- time ------------------------------------------------------------- */
 
@@ -513,14 +517,56 @@ int hal_audio_load_sample(int32_t id, const char* path) {
 }
 
 int hal_audio_music_stream_open(const char* path) {
-	if (!path) { g_music[0] = 0; return HAL_OK; }
+	if (!path) { g_music[0] = 0; g_music_completed = 0; return HAL_OK; }
 	size_t n = strlen(path);
 	if (n >= sizeof(g_music)) return HAL_ERR_INVAL;
 	memcpy(g_music, path, n + 1);
+	g_music_completed = 0;  /* a new stream has not ended yet */
 	return HAL_OK;
 }
 
-int hal_audio_music_stop(void) { g_music[0] = 0; return HAL_OK; }
+int hal_audio_music_stop(void) {
+	g_music[0] = 0;
+	g_music_completed = 0;
+	return HAL_OK;
+}
+
+int hal_audio_music_set_looping(int looping) {
+	g_music_looping = looping ? 1 : 0;
+	return HAL_OK;
+}
+
+/* The music has no data to run out of in the stub, so completion is injected
+ * by the test hook hal_stub_complete_music() below and gated on looping here:
+ * a looping stream wraps and never reports completion. */
+int hal_audio_music_completed(void) {
+	if (!g_music_completed) return 0;
+	g_music_completed = 0;  /* one-shot event (hal.h) */
+	return g_music_looping ? 0 : 1;
+}
+
+int hal_audio_music_set_volume(float vol) {
+	if (!(vol >= 0.0f)) vol = 0.0f;  /* also clamps NaN */
+	if (vol > 1.0f) vol = 1.0f;
+	g_music_gain = vol;
+	return HAL_OK;
+}
+
+float hal_audio_music_volume(void) { return g_music_gain; }
+
+int hal_audio_pause_samples(int paused) {
+	g_samples_paused = paused ? 1 : 0;
+	return HAL_OK;
+}
+
+int hal_audio_samples_paused(void) { return g_samples_paused; }
+
+int hal_audio_unload_sample(int32_t id) {
+	if (id < 0 || id >= HAL_AUDIO_MAX_SAMPLES) return HAL_ERR_INVAL;
+	/* The stub has no sample bank (load_sample is unsupported), so there is
+	 * never anything to unload. */
+	return HAL_ERR_NOENT;
+}
 
 int hal_audio_pump(int16_t* out, int frames) {
 	if (!out || frames < 0) return HAL_ERR_INVAL;
@@ -539,7 +585,14 @@ void hal_audio_set_volume(float vol) {
 	g_audio_vol = vol;
 }
 float hal_audio_volume(void) { return g_audio_vol; }
-void hal_audio_shutdown(void) { g_music[0] = 0; g_audio_on = 0; }
+void hal_audio_shutdown(void) {
+	g_music[0] = 0;
+	g_music_completed = 0;
+	g_music_looping = 1;
+	g_music_gain = 1.0f;
+	g_samples_paused = 0;
+	g_audio_on = 0;
+}
 
 /* ======================================================================
  * Lifecycle + identity
@@ -627,6 +680,12 @@ int hal_stub_sample_count(void) { return g_samples; }
 int hal_stub_pump_calls(void) { return g_pump_calls; }
 int hal_stub_last_pump_frames(void) { return g_pump_frames; }
 const char* hal_stub_music_path(void) { return g_music; }
+
+/* Wave 65 lane C: inject the end of the current music track. The query in
+ * hal_audio_music_completed() reports it once, and only when the stream is
+ * not looping. (Declared by the tests that use it; hal_stub.h is owned
+ * elsewhere this wave. The C linkage matches the rest of the stub hooks.) */
+extern "C" void hal_stub_complete_music(void) { g_music_completed = 1; }
 
 void hal_stub_advance_ms(uint64_t delta) { g_time_base += delta; }
 void hal_stub_reset_time(void) { g_time_base = 0; g_time_init = 1; }

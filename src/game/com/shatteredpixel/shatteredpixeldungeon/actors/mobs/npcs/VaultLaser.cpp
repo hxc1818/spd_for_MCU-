@@ -274,12 +274,7 @@ bool VaultLaser::act() {
 		if (warningVisible) {
 			for (const int32_t cell : nextBeam.subPath(1, nextBeam.dist)) {
 				// Java: GameScene.targetedCell(cell, 1); (:157)
-				// targetedCell is not ported. With no scene there is nothing
-				// to draw (skipped); a real scene refuses.
-				if (scenes::GameScene::scene != nullptr) {
-					unportedMethod("VaultLaser::act()",
-					               "GameScene::targetedCell (VaultLaser.java:157)");
-				}
+				scenes::GameScene::targetedCell(cell, 1.0f);
 				// Java: if (Actor.findChar(cell) == Dungeon.hero)
 				//           Dungeon.hero.interrupt(); (:158-161)
 				// interrupt() is ported; a null hero is Java's NPE.

@@ -27,9 +27,10 @@
 //     block is left as a comment where it belongs.
 //   * GasSpewer::act()'s MagicMissile/Sample calls (:265-266) are visuals and
 //     audio; the MISSILE_VFX table (:330-341) is omitted with them.
-//   * produceGas()'s GLog line and GameScene.targetedCell call (:222-225)
-//     are skipped for the same reason; the Buff::affect + GasSpewer::set
-//     state change is real.
+//   * produceGas()'s GLog line is message-only and skipped; the
+//     GameScene.targetedCell call (:224) is wired behind Java's sprite check
+//     (a no-op without a scene), and the Buff::affect + GasSpewer::set state
+//     change is real.
 //   * Java's HashMap iteration order for the gas tables is the port's
 //     documented insertion-order convention (compat/java_map.h); the tables
 //     are filled in Java's own static-initialiser order.

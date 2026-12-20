@@ -8,7 +8,8 @@
 //   render():  clear -> draw() -> step()
 //   step():    handle a requested scene switch -> update()
 //   update():  elapsed = min(0.2, delta) * timeScale; timeTotal += elapsed;
-//              process input; Music.update; Sample.update;
+//              process input; Music.update; poll the HAL music completion
+//              (Music.onTrackCompleted); Sample.update;
 //              scene.update(); Camera.updateAll();
 //   and the frame is presented to the HAL after step(), matching libGDX's
 //   buffer swap after render() returns.

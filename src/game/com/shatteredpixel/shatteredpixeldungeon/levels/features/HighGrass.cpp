@@ -46,6 +46,8 @@ namespace {
 const char* const kNaturalism =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 	"SandalsOfNature$Naturalism";
+const char* const kMagicImmune =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
 const char* const kNatureBerriesDropped =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
 	"NatureBerriesDropped";
@@ -132,14 +134,35 @@ void HighGrass::trample(Level& level, int pos) {
 			//           ch.buff( SandalsOfNature.Naturalism.class );
 			const spd::Ref<actors::buffs::Buff> buff = ch->buff(kNaturalism);
 			if (buff != nullptr) {
+				// The exact-name match proves the dynamic type, so the
+				// downcast is Java's cast.
+				auto* const naturalism =
+					static_cast<items::artifacts::SandalsOfNature::Naturalism*>(
+						buff.get());
 				// Java: if (!naturalism.isCursed()) { naturalismLevel =
 				//           naturalism.itemLevel() + 1; naturalism.charge(); }
 				//       else naturalismLevel = -1;
-				// ArtifactBuff leaves itemLevel/isCursed/charge unported
-				// (Artifact.h), so a present buff cannot be read faithfully.
-				unportedMethod(
-					"HighGrass::trample(naturalism)",
-					"SandalsOfNature::Naturalism itemLevel/isCursed/charge");
+				if (naturalism->sandals_ == nullptr) {
+					spd::throwJavaException(
+						"IllegalStateException",
+						"HighGrass::trample: Naturalism has no "
+						"SandalsOfNature owner (Java's inner class always "
+						"has one)");
+				}
+				// ArtifactBuff::isCursed() reads artifact_, which only
+				// Artifact::activate() sets (a restored buff leaves it null),
+				// so evaluate its exact body through sandals_, the same outer
+				// artifact passiveBuff() wired.
+				if (ch->buff(kMagicImmune) == nullptr &&
+				    !naturalism->sandals_->cursed) {
+					// ArtifactBuff::itemLevel() is not declared by
+					// Artifact.h; its body is exactly the outer artifact's
+					// level(), which sandals_ is.
+					naturalismLevel = naturalism->sandals_->level() + 1;
+					naturalism->charge();
+				} else {
+					naturalismLevel = -1;
+				}
 			}
 
 			// berries try to drop on floors 2/3/4/6/7/8, to a max of 4/6

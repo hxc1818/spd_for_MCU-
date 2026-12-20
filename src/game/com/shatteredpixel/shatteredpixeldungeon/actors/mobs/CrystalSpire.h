@@ -33,10 +33,10 @@
 // SEAMS / LIMITATIONS:
 //   * interact() needs Hero::belongings and the Pickaxe item, both unported:
 //     the hero branch refuses loudly. The non-hero branch returns true.
-//   * BossHealthBar, GLog, Dungeon.fail, Splash, Sample, CharSprite,
-//     GameScene.targetedCell and the Music fade are unported UI/VFX/SFX:
-//     skipped where they have no game-state effect, refused where Java would
-//     then run gameplay (hero death).
+//   * BossHealthBar, GLog, Dungeon.fail, Splash, Sample, CharSprite and the
+//     Music fade are unported UI/VFX/SFX: skipped where they have no
+//     game-state effect, refused where Java would then run gameplay (hero
+//     death). GameScene.targetedCell is wired (a no-op without a scene).
 //   * Actor.add(new Pushing(...)) is a visual actor; the position change and
 //     occupyCell that Java performs after it are ported.
 //   * The "sprite" key is written as Java's Class toString ("class X") but

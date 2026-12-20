@@ -98,8 +98,8 @@ static_assert(sizeof(HalPointer) == 8, "HalPointer stays compact");
 
 // The rp2350 backend declares the whole hal.h surface in one table; the count
 // is pinned so a new hal.h entry forces a deliberate update (pico_hal.h).
-static_assert(spd::pico::kParityEntryCount == 46,
-              "rp2350 parity table must cover all 46 hal.h entry points");
+static_assert(spd::pico::kParityEntryCount == 53,
+              "rp2350 parity table must cover all 53 hal.h entry points");
 
 // Representative signatures, including the awkward ones (opaque handle,
 // 64-bit seek, pointer return). std::is_same compares the exact function
@@ -128,6 +128,22 @@ static_assert(
     std::is_same<decltype(spd::pico::kParityTable.hal_audio_pump),
                  decltype(&hal_audio_pump)>::value,
     "audio pump signature");
+static_assert(
+    std::is_same<decltype(spd::pico::kParityTable.hal_audio_music_completed),
+                 decltype(&hal_audio_music_completed)>::value,
+    "audio music completion signature");
+static_assert(
+    std::is_same<decltype(spd::pico::kParityTable.hal_audio_music_set_volume),
+                 decltype(&hal_audio_music_set_volume)>::value,
+    "audio music gain signature");
+static_assert(
+    std::is_same<decltype(spd::pico::kParityTable.hal_audio_pause_samples),
+                 decltype(&hal_audio_pause_samples)>::value,
+    "audio sample pause signature");
+static_assert(
+    std::is_same<decltype(spd::pico::kParityTable.hal_audio_unload_sample),
+                 decltype(&hal_audio_unload_sample)>::value,
+    "audio sample unload signature");
 static_assert(
     std::is_same<decltype(spd::pico::kParityTable.hal_time_ms),
                  decltype(&hal_time_ms)>::value,

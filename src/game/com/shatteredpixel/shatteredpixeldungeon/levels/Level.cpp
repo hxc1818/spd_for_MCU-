@@ -47,6 +47,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Piranha.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Sheep.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/TargetedCell.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TalismanOfForesight.h"
@@ -560,8 +561,8 @@ Level::Level() {
 // ---------------------------------------------------------------------------
 
 void Level::create() {
-	// Java: TargetedCell.cells.clear(); -- effects are unported and no
-	// TargetedCell can exist, so there is nothing to clear.
+	// Java: TargetedCell.cells.clear(); (:221)
+	effects::TargetedCell::cells.clear();
 
 	Random::pushGenerator(Dungeon::seedCurDepth());
 
@@ -886,11 +887,21 @@ void Level::restoreFromBundle(spd::Bundle& bundle) {
 		                               static_cast<actors::mobs::MobSpawner*>(r));
 	}
 
-	// Java: TargetedCell.cells.clear(); then the targeted_cells collection.
-	// TargetedCell is unported and no state exists.
+	// Java (:469-478): TargetedCell.cells.clear(); then re-index every saved
+	// cell by its pos. The port's table is a non-owning index, so this Level
+	// keeps the restored Refs until GameScene::create() adopts them.
+	effects::TargetedCell::cells.clear();
+	targetedCells.clear();
 	if (bundle.contains(TARGETED_CELLS)) {
 		for (spd::Bundlable* c : bundle.getCollection(TARGETED_CELLS)) {
-			if (c != nullptr) unportedMethod("Level::restoreFromBundle(targeted_cells)", "TargetedCell");
+			// Java's blind cast `(TargetedCell) c`: the registry only builds
+			// the classes the Java save tree declared, as safe as Char's.
+			effects::TargetedCell* const cell =
+				static_cast<effects::TargetedCell*>(c);
+			if (cell != nullptr) {
+				targetedCells.push_back(spd::Ref<effects::TargetedCell>(cell));
+				effects::TargetedCell::cells.put(cell->pos, cell);
+			}
 		}
 	}
 
@@ -991,8 +1002,15 @@ void Level::storeInBundle(spd::Bundle& bundle) const {
 	// nothing for null, exactly like org.json's put(key, null).
 	bundle.putBundlable(RESPAWNER, respawner.get());
 
-	// Java: TargetedCell.cells.valueList() -- unported, always empty.
-	bundle.putCollection(TARGETED_CELLS, std::vector<spd::Bundlable*>());
+	// Java (:506): bundle.put("targeted_cells", TargetedCell.cells.valueList());
+	// The table is ascending-pos order (SparseArray::valueList), the libGDX
+	// IntMap order the save format has always used.
+	std::vector<spd::Bundlable*> targetedOut;
+	for (effects::TargetedCell* const cell :
+	     effects::TargetedCell::cells.valueList()) {
+		targetedOut.push_back(cell);
+	}
+	bundle.putCollection(TARGETED_CELLS, targetedOut);
 }
 
 // ---------------------------------------------------------------------------

@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -340,8 +341,14 @@ bool GnollSapper::Hunting::act(bool enemyInFOV, bool justAlerted) {
 				static_cast<float>(static_cast<int32_t>(
 					std::ceil(static_cast<double>(enemy->cooldown())))),
 				3.0f * Actor::TICK);
-			// SEAM: the Ballistica warn path's GameScene.targetedCell calls --
-			// unported VFX.
+			// Java (:201-204): the warn path from the rock's source to its
+			// collision cell, one reticle per cell.
+			const mechanics::Ballistica warnPath(
+				*aim->sourcePos, *aim->collisionPos,
+				mechanics::Ballistica::STOP_SOLID);
+			for (const int32_t i : warnPath.subPath(0, warnPath.dist)) {
+				scenes::GameScene::targetedCell(i, delay);
+			}
 
 			if (Dungeon::hero) Dungeon::hero->interrupt();
 			self.abilityCooldown = Random::NormalIntRange(4, 6);

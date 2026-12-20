@@ -309,6 +309,12 @@ SDL_AudioDeviceID g_audio_dev = 0;
 int g_audio_dev_tried = 0;
 int g_audio_enabled = 1;
 float g_audio_volume = 1.0f;
+// Music stream settings (hal.h): looping survives open/stop like libGDX's
+// Music.setLooping, the gain is a per-source mixer level (the fade envelope),
+// and the voice pause freezes one-shot samples without touching music.
+int g_music_looping = 1;
+float g_music_gain = 1.0f;
+int g_samples_paused = 0;
 
 // Stack-bounded mixing chunk: hal_audio_pump() may be asked for any frame
 // count, but it always mixes in pieces this large.
@@ -448,8 +454,10 @@ void mix_voices(int32_t* acc, int frames) {
 void render_chunk(int16_t* out, int frames) {
 	int32_t acc[kPumpChunkFrames];
 	memset(acc, 0, (size_t)frames * sizeof(int32_t));
-	mix_voices(acc, frames);
-	g_music.mix_into(acc, frames, 1.0f);
+	// A paused sample pool keeps its voices (and their positions) but adds
+	// nothing; music is a separate source and keeps playing.
+	if (!g_samples_paused) mix_voices(acc, frames);
+	g_music.mix_into(acc, frames, g_music_gain);
 	for (int i = 0; i < frames; ++i) {
 		out[i] = spd::hal::pc_audio::clamp16(
 		    (int32_t)((float)acc[i] * g_audio_volume));
@@ -815,12 +823,69 @@ int hal_audio_load_sample(int32_t id, const char* path) {
 int hal_audio_music_stream_open(const char* path) {
 	if (!path) return hal_audio_music_stop();
 	std::lock_guard<std::mutex> guard(g_audio_lock);
-	return g_music.open(path);
+	const int rc = g_music.open(path);
+	// The setting is a HAL field because libGDX applies setLooping on the
+	// player, not on the file: re-apply it to the freshly opened stream.
+	g_music.set_looping(g_music_looping != 0);
+	return rc;
 }
 
 int hal_audio_music_stop(void) {
 	std::lock_guard<std::mutex> guard(g_audio_lock);
 	g_music.close();
+	return HAL_OK;
+}
+
+int hal_audio_music_set_looping(int looping) {
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	g_music_looping = looping ? 1 : 0;
+	g_music.set_looping(g_music_looping != 0);
+	return HAL_OK;
+}
+
+int hal_audio_music_completed(void) {
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	if (!g_music.completed()) return 0;
+	// One-shot event (hal.h): a repeated poll must not replay the listener.
+	g_music.clear_completed();
+	return 1;
+}
+
+int hal_audio_music_set_volume(float vol) {
+	if (!(vol >= 0.0f)) vol = 0.0f;  // also clamps NaN
+	if (vol > 1.0f) vol = 1.0f;
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	g_music_gain = vol;
+	return HAL_OK;
+}
+
+float hal_audio_music_volume(void) {
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	return g_music_gain;
+}
+
+int hal_audio_pause_samples(int paused) {
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	g_samples_paused = paused ? 1 : 0;
+	return HAL_OK;
+}
+
+int hal_audio_samples_paused(void) {
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	return g_samples_paused;
+}
+
+int hal_audio_unload_sample(int32_t id) {
+	if (id < 0 || id >= HAL_AUDIO_MAX_SAMPLES) return HAL_ERR_INVAL;
+	std::lock_guard<std::mutex> guard(g_audio_lock);
+	if (!spd::hal::pc_audio::sample_bank_find(
+	        g_sample_bank, HAL_AUDIO_MAX_SAMPLES, id)) {
+		return HAL_ERR_NOENT;
+	}
+	// The voice mixer re-looks the bank up every chunk, so a playing voice
+	// ends by itself instead of reading freed PCM.
+	spd::hal::pc_audio::sample_pcm_free(&g_sample_bank[id]);
+	g_sample_missing_warned[id] = 0;
 	return HAL_OK;
 }
 
@@ -886,6 +951,9 @@ void hal_audio_shutdown(void) {
 	}
 	g_voice_serial = 0;
 	g_audio_enabled = 0;
+	g_music_looping = 1;
+	g_music_gain = 1.0f;
+	g_samples_paused = 0;
 	if (g_audio_dev) {
 		SDL_CloseAudioDevice(g_audio_dev);
 		g_audio_dev = 0;

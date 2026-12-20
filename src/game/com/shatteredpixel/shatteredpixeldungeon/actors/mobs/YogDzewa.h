@@ -42,10 +42,11 @@
 //     includes its header: the class is referenced by its dotted JVM names
 //     ("...YogFist$BurningFist", ...) through the save registry and through
 //     the "YogFist" instanceof prefix, exactly like a Blob class name.
-//   * YogSprite/LarvaSprite, CellEmitter, Beam.DeathRay, TargetedCell,
+//   * YogSprite/LarvaSprite, CellEmitter, Beam.DeathRay,
 //     ShadowParticle/PurpleParticle, Music/Sample and BossHealthBar are
 //     unported UI/VFX/audio: skipped headless, refused when a sprite exists
-//     where the omitted branch is animated.
+//     where the omitted branch is animated. GameScene.targetedCell is wired
+//     (a no-op without a scene).
 //   * DriedRose.GhostHero and Bestiary are unported and no instance can exist;
 //     Badges/GLog are unported message/journal work (the gameplay counters in
 //     Statistics are ported).

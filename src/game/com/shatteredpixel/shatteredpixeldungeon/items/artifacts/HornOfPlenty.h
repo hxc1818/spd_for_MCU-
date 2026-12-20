@@ -12,9 +12,11 @@
 //   * actions() (:75-87): SNACK/EAT while equipped and charged, STORE while
 //     equipped, below the cap and uncursed, all gated on MagicImmune;
 //   * execute(EAT/SNACK) (:89-124): the hunger-derived charge count (with the
-//     NO_FOOD challenge divisor), the snack minimum and doEatEffect();
+//     NO_FOOD challenge divisor), the snack minimum and doEatEffect(); STORE
+//     opens the real WndBag selector through GameScene::selectItem;
 //   * doEatEffect() (:126-166): satisfying Hunger, the charge spend, the
-//     artifact/food talent hooks, the meal-time discount and the exp bookkeeping;
+//     artifact/food talent hooks, the meal-time discount, the exp bookkeeping,
+//     the hero sprite operate, SpellSprite, the EAT sample and the food badge;
 //   * charge() (:173-194): the 0.25x partial-charge rollover and the full reset;
 //   * desc() (:196-210), level(int)/upgrade() (:212-224) keeping chargeCap in
 //     sync, gainFoodValue() (:226-251) and the Bundle pair (:253-270);
@@ -26,20 +28,20 @@
 //     ring slots; the unit test places the horn in the misc slot.
 //   * item.detach(backpack) in onSelectFood() reaches Item::detachAll() for a
 //     single item (loud stub); a stacked food splits for real.
-//   * Pasty, MeatPie and Blandfruit are unported: gainFoodValue() tests them by
-//     dotted name (isInstanceOf), and onSelectFood() refuses for a Blandfruit
-//     because its potionAttrib cannot be read. PhantomMeat IS ported and its
-//     bonus is applied for real.
-//   * GLog lines, Sample audio, SpellSprite, hero.sprite.operate(),
-//     Badges.validateFoodEaten(), Catalog.countUse() and the four artifact image
-//     ids are UI/statistics/asset work; each is skipped with a comment.
+//   * gainFoodValue() tests Pasty/PhantomMeat/MeatPie with the -fno-rtti
+//     isInstanceOf(dotted name) idiom. Every one of those classes is ported;
+//     the dotted name is how this tree spells `instanceof` (Item.h).
+//   * The four artifact image ids are asset work; each is skipped with a
+//     comment.
 //   * Hero::earnExp still refuses when a hornRecharge is attached
 //     (Hero.cpp's stub), so gainCharge() is driven directly by tests until
 //     that integration lands.
 //
-// The WndBag.ItemSelector is a UI object; its three pure decisions are kept as
-// plain members (textPrompt/itemSelectable/onSelectFood) so the selector's
-// logic is ported without the unported window.
+// The WndBag.ItemSelector is the ported window interface: HornOfPlenty.cpp's
+// HornItemSelector adapter forwards to the three plain decision members
+// (textPrompt/itemSelectable/onSelectFood), so STORE opens the real bag window
+// when a GameScene is live and does nothing headless (GameScene::selectItem
+// returns null without a scene).
 #pragma once
 
 #include <cstdint>

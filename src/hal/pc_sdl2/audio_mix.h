@@ -519,10 +519,9 @@ inline bool original_asset_path(const char* name, const char* root, char* out,
 // HAL's music stream is a pull mixer with neither, so each decoder below
 // carries this state: a LOOPING stream wraps at the end of its data exactly
 // like before; a NON-LOOPING stream stops advancing there and reports
-// completed(), which a backend can surface to the game (hal.h has no
-// music-completion entry yet - see noosa/audio/Music.h's port notes). On the
-// RP2350 the same state belongs in src/hal/rp2350/pico_audio.cpp's mix_music,
-// which also loops forever today.
+// completed(), which sdl_hal.cpp surfaces to the game through
+// hal_audio_music_completed(). The RP2350 keeps the same state in
+// src/hal/rp2350/pico_audio.cpp's mix_music.
 struct StreamLoop {
 	bool looping = true;
 	bool completed = false;
@@ -1213,6 +1212,12 @@ public:
 	bool looping() const { return looping_; }
 	bool completed() const {
 		return wav_.completed() || ogg_.completed() || mp3_.completed();
+	}
+	// Consume the completion event (hal_audio_music_completed() is one-shot).
+	void clear_completed() {
+		wav_.clear_completed();
+		ogg_.clear_completed();
+		mp3_.clear_completed();
 	}
 
 	void mix_into(int32_t* acc, int frames, float gain) {

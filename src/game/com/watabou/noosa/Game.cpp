@@ -168,6 +168,12 @@ void Game::update() {
 	}
 
 	Music::instance().update();
+	// Java advances its playlist from libGDX's OnCompletionListener. The HAL
+	// reports the end of a non-looping music stream through a one-shot query,
+	// so poll it here, on the same frame boundary as the rest of the update.
+	if (hal_audio_music_completed()) {
+		Music::instance().onTrackCompleted();
+	}
 	Sample::instance().update();
 
 	if (scene_) scene_->update();

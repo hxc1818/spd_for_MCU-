@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
+#include <memory>
+#include <string>
 #include <vector>
 
 #include "compat/Bundle.h"
@@ -13,10 +15,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Pushing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GhoulSprite.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -226,9 +231,9 @@ bool Ghoul::act() {
 					static_cast<double>(Actor::now()))) -
 				Actor::now();
 			if (scenes::GameScene::scene != nullptr) {
-				// Java: scene.addMobSprite(child) -- rendering only (the
-				// sprite package is unported); the scheduler half below is
-				// what the game logic needs.
+				// Java: scene.addMobSprite(child) -- the scene owns mob
+				// sprites (GameScene.h; the sprite factory is not public
+				// here). The scheduler half below is what game logic needs.
 				Actor::addDelayed(child, delay);
 				child->spendToWhole();
 			}
@@ -237,12 +242,13 @@ bool Ghoul::act() {
 			level.occupyCell(*child);
 
 			// Java: if (sprite.visible) Actor.add(new Pushing(child, pos,
-			// child.pos)); (:133-135). Pushing is a purely visual effect
-			// actor and the sprite package is unported; headless has no
-			// visible sprite, a real one refuses loudly.
-			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod("Ghoul::act()",
-				               "Pushing and GhoulSprite (Ghoul.java:133-135)");
+			// child.pos)); (:133-135). Pushing is ported (Wave 64);
+			// `sprite.visible` is Java's own dereference, kept behind the
+			// headless null check.
+			if (static_cast<Char&>(*this).sprite != nullptr &&
+			    static_cast<Char&>(*this).sprite->visible) {
+				Actor::add(spd::makeRef<effects::Pushing>(
+					std::static_pointer_cast<Char>(child), pos, child->pos));
 			}
 
 			// champion buff, mainly.
@@ -309,9 +315,12 @@ void Ghoul::die() {
 				->set(timesDowned * 5, self);
 
 			// Java: ((GhoulSprite)sprite).crumple(); (:162)
+			// GhoulSprite is ported; the downcast is Java's cast (a Ghoul's
+			// spriteClass is GhoulSprite). Headless has no sprite.
 			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod("Ghoul::die()",
-				               "GhoulSprite::crumple (Ghoul.java:162)");
+				static_cast<sprites::GhoulSprite*>(
+					static_cast<Char&>(*this).sprite)
+					->crumple();
 			}
 			return;
 		}
@@ -545,13 +554,10 @@ bool Ghoul::GhoulLifeLink::act() {
 			if (!candidates.empty()) {
 				const int32_t newPos = *Random::element(candidates);
 				// Java: Actor.add(new Pushing(ghoul, ghoul.pos, newPos));
-				// (:281) -- visual only, skipped headless; a real sprite
-				// refuses loudly (the sprite tail below would too).
-				if (static_cast<Char&>(*ghoul).sprite != nullptr) {
-					unportedMethod(
-						"GhoulLifeLink::act()",
-						"Pushing (Ghoul.java:281)");
-				}
+				// (:281) -- Pushing is ported; with the headless null sprite
+				// its act() simply retires itself.
+				Actor::add(spd::makeRef<effects::Pushing>(
+					std::static_pointer_cast<Char>(ghoul), ghoul->pos, newPos));
 				ghoul->pos = newPos;
 			} else {
 				spend(Actor::TICK);
@@ -575,11 +581,15 @@ bool Ghoul::GhoulLifeLink::act() {
 		//       ghoul.sprite.showStatusWithIcon(CharSprite.POSITIVE,
 		//           Integer.toString(Math.round(ghoul.HT/10f)),
 		//           FloatingText.HEALING); (:295-296)
-		if (static_cast<Char&>(*ghoul).sprite != nullptr) {
-			unportedMethod(
-				"GhoulLifeLink::act()",
-				"GhoulSprite::idle/showStatusWithIcon and FloatingText "
-				"(Ghoul.java:295-296)");
+		sprites::CharSprite* const reviveSprite =
+			static_cast<Char&>(*ghoul).sprite;
+		if (reviveSprite != nullptr) {
+			reviveSprite->idle();
+			reviveSprite->showStatusWithIcon(
+				sprites::CharSprite::POSITIVE,
+				spd::String(std::to_string(spd::Math::round(
+					static_cast<float>(ghoul->HT) / 10.0f))),
+				effects::FloatingText::HEALING);
 		}
 
 		// Java: if (ghoul.enemy != null
@@ -653,9 +663,12 @@ void Ghoul::GhoulLifeLink::set(int32_t turns, spd::Ref<Ghoul> ghoul) {
 void Ghoul::GhoulLifeLink::fx(bool on) {
 	if (on && ghoul != nullptr &&
 	    static_cast<Char&>(*ghoul).sprite == nullptr) {
+		// TODO(Wave 65 lane B): GameScene::addSprite(Mob) is not declared by
+		// this build's GameScene.h (the scene is lane A). GhoulSprite::crumple
+		// itself is ported, so once addSprite links the sprite this tail is a
+		// direct call.
 		unportedMethod("GhoulLifeLink::fx()",
-		               "GameScene.addSprite and GhoulSprite::crumple "
-		               "(Ghoul.java:319-325)");
+		               "GameScene::addSprite (Ghoul.java:321-325)");
 	}
 }
 

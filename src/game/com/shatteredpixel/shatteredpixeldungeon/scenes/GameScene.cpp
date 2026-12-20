@@ -1812,18 +1812,24 @@ void GameScene::create() {
 	add(spells);
 
 	// Java (:351-356): targetedCells = new Group(); add( targetedCells );
-	// then re-add every reticle the cells table still holds. Appended after
-	// spells for the same pinned-index reason as above.
+	// for (TargetedCell cell : TargetedCell.cells.valueList()){
+	//   cell.reset(cell.pos, cell.time); targetedCells.add(cell); }
+	// Appended after spells for the same pinned-index reason as above.
 	targetedCells = spd::makeRef<watabou::noosa::Group>();
 	add(targetedCells);
-	// The table is a non-owning index (TargetedCell.h): a raw pointer cannot be
-	// re-parented into the owning Group, and Level's targeted_cells restore
-	// (which is what repopulates the table in Java) still refuses in
-	// Level.cpp. Nothing can therefore be in the table before create() today.
-	// TODO(Wave 64 lane A): once Level::restoreFromBundle() owns saved
-	// TargetedCells (lane B's Level), hand them here as Refs and run Java's
-	// `for (TargetedCell cell : cells.valueList()) { cell.reset(...);
-	// targetedCells.add(cell); }`.
+	// The static table is a non-owning index (TargetedCell.h): Level owns the
+	// Refs its restore created, and this group becomes their runtime owner.
+	if (Dungeon::level != nullptr) {
+		std::vector<spd::Ref<effects::TargetedCell>> restored;
+		restored.swap(Dungeon::level->targetedCells);
+		for (const spd::Ref<effects::TargetedCell>& cell : restored) {
+			if (cell == nullptr) {
+				continue;
+			}
+			cell->reset(cell->pos, cell->time);
+			targetedCells->add(cell);
+		}
+	}
 
 	// Hero marker (the placeholder stand-in for Java's HeroSprite).
 	heroMarker_ = spd::makeRef<watabou::noosa::ColorBlock>(
@@ -2161,8 +2167,11 @@ void GameScene::destroy() {
 	healthIndicators = nullptr;
 	spells = nullptr;
 	// Drop this group's entries from the non-owning cells index before the
-	// group releases the cells (TargetedCell.h). Java's GC keeps them alive and
-	// Level's save round-trips them; the port's Level restore is a seam.
+	// group releases the cells (TargetedCell.h). Java's GC keeps them alive
+	// after the scene dies and the static table still round-trips them through
+	// Level's save; the port's group owns them, so the raw table entries are
+	// removed here instead of dangling. A save taken after this point misses
+	// them -- the documented deviation in TargetedCell.h.
 	if (targetedCells != nullptr) {
 		for (int i = 0; i < targetedCells->length; ++i) {
 			const spd::Ref<watabou::noosa::Gizmo> member = targetedCells->get(i);

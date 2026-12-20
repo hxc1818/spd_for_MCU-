@@ -32,8 +32,9 @@
 //   * Imp.Quest is unported, so hazardFreebies cannot be non-zero in this
 //     build and Statistics.questScores[3] takes Java's else branch.
 //   * Badges/Dungeon.fail/GLog (the dead-hero tail) refuse loudly.
-//   * GameScene.checkedCell/targetedCell are not ported: skipped with no
-//     scene, refused when a scene exists. Hero.interrupt() is ported.
+//   * GameScene.checkedCell is not ported: skipped with no scene, refused
+//     when a scene exists. GameScene.targetedCell is wired (a no-op without
+//     a scene). Hero.interrupt() is ported.
 //
 // The class registers itself by hand in VaultSentry.cpp, so the generated save
 // registry drops its stub.

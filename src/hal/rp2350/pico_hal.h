@@ -114,8 +114,15 @@
 	X(int32_t,     hal_audio_play_sample,      (int32_t id, float vol,          \
 	                                           float pitch))                  \
 	X(int,         hal_audio_load_sample,      (int32_t id, const char* path))  \
+	X(int,         hal_audio_pause_samples,    (int paused))                    \
+	X(int,         hal_audio_samples_paused,   (void))                          \
+	X(int,         hal_audio_unload_sample,    (int32_t id))                    \
 	X(int,         hal_audio_music_stream_open, (const char* path))             \
 	X(int,         hal_audio_music_stop,       (void))                          \
+	X(int,         hal_audio_music_set_looping, (int looping))                  \
+	X(int,         hal_audio_music_completed,  (void))                          \
+	X(int,         hal_audio_music_set_volume, (float vol))                     \
+	X(float,       hal_audio_music_volume,     (void))                          \
 	X(int,         hal_audio_pump,             (int16_t* out, int frames))      \
 	X(void,        hal_audio_set_enabled,      (int enabled))                   \
 	X(int,         hal_audio_enabled,         (void))                           \
@@ -148,7 +155,7 @@ inline constexpr ParityTable kParityTable = {
 };
 
 /* Number of entries in SPD_HAL_FUNCTION_LIST: the pinned hal.h surface size
- * (46 at the time of writing). If hal.h grows, the list is incomplete and
+ * (53 at the time of writing). If hal.h grows, the list is incomplete and
  * this number changes only when the list is updated deliberately. */
 inline constexpr int kParityEntryCount = 0
 #define SPD_PICO_HAL_COUNT(ret, name, args) + 1
