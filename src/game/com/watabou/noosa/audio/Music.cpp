@@ -45,11 +45,16 @@ void Music::play(const char* assetName, bool looping) {
 		return;
 	}
 
+	// Copy before reset(): reset() forgets path_, and enable(true) calls
+	// play( path_.c_str(), ... ) -- Java's lastPlayed is a separate String
+	// that reset() never clears, so the argument must not alias path_.
+	const std::string requested = assetName != nullptr ? assetName : "";
+
 	reset();
 
 	// Java: lastPlayed = assetName; trackList = null; this.looping = looping;
 	//       this.shuffle = false;
-	if (assetName != nullptr) path_ = assetName;
+	path_ = requested;
 	looping_ = looping;
 	shuffle_ = false;
 

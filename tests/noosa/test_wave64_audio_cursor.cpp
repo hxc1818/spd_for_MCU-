@@ -195,6 +195,20 @@ int main() {
 	music.playTracks(nullptr, nullptr, 0, false);
 	check(!music.isPlaying(), "an empty playlist stops the music");
 
+	// Path-based replay: enable(true) -> play(lastPlayed), and play() calls
+	// reset() first -- the remembered name must not alias path_'s buffer.
+	music.reset();
+	music.enable(true);
+	music.play("music/single_a.ogg");
+	music.enable(false);
+	music.play("music/single_b.ogg");  // remembered while disabled
+	music.enable(true);
+	check(music.isPlaying(), "enable(true) replays a single remembered track");
+	checkStr(music.currentTrack(), "music/single_b.ogg",
+	         "the last requested path is remembered");
+	checkStr(hal_stub_music_path(), "music/single_b.ogg",
+	         "the HAL reopens the last path");
+
 	// ---------------------------------------------------------------- 2
 	FogOfWar fog(3, 3);
 	check(fog.texture != nullptr, "FogOfWar builds a texture");
