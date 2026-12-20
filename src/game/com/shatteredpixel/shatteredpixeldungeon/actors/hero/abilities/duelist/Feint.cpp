@@ -112,8 +112,11 @@ bool isMob(Char& ch) {
 }
 
 // The `(Mob)ch` cast that follows `ch instanceof Mob`; sound for the same
-// hierarchy reason.
-mobs::Mob& asMob(Char& ch) {
+// hierarchy reason. Named mobOf(), not asMob(): AfterImage derives from Char,
+// and Char now has an asMob() member of its own, which would hide this free
+// function inside every AfterImage member (C++ unqualified lookup stops at
+// class scope). Java has neither helper -- both names are port inventions.
+mobs::Mob& mobOf(Char& ch) {
 	return static_cast<mobs::Mob&>(ch);
 }
 
@@ -342,7 +345,7 @@ int32_t AfterImage::defenseSkill(Char* enemy) {
 	if (enemy->alignment == Alignment::ENEMY) {
 		// Java: if (enemy instanceof Mob) ((Mob)enemy).clearEnemy();
 		if (isMob(*enemy)) {
-			asMob(*enemy).clearEnemy();
+			mobOf(*enemy).clearEnemy();
 		}
 		// Java: Buff.affect(enemy, FeintConfusion.class, 1);
 		buffs::Buff::affect<FeintConfusion>(
