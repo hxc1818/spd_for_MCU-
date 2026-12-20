@@ -23,9 +23,15 @@
 //     main constructor set it.
 //   * INSTANCE is a raw borrow (Java's static field is a plain reference); it
 //     is cleared by hide() and the destructor so it can never dangle.
+//   * RESTORE STATE: Java's no-arg constructor reads INSTANCE, but the port
+//     destroys the original window with its scene before
+//     PixelScene::restoreWindows() runs (which clears INSTANCE). The
+//     (talent, tier) constructor therefore snapshots replacing/tier/
+//     replaceOptions into port-only static saved state; the no-arg
+//     constructor prefers INSTANCE (Java's path) and falls back to the
+//     snapshot. clearSaved() drops the snapshot (hide() does it too).
 //   * The click that applies a replacement is TalentButton::onClick's
-//     METAMORPH_REPLACE branch, still a TODO there (TalentButton.* is outside
-//     this lane's files).
+//     METAMORPH_REPLACE branch.
 #pragma once
 
 #include <cstdint>
@@ -72,6 +78,10 @@ public:
 
 	// Java (:274-281).
 	void onBackPressed() override;
+
+	// Port-only: drops the saved state the no-arg restore constructor reads
+	// (Java's no-arg constructor reads INSTANCE instead). hide() calls it.
+	static void clearSaved();
 
 private:
 	// Java (:239-264).

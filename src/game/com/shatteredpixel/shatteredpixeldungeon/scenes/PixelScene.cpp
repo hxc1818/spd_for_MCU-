@@ -75,6 +75,20 @@ PixelScene*& pendingWindowRestore() {
 	return origin;
 }
 
+// The registry index of a registered Java name, or npos.
+std::size_t windowEntryIndex(const char* javaName) {
+	if (javaName == nullptr) {
+		return static_cast<std::size_t>(-1);
+	}
+	const std::vector<WindowRestoreEntry>& registry = windowRestoreRegistry();
+	for (std::size_t i = 0; i < registry.size(); ++i) {
+		if (registry[i].name == javaName) {
+			return i;
+		}
+	}
+	return static_cast<std::size_t>(-1);
+}
+
 }  // namespace
 
 bool PixelScene::registerWindowFactory(const char* javaName,
@@ -82,32 +96,40 @@ bool PixelScene::registerWindowFactory(const char* javaName,
 	if (javaName == nullptr || factory == nullptr) {
 		return false;
 	}
-	for (const WindowRestoreEntry& entry : windowRestoreRegistry()) {
-		if (entry.name == javaName) {
-			return false;
-		}
+	if (windowEntryIndex(javaName) != static_cast<std::size_t>(-1)) {
+		return false;
 	}
 	windowRestoreRegistry().push_back(WindowRestoreEntry{javaName, factory});
 	return true;
 }
 
 spd::Ref<ui::Window> PixelScene::makeRestorableWindow(const char* javaName) {
-	if (javaName == nullptr) {
+	const std::size_t entry = windowEntryIndex(javaName);
+	if (entry == static_cast<std::size_t>(-1)) {
 		return nullptr;
 	}
-	std::vector<WindowRestoreEntry>& registry = windowRestoreRegistry();
-	for (std::size_t i = 0; i < registry.size(); ++i) {
-		if (registry[i].name != javaName || registry[i].factory == nullptr) {
-			continue;
-		}
-		spd::Ref<ui::Window> window = registry[i].factory();
-		if (window != nullptr) {
-			factoryCreatedWindows()[window.get()] =
-			    FactoryCreatedWindow{window, i};
-		}
-		return window;
+	WindowFactory factory = windowRestoreRegistry()[entry].factory;
+	if (factory == nullptr) {
+		return nullptr;
 	}
-	return nullptr;
+	spd::Ref<ui::Window> window = factory();
+	if (window != nullptr) {
+		factoryCreatedWindows()[window.get()] =
+		    FactoryCreatedWindow{window, entry};
+	}
+	return window;
+}
+
+// Port-only; see PixelScene.h. The argument-taking creation form builds the
+// window itself (the factory has no way to receive the arguments) and records
+// it here so saveWindows() treats it exactly like a factory-made one.
+void PixelScene::recordRestorableWindow(const char* javaName,
+                                        const spd::Ref<ui::Window>& window) {
+	const std::size_t entry = windowEntryIndex(javaName);
+	if (entry == static_cast<std::size_t>(-1) || window == nullptr) {
+		return;
+	}
+	factoryCreatedWindows()[window.get()] = FactoryCreatedWindow{window, entry};
 }
 
 void PixelScene::clearWindowFactoriesForTest() {

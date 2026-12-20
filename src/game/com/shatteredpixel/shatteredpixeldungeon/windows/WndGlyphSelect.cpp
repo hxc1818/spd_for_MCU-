@@ -135,7 +135,8 @@ WndGlyphSelect::WndGlyphSelect(spd::Ref<items::armor::Armor> arm,
 		std::move(glyph1), std::move(glyph2), std::move(glyph3)};
 
 	// Java: WndEnchantSelect.wep = null (the port clears the whole saved
-	// selection; only the unported restore path reads the arrays).
+	// selection; the restore path reads it back through the no-arg
+	// constructors).
 	WndEnchantSelect::clearSaved();
 
 	// See WndEnchantSelect.cpp: rebuild the body so the hasInfo() override is

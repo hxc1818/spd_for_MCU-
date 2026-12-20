@@ -10,8 +10,9 @@
 //
 // CharSprite exists now: update() tints the target, melt() restores its colour
 // and removes the block, and freeze() attaches the block to the sprite's parent
-// group exactly like Java. Splash's sprite anchor is still unported, so melt()
-// only plays the ported Sample.
+// group exactly like Java. melt() also runs the ported Splash (its emitter is
+// null outside a GameScene, so the headless path stays a no-op) and plays the
+// ported Sample.
 #pragma once
 
 #include "compat/compat.h"

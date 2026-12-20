@@ -21,6 +21,7 @@
 #pragma once
 
 #include <string>
+#include <utility>
 
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
@@ -114,6 +115,18 @@ public:
 	// `instanceof PixelScene` (ShatteredPixelDungeon.h). Call restoreWindows()
 	// after the new scene's create(), like Java's
 	// ShatteredPixelDungeon.switchScene() override.
+	//
+	// ARGUMENT-TAKING WINDOWS (Java's `new WndX(args...)` creation sites):
+	// the zero-arg factory can only run once the arguments are known, so the
+	// argument-taking makeRestorableWindow<T>(args...) overload below builds
+	// the window first and then records it under T's factory entry. Restore
+	// still runs T's no-arg constructor, which rebuilds from static saved
+	// state exactly like Java's nested window classes read their static
+	// fields (ScrollOfEnchantment.WndEnchantSelect.wep/enchantments, ...).
+	// Because the port tears the original window down with its scene before
+	// restoreWindows() runs, a window whose restore state lives only in a
+	// static pointer to the original instance must snapshot that state in its
+	// argument constructor (WndMetamorphReplace).
 	void saveWindows();
 	void restoreWindows();
 
@@ -159,10 +172,33 @@ public:
 		return makeRestorableWindow(T::JAVA_NAME);
 	}
 
+	// The argument-taking creation form (Java's `new T(args...)` at a site
+	// that must stay restorable): builds T with the arguments and records it
+	// under T's registered factory entry, so saveWindows() saves the class and
+	// restoreWindows() later rebuilds it through the zero-arg factory. T's
+	// argument constructor must leave everything its no-arg constructor reads
+	// in static saved state (Java's static fields). The mandatory first
+	// argument keeps this overload unambiguous against the zero-arg one.
+	template <class T, class Arg0, class... Args>
+	static spd::Ref<T> makeRestorableWindow(Arg0&& arg0, Args&&... args) {
+		registerWindowType<T>(T::JAVA_NAME);
+		spd::Ref<T> window = spd::makeRef<T>(
+		    std::forward<Arg0>(arg0), std::forward<Args>(args)...);
+		recordRestorableWindow(T::JAVA_NAME, window);
+		return window;
+	}
+
 	// Port-only probes for tests (Java keeps the fields private).
 	static int savedWindowCount();
 	static void clearWindowFactoriesForTest();
 
+private:
+	// Records an already-built window under its registered factory entry for
+	// saveWindows() (the argument-taking makeRestorableWindow calls it).
+	static void recordRestorableWindow(const char* javaName,
+	                                   const spd::Ref<ui::Window>& window);
+
+public:
 	// Java: public static boolean landscape() (:329-331).
 	static bool landscape();
 

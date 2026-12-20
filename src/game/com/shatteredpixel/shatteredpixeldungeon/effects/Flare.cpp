@@ -38,7 +38,11 @@ spd::Ref<Texture> createGradientTexture(const uint32_t* gradient, int count) {
 		// 0xAARRGGBB (Bitmap.h), so the Java literal goes in unchanged.
 		bitmap->set(i, 0, gradient[i]);
 	}
-	return spd::makeRef<Texture>(bitmap);
+	spd::Ref<Texture> texture = spd::makeRef<Texture>(bitmap);
+	// Java: TextureCache.createGradient() filters LINEAR (TextureCache:73), as
+	// the fan's UVs interpolate across the 5-pixel gradient.
+	texture->filter(Texture::Filter::LINEAR);
+	return texture;
 }
 
 }  // namespace

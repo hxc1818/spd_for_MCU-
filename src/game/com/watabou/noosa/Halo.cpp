@@ -74,6 +74,9 @@ spd::Ref<Texture> haloTexture() {
 	}
 
 	texture = spd::makeRef<Texture>(bmp);
+	// Java builds this through TextureCache.create(), which filters LINEAR
+	// (TextureCache.java:94) -- the glow is sampled bilinearly.
+	texture->filter(Texture::Filter::LINEAR);
 	return texture;
 }
 

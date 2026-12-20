@@ -2,6 +2,8 @@
 // See ShadowBox.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/ShadowBox.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
 namespace spd {
 namespace game {
 namespace com {
@@ -9,13 +11,19 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace effects {
 
-// Java: public ShadowBox() (:31-41)
+// Java: public ShadowBox() (:31-41) -- Assets.Interfaces.SHADOW, null headless.
+ShadowBox::ShadowBox()
+    : ShadowBox(watabou::noosa::Texture::get(Assets::Interfaces::SHADOW)) {}
+
+// Host/test seam: Java's constructor body over an explicit texture.
 ShadowBox::ShadowBox(const spd::Ref<watabou::noosa::Texture>& shadow)
     : watabou::noosa::NinePatch(shadow, 1) {
 	// Java:
 	//   if (texture.id == -1) texture.filter( LINEAR, LINEAR );
-	// The software port has no GL texture id and no filtering mode: the
-	// renderer is always nearest-neighbour (Renderer.h). Nothing to do.
+	// The branch only fires for a texture with no GL id; the shadow asset is a
+	// regular sheet, so Java keeps it NEAREST. The software Texture has no GL
+	// id at all, but the same asset-driven choice applies: leave the default
+	// NEAREST (Texture::filter exists for the gradients that do opt in).
 
 	scale.set(SIZE, SIZE);
 }

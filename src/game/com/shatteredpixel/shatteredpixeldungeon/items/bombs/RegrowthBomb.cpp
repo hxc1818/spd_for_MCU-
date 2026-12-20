@@ -174,10 +174,9 @@ void potionOfHealingHeal(actors::Char& ch) {
 }
 
 // Java: Dungeon.level.plant(seed, cell) (Level.java:1057-1093). Level::plant
-// is not ported. WandOfRegrowth::plantSeed is the port's reproduction of its
-// non-visual body (including the Lotus scan) but is protected, so this
-// file-local subclass exposes it. The helper is never serialised, which is
-// why it is not registered.
+// is real now; WandOfRegrowth::plantSeed is a thin protected wrapper that
+// forwards to it, and this file-local subclass exposes that wrapper. The
+// helper is never serialised, which is why it is not registered.
 class PlantingWand : public wands::WandOfRegrowth {
 public:
 	using wands::WandOfRegrowth::plantSeed;

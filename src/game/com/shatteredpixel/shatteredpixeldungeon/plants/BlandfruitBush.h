@@ -9,11 +9,9 @@
 //
 //   * the instance initializer (:30-32): image = 12 (no seedClass -- Java's
 //     comment says the seed is never dropped);
-//   * activate() (:35-37): a loud stub (Blandfruit is unported);
+//   * activate() (:35-37): drop a fresh Blandfruit at pos (the heap sprite's
+//     drop is the scene layer, skipped when the headless sprite is null);
 //   * Seed (:40-46): plantClass.
-//
-// WHAT IS A LOUD STUB: activate() -- the Blandfruit item is unported (and
-// Level::drop is itself a loud stub; the heap sprite is VFX).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"

@@ -3,6 +3,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/IceBlock.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Splash.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Group.h"
@@ -44,8 +45,10 @@ void IceBlock::melt() {
 	killAndErase();
 
 	if (visible && target != nullptr) {
-		// Java: Splash.at( target.center(), 0xFFB2D6FF, 5 ); -- Splash's
-		// sprite anchor is unported, so only the sound is real here.
+		// Java: Splash.at( target.center(), 0xFFB2D6FF, 5 );
+		// Splash is fully ported; with no active GameScene it returns without
+		// an emitter (the headless guard lives inside Splash::at).
+		Splash::at(target->center(), 0xFFB2D6FF, 5);
 		watabou::noosa::Sample::instance().play(Assets::Sounds::SHATTER);
 	}
 }

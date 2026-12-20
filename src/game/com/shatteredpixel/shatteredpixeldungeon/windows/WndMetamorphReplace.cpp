@@ -51,6 +51,22 @@ Talent randomTalent(const spd::ArrayList<Talent>& talents) {
 	return *watabou::utils::Random::element(list);
 }
 
+// Port-only saved state of the (talent, tier) constructor: Java's no-arg
+// restore constructor reads these from INSTANCE, but the port destroys the
+// original window with its scene before PixelScene::restoreWindows() runs.
+// Snapshotting them keeps the restore data alive past that teardown.
+struct MetamorphSavedState {
+	bool valid = false;
+	Talent replacing = Talent::HEARTY_MEAL;
+	int32_t tier = 0;
+	spd::LinkedHashMap<Talent, int32_t> replaceOptions;
+};
+
+MetamorphSavedState& metamorphSavedState() {
+	static MetamorphSavedState state;
+	return state;
+}
+
 }  // namespace
 
 // Java (:176).
@@ -58,15 +74,24 @@ WndMetamorphReplace* WndMetamorphReplace::INSTANCE = nullptr;
 
 // Java (:183-195): the restore constructor.
 WndMetamorphReplace::WndMetamorphReplace() : ui::Window() {
+	MetamorphSavedState& saved = metamorphSavedState();
 	if (INSTANCE != nullptr) {
 		replacing = INSTANCE->replacing;
 		tier = INSTANCE->tier;
 		replaceOptions = INSTANCE->replaceOptions;
-		INSTANCE = this;
-		setup(replacing, tier, replaceOptions);
+	} else if (saved.valid) {
+		// Port-only: the original window was destroyed with its scene (the
+		// destructor clears INSTANCE), so read the snapshot the
+		// (talent, tier) constructor left behind.
+		replacing = saved.replacing;
+		tier = saved.tier;
+		replaceOptions = saved.replaceOptions;
 	} else {
 		hide();
+		return;
 	}
+	INSTANCE = this;
+	setup(replacing, tier, replaceOptions);
 }
 
 // Java (:197-237).
@@ -147,6 +172,13 @@ WndMetamorphReplace::WndMetamorphReplace(Talent replacingArg, int32_t tierArg)
 	}
 
 	replaceOptions = options;
+	// Port-only snapshot for PixelScene::restoreWindows(), which rebuilds
+	// through the no-arg constructor after this window's scene was torn down.
+	MetamorphSavedState& saved = metamorphSavedState();
+	saved.valid = true;
+	saved.replacing = replacing;
+	saved.tier = tier;
+	saved.replaceOptions = options;
 	setup(replacing, tier, options);
 }
 
@@ -162,7 +194,17 @@ void WndMetamorphReplace::hide() {
 	if (INSTANCE == this) {
 		INSTANCE = nullptr;
 	}
+	// Java only clears INSTANCE; the port's snapshot follows it so a closed
+	// window is never restored.
+	clearSaved();
 	ui::Window::hide();
+}
+
+// Port-only; see the header. The destructor deliberately does NOT call this:
+// a window destroyed by its scene's teardown must keep the snapshot for
+// PixelScene::restoreWindows().
+void WndMetamorphReplace::clearSaved() {
+	metamorphSavedState() = MetamorphSavedState{};
 }
 
 // Java (:274-281).

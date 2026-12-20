@@ -140,7 +140,8 @@ WndEnchantSelect::WndEnchantSelect(
 		std::move(ench1), std::move(ench2), std::move(ench3)};
 
 	// Java: WndGlyphSelect.arm = null (the port clears the whole saved
-	// selection; only the unported restore path reads the arrays).
+	// selection; the restore path reads it back through the no-arg
+	// constructors).
 	WndGlyphSelect::clearSaved();
 
 	// Java's WndOptions constructor dispatches to layoutBody(), which calls

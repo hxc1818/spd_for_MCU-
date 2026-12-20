@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "compat/compat.h"
+#include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
@@ -15,6 +16,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
+#include "game/com/watabou/noosa/Game.h"
 
 namespace spd {
 namespace game {
@@ -83,11 +86,20 @@ void Fadeleaf::activate(actors::Char* ch) {
 			    Dungeon::interfloorTeleportAllowed()) {
 				// Java: Level.beforeTransition();
 				levels::Level::beforeTransition();
-				// Java: InterlevelScene.mode = RETURN; returnDepth =
-				//       Math.max(1, Dungeon.depth - 1); returnBranch = 0;
-				//       returnPos = -2; Game.switchScene(InterlevelScene);
-				unportedMethod("Fadeleaf::activate(interfloor)",
-				               "InterlevelScene and Game.switchScene");
+				// Java: InterlevelScene.mode = InterlevelScene.Mode.RETURN;
+				//       InterlevelScene.returnDepth =
+				//           Math.max(1, (Dungeon.depth - 1));
+				//       InterlevelScene.returnBranch = 0;
+				//       InterlevelScene.returnPos = -2;
+				//       Game.switchScene( InterlevelScene.class );
+				scenes::InterlevelScene::mode =
+					scenes::InterlevelScene::Mode::RETURN;
+				scenes::InterlevelScene::returnDepth =
+					spd::Math::max(1, Dungeon::depth - 1);
+				scenes::InterlevelScene::returnBranch = 0;
+				scenes::InterlevelScene::returnPos = -2;
+				watabou::noosa::Game::switchScene(
+					&scenes::InterlevelScene::createScene);
 			} else {
 				// Java: ScrollOfTeleportation.teleportChar(ch, Fadeleaf.class);
 				items::scrolls::ScrollOfTeleportation::teleportChar(*ch, kName);

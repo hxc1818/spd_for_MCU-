@@ -22,9 +22,9 @@
 //     does not port. cure() is reproduced as the same Buff.detach() calls
 //     (Drowsy unported); heal() goes through the ported Healing buff, and the
 //     VialOfBlood fourth argument is dropped because no vial exists.
-//   * Level::plant is not ported; WandOfRegrowth::plantSeed is the port's
-//     reproduction of its non-visual body (including the Lotus scan) and is
-//     reused here.
+//   * WandOfRegrowth::plantSeed is a thin protected wrapper over the ported
+//     Level::plant (which owns the body, including the Lotus scan), and is
+//     reused here through a file-local subclass.
 //
 // DISPATCH: Bomb::explode is virtual, so the Fuse's Bomb* reaches this
 // override.

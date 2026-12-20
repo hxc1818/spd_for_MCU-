@@ -21,9 +21,9 @@
 //     from Item -- Seed adds no keys).
 //
 // WHAT IS A LOUD STUB:
-//   * Plant::activate() (:82) -- the abstract effect. Each concrete plant
-//     overrides it; a plant whose effect is unported aborts with its Java
-//     name.
+//   * none in this file: activate() is Java-abstract and pure virtual here,
+//     so every concrete plant must supply it. Each concrete plant's own
+//     header documents the stubs it still has (mostly heroFOV VFX).
 //
 // SEED'S PLANT CLASS: Java stores `Class<? extends Plant> plantClass` and
 // uses it for two different things: Messages.get(plantClass, "desc") and
@@ -64,11 +64,10 @@ public:
 	// Java (:60-80).
 	virtual void trigger();
 
-	// Java (:82): public abstract void activate(Char ch). A loud stub rather
-	// than pure virtual: the generated plant tail inherits it (and documents
-	// the omission), exactly like the melee weapons inherit MeleeWeapon's
-	// duelistAbility() stub.
-	virtual void activate(actors::Char* ch);
+	// Java (:82): public abstract void activate(Char ch). Pure virtual like
+	// Java's abstract method: every concrete plant overrides it (the family
+	// is fully hand-ported, so nothing inherits a stub any more).
+	virtual void activate(actors::Char* ch) = 0;
 
 	// Java (:84-107).
 	virtual void wither();

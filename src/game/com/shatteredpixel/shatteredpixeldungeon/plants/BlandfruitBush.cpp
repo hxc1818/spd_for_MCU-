@@ -5,8 +5,14 @@
 
 #include <cstring>
 
+#include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/Blandfruit.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 
 namespace spd {
 namespace game {
@@ -14,8 +20,6 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace plants {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -34,9 +38,21 @@ BlandfruitBush::BlandfruitBush() {
 
 // Java (:35-37).
 void BlandfruitBush::activate(actors::Char* ch) {
-	(void)ch;
+	(void)ch;  // Java ignores the char too
+	if (Dungeon::level == nullptr) {
+		// Java dereferences Dungeon.level directly.
+		spd::throwJavaException(
+			"NullPointerException",
+			"BlandfruitBush::activate: Dungeon.level is null (Java NPE'd at "
+			"Dungeon.level.drop, BlandfruitBush.java:36)");
+	}
 	// Java: Dungeon.level.drop( new Blandfruit(), pos ).sprite.drop();
-	unportedMethod("BlandfruitBush::activate", "Blandfruit");
+	const spd::Ref<items::Heap> heap =
+		Dungeon::level->drop(spd::makeRef<items::food::Blandfruit>(), pos);
+	// The heap sprite is the scene layer; it is null headless.
+	if (heap->sprite != nullptr) {
+		heap->sprite->drop();
+	}
 }
 
 const char* BlandfruitBush::javaClassName() const {

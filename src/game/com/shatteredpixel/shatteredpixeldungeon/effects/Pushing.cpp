@@ -6,9 +6,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Group.h"
 
 #include <cstring>
+#include <memory>
 
 namespace spd {
 namespace game {
@@ -41,9 +44,26 @@ Pushing::Pushing(const spd::Ref<Char>& ch, int from, int to) : ch(ch) {
 
 	if (Dungeon::hero != nullptr &&
 	    ch.get() == static_cast<Char*>(Dungeon::hero.get())) {
-		// SEAM: Java's Camera.main.panFollow( ch.sprite, 20f ) needs a
-		// spd::Ref<Visual>, but Char::sprite is a non-owning CharSprite* (the
-		// HeroSprite/DangerIndicator seam). The knock-back still runs.
+		// Java: Camera.main.panFollow( ch.sprite, 20f ).
+		// Char::sprite is a non-owning CharSprite*, but its parent Group owns
+		// it (Group keeps spd::Ref<Gizmo> members), so the owning Ref is
+		// recovered by address exactly like DangerIndicator::owningSpriteRef.
+		// Headless (no camera or no parent group) nothing follows; the
+		// knock-back still runs.
+		if (watabou::noosa::Camera::main != nullptr && sprite != nullptr &&
+		    sprite->parent != nullptr) {
+			const int index = sprite->parent->indexOf(sprite);
+			if (index >= 0) {
+				const spd::Ref<watabou::noosa::Gizmo> member =
+				    sprite->parent->get(index);
+				if (member != nullptr && member.get() == sprite) {
+					watabou::noosa::Camera::main->panFollow(
+					    std::static_pointer_cast<watabou::noosa::Visual>(
+					        member),
+					    20.0f);
+				}
+			}
+		}
 	}
 }
 

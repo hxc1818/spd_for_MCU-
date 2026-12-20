@@ -172,14 +172,13 @@ public:
 		if (windows::WndMetamorphChoose::INSTANCE != nullptr) {
 			windows::WndMetamorphChoose::INSTANCE->hide();
 		}
-		// Java: GameScene.show(new WndMetamorphReplace(talent, tier));
-		// TODO(Wave 62 lane C): WndMetamorphReplace is not restorable from this
-		// site: PixelScene only has a zero-arg factory, and its no-arg
-		// constructor rebuilds from INSTANCE (set by this argument
-		// constructor), so an argument-taking factory in scenes/PixelScene.h
-		// is needed before this call can go through makeRestorableWindow().
+		// Java: GameScene.show(new WndMetamorphReplace(talent, tier)).
+		// The argument-taking factory records the window for
+		// PixelScene::restoreWindows(); the no-arg restore constructor reads
+		// the state the (talent, tier) constructor saved.
 		scenes::GameScene::show(
-		    spd::makeRef<windows::WndMetamorphReplace>(talent, tier));
+		    scenes::PixelScene::makeRestorableWindow<
+		        windows::WndMetamorphReplace>(talent, tier));
 	}
 
 private:

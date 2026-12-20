@@ -13,9 +13,11 @@
 //   * act() and the Effect inner class are real: the sprite is marked visible
 //     on a hero-FOV cell, the Effect slides it with speed/acc over DELAY and
 //     then points it at the destination. CharSprite is ported (Waves 39/42/43).
-//   * SEAM: Camera.main.panFollow( ch.sprite, 20f ) is not called. panFollow
-//     takes a spd::Ref<Visual> but Char::sprite is a non-owning CharSprite*
-//     (the same seam HeroSprite::place/move and DangerIndicator document).
+//   * Camera.main.panFollow( ch.sprite, 20f ) is wired like
+//     DangerIndicator::onClick: the sprite's parent Group owns it, so the
+//     owning spd::Ref<Visual> is recovered from the group by address (the
+//     raw Char::sprite back-reference cannot own). Headless (no camera, no
+//     parent) it is skipped.
 //   * SEAM: GameScene.sortMobSprites() is a private instance method in the port
 //     (scenes/GameScene.h); the scene re-sorts on its next frame instead.
 //   * OWNERSHIP: Java's inner Effect holds its outer Pushing implicitly, so

@@ -12,10 +12,9 @@
 //     HazardAssistTracker; the visual burst is a loud stub;
 //   * Seed (:78-83): plantClass, plus image (an unported asset id).
 //
-// WHAT IS A LOUD STUB: the Warden interfloor scene switch (:55-62) --
-// InterlevelScene and Game.switchScene (Level.beforeTransition is itself a
-// loud stub in the port) -- and the heroFOV burst (:74-76) -- CellEmitter and
-// Speck.
+// WHAT IS A LOUD STUB: the heroFOV burst (:74-76) -- CellEmitter and Speck.
+// The Warden interfloor branch (:55-62) is ported: Level::beforeTransition and
+// the InterlevelScene statics plus Game::switchScene all exist.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"

@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndEnchantSelect.h"
@@ -145,17 +146,15 @@ void ScrollOfEnchantment::onSelect(Item* item) {
 			weapon::Weapon::Enchantment::random(ignore2);
 		// Java: GameScene.show(new WndEnchantSelect(weapon, ench0, ench1,
 		// ench2)). The window pins the weapon (a Java reference), so it
-		// needs the shared owner.
+		// needs the shared owner. The argument-taking factory records it for
+		// PixelScene::restoreWindows().
 		const spd::Ref<items::Item> weaponRef =
 			requireManaged(item, "onSelect(weapon)");
-		// TODO(Wave 62 lane C): WndEnchantSelect is not restorable from this
-		// site: PixelScene only has a zero-arg factory, and the no-arg
-		// constructor reads the static saved weapon/enchantments that this
-		// argument constructor sets afterwards, so an argument-taking factory
-		// in scenes/PixelScene.h is needed first.
-		scenes::GameScene::show(spd::makeRef<windows::WndEnchantSelect>(
-		    std::static_pointer_cast<weapon::Weapon>(weaponRef), ench0, ench1,
-		    ench2));
+		scenes::GameScene::show(
+		    scenes::PixelScene::makeRestorableWindow<
+		        windows::WndEnchantSelect>(
+		        std::static_pointer_cast<weapon::Weapon>(weaponRef), ench0,
+		        ench1, ench2));
 	} else if (item != nullptr && item->isInstanceOf(kArmorName)) {
 		if (!identifiedByUse) {
 			// curItem.detach(curUser.belongings.backpack) -- no Backpack Bag.
@@ -178,16 +177,14 @@ void ScrollOfEnchantment::onSelect(Item* item) {
 			armor::Armor::Glyph::random(ignore2);
 		// Java: GameScene.show(new WndGlyphSelect(armor, glyph0, glyph1,
 		// glyph2)). The window pins the armor, so it needs the shared owner.
+		// The argument-taking factory records it for
+		// PixelScene::restoreWindows().
 		const spd::Ref<items::Item> armorRef =
 			requireManaged(item, "onSelect(armor)");
-		// TODO(Wave 62 lane C): WndGlyphSelect is not restorable from this
-		// site: PixelScene only has a zero-arg factory, and the no-arg
-		// constructor reads the static saved armor/glyphs that this argument
-		// constructor sets afterwards, so an argument-taking factory in
-		// scenes/PixelScene.h is needed first.
-		scenes::GameScene::show(spd::makeRef<windows::WndGlyphSelect>(
-		    std::static_pointer_cast<armor::Armor>(armorRef), glyph0, glyph1,
-		    glyph2));
+		scenes::GameScene::show(
+		    scenes::PixelScene::makeRestorableWindow<windows::WndGlyphSelect>(
+		        std::static_pointer_cast<armor::Armor>(armorRef), glyph0,
+		        glyph1, glyph2));
 	} else if (identifiedByUse) {
 		confirmCancelation();
 	}

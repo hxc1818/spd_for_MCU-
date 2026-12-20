@@ -9,8 +9,10 @@
 // size() is interpreted in screen pixels and converted to patch units, and
 // boxRect() places the shadow around a rectangle.
 //
-// ASSET SEAM: Assets is not ported, so the shadow texture is a constructor
-// parameter (the BannerSprites pattern) instead of Assets.Interfaces.SHADOW.
+// ASSET: Assets is ported, so the no-arg constructor resolves
+// Assets.Interfaces.SHADOW through Texture::get exactly like Java (null
+// headless, like every asset default). The explicit-texture constructor stays
+// as the host/test seam (the BannerSprites pattern).
 // The Java `texture.id == -1` filtering branch is GL-only (there is no texture
 // id in the software port; filtering is the renderer's concern), documented in
 // the .cpp.
@@ -36,7 +38,10 @@ public:
 	// Java: public static final float SIZE = 16; (:29)
 	static constexpr float SIZE = 16;
 
-	// Java: public ShadowBox() (:31-41). `shadow` is the asset seam.
+	// Java: public ShadowBox() (:31-41). Resolves Assets.Interfaces.SHADOW.
+	ShadowBox();
+
+	// Host/test seam: an explicit shadow texture instead of the asset.
 	explicit ShadowBox(const spd::Ref<watabou::noosa::Texture>& shadow);
 
 	// Java: @Override public void size(float width, float height) (:43-46)

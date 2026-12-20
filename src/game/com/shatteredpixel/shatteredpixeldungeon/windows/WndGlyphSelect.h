@@ -13,7 +13,9 @@
 //
 // PORT NOTES / SEAMS
 //   * See WndEnchantSelect.h for the clearBody()/layoutBody() rebuild, the
-//     saved-selection accessors and the unported restore path.
+//     saved-selection accessors and the restore path (the argument-taking
+//     PixelScene::makeRestorableWindow<T>(args...) factory records the window;
+//     the no-arg constructor rebuilds it from the saved statics).
 //   * Java's Armor.Glyph.random*() tables are loud stubs in this tree
 //     (Armor.cpp), so ScrollOfEnchantment's armor branch cannot reach this
 //     window yet; the window itself is complete and testable with concrete

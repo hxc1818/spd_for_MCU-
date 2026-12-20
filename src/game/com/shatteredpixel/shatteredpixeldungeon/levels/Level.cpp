@@ -22,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/SacrificialFire.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Web.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/WellWater.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Awareness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MagicalSight.h"
@@ -57,6 +58,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Chasm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Door.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/HighGrass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
@@ -463,9 +465,12 @@ std::string asciiLower(const char* s) {
 // append "." + key, lowercase -- so it is reproduced here for these two
 // classes only. (Gap noted for the Messages owner: a get(Class, key) overload
 // would delete this helper.)
+std::string levelMessageKey(const char* key) {
+	return std::string("levels.level.") + key;
+}
+
 spd::String levelMessage(const char* key) {
-	const std::string full = std::string("levels.level.") + key;
-	return messages::Messages::get(full.c_str());
+	return messages::Messages::get(levelMessageKey(key).c_str());
 }
 
 // Linker anchor for the Blob classes Level restores by registry NAME: a
@@ -1915,7 +1920,7 @@ int Level::fallCell(bool fallIntoPit) {
 // through pressCell), the Piranha/PhantomPiranha dry-land death, and the
 // hero/sprite-free branches.
 // LOUD REFUSAL whenever an unported object would actually be touched:
-// Burning/Ooze on water, the hero talent furrow branch, traps and plants.
+// Burning/Ooze on water, and the hero talent furrow branch.
 void Level::occupyCell(actors::Char& ch) {
 	if (ch.pos < 0 || ch.pos >= length_) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
@@ -2042,57 +2047,104 @@ void Level::pressCell(int cell) {
 
 // Java: private void pressCell(int cell, boolean hard) (:1239-1315).
 //
-// PORTED: the map switch's "nothing here" and DOOR paths, the hero-buff reads,
-// the empty trap container, the plant press (trigger, or the TimeBubble/
-// timeFreeze delayed press) and the hard-press Web clearing.
-// LOUD REFUSAL otherwise: trap/high-grass/well terrain or a frozen/bubbled
-// hero's still-unported trap press.
+// FULLY PORTED: the map switch (hidden/visible trap, high grass, well, door),
+// the hero-buff reads, the trap block (TimeBubble/timeFreeze delayed press,
+// the hero interrupt, Trap::trigger), the plant press and the hard-press Web
+// clearing.
+//
+// TODO(Wave 63 lane A): levels/traps/Trap.cpp -- Trap::trigger() still refuses
+// at its Bestiary guard whenever a hero is present, so a non-delayed trap
+// press aborts there. journal::Bestiary is ported (Plant::trigger uses it), so
+// that guard can be closed in Trap.cpp.
 void Level::pressCell(int cell, bool hard) {
 	if (cell < 0 || cell >= length_) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
 		                        "Level::pressCell(%d): outside the level", cell);
 	}
 
+	// Java: Trap trap = null;
+	spd::Ref<traps::Trap> trap;
+
 	switch (map[static_cast<size_t>(cell)]) {
 	case Terrain::SECRET_TRAP:
 		if (hard) {
-			unportedMethod("Level::pressCell",
-			               "Trap, GLog and Messages (hidden trap)");
+			trap = traps.get(cell);
+			// Java: GLog.i(Messages.get(Level.class, "hidden_trap",
+			//                        trap.name()));
+			if (trap == nullptr) {
+				// Java dereferences the null trap at trap.name().
+				spd::throwJavaException(
+					"NullPointerException",
+					"Level::pressCell(%d): no trap on a SECRET_TRAP cell "
+					"(Java NPE'd at trap.name(), Level.java:1248)",
+					cell);
+			}
+			utils::GLog::i(messages::Messages::get(
+				spd::String(levelMessageKey("hidden_trap").c_str()),
+				trap->name()));
 		}
 		break;
 
 	case Terrain::TRAP:
-		unportedMethod("Level::pressCell", "Trap::trigger");
+		trap = traps.get(cell);
+		break;
 
 	case Terrain::HIGH_GRASS:
 	case Terrain::FURROWED_GRASS:
-		unportedMethod("Level::pressCell", "HighGrass::trample");
+		features::HighGrass::trample(*this, cell);
+		break;
 
 	case Terrain::WELL:
-		unportedMethod("Level::pressCell", "WellWater::affectCell");
+		actors::blobs::WellWater::affectCell(cell);
+		break;
 
 	case Terrain::DOOR:
 		features::Door::enter(cell);
 		break;
 	}
 
-	// Java: Trap trap = null; switch(map[cell]) { case SECRET_TRAP:
-	//           if (hard) { trap = traps.get(cell); GLog...; } break;
-	//           case TRAP: trap = traps.get(cell); break; ... }
-	// The trap is only fetched on those two branches, so the port only
-	// refuses there (a soft press of a secret trap does not touch traps).
-
 	// Java: TimekeepersHourglass.timeFreeze timeFreeze =
-	//           Dungeon.hero.buff(...); Swiftthistle.TimeBubble bubble = ...
-	// Both buffs are read before the trap/plant blocks in Java; the trap block
-	// is unreachable above (every terrain that can hold a trap refused), so
-	// only the plant block below consumes them. A null hero is tolerated here
-	// (the headless test world); Java would NPE at Dungeon.hero.buff.
+	//           Dungeon.hero.buff(TimekeepersHourglass.timeFreeze.class);
+	//       Swiftthistle.TimeBubble bubble =
+	//           Dungeon.hero.buff(Swiftthistle.TimeBubble.class);
+	// Both buffs are read before the trap/plant blocks. A null hero is
+	// tolerated for the reads (the headless test world); Java would NPE at
+	// Dungeon.hero.buff.
 	actors::Char* const hero = Dungeon::heroChar();
 	const spd::Ref<actors::buffs::Buff> timeFreeze =
 		hero == nullptr ? nullptr : hero->buff(TIME_FREEZE);
 	const spd::Ref<actors::buffs::Buff> timeBubble =
 		hero == nullptr ? nullptr : hero->buff(TIME_BUBBLE);
+
+	// Java (:1276-1294): a found trap is delayed by a time bubble/freeze,
+	// otherwise the hero is interrupted and the trap triggers.
+	if (trap != nullptr) {
+		if (timeBubble != nullptr) {
+			watabou::noosa::Sample::instance().play(Assets::Sounds::TRAP);
+			discover(cell);
+			static_cast<plants::Swiftthistle::TimeBubble*>(timeBubble.get())
+				->setDelayedPress(cell);
+		} else if (timeFreeze != nullptr) {
+			watabou::noosa::Sample::instance().play(Assets::Sounds::TRAP);
+			discover(cell);
+			static_cast<items::artifacts::TimekeepersHourglass::timeFreeze*>(
+				timeFreeze.get())
+				->setDelayedPress(cell);
+		} else {
+			if (Dungeon::hero == nullptr) {
+				// Java dereferences Dungeon.hero here (:1288).
+				spd::throwJavaException(
+					"NullPointerException",
+					"Level::pressCell(%d): Dungeon.hero is null (Java NPE'd "
+					"at Dungeon.hero.pos, Level.java:1288)",
+					cell);
+			}
+			if (Dungeon::hero->pos == cell) {
+				Dungeon::hero->interrupt();
+			}
+			trap->trigger();
+		}
+	}
 
 	// Java: Plant plant = plants.get( cell );
 	//       if (plant != null) {
