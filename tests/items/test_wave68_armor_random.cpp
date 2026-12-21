@@ -26,6 +26,7 @@
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -41,7 +42,27 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/AntiEntropy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Bulk.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Corrosion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Displacement.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Metabolism.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Multiplicity.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Overgrowth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Stench.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Affection.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/AntiMagic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Brimstone.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Camouflage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Entanglement.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Flow.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Obfuscation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Potential.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Repulsion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Stone.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Swiftness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Thorns.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Viscosity.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/CursingTrap.h"
@@ -52,11 +73,52 @@ namespace {
 namespace game = spd::game::com::shatteredpixel::shatteredpixeldungeon;
 namespace actors = game::actors;
 namespace armor_ns = game::items::armor;
+namespace curses = armor_ns::curses;
+namespace glyphs = armor_ns::glyphs;
 namespace hero_ns = actors::hero;
 namespace items = game::items;
 namespace levels = game::levels;
 namespace traps = levels::traps;
 namespace watabou = spd::game::com::watabou::utils;
+
+// ---------------------------------------------------------------------------
+// Family registry anchors
+// ---------------------------------------------------------------------------
+// Armor::Glyph::random*() instantiates a glyph or curse BY NAME through the
+// registry, so the defining TUs are only reachable through spd::newInstance.
+// The ClassAnchor<K>::value mechanism in Bundle.h does not survive clang: the
+// generated kAnchor_* variables have internal linkage and clang discards them
+// as unused, so nothing in that TU references the registration TUs. Each class
+// below therefore gets one strong, never-invoked factory here (the
+// test_wave58_equip.cpp / test_wave56_level_tails.cpp pattern), and main()
+// reads the volatile array.
+using RegistryAnchorFactory = void* (*)();
+
+RegistryAnchorFactory volatile const kArmorGlyphAnchors[] = {
+	// Glyphs: common (4), uncommon (6), rare (3).
+	[]() -> void* { return new glyphs::Obfuscation(); },
+	[]() -> void* { return new glyphs::Swiftness(); },
+	[]() -> void* { return new glyphs::Viscosity(); },
+	[]() -> void* { return new glyphs::Potential(); },
+	[]() -> void* { return new glyphs::Brimstone(); },
+	[]() -> void* { return new glyphs::Stone(); },
+	[]() -> void* { return new glyphs::Entanglement(); },
+	[]() -> void* { return new glyphs::Repulsion(); },
+	[]() -> void* { return new glyphs::Camouflage(); },
+	[]() -> void* { return new glyphs::Flow(); },
+	[]() -> void* { return new glyphs::Affection(); },
+	[]() -> void* { return new glyphs::AntiMagic(); },
+	[]() -> void* { return new glyphs::Thorns(); },
+	// Armor curses (8).
+	[]() -> void* { return new curses::AntiEntropy(); },
+	[]() -> void* { return new curses::Corrosion(); },
+	[]() -> void* { return new curses::Displacement(); },
+	[]() -> void* { return new curses::Metabolism(); },
+	[]() -> void* { return new curses::Multiplicity(); },
+	[]() -> void* { return new curses::Stench(); },
+	[]() -> void* { return new curses::Overgrowth(); },
+	[]() -> void* { return new curses::Bulk(); },
+};
 
 int g_failures = 0;
 int g_checks = 0;
@@ -419,6 +481,12 @@ int main() {
 	// into the link: the seeded rolls instantiate through spd::newInstance.
 	check(spd::registeredClassCount() > 0,
 	      "the Bundlable class registry is linked");
+	// Keep every armor glyph/curse registration TU in the link: volatile
+	// reads of the family anchor entries.
+	for (std::size_t i = 0;
+	     i < sizeof(kArmorGlyphAnchors) / sizeof(kArmorGlyphAnchors[0]); ++i) {
+		(void)kArmorGlyphAnchors[i];
+	}
 
 	testSeededGlyphRoll();
 	testSeededCurseRoll();
