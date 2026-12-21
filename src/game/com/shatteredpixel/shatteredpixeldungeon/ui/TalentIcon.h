@@ -8,10 +8,10 @@
 // WHAT THIS IS: the 16x16 talent icon, one frame of the talent_icons sheet
 // selected by a Talent's icon id (or a raw icon id).
 //
-// interfaces/talent_icons.png resolves through Texture::get; without the HAL
-// asset loader a 512x128 placeholder carries the real sheet's dimensions, so
-// every TextureFilm frame is Java-exact (the same policy as BuffIcon and
-// Icons).
+// interfaces/talent_icons.png resolves through UiAtlas (Texture::get with a
+// retry); without the HAL asset loader a 512x128 placeholder carries the real
+// sheet's dimensions, so every TextureFilm frame is Java-exact (the same
+// policy as BuffIcon and Icons).
 #pragma once
 
 #include <cstdint>

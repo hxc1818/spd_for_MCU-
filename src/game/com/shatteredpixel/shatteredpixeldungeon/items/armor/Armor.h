@@ -17,7 +17,9 @@
 //   * level()/upgrade() (:444-496), STRReq() (:686-703), value()
 //     (:705-723) and hasGoodGlyph()/hasCurseGlyph() (:771-778);
 //   * the Glyph base class's proc-chance multiplier (:817-831), Messages
-//     surface (:833-850) and empty save hooks (:852-858).
+//     surface (:833-850) and empty save hooks (:852-858);
+//   * emitter() (:643-651): the sealed armor's red seal glow, adopted by
+//     ItemSprite::view(Item) exactly like every other per-item emitter.
 //
 // WHAT IS A LOUD STUB:
 //   * none of Armor itself: random(), inscribe(), hasGlyph() for a real owner,
@@ -249,6 +251,11 @@ public:
 
 	// Java (:583-641).
 	spd::String info() override;
+
+	// Java (:643-651): the seal particle glow. With a seal attached a fresh
+	// Emitter pours Speck.RED_LIGHT at the film's centre; without one this is
+	// Item's null emitter.
+	watabou::noosa::particles::Emitter* emitter() override;
 
 	// Java (:653-684). ParchmentScrap and the glyph family.
 	Item& random() override;

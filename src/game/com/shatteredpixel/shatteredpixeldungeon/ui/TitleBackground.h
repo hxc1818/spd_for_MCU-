@@ -13,10 +13,10 @@
 // instead of rebuilding.
 //
 // PORT NOTES
-//   * The four title atlases resolve through Texture::get. Without the HAL
-//     asset loader, placeholders with the REAL dimensions (archs 1024x256,
-//     back_clusters 512x512, front_small 1024x512, mid_mixed 2048x1024) keep
-//     every TextureFilm frame Java-exact.
+//   * The four title atlases resolve through UiAtlas (Texture::get with a
+//     retry). Without the HAL asset loader, placeholders with the REAL
+//     dimensions (archs 1024x256, back_clusters 512x512, front_small 1024x512,
+//     mid_mixed 2048x1024) keep every TextureFilm frame Java-exact.
 //   * TextureCache.createGradient() is ported as GradientTexture (header
 //     only): the darkness overlay keeps Java's N x 1 orientation and stop
 //     colours, with the linear ramp baked across GradientTexture::kRows texels

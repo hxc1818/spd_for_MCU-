@@ -36,6 +36,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/IronKey.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/HeavyBoomerang.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Patch.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/PrisonLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -172,15 +173,6 @@ spd::Ref<items::bombs::Bomb> (*volatile const kLinkBomb)() = []() {
 // ---------------------------------------------------------------------------
 // Shared helpers.
 // ---------------------------------------------------------------------------
-
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Dungeon.level for the direct dereferences Java does (it NPEs on null; the
 // port refuses loudly instead of touching a null Ref).
@@ -908,7 +900,6 @@ void PrisonBossLevel::createMobs() {
 }
 
 // Java: @Override public Actor addRespawner() (:602-604) -- returns null.
-// C++ SHADOW of Level::addRespawner() (non-virtual).
 spd::Ref<actors::Actor> PrisonBossLevel::addRespawner() { return nullptr; }
 
 // Java: @Override protected void createItems() (:606-626)
@@ -1164,7 +1155,6 @@ void PrisonBossLevel::progress() {
 // ---------------------------------------------------------------------------
 
 // Java: @Override public void occupyCell(Char ch) (:576-595)
-// C++ SHADOW of Level::occupyCell (non-virtual).
 void PrisonBossLevel::occupyCell(actors::Char& ch) {
 	if (&ch == Dungeon::heroChar()) {
 		switch (state_) {
@@ -1256,15 +1246,23 @@ void PrisonBossLevel::clearEntities(const Rect* safeArea) {
 		}
 	}
 
-	// Java: Dungeon.hero.buffs(HeavyBoomerang.CircleBack.class) -- an
-	// unported buff. No such buff can exist in this build; a match refuses.
+	// Java: for (HeavyBoomerang.CircleBack b :
+	//           Dungeon.hero.buffs(HeavyBoomerang.CircleBack.class))
+	//           if (b.activeDepth() == Dungeon.depth
+	//               && (safeArea == null
+	//                   || !safeArea.inside(cellToPoint(b.returnPos()))))
+	//               storedItems.add(b.cancel());
 	actors::Char* const hero =
 		&heroOrThrow("PrisonBossLevel::clearEntities()");
-	if (!hero->buffs(kCircleBack).isEmpty()) {
-		unportedMethod(
-			"PrisonBossLevel::clearEntities()",
-			"HeavyBoomerang$CircleBack::activeDepth/returnPos/cancel "
-			"(PrisonBossLevel.java:338-343)");
+	for (const spd::Ref<actors::buffs::Buff>& buff : hero->buffs(kCircleBack)) {
+		const spd::Ref<items::weapon::missiles::HeavyBoomerang::CircleBack>
+			circleBack = std::static_pointer_cast<
+				items::weapon::missiles::HeavyBoomerang::CircleBack>(buff);
+		if (circleBack->activeDepth() == Dungeon::depth &&
+		    (safeArea == nullptr ||
+		     !safeArea->inside(cellToPoint(circleBack->returnPos())))) {
+			storedItems.add(circleBack->cancel());
+		}
 	}
 
 	levels::Level& level = levelOrThrow("PrisonBossLevel::clearEntities()");

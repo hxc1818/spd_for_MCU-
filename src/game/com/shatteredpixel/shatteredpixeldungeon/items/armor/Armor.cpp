@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BodyForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWard.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClericArmor.h"
@@ -43,6 +44,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -991,6 +993,28 @@ spd::String Armor::info() {
 	}
 
 	return info;
+}
+
+// Java (:643-651):
+//   if (seal == null) return super.emitter();
+//   Emitter emitter = new Emitter();
+//   emitter.pos(ItemSpriteSheet.film.width(image)/2f + 2f,
+//               ItemSpriteSheet.film.height(image)/3f);
+//   emitter.fillTarget = false;
+//   emitter.pour(Speck.factory( Speck.RED_LIGHT ), 0.6f);
+//   return emitter;
+// ItemSprite::view(Item) adopts the fresh Emitter (see Item.h), exactly like
+// Java's parent group owning an unattached one through the GC.
+watabou::noosa::particles::Emitter* Armor::emitter() {
+	if (seal == nullptr) return Item::emitter();
+	watabou::noosa::particles::Emitter* const emitter =
+		new watabou::noosa::particles::Emitter();
+	emitter->pos(
+		sprites::ItemSpriteSheet::film.width(image()) / 2.0f + 2.0f,
+		sprites::ItemSpriteSheet::film.height(image()) / 3.0f);
+	emitter->fillTarget = false;
+	emitter->pour(effects::Speck::factory(effects::Speck::RED_LIGHT), 0.6f);
+	return emitter;
 }
 
 // Java (:653-684).

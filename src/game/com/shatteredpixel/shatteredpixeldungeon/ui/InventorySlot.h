@@ -13,7 +13,8 @@
 // PORT NOTES
 //   * TextureCache.createSolid() is Texture::solid() in the port.
 //   * Java plays Assets.Sounds.CLICK on pointer down; the sound pipeline is
-//     not ported, so the click is omitted (the brightness change is kept).
+//     ported (Sample), but this call site does not play the click yet (the
+//     brightness change is kept).
 //   * The getter item() overloads the setter item(Item) from ItemSlot, so the
 //     base overload set is pulled in with `using ItemSlot::item;`.
 #pragma once

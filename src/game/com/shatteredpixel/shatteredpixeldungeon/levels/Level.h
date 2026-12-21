@@ -392,7 +392,10 @@ public:
 	spd::Ref<actors::mobs::Mob> findMob(int pos);
 
 	// Java: public Actor addRespawner() (:745-756). Ported.
-	spd::Ref<actors::Actor> addRespawner();
+	// Virtual like Java: the boss levels, the special end levels and the vault
+	// override it to return null, and Dungeon::switchLevel calls it through
+	// Level&.
+	virtual spd::Ref<actors::Actor> addRespawner();
 
 	// Java: public float respawnCooldown() (:758-774). Ported.
 	float respawnCooldown();
@@ -478,7 +481,9 @@ public:
 	// SacrificialFire Marked, Burning/Ooze act() on water, the Hero
 	// RejuvenatingSteps talent branch, Chasm (hero/mob fall), Door and the
 	// Piranha dry-land death. See Level.cpp.
-	void occupyCell(actors::Char& ch);
+	// Virtual like Java: PrisonLevel, the boss levels and the vault override it
+	// (Char::move and every item/actor call go through Level&).
+	virtual void occupyCell(actors::Char& ch);
 
 	// Java: public void pressCell(int cell) (:1233-1235) -> the private
 	// pressCell(cell, hard). Fully ported: traps, high grass, wells, doors,
@@ -506,8 +511,10 @@ public:
 	// Java: public float trueDistance(int a, int b) (:1553-1560)
 	float trueDistance(int a, int b) const;
 
-	// Java: public boolean invalidHeroPos(int tile) (:1562-1568)
-	bool invalidHeroPos(int tile) const;
+	// Java: public boolean invalidHeroPos(int tile) (:1562-1568).
+	// Virtual like Java: CavesBossLevel, CityBossLevel and MiningLevel override
+	// it, and Dungeon::switchLevel calls it through Level&.
+	virtual bool invalidHeroPos(int tile) const;
 	// Java: public boolean insideMap(int tile) (:1570-1576)
 	bool insideMap(int tile) const;
 

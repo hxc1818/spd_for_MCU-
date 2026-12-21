@@ -33,9 +33,9 @@
 //     GameScene::selectCell(informer).
 //   * InventoryPane is driven through GameScene::toggleInvPane() and the
 //     selector handoff in GameScene::selectItem().
-//   * Assets.Interfaces.TOOLBAR resolves through Texture::get; without the
-//     HAL asset loader a cached 256x32 placeholder Texture stands in (the
-//     same policy as Icons).
+//   * Assets.Interfaces.TOOLBAR resolves through UiAtlas (Texture::get with a
+//     retry); without the HAL asset loader a cached 256x32 placeholder Texture
+//     stands in (the same policy as Icons).
 //   * KeyBindings::getKeyName is ported for the HAL action codes (see
 //     KeyBindings.h); controller bindings have no names because no controller
 //     input is ported.

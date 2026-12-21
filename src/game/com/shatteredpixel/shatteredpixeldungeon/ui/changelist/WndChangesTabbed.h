@@ -10,13 +10,13 @@
 // III, ...) per message, plus the same full-screen close-on-click blocker as
 // WndChanges.
 //
-// PORT NOTE / SEAM: Java extends windows.WndTabbed, which is NOT ported in
-// this tree (this wave may not add it). This class therefore keeps the window
-// contract -- blocker, title, all message bodies -- on top of
-// WndTitledMessage, joining the pages with a blank line instead of tabs. When
-// WndTabbed lands, replace the body with the tab layout and select(0); the
-// public constructor does not change. numToNumeral() is already ported below
-// so the tab labels can be reused verbatim.
+// PORT NOTE / SEAM: Java extends windows.WndTabbed, which is ported but not
+// adopted here yet. This class keeps the window contract -- blocker, title,
+// all message bodies -- on top of WndTitledMessage, joining the pages with a
+// blank line instead of tabs. When it adopts WndTabbed, the body becomes the
+// tab layout plus select(0); the public constructor does not change.
+// numToNumeral() is already ported below so the tab labels can be reused
+// verbatim.
 #pragma once
 
 #include <string>

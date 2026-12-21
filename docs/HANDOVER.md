@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`43636e64` (2026-12-20), after Waves 5-67.
+`a4134964` (2026-12-21), after Waves 5-68.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -117,7 +117,13 @@ with the PC HAL's asset-root search order. Wave 67 extended the retrying
 resolution to `windows/**`, `HeroSprite::tiers()` and the effects/particle
 textures (auditing every sprite film geometry and particle constant against
 Java), and swept 17 loud refusals in `Mob`, `Level`, `Weapon`, `Armor`,
-`CursingTrap` and `Item`.
+`CursingTrap` and `Item`. Wave 68 closed the frontend last mile (Chrome, the
+item-icon film, ShadowBox and the recycled effects re-resolving their sheets
+after a late loader install, plus the split fireball sheets), made
+`Level::seal()`/`unseal()` virtual with the sealed-resurrect preserve list
+fully ported, and finished the armor random family
+(`Armor::random`/`inscribe`, `Glyph::random*`) with `CursingTrap`'s armor
+curse paths.
 All five main dungeon region levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
@@ -126,10 +132,10 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `43636e64` (after Wave 67): **428**
+- **CI:** the last recorded full run is at `a4134964` (after Wave 68): **431**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **428/428** (Wave 66 alone
-  was 424/424 at `a4a567c9`). The Debug
+  `gcc-release` and `gcc-debug-noexcept` - passed **431/431** (Wave 67 alone
+  was 428/428 at `43636e64`). The Debug
   noexcept leg had exhausted the ubuntu runner's disk at Wave 53 (the final
   links died with `No space left on device` while every test passed on the
   other legs), so `pc.yml` removes preinstalled SDKs (dotnet, Android, ghc,
@@ -140,13 +146,13 @@ this first when resuming work.
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
   once-seen transient flake (risk 6) stays unexplained.
-- **Counts at `43636e64`:** source list **1323** core source files
+- **Counts at `a4134964`:** source list **1323** core source files
   (`cmake/spd_sources.cmake`; +1 in Wave 66 for `ui/UiAtlas.cpp` - before it
   the last production additions were Wave 60's `GooParticle.cpp` and
   `WallBlockingTilemap.cpp`); class registry **1106 restorable** bundlable
   classes with **8 unported stubs** (the permanent Java-semantics exclusions -
   see "What is not ported yet"), **1131 hand-registered**, 1 alias (all
-  unchanged in Waves 66-67), and every hand-registration TU anchored into the
+  unchanged in Waves 66-68), and every hand-registration TU anchored into the
   link (Wave 56); and the `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last
   recorded at the Wave 37 gate).
 - **PC runtime smoke test passes:** `spd_pc.exe --selftest` exits 0
@@ -204,7 +210,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (pins
-  unassigned through Wave 67).** The
+  unassigned through Wave 68).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `src/hal/rp2350/board_pins.h` (included by `boards/spd_rp2350.h`) is
   unassigned (`0xFF`) until the schematic is fixed, and the RP2350 HAL keeps
@@ -1422,6 +1428,52 @@ this first when resuming work.
     that stays, `Armor::Glyph::randomCurse`, naming its
     `CursingTrap::curse(armor)` caller).
   - CI (`43636e64`): 428/428 on all three legs.
+- **Wave 68 - frontend last mile, seal virtualisation and preserve list, armor
+  random family** (`ce32c703`; three lanes A-C plus the docs lane D, then the
+  fix `a4134964`).
+  - Frontend (lane A): `Chrome::get()` samples `uiAtlas(chrome.png)` on every
+    call and upgrades from the cached procedural fallback as soon as real art
+    appears (`Chrome::resetCache()` drops the fallback textures);
+    `ItemSpriteSheet::Icons::ensureFilm()` is the retrying accessor over Java's
+    `film` field - null while headless, sliced once the item-icon sheet
+    appears, rebuilt when a cache clear changes the sheet's identity;
+    `ShadowBox` samples `interfaces/shadow.png` at construction (a headless box
+    keeps Java's null texture); recycled `Wound`/`Surprise` instances re-copy
+    the effects sheet, hardlight tint and origin on `reset()`; and the
+    fireball assets are the two staged split sheets
+    (`Assets::Effects::FIREBALL_TALL`/`FIREBALL_SHORT`, the combined Java sheet
+    retired) (`tests/ui/test_wave68_frontend_last_mile.cpp`).
+  - Seal/preserve (lane B): `Level::seal()`/`unseal()` are virtual like every
+    Java method, so a call through `Level&` (Goo's seal, DM300::die's unseal)
+    reaches all five Boss Levels' overrides - SewerBossLevel's entrance
+    WATER flip, boss-challenge badge flag and LockedFloor attach/detach
+    (`tests/levels/test_wave68_seal.cpp`; before Wave 68 the base declaration
+    was non-virtual, so the same call ran Level's body only and none of the
+    boss extras happened). `Level::getItemsToPreserveFromSealedResurrect()` is
+    the full Java body - HEAP items with a Bomb's fuse cleared, non-HEAP heaps
+    skipped, every mob's PinCushion stuck missiles, and the hero's
+    HeavyBoomerang$CircleBack cancelled into the list only when its
+    `activeDepth()` matches `Dungeon.depth` - with PrisonBossLevel's override
+    calling through `Level&`.
+  - Armor random family (lane C): `Armor::random()` (the +0/+1/+2 level roll,
+    then a pushed generator for the 30% curse / 15% inscribe roll),
+    `Armor::inscribe()` (rolls `Glyph::random(oldGlyphClass)`),
+    `Armor::Glyph::random()`/`randomCommon`/`randomUncommon`/`randomRare`/
+    `randomCurse` (the 50/40/10 type roll, the ignore list, and Java's
+    empty-list fallback to `random()` without ignores), and
+    `CursingTrap::curse(Armor)`/`curse(Hero)` (a glyph-less armor is inscribed
+    with `Glyph::randomCurse()`, cursed/cursedKnown set, then `equipCursed` +
+    GLog) (`tests/items/test_wave68_armor_random.cpp`).
+  - Fix (`a4134964`): the armor glyph/curse family anchors are duplicated in
+    the four random-generating tests (`test_brute`, `test_wave24_traps`,
+    `test_wave67_refusals`, `test_wave68_armor_random`) because clang gives the
+    generated `ClassAnchor` variables internal linkage and discards them as
+    unused - the same reason the weapon family anchors live beside their users
+    (`docs/SAVES.md`).
+  - Docs (lane D): this file through Wave 67 at `43636e64`, the
+    `README.md`/`docs/CI.md` test counts 428 -> 431, and the verified stale
+    notes (`docs/SAVES.md`'s anchor paragraph).
+  - CI (`a4134964`): 431/431 on all three legs.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -1527,11 +1579,13 @@ the porting policy.
 1. Static-library pruning of registrations: a TU that only registers classes at
    static-init time can be dropped unless something references it. Since Wave
    56 every `SPD_REGISTER_CLASS` TU instantiates a weak `ClassAnchor` that the
-   generated registry references (`extern template`), so hand-registration TUs
-   stay linked; the anchors are weak, and GNU ld does not extract for a weak
-   undefined reference, so the name-instantiated enchantment/curse/glyph
-   families keep strong anchors in `tests/levels/test_wave56_level_tails.cpp`
-   (`docs/SAVES.md`).
+   generated registry references (`extern template`); the anchors are weak, and
+   neither GNU ld (no extraction for a weak undefined reference) nor clang
+   (it discards the generated internal-linkage `kAnchor_*` variables as unused
+   - Wave 68) is a reliable extraction root, so the name-instantiated
+   enchantment/curse/glyph families keep strong anchors in
+   `tests/levels/test_wave56_level_tails.cpp` and, for armor, in the four
+   random-generating tests that instantiate them (`docs/SAVES.md`).
 2. Exact-name `instanceof` stand-ins (`isInstanceOf`, `isHero`, `asHero`):
    subclasses that forget an override silently fail assignability checks.
 3. Shadows instead of overrides where the frozen base API is non-virtual
@@ -1542,8 +1596,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 428/428 in CI
-   at `43636e64`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 431/431 in CI
+   at `a4134964`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -1617,12 +1671,11 @@ After adding sources or registering classes, regenerate (never hand-edit):
 1. **Remaining UI seams and art** - the documented per-window TODOs (the
    catalog bestiary grid entries, `WndBag$Placeholder` registry exclusion),
    the `HeroDisguise::updateAvatar` call site (the `GameScene` hook
-   exists), the last placeholder HUD/buff art and the particle sheets, plus
-   the retrying-atlas tails named by the Wave 67 reports: a lazy accessor for
-   `ItemSpriteSheet::Icons::film` (its callers `ui/ItemSlot.cpp` and
-   `windows/WndJournal.cpp` read the member directly), re-texturing the
-   recycled `Wound`/`Surprise`/`Ripple` instances, and `Chrome`'s nine-patches
-   that were built before a late loader install.
+   exists), and the last placeholder HUD/buff art and particle sheets. The
+   retrying-atlas tails named in Wave 67 (the lazy
+   `ItemSpriteSheet::Icons::film` accessor, the recycled
+   `Wound`/`Surprise`/`Ripple` re-texturing and `Chrome`'s pre-install
+   nine-patches) are closed.
 2. **Remaining tilemap seams** - `GridTileMap` is the only unported tilemap
    class (rendering-only), and `TerrainFeaturesTilemap::growPlant`'s
    `ScaleTweener` waits on noosa tweeners.
@@ -1633,12 +1686,8 @@ After adding sources or registering classes, regenerate (never hand-edit):
 4. **Remaining loud refusals inside ported classes** - the remaining plant
    VFX bursts (`Fadeleaf`'s heroFOV Speck, the per-plant CellEmitter tails),
    the per-wand visual/audio tails, `ScrollOfRemoveCurse` still deriving from
-   `Scroll`, `PotionOfPurity::apply`'s skipped buff/GLog/SpellSprite,
-   the tracker hooks each name at its call site, `Armor::Glyph::randomCurse`
-   (with `CursingTrap::curse(armor)` as its caller),
-   `Level::getItemsToPreserveFromSealedResurrect` (blocked on `PinCushion`),
-   and the non-virtual `Level::seal`/`unseal` dispatch (a `Level&` call skips
-   a Boss Level's shadow; TODO in `Level.h`).
+   `Scroll`, `PotionOfPurity::apply`'s skipped buff/GLog/SpellSprite, and the
+   tracker hooks each name at its call site.
 5. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
    path (or keep the offline staging) now that the I2S sink exists.
 6. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`,

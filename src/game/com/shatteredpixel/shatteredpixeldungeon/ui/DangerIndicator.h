@@ -23,8 +23,8 @@
 //     camera then holds it for the duration of the pan (Java behaves the
 //     same way: the camera's reference keeps a dead mob's sprite alive).
 //     When the sprite has no owning Group (headless), the pan is skipped.
-//   * hoverText() needs WndKeyBindings, which is not ported; it is kept as a
-//     port-only method with a TODO.
+//   * hoverText() overrides Button's virtual hook and resolves the key name
+//     through the ported WndKeyBindings.
 #pragma once
 
 #include <string>
@@ -79,9 +79,8 @@ protected:
 	// Java: @Override protected void onClick() (:120-134)
 	void onClick() override;
 
-	// Java: @Override protected String hoverText() (:136-139). Port-only
-	// declaration: Button has no hover hook yet, and WndKeyBindings is not
-	// ported.
+	// Java: @Override protected String hoverText() (:136-139). Button's hover
+	// hook is virtual; the key name comes from the ported WndKeyBindings.
 	std::string hoverText() override;
 
 private:

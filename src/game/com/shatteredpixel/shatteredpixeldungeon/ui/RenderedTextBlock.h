@@ -11,9 +11,9 @@
 // left/centre/right alignment (and the right-to-left mirror).
 //
 // PORT NOTES
-//   * Arabic shaping is not ported: ArabicUtils has no C++ counterpart, so
-//     rightToLeft stays false unless a caller sets it by hand, and the RTL
-//     layout branch itself is kept verbatim.
+//   * ArabicUtils is ported (messages/ArabicUtils.h), but this block does not
+//     call containsARChars() yet: rightToLeft stays false unless a caller sets
+//     it by hand, and the RTL layout branch itself is kept verbatim.
 //   * Java calls Game.platform.splitforTextBlock(), a platform hook. The port
 //     implements the desktop splitter's rules locally (see splitForTextBlock):
 //     split around '\n', '_', '**', '\\' and '('; in multiline mode also

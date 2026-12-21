@@ -18,13 +18,14 @@
 //     reachability check of all four pylon sockets from the entrance.
 //   * createMobs() (:207-214): one Pylon per socket. (DM-300 itself is spawned
 //     by seal(), exactly like Java.)
-//   * addRespawner() (:216-219) -- null.
+//   * addRespawner() (:216-219) -- null; a real override of Level's virtual
+//     method (Wave 69).
 //   * randomRespawnCell(Char) (:237-254).
 //   * setCellToWater() (:256-265) -- the pylon-distance veto. C++ SHADOW of
 //     Level's non-virtual method (Java @Override).
-//   * invalidHeroPos() (:267-279) -- C++ SHADOW of Level's non-virtual method.
-//   * occupyCell() (:281-295) -- seal-on-approach. C++ SHADOW of Level's
-//     non-virtual method.
+//   * invalidHeroPos() (:267-279) -- override of Level's virtual method.
+//   * occupyCell() (:281-295) -- seal-on-approach; override of Level's
+//     virtual method.
 //   * seal()/unseal() (:297-380) -- the entrance wall, the DM-300 spawn, the
 //     gate opening and the PylonEnergy clear. Overrides of Level's virtual
 //     methods (Wave 68), so a Level& call (DM300::die -> unseal) reaches them.
@@ -65,12 +66,12 @@
 //
 // NAME DEVIATIONS: none. Java's private WIDTH/HEIGHT are constants here.
 //
-// SHADOWING CAVEAT: Level still declares invalidHeroPos(), occupyCell() and
-// setCellToWater() NON-virtual, so a call made through a Level& (Char::move ->
-// Level::occupyCell, Dungeon::switchLevel -> Level::invalidHeroPos) binds the
-// base body. seal()/unseal() ARE virtual now (Wave 68), so DM300::die ->
-// Level&::unseal reaches the override here. The unit test drives the rest
-// through direct CavesBossLevel calls.
+// VIRTUAL DISPATCH: invalidHeroPos(), occupyCell(), addRespawner(), seal() and
+// unseal() are virtual in Level now, so calls made through a Level& (Char::move
+// -> Level::occupyCell, Dungeon::switchLevel -> Level::invalidHeroPos,
+// Dungeon::switchLevel -> Level::addRespawner, DM300::die -> Level::unseal)
+// reach the overrides here. setCellToWater() is still a C++ shadow (Level
+// declares it non-virtual); its callers are direct CavesBossLevel calls.
 //
 // CROSS-WAVE NOTE: DM300.cpp and Pylon.cpp are frozen for this wave. Their
 // dotted-name guards still refuse CavesBossLevel::activatePylon,
@@ -128,12 +129,10 @@ public:
 	const char* waterTex() const override;
 
 	// Java: @Override public boolean invalidHeroPos(int tile) (:267-279).
-	// C++ SHADOW, NOT AN OVERRIDE: Level::invalidHeroPos is non-virtual.
-	bool invalidHeroPos(int tile) const;
+	bool invalidHeroPos(int tile) const override;
 
 	// Java: @Override public void occupyCell(Char ch) (:281-295).
-	// C++ SHADOW of Level's non-virtual occupyCell.
-	void occupyCell(actors::Char& ch);
+	void occupyCell(actors::Char& ch) override;
 
 	// Java: @Override public void seal() (:297-346) / unseal() (:348-380).
 	// Overrides of Level's virtual methods; both call Level::seal()/unseal()
@@ -156,8 +155,7 @@ public:
 	void restoreFromBundle(spd::Bundle& bundle) override;
 
 	// Java: @Override public Actor addRespawner() (:216-219) -- returns null.
-	// C++ SHADOW of Level::addRespawner() (non-virtual).
-	spd::Ref<actors::Actor> addRespawner();
+	spd::Ref<actors::Actor> addRespawner() override;
 
 	// Java: @Override public int randomRespawnCell(Char ch) (:237-254).
 	int randomRespawnCell(actors::Char* ch) override;

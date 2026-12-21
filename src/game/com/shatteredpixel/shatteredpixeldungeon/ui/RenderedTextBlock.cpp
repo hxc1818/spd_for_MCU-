@@ -52,7 +52,8 @@ RenderedTextBlock::RenderedTextBlock(const std::string& text, int size)
 void RenderedTextBlock::text(const std::string& value) {
 	text_ = value;
 
-	// ArabicUtils.containsARChars() is not ported: the port never flags RTL.
+	// ArabicUtils::containsARChars() is ported, but this call site does not
+	// use it yet: RTL is never flagged here.
 	rightToLeft = false;
 
 	if (!value.empty()) {

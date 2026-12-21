@@ -141,7 +141,7 @@ void VaultLevel::createItems() {
 		"randomDropCell adjacency loop)");
 }
 
-// Java: @Override public void seal() (:649-656). SHADOW -- see the header.
+// Java: @Override public void seal() (:649-656).
 void VaultLevel::seal() {
 	if (!locked) {
 		locked = true;
@@ -150,7 +150,7 @@ void VaultLevel::seal() {
 	}
 }
 
-// Java: @Override public void unseal() (:658-677). SHADOW -- see the header.
+// Java: @Override public void unseal() (:658-677).
 void VaultLevel::unseal() {
 	Level::unseal();
 	for (const RoomRef& room : rooms_.vec()) {
@@ -165,7 +165,7 @@ void VaultLevel::unseal() {
 	Music::instance().fadeOut(5.0f, spd::makeRef<EndMusicCallback>());
 }
 
-// Java: @Override public void occupyCell(Char ch) (:580-600). SHADOW.
+// Java: @Override public void occupyCell(Char ch) (:580-600).
 void VaultLevel::occupyCell(actors::Char& ch) {
 	Level::occupyCell(ch);
 	// UNPORTED: the Imp quest branch (:584-593) and the VaultFinalRoom

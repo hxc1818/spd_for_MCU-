@@ -9,9 +9,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/PathFinder.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -86,11 +90,23 @@ float Swiftness::speedBoost(actors::Char& owner, int level) {
 		return 1.0f;
 	}
 
-	// Java: if (owner.sprite != null && owner.sprite.visible) { ...
-	// emitter().startDelayed(Speck.YELLOW_LIGHT, ...); } -- the sprite and
-	// particle layers are unported; Sprite::visible cannot be read.
-	if (owner.sprite != nullptr) {
-		unportedMethod("Swiftness::speedBoost", "CharSprite and Speck");
+	// Java: if (owner.sprite != null && owner.sprite.visible){
+	//           int particles = 1 + (int)Random.Float(1+level/5f);
+	//           owner.sprite.emitter().startDelayed(
+	//               Speck.factory(Speck.YELLOW_LIGHT), 0.02f, particles, 0.05f);
+	//       }
+	// The random particle count is drawn exactly when Java draws it -- after
+	// the visible check, before the emitter lookup -- so an invisible sprite
+	// consumes no RNG. emitter() is null without a live GameScene pool.
+	if (owner.sprite != nullptr && owner.sprite->visible) {
+		const int particles = 1 + static_cast<int>(watabou::utils::Random::Float(
+		                             1.0f + static_cast<float>(level) / 5.0f));
+		if (watabou::noosa::particles::Emitter* const emitter =
+		        owner.sprite->emitter()) {
+			emitter->startDelayed(
+				effects::Speck::factory(effects::Speck::YELLOW_LIGHT), 0.02f,
+				particles, 0.05f);
+		}
 	}
 	return (1.2f + 0.04f * static_cast<float>(level)) *
 	       genericProcChanceMultiplier(owner);

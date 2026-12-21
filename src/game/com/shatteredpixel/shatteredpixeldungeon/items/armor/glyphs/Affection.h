@@ -12,10 +12,10 @@
 //     applies Charm for Charm.DURATION * max(1, chance) turns and points the
 //     charm at the defender (Charm.object = defender.id()).
 //
-// NOT PORTED (visual only, no headless state): the PINK
-// ItemSprite.Glowing (glowing() is not part of the C++ Glyph surface at all)
-// and the Speck.HEART burst -- with a real sprite attached the proc refuses
-// loudly instead of pretending the particles played.
+// VISUAL (ported in Wave 69): the Speck.HEART burst runs through the ported
+// CharSprite::centerEmitter()/Emitter when a sprite and a live scene exist, and
+// is skipped otherwise (no scene pool). The PINK ItemSprite.Glowing is served
+// by Armor::Glyph::glowing()'s class-name table (Armor.cpp).
 //
 // The proc-chance multiplier itself is Armor::Glyph::genericProcChanceMultiplier
 // in Armor.cpp (RingOfArcana, AuraOfProtection, LifeLink and the Aura of

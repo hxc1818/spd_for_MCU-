@@ -11,9 +11,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Freezing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/FlameParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/GlyphCurseSupport.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -81,11 +84,14 @@ int AntiEntropy::proc(Armor& armor, actors::Char& attacker,
 		}
 
 		// Java: defender.sprite.emitter().burst(FlameParticle.FACTORY, 5);
-		// CharSprite/Emitter/FlameParticle are unported; a sprite cannot exist
-		// in this build, so the branch is unreachable but honest.
+		// sprite is a nullable C++ pointer (Java would NPE); emitter() is null
+		// without a live GameScene emitter pool, so the burst is skipped
+		// instead of dereferencing it.
 		if (defender.sprite != nullptr) {
-			unportedMethod("AntiEntropy::proc(fx)",
-			               "CharSprite, Emitter and FlameParticle");
+			if (watabou::noosa::particles::Emitter* const emitter =
+			        defender.sprite->emitter()) {
+				emitter->burst(effects::particles::FlameParticle::FACTORY, 5);
+			}
 		}
 	}
 

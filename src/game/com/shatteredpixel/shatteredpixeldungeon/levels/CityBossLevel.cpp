@@ -518,7 +518,6 @@ spd::Ref<actors::mobs::Mob> CityBossLevel::getKing() {
 void CityBossLevel::createMobs() {}
 
 // Java: public Actor addRespawner() (:267-269) -- null.
-// C++ SHADOW of Level::addRespawner() (non-virtual).
 spd::Ref<actors::Actor> CityBossLevel::addRespawner() {
 	return nullptr;
 }
@@ -571,7 +570,6 @@ int CityBossLevel::randomRespawnCell(actors::Char* ch) {
 
 // Java: @Override public boolean invalidHeroPos(int tile) (:306-313) -- the
 // hero cannot be above the top door while it is locked.
-// C++ SHADOW of Level::invalidHeroPos() (non-virtual).
 bool CityBossLevel::invalidHeroPos(int tile) const {
 	if (mapValue(*this, topDoor) == Terrain::LOCKED_DOOR && tile <= topDoor) {
 		return true;
@@ -580,7 +578,6 @@ bool CityBossLevel::invalidHeroPos(int tile) const {
 }
 
 // Java: @Override public void occupyCell(Char ch) (:315-323)
-// C++ SHADOW of Level::occupyCell() (non-virtual).
 void CityBossLevel::occupyCell(actors::Char& ch) {
 	if (mapValue(*this, bottomDoor) != Terrain::LOCKED_DOOR &&
 	    mapValue(*this, topDoor) == Terrain::LOCKED_DOOR &&

@@ -48,11 +48,10 @@
 //   * Dungeon.observe() is a loud stub in this build; seal()/unseal() call it
 //     faithfully and tests install Dungeon::setObserveHookForTest.
 //
-// SHADOWING, NOT OVERRIDING: Java @Overrides occupyCell()/addRespawner(), but
-// the ported Level still declares those non-virtual. A call through a Level&
-// therefore runs Level's body; calls on a HallsBossLevel (or reference to one)
-// reach these. seal()/unseal() ARE virtual since Wave 68 and are overridden
-// here, so a Level& call reaches them too (YogDzewa::die -> unseal).
+// OVERRIDES: Java @Overrides occupyCell()/addRespawner(), and Level declares
+// both virtual now (Wave 69), so a call through a Level& reaches these bodies
+// too. seal()/unseal() ARE virtual since Wave 68 and are overridden here as
+// well (YogDzewa::die -> unseal).
 #pragma once
 
 #include <cstdint>
@@ -83,9 +82,8 @@ public:
 	// Java: @Override protected void createMobs() (:200-201) -- empty.
 	void createMobs() override;
 
-	// Java: public Actor addRespawner() (:203-205). C++ SHADOW of Level's
-	// non-virtual method; returns null like Java.
-	spd::Ref<actors::Actor> addRespawner();
+	// Java: public Actor addRespawner() (:203-205). Returns null like Java.
+	spd::Ref<actors::Actor> addRespawner() override;
 
 	// Java: @Override protected void createItems() (:208-221)
 	void createItems() override;
@@ -94,8 +92,7 @@ public:
 	int randomRespawnCell(actors::Char* ch) override;
 
 	// Java: @Override public void occupyCell(Char ch) (:243-250).
-	// C++ SHADOW of Level's non-virtual method.
-	void occupyCell(actors::Char& ch);
+	void occupyCell(actors::Char& ch) override;
 
 	// Java: @Override public void seal() (:253-284).
 	// Override of Level::seal().

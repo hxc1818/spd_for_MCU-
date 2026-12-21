@@ -16,9 +16,8 @@
 //     the constructor only stores its arguments and create() runs init(). The
 //     Java constructor tail (hotArea.blockLevel, bg.frame, the icon) runs in
 //     createChildren(), preserving Java's child order (hotArea, fill, bg, icon).
-//   * Java's hoverText() override has no counterpart: the port's Button has no
-//     hover/tooltip hook (Tooltip is not wired into Button), so it is not
-//     represented. The same text is available from
+//   * Button declares hoverText() virtual, but TalentButton does not override
+//     it yet. The same text is available from
 //     Messages.titleCase(talentTitle(talent)).
 //   * WndInfoTalent is ported. onClick() opens it for every branch: UPGRADE
 //     (the callback runs upgradeTalent()), METAMORPH_CHOOSE (the callback

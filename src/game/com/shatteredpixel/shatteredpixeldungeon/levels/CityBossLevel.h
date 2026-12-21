@@ -38,17 +38,10 @@
 //   * storeInBundle()/restoreFromBundle() (:118-131) with Java's "imp_shop"
 //     key, and the class registration (plus the nested classes').
 //
-// C++ SHADOWS, NOT OVERRIDES (frozen bases declare the member non-virtual):
-//   * occupyCell(Char): Level.h declares it non-virtual. The trigger is
-//     exact when called through a CityBossLevel; a call through Level&
-//     (e.g. from Char::move) still reaches Level::occupyCell, a documented
-//     divergence of the frozen base.
-//   * invalidHeroPos(int): Level.h declares it non-virtual, same policy.
-//
-// OVERRIDES (Wave 68): seal()/unseal() are virtual in Level now. Java's
-// super.seal()/super.unseal() body -- the `locked` flag plus the LockedFloor
-// buff -- is still reproduced inline here (where Dungeon::heroChar() and the
-// ported LockedFloor make it expressible), so a Level& call dispatches here.
+// OVERRIDES: occupyCell(Char), invalidHeroPos(int), addRespawner(), seal() and
+// unseal() are all virtual in Level now (occupyCell/invalidHeroPos/addRespawner
+// since Wave 69), so a call through Level& (e.g. from Char::move or
+// Dungeon::switchLevel) reaches these bodies.
 //
 // GUARDED (unported dependency, documented at the site, never a silent skip)
 //   * Imp and ImpShopRoom are not ported. The Imp-shop box is represented by a
@@ -147,9 +140,8 @@ public:
 
 	// Java: @Override protected void createMobs() (:263-265) -- empty.
 	void createMobs() override;
-	// Java: public Actor addRespawner() (:267-269) -- null. C++ SHADOW of
-	// Level::addRespawner().
-	spd::Ref<actors::Actor> addRespawner();
+	// Java: public Actor addRespawner() (:267-269) -- null.
+	spd::Ref<actors::Actor> addRespawner() override;
 	// Java: @Override protected void createItems() (:271-285): the generator
 	// push/pop and the bones-remains drop.
 	void createItems() override;
@@ -163,12 +155,10 @@ public:
 	void unseal() override;
 
 	// Java: @Override public void occupyCell(Char ch) (:315-323).
-	// C++ SHADOW of Level::occupyCell().
-	void occupyCell(actors::Char& ch);
+	void occupyCell(actors::Char& ch) override;
 
 	// Java: @Override public boolean invalidHeroPos(int tile) (:306-313).
-	// C++ SHADOW of Level::invalidHeroPos().
-	bool invalidHeroPos(int tile) const;
+	bool invalidHeroPos(int tile) const override;
 
 	// Java: @Override public int randomRespawnCell(Char ch) (:287-304)
 	int randomRespawnCell(actors::Char* ch) override;

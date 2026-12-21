@@ -36,9 +36,9 @@ constexpr UiAtlasEntry kEntries[] = {
     {Assets::Interfaces::SHADOW, 4, 4, UiAtlasFallback::TRANSPARENT_BORDER},
     // Menus / panes / window chrome.
     // Java's Chrome.java slices this 128x64 sheet for every window and button
-    // style. Chrome.cpp still calls Texture::get directly (it is outside this
-    // lane's files), but registering it here keeps the frontend atlas list
-    // complete and gives the window chrome path a retrying, neutral fallback.
+    // style. Chrome.cpp consumes this entry through uiAtlas() (painting its
+    // procedural fallback only while the atlas is missing), so the window
+    // chrome path gets the retrying resolution too.
     {Assets::Interfaces::CHROME, 128, 64},
     {Assets::Interfaces::MENU, 32, 32},
     {Assets::Interfaces::MENU_BTN, 64, 16},

@@ -7,10 +7,13 @@
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/GlyphCurseSupport.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -62,12 +65,16 @@ float Bulk::speedBoost(actors::Char& owner, int level) {
 	}
 
 	// Java: if (owner.sprite != null)
-	//           owner.sprite.emitter().startDelayed(ShadowParticle.UP, ...);
-	// CharSprite/Emitter/ShadowParticle are unported and no sprite exists in
-	// this build.
+	//           owner.sprite.emitter().startDelayed(ShadowParticle.UP, 0.02f, 5, 0.05f);
+	// sprite is a nullable C++ pointer (Java would NPE); emitter() is null
+	// without a live GameScene emitter pool, so the start is skipped instead
+	// of dereferencing it.
 	if (owner.sprite != nullptr) {
-		unportedMethod("Bulk::speedBoost(fx)",
-		               "CharSprite, Emitter and ShadowParticle");
+		if (watabou::noosa::particles::Emitter* const emitter =
+		        owner.sprite->emitter()) {
+			emitter->startDelayed(effects::particles::ShadowParticle::UP,
+			                      0.02f, 5, 0.05f);
+		}
 	}
 
 	return (1.0f / 3.0f) * support::procChanceMultiplier(owner);

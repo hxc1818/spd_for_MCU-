@@ -22,13 +22,13 @@
 //     the port passes it explicitly (`pane_`, a non-owning back pointer).
 //   * Java's anonymous key listener becomes KeyListener, a proxy kept alive by
 //     `keyListener` because Signal listeners are spd::Ref-owned.
-//   * SEAM -- SPDAction is NOT ported. Java compares
-//     KeyBindings.getActionForKey(keyEvent) against SPDAction.ZOOM_IN/ZOOM_OUT;
-//     KeyEvent::code already carries the HAL's semantic action (see
-//     KeyEvent.h) and hal.h names exactly HAL_ACT_ZOOM_IN/HAL_ACT_ZOOM_OUT, so
-//     those two enum values stand in for the SPDAction constants. When
-//     SPDAction is ported this becomes a GameAction comparison and the raw
-//     code test can go.
+//   * SEAM -- SPDAction and KeyBindings are ported, but this listener still
+//     compares raw HAL codes: Java compares
+//     KeyBindings.getActionForKey(keyEvent) against SPDAction.ZOOM_IN/ZOOM_OUT,
+//     while KeyEvent::code already carries the HAL's semantic action (see
+//     KeyEvent.h) and hal.h names exactly HAL_ACT_ZOOM_IN/HAL_ACT_ZOOM_OUT.
+//     Moving this listener to the GameAction comparison would remove the raw
+//     code test.
 //   - Camera ownership: Java stores the content Camera in `content.camera`
 //     (a strong reference). Here `contentCamera_` owns it, `content_->camera_`
 //     points at it, and it is registered in Camera's static list exactly where

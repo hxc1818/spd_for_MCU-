@@ -14,10 +14,10 @@
 // (:500-511), and the HeroClass/Feeling overloads.
 //
 // REPRESENTATION DECISIONS:
-//   * Assets.Interfaces.ICONS resolves through Texture::get. Without the HAL
-//     asset loader a cached 256x128 placeholder Bitmap stands in; the real
-//     icons.png is exactly 256x128, so every normalised UV rect is Java-exact
-//     either way.
+//   * Assets.Interfaces.ICONS resolves through UiAtlas (Texture::get with a
+//     retry). Without the HAL asset loader a cached 256x128 placeholder stands
+//     in; the real icons.png is exactly 256x128, so every normalised UV rect is
+//     Java-exact either way.
 //   * Java's enum method get() becomes the free function get(Icons); the
 //     enum itself is a scoped enum plus free functions (same decision as
 //     HeroClass).

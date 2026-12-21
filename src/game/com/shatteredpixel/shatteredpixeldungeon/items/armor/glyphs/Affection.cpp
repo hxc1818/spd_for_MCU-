@@ -9,7 +9,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -75,10 +78,17 @@ int Affection::proc(Armor& armor, actors::Char& attacker,
 					actors::buffs::Charm::DURATION * powerMulti)));
 		charm->object = defender.id();
 
-		// Java: attacker.sprite.centerEmitter().start(Speck.factory(
-		// Speck.HEART), 0.2f, 5); -- the sprite/particle layer is unported.
+		// Java: attacker.sprite.centerEmitter().start(
+		//           Speck.factory( Speck.HEART ), 0.2f, 5 );
+		// sprite is a nullable C++ pointer (Java would NPE); centerEmitter()
+		// is null without a live GameScene emitter pool, so the burst is
+		// skipped instead of dereferencing it.
 		if (attacker.sprite != nullptr) {
-			unportedMethod("Affection::proc", "CharSprite and Speck");
+			if (watabou::noosa::particles::Emitter* const emitter =
+			        attacker.sprite->centerEmitter()) {
+				emitter->start(effects::Speck::factory(effects::Speck::HEART),
+				               0.2f, 5);
+			}
 		}
 	}
 

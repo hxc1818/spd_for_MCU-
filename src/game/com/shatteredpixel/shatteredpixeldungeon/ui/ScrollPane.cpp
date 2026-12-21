@@ -21,13 +21,13 @@ bool ScrollPane::KeyListener::onSignal(
     const spd::Ref<watabou::input::KeyEvent>& keyEvent) {
 	if (pane_ == nullptr || !keyEvent) return false;
 
-	// SEAM: SPDAction is not ported. Java does
+	// SEAM: SPDAction and KeyBindings are ported, but this listener still
+	// compares raw HAL codes. Java does
 	//     GameAction action = KeyBindings.getActionForKey( keyEvent );
 	//     if (action == SPDAction.ZOOM_IN) ...
 	// KeyEvent::code already carries the HAL's semantic action (KeyEvent.h)
-	// and hal.h names exactly these two actions, so they stand in for the
-	// SPDAction constants. When SPDAction is ported this becomes a GameAction
-	// comparison and the raw-code test can go.
+	// and hal.h names exactly these two actions. Moving to the GameAction
+	// comparison would remove the raw-code test.
 	const int action = keyEvent->code;
 	if (action == HAL_ACT_ZOOM_IN) {
 		if (keyEvent->pressed) {
