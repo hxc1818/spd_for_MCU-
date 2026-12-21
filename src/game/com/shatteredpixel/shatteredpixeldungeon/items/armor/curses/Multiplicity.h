@@ -8,20 +8,18 @@
 //
 // PORTED:
 //   * proc() (:53-113): the 1/20 chance gate, the NEIGHBOURS8 spawn-point
-//     collection (empty cell AND passable-or-avoid), the MirrorImage roll,
-//     the "can this be duplicated?" gate (Mob, BOSS/MINIBOSS, Mimic, Statue,
-//     NPC), Dungeon.level.createMob() for the fallback, the LARGE open-space
+//     collection (empty cell AND passable-or-avoid), the MirrorImage roll
+//     (duplicate(Hero)), the TransmogRat unwrap, the "can this be
+//     duplicated?" gate (Mob, BOSS/MINIBOSS, Mimic, Statue, NPC),
+//     Dungeon.level.createMob() for the fallback, the LARGE open-space
 //     filter and the final Random.element + Actor.add + appear.
-//   * duplicate(Mob) (:115-147): the Bundle store/restore clone, pos = 0,
-//     HP = HT and the four "do not duplicate" removals (PinCushion,
-//     DwarfKing$KingDamager, Ghoul$GhoulLifeLink, a Thief's stolen item).
+//   * duplicate(Mob) (:115-147): the TransmogRat unwrap, the Bundle
+//     store/restore clone, pos = 0, HP = HT and the four "do not duplicate"
+//     removals (PinCushion, DwarfKing$KingDamager, Ghoul$GhoulLifeLink, a
+//     Thief's stolen item).
 //   * curse() (:154-157) -- true.
 //
-// GUARDED, by dotted class name:
-//   * MirrorImage (:71-72) is NOT ported in this worktree; the branch refuses
-//     loudly instead of spawning something else.
-//   * Ratmogrify$TransmogRat (:77-79, :117-119) is NOT ported; an instance
-//     cannot exist today, but the name check is kept and refuses loudly.
+// GUARDED:
 //   * GameScene.add(m) (:104) is ported as its real half, Actor.add(m); the
 //     mob sprite is rendering and is skipped.
 //

@@ -14,15 +14,15 @@
 //     without a super prize, and attackProc()'s ENEMY -> FLEEING when there is
 //     nowhere to teleport.
 //  4. TormentedSpirit: 50% more damage/accuracy scaling than Wraith (exact
-//     ranges replayed against the seeded RNG), and the level save key
-//     re-applying the overridden attackSkill through Wraith::adjustStats.
+//     ranges replayed against the seeded RNG), the level save key re-applying
+//     the overridden attackSkill through Wraith::adjustStats, and cleanse()
+//     generating/inscribing a prize, dropping it and destroying the spirit.
 //  5. The three classes round-trip their inherited bundle keys and are
 //     registered in the class registry.
 //
 // FATAL PATHS (re-exec'd child only -- spd::throwJavaException aborts):
 //   * golden-desc-hero -- MimicTooth.stealthyMimics() with a hero;
-//   * crystal-steal    -- Belongings::randomUnequipped is unported;
-//   * cleanse          -- the prize's enchant()/inscribe() or Level::drop.
+//   * crystal-steal    -- Belongings::randomUnequipped is unported.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
@@ -518,13 +518,23 @@ void caseCrystalSteal() {
 	crystal->attackProc(game::Dungeon::hero.get(), 0);
 }
 
-void caseCleanse() {
+// cleanse() (TormentedSpirit.java:56-84) is a positive case now that Armor's
+// random()/inscribe() are ported: the spirit generates a prize (weapon or
+// armor), enchants/inscribes it, drops it on the level and destroys itself.
+void testCleanse() {
 	resetWorld();
 	const auto level = openLevel();
-	(void)level;
 	const auto spirit = spd::makeRef<mobs::TormentedSpirit>();
 	spirit->pos = 40;
 	spirit->cleanse();
+
+	checkEq(spirit->HP, 0, "cleanse destroys the spirit");
+	check(!level->mobs.contains(spirit),
+	      "the destroyed spirit leaves level.mobs");
+	const spd::Ref<items::Heap> heap = level->heaps.get(40);
+	check(heap != nullptr, "cleanse drops the prize on the level");
+	check(heap != nullptr && !heap->items.isEmpty(),
+	      "the dropped heap holds the prize");
 }
 
 struct Case {
@@ -535,7 +545,6 @@ struct Case {
 const Case kCases[] = {
 	{"golden-desc-hero", caseGoldenDescHero},
 	{"crystal-steal", caseCrystalSteal},
-	{"cleanse", caseCleanse},
 };
 
 const int kSurvived = 42;  // child walked into the case and lived: a BUG
@@ -602,6 +611,7 @@ int main(int argc, char** argv) {
 	testCrystalBundle();
 	testTormentedStats();
 	testTormentedBundle();
+	testCleanse();
 	testGoldenBundle();
 	testRegistryRoundTrip();
 

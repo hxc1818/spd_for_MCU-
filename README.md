@@ -18,7 +18,7 @@ platform.
 | CMake build, C++17, two targets | ✅ done |
 | `spd_pc` (SDL2) target | ✅ builds and runs the game (`--selftest`, `--frames`) |
 | `spd_pico` (RP2350) target | ✅ builds `spd_pico.uf2`; board pinout unassigned, no hardware bring-up |
-| `ctest` wiring | ✅ 420 tests auto-discovered from `tests/*/test_*.cpp` |
+| `ctest` wiring | ✅ 428 tests auto-discovered from `tests/*/test_*.cpp` |
 | CI (`pc.yml`, `pico.yml`) | ✅ this is the build of record — no compiler is installed locally |
 | `src/hal/hal.h` | ✅ PC SDL2 backend; RP2350 backend with an unverified pin map |
 | `src/compat/` | ✅ Java-semantics shim layer |

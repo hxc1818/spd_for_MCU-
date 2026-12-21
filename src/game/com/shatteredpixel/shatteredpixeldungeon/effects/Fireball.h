@@ -11,10 +11,11 @@
 //
 // PORT NOTES
 //   * The two sheets (tall for landscape, short for portrait) are resolved
-//     through Texture::get("effects/fireball-tall.png"/"-short.png") exactly
-//     like Java; setTextures() can still pre-inject them (TitleScene does).
-//     With no sheet (headless) the fireball stays textureless like Speck.
-//     The no-argument constructor keeps Java's alternate-instance behaviour.
+//     through Texture::get( Assets::Effects::FIREBALL_TALL / FIREBALL_SHORT )
+//     exactly like Java; setTextures() can still pre-inject them (TitleScene
+//     does). With no sheet (headless) the fireball stays textureless like
+//     Speck. The no-argument constructor keeps Java's alternate-instance
+//     behaviour.
 //   * `curAnim` and `curFrame` are MovieClip's protected fields in the port
 //     (MovieClip.h), so the half-way offset is ported literally.
 #pragma once

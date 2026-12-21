@@ -20,6 +20,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -46,12 +48,14 @@ const char* const kMissileWeapon =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
 	"MissileWeapon";
 
-// Loud refusal for a dependency that has no port yet (Trap.cpp's policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
+// Java: Messages.get(CursingTrap.class, "curse") from a static method. The
+// -fno-rtti class token is the instance chain and a Trap is a plain object
+// (no Actor state), so a throwaway instance supplies it; the returned chain is
+// a function-local static and outlives the temporary.
+const messages::MessageClass* cursingTrapMessageClass() {
+	static const messages::MessageClass* const kChain =
+		CursingTrap().messageClass();
+	return kChain;
 }
 
 // Java dereferences Dungeon.level directly (heroFOV, heaps): a null level is
@@ -189,9 +193,8 @@ void CursingTrap::curse(actors::hero::Hero& hero) {
 
 	// Java: EquipableItem.equipCursed(hero); (:112)
 	items::EquipableItem::equipCursed(&hero);
-	// Java: GLog.n( Messages.get(CursingTrap.class, "curse") ); (:113).
-	// GLog is ported, but equipCursed above is still a loud stub, so this
-	// line stays unreachable and is skipped.
+	// Java: GLog.n( Messages.get(CursingTrap.class, "curse") ); (:113)
+	utils::GLog::n(messages::Messages::get(cursingTrapMessageClass(), "curse"));
 }
 
 // Java: private static void curse(Item item) (:116-132)
@@ -216,8 +219,7 @@ void CursingTrap::curse(items::Item& item) {
 	if (item.isInstanceOf(kArmor)) {
 		items::armor::Armor& a = static_cast<items::armor::Armor&>(item);
 		if (a.glyph == nullptr) {
-			unportedMethod("CursingTrap::curse(armor)",
-			               "Armor::Glyph::randomCurse");
+			a.inscribe(items::armor::Armor::Glyph::randomCurse());
 		}
 	}
 

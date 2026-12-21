@@ -15,7 +15,9 @@
 //     occupied spawns nothing (the guarded spawn loop is never reached);
 //   * CursingTrap::activate(): a plain upgradable item in the heap on the
 //     trap cell is cursed (cursed = cursedKnown = true) while a missile
-//     weapon is left alone;
+//     weapon is left alone; a glyph-less armor in the heap gains a curse
+//     glyph, and a hero standing on the trap with a glyph-less armor equipped
+//     has it cursed by curse(Hero) (EquipableItem::equipCursed and GLog run);
 //   * DisarmingTrap::activate(): an empty cell with the hero elsewhere does
 //     nothing, a CHEST heap is not teleported, and a hero standing on the
 //     trap with a weapon on a small map returns after the 50-try distance
@@ -30,9 +32,7 @@
 //   * SummoningTrap with a free neighbour (Level::createMob is a loud stub;
 //     ScrollOfTeleportation.appear is ported but the spawn loop cannot reach
 //     it);
-//   * CursingTrap with Dungeon.hero == null (Java NPE), with the hero on the
-//     trap (EquipableItem::equipCursed is a loud stub), and with a weapon in
-//     the heap (Weapon.Enchantment.randomCurse is a loud stub);
+//   * CursingTrap with Dungeon.hero == null (Java NPE);
 //   * DisarmingTrap with Dungeon.hero == null (Java NPE), with a plain HEAP
 //     on the trap cell (Level::drop is a loud stub), and with a Statue on the
 //     trap cell (Statue::die refuses its unported weapon drop).
@@ -64,6 +64,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Statue.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WornShortsword.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingStone.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -328,6 +330,9 @@ void testCursingHeap() {
 	const spd::Ref<items::weapon::missiles::ThrowingStone> stone =
 		spd::makeRef<items::weapon::missiles::ThrowingStone>();
 	heap->items.add(stone);
+	const spd::Ref<items::armor::ClothArmor> armor =
+		spd::makeRef<items::armor::ClothArmor>();
+	heap->items.add(armor);
 
 	const spd::Ref<traps::CursingTrap> trap =
 		spd::makeRef<traps::CursingTrap>();
@@ -337,6 +342,31 @@ void testCursingHeap() {
 	check(plain->cursed, "an upgradable heap item is cursed");
 	check(plain->cursedKnown, "the curse is known");
 	check(!stone->cursed, "a missile weapon in the heap is not cursed");
+	check(armor->cursed, "a glyph-less heap armor is cursed");
+	check(armor->glyph != nullptr && armor->glyph->curse(),
+	      "the heap armor gains a curse glyph");
+}
+
+// The hero branch: curse(Hero) picks the glyph-less equipped armor, curses
+// it, then runs EquipableItem.equipCursed and GLog (both ported).
+void testCursingHeroArmor() {
+	WorldScope world;
+	installLevel();
+	const spd::Ref<actors::hero::Hero> hero = installHero(24);  // on the trap
+	const spd::Ref<items::armor::ClothArmor> armor =
+		spd::makeRef<items::armor::ClothArmor>();
+	hero->belongings.armor_ = armor;
+
+	const spd::Ref<traps::CursingTrap> trap =
+		spd::makeRef<traps::CursingTrap>();
+	trap->set(24);
+	trap->activate();
+
+	check(hero->belongings.armor_ == armor, "the armor stays equipped");
+	check(armor->cursed, "the worn armor is cursed");
+	check(armor->cursedKnown, "the worn armor's curse is known");
+	check(armor->glyph != nullptr && armor->glyph->curse(),
+	      "the worn armor gains a curse glyph");
 }
 
 // ---------------------------------------------------------------------------
@@ -430,28 +460,6 @@ void fatalCursingNullHero() {
 	trap->activate();
 }
 
-void fatalCursingHeroAtPos() {
-	WorldScope world;
-	installLevel();
-	installHero(24);
-	const spd::Ref<traps::CursingTrap> trap =
-		spd::makeRef<traps::CursingTrap>();
-	trap->set(24);
-	trap->activate();  // curse(hero) -> EquipableItem::equipCursed refuses
-}
-
-void fatalCursingWeaponInHeap() {
-	WorldScope world;
-	const spd::Ref<TestLevel> level = installLevel();
-	installHero(25);
-	const spd::Ref<items::Heap> heap = addHeap(*level, 24);
-	heap->items.add(spd::makeRef<items::weapon::melee::WornShortsword>());
-	const spd::Ref<traps::CursingTrap> trap =
-		spd::makeRef<traps::CursingTrap>();
-	trap->set(24);
-	trap->activate();  // Weapon.Enchantment.randomCurse refuses
-}
-
 void fatalDisarmingNullLevel() {
 	spdn::Dungeon::level = nullptr;
 	const spd::Ref<traps::DisarmingTrap> trap =
@@ -502,8 +510,6 @@ const Case kFatalCases[] = {
 	{"summoning-spawn", fatalSummoningSpawn},
 	{"cursing-null-level", fatalCursingNullLevel},
 	{"cursing-null-hero", fatalCursingNullHero},
-	{"cursing-hero-at-pos", fatalCursingHeroAtPos},
-	{"cursing-weapon-in-heap", fatalCursingWeaponInHeap},
 	{"disarming-null-level", fatalDisarmingNullLevel},
 	{"disarming-null-hero", fatalDisarmingNullHero},
 	{"disarming-heap-drop", fatalDisarmingHeapDrop},
@@ -565,6 +571,7 @@ int main(int argc, char** argv) {
 	testBundleRoundTrips();
 	testSummoningNoCandidates();
 	testCursingHeap();
+	testCursingHeroArmor();
 	testDisarmingEmpty();
 	testDisarmingChestIgnored();
 	testDisarmingHeroWeaponSearch();

@@ -3,6 +3,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/ShadowBox.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 
 namespace spd {
 namespace game {
@@ -11,9 +12,30 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace effects {
 
-// Java: public ShadowBox() (:31-41) -- Assets.Interfaces.SHADOW, null headless.
-ShadowBox::ShadowBox()
-    : ShadowBox(watabou::noosa::Texture::get(Assets::Interfaces::SHADOW)) {}
+namespace {
+
+// UiAtlas is the retrying form of TextureCache.get(): a lookup that ran before
+// the asset loader was installed is retried on every call, so a late install
+// upgrades later shadows instead of pinning the first miss.
+//
+// Its neutral stand-in is deliberately NOT adopted here: Java's ShadowBox keeps
+// Assets.Interfaces.SHADOW as-is, which is a null texture headlessly (the
+// contract tests/ui/test_wave63_effects_sweep.cpp pins), and an empty shadow
+// draws nothing instead of a grey block. The explicit-texture constructor used
+// by Window passes the UiAtlas stand-in directly when it wants one.
+const spd::Ref<watabou::noosa::Texture>& retryingShadow() {
+	const spd::Ref<watabou::noosa::Texture>& tx =
+	    ui::uiAtlas(Assets::Interfaces::SHADOW);
+	static const spd::Ref<watabou::noosa::Texture> kUnavailable;
+	return ui::uiAtlasIsFallback(Assets::Interfaces::SHADOW, tx)
+	           ? kUnavailable
+	           : tx;
+}
+
+}  // namespace
+
+// Java: public ShadowBox() (:31-41)
+ShadowBox::ShadowBox() : ShadowBox(retryingShadow()) {}
 
 // Host/test seam: Java's constructor body over an explicit texture.
 ShadowBox::ShadowBox(const spd::Ref<watabou::noosa::Texture>& shadow)

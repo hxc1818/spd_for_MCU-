@@ -32,17 +32,16 @@
 //     trap.set, traps.put, GameScene.updateMap -- is reproduced here);
 //   * tileName()/tileDesc() (:750-776) through the PrisonLevel bundle;
 //   * storeInBundle()/restoreFromBundle() (:122-154) with Java's keys;
-//   * getItemsToPreserveFromSealedResurrect() (:628-641): the Level base body
-//     is reproduced for the representable part (heaps, stored items, item
-//     filtering) and refuses where PinCushion/HeavyBoomerang would be read.
+//   * getItemsToPreserveFromSealedResurrect() (:628-641): super's preserved
+//     list plus storedItems, with Tengu's BombItem/ShockerItem filtered out.
 //
 // C++ SHADOWS, NOT OVERRIDES (Level declares the members non-virtual):
-//   * occupyCell(Char), addRespawner(), seal()/unseal(). Java's PrisonBossLevel
-//     does not override seal/unseal; it calls Level's. Level's port bodies abort
-//     where the hero/LockedFloor would run, so the exact Java Level.seal()/
-//     unseal() body is reproduced here (the CityBossLevel precedent) and the
-//     progress() flow calls these shadows. A call through Level& still binds
-//     the base body, a documented divergence of the frozen base.
+//   * occupyCell(Char) and addRespawner().
+// seal()/unseal() ARE overrides now (Level declares them virtual, Wave 68).
+// Java's PrisonBossLevel does not override them; it inherits Level's. The
+// port reproduces the exact Level.seal()/unseal() body here (the CityBossLevel
+// precedent) so the LockedFloor linker anchor stays in this TU; progress()
+// calls them and a call through Level& dispatches to them.
 //
 // GUARDED (unported dependency, named at the site, never a silent state
 // change):
@@ -206,10 +205,10 @@ public:
 	void occupyCell(actors::Char& ch);
 
 	// Java's inherited Level.seal()/unseal() (:651-665 of Level.java),
-	// reproduced exactly because the port's Level bodies abort at the hero.
-	// C++ SHADOWs of Level's non-virtual methods.
-	void seal();
-	void unseal();
+	// reproduced exactly (see the header note). Overrides of Level's virtual
+	// methods.
+	void seal() override;
+	void unseal() override;
 
 	// Java: public void addCagesToCells() (:382-399)
 	void addCagesToCells();
@@ -228,9 +227,8 @@ public:
 
 	// Java: @Override public ArrayList<Item>
 	//     getItemsToPreserveFromSealedResurrect() (:628-641).
-	// C++ SHADOW: Level declares the method non-virtual in the port.
 	spd::ArrayList<spd::Ref<items::Item>>
-	getItemsToPreserveFromSealedResurrect();
+	getItemsToPreserveFromSealedResurrect() override;
 
 	// Java: @Override public String tileName(int tile) (:750-761) /
 	// tileDesc(int tile) (:763-776).

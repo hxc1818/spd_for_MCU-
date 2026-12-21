@@ -10,19 +10,15 @@
 //      and the hero gains/loses the LockedFloor buff; both are idempotent.
 //   3. Mob::yell() (Mob.java:1205-1208): GLog.newLine() dispatches "\n", then
 //      GLog.n() dispatches "-- " + titleCase(name()) + ": \"str\" ".
-//   STAYING -- one refusal that is still blocked, with its exact blocker:
-//   4. Armor::Glyph::randomCurse() aborts; the glyph content family is still
-//      unported, and it is CursingTrap::curse(armor)'s named blocker
-//      (CursingTrap.cpp). spd::throwJavaException aborts and cannot be
-//      caught, so it runs in a re-exec'd child (the tests/buffs/
-//      test_buff_fatal.cpp pattern): the parent only accepts "the child died".
+//   4. Armor::Glyph::randomCurse() (Armor.java:907-916): the glyph content
+//      family is registered, so the roll returns a real Armor.Glyph that
+//      answers curse() == true -- the last blocker of CursingTrap's armor
+//      branch (CursingTrap.cpp).
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <string>
 #include <vector>
 
 #include "compat/compat.h"
@@ -37,14 +33,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Signal.h"
-
-#if defined(_WIN32)
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
-#else
-#include <unistd.h>
-#endif
 
 namespace {
 
@@ -187,72 +175,34 @@ void testMobYell() {
 	}
 }
 
-// 4. STAYING: Armor::Glyph::randomCurse() aborts (the glyph content family is
-// unported). Run in a child process -- see the header.
-void caseArmorGlyphRandomCurse() {
-	items::armor::Armor::Glyph::randomCurse();
-}
+// 4. Armor::Glyph::randomCurse() -- a real glyph from the registered curse
+// family.
+void testArmorGlyphRandomCurse() {
+	const spd::Ref<items::armor::Armor::Glyph> glyph =
+		items::armor::Armor::Glyph::randomCurse();
+	check(glyph != nullptr, "randomCurse() returns a glyph");
+	if (glyph == nullptr) return;
 
-// -- re-exec plumbing (same shape as tests/buffs/test_buff_fatal.cpp) --------
+	check(glyph->curse(), "an armor curse answers curse() == true");
 
-std::string selfExePath() {
-#if defined(_WIN32)
-	char buf[MAX_PATH];
-	DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
-	if (n == 0 || n >= MAX_PATH) return std::string();
-	return std::string(buf, n);
-#else
-	char buf[4096];
-	ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-	if (n <= 0) return std::string();
-	buf[n] = '\0';
-	return std::string(buf, static_cast<size_t>(n));
-#endif
-}
-
-const int kSurvived = 42;  // child walked into the case and lived: a BUG
-const int kBadCase = 43;   // parent handed the child an unknown case
-
-int runChild(const char* name) {
-	if (std::strcmp(name, "armor-glyph-random-curse") == 0) {
-		std::fprintf(stderr, "fatal-case %s: entering\n", name);
-		caseArmorGlyphRandomCurse();
-		std::fprintf(stderr, "fatal-case %s: SURVIVED, expected abort\n",
-		             name);
-		return kSurvived;
+	bool known = false;
+	for (const char* const name :
+	     items::armor::Armor::Glyph::curses()) {
+		if (std::strcmp(name, glyph->javaClassName()) == 0) {
+			known = true;
+			break;
+		}
 	}
-	std::fprintf(stderr, "fatal-case: no such case '%s'\n", name);
-	return kBadCase;
-}
-
-int runParent(const std::string& exe) {
-	const char* const name = "armor-glyph-random-curse";
-	std::string cmd = "\"" + exe + "\" " + name;
-	const int rc = std::system(cmd.c_str());
-	const bool died = rc != 0 && rc != kSurvived && rc != kBadCase;
-	std::printf("  %-24s -> child exit %d (%s)\n", name, rc,
-	            died ? "aborted as expected" : "DID NOT ABORT");
-	return died ? 0 : 1;
+	check(known, "randomCurse() returns a class from the curses table");
 }
 
 }  // namespace
 
-int main(int argc, char** argv) {
-	if (argc > 1) {
-		return runChild(argv[1]);
-	}
-
+int main() {
 	testLevelReset();
 	testSealUnseal();
 	testMobYell();
-
-	const std::string exe = selfExePath();
-	if (exe.empty()) {
-		std::fprintf(stderr, "FAIL: cannot locate this binary for re-exec\n");
-		++g_failures;
-	} else {
-		g_failures += runParent(exe);
-	}
+	testArmorGlyphRandomCurse();
 
 	std::printf("%d checks, %d failures\n", g_checks, g_failures);
 	return g_failures == 0 ? 0 : 1;

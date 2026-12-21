@@ -12,19 +12,19 @@
 //
 // REAL ATLAS: like Java, the patch slices one shared interfaces/chrome.png
 // (Assets.Interfaces.CHROME) at the fixed source rectangles Chrome.java uses
-// (:47-83) through Texture::get(). Chrome.java's 128x64 sheet has one region
-// per style, and several styles share a region (TOAST_TR and GREY_BUTTON_TR
-// are the same 9x9 slice; WINDOW/TAB_SET and TAB_SELECTED/TAB_UNSELECTED
-// differ only by offset).
+// (:47-83), resolved through ui::uiAtlas() -- the retrying form of Java's
+// TextureCache.get(). Chrome.java's 128x64 sheet has one region per style,
+// and several styles share a region (TOAST_TR and GREY_BUTTON_TR are the same
+// 9x9 slice; WINDOW/TAB_SET and TAB_SELECTED/TAB_UNSELECTED differ only by
+// offset).
 //
-// HEADLESS FALLBACK: when the asset is unavailable (no asset loader
-// installed, or the staged PNG is missing/corrupt -- Texture::get returns
-// null, the same null Java gets from a failed Pixmap decode) a deterministic
-// procedural Bitmap/Texture per Type stands in: a border band exactly as
-// thick as the 9-patch margins, a one-pixel rim and an interior fill. Those
-// fallback textures are cached lazily by Type and dropped by resetCache().
-// The real atlas is cached by Texture itself, exactly like Java's
-// TextureCache.
+// HEADLESS FALLBACK: while UiAtlas has no real chrome.png (no asset loader
+// installed, or the staged PNG is missing/corrupt) a deterministic procedural
+// Bitmap/Texture per Type stands in: a border band exactly as thick as the
+// 9-patch margins, a one-pixel rim and an interior fill. Those fallback
+// textures are cached lazily by Type and dropped by resetCache(). A failed
+// atlas lookup is never final: the next get() retries uiAtlas() and upgrades
+// to the real sheet once it arrives.
 //
 // The procedural fallback is always at least marginHor + 2 by marginVer + 2,
 // so every 9-slice region exists even for GEM (13px margins).
@@ -71,8 +71,8 @@ public:
 
 	// Port-only: drop the cached procedural fallback textures; the next get()
 	// rebuilds them. Live NinePatches keep their own shared reference to the
-	// old textures, so nothing dangles. The real atlas is owned by Texture's
-	// cache (Texture::clear() drops that one).
+	// old textures, so nothing dangles. The real atlas is owned by UiAtlas
+	// (uiAtlasResetForTest() drops that one).
 	static void resetCache();
 };
 

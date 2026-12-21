@@ -48,14 +48,11 @@
 //   * Dungeon.observe() is a loud stub in this build; seal()/unseal() call it
 //     faithfully and tests install Dungeon::setObserveHookForTest.
 //
-// SHADOWING, NOT OVERRIDING: Java @Overrides occupyCell()/seal()/unseal()/
-// addRespawner(), but the ported Level declares those non-virtual (they are
-// plain methods there). A call through a Level& therefore runs Level's body,
-// exactly like every other non-virtual Java-shaped method in this port; calls
-// on a HallsBossLevel (or reference to one) reach these. Level::seal() is a
-// loud stub while `locked` is false (Buff::affect was not ported when Level was
-// written), so the unit test sets `locked = true` before calling seal() and
-// clears it before unseal().
+// SHADOWING, NOT OVERRIDING: Java @Overrides occupyCell()/addRespawner(), but
+// the ported Level still declares those non-virtual. A call through a Level&
+// therefore runs Level's body; calls on a HallsBossLevel (or reference to one)
+// reach these. seal()/unseal() ARE virtual since Wave 68 and are overridden
+// here, so a Level& call reaches them too (YogDzewa::die -> unseal).
 #pragma once
 
 #include <cstdint>
@@ -101,12 +98,12 @@ public:
 	void occupyCell(actors::Char& ch);
 
 	// Java: @Override public void seal() (:253-284).
-	// C++ SHADOW of Level's non-virtual method.
-	void seal();
+	// Override of Level::seal().
+	void seal() override;
 
 	// Java: @Override public void unseal() (:287-322).
-	// C++ SHADOW of Level's non-virtual method.
-	void unseal();
+	// Override of Level::unseal().
+	void unseal() override;
 
 	// Java: @Override public void restoreFromBundle(Bundle bundle)
 	// (:325-332)

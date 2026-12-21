@@ -31,8 +31,8 @@
 //   die-drop       -- die() without the tracker reaches Level::drop (Heap).
 //   weapon-proc    -- attackProc() with a real weapon reaches Weapon::proc.
 //   armor-proc     -- ArmoredStatue::defenseProc reaches Armor::proc.
-// createWeapon()/random() are not run: Enchantment::random()/Glyph::random()
-// are loud stubs, like the drops.
+// createWeapon() is not run here; the drop/proc paths below are the pinned
+// refusals.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 

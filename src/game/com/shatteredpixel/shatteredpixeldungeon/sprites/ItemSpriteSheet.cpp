@@ -4,6 +4,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/watabou/noosa/Texture.h"
 
 namespace spd {
@@ -476,6 +477,26 @@ void ItemSpriteSheet::Icons::init(
 	assignIconRect(POTION_EARTHARMR, 6, 6);
 	assignIconRect(POTION_CLEANSE, 7, 7);
 	assignIconRect(POTION_DIVINE, 7, 7);
+}
+
+// Port-only lazy retry accessor: Java builds the icon film at class load from
+// an asset that always exists. The port can run before the HAL loader is
+// installed, so a miss must never become final (the UiAtlas late-loading
+// rule): resolve the sheet through uiAtlas() on every call and rebuild the
+// film when it appears late or changes identity (e.g. after a cache clear).
+const watabou::noosa::TextureFilm* ItemSpriteSheet::Icons::ensureFilm() {
+	const spd::Ref<watabou::noosa::Texture>& icons =
+	    ui::uiAtlas(Assets::Sprites::ITEM_ICONS);
+	if (icons == nullptr ||
+	    ui::uiAtlasIsFallback(Assets::Sprites::ITEM_ICONS, icons)) {
+		// Still headless: keep the last successful film (if any) and retry
+		// next call. The neutral UiAtlas stand-in is never sliced as art.
+		return film.get();
+	}
+	if (film == nullptr || iconsTexture_ != icons) {
+		init(icons);
+	}
+	return film.get();
 }
 
 // Java (:834-838): private static void assignIconRect( int item, int width,

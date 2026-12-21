@@ -12,8 +12,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/Ratmogrify.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Thief.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/MirrorImage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/GlyphCurseSupport.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -137,19 +139,29 @@ int Multiplicity::proc(Armor& armor, actors::Char& attacker,
 			// Java evaluates Random.Int(2) before the instanceof test, so the
 			// draw happens even when the defender is not a hero.
 			const bool mirrorRoll = Random::Int(2) == 0;
-			if (mirrorRoll && defender.asHero() != nullptr) {
+			actors::hero::Hero* const heroDefender = defender.asHero();
+			if (mirrorRoll && heroDefender != nullptr) {
 				// Java: m = new MirrorImage();
 				//       ((MirrorImage)m).duplicate( (Hero)defender );
-				unportedMethod("Multiplicity::proc", "MirrorImage");
+				const spd::Ref<actors::mobs::npcs::MirrorImage> mirror =
+					spd::makeRef<actors::mobs::npcs::MirrorImage>();
+				mirror->duplicate(*heroDefender);
+				m = mirror;
 			} else {
 				actors::Char* toDuplicate = &attacker;
 
 				// Java: if (toDuplicate instanceof Ratmogrify.TransmogRat)
 				//           toDuplicate = ...getOriginal();
+				// getOriginal() returns a strong Ref in the port; the holder
+				// keeps the original alive exactly like Java's local.
+				spd::Ref<actors::mobs::Mob> originalHolder;
 				if (std::strcmp(toDuplicate->javaClassName(),
 				                kTransmogRat) == 0) {
-					unportedMethod("Multiplicity::proc",
-					               "Ratmogrify$TransmogRat");
+					originalHolder =
+						static_cast<actors::hero::abilities::TransmogRat*>(
+							toDuplicate)
+							->getOriginal();
+					toDuplicate = originalHolder.get();
 				}
 
 				// Java: if (!(toDuplicate instanceof Mob)
@@ -211,34 +223,38 @@ int Multiplicity::proc(Armor& armor, actors::Char& attacker,
 // Java: public static Mob duplicate( Mob toDuplicate ) (:115-147).
 spd::Ref<actors::mobs::Mob> Multiplicity::duplicate(
 	actors::mobs::Mob& toDuplicate) {
+	actors::mobs::Mob* target = &toDuplicate;
 	// Java: if (toDuplicate instanceof Ratmogrify.TransmogRat)
 	//           toDuplicate = ...getOriginal();
-	if (std::strcmp(toDuplicate.javaClassName(), kTransmogRat) == 0) {
-		unportedMethod("Multiplicity::duplicate",
-		               "Ratmogrify$TransmogRat");
+	spd::Ref<actors::mobs::Mob> originalHolder;
+	if (std::strcmp(target->javaClassName(), kTransmogRat) == 0) {
+		originalHolder =
+			static_cast<actors::hero::abilities::TransmogRat*>(target)
+				->getOriginal();
+		target = originalHolder.get();
 	}
 
 	// Java: Actor.fixTime();
 	actors::Actor::fixTime();
 
 	// Java: Mob m = Reflection.newInstance(toDuplicate.getClass());
-	spd::Bundlable* const raw = spd::newInstance(toDuplicate.javaClassName());
+	spd::Bundlable* const raw = spd::newInstance(target->javaClassName());
 	if (raw == nullptr) {
 		// Java's Reflection.newInstance reports the failure and returns null;
 		// the caller's `if (m != null)` then skips the spawn.
 		spd::javaLog(
 			"Multiplicity::duplicate: no C++ class for %s",
-			toDuplicate.javaClassName());
+			target->javaClassName());
 		return nullptr;
 	}
 	if (std::strcmp(raw->javaClassName(),
-	                toDuplicate.javaClassName()) != 0) {
+	                target->javaClassName()) != 0) {
 		// Java's unchecked (Mob) cast on the reflection result: a registry
 		// entry that constructs a different class is a ClassCastException.
 		spd::throwJavaException(
 			"ClassCastException",
 			"Multiplicity::duplicate: registry entry %s constructed %s",
-			toDuplicate.javaClassName(), raw->javaClassName());
+			target->javaClassName(), raw->javaClassName());
 	}
 	const spd::Ref<actors::mobs::Mob> m(
 		static_cast<actors::mobs::Mob*>(raw));
@@ -247,7 +263,7 @@ spd::Ref<actors::mobs::Mob> Multiplicity::duplicate(
 	//       toDuplicate.storeInBundle(store);
 	//       m.restoreFromBundle(store);
 	spd::Bundle store;
-	toDuplicate.storeInBundle(store);
+	target->storeInBundle(store);
 	m->restoreFromBundle(store);
 	m->pos = 0;
 	m->HP = m->HT;

@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`e85857df` (2026-12-20), after Waves 5-65.
+`43636e64` (2026-12-20), after Waves 5-67.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -106,7 +106,18 @@ restored reticles), finished the misc source tails (HornOfPlenty's food table
 and Blandfruit branch, Ghoul's Pushing spawn, HighGrass's Sandals of Nature
 charge and CharSprite's mob-sort hook), and completed the music stream on the
 HAL side (looping, the one-shot completion event that advances the playlist,
-the per-source fade gain and Sample pause/unload).
+the per-source fade gain and Sample pause/unload). Wave 66 wired level music
+at Java's call site (every region/boss level's playlist and the seal/unseal
+callbacks), closed `GhoulLifeLink::fx` through the new
+`GameScene::addSprite(Mob)` (the life-linked sprite now survives scene syncs),
+verified the hero-exp horn tail and ShadowBox's filter, made the window
+restore factories nullable like Java's caught NPE, and migrated the whole UI
+layer to a retrying `UiAtlas` resolver (22 atlases, no magenta placeholders)
+with the PC HAL's asset-root search order. Wave 67 extended the retrying
+resolution to `windows/**`, `HeroSprite::tiers()` and the effects/particle
+textures (auditing every sprite film geometry and particle constant against
+Java), and swept 17 loud refusals in `Mob`, `Level`, `Weapon`, `Armor`,
+`CursingTrap` and `Item`.
 All five main dungeon region levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
@@ -115,9 +126,10 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `e85857df` (after Wave 65): **420**
+- **CI:** the last recorded full run is at `43636e64` (after Wave 67): **428**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **420/420**. The Debug
+  `gcc-release` and `gcc-debug-noexcept` - passed **428/428** (Wave 66 alone
+  was 424/424 at `a4a567c9`). The Debug
   noexcept leg had exhausted the ubuntu runner's disk at Wave 53 (the final
   links died with `No space left on device` while every test passed on the
   other legs), so `pc.yml` removes preinstalled SDKs (dotnet, Android, ghc,
@@ -128,15 +140,15 @@ this first when resuming work.
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
   once-seen transient flake (risk 6) stays unexplained.
-- **Counts at `e85857df`:** source list **1322** core source files
-  (`cmake/spd_sources.cmake`; unchanged in Waves 64-65 - the last production
-  additions were Wave 60's `GooParticle.cpp` and `WallBlockingTilemap.cpp`);
-  class registry **1106 restorable** bundlable classes with **8 unported
-  stubs** (the permanent Java-semantics exclusions - see "What is not ported
-  yet"), **1131 hand-registered**, 1 alias (both unchanged in Waves 64-65), and
-  every hand-registration TU anchored into the link (Wave 56); and the
-  `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last recorded at the Wave 37
-  gate).
+- **Counts at `43636e64`:** source list **1323** core source files
+  (`cmake/spd_sources.cmake`; +1 in Wave 66 for `ui/UiAtlas.cpp` - before it
+  the last production additions were Wave 60's `GooParticle.cpp` and
+  `WallBlockingTilemap.cpp`); class registry **1106 restorable** bundlable
+  classes with **8 unported stubs** (the permanent Java-semantics exclusions -
+  see "What is not ported yet"), **1131 hand-registered**, 1 alias (all
+  unchanged in Waves 66-67), and every hand-registration TU anchored into the
+  link (Wave 56); and the `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last
+  recorded at the Wave 37 gate).
 - **PC runtime smoke test passes:** `spd_pc.exe --selftest` exits 0
   (`backend=pc_sdl2 display=480x320 band=320 fps=60 t=113ms`) and
   `spd_pc.exe --frames 2` exits 0 (last recorded at `000d936`; the
@@ -192,7 +204,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (pins
-  unassigned through Wave 65).** The
+  unassigned through Wave 67).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `src/hal/rp2350/board_pins.h` (included by `boards/spd_rp2350.h`) is
   unassigned (`0xFF`) until the schematic is fixed, and the RP2350 HAL keeps
@@ -1335,6 +1347,81 @@ this first when resuming work.
     `README.md`/`docs/CI.md` test counts to 417, and the verified stale
     comments.
   - CI (`e85857df`): 420/420 on all three legs.
+- **Wave 66 - level music, sprite add, restore edges, frontend atlas audit**
+  (`a4a567c9`; four lanes A-D plus the frontend lane E, first integrated at
+  `33863186` and fixed after the CI round).
+  - Music (lane A): every region level implements Java's `playLevelMusic()`
+    with its track list/chances (`SewerLevel` keeps the depth-1 Ghost finale
+    branch) and the tense/amulet overrides; every Boss Level implements its
+    locked/finale track, Goo-alive scan, Prison state, custom-decoration/
+    top-door/exit-porch and amulet branches, and the previously commented
+    seal/unseal callbacks run through `Music::instance()`; `MiningLevel`,
+    `VaultLevel` and `LastLevel` have their overrides and
+    `PrisonLevel::updateWandmakerQuestMusic()` fades and replays inline.
+    `GameScene::create()` calls `Dungeon.level.playLevelMusic()` at Java's
+    site (GameScene.java:228) (`tests/levels/test_wave66_music.cpp`).
+  - Sprite add (lane B): `GameScene::addSprite(Mob)` and the closed
+    `GhoulLifeLink::fx` (the `GhoulSprite` cast + `crumple()`), with a
+    port-only `MobSpriteEntry::keepWhenAbsent` pin so a downed, life-linked
+    Ghoul's sprite survives `syncMobSprites()` until revival;
+    `Ghoul::act()` spawns its child through the real `GameScene::add(Mob)`
+    (`tests/scenes/test_wave66_sprite_add.cpp`; `test_ghoul.cpp`'s bogus
+    `(CharSprite*)1` case is replaced by real sprite expectations).
+  - Restore edges (lane C): `Hero::earnExp`'s horn tail was already Java's
+    (comments corrected, now pinned); `ShadowBox` forces LINEAR on the shared
+    shadow texture as Java's first-use filter does; `WndEnchantSelect`/
+    `WndGlyphSelect` register nullable restore factories that log and restore
+    nothing when the saved static state is missing - Java's caught NPE without
+    exceptions (`tests/ui/test_wave66_restore_edges.cpp`).
+  - Frontend audit (lane E): new `ui/UiAtlas.{h,cpp}` registers all 22 UI
+    atlases (exact manifest names and real Java dimensions) behind the
+    retrying `uiAtlas()` resolver with one documented neutral-grey fallback
+    (never magenta); 18 consumer `.cpp` files migrated (`CheckBox` keys its
+    wrapper by bitmap so it upgrades too) and three wrong-geometry fallbacks
+    fixed
+    (`Archs` 32x32, `RadialMenu` 512x256, `ChangeIcons` 128x1024)
+    (`tests/ui/test_frontend_placeholders.cpp`, 271 checks staged / 134
+    headless). The PC HAL read path now searches the working directory before
+    the writable root for `assets/generated` (writes stay root-only),
+    documented in `src/hal/asset_io.h` and pinned by
+    `tests/hal/test_wave37_hal_pc_pico.cpp`.
+  - Docs (lane D): this file through Wave 65 at `e85857df`, the
+    `README.md`/`docs/CI.md` test counts 417 -> 420, and the verified stale
+    comments (`effects/TargetedCell.h`, the Piranha sprite headers,
+    `sprites/TenguSprite.cpp`).
+  - CI (`a4a567c9`): 424/424 on all three legs.
+- **Wave 67 - retrying atlases everywhere, sprite film audit, refusal sweep**
+  (`ad35e0b8`; three frontend lanes A-C plus the refusal lane D, then the fix
+  `43636e64`).
+  - Windows (lane A): `interfaces/chrome.png` is registered in `UiAtlas` at
+    the real 128x64, and `WndJournal`'s item-icon lookup goes through
+    `ui::uiAtlas()` (the extracted `catalogSecondIcon` helper, with a TODO for
+    the sprites-owned film) (`tests/ui/test_wave67_window_atlases.cpp`, 89
+    checks).
+  - Sprite films (lane B): `HeroSprite::tiers()` caches its `TextureFilm`
+    only once sliced from the real sheet and retries after a miss; the audit
+    found exactly one function-local static texture/film cache in
+    `sprites/**`, verified all 78 `Assets::Sprites` constants against
+    `asset_manifest.h` and all 82 direct film geometries against Java, and
+    found no wrong-geometry fallback
+    (`tests/ui/test_wave67_sprite_films.cpp`).
+  - Effect textures (lane C): `Speck`, `SpellSprite` and `BadgeBanner` retry
+    their sheet resolution (a recycled instance adopts a late sheet), the
+    effects/particle texture names, real PNG dimensions and UV geometry were
+    checked against Java, and all 24 SPD plus 3 noosa particle classes were
+    diffed with no constant deviation (`tests/ui/test_wave67_effect_textures.cpp`;
+    its BloodParticle check was corrected at `43636e64` to assert Java's
+    additive `color()` semantics).
+  - Refusals (lane D): 17 loud refusals closed across six files -
+    `Mob` (`notice`, `yell`, `updateSpriteState`, `die`, Investigating/
+    Hunting, stealth wandering/sleeping), `Level` (`reset`, `seal`/`unseal`
+    through `LockedFloor`), `Weapon`/`Armor` (`onHeroGainExp` ID progress with
+    `Talent::itemIDSpeedFactor`), `CursingTrap::curse(weapon)` and
+    `Item::onThrow`'s heap sprite drop - with the header notes updated
+    (`tests/misc/test_wave67_refusals.cpp` pins three closed refusals and one
+    that stays, `Armor::Glyph::randomCurse`, naming its
+    `CursingTrap::curse(armor)` caller).
+  - CI (`43636e64`): 428/428 on all three legs.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -1455,8 +1542,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 420/420 in CI
-   at `e85857df`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 428/428 in CI
+   at `43636e64`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -1530,7 +1617,12 @@ After adding sources or registering classes, regenerate (never hand-edit):
 1. **Remaining UI seams and art** - the documented per-window TODOs (the
    catalog bestiary grid entries, `WndBag$Placeholder` registry exclusion),
    the `HeroDisguise::updateAvatar` call site (the `GameScene` hook
-   exists), the last placeholder HUD/buff art and the particle sheets.
+   exists), the last placeholder HUD/buff art and the particle sheets, plus
+   the retrying-atlas tails named by the Wave 67 reports: a lazy accessor for
+   `ItemSpriteSheet::Icons::film` (its callers `ui/ItemSlot.cpp` and
+   `windows/WndJournal.cpp` read the member directly), re-texturing the
+   recycled `Wound`/`Surprise`/`Ripple` instances, and `Chrome`'s nine-patches
+   that were built before a late loader install.
 2. **Remaining tilemap seams** - `GridTileMap` is the only unported tilemap
    class (rendering-only), and `TerrainFeaturesTilemap::growPlant`'s
    `ScaleTweener` waits on noosa tweeners.
@@ -1542,11 +1634,18 @@ After adding sources or registering classes, regenerate (never hand-edit):
    VFX bursts (`Fadeleaf`'s heroFOV Speck, the per-plant CellEmitter tails),
    the per-wand visual/audio tails, `ScrollOfRemoveCurse` still deriving from
    `Scroll`, `PotionOfPurity::apply`'s skipped buff/GLog/SpellSprite,
-   `Weapon::onHeroGainExp` (Talent), `GhoulLifeLink::fx()`'s
-   `GameScene::addSprite` and the tracker hooks each name at their call site.
+   the tracker hooks each name at its call site, `Armor::Glyph::randomCurse`
+   (with `CursingTrap::curse(armor)` as its caller),
+   `Level::getItemsToPreserveFromSealedResurrect` (blocked on `PinCushion`),
+   and the non-virtual `Level::seal`/`unseal` dispatch (a `Level&` call skips
+   a Boss Level's shadow; TODO in `Level.h`).
 5. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
    path (or keep the offline staging) now that the I2S sink exists.
 6. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`,
-   `docs/RP2350.md` and `docs/PORTING.md` current as the tree moves.
+   `docs/RP2350.md` and `docs/PORTING.md` current as the tree moves. A comment
+   sweep is still owed for the stale "emitter pool is unported" notes in about
+   ten sprite headers, the "Pushing is unported" notes
+   (`HallsBossLevel.cpp`, `Swarm.cpp`, `GnollGeomancer.h`) and the
+   "detachAll is a stub" claims in several item headers.
 
 Java reference tree (read-only): `E:\整合\项目\spn\shattered-pixel-dungeon`.

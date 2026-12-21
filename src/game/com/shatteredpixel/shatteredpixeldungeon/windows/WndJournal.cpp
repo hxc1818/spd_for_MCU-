@@ -1251,16 +1251,17 @@ void WndJournal::catalogItemIdx(int index) {
 // upgrades later icons, and a headless run gets the neutral 128x64 stand-in
 // rather than a null texture.
 //
-// TODO(Wave 67 lane A): the frame geometry still comes from
-// sprites::ItemSpriteSheet::Icons::film, a one-shot TextureFilm cache owned by
-// sprites/ItemSpriteSheet.cpp (lane B); it should be rebuilt from
-// uiAtlas( Assets::Sprites::ITEM_ICONS ) there.
+// The frame geometry comes from sprites::ItemSpriteSheet::Icons::ensureFilm(),
+// which retries the sheet through UiAtlas and rebuilds the film when it
+// arrives late (the same late-loading rule as the sheet above).
 spd::Ref<watabou::noosa::Image> WndJournal::catalogSecondIcon(int icon) {
-	if (icon == -1 || sprites::ItemSpriteSheet::Icons::film == nullptr) {
+	if (icon == -1) {
 		return nullptr;
 	}
+	const watabou::noosa::TextureFilm* const film =
+	    sprites::ItemSpriteSheet::Icons::ensureFilm();
 	const watabou::utils::RectF* const frame =
-	    sprites::ItemSpriteSheet::Icons::film->get(icon);
+	    film != nullptr ? film->get(icon) : nullptr;
 	if (frame == nullptr) {
 		return nullptr;
 	}

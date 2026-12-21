@@ -35,6 +35,12 @@ public:
 	void update() override;
 
 private:
+	// Port-only: re-copy Java's constructor state (effects sheet and frame)
+	// when a recycled instance is reset. The sheet is late-loading, so a
+	// Ripple built before the asset install must not keep sampling the old
+	// (or null) texture forever.
+	void refreshTexture();
+
 	// Java: private static final float TIME_TO_FADE = 0.5f; (:27)
 	static constexpr float TIME_TO_FADE = 0.5f;
 

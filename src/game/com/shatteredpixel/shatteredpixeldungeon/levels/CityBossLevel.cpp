@@ -592,15 +592,14 @@ void CityBossLevel::occupyCell(actors::Char& ch) {
 }
 
 // Java: @Override public void seal() (:325-365)
-// C++ SHADOW of Level::seal() (non-virtual).
+// Override of Level::seal() (virtual since Wave 68).
 void CityBossLevel::seal() {
 	actors::Char* const hero = Dungeon::heroChar();
 
 	// Java: super.seal() -- Level.java:651-656:
 	//   if (!locked) { locked = true; Buff.affect(Dungeon.hero, LockedFloor); }
-	// Level's port refuses because Level cannot reach the hero; here
-	// Dungeon::heroChar() and the ported LockedFloor make the body
-	// expressible, so it is reproduced instead of aborting.
+	// Reproduced inline with the LockedFloor linker anchor (Level::seal() has
+	// the same body).
 	if (!locked) {
 		locked = true;
 		if (hero == nullptr) {
@@ -681,13 +680,12 @@ void CityBossLevel::seal() {
 }
 
 // Java: @Override public void unseal() (:367-393)
-// C++ SHADOW of Level::unseal() (non-virtual).
+// Override of Level::unseal() (virtual since Wave 68).
 void CityBossLevel::unseal() {
 	// Java: super.unseal() -- Level.java:658-665:
 	//   if (locked) { locked = false;
 	//                 if (Dungeon.hero.buff(LockedFloor) != null) detach(); }
-	// Same rationale as seal(): the base port stub is replaced by the exact
-	// Java body here.
+	// Same rationale as seal(): the exact Java body is inline here.
 	if (locked) {
 		locked = false;
 		actors::Char* const hero = Dungeon::heroChar();

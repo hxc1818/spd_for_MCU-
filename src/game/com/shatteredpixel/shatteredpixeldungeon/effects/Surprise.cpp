@@ -33,9 +33,26 @@ Surprise::Surprise()
 	origin.set(width / 2, height / 2);
 }
 
+// Port-only: Group::recycle<Surprise>() reuses a dead instance without
+// running the constructor, so it kept the effects sheet it was first built
+// with. Effects.get() is late-loading; re-copy the constructor's texture,
+// frame and origin on every reset so a sheet installed later wins. A
+// still-missing sheet leaves the current state alone.
+void Surprise::refreshTexture() {
+	const spd::Ref<watabou::noosa::Image> src =
+	    Effects::get(Effects::Type::EXCLAMATION);
+	if (src->texture == nullptr) {
+		return;
+	}
+	texture = src->texture;
+	frame(src->frame());
+	origin.set(width / 2, height / 2);
+}
+
 // Java: public void reset( int p ) (:41-49)
 void Surprise::reset(int p) {
 	revive();
+	refreshTexture();
 
 	SPD_ASSERT(Dungeon::level != nullptr, "Surprise::reset: no Dungeon.level");
 	if (Dungeon::level == nullptr) {
@@ -53,6 +70,7 @@ void Surprise::reset(int p) {
 // Java: public void reset( Visual v ) (:51-57)
 void Surprise::reset(watabou::noosa::Visual& v) {
 	revive();
+	refreshTexture();
 
 	watabou::utils::PointF p = v.center(*this);
 	point(p);

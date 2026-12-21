@@ -39,16 +39,16 @@
 //     key, and the class registration (plus the nested classes').
 //
 // C++ SHADOWS, NOT OVERRIDES (frozen bases declare the member non-virtual):
-//   * seal()/unseal(): Level.h declares both non-virtual (and its seal/unseal
-//     bodies are loud stubs because Level cannot reach the hero). Java's
-//     super.seal()/super.unseal() body -- the `locked` flag plus the
-//     LockedFloor buff -- is reproduced here, where Dungeon::heroChar() and
-//     the ported LockedFloor make it expressible.
 //   * occupyCell(Char): Level.h declares it non-virtual. The trigger is
 //     exact when called through a CityBossLevel; a call through Level&
 //     (e.g. from Char::move) still reaches Level::occupyCell, a documented
 //     divergence of the frozen base.
 //   * invalidHeroPos(int): Level.h declares it non-virtual, same policy.
+//
+// OVERRIDES (Wave 68): seal()/unseal() are virtual in Level now. Java's
+// super.seal()/super.unseal() body -- the `locked` flag plus the LockedFloor
+// buff -- is still reproduced inline here (where Dungeon::heroChar() and the
+// ported LockedFloor make it expressible), so a Level& call dispatches here.
 //
 // GUARDED (unported dependency, documented at the site, never a silent skip)
 //   * Imp and ImpShopRoom are not ported. The Imp-shop box is represented by a
@@ -156,11 +156,11 @@ public:
 
 	// --------------------------------------------------------------- doors
 	// Java: @Override public void seal() (:325-365).
-	// C++ SHADOW of Level::seal() (see the header note).
-	void seal();
+	// Override of Level::seal() (see the header note).
+	void seal() override;
 	// Java: @Override public void unseal() (:367-393).
-	// C++ SHADOW of Level::unseal().
-	void unseal();
+	// Override of Level::unseal().
+	void unseal() override;
 
 	// Java: @Override public void occupyCell(Char ch) (:315-323).
 	// C++ SHADOW of Level::occupyCell().

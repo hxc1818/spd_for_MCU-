@@ -303,10 +303,18 @@ void ItemSlot::updateText() {
 	    (item_->isIdentified() || (ring != nullptr && ring->isKnown()))) {
 		extra->text("");
 
-		itemIcon = spd::makeRef<Image>(itemIconsAtlas());
-		itemIcon->frame(*sprites::ItemSpriteSheet::Icons::film->get(
-		    item_->icon));
-		add(itemIcon);
+		// ensureFilm() retries the icon sheet through UiAtlas, so an icon
+		// drawn after a late asset install uses the real film (and a
+		// headless run simply has no icon to frame yet).
+		const watabou::noosa::TextureFilm* const iconFilm =
+		    sprites::ItemSpriteSheet::Icons::ensureFilm();
+		const watabou::utils::RectF* const iconFrame =
+		    iconFilm != nullptr ? iconFilm->get(item_->icon) : nullptr;
+		if (iconFrame != nullptr) {
+			itemIcon = spd::makeRef<Image>(itemIconsAtlas());
+			itemIcon->frame(*iconFrame);
+			add(itemIcon);
+		}
 	} else if (weapon != nullptr || armor != nullptr) {
 		if (item_->levelKnown) {
 			const int str =

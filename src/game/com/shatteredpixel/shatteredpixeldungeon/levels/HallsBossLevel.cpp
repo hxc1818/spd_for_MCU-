@@ -378,8 +378,7 @@ void HallsBossLevel::occupyCell(actors::Char& ch) {
 
 // Java: @Override public void seal() (:253-284)
 void HallsBossLevel::seal() {
-	// Level::seal() is the faithful super call; while `locked` is false it
-	// refuses loudly because it was written before Buff::affect landed.
+	// Java: super.seal() -- the base body (locked + LockedFloor on the hero).
 	Level::seal();
 
 	Statistics::qualifiedForBossChallengeBadge = true;
@@ -429,6 +428,7 @@ void HallsBossLevel::seal() {
 
 // Java: @Override public void unseal() (:287-322)
 void HallsBossLevel::unseal() {
+	// Java: super.unseal() -- the base body.
 	Level::unseal();
 
 	set(entrance(), Terrain::ENTRANCE);

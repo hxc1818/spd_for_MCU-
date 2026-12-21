@@ -23,13 +23,17 @@
 //  7. AscensionChallenge::statModifier's representable early return: with a
 //     hero carrying AscensionChallenge but the target carrying
 //     AscensionBuffBlocker the factor is exactly 1f.
-//  8. createLoot(): Brute drops a Gold with Java's depth-scaled quantity.
+//  8. createLoot(): Brute drops a Gold with Java's depth-scaled quantity;
+//     ArmoredBrute returns the PlateArmor/ScaleArmor after Armor::random()
+//     rolled its level and optional glyph.
 //
 // FATAL PATHS (re-exec'd child only, never in-process):
-//  * ArmoredBrute::createLoot() draws Random.Int(4), constructs the armor and
-//    then reaches Armor::random(), which is a loud stub (ParchmentScrap/Glyph).
 //  * BruteRage::act() with a hero carrying AscensionChallenge and no
 //    AscensionBuffBlocker reaches the unported modifiers map and refuses.
+//
+// ArmoredBrute::createLoot() is a positive case now: Armor::random() is
+// ported, so it returns the PlateArmor/ScaleArmor with its rolled level and
+// optional glyph.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
@@ -389,6 +393,36 @@ void testBruteCreateLoot() {
 	game::Dungeon::depth = savedDepth;
 }
 
+// ArmoredBrute::createLoot() (ArmoredBrute.java:70-76): Int(4) picks
+// PlateArmor on 0, otherwise ScaleArmor; the armor's random() then rolls its
+// level and optional glyph. Armor::random() is ported, so the same seed gives
+// the same item twice.
+void testArmoredBruteCreateLoot() {
+	resetWorld();
+	openLevel();
+	const auto armored = spd::makeRef<mobs::ArmoredBrute>();
+	const int64_t seed = 0x68c0ffee;
+
+	watabou::Random::pushGenerator(seed);
+	const spd::Ref<items::Item> loot = armored->createLoot();
+	watabou::Random::popGenerator();
+
+	watabou::Random::pushGenerator(seed);
+	const spd::Ref<items::Item> again = armored->createLoot();
+	watabou::Random::popGenerator();
+
+	check(loot != nullptr, "ArmoredBrute createLoot returns an item");
+	if (loot == nullptr) return;
+	check(loot->isInstanceOf(
+	          "com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor"),
+	      "ArmoredBrute createLoot is an Armor");
+	check(loot->level() >= 0 && loot->level() <= 2,
+	      "the armor level is the +0/+1/+2 roll");
+	check(again != nullptr &&
+	          std::strcmp(again->javaClassName(), loot->javaClassName()) == 0,
+	      "the same seed creates the same armor class");
+}
+
 // ---------------------------------------------------------------------------
 // 5. isAlive / enrage
 // ---------------------------------------------------------------------------
@@ -716,13 +750,6 @@ void testAscensionBlockerReturnsOne() {
 // Why subprocesses: spd::throwJavaException() logs and aborts, there is no
 // catching it. The parent re-executes this binary with a case name as argv[1]
 // and only accepts "the child died" as a pass. Never call these in-process.
-void caseCreateLoot() {
-	resetWorld();
-	openLevel();
-	const auto armored = spd::makeRef<mobs::ArmoredBrute>();
-	(void)armored->createLoot();  // Armor::random() is a loud stub
-}
-
 void caseAscensionModifiers() {
 	resetWorld();
 	openLevel();
@@ -751,12 +778,6 @@ const int kSurvived = 42;  // child walked into the case and lived: a BUG
 const int kBadCase = 43;   // parent handed the child an unknown case
 
 int runChild(const char* name) {
-	if (std::string(name) == "createLoot") {
-		std::fprintf(stderr, "fatal-case createLoot: entering\n");
-		caseCreateLoot();
-		std::fprintf(stderr, "fatal-case createLoot: SURVIVED, expected abort\n");
-		return kSurvived;
-	}
 	if (std::string(name) == "ascension") {
 		std::fprintf(stderr, "fatal-case ascension: entering\n");
 		caseAscensionModifiers();
@@ -809,6 +830,7 @@ int main(int argc, char** argv) {
 	testAttackSkillAndDrRoll();
 	testLootChance();
 	testBruteCreateLoot();
+	testArmoredBruteCreateLoot();
 	testBruteEnrage();
 	testLethalDamageEnrages();
 	testArmoredEnrage();
@@ -818,7 +840,6 @@ int main(int argc, char** argv) {
 	testRegistry();
 	testAscensionBlockerReturnsOne();
 
-	runFatalCase("createLoot", "ArmoredBrute::createLoot refuses at Armor::random");
 	runFatalCase("ascension", "BruteRage::act refuses at the Ascension modifiers");
 
 	std::printf("%d checks, %d failure(s)\n", g_checks, g_failures);

@@ -20,15 +20,16 @@
 //     surface (:833-850) and empty save hooks (:852-858).
 //
 // WHAT IS A LOUD STUB:
-//   * random(), inscribe()'s glyph choice, hasGlyph() for a
-//     real owner, name()'s Hero/glyph half, and Glyph::random*(). collect()
-//     and identify() are fully ported, including the glyph Catalog/Statistics
+//   * none of Armor itself: random(), inscribe(), hasGlyph() for a real owner,
+//     name()'s Hero/glyph half and Glyph::random*() are ported. collect() and
+//     identify() are fully ported, including the glyph Catalog/Statistics
 //     bookkeeping.
 //   * doEquip()/doUnequip() are ported: the armor slot, cursed handling,
 //     talent hooks, time spend, the Warrior seal-transfer window and the
 //     WarriorShield buff clear. Only the HeroSprite tail is a headless seam.
-//   * the nested Glyph content family: no concrete glyph is ported, so a save
-//     that carries one aborts in the registry with the glyph's Java name.
+//   * the nested Glyph content family is ported and registered (glyphs/ and
+//     curses/); Glyph::random*() resolves each class through the registry,
+//     exactly like Java's Reflection.newInstance.
 //
 // SEAL: `seal` is a Ref<BrokenSeal> (BrokenSeal is ported; see
 // items/BrokenSeal.h). affixSeal/detachSeal/checkSeal and the seal branches of
@@ -120,10 +121,8 @@ public:
 		// ported glyph abstract).
 		virtual const sprites::ItemSprite::Glowing* glowing() const;
 
-		// Java (:794-813): the Class<?>[] glyph lists, as JVM binary names
-		// -- the -fno-rtti form of Java's Class[] (see the header note). No
-		// concrete glyph is ported, so these are the only representation of
-		// the content family that canTransferGlyph() asks about.
+		// Java's Class<?>[] glyph lists, as JVM binary names -- the
+		// -fno-rtti form of Java's Class[] (see the header note).
 		static const std::vector<const char*>& common();
 		static const std::vector<const char*>& uncommon();
 		static const std::vector<const char*>& rare();
@@ -133,7 +132,8 @@ public:
 		void restoreFromBundle(spd::Bundle& bundle) override;
 		void storeInBundle(spd::Bundle& bundle) const override;
 
-		// Java (:862-916). LOUD STUBS: the glyph content family.
+		// Java (:862-916): the type roll plus the four content tables. Each
+		// entry is instantiated through the class registry by its JVM name.
 		static spd::Ref<Glyph> random(
 			const std::vector<const char*>& toIgnore = {});
 		static spd::Ref<Glyph> randomCommon(
@@ -250,7 +250,7 @@ public:
 	// Java (:583-641).
 	spd::String info() override;
 
-	// Java (:653-684). LOUD STUB: ParchmentScrap and glyphs.
+	// Java (:653-684). ParchmentScrap and the glyph family.
 	Item& random() override;
 
 	// Java (:686-703).

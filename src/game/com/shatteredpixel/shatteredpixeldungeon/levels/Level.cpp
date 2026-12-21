@@ -31,6 +31,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MagicalSight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MindVision.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Ooze.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PinCushion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/RevealedArea.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -53,11 +54,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TalismanOfForesight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TimekeepersHourglass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/DimensionalSundial.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/EyeOfNewt.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfRegrowth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/HeavyBoomerang.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -218,6 +221,14 @@ const char* const STASIS_BUFF =
 // seal()/unseal()'s LockedFloor (:654, :661).
 const char* const LOCKED_FLOOR =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor";
+// getItemsToPreserveFromSealedResurrect()'s class queries (:677-686).
+const char* const BOMB =
+	"com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb";
+const char* const PIN_CUSHION =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PinCushion";
+const char* const CIRCLE_BACK =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
+	"HeavyBoomerang$CircleBack";
 
 // Java: Messages.get(Stasis.StasisBuff.class, "left_behind") (:638).
 const messages::MessageClass kStasisBuffMessages{STASIS_BUFF, nullptr};
@@ -1253,10 +1264,72 @@ void Level::unseal() {
 
 // Java: public ArrayList<Item> getItemsToPreserveFromSealedResurrect()
 // (:667-688)
+//
+// Every branch is real now: HEAP items (a Bomb loses its fuse), each mob's
+// PinCushion stuck items, and the hero's HeavyBoomerang$CircleBack when it is
+// active on this depth. Virtual like Java: PrisonBossLevel @Overrides it.
 spd::ArrayList<spd::Ref<items::Item>>
 Level::getItemsToPreserveFromSealedResurrect() {
-	unportedMethod("Level::getItemsToPreserveFromSealedResurrect",
-	                "Heap, Mob, PinCushion, HeavyBoomerang, Hero and Item");
+	spd::ArrayList<spd::Ref<items::Item>> preserved;
+
+	// for (Heap h : heaps.valueList())
+	//     if (h.type == Heap.Type.HEAP)
+	//         for (Item i : h.items) {
+	//             if (i instanceof Bomb) ((Bomb) i).fuse = null;
+	//             items.add(i);
+	//         }
+	for (const spd::Ref<items::Heap>& heap : heaps.valueList()) {
+		if (heap == nullptr) continue;
+		if (heap->type == items::Heap::Type::HEAP) {
+			for (const spd::Ref<items::Item>& item : heap->items) {
+				if (item == nullptr) continue;
+				if (item->isInstanceOf(BOMB)) {
+					static_cast<items::bombs::Bomb*>(item.get())->fuse =
+						nullptr;
+				}
+				preserved.add(item);
+			}
+		}
+	}
+
+	// for (Mob m : mobs)
+	//     for (PinCushion b : m.buffs(PinCushion.class))
+	//         items.addAll(b.getStuckItems());
+	for (const spd::Ref<actors::mobs::Mob>& mob : mobs) {
+		if (mob == nullptr) continue;
+		for (const spd::Ref<actors::buffs::Buff>& buff :
+		     mob->buffs(PIN_CUSHION)) {
+			const spd::Ref<actors::buffs::PinCushion> cushion =
+				std::static_pointer_cast<actors::buffs::PinCushion>(buff);
+			for (const spd::Ref<items::weapon::missiles::MissileWeapon>&
+			         stuck : cushion->getStuckItems()) {
+				preserved.add(stuck);
+			}
+		}
+	}
+
+	// for (HeavyBoomerang.CircleBack b :
+	//          Dungeon.hero.buffs(HeavyBoomerang.CircleBack.class))
+	//     if (b.activeDepth() == Dungeon.depth) items.add(b.cancel());
+	// Dungeon.hero through the port's Char view (it honours the test
+	// provider); a null hero is Java's NPE.
+	actors::Char* const hero = Dungeon::heroChar();
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Level::getItemsToPreserveFromSealedResurrect(): Dungeon.hero is "
+			"null (Java NPEs at Dungeon.hero.buffs, Level.java:684)");
+	}
+	for (const spd::Ref<actors::buffs::Buff>& buff : hero->buffs(CIRCLE_BACK)) {
+		const spd::Ref<items::weapon::missiles::HeavyBoomerang::CircleBack>
+			circleBack = std::static_pointer_cast<
+				items::weapon::missiles::HeavyBoomerang::CircleBack>(buff);
+		if (circleBack->activeDepth() == Dungeon::depth) {
+			preserved.add(circleBack->cancel());
+		}
+	}
+
+	return preserved;
 }
 
 // ---------------------------------------------------------------------------

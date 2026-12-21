@@ -5,10 +5,15 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/GlyphCurseSupport.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -46,16 +51,32 @@ int Metabolism::proc(Armor& armor, actors::Char& attacker,
 	if (Random::Float() < procChance && defender.asHero() != nullptr) {
 		// Java: int healing = Math.min((int)Hunger.STARVING/100,
 		//                              defender.HT - defender.HP);
-		// Hunger is not ported in this worktree. Its registry entry is the
-		// -fno-rtti answer to "does the C++ class exist"; without it the
-		// branch must not silently heal for free.
-		if (spd::findClass(kHunger) == nullptr) {
-			unportedMethod("Metabolism::proc",
-			               "Hunger (not ported in this worktree)");
+		const int healing = spd::Math::min(
+			static_cast<int>(actors::buffs::Hunger::STARVING) / 100,
+			defender.HT - defender.HP);
+
+		if (healing > 0) {
+			// Java: Hunger hunger = Buff.affect(defender, Hunger.class);
+			const spd::Ref<actors::buffs::Hunger> hunger =
+				actors::buffs::Buff::affect<actors::buffs::Hunger>(
+					support::refOf(defender, "Metabolism::proc"), kHunger);
+
+			if (!hunger->isStarving()) {
+				// Java: hunger.affectHunger( healing * -10 );
+				hunger->affectHunger(static_cast<float>(healing) * -10.0f);
+
+				// Java: defender.HP += healing;
+				defender.HP += healing;
+				// Java: defender.sprite.showStatusWithIcon( CharSprite.POSITIVE,
+				//     Integer.toString( healing ), FloatingText.HEALING );
+				if (defender.sprite != nullptr) {
+					defender.sprite->showStatusWithIcon(
+						actors::sprites::CharSprite::POSITIVE,
+						spd::String(std::to_string(healing).c_str()),
+						effects::FloatingText::HEALING);
+				}
+			}
 		}
-		// With Hunger registered, its C++ header would still have to exist to
-		// call affectHunger()/isStarving(); this port cannot name it yet.
-		unportedMethod("Metabolism::proc", "Hunger");
 	}
 
 	return damage;

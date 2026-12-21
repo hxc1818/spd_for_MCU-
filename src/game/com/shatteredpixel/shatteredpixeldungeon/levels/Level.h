@@ -86,8 +86,8 @@
 //     included (see the method's note).
 //   * activateTransition()/beforeTransition() (:596-649) -- ported (Hero,
 //     InterlevelScene, the buffs and the Actor loop all exist). seal()/unseal()
-//     keep their `locked` no-op branches and abort where Buff.affect / the hero
-//     would run.
+//     (:651-665) are ported too and VIRTUAL: the boss levels override them, so
+//     a call through Level& reaches the override.
 //   * spawnMob() (:776-800) -- ported: the distance map, createMob/
 //     rollForChampion, the wandering state, the random cell retries, the
 //     GameScene.add placement and the champion warning. respawnCooldown()/
@@ -365,15 +365,18 @@ public:
 
 	// Java: public void seal()/unseal() (:651-665) -- the `locked` flag plus
 	// LockedFloor on Dungeon.hero.
-	// TODO(Wave 67 lane D): Java @Override makes both virtual; the boss levels
-	// shadow them, so a call through Level& (e.g. Goo's Dungeon.level.seal())
-	// skips the subclass extras (entrance tiles, music, boss spawn).
-	void seal();
-	void unseal();
+	// VIRTUAL, like every Java method: the boss levels @Override both, so a
+	// call through Level& (Goo's Dungeon.level.seal(), DM300::die's unseal,
+	// ...) must reach the subclass extras (entrance tiles, music, boss spawn).
+	virtual void seal();
+	virtual void unseal();
 
 	// Java: public ArrayList<Item> getItemsToPreserveFromSealedResurrect()
-	// (:667-688). LOUD STUB: Heap/Mob/Hero/items are unported.
-	spd::ArrayList<spd::Ref<items::Item>>
+	// (:667-688). Fully ported (Level.cpp): HEAP items with Bomb fuses
+	// cleared, every mob PinCushion's stuck items, and the hero's active
+	// HeavyBoomerang$CircleBack. Virtual: PrisonBossLevel @Overrides it and
+	// InterlevelScene calls it through Level&.
+	virtual spd::ArrayList<spd::Ref<items::Item>>
 	getItemsToPreserveFromSealedResurrect();
 
 	// ------------------------------------------------------ mob management

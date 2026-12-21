@@ -330,18 +330,14 @@ void TitleScene::destroy() {
 
 // Java: private Fireball placeTorch( float x, float y ) (:344-352).
 spd::Ref<effects::Fireball> TitleScene::placeTorch(float x, float y) {
-	// Java's Fireball constructor loads "effects/fireball-tall.png" or
-	// "effects/fireball-short.png" itself. The port injects them through
-	// Fireball::setTextures(); WITHOUT the textures Fireball's constructor
-	// asserts, so no torch is created headlessly.
-	//
-	// SEAM: Assets.h has no constant for the split fireball sheets
-	// (Assets::Effects::FIREBALL still names the old combined
-	// "effects/fireball.png"), so the manifest paths are spelled here.
+	// Java's Fireball constructor loads the tall/short sheets itself. The
+	// port injects them through Fireball::setTextures(); without the textures
+	// Fireball's constructor creates nothing, so no torch is created
+	// headlessly.
 	const spd::Ref<watabou::noosa::Texture> tall =
-	    watabou::noosa::Texture::get("effects/fireball-tall.png");
+	    watabou::noosa::Texture::get(Assets::Effects::FIREBALL_TALL);
 	const spd::Ref<watabou::noosa::Texture> shortSheet =
-	    watabou::noosa::Texture::get("effects/fireball-short.png");
+	    watabou::noosa::Texture::get(Assets::Effects::FIREBALL_SHORT);
 	if (tall == nullptr || shortSheet == nullptr) {
 		return nullptr;
 	}

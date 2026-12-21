@@ -24,9 +24,24 @@ using watabou::noosa::Game;
 Ripple::Ripple()
     : watabou::noosa::Image(*Effects::get(Effects::Type::RIPPLE)) {}
 
+// Port-only: a recycled Ripple kept the effects sheet it was built with.
+// Effects.get() is late-loading; re-copy the constructor's texture and frame
+// on every reset so a sheet installed later wins. A still-missing sheet
+// leaves the current state alone.
+void Ripple::refreshTexture() {
+	const spd::Ref<watabou::noosa::Image> src =
+	    Effects::get(Effects::Type::RIPPLE);
+	if (src->texture == nullptr) {
+		return;
+	}
+	texture = src->texture;
+	frame(src->frame());
+}
+
 // Java: public void reset( int p ) (:35-50)
 void Ripple::reset(int p) {
 	revive();
+	refreshTexture();
 
 	// Java: Dungeon.level.width() -- the Level is required; a null level is a
 	// wiring bug (Java would NPE here too).

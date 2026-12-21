@@ -39,10 +39,10 @@
 //     it is skipped after the Goo arena (it draws no RNG in its constructor).
 //
 // C++ SHADOWS (not overrides)
-//   Level::seal(), Level::unseal() and Level::addRespawner() are non-virtual
-//   in the frozen base, so these members only bind on a SewerBossLevel (or a
-//   subclass), exactly like Goo::doAttack. A call through Level& still binds
-//   Level's version, which refuses loudly at the unported buff step.
+//   Level::addRespawner() is non-virtual in the frozen base, so it only binds
+//   on a SewerBossLevel (or a subclass). seal()/unseal() ARE overrides:
+//   Level declares them virtual (Wave 68), so a call through Level& (Goo's
+//   Dungeon.level.seal()) reaches the bodies below.
 //
 // NAME-TEST LIMITATION
 //   Level::updateCellFlags() tests the exact class name for SewerLevel's
@@ -75,11 +75,12 @@ public:
 	// Java: @Override public void playLevelMusic() (:60-78)
 	void playLevelMusic() override;
 
-	// Java: public void seal() (:163-181). C++ SHADOW of Level::seal().
-	void seal();
+	// Java: @Override public void seal() (:163-181). Override of Level::seal().
+	void seal() override;
 
-	// Java: public void unseal() (:183-202). C++ SHADOW of Level::unseal().
-	void unseal();
+	// Java: @Override public void unseal() (:183-202). Override of
+	// Level::unseal().
+	void unseal() override;
 
 	// Java: public Actor addRespawner() (:146-149) -- null for boss levels.
 	// C++ SHADOW of Level::addRespawner().

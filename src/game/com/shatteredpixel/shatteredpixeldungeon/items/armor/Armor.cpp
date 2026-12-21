@@ -2,6 +2,7 @@
 // Armor (SPN v4.0.3), implementation. Armor.h owns the port's scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 
+#include <algorithm>
 #include <cstring>
 #include <vector>
 
@@ -32,6 +33,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/WarriorArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Stone.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfArcana.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ParchmentScrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -41,6 +43,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -640,11 +643,51 @@ Item& Armor::upgrade() {
 
 Item& Armor::upgrade(bool inscribe) {
 	if (inscribe) {
-		unportedMethod("Armor::upgrade(true)", "Glyph::random");
+		if (glyph == nullptr) {
+			this->inscribe(Glyph::random());
+		}
 	} else if (glyph != nullptr) {
-		unportedMethod("Armor::upgrade(glyph maintenance)",
-		               "Glyph, Crystal, Random, Hero and Talent");
+		// chance to lose harden buff is 10/20/40/80/100% when upgrading from
+		// +6/7/8/9/10
+		if (glyphHardened) {
+			if (level() >= 6 &&
+			    static_cast<double>(
+				    com::watabou::utils::Random::Float(10.0f)) <
+				    spd::Math::pow(2.0, static_cast<double>(level() - 6))) {
+				glyphHardened = false;
+			}
+
+			// chance to remove curse is a static 33%
+		} else if (hasCurseGlyph()) {
+			if (com::watabou::utils::Random::Int(3) == 0)
+				this->inscribe(nullptr);
+
+			// otherwise chance to lose glyph is 10/20/40/80/100% when
+			// upgrading from +4/5/6/7/8
+		} else {
+
+			// the chance from +4/5, and then +6 can be set to 0% with
+			// metamorphed runic transference
+			int lossChanceStart = 4;
+			if (Dungeon::hero != nullptr &&
+			    Dungeon::hero->heroClass != actors::hero::HeroClass::WARRIOR &&
+			    Dungeon::hero->hasTalent(
+				    actors::hero::Talent::RUNIC_TRANSFERENCE)) {
+				lossChanceStart +=
+					1 + Dungeon::hero->pointsInTalent(
+					        actors::hero::Talent::RUNIC_TRANSFERENCE);
+			}
+
+			if (level() >= lossChanceStart &&
+			    static_cast<double>(
+				    com::watabou::utils::Random::Float(10.0f)) <
+				    spd::Math::pow(
+				        2.0, static_cast<double>(level() - 4))) {
+				this->inscribe(nullptr);
+			}
+		}
 	}
+
 	cursed = false;
 
 	if (seal != nullptr && seal->level() == 0) {
@@ -952,7 +995,38 @@ spd::String Armor::info() {
 
 // Java (:653-684).
 Item& Armor::random() {
-	unportedMethod("Armor::random", "ParchmentScrap and Glyph");
+	// +0: 75% (3/4)
+	// +1: 20% (4/20)
+	// +2: 5%  (1/20)
+	int n = 0;
+	if (com::watabou::utils::Random::Int(4) == 0) {
+		n++;
+		if (com::watabou::utils::Random::Int(5) == 0) {
+			n++;
+		}
+	}
+	level(n);
+
+	// we use a separate RNG here so that variance due to things like parchment
+	// scrap does not affect levelgen
+	com::watabou::utils::Random::pushGenerator(
+		com::watabou::utils::Random::Long());
+
+	// 30% chance to be cursed
+	// 15% chance to be inscribed
+	const float effectRoll = com::watabou::utils::Random::Float();
+	if (effectRoll <
+	    0.3f * trinkets::ParchmentScrap::curseChanceMultiplier()) {
+		inscribe(Glyph::randomCurse());
+		cursed = true;
+	} else if (effectRoll >=
+	           1.0f - (0.15f * trinkets::ParchmentScrap::enchantChanceMultiplier())) {
+		inscribe();
+	}
+
+	com::watabou::utils::Random::popGenerator();
+
+	return *this;
 }
 
 // Java (:686-703).
@@ -1002,18 +1076,40 @@ Armor& Armor::inscribe(spd::Ref<Glyph> glyph) {
 	}
 	this->glyph = glyph;
 	updateQuickslot();
+	// the hero needs runic transference to actually transfer, but we still
+	// attach the glyph here in case they take that talent in the future
 	if (seal != nullptr) {
 		seal->setGlyph(glyph);
 	}
-	if (glyph != nullptr && isIdentified() && Dungeon::hero != nullptr) {
-		unportedMethod("Armor::inscribe", "Hero, Catalog and Statistics");
+	if (glyph != nullptr && isIdentified() && Dungeon::hero != nullptr &&
+	    Dungeon::hero->isAlive() &&
+	    Dungeon::hero->belongings.contains(this)) {
+		// Java: Catalog.setSeen(glyph.getClass()) and
+		// Statistics.itemTypesDiscovered.add(glyph.getClass()); the registry
+		// entry is the Class object (-fno-rtti), guarded like Weapon::enchant.
+		const spd::Class* const cls = spd::findClass(glyph->javaClassName());
+		if (cls == nullptr) {
+			spd::javaLog("Armor::inscribe: no C++ class registered for %s",
+			             glyph->javaClassName());
+		} else {
+			journal::Catalog::setSeen(cls);
+			Statistics::itemTypesDiscovered.add(cls);
+		}
 	}
 	return *this;
 }
 
 // Java (:742-748).
 Armor& Armor::inscribe() {
-	unportedMethod("Armor::inscribe()", "Glyph::random");
+	// Java: Class<? extends Glyph> oldGlyphClass = glyph != null
+	//           ? glyph.getClass() : null; Glyph gl = Glyph.random(oldGlyphClass);
+	// The null Class in the varargs list removes nothing (Arrays.asList(null)),
+	// so the port passes an empty ignore list in that case.
+	std::vector<const char*> oldGlyphClass;
+	if (glyph != nullptr) {
+		oldGlyphClass.push_back(glyph->javaClassName());
+	}
+	return inscribe(Glyph::random(oldGlyphClass));
 }
 
 // Java (:750-769).
@@ -1371,34 +1467,89 @@ void Armor::Glyph::storeInBundle(spd::Bundle& bundle) const {
 	(void)bundle;
 }
 
+namespace {
+
+// Java (:804-808): the 50/40/10 type roll.
+const std::vector<float>& glyphTypeChances() {
+	static const std::vector<float> kChances = {50.0f, 40.0f, 10.0f};
+	return kChances;
+}
+
+// Java: Reflection.newInstance(Random.element(glyphs)). The registry entry is
+// the Class object (-fno-rtti) and its factory is the no-arg constructor.
+spd::Ref<Armor::Glyph> newGlyph(const std::vector<const char*>& candidates) {
+	const char* const chosen =
+		*com::watabou::utils::Random::element(candidates);
+	spd::Bundlable* const raw = spd::newInstance(chosen);
+	if (raw == nullptr) {
+		// Java always has the class; a missing C++ registration is a broken
+		// build (or a test link that dropped the translation unit), never data.
+		spd::throwJavaException(
+			"InstantiationException",
+			"Armor$Glyph: no C++ class registered for '%s'", chosen);
+	}
+	return spd::Ref<Armor::Glyph>(static_cast<Armor::Glyph*>(raw));
+}
+
+// Java's random*() shared body: copy the table, remove the ignored classes,
+// and either recurse into random() or instantiate a uniform element.
+spd::Ref<Armor::Glyph> randomGlyphFrom(
+	const std::vector<const char*>& source,
+	const std::vector<const char*>& toIgnore) {
+	std::vector<const char*> glyphs = source;
+	for (const char* const ignore : toIgnore) {
+		// Java's varargs array can hold a null Class (Armor::inscribe() passes
+		// a possibly-null old class); Arrays.asList(null) removes nothing from
+		// a list of real classes.
+		if (ignore == nullptr) continue;
+		glyphs.erase(
+			std::remove_if(glyphs.begin(), glyphs.end(),
+			               [ignore](const char* name) {
+				               return std::strcmp(name, ignore) == 0;
+			               }),
+			glyphs.end());
+	}
+	if (glyphs.empty()) {
+		// Java: return random(); -- deliberately WITHOUT toIgnore.
+		return Armor::Glyph::random();
+	}
+	return newGlyph(glyphs);
+}
+
+}  // namespace
+
+// Java (:862-872): a 50/40/10 type roll, then the matching table.
 spd::Ref<Armor::Glyph> Armor::Glyph::random(
 	const std::vector<const char*>& toIgnore) {
-	(void)toIgnore;
-	unportedMethod("Armor::Glyph::random", "the glyph content family");
+	switch (com::watabou::utils::Random::chances(glyphTypeChances())) {
+	case 1:
+		return randomUncommon(toIgnore);
+	case 2:
+		return randomRare(toIgnore);
+	case 0:
+	default:
+		return randomCommon(toIgnore);
+	}
 }
 
 spd::Ref<Armor::Glyph> Armor::Glyph::randomCommon(
 	const std::vector<const char*>& toIgnore) {
-	(void)toIgnore;
-	unportedMethod("Armor::Glyph::randomCommon", "the glyph content family");
+	return randomGlyphFrom(common(), toIgnore);
 }
 
 spd::Ref<Armor::Glyph> Armor::Glyph::randomUncommon(
 	const std::vector<const char*>& toIgnore) {
-	(void)toIgnore;
-	unportedMethod("Armor::Glyph::randomUncommon", "the glyph content family");
+	return randomGlyphFrom(uncommon(), toIgnore);
 }
 
 spd::Ref<Armor::Glyph> Armor::Glyph::randomRare(
 	const std::vector<const char*>& toIgnore) {
-	(void)toIgnore;
-	unportedMethod("Armor::Glyph::randomRare", "the glyph content family");
+	return randomGlyphFrom(rare(), toIgnore);
 }
 
 spd::Ref<Armor::Glyph> Armor::Glyph::randomCurse(
 	const std::vector<const char*>& toIgnore) {
-	(void)toIgnore;
-	unportedMethod("Armor::Glyph::randomCurse", "the glyph content family");
+	return randomGlyphFrom(curses(), toIgnore);
 }
 
 const messages::MessageClass* Armor::Glyph::staticMessageClass() {

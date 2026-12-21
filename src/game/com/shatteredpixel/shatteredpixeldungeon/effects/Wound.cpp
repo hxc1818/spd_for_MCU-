@@ -32,9 +32,28 @@ Wound::Wound() : watabou::noosa::Image(*Effects::get(Effects::Type::WOUND)) {
 	origin.set(width / 2, height / 2);
 }
 
+// Port-only: Group::recycle<Wound>() reuses a dead instance without running
+// the constructor, so it kept the effects sheet it was first built with.
+// Effects.get() is late-loading; re-copy the constructor's texture, frame,
+// hardlight tint and origin on every reset so a sheet installed later wins.
+// A still-missing sheet leaves the current state alone (nothing better to
+// switch to).
+void Wound::refreshTexture() {
+	const spd::Ref<watabou::noosa::Image> src =
+	    Effects::get(Effects::Type::WOUND);
+	if (src->texture == nullptr) {
+		return;
+	}
+	texture = src->texture;
+	frame(src->frame());
+	hardlight(1.0f, 0.0f, 0.0f);
+	origin.set(width / 2, height / 2);
+}
+
 // Java: public void reset( int p ) (:43-50)
 void Wound::reset(int p) {
 	revive();
+	refreshTexture();
 
 	SPD_ASSERT(Dungeon::level != nullptr, "Wound::reset: no Dungeon.level");
 	if (Dungeon::level == nullptr) {
@@ -52,6 +71,7 @@ void Wound::reset(int p) {
 // Java: public void reset( Visual v ) (:52-58)
 void Wound::reset(watabou::noosa::Visual& v) {
 	revive();
+	refreshTexture();
 
 	watabou::utils::PointF p = v.center(*this);
 	point(p);

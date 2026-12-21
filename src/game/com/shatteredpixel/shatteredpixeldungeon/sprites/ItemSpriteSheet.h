@@ -21,6 +21,12 @@
 //  * Icons::film is a std::unique_ptr because Java's field is created at class
 //    load, before any texture could be supplied here; after init() the Java
 //    spelling `Icons.film.get(id)` reads `Icons::film->get(id)`.
+//  * Icons::film is a one-shot cache (init() builds it once), so a lookup that
+//    ran before the asset loader was installed would stay null forever.
+//    ensureFilm() is the port-only retrying accessor: it resolves the sheet
+//    through ui::uiAtlas( ITEM_ICONS) and rebuilds the film when the real sheet
+//    appears or changes identity. Draw callers use it; the raw field stays for
+//    the Java-style reads and existing tests.
 //  * The Java static{} blocks run in declaration order at class load. Here
 //    buildFilm() runs all of them in Java's order while the outer film is
 //    dynamically initialised; Icons::init() does the same for the icons.
@@ -125,9 +131,10 @@ public:
 	// Java: Assets.Sprites.ITEMS, as installed by init(). Null before init().
 	static const spd::Ref<watabou::noosa::Texture>& itemsTexture();
 
-	// Java: Assets.Sprites.ITEM_ICONS, as installed by Icons::init(). The
-	// catalog grid's second icon (WndJournal.addGridItems) draws
-	// Icons::film frames from this sheet. Null before Icons::init().
+	// Java: Assets.Sprites.ITEM_ICONS, as installed by Icons::init() (or the
+	// retrying Icons::ensureFilm()). The catalog grid's second icon
+	// (WndJournal.addGridItems) draws Icons::film frames from this sheet.
+	// Null before the first successful build.
 	static const spd::Ref<watabou::noosa::Texture>& iconsTexture();
 
 	// -------------------------------------------------------------------
@@ -644,6 +651,11 @@ public:
 		// Builds the icon film from the icon sheet, then runs every Java
 		// static{} block in declaration order (Java :853-982).
 		static void init(const spd::Ref<watabou::noosa::Texture>& iconTexture);
+
+		// Port-only lazy retry accessor (see the header note): resolves
+		// sprites/item_icons.png through ui::uiAtlas() and rebuilds `film` when
+		// it appears late or changes identity. Returns null while headless.
+		static const watabou::noosa::TextureFilm* ensureFilm();
 
 	private:
 		// Java (:824): private static final int WIDTH = 16;

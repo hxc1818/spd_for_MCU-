@@ -732,7 +732,7 @@ void caseEnchantSelectArmor() {
     stone->anonymize();
     const spd::Ref<items::armor::ClothArmor> armor =
         spd::makeRef<items::armor::ClothArmor>();
-    stone->onItemSelected(*armor);  // Armor::inscribe() -> Glyph::random
+    stone->onItemSelected(*armor);  // inscribe() is real; aborts on null curUser
 }
 
 void caseEnchantSelectOther() {

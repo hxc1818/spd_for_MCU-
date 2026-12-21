@@ -6,6 +6,7 @@
 #include <map>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Texture.h"
 
@@ -167,17 +168,22 @@ std::map<Chrome::Type, spd::Ref<Texture>>& textureCache() {
 spd::Ref<watabou::noosa::NinePatch> Chrome::get(Type type) {
 	const Style style = styleOf(type);
 
-	// Java: NinePatch( Asset, ... ) -> TextureCache.get( Asset ). The real
-	// interfaces/chrome.png, when the asset pipeline is available.
-	const spd::Ref<Texture> atlas = Texture::get(Assets::Interfaces::CHROME);
-	if (atlas != nullptr) {
+	// Java: NinePatch( Asset, ... ) -> TextureCache.get( Asset ). UiAtlas is
+	// the retrying form of that lookup: it upgrades to the real
+	// interfaces/chrome.png as soon as the asset loader provides it, and its
+	// neutral stand-in is never mistaken for the art.
+	const spd::Ref<Texture>& atlas =
+	    ui::uiAtlas(Assets::Interfaces::CHROME);
+	if (!ui::uiAtlasIsFallback(Assets::Interfaces::CHROME, atlas)) {
 		const Slice& s = style.slice;
 		return spd::makeRef<watabou::noosa::NinePatch>(
 		    atlas, s.x, s.y, s.w, s.h, style.margins.left, style.margins.top,
 		    style.margins.right, style.margins.bottom);
 	}
 
-	// Headless fallback: a deterministic procedural texture per Type.
+	// Headless fallback: a deterministic procedural texture per Type. It is
+	// used only while UiAtlas has no real chrome.png; the next get() after the
+	// asset arrives samples the atlas instead.
 	auto& cache = textureCache();
 	auto it = cache.find(type);
 	if (it == cache.end()) {

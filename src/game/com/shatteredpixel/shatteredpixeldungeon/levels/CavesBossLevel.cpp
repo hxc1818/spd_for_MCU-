@@ -751,10 +751,8 @@ void CavesBossLevel::occupyCell(actors::Char& ch) {
 
 // Java: @Override public void seal() (:297-346)
 void CavesBossLevel::seal() {
-	// The base body sets `locked` and affects the hero's LockedFloor buff.
-	// The buff is a hero-owned effect whose port is a loud stub, so this
-	// call aborts until it lands; the CavesBossLevel-specific body below is
-	// reachable when the level is already locked (Java's no-op branch).
+	// Java: super.seal() -- Level.seal(): `locked` plus LockedFloor on
+	// Dungeon.hero. The qualified call is the base body, never this override.
 	Level::seal();
 	Statistics::qualifiedForBossChallengeBadge = true;
 
@@ -821,8 +819,7 @@ void CavesBossLevel::seal() {
 
 // Java: @Override public void unseal() (:348-380)
 void CavesBossLevel::unseal() {
-	// Same base-body note as seal(): with `locked` still set the base detach
-	// of LockedFloor is a loud stub. Java's second unseal is a base no-op.
+	// Java: super.unseal() -- the base body (a no-op when `locked` is false).
 	Level::unseal();
 
 	const spd::Ref<actors::blobs::Blob> energy =

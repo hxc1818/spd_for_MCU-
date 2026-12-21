@@ -7,14 +7,13 @@
 //   curses/Metabolism.java (76 lines), an Armor.Glyph curse.
 //
 // PORTED:
-//   * proc() (:40-65): the 1/6 chance gate and the Hero-only second gate.
+//   * proc() (:40-65): the 1/6 chance gate, the Hero-only second gate, the
+//     capped healing, the Hunger buff's satiety cost and the HP gain.
 //   * curse() (:72-75) -- true.
 //
-// GUARDED: the Hero branch needs the Hunger buff, which is NOT ported in this
-// worktree (Wave 28A owns the buff content family). It is looked up by its
-// dotted class name; if the class is absent the branch refuses loudly instead
-// of healing without the satiety cost. The FloatingText/CharSprite status
-// icon (:58) is unported UI and is skipped.
+// GUARDED: the FloatingText/CharSprite status icon (:58) needs a linked
+// sprite; a headless char has none, so it is skipped exactly like Java's
+// sprite would be absent in a headless world.
 //
 // glowing() (:67-70) is ItemSprite.Glowing, which the C++ Glyph base does not
 // declare.

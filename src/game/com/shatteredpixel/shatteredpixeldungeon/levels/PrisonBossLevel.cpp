@@ -91,8 +91,7 @@ const char* const kIronKey =
 const char* const kCircleBack =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
 	"HeavyBoomerang$CircleBack";
-const char* const kPinCushion =
-	"com.shatteredpixel.shatteredpixeldungeon.items.bags.PinCushion";
+
 
 // Java: progress()'s anonymous Callback (:559-569) -- end the music once the
 // 5s fade-out completes.
@@ -1191,7 +1190,8 @@ void PrisonBossLevel::occupyCell(actors::Char& ch) {
 // Seal / unseal (Level.java :651-665, reproduced -- see the header note).
 // ---------------------------------------------------------------------------
 
-// Java: public void seal() -- Level.java:651-656.
+// Java: public void seal() -- Level.java:651-656 (inherited in Java; this
+// override keeps the exact body plus the LockedFloor linker anchor).
 void PrisonBossLevel::seal() {
 	if (!locked) {
 		locked = true;
@@ -1209,7 +1209,8 @@ void PrisonBossLevel::seal() {
 	}
 }
 
-// Java: public void unseal() -- Level.java:658-665.
+// Java: public void unseal() -- Level.java:658-665 (inherited in Java; this
+// override keeps the exact body).
 void PrisonBossLevel::unseal() {
 	if (locked) {
 		locked = false;
@@ -1351,46 +1352,9 @@ int PrisonBossLevel::randomRespawnCell(actors::Char* ch) {
 //     getItemsToPreserveFromSealedResurrect() (:628-641)
 spd::ArrayList<spd::Ref<items::Item>>
 PrisonBossLevel::getItemsToPreserveFromSealedResurrect() {
-	// The Level base body (:667-688 of Level.java), reproduced because the
-	// port's Level method is a loud stub.
-	spd::ArrayList<spd::Ref<items::Item>> items;
-	for (const spd::Ref<items::Heap>& heap : heaps.valueList()) {
-		if (heap == nullptr) {
-			continue;
-		}
-		if (heap->type == items::Heap::Type::HEAP) {
-			for (const spd::Ref<items::Item>& item : heap->items) {
-				if (item == nullptr) {
-					continue;
-				}
-				if (item->isInstanceOf(kBomb)) {
-					static_cast<items::bombs::Bomb*>(item.get())->fuse =
-						nullptr;
-				}
-				items.add(item);
-			}
-		}
-	}
-
-	for (const spd::Ref<actors::mobs::Mob>& mob : mobs) {
-		// Java: for (PinCushion b : m.buffs(PinCushion.class))
-		//           items.addAll(b.getStuckItems());
-		if (!mob->buffs(kPinCushion).isEmpty()) {
-			unportedMethod(
-				"PrisonBossLevel::getItemsToPreserveFromSealedResurrect()",
-				"PinCushion::getStuckItems (Level.java:680-683)");
-		}
-	}
-
-	actors::Char* const hero =
-		&heroOrThrow(
-			"PrisonBossLevel::getItemsToPreserveFromSealedResurrect()");
-	if (!hero->buffs(kCircleBack).isEmpty()) {
-		unportedMethod(
-			"PrisonBossLevel::getItemsToPreserveFromSealedResurrect()",
-			"HeavyBoomerang$CircleBack::activeDepth/cancel "
-			"(Level.java:684-686)");
-	}
+	// Java: ArrayList<Item> items = super.getItemsToPreserveFromSealedResurrect();
+	spd::ArrayList<spd::Ref<items::Item>> items =
+		Level::getItemsToPreserveFromSealedResurrect();
 
 	items.addAll(storedItems);
 

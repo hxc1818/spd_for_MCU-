@@ -57,6 +57,12 @@ public:
 	static void hit(int pos, float angle);
 
 private:
+	// Port-only: re-copy Java's constructor state (effects sheet, hardlight
+	// tint and origin) when a recycled instance is reset. The sheet is
+	// late-loading, so a Wound built before the asset install must not keep
+	// sampling the old (or null) texture forever.
+	void refreshTexture();
+
 	// Java: private static final float TIME_TO_FADE = 1f; (:28)
 	static constexpr float TIME_TO_FADE = 1.0f;
 

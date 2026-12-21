@@ -268,16 +268,16 @@ void SewerBossLevel::createItems() {
 	Random::popGenerator();
 }
 
-// Java: public void seal() (:163-181)
+// Java: @Override public void seal() (:163-181)
 void SewerBossLevel::seal() {
 	if (locked) return;
 
 	// Java: super.seal() -- Level.seal():
 	//   if (!locked) { locked = true;
 	//                  Buff.affect(Dungeon.hero, LockedFloor.class); }
-	// Level::seal() is non-virtual and refuses loudly at the buff step, so
-	// this shadow performs the same state change itself. A null hero is
-	// Java's NPE, kept by Buff::affect.
+	// Same body as Level::seal(); kept inline so the LockedFloor linker
+	// anchor (kLinkLockedFloor) stays in this TU. A null hero is Java's NPE,
+	// kept by Buff::affect.
 	locked = true;
 	(void)kLinkLockedFloor;
 	actors::buffs::Buff::affect<actors::buffs::LockedFloor>(Dungeon::hero,
@@ -292,7 +292,7 @@ void SewerBossLevel::seal() {
 	Music::instance().play(Assets::Music::SEWERS_BOSS, true);
 }
 
-// Java: public void unseal() (:183-202)
+// Java: @Override public void unseal() (:183-202)
 void SewerBossLevel::unseal() {
 	if (!locked) return;
 
@@ -300,7 +300,7 @@ void SewerBossLevel::unseal() {
 	//   if (locked) { locked = false;
 	//     if (Dungeon.hero.buff(LockedFloor.class) != null)
 	//       Dungeon.hero.buff(LockedFloor.class).detach(); }
-	// Same non-virtual-base reasoning as seal(); Buff::detach refuses a null
+	// Same body as Level::unseal() (see seal()); Buff::detach refuses a null
 	// hero loudly, like Java's NPE.
 	locked = false;
 	actors::buffs::Buff::detach(Dungeon::hero, kLockedFloor);

@@ -41,6 +41,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TitleBackground.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndError.h"
 #include "game/com/watabou/input/KeyEvent.h"
 #include "game/com/watabou/noosa/Bitmap.h"
@@ -166,16 +167,12 @@ spd::Ref<Texture> gradientTexture(std::initializer_list<uint32_t> colors) {
 	return tex;
 }
 
-// Java: new ShadowBox() reads Assets.Interfaces.SHADOW. The real
-// interfaces/shadow.png is loaded through the HAL bitmap cache; headless (no
-// asset loader) Texture::get returns null, so the neutral placeholder stays as
-// the documented fallback (ShadowBox's constructor seam).
+// Java: new ShadowBox() reads Assets.Interfaces.SHADOW. UiAtlas retries the
+// real interfaces/shadow.png on every call and keeps the documented neutral
+// stand-in meanwhile, so installing the asset loader late upgrades the story
+// shadow instead of pinning whatever the first lookup returned.
 const spd::Ref<Texture>& shadowTexture() {
-	static spd::Ref<Texture> tx = Texture::get(Assets::Interfaces::SHADOW);
-	if (tx == nullptr) {
-		tx = spd::makeRef<Texture>(spd::makeRef<Bitmap>(64, 64, 0x80000000u));
-	}
-	return tx;
+	return ui::uiAtlas(Assets::Interfaces::SHADOW);
 }
 
 // Java: PixelScene.renderTextBlock( text, size ). PixelScene's C++ overload

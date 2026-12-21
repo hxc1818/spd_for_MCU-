@@ -447,7 +447,7 @@ void testMetabolism() {
 
 	checkEq(rc, 23, "Metabolism returns the damage unchanged");
 	checkEq(defender->HP, defender->HT - 5,
-	        "Metabolism does not heal a non-hero (Hunger is unported)");
+	        "Metabolism does not heal a non-hero");
 }
 
 // ---------------------------------------------------------------------------

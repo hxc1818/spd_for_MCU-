@@ -9,19 +9,15 @@
 //   * the instance initializer (:46-49): color = VIOLET, shape = WAVES;
 //   * activate()'s heap sweep (:58-64): every upgradable, non-missile item in
 //     the heap on the trap cell is cursed;
-//   * curse(Hero) (:71-114) up to the first unported call: the priority/
-//     canCurse split over the equipped weapon, second weapon and armor,
-//     Collections.shuffle (Random::shuffle), and cursing the chosen item;
+//   * curse(Hero) (:71-114): the priority/canCurse split over the equipped
+//     weapon, second weapon and armor, Collections.shuffle (Random::shuffle),
+//     cursing the chosen item, EquipableItem.equipCursed and GLog.n;
 //   * curse(Item) (:116-132): cursed = cursedKnown = true, the Weapon/
 //     Armor enchantment-or-glyph branches, and Item.updateQuickslot().
 //
 // GUARDED (unported dependencies; the Java lines are named in the .cpp):
 //   * the heroFOV VFX block (:53-56): CellEmitter and Sample are particles/
 //     audio; the heroFOV read itself is real and stays;
-//   * EquipableItem.equipCursed(hero) and GLog.n (:112-113): equipCursed is a
-//     loud stub (Hero::sprite, ShadowParticle, Sample);
-//   * Armor.Glyph.randomCurse(): the glyph content family is still an
-//     unported loud stub (Weapon.Enchantment.randomCurse is ported).
 //
 // A null Dungeon.level is Java's NPE at Dungeon.level.heroFOV; a null
 // Dungeon.hero is Java's NPE at Dungeon.hero.pos. Both are raised as

@@ -2,6 +2,7 @@
 // See Fireball.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Fireball.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/watabou/noosa/TextureFilm.h"
 
@@ -35,8 +36,9 @@ Fireball::Fireball(bool isSecond) {
 	// the texture cache (null headless, like Speck).
 	spd::Ref<Texture>& sheetRef = isLandscape ? tallTexture_ : shortTexture_;
 	if (sheetRef == nullptr) {
-		sheetRef = Texture::get(isLandscape ? "effects/fireball-tall.png"
-		                                    : "effects/fireball-short.png");
+		sheetRef = Texture::get(isLandscape
+		                            ? Assets::Effects::FIREBALL_TALL
+		                            : Assets::Effects::FIREBALL_SHORT);
 	}
 	setTexture(sheetRef);
 

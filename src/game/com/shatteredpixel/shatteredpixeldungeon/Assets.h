@@ -32,7 +32,10 @@ namespace shatteredpixeldungeon {
 struct Assets {
 	struct Effects {
 		static constexpr const char* EFFECTS = "effects/effects.png";
-		static constexpr const char* FIREBALL = "effects/fireball.png";
+		// Java's combined FIREBALL sheet is retired in the port: the asset
+		// pipeline stages the two split sheets Fireball.java requests by name.
+		static constexpr const char* FIREBALL_TALL = "effects/fireball-tall.png";
+		static constexpr const char* FIREBALL_SHORT = "effects/fireball-short.png";
 		static constexpr const char* SPECKS = "effects/specks.png";
 		static constexpr const char* SPELL_ICONS = "effects/spell_icons.png";
 		static constexpr const char* TEXT_ICONS = "effects/text_icons.png";

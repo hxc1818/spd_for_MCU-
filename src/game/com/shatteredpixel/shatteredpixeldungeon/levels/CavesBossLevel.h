@@ -26,8 +26,8 @@
 //   * occupyCell() (:281-295) -- seal-on-approach. C++ SHADOW of Level's
 //     non-virtual method.
 //   * seal()/unseal() (:297-380) -- the entrance wall, the DM-300 spawn, the
-//     gate opening and the PylonEnergy clear. C++ SHADOWs of Level's
-//     non-virtual methods; the base bodies keep their own unported guards.
+//     gate opening and the PylonEnergy clear. Overrides of Level's virtual
+//     methods (Wave 68), so a Level& call (DM300::die -> unseal) reaches them.
 //   * activatePylon()/eliminatePylon() (:382-426).
 //   * tileName()/tileDesc() (:428-474) via the CavesLevel/CityLevel bundles.
 //   * restoreFromBundle() (:196-205): the ArenaVisuals re-find in customTiles.
@@ -65,12 +65,12 @@
 //
 // NAME DEVIATIONS: none. Java's private WIDTH/HEIGHT are constants here.
 //
-// SHADOWING CAVEAT: Level declares invalidHeroPos(), occupyCell(), seal(),
-// unseal() and setCellToWater() NON-virtual, so a call made through a Level&
-// (Char::move -> Level::occupyCell, DM300::die -> Level::unseal,
-// Dungeon::switchLevel -> Level::invalidHeroPos) binds the base body, exactly
-// like Pylon::beckon. The CavesBossLevel bodies here run on direct
-// CavesBossLevel calls, which is what the unit test drives.
+// SHADOWING CAVEAT: Level still declares invalidHeroPos(), occupyCell() and
+// setCellToWater() NON-virtual, so a call made through a Level& (Char::move ->
+// Level::occupyCell, Dungeon::switchLevel -> Level::invalidHeroPos) binds the
+// base body. seal()/unseal() ARE virtual now (Wave 68), so DM300::die ->
+// Level&::unseal reaches the override here. The unit test drives the rest
+// through direct CavesBossLevel calls.
 //
 // CROSS-WAVE NOTE: DM300.cpp and Pylon.cpp are frozen for this wave. Their
 // dotted-name guards still refuse CavesBossLevel::activatePylon,
@@ -136,10 +136,10 @@ public:
 	void occupyCell(actors::Char& ch);
 
 	// Java: @Override public void seal() (:297-346) / unseal() (:348-380).
-	// C++ SHADOWs of Level's non-virtual methods: the base body runs first and
-	// keeps its own unported guards (LockedFloor affect/detach).
-	void seal();
-	void unseal();
+	// Overrides of Level's virtual methods; both call Level::seal()/unseal()
+	// first, exactly like Java's super calls.
+	void seal() override;
+	void unseal() override;
 
 	// Java: public void activatePylon() (:382-409) / eliminatePylon()
 	// (:411-426).

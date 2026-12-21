@@ -9,10 +9,12 @@
 // size() is interpreted in screen pixels and converted to patch units, and
 // boxRect() places the shadow around a rectangle.
 //
-// ASSET: Assets is ported, so the no-arg constructor resolves
-// Assets.Interfaces.SHADOW through Texture::get exactly like Java (null
-// headless, like every asset default). The explicit-texture constructor stays
-// as the host/test seam (the BannerSprites pattern).
+// ASSET: the no-arg constructor resolves Assets.Interfaces.SHADOW through
+// ui::uiAtlas() -- the retrying form of Java's TextureCache.get(), so a late
+// asset install upgrades later shadows instead of pinning the first miss.
+// UiAtlas's neutral stand-in is not adopted there: Java keeps the asset as-is,
+// which is null headlessly (the Wave 63 contract). The explicit-texture
+// constructor stays as the host/test seam (the BannerSprites pattern).
 // FILTERING: Java's `if (texture.id == -1) texture.filter(LINEAR, LINEAR)`
 // runs on the first ShadowBox (the shared shadow texture is not uploaded yet),
 // so the shadow ends up LINEAR. The software Texture has no GL id but the same
