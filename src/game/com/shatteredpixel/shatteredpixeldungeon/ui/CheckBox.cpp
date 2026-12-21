@@ -20,18 +20,28 @@ namespace {
 // 12x12 in the icons atlas. Image::copy carries the texture, so each state
 // keeps its own Texture wrapper over that shared bitmap: the pixels are the
 // real icon either way and the state stays observable on the Image.
+//
+// The wrapper is keyed by the underlying Bitmap, not cached forever: if the
+// icons atlas was a headless fallback when first used, a later real atlas
+// replaces it instead of leaving the checkbox pinned to the placeholder.
 spd::Ref<watabou::noosa::Image> checkBoxIcon(bool isChecked) {
 	static spd::Ref<watabou::noosa::Texture> uncheckedTexture;
 	static spd::Ref<watabou::noosa::Texture> checkedTexture;
+	static spd::Ref<watabou::noosa::Bitmap> uncheckedBitmap;
+	static spd::Ref<watabou::noosa::Bitmap> checkedBitmap;
 
 	spd::Ref<watabou::noosa::Image> icon =
 	    ui::get(isChecked ? Icons::CHECKED : Icons::UNCHECKED);
 
 	spd::Ref<watabou::noosa::Texture>& slot =
 	    isChecked ? checkedTexture : uncheckedTexture;
-	if (slot == nullptr && icon->texture != nullptr) {
-		slot = spd::makeRef<watabou::noosa::Texture>(
-		    icon->texture->bitmapRef());
+	spd::Ref<watabou::noosa::Bitmap>& slotBitmap =
+	    isChecked ? checkedBitmap : uncheckedBitmap;
+	const spd::Ref<watabou::noosa::Bitmap> source =
+	    icon->texture != nullptr ? icon->texture->bitmapRef() : nullptr;
+	if (source != nullptr && (slot == nullptr || slotBitmap != source)) {
+		slot = spd::makeRef<watabou::noosa::Texture>(source);
+		slotBitmap = source;
 	}
 	if (slot != nullptr) icon->texture = slot;
 	return icon;

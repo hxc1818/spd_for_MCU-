@@ -11,6 +11,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -23,6 +24,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTileSheet.h"
 #include "game/com/watabou/noosa/Tilemap.h"
+#include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -33,6 +35,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using spd::game::com::watabou::noosa::Music;
 using spd::game::com::watabou::noosa::Tilemap;
 using spd::game::com::watabou::utils::BoolArray;
 using spd::game::com::watabou::utils::PathFinder;
@@ -134,8 +137,11 @@ const char* LastLevel::javaClassName() const {
 
 // Java: @Override public void playLevelMusic() (:54-61)
 void LastLevel::playLevelMusic() {
-	// unported: Music (THEME_FINALE), Assets and Statistics.amuletObtained.
-	// There is no audio layer in the port; Level::playLevelMusic() is a no-op.
+	if (Statistics::amuletObtained) {
+		Music::instance().end();
+	} else {
+		Music::instance().play(Assets::Music::THEME_FINALE, true);
+	}
 }
 
 // Java: @Override public String tilesTex() (:63-66)

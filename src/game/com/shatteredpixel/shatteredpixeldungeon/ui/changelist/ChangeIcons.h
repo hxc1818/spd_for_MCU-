@@ -11,10 +11,11 @@
 // get() turns a constant into an Image framed at that cell.
 //
 // PORT NOTES / SEAMS
-//   * Assets.Interfaces.CHANGE_ICONS resolves through Texture::get; without
-//     the HAL asset loader a local placeholder keeps the real Java layout:
-//     128 px wide (texW = 128/16 = 8 columns) and one 16 px row per 8
-//     constants, so every frame rectangle is Java-exact.
+//   * Assets.Interfaces.CHANGE_ICONS resolves through UiAtlas (which is
+//     Texture::get with a retry); without the HAL asset loader a neutral grey
+//     fallback of the real 128x1024 atlas size keeps the Java layout
+//     (texW = 128/16 = 8 columns of 16x16 cells), so every frame rectangle is
+//     Java-exact.
 //   * Every Java constant uses the default enum constructor, so w = h = 16;
 //     iconWidth()/iconHeight() keep that per-constant API for when a constant
 //     with a custom size appears.

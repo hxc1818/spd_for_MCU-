@@ -25,12 +25,15 @@
 //     death path, and relinking to another eligible host on detach.
 //  7. The partner_id/times_downed save keys, the link's ghoul/left keys, and
 //     the registry round-trip of both the Ghoul and its "$" binary name.
+//  8. act()'s Pushing tail and GhoulLifeLink::fx with real sprites: a linked
+//     GhoulSprite makes act() schedule one Pushing for the child, and a live
+//     GameScene lets fx(true) link and crumple the downed ghoul's sprite.
 //
 // FATAL PATHS (re-exec'd child only, never in-process):
-//  * act() with a sprite present refuses at the unported Pushing tail.
 //  * onRemove() of a life-linked ghoul carrying SacrificialFire$Marked
 //    refuses at the unported prolong.
-//  * GhoulLifeLink::fx(true) refuses at the unported GameScene.addSprite.
+//  * GhoulLifeLink::fx(true) without a live GameScene throws Java's NPE
+//    (GameScene.addSprite dereferences scene).
 //  * GhoulLifeLink::restoreFromBundle() with no "ghoul" member refuses (NPE).
 //  * searchForHost() meeting the unported DwarfKing$DKGhoul refuses.
 //
@@ -55,6 +58,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Ghoul.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GhoulSprite.h"
+#include "game/com/watabou/noosa/Group.h"
 #include "game/com/watabou/utils/Random.h"
 
 #if defined(_WIN32)
@@ -71,6 +78,9 @@ namespace game = spd::game::com::shatteredpixel::shatteredpixeldungeon;
 namespace actors = game::actors;
 namespace buffs = actors::buffs;
 namespace mobs = actors::mobs;
+namespace sprites = actors::sprites;
+namespace scenes = game::scenes;
+namespace noosa = spd::game::com::watabou::noosa;
 namespace watabou = spd::game::com::watabou::utils;
 
 using testmobs::TestLevel;
@@ -79,6 +89,8 @@ const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul";
 const char* const kLifeLinkName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul$GhoulLifeLink";
+const char* const kPushingName =
+	"com.shatteredpixel.shatteredpixeldungeon.effects.Pushing";
 const char* const kDKGhoulName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing$DKGhoul";
 const char* const kSacrificialFireMarked =
@@ -343,6 +355,40 @@ void testActChildStateFollowsParent() {
 	}
 }
 
+// act()'s Pushing tail (Java :133-135): with a visible sprite the child spawn
+// also schedules one Pushing. Wave 66 replaced the old bogus
+// (CharSprite*)1 fatal case -- which only "passed" by crashing -- with this
+// real GhoulSprite.
+void testActSpriteSchedulesPushing() {
+	resetWorld();
+	const auto level = openLevel();
+	const auto parent = addGhoul(level, 40);
+
+	const auto sprite = spd::makeRef<sprites::GhoulSprite>();
+	sprite->link(*parent);
+	sprite->visible = true;
+
+	watabou::Random::pushGenerator(0xA11CE);
+	const bool acted = parent->act();
+	watabou::Random::popGenerator();
+	check(acted, "act() with a linked sprite returns Mob::act's result");
+
+	mobs::Mob* const child = findMobExcept(level, parent);
+	check(child != nullptr, "the sprited parent spawned a child");
+
+	int pushing = 0;
+	for (const spd::Ref<actors::Actor>& a : actors::Actor::all()) {
+		if (a != nullptr && a->javaClassName() != nullptr &&
+		    std::strcmp(a->javaClassName(), kPushingName) == 0) {
+			++pushing;
+		}
+	}
+	checkEq(pushing, 1, "a visible GhoulSprite schedules one Pushing");
+
+	// The sprite is owned here; drop the raw back-reference before it dies.
+	static_cast<actors::Char&>(*parent).sprite = nullptr;
+}
+
 // ---------------------------------------------------------------------------
 // 4. Ghoul.Sleeping partner wake
 // ---------------------------------------------------------------------------
@@ -579,6 +625,48 @@ void testSearchHostFilters() {
 	}
 }
 
+// GhoulLifeLink::fx(true) with a live scene (Java :319-325): GameScene adds
+// the missing sprite and the tail crumples it. The downed ghoul has left the
+// level, so it is deliberately not in level.mobs.
+void testFxAddsCrumpledSprite() {
+	resetWorld();
+	const auto level = openLevel();
+	const auto scene = spd::makeRef<scenes::GameScene>();
+	scene->mobs = spd::makeRef<noosa::Group>();
+	scenes::GameScene::scene = scene.get();
+
+	const auto downed = spd::makeRef<mobs::Ghoul>();
+	downed->pos = 40;
+
+	const auto link = spd::makeRef<mobs::Ghoul::GhoulLifeLink>();
+	link->set(1, downed);
+	link->fx(true);
+
+	sprites::CharSprite* const sprite =
+		static_cast<actors::Char&>(*downed).sprite;
+	check(sprite != nullptr, "fx(true) links the downed ghoul's sprite");
+	check(scene->charSprite(downed.get()) == sprite,
+	      "the new sprite is tracked by the scene");
+	check(scene->mobSpriteCount() == 1, "exactly one mob sprite is tracked");
+	check(sprite != nullptr && !sprite->looping(),
+	      "fx's tail plays the non-looping crumple animation");
+
+	// Calling it again with a sprite present is Java's no-op.
+	sprites::CharSprite* const before =
+		static_cast<actors::Char&>(*downed).sprite;
+	link->fx(true);
+	check(static_cast<actors::Char&>(*downed).sprite == before,
+	      "fx(true) with a sprite is a no-op");
+
+	// fx(false) is a no-op too.
+	link->fx(false);
+	check(static_cast<actors::Char&>(*downed).sprite == before,
+	      "fx(false) is a no-op");
+
+	scenes::GameScene::scene = nullptr;
+	static_cast<actors::Char&>(*downed).sprite = nullptr;
+}
+
 // ---------------------------------------------------------------------------
 // 7. Save round-trips and registry
 // ---------------------------------------------------------------------------
@@ -700,17 +788,6 @@ void testRegistry() {
 // 8. Fatal paths -- re-exec'd children only
 // ---------------------------------------------------------------------------
 
-void caseActSprite() {
-	resetWorld();
-	const auto level = openLevel();
-	const auto ghoul = spd::makeRef<mobs::Ghoul>();
-	ghoul->pos = 40;
-	level->mobs.add(ghoul);
-	static_cast<actors::Char&>(*ghoul).sprite =
-		reinterpret_cast<actors::sprites::CharSprite*>(1);
-	ghoul->act();  // the Pushing tail refuses
-}
-
 void caseMarkedOnRemove() {
 	resetWorld();
 	const auto ghoul = spd::makeRef<TestGhoul>();
@@ -724,7 +801,7 @@ void caseFxSprite() {
 	const auto downed = spd::makeRef<mobs::Ghoul>();
 	const auto link = spd::makeRef<mobs::Ghoul::GhoulLifeLink>();
 	link->set(1, downed);
-	link->fx(true);  // GameScene.addSprite refuses
+	link->fx(true);  // no live GameScene: addSprite throws Java's NPE
 }
 
 void caseRestoreMissingGhoul() {
@@ -752,12 +829,6 @@ const int kSurvived = 42;  // child walked into the case and lived: a BUG
 const int kBadCase = 43;   // parent handed the child an unknown case
 
 int runChild(const char* name) {
-	if (std::string(name) == "actSprite") {
-		std::fprintf(stderr, "fatal-case actSprite: entering\n");
-		caseActSprite();
-		std::fprintf(stderr, "fatal-case actSprite: SURVIVED, expected abort\n");
-		return kSurvived;
-	}
 	if (std::string(name) == "markedOnRemove") {
 		std::fprintf(stderr, "fatal-case markedOnRemove: entering\n");
 		caseMarkedOnRemove();
@@ -830,20 +901,21 @@ int main(int argc, char** argv) {
 	testActChildStateFollowsParent();
 	testSleepingPartnerWake();
 	testWanderingPartnerChase();
+	testActSpriteSchedulesPushing();
 	testDieLifeLinks();
 	testPitKillsDownedGhoul();
 	testDetachRelinks();
 	testSearchHostFilters();
+	testFxAddsCrumpledSprite();
 	testGhoulSave();
 	testLifeLinkSave();
 	testHostSaveRestoresLink();
 	testRegistry();
 
-	runFatalCase("actSprite", "Ghoul::act refuses at the Pushing sprite tail");
 	runFatalCase("markedOnRemove",
 	             "Ghoul::onRemove refuses at SacrificialFire.Marked");
 	runFatalCase("fxSprite",
-	             "GhoulLifeLink::fx refuses at GameScene.addSprite");
+	             "GhoulLifeLink::fx throws Java's NPE without a GameScene");
 	runFatalCase("restoreMissingGhoul",
 	             "GhoulLifeLink::restoreFromBundle refuses on a missing ghoul");
 	runFatalCase("dkGhoulHost",

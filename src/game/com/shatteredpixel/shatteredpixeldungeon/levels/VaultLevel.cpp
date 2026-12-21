@@ -8,6 +8,7 @@
 
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/VaultFlameTraps.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -22,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultSimpleEnemyTreasureRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultTokensRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultTreasureRoom.h"
+#include "game/com/watabou/noosa/audio/Music.h"
 
 namespace spd {
 namespace game {
@@ -30,6 +32,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using spd::game::com::watabou::noosa::Music;
 using rooms::Room;
 using rooms::quest::vault::VaultEntranceRoom;
 using rooms::quest::vault::VaultFinalRoom;
@@ -51,6 +54,14 @@ const bool kRegistered = SPD_REGISTER_CLASS(
 spd::Ref<actors::blobs::VaultFlameTraps> (*volatile const kLinkVaultFlameTraps)() =
 	[]() { return spd::makeRef<actors::blobs::VaultFlameTraps>(); };
 
+// Java: unseal()'s anonymous Callback (:666-676) -- end the music once the 5s
+// fade-out completes.
+class EndMusicCallback
+    : public spd::game::com::watabou::utils::Callback {
+public:
+	void call() override { Music::instance().end(); }
+};
+
 const bool kRegisteredFlameTrap = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel$"
 	"VaultFlameTrap",
@@ -60,9 +71,10 @@ const bool kRegisteredFlameTrap = SPD_REGISTER_CLASS(
 
 const char* VaultLevel::javaClassName() const { return JAVA_CLASS_NAME; }
 
-// Java: @Override public void playLevelMusic() { Music.INSTANCE.play(
-// Assets.Music.CITY_TENSE, true); } -- GUARDED (Music/Assets unported).
-void VaultLevel::playLevelMusic() {}
+// Java: @Override public void playLevelMusic() (:125-128)
+void VaultLevel::playLevelMusic() {
+	Music::instance().play(Assets::Music::CITY_TENSE, true);
+}
 
 // Java: @Override protected boolean build() (:130-146)
 bool VaultLevel::build() {
@@ -147,10 +159,10 @@ void VaultLevel::unseal() {
 			static_cast<VaultFinalRoom*>(room.get())->unlock();
 		}
 	}
-	// UNPORTED: Game.runOnRenderThread(...) fading out and ending the music
-	// (:666-676) -- Music/noosa.
-	spd::javaLog(
-		"VaultLevel::unseal(): UNPORTED music fade-out (Music/noosa)");
+	// Java: Game.runOnRenderThread(...) (:666-676) fades the music out and
+	// ends it. There is no render thread in the port, so the fade is armed
+	// inline; Music::update() advances it.
+	Music::instance().fadeOut(5.0f, spd::makeRef<EndMusicCallback>());
 }
 
 // Java: @Override public void occupyCell(Char ch) (:580-600). SHADOW.

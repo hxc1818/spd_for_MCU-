@@ -20,6 +20,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <string>
@@ -462,6 +463,49 @@ void testNoosaGlue() {
 }
 
 // ------------------------------------------------------- 6: asset runtime
+
+// Set/unset SPD_ASSET_STAGE_DIR portably (each test is its own process, and
+// the previous value is restored before returning).
+void setStageEnv(const char* value) {
+#if defined(_WIN32)
+	_putenv_s("SPD_ASSET_STAGE_DIR", value != nullptr ? value : "");
+#else
+	if (value != nullptr) {
+		setenv("SPD_ASSET_STAGE_DIR", value, 1);
+	} else {
+		unsetenv("SPD_ASSET_STAGE_DIR");
+	}
+#endif
+}
+
+// The documented order of hal/asset_io.h: setStageRoot() override, then
+// $SPD_ASSET_STAGE_DIR, then the relative "assets/generated" default. On PC a
+// relative default is resolved by the backend (working directory first, then
+// the writable root); that branch lives in pc_sdl2 and is not linked here.
+void testStageRootOrder() {
+	using spd::hal::asset::setStageRoot;
+	using spd::hal::asset::stageRoot;
+
+	const char* const old = std::getenv("SPD_ASSET_STAGE_DIR");
+	const std::string saved = old != nullptr ? old : "";
+
+	setStageRoot(nullptr);
+	setStageEnv(nullptr);
+	check(stageRoot() == "assets/generated",
+	      "the default stage root is the repo-relative assets/generated");
+
+	setStageEnv("env_stage");
+	check(stageRoot() == "env_stage",
+	      "SPD_ASSET_STAGE_DIR overrides the default");
+
+	setStageRoot("explicit_stage");
+	check(stageRoot() == "explicit_stage",
+	      "the setStageRoot() override wins over the environment");
+
+	setStageRoot(nullptr);
+	setStageEnv(saved.empty() ? nullptr : saved.c_str());
+}
+
 #if defined(SPD_HAVE_MINIZ)
 
 void putBe32(std::vector<uint8_t>& out, uint32_t value) {
@@ -619,6 +663,7 @@ int main() {
 	testFiles(sandbox);
 	testAudio();
 	testNoosaGlue();
+	testStageRootOrder();
 #if defined(SPD_HAVE_MINIZ)
 	testAssetRuntime(sandbox);
 #else

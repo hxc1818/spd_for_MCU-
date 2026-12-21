@@ -6,7 +6,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GradientTexture.h"
-#include "game/com/watabou/noosa/Bitmap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Texture.h"
 
@@ -19,35 +19,15 @@ namespace ui {
 
 namespace {
 
-using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::Texture;
 
-// Java: TextureCache.get( Assets.Interfaces.ARCS_BG / ARCS_FG ). Without the
-// HAL asset loader each tiling texture is a deterministic placeholder: a dark
-// base with a lighter vertical stripe every 16 px, which makes the scroll
-// visible.
+// Java: TextureCache.get( Assets.Interfaces.ARCS_BG / ARCS_FG ). UiAtlas
+// resolves the real 32x32 / 64x64 tiling textures whenever they are available;
+// its neutral grey fallbacks keep those exact sizes so the tiling offsets stay
+// Java-exact in headless runs.
 const spd::Ref<Texture>& archesTexture(bool foreground) {
-	static spd::Ref<Texture> bg =
-	    Texture::get(Assets::Interfaces::ARCS_BG);
-	static spd::Ref<Texture> fg =
-	    Texture::get(Assets::Interfaces::ARCS_FG);
-	static spd::Ref<Texture> bgFallback;
-	static spd::Ref<Texture> fgFallback;
-
-	spd::Ref<Texture>& cache = foreground ? fg : bg;
-	if (cache != nullptr) return cache;
-
-	spd::Ref<Texture>& fallback = foreground ? fgFallback : bgFallback;
-	if (fallback == nullptr) {
-		const uint32_t base = foreground ? 0xFF202020u : 0xFF101010u;
-		const uint32_t stripe = foreground ? 0xFF404040u : 0xFF282828u;
-		auto bitmap = spd::makeRef<Bitmap>(64, 64, base);
-		for (int x = 0; x < 64; x += 16) {
-			bitmap->fillRect(x, 0, 2, 64, stripe);
-		}
-		fallback = spd::makeRef<Texture>(bitmap);
-	}
-	return fallback;
+	return uiAtlas(foreground ? Assets::Interfaces::ARCS_FG
+	                          : Assets::Interfaces::ARCS_BG);
 }
 
 // Java: TextureCache.createGradient( colors... ). GradientTexture bakes the

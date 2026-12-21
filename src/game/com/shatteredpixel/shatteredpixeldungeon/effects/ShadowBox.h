@@ -13,9 +13,10 @@
 // Assets.Interfaces.SHADOW through Texture::get exactly like Java (null
 // headless, like every asset default). The explicit-texture constructor stays
 // as the host/test seam (the BannerSprites pattern).
-// The Java `texture.id == -1` filtering branch is GL-only (there is no texture
-// id in the software port; filtering is the renderer's concern), documented in
-// the .cpp.
+// FILTERING: Java's `if (texture.id == -1) texture.filter(LINEAR, LINEAR)`
+// runs on the first ShadowBox (the shared shadow texture is not uploaded yet),
+// so the shadow ends up LINEAR. The software Texture has no GL id but the same
+// persistent filter flag, so the constructor sets LINEAR; see ShadowBox.cpp.
 //
 // NAME NOTE: Java overrides NinePatch.size(float,float). The port's
 // NinePatch::size is not virtual (only Visual's members are), so this is a

@@ -1197,6 +1197,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/ui/Toast.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/ui/Toolbar.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/ui/Tooltip.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/utils/DungeonSeed.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.cpp"

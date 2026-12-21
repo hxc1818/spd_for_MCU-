@@ -3,12 +3,15 @@
 // See HallsLevel.h for what is ported and what is guarded.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/HallsLevel.h"
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
 #include "compat/Bundle.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/HallsPainter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/BlazingTrap.h"
@@ -30,6 +33,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WarpingTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WeakeningTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -39,6 +43,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using spd::game::com::watabou::noosa::Music;
 using spd::game::com::watabou::utils::Random;
 
 namespace {
@@ -157,6 +162,14 @@ const bool kRegistered = SPD_REGISTER_CLASS(
 
 }  // namespace
 
+// Java: public static final String[] HALLS_TRACK_LIST (:72-75)
+const std::array<const char*, 6> HallsLevel::HALLS_TRACK_LIST = {
+	Assets::Music::HALLS_1, Assets::Music::HALLS_2, Assets::Music::HALLS_2,
+	Assets::Music::HALLS_1, Assets::Music::HALLS_3, Assets::Music::HALLS_3};
+// Java: public static final float[] HALLS_TRACK_CHANCES (:75)
+const std::array<float, 6> HallsLevel::HALLS_TRACK_CHANCES = {
+	1.0f, 1.0f, 0.5f, 0.25f, 1.0f, 0.5f};
+
 // Java: the instance initializer (:64-70)
 HallsLevel::HallsLevel() {
 	// Java: viewDistance = Math.min( 26 - Dungeon.depth, viewDistance );
@@ -172,13 +185,13 @@ const char* HallsLevel::javaClassName() const {
 
 // Java: @Override public void playLevelMusic() (:78-85)
 void HallsLevel::playLevelMusic() {
-	// unported: Music, Assets (HALLS_TRACK_LIST/HALLS_TRACK_CHANCES,
-	// HALLS_TENSE) and Statistics.amuletObtained. Java's tables (:72-75) are
-	//   HALLS_TRACK_LIST = { HALLS_1, HALLS_2, HALLS_2, HALLS_1,
-	//                        HALLS_3, HALLS_3 }
-	//   HALLS_TRACK_CHANCES = { 1, 1, 0.5, 0.25, 1, 0.5 }
-	// There is no audio layer in the port; Level::playLevelMusic() is a no-op
-	// too.
+	if (Statistics::amuletObtained) {
+		Music::instance().play(Assets::Music::HALLS_TENSE, true);
+	} else {
+		Music::instance().playTracks(
+			HALLS_TRACK_LIST.data(), HALLS_TRACK_CHANCES.data(),
+			static_cast<int>(HALLS_TRACK_LIST.size()), false);
+	}
 }
 
 // Java: @Override protected ArrayList<Room> initRooms() (:87-94)

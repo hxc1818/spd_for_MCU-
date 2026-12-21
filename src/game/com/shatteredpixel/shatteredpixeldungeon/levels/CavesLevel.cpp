@@ -3,10 +3,13 @@
 // See CavesLevel.h for what is ported and what is guarded.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CavesLevel.h"
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
 #include "compat/Bundle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/CavesPainter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/BurningTrap.h"
@@ -24,6 +27,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/SummoningTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WarpingTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -33,6 +37,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using spd::game::com::watabou::noosa::Music;
 using spd::game::com::watabou::utils::Random;
 
 namespace {
@@ -136,6 +141,14 @@ const bool kRegistered = SPD_REGISTER_CLASS(
 
 }  // namespace
 
+// Java: public static final String[] CAVES_TRACK_LIST (:75-78)
+const std::array<const char*, 6> CavesLevel::CAVES_TRACK_LIST = {
+	Assets::Music::CAVES_1, Assets::Music::CAVES_2, Assets::Music::CAVES_2,
+	Assets::Music::CAVES_1, Assets::Music::CAVES_3, Assets::Music::CAVES_3};
+// Java: public static final float[] CAVES_TRACK_CHANCES (:78)
+const std::array<float, 6> CavesLevel::CAVES_TRACK_CHANCES = {
+	1.0f, 1.0f, 0.5f, 0.25f, 1.0f, 0.5f};
+
 // Java: the instance initializer (:70-73)
 CavesLevel::CavesLevel() {
 	color1 = 0x534f3e;
@@ -148,13 +161,13 @@ const char* CavesLevel::javaClassName() const {
 
 // Java: @Override public void playLevelMusic() (:80-87)
 void CavesLevel::playLevelMusic() {
-	// unported: Music, Assets (CAVES_TRACK_LIST/CAVES_TRACK_CHANCES,
-	// CAVES_TENSE) and Statistics.amuletObtained. Java's tables (:75-78) are
-	//   CAVES_TRACK_LIST = { CAVES_1, CAVES_2, CAVES_2, CAVES_1,
-	//                        CAVES_3, CAVES_3 }
-	//   CAVES_TRACK_CHANCES = { 1, 1, 0.5, 0.25, 1, 0.5 }
-	// There is no audio layer in the port; Level::playLevelMusic() is a no-op
-	// too.
+	if (Statistics::amuletObtained) {
+		Music::instance().play(Assets::Music::CAVES_TENSE, true);
+	} else {
+		Music::instance().playTracks(
+			CAVES_TRACK_LIST.data(), CAVES_TRACK_CHANCES.data(),
+			static_cast<int>(CAVES_TRACK_LIST.size()), false);
+	}
 }
 
 // Java: @Override protected ArrayList<Room> initRooms() (:89-92)

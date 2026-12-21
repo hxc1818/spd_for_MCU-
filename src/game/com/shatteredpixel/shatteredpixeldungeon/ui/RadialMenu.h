@@ -12,10 +12,10 @@
 // `alt`.
 //
 // PORT NOTES
-//   * Assets.Interfaces.RADIAL_MENU resolves through Texture::get.
-//     getBGTexture() frames it with the exact Java source rectangles; without
-//     the HAL asset loader a deterministic placeholder keeps the same
-//     geometry.
+//   * Assets.Interfaces.RADIAL_MENU resolves through UiAtlas (which is
+//     Texture::get with a retry). getBGTexture() frames it with the exact Java
+//     source rectangles; without the HAL asset loader a neutral grey fallback
+//     of the real 512x256 atlas size keeps the same geometry.
 //   * Java's String[]/Image[] become std::vector. Java would throw
 //     ArrayIndexOutOfBounds on a short icon array; the port refuses loudly with
 //     the same Java exception name.

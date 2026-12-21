@@ -42,7 +42,6 @@
 //
 // GUARDED (unported dependency, named at the site, never a silent state
 // change):
-//   * playLevelMusic() (:80-94): Music/Assets/BossHealthBar are unported.
 //   * tilesTex()/waterTex() (:96-104): Assets is unported -> nullptr, the base
 //     class's safe value (SewerLevel/CavesLevel precedent).
 //   * the visuals' textures: Assets.Environment.CAVES_BOSS is unported, so
@@ -53,10 +52,10 @@
 //   * createItems() (:221-235): the bones-remains branch (Bones::get under the
 //     pushed generator, randomRespawnCell(null) position draw, REMAINS heaps)
 //     is wired; the generator push/pop is exact.
-//   * seal()'s sprite placement, unseal()'s music fade,
-//     the CellEmitter/Sample VFX-SFX and the GameScene.add(boss) scene tail
-//     (sprite + Actor.addDelayed + spendToWhole) are unported; each is named
-//     where Java touches it.
+//   * seal()'s sprite placement, the CellEmitter/Sample VFX-SFX and the
+//     GameScene.add(boss) scene tail (sprite + Actor.addDelayed + spendToWhole)
+//     are unported; each is named where Java touches it. The seal/unseal Music
+//     calls ARE wired inline.
 //   * PylonEnergy's DIRECTED_SPARKS emitter factory and energySourceSprite
 //     spark attraction: the BlobEmitter/SparkParticle layer is unported.
 //
@@ -120,8 +119,7 @@ public:
 	static spd::game::com::watabou::utils::Rect gate;
 	static std::array<int32_t, 4> pylonPositions;
 
-	// Java: @Override public void playLevelMusic() (:80-94). GUARDED: audio
-	// is unported.
+	// Java: @Override public void playLevelMusic() (:80-94)
 	void playLevelMusic() override;
 
 	// Java: @Override public String tilesTex() (:96-99) / waterTex()

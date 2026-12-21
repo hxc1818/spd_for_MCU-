@@ -115,6 +115,12 @@ public:
 	// `instanceof PixelScene` (ShatteredPixelDungeon.h). Call restoreWindows()
 	// after the new scene's create(), like Java's
 	// ShatteredPixelDungeon.switchScene() override.
+	// A factory may return null when the window's static restore state is
+	// gone (WndEnchantSelect/WndGlyphSelect after their selection was
+	// cleared): Java's no-arg constructor threw an NPE there and
+	// restoreWindows() caught and ate it, adding nothing. C++ has no
+	// exceptions, so the null return is the port's form of that catch and the
+	// bundle is still consumed exactly like Java.
 	//
 	// ARGUMENT-TAKING WINDOWS (Java's `new WndX(args...)` creation sites):
 	// the zero-arg factory can only run once the arguments are known, so the

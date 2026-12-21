@@ -17,7 +17,9 @@
 //   * painter(): CityPainter configured for the WATER/GRASS feeling, exactly
 //     the Java call chain (:116-122);
 //   * tileName()/tileDesc() via the class's message bundle entries
-//     (:196-233).
+//     (:196-233);
+//   * playLevelMusic() (:83-90): the city playlist (CITY_TRACK_LIST/
+//     CITY_TRACK_CHANCES) and the amulet tense override, through Music.
 //
 // FEELING / MOBS / PLANTS / NMobs: the Java class does NOT override feel(),
 // nMobs(), createMobs(), createItems() or any plant hook -- the only feeling
@@ -26,10 +28,6 @@
 // stay in charge.
 //
 // GUARDED (unported dependency, no silent skip)
-//   * playLevelMusic() (:83-90): Music/Assets (CITY_TRACK_LIST/
-//     CITY_TRACK_CHANCES, CITY_TENSE) and Statistics.amuletObtained are not
-//     ported; documented no-op exactly like the other region levels (Level's
-//     is a no-op).
 //   * initRooms() (:191-194): Imp.Quest.spawn() is not ported; the base room
 //     list is returned unchanged.
 //   * activateTransition() (:140-189): every BRANCH_EXIT transition is
@@ -55,6 +53,7 @@
 // no `visuals` Group yet (Level.h lists it as unported).
 #pragma once
 
+#include <array>
 #include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
@@ -75,8 +74,13 @@ public:
 	// The dotted Java name (the save registry key).
 	const char* javaClassName() const override;
 
-	// Java: @Override public void playLevelMusic() (:83-90). GUARDED.
+	// Java: @Override public void playLevelMusic() (:83-90)
 	void playLevelMusic() override;
+
+	// Java: public static final String[] CITY_TRACK_LIST (:78-81)
+	static const std::array<const char*, 6> CITY_TRACK_LIST;
+	// Java: public static final float[] CITY_TRACK_CHANCES (:81)
+	static const std::array<float, 6> CITY_TRACK_CHANCES;
 
 	// Java: @Override public String tilesTex() (:106-109) /
 	// public String waterTex() (:111-114). GUARDED (Assets unported).

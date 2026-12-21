@@ -14,8 +14,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoTalent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMetamorphChoose.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMetamorphReplace.h"
-#include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/PointerArea.h"
 #include "game/com/watabou/noosa/Texture.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -30,18 +30,13 @@ namespace ui {
 
 namespace {
 
-using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::Texture;
 
-// Java: TextureCache.get( Assets.Interfaces.TALENT_BUTTON ). 128x32; the grey
-// placeholder of the same size is the headless fallback.
+// Java: TextureCache.get( Assets.Interfaces.TALENT_BUTTON ). UiAtlas resolves
+// the real 128x32 sheet whenever it is available and keeps a neutral grey
+// stand-in of the same size for headless runs.
 const spd::Ref<Texture>& talentButtonAtlas() {
-	static spd::Ref<Texture> atlas =
-	    Texture::get(Assets::Interfaces::TALENT_BUTTON);
-	if (atlas != nullptr) return atlas;
-	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
-	    spd::makeRef<Bitmap>(128, 32, 0xFF808080u));
-	return fallback;
+	return uiAtlas(Assets::Interfaces::TALENT_BUTTON);
 }
 
 }  // namespace

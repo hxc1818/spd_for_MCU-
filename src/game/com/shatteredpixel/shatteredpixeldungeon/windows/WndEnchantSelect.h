@@ -26,11 +26,14 @@
 //     savedWeapon()/savedEnchantments()/clearSaved() (Java's nested classes
 //     assign them directly; the port's WndConfirmCancel is a separate class).
 //   * The no-arg constructor is Java's window-restore path: it reads the saved
-//     statics back when PixelScene::restoreWindows() rebuilds the window
-//     (registered through SPD_REGISTER_WINDOW). Both windows are created
-//     through PixelScene::makeRestorableWindow<T>(args...), the
-//     argument-taking factory, so a saved instance is rebuilt from exactly the
-//     static selection this file keeps (Java's fields).
+//     statics back when PixelScene::restoreWindows() rebuilds the window.
+//     Both windows are created through
+//     PixelScene::makeRestorableWindow<T>(args...), the argument-taking
+//     factory, so a saved instance is rebuilt from exactly the static
+//     selection this file keeps (Java's fields). WndEnchantSelect registers a
+//     restore factory instead of SPD_REGISTER_WINDOW: when the static
+//     selection is gone it returns null (Java's no-arg constructor NPEs and
+//     restoreWindows catches it) and logs the eaten failure.
 //   * The ItemSprite icon is built from a temporary ScrollOfEnchantment:
 //     ItemSprite::view(Item*) only copies image/glowing/emitter, it does not
 //     keep the item pointer.

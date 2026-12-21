@@ -51,8 +51,8 @@
 //     are Wave 33A registry stubs and the loot tables need Generator
 //     categories, item mutations and instanceof chains that the port does not
 //     have. They are declared and abort loudly when called.
-//   * unseal()'s music fade (:666-676) -- Music/noosa.
-//   * playLevelMusic() (:125-128) -- Music/Assets (guarded no-op).
+//   * unseal()'s music fade (:666-676) IS wired inline (there is no render
+//     thread in the port); see the .cpp.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CityLevel.h"
@@ -77,7 +77,7 @@ public:
 	// Registry identity.
 	const char* javaClassName() const override;
 
-	// Java: @Override public void playLevelMusic() (:125-128). GUARDED.
+	// Java: @Override public void playLevelMusic() (:125-128)
 	void playLevelMusic() override;
 
 	// Java: @Override protected boolean build() (:130-146). PARTIAL.

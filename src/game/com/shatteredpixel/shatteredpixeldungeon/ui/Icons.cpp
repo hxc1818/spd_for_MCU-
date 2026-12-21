@@ -7,7 +7,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
-#include "game/com/watabou/noosa/Bitmap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/watabou/noosa/Texture.h"
 
 namespace spd {
@@ -19,22 +19,15 @@ namespace ui {
 
 namespace {
 
-using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::Image;
 using spd::game::com::watabou::noosa::Texture;
 using spd::game::com::watabou::utils::RectF;
 
-// Java: TextureCache.get( Assets.Interfaces.ICONS ). The real 256x128 sheet
-// loads through BitmapCache when the HAL asset loader is installed; without it
-// (headless tests) a grey placeholder of exactly that size keeps every
-// normalised UV rect valid.
+// Java: TextureCache.get( Assets.Interfaces.ICONS ). UiAtlas resolves the
+// real 256x128 sheet whenever it is available and keeps a neutral grey
+// stand-in of the same size for headless runs.
 const spd::Ref<Texture>& iconAtlas() {
-	static spd::Ref<Texture> atlas =
-	    Texture::get(Assets::Interfaces::ICONS);
-	if (atlas != nullptr) return atlas;
-	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
-	    spd::makeRef<Bitmap>(256, 128, 0xFF808080u));
-	return fallback;
+	return uiAtlas(Assets::Interfaces::ICONS);
 }
 
 // Java: SmartTexture.uvRectBySize( x, y, w, h ).

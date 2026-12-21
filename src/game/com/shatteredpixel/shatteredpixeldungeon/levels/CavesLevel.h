@@ -17,7 +17,9 @@
 //   * painter(): CavesPainter configured for the WATER/GRASS feeling, exactly
 //     the Java call chain (:108-114);
 //   * tileName()/tileDesc() via the class's message bundle entries
-//     (:193-230).
+//     (:193-230);
+//   * playLevelMusic() (:80-87): the caves playlist (CAVES_TRACK_LIST/
+//     CAVES_TRACK_CHANCES) and the amulet tense override, through Music.
 //
 // FEELING / MOBS / PLANTS / NMobs: the Java class does NOT override feel(),
 // nMobs(), createMobs() or any plant hook -- the only feeling dependency is
@@ -25,9 +27,6 @@
 // extra to port for them here; the base RegularLevel passes stay in charge.
 //
 // GUARDED (unported dependency, no silent skip)
-//   * playLevelMusic() (:80-87): Music/Assets (CAVES_TRACK_LIST/
-//     CAVES_TRACK_CHANCES, CAVES_TENSE) and Statistics.amuletObtained are not
-//     ported; documented no-op exactly like SewerLevel (Level's is a no-op).
 //   * initRooms() (:89-92): Blacksmith.Quest.spawn() is not ported; the base
 //     room list is returned unchanged.
 //   * activateTransition() (:116-165): every BRANCH_EXIT transition is refused
@@ -48,6 +47,7 @@
 // Group yet (Level.h lists it as unported).
 #pragma once
 
+#include <array>
 #include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
@@ -68,8 +68,13 @@ public:
 	// The dotted Java name (the save registry key).
 	const char* javaClassName() const override;
 
-	// Java: @Override public void playLevelMusic() (:80-87). GUARDED.
+	// Java: @Override public void playLevelMusic() (:80-87)
 	void playLevelMusic() override;
+
+	// Java: public static final String[] CAVES_TRACK_LIST (:75-78)
+	static const std::array<const char*, 6> CAVES_TRACK_LIST;
+	// Java: public static final float[] CAVES_TRACK_CHANCES (:78)
+	static const std::array<float, 6> CAVES_TRACK_CHANCES;
 
 	// Java: @Override public String tilesTex() (:167-170) /
 	// public String waterTex() (:172-175). GUARDED (Assets unported).

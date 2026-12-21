@@ -10,6 +10,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/FigureEightBuilder.h"
@@ -19,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/noosa/Tilemap.h"
+#include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -29,6 +31,7 @@ namespace shatteredpixeldungeon {
 namespace levels {
 
 using spd::game::com::watabou::noosa::Image;
+using spd::game::com::watabou::noosa::Music;
 using spd::game::com::watabou::noosa::Tilemap;
 using spd::game::com::watabou::utils::Random;
 
@@ -72,8 +75,10 @@ const char* MiningLevel::javaClassName() const { return JAVA_CLASS_NAME; }
 // and Assets are unported; the CavesLevel value (nullptr) is the safe one.
 const char* MiningLevel::tilesTex() const { return CavesLevel::tilesTex(); }
 
-// Java: @Override public void playLevelMusic() -- GUARDED (Music/Assets).
-void MiningLevel::playLevelMusic() {}
+// Java: @Override public void playLevelMusic() (:85-88)
+void MiningLevel::playLevelMusic() {
+	Music::instance().play(Assets::Music::CAVES_TENSE, true);
+}
 
 // Java: @Override protected boolean build() (:128-142). PARTIAL.
 bool MiningLevel::build() {

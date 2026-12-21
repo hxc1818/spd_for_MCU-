@@ -18,12 +18,20 @@ ShadowBox::ShadowBox()
 // Host/test seam: Java's constructor body over an explicit texture.
 ShadowBox::ShadowBox(const spd::Ref<watabou::noosa::Texture>& shadow)
     : watabou::noosa::NinePatch(shadow, 1) {
-	// Java:
-	//   if (texture.id == -1) texture.filter( LINEAR, LINEAR );
-	// The branch only fires for a texture with no GL id; the shadow asset is a
-	// regular sheet, so Java keeps it NEAREST. The software Texture has no GL
-	// id at all, but the same asset-driven choice applies: leave the default
-	// NEAREST (Texture::filter exists for the gradients that do opt in).
+	// Java (:35-37):
+	//   //If this is the first time the texture is generated, set the filtering
+	//   if (texture.id == -1)
+	//       texture.filter( SmartTexture.LINEAR, SmartTexture.LINEAR );
+	// TextureCache.get() hands out ONE shared SmartTexture per asset, and
+	// ShadowBox is interfaces/shadow.png's only user, so Java's GL id is
+	// always -1 on the first ShadowBox; the filter then stays LINEAR for every
+	// later one. The software Texture has no GL id -- its filter is a plain
+	// persistent flag -- so setting LINEAR here is the same observable state.
+	// (The only Java case that would keep another filter is a shadow texture
+	// already uploaded before any ShadowBox existed, which cannot happen.)
+	if (shadow != nullptr) {
+		shadow->filter(watabou::noosa::Texture::Filter::LINEAR);
+	}
 
 	scale.set(SIZE, SIZE);
 }

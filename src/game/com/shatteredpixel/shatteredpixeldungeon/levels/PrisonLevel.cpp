@@ -3,11 +3,15 @@
 // See PrisonLevel.h for what is ported and what is guarded.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/PrisonLevel.h"
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
 #include "compat/Bundle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Wandmaker.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/PrisonPainter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/AlarmTrap.h"
@@ -25,6 +29,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/TeleportationTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ToxicTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -34,6 +39,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using spd::game::com::watabou::noosa::Music;
 using spd::game::com::watabou::utils::Random;
 
 namespace {
@@ -134,7 +140,27 @@ const messages::MessageClass* prisonLevelMessageClass() {
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.levels.PrisonLevel", PrisonLevel);
 
+// Java: updateWandmakerQuestMusic()'s anonymous Callback (:160-171) that
+// replays the level music once the 1s fade-out completes.
+class ReplayLevelMusicCallback
+    : public spd::game::com::watabou::utils::Callback {
+public:
+	void call() override {
+		if (Dungeon::level != nullptr) {
+			Dungeon::level->playLevelMusic();
+		}
+	}
+};
+
 }  // namespace
+
+// Java: public static final String[] PRISON_TRACK_LIST (:68-71)
+const std::array<const char*, 6> PrisonLevel::PRISON_TRACK_LIST = {
+	Assets::Music::PRISON_1, Assets::Music::PRISON_2, Assets::Music::PRISON_2,
+	Assets::Music::PRISON_1, Assets::Music::PRISON_3, Assets::Music::PRISON_3};
+// Java: public static final float[] PRISON_TRACK_CHANCES (:71)
+const std::array<float, 6> PrisonLevel::PRISON_TRACK_CHANCES = {
+	1.0f, 1.0f, 0.5f, 0.25f, 1.0f, 0.5f};
 
 // Java: the instance initializer (:63-66)
 PrisonLevel::PrisonLevel() {
@@ -148,15 +174,15 @@ const char* PrisonLevel::javaClassName() const {
 
 // Java: @Override public void playLevelMusic() (:73-81)
 void PrisonLevel::playLevelMusic() {
-	// unported: Music, Assets (PRISON_TRACK_LIST/PRISON_TRACK_CHANCES,
-	// PRISON_TENSE), Wandmaker.Quest.active() and Statistics.amuletObtained.
-	// Java's tables (:68-71) are
-	//   PRISON_TRACK_LIST = { PRISON_1, PRISON_2, PRISON_2, PRISON_1,
-	//                         PRISON_3, PRISON_3 }
-	//   PRISON_TRACK_CHANCES = { 1, 1, 0.5, 0.25, 1, 0.5 }
-	// There is no audio layer in the port; Level::playLevelMusic() is a no-op
-	// too. Java also caches wandmakerQuestWasActive here (:80); the quest flag
-	// is unobservable, so the field stays null (see the header).
+	if (actors::mobs::npcs::Wandmaker::Quest::active() ||
+	    Statistics::amuletObtained) {
+		Music::instance().play(Assets::Music::PRISON_TENSE, true);
+	} else {
+		Music::instance().playTracks(
+			PRISON_TRACK_LIST.data(), PRISON_TRACK_CHANCES.data(),
+			static_cast<int>(PRISON_TRACK_LIST.size()), false);
+	}
+	wandmakerQuestWasActive = actors::mobs::npcs::Wandmaker::Quest::active();
 }
 
 // Java: @Override protected ArrayList<Room> initRooms() (:83-86)
@@ -281,11 +307,14 @@ void PrisonLevel::occupyCell(actors::Char& ch) {
 void PrisonLevel::updateWandmakerQuestMusic() {
 	// Java caches Wandmaker.Quest.active() in wandmakerQuestWasActive and,
 	// when it flips, fades the music out on the render thread and replays the
-	// level music. Wandmaker.Quest, Game.runOnRenderThread and Music are not
-	// ported (there is no audio layer), and the quest flag cannot even be
-	// observed here, so this is a documented no-op: the cached value stays
-	// Java's null (std::nullopt) instead of guessing "inactive".
-	(void)wandmakerQuestWasActive;
+	// level music. The port has no render thread, so the fade/replay runs
+	// inline, like its other render-thread callbacks.
+	const bool active = actors::mobs::npcs::Wandmaker::Quest::active();
+	if (wandmakerQuestWasActive != active) {
+		wandmakerQuestWasActive = active;
+		Music::instance().fadeOut(1.0f,
+		                          spd::makeRef<ReplayLevelMusicCallback>());
+	}
 }
 
 // Java: @Override public String tileName(int tile) (:176-188)

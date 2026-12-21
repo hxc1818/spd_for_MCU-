@@ -18,7 +18,9 @@
 //   * painter(): HallsPainter configured for the WATER/GRASS feeling, exactly
 //     the Java call chain (:110-116);
 //   * tileName()/tileDesc() via the class's message bundle entries
-//     (:151-187).
+//     (:151-187);
+//   * playLevelMusic() (:78-85): the halls playlist (HALLS_TRACK_LIST/
+//     HALLS_TRACK_CHANCES) and the amulet tense override, through Music.
 //
 // FEELING / MOBS / PLANTS / NMobs: the Java class does NOT override feel(),
 // nMobs(), createMobs(), createItems() or any plant hook -- the only feeling
@@ -27,10 +29,6 @@
 // stay in charge.
 //
 // GUARDED (unported dependency, no silent skip)
-//   * playLevelMusic() (:78-85): Music/Assets (HALLS_TRACK_LIST/
-//     HALLS_TRACK_CHANCES, HALLS_TENSE) and Statistics.amuletObtained are not
-//     ported; documented no-op exactly like the other region levels (Level's
-//     is a no-op).
 //   * initRooms() (:87-94): DemonSpawnerRoom is not ported; the base room list
 //     is returned unchanged.
 //   * create() (:118-123): the two `addItemToSpawn(new Torch())` calls are not
@@ -47,6 +45,7 @@
 // has no `visuals` Group yet (Level.h lists it as unported).
 #pragma once
 
+#include <array>
 #include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
@@ -68,8 +67,13 @@ public:
 	// The dotted Java name (the save registry key).
 	const char* javaClassName() const override;
 
-	// Java: @Override public void playLevelMusic() (:78-85). GUARDED.
+	// Java: @Override public void playLevelMusic() (:78-85)
 	void playLevelMusic() override;
+
+	// Java: public static final String[] HALLS_TRACK_LIST (:72-75)
+	static const std::array<const char*, 6> HALLS_TRACK_LIST;
+	// Java: public static final float[] HALLS_TRACK_CHANCES (:75)
+	static const std::array<float, 6> HALLS_TRACK_CHANCES;
 
 	// Java: @Override public void create() (:118-123). GUARDED: the two
 	// Torch spawn items are unported.

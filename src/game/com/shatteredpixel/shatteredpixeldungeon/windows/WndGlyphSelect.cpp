@@ -2,6 +2,7 @@
 // See WndGlyphSelect.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndGlyphSelect.h"
 
+#include <cstdio>
 #include <string>
 #include <utility>
 #include <vector>
@@ -227,8 +228,28 @@ void WndGlyphSelect::onBackPressed() {
 
 namespace {
 
+// Java: PixelScene.restoreWindows() calls
+// Reflection.newInstanceUnhandled(WndGlyphSelect.class); when the saved
+// selection is gone the no-arg constructor NPEs at `glyphs[i]` and the catch
+// block eats the exception, restoring nothing. C++ has no exceptions, so the
+// registered factory reports the same outcome as null (restoreWindows then
+// adds nothing) and logs the caught failure instead.
+spd::Ref<ui::Window> restoreWndGlyphSelect() {
+	const std::vector<spd::Ref<items::armor::Armor::Glyph>>& saved =
+		WndGlyphSelect::savedGlyphs();
+	if (saved.size() < 3 || saved[0] == nullptr || saved[1] == nullptr ||
+	    saved[2] == nullptr) {
+		std::fprintf(stderr,
+		             "[window-restore] WndGlyphSelect: saved glyphs missing; "
+		             "restoring nothing\n");
+		return nullptr;
+	}
+	return spd::makeRef<WndGlyphSelect>();
+}
+
 const bool kRegisteredWndGlyphSelect =
-	SPD_REGISTER_WINDOW(WndGlyphSelect::JAVA_NAME, WndGlyphSelect);
+	scenes::PixelScene::registerWindowFactory(WndGlyphSelect::JAVA_NAME,
+	                                          &restoreWndGlyphSelect);
 
 }  // namespace
 

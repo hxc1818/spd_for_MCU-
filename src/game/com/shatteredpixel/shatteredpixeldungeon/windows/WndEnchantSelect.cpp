@@ -2,6 +2,7 @@
 // See WndEnchantSelect.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndEnchantSelect.h"
 
+#include <cstdio>
 #include <string>
 #include <utility>
 #include <vector>
@@ -272,8 +273,28 @@ void WndConfirmCancel::onSelect(int index) {
 
 namespace {
 
+// Java: PixelScene.restoreWindows() calls
+// Reflection.newInstanceUnhandled(WndEnchantSelect.class); when the saved
+// selection is gone the no-arg constructor NPEs at `enchantments[i]` and the
+// catch block eats the exception, restoring nothing. C++ has no exceptions, so
+// the registered factory reports the same outcome as null (restoreWindows then
+// adds nothing) and logs the caught failure instead.
+spd::Ref<ui::Window> restoreWndEnchantSelect() {
+	const std::vector<spd::Ref<items::weapon::Weapon::Enchantment>>& saved =
+		WndEnchantSelect::savedEnchantments();
+	if (saved.size() < 3 || saved[0] == nullptr || saved[1] == nullptr ||
+	    saved[2] == nullptr) {
+		std::fprintf(stderr,
+		             "[window-restore] WndEnchantSelect: saved enchantments "
+		             "missing; restoring nothing\n");
+		return nullptr;
+	}
+	return spd::makeRef<WndEnchantSelect>();
+}
+
 const bool kRegisteredWndEnchantSelect =
-	SPD_REGISTER_WINDOW(WndEnchantSelect::JAVA_NAME, WndEnchantSelect);
+	scenes::PixelScene::registerWindowFactory(
+		WndEnchantSelect::JAVA_NAME, &restoreWndEnchantSelect);
 const bool kRegisteredWndConfirmCancel =
 	SPD_REGISTER_WINDOW(WndConfirmCancel::JAVA_NAME, WndConfirmCancel);
 

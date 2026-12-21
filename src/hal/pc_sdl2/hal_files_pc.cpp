@@ -4,6 +4,12 @@
  *   - Relative paths resolve under a single writable root, so save files land
  *     somewhere predictable and never next to the executable (which may be
  *     read-only, e.g. /usr/bin).
+ *   - EXCEPTION for asset reads: a relative path under "assets/" is first
+ *     looked up against the process working directory, then under the
+ *     writable root. A repo checkout keeps its art in ./assets/generated and a
+ *     plain spd_pc.exe run from the repo root must see it; an installed build
+ *     has no ./assets, so it falls through to the writable root. Writes never
+ *     use the working-directory branch, so saves cannot leak into a checkout.
  *   - Absolute paths ('/...' or 'X:...') are passed through untouched, which is
  *     what the asset bake tools and the tests need.
  *   - Either slash is accepted on input; both are normalised to '/' before
@@ -60,7 +66,7 @@ bool copy_slashed(char* dst, size_t cap, const char* src) {
 	return true;
 }
 
-/* Resolve a HAL path into a host path. */
+/* Resolve a HAL path into a host path under the writable root. */
 bool resolve(const char* path, char* out, size_t cap) {
 	if (!path || !*path) return false;
 	if (is_absolute(path)) return copy_slashed(out, cap, path);
@@ -72,9 +78,52 @@ bool resolve(const char* path, char* out, size_t cap) {
 	return true;
 }
 
+/* True for "assets/..." (ASCII case-insensitive): the asset staging tree. */
+bool is_asset_path(const char* path) {
+	static const char kPrefix[] = "assets/";
+	if (!path) return false;
+	for (size_t i = 0; kPrefix[i]; ++i) {
+		char c = path[i];
+		if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
+		if (c != kPrefix[i]) return false;
+	}
+	return true;
+}
+
+/* Resolve a path for READING. Relative asset paths prefer the working
+ * directory (the repo layout: ./assets/generated) and fall back to the
+ * writable root (the installed layout). Everything else, and every write,
+ * uses resolve().
+ *
+ * The working-directory branch returns the path unchanged: the host API
+ * resolves a relative path against the process cwd, so no getcwd() (and no
+ * platform-specific header) is needed. It is only taken when the entry really
+ * exists there, so a checkout without staged art still falls through. */
+bool resolve_read(const char* path, char* out, size_t cap) {
+	if (path && !is_absolute(path) && is_asset_path(path)) {
+		char host[1536];
+		if (copy_slashed(host, sizeof(host), path)) {
+			struct stat st;
+			if (stat(host, &st) == 0) {
+				size_t n = strlen(host);
+				if (n < cap) {
+					memcpy(out, host, n + 1);
+					return true;
+				}
+			}
+		}
+	}
+	return resolve(path, out, cap);
+}
+
+/* fopen() with the read/write split above: "r" without "+" is a read. */
 FILE* open_host(const char* path, const char* mode) {
 	char hp[1536];
-	if (!resolve(path, hp, sizeof(hp))) return NULL;
+	const bool readMode = mode != nullptr && mode[0] == 'r' &&
+	                      strchr(mode, '+') == nullptr;
+	const bool ok = readMode ? resolve_read(path, hp, sizeof(hp))
+	                         : resolve(path, hp, sizeof(hp));
+	if (!ok) return NULL;
 	return fopen(hp, mode);
 }
 
@@ -153,7 +202,7 @@ const char* hal_files_root(void) { return hal_pc_files_root(); }
 
 int hal_files_exists(const char* path) {
 	char hp[1536];
-	if (!resolve(path, hp, sizeof(hp))) return 0;
+	if (!resolve_read(path, hp, sizeof(hp))) return 0;
 	struct stat st;
 	if (stat(hp, &st) == 0) return 1;
 	return 0;
@@ -161,7 +210,7 @@ int hal_files_exists(const char* path) {
 
 int32_t hal_files_size(const char* path) {
 	char hp[1536];
-	if (!resolve(path, hp, sizeof(hp))) return HAL_ERR_INVAL;
+	if (!resolve_read(path, hp, sizeof(hp))) return HAL_ERR_INVAL;
 	struct stat st;
 	if (stat(hp, &st) != 0) return HAL_ERR_NOENT;
 	if (st.st_size > 0x7fffffffLL) return HAL_ERR_INVAL;
@@ -314,7 +363,7 @@ int hal_files_rename(const char* from, const char* to) {
 int hal_files_list(const char* dir, HalDirVisitor visit, void* user) {
 	if (!visit) return HAL_ERR_INVAL;
 	char hp[1536];
-	if (!resolve(dir, hp, sizeof(hp))) return HAL_ERR_INVAL;
+	if (!resolve_read(dir, hp, sizeof(hp))) return HAL_ERR_INVAL;
 
 #ifdef _WIN32
 	char pattern[1600];

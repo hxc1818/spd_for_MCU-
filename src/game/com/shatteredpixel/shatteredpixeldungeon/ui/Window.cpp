@@ -11,12 +11,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/watabou/input/GameAction.h"
 #include "game/com/watabou/input/KeyBindings.h"
 #include "game/com/watabou/input/KeyEvent.h"
 #include "game/com/watabou/input/PointerEvent.h"
 #include "game/com/watabou/noosa/Game.h"
-#include "game/com/watabou/noosa/Texture.h"
 
 namespace spd {
 namespace game {
@@ -125,8 +125,10 @@ Window::Window(int w, int h, spd::Ref<watabou::noosa::NinePatch> customChrome)
 	add(blocker);
 
 	// Java: shadow = new ShadowBox(); shadow.am = 0.5f; ... add( shadow ).
+	// UiAtlas resolves interfaces/shadow.png whenever it is available; its
+	// neutral 4x4 fallback keeps the NinePatch geometry Java-exact headlessly.
 	shadow = spd::makeRef<effects::ShadowBox>(
-	    watabou::noosa::Texture::get(Assets::Interfaces::SHADOW));
+	    uiAtlas(Assets::Interfaces::SHADOW));
 	shadow->am = 0.5f;
 	shadow->camera_ =
 	    (scenes::PixelScene::uiCamera && scenes::PixelScene::uiCamera->visible)

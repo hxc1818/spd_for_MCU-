@@ -14,6 +14,7 @@
 #include "compat/compat.h"
 #include "compat/java_list.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Bones.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -25,6 +26,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CityLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/CityPainter.h"
@@ -32,8 +34,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ShopRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/Tilemap.h"
+#include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
@@ -47,6 +51,7 @@ namespace shatteredpixeldungeon {
 namespace levels {
 
 using painters::Painter;
+using spd::game::com::watabou::noosa::Music;
 using spd::game::com::watabou::noosa::Tilemap;
 using spd::game::com::watabou::utils::Point;
 using spd::game::com::watabou::utils::Random;
@@ -211,6 +216,14 @@ const messages::MessageClass* hallsLevelMessageClass() {
 	return &kHallsLevelClass;
 }
 
+// Java: unseal()'s anonymous Callback (:382-392) -- end the music once the 5s
+// fade-out completes.
+class EndMusicCallback
+    : public spd::game::com::watabou::utils::Callback {
+public:
+	void call() override { Music::instance().end(); }
+};
+
 }  // namespace
 
 // Java: public static final int throne; (:76), from the static block (:79-86):
@@ -239,10 +252,22 @@ const char* CityBossLevel::javaClassName() const {
 
 // Java: @Override public void playLevelMusic() (:90-104)
 void CityBossLevel::playLevelMusic() {
-	// unported: Music, Assets (CITY_BOSS/CITY_BOSS_FINALE and
-	// CityLevel.CITY_TRACK_LIST/CITY_TRACK_CHANCES) and BossHealthBar's
-	// bleeding state. There is no audio layer in the port;
-	// Level::playLevelMusic() is a no-op too.
+	if (locked) {
+		if (ui::BossHealthBar::isBleeding()) {
+			Music::instance().play(Assets::Music::CITY_BOSS_FINALE, true);
+		} else {
+			Music::instance().play(Assets::Music::CITY_BOSS, true);
+		}
+		// if top door isn't unlocked
+	} else if (map[static_cast<std::size_t>(topDoor)] ==
+	           Terrain::LOCKED_DOOR) {
+		Music::instance().end();
+	} else {
+		Music::instance().playTracks(
+			CityLevel::CITY_TRACK_LIST.data(),
+			CityLevel::CITY_TRACK_CHANCES.data(),
+			static_cast<int>(CityLevel::CITY_TRACK_LIST.size()), false);
+	}
 }
 
 // Java: @Override public String tilesTex() (:106-109)
@@ -650,8 +675,9 @@ void CityBossLevel::seal() {
 		h->destroy();
 	}
 
-	// Java: Game.runOnRenderThread(() -> Music.INSTANCE.play(...)) -- there is
-	// no audio layer in the port.
+	// Java: Game.runOnRenderThread(() -> Music.INSTANCE.play(CITY_BOSS, true)).
+	// There is no render thread in the port, so it runs inline.
+	Music::instance().play(Assets::Music::CITY_BOSS, true);
 }
 
 // Java: @Override public void unseal() (:367-393)
@@ -690,7 +716,9 @@ void CityBossLevel::unseal() {
 	// as build()'s impShop.paint()).
 	Dungeon::observe();
 
-	// Java: Game.runOnRenderThread(... Music fadeOut/end) -- no audio layer.
+	// Java: Game.runOnRenderThread(... Music fadeOut(5f, -> end()) ...). The
+	// fade is armed inline instead of on a render thread.
+	Music::instance().fadeOut(5.0f, spd::makeRef<EndMusicCallback>());
 }
 
 // Java: @Override public String tileName(int tile) (:402-415)

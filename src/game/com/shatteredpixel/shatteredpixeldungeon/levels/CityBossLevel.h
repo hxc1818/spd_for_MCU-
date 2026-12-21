@@ -59,15 +59,13 @@
 //     the same seed; geometry does not depend on the seed). spawnShop()'s
 //     Imp.Quest.earnedShop() branches in unseal()/restoreFromBundle() are
 //     documented no-ops: there is no Imp quest state to read in this build.
-//   * playLevelMusic() (:90-104): Music/Assets are not ported (no audio
-//     layer); Level's is a no-op too.
 //   * tilesTex()/waterTex() (:106-114): Assets is not ported -> nullptr.
 //   * createItems() (:271-285): the Random.Long() generator push/pop and the
 //     bones-remains branch are both real (Bones::get() under the pushed
 //     generator; the tests configure FileUtils' default root, Wave 56).
-//   - seal()'s GameScene.updateMap, sprite alpha/tween and Music calls, and
-//     unseal()'s Music fade: the noosa scene/audio layers are unported. The
-//     heap relocation at the door IS wired now.
+//   - seal()'s GameScene.updateMap and sprite alpha/tween: the noosa scene
+//     layer is unported. The Music calls (seal/unseal) ARE wired inline now,
+//     and the heap relocation at the door is wired too.
 //   * addVisuals()/addWallVisuals() (:441-453): Level has no `visuals`/
 //     `wallVisuals` Group yet, so there is nothing to add there. The nested
 //     CustomTilemap visuals (:455-832) ARE ported (CustomGroundVisuals/
@@ -130,7 +128,7 @@ public:
 	// The dotted Java name (the save registry key).
 	const char* javaClassName() const override;
 
-	// Java: @Override public void playLevelMusic() (:90-104). GUARDED.
+	// Java: @Override public void playLevelMusic() (:90-104)
 	void playLevelMusic() override;
 
 	// Java: @Override public String tilesTex() (:106-109) /

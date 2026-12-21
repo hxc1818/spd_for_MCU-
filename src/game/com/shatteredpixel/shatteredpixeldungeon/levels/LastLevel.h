@@ -26,10 +26,11 @@
 //     save registry by its dotted name and refused loudly when Amulet is not
 //     available (it is ported in parallel by w27a-boss-rewards);
 //   * randomRespawnCell() (:192-209);
-//   * tileName()/tileDesc() (:211-247) through the HallsLevel message chain.
+//   * tileName()/tileDesc() (:211-247) through the HallsLevel message chain;
+//   * playLevelMusic() (:54-61): THEME_FINALE, or end() once the amulet is
+//     obtained, through the Music facade.
 //
 // GUARDED / UNPORTED DEPENDENCIES (each named at its site in the .cpp)
-//   * playLevelMusic() (:54-61): Music/Assets are unported.
 //   * tilesTex()/waterTex() (:63-71): Assets is unported -> nullptr.
 //   * addVisuals() (:249-254): the noosa visual layer is unported. The nested
 //     CustomTilemap classes (CustomFloor, CenterPieceVisuals, CenterPieceWalls,
@@ -114,7 +115,7 @@ public:
 	// Java: @Override public String tileDesc(int tile) (:231-247)
 	spd::String tileDesc(int tile) override;
 
-	// Java: @Override public void playLevelMusic() (:54-61). GUARDED.
+	// Java: @Override public void playLevelMusic() (:54-61)
 	void playLevelMusic() override;
 
 	// Java: @Override public String tilesTex() (:63-66) /

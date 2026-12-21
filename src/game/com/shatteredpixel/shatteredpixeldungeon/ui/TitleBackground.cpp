@@ -7,7 +7,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GradientTexture.h"
-#include "game/com/watabou/noosa/Bitmap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Texture.h"
 #include "game/com/watabou/noosa/TextureFilm.h"
@@ -22,51 +22,30 @@ namespace ui {
 
 namespace {
 
-using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::Group;
 using spd::game::com::watabou::noosa::Image;
 using spd::game::com::watabou::noosa::Texture;
 using spd::game::com::watabou::noosa::TextureFilm;
 using spd::game::com::watabou::utils::Random;
 
-// Java: TextureCache.get( Assets.Splashes.Title.* ). Each real atlas loads
-// through BitmapCache when the HAL asset loader is installed; the placeholder
-// keeps the real Java dimensions so the TextureFilms below slice exactly the
-// same frames headlessly.
+// Java: TextureCache.get( Assets.Splashes.Title.* ). UiAtlas resolves each
+// real atlas whenever it is available; its neutral fallback keeps the real
+// Java dimensions, so the TextureFilms below slice exactly the same frames
+// headlessly.
 const spd::Ref<Texture>& archAtlas() {
-	static spd::Ref<Texture> tx =
-	    Texture::get(Assets::Splashes::Title::ARCHS);
-	if (tx != nullptr) return tx;
-	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
-	    spd::makeRef<Bitmap>(1024, 256, 0xFF808080u));
-	return fallback;
+	return uiAtlas(Assets::Splashes::Title::ARCHS);
 }
 
 const spd::Ref<Texture>& clusterAtlas() {
-	static spd::Ref<Texture> tx =
-	    Texture::get(Assets::Splashes::Title::BACK_CLUSTERS);
-	if (tx != nullptr) return tx;
-	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
-	    spd::makeRef<Bitmap>(512, 512, 0xFF808080u));
-	return fallback;
+	return uiAtlas(Assets::Splashes::Title::BACK_CLUSTERS);
 }
 
 const spd::Ref<Texture>& smallAtlas() {
-	static spd::Ref<Texture> tx =
-	    Texture::get(Assets::Splashes::Title::FRONT_SMALL);
-	if (tx != nullptr) return tx;
-	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
-	    spd::makeRef<Bitmap>(1024, 512, 0xFF808080u));
-	return fallback;
+	return uiAtlas(Assets::Splashes::Title::FRONT_SMALL);
 }
 
 const spd::Ref<Texture>& midAtlas() {
-	static spd::Ref<Texture> tx =
-	    Texture::get(Assets::Splashes::Title::MID_MIXED);
-	if (tx != nullptr) return tx;
-	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
-	    spd::makeRef<Bitmap>(2048, 1024, 0xFF808080u));
-	return fallback;
+	return uiAtlas(Assets::Splashes::Title::MID_MIXED);
 }
 
 // Java:

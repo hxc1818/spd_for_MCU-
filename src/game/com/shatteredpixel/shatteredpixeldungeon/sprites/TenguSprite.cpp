@@ -81,7 +81,8 @@ void TenguSprite::move(int from, int to) {
 	isMoving = true;
 
 	if (Dungeon::level->water[to]) {
-		// Java: GameScene.ripple( to ); -- GameScene has no ripple here.
+		// Java: GameScene.ripple( to ); -- GameScene::ripple is ported, but
+		// this call site is still unwired.
 	}
 }
 

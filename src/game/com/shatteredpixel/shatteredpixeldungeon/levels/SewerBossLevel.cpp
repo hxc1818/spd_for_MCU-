@@ -4,9 +4,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/SewerBossLevel.h"
 
 #include <cstdint>
+#include <cstring>
 #include <optional>
 #include <vector>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Bones.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -15,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -27,6 +30,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/SewerBossEntranceRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/SewerBossExitRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
+#include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -37,6 +41,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using spd::game::com::watabou::noosa::Music;
 using spd::game::com::watabou::utils::Point;
 using spd::game::com::watabou::utils::Random;
 
@@ -50,6 +55,19 @@ namespace {
 // LockedFloor's registry key, spelled once. It is the exact javaClassName().
 constexpr const char* kLockedFloor =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor";
+
+// Goo's dotted JVM name. -fno-rtti has no instanceof, so the exact class name
+// stands in (Goo has no subclasses).
+constexpr const char* kGooName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo";
+
+// Java: unseal()'s anonymous Callback (:205-215) -- end the music once the 5s
+// fade-out completes.
+class EndMusicCallback
+    : public spd::game::com::watabou::utils::Callback {
+public:
+	void call() override { Music::instance().end(); }
+};
 
 // Static-archive linkage: seal() reaches LockedFloor through the registry
 // (a dotted string) and a template, not through a symbol of its TU. This
@@ -74,9 +92,27 @@ const char* SewerBossLevel::javaClassName() const {
 
 // Java: @Override public void playLevelMusic() (:60-78)
 void SewerBossLevel::playLevelMusic() {
-	// unported: Music, Assets (SEWERS_BOSS / SEWER_TRACK_LIST) and the
-	// Goo-alive scan that only chooses between them. There is no audio layer
-	// in the port; Level::playLevelMusic() is a no-op too.
+	if (locked) {
+		Music::instance().play(Assets::Music::SEWERS_BOSS, true);
+		return;
+	}
+
+	// Java: for (Mob m : mobs) if (m instanceof Goo) ...
+	bool gooAlive = false;
+	for (const spd::Ref<actors::mobs::Mob>& m : mobs) {
+		if (m != nullptr && std::strcmp(m->javaClassName(), kGooName) == 0) {
+			gooAlive = true;
+			break;
+		}
+	}
+
+	if (gooAlive) {
+		Music::instance().end();
+	} else {
+		Music::instance().playTracks(
+			SEWER_TRACK_LIST.data(), SEWER_TRACK_CHANCES.data(),
+			static_cast<int>(SEWER_TRACK_LIST.size()), false);
+	}
 }
 
 // Java: @Override protected ArrayList<Room> initRooms() (:80-100)
@@ -250,8 +286,10 @@ void SewerBossLevel::seal() {
 	Statistics::qualifiedForBossChallengeBadge = true;
 
 	Level::set(entrance(), Terrain::WATER);
-	// unported: GameScene.updateMap(entrance()); GameScene.ripple(entrance());
-	// and the Music.INSTANCE.play(SEWERS_BOSS, true) render-thread callback.
+	// unported: GameScene.updateMap(entrance()); GameScene.ripple(entrance()).
+	// Java's Music.INSTANCE.play(SEWERS_BOSS, true) render-thread callback runs
+	// inline here (there is no render thread in the port).
+	Music::instance().play(Assets::Music::SEWERS_BOSS, true);
 }
 
 // Java: public void unseal() (:183-202)
@@ -268,8 +306,9 @@ void SewerBossLevel::unseal() {
 	actors::buffs::Buff::detach(Dungeon::hero, kLockedFloor);
 
 	Level::set(entrance(), Terrain::ENTRANCE);
-	// unported: GameScene.updateMap(entrance()) and the Music fadeOut/end
-	// render-thread callbacks.
+	// unported: GameScene.updateMap(entrance()). Java's render-thread Music
+	// fadeOut(5f, -> end()) callback is armed inline instead.
+	Music::instance().fadeOut(5.0f, spd::makeRef<EndMusicCallback>());
 }
 
 // Java: @Override public void restoreFromBundle(Bundle bundle) (:216-220)

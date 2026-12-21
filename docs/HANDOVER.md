@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`21300350` (2026-12-20), after Waves 5-64.
+`e85857df` (2026-12-20), after Waves 5-65.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -100,7 +100,13 @@ RejuvenatingSteps branches, `Trap::trigger`'s Bestiary and TRAP sample,
 `HighGrass`'s PetrifiedSeed/dew loot), and the audio/UI tails (the full Java
 `Music` playlist API with a HAL completion probe, `Sample::load`, cursor
 pixmap scaling, the remaining LINEAR texture filters and the real alchemy
-gradient).
+gradient). Wave 65 wired the last `GameScene::targetedCell` call sites and
+made Level's `targeted_cells` save round-trip real (the scene adopts the
+restored reticles), finished the misc source tails (HornOfPlenty's food table
+and Blandfruit branch, Ghoul's Pushing spawn, HighGrass's Sandals of Nature
+charge and CharSprite's mob-sort hook), and completed the music stream on the
+HAL side (looping, the one-shot completion event that advances the playlist,
+the per-source fade gain and Sample pause/unload).
 All five main dungeon region levels and bosses, every trap, all
 bombs, all armor glyphs/curses, all weapon curses/enchantments, every base
 potion/scroll, all five Boss Levels and the UI/window/scene shell are ported;
@@ -109,9 +115,9 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `21300350` (after Wave 64): **417**
+- **CI:** the last recorded full run is at `e85857df` (after Wave 65): **420**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **417/417**. The Debug
+  `gcc-release` and `gcc-debug-noexcept` - passed **420/420**. The Debug
   noexcept leg had exhausted the ubuntu runner's disk at Wave 53 (the final
   links died with `No space left on device` while every test passed on the
   other legs), so `pc.yml` removes preinstalled SDKs (dotnet, Android, ghc,
@@ -122,12 +128,12 @@ this first when resuming work.
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
   once-seen transient flake (risk 6) stays unexplained.
-- **Counts at `21300350`:** source list **1322** core source files
-  (`cmake/spd_sources.cmake`; unchanged in Wave 64 - the last production
+- **Counts at `e85857df`:** source list **1322** core source files
+  (`cmake/spd_sources.cmake`; unchanged in Waves 64-65 - the last production
   additions were Wave 60's `GooParticle.cpp` and `WallBlockingTilemap.cpp`);
   class registry **1106 restorable** bundlable classes with **8 unported
   stubs** (the permanent Java-semantics exclusions - see "What is not ported
-  yet"), **1131 hand-registered**, 1 alias (both unchanged in Wave 64), and
+  yet"), **1131 hand-registered**, 1 alias (both unchanged in Waves 64-65), and
   every hand-registration TU anchored into the link (Wave 56); and the
   `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last recorded at the Wave 37
   gate).
@@ -186,7 +192,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (pins
-  unassigned through Wave 64).** The
+  unassigned through Wave 65).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `src/hal/rp2350/board_pins.h` (included by `boards/spd_rp2350.h`) is
   unassigned (`0xFF`) until the schematic is fixed, and the RP2350 HAL keeps
@@ -1289,6 +1295,46 @@ this first when resuming work.
     `README.md`/`docs/CI.md` test counts 411 -> 414, and the verified stale
     comments.
   - CI (`21300350`): 417/417 on all three legs.
+- **Wave 65 - targeted-cell wiring and save round-trip, misc source tails,
+  audio stream completion** (`e85857df`; three lanes A-C plus the docs lane D).
+  - Targeted cells (lane A): every remaining Java `GameScene.targetedCell`
+    call site is wired - YogDzewa, RipperDemon, Elemental, DM300,
+    CrystalSpire, VaultBossElemental, VaultSentry, VaultLaser, GnollSapper,
+    GnollGeomancer, SuperNovaTracker and ChaoticCenser (18 calls). Level's
+    `targeted_cells` save round-trip is real: `storeInBundle` writes
+    `TargetedCell::cells`' value list under `"targeted_cells"` even when
+    empty (:506), `restoreFromBundle` clears the table (:469), rebuilds every
+    saved reticle and re-indexes it by cell while keeping it alive as a
+    Level-owned `Ref`, and `GameScene::create()` adopts those Refs into its
+    `targetedCells` group (Java :351-356) so they expire in the scene as
+    usual. `tests/levels/test_wave65_targeted_cells.cpp` pins the
+    store/restore/expire cycle and the scene adoption.
+  - Misc tails (lane B): HornOfPlenty's food table now uses the real ported
+    food classes (Pasty, MeatPie), its Blandfruit selector branch feeds a
+    cooked Blandfruit and rejects a raw one without feeding, and its
+    MagicImmune gate uses the real buff; Ghoul's Pushing tail schedules a
+    `Pushing` actor when the sprite is visible instead of refusing a ported
+    class; HighGrass's Sandals of Nature naturalism branch charges an
+    uncursed pair (`level()+1` scaling) and not a cursed one; and
+    `CharSprite::onComplete(motion)` calls the public
+    `GameScene::sortMobSprites()`. `tests/items/test_wave65_misc_tails.cpp`
+    pins all five.
+  - Audio stream (lane C): `MusicStream::setLooping` is driven by Music's
+    looping state in both HALs (the PC mixer and RP2350's `mix_music`), a
+    non-looping stream now reports a one-shot completion through
+    `hal_audio_music_completed()` (consumed by reading it) and
+    `noosa::Game`'s per-frame poll calls `Music::onTrackCompleted()` so the
+    playlist advances, the per-source music gain
+    (`hal_audio_music_set_volume()`) makes `fadeOut()` audible while
+    `volumeWithFade()` follows the Java envelope, and `Sample`
+    pause/resume/unload map onto the HAL voice-pool pause and sample unload
+    (the remaining per-instance limits are documented in `Sample.h`).
+    `tests/hal/test_wave65_audio_stream.cpp` pins the stream completion,
+    the poll, the fade gain and the Sample mappings.
+  - Docs (lane D): this file through Wave 64 at `21300350`, the
+    `README.md`/`docs/CI.md` test counts to 417, and the verified stale
+    comments.
+  - CI (`e85857df`): 420/420 on all three legs.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -1409,8 +1455,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 417/417 in CI
-   at `21300350`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 420/420 in CI
+   at `e85857df`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -1484,10 +1530,7 @@ After adding sources or registering classes, regenerate (never hand-edit):
 1. **Remaining UI seams and art** - the documented per-window TODOs (the
    catalog bestiary grid entries, `WndBag$Placeholder` registry exclusion),
    the `HeroDisguise::updateAvatar` call site (the `GameScene` hook
-   exists), the `GameScene::targetedCell` call sites and `Level`'s
-   `targeted_cells` save round-trip (the reticle pool is ported since Wave
-   64, but no mob creates one yet), the last placeholder HUD/buff art and
-   the particle sheets.
+   exists), the last placeholder HUD/buff art and the particle sheets.
 2. **Remaining tilemap seams** - `GridTileMap` is the only unported tilemap
    class (rendering-only), and `TerrainFeaturesTilemap::growPlant`'s
    `ScaleTweener` waits on noosa tweeners.
@@ -1499,9 +1542,8 @@ After adding sources or registering classes, regenerate (never hand-edit):
    VFX bursts (`Fadeleaf`'s heroFOV Speck, the per-plant CellEmitter tails),
    the per-wand visual/audio tails, `ScrollOfRemoveCurse` still deriving from
    `Scroll`, `PotionOfPurity::apply`'s skipped buff/GLog/SpellSprite,
-   `Weapon::onHeroGainExp` (Talent), the `Music` playlist's HAL completion
-   poll (the playlist API is ported but no running backend reports completion
-   to it yet) and the tracker hooks each name at their call site.
+   `Weapon::onHeroGainExp` (Talent), `GhoulLifeLink::fx()`'s
+   `GameScene::addSprite` and the tracker hooks each name at their call site.
 5. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
    path (or keep the offline staging) now that the I2S sink exists.
 6. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`,

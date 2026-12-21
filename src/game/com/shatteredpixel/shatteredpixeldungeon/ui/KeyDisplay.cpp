@@ -8,7 +8,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
-#include "game/com/watabou/noosa/Bitmap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Renderer.h"
@@ -22,7 +22,6 @@ namespace ui {
 
 namespace {
 
-using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::Texture;
 
 // The JVM binary name of Notes.KeyRecord (registered by Notes.cpp).
@@ -46,15 +45,11 @@ const KeySlotEntry kKeyMap[] = {
 constexpr int kKeySlots =
     static_cast<int>(sizeof(kKeyMap) / sizeof(kKeyMap[0]));
 
-// Java: TextureCache.get( Assets.Interfaces.MENU_BTN ). 64x16; the grey
-// placeholder of the same size is the headless fallback.
+// Java: TextureCache.get( Assets.Interfaces.MENU_BTN ). UiAtlas resolves the
+// real 64x16 sheet whenever it is available and keeps a neutral grey stand-in
+// of the same size for headless runs.
 const spd::Ref<Texture>& menuButtonAtlas() {
-	static spd::Ref<Texture> atlas =
-	    Texture::get(Assets::Interfaces::MENU_BTN);
-	if (atlas != nullptr) return atlas;
-	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
-	    spd::makeRef<Bitmap>(64, 16, 0xFF808080u));
-	return fallback;
+	return uiAtlas(Assets::Interfaces::MENU_BTN);
 }
 
 }  // namespace

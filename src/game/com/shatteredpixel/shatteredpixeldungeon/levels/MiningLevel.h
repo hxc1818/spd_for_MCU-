@@ -30,7 +30,6 @@
 //
 // GUARDED (unported dependency, no silent skip)
 //   * tilesTex() (:72-83): Blacksmith.Quest.Type()/Assets -> base nullptr.
-//   * playLevelMusic() (:85-88): Music/Assets -> no-op.
 //   * initRooms() (:90-121): the Mine* room family is unported; only the base
 //     entrance room is added and the other rooms are logged as skipped. RNG
 //     alignment is impossible without the real room constructors.
@@ -76,7 +75,7 @@ public:
 	// Java: @Override public String tilesTex() (:72-83). GUARDED.
 	const char* tilesTex() const override;
 
-	// Java: @Override public void playLevelMusic() (:85-88). GUARDED.
+	// Java: @Override public void playLevelMusic() (:85-88)
 	void playLevelMusic() override;
 
 	// Java: @Override public int mobLimit() (:152-156)

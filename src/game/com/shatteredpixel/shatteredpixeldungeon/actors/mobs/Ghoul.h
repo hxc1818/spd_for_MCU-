@@ -38,13 +38,13 @@
 //   * sprite/VFX: GhoulSprite and Pushing are ported, so the Pushing sites
 //     (act's child, the life-link shuffle), die()'s crumple and the revival's
 //     idle/showStatusWithIcon are wired; every one is skipped while the
-//     headless sprite is null, exactly like Java's null checks. The only
-//     remaining sprite seam is GhoulLifeLink::fx, which needs
-//     GameScene.addSprite(Mob) -- not declared by this build's GameScene.h
-//     (the scene is another lane's file), so it refuses loudly with a TODO.
+//     headless sprite is null, exactly like Java's null checks.
+//     GhoulLifeLink::fx is wired through GameScene::addSprite(Mob) (Wave 66)
+//     and then runs Java's (GhoulSprite) cast + crumple(); with no live
+//     GameScene the addSprite NPE is reproduced, exactly like Java.
 //     GhoulLifeLink::updateVisibility() is fully ported (it only sets
-//     CharSprite::visible from the hero FOV);
-//     GameScene.afterObserve still has to call it (a scene seam).
+//     CharSprite::visible from the hero FOV) and GameScene::afterObserve
+//     calls the Ghoul half through updateLifeLinkVisibility().
 //   * SacrificialFire.Marked (:184-186): the blob is unported, so prolonging
 //     its Marked buff is a loud refusal; revivePersists buffs are kept and
 //     every other buff is detached exactly like Java.

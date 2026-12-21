@@ -12,12 +12,11 @@
 // REPRESENTATION: texture( Assets.Sprites.PIRANHA ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 12x16 frame size are exact and the UVs are the sheet's when it loads.
-//   * The emitter pool is unported, so sparkles is null without a scene and
-//     the Speck.LIGHT pour is skipped.
-//   * GameScene.ripple is unported; the branch body is a documented no-op.
+//   * Without a scene emitter() is null, so sparkles stays null and the
+//     Speck.LIGHT pour is skipped.
+//   * GameScene.ripple is ported, so the attack-complete branch calls it (a
+//     null ch raises Java's NPE).
 //   * link(Char) SHADOWS CharSprite::link (non-virtual here).
-// UNPORTED DEPENDENCIES: emitter pool, Speck particles,
-// GameScene.ripple.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

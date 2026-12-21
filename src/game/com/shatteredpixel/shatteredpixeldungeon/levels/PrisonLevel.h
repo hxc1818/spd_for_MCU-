@@ -16,12 +16,13 @@
 //   * painter(): PrisonPainter configured for the WATER/GRASS feeling, exactly
 //     the Java call chain (:108-114);
 //   * occupyCell()'s hero check (:142-148), through Dungeon::heroChar();
+//   * playLevelMusic() (:73-81): the prison playlist (PRISON_TRACK_LIST/
+//     PRISON_TRACK_CHANCES), the Wandmaker-quest/amulet tense override and the
+//     wandmakerQuestWasActive cache, through the Music facade;
 //   * tileName()/tileDesc() via the class's message bundle entries
 //     (:176-204).
 //
 // GUARDED (unported dependency, no silent skip)
-//   * playLevelMusic() (:73-81): Music/Assets and Wandmaker.Quest are not
-//     ported; documented no-op exactly like SewerLevel (Level's is a no-op).
 //   * initRooms() (:83-86): Wandmaker.Quest.spawnRoom() is not ported; the base
 //     room list is returned unchanged.
 //   * createMobs() (:88-92): Wandmaker.Quest.spawnWandmaker() is not ported;
@@ -30,13 +31,12 @@
 //     so both return Java's exact tables (14 entries, declaration order).
 //   * tilesTex()/waterTex() (:116-124): Assets is not ported; both return
 //     nullptr, the base class's safe value.
-//   * updateWandmakerQuestMusic() (:150-174): Wandmaker.Quest, the render
-//     thread and Music are not ported; documented no-op. The Java field
-//     wandmakerQuestWasActive stays null (std::nullopt).
-//   * occupyCell() (:142-148): Level::occupyCell() is NOT virtual in the port
-//     (Level.h), so this hides it instead of overriding it and is only
-//     reachable through a PrisonLevel&. Making the base method virtual is a
-//     shared change this worker must not make; it is reported instead.
+//   * Level::occupyCell() is not virtual in the port (Level.h), so PrisonLevel's
+//     occupyCell() (:142-148) hides it and only binds on a PrisonLevel&.
+//     Making the base method virtual is a shared change this worker must not
+//     make, so it is reported instead. updateWandmakerQuestMusic() itself is
+//     wired (:150-174, the Music fade/replay runs inline instead of on Java's
+//     render thread).
 //
 // MOBS: Skeleton, Thief, DM100 and Guard are NOT ported in this worktree
 // (only Albino, Crab, Gnoll, Rat, Slime, Snake and Swarm are). No header for
@@ -48,6 +48,7 @@
 // yet (Level.h lists it as unported).
 #pragma once
 
+#include <array>
 #include <optional>
 #include <vector>
 
@@ -70,8 +71,13 @@ public:
 	// compares names for its SewerLevel check, and this is what Bundle writes).
 	const char* javaClassName() const override;
 
-	// Java: @Override public void playLevelMusic() (:73-81). GUARDED.
+	// Java: @Override public void playLevelMusic() (:73-81)
 	void playLevelMusic() override;
+
+	// Java: public static final String[] PRISON_TRACK_LIST (:68-71)
+	static const std::array<const char*, 6> PRISON_TRACK_LIST;
+	// Java: public static final float[] PRISON_TRACK_CHANCES (:71)
+	static const std::array<float, 6> PRISON_TRACK_CHANCES;
 
 	// Java: @Override public String tilesTex() (:116-119) /
 	// public String waterTex() (:121-124). GUARDED (Assets unported).
@@ -82,7 +88,7 @@ public:
 	// NOTE: hides the non-virtual Level::occupyCell(); see the header note.
 	void occupyCell(actors::Char& ch);
 
-	// Java: public void updateWandmakerQuestMusic() (:152-174). GUARDED.
+	// Java: public void updateWandmakerQuestMusic() (:152-174)
 	void updateWandmakerQuestMusic();
 
 	// Java: @Override public String tileName(int tile) (:176-188)

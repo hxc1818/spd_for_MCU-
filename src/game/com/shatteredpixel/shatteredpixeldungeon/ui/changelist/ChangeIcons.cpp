@@ -4,7 +4,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/changelist/ChangeIcons.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
-#include "game/com/watabou/noosa/Bitmap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/watabou/noosa/Texture.h"
 
 namespace spd {
@@ -17,24 +17,13 @@ namespace changelist {
 
 namespace {
 
-using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::Texture;
 
-// Java: TextureCache.get( Assets.Interfaces.CHANGE_ICONS ). The grey stand-in
-// keeps the asset's geometry (8 columns of 16x16 cells) when no loader is
-// installed. See ChangeIcons.h.
+// Java: TextureCache.get( Assets.Interfaces.CHANGE_ICONS ). UiAtlas resolves
+// the real 128x1024 sheet whenever it is available; its neutral fallback keeps
+// the same size (8 columns of 16x16 cells), so every ordinal frame stays exact.
 const spd::Ref<Texture>& changeIconsAtlas() {
-	static spd::Ref<Texture> atlas =
-	    Texture::get(Assets::Interfaces::CHANGE_ICONS);
-	if (atlas != nullptr) return atlas;
-	static spd::Ref<Texture> fallback;
-	if (fallback == nullptr) {
-		const int rows = (CHANGE_ICONS_COUNT + CHANGE_ICONS_TEX_COLUMNS - 1) /
-		                 CHANGE_ICONS_TEX_COLUMNS;
-		fallback = spd::makeRef<Texture>(spd::makeRef<Bitmap>(
-		    CHANGE_ICONS_TEX_WIDTH, rows * 16, 0xFF808080u));
-	}
-	return fallback;
+	return uiAtlas(Assets::Interfaces::CHANGE_ICONS);
 }
 
 }  // namespace

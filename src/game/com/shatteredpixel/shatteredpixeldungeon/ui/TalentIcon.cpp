@@ -4,7 +4,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
-#include "game/com/watabou/noosa/Bitmap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/watabou/noosa/Texture.h"
 
 namespace spd {
@@ -16,18 +16,13 @@ namespace ui {
 
 namespace {
 
-using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::Texture;
 
-// Java: TextureCache.get( Assets.Interfaces.TALENT_ICONS ). 512x128; the grey
-// placeholder of the same size is the headless fallback.
+// Java: TextureCache.get( Assets.Interfaces.TALENT_ICONS ). UiAtlas resolves
+// the real 512x128 sheet whenever it is available and keeps a neutral grey
+// stand-in of the same size for headless runs.
 const spd::Ref<Texture>& talentIconsAtlas() {
-	static spd::Ref<Texture> atlas =
-	    Texture::get(Assets::Interfaces::TALENT_ICONS);
-	if (atlas != nullptr) return atlas;
-	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
-	    spd::makeRef<Bitmap>(512, 128, 0xFF808080u));
-	return fallback;
+	return uiAtlas(Assets::Interfaces::TALENT_ICONS);
 }
 
 }  // namespace

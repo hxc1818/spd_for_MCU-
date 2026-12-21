@@ -9,9 +9,10 @@
 // different speeds and a vertical gradient darkens the lower edge.
 //
 // PORT NOTES
-//   * Assets.Interfaces.ARCS_BG / ARCS_FG resolve through Texture::get.
-//     Without the HAL asset loader each SkinnedBlock gets a cached,
-//     deterministic placeholder Texture with the same tiling role.
+//   * Assets.Interfaces.ARCS_BG / ARCS_FG resolve through UiAtlas (which is
+//     Texture::get with a retry). Without the HAL asset loader each
+//     SkinnedBlock gets a neutral grey fallback of the real 32x32 / 64x64
+//     atlas dimensions, so the tiling math is unchanged.
 //   * TextureCache.createGradient() is ported as GradientTexture (header
 //     only): the darkness overlay keeps Java's N x 1 orientation and stop
 //     colours, with the linear ramp baked across GradientTexture::kRows texels

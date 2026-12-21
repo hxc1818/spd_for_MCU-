@@ -8,13 +8,17 @@
  *
  * Why it lives beside hal.h and not in a backend: every backend (pc_sdl2 on
  * desktop, rp2350 on the RP2350) can serve assets through the same HAL file API
- * - on PC the staging directory is relative to the writable root, on Pico it is
- * on the SD card. Nothing here touches SDL, a window or an audio device.
+ * - on PC the staging directory is a relative path resolved by the HAL, on Pico
+ * it is on the SD card. Nothing here touches SDL, a window or an audio device.
  *
  * STAGING ROOT (first match wins)
  *   1. setStageRoot() override - tests and the game bootstrap
  *   2. $SPD_ASSET_STAGE_DIR
- *   3. "assets/generated" (relative, so resolved under hal_files_root())
+ *   3. "assets/generated" -- a relative path. The PC HAL resolves relative
+ *      READ paths under "assets/" against the process working directory first
+ *      (a plain spd_pc.exe run from a repo checkout sees ./assets/generated)
+ *      and then under the writable root (an installed build). On Pico the
+ *      staging tree is on the SD card under the HAL writable root.
  *
  * LOUD FALLBACK CONTRACT: when an asset cannot be loaded the load returns a
  * non-Ok Status and the first failure of each kind prints one line to stderr,

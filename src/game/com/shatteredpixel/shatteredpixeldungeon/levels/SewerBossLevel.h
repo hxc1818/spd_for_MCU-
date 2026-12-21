@@ -25,12 +25,14 @@
 //   * createItems() (:131-144): Java's push/pop of a separate generator (one
 //     Long drawn from the current one) and the bones-remains drop (Bones::get,
 //     the entrance-room position draw and Level::drop with REMAINS heaps).
+//   * playLevelMusic() (:60-78): the boss track while sealed, and the Goo-alive
+//     scan choosing between end() and the sewers playlist.
 //
 // GUARDED (unported dependency, no silent skip)
-//   * playLevelMusic() (:60-78): Music/Assets unported; no-op like SewerLevel.
-//   * seal()/unseal()'s GameScene.updateMap/ripple and Music callbacks:
-//     visual/audio only, skipped. Statistics.qualifiedForBossChallengeBadge
-//     and the entrance WATER/ENTRANCE tile change ARE applied.
+//   * seal()/unseal()'s GameScene.updateMap/ripple: visual only, skipped. The
+//     Music callbacks ARE wired inline (no render thread in the port).
+//     Statistics.qualifiedForBossChallengeBadge and the entrance
+//     WATER/ENTRANCE tile change are applied.
 //   * addVisuals() (:204-214): VFX (PrisonLevel.Torch) are unported and Level
 //     has no visuals Group, so there is nothing to override.
 //   * initRooms()'s `new RatKingRoom()` (:98): the secret room is unported, so
@@ -70,7 +72,7 @@ public:
 	// subclass identity, not a Room one.
 	const char* javaClassName() const override;
 
-	// Java: @Override public void playLevelMusic() (:60-78). GUARDED.
+	// Java: @Override public void playLevelMusic() (:60-78)
 	void playLevelMusic() override;
 
 	// Java: public void seal() (:163-181). C++ SHADOW of Level::seal().

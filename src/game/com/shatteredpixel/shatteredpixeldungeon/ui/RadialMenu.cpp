@@ -12,7 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/watabou/input/ControllerHandler.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
-#include "game/com/watabou/noosa/Bitmap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/watabou/noosa/ColorBlock.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Texture.h"
@@ -27,45 +27,16 @@ namespace ui {
 
 namespace {
 
-using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::ColorBlock;
 using spd::game::com::watabou::noosa::Image;
 using spd::game::com::watabou::noosa::Texture;
 
-// Java: TextureCache.get( Assets.Interfaces.RADIAL_MENU ). When the HAL asset
-// loader is absent the deterministic placeholder below keeps Java's four
-// source regions outlined; the region rectangles (and therefore every Image
-// frame) are exact either way.
+// Java: TextureCache.get( Assets.Interfaces.RADIAL_MENU ). UiAtlas resolves
+// the real 512x256 atlas whenever it is available; its neutral fallback keeps
+// the same size, so Java's four source regions (and every Image frame) stay
+// exact either way.
 const spd::Ref<Texture>& radialMenuAtlas() {
-	static spd::Ref<Texture> atlas =
-	    Texture::get(Assets::Interfaces::RADIAL_MENU);
-	if (atlas != nullptr) return atlas;
-
-	static spd::Ref<Texture> fallback;
-	if (fallback == nullptr) {
-		auto bitmap = spd::makeRef<Bitmap>(440, 220, 0xFF202020u);
-
-		const int rects[4][4] = {
-		    {0, 0, 200, 200},    // outer, large
-		    {340, 0, 120, 120},  // inner, large
-		    {200, 0, 140, 140},  // outer, small
-		    {340, 120, 90, 90},  // inner, small
-		};
-		for (int i = 0; i < 4; i++) {
-			const int x = rects[i][0];
-			const int y = rects[i][1];
-			const int w = rects[i][2];
-			const int h = rects[i][3];
-			bitmap->fillRect(x, y, w, h,
-			                 static_cast<uint32_t>(0xFF303030u + (i * 0x101010u)));
-			bitmap->fillRect(x, y, w, 1, 0xFF808080u);
-			bitmap->fillRect(x, y + h - 1, w, 1, 0xFF808080u);
-			bitmap->fillRect(x, y, 1, h, 0xFF808080u);
-			bitmap->fillRect(x + w - 1, y, 1, h, 0xFF808080u);
-		}
-		fallback = spd::makeRef<Texture>(bitmap);
-	}
-	return fallback;
+	return uiAtlas(Assets::Interfaces::RADIAL_MENU);
 }
 
 }  // namespace

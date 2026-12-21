@@ -11,6 +11,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Bones.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -21,13 +22,16 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/YogDzewa.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/HallsLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Patch.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
 #include "game/com/watabou/noosa/Tilemap.h"
+#include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -38,6 +42,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using spd::game::com::watabou::noosa::Music;
 using spd::game::com::watabou::noosa::Tilemap;
 using spd::game::com::watabou::utils::BoolArray;
 using spd::game::com::watabou::utils::PathFinder;
@@ -136,6 +141,16 @@ const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel",
 	HallsBossLevel);
 
+// Java: unseal()'s anonymous Callback (:311-321) -- once the 5s fade-out
+// completes, start the finale theme.
+class PlayFinaleCallback
+    : public spd::game::com::watabou::utils::Callback {
+public:
+	void call() override {
+		Music::instance().play(Assets::Music::THEME_FINALE, true);
+	}
+};
+
 }  // namespace
 
 // Java: the instance initializer (:64-69)
@@ -153,10 +168,22 @@ const char* HallsBossLevel::javaClassName() const {
 
 // Java: @Override public void playLevelMusic() (:80-93)
 void HallsBossLevel::playLevelMusic() {
-	// unported: Music, Assets (HALLS_BOSS/HALLS_BOSS_FINALE/THEME_FINALE,
-	// HallsLevel's track tables), BossHealthBar.isAssigned()/isBleeding() and
-	// Statistics.amuletObtained. There is no audio layer in the port;
-	// Level::playLevelMusic() is a no-op too.
+	if (locked && ui::BossHealthBar::isAssigned()) {
+		if (ui::BossHealthBar::isBleeding()) {
+			Music::instance().play(Assets::Music::HALLS_BOSS_FINALE, true);
+		} else {
+			Music::instance().play(Assets::Music::HALLS_BOSS, true);
+		}
+		// if exit isn't unlocked
+	} else if (map[static_cast<std::size_t>(exit())] != Terrain::EXIT ||
+	           Statistics::amuletObtained) {
+		Music::instance().end();
+	} else {
+		Music::instance().playTracks(
+			HallsLevel::HALLS_TRACK_LIST.data(),
+			HallsLevel::HALLS_TRACK_CHANCES.data(),
+			static_cast<int>(HallsLevel::HALLS_TRACK_LIST.size()), false);
+	}
 }
 
 // Java: @Override public String tilesTex() (:96-98)
@@ -410,8 +437,7 @@ void HallsBossLevel::unseal() {
 	set(exit(), Terrain::EXIT);
 	scenes::GameScene::updateMap(exit());
 
-	// unported: the three CellEmitter ShadowParticle bursts and the Music
-	// fadeOut/play callback -- VFX and audio are not ported.
+	// unported: the three CellEmitter ShadowParticle bursts -- VFX only.
 
 	// Java (:298-307): refresh the central piece overlays now that the exit
 	// is a real EXIT tile. Each class has no subclasses, so the exact dotted
@@ -430,6 +456,10 @@ void HallsBossLevel::unseal() {
 	}
 
 	Dungeon::observe();
+
+	// Java: Game.runOnRenderThread(... Music fadeOut(5f, -> THEME_FINALE) ...).
+	// The fade is armed inline instead of on a render thread.
+	Music::instance().fadeOut(5.0f, spd::makeRef<PlayFinaleCallback>());
 }
 
 // Java: @Override public void restoreFromBundle(Bundle bundle) (:325-332)

@@ -3,10 +3,14 @@
 // See SewerLevel.h for what is ported and what is guarded.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/SewerLevel.h"
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Ghost.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/SewerPainter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/AlarmTrap.h"
@@ -21,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ToxicTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WornDartTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -30,6 +35,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using spd::game::com::watabou::noosa::Music;
 using spd::game::com::watabou::utils::Random;
 
 namespace {
@@ -114,6 +120,14 @@ const messages::MessageClass* sewerLevelMessageClass() {
 
 }  // namespace
 
+// Java: public static final String[] SEWER_TRACK_LIST (:70-73)
+const std::array<const char*, 6> SewerLevel::SEWER_TRACK_LIST = {
+	Assets::Music::SEWERS_1, Assets::Music::SEWERS_2, Assets::Music::SEWERS_2,
+	Assets::Music::SEWERS_1, Assets::Music::SEWERS_3, Assets::Music::SEWERS_3};
+// Java: public static final float[] SEWER_TRACK_CHANCES (:73)
+const std::array<float, 6> SewerLevel::SEWER_TRACK_CHANCES = {
+	1.0f, 1.0f, 0.5f, 0.25f, 1.0f, 0.5f};
+
 // Java: the instance initializer (:65-68)
 SewerLevel::SewerLevel() {
 	color1 = 0x48763c;
@@ -126,9 +140,18 @@ const char* SewerLevel::javaClassName() const {
 
 // Java: @Override public void playLevelMusic() (:75-85)
 void SewerLevel::playLevelMusic() {
-	// unported: Music, Assets (SEWER_TRACK_LIST/SEWER_TRACK_CHANCES),
-	// Ghost.Quest.active(), Statistics.amuletObtained and Dungeon.depth. There
-	// is no audio layer in the port; Level::playLevelMusic() is a no-op too.
+	if (actors::mobs::npcs::Ghost::Quest::active() ||
+	    Statistics::amuletObtained) {
+		if (Statistics::amuletObtained && Dungeon::depth == 1) {
+			Music::instance().play(Assets::Music::THEME_FINALE, true);
+		} else {
+			Music::instance().play(Assets::Music::SEWERS_TENSE, true);
+		}
+	} else {
+		Music::instance().playTracks(
+			SEWER_TRACK_LIST.data(), SEWER_TRACK_CHANCES.data(),
+			static_cast<int>(SEWER_TRACK_LIST.size()), false);
+	}
 }
 
 // Java: @Override public String tilesTex() (:109-112)

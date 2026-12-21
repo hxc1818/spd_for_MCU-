@@ -20,9 +20,9 @@
 //   * The drop shadow is the real effects::ShadowBox (a NinePatch over
 //     Assets.Interfaces.SHADOW): its SIZE is the patch margin, boxRect()
 //     places it around the chrome in screen space, and it is drawn with the
-//     ui/main camera exactly like Java. The texture resolves through
-//     Texture::get; headless (no asset loader) the NinePatch has a null
-//     texture and draws nothing, the same fallback the chrome uses.
+//     ui/main camera exactly like Java. The texture resolves through UiAtlas
+//     (Texture::get with a retry); headless (no asset loader) a neutral 4x4
+//     grey fallback keeps the NinePatch geometry valid.
 #pragma once
 
 #include "compat/compat.h"

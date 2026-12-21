@@ -3,10 +3,13 @@
 // See CityLevel.h for what is ported and what is guarded.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CityLevel.h"
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
 #include "compat/Bundle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/CityPainter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/BlazingTrap.h"
@@ -27,6 +30,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WarpingTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WeakeningTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -36,6 +40,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using spd::game::com::watabou::noosa::Music;
 using spd::game::com::watabou::utils::Random;
 
 namespace {
@@ -150,6 +155,14 @@ const bool kRegistered = SPD_REGISTER_CLASS(
 
 }  // namespace
 
+// Java: public static final String[] CITY_TRACK_LIST (:78-81)
+const std::array<const char*, 6> CityLevel::CITY_TRACK_LIST = {
+	Assets::Music::CITY_1, Assets::Music::CITY_2, Assets::Music::CITY_2,
+	Assets::Music::CITY_1, Assets::Music::CITY_3, Assets::Music::CITY_3};
+// Java: public static final float[] CITY_TRACK_CHANCES (:81)
+const std::array<float, 6> CityLevel::CITY_TRACK_CHANCES = {
+	1.0f, 1.0f, 0.5f, 0.25f, 1.0f, 0.5f};
+
 // Java: the instance initializer (:73-76)
 CityLevel::CityLevel() {
 	color1 = 0x4b6636;
@@ -162,12 +175,13 @@ const char* CityLevel::javaClassName() const {
 
 // Java: @Override public void playLevelMusic() (:83-90)
 void CityLevel::playLevelMusic() {
-	// unported: Music, Assets (CITY_TRACK_LIST/CITY_TRACK_CHANCES, CITY_TENSE)
-	// and Statistics.amuletObtained. Java's tables (:78-81) are
-	//   CITY_TRACK_LIST = { CITY_1, CITY_2, CITY_2, CITY_1, CITY_3, CITY_3 }
-	//   CITY_TRACK_CHANCES = { 1, 1, 0.5, 0.25, 1, 0.5 }
-	// There is no audio layer in the port; Level::playLevelMusic() is a no-op
-	// too.
+	if (Statistics::amuletObtained) {
+		Music::instance().play(Assets::Music::CITY_TENSE, true);
+	} else {
+		Music::instance().playTracks(
+			CITY_TRACK_LIST.data(), CITY_TRACK_CHANCES.data(),
+			static_cast<int>(CITY_TRACK_LIST.size()), false);
+	}
 }
 
 // Java: @Override protected ArrayList<Room> initRooms() (:191-194)

@@ -1,7 +1,6 @@
 // SPD-MCU -- port of ...actors.mobs.Ghoul. See Ghoul.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Ghoul.h"
 
-#include <cmath>
 #include <cstddef>
 #include <cstring>
 #include <memory>
@@ -215,28 +214,11 @@ bool Ghoul::act() {
 			// Java: child.pos = Random.element(candidates); (:128)
 			child->pos = *Random::element(candidates);
 
-			// Java: GameScene.add(child); (:130). GameScene::add(Mob) is not
-			// in the M1 GameScene port, so its body is reproduced here
-			// (GameScene.java:1176-1185):
-			//   Dungeon.level.mobs.add(mob);
-			//   delay = (float)Math.ceil(Actor.now() + delay) - Actor.now();
-			//   if (scene != null) {
-			//       scene.addMobSprite(mob);
-			//       Actor.addDelayed(mob, delay);
-			//       mob.spendToWhole();
-			//   }
-			level.mobs.add(child);
-			const float delay =
-				static_cast<float>(std::ceil(
-					static_cast<double>(Actor::now()))) -
-				Actor::now();
-			if (scenes::GameScene::scene != nullptr) {
-				// Java: scene.addMobSprite(child) -- the scene owns mob
-				// sprites (GameScene.h; the sprite factory is not public
-				// here). The scheduler half below is what game logic needs.
-				Actor::addDelayed(child, delay);
-				child->spendToWhole();
-			}
+			// Java: GameScene.add(child); (:130). The real static: it adds
+			// the child to Dungeon.level.mobs, applies the whole-turn delay,
+			// and with a live scene calls addMobSprite + Actor.addDelayed +
+			// spendToWhole (GameScene.java:1176-1185).
+			scenes::GameScene::add(child);
 
 			// Java: Dungeon.level.occupyCell(child); (:131)
 			level.occupyCell(*child);
@@ -663,12 +645,20 @@ void Ghoul::GhoulLifeLink::set(int32_t turns, spd::Ref<Ghoul> ghoul) {
 void Ghoul::GhoulLifeLink::fx(bool on) {
 	if (on && ghoul != nullptr &&
 	    static_cast<Char&>(*ghoul).sprite == nullptr) {
-		// TODO(Wave 65 lane B): GameScene::addSprite(Mob) is not declared by
-		// this build's GameScene.h (the scene is lane A). GhoulSprite::crumple
-		// itself is ported, so once addSprite links the sprite this tail is a
-		// direct call.
-		unportedMethod("GhoulLifeLink::fx()",
-		               "GameScene::addSprite (Ghoul.java:321-325)");
+		scenes::GameScene::addSprite(ghoul);
+		// Java's blind (GhoulSprite) cast: a Ghoul's spriteClass is
+		// GhoulSprite, so a linked sprite is one. If the registry had no
+		// GhoulSprite, Java would NPE on the cast; reproduce that refusal
+		// instead of dereferencing null.
+		sprites::CharSprite* const sprite = static_cast<Char&>(*ghoul).sprite;
+		if (sprite == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"GhoulLifeLink::fx(): ghoul.sprite is still null after "
+				"GameScene.addSprite (Java NPEs at the (GhoulSprite) cast, "
+				"Ghoul.java:322)");
+		}
+		static_cast<sprites::GhoulSprite*>(sprite)->crumple();
 	}
 }
 

@@ -1454,6 +1454,24 @@ void GameScene::add(const spd::Ref<actors::mobs::Mob>& mob) {
 	add(mob, 0.0f);
 }
 
+// Java: public static void addSprite( Mob mob ) (:1172-1174):
+//   scene.addMobSprite( mob );
+// Unlike add(Mob) this neither puts the mob on the level nor schedules it: the
+// Ghoul life link attaches a sprite to an already-downed Ghoul. Java
+// dereferences the static scene without a check; the port turns that into the
+// same NullPointerException instead of reading through a null pointer.
+void GameScene::addSprite(const spd::Ref<actors::mobs::Mob>& mob) {
+	if (scene == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"GameScene::addSprite(): scene is null (Java NPEs at "
+			"scene.addMobSprite, GameScene.java:1173)");
+	}
+	// The pin keeps the per-frame reconcile from dropping the sprite while the
+	// mob (a downed Ghoul) is out of level.mobs but still alive.
+	scene->addMobSprite(mob, true);
+}
+
 // Java: public static void add( Mob mob, float delay ) (:1176-1185)
 void GameScene::add(const spd::Ref<actors::mobs::Mob>& mob, float delay) {
 	if (mob == nullptr || Dungeon::level == nullptr) {
@@ -1648,6 +1666,10 @@ void GameScene::create() {
 		inGameScene = false;
 		return;
 	}
+
+	// Java (:228): Dungeon.level.playLevelMusic(); -- the first statement
+	// after the guard, before super.create().
+	Dungeon::level->playLevelMusic();
 
 	PixelScene::create();
 
@@ -2389,12 +2411,18 @@ void GameScene::addBlobSprite(const spd::Ref<actors::blobs::Blob>& gas) {
 }
 
 // Java: private synchronized void addMobSprite( Mob mob ) (:1077-1083).
-void GameScene::addMobSprite(const spd::Ref<actors::mobs::Mob>& mob) {
+// keepWhenAbsent is port-only: addSprite(Mob) pins the entry so the reconcile
+// pass in syncMobSprites() keeps it while the mob is away from level.mobs.
+void GameScene::addMobSprite(const spd::Ref<actors::mobs::Mob>& mob,
+                             bool keepWhenAbsent) {
 	if (mob == nullptr) {
 		return;
 	}
-	for (const MobSpriteEntry& entry : mobSprites_) {
+	for (MobSpriteEntry& entry : mobSprites_) {
 		if (entry.mob == mob) {
+			if (keepWhenAbsent) {
+				entry.keepWhenAbsent = true;
+			}
 			return;
 		}
 	}
@@ -2424,15 +2452,17 @@ void GameScene::addMobSprite(const spd::Ref<actors::mobs::Mob>& mob) {
 	// Java: sprite.link( mob ). Sets the Char.sprite back-reference and runs
 	// updateSpriteState() (Char::move()/moveSprite() now honour it).
 	sprite->link(*mob);
-	mobSprites_.push_back(MobSpriteEntry{mob, sprite});
+	mobSprites_.push_back(MobSpriteEntry{mob, sprite, keepWhenAbsent});
 
 	// Java: sortMobSprites();
 	sortMobSpritesInScene();
 }
 
 // Reconciles mobSprites_ with Dungeon.level.mobs: new mobs get a sprite, dead
-// or departed ones are dropped. Java does this from GameScene.add(Mob) and
-// Char.die/Mob.destroy; the port polls once per frame instead.
+// or departed ones are dropped -- except an entry pinned by addSprite(Mob),
+// which stays while its mob is alive but off the level (see MobSpriteEntry).
+// Java does this from GameScene.add(Mob) and Char.die/Mob.destroy; the port
+// polls once per frame instead.
 void GameScene::syncMobSprites() {
 	if (Dungeon::level == nullptr) {
 		clearMobSprites();
@@ -2446,7 +2476,7 @@ void GameScene::syncMobSprites() {
 	}
 
 	for (size_t i = 0; i < mobSprites_.size();) {
-		const MobSpriteEntry& entry = mobSprites_[i];
+		MobSpriteEntry& entry = mobSprites_[i];
 		actors::mobs::Mob* const mob = entry.mob.get();
 		actors::sprites::CharSprite* const sprite = entry.sprite.get();
 
@@ -2474,6 +2504,16 @@ void GameScene::syncMobSprites() {
 			mobSprites_.erase(mobSprites_.begin() +
 			                  static_cast<std::ptrdiff_t>(i));
 		} else if (!present) {
+			// A sprite added by addSprite(Mob) belongs to a mob that left
+			// level.mobs on purpose while staying alive (a downed,
+			// life-linked Ghoul: die() removes it, beingLifeLinked keeps it
+			// alive). Java's addMobSprite never removes such a sprite, so the
+			// reconcile keeps it until the mob is back on the level (the pin
+			// clears below) or dies (the branch above).
+			if (entry.keepWhenAbsent && mob != nullptr) {
+				++i;
+				continue;
+			}
 			// Departed while alive (teleport, level change): both links die
 			// with the sprite. killAndErase() does not call destroy(), so the
 			// back-references are cleared here.
@@ -2487,6 +2527,9 @@ void GameScene::syncMobSprites() {
 			mobSprites_.erase(mobSprites_.begin() +
 			                  static_cast<std::ptrdiff_t>(i));
 		} else {
+			// Back on the level (the life-linked Ghoul revived): the pin has
+			// done its job and normal tracking resumes.
+			entry.keepWhenAbsent = false;
 			++i;
 		}
 	}

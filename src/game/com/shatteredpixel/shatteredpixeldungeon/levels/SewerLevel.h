@@ -24,11 +24,13 @@
 //     (:218-244);
 //   * trapClasses()/trapChances() (:119-137) with the depth-1 and deeper
 //     lists, and the hand registration in the save registry.
+//   * playLevelMusic() (:75-85): the sewers playlist (SEWER_TRACK_LIST/
+//     SEWER_TRACK_CHANCES), the Ghost-quest/amulet tense override and the
+//     THEME_FINALE special case at depth 1, through the Music facade.
 //
 // GUARDED (unported dependency, no silent skip)
 //   * tilesTex()/waterTex() (:109-117): Assets is not ported; both return
 //     nullptr, the base class's safe value.
-//   * playLevelMusic() (:75-85): Music/Assets are not ported.
 //   * createMobs() (:139-143): Ghost.Quest.spawn() is not ported; the base
 //     pass (whose MobSpawner rotation and placement are now wired) runs.
 //   * activateTransition() (:145-177): the SURFACE branch needs Hero
@@ -39,6 +41,7 @@
 //     override here (see Level.h "visuals ... unported").
 #pragma once
 
+#include <array>
 #include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
@@ -60,8 +63,13 @@ public:
 	// region decorations, mirroring Java's `this instanceof SewerLevel`).
 	const char* javaClassName() const override;
 
-	// Java: @Override public void playLevelMusic() (:75-85). GUARDED.
+	// Java: @Override public void playLevelMusic() (:75-85)
 	void playLevelMusic() override;
+
+	// Java: public static final String[] SEWER_TRACK_LIST (:70-73)
+	static const std::array<const char*, 6> SEWER_TRACK_LIST;
+	// Java: public static final float[] SEWER_TRACK_CHANCES (:73)
+	static const std::array<float, 6> SEWER_TRACK_CHANCES;
 
 	// Java: @Override public String tilesTex() (:109-112) /
 	// public String waterTex() (:114-117). GUARDED (Assets unported).

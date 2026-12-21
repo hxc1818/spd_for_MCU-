@@ -22,7 +22,7 @@
 //   * attackTarget() (:1512-1514) and the visible-enemy accessors
 //     (:1805-1815), including the headless part of checkVisibleMobs()
 //     (:1726-1803);
-//   * earnExp()'s exp/level loop (:2022-2120) with its unported tail refused;
+//   * earnExp() (:2022-2120) including the artifact/buff charge gains;
 //     maxExp() (:2122-2128);
 //   * storeInBundle/restoreFromBundle (:306-352) with Java's exact keys.
 //
@@ -332,7 +332,8 @@ public:
 
 	// Java: public void earnExp(int exp, Class source) (:2022-2120). `source`
 	// is the dotted Java class name (nullptr == Java null), the -fno-rtti
-	// reduction. The exp/level loop is real; the buff/item/UI tails refuse.
+	// reduction. Ported: the artifact/buff charge gains, the item and
+	// furrow-counter shares, and the exp/level loop with its UI tail.
 	void earnExp(int32_t exp, const char* sourceClassName);
 
 	// Java: public int maxExp() (:2122-2124)

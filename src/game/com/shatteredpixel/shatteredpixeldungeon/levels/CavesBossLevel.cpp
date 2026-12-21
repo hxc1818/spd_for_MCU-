@@ -12,6 +12,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Bones.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
@@ -24,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Pylon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CavesLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Patch.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
@@ -33,7 +35,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
 #include "game/com/watabou/noosa/Tilemap.h"
+#include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
@@ -46,6 +50,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using spd::game::com::watabou::noosa::Music;
 using spd::game::com::watabou::utils::BoolArray;
 using spd::game::com::watabou::utils::PathFinder;
 using spd::game::com::watabou::utils::Point;
@@ -393,6 +398,14 @@ const std::array<std::array<int16_t, 100>, 4> cornerVariants = {{
 	}},
 }};
 
+// Java: unseal()'s anonymous Callback (:368-378) -- end the music once the 5s
+// fade-out completes.
+class EndMusicCallback
+    : public spd::game::com::watabou::utils::Callback {
+public:
+	void call() override { Music::instance().end(); }
+};
+
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -419,9 +432,22 @@ const char* CavesBossLevel::javaClassName() const { return kName; }
 
 // Java: @Override public void playLevelMusic() (:80-94)
 void CavesBossLevel::playLevelMusic() {
-	// unported: Music, Assets (CAVES_BOSS/CAVES_BOSS_FINALE, CavesLevel's
-	// CAVES_TRACK_LIST/CHANCES) and BossHealthBar.isBleeding(). There is no
-	// audio layer in the port; Level::playLevelMusic() is a no-op too.
+	if (locked) {
+		if (ui::BossHealthBar::isBleeding()) {
+			Music::instance().play(Assets::Music::CAVES_BOSS_FINALE, true);
+		} else {
+			Music::instance().play(Assets::Music::CAVES_BOSS, true);
+		}
+		// if wall isn't broken
+	} else if (map[static_cast<std::size_t>(14 + 13 * width())] ==
+	           Terrain::CUSTOM_DECO) {
+		Music::instance().end();
+	} else {
+		Music::instance().playTracks(
+			CavesLevel::CAVES_TRACK_LIST.data(),
+			CavesLevel::CAVES_TRACK_CHANCES.data(),
+			static_cast<int>(CavesLevel::CAVES_TRACK_LIST.size()), false);
+	}
 }
 
 // Java: @Override public String tilesTex() (:96-99)
@@ -788,7 +814,9 @@ void CavesBossLevel::seal() {
 	// Actor.addDelayed and spendToWhole tail runs only with a live scene and
 	// is unported here.
 
-	// Java: Game.runOnRenderThread(... Music CAVES_BOSS ...) -- unported audio.
+	// Java: Game.runOnRenderThread(... Music CAVES_BOSS ...). There is no
+	// render thread in the port, so it runs inline.
+	Music::instance().play(Assets::Music::CAVES_BOSS, true);
 }
 
 // Java: @Override public void unseal() (:348-380)
@@ -822,8 +850,9 @@ void CavesBossLevel::unseal() {
 
 	Dungeon::observe();
 
-	// Java: Game.runOnRenderThread(... Music fadeOut/end ...) -- unported
-	// audio.
+	// Java: Game.runOnRenderThread(... Music fadeOut(5f, -> end()) ...). The
+	// fade is armed inline instead of on a render thread.
+	Music::instance().fadeOut(5.0f, spd::makeRef<EndMusicCallback>());
 }
 
 // ---------------------------------------------------------------------------

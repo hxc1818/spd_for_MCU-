@@ -22,9 +22,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndHero.h"
 #include "game/com/watabou/input/GameAction.h"
-#include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Texture.h"
@@ -50,18 +50,11 @@ const messages::MessageClass kWndKeyBindingsClass{
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndKeyBindings",
     &kWindowClass};
 
-// Java: TextureCache.get( Assets.Interfaces.STATUS ). The real 128x128 sheet
-// loads through BitmapCache when the HAL asset loader is installed; the
-// placeholder of exactly that size keeps every Java source rect valid
-// headlessly.
+// Java: TextureCache.get( Assets.Interfaces.STATUS ). UiAtlas resolves the
+// real 128x128 sheet whenever it is available; its neutral fallback keeps the
+// same size so every Java source rect stays valid headlessly.
 const spd::Ref<watabou::noosa::Texture>& statusAtlas() {
-	static spd::Ref<watabou::noosa::Texture> atlas =
-	    watabou::noosa::Texture::get(Assets::Interfaces::STATUS);
-	if (atlas != nullptr) return atlas;
-	static spd::Ref<watabou::noosa::Texture> fallback =
-	    spd::makeRef<watabou::noosa::Texture>(
-	        spd::makeRef<watabou::noosa::Bitmap>(128, 128, 0xFF808080u));
-	return fallback;
+	return uiAtlas(Assets::Interfaces::STATUS);
 }
 
 // Java: private static final int[] warningColors = new int[]{0x660000,

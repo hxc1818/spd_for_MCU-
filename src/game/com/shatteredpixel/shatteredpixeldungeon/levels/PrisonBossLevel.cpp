@@ -16,6 +16,7 @@
 #include "compat/java_list.h"
 #include "compat/java_map.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Bones.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
@@ -36,6 +37,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/IronKey.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Patch.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/PrisonLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
@@ -47,6 +49,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
 #include "game/com/watabou/noosa/Group.h"
 #include "game/com/watabou/noosa/Tilemap.h"
+#include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/noosa/tweeners/AlphaTweener.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -61,6 +64,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace levels {
 
+using spd::game::com::watabou::noosa::Music;
 using spd::game::com::watabou::noosa::Tilemap;
 using spd::game::com::watabou::noosa::tweeners::AlphaTweener;
 using spd::game::com::watabou::utils::BoolArray;
@@ -89,6 +93,14 @@ const char* const kCircleBack =
 	"HeavyBoomerang$CircleBack";
 const char* const kPinCushion =
 	"com.shatteredpixel.shatteredpixeldungeon.items.bags.PinCushion";
+
+// Java: progress()'s anonymous Callback (:559-569) -- end the music once the
+// 5s fade-out completes.
+class EndMusicCallback
+    : public spd::game::com::watabou::utils::Callback {
+public:
+	void call() override { Music::instance().end(); }
+};
 
 // Ported classes this file names as strings / through templates.
 const char* const kBomb =
@@ -449,9 +461,16 @@ PrisonBossLevel::State PrisonBossLevel::state() const { return state_; }
 
 // Java: @Override public void playLevelMusic() (:92-101)
 void PrisonBossLevel::playLevelMusic() {
-	// unported: Music, Assets (PRISON_BOSS and PrisonLevel's
-	// PRISON_TRACK_LIST/PRISON_TRACK_CHANCES). There is no audio layer in the
-	// port; Level::playLevelMusic() is a no-op too.
+	if (state_ == State::START) {
+		Music::instance().end();
+	} else if (state_ == State::WON) {
+		Music::instance().playTracks(
+			PrisonLevel::PRISON_TRACK_LIST.data(),
+			PrisonLevel::PRISON_TRACK_CHANCES.data(),
+			static_cast<int>(PrisonLevel::PRISON_TRACK_LIST.size()), false);
+	} else {
+		Music::instance().play(Assets::Music::PRISON_BOSS, true);
+	}
 }
 
 // Java: @Override public String tilesTex() (:107-110)
@@ -994,8 +1013,9 @@ void PrisonBossLevel::progress() {
 
 		state_ = State::FIGHT_START;
 
-		// Java: Game.runOnRenderThread(() -> Music.INSTANCE.play(...)) --
-		// unported audio.
+		// Java: Game.runOnRenderThread(() -> Music.INSTANCE.play(PRISON_BOSS,
+		// true)). There is no render thread in the port, so it runs inline.
+		Music::instance().play(Assets::Music::PRISON_BOSS, true);
 		break;
 	}
 
@@ -1127,7 +1147,9 @@ void PrisonBossLevel::progress() {
 
 		state_ = State::WON;
 
-		// Java: Game.runOnRenderThread(... Music fadeOut/end ...) -- audio.
+		// Java: Game.runOnRenderThread(... Music fadeOut(5f, -> end()) ...).
+		// Armed inline instead of on a render thread.
+		Music::instance().fadeOut(5.0f, spd::makeRef<EndMusicCallback>());
 		break;
 	}
 

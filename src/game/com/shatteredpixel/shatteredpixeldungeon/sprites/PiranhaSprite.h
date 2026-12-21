@@ -11,10 +11,9 @@
 // REPRESENTATION: texture( Assets.Sprites.PIRANHA ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 12x16 frame size are exact and the UVs are the sheet's when it loads.
-// GameScene.ripple is unported (GameScene has no ripple in this build), so the
-// branch body is a documented no-op.
+// GameScene.ripple is ported, so the attack-complete branch calls it (a null
+// ch raises Java's NPE).
 //   * link(Char) SHADOWS CharSprite::link (non-virtual here).
-// UNPORTED DEPENDENCIES: GameScene.ripple.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

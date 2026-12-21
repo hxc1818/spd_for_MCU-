@@ -22,9 +22,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
-#include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Texture.h"
 #include "game/com/watabou/noosa/TextureFilm.h"
@@ -39,7 +39,6 @@ namespace ui {
 
 namespace {
 
-using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::Image;
 using spd::game::com::watabou::noosa::Texture;
 using spd::game::com::watabou::noosa::TextureFilm;
@@ -69,22 +68,13 @@ const char* const kRatmogrifyClassName =
 
 // Java: new Speck().image( Speck.STAR ).
 //
-// The real effects/specks.png loads through Texture::get when the HAL asset
-// loader is installed; the 128x8 placeholder keeps the real sheet's dimensions
-// and Speck.STAR is frame 1 of its 7x7 grid headlessly. Speck itself is not
-// constructed here: its static TextureFilm is built once from the first Speck,
-// so it cannot see a placeholder either.
+// UiAtlas resolves the real effects/specks.png whenever it is available; its
+// neutral 128x8 fallback keeps the real sheet's dimensions, so Speck.STAR is
+// frame 1 of the 7x7 grid either way. Speck itself is not constructed here:
+// its static TextureFilm is built once from the first Speck.
 spd::Ref<Image> starImage() {
-	static spd::Ref<Texture> specksAtlas =
-	    Texture::get(Assets::Effects::SPECKS);
-	static spd::Ref<Texture> specksFallback;
+	const spd::Ref<Texture>& atlas = uiAtlas(Assets::Effects::SPECKS);
 	static spd::Ref<TextureFilm> specksFilm;
-	if (specksAtlas == nullptr && specksFallback == nullptr) {
-		specksFallback = spd::makeRef<Texture>(
-		    spd::makeRef<Bitmap>(128, 8, 0xFF808080u));
-	}
-	const spd::Ref<Texture>& atlas =
-	    specksAtlas != nullptr ? specksAtlas : specksFallback;
 	if (specksFilm == nullptr) {
 		specksFilm = spd::makeRef<TextureFilm>(atlas, 7, 7);
 	}

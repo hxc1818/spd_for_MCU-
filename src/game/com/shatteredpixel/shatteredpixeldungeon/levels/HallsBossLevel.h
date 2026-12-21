@@ -37,11 +37,10 @@
 //   * tileName()/tileDesc() (:367-402) through the HallsLevel message chain.
 //
 // GUARDED / UNPORTED DEPENDENCIES (each named at its site in the .cpp)
-//   * playLevelMusic() (:80-93): Music/Assets/BossHealthBar are unported.
 //   * tilesTex()/waterTex() (:96-103): Assets is unported -> nullptr.
-//   * CellEmitter / Pushing / Music callbacks in seal()/unseal(): VFX, audio
-//     and the visual push actor are unported; the push itself is reproduced by
-//     moving the char.
+//   * CellEmitter / Pushing in seal()/unseal(): VFX and the visual push actor
+//     are unported; the push itself is reproduced by moving the char. The
+//     Music callbacks ARE wired inline (no render thread in the port).
 //   * addVisuals() (:404-409): the noosa visual layer is unported, so no visual
 //     group is returned. The nested CustomTilemap classes themselves
 //     (CenterPieceVisuals/CenterPieceWalls, :411-490) ARE ported below; only
@@ -124,7 +123,7 @@ public:
 	// Java: @Override public String tileDesc(int tile) (:387-402)
 	spd::String tileDesc(int tile) override;
 
-	// Java: @Override public void playLevelMusic() (:80-93). GUARDED.
+	// Java: @Override public void playLevelMusic() (:80-93)
 	void playLevelMusic() override;
 
 	// Java: @Override public String tilesTex() (:96-98) /

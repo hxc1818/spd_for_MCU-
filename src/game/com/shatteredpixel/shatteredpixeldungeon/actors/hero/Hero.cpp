@@ -2020,8 +2020,10 @@ void Hero::checkVisibleMobs() {
 
 // Java: public void earnExp(int exp, Class source) (:2022-2120).
 //
-// The exp/level loop is real. The buff tails, the talent furrow counters and
-// the level-up UI tail refuse when their unported dependency would be touched.
+// The artifact/buff charge gains (chains, horn, toolkit, armband, berserk),
+// the item and furrow-counter shares and the exp/level loop are all ported;
+// the level-up tail runs Java's GLog/sprite/Badges sequence with the port's
+// sprite-null skip.
 void Hero::earnExp(int32_t amount, const char* sourceClassName) {
 	// xp granted by the ascension challenge is only for on-exp gain effects
 	if (sourceClassName == nullptr ||

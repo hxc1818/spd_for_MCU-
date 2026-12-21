@@ -37,6 +37,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventoryPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RadialMenu.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndKeyBindings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMessage.h"
@@ -45,7 +46,6 @@
 #include "game/com/watabou/input/ControllerHandler.h"
 #include "game/com/watabou/input/GameAction.h"
 #include "game/com/watabou/input/KeyBindings.h"
-#include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Image.h"
@@ -64,21 +64,15 @@ namespace ui {
 
 namespace {
 
-using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::Image;
 using spd::game::com::watabou::noosa::Texture;
 
-// Java: TextureCache.get( Assets.Interfaces.TOOLBAR ). The real sheet loads
-// through BitmapCache when the HAL asset loader is installed; the placeholder
-// keeps the real texture's 256x32 extent (every frame Toolbar.java asks for is
-// inside x=208, y=26) for headless runs.
+// Java: TextureCache.get( Assets.Interfaces.TOOLBAR ). UiAtlas resolves the
+// real 256x32 sheet whenever it is available (every frame Toolbar.java asks for
+// is inside x=208, y=26) and keeps a neutral grey stand-in of the same size for
+// headless runs.
 const spd::Ref<Texture>& toolbarTexture() {
-	static spd::Ref<Texture> texture =
-	    Texture::get(Assets::Interfaces::TOOLBAR);
-	if (texture != nullptr) return texture;
-	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
-	    spd::makeRef<Bitmap>(256, 32, 0xFF808080u));
-	return fallback;
+	return uiAtlas(Assets::Interfaces::TOOLBAR);
 }
 
 // Icons.get is a free function in this namespace, and an unqualified call

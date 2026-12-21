@@ -25,10 +25,12 @@
 //   * GameScene::targetedCell( int pos, float delay ) and its targetedCells
 //     group are ported (Wave 64): the group owns the reticles and this table
 //     indexes them by cell. Because the table does not own, it can only hold
-//     cells the scene group owns; GameScene::destroy() drops their entries.
-//     Java's save round-trip (Level's `targeted_cells` collection, which
-//     repopulates this table before the next GameScene restores it) is still
-//     a Level seam -- Level.cpp refuses it (lane B owns Level).
+//     cells owned elsewhere - the scene group, or the Level between a restore
+//     and the next GameScene; GameScene::destroy() drops their entries.
+//   * Java's save round-trip is ported too (Wave 65): Level stores this
+//     table's value list under `targeted_cells`, restore re-indexes the saved
+//     cells as Level-owned Refs, and GameScene::create() adopts them into its
+//     group before they expire.
 #pragma once
 
 #include "compat/Bundle.h"

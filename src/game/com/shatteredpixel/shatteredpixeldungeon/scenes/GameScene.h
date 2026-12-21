@@ -401,11 +401,16 @@ public:
 	// Java: public static void add( Heap heap ) (:1154-1160) -- mark it
 	// explored and add/recycle its ItemSprite in the heaps group.
 	static void add(const spd::Ref<items::Heap>& heap);
-	// Java: public static void add( Mob mob ) (:1168-1174) and
+	// Java: public static void add( Mob mob ) (:1168-1170) and
 	// add( Mob mob, float delay ) (:1176-1185) -- add to the level, sprite the
 	// mob and schedule it a whole turn out when the scene is live.
 	static void add(const spd::Ref<actors::mobs::Mob>& mob);
 	static void add(const spd::Ref<actors::mobs::Mob>& mob, float delay);
+	// Java: public static void addSprite( Mob mob ) (:1172-1174) -- give a mob
+	// its scene sprite without adding it to the level or the scheduler. The
+	// Ghoul life link uses it for a downed Ghoul that has left both. Java
+	// dereferences `scene` unconditionally; the port reproduces that NPE.
+	static void addSprite(const spd::Ref<actors::mobs::Mob>& mob);
 	// Java: public static void add( CharHealthIndicator indicator )
 	// (:1191-1193) -- the healthIndicators group.
 	static void add(const spd::Ref<ui::CharHealthIndicator>& indicator);
@@ -523,7 +528,10 @@ private:
 
 	// Java addMobSprite (:1077-1083) / sortMobSprites (:1086-1104), split into
 	// a reconcile pass (add new, drop dead/departed) and a placement pass.
-	void addMobSprite(const spd::Ref<actors::mobs::Mob>& mob);
+	// keepWhenAbsent is the port-only pin addSprite(Mob) sets (see
+	// MobSpriteEntry).
+	void addMobSprite(const spd::Ref<actors::mobs::Mob>& mob,
+	                  bool keepWhenAbsent = false);
 	void syncMobSprites();
 	void updateMobSprites();
 	// The instance half of Java's static sortMobSprites(); the public static
@@ -576,6 +584,12 @@ private:
 	struct MobSpriteEntry {
 		spd::Ref<actors::mobs::Mob> mob;
 		spd::Ref<actors::sprites::CharSprite> sprite;
+		// Port-only. True for sprites added by addSprite(Mob): Java's
+		// addMobSprite has no level-membership check, so a downed Ghoul's
+		// sprite stays while the Ghoul is out of level.mobs but alive
+		// (beingLifeLinked). The port's polling reconcile below must not
+		// undo addSprite; the pin clears once the mob is back on the level.
+		bool keepWhenAbsent = false;
 	};
 	std::vector<MobSpriteEntry> mobSprites_;
 

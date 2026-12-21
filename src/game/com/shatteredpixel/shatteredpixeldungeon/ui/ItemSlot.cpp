@@ -14,7 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
-#include "game/com/watabou/noosa/Bitmap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/watabou/noosa/Texture.h"
 
 namespace spd {
@@ -26,7 +26,6 @@ namespace ui {
 
 namespace {
 
-using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::Image;
 using spd::game::com::watabou::noosa::Texture;
 
@@ -53,15 +52,11 @@ T* as(const spd::Ref<items::Item>& item, const char* javaClassName) {
 	return nullptr;
 }
 
-// Java: TextureCache.get( Assets.Sprites.ITEM_ICONS ). 128x64; the grey
-// placeholder of the same size is the headless fallback.
+// Java: TextureCache.get( Assets.Sprites.ITEM_ICONS ). UiAtlas resolves the
+// real 128x64 sheet whenever it is available and keeps a neutral grey
+// stand-in of the same size for headless runs.
 const spd::Ref<Texture>& itemIconsAtlas() {
-	static spd::Ref<Texture> atlas =
-	    Texture::get(Assets::Sprites::ITEM_ICONS);
-	if (atlas != nullptr) return atlas;
-	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
-	    spd::makeRef<Bitmap>(128, 64, 0xFF808080u));
-	return fallback;
+	return uiAtlas(Assets::Sprites::ITEM_ICONS);
 }
 
 // Java's anonymous Item subclasses (:69-92): a fixed sprite id and a fixed

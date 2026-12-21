@@ -46,7 +46,6 @@
 //
 // GUARDED (unported dependency, named at the site, never a silent state
 // change):
-//   * playLevelMusic() (:92-101): Music and Assets are unported.
 //   * tilesTex()/waterTex() (:107-115): Assets is unported -> nullptr.
 //   * createItems() (:606-626): the IronKey(10) drop and the bones-remains
 //     branch (Bones::get under the pushed generator, randomRespawnCell(null)
@@ -66,10 +65,10 @@
 //     like Java.
 //   * addVisuals() (:401-406): Level has no `visuals` Group in the port and
 //     PrisonLevel::addPrisonVisuals() is unported (PrisonLevel.h).
-//   * the VFX/SFX/scene tails (CellEmitter, Speck, Sample, Music, Camera,
+//   * the VFX/SFX/scene tails (CellEmitter, Speck, Sample, Camera,
 //     TargetHealthIndicator, GameScene.flash, sprite kill/place) are skipped
 //     at the site; the gameplay halves (Actor add/remove, mobs bookkeeping)
-//     run.
+//     run. The progress() Music calls ARE wired inline.
 //
 // CROSS-WAVE NOTE: Tengu.cpp (frozen this wave) has a PrisonBossLevel seam
 // that refuses to read the state of the real PrisonBossLevel class and instead
@@ -173,7 +172,7 @@ public:
 	// semantics matter: restoreFromBundle REPLACES the array.
 	std::vector<bool> triggered;
 
-	// Java: @Override public void playLevelMusic() (:92-101). GUARDED.
+	// Java: @Override public void playLevelMusic() (:92-101)
 	void playLevelMusic() override;
 
 	// Java: @Override public String tilesTex() (:107-110) / waterTex()

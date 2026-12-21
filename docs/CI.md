@@ -206,7 +206,7 @@ bash tools/test_publish_ci_artifacts.sh
   conclusions.
 - A `concurrency` group shared across two workflows cancels one of them; they
   must be scoped per workflow when both feed one branch.
-- The Debug noexcept leg builds one executable per test (384 at the time, 417
+- The Debug noexcept leg builds one executable per test (384 at the time, 420
   today) and filled the ubuntu runner's disk - the final links died with
   `ld.bfd: final link failed: No space left on device` while every test passed
   on the other legs. Two fixes, both scoped to the build job: remove

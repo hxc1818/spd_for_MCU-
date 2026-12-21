@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/KeyDisplay.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndChallenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndGame.h"
@@ -26,7 +27,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndStory.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
 #include "game/com/watabou/input/GameAction.h"
-#include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Texture.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -62,27 +62,16 @@ std::string titleCaseMessage(const messages::MessageClass* messageClass,
 	    .str();
 }
 
-// Java: TextureCache.get( Assets.Interfaces.MENU ). 32x32; the grey
-// placeholder of the same size is the headless fallback.
+// Java: TextureCache.get( Assets.Interfaces.MENU ). UiAtlas resolves the real
+// 32x32 pane whenever it is available and keeps a neutral grey stand-in of the
+// same size for headless runs.
 const spd::Ref<watabou::noosa::Texture>& menuAtlas() {
-	static spd::Ref<watabou::noosa::Texture> atlas =
-	    watabou::noosa::Texture::get(Assets::Interfaces::MENU);
-	if (atlas != nullptr) return atlas;
-	static spd::Ref<watabou::noosa::Texture> fallback =
-	    spd::makeRef<watabou::noosa::Texture>(
-	        spd::makeRef<watabou::noosa::Bitmap>(32, 32, 0xFF808080u));
-	return fallback;
+	return uiAtlas(Assets::Interfaces::MENU);
 }
 
 // Java: TextureCache.get( Assets.Interfaces.MENU_BTN ). 64x16.
 const spd::Ref<watabou::noosa::Texture>& menuButtonAtlas() {
-	static spd::Ref<watabou::noosa::Texture> atlas =
-	    watabou::noosa::Texture::get(Assets::Interfaces::MENU_BTN);
-	if (atlas != nullptr) return atlas;
-	static spd::Ref<watabou::noosa::Texture> fallback =
-	    spd::makeRef<watabou::noosa::Texture>(
-	        spd::makeRef<watabou::noosa::Bitmap>(64, 16, 0xFF808080u));
-	return fallback;
+	return uiAtlas(Assets::Interfaces::MENU_BTN);
 }
 
 // Java's anonymous Button over the depth icon (:96-118).

@@ -13,9 +13,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoMob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
-#include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Texture.h"
 
 namespace spd {
@@ -27,20 +27,13 @@ namespace ui {
 
 namespace {
 
-using spd::game::com::watabou::noosa::Bitmap;
 using spd::game::com::watabou::noosa::Texture;
 
-// Java: TextureCache.get( Assets.Interfaces.BOSSHP ). The real atlas loads
-// through BitmapCache when the HAL asset loader is installed; the placeholder
-// keeps the same 128x64 dimensions so every Image frame rectangle stays
-// Java-exact headlessly.
+// Java: TextureCache.get( Assets.Interfaces.BOSSHP ). UiAtlas resolves the
+// real 128x64 atlas whenever it is available; its neutral fallback keeps the
+// same dimensions so every Image frame rectangle stays Java-exact headlessly.
 const spd::Ref<Texture>& bossHpAtlas() {
-	static spd::Ref<Texture> atlas =
-	    Texture::get(Assets::Interfaces::BOSSHP);
-	if (atlas != nullptr) return atlas;
-	static spd::Ref<Texture> fallback = spd::makeRef<Texture>(
-	    spd::makeRef<Bitmap>(128, 64, 0xFF808080u));
-	return fallback;
+	return uiAtlas(Assets::Interfaces::BOSSHP);
 }
 
 }  // namespace
