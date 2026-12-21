@@ -13,13 +13,13 @@
 //     "freshness" and "protected" that GLog would print.
 //  5. defaultAction(): DRINK while unknown, CHOOSE after identification
 //     (Potion.canThrowPots lists PotionOfPurity).
-//  6. apply(Hero): the headless effect identify() runs (levelKnown and
-//     cursedKnown flip); the unported BlobImmunity/GLog/SpellSprite hooks are
-//     documented in the header and do not run.
+//  6. apply(Hero): identify() runs (levelKnown and cursedKnown flip), and on a
+//     Ref-owned hero the BlobImmunity buff is attached through Buff::prolong.
+//     GLog and SpellSprite also run (the latter is a no-op headless).
 //  7. The Bundle round trip: Item's key set/order and registry restore.
 //
-// shatter() is a documented loud stub (BlobImmunity/Blob/CellEmitter/Sample
-// and Potion::splash are unported), so it is not called here.
+// shatter() is covered by tests/items/test_wave57_consumable_tails.cpp, so it
+// is not called here.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -184,18 +184,25 @@ void testKnownTextValueAndActions() {
 }
 
 // ---------------------------------------------------------------------------
-// apply(): the one headless effect is identify()
+// apply(): identify() and the BlobImmunity buff
 // ---------------------------------------------------------------------------
 void testApplyIdentifies() {
     potions::PotionOfPurity p;
     check(!p.levelKnown, "fresh potion: levelKnown false");
     check(!p.cursedKnown, "fresh potion: cursedKnown false");
 
-    spdn::actors::hero::Hero hero;
-    p.apply(&hero);
+    // Buff::prolong takes a Ref<Char>, so the hero must be Ref-owned (a real
+    // hero always is; a stack hero gets the documented loud refusal).
+    const spd::Ref<spdn::actors::hero::Hero> hero =
+        spd::makeRef<spdn::actors::hero::Hero>();
+    p.apply(hero.get());
 
     check(p.levelKnown, "apply(): identify() sets levelKnown");
     check(p.cursedKnown, "apply(): identify() sets cursedKnown");
+    check(hero->buff(
+              "com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+              "BlobImmunity") != nullptr,
+          "apply(): BlobImmunity is attached");
 }
 
 // ---------------------------------------------------------------------------

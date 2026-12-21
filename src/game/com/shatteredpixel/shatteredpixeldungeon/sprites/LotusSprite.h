@@ -11,13 +11,10 @@
 // REPRESENTATION: texture( Assets.Sprites.LOTUS ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 19x16 frame size are exact and the UVs are the sheet's when it loads.
-//   * WandOfRegrowth::Lotus is only forward-declared in the ported header, so
-//     link()'s `instanceof`/inRange grass-emitter setup is a documented no-op.
+//   * link()'s `instanceof`/inRange grass-emitter setup runs through the real
+//     WandOfRegrowth::Lotus class and CellEmitter; grassVfx stays empty only
+//     when no GameScene is active (headless).
 //   * link(Char) and place(int) SHADOW CharSprite members (non-virtual here).
-//   * CellEmitter, LeafParticle and the emitter pool are unported, so
-//     grassVfx stays empty.
-// UNPORTED DEPENDENCIES: WandOfRegrowth::Lotus, CellEmitter,
-// LeafParticle.
 #pragma once
 
 #include <vector>

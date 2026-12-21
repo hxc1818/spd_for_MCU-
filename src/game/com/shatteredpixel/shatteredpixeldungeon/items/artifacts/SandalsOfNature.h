@@ -58,7 +58,7 @@
 //     whose checked-in registry entry is still an unportedClass() stub abort
 //     with their Java name (integration regenerates the registry).
 //   * item.detach(backpack) reaches Item::detachAll() for a single seed
-//     (loud stub); a stacked seed splits for real.
+//     (fully ported); a stacked seed splits for real.
 //   * Catalog.countUses(), the sprite operate call and the four artifact
 //     image ids are statistics/UI/asset work; each is skipped with a comment.
 //   * resetForTrinity() is not an override here: Artifact::resetForTrinity is

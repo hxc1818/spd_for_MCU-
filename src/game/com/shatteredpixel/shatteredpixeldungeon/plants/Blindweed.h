@@ -12,8 +12,9 @@
 //     Cripple branch, and the mob HazardAssistTracker/state/beckon work;
 //   * Seed (:67-73): plantClass, plus image (an unported asset id).
 //
-// WHAT IS A LOUD STUB: activate()'s heroFOV burst (:63-65) -- CellEmitter and
-// Speck.
+// activate()'s heroFOV burst (:62-64) is ported: CellEmitter.get(pos).burst(
+// Speck.factory(Speck.LIGHT), 4). The emitter is null without an active
+// GameScene, so a headless run skips the burst.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"

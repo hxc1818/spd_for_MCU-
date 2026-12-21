@@ -27,9 +27,9 @@
 //
 // WHAT IS A LOUD STUB / NOT PORTED:
 //   * curUser.sprite.zap(cell) -- the sprite layer; a real sprite refuses.
-//   * detach(curUser.belongings.backpack) in onSpellused() -- Item::detach ends
-//     in the loud detachAll() stub at quantity 1 (the sibling scrolls document
-//     the same limitation), so the spell is not consumed.
+//   * detach(curUser.belongings.backpack) in onSpellused() -- Item::detach and
+//     detachAll are fully ported, but the .cpp still skips this call, so the
+//     spell is not consumed.
 //   * Catalog.countUse(getClass()) -- Catalog is unported.
 //   * MagicMissile and Sample -- VFX/audio.
 //

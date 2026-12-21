@@ -41,9 +41,10 @@
 //     Wave 32A worker owns actors/mobs/npcs): documented and skipped; the
 //     representable terrain-clearing loop after it is ported.
 //   * BossHealthBar (:290, :234, :404, :522), CellEmitter/Speck/Splash,
-//     Sample/Music/Game and Pushing are unported VFX/SFX/UI: skipped where
-//     they have no game-state effect. The targeted-cell warnings are wired
-//     (no-ops without a scene).
+//     Sample/Music/Game are unported VFX/SFX/UI: skipped where they have no
+//     game-state effect. Pushing is ported but visual-only, so its actor add
+//     is skipped too. The targeted-cell warnings are wired (no-ops without a
+//     scene).
 //   * Dungeon.level.drop (the DarkGold drop in carveRockAndDash) and
 //     Heap.sprite.drop are loud stubs; the drop site refuses.
 //   - heroShouldInteract()/getCloser()/getFurther()/beckon() are C++ SHADOWS:

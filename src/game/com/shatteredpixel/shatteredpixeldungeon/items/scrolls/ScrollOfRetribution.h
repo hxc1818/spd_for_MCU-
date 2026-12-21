@@ -16,9 +16,6 @@
 //   mob.damage(round(mob.HT / 10f + mob.HP * power * 0.225f), this).
 //
 // NOT PORTED (no headless state):
-//   * detach(curUser.belongings.backpack) -- Item::detach ends in the loud
-//     detachAll() stub (the sibling scrolls document the same limitation), so
-//     the scroll is not consumed.
 //   * GameScene.flash(), Sample audio and readAnimation() -- rendering and
 //     audio (readAnimation is Scroll's loud stub, called only when a real
 //     sprite exists).

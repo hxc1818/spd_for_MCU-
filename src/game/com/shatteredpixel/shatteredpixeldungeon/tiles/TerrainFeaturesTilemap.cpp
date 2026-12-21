@@ -15,7 +15,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTileSheet.h"
 #include "game/com/watabou/noosa/Bitmap.h"
+#include "game/com/watabou/noosa/Group.h"
 #include "game/com/watabou/noosa/Texture.h"
+#include "game/com/watabou/noosa/tweeners/ScaleTweener.h"
+#include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/RectF.h"
 
 namespace spd {
@@ -61,6 +64,46 @@ spd::Ref<Image> frameImage(
 	img->frame(*uv);
 	return img;
 }
+
+// Java: new ScaleTweener( plant, new PointF(1, 1), 0.2f ) { onComplete ->
+//   plant.killAndErase(); killAndErase(); updateMapCell(pos); } (:195-201).
+class GrowPlantTweener
+    : public spd::game::com::watabou::noosa::tweeners::ScaleTweener {
+public:
+	GrowPlantTweener(TerrainFeaturesTilemap* tilemap, const spd::Ref<Image>& plant,
+	                 int pos)
+	    : ScaleTweener(plant.get(), spd::game::com::watabou::utils::PointF(1, 1),
+	                   0.2f),
+	      tilemap_(tilemap),
+	      plant_(plant),
+	      pos_(pos) {}
+
+protected:
+	void onComplete() override {
+		// Java: plant.killAndErase();
+		plant_->killAndErase();
+		// The group dropped its reference in killAndErase(); release Java's
+		// captured field too, so the image is freed at the same point Java's
+		// erased anonymous class makes it collectable.
+		plant_ = nullptr;
+		// Java: killAndErase(); -- omitted. Tweener::update() kills this right
+		// after onComplete() returns, and erasing it here would drop the
+		// group's last reference while its own update() is still on the stack
+		// (the FallTweener rule in sprites/MobSprite.cpp).
+		// Java: updateMapCell(pos);
+		tilemap_->updateMapCell(pos_);
+	}
+
+private:
+	// Non-owning, like Gizmo::parent: the terrain group owns both the tilemap
+	// and this tweener, so the tilemap outlives the animation (Java's anonymous
+	// class keeps its outer instance alive through the reference).
+	TerrainFeaturesTilemap* tilemap_;
+	// Java's captured `plant` (the anonymous class field): keeps the killed
+	// image alive until the tweener itself is released.
+	spd::Ref<Image> plant_;
+	int pos_;
+};
 
 }  // namespace
 
@@ -250,12 +293,27 @@ void TerrainFeaturesTilemap::growPlant(int pos) {
 	const spd::Ref<Image> plant = tile(pos, mapAt(pos));
 	if (plant == nullptr) return;
 
-	// SEAM: Java sets origin/scale/point, adds the image to `parent` and runs a
-	// ScaleTweener whose completion kills the image and calls
-	// updateMapCell(pos). noosa/tweeners is not ported, so there is no grow
-	// animation to run; the map update (the callback's lasting effect) is done
-	// directly.
-	updateMapCell(pos);
+	// Java: plant.origin.set( 8, 12 ); plant.scale.set( 0 );
+	plant->origin.set(8, 12);
+	plant->scale.set(0);
+	// Java: plant.point( DungeonTilemap.tileToWorld( pos ) );
+	watabou::utils::PointF world = DungeonTilemap::tileToWorld(pos);
+	plant->point(world);
+
+	// Java adds to `parent` unconditionally and would NPE on null. Guard: with
+	// no scene there is nowhere to animate, so the callback's lasting effect
+	// (the map update) is applied directly.
+	if (parent == nullptr) {
+		if (mapWidth > 0) updateMapCell(pos);
+		return;
+	}
+
+	// Java: parent.add( plant );
+	parent->add(plant);
+	// Java: parent.add( new ScaleTweener( plant, new PointF(1, 1), 0.2f ){
+	//   onComplete(){ plant.killAndErase(); killAndErase(); updateMapCell(pos); }
+	// } );
+	parent->add(spd::makeRef<GrowPlantTweener>(this, plant, pos));
 }
 
 }  // namespace tiles

@@ -23,8 +23,9 @@
 // WHAT IS A LOUD STUB (aborts naming the missing classes, never a silent
 // no-op):
 //   * execute()'s CLEAN branch (:76-123) -- GameScene.show/WndOptions,
-//     ItemSprite, Item.detachAll (a loud stub itself), Item.collect() and the
-//     hero sprite operate call.
+//     ItemSprite, Item.collect() and the hero sprite operate call; the
+//     Item::detachAll it also names is fully ported, but the branch still
+//     aborts.
 //   * rangedHit() (:127-147): MissileWeapon::rangedHit is a loud stub in this
 //     tree; the tail's Catalog.countUse has no port either (the PinCushion and
 //     Level::drop parts after it are named in the header of the .cpp).

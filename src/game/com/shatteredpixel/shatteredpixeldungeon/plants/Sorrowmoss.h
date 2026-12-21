@@ -11,8 +11,9 @@
 //     HazardAssistTracker, the depth-scaled Poison and the visual burst;
 //   * Seed (:62-67): plantClass, plus image (an unported asset id).
 //
-// WHAT IS A LOUD STUB: activate()'s heroFOV burst (:58-60) -- CellEmitter and
-// PoisonParticle.
+// activate()'s heroFOV burst (:57-59) is ported: CellEmitter.center(pos).burst(
+// PoisonParticle.SPLASH, 3); the emitter is null without an active GameScene,
+// so a headless run skips the burst.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"

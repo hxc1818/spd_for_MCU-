@@ -5,16 +5,19 @@
 
 #include <cstring>
 
+#include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/TormentedSpirit.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -29,12 +32,8 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse";
-// The Java-only abstract base (see the header): kept for the Messages chain
-// and for isInstanceOf, exactly as Java's Class object would be.
-const char* const kInventoryScrollName =
-	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.InventoryScroll";
-const char* const kScrollName =
-	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll";
+const char* const kBackpackName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack";
 const char* const kEquipableItemName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem";
 const char* const kWeaponName =
@@ -64,22 +63,26 @@ spd::Ref<actors::Char> refOf(actors::Char& ch, const char* where) {
 }
 
 // Java InventoryScroll.itemSelector.onSelect() -> ScrollOfRemoveCurse.
-// onItemSelected(): the item effect, then the Degrade detach. The Flare VFX
-// and the GLog messages are unported (rendering / message log).
-void applyToItem(actors::hero::Hero* hero, Item& item) {
+// onItemSelected()'s item half: the uncurse effect, then the Degrade detach.
+// Returns Java's `procced` for the caller's cleansed/not_cleansed message.
+bool applyToItem(actors::hero::Hero* hero, Item& item) {
 	bool procced = ScrollOfRemoveCurse::uncurse(hero, item);
 
-	if (hero != nullptr && hero->buff(kDegradeName) != nullptr) {
+	if (hero == nullptr) {
+		// Java NPEs on curUser.buff right after uncurse(curUser, item).
+		spd::throwJavaException(
+			"NullPointerException",
+			"ScrollOfRemoveCurse::onItemSelected: curUser is null (Java "
+			"NPE'd at curUser.buff, ScrollOfRemoveCurse.java:105)");
+	}
+	if (hero->buff(kDegradeName) != nullptr) {
 		// Java: Degrade.detach(curUser, Degrade.class); procced = true;
 		actors::buffs::Buff::detach(
 			refOf(*hero, "ScrollOfRemoveCurse::onItemSelected"),
 			kDegradeName);
 		procced = true;
 	}
-	// GLog.p(Messages.get(this, "cleansed")) /
-	// GLog.i(Messages.get(this, "not_cleansed")) -- the message log is not
-	// ported. The texts stay reachable through Messages by the class chain.
-	(void)procced;
+	return procced;
 }
 
 }  // namespace
@@ -87,13 +90,12 @@ void applyToItem(actors::hero::Hero* hero, Item& item) {
 // Java (:47-50).
 ScrollOfRemoveCurse::ScrollOfRemoveCurse() {
 	// icon = ItemSpriteSheet.Icons.SCROLL_REMCURSE -- unported asset id.
-	// preferredBag = Belongings.Backpack.class -- no Bag selector exists.
-	// bones keeps Java's default (false); ScrollOfIdentify is the one that
-	// sets it true.
+	// preferredBag = Belongings.Backpack.class -- the registry entry.
+	preferredBag = spd::findClass(kBackpackName);
 }
 
 // Java (:80-83).
-bool ScrollOfRemoveCurse::usableOnItem(Item& item) const {
+bool ScrollOfRemoveCurse::usableOnItem(Item& item) {
 	return uncursable(item);
 }
 
@@ -123,9 +125,18 @@ bool ScrollOfRemoveCurse::uncursable(Item& item) {
 
 // Java (:99-115).
 void ScrollOfRemoveCurse::onItemSelected(Item& item) {
-	// new Flare(6, 32).show(curUser.sprite, 2f) -- the sprite/VFX layer is
-	// unported; rendering only, so it is skipped.
-	applyToItem(curUser, item);
+	// Java: new Flare( 6, 32 ).show( curUser.sprite, 2f ); -- needs the hero
+	// sprite (null headless) and is rendering-only VFX.
+	const bool procced = applyToItem(curUser, item);
+
+	if (procced) {
+		// Java: GLog.p( Messages.get(this, "cleansed") );
+		utils::GLog::p(messages::Messages::get(messageClass(), "cleansed"));
+	} else {
+		// Java: GLog.i( Messages.get(this, "not_cleansed") );
+		utils::GLog::i(
+			messages::Messages::get(messageClass(), "not_cleansed"));
+	}
 }
 
 // Java (:117-158).
@@ -178,22 +189,7 @@ bool ScrollOfRemoveCurse::uncurse(actors::hero::Hero* hero,
 	return procced;
 }
 
-// Port-only seam for the unported WndBag selector (see the header).
-bool ScrollOfRemoveCurse::cleanseBelongings(actors::hero::Hero& hero) {
-	bool selected = false;
-	for (actors::hero::Belongings::ItemIterator it =
-	         hero.belongings.iterator();
-	     it.hasNext();) {
-		const spd::Ref<Item> item = it.next();
-		if (usableOnItem(*item)) {
-			applyToItem(&hero, *item);
-			selected = true;
-		}
-	}
-	return selected;
-}
-
-// Java InventoryScroll (:38-50) + ScrollOfRemoveCurse.doRead() (:52-78).
+// Java InventoryScroll.doRead (:38-50) + ScrollOfRemoveCurse.doRead() (:52-78).
 void ScrollOfRemoveCurse::doRead() {
 	if (curUser == nullptr) {
 		spd::throwJavaException(
@@ -217,37 +213,30 @@ void ScrollOfRemoveCurse::doRead() {
 	}
 
 	if (spirit != nullptr) {
+		// Java (:62): identify();
 		Item::identify();
+		// Java (:63): Sample.INSTANCE.play( Assets.Sounds.READ );
+		watabou::noosa::Sample::instance().play(Assets::Sounds::READ);
+		// Java (:64): readAnimation();
 		readAnimation();
-		// Sample.INSTANCE.play(Assets.Sounds.READ) -- audio.
-		// new Flare(6, 32).show(...) -- VFX.
+		// Java (:66): new Flare( 6, 32 ).show( curUser.sprite, 2f ); -- VFX.
 		if (curUser->buff(kDegradeName) != nullptr) {
-			// Java: Degrade.detach(curUser, Degrade.class);
+			// Java (:69): Degrade.detach(curUser, Degrade.class);
 			actors::buffs::Buff::detach(
 				refOf(*curUser, "ScrollOfRemoveCurse::doRead"),
 				kDegradeName);
 		}
-		// Java: detach(curUser.belongings.backpack);
+		// Java (:72): detach(curUser.belongings.backpack);
 		const spd::Ref<Item> detached =
 			detach(&curUser->belongings.backpack);
 		(void)detached;
-		// GLog.p(Messages.get(this, "spirit")) -- message log.
-		// Java: spirit.cleanse();
+		// Java (:73): GLog.p( Messages.get(this, "spirit") );
+		utils::GLog::p(messages::Messages::get(messageClass(), "spirit"));
+		// Java (:74): spirit.cleanse();
 		static_cast<actors::mobs::TormentedSpirit*>(spirit)->cleanse();
 	} else {
-		// InventoryScroll.doRead(): identify the scroll on first use.
-		if (!isKnown()) {
-			// Java's identify() is Item's final no-arg form; Scroll only
-			// overrides identify(boolean), which would otherwise hide it here.
-			Item::identify();
-			// curItem = detach(curUser.belongings.backpack) -- the port keeps
-			// the headless substitute below; Item::execute already set
-			// curItem for quantity 1.
-		}
-
-		// GameScene.selectItem(itemSelector). Headless substitute: apply the
-		// scroll to every item the selector would offer (see the header).
-		cleanseBelongings(*curUser);
+		// Java (:76): super.doRead();
+		InventoryScroll::doRead();
 	}
 }
 
@@ -265,16 +254,8 @@ const char* ScrollOfRemoveCurse::javaClassName() const {
 }
 
 const messages::MessageClass* ScrollOfRemoveCurse::staticMessageClass() {
-	static const messages::MessageClass kObjectClass{"java.lang.Object",
-	                                                  nullptr};
-	static const messages::MessageClass kItemClass{
-		"com.shatteredpixel.shatteredpixeldungeon.items.Item", &kObjectClass};
-	static const messages::MessageClass kScrollClass{kScrollName,
-	                                                 &kItemClass};
-	static const messages::MessageClass kInventoryScrollClass{
-		kInventoryScrollName, &kScrollClass};
 	static const messages::MessageClass kScrollOfRemoveCurseClass{
-		kName, &kInventoryScrollClass};
+		kName, InventoryScroll::staticMessageClass()};
 	return &kScrollOfRemoveCurseClass;
 }
 
@@ -284,8 +265,7 @@ const messages::MessageClass* ScrollOfRemoveCurse::messageClass() const {
 
 bool ScrollOfRemoveCurse::isInstanceOf(const char* javaClassName) const {
 	return std::strcmp(javaClassName, kName) == 0 ||
-	       std::strcmp(javaClassName, kInventoryScrollName) == 0 ||
-	       Scroll::isInstanceOf(javaClassName);
+	       InventoryScroll::isInstanceOf(javaClassName);
 }
 
 // The registry drops its unportedClass() stub for this name when this

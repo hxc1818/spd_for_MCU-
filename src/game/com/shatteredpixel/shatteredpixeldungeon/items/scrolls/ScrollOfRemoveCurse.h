@@ -7,45 +7,34 @@
 // for the headless item core:
 //
 //   * the instance initializer (:47-50): icon is an unported asset id;
-//     preferredBag belongs to InventoryScroll, which this class does not
-//     derive from yet, so only the inherited fields survive (none here --
-//     bones stays Java's default false, unlike ScrollOfIdentify);
+//     preferredBag = Belongings.Backpack.class (the registry entry);
 //   * doRead() (:52-78): the adjacent TormentedSpirit check is real, and so is
-//     its branch now that the mob is ported (identify, readAnimation, Degrade
-//     detach, backpack detach, spirit.cleanse()). The normal branch is Java's
-//     InventoryScroll.doRead() head (identify when unknown), then the headless
-//     substitute for the WndBag selector -- see below;
+//     its branch (identify, READ sample, readAnimation, Degrade detach,
+//     backpack detach, spirit GLog and spirit.cleanse()). The normal branch is
+//     Java's InventoryScroll.doRead(): identify on first use, detach, and the
+//     real WndBag selector;
 //   * usableOnItem() (:80-83) and uncursable() (:85-97);
-//   * onItemSelected() (:99-115) minus the Flare VFX and GLog: the item is
-//     uncursed and an attached Degrade buff is detached (procced = true);
+//   * onItemSelected() (:99-115): the item is uncursed, an attached Degrade
+//     buff is detached (procced = true), and the cleansed/not_cleansed GLog
+//     lines are printed. The Flare VFX is skipped;
 //   * uncurse() (:117-158): the whole item loop, including Wand.updateLevel()
 //     and the Weapon/Armor enchantment/glyph removal; the hero block calls
 //     updateHT(false), skips the ShadowParticle emitter (sprite layer), and
 //     Badges.validateClericUnlock() is unported;
 //   * value() (:160-163).
 //
-// INVENTORYSCROLL: Java's direct superclass is InventoryScroll, an abstract UI
-// base (WndBag item selector, WndOptions cancellation, Sample) that the item
-// converter skips as an abstract base class. Exactly like ScrollOfIdentify,
-// this port derives straight from Scroll and carries only the members
-// ScrollOfRemoveCurse uses. messageClass()/isInstanceOf() still model the REAL
-// Java chain, including InventoryScroll, because Messages resolution and
-// class identity are defined by it.
-//
-// THE SELECTOR (doRead's normal branch): the real WndBag flow lives on
-// InventoryScroll, but this class still derives from Scroll, so the headless
-// substitute is cleanseBelongings(): every item the Java selector would offer
-// (usableOnItem()) in Belongings' exact iteration order (equipped slots, then
-// the backpack) is passed through onItemSelected()'s real effect. Java applies
-// the scroll to the ONE item the user picks and then consumes it; this port
-// cannot model the pick or the detach (Bag), so it applies the effect to all
-// of them and never detaches -- documented, not silently different.
+// INVENTORYSCROLL: Java's direct superclass is InventoryScroll, the abstract
+// base carrying the WndBag item selector, the WndOptions cancellation and the
+// identify-by-use detach. It is real in this tree, so this class derives from
+// it and uses the selector path exactly like Java: doRead() calls
+// InventoryScroll::doRead(), whose selectItem() opens WndBag (or the inventory
+// pane) and whose onSelect() dispatches to onItemSelected(). No port-only
+// substitute remains.
 //
 // WHAT IS A LOUD STUB / NOT PORTED:
-//   * Flare, ShadowParticle, Sample and GLog -- UI/VFX/message hooks; skipped,
-//     never faked.
-//   * preferredBag (Belongings.Backpack.class) -- this class still derives from
-//     Scroll rather than InventoryScroll.
+//   * the Flare VFX in doRead() and onItemSelected(), and ShadowParticle.UP in
+//     uncurse() -- they need curUser.sprite (null headless) and are rendering
+//     only; skipped, never faked.
 //   * Badges.validateClericUnlock() -- unported achievement hook.
 //
 // UNPORTED-BUFF ORDERING: Java evaluates item.isEquipped(Dungeon.hero) first
@@ -60,7 +49,7 @@
 
 #include <initializer_list>
 
-#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/InventoryScroll.h"
 
 namespace spd {
 namespace game {
@@ -70,7 +59,7 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace scrolls {
 
-class ScrollOfRemoveCurse : public Scroll {
+class ScrollOfRemoveCurse : public InventoryScroll {
 public:
 	const char* javaClassName() const override;
 
@@ -80,13 +69,13 @@ public:
 
 	// Java (:80-83). protected in Java; public here so callers and tests can
 	// reach it (the same rule ScrollOfIdentify follows).
-	virtual bool usableOnItem(Item& item) const;
+	bool usableOnItem(Item& item) override;
 
 	// Java (:85-97).
 	static bool uncursable(Item& item);
 
 	// Java (:99-115). protected in Java; public here.
-	virtual void onItemSelected(Item& item);
+	void onItemSelected(Item& item) override;
 
 	// Java (:117-158). Java's `Item... items` is the initializer-list
 	// overload; the single-item overload is the one-element spelling.
@@ -94,13 +83,8 @@ public:
 	static bool uncurse(actors::hero::Hero* hero,
 	                    std::initializer_list<Item*> items);
 
-	// Port-only seam for the unported WndBag selector (see the header note):
-	// applies onItemSelected() to every selectable item in the hero's
-	// belongings, in Belongings::ItemIterator order. Returns true when at
-	// least one item was selectable (not whether a curse was removed).
-	bool cleanseBelongings(actors::hero::Hero& hero);
-
-	// Java InventoryScroll (:38-50) + doRead() (:52-78).
+	// Java InventoryScroll.doRead() (:38-50) + ScrollOfRemoveCurse.doRead()
+	// (:52-78).
 	void doRead() override;
 
 	// Java (:160-163).

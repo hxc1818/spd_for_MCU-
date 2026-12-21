@@ -13,9 +13,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Healing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShaftParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -23,8 +28,6 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace plants {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -89,8 +92,15 @@ void Sungrass::activate(actors::Char* ch) {
 			"Dungeon.level.heroFOV, Sungrass.java:57)");
 	}
 	if (Dungeon::level->heroFOV[static_cast<size_t>(pos)]) {
-		unportedMethod("Sungrass::activate(fx)",
-		               "CellEmitter and ShaftParticle");
+		// Java: CellEmitter.get(pos).start(ShaftParticle.FACTORY, 0.2f, 3);
+		// CellEmitter::get is null without an active GameScene (Java's
+		// emitter() would NPE there); the headless port skips the burst.
+		watabou::noosa::particles::Emitter* const emitter =
+			effects::CellEmitter::get(pos);
+		if (emitter != nullptr) {
+			emitter->start(effects::particles::ShaftParticle::FACTORY, 0.2f,
+			               3);
+		}
 	}
 }
 
@@ -186,8 +196,10 @@ bool Sungrass::Health::act() {
 			// Java: target.sprite.showStatusWithIcon(CharSprite.POSITIVE,
 			//   Integer.toString(healThisTurn), FloatingText.HEALING);
 			if (target->sprite != nullptr) {
-				unportedMethod("Sungrass$Health::act(sprite status)",
-				               "CharSprite and FloatingText");
+				target->sprite->showStatusWithIcon(
+					actors::sprites::CharSprite::POSITIVE,
+					spd::String(std::to_string(healThisTurn)),
+					effects::FloatingText::HEALING);
 			}
 
 			if (target->HP >= target->HT) {

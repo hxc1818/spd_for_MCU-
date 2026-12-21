@@ -11,8 +11,9 @@
 //     HazardAssistTracker, the Fire blob and the visual burst;
 //   * Seed (:64-69): plantClass, plus image (an unported asset id).
 //
-// WHAT IS A LOUD STUB: activate()'s heroFOV burst (:60-62) -- CellEmitter and
-// FlameParticle.
+// activate()'s heroFOV burst (:59-61) is ported: CellEmitter.get(pos).burst(
+// FlameParticle.FACTORY, 5); the emitter is null without an active GameScene,
+// so a headless run skips the burst.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"

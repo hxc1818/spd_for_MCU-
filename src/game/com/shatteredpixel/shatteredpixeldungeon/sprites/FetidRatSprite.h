@@ -11,10 +11,9 @@
 // the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids and the
 // 16x15 frame size are exact and the UVs are the sheet's when it loads.
-// link(Char) SHADOWS CharSprite::link (non-virtual here). The emitter pool is
-// unported, so CharSprite::emitter() is null and the cloud is inert; Speck is
-// unported too.
-// UNPORTED DEPENDENCIES: emitter pool, Speck.
+// link(Char) SHADOWS CharSprite::link (non-virtual here). The scene emitter
+// pool can be absent (headless), so CharSprite::emitter() may be null and the
+// cloud stays inert; Speck is ported.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

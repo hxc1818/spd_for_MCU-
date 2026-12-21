@@ -15,9 +15,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -25,8 +28,6 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace plants {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -135,7 +136,14 @@ void Blindweed::activate(actors::Char* ch) {
 	//           CellEmitter.get(pos).burst(Speck.factory(Speck.LIGHT), 4);
 	if (requireLevel("Blindweed::activate")
 	        .heroFOV[static_cast<size_t>(pos)]) {
-		unportedMethod("Blindweed::activate(fx)", "CellEmitter and Speck");
+		// CellEmitter::get is null without an active GameScene (Java's
+		// emitter() would NPE there); the headless port skips the burst.
+		watabou::noosa::particles::Emitter* const emitter =
+			effects::CellEmitter::get(pos);
+		if (emitter != nullptr) {
+			emitter->burst(effects::Speck::factory(effects::Speck::LIGHT),
+			               4);
+		}
 	}
 }
 

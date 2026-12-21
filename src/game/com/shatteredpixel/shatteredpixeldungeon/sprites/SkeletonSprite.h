@@ -22,11 +22,10 @@
 //     dispatch to a subclass override from a base constructor, so the base
 //     constructor takes both values (the ElementalSprite pattern). The two
 //     methods stay virtual for the Vault subclass.
-//   * The emitter pool is unported (emitter() is null headless), so the bone
-//     burst is guarded; the heroFOV read that gates it is real.
+//   * The emitter pool is absent headless (emitter() is null), so the bone
+//     burst is guarded; the heroFOV read that gates it is real, and the Speck
+//     particles are ported.
 //   * die() SHADOWS MobSprite::die (non-virtual here).
-//
-// UNPORTED DEPENDENCIES: emitter pool, Speck particles.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

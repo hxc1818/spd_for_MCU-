@@ -18,12 +18,11 @@
 //     off Char::javaClassName() (MimicSprite's pattern), accepting both
 //     Necromancer and its ported subclass SpectralNecromancer, exactly like
 //     instanceof.
-//   * The emitter pool is unported, so CellEmitter::get() returns null without
-//     a scene and the particle pour/burst are skipped. The BONES/CHARGEUP
-//     sounds are real (Sample is ported).
+//   * The scene emitter pool can be absent, so CellEmitter::get() can return
+//     null without a scene and the particle pour/burst are guarded. The
+//     BONES/CHARGEUP sounds are real (Sample is ported), and the Speck types
+//     are ported.
 //   * link()/die()/zap(int) SHADOW CharSprite members (non-virtual here).
-// UNPORTED DEPENDENCIES: Speck particles (the types
-// exist, the scene emitter pool does not).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

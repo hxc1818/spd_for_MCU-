@@ -9,9 +9,8 @@
 // the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids and the
 // 12x14 frame size are exact and the UVs are the sheet's when it loads.
-// onComplete()'s Speck burst is a documented no-op (Speck and the emitter pool
-// are unported); the killAndErase() that follows is kept.
-// UNPORTED DEPENDENCIES: Speck, emitter.
+// onComplete()'s Speck burst runs through the scene emitter pool (guarded when
+// it is absent, i.e. headless); the killAndErase() that follows is kept.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

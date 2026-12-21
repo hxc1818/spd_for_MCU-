@@ -18,8 +18,8 @@
 // loudly.
 //
 // WHAT IS A LOUD STUB / NOT PORTED:
-//   * `curItem = detach(curUser.belongings.backpack)` -- Item::detach ends in
-//     the loud detachAll() stub at quantity 1, so the assignment is skipped
+//   * `curItem = detach(curUser.belongings.backpack)` -- Item::detach and
+//     detachAll are fully ported, but the .cpp still skips the assignment
 //     (Item::execute already set curItem to this spell, the same object when
 //     quantity == 1).
 //   * curUser.sprite.operate() -- the sprite layer refuses for a real sprite.

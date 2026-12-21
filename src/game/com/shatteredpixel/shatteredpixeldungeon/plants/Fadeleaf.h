@@ -9,12 +9,14 @@
 //   * the instance initializer (:41-44): image = 10 and seedClass = Seed.class;
 //   * activate() (:47-76): the hero teleport (curAction reset, Warden
 //     interfloor branch, ScrollOfTeleportation) and the mob teleport with its
-//     HazardAssistTracker; the visual burst is a loud stub;
+//     HazardAssistTracker;
 //   * Seed (:78-83): plantClass, plus image (an unported asset id).
 //
-// WHAT IS A LOUD STUB: the heroFOV burst (:74-76) -- CellEmitter and Speck.
-// The Warden interfloor branch (:55-62) is ported: Level::beforeTransition and
-// the InterlevelScene statics plus Game::switchScene all exist.
+// The heroFOV burst (:73-75) is ported: CellEmitter.get(pos).start(
+// Speck.factory(Speck.LIGHT), 0.2f, 3); the emitter is null without an active
+// GameScene, so a headless run skips the burst. The Warden interfloor branch
+// (:55-62) is ported too: Level::beforeTransition and the InterlevelScene
+// statics plus Game::switchScene all exist.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"

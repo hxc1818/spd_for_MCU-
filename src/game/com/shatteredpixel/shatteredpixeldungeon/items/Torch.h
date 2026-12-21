@@ -16,8 +16,8 @@
 //
 // LOUD STUB: the sprite operation (hero.sprite.operate) refuses when a sprite
 // exists -- CharSprite is unported and a headless hero has none, which is
-// Java's own no-op state. detach() itself reaches Item::detachAll for the last
-// torch, which is Item's documented loud stub.
+// Java's own no-op state. detach() itself reaches the fully ported
+// Item::detachAll for the last torch.
 //
 // SKIPPED (presentation or unported bookkeeping, each at its Java line):
 // Catalog.countUse(getClass()) (journal, Catalog unported), the burning sound

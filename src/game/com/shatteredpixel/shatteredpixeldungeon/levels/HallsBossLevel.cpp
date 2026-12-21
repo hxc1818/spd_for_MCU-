@@ -407,9 +407,10 @@ void HallsBossLevel::seal() {
 		} else {
 			occupant->pos = boss->pos + 2 * width();
 		}
-		// unported: Actor.add(new Pushing(ch, boss.pos, ch.pos)) -- Pushing is
-		// the visual-only actor and has no sprite in the headless port. The
-		// position change itself is reproduced above.
+		// Actor.add(new Pushing(ch, boss.pos, ch.pos)) is not scheduled:
+		// Pushing is ported but purely visual (it slides the sprite), and the
+		// headless port has no sprite. The position change itself is
+		// reproduced above.
 	}
 
 	// Java: GameScene.add(boss), whose first two lines are

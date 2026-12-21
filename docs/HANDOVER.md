@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`a4134964` (2026-12-21), after Waves 5-68.
+`e2a6c479` (2026-12-21), after Waves 5-69.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -132,10 +132,10 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `a4134964` (after Wave 68): **431**
+- **CI:** the last recorded full run is at `e2a6c479` (after Wave 69): **432**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **431/431** (Wave 67 alone
-  was 428/428 at `43636e64`). The Debug
+  `gcc-release` and `gcc-debug-noexcept` - passed **432/432** (Wave 68 alone
+  was 431/431 at `a4134964`). The Debug
   noexcept leg had exhausted the ubuntu runner's disk at Wave 53 (the final
   links died with `No space left on device` while every test passed on the
   other legs), so `pc.yml` removes preinstalled SDKs (dotnet, Android, ghc,
@@ -146,13 +146,13 @@ this first when resuming work.
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
   once-seen transient flake (risk 6) stays unexplained.
-- **Counts at `a4134964`:** source list **1323** core source files
+- **Counts at `e2a6c479`:** source list **1323** core source files
   (`cmake/spd_sources.cmake`; +1 in Wave 66 for `ui/UiAtlas.cpp` - before it
   the last production additions were Wave 60's `GooParticle.cpp` and
   `WallBlockingTilemap.cpp`); class registry **1106 restorable** bundlable
   classes with **8 unported stubs** (the permanent Java-semantics exclusions -
   see "What is not ported yet"), **1131 hand-registered**, 1 alias (all
-  unchanged in Waves 66-68), and every hand-registration TU anchored into the
+  unchanged in Waves 66-69), and every hand-registration TU anchored into the
   link (Wave 56); and the `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last
   recorded at the Wave 37 gate).
 - **PC runtime smoke test passes:** `spd_pc.exe --selftest` exits 0
@@ -210,7 +210,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (pins
-  unassigned through Wave 68).** The
+  unassigned through Wave 69).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `src/hal/rp2350/board_pins.h` (included by `boards/spd_rp2350.h`) is
   unassigned (`0xFF`) until the schematic is fixed, and the RP2350 HAL keeps
@@ -1474,6 +1474,37 @@ this first when resuming work.
     `README.md`/`docs/CI.md` test counts 428 -> 431, and the verified stale
     notes (`docs/SAVES.md`'s anchor paragraph).
   - CI (`a4134964`): 431/431 on all three legs.
+- **Wave 69 - boss level overrides, armor emitters and the welcome torch**
+  (`e2a6c479`; merged into main at `f37ccd8d`).
+  - Boss levels: `Level::occupyCell`, `Level::invalidHeroPos` and
+    `Level::addRespawner` are virtual like Java's overridable methods, and the
+    five Boss Levels' plus VaultLevel's overrides are marked `override`, so a
+    call through a `Level&` reaches them (the same fix Wave 68 made for
+    seal/unseal). `PrisonBossLevel::clearEntities()` gets Java's
+    `HeavyBoomerang$CircleBack` loop: a buff active on this depth and outside
+    the safe area is cancelled into `storedItems`.
+  - Armor seal emitter (lane B): `Armor::emitter()` is real - a seal-less
+    armor returns Item's null emitter without consuming RNG, and a sealed one
+    returns a fresh `Emitter` at the film's centre (+2 on x, /3 on y,
+    `fillTarget` false) pouring `Speck.RED_LIGHT`. `ItemSprite::view(Item)`
+    adopts it into the parent group (`emitterOwned_`) and a later seal-less
+    view kills and erases it.
+  - Glyph visuals (lane B): `Affection`/`AntiEntropy`/`Bulk` run their sprite
+    effects instead of refusing - with a `CharSprite` attached they reach the
+    ported emitter hooks, and without a live `GameScene` the burst is skipped
+    while the gameplay result (Charm, Burning, the 1/3 door slowdown) is still
+    produced. `Swiftness`/`Flow` draw their particle count only when the
+    owner's sprite is visible (Java's `&&` short-circuit: one `Random.Float`
+    before the emitter lookup, none when invisible).
+  - Frontend: `WelcomeScene` places real `Fireball` torches beside the title,
+    and the banner placeholder is built at the real atlas size **512x256**, so
+    every `BannerSprites` rect fits (the frame geometry was already
+    Java-exact; only the pixels are placeholders).
+  - Docs (lane D): 20+ verified-stale UI comments corrected.
+  - Tests: new `tests/items/test_wave69_glyph_visuals.cpp` (the seal emitter,
+    its adoption, the glyph call sites and the RNG draw order) plus extended
+    boss-level (virtual dispatch) and frontend (`WelcomeScene` torch) suites.
+  - CI (`e2a6c479`): 432/432 on all three legs.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -1596,8 +1627,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 431/431 in CI
-   at `a4134964`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 432/432 in CI
+   at `e2a6c479`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -1691,10 +1722,11 @@ After adding sources or registering classes, regenerate (never hand-edit):
 5. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
    path (or keep the offline staging) now that the I2S sink exists.
 6. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`,
-   `docs/RP2350.md` and `docs/PORTING.md` current as the tree moves. A comment
-   sweep is still owed for the stale "emitter pool is unported" notes in about
-   ten sprite headers, the "Pushing is unported" notes
+   `docs/RP2350.md` and `docs/PORTING.md` current as the tree moves. The
+   comment sweep is done: the "emitter pool is unported" notes in the sprite
+   headers, the "Pushing is unported" notes
    (`HallsBossLevel.cpp`, `Swarm.cpp`, `GnollGeomancer.h`) and the
-   "detachAll is a stub" claims in several item headers.
+   "detachAll is a stub" claims in the item headers were re-checked against
+   the code and corrected (the headless absence guards stay).
 
 Java reference tree (read-only): `E:\整合\项目\spn\shattered-pixel-dungeon`.

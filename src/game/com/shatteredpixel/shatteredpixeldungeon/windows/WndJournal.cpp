@@ -4,6 +4,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndJournal.h"
 
 #include <algorithm>
+#include <cstring>
 #include <functional>
 #include <string>
 #include <utility>
@@ -19,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfWarding.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
@@ -29,8 +31,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WardSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/TerrainFeaturesTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BadgesGrid.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BadgesList.h"
@@ -827,10 +831,14 @@ void addGridItems(const spd::Ref<ui::ScrollingGridPane>& grid,
 class BestiaryGridItem : public ui::ScrollingGridPane::GridItem {
 public:
 	BestiaryGridItem(spd::Ref<watabou::noosa::Image> icon, std::string title,
-	                 std::string desc)
+	                 std::string desc,
+	                 spd::Ref<actors::mobs::Mob> mob = nullptr,
+	                 bool seen = false)
 	    : GridItem(std::move(icon), false),
 	      title_(std::move(title)),
-	      desc_(std::move(desc)) {
+	      desc_(std::move(desc)),
+	      mob_(std::move(mob)),
+	      seen_(seen) {
 		init();
 	}
 
@@ -840,11 +848,17 @@ public:
 		watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK, 0.7f,
 		                                       1.2f);
 		// Java: image = seen && mob != null ? mob.sprite() : new Image(icon).
-		// These entries are traps/plants (no mob), so the copied icon is
-		// exactly Java's else branch.
-		spd::Ref<watabou::noosa::Image> image =
-		    spd::makeRef<watabou::noosa::Image>();
-		if (icon) image->copy(*icon);
+		// newSprite() is Java's "new instance per sprite() call" half without
+		// the loud refusal for a sprite class the port has not got (the
+		// catalog skipped those entries when it was built).
+		spd::Ref<watabou::noosa::Image> image;
+		if (seen_ && mob_ != nullptr) {
+			image = mob_->newSprite();
+		}
+		if (image == nullptr) {
+			image = spd::makeRef<watabou::noosa::Image>();
+			if (icon) image->copy(*icon);
+		}
 		const spd::Ref<WndJournalItem> wnd =
 		    spd::makeRef<WndJournalItem>(image, title_, desc_);
 		if (watabou::noosa::Game::scene() != nullptr &&
@@ -860,7 +874,54 @@ public:
 private:
 	std::string title_;
 	std::string desc_;
+	// Java's captured `finalMob` (null for trap/plant entries) and `seen`.
+	spd::Ref<actors::mobs::Mob> mob_;
+	bool seen_ = false;
 };
+
+// The class names the bestiary mob branch tests: Java's `instanceof` checks
+// (:894-906) plus the unseen-entry `instanceof WandOfRegrowth.Lotus` (:921).
+// Char has no isInstanceOf seam (-fno-rtti), so the exact JVM binary names are
+// compared (the WandOfLivingEarth::isMimic convention). Java's instanceof
+// includes subclasses: Mimic's three concrete subclasses are listed with it.
+const char* const kMimicName =
+    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic";
+const char* const kGoldenMimicName =
+    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GoldenMimic";
+const char* const kEbonyMimicName =
+    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.EbonyMimic";
+const char* const kCrystalMimicName =
+    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalMimic";
+const char* const kPylonName =
+    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Pylon";
+const char* const kCrystalSpireName =
+    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalSpire";
+const char* const kWardName =
+    "com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding$Ward";
+const char* const kWardSentryName =
+    "com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding$Ward$"
+    "WardSentry";
+const char* const kLotusName =
+    "com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth$Lotus";
+
+bool isClass(const actors::Char& ch, const char* javaClassName) {
+	return std::strcmp(ch.javaClassName(), javaClassName) == 0;
+}
+
+// Java: mob instanceof Mimic (true for GoldenMimic/EbonyMimic/CrystalMimic).
+bool isMimic(const actors::Char& ch) {
+	return isClass(ch, kMimicName) || isClass(ch, kGoldenMimicName) ||
+	       isClass(ch, kEbonyMimicName) || isClass(ch, kCrystalMimicName);
+}
+
+// Java: Messages.get(mob, key), which walks the runtime class chain. The port
+// has no per-mob MessageClass seam (Mob declares no messageClass()), so the
+// exact binary name is used with no superclass fallback -- the same
+// replacement WndInfoMob uses for a mob's name (WndInfoMob.cpp:51).
+spd::String mobText(const actors::mobs::Mob& mob, const char* key) {
+	const messages::MessageClass mobClass{mob.javaClassName(), nullptr};
+	return messages::Messages::get(&mobClass, key);
+}
 
 // Java: private static void addGridEntities( ScrollingGridPane grid,
 // Collection<Class<?>> classes ) (:881-1017).
@@ -875,6 +936,8 @@ void addGridEntities(const spd::Ref<ui::ScrollingGridPane>& grid,
 		if (cls == nullptr) continue;
 
 		const bool seen = journal::Bestiary::isSeen(cls);
+		// Java: Mob mob = null; Image icon = null;
+		spd::Ref<actors::mobs::Mob> mob;
 		spd::Ref<watabou::noosa::Image> icon;
 		std::string title;
 		std::string desc;
@@ -939,17 +1002,117 @@ void addGridEntities(const spd::Ref<ui::ScrollingGridPane>& grid,
 				            .str();
 			}
 		} else {
-			// TODO(Wave 47 lane C): the Mob branch -- instantiate the mob,
-			// sprite()/idle(), copy the CharSprite into an Image, clip to
-			// 17x17, the Mimic/Pylon/CrystalSpire alignment fixups,
-			// Ward::upgrade() pre-tint and the "enemy_count" description.
-			// Needs CharSprite -> Image conversion plus those downcasts.
-			continue;
+			// Java: mob = (Mob) Reflection.newInstance(entityCls);
+			mob = spd::Ref<actors::mobs::Mob>(
+			    static_cast<actors::mobs::Mob*>(spd::newInstance(cls->name)));
+			if (mob == nullptr) continue;
+
+			// Java: if (mob instanceof Mimic || mob instanceof Pylon ||
+			//             mob instanceof CrystalSpire)
+			//           mob.alignment = Char.Alignment.ENEMY;
+			if (isMimic(*mob) || isClass(*mob, kPylonName) ||
+			    isClass(*mob, kCrystalSpireName)) {
+				mob->alignment = actors::Char::Alignment::ENEMY;
+			}
+			// Java: if (mob instanceof WandOfWarding.Ward) { if (WardSentry)
+			//           upgrade(3) x4; else upgrade(0); } (:897-906).
+			// The name test is Java's instanceof; the downcast is then
+			// checked by construction.
+			if (isClass(*mob, kWardName) || isClass(*mob, kWardSentryName)) {
+				items::wands::WandOfWarding::Ward& ward =
+				    static_cast<items::wands::WandOfWarding::Ward&>(*mob);
+				if (isClass(*mob, kWardSentryName)) {
+					ward.upgrade(3);
+					ward.upgrade(3);
+					ward.upgrade(3);
+					ward.upgrade(3);
+				} else {
+					ward.upgrade(0);
+				}
+			}
+
+			// Java: CharSprite sprite = mob.sprite(); sprite.idle();
+			// newSprite() is the port's factory half of Mob::sprite() for
+			// callers that own the instance (Java's sprite() returns a NEW
+			// sprite on every call); a sprite class the port has not got
+			// yields null and the entry is skipped, like a null
+			// trap/plant icon.
+			spd::Ref<actors::sprites::CharSprite> sprite = mob->newSprite();
+			if (sprite == nullptr) continue;
+			// Java: Ward::sprite() (:426-431) is super.sprite() followed by
+			// sprite.linkVisuals( this ). The port's Ward does not override
+			// Mob::sprite(), so the link half is reproduced here; the tier
+			// upgraded above is what linkVisuals selects the frame from.
+			if (isClass(*mob, kWardName) || isClass(*mob, kWardSentryName)) {
+				static_cast<actors::sprites::WardSprite*>(sprite.get())
+				    ->linkVisuals(*mob);
+			}
+			sprite->idle();
+
+			// Java: icon = new Image(sprite); -- MovieClip extends Image,
+			// so this is Image's copy constructor on the sprite.
+			icon = spd::makeRef<watabou::noosa::Image>(*sprite);
+
+			if (seen) {
+				// Java: title = Messages.titleCase(mob.name());
+				//       desc = mob.description();
+				title =
+				    messages::Messages::titleCase(mobText(*mob, "name")).str();
+				desc = mobText(*mob, "desc").str();
+				const int encounters =
+				    journal::Bestiary::encounterCount(cls);
+				if (encounters > 1) {
+					desc += "\n\n" +
+					        messages::Messages::get(&CATALOG_TAB,
+					                                "enemy_count",
+					                                encounters)
+					            .str();
+				}
+			} else {
+				// Java: icon.lightness(0f); title = "???";
+				icon->lightness(0.0f);
+				title = "???";
+				if (isClass(*mob, kLotusName)) {
+					desc = messages::Messages::get(&CATALOG_TAB,
+					                               "not_seen_plant")
+					           .str();
+				} else if (mob->alignment ==
+				           actors::Char::Alignment::ENEMY) {
+					desc = messages::Messages::get(&CATALOG_TAB,
+					                               "not_seen_enemy")
+					           .str();
+				} else {
+					desc = messages::Messages::get(&CATALOG_TAB,
+					                               "not_seen_ally")
+					           .str();
+				}
+				desc += "\n\n" + mobText(*mob, "discover_hint").str();
+			}
+
+			// Java: clip the sprite's bounds if it is larger than 17x17
+			// (:931-946). width()/height() are Java's scaled getters.
+			if (icon->widthScaled() >= 17 || icon->heightScaled() >= 17) {
+				watabou::utils::RectF frame = icon->frame();
+
+				const float wShrink =
+				    frame.width() * (1.0f - 17.0f / icon->widthScaled());
+				if (wShrink > 0) {
+					frame.left += wShrink / 2.0f;
+					frame.right -= wShrink / 2.0f;
+				}
+				const float hShrink =
+				    frame.height() * (1.0f - 17.0f / icon->heightScaled());
+				if (hShrink > 0) {
+					frame.top += hShrink / 2.0f;
+					frame.bottom -= hShrink / 2.0f;
+				}
+				icon->frame(frame);
+			}
 		}
 
 		if (icon == nullptr) continue;
 		const spd::Ref<BestiaryGridItem> gridItem =
-		    spd::makeRef<BestiaryGridItem>(icon, title, desc);
+		    spd::makeRef<BestiaryGridItem>(icon, title, desc, mob, seen);
 		if (!seen) gridItem->hardLightBG(2.0f, 1.0f, 2.0f);
 		grid->addItem(gridItem);
 	}

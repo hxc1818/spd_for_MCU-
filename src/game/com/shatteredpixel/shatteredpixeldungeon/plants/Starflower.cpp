@@ -13,8 +13,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Recharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Flare.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 
 namespace spd {
 namespace game {
@@ -22,8 +25,6 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace plants {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -84,7 +85,14 @@ void Starflower::activate(actors::Char* ch) {
 		//           new Flare(6, 32).color(0xFFFF00, true).show(ch.sprite, 2f);
 		if (requireLevel("Starflower::activate")
 		        .heroFOV[static_cast<size_t>(ch->pos)]) {
-			unportedMethod("Starflower::activate(flare)", "Flare");
+			// A null sprite is the headless world and a detached sprite has
+			// no parent group to add the Flare to (Java NPEs on either);
+			// skipped, exactly like Wand::onZap (Wand.cpp).
+			if (ch->sprite != nullptr && ch->sprite->parent != nullptr) {
+				spd::makeRef<effects::Flare>(6, 32)
+					->color(0xFFFF00, true)
+					.show(*ch->sprite->parent, *ch->sprite, 2.0f);
+			}
 		}
 
 		actors::hero::Hero* const hero = ch->asHero();
@@ -95,7 +103,9 @@ void Starflower::activate(actors::Char* ch) {
 			actors::buffs::Buff::prolong<actors::buffs::Recharging>(
 				target, kRecharging, actors::buffs::Recharging::DURATION);
 			// Java: SpellSprite.show(ch, SpellSprite.CHARGE);
-			unportedMethod("Starflower::activate(charge)", "SpellSprite");
+			// show() itself skips a null/invisible sprite and a scene-less
+			// run (SpellSprite.cpp), so it is called unconditionally.
+			effects::SpellSprite::show(*ch, effects::SpellSprite::CHARGE);
 		}
 	}
 

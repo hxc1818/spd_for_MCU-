@@ -16,9 +16,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FireImbue.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/FlameParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -26,8 +29,6 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace plants {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -131,8 +132,13 @@ void Firebloom::activate(actors::Char* ch) {
 	//           CellEmitter.get(pos).burst(FlameParticle.FACTORY, 5);
 	if (requireLevel("Firebloom::activate")
 	        .heroFOV[static_cast<size_t>(pos)]) {
-		unportedMethod("Firebloom::activate(fx)",
-		               "CellEmitter and FlameParticle");
+		// CellEmitter::get is null without an active GameScene (Java's
+		// emitter() would NPE there); the headless port skips the burst.
+		watabou::noosa::particles::Emitter* const emitter =
+			effects::CellEmitter::get(pos);
+		if (emitter != nullptr) {
+			emitter->burst(effects::particles::FlameParticle::FACTORY, 5);
+		}
 	}
 
 	(void)kLinkFireImbue;
