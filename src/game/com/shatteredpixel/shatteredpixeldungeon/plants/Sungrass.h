@@ -13,8 +13,12 @@
 //   * Health (:72-170): the nested regeneration buff -- act()'s heal-per-turn
 //     accounting, boost(), the icon surface, desc() and its save keys.
 //
-// WHAT IS A LOUD STUB: activate()'s heroFOV particle effect
-// (CellEmitter/ShaftParticle), and Health::act()'s sprite status line.
+// activate()'s heroFOV particle effect (:57-59) is ported:
+// CellEmitter.get(pos).start(ShaftParticle.FACTORY, 0.2f, 3); the emitter is
+// null without an active GameScene, so a headless run skips it.
+// Health::act()'s sprite status line (:102) is ported too:
+// sprite.showStatusWithIcon(CharSprite.POSITIVE, heal, FloatingText.HEALING),
+// skipped while the target has no sprite.
 #pragma once
 
 #include <cstdint>
@@ -36,7 +40,7 @@ public:
 	// Java (:41-44).
 	Sungrass();
 
-	// Java (:46-60). LOUD STUB for any non-null char or visible cell.
+	// Java (:46-60). The heroFOV particle tail is skipped without a scene.
 	void activate(actors::Char* ch) override;
 
 	// -fno-rtti seams (see Item.h).

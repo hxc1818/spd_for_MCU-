@@ -28,16 +28,13 @@
 //     DM300Sprite convention.
 //   * zap()'s bolt/beam and Sample are effect wiring: the beam is only added
 //     when a parent group exists (Java NPEs otherwise, the MobSprite
-//     convention), and the particle burst is guarded because the emitter pool
-//     is unported. onZapComplete() IS gameplay and always runs.
+//     convention), and the particle burst is guarded when no scene has an
+//     emitter pool (headless). onZapComplete() IS gameplay and always runs.
 //   * die()'s anonymous AlphaTweener becomes WardFadeTweener; parent.erase(this)
 //     is omitted for the reason MobSprite documents (a tweener cannot erase
 //     itself while its update runs).
 //   * zap(int)/turnTo(int,int)/die()/resetColor()/place(int) SHADOW their
 //     non-virtual CharSprite members.
-//
-// UNPORTED DEPENDENCIES: Sample, MagicMissile
-// particles, emitter pool, GameScene.effect.
 #pragma once
 
 #include <limits>

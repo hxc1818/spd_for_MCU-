@@ -9,13 +9,14 @@
 //   * the instance initializer (:39-42): image = 0 and seedClass = Seed.class;
 //   * activate() (:45-51): the Warden AdrenalineSurge branch, else the
 //     ToxicGas blob;
-//   * wither() (:54-63): uproot and the guaranteed seed drop (the drop itself
-//     is Level::drop, a loud stub in the port; the heap sprite is VFX);
+//   * wither() (:54-63): uproot and the guaranteed seed drop through
+//     Level::drop (the heap sprite drop is VFX);
 //   * Seed (:65-83): plantClass, unique = true and the 30/3
 //     value()/energyVal() overrides, plus image (an unported asset id).
 //
-// WHAT IS A LOUD STUB: wither()'s heroFOV burst (:57-59) -- CellEmitter and
-// LeafParticle.
+// wither()'s heroFOV burst (:57-59) is ported: CellEmitter.get(pos).burst(
+// LeafParticle.GENERAL, 6); the emitter is null without an active GameScene,
+// so a headless run skips the burst.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"

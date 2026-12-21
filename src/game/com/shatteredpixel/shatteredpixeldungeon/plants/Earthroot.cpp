@@ -13,9 +13,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/EarthParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -23,8 +27,6 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace plants {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -100,8 +102,16 @@ void Earthroot::activate(actors::Char* ch) {
 	//           PixelScene.shake(1, 0.4f); }
 	if (requireLevel("Earthroot::activate")
 	        .heroFOV[static_cast<size_t>(pos)]) {
-		unportedMethod("Earthroot::activate(fx)",
-		               "CellEmitter, EarthParticle and PixelScene");
+		// CellEmitter::bottom is null without an active GameScene (Java's
+		// emitter() would NPE there); the headless port skips the burst.
+		watabou::noosa::particles::Emitter* const emitter =
+			effects::CellEmitter::bottom(pos);
+		if (emitter != nullptr) {
+			emitter->start(effects::particles::EarthParticle::FACTORY,
+			               0.05f, 8);
+		}
+		// Java: PixelScene.shake(1, 0.4f); -- a no-op without a Camera.
+		scenes::PixelScene::shake(1.0f, 0.4f);
 	}
 }
 

@@ -19,8 +19,8 @@
 //     only when a sprite exists (the headless build has none, the same guard
 //     Char.cpp uses). Catalog.countUse(getClass()) is journal state whose
 //     class is unported; it is documented and skipped at its call site, like
-//     KingsCrown/Stylus. Item::detach() ends in the loud detachAll() stub, so
-//     the backpack removal is the last thing that cannot complete.
+//     KingsCrown/Stylus. Item::detach()/detachAll() are fully ported, so the
+//     backpack removal completes.
 //   * doEffect(Hero) is abstract here; every concrete remains item owns its
 //     body and documents its own gaps.
 //

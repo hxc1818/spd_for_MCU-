@@ -21,8 +21,9 @@
 //   * Catalog.countUse(), Enchanting.show(), PurpleParticle and the hero
 //     sprite operate/centerEmitter are unported. The sprite tail is guarded:
 //     a headless hero (null sprite) skips it, a real sprite refuses.
-//   * detach(curUser.belongings.backpack) -- Item::detachAll() is still a loud
-//     stub, so the stylus is not consumed here; the port documents that.
+//   * detach(curUser.belongings.backpack) -- Item::detachAll() is fully
+//     ported, but the .cpp still skips the call, so the stylus is not
+//     consumed here.
 //   * Armor::inscribe() is itself a loud stub (it needs Glyph::random), so the
 //     port splits the tail into inscribeGlyph(): the default calls
 //     Armor::inscribe(), and a test can override it to observe the flow

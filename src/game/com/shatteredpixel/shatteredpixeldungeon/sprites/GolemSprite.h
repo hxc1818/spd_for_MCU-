@@ -15,12 +15,10 @@
 //   * play(Animation, boolean) SHADOWS MovieClip::play(anim, force); a using
 //     keeps CharSprite::play(anim) visible. The body calls MovieClip::play
 //     explicitly, exactly Java's super.play(anim, force).
-//   * ElmoParticle and the emitter pool are unported, so teleParticles_ is
-//     always null and the particle branches are inert; MagicMissile and Sample
-//     in zap() are unported too, and ((Golem)ch).onZapComplete() is the bolt's
-//     callback, so it is not called here.
-// UNPORTED DEPENDENCIES: ElmoParticle, emitter pool,
-// MagicMissile, Sample.
+//   * The emitter pool can be absent (headless), so teleParticles_ may be null
+//     and the particle branches are guarded. ElmoParticle, MagicMissile and
+//     Sample are ported, and ((Golem)ch).onZapComplete() is the bolt's
+//     callback (GolemZapCallback), exactly like Java.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

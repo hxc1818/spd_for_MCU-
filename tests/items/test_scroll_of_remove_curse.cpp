@@ -4,8 +4,8 @@
 // WHAT THIS PINS:
 //  1. Identity: the JVM binary name, registry resolution/newInstance, and the
 //     isInstanceOf chain ScrollOfRemoveCurse -> InventoryScroll -> Scroll ->
-//     Item. InventoryScroll is a Java-only abstract base; the port models it
-//     in messageClass()/isInstanceOf() without a C++ class (see the header).
+//     Item. InventoryScroll is a real C++ base in this tree, so the class
+//     derives from it like Java.
 //  2. Messages: the full superclass chain and the real text of the scroll's
 //     own keys (name/desc/cleansed/not_cleansed/spirit/inv_title), plus the
 //     InventoryScroll warning inherited through the chain.
@@ -18,9 +18,10 @@
 //     enchantments and armor glyphs are removed, wands refresh their level,
 //     and the return value reports whether anything was cleansed. The hero
 //     block's updateHT(false) runs with no ring equipped.
-//  6. The headless doRead() substitute: reading the scroll identifies it and
-//     applies the effect to every selectable item in the hero's belongings
-//     (equipped slots, in Belongings order).
+//  6. doRead(): reading an unidentified scroll identifies it, detaches it from
+//     the backpack and opens the InventoryScroll selector; onSelect(item)
+//     dispatches to onItemSelected(), which cleanses exactly the picked item
+//     (Java applies the scroll to one item, not to the whole belongings).
 //  7. value(): 30 * quantity once known, Scroll's price otherwise.
 //  8. The Bundle round trip: Item's key set/order and registry restore.
 //
@@ -127,6 +128,14 @@ public:
     }
     bool curse() override { return true; }
 };
+
+// Installed as InventoryScroll's selector hook; onSelect() is then driven by
+// the test, exactly like a WndBag click would.
+scrolls::InventoryScroll* g_selector = nullptr;
+
+void captureSelector(scrolls::InventoryScroll& selector) {
+    g_selector = &selector;
+}
 
 // ---------------------------------------------------------------------------
 // Identity and the Messages chain
@@ -359,7 +368,7 @@ void testCurseEnchantmentAndGlyph() {
 }
 
 // ---------------------------------------------------------------------------
-// Hero: the equipped-slot seam and doRead's headless selector substitute
+// Hero: the equipped-slot check and doRead's real selector path
 // ---------------------------------------------------------------------------
 void testHeroAndDoRead() {
     // uncursable() evaluates the Degrade check before isEquipped(); with no
@@ -387,10 +396,15 @@ void testHeroAndDoRead() {
         check(!dagger.cursed, "hero uncurse removed the curse");
     }
 
-    // doRead(): identifies the scroll, then cleanses every selectable item in
-    // the belongings (the equipped slots, in Belongings order).
+    // doRead(): the real InventoryScroll path -- identify, detach from the
+    // backpack and open the selector; onSelect(item) dispatches to
+    // onItemSelected() for the one picked item.
     {
         hero_ns::Hero hero;
+        const spd::Ref<scrolls::ScrollOfRemoveCurse> scroll =
+            spd::makeRef<scrolls::ScrollOfRemoveCurse>();
+        hero.belongings.backpack.items.add(scroll);
+
         const auto dagger = spd::makeRef<items::weapon::melee::Dagger>();
         dagger->cursed = true;
         dagger->levelKnown = true;
@@ -402,13 +416,25 @@ void testHeroAndDoRead() {
         hero.belongings.weapon_ = dagger;
         hero.belongings.armor_ = cloth;
 
-        const spd::Ref<scrolls::ScrollOfRemoveCurse> scroll =
-            spd::makeRef<scrolls::ScrollOfRemoveCurse>();
+        g_selector = nullptr;
+        scrolls::InventoryScroll::setSelectItemHookForTest(&captureSelector);
         scroll->execute(&hero, scroll->defaultAction());  // READ -> doRead()
 
         check(scroll->isKnown(), "doRead identifies the scroll");
-        check(!dagger->cursed, "doRead cleansed the equipped weapon");
-        check(!cloth->cursed, "doRead cleansed the equipped armor");
+        check(!hero.belongings.backpack.contains(scroll.get()),
+              "doRead detaches the scroll from the backpack");
+        check(g_selector != nullptr, "doRead opens the item selector");
+
+        if (g_selector != nullptr) {
+            g_selector->onSelect(dagger.get());
+        }
+        check(!dagger->cursed,
+              "the selector cleanses the picked equipped weapon");
+        check(cloth->cursed,
+              "an unpicked item is untouched (Java applies to one item)");
+
+        scrolls::InventoryScroll::setSelectItemHookForTest(nullptr);
+        g_selector = nullptr;
 
         // Clear the static curUser borrow before the stack hero dies.
         scroll->setCurrent(nullptr);

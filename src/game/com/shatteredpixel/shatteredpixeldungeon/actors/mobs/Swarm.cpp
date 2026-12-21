@@ -177,10 +177,10 @@ int32_t Swarm::defenseProc(Char* enemy, int32_t damage) {
 			clone->HP = (HP - damage) / 2;
 
 			// Java: Actor.add(new Pushing(clone, pos, clone.pos)); (:111)
-			// unported: Pushing is a purely visual actor. With the headless
-			// null sprite its act() just removes itself and returns true
-			// (Pushing.java:67-89), so it has no gameplay effect; scheduling
-			// it would need the unported effect class.
+			// Pushing is ported but purely visual. With the headless null
+			// sprite its act() just removes itself and returns true
+			// (Pushing.java:67-89), so it has no gameplay effect and is not
+			// scheduled.
 
 			// Java: Dungeon.level.occupyCell(clone); (:113)
 			level.occupyCell(*clone);

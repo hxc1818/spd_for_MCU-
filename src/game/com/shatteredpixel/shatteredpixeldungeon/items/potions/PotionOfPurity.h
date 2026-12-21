@@ -14,13 +14,15 @@
 //     cell the SHATTER sound, identify and freshness message. The Speck
 //     DISCOVER burst is particle VFX and is skipped;
 //   * value() (:100-103): 40 * quantity once known, Potion's price otherwise;
-//   * apply()'s headless effect (:92-98): identify(). Java's last statement.
+//   * apply() (:92-98): GLog.w(protected), Buff.prolong(BlobImmunity,
+//     BlobImmunity.DURATION) through the hero's shared owner (a hero without
+//     one refuses loudly, the PotionOfHealing convention), SpellSprite.show
+//     (PURITY) -- real, and a no-op headless without a hero sprite/scene -- and
+//     identify().
 //
 // NOT PORTED -- guarded, never faked (see the .cpp for each site):
 //   * the instance initializer's icon (:49) -- an unported asset id;
-//   * apply()'s BlobImmunity buff, GLog line and SpellSprite VFX
-//     (:94-96) -- GLog and SpellSprite are unported, and the buff needs a
-//     hero with a shared owner (Buff::affect takes a Ref<Char>).
+//   * shatter()'s Speck DISCOVER burst (:75) -- particle VFX (rendering only).
 //
 // BUNDLE: PotionOfPurity adds no save keys (Item's format is the whole item).
 #pragma once
@@ -50,8 +52,7 @@ public:
 	// DISCOVER burst is skipped (see the header note).
 	void shatter(int32_t cell) override;
 
-	// Java (:92-98). PARTIAL: identify() is real, the unported hooks are
-	// documented in the .cpp.
+	// Java (:92-98).
 	void apply(actors::hero::Hero* hero) override;
 
 	// Java (:100-103).

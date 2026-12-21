@@ -23,8 +23,9 @@
 //     port skips it, like the DungeonTilemap level null-guards.
 //   * Java indexes map[] unchecked and map_ is a std::vector: mapAt() asserts
 //     and reads as -1 outside the range, like RaisedTerrainTilemap.
-//   * growPlant()'s ScaleTweener has no C++ port (noosa/tweeners); the grow
-//     animation is dropped and the map cell is updated directly (see .cpp).
+//   * growPlant() runs Java's ScaleTweener grow animation when the tilemap
+//     has a parent; with no scene/parent (Java would NPE at parent.add) it
+//     applies the map update directly, its documented guard.
 #pragma once
 
 #include "compat/compat.h"

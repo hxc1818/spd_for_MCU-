@@ -14,13 +14,11 @@
 // REPRESENTATION DECISIONS: texture( Assets.Sprites.MAKER ) is resolved through Texture::get --
 // The sheet resolves through Texture::get; the film comes from SpritesAMFrames.h,
 // so frame ids and the 12x14 frame size are exact and the UVs are the sheet's when it loads.
-//   * The never-assigned private ShieldHalo field is dropped with the
-//     unported effect.
-//   * The emitter pool is unported (emitter() is null headless), so the Elmo
-//     flame is guarded; the burning sound is real (Sample is ported).
+//   * The never-assigned private ShieldHalo field is dropped (the effect is
+//     ported, but this class never assigns it).
+//   * The emitter pool is absent headless (emitter() is null), so the Elmo
+//     flame is guarded; ElmoParticle and the burning sound are ported.
 //   * link()/die() SHADOW their non-virtual CharSprite members.
-//
-// UNPORTED DEPENDENCIES: ShieldHalo, ElmoParticle, emitter pool.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

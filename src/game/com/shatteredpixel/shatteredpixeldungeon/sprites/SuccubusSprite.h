@@ -13,12 +13,9 @@
 // REPRESENTATION DECISIONS: texture( Assets.Sprites.SUCCUBUS ) is resolved through Texture::get --
 // The sheet resolves through Texture::get; the film comes from SpritesAMFrames.h,
 // so frame ids and the 12x15 frame size are exact and the UVs are the sheet's when it loads.
-//   * The emitter pool is unported (emitter() is null headless), so the
-//     bursts are guarded.
+//   * The emitter pool is absent headless (emitter() is null), so the bursts
+//     are guarded; Speck and ShadowParticle are ported.
 //   * die() SHADOWS MobSprite::die (non-virtual here).
-//
-// UNPORTED DEPENDENCIES: emitter pool, Speck and
-// ShadowParticle particles.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

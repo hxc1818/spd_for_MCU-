@@ -16,8 +16,9 @@
 //   * value()/energyVal() (:86-94).
 //
 // NOT PORTED (each at its Java call site in onItemSelected()): the detach from
-// the backpack (Item::detach ends in the loud detachAll() stub), GLog, the
-// Transmuting/Speck VFX, and the nested Recipe (Recipe is unported).
+// the backpack (Item::detach/detachAll are ported; the call site still skips
+// it), GLog, the Transmuting/Speck VFX, and the nested Recipe (Recipe is
+// unported).
 //
 // BUNDLE: Recycle adds no save keys (Item's format is the whole item).
 #pragma once

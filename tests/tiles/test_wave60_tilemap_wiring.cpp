@@ -367,6 +367,22 @@ int main() {
 	const int kSeedCell = 8 * kWidth + 8;  // (8,8)
 	level->plants.put(kSeedCell, spd::makeRef<Earthroot>());
 	GameScene::plantSeed(kSeedCell);
+	// growPlant runs Java's ScaleTweener grow animation (:185-202), so the
+	// map cell is only updated by the tween's completion callback. Before the
+	// tween finishes the features layer still holds the old (no-plant) visual.
+	checkEq(active->terrainFeaturesTilemap() != nullptr
+	            ? active->terrainFeaturesTilemap()->visualAt(kSeedCell)
+	            : -2,
+	        -1, "plantSeed defers the map update until the plant has grown");
+	// Drive the tween's parent group for 15 frames at the test's 1/60 s frame
+	// delta -- past the 0.2 s interval. Group::update() is the port's tween
+	// pump (the emitter.update() convention in test_wave60_entity_tails).
+	const float oldElapsed = Game::elapsed;
+	Game::elapsed = 1.0f / 60.0f;
+	for (int frame = 0; frame < 15; ++frame) {
+		terrain->update();
+	}
+	Game::elapsed = oldElapsed;
 	checkEq(active->terrainFeaturesTilemap() != nullptr
 	            ? active->terrainFeaturesTilemap()->visualAt(kSeedCell)
 	            : -1,

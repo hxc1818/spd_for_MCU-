@@ -11,9 +11,6 @@
 //   * value() (:64-66): 40 * quantity once known, Scroll's price otherwise.
 //
 // NOT PORTED (no headless state):
-//   * detach(curUser.belongings.backpack) -- Item::detach ends in the loud
-//     detachAll() stub (the sibling scrolls document the same limitation), so
-//     the scroll is not consumed.
 //   * the Speck NOTE particles, Sample audio and readAnimation() -- rendering,
 //     audio and the sprite layer (readAnimation is Scroll's loud stub, called
 //     only when a real sprite exists).

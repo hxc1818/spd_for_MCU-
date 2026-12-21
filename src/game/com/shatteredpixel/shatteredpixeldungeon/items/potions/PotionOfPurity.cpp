@@ -9,8 +9,12 @@
 #include "compat/java_list.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/BlobImmunity.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
@@ -32,6 +36,23 @@ const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity";
 const char* const kPotionName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion";
+const char* const kBlobImmunityName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlobImmunity";
+
+// Buff statics take a Ref<Char> because Char is Ref-owned. A Char without a
+// shared owner cannot yield one (shared_from_this would terminate), so refuse
+// first -- the PotionOfHealing.cpp convention. A real hero always has one; a
+// stack-built test hero does not, and gets this documented refusal.
+spd::Ref<actors::Char> refOf(actors::Char& ch) {
+	if (ch.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"PotionOfPurity::apply: %s has no shared owner, so Buff::prolong "
+			"cannot take a Ref<Char>",
+			ch.javaClassName());
+	}
+	return ch.shared_from_this();
+}
 
 }  // namespace
 
@@ -119,13 +140,16 @@ void PotionOfPurity::apply(actors::hero::Hero* hero) {
 			"PotionOfPurity::apply: hero is null (Java NPE'd at "
 			"Buff.prolong(hero, ...), PotionOfPurity.java:95)");
 	}
-	// GLog.w(Messages.get(this, "protected")) -- GLog is unported; log only,
-	// so it is skipped, not faked.
-	// Buff.prolong(hero, BlobImmunity.class, BlobImmunity.DURATION) -- the
-	// buff class is ported, but attaching it needs a hero with a shared owner
-	// (Buff::affect takes a Ref<Char>); a stack hero has none.
-	// SpellSprite.show(hero, SpellSprite.PURITY) -- unported VFX.
-	// Java's last statement is the only headless effect:
+	// Java (:94): GLog.w( Messages.get(this, "protected") );
+	utils::GLog::w(messages::Messages::get(messageClass(), "protected"));
+	// Java (:95): Buff.prolong( hero, BlobImmunity.class,
+	// BlobImmunity.DURATION );
+	actors::buffs::Buff::prolong<actors::buffs::BlobImmunity>(
+		refOf(*hero), kBlobImmunityName, actors::buffs::BlobImmunity::DURATION);
+	// Java (:96): SpellSprite.show(hero, SpellSprite.PURITY); -- the ported
+	// sprite path; headless it is a no-op (no hero sprite or active scene).
+	effects::SpellSprite::show(*hero, effects::SpellSprite::PURITY);
+	// Java (:97): identify();
 	Item::identify();
 }
 

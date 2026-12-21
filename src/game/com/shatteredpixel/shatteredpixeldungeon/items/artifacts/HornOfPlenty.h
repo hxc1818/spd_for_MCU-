@@ -27,7 +27,7 @@
 //   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
 //     ring slots; the unit test places the horn in the misc slot.
 //   * item.detach(backpack) in onSelectFood() reaches Item::detachAll() for a
-//     single item (loud stub); a stacked food splits for real.
+//     single item (fully ported); a stacked food splits for real.
 //   * gainFoodValue() tests Pasty/PhantomMeat/MeatPie with the -fno-rtti
 //     isInstanceOf(dotted name) idiom. Every one of those classes is ported;
 //     the dotted name is how this tree spells `instanceof` (Item.h).

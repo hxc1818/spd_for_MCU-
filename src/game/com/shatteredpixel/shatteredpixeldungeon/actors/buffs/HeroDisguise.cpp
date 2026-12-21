@@ -7,6 +7,7 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
@@ -93,9 +94,7 @@ void HeroDisguise::fx(bool on) {
 		sprite->disguise(hero->heroClass);
 	}
 	// Java: GameScene.updateAvatar();
-	// TODO: call scenes::GameScene::updateAvatar() here (the hook is
-	// implemented since Wave 58); the StatusPane-side refresh is
-	// updateAvatar(StatusPane&) below.
+	scenes::GameScene::updateAvatar();
 }
 
 // Port-only: the StatusPane half of Java's GameScene.updateAvatar()

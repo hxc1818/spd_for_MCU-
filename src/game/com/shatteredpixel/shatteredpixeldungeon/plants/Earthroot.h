@@ -13,8 +13,10 @@
 //   * Armor (:72-158): the nested damage-absorbing buff -- act()/absorb(),
 //     blocking(), level(), the icon surface, desc() and its save keys.
 //
-// WHAT IS A LOUD STUB: activate()'s heroFOV effect (:57-60) -- CellEmitter,
-// EarthParticle and PixelScene.shake.
+// activate()'s heroFOV effect (:56-59) is ported: CellEmitter.bottom(pos)
+// .start(EarthParticle.FACTORY, 0.05f, 8) plus PixelScene.shake(1, 0.4f). The
+// emitter is null without an active GameScene (headless skips the burst) and
+// the shake is a no-op without a Camera.
 #pragma once
 
 #include <cstdint>

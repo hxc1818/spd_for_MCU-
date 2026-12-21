@@ -294,9 +294,7 @@ public:
 
 	// Java: public static void updateAvatar() (:1356-1358): refresh the
 	// status pane's class avatar (HeroDisguise swaps it). A no-op with no
-	// active scene. TODO(Wave 58 lane C): HeroDisguise::fx
-	// (actors/buffs/HeroDisguise.cpp:95-100, outside this lane's files) still
-	// has to call this instead of its GameScene TODO.
+	// active scene; HeroDisguise::fx is the Java call site.
 	static void updateAvatar();
 
 	// Java call sites: the inventory window (WndBag), onBackPressed()

@@ -8,10 +8,10 @@
 // REPRESENTATION: texture( Assets.Sprites.GUARD ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 12x16 frame size are exact and the UVs are the sheet's when it loads.
-// ShadowParticle and the emitter pool are unported, so the burst is a no-op.
+// ShadowParticle and the emitter pool are ported; the burst is guarded because
+// the pool is absent without a live GameScene (headless).
 // play() SHADOWS CharSprite::play (non-virtual in this port); it forwards to
 // CharSprite::play explicitly.
-// UNPORTED DEPENDENCIES: ShadowParticle, emitter.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

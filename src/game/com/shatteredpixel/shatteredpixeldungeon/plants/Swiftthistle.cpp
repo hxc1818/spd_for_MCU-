@@ -19,7 +19,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -27,8 +29,6 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace plants {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -307,12 +307,14 @@ void Swiftthistle::TimeBubble::detach() {
 	javaNext(*target);
 }
 
-// Java (:177-190). CharSprite/Emitter are unported: a null sprite is a no-op,
-// a real one refuses where Java would change it.
+// Java (:177-190). The sprite state changes are real (CharSprite::add/remove
+// PARALYSED) and the emitter freeze switch is the ported static.
 void Swiftthistle::TimeBubble::fx(bool on) {
 	if (target == nullptr || target->asHero() == nullptr) return;
 
-	// Emitter.freezeEmitters = on -- the particle layer is unported.
+	// Java: Emitter.freezeEmitters = on;
+	watabou::noosa::particles::Emitter::freezeEmitters = on;
+
 	if (Dungeon::level == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",
@@ -322,13 +324,20 @@ void Swiftthistle::TimeBubble::fx(bool on) {
 	for (const spd::Ref<actors::mobs::Mob>& mob : Dungeon::level->mobs) {
 		// Mob hides Char's sprite FIELD with Java's sprite() method; a
 		// base-qualified read spells the field (Mob.h).
-		if (static_cast<actors::Char&>(*mob).sprite != nullptr) {
-			if (on) {
-				unportedMethod("Swiftthistle$TimeBubble::fx",
-				               "CharSprite.State.PARALYSED");
-			} else if (mob->paralysed <= 0) {
-				unportedMethod("Swiftthistle$TimeBubble::fx",
-				               "CharSprite.State.PARALYSED");
+		actors::sprites::CharSprite* const sprite =
+			static_cast<actors::Char&>(*mob).sprite;
+		if (on) {
+			// Java: if (mob.sprite != null)
+			//           mob.sprite.add(CharSprite.State.PARALYSED);
+			if (sprite != nullptr) {
+				sprite->add(actors::sprites::CharSprite::State::PARALYSED);
+			}
+		} else if (mob->paralysed <= 0) {
+			// Java has no sprite null check here and would NPE; the headless
+			// port has no sprite to un-paralyse, so it skips.
+			if (sprite != nullptr) {
+				sprite->remove(
+					actors::sprites::CharSprite::State::PARALYSED);
 			}
 		}
 	}

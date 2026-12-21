@@ -11,8 +11,9 @@
 //   * Seed (:58-74): plantClass, the 30/3 value()/energyVal() overrides, plus
 //     image (an unported asset id).
 //
-// WHAT IS A LOUD STUB: the Flare burst (:48-50) and the SpellSprite charge
-// flash (:53) -- both are unported sprite effects.
+// The Flare burst (:47-49) and the SpellSprite charge flash (:52) are ported:
+// both are anchored to ch.sprite, so a headless char (null sprite) or a
+// detached sprite skips them while the Bless/Recharging buffs still apply.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"

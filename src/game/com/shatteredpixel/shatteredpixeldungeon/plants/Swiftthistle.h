@@ -13,8 +13,10 @@
 //     reset(), the delayed plant/trap presses, the detach/fx hooks and the
 //     save format.
 //
-// WHAT IS A LOUD STUB: TimeBubble::fx()'s CharSprite changes (the particle
-// layer is unported), and tintIcon()'s Image tint.
+// TimeBubble::fx() (:177-190) is ported: Emitter.freezeEmitters plus the
+// CharSprite PARALYSED add/remove on each mob's sprite (a null sprite is the
+// headless no-op). STILL A SEAM: tintIcon()'s Image tint -- Buff::tintIcon is
+// the no-op base and the icon Image layer is not part of this call.
 #pragma once
 
 #include <cstdint>

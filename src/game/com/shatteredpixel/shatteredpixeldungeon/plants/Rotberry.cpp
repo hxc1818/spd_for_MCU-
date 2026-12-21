@@ -16,9 +16,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/LeafParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -26,8 +29,6 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace plants {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -126,8 +127,13 @@ void Rotberry::wither() {
 	// Java: if (Dungeon.level.heroFOV[pos])
 	//           CellEmitter.get(pos).burst(LeafParticle.GENERAL, 6);
 	if (level.heroFOV[static_cast<size_t>(pos)]) {
-		unportedMethod("Rotberry::wither(leaf burst)",
-		               "CellEmitter and LeafParticle");
+		// CellEmitter::get is null without an active GameScene (Java's
+		// emitter() would NPE there); the headless port skips the burst.
+		watabou::noosa::particles::Emitter* const emitter =
+			effects::CellEmitter::get(pos);
+		if (emitter != nullptr) {
+			emitter->burst(effects::particles::LeafParticle::GENERAL, 6);
+		}
 	}
 
 	// Java: Dungeon.level.drop( new Seed(), pos ).sprite.drop(); -- the seed
