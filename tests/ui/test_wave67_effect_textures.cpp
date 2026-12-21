@@ -255,10 +255,16 @@ void testBloodParticleConstants() {
 	BloodProbe blood;
 
 	// Java: color( 0xCC0000 ); lifespan = 0.8f; acc.set( 0, +40 );
-	checkNear(blood.rm, static_cast<float>(0xCC) / 255.0f,
+	// Visual.color(int) delegates to color(float,float,float), which zeroes
+	// the multipliers and stores the colour in the ADDITIVE channels
+	// (ra/ga/ba), exactly like Java.
+	checkNear(blood.rm, 0.0f, "BloodParticle red multiplier");
+	checkNear(blood.gm, 0.0f, "BloodParticle green multiplier");
+	checkNear(blood.bm, 0.0f, "BloodParticle blue multiplier");
+	checkNear(blood.ra, static_cast<float>(0xCC) / 255.0f,
 	          "BloodParticle red channel");
-	checkNear(blood.gm, 0.0f, "BloodParticle green channel");
-	checkNear(blood.bm, 0.0f, "BloodParticle blue channel");
+	checkNear(blood.ga, 0.0f, "BloodParticle green channel");
+	checkNear(blood.ba, 0.0f, "BloodParticle blue channel");
 	checkNear(blood.lifespanValue(), 0.8f, "BloodParticle lifespan");
 	checkNear(blood.acc.x, 0.0f, "BloodParticle acc.x");
 	checkNear(blood.acc.y, 40.0f, "BloodParticle acc.y");
