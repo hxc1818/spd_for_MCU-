@@ -9,13 +9,16 @@
 //
 // HEADLESS FALLBACK CONTRACT: with no asset loader (or a missing/undecodable
 // staged file) Texture::get() returns nullptr, exactly like Java's failed
-// Pixmap decode. The UI keeps drawing then, but only with a flat, fully
-// opaque, neutral grey bitmap of the REAL Java atlas dimensions:
+// Pixmap decode. The UI keeps drawing then, but only with a neutral grey
+// bitmap of the REAL Java atlas dimensions:
 //   * grey is clearly a placeholder, never mistaken for art;
 //   * it is never magenta -- magenta is the classic "missing texture" colour
 //     and must not appear in the UI;
 //   * the real dimensions keep every normalised UV rect / TextureFilm frame
-//     Java-exact, so a later real load samples the same regions.
+//     Java-exact, so a later real load samples the same regions;
+//   * entries whose alpha carries geometry (interfaces/shadow.png) keep
+//     their transparent border (UiAtlasFallback::TRANSPARENT_BORDER) so a
+//     NinePatch cannot paint outside the window it shadows.
 //
 // LATE LOADING: a failed lookup is never cached as final. uiAtlas() retries
 // Texture::get() on every call until it succeeds, so installing the asset
@@ -35,12 +38,24 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace ui {
 
+// How a headless fallback is painted.
+enum class UiAtlasFallback {
+	// Every pixel is UI_ATLAS_FALLBACK (an opaque mid-grey).
+	NEUTRAL_GREY,
+	// Transparent one-pixel border, UI_ATLAS_FALLBACK interior. Used by
+	// interfaces/shadow.png: a NinePatch samples its 1 px margin as the
+	// stretched edge, and the real shadow is transparent there. An opaque
+	// fallback would paint a solid 16 px block around every window.
+	TRANSPARENT_BORDER,
+};
+
 // One atlas the UI samples: the exact asset_manifest.h path plus the real
 // Java atlas dimensions the headless fallback reproduces.
 struct UiAtlasEntry {
 	const char* name;
 	int width;
 	int height;
+	UiAtlasFallback fallback = UiAtlasFallback::NEUTRAL_GREY;
 };
 
 // Every UI atlas, in live-path order (HUD, indicators, menus, icons, splashes).

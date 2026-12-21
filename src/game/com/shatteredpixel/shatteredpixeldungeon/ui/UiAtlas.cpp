@@ -33,7 +33,7 @@ constexpr UiAtlasEntry kEntries[] = {
     {Assets::Interfaces::BUFFS_SMALL, 128, 64},
     {Assets::Interfaces::BUFFS_LARGE, 256, 128},
     {Assets::Interfaces::HERO_ICONS, 128, 256},
-    {Assets::Interfaces::SHADOW, 4, 4},
+    {Assets::Interfaces::SHADOW, 4, 4, UiAtlasFallback::TRANSPARENT_BORDER},
     // Menus / panes.
     {Assets::Interfaces::MENU, 32, 32},
     {Assets::Interfaces::MENU_BTN, 64, 16},
@@ -109,9 +109,21 @@ const spd::Ref<Texture>& uiAtlas(const char* assetName) {
 	if (slot.resolved != nullptr) return slot.resolved;
 
 	if (slot.fallback == nullptr) {
-		slot.fallback = spd::makeRef<Texture>(
-		    spd::makeRef<Bitmap>(entry->width, entry->height,
-		                         UI_ATLAS_FALLBACK));
+		auto bitmap = spd::makeRef<Bitmap>(entry->width, entry->height,
+		                                  UI_ATLAS_FALLBACK);
+		if (entry->fallback == UiAtlasFallback::TRANSPARENT_BORDER) {
+			// Mirror the real atlas's alpha: the 1 px NinePatch margin is
+			// transparent, the interior is the neutral stand-in.
+			for (int y = 0; y < entry->height; ++y) {
+				for (int x = 0; x < entry->width; ++x) {
+					if (x == 0 || y == 0 || x == entry->width - 1 ||
+					    y == entry->height - 1) {
+						bitmap->set(x, y, 0u);
+					}
+				}
+			}
+		}
+		slot.fallback = spd::makeRef<Texture>(bitmap);
 	}
 	return slot.fallback;
 }

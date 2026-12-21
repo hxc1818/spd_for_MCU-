@@ -187,7 +187,10 @@ public:
 void testHornExp() {
 	step("Hero::earnExp charges an attached hornRecharge");
 
-	hero::Hero h;  // lvl 1 -> maxExp() == 10
+	// A shared owner is required: Buff::attachTo -> Char::add calls
+	// selfRefAsActor(), which refuses a stack-constructed Char.
+	spd::Ref<hero::Hero> h = spd::makeRef<hero::Hero>();
+	// lvl 1 -> maxExp() == 10
 	TestHorn horn;
 	const spd::Ref<artifacts::HornOfPlenty::hornRecharge> recharge =
 		std::static_pointer_cast<artifacts::HornOfPlenty::hornRecharge>(
@@ -195,14 +198,15 @@ void testHornExp() {
 	check(recharge != nullptr, "the horn's passive buff is hornRecharge");
 	if (recharge == nullptr) return;
 	check(recharge->horn_ == &horn, "the passive buff is bound to its horn");
-	check(recharge->attachTo(h), "the hornRecharge attaches to the hero");
+	check(recharge->attachTo(*h), "the hornRecharge attaches to the hero");
 
-	h.earnExp(1, nullptr);  // percent = 1/10: 450 * 0.1 * 0.25 / 90 = 0.125
+	h->earnExp(1, nullptr);  // percent = 1/10: 450 * 0.1 * 0.25 / 90 = 0.125
 	checkNear(horn.partialNow(), 0.125f,
 	          "earnExp runs hornRecharge::gainCharge (Java's horn tail)");
 	checkEq(horn.chargeNow(), 0, "a tenth of a level does not fill a charge");
 
 	recharge->detach();
+	h = nullptr;
 }
 
 // ---------------------------------------------------------------------------

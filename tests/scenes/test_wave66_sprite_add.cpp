@@ -198,6 +198,12 @@ void testAddSpriteSurvivesSync() {
 	scenes::GameScene::scene = scene.get();
 	installIdleHero();
 
+	// This scene was never create()'d, so its spriteLevel_ baseline is null and
+	// the first reconcile would take the level-change branch (clear everything)
+	// before the pin is ever consulted. One empty sync establishes the baseline
+	// exactly as create() does in a real scene.
+	scene->update();
+
 	// A downed Ghoul left level.mobs (Ghoul::die) but beingLifeLinked keeps
 	// it alive; GhoulLifeLink::fx added its crumpled sprite through addSprite.
 	const auto downed = spd::makeRef<mobs::Ghoul>();

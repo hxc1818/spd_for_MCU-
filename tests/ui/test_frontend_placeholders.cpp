@@ -7,9 +7,10 @@
 //     registered name is a real entry in src/compat/asset_manifest.h (the
 //     committed index, so this holds even with no staged binaries).
 //  2. HEADLESS FALLBACK. With no asset loader every entry resolves a texture
-//     of the REAL Java atlas dimensions whose pixels are all the documented
-//     opaque mid-grey UI_ATLAS_FALLBACK. The colour is asserted non-magenta
-//     (and every pixel is checked with uiAtlasIsMagenta()).
+//     of the REAL Java atlas dimensions painted with the documented neutral
+//     UI_ATLAS_FALLBACK: flat mid-grey, or (interfaces/shadow.png, whose alpha
+//     is geometry) a transparent 1 px border around that grey. The colour is
+//     asserted non-magenta (every pixel is checked with uiAtlasIsMagenta()).
 //  3. REAL ATLAS AFTER A MISS. Installing the HAL loader later upgrades the
 //     same entries: no fallback is cached forever. With assets/generated
 //     staged, each texture has the real dimensions, is not the fallback,
@@ -65,12 +66,22 @@ void check(bool ok, const std::string& what) {
 	check(ok, what.c_str());
 }
 
-// True when every pixel of `texture` is `color`.
-bool everyPixelIs(const noosa::Texture& texture, std::uint32_t color) {
+// True when `texture` is the fallback the entry documents: flat grey, or a
+// transparent 1 px border around a grey interior (the shadow's alpha shape).
+bool isDocumentedFallback(const ui::UiAtlasEntry& entry,
+                          const noosa::Texture& texture) {
 	const noosa::Bitmap& bitmap = texture.bitmap();
 	for (int y = 0; y < bitmap.height(); ++y) {
 		for (int x = 0; x < bitmap.width(); ++x) {
-			if (bitmap.get(x, y) != color) return false;
+			const bool border = x == 0 || y == 0 ||
+			                    x == bitmap.width() - 1 ||
+			                    y == bitmap.height() - 1;
+			const std::uint32_t want =
+			    entry.fallback == ui::UiAtlasFallback::TRANSPARENT_BORDER &&
+			            border
+			        ? 0u
+			        : ui::UI_ATLAS_FALLBACK;
+			if (bitmap.get(x, y) != want) return false;
 		}
 	}
 	return true;
@@ -141,9 +152,9 @@ void checkRegistryAndFallbacks() {
 		check(ui::uiAtlasIsFallback(entry.name, texture),
 		      name + " uses the documented fallback");
 
-		// The whole bitmap is the neutral grey: no magenta anywhere.
-		check(everyPixelIs(*texture, ui::UI_ATLAS_FALLBACK),
-		      name + " fallback is flat neutral grey");
+		// The bitmap is the documented neutral shape: no magenta anywhere.
+		check(isDocumentedFallback(entry, *texture),
+		      name + " fallback is the documented neutral stand-in");
 		bool magenta = false;
 		const noosa::Bitmap& bitmap = texture->bitmap();
 		for (int y = 0; y < bitmap.height() && !magenta; ++y) {

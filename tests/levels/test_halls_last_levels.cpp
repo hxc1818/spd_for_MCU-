@@ -158,7 +158,9 @@ void testCreation() {
 	      "HallsBossLevel tilesTex is null (Assets unported)");
 	check(hallsBoss.waterTex() == nullptr,
 	      "HallsBossLevel waterTex is null (Assets unported)");
-	hallsBoss.playLevelMusic();  // guarded no-op
+	// playLevelMusic() reads the exit tile, so it needs a built level (Java
+	// only calls it from GameScene once the level exists); covered in
+	// testHallsBossBuild() instead.
 
 	levels::LastLevel last;
 	check(std::strcmp(last.javaClassName(), kLastName) == 0,
@@ -227,6 +229,11 @@ void testHallsBossBuild() {
 	// The passable map was built from Terrain.flags and the entrance is on it.
 	check(level->passable[static_cast<size_t>(level->entrance())] != 0,
 	      "HallsBossLevel entrance is passable");
+
+	// playLevelMusic() indexes map[exit()], which only exists on a built
+	// level (Java calls it from GameScene after build()).
+	level->playLevelMusic();
+	check(true, "HallsBossLevel playLevelMusic runs on a built level");
 }
 
 void testLastBuild() {
