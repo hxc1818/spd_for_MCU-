@@ -56,13 +56,8 @@
 // LOUD, DOCUMENTED STUBS (each names the Java lines and what to port):
 //   createLoot()'s Item-instance form, rollToDropLoot()'s drop / ring / lucky /
 //   soul-eater tails, defenseProc(), doAttack(), onAttackComplete(), damage(),
-//   yell(), die()'s cause-dependent and Wraith tails, info(), description(),
+//   die()'s cause-dependent and Wraith tails, info(), description(),
 //   and every branch that mutates the hero.
-//
-// NOT PORTED AT ALL, because nothing can call them yet and a half port would
-// be worse than the refusal:
-//   * updateSpriteState()'s hero freeze/bubble check -- hero-owned, refused
-//     only when a hero exists; without one those buffs cannot exist.
 //
 // OWNERSHIP: Mob is Ref-owned (Char's enable_shared_from_this). `enemy` and
 // `recentlyAttackedBy` are non-owning raw Char pointers, exactly like Java
@@ -406,8 +401,7 @@ public:
 	// Java: public void notice() (:1201-1203)
 	void notice();
 
-	// Java: public void yell(String str) (:1205-1208) -- LOUD REFUSAL
-	// (GLog, Messages.titleCase(name())).
+	// Java: public void yell(String str) (:1205-1208)
 	void yell(const spd::String& str);
 
 	// Java: public Notes.Landmark landmark() (:1212-1214). Notes is

@@ -363,8 +363,11 @@ public:
 	// the immovable stasis ally, and spending every actor's partial turn.
 	static void beforeTransition();
 
-	// Java: public void seal()/unseal() (:651-665). The `locked` no-op
-	// branches are faithful; the branches that touch buffs abort.
+	// Java: public void seal()/unseal() (:651-665) -- the `locked` flag plus
+	// LockedFloor on Dungeon.hero.
+	// TODO(Wave 67 lane D): Java @Override makes both virtual; the boss levels
+	// shadow them, so a call through Level& (e.g. Goo's Dungeon.level.seal())
+	// skips the subclass extras (entrance tiles, music, boss spawn).
 	void seal();
 	void unseal();
 

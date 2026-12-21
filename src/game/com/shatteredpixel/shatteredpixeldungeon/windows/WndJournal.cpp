@@ -41,6 +41,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ScrollPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ScrollingGridPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ScrollingListPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndJournalItem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndStory.h"
@@ -754,16 +755,8 @@ void addGridItems(const spd::Ref<ui::ScrollingGridPane>& grid,
 					sprite->frame(frame);
 				}
 
-				if (item->icon != -1 &&
-				    sprites::ItemSpriteSheet::Icons::film != nullptr) {
-					secondIcon = spd::makeRef<watabou::noosa::Image>(
-					    watabou::noosa::Texture::get(
-					        Assets::Sprites::ITEM_ICONS));
-					if (const watabou::utils::RectF* const film =
-					        sprites::ItemSpriteSheet::Icons::film->get(
-					            item->icon)) {
-						secondIcon->frame(*film);
-					}
+				if (item->icon != -1) {
+					secondIcon = WndJournal::catalogSecondIcon(item->icon);
 				}
 			}
 		} else if (family == CatalogFamily::ENCHANTMENT) {
@@ -1249,6 +1242,33 @@ int WndJournal::catalogItemIdx() {
 
 void WndJournal::catalogItemIdx(int index) {
 	CatalogTab::currentItemIdx = index;
+}
+
+// Java WndJournal.java:811-814 (inline in CatalogTab): the small second icon
+// drawn over a catalog item's sprite. The sheet resolves through UiAtlas, so
+// the lookup is retried on every call instead of pinning whatever the first
+// miss returned: a loader installed after this window was first built still
+// upgrades later icons, and a headless run gets the neutral 128x64 stand-in
+// rather than a null texture.
+//
+// TODO(Wave 67 lane A): the frame geometry still comes from
+// sprites::ItemSpriteSheet::Icons::film, a one-shot TextureFilm cache owned by
+// sprites/ItemSpriteSheet.cpp (lane B); it should be rebuilt from
+// uiAtlas( Assets::Sprites::ITEM_ICONS ) there.
+spd::Ref<watabou::noosa::Image> WndJournal::catalogSecondIcon(int icon) {
+	if (icon == -1 || sprites::ItemSpriteSheet::Icons::film == nullptr) {
+		return nullptr;
+	}
+	const watabou::utils::RectF* const frame =
+	    sprites::ItemSpriteSheet::Icons::film->get(icon);
+	if (frame == nullptr) {
+		return nullptr;
+	}
+	spd::Ref<watabou::noosa::Image> secondIcon =
+	    spd::makeRef<watabou::noosa::Image>(
+	        ui::uiAtlas(Assets::Sprites::ITEM_ICONS));
+	secondIcon->frame(*frame);
+	return secondIcon;
 }
 
 // -------------------------------------------------------------- BadgesTab

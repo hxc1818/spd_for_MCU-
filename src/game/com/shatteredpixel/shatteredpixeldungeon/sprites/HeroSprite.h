@@ -25,7 +25,10 @@
 //     the real tier film; without a sheet the SpritesAMFrames grid stands in,
 //     so frame ids and geometry are exact either way.
 //   * Java's `tiers` static field is a function-local static in tiers(): the
-//     class has a method of the same name and C++ cannot have both.
+//     class has a method of the same name and C++ cannot have both. Only a
+//     film sliced from the real ROGUE sheet is cached; a Texture::get() miss
+//     (no asset loader yet) is retried on the next call, exactly like
+//     ui::uiAtlas(), so a late loader install still upgrades the tier film.
 //   * NAME DEVIATION: the `read` Animation field is `read_` because Java also
 //     has a read() method.
 //   * Camera.main.panFollow(this, ...) goes through panFollow(): Camera takes

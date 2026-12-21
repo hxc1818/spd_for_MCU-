@@ -13,7 +13,10 @@
 //   * The spell-icon sheet is Assets.Effects.SPELL_ICONS, resolved through
 //     Texture::get (BitmapCache HAL loader); setTexture() still injects one
 //     explicitly (tests). The static TextureFilm is built once from the first
-//     texture, exactly like Java's `if (film == null)`.
+//     available texture, exactly like Java's `if (film == null)`; while the
+//     sheet is still missing the lookup is retried on every construction and
+//     reset(), so a late asset install upgrades a recycled sprite instead of
+//     pinning a null sheet (the UiAtlas late-loading rule).
 //   * update() positions the icon over the target's sprite (the Char.sprite
 //     back-reference is live since Wave 43).
 //   * show() gets its sprite from GameScene::spellSprite() (the scene's
@@ -79,6 +82,11 @@ private:
 
 	// Java: private static final int SIZE = 16; (:38)
 	static constexpr int SIZE = 16;
+
+	// Retrying resolution shared by the constructor and reset(): resolves
+	// Assets.Effects.SPELL_ICONS through Texture::get while it is missing and
+	// builds the film from it. See the LATE LOADING note above.
+	void resolveSheet();
 
 	// Java: private static final float FADE_IN_TIME = 0.2f;
 	//   STATIC_TIME = 0.8f; FADE_OUT_TIME = 0.4f; (:44-46)

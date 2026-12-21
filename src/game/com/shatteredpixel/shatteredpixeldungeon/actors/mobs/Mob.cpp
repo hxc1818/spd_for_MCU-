@@ -29,12 +29,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindofMisc.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/MasterThievesArmband.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TalismanOfForesight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfWealth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Lucky.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
@@ -271,6 +274,27 @@ constexpr float kSleepSWS = 1.5f;
 		"UnsupportedOperationException",
 		"%s is not implemented yet: it needs %s, which is not ported", method,
 		dependency);
+}
+
+// Messages.get(this, ...) resolves through the runtime class chain. Only
+// actors.mobs.mob.died defines the "died" key (no mob subclass overrides it),
+// so this fixed Object -> Actor -> Char -> Mob chain is exact for every Mob.
+// TalismanOfForesight.CharAwareness.class, the stealth notice marker
+// (Mob.java:1662, :1714).
+const char* const kCharAwarenessName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"TalismanOfForesight$CharAwareness";
+
+const messages::MessageClass* mobMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                 nullptr};
+	static const messages::MessageClass kActorClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObjectClass};
+	static const messages::MessageClass kCharClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
+	static const messages::MessageClass kMobClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob", &kCharClass};
+	return &kMobClass;
 }
 
 // Java: Actor.chars().contains(ch) -- object identity, over the scheduler's
@@ -1529,8 +1553,8 @@ void Mob::updateSpriteState() {
 	if (hero->buff(kTimeFreeze) != nullptr ||
 	    hero->buff(kTimeBubble) != nullptr) {
 		if (spriteField() != nullptr) {
-			unportedMethod("Mob::updateSpriteState()",
-			               "CharSprite::add(State.PARALYSED) (Mob.java:787)");
+			// Java: sprite.add( CharSprite.State.PARALYSED ); (:787)
+			spriteField()->add(sprites::CharSprite::State::PARALYSED);
 		}
 	}
 }
@@ -1966,7 +1990,8 @@ void Mob::die() {
 	Char* const heroChar = Dungeon::heroChar();
 	if (heroChar != nullptr && heroChar->isAlive() &&
 	    !requireLevel().heroFOV[static_cast<size_t>(pos)]) {
-		unportedMethod("Mob::die()", "GLog (Mob.java:1054-1056)");
+		// Java: GLog.i( Messages.get(this, "died") ); (:1054-1056)
+		utils::GLog::i(messages::Messages::get(mobMessageClass(), "died"));
 	}
 
 	const bool soulMarked = buff(kSoulMark) != nullptr;
@@ -2245,16 +2270,17 @@ spd::String Mob::info() {
 // Java: public void notice() (:1201-1203) -- sprite.showAlert().
 void Mob::notice() {
 	if (spriteField() != nullptr) {
-		unportedMethod("Mob::notice()", "CharSprite::showAlert (Mob.java:1202)");
+		// Java has no null check (sprite is always set); the port guards the
+		// headless field.
+		spriteField()->showAlert();
 	}
 }
 
-// Java: public void yell(String str) (:1205-1208) -- LOUD REFUSAL: GLog and
-// Messages.titleCase(name()).
+// Java: public void yell(String str) (:1205-1208).
 void Mob::yell(const spd::String& str) {
-	(void)str;
-	unportedMethod("Mob::yell()",
-	               "GLog and Messages.titleCase(name()) (Mob.java:1205-1208)");
+	utils::GLog::newLine();
+	utils::GLog::n(spd::String("%s: \"%s\" "),
+	               messages::Messages::titleCase(name()), str);
 }
 
 // Java: public Notes.Landmark landmark() (:1212-1214) -- null by default.
@@ -2469,8 +2495,8 @@ bool Mob::Investigating::act(bool enemyInFOV, bool justAlerted) {
 		// we lose our target BEFORE reaching their last known position
 		if (mob_.requireLevel().distance(mob_.pos, mob_.target) <= 1) {
 			if (mob_.spriteField() != nullptr) {
-				unportedMethod("Mob::Investigating::act()",
-				               "CharSprite::showLost (Mob.java:1475)");
+				// Java: sprite.showLost(); (Mob.java:1475)
+				mob_.spriteField()->showLost();
 			}
 			mob_.state = mob_.WANDERING;
 			mob_.target =
@@ -2503,8 +2529,8 @@ bool Mob::Hunting::act(bool enemyInFOV, bool justAlerted) {
 		mob_.target = mob_.enemy->pos;
 	} else if (mob_.enemy == nullptr) {
 		if (mob_.spriteField() != nullptr) {
-			unportedMethod("Mob::Hunting::act()",
-			               "CharSprite::showLost (Mob.java:1383)");
+			// Java: sprite.showLost(); (Mob.java:1383)
+			mob_.spriteField()->showLost();
 		}
 		mob_.state = mob_.WANDERING;
 		mob_.target =
@@ -2736,15 +2762,18 @@ bool Mob::StealthGameplayWandering::noticeEnemy() {
 	mob_.state = mob_.INVESTIGATING;
 	mob_.investigatingTurns = 0;
 	if (mob_.spriteField() != nullptr) {
-		unportedMethod("Mob::StealthGameplayWandering::noticeEnemy()",
-		               "CharSprite::showInvestigate (Mob.java:1658)");
+		// Java: sprite.showInvestigate(); (Mob.java:1658)
+		mob_.spriteField()->showInvestigate();
 	}
 	mob_.spend(TICK);
 	// hero must know if they are detected
 	if (!mob_.requireLevel().heroFOV[static_cast<size_t>(mob_.pos)]) {
-		unportedMethod("Mob::StealthGameplayWandering::noticeEnemy()",
-		               "Dungeon.hero and TalismanOfForesight.CharAwareness "
-		               "(Mob.java:1660-1663)");
+		// Java: Buff.affect(Dungeon.hero, CharAwareness.class, 1f).charID =
+		//       id(); (Mob.java:1660-1663)
+		actors::buffs::Buff::affect<items::artifacts::TalismanOfForesight::
+		                                CharAwareness>(
+			Dungeon::hero, kCharAwarenessName, 1.0f)
+			->charID = mob_.id();
 	}
 	return true;
 }
@@ -2807,14 +2836,17 @@ void Mob::StealthGameplaySleeping::awaken(bool enemyInFOV) {
 		mob_.state = mob_.INVESTIGATING;
 		mob_.investigatingTurns = 0;
 		if (mob_.spriteField() != nullptr) {
-			unportedMethod("Mob::StealthGameplaySleeping::awaken()",
-			               "CharSprite::showInvestigate (Mob.java:1711)");
+			// Java: sprite.showInvestigate(); (Mob.java:1711)
+			mob_.spriteField()->showInvestigate();
 		}
 		// hero must know if they are detected
 		if (!mob_.requireLevel().heroFOV[static_cast<size_t>(mob_.pos)]) {
-			unportedMethod("Mob::StealthGameplaySleeping::awaken()",
-			               "Dungeon.hero and TalismanOfForesight.CharAwareness "
-			               "(Mob.java:1713-1715)");
+			// Java: Buff.affect(Dungeon.hero, CharAwareness.class,
+			//       1f).charID = id(); (Mob.java:1713-1715)
+			actors::buffs::Buff::affect<items::artifacts::TalismanOfForesight::
+			                                CharAwareness>(
+				Dungeon::hero, kCharAwarenessName, 1.0f)
+				->charID = mob_.id();
 		}
 	}
 }

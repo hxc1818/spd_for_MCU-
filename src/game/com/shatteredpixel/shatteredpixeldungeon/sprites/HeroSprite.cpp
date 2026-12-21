@@ -2,6 +2,8 @@
 // See HeroSprite.h for the port notes and the Java line ranges.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 
+#include <memory>
+
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HeroDisguise.h"
@@ -256,19 +258,32 @@ void HeroSprite::sprint(float speed) {
 watabou::noosa::TextureFilm HeroSprite::tiers() {
 	// Java caches in the static `tiers` field; C++ cannot have both the field
 	// and the method, so the cache is a function-local static.
-	static const watabou::noosa::TextureFilm film_ = [] {
+	//
+	// RETRYING CACHE: only a film sliced from the REAL sheet is cached.
+	// Texture::get() misses while no asset loader is installed, and pinning
+	// that miss would keep every later armor-tier film on the synthetic grid
+	// forever (the ui::uiAtlas() rule: a failed lookup is never final). Until
+	// the sheet resolves, the documented headless fallback is returned, so
+	// frame ids and frame size stay exact either way.
+	static std::unique_ptr<watabou::noosa::TextureFilm> resolved;
+	static const watabou::noosa::TextureFilm fallback =
+	    headless::tiersFilm(FRAME_WIDTH, FRAME_HEIGHT);
+
+	if (resolved == nullptr) {
 		// Java: SmartTexture texture = TextureCache.get( Assets.Sprites.ROGUE );
 		//       tiers = new TextureFilm( texture, texture.width, FRAME_HEIGHT );
 		const spd::Ref<watabou::noosa::Texture> texture =
 		    watabou::noosa::Texture::get(Assets::Sprites::ROGUE);
 		if (texture != nullptr) {
-			return watabou::noosa::TextureFilm(texture, texture->width(),
-			                                   FRAME_HEIGHT);
+			resolved = std::make_unique<watabou::noosa::TextureFilm>(
+			    texture, texture->width(), FRAME_HEIGHT);
 		}
-		// Headless fallback: one full-width band per tier, exactly the ids.
-		return headless::tiersFilm(FRAME_WIDTH, FRAME_HEIGHT);
-	}();
-	return film_;
+	}
+	if (resolved != nullptr) {
+		return *resolved;
+	}
+	// Headless fallback: one full-width band per tier, exactly the ids.
+	return fallback;
 }
 
 // Java: public static Image avatar(Hero hero) (:177-183)

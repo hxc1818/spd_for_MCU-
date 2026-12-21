@@ -91,6 +91,13 @@ public:
 	static int catalogItemIdx();
 	static void catalogItemIdx(int index);
 
+	// PORT ADDITION: Java builds CatalogTab's second icon inline
+	// (WndJournal.java:811-814): a small Image over Assets.Sprites.ITEM_ICONS
+	// framed by ItemSpriteSheet.Icons.film. CatalogTab's body is private to
+	// WndJournal.cpp, so the construction is forwarded here for the window
+	// atlas test. Returns null when there is no icon frame to draw.
+	static spd::Ref<watabou::noosa::Image> catalogSecondIcon(int icon);
+
 	// Java: WndJournal.BadgesTab.global is a public static field that
 	// PixelScene::showBadge writes to select the this-run/overall badge tab
 	// (PixelScene.java:403). BadgesTab's body lives in WndJournal.cpp, so the

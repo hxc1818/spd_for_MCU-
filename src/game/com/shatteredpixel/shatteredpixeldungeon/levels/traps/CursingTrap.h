@@ -19,9 +19,9 @@
 //   * the heroFOV VFX block (:53-56): CellEmitter and Sample are particles/
 //     audio; the heroFOV read itself is real and stays;
 //   * EquipableItem.equipCursed(hero) and GLog.n (:112-113): equipCursed is a
-//     loud stub (Hero::sprite, ShadowParticle, Sample), and GLog is unported;
-//   * Weapon.Enchantment.randomCurse() / Armor.Glyph.randomCurse(): the
-//     enchantment/glyph content families are unported loud stubs.
+//     loud stub (Hero::sprite, ShadowParticle, Sample);
+//   * Armor.Glyph.randomCurse(): the glyph content family is still an
+//     unported loud stub (Weapon.Enchantment.randomCurse is ported).
 //
 // A null Dungeon.level is Java's NPE at Dungeon.level.heroFOV; a null
 // Dungeon.hero is Java's NPE at Dungeon.hero.pos. Both are raised as

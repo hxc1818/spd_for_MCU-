@@ -26,22 +26,36 @@ void SpellSprite::setTexture(const spd::Ref<Texture>& icons) {
 }
 
 // Java: public SpellSprite() (:56-63)
-SpellSprite::SpellSprite()
-    : Image(assetTexture_ != nullptr
-                ? assetTexture_
-                : Texture::get(Assets::Effects::SPELL_ICONS)) {
+SpellSprite::SpellSprite() {
+	resolveSheet();
+}
+
+// Retrying resolution shared by the constructor and reset(). Java assumes the
+// assets are loaded; the port can construct the scene's recycled spell sprite
+// before the HAL asset loader is installed, and a miss must not be final.
+void SpellSprite::resolveSheet() {
 	// Java: texture( Assets.Effects.SPELL_ICONS ); -- an injected sheet wins.
-	if (assetTexture_ == nullptr && texture != nullptr) {
-		assetTexture_ = texture;
+	if (assetTexture_ == nullptr) {
+		assetTexture_ = Texture::get(Assets::Effects::SPELL_ICONS);
 	}
 
-	if (!film_ && texture != nullptr) {
-		film_ = spd::makeRef<TextureFilm>(texture, SIZE);
+	if (film_ == nullptr && assetTexture_ != nullptr) {
+		film_ = spd::makeRef<TextureFilm>(assetTexture_, SIZE);
+	}
+
+	// A recycled sprite created before a late install still has no texture;
+	// adopt the now-available sheet (reset() sets the frame right after).
+	if (texture == nullptr && assetTexture_ != nullptr) {
+		watabou::noosa::Image::setTexture(assetTexture_);
 	}
 }
 
 // Java: public void reset( int index ) (:65-73)
 void SpellSprite::reset(int index) {
+	if (film_ == nullptr || texture == nullptr) {
+		// Retry a lookup that missed before the asset loader was installed.
+		resolveSheet();
+	}
 	if (film_ == nullptr) {
 		// Headless: no spell-icon sheet, so there is no frame to show.
 		return;

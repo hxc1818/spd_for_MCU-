@@ -85,19 +85,32 @@ private:
 // Java: public Speck() (:86-95)
 Speck::Speck(const spd::Ref<Texture>& tx) {
 	// Java: texture( Assets.Effects.SPECKS ); -- an injected sheet wins.
-	const spd::Ref<Texture> sheet =
-	    tx != nullptr ? tx : Texture::get(Assets::Effects::SPECKS);
-
-	setTexture(sheet);
-	watabou::noosa::Image::setTexture(sheet);
-
-	// Java: if (film == null) film = new TextureFilm( texture, SIZE, SIZE );
-	if (!film_ && sheet != nullptr) {
-		film_ = spd::makeRef<TextureFilm>(sheet, SIZE, SIZE);
-	}
+	resolveSheet(tx);
 
 	// Java: origin.set( SIZE / 2f );
 	origin.set(SIZE / 2.0f);
+}
+
+// Retrying resolution shared by the constructor, reset() and film(): Java
+// assumes the assets are always loaded, but the port can run a lookup before
+// the HAL asset loader is installed. Keeping the miss out of the cache is the
+// same contract BitmapCache/UiAtlas already keep.
+void Speck::resolveSheet(const spd::Ref<Texture>& tx) {
+	if (tx != nullptr) {
+		assetTexture_ = tx;
+	}
+	if (assetTexture_ == nullptr) {
+		assetTexture_ = Texture::get(Assets::Effects::SPECKS);
+	}
+	// Java: if (film == null) film = new TextureFilm( texture, SIZE, SIZE );
+	if (film_ == nullptr && assetTexture_ != nullptr) {
+		film_ = spd::makeRef<TextureFilm>(assetTexture_, SIZE, SIZE);
+	}
+	// A recycled particle created before a late install still has no texture;
+	// adopt the now-available sheet (the frame is set by the caller).
+	if (texture == nullptr && assetTexture_ != nullptr) {
+		watabou::noosa::Image::setTexture(assetTexture_);
+	}
 }
 
 // Java: public Speck image( int type ) (:97-111)
@@ -122,6 +135,11 @@ void Speck::reset(int index, float posX, float posY, int type) {
 	revive();
 
 	type_ = type;
+	if (film_ == nullptr || texture == nullptr) {
+		// Retry a lookup that missed before the asset loader was installed
+		// (the emitter recycles dead Specks, so this instance may predate it).
+		resolveSheet(nullptr);
+	}
 	if (film_ == nullptr) {
 		// Headless: no effects sheet, so there is no frame to show. Java would
 		// NPE on the null film; the particle simply stays invisible here.
@@ -606,6 +624,17 @@ void Speck::setTexture(const spd::Ref<Texture>& tx) {
 }
 
 const TextureFilm* Speck::film() {
+	if (film_ == nullptr) {
+		// No instance to adopt the sheet into, but the film only needs the
+		// shared asset: retry here too (StatusPane gates its star burst on
+		// this accessor, so a late install must upgrade it).
+		if (assetTexture_ == nullptr) {
+			assetTexture_ = Texture::get(Assets::Effects::SPECKS);
+		}
+		if (assetTexture_ != nullptr) {
+			film_ = spd::makeRef<TextureFilm>(assetTexture_, SIZE, SIZE);
+		}
+	}
 	return film_.get();
 }
 

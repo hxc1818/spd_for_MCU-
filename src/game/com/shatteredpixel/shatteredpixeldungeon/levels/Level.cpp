@@ -24,8 +24,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Web.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/WellWater.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Awareness.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MagicalSight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MindVision.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Ooze.h"
@@ -213,6 +215,9 @@ const char* const DUEL_PARTICIPANT =
 const char* const STASIS_BUFF =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
 	"Stasis$StasisBuff";
+// seal()/unseal()'s LockedFloor (:654, :661).
+const char* const LOCKED_FLOOR =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor";
 
 // Java: Messages.get(Stasis.StasisBuff.class, "left_behind") (:638).
 const messages::MessageClass kStasisBuffMessages{STASIS_BUFF, nullptr};
@@ -726,9 +731,10 @@ void Level::reset() {
 	// cheap to copy, so the snapshot is the vector copy.
 	const std::vector<spd::Ref<actors::mobs::Mob>> snapshot = mobs.vec();
 	for (const spd::Ref<actors::mobs::Mob>& mob : snapshot) {
-		(void)mob;
 		// Java: if (!mob.reset()) mobs.remove(mob);
-		unportedMethod("Level::reset", "Mob::reset()");
+		if (!mob->reset()) {
+			mobs.remove(mob);
+		}
 	}
 	createMobs();
 }
@@ -1227,8 +1233,10 @@ void Level::beforeTransition() {
 void Level::seal() {
 	if (!locked) {
 		locked = true;
-		// Java: Buff.affect(Dungeon.hero, LockedFloor.class);
-		unportedMethod("Level::seal", "Buff::affect, LockedFloor and Dungeon.hero");
+		// Java: Buff.affect(Dungeon.hero, LockedFloor.class); -- a null hero is
+		// Java's NPE, kept by Buff::affect.
+		actors::buffs::Buff::affect<actors::buffs::LockedFloor>(Dungeon::hero,
+		                                                        LOCKED_FLOOR);
 	}
 }
 
@@ -1236,8 +1244,10 @@ void Level::seal() {
 void Level::unseal() {
 	if (locked) {
 		locked = false;
-		// Java: if (Dungeon.hero.buff(LockedFloor.class) != null) detach();
-		unportedMethod("Level::unseal", "Dungeon.hero and the LockedFloor buff");
+		// Java: if (Dungeon.hero.buff(LockedFloor.class) != null)
+		//           Dungeon.hero.buff(LockedFloor.class).detach();
+		// A null hero is Java's NPE, kept by Buff::detach.
+		actors::buffs::Buff::detach(Dungeon::hero, LOCKED_FLOOR);
 	}
 }
 

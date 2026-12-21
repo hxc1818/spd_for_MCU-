@@ -206,8 +206,7 @@ void CursingTrap::curse(items::Item& item) {
 		items::weapon::Weapon& w =
 			static_cast<items::weapon::Weapon&>(item);
 		if (w.enchantment == nullptr) {
-			unportedMethod("CursingTrap::curse(weapon)",
-			               "Weapon::Enchantment::randomCurse");
+			w.enchant(items::weapon::Weapon::Enchantment::randomCurse());
 		}
 	}
 

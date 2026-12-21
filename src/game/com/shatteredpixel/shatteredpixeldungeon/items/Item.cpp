@@ -282,7 +282,9 @@ void Item::onThrow(int32_t cell) {
 	}
 	const spd::Ref<Heap> heap = Dungeon::level->drop(selfRef(), cell);
 	if (!heap->isEmpty() && heap->sprite != nullptr) {
-		unportedMethod("Item::onThrow(heap.sprite.drop)", "ItemSprite");
+		// Java: heap.sprite.drop( cell ); (:193). Java has no null check
+		// (the scene always owns a sprite); the port guards the headless field.
+		heap->sprite->drop(cell);
 	}
 }
 

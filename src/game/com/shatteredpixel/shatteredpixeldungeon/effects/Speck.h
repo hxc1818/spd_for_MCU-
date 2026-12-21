@@ -16,9 +16,12 @@
 //   * The effects sheet resolves through Texture::get( Assets.Effects.SPECKS )
 //     (or is pre-injected through the constructor / setTexture() by a host
 //     that owns the texture) and is remembered so factory() can construct
-//     fresh particles. The static film is built once from the first texture,
-//     exactly like Java's `if (film == null)`; a later texture does not
-//     rebuild it.
+//     fresh particles. The static film is built once from the first available
+//     texture, exactly like Java's `if (film == null)`; a later texture does
+//     not rebuild it. While the sheet is still missing the lookup is retried
+//     on every construction/reset and in film(), so installing the asset
+//     loader late upgrades already-recycled particles instead of pinning a
+//     null sheet (the UiAtlas late-loading rule).
 //   * `factories` is a SparseArray of spd::Ref<Emitter::Factory> (the C++
 //     Factory is abstract, so it cannot be stored by value). The anonymous
 //     factory class becomes the private nested SpeckFactory. Each id registers
@@ -122,11 +125,20 @@ public:
 
 	// The lazily-built film (frame id -> UV rect), or nullptr before the first
 	// Speck. Java keeps the field private; exposed for tests and hosts.
+	// Retries the sheet lookup while it is still missing, so a late asset
+	// install upgrades this accessor too (the UiAtlas late-loading rule).
 	static const watabou::noosa::TextureFilm* film();
 
 private:
 	// Java's anonymous Emitter.Factory (:547-557).
 	class SpeckFactory;
+
+	// Retrying resolution shared by the constructor and reset(): resolves the
+	// effects sheet through Texture::get while it is missing and builds the
+	// film from it. A lookup that ran before the asset loader was installed
+	// must never pin a null sheet forever (a recycled Speck used to stay
+	// textureless; see Speck.cpp).
+	void resolveSheet(const spd::Ref<watabou::noosa::Texture>& tx);
 
 	// Java: private int type;
 	int type_ = 0;

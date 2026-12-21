@@ -15,10 +15,8 @@
 //     (:288-350), and the Enchantment base class's Messages surface
 //     (:581-598) plus its empty save hooks (:600-608).
 //
-// WHAT IS A LOUD STUB:
-//   * onHeroGainExp() -- Talent.
-//
-// PORTED TAILS: random() (ParchmentScrap is ported), enchant() and the
+// PORTED TAILS: random() (ParchmentScrap is ported), onHeroGainExp()
+// (Talent.itemIDSpeedFactor is ported), enchant() and the
 // Enchantment::random*() content tables (the registry constructs each concrete
 // enchantment/curses class), and upgrade(boolean)'s enchant-maintenance block
 // (harden loss, curse removal, enchant loss, Crystal repair).

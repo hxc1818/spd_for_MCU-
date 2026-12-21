@@ -58,7 +58,24 @@ BadgeBanner::BadgeBanner(int badgeIndex) : Image(sheet()) {
 void BadgeBanner::setup(int badgeIndex) {
 	this->index = badgeIndex;
 
+	// Java reads the static atlas built by the constructor; retry it while it
+	// is missing so a late asset install upgrades an existing banner (the
+	// UiAtlas late-loading rule).
+	if (atlas_ == nullptr) {
+		const spd::Ref<Texture>& badges = sheet();
+		if (badges != nullptr) {
+			atlas_ = spd::makeRef<TextureFilm>(badges, SIZE, SIZE);
+		}
+	}
+
 	// Java: frame( atlas.get( index ) );
+	if (atlas_ == nullptr) {
+		// Java NPEs here; the port refuses loudly with the real cause.
+		SPD_ASSERT(atlas_ != nullptr,
+		           "BadgeBanner::setup: no badges atlas (no HAL asset loader "
+		           "and no injected sheet)");
+		return;
+	}
 	const watabou::utils::RectF* frameRect = atlas_->get(index);
 	SPD_ASSERT(frameRect != nullptr, "BadgeBanner::setup: no such badge");
 	if (frameRect != nullptr) {
@@ -190,7 +207,11 @@ void BadgeBanner::highlight(Image& image, int badgeIndex) {
 		p.x = static_cast<float>(x) * image.scale.x;
 		p.y = static_cast<float>(y) * image.scale.y;
 
-		positions[badgeIndex] = Point(x, y);
+		// erase+emplace instead of positions[badgeIndex] = ...: Point has a
+		// user-declared copy constructor, so its implicit copy assignment is
+		// deprecated (-Wdeprecated-copy), the same fix TextureFilm::add uses.
+		positions.erase(badgeIndex);
+		positions.emplace(badgeIndex, Point(x, y));
 	}
 
 	p.offset(-image.origin.x * (image.scale.x - 1),

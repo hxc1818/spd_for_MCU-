@@ -814,9 +814,21 @@ int Armor::proc(actors::Char* attacker, actors::Char* defender, int damage) {
 
 // Java (:563-570).
 void Armor::onHeroGainExp(float levelPercent, actors::hero::Hero* hero) {
-	(void)levelPercent;
-	(void)hero;
-	unportedMethod("Armor::onHeroGainExp", "Talent");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Armor::onHeroGainExp: hero is null (Java NPE'd in "
+			"Talent.itemIDSpeedFactor, Armor.java:564)");
+	}
+	levelPercent *= actors::hero::talent::itemIDSpeedFactor(*hero, *this);
+	if (!levelKnown && isEquipped(hero) &&
+	    availableUsesToID <= static_cast<float>(USES_TO_ID) / 2.0f) {
+		// gains enough uses to ID over 0.5 levels
+		availableUsesToID =
+			spd::Math::min(static_cast<float>(USES_TO_ID) / 2.0f,
+			               availableUsesToID +
+			                   levelPercent * static_cast<float>(USES_TO_ID));
+	}
 }
 
 // Java (:572-581):

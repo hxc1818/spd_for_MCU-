@@ -20,7 +20,7 @@
 //     surface (:833-850) and empty save hooks (:852-858).
 //
 // WHAT IS A LOUD STUB:
-//   * onHeroGainExp(), random(), inscribe()'s glyph choice, hasGlyph() for a
+//   * random(), inscribe()'s glyph choice, hasGlyph() for a
 //     real owner, name()'s Hero/glyph half, and Glyph::random*(). collect()
 //     and identify() are fully ported, including the glyph Catalog/Statistics
 //     bookkeeping.
