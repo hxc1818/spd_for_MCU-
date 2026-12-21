@@ -17,6 +17,10 @@
 //     the old (or null) texture.
 //  5. FIREBALL CONSTANTS. Assets::Effects names the two split sheets the
 //     manifest stages (the combined Java sheet is retired).
+//  6. WELCOME TORCHES. WelcomeScene::placeTorch builds the two Fireballs over
+//     the title banner at Java's hot spots (title.x+30 / title.right-30,
+//     title.y+35 in landscape), centred and bottom-anchored like
+//     WelcomeScene.java:244-251, and the tall sheet slices into 61x61 frames.
 //
 // No gtest: plain checks, int main returning nonzero on failure, following
 // tests/ui/test_wave67_effect_textures.cpp.
@@ -29,16 +33,24 @@
 #include <string>
 #include <utility>
 
+#include "hal/hal.h"
+#include "hal_stub.h"
+
 #include "compat/asset_manifest.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Effects.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Fireball.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/ShadowBox.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Surprise.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Wound.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/WelcomeScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/watabou/noosa/Bitmap.h"
+#include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Group.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/NinePatch.h"
@@ -53,6 +65,7 @@ namespace game = spd::game::com::shatteredpixel::shatteredpixeldungeon;
 namespace noosa = spd::game::com::watabou::noosa;
 namespace utils = spd::game::com::watabou::utils;
 namespace effects = game::effects;
+namespace scenes = game::scenes;
 namespace sprites = game::sprites;
 namespace ui = game::ui;
 
@@ -308,6 +321,80 @@ void testFireballConstants() {
 	      "effects/fireball-short.png is in the asset manifest");
 }
 
+// -------------------- 6: the welcome title torches at Java's hot spots
+void testWelcomeTorchPlacement() {
+	clearAssetState();
+	hal_stub_reset_display();
+	hal_stub_reset_input();
+	hal_display_init(480, 320);
+	hal_stub_files_reset("spd_wave69_welcome_torch");
+
+	// Reach the full layout branch instead of the early TitleScene redirect
+	// (WelcomeScene.cpp:198).
+	game::SPDSettings::version(0);
+	game::SPDSettings::intro(true);
+
+	// Real sheet sizes: the tall sheet is 256x512 (61x61 frames), the short
+	// one 256x256 (47x47 frames).
+	sheetSizes()[game::Assets::Effects::FIREBALL_TALL] = {256, 512};
+	sheetSizes()[game::Assets::Effects::FIREBALL_SHORT] = {256, 256};
+	utils::BitmapCache::setLoader(&fakeLoader);
+
+	noosa::Game app(&scenes::WelcomeScene::createScene, 480, 320);
+	app.create();
+	app.render();
+
+	auto* welcome = static_cast<scenes::WelcomeScene*>(noosa::Game::scene());
+	check(welcome != nullptr, "WelcomeScene boots headlessly");
+	if (welcome == nullptr) {
+		return;
+	}
+
+	const spd::Ref<noosa::Image> title = welcome->titleBanner();
+	check(title != nullptr, "the welcome banner image exists");
+	if (title != nullptr) {
+		// The placeholder is the real 512x256 banners atlas size, so the
+		// TITLE_LAND slice keeps Java's 240x57 geometry.
+		checkNear(title->width, 240.0f,
+		          "the welcome banner is the 240px TITLE_LAND slice");
+		checkNear(title->height, 57.0f,
+		          "the welcome banner is the 57px TITLE_LAND slice");
+	}
+	const spd::Ref<effects::Fireball> left = welcome->leftTorch();
+	const spd::Ref<effects::Fireball> right = welcome->rightTorch();
+	check(left != nullptr, "the left welcome torch is a real Fireball");
+	check(right != nullptr, "the right welcome torch is a real Fireball");
+
+	if (title != nullptr && left != nullptr) {
+		// Java: placeTorch( title.x + 30, title.y + 35 ) in landscape,
+		// fb.x = x - fb.width()/2f, fb.y = y - fb.height(), then align().
+		checkNear(left->x,
+		          scenes::PixelScene::align(title->x + 30.0f -
+		                                    left->width / 2.0f),
+		          "left welcome torch is centred on title.x+30");
+		checkNear(left->y,
+		          scenes::PixelScene::align(title->y + 35.0f - left->height),
+		          "left welcome torch bottom sits at title.y+35");
+		checkNear(left->width, 61.0f, "the tall fireball frame is 61px wide");
+		checkNear(left->height, 61.0f, "the tall fireball frame is 61px tall");
+	}
+	if (title != nullptr && right != nullptr) {
+		checkNear(right->x,
+		          scenes::PixelScene::align(title->x + title->widthScaled() -
+		                                    30.0f - right->width / 2.0f),
+		          "right welcome torch is centred on title.right-30");
+		checkNear(right->y,
+		          scenes::PixelScene::align(title->y + 35.0f - right->height),
+		          "right welcome torch bottom sits at title.y+35");
+		// The second fireball is mirrored and half-way through the animation
+		// (Fireball.java:53-58), same frame size.
+		check(right->flipHorizontal,
+		      "the second welcome torch is flipped like Java");
+		checkNear(right->width, 61.0f,
+		          "the mirrored fireball frame is still 61px");
+	}
+}
+
 }  // namespace
 
 int main() {
@@ -316,6 +403,7 @@ int main() {
 	testItemFilmLateInstall();
 	testShadowLateInstall();
 	testRecycledEffectRetexture();
+	testWelcomeTorchPlacement();
 
 	clearAssetState();
 

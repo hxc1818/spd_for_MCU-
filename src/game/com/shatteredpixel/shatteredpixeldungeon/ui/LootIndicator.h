@@ -14,11 +14,12 @@
 //     dispatch to a virtual from a constructor, so makeRef + init() (or the
 //     create() factory) is the pattern here, exactly like Tag.
 //   * ItemSlot's static "virtual item" constants (CHEST, LOCKED_CHEST, TOMB,
-//     SKELETON, REMAINS, ...) are not ported (ItemSlot.h), so update() always
-//     shows heap.peek(); the heap-type switch is a documented TODO.
-//   * Hero.handle(int) is not ported, so the slot's click cannot pick the heap
-//     up yet; the TODO names it.
-//   * ItemSlot.secondaryTooltipAction() does not exist in the ported Button.
+//     SKELETON, REMAINS, ...) are ported, so update() switches on the heap type
+//     exactly like Java.
+//   * Hero.handle(int) is ported (Hero.h), but the slot's click does not call
+//     it yet; the TODO in the .cpp names it.
+//   * Button declares secondaryTooltipAction() virtual; the LootSlot override
+//     is not wired yet.
 //
 // NAME NOTE: Java has the field `slot` and no method of that name, so every
 // field keeps its Java spelling.

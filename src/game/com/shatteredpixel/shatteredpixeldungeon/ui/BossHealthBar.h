@@ -14,18 +14,20 @@
 //   * boss is `spd::Ref<Mob>` instead of Java's raw static reference: the
 //     level owns the mob, and the Ref is how the port keeps it alive across
 //     the assignBoss() callbacks (same ownership decision as Level::mobs).
-//   * Assets.Interfaces.BOSSHP resolves through Texture::get; without the HAL
-//     asset loader a placeholder with the real 128x64 atlas dimensions keeps
-//     every frame rectangle Java-exact (same policy as Icons).
+//   * Assets.Interfaces.BOSSHP resolves through UiAtlas (Texture::get with a
+//     retry); without the HAL asset loader a neutral placeholder with the real
+//     128x64 atlas dimensions keeps every frame rectangle Java-exact (same
+//     policy as Icons).
 //   * The skull is the boss's sprite, like Java (`skull = boss.sprite()`):
 //     Mob::newSprite() creates a fresh instance from Mob.cpp's sprite
 //     registry. When the boss's spriteClass has no C++ sprite yet, the small
 //     atlas frame is kept as the documented fallback.
-//   * WndInfoMob is not ported: the boss info button's click is a TODO.
+//   * WndInfoMob is ported: the boss info button opens it for the assigned
+//     boss.
 //   * ShatteredPixelDungeon.runOnRenderThread has no counterpart in the
 //     single-threaded port; the callbacks run inline (documented at the call).
-//   * Mob.name() is not declared in the port, so the info button's hover text
-//     is a TODO.
+//   * The info button's hover text is the boss's Char::name() (virtual), which
+//     overrides Button's virtual hover hook.
 #pragma once
 
 #include "compat/compat.h"

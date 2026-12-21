@@ -38,11 +38,11 @@
 //   * initRooms()'s `new RatKingRoom()` (:98): the secret room is unported, so
 //     it is skipped after the Goo arena (it draws no RNG in its constructor).
 //
-// C++ SHADOWS (not overrides)
-//   Level::addRespawner() is non-virtual in the frozen base, so it only binds
-//   on a SewerBossLevel (or a subclass). seal()/unseal() ARE overrides:
-//   Level declares them virtual (Wave 68), so a call through Level& (Goo's
-//   Dungeon.level.seal()) reaches the bodies below.
+// OVERRIDES
+//   seal()/unseal() (Level virtual since Wave 68) and addRespawner() (virtual
+//   since Wave 69) are real overrides now, so calls through Level& (Goo's
+//   Dungeon.level.seal(), the respawner pass in Dungeon.switchLevel) reach the
+//   bodies below.
 //
 // NAME-TEST LIMITATION
 //   Level::updateCellFlags() tests the exact class name for SewerLevel's
@@ -83,8 +83,7 @@ public:
 	void unseal() override;
 
 	// Java: public Actor addRespawner() (:146-149) -- null for boss levels.
-	// C++ SHADOW of Level::addRespawner().
-	spd::Ref<actors::Actor> addRespawner();
+	spd::Ref<actors::Actor> addRespawner() override;
 
 	// Java: @Override public int randomRespawnCell(Char ch) (:151-161)
 	int randomRespawnCell(actors::Char* ch) override;

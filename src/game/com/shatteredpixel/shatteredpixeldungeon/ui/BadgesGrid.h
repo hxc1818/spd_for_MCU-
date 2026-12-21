@@ -14,10 +14,10 @@
 //   * BadgeBanner.image() reads the badges atlas the host injects with
 //     BadgeBanner::setTexture() (Java: Assets.Interfaces.BADGES). Without that
 //     injection the images have zero size, exactly as BadgeBanner documents.
-//   * WndBadge (windows/WndBadge.java) is NOT ported: BadgeButton::onClick()
-//     plays the click and leaves a documented TODO instead of opening it.
-//   * Java's hoverText() override has no counterpart: the port's Button has no
-//     hover/tooltip hook.
+//   * WndBadge is ported: BadgeButton::onClick() opens it through
+//     GameScene::show (the port's addToFront path).
+//   * Button declares hoverText() virtual, but BadgeButton does not override
+//     it yet.
 //   * layout() guards the empty/zero-size case; Java would divide by zero and
 //     loop zero times, the guard makes that explicit instead of computing
 //     non-finite rectangle values.

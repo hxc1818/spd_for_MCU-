@@ -41,9 +41,9 @@ protected:
 	void onClick() override {
 		if (owner_ != nullptr) owner_->onClick();
 		if (Dungeon::hero != nullptr && Dungeon::hero->ready_) {
-			// TODO: Dungeon.hero.handle(Dungeon.hero.pos) is not ported
-			// (Hero.h), so the heap cannot be opened from here yet. Java then
-			// calls Dungeon.hero.next().
+			// TODO: Dungeon.hero.handle(Dungeon.hero.pos) is ported (Hero.h)
+			// but not called here yet, so the heap cannot be opened from this
+			// slot. Java then calls Dungeon.hero.next().
 		}
 	}
 
@@ -53,7 +53,7 @@ protected:
 	}
 
 	// Java: @Override public GameAction secondaryTooltipAction() (:74-77)
-	// Not declared: the ported Button has no secondaryTooltipAction().
+	// Button declares it virtual, but the LootSlot override is not wired yet.
 
 private:
 	LootIndicator* owner_;

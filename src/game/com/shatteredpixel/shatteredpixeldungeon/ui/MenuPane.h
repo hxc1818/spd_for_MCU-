@@ -13,9 +13,10 @@
 //   * Two-phase construction (Component.h): Java's constructor path runs
 //     createChildren(); here the constructor is trivial and create() does
 //     makeRef + init().
-//   * interfaces/menu_pane.png and menu_button.png resolve through
-//     Texture::get. Without the HAL asset loader, placeholder Textures with the
-//     real sizes (32x32 and 64x16) keep every Java source rect exact.
+//   * interfaces/menu_pane.png and menu_button.png resolve through UiAtlas
+//     (Texture::get with a retry). Without the HAL asset loader, placeholder
+//     Textures with the real sizes (32x32 and 64x16) keep every Java source
+//     rect exact.
 //   * Game.version (the display string) has no C++ counterpart; Dungeon.version
 //     and SPDSettings.version are save-format integers, not the label. The
 //     version text is just "v".

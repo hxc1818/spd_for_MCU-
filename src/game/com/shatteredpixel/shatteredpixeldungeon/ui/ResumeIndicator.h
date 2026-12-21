@@ -14,8 +14,8 @@
 //     dispatch to a virtual from a constructor, so makeRef + init() (or the
 //     create() factory) is the pattern here, exactly like Tag.
 //   * Icons.get(Icons.ARROW) is ported (Icons.cpp), so the icon is real.
-//   * hoverText() needs WndKeyBindings, which is not ported. Button has no
-//     hover hook in this build anyway; the method is kept with a TODO.
+//   * hoverText() overrides Button's virtual hook and resolves the key name
+//     through the ported WndKeyBindings.
 #pragma once
 
 #include <string>
@@ -57,9 +57,8 @@ protected:
 	// Java: @Override protected void onClick() (:78-84)
 	void onClick() override;
 
-	// Java: @Override protected String hoverText() (:86-89). Port-only
-	// declaration: Button has no hover hook yet, and WndKeyBindings (the
-	// message source) is not ported.
+	// Java: @Override protected String hoverText() (:86-89). Button's hover
+	// hook is virtual; the message source is the ported WndKeyBindings.
 	std::string hoverText() override;
 
 private:

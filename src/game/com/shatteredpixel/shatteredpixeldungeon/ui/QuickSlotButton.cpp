@@ -46,8 +46,9 @@ namespace {
 constexpr const char* kWaterskin =
     "com.shatteredpixel.shatteredpixeldungeon.items.Waterskin";
 
-// Java: Messages.get(WndKeyBindings.class, ...). WndKeyBindings is not ported;
-// the message class is spelled here so the text lookup still works.
+// Java: Messages.get(WndKeyBindings.class, ...). WndKeyBindings is ported;
+// this TU only needs its message class, so it is spelled here instead of
+// pulling the window header in.
 const messages::MessageClass* wndKeyBindingsClass() {
 	static const messages::MessageClass cls = {
 	    "com.shatteredpixel.shatteredpixeldungeon.windows.WndKeyBindings",
@@ -168,8 +169,8 @@ protected:
 	std::string hoverText() override {
 		if (owner_ == nullptr) return std::string();
 		if (item_ == nullptr) {
-			// TODO(WndKeyBindings): the window is not ported; its message
-			// class still resolves the key name.
+			// The ported WndKeyBindings is the message source; this TU
+			// spells its class locally (see wndKeyBindingsClass()).
 			return messages::Messages::titleCase(
 			           messages::Messages::get(
 			               wndKeyBindingsClass(),
@@ -294,8 +295,8 @@ std::string QuickSlotButton::hoverText() {
 		               "quickslot_" + std::to_string(slotNum + 1)))
 		    .str();
 	}
-	// Java: super.hoverText(). Button's base body returns null in Java and
-	// does not exist in the port; the empty string is the port's null.
+	// Java: super.hoverText(). Button's base body returns null in Java; the
+	// port returns an empty string, its null.
 	return std::string();
 }
 

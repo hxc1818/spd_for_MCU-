@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BannerSprites.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Fireball.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/ChangesScene.h"
@@ -103,14 +104,15 @@ watabou::utils::RectF commonInsets() {
 	return watabou::utils::RectF(0, 0, 0, 0);
 }
 
-// ASSET SEAM: interfaces/banners.png is not loaded (no PNG pipeline). A
-// placeholder with the frame extents of the real atlas (every BannerSprites
-// rect fits in 480x225) keeps each frame Java-exact; only the pixels are
-// placeholders, exactly like TitleBackground's atlases.
+// ASSET SEAM: instead of resolving interfaces/banners.png through
+// Texture::get like Java, this scene hands BannerSprites an explicit
+// placeholder texture at the real atlas size, 512x256 (every BannerSprites
+// rect fits in it). Each frame geometry is Java-exact; only the pixels are
+// placeholders.
 const spd::Ref<Texture>& bannersTexture() {
 	static spd::Ref<Texture> tx;
 	if (tx == nullptr) {
-		tx = spd::makeRef<Texture>(spd::makeRef<Bitmap>(480, 225, 0xFF808080u));
+		tx = spd::makeRef<Texture>(spd::makeRef<Bitmap>(512, 256, 0xFF808080u));
 	}
 	return tx;
 }
@@ -180,6 +182,16 @@ Game::SceneFactory WelcomeScene::heroSelectSceneFactory() {
 	return heroSelectSceneFactory_;
 }
 
+spd::Ref<watabou::noosa::Image> WelcomeScene::titleBanner() const {
+	return title_;
+}
+spd::Ref<effects::Fireball> WelcomeScene::leftTorch() const {
+	return leftTorch_;
+}
+spd::Ref<effects::Fireball> WelcomeScene::rightTorch() const {
+	return rightTorch_;
+}
+
 // Java: public void create() (:64-242)
 void WelcomeScene::create() {
 	PixelScene::create();
@@ -219,35 +231,37 @@ void WelcomeScene::create() {
 	w = static_cast<int>(w - (insets.left + insets.right));
 	h = static_cast<int>(h - (insets.top + insets.bottom));
 
-	auto title = effects::BannerSprites::get(
+	title_ = effects::BannerSprites::get(
 	    landscape() ? effects::BannerSprites::Type::TITLE_LAND
 	                : effects::BannerSprites::Type::TITLE_PORT,
 	    bannersTexture());
-	add(title);
+	add(title_);
 
 	// Java reads the raw `height` field here, not height().
 	const float topRegion =
-	    std::max(title->height - 6.0f, static_cast<float>(h) * 0.45f);
+	    std::max(title_->height - 6.0f, static_cast<float>(h) * 0.45f);
 
-	title->x = insets.left + (w - title->widthScaled()) / 2.0f;
-	title->y = insets.top + 2 + (topRegion - title->heightScaled()) / 2.0f;
+	title_->x = insets.left + (w - title_->widthScaled()) / 2.0f;
+	title_->y = insets.top + 2 + (topRegion - title_->heightScaled()) / 2.0f;
 
-	align(title.get());
+	align(title_.get());
 
 	if (landscape()) {
-		placeTorch(title->x + 30, title->y + 35);
-		placeTorch(title->x + title->widthScaled() - 30, title->y + 35);
+		leftTorch_ = placeTorch(title_->x + 30, title_->y + 35);
+		rightTorch_ =
+		    placeTorch(title_->x + title_->widthScaled() - 30, title_->y + 35);
 	} else {
-		placeTorch(title->x + 16, title->y + 70);
-		placeTorch(title->x + title->widthScaled() - 16, title->y + 70);
+		leftTorch_ = placeTorch(title_->x + 16, title_->y + 70);
+		rightTorch_ =
+		    placeTorch(title_->x + title_->widthScaled() - 16, title_->y + 70);
 	}
 
 	auto signs = spd::makeRef<GlowSigns>(*effects::BannerSprites::get(
 	    landscape() ? effects::BannerSprites::Type::TITLE_GLOW_LAND
 	                : effects::BannerSprites::Type::TITLE_GLOW_PORT,
 	    bannersTexture()));
-	signs->x = title->x + (title->widthScaled() - signs->widthScaled()) / 2.0f;
-	signs->y = title->y;
+	signs->x = title_->x + (title_->widthScaled() - signs->widthScaled()) / 2.0f;
+	signs->y = title_->y;
 	add(signs);
 
 	auto okay = StyledButton::create(
@@ -335,7 +349,7 @@ void WelcomeScene::create() {
 	}
 
 	text->text(message, std::min(w - 20, 300));
-	const float titleBottom = title->y + title->heightScaled();
+	const float titleBottom = title_->y + title_->heightScaled();
 	const float textSpace = okay->top() - titleBottom - 4;
 	text->setPos(insets.left + (w - text->width()) / 2.0f,
 	             (titleBottom + 2) + (textSpace - text->height()) / 2);
@@ -356,12 +370,21 @@ void WelcomeScene::create() {
 }
 
 // Java: private void placeTorch( float x, float y ) (:244-251)
-void WelcomeScene::placeTorch(float x, float y) {
-	// SEAM(assets): Fireball needs effects/fireball-tall/short.png through
-	// Fireball::setTextures(); those textures do not exist yet, so no fireball
-	// is added. The Java torch coordinates are kept at the call sites.
-	(void)x;
-	(void)y;
+spd::Ref<effects::Fireball> WelcomeScene::placeTorch(float x, float y) {
+	// Java: Fireball fb = new Fireball();
+	// The constructor resolves effects/fireball-tall.png (landscape) or
+	// -short.png (portrait) through Texture::get, or adopts the sheets a
+	// previous Fireball::setTextures() injected (TitleScene does the same).
+	auto fb = spd::makeRef<effects::Fireball>();
+	// Java: fb.x = x - fb.width()/2f; fb.y = y - fb.height();
+	fb->x = x - fb->width / 2.0f;
+	fb->y = y - fb->height;
+
+	// Java: align(fb); add(fb); -- no explicit camera, so the fireball joins
+	// the scene on the main camera exactly like Java.
+	align(fb.get());
+	add(fb);
+	return fb;
 }
 
 // Java: private void updateVersion( int previousVersion ) (:253-298)
@@ -372,14 +395,13 @@ void WelcomeScene::updateVersion(int previousVersion) {
 		//       latest daily; sort; save(); on failure delete the file.
 		//       Badges.saveGlobal(true); Journal.saveGlobal(true);
 		//
-		// SEAM(Rankings): Rankings::load()/save() are ported now, but this
-		// migration walks every record through
-		// Rankings.saveGameData/loadGameData (still loud stubs: they need
-		// QuickSlotButton, Toolbar and the Scroll/Potion/Ring handlers) and
-		// then rewrites every profile (Badges.saveGlobal(true) /
-		// Journal.saveGlobal(true)), so running half of it could overwrite a
-		// real save. The migration stays dormant; the representable state
-		// reset below is kept.
+		// SEAM(Rankings): Rankings::load()/save() are ported, and so are
+		// saveGameData/loadGameData -- except loadGameData's
+		// Belongings.identify() tail (Belongings has no identify() in the
+		// port). The migration rewrites every profile (Badges.saveGlobal(true)
+		// / Journal.saveGlobal(true)), so running half of it could overwrite a
+		// real save. It stays dormant; the representable state reset below is
+		// kept.
 		Dungeon::daily = false;
 		Dungeon::dailyReplay = false;
 	}

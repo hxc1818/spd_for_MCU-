@@ -10,10 +10,10 @@
 // also applies the buff's tint, so the same visual carries positive/negative
 // colouring.
 //
-// The buffs.png / large_buffs.png atlases resolve through Texture::get; when
-// the HAL asset loader is absent (headless) a grey placeholder with the REAL
-// dimensions (128x64 and 256x128) keeps every TextureFilm frame rectangle
-// Java-exact.
+// The buffs.png / large_buffs.png atlases resolve through UiAtlas (Texture::get
+// with a retry); when the HAL asset loader is absent (headless) a grey
+// placeholder with the REAL dimensions (128x64 and 256x128) keeps every
+// TextureFilm frame rectangle Java-exact.
 #pragma once
 
 #include "compat/compat.h"

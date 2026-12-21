@@ -18,12 +18,11 @@
 //     pointers. Java's array pins its buttons; here the toolbar/scene owns
 //     them and the array borrows (reset() just clears it, like Java replacing
 //     the array).
-//   * Button has no secondaryTooltipAction()/hoverText() in the port, so
-//     QuickSlotButton declares them itself (Java overrides Button's). They are
-//     documented, not `override`.
+//   * Button's hoverText()/secondaryTooltipAction() are virtual, so
+//     QuickSlotButton's declarations are real `override`s.
 //   * GameScene.cancel()/selectItem()/handleCell()/centerNextWndOnInvPane()
-//     and WndBag.ItemSelector are not ported; every call site is a TODO naming
-//     it. GameScene.selectItem is why the itemSelector field is omitted.
+//     are ported and wired. WndBag.ItemSelector is ported too; onClick builds
+//     a QuickSlotAssignSelector locally instead of keeping Java's field.
 //     refresh() reaches SWAP_INSTANCE.updateVisuals() through
 //     Toolbar::updateSwapVisuals() (SlotSwapTool is incomplete in the header).
 //   * ItemSlot keeps `item`/`sprite` protected (Java had them public), so the
@@ -120,8 +119,8 @@ protected:
 
 	// Java: @Override public GameAction keyAction()
 	watabou::input::GameAction keyAction() override;
-	// Java: @Override public GameAction secondaryTooltipAction(). Button has
-	// no such method in the port (see the header note).
+	// Java: @Override public GameAction secondaryTooltipAction(). Button
+	// declares it virtual (see the header note).
 	watabou::input::GameAction secondaryTooltipAction() override;
 
 	// Java: @Override protected String hoverText().

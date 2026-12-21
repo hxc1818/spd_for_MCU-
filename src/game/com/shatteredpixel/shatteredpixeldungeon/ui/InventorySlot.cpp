@@ -130,8 +130,8 @@ spd::Ref<items::Item> InventorySlot::item() const {
 // Java: @Override protected void onPointerDown() (:119-123)
 void InventorySlot::onPointerDown() {
 	bg->brightness(1.5f);
-	// M1 seam: Java plays Assets.Sounds.CLICK here; the sound pipeline is not
-	// ported.
+	// M1 seam: Java plays Assets.Sounds.CLICK here; Sample is ported, but this
+	// call site does not play it yet.
 }
 
 void InventorySlot::onPointerUp() {

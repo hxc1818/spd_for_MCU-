@@ -14,8 +14,8 @@ namespace changelist {
 // Java: public WndChangesTabbed( Image icon, String title,
 //                               String... messages )
 //
-// SEAM: WndTabbed is not ported (see the header note). The pages are joined
-// with a blank line so no message content is lost.
+// SEAM: WndTabbed is ported but not adopted here yet (see the header note).
+// The pages are joined with a blank line so no message content is lost.
 WndChangesTabbed::WndChangesTabbed(spd::Ref<watabou::noosa::Image> icon,
                                    const std::string& title,
                                    const std::vector<std::string>& messages)

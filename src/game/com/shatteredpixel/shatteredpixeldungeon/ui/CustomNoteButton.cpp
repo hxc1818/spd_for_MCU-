@@ -521,8 +521,8 @@ protected:
 		} else if (index == 2) {
 			// TODO(GameScene::selectItem): Java calls
 			// GameScene.selectItem(itemSelector) with the WndBag.ItemSelector
-			// from CustomNoteButton.java. GameScene has no selectItem() in
-			// this build, so the inventory branch cannot be opened.
+			// from CustomNoteButton.java. selectItem() is ported, but that
+			// selector is not, so the inventory branch cannot be opened yet.
 		} else {
 			scenes::GameScene::show(spd::makeRef<WndItemtypeSelect>());
 		}

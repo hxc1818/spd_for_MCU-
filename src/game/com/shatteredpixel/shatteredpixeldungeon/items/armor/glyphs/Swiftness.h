@@ -15,8 +15,10 @@
 //     PathFinder.buildDistanceMap over Dungeon.level.passable; m is the
 //     ported genericProcChanceMultiplier.
 //
-// NOT PORTED (visual only): the YELLOW ItemSprite.Glowing and the
-// Speck.YELLOW_LIGHT emitter; with a non-null sprite the boost refuses loudly.
+// VISUAL (ported in Wave 69): the Speck.YELLOW_LIGHT emitter runs through the
+// ported CharSprite::emitter()/Emitter for a visible sprite in a live scene
+// (its particle count is the same Random draw as Java); the YELLOW
+// ItemSprite.Glowing is served by Armor::Glyph::glowing()'s table.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"

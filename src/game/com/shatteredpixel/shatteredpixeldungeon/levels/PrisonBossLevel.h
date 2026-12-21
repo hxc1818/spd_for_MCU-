@@ -21,8 +21,8 @@
 //     setMapArena/setMapEnd (:166-321), including endMap's exact 23x14 stamp;
 //   * addCagesToCells() (:382-399) with its seedCurDepth-pinned generator;
 //   * progress() (:408-572), all five states;
-//   * occupyCell() (:576-595) -- C++ SHADOW of Level's non-virtual method;
-//   * createMobs() (:597-600) and addRespawner() (:602-604, null -- SHADOW);
+//   * occupyCell() (:576-595) -- override of Level's virtual method;
+//   * createMobs() (:597-600) and addRespawner() (:602-604, null -- override);
 //   * randomRespawnCell(Char) (:731-748);
 //   * randomPrisonCellPos()/randomTenguCellPos() (:643-653);
 //   * cleanTenguCell() (:655-667);
@@ -35,9 +35,9 @@
 //   * getItemsToPreserveFromSealedResurrect() (:628-641): super's preserved
 //     list plus storedItems, with Tengu's BombItem/ShockerItem filtered out.
 //
-// C++ SHADOWS, NOT OVERRIDES (Level declares the members non-virtual):
-//   * occupyCell(Char) and addRespawner().
-// seal()/unseal() ARE overrides now (Level declares them virtual, Wave 68).
+// OVERRIDES: occupyCell(Char) and addRespawner() are virtual in Level now
+// (Wave 69), so a Level& call reaches them, exactly like Java.
+// seal()/unseal() ARE overrides too (Level declares them virtual, Wave 68).
 // Java's PrisonBossLevel does not override them; it inherits Level's. The
 // port reproduces the exact Level.seal()/unseal() body here (the CityBossLevel
 // precedent) so the LockedFloor linker anchor stays in this TU; progress()
@@ -51,9 +51,9 @@
 //     position draw, REMAINS heaps) are wired.
 //   * setMapEnd()'s IronKey heap sweep (:294-298): the IronKey from
 //     createItems now exists, so the sweep is live.
-//   * clearEntities() (:326-357): HeavyBoomerang$CircleBack is unported (no
-//     such buff can exist); a non-empty match refuses. Heap::destroy and
-//     Mob::destroy ARE ported and run.
+//   * clearEntities() (:326-357): Heap::destroy, Mob::destroy and the
+//     HeavyBoomerang$CircleBack cancellation are ported and run; only Tengu's
+//     sprite kill-and-erase stays visual-only.
 //   * the Assets textures of the nested CustomTilemap visuals: FadingTraps
 //     (:779-884), ExitVisual (:886-930) and ExitVisualWalls (:932-988) are
 //     ported and registered, but TERRAIN_FEATURES / PRISON_EXIT have no C++
@@ -194,15 +194,13 @@ public:
 	void createItems() override;
 
 	// Java: @Override public Actor addRespawner() (:602-604) -- null.
-	// C++ SHADOW of Level::addRespawner() (non-virtual).
-	spd::Ref<actors::Actor> addRespawner();
+	spd::Ref<actors::Actor> addRespawner() override;
 
 	// Java: public void progress() (:408-572) -- the state machine.
 	void progress();
 
 	// Java: @Override public void occupyCell(Char ch) (:576-595).
-	// C++ SHADOW of Level::occupyCell (non-virtual).
-	void occupyCell(actors::Char& ch);
+	void occupyCell(actors::Char& ch) override;
 
 	// Java's inherited Level.seal()/unseal() (:651-665 of Level.java),
 	// reproduced exactly (see the header note). Overrides of Level's virtual

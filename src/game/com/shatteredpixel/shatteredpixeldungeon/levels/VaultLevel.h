@@ -31,11 +31,12 @@
 //   * rollForChampion() = no-op (:565-568);
 //   * addRespawner() = null (:602-604).
 //
-// SHADOW, NOT OVERRIDE: Level::seal/unseal/occupyCell/addRespawner/createMob/
-// rollForChampion are non-virtual in the frozen C++ base, so this class's
-// versions HIDE them exactly like VaultRoom::sizeFactor hides StandardRoom's.
-// Direct calls on a VaultLevel resolve here; a call through Level binds the
-// base. This is the documented limitation of the frozen base.
+// OVERRIDE STATUS: seal()/unseal() (Level virtual since Wave 68) and
+// occupyCell()/addRespawner() (virtual since Wave 69) are real overrides, so a
+// call through Level& reaches them. createMob()/rollForChampion() are still
+// C++ shadows: Level declares those non-virtual, so only direct calls on a
+// VaultLevel see them (the same documented limitation as VaultRoom::sizeFactor
+// hiding StandardRoom's).
 //
 // GUARDED (unported dependency, no silent skip)
 //   * build() (:130-146): the loot preamble (createEquipment/createConsumabe,
@@ -99,18 +100,20 @@ public:
 	// Java: @Override protected void createItems() (:606-647). GUARDED.
 	void createItems() override;
 
-	// --- shadows of non-virtual Level hooks (see the header note) -----------
+	// --- overrides of Level hooks ------------------------------------------
 	// Java: @Override public void seal() (:649-656)
-	void seal();
+	void seal() override;
 	// Java: @Override public void unseal() (:658-677)
-	void unseal();
+	void unseal() override;
 	// Java: @Override public void occupyCell(Char ch) (:580-600)
-	void occupyCell(actors::Char& ch);
+	void occupyCell(actors::Char& ch) override;
 	// Java: @Override public Actor addRespawner() (:602-604) -- null.
-	spd::Ref<actors::Actor> addRespawner();
+	spd::Ref<actors::Actor> addRespawner() override;
 	// Java: @Override public Mob createMob() (:547-563). GUARDED.
+	// C++ SHADOW: Level::createMob is non-virtual.
 	spd::Ref<actors::mobs::Mob> createMob();
 	// Java: @Override public void rollForChampion(Mob m) (:565-568) -- no-op.
+	// C++ SHADOW: Level::rollForChampion is non-virtual.
 	void rollForChampion(spd::Ref<actors::mobs::Mob> m);
 
 	// --- loot API, declared for the treasure rooms; GUARDED bodies ----------

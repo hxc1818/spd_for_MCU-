@@ -78,8 +78,8 @@ protected:
 		}
 		if (key != 0) {
 			// TODO(KeyBindings::getKeyName): Java appends " _(<key name>)_"
-			// here; the port's KeyBindings does not expose a key-name lookup,
-			// so the hint is omitted.
+			// here; KeyBindings::getKeyName is ported, but this hint is not
+			// appended yet.
 		}
 
 		owner_->hoverTip = spd::makeRef<Tooltip>(owner_, text, 80);

@@ -13,9 +13,9 @@
 //     and take X.icon(). The port exposes that shared core as HeroIcon(int)
 //     and keeps the ArmorAbility, Action, ClericSpell and HeroSubClass
 //     overloads (those classes exist in the C++ tree now).
-//   * interfaces/hero_icons.png resolves through Texture::get; without the HAL
-//     asset loader a placeholder with the real 128x256 dimensions keeps the
-//     TextureFilm frame rectangles Java-exact.
+//   * interfaces/hero_icons.png resolves through UiAtlas (Texture::get with a
+//     retry); without the HAL asset loader a placeholder with the real 128x256
+//     dimensions keeps the TextureFilm frame rectangles Java-exact.
 #pragma once
 
 #include "compat/compat.h"

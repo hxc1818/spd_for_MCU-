@@ -131,8 +131,9 @@ void Statue::createWeapon(bool useDecks) {
 	}
 	levelGenStatue = useDecks;
 	requireWeapon().cursed = false;
-	// Enchantment::random() is a loud stub in this build (no enchantment is
-	// ported); the argument is evaluated before enchant(), exactly like Java.
+	// Enchantment::random() is fully ported (the whole weapon-enchantment
+	// family is registered); the argument is evaluated before enchant(),
+	// exactly like Java.
 	requireWeapon().enchant(items::weapon::Weapon::Enchantment::random());
 }
 

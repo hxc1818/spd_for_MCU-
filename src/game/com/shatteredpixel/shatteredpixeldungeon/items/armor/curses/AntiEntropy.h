@@ -11,10 +11,10 @@
 //     sweep, the water check and Burning.reignite(defender, 4).
 //   * curse() (:66-69) -- true.
 //
-// GUARDED: the sprite burst (:54, FlameParticle) only runs when a CharSprite
-// exists; none does in this build, so the branch refuses loudly instead of
-// being silently dropped. glowing() (:61-64) is ItemSprite.Glowing, which the
-// C++ Glyph base does not declare (ItemSprite is unported).
+// GUARDED (Wave 69): the sprite burst (:54, FlameParticle) runs through the
+// ported CharSprite::emitter()/Emitter when a sprite and a live scene exist,
+// and is skipped otherwise (no scene pool). glowing() (:61-64) is served by
+// Armor::Glyph::glowing()'s class-name table (Armor.cpp).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"

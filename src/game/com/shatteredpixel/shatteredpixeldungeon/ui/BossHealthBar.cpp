@@ -58,8 +58,8 @@ protected:
 		}
 	}
 
-	// Java: @Override protected String hoverText() (:110-116). Port-only:
-	// Button has no hover hook in this build.
+	// Java: @Override protected String hoverText() (:110-116). Button's hover
+	// hook is virtual (Button.h).
 	std::string hoverText() {
 		// Java: if (boss != null) return boss.name(); else super.hoverText().
 		if (BossHealthBar::boss != nullptr) {

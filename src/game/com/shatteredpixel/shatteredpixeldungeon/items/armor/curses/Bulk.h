@@ -13,9 +13,10 @@
 //     genericProcChanceMultiplier (see GlyphCurseSupport.h).
 //   * curse() (:59-62) -- true.
 //
-// GUARDED: the ShadowParticle emitter start (:47-49) only runs when a
-// CharSprite exists; none does in this build. glowing() (:54-57) is
-// ItemSprite.Glowing, which the C++ Glyph base does not declare.
+// GUARDED (Wave 69): the ShadowParticle emitter start (:47-49) runs through
+// the ported CharSprite::emitter()/Emitter when a sprite and a live scene
+// exist, and is skipped otherwise (no scene pool). glowing() (:54-57) is
+// served by Armor::Glyph::glowing()'s class-name table (Armor.cpp).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"

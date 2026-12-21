@@ -639,6 +639,13 @@ void testRespawnCell() {
 	}
 
 	check(level->addRespawner() == nullptr, "addRespawner() returns null");
+
+	// Virtual dispatch (Wave 69): Java's addRespawner() is overridable, so a
+	// call through Level& must reach this override (null), not Level's
+	// MobSpawner creation.
+	levels::Level& asLevel = *level;
+	check(asLevel.addRespawner() == nullptr,
+	      "addRespawner() dispatches through Level&");
 }
 
 // ---------------------------------------------------------------------------

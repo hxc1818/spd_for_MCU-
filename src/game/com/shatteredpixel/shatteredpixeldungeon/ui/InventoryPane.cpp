@@ -887,7 +887,8 @@ void InventoryPane::update() {
 spd::Ref<watabou::noosa::Image> InventoryPane::bagIcon(
     spd::Ref<items::bags::Bag> bag) {
 	// Java's `instanceof` on the concrete bag classes goes through the JVM
-	// class name; the classes themselves are not ported yet.
+	// class name; the bag classes are ported, and the name check is the
+	// no-RTTI form of the same test.
 	if (bag != nullptr && bag->isInstanceOf(
 	                          "com.shatteredpixel.shatteredpixeldungeon."
 	                          "items.bags.VelvetPouch")) {
