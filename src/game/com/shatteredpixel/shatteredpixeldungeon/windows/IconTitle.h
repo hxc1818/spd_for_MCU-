@@ -64,6 +64,11 @@ public:
 	// Java: public void label( String label, int color )
 	void label(const std::string& labelArg, int color);
 
+	// Port-only: Java's WndStory reaches the package-visible tfLabel and calls
+	// invert() (WndStory.java:81). C++ protected access does not extend to the
+	// same package, so the operation is forwarded here.
+	void invertLabel();
+
 	// Java: public void color( int color )
 	void color(int color);
 

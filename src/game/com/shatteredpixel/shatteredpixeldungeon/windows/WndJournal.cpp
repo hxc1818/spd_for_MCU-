@@ -1591,6 +1591,10 @@ spd::Ref<watabou::noosa::ui::Component> WndJournal::createSceneTab(
 	return tab;
 }
 
+void WndJournal::updateAlchemyTab(watabou::noosa::ui::Component& tab) {
+	static_cast<AlchemyTab&>(tab).updateList();
+}
+
 WndJournal::WndJournal() : WndTabbed() {
 	if (INSTANCE != nullptr) {
 		INSTANCE->hide();

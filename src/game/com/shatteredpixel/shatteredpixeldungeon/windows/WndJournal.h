@@ -88,6 +88,12 @@ public:
 		watabou::noosa::Group& parent, int index, float x, float y, float width,
 		float height);
 
+	// PORT ADDITION for AlchemyScene: Java keeps a WndJournal.AlchemyTab and
+	// calls its updateList() after crafting (:652-654, :730-732, :853-855).
+	// The tab's body lives in WndJournal.cpp, so the call is forwarded here
+	// (the createSceneTab pattern). `tab` must be an AlchemyTab.
+	static void updateAlchemyTab(watabou::noosa::ui::Component& tab);
+
 	// Java: WndJournal.CatalogTab.currentItemIdx is a public static field that
 	// MenuPane's journal button writes before opening the window
 	// (MenuPane.java:294). CatalogTab's body lives in WndJournal.cpp, so the

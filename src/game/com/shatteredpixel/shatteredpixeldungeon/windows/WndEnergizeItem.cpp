@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/EnergyCrystal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/AlchemyScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
@@ -112,7 +113,7 @@ public:
 protected:
 	void onSelect(int index) override {
 		if (index == 0) {
-			WndEnergizeItem::energizeAll(*item_);
+			WndEnergizeItem::energizeAll(item_);
 		}
 		// Java calls openItemSelector() unconditionally after the choice.
 		WndEnergizeItem::openItemSelector();
@@ -155,7 +156,7 @@ WndEnergizeItem::WndEnergizeItem(spd::Ref<items::Item> item, WndBag* owner)
 					scenes::GameScene::show(warn);
 				}
 			} else {
-				energizeAll(*item);
+				energizeAll(item);
 				hide();
 			}
 		});
@@ -180,7 +181,7 @@ WndEnergizeItem::WndEnergizeItem(spd::Ref<items::Item> item, WndBag* owner)
 		                            energyAll / item->quantity())
 		        .str());
 		btnEnergize1->setOnClick([this, item]() {
-			energizeOne(*item);
+			energizeOne(item);
 			hide();
 		});
 		btnEnergize1->setRect(0.0f, pos + GAP, static_cast<float>(width()),
@@ -197,7 +198,7 @@ WndEnergizeItem::WndEnergizeItem(spd::Ref<items::Item> item, WndBag* owner)
 		                            energyAll)
 		        .str());
 		btnEnergizeAll->setOnClick([this, item]() {
-			energizeAll(*item);
+			energizeAll(item);
 			hide();
 		});
 		// Java: btnEnergizeAll.setRect( 0, btnEnergize1.bottom() + 1,
@@ -228,7 +229,7 @@ void WndEnergizeItem::hide() {
 }
 
 // Java: public static void energizeAll(Item item)
-void WndEnergizeItem::energizeAll(items::Item& item) {
+void WndEnergizeItem::energizeAll(const spd::Ref<items::Item>& item) {
 	actors::hero::Hero* hero = Dungeon::hero.get();
 	if (hero == nullptr) {
 		spd::throwJavaException(
@@ -239,26 +240,31 @@ void WndEnergizeItem::energizeAll(items::Item& item) {
 	// Java: if (item.isEquipped( Dungeon.hero )
 	//           && !((EquipableItem)item).doUnequip( Dungeon.hero, false ))
 	//           return;
-	if (item.isEquipped(hero)) {
-		if (!item.isInstanceOf(kEquipableItemName)) {
+	if (item->isEquipped(hero)) {
+		if (!item->isInstanceOf(kEquipableItemName)) {
 			// Java's cast would throw ClassCastException.
 			spd::throwJavaException(
 			    "ClassCastException",
 			    "WndEnergizeItem::energizeAll: equipped item is not an "
 			    "EquipableItem");
 		}
-		if (!static_cast<items::EquipableItem&>(item).doUnequip(hero, false)) {
+		if (!static_cast<items::EquipableItem&>(*item).doUnequip(hero,
+		                                                         false)) {
 			return;
 		}
 	}
-	// Java: item.detachAll( Dungeon.hero.belongings.backpack );
-	item.detachAll(&hero->belongings.backpack);
-	energize(item);
+	// Java: energize( item.detachAll( Dungeon.hero.belongings.backpack ) ).
+	// The detached Ref is kept alive for the call (Java's argument did).
+	const spd::Ref<items::Item> detached =
+	    item->detachAll(&hero->belongings.backpack);
+	if (detached != nullptr) {
+		energize(detached);
+	}
 }
 
 // Java: public static void energizeOne( Item item )
-void WndEnergizeItem::energizeOne(items::Item& item) {
-	if (item.quantity() <= 1) {
+void WndEnergizeItem::energizeOne(const spd::Ref<items::Item>& item) {
+	if (item->quantity() <= 1) {
 		energizeAll(item);
 	} else {
 		actors::hero::Hero* hero = Dungeon::hero.get();
@@ -270,65 +276,73 @@ void WndEnergizeItem::energizeOne(items::Item& item) {
 		// Java: energize(item.detach( Dungeon.hero.belongings.backpack ));
 		// Keep the detached Ref alive for the call (Java's argument did).
 		spd::Ref<items::Item> detached =
-		    item.detach(&hero->belongings.backpack);
+		    item->detach(&hero->belongings.backpack);
 		if (detached != nullptr) {
-			energize(*detached);
+			energize(detached);
 		}
 	}
 }
 
 // Java: private static void energize(Item item)
-void WndEnergizeItem::energize(items::Item& item) {
+void WndEnergizeItem::energize(const spd::Ref<items::Item>& item) {
 	actors::hero::Hero* hero = Dungeon::hero.get();
+
+	// Java: if (ShatteredPixelDungeon.scene() instanceof AlchemyScene) --
+	// expressed as the active-instance identity (no RTTI).
+	if (scenes::AlchemyScene::instance != nullptr &&
+	    watabou::noosa::Game::scene() ==
+	        static_cast<watabou::noosa::Scene*>(
+	            scenes::AlchemyScene::instance)) {
+		Dungeon::energy += item->energyVal();
+		scenes::AlchemyScene::instance->createEnergy();
+		if (!item->isIdentified()) {
+			scenes::AlchemyScene::instance->showIdentify(item);
+		}
+		return;
+	}
+
+	// Java's else branch dereferences the hero.
 	if (hero == nullptr) {
 		spd::throwJavaException(
 		    "NullPointerException",
 		    "WndEnergizeItem::energize: Dungeon.hero is null");
 	}
 
-	// Java: if (ShatteredPixelDungeon.scene() instanceof AlchemyScene) {
-	//           Dungeon.energy += item.energyVal();
-	//           ((AlchemyScene) ...).createEnergy();
-	//           if (!item.isIdentified()) ...showIdentify(item);
-	//       } else { ... }
-	// TODO(AlchemyScene): the scene check is not expressible until
-	// ShatteredPixelDungeon::scene()/AlchemyScene are ported. The in-game
-	// branch below is Java's else branch.
-
 	// Java: hero.spend(-hero.cooldown());
 	hero->spend(-hero->cooldown());
 	// Java: new EnergyCrystal(item.energyVal()).doPickUp(hero);
 	spd::Ref<items::EnergyCrystal> crystal =
-	    spd::makeRef<items::EnergyCrystal>(item.energyVal());
+	    spd::makeRef<items::EnergyCrystal>(item->energyVal());
 	// EnergyCrystal declares only the two-argument override, which hides
 	// Item's one-argument final helper in C++ (Java keeps both). Call the
 	// base helper explicitly, exactly like Java's doPickUp(hero) body:
 	// doPickUp(hero, hero.pos).
 	crystal->items::Item::doPickUp(hero);
 	// Java: item.identify();
-	item.identify();
+	item->identify();
 	// Java: GLog.h("You energized: " + item.name());
-	utils::GLog::h(spd::String("You energized: ") + item.name());
+	utils::GLog::h(spd::String("You energized: ") + item->name());
 }
 
 // Java: public static WndBag openItemSelector()
 //   if (scene() instanceof GameScene) return GameScene.selectItem(selector);
 //   else { WndBag window = WndBag.getBag(selector); scene().addToFront(window);
 //          return window; }
-// GameScene::selectItem() is still a documented seam, so its WndBag fallback
-// branch is inlined here (the WndBlacksmith pattern). Returns the shown window,
-// or null when there is no scene to show it in (Java would NPE there).
 WndBag* WndEnergizeItem::openItemSelector() {
-	const spd::Ref<WndBag> window = WndBag::getBag(energizeSelector());
+	const spd::Ref<WndBag::ItemSelector> selector = energizeSelector();
 	if (scenes::GameScene::scene != nullptr &&
 	    watabou::noosa::Game::scene() ==
 	        static_cast<watabou::noosa::Scene*>(scenes::GameScene::scene)) {
-		scenes::GameScene::show(window);
-	} else if (watabou::noosa::Game::scene() != nullptr) {
-		watabou::noosa::Game::scene()->addToFront(window);
-	} else {
+		const spd::Ref<WndBag> window =
+		    scenes::GameScene::selectItem(selector);
+		return window.get();
+	}
+	if (watabou::noosa::Game::scene() == nullptr) {
+		// Java would NPE there.
 		return nullptr;
 	}
+	const spd::Ref<WndBag> window = WndBag::getBag(selector);
+	watabou::noosa::Game::scene()->addToFront(window);
 	return window.get();
 }
 

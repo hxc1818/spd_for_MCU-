@@ -62,10 +62,16 @@ WndStory::WndStory(spd::Ref<watabou::noosa::Image> icon,
 
 	float yPos = static_cast<float>(MARGIN);
 
-	// SEAM: Java creates IconTitle(icon, title), adds it and inverts its
-	// label. IconTitle is not ported, so the optional title is omitted.
-	(void)icon;
-	(void)title;
+	// Java (:74-82): an optional IconTitle(icon, title) with an inverted
+	// label. The empty title is Java's null for this signature.
+	if (icon != nullptr && !title.empty()) {
+		ttl = spd::makeRef<IconTitle>(std::move(icon), title);
+		ttl->setRect(static_cast<float>(MARGIN), yPos,
+		             static_cast<float>(widthPx - 2 * MARGIN), 0);
+		yPos = ttl->bottom() + static_cast<float>(MARGIN);
+		add(ttl);
+		ttl->invertLabel();
+	}
 
 	tf = scenes::PixelScene::renderTextBlock(text, 6);
 	tf->maxWidth(wrapWidth(*tf, widthPx));
@@ -100,7 +106,7 @@ WndStory* WndStory::setDelays(float appearDelay, float disappearDelay) {
 		shadow->visible = false;
 		chrome->visible = false;
 		tf->visible = false;
-		// SEAM: Java also hides the IconTitle here; it is not ported.
+		if (ttl != nullptr) ttl->visible = false;
 	}
 
 	disappearDelay_ = disappearDelay;
@@ -122,7 +128,7 @@ void WndStory::update() {
 			shadow->visible = true;
 			chrome->visible = true;
 			tf->visible = true;
-			// SEAM: Java also re-shows the IconTitle; it is not ported.
+			if (ttl != nullptr) ttl->visible = true;
 		}
 	} else if (disappearDelay_ > 0.0f) {
 		disappearDelay_ -= watabou::noosa::Game::elapsed;

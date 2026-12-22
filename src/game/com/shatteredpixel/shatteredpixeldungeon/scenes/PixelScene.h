@@ -54,6 +54,10 @@ public:
 	// target resolves to exactly zoom 1.
 	static constexpr float MIN_WIDTH_L = 228.0f;
 	static constexpr float MIN_HEIGHT_L = 170.0f;
+	// Java: public static final float MIN_WIDTH_FULL = 360;
+	// MIN_HEIGHT_FULL = 200; (:79-80), the "full" interface-size minimums.
+	static constexpr float MIN_WIDTH_FULL = 360.0f;
+	static constexpr float MIN_HEIGHT_FULL = 200.0f;
 
 	// Java: public static int defaultZoom/maxDefaultZoom; float minZoom/maxZoom
 	// (:82-85). Floats here: the port's zoom math is float end-to-end

@@ -17,15 +17,14 @@
 //     Dungeon.saveAll() checks. The port shows the window synchronously (no
 //     render thread), so the marker is a strong reference to the real window,
 //     installed by the creator (Hero::die) and cleared by destroy().
-//   * IconTitle is not ported: WndTitledMessage's TextTitleBar renders the
-//     title text without the ankh sprite.
+//   * windows.IconTitle is the real widget (ankh sprite + title).
 //   * RenderedTextBlock is replaced by BitmapText.
 //   * ui.ItemButton is not ported. Its child widget, InventorySlot, stands in
 //     as the local seam: same item()/clear() surface and button hooks, but the
 //     Java item-button chrome is missing.
-//   * GameScene.selectItem() and InterlevelScene are not ported: the slot
-//     click cannot open the bag selector and resurrect() cannot switch scenes
-//     yet (TODOs at both sites).
+//   * GameScene.selectItem() and InterlevelScene are ported: a slot click opens
+//     the bag selector and resurrect() switches to InterlevelScene's RESURRECT
+//     mode.
 #pragma once
 
 #include <string>

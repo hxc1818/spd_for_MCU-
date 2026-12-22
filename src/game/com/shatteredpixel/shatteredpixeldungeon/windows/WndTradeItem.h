@@ -14,8 +14,8 @@
 //     belongings and hand out gold (and the shopkeeper's buyback list).
 //
 // PORT NOTES / SEAMS
-//   * WndBag is owned by the other windows batch and is only forward-declared:
-//     hide()'s owner_->hide() is a TODO.
+//   * WndBag is fully included by the .cpp now: hide() also hides the owning
+//     bag window.
 //   * SEAM: MasterThievesArmband::Thievery is declared in its header but
 //     defined in MasterThievesArmband.cpp, so it is incomplete here and the
 //     steal button block is a TODO.

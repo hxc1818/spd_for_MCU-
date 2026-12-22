@@ -13,9 +13,9 @@
 //
 // PORT NOTES / SEAMS
 //   * RenderedTextBlock is replaced by BitmapText.
-//   * CellSelector is not ported: for an ability with a targeting prompt the
-//     port records the pending ability and closes the window, but cannot start
-//     cell selection yet (TODO).
+//   * Targeting abilities start the real cell selector
+//     (GameScene::selectCell); the listener holds the ability pointer because
+//     the window is hidden before the selection completes.
 #pragma once
 
 #include "compat/compat.h"

@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
+#include "game/com/watabou/noosa/Texture.h"
 
 namespace spd {
 namespace game {
@@ -119,9 +120,20 @@ spd::Ref<watabou::noosa::Image> WndInfoCell::cellImage(int cell) {
 	//           water.frame(0, 0, DungeonTilemap.SIZE, DungeonTilemap.SIZE);
 	//           return water;
 	//       }
-	// TODO(waterTex): Level::waterTex() is a path string in the port, not a
-	// Texture, so the water image cannot be built; the terrain tile below is
-	// the fallback.
+	// Level::waterTex() is the asset path string in the port, so it is
+	// resolved through Texture::get (a level with no water texture keeps the
+	// terrain tile fallback).
+	if (tile == levels::Terrain::WATER) {
+		const char* waterTex = level.waterTex();
+		if (waterTex != nullptr) {
+			spd::Ref<watabou::noosa::Image> water =
+			    spd::makeRef<watabou::noosa::Image>(
+			        watabou::noosa::Texture::get(waterTex));
+			water->frame(0, 0, tiles::DungeonTilemap::SIZE,
+			             tiles::DungeonTilemap::SIZE);
+			return water;
+		}
+	}
 	return tiles::DungeonTerrainTilemap::tile(cell, tile);
 }
 

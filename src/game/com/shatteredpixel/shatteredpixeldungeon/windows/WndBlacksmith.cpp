@@ -401,10 +401,10 @@ WndBlacksmith::WndBlacksmith(actors::mobs::npcs::Blacksmith& troll,
 	//       titlebar.label( Messages.titleCase( troll.name() ) );
 	//       titlebar.setRect( 0, 0, width, 0 );
 	//       add( titlebar );
-	// TODO(Mob::sprite): CharSprite/BlacksmithSprite are ported, but
-	// troll.sprite() is still a loud refusal (no sprite factory), and
-	// IconTitle::icon takes an owning Ref<Image> while Char::sprite is a raw
-	// pointer; the title keeps the text half.
+	// TODO(Mob::sprite ownership): Mob::sprite() and the concrete sprites are
+	// ported, but IconTitle::icon takes an owning Ref<Image> while the sprite
+	// is owned by Mob's session sprite pool and returned as a raw pointer, so
+	// there is no owning handle to pass here.
 	spd::Ref<IconTitle> titlebar = spd::makeRef<IconTitle>();
 	titlebar->label(blacksmithName(*trollPtr));
 	titlebar->setRect(0.0f, 0.0f, static_cast<float>(width), 0.0f);

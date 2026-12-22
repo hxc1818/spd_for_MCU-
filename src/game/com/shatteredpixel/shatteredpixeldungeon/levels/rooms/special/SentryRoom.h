@@ -33,11 +33,11 @@
 //   * The bundle restore keeps Java's "missing key -> null" by checking
 //     contains() first; the port's Bundle::get aborts on a missing key.
 //
-// UNPORTED DEPENDENCIES (TODO at each site in the .cpp):
-//   * Bestiary (hero-gated like NPC::act), Char::throwItems (a sentry has no
-//     items, so Java's loop body is empty), SentrySprite/CharSprite charge/
-//     zap/idle, Badges/Dungeon.fail/GLog in the hero-kill tail, and
-//     MimicTooth-style trinket lookups are not involved here.
+// REMAINING SEAM (noted at the site in the .cpp):
+//   * Eye.DeathGaze is not a ported Buff class anywhere in the tree; the
+//     damage source is its dotted Java name, exactly like Eye.cpp.
+// The Bestiary, Char::throwItems, SentrySprite/CharSprite charge/zap/idle,
+// Badges, Dungeon.fail and GLog tails are wired to their real ports.
 #pragma once
 
 #include <cstdint>
