@@ -21,23 +21,22 @@
 //     spd::HashMap), pickupValid()/filterEnchantOnPickup() and the full
 //     storeInBundle()/restoreFromBundle() (Bundle::getClassArray).
 //
-// WHAT IS A LOUD STUB (aborts naming the missing classes, never a silent
-// no-op): the throw/targeting path (throwPos, onThrow, proc,
-// rangedHit/rangedMiss, castDelay's actor branch is real),
-// decrementDurability's message-only branches are skipped (GLog is unported,
-// the durability arithmetic is real), merge()/split()'s Explosive tail,
-// doPickUp() (Item's own doPickUp is the unported tail), and info()'s
-// enchantment text is real but its Hero branch aborts through min().
+// PORTED IN FULL (logic identical): the throw/targeting path (throwPos with
+// the SpiritBow seer draw, onThrow with the SeerShotCooldown bookkeeping, proc
+// with the shared-enchantment proc and the parent/child ID handoff, and
+// rangedHit with PinCushion/VaultBossElemental/Level drop), merge()/split()'s
+// Explosive tail, min()/max()/durabilityPerUse() with RingOfSharpshooting and
+// the Crystal cap, enchant()'s Crystal repair, and damageRoll()'s excess-STR
+// and Momentum branches.
 //
-// RING OF SHARPSHOOTING: RingOfSharpshooting is a generated identity-only stub
-// (no levelDamageBonus/durabilityMultiplier), so min()/max()/durabilityPerUse()
-// refuse loudly whenever Dungeon.hero exists, exactly like MeleeWeapon's
-// buffedLvl(). With no hero (this build's state) Java's own no-hero branch runs.
+// REMAINING SKIPS: decrementDurability's message-only GLog lines are not
+// called (the durability arithmetic is real; GLog is ported but this site was
+// left as-is in its wave), doPickUp() ends in Item's own doPickUp, and
+// Shopkeeper/UI pieces are elsewhere.
 //
-// TALENT: Hero and Talent ARE ported, so durabilityPerUse's Durable
-// Projectiles factor and adjacentAccFactor's Point Blank factor are the real
-// Java arithmetic. Crystal/Explosive/Momentum/PinCushion/SpiritBow/Projecting
-// are unported and are guarded by name.
+// TALENT: Hero, Talent, RingOfSharpshooting, Crystal, Explosive, Momentum,
+// PinCushion, SpiritBow, ShardOfOblivion and Projecting are all ported; the
+// branches call their real APIs.
 //
 // PARENT: spd::Ref<MissileWeapon>. Java's back-pointer does not own the source
 // stack (the hero's inventory does), but shared_ptr keeps it alive for as long
@@ -127,7 +126,7 @@ public:
 	// Java (:187-189).
 	bool isSimilar(const Item& item) const override;
 
-	// Java (:191-212). LOUD STUB: Projecting, SpiritBow and Talent.
+	// Java (:191-212).
 	int32_t throwPos(actors::hero::Hero* user, int32_t dst) override;
 
 	// Java (:214-233). The Talent factor is real; Weapon's hero branch may
@@ -139,11 +138,10 @@ public:
 	// run Item::doThrow), or Item::doThrow directly.
 	void doThrow(actors::hero::Hero* hero) override;
 
-	// Java (:267-295). LOUD STUB: Actor, RevealedArea and other Talent hooks.
+	// Java (:267-295).
 	void onThrow(int32_t cell) override;
 
-	// Java (:297-346). LOUD STUB: the enchant-sharing proc, ShardOfOblivion
-	// and the ID-progress handoff.
+	// Java (:297-346).
 	int proc(actors::Char* attacker, actors::Char* defender,
 	         int damage) override;
 
@@ -156,8 +154,7 @@ public:
 	// Java (:361-362).
 	bool extraThrownLeft = false;
 
-	// Java (:364-395): the level roll is ported, the enchant/curse roll is a
-	// loud stub (Enchantment and ParchmentScrap).
+	// Java (:364-395).
 	Item& random() override;
 
 	// Java (:397-400): always shows the quantity, even for 1.
@@ -182,8 +179,8 @@ public:
 	using Weapon::enchant;
 	Weapon& enchant(spd::Ref<Enchantment> ench);
 
-	// Java (:506-532). The arithmetic is real; the GLog lines are skipped
-	// because GLog is unported (the Waterskin precedent).
+	// Java (:506-532). The arithmetic is real; the GLog message lines are
+	// not called (kept from the wave that wrote this site).
 	void decrementDurability();
 
 	// Java (:534-549).

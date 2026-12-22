@@ -11,11 +11,10 @@
 //
 // WHAT IS FATAL ON PURPOSE (all documented in the owning headers)
 //   * Heap::destroy() with no Dungeon.level (Java NPE).
-//   * Heap::open() -- RingOfWealth is unported (always reached).
+//   * Heap::open() with a null hero -- Java's NPE (hero is always non-null
+//     from the game loop; the call is reached before any VFX).
 //   * Heap::Type.valueOf("BOGUS") -- Java's IllegalArgumentException.
-//   * Heap::drop() with lost darts -- the TippedDart seam says > 0.
 //   * Heap::explode() of the last item -- destroy() needs a level.
-//   * Heap::title() of a FOR_SALE heap -- Shopkeeper::sellPrice.
 //   * Heap::restoreFromBundle() of an empty bundle -- Type.valueOf("").
 //   * Item::execute(DROP/THROW) with a null hero -- Java's NPE at
 //     Hero::belongings (the port raises the same exception explicitly).
@@ -61,10 +60,6 @@ namespace plants = spdn::plants;
 
 // -- the cases: each one MUST abort ------------------------------------------
 
-int32_t threeLostDarts() {
-    return 3;
-}
-
 void caseHeapDestroyNoLevel() {
     items::Heap heap;
     heap.destroy();  // needs Dungeon.level
@@ -72,30 +67,17 @@ void caseHeapDestroyNoLevel() {
 
 void caseHeapOpen() {
     items::Heap heap;
-    heap.open(nullptr);  // reaches RingOfWealth
+    heap.open(nullptr);  // Java NPEs on the first hero use
 }
 
 void caseHeapTypeValueOf() {
     items::Heap::typeValueOf("BOGUS");  // IllegalArgumentException
 }
 
-void caseHeapDropLostDarts() {
-    items::Heap::setLostDartsProvider(&threeLostDarts);
-    items::Heap heap;
-    heap.drop(spd::makeRef<items::Item>());  // TippedDart/Dart stub
-}
-
 void caseHeapExplodeToDestroy() {
     items::Heap heap;
     heap.drop(spd::makeRef<plants::Sungrass::Seed>());
     heap.explode();  // last item removed -> destroy() -> no level
-}
-
-void caseHeapTitleForSale() {
-    items::Heap heap;
-    heap.type = items::Heap::Type::FOR_SALE;
-    heap.drop(spd::makeRef<items::weapon::melee::Dagger>());
-    heap.title();  // Shopkeeper::sellPrice
 }
 
 void caseHeapRestoreEmpty() {
@@ -180,9 +162,7 @@ const Case kCases[] = {
     {"heap-destroy-no-level", caseHeapDestroyNoLevel, true},
     {"heap-open", caseHeapOpen, true},
     {"heap-type-valueof", caseHeapTypeValueOf, true},
-    {"heap-drop-lost-darts", caseHeapDropLostDarts, true},
     {"heap-explode-to-destroy", caseHeapExplodeToDestroy, true},
-    {"heap-title-for-sale", caseHeapTitleForSale, true},
     {"heap-restore-empty", caseHeapRestoreEmpty, true},
     {"item-execute-drop", caseItemExecuteDrop, true},
     {"item-execute-throw", caseItemExecuteThrow, true},
