@@ -418,12 +418,15 @@ bool Actor::processOne() {
 
 		// Java (:294-306): when it is a character's turn but its sprite is
 		// still moving, the actor thread waits for the motion to complete.
-		// Single-threaded, the equivalent is parking the pump: the scene
-		// updates the tween and the next frame resumes. A sprite with no
+		// Single-threaded, the equivalent is parking the pump for the frame:
+		// leave the scheduler unparked (current_ null, so processing() is
+		// false) and the next frame re-picks the actor - the same actor is
+		// still earliest - until the tween completes. A sprite with no
 		// parent (headless) has no tween to wait for, so it never parks.
 		if (actors::Char* const ch = acting->asChar()) {
 			if (ch->sprite != nullptr && ch->sprite->isMoving &&
 			    ch->sprite->parent != nullptr) {
+				current_ = nullptr;
 				return false;
 			}
 		}

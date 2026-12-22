@@ -289,6 +289,16 @@ int main() {
 				                 : 0);
 			}
 		}
+		if (!hero->ready_) {
+			for (const spd::Ref<Actor>& a : Actor::chars()) {
+				Char* const c = a->asChar();
+				if (c != nullptr && c->sprite != nullptr &&
+				    c->sprite->isMoving) {
+					std::fprintf(stderr, "[step] stuck actor %s pos=%d\n",
+					             c->javaClassName(), c->pos);
+				}
+			}
+		}
 
 		step("3g post-move checks");
 		checkEq(hero->pos, target, "the move key moved the hero one step");

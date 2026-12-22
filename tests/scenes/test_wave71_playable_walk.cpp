@@ -142,6 +142,15 @@ void tapAndWalk(Game& game, Hero* hero, int action, int budget = 120) {
 		}
 		++guard;
 	}
+	if (guard >= 120) {
+		for (const spd::Ref<actors::Actor>& a : actors::Actor::chars()) {
+			actors::Char* const c = a->asChar();
+			if (c != nullptr && c->sprite != nullptr && c->sprite->isMoving) {
+				std::fprintf(stderr, "[walk] stuck actor %s pos=%d\n",
+				             c->javaClassName(), c->pos);
+			}
+		}
+	}
 	const int from = hero->pos;
 	sendKey(action, true);
 	walkUntilMoved(game, hero, from, budget);
