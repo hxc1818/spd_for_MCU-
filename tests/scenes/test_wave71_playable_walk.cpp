@@ -103,15 +103,24 @@ void sendKey(int code, bool pressed) {
 // One tap of a movement key: press, one frame, release. Returns the frames
 // rendered until the hero left `from`.
 bool g_sawMotion = false;
+bool g_movedWhileMoving = false;
 
 int walkUntilMoved(Game& game, Hero* hero, int from, int budget) {
 	int frames = 0;
+	int posAtMotionStart = -1;
 	while (frames < budget) {
 		game.render();
 		++frames;
 		if (hero != nullptr && hero->sprite != nullptr &&
 		    hero->sprite->isMoving) {
 			g_sawMotion = true;
+			if (posAtMotionStart == -1) {
+				posAtMotionStart = hero->pos;
+			} else if (hero->pos != posAtMotionStart) {
+				// A second turn while the first move still animates is the
+				// instant-teleport bug (Java's actor thread waits).
+				g_movedWhileMoving = true;
+			}
 		}
 		if (hero != nullptr && hero->pos != from) break;
 	}
@@ -119,11 +128,33 @@ int walkUntilMoved(Game& game, Hero* hero, int from, int budget) {
 }
 
 void tapAndWalk(Game& game, Hero* hero, int action, int budget = 120) {
+	// The turn pump parks while the previous move still animates; wait for it
+	// before tapping, then hold the key until the move starts (a release
+	// before the hero is ready would drop the held action).
+	int guard = 0;
+	while (hero->sprite != nullptr && hero->sprite->isMoving && guard < 120) {
+		game.render();
+		if (guard < 8) {
+			std::fprintf(stderr,
+			             "[walk] wait f%d pos=%d ready=%d moving=%d\n", guard,
+			             hero->pos, hero->ready_ ? 1 : 0,
+			             hero->sprite->isMoving ? 1 : 0);
+		}
+		++guard;
+	}
+	if (guard >= 120) {
+		for (const spd::Ref<actors::Actor>& a : actors::Actor::chars()) {
+			actors::Char* const c = a->asChar();
+			if (c != nullptr && c->sprite != nullptr && c->sprite->isMoving) {
+				std::fprintf(stderr, "[walk] stuck actor %s pos=%d\n",
+				             c->javaClassName(), c->pos);
+			}
+		}
+	}
 	const int from = hero->pos;
 	sendKey(action, true);
-	game.render();
-	sendKey(action, false);
 	walkUntilMoved(game, hero, from, budget);
+	sendKey(action, false);
 }
 
 }  // namespace
@@ -251,6 +282,8 @@ int main() {
 	phase("animation");
 	check(g_sawMotion,
 	      "the hero sprite ran a move animation (isMoving was seen)");
+	check(!g_movedWhileMoving,
+	      "the hero takes no second turn while its sprite is moving");
 
 	phase("wait turn");
 	sendKey(HAL_ACT_WAIT_OR_PICKUP, true);

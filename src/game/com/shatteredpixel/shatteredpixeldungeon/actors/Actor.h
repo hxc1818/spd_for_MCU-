@@ -37,8 +37,10 @@
 //         setHeroAliveCheck() for the "hero is alive, keep the turn going"
 //         behaviour the real game has.
 //
-//   Not ported at all: keepActorThreadAlive (no thread to keep alive), the
-//   `interrupted` handling and the sprite wait/notify (thread-only).
+//   Not ported at all: keepActorThreadAlive (no thread to keep alive) and the
+//   `interrupted` handling. The sprite wait (:294-306) becomes a park: when
+//   the picked actor is a Char whose sprite is mid-motion, processOne()
+//   returns false for the frame instead of blocking a thread.
 //
 // KNOWN DETERMINISTIC DIVERGENCE -- iteration order (same class of hazard
 // Random.h documents for HashMap key order):

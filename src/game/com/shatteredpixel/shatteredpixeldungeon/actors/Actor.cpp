@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 
 namespace spd {
 namespace game {
@@ -414,6 +415,21 @@ bool Actor::processOne() {
 
 	if (current_ != nullptr) {
 		now_ = current_->time_;
+
+		// Java (:294-306): when it is a character's turn but its sprite is
+		// still moving, the actor thread waits for the motion to complete.
+		// Single-threaded, the equivalent is parking the pump for the frame:
+		// leave the scheduler unparked (current_ null, so processing() is
+		// false) and the next frame re-picks the actor - the same actor is
+		// still earliest - until the tween completes. A sprite with no
+		// parent (headless) has no tween to wait for, so it never parks.
+		if (actors::Char* const ch = acting->asChar()) {
+			if (ch->sprite != nullptr && ch->sprite->isMoving &&
+			    ch->sprite->parent != nullptr) {
+				current_ = nullptr;
+				return false;
+			}
+		}
 
 		const bool doNext = acting->act();
 		if (doNext && !g_heroAliveCheck()) {

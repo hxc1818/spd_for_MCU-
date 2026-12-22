@@ -31,6 +31,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/input/KeyBindings.h"
@@ -274,7 +275,30 @@ int main() {
 		}
 		step("3f release move key");
 		sendKey(HAL_ACT_W, false);
-		game.render();
+		// The actor pump parks while the move sprite animates (Java's actor
+		// thread waits too), so render the animation out before asserting the
+		// hero has parked again.
+		for (int frame = 0; frame < 30 && !hero->ready_; ++frame) {
+			game.render();
+			if (frame < 10) {
+				std::fprintf(stderr,
+				             "[step] 3f park f%d ready=%d acts=%d moving=%d\n",
+				             frame, hero->ready_ ? 1 : 0, hero->acts,
+				             hero->sprite != nullptr && hero->sprite->isMoving
+				                 ? 1
+				                 : 0);
+			}
+		}
+		if (!hero->ready_) {
+			for (const spd::Ref<Actor>& a : Actor::chars()) {
+				Char* const c = a->asChar();
+				if (c != nullptr && c->sprite != nullptr &&
+				    c->sprite->isMoving) {
+					std::fprintf(stderr, "[step] stuck actor %s pos=%d\n",
+					             c->javaClassName(), c->pos);
+				}
+			}
+		}
 
 		step("3g post-move checks");
 		checkEq(hero->pos, target, "the move key moved the hero one step");
