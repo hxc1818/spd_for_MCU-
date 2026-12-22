@@ -29,6 +29,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/GameMain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
@@ -37,6 +38,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/watabou/input/KeyEvent.h"
 #include "game/com/watabou/input/PointerEvent.h"
@@ -45,6 +47,7 @@
 
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::Dungeon;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::GameMain;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::SPDAction;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::hero::Hero;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::hero::HeroClass;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::levels::Level;
@@ -88,12 +91,19 @@ void sendKey(int code, bool pressed) {
 }
 
 // Renders until the hero leaves `from` (or the budget runs out). Returns the
-// number of frames rendered.
+// number of frames rendered. Records whether the hero sprite was ever seen
+// mid-motion (the walk animation the interactive build plays).
+bool g_sawMotion = false;
+
 int walkUntilMoved(Game& game, Hero* hero, int from, int budget) {
 	int frames = 0;
 	while (frames < budget) {
 		game.render();
 		++frames;
+		if (hero != nullptr && hero->sprite != nullptr &&
+		    hero->sprite->isMoving) {
+			g_sawMotion = true;
+		}
 		if (hero != nullptr && hero->pos != from) break;
 	}
 	return frames;
@@ -109,6 +119,10 @@ int main() {
 	Dungeon::resetRun();
 	Dungeon::seed = 0x51E70;
 	GameMain::wireDefaultScenes();
+	// The real launcher (ShatteredPixelDungeon::create) installs the default
+	// key bindings; a bare test host must do the same or every KeyEvent maps
+	// to no action and the hero never moves.
+	SPDAction::installDefaultBindings();
 
 	Game game(&TitleScene::createScene, 480, 320);
 	game.create();
@@ -173,6 +187,8 @@ int main() {
 	check(moves >= 1, "at least one walking move happened");
 	check(hero->pos != start || moves == 0,
 	      "the hero actually changed cell");
+	check(g_sawMotion,
+	      "the hero sprite ran a move animation (isMoving was seen)");
 
 	// ------------------------------ door leave: the interactive crash
 	// Char::move() on an OPEN_DOOR cell runs Door::leave() (Java :1311-1313).

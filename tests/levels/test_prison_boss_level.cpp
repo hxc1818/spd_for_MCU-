@@ -51,22 +51,73 @@
 
 #include "hal_stub.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Tengu.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/PrisonBossLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/TenguDartTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Point.h"
@@ -262,8 +313,8 @@ void testStaticGeometry() {
 	checkEq(level.viewDistance, 12, "viewDistance is 12");
 	checkEq(static_cast<long long>(level.state()),
 	        static_cast<long long>(State::START), "a fresh level is START");
-	check(level.tilesTex() == nullptr, "tilesTex is null (Assets unported)");
-	check(level.waterTex() == nullptr, "waterTex is null (Assets unported)");
+	check(std::strcmp(level.tilesTex(), Assets::Environment::TILES_PRISON) == 0, "tilesTex matches Java");
+	check(std::strcmp(level.waterTex(), Assets::Environment::WATER_PRISON) == 0, "waterTex matches Java");
 	checkEq(static_cast<long long>(level.triggered.size()), 4,
 	        "triggered starts as Java's boolean[4]");
 }

@@ -40,28 +40,97 @@
 #include "compat/Bundle.h"
 #include "compat/java_list.h"
 #include "hal_stub.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Goo.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/SewerBossLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/Builder.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/FigureEightBuilder.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/DiamondGooRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/GooBossRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/SewerBossEntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/SewerBossExitRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/ThickPillarsGooRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/ThinPillarsGooRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/WalledGooRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
@@ -241,8 +310,8 @@ void testLevelIdentity() {
 	                  "SewerBossLevel") == 0,
 	      "javaClassName is the registry key");
 
-	check(level.tilesTex() == nullptr, "tilesTex is null (Assets unported)");
-	check(level.waterTex() == nullptr, "waterTex is null (Assets unported)");
+	check(std::strcmp(level.tilesTex(), Assets::Environment::TILES_SEWERS) == 0, "tilesTex matches Java");
+	check(std::strcmp(level.waterTex(), Assets::Environment::WATER_SEWERS) == 0, "waterTex matches Java");
 	level.playLevelMusic();  // guarded no-op
 	check(true, "playLevelMusic is a guarded no-op");
 

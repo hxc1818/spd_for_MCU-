@@ -12,7 +12,7 @@
 //     traps): both paint the same rooms with the same seed and the maps must
 //     match for NONE/WATER/GRASS. This is the only way to observe
 //     RegularPainter's private fill fields;
-//   * tilesTex()/waterTex() are null (Assets unported);
+//   * tilesTex()/waterTex() return the real Assets paths;
 //   * tileName()/tileDesc() use the caves bundle where Java does and fall back
 //     to Level otherwise;
 //   * the registry constructs CavesLevel by its Java name and Level state
@@ -36,13 +36,37 @@
 
 #include "compat/Bundle.h"
 #include "compat/java_list.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CavesLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/CavesPainter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -154,8 +178,8 @@ void testColoursAndTextures() {
 	check(level.color2 == 0xb9d661, "color2 is the caves green");
 	check(std::strcmp(level.javaClassName(), kCavesLevelName) == 0,
 	      "javaClassName is the Java name");
-	check(level.tilesTex() == nullptr, "tilesTex is null (Assets unported)");
-	check(level.waterTex() == nullptr, "waterTex is null (Assets unported)");
+	check(std::strcmp(level.tilesTex(), Assets::Environment::TILES_CAVES) == 0, "tilesTex matches Java");
+	check(std::strcmp(level.waterTex(), Assets::Environment::WATER_CAVES) == 0, "waterTex matches Java");
 	level.playLevelMusic();  // guarded no-op
 	check(true, "playLevelMusic is a guarded no-op");
 }
