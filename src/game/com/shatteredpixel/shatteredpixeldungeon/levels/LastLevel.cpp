@@ -377,9 +377,8 @@ spd::String LastLevel::tileDesc(int tile) {
 // Java's instance initializer (:258-260): texture = HALLS_SP (tileW/tileH are
 // set later by build()'s setRect(5, 0, 7, height - ROOM_TOP)).
 LastLevel::CustomFloor::CustomFloor() {
-	// TODO(Assets.Environment.HALLS_SP): Assets is not ported, so the halls
-	// tile texture cannot be loaded. `texture` keeps its null default and
-	// CustomTilemap::create() refuses loudly if it is reached.
+	// Java: texture = Assets.Environment.HALLS_SP.
+	texture = watabou::noosa::Texture::get(Assets::Environment::HALLS_SP);
 }
 
 // Java: private static final int[] CANDLES (:262-270), 7 columns by 7 rows.

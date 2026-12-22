@@ -571,9 +571,8 @@ spd::String HallsBossLevel::tileDesc(int tile) {
 // Java's instance initializer (:413-418):
 //   texture = Assets.Environment.HALLS_SP; tileW = 9; tileH = 8;
 HallsBossLevel::CenterPieceVisuals::CenterPieceVisuals() {
-	// TODO(Assets.Environment.HALLS_SP): Assets is not ported, so the halls
-	// tile texture cannot be loaded. `texture` keeps its null default and
-	// CustomTilemap::create() refuses loudly if it is reached.
+	// Java: texture = Assets.Environment.HALLS_SP.
+	texture = watabou::noosa::Texture::get(Assets::Environment::HALLS_SP);
 	tileW = 9;
 	tileH = 8;
 }

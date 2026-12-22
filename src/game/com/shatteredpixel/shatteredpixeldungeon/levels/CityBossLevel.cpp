@@ -768,9 +768,8 @@ spd::String CityBossLevel::tileDesc(int tile) {
 // Java's instance initializer (:457-461):
 //   texture = Assets.Environment.CITY_BOSS; tileW = 15; tileH = 48;
 CityBossLevel::CustomGroundVisuals::CustomGroundVisuals() {
-	// TODO(Assets.Environment.CITY_BOSS): Assets is not ported, so the city
-	// boss tile texture cannot be loaded. `texture` keeps its null default and
-	// CustomTilemap::create() refuses loudly if it is reached.
+	// Java: texture = Assets.Environment.CITY_BOSS.
+	texture = watabou::noosa::Texture::get(Assets::Environment::CITY_BOSS);
 	tileW = 15;
 	tileH = 48;
 }
@@ -1056,8 +1055,8 @@ const char* CityBossLevel::CustomGroundVisuals::desc(int x, int y) {
 // Java's instance initializer (:682-686):
 //   texture = Assets.Environment.CITY_BOSS; tileW = 15; tileH = 48;
 CityBossLevel::CustomTerrainVisuals::CustomTerrainVisuals() {
-	// TODO(Assets.Environment.CITY_BOSS): Assets is not ported (see
-	// CustomGroundVisuals).
+	// Java: texture = Assets.Environment.CITY_BOSS.
+	texture = watabou::noosa::Texture::get(Assets::Environment::CITY_BOSS);
 	tileW = 15;
 	tileH = 48;
 }
@@ -1152,8 +1151,8 @@ CityBossLevel::CustomTerrainVisuals::image(int x, int y) {
 // Java's instance initializer (:757-761):
 //   texture = Assets.Environment.CITY_BOSS; tileW = 15; tileH = 48;
 CityBossLevel::CustomWallVisuals::CustomWallVisuals() {
-	// TODO(Assets.Environment.CITY_BOSS): Assets is not ported (see
-	// CustomGroundVisuals).
+	// Java: texture = Assets.Environment.CITY_BOSS.
+	texture = watabou::noosa::Texture::get(Assets::Environment::CITY_BOSS);
 	tileW = 15;
 	tileH = 48;
 }

@@ -245,10 +245,10 @@ int MiningLevel::randomDropCell() {
 // Java's instance initializer (:348-350):
 //   texture = Assets.Environment.CAVES_QUEST;
 MiningLevel::BorderTopDarken::BorderTopDarken() {
-	// TODO(Assets.Environment.CAVES_QUEST): Assets is not ported, so the caves
-	// tile texture cannot be loaded. `texture` keeps its null default and
-	// CustomTilemap::create() refuses loudly if it is reached. tileW/tileH stay
-	// at the base defaults (1, 1) until build()'s setRect(0, 0, width, 1).
+	// Java: texture = Assets.Environment.CAVES_QUEST.
+	texture = watabou::noosa::Texture::get(Assets::Environment::CAVES_QUEST);
+	// tileW/tileH stay at the base defaults (1, 1) until build()'s
+	// setRect(0, 0, width, 1).
 }
 
 const char* MiningLevel::BorderTopDarken::javaClassName() const {
