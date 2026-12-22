@@ -5,15 +5,24 @@
 #include <cstring>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/RevealedArea.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Splash.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/LeafParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfSharpshooting.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/EnchantmentProc.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -41,6 +50,8 @@ const char* const kNaturesPowerTrackerName =
 const char* const kSeerShotCooldownName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero."
 	"Talent$SeerShotCooldown";
+const char* const kRevealedAreaName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RevealedArea";
 
 // Java: owner instanceof Hero. Hero has no subclasses in the Java tree, so the
 // exact-name compare is the same test (an instanceof stand-in, documented).
@@ -72,16 +83,47 @@ spd::ArrayList<spd::String> SpiritBow::actions(actors::hero::Hero* hero) {
 	return actions;
 }
 
-// Java (:83-95). The curUser/curItem assignments are Java's (Item::execute
-// already made the same ones); the cell selector is the unported part.
+// Java (:83-95).
 void SpiritBow::execute(actors::hero::Hero* hero,
                         const spd::String& action) {
 	KindOfWeapon::execute(hero, action);
 	if (action.equals(AC_SHOOT)) {
 		setCurrent(hero);
-		unportedMethod("SpiritBow::execute(SHOOT)",
-		               "GameScene.selectCell, CellSelector and the shooter "
-		               "listener");
+		// Java's anonymous CellSelector.Listener (:97-99): casts the knocked
+		// arrow at the chosen cell.
+		class Shooter : public scenes::CellSelector::Listener {
+		public:
+			Shooter(spd::Ref<SpiritBow> bow,
+			        spd::Ref<actors::hero::Hero> user)
+			    : bow_(std::move(bow)), user_(std::move(user)) {}
+
+			void onSelect(std::optional<int32_t> cell) override {
+				if (cell.has_value()) {
+					bow_->knockArrow().cast(user_.get(), *cell);
+				}
+			}
+
+			std::string prompt() override {
+				return messages::Messages::get(
+					SpiritBow::staticMessageClass(), "prompt").str();
+			}
+
+		private:
+			spd::Ref<SpiritBow> bow_;
+			spd::Ref<actors::hero::Hero> user_;
+		};
+
+		if (hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"SpiritBow::execute(SHOOT): hero is null (Java NPE'd at "
+				"curUser, SpiritBow.java:87)");
+		}
+		const spd::Ref<actors::hero::Hero> userRef =
+			std::static_pointer_cast<actors::hero::Hero>(
+				enchantments::refOf(*hero));
+		scenes::GameScene::selectCell(spd::makeRef<Shooter>(
+			std::static_pointer_cast<SpiritBow>(selfRef()), userRef));
 	}
 }
 
@@ -191,7 +233,7 @@ int SpiritBow::STRReq(int32_t lvl) {
 	return STRReq(1, lvl);
 }
 
-// Java (:188-194). LOUD STUB -- see SpiritBow.h.
+// Java (:188-194).
 int SpiritBow::min(int32_t lvl) {
 	(void)lvl;
 	if (Dungeon::hero == nullptr) {
@@ -200,11 +242,14 @@ int SpiritBow::min(int32_t lvl) {
 			"SpiritBow::min: Dungeon.hero is null (Java NPE'd at "
 			"Dungeon.hero.lvl, SpiritBow.java:190)");
 	}
-	unportedMethod("SpiritBow::min(int)",
-	               "RingOfSharpshooting::levelDamageBonus");
+	const int dmg =
+		1 + Dungeon::hero->lvl / 5 +
+		rings::RingOfSharpshooting::levelDamageBonus(*Dungeon::hero) +
+		(curseInfusionBonus ? 1 + Dungeon::hero->lvl / 30 : 0);
+	return spd::Math::max(0, dmg);
 }
 
-// Java (:196-202). LOUD STUB -- see SpiritBow.h.
+// Java (:196-202).
 int SpiritBow::max(int32_t lvl) {
 	(void)lvl;
 	if (Dungeon::hero == nullptr) {
@@ -213,8 +258,11 @@ int SpiritBow::max(int32_t lvl) {
 			"SpiritBow::max: Dungeon.hero is null (Java NPE'd at "
 			"Dungeon.hero.lvl, SpiritBow.java:198)");
 	}
-	unportedMethod("SpiritBow::max(int)",
-	               "RingOfSharpshooting::levelDamageBonus");
+	const int dmg =
+		6 + static_cast<int>(static_cast<float>(Dungeon::hero->lvl) / 2.5f) +
+		2 * rings::RingOfSharpshooting::levelDamageBonus(*Dungeon::hero) +
+		(curseInfusionBonus ? 2 + Dungeon::hero->lvl / 15 : 0);
+	return spd::Math::max(0, dmg);
 }
 
 // Java (:204-207).
@@ -231,8 +279,7 @@ int SpiritBow::damageRoll(actors::Char* owner) {
 			static_cast<actors::hero::Hero*>(owner);
 		const int exStr = hero->STR() - STRReq();
 		if (exStr > 0) {
-			unportedMethod("SpiritBow::damageRoll(excess STR)",
-			               "Hero::heroDamageIntRange");
+			damage += actors::hero::Hero::heroDamageIntRange(0, exStr);
 		}
 	}
 
@@ -423,7 +470,8 @@ void SpiritBow::SpiritArrow::onThrow(int32_t cell) {
 	actors::Char* const enemy = actors::Actor::findChar(cell);
 	if (enemy == nullptr || enemy == curUser) {
 		parent = nullptr;
-		unportedMethod("SpiritBow$SpiritArrow::onThrow", "Splash");
+		// Java: Splash.at( cell, 0xCC99FFFF, 1 );
+		effects::Splash::at(cell, 0xCC99FFFF, 1);
 	} else {
 		if (curUser == nullptr) {
 			spd::throwJavaException(
@@ -432,7 +480,8 @@ void SpiritBow::SpiritArrow::onThrow(int32_t cell) {
 				"at curUser.shoot, SpiritBow.java:372)");
 		}
 		if (!curUser->shoot(enemy, this)) {
-			unportedMethod("SpiritBow$SpiritArrow::onThrow", "Splash");
+			// Java: Splash.at( cell, 0xCC99FFFF, 1 );
+			effects::Splash::at(cell, 0xCC99FFFF, 1);
 		}
 		if (bow_->sniperSpecial && bow_->augment != Augment::SPEED) {
 			bow_->sniperSpecial = false;
@@ -448,8 +497,11 @@ spd::Ref<Item> SpiritBow::SpiritArrow::split(int32_t amount) {
 
 // Java (:384-387).
 void SpiritBow::SpiritArrow::throwSound() {
-	unportedMethod("SpiritBow$SpiritArrow::throwSound",
-	               "Sample and Assets.Sounds");
+	// Java: Sample.INSTANCE.play( Assets.Sounds.ATK_SPIRITBOW, 1,
+	//       Random.Float(0.87f, 1.15f) );
+	watabou::noosa::Sample::instance().play(
+		Assets::Sounds::ATK_SPIRITBOW, 1.0f,
+		watabou::utils::Random::Float(0.87f, 1.15f));
 }
 
 // Java (:392-490). LOUD STUB -- see SpiritBow.h. The targetPos bookkeeping
@@ -476,8 +528,19 @@ void SpiritBow::SpiritArrow::cast(actors::hero::Hero* user, int32_t dst) {
 		    user->buff(kSeerShotCooldownName) == nullptr) {
 			const int32_t shotPos = throwPos(user, dst);
 			if (actors::Actor::findChar(shotPos) == nullptr) {
-				unportedMethod("SpiritBow$SpiritArrow::cast(seer shot)",
-				               "RevealedArea, Buff::affect and Dungeon");
+				// Java (:479-485).
+				const spd::Ref<actors::Char> userRef =
+					enchantments::refOf(*user);
+				const spd::Ref<actors::buffs::RevealedArea> a =
+					actors::buffs::Buff::affect<actors::buffs::RevealedArea>(
+						userRef, kRevealedAreaName,
+						5.0f * static_cast<float>(user->pointsInTalent(
+						           actors::hero::Talent::SEER_SHOT)));
+				a->depth = Dungeon::depth;
+				a->branch = Dungeon::branch;
+				a->pos = shotPos;
+				actors::buffs::Buff::affect<actors::hero::talent::SeerShotCooldown>(
+					userRef, kSeerShotCooldownName, 20.0f);
 			}
 		}
 		MissileWeapon::cast(user, dst);

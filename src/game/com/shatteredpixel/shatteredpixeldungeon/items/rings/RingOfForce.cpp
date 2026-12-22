@@ -11,10 +11,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/SpiritForm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -54,6 +58,9 @@ const char* const kMonkUnarmedTrackerName =
 const char* const kFlurryEmpowerTrackerName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MonkEnergy$"
 	"MonkAbility$FlurryEmpowerTracker";
+const char* const kChargerName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+	"MeleeWeapon$Charger";
 
 // Java (:370-371): public static final String ACTIVE = "active";
 // MIN_TURNS_LEFT = "min_turns_left";
@@ -185,10 +192,14 @@ int32_t RingOfForce::damageRoll(actors::hero::Hero& hero) {
 	// the presence of a ring of force
 	bool usingForce = hero.buff(kForceName) != nullptr;
 	if (hero.buff(kSpiritFormBuffName) != nullptr) {
-		// Java: hero.buff(SpiritFormBuff.class).ring() instanceof
-		// RingOfForce. SpiritForm is unported, so the ring it holds cannot be
-		// read; refuse rather than guess.
-		unportedMethod("RingOfForce::damageRoll", "SpiritForm");
+		// Java: hero.buff(SpiritFormBuff.class).ring() instanceof RingOfForce
+		actors::hero::spells::SpiritForm::SpiritFormBuff& form =
+			static_cast<actors::hero::spells::SpiritForm::SpiritFormBuff&>(
+				*hero.buff(kSpiritFormBuffName));
+		items::rings::Ring* const ring = form.ring();
+		if (ring != nullptr && ring->isInstanceOf(kName)) {
+			usingForce = true;
+		}
 	}
 	// and ignore that presence if using monk abilities
 	if (hero.buff(kMonkUnarmedTrackerName) != nullptr) {
@@ -296,7 +307,7 @@ void RingOfForce::activate(actors::Char* ch) {
 	if (actors::hero::Hero* const hero = ch->asHero()) {
 		if (hero->heroClass == actors::hero::HeroClass::DUELIST) {
 			// Java: Buff.affect(ch, MeleeWeapon.Charger.class);
-			unportedMethod("RingOfForce::activate", "MeleeWeapon$Charger");
+			affectBuff<weapon::melee::MeleeWeapon::Charger>(*hero, kChargerName);
 		}
 	}
 }
@@ -336,9 +347,9 @@ void RingOfForce::execute(actors::hero::Hero* hero,
                           const spd::String& action) {
 	if (action.equals(AC_ABILITY)) {
 		if (!isEquipped(hero)) {
-			// Java: GLog.w(Messages.get(MeleeWeapon.class,
-			//                           "ability_need_equip"));
-			unportedMethod("RingOfForce::execute", "GLog");
+			utils::GLog::w(messages::Messages::get(
+				weapon::melee::MeleeWeapon::staticMessageClass(),
+				"ability_need_equip"));
 		} else if (hero->buff(kBrawlersName) != nullptr) {
 			BrawlersStance* const stance =
 				static_cast<BrawlersStance*>(hero->buff(kBrawlersName).get());
@@ -347,17 +358,17 @@ void RingOfForce::execute(actors::hero::Hero* hero,
 			} else {
 				stance->active = false;
 			}
-			// Java (:252-254): BuffIndicator.refreshHero();
-			// AttackIndicator.updateState(); hero.sprite.operate(hero.pos);
-			unportedMethod("RingOfForce::execute",
-			               "BuffIndicator, AttackIndicator and the hero "
-			               "sprite");
+			ui::BuffIndicator::refreshHero();
+			ui::AttackIndicator::updateState();
+			if (hero->sprite != nullptr) {
+				hero->sprite->operate(hero->pos);
+			}
 		} else {
 			affectBuff<BrawlersStance>(*hero, kBrawlersName)->reset();
-			// Java (:257-258): AttackIndicator.updateState();
-			// hero.sprite.operate(hero.pos);
-			unportedMethod("RingOfForce::execute",
-			               "AttackIndicator and the hero sprite");
+			ui::AttackIndicator::updateState();
+			if (hero->sprite != nullptr) {
+				hero->sprite->operate(hero->pos);
+			}
 		}
 	} else {
 		Ring::execute(hero, action);
@@ -486,16 +497,18 @@ void RingOfForce::BrawlersStance::reset() {
 	if (announce) {
 		// Java: target.sprite.showStatus(CharSprite.POSITIVE,
 		//                               Messages.titleCase(name()));
-		unportedMethod("BrawlersStance::reset", "CharSprite::showStatus");
+		if (target != nullptr && target->sprite != nullptr) {
+			target->sprite->showStatus(
+				actors::sprites::CharSprite::POSITIVE,
+				messages::Messages::titleCase(name()));
+		}
 	}
 }
 
 // Java (:353-356).
 int32_t RingOfForce::BrawlersStance::icon() {
 	if (active) {
-		// Java: return BuffIndicator.DUEL_BRAWL; -- the constant has no
-		// ported reader yet (BuffIndicator.h belongs to another family).
-		unportedMethod("BrawlersStance::icon", "BuffIndicator::DUEL_BRAWL");
+		return ui::BuffIndicator::DUEL_BRAWL;
 	}
 	return ui::BuffIndicator::NONE;
 }

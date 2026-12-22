@@ -9,21 +9,24 @@
 // and Java's Type.valueOf() derivation of `type` on restore (unknown names are
 // an IllegalArgumentException, not a silent HEAP).
 //
-// WHAT IS A LOUD STUB (aborts naming the missing classes): open() (Wraith,
-// Shopkeeper, RingOfWealth, CellEmitter -- always, because the bonus-drop call
-// is unconditional), the sprite refreshes, burn()/explode()/freeze()'s
-// content-family branches (Scroll, Dewdrop, MysteryMeat, ChargrilledMeat,
-// FrozenCarpaccio, Bomb, Potion, Honeypot.ShatteredPot), burnFX/evaporateFX,
-// and title()/info() where they need Shopkeeper or the artifact/wand/ring
-// classification. destroy() is fully ported but, like Java, needs
+// WHAT IS A LOUD STUB (aborts naming the missing class/method): only the
+// DocumentPage half of restoreFromBundle's journal pruning (DocumentPage's
+// abstract document() has no honest value: journal.Document is a static-only
+// class with no instances). Everything else is the real Java body:
+// open() (Wraith, RingOfWealth, CellEmitter, Speck, Sample, GLog, Dungeon.fail
+// -- open(TOMB)/the haunted branch still abort *inside* Wraith::spawnAt for
+// its own RatSkull/TormentedSpirit gap, not here), the sprite refreshes
+// (ItemSprite), burn()/explode()/freeze()'s content-family branches (Scroll,
+// Dewdrop, MysteryMeat, ChargrilledMeat, FrozenCarpaccio, Bomb, Potion,
+// Honeypot.ShatteredPot), burnFX/evaporateFX, the FOR_SALE title
+// (Shopkeeper.sellPrice), the CRYSTAL_CHEST info (Artifact/Wand/Ring) and the
+// Guidebook pruning. destroy() is fully ported but, like Java, needs
 // Dungeon.level (a null level is Java's NPE and aborts here).
 //
 // CONTENT-FAMILY BRANCHES: Java tests `instanceof Scroll`. With no RTTI the
 // port tests Item::isInstanceOf(<base class name>), the same contract
-// Buff::isInstanceOf already establishes. No such class is ported today, so
-// no object can match; the moment one is ported, its isInstanceOf must chain
-// to the base name (or this branch silently skips -- the documented hazard)
-// and this branch then aborts loudly until the real content logic lands.
+// Buff::isInstanceOf already establishes; each ported content class's
+// isInstanceOf must chain to the base name (the documented hazard).
 //
 // OWNERSHIP: a Heap holds Ref<Item> (Java's LinkedList<Item> pins its items),
 // exactly like Level::heaps holds Ref<Heap>. The sprite field is a non-owning
@@ -103,7 +106,7 @@ public:
 	// Java (:82): public LinkedList<Item> items = new LinkedList<>();
 	spd::LinkedList<spd::Ref<Item>> items;
 
-	// Java (:84-116). LOUD STUB (see Heap.h header note).
+	// Java (:84-116). Real body; a null hero is Java's NPE.
 	void open(actors::hero::Hero* hero);
 
 	// Java (:118-127). Fully ported.
@@ -112,14 +115,14 @@ public:
 	// Java (:129-131).
 	int size() const;
 
-	// Java (:133-147). The sprite refresh is the only unported piece.
+	// Java (:133-147).
 	spd::Ref<Item> pickUp();
 
 	// Java (:149-151).
 	spd::Ref<Item> peek() const;
 
-	// Java (:153-188). Full stacking/ordering logic; the sprite refresh and
-	// the TippedDart lost-darts tail are loud stubs.
+	// Java (:153-188). Full stacking/ordering logic, the sprite refresh and
+	// the TippedDart lost-darts tail.
 	void drop(spd::Ref<Item> item);
 
 	// Java (:190-203). Fully ported.
@@ -128,13 +131,13 @@ public:
 	// Java (:205-213). destroy() needs Dungeon.level, exactly like Java.
 	void remove(spd::Ref<Item> a);
 
-	// Java (:215-264), (:266-319), (:321-348). Content branches are loud
-	// stubs; see the header note.
+	// Java (:215-264), (:266-319), (:321-348).
 	void burn();
 	void explode();
 	void freeze();
 
-	// Java (:350-357). LOUD STUBS: CellEmitter/ElmoParticle/Sample.
+	// Java (:350-357). The particle halves skip when CellEmitter has no
+	// GameScene (headless); the sounds are the real Sample calls.
 	static void burnFX(int32_t pos);
 	static void evaporateFX(int32_t pos);
 
@@ -156,18 +159,6 @@ public:
 
 	// The Messages class chain: Heap -> java.lang.Object.
 	const messages::MessageClass* messageClass() const;
-
-	// -----------------------------------------------------------------
-	// SEAM: TippedDart.lostDarts (Heap.java:182-187). TippedDart is not
-	// ported, so the counter has no home yet. Function-pointer injection,
-	// same style as Statistics::setRandomizedClassProvider and
-	// Random::setErrorHandler: the default returns 0 (the Java field's
-	// initial value), and when TippedDart lands it installs a provider
-	// that reads its own static. A value > 0 aborts loudly: the re-drop
-	// itself needs Dart.
-	// -----------------------------------------------------------------
-	typedef int32_t (*LostDartsProvider)();
-	static void setLostDartsProvider(LostDartsProvider provider);
 };
 
 }  // namespace items
