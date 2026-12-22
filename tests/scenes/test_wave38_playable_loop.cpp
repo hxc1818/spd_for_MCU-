@@ -274,7 +274,12 @@ int main() {
 		}
 		step("3f release move key");
 		sendKey(HAL_ACT_W, false);
-		game.render();
+		// The actor pump parks while the move sprite animates (Java's actor
+		// thread waits too), so render the animation out before asserting the
+		// hero has parked again.
+		for (int frame = 0; frame < 30 && !hero->ready_; ++frame) {
+			game.render();
+		}
 
 		step("3g post-move checks");
 		checkEq(hero->pos, target, "the move key moved the hero one step");

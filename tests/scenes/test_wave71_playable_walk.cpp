@@ -128,11 +128,18 @@ int walkUntilMoved(Game& game, Hero* hero, int from, int budget) {
 }
 
 void tapAndWalk(Game& game, Hero* hero, int action, int budget = 120) {
+	// The turn pump parks while the previous move still animates; wait for it
+	// before tapping, then hold the key until the move starts (a release
+	// before the hero is ready would drop the held action).
+	int guard = 0;
+	while (hero->sprite != nullptr && hero->sprite->isMoving && guard < 120) {
+		game.render();
+		++guard;
+	}
 	const int from = hero->pos;
 	sendKey(action, true);
-	game.render();
-	sendKey(action, false);
 	walkUntilMoved(game, hero, from, budget);
+	sendKey(action, false);
 }
 
 }  // namespace
