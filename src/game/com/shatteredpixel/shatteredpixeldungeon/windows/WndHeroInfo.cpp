@@ -4,14 +4,17 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndHeroInfo.h"
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
@@ -19,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TalentsPane.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoArmorAbility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoSubclass.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -388,9 +392,20 @@ protected:
 		    6);
 		add(message);
 
-		// TODO: HeroClass::armorAbilities() is not ported, so there is
-		// nothing to list; WndInfoArmorAbility is not available either.
-		(void)cls_;
+		// Java: ArmorAbility[] abilities = cls.armorAbilities();
+		const std::array<spd::Ref<actors::hero::abilities::ArmorAbility>, 3>
+		    abilities = actors::hero::armorAbilities(cls_);
+
+		for (size_t i = 0; i < abilities.size(); i++) {
+			// Java: abilityDescs[i] = renderTextBlock(abilities[i].shortDesc(), 6).
+			abilityDescs.push_back(scenes::PixelScene::renderTextBlock(
+			    abilities[i]->shortDesc().str(), 6));
+			// Java's anonymous IconButton opens WndInfoArmorAbility(cls, ab).
+			abilityInfos.push_back(spd::makeRef<AbilityInfoButton>(
+			    ui::get(ui::Icons::INFO), cls_, abilities[i]));
+			add(abilityDescs.back());
+			add(abilityInfos.back());
+		}
 	}
 
 	void layout() override {
@@ -403,13 +418,54 @@ protected:
 		message->y = title->y + title->heightScaled() +
 		             4.0f * static_cast<float>(MARGIN);
 
-		height_ = std::max(height_, message->y + message->heightScaled());
+		float pos = message->y + message->heightScaled() +
+		            4.0f * static_cast<float>(MARGIN);
+
+		for (size_t i = 0; i < abilityDescs.size(); i++) {
+			abilityDescs[i]->maxWidth(static_cast<int>(width_) - 20);
+			abilityDescs[i]->x = 0.0f;
+			abilityDescs[i]->y = pos;
+
+			abilityInfos[i]->setRect(
+			    width_ - 20.0f,
+			    abilityDescs[i]->y +
+			        (abilityDescs[i]->heightScaled() - 20.0f) / 2.0f,
+			    20.0f, 20.0f);
+
+			pos = abilityDescs[i]->y + abilityDescs[i]->heightScaled() +
+			      4.0f * static_cast<float>(MARGIN);
+		}
+
+		height_ = std::max(height_, pos - 4.0f * static_cast<float>(MARGIN));
 	}
 
 private:
+	// Java's anonymous IconButton: on click show WndInfoArmorAbility.
+	class AbilityInfoButton : public ui::IconButton {
+	public:
+		AbilityInfoButton(
+		    spd::Ref<watabou::noosa::Image> img,
+		    actors::hero::HeroClass cls,
+		    spd::Ref<actors::hero::abilities::ArmorAbility> ability)
+		    : IconButton(std::move(img)), cls_(cls), ability_(std::move(ability)) {
+		}
+
+	protected:
+		void onClick() override {
+			addToWindow(
+			    spd::makeRef<WndInfoArmorAbility>(cls_, *ability_));
+		}
+
+	private:
+		actors::hero::HeroClass cls_;
+		spd::Ref<actors::hero::abilities::ArmorAbility> ability_;
+	};
+
 	actors::hero::HeroClass cls_;
 	spd::Ref<watabou::noosa::BitmapText> title;
 	spd::Ref<watabou::noosa::BitmapText> message;
+	std::vector<spd::Ref<watabou::noosa::BitmapText>> abilityDescs;
+	std::vector<spd::Ref<AbilityInfoButton>> abilityInfos;
 };
 
 WndHeroInfo::WndHeroInfo(actors::hero::HeroClass cl) : WndTabbed() {

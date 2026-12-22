@@ -10,6 +10,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -19,10 +20,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHaste.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/generated_standard_rooms.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SentrySprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
 #include "game/com/watabou/utils/Rect.h"
@@ -59,13 +65,6 @@ const char* const kEmptyRoomName =
 const char* const kInitialDelay = "initial_delay";
 const char* const kCurDelay = "cur_delay";
 const char* const kRoom = "room";
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Dungeon.level for Java's direct dereference.
 Level& levelOrThrow(const char* method) {
@@ -182,6 +181,18 @@ bool roomInside(const spd::Ref<standard::EmptyRoom>& room, const Point& p) {
 		                        "Sentry: room is null");
 	}
 	return room->inside(p);
+}
+
+// Char's message chain (Object -> Actor -> Char) for Messages.get(Char.class,
+// ...). Char.cpp keeps the same local record; it is private there.
+const messages::MessageClass* charMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                 nullptr};
+	static const messages::MessageClass kActorClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObjectClass};
+	static const messages::MessageClass kCharClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
+	return &kCharClass;
 }
 
 }  // namespace
@@ -325,8 +336,6 @@ void SentryRoom::paint(Level& level) {
 	Painter::set(level, treasurePos, Terrain::PEDESTAL);
 	// Java: level.drop( prize( level ), level.pointToCell(treasurePos) ).type
 	//       = Heap.Type.CHEST;
-	// TODO(Level::drop): not implemented at this commit (Item/Heap placement)
-	// -- the chest drop aborts after the draws Java makes before it.
 	spd::Ref<Heap> heap = level.drop(prize(level), level.pointToCell(treasurePos));
 	if (heap == nullptr) {
 		spd::throwJavaException(
@@ -384,12 +393,8 @@ const char* SentryRoom::Sentry::javaClassName() const {
 bool SentryRoom::Sentry::act() {
 	Level& level = levelOrThrow("Sentry::act()");
 	if (heroFovAt(level, pos, "Sentry::act()")) {
-		// Java: Bestiary.setSeen(getClass());
-		// Unported journal state: skipped without a hero, refused with one
-		// (NPC::act's policy).
-		if (Dungeon::hero != nullptr) {
-			unportedMethod("Sentry::act()", "Bestiary");
-		}
+		// Java: Bestiary.setSeen(getClass()); -- the registered class entry.
+		journal::Bestiary::setSeen(spd::findClass(kSentryName));
 	}
 
 	if (fieldOfView.empty() ||
@@ -399,10 +404,9 @@ bool SentryRoom::Sentry::act() {
 	level.updateFieldOfView(*this, fieldOfView);
 
 	if (properties().contains(Char::Property::IMMOVABLE)) {
-		// TODO(Char::throwItems): not implemented at this commit (it needs
-		// Heap and Dungeon.drop). A sentry carries no belongings, so Java's
-		// loop body would be empty; the condition is kept so the branch
-		// cannot silently disappear.
+		// Java: throwItems(); -- ported now. A sentry carries no belongings,
+		// so the Java loop body would be empty, but the real method runs.
+		throwItems();
 	}
 
 	if (Dungeon::hero != nullptr) {
@@ -414,9 +418,12 @@ bool SentryRoom::Sentry::act() {
 			if (curChargeDelay > 0.001f) {  // helps prevent rounding errors
 				if (curChargeDelay == initialChargeDelay) {
 					// Java: ((SentrySprite) sprite).charge();
+					// A sentry's spriteClass is SentrySprite, so the
+					// downcast is Java's cast; headless has no sprite.
 					if (static_cast<Char&>(*this).sprite != nullptr) {
-						unportedMethod("Sentry::act()",
-						               "SentrySprite::charge");
+						static_cast<actors::sprites::SentrySprite*>(
+						    static_cast<Char&>(*this).sprite)
+						    ->charge();
 					}
 				}
 				curChargeDelay -= Dungeon::hero->cooldown();
@@ -430,12 +437,15 @@ bool SentryRoom::Sentry::act() {
 				curChargeDelay = 1.0f;
 				// Java: sprite.zap(Dungeon.hero.pos);
 				if (static_cast<Char&>(*this).sprite != nullptr) {
-					unportedMethod("Sentry::act()", "CharSprite::zap");
+					static_cast<actors::sprites::SentrySprite*>(
+					    static_cast<Char&>(*this).sprite)
+					    ->zap(Dungeon::hero->pos);
 				}
 				// Java: ((SentrySprite) sprite).charge();
 				if (static_cast<Char&>(*this).sprite != nullptr) {
-					unportedMethod("Sentry::act()",
-					               "SentrySprite::charge");
+					static_cast<actors::sprites::SentrySprite*>(
+					    static_cast<Char&>(*this).sprite)
+					    ->charge();
 				}
 			}
 
@@ -445,7 +455,7 @@ bool SentryRoom::Sentry::act() {
 			curChargeDelay = initialChargeDelay;
 			// Java: sprite.idle();
 			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod("Sentry::act()", "CharSprite::idle");
+				static_cast<Char&>(*this).sprite->idle();
 			}
 		}
 
@@ -475,20 +485,24 @@ void SentryRoom::Sentry::onZapComplete() {
 				"com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
 				"Eye$DeathGaze"));
 		if (!Dungeon::hero->isAlive()) {
-			// TODO(Badges/Dungeon::fail/GLog): not ported at this commit.
 			// Java: Badges.validateDeathFromEnemyMagic();
 			//       Dungeon.fail(this);
-			//       GLog.n(Messages.capitalize(Messages.get(Char.class,
-			//           "kill", name())));
-			unportedMethod("Sentry::onZapComplete()",
-			               "Badges, Dungeon::fail and GLog");
+			//       GLog.n( Messages.capitalize(Messages.get(Char.class,
+			//           "kill", name())) );
+			Badges::validateDeathFromEnemyMagic();
+			Dungeon::fail(spd::findClass(kSentryName));
+			utils::GLog::n(messages::Messages::capitalize(
+			    messages::Messages::get(charMessageClass(), "kill",
+			                            name())));
 		}
 	} else {
 		// Java: Dungeon.hero.sprite.showStatus( CharSprite.NEUTRAL,
 		//       Dungeon.hero.defenseVerb() );
-		if (static_cast<Char&>(*Dungeon::hero).sprite != nullptr) {
-			unportedMethod("Sentry::onZapComplete()",
-			               "CharSprite::showStatus");
+		actors::sprites::CharSprite* heroSprite =
+		    static_cast<Char&>(*Dungeon::hero).sprite;
+		if (heroSprite != nullptr) {
+			heroSprite->showStatus(actors::sprites::CharSprite::NEUTRAL,
+			                       Dungeon::hero->defenseVerb());
 		}
 	}
 }
@@ -498,9 +512,14 @@ actors::sprites::CharSprite* SentryRoom::Sentry::sprite() {
 	// Java: SentrySprite sprite = (SentrySprite) super.sprite();
 	//       if (curChargeDelay != initialChargeDelay) sprite.charge();
 	//       return sprite;
-	// TODO(SentrySprite): the sprite package is unported; Mob::sprite() is the
-	// loud refusal and there is nothing to charge headlessly.
-	return Mob::sprite();
+	// A sentry's spriteClass is SentrySprite::Red, so the downcast is Java's
+	// cast. Mob::sprite() refuses loudly when no sprite can be built.
+	actors::sprites::SentrySprite* sentrySprite =
+		static_cast<actors::sprites::SentrySprite*>(Mob::sprite());
+	if (curChargeDelay != initialChargeDelay) {
+		sentrySprite->charge();
+	}
+	return sentrySprite;
 }
 
 // Java: @Override public int attackSkill(Char target) (:312-315)

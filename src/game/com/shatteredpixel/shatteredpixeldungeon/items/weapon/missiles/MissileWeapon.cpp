@@ -13,10 +13,21 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PinCushion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/RevealedArea.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfSharpshooting.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ParchmentScrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/SpiritBow.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Explosive.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Crystal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/EnchantmentProc.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Bolas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/FishingSpear.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ForceCube.h"
@@ -32,6 +43,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventoryPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
@@ -72,6 +84,29 @@ const char* const kUpgradedSetTrackerName =
 const char* const kProjectingName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
 	"Projecting";
+const char* const kSpiritBowName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow";
+const char* const kSpiritArrowName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow$"
+	"SpiritArrow";
+const char* const kMagicImmuneName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
+const char* const kSeerShotCooldownName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"SeerShotCooldown";
+const char* const kRevealedAreaName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RevealedArea";
+const char* const kCrystalRepairName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+	"Crystal$CrystalRepair";
+const char* const kThrownUseTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.trinkets."
+	"ShardOfOblivion$ThrownUseTracker";
+const char* const kPinCushionName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PinCushion";
+const char* const kVaultBossElementalName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault."
+	"VaultBossElemental";
 
 // MagicalHolster.HOLSTER_DURABILITY_FACTOR (MagicalHolster.java:37). The bag
 // class itself is not ported, so the constant is kept here with its source.
@@ -199,7 +234,9 @@ int MissileWeapon::usesToID() const {
 // Java (:100-107).
 int MissileWeapon::min() {
 	if (Dungeon::hero != nullptr) {
-		unportedMethod("MissileWeapon::min()", "RingOfSharpshooting");
+		return spd::Math::max(
+			0, min(buffedLvl() +
+			       rings::RingOfSharpshooting::levelDamageBonus(*Dungeon::hero)));
 	}
 	return spd::Math::max(0, min(buffedLvl()));
 }
@@ -213,7 +250,9 @@ int MissileWeapon::min(int32_t lvl) {
 // Java (:115-122).
 int MissileWeapon::max() {
 	if (Dungeon::hero != nullptr) {
-		unportedMethod("MissileWeapon::max()", "RingOfSharpshooting");
+		return spd::Math::max(
+			0, max(buffedLvl() +
+			       rings::RingOfSharpshooting::levelDamageBonus(*Dungeon::hero)));
 	}
 	return spd::Math::max(0, max(buffedLvl()));
 }
@@ -325,9 +364,23 @@ int32_t MissileWeapon::throwPos(actors::hero::Hero* user, int32_t dst) {
 		projecting += 4;
 	}
 	// The random draw happens in Java even with 0 talent points, so keep it.
-	if (watabou::utils::Random::Int(3) <
-	    user->pointsInTalent(actors::hero::Talent::SHARED_ENCHANTMENT)) {
-		unportedMethod("MissileWeapon::throwPos", "SpiritBow");
+	// Java: !(this instanceof SpiritBow.SpiritArrow) && Random.Int(3) <
+	//       user.pointsInTalent(Talent.SHARED_ENCHANTMENT)
+	if (!isInstanceOf(kSpiritArrowName) &&
+	    watabou::utils::Random::Int(3) <
+	        user->pointsInTalent(actors::hero::Talent::SHARED_ENCHANTMENT)) {
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"MissileWeapon::throwPos: Dungeon.hero is null (Java NPE'd at "
+				"Dungeon.hero.belongings, MissileWeapon.java:199)");
+		}
+		const spd::Ref<Item> bow =
+			Dungeon::hero->belongings.getItem(kSpiritBowName);
+		if (bow != nullptr &&
+		    static_cast<SpiritBow&>(*bow).hasEnchant(kProjectingName, user)) {
+			projecting += 4;
+		}
 	}
 
 	if (projecting > 0 && Dungeon::level != nullptr &&
@@ -445,24 +498,120 @@ void MissileWeapon::doThrow(actors::hero::Hero* hero) {
 	}
 }
 
-// Java (:267-295). LOUD STUB: the whole throw-resolution body (Actor,
-// RevealedArea, Talent, HeroClass, Hero::shoot, rangedHit/rangedMiss).
+// Java (:267-295).
 void MissileWeapon::onThrow(int32_t cell) {
-	(void)cell;
-	unportedMethod("MissileWeapon::onThrow",
-	               "Actor, RevealedArea, Talent, HeroClass, Hero::shoot and "
-	               "the Level drop path");
+	actors::Char* const enemy = actors::Actor::findChar(cell);
+	if (enemy == nullptr || enemy == curUser) {
+		parent = nullptr;
+
+		// metamorphed seer shot logic
+		if (curUser == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"MissileWeapon::onThrow: curUser is null (Java NPE'd at "
+				"curUser.hasTalent, MissileWeapon.java:274)");
+		}
+		if (curUser->hasTalent(actors::hero::Talent::SEER_SHOT) &&
+		    curUser->heroClass != actors::hero::HeroClass::HUNTRESS &&
+		    curUser->buff(kSeerShotCooldownName) == nullptr) {
+			if (actors::Actor::findChar(cell) == nullptr) {
+				const spd::Ref<actors::Char> userRef =
+					enchantments::refOf(*curUser);
+				const spd::Ref<actors::buffs::RevealedArea> a =
+					actors::buffs::Buff::affect<actors::buffs::RevealedArea>(
+						userRef, kRevealedAreaName,
+						5.0f * static_cast<float>(curUser->pointsInTalent(
+						           actors::hero::Talent::SEER_SHOT)));
+				a->depth = Dungeon::depth;
+				a->pos = cell;
+				actors::buffs::Buff::affect<actors::hero::talent::SeerShotCooldown>(
+					userRef, kSeerShotCooldownName, 20.0f);
+			}
+		}
+
+		if (!spawnedForEffect) Item::onThrow(cell);
+	} else {
+		if (!curUser->shoot(enemy, this)) {
+			rangedMiss(cell);
+		} else {
+			rangedHit(enemy, cell);
+		}
+	}
 }
 
-// Java (:297-346). LOUD STUB.
+// Java (:297-346).
 int MissileWeapon::proc(actors::Char* attacker, actors::Char* defender,
                         int damage) {
-	(void)attacker;
-	(void)defender;
-	(void)damage;
-	unportedMethod("MissileWeapon::proc",
-	               "enchantment sharing, ShardOfOblivion, Talent and the "
-	               "ID-progress handoff");
+	if (attacker == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"MissileWeapon::proc: attacker is null (Java NPE'd at "
+			"attacker == Dungeon.hero, MissileWeapon.java:299)");
+	}
+	if (Dungeon::hero != nullptr && attacker == Dungeon::hero.get() &&
+	    watabou::utils::Random::Int(3) <
+	        Dungeon::hero->pointsInTalent(
+	            actors::hero::Talent::SHARED_ENCHANTMENT)) {
+		const spd::Ref<Item> bowItem =
+			Dungeon::hero->belongings.getItem(kSpiritBowName);
+		if (bowItem != nullptr) {
+			SpiritBow& bow = static_cast<SpiritBow&>(*bowItem);
+			if (bow.enchantment != nullptr &&
+			    Dungeon::hero->buff(kMagicImmuneName) == nullptr) {
+				if (bow.enchantment->isInstanceOf(kCrystalName)) {
+					// crystal specifically needs to proc on the bow, but it's
+					// just based on dmg so it doesn't really matter
+					damage = bow.enchantment->proc(bow, *attacker, *defender,
+					                               damage);
+				} else {
+					damage = bow.enchantment->proc(*this, *attacker,
+					                               *defender, damage);
+				}
+			}
+		}
+	}
+
+	if ((cursed || hasCurseEnchant()) && !cursedKnown) {
+		utils::GLog::n(messages::Messages::get(messageClass(),
+		                                      "curse_discover"));
+	}
+	cursedKnown = true;
+	if (parent != nullptr) parent->cursedKnown = true;
+
+	// instant ID with the right talent
+	if (Dungeon::hero != nullptr && attacker == Dungeon::hero.get() &&
+	    Dungeon::hero->pointsInTalent(
+	        actors::hero::Talent::SURVIVALISTS_INTUITION) == 2) {
+		usesLeftToID = spd::Math::min(usesLeftToID, 0.0f);
+		availableUsesToID = spd::Math::max(usesLeftToID, 0.0f);
+	}
+
+	const int result = Weapon::proc(attacker, defender, damage);
+
+	// handle ID progress over parent/child
+	if (parent != nullptr && parent->usesLeftToID > usesLeftToID) {
+		const float diff = parent->usesLeftToID - usesLeftToID;
+		parent->usesLeftToID -= diff;
+		parent->availableUsesToID -= diff;
+		if (usesLeftToID <= 0) {
+			if (trinkets::ShardOfOblivion::passiveIDDisabled()) {
+				parent->setIDReady();
+			} else {
+				static_cast<Item&>(*parent).identify();
+			}
+		}
+	} else if (parent != nullptr && isIdentified() && !parent->isIdentified()) {
+		static_cast<Item&>(*parent).identify();
+	}
+
+	if (Dungeon::hero != nullptr && attacker == Dungeon::hero.get() &&
+	    !isIdentified() && trinkets::ShardOfOblivion::passiveIDDisabled()) {
+		actors::buffs::Buff::prolong<
+			trinkets::ShardOfOblivion::ThrownUseTracker>(
+			Dungeon::hero, kThrownUseTrackerName, 50.0f);
+	}
+
+	return result;
 }
 
 // Java (:348-355).
@@ -533,14 +682,43 @@ float MissileWeapon::castDelay(actors::Char* user, int32_t cell) {
 	return Item::castDelay(user, cell);
 }
 
-// Java (:411-431). LOUD STUB: PinCushion, VaultBossElemental, Level::drop and
-// the heap sprite.
+// Java (:411-431).
 void MissileWeapon::rangedHit(actors::Char* enemy, int32_t cell) {
-	(void)enemy;
-	(void)cell;
 	decrementDurability();
-	unportedMethod("MissileWeapon::rangedHit",
-	               "PinCushion, VaultBossElemental, Level::drop and ItemSprite");
+	if (durability > 0 && !spawnedForEffect) {
+		// ALL projectiles stick to the vault boss elemental, as it has custom
+		// logic for it
+		// Java's instanceof VaultBossElemental: the -fno-rtti exact-name test
+		// (the class has no subclasses in the Java tree).
+		const bool doesStick =
+			sticky ||
+			(enemy != nullptr &&
+			 std::strcmp(enemy->javaClassName(), kVaultBossElementalName) == 0);
+		// attempt to stick the missile weapon to the enemy, just drop it if we
+		// can't.
+		if (doesStick && enemy != nullptr && enemy->isActive() &&
+		    enemy->alignment != actors::Char::Alignment::ALLY) {
+			const spd::Ref<actors::Char> enemyRef =
+				enchantments::refOf(*enemy);
+			const spd::Ref<actors::buffs::PinCushion> p =
+				actors::buffs::Buff::affect<actors::buffs::PinCushion>(
+					enemyRef, kPinCushionName);
+			if (p->target == enemy) {
+				p->stick(std::static_pointer_cast<MissileWeapon>(selfRef()));
+				return;
+			}
+		}
+		if (Dungeon::level == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"MissileWeapon::rangedHit: Dungeon.level is null (Java NPE'd "
+				"at Dungeon.level.drop, MissileWeapon.java:424)");
+		}
+		const spd::Ref<Heap> heap = Dungeon::level->drop(selfRef(), cell);
+		if (heap->sprite != nullptr) {
+			heap->sprite->drop();
+		}
+	}
 }
 
 // Java (:428-431).
@@ -595,14 +773,14 @@ float MissileWeapon::durabilityPerUse(int32_t level) {
 	usages /= augment.delayFactor(1.0f);
 
 	if (Dungeon::hero != nullptr) {
-		unportedMethod("MissileWeapon::durabilityPerUse",
-		               "RingOfSharpshooting");
+		usages *= rings::RingOfSharpshooting::durabilityMultiplier(
+			*Dungeon::hero);
 	}
 
 	if (enchantment != nullptr &&
 	    enchantment->isInstanceOf(kCrystalName)) {
-		// Java also sets the thrown-weapon flag on the Crystal instance.
-		unportedMethod("MissileWeapon::durabilityPerUse", "Crystal");
+		// cannot exceed 30 uses with crystal enchant
+		usages = spd::Math::min(usages / 2.0f, 30.0f);
 	}
 
 	// at 100 uses, items just last forever.
@@ -623,7 +801,18 @@ float MissileWeapon::durabilityPerUse(int32_t level) {
 // hides it (the using-declaration in the header keeps enchant()).
 Weapon& MissileWeapon::enchant(spd::Ref<Enchantment> ench) {
 	if (ench != nullptr && ench->isInstanceOf(kCrystalName)) {
-		unportedMethod("MissileWeapon::enchant", "Crystal and CrystalRepair");
+		static_cast<enchantments::Crystal&>(*ench).setThrownWep();
+		// start repairing if the thrown weapon was already damaged
+		if (durability < MAX_DURABILITY) {
+			if (Dungeon::hero == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"MissileWeapon::enchant: Dungeon.hero is null (Java NPE'd "
+					"at Buff.affect, MissileWeapon.java:495)");
+			}
+			actors::buffs::Buff::affect<enchantments::Crystal::CrystalRepair>(
+				Dungeon::hero, kCrystalRepairName);
+		}
 	}
 	// Java assumes Dungeon.hero is non-null (it NPEs otherwise); the port
 	// keeps the existing null guard. Java's ench.getClass() is the registry
@@ -673,11 +862,16 @@ int MissileWeapon::damageRoll(actors::Char* owner) {
 		actors::hero::Hero* hero = static_cast<actors::hero::Hero*>(owner);
 		const int exStr = hero->STR() - STRReq();
 		if (exStr > 0) {
-			unportedMethod("MissileWeapon::damageRoll(excess STR)",
-			               "Hero::heroDamageIntRange");
+			damage += actors::hero::Hero::heroDamageIntRange(0, exStr);
 		}
-		if (owner->buff(kMomentumName) != nullptr) {
-			unportedMethod("MissileWeapon::damageRoll(Momentum)", "Momentum");
+		const spd::Ref<actors::buffs::Buff> momentum =
+			owner->buff(kMomentumName);
+		if (momentum != nullptr &&
+		    static_cast<actors::buffs::Momentum&>(*momentum).freerunning()) {
+			damage = spd::Math::round(
+				static_cast<float>(damage) *
+				(1.0f + 0.15f * static_cast<float>(hero->pointsInTalent(
+					                actors::hero::Talent::PROJECTILE_MOMENTUM))));
 		}
 	}
 
@@ -742,7 +936,8 @@ Item& MissileWeapon::merge(Item& other) {
 		    mw.enchantment->isInstanceOf(kExplosiveName) &&
 		    enchantment != nullptr &&
 		    enchantment->isInstanceOf(kExplosiveName)) {
-			unportedMethod("MissileWeapon::merge", "Explosive");
+			static_cast<curses::Explosive&>(*enchantment).merge(
+				static_cast<curses::Explosive&>(*mw.enchantment));
 		}
 	}
 	return *this;
@@ -765,7 +960,7 @@ spd::Ref<Item> MissileWeapon::split(int32_t amount) {
 		// explosive durability is tracked only in the parent
 		if (m->enchantment != nullptr &&
 		    m->enchantment->isInstanceOf(kExplosiveName)) {
-			unportedMethod("MissileWeapon::split", "Explosive");
+			static_cast<curses::Explosive&>(*m->enchantment).clear();
 		}
 	}
 	return split;

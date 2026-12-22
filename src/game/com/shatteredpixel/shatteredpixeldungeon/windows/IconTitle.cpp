@@ -151,6 +151,10 @@ void IconTitle::label(const std::string& labelArg, int color) {
 	tfLabel->hardlight(color);
 }
 
+void IconTitle::invertLabel() {
+	tfLabel->invert();
+}
+
 // Java: public void color( int color )
 void IconTitle::color(int color) {
 	tfLabel->hardlight(color);

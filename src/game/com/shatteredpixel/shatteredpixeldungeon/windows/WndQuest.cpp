@@ -3,6 +3,9 @@
 // See WndQuest.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndQuest.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/NPC.h"
+
 namespace spd {
 namespace game {
 namespace com {
@@ -11,12 +14,13 @@ namespace shatteredpixeldungeon {
 namespace windows {
 
 WndQuest::WndQuest(actors::mobs::npcs::NPC& questgiver, const std::string& text)
-    // TODO: Java is super(questgiver.sprite(), Messages.titleCase(
-    // questgiver.name()), text). CharSprite is not ported and Char::name() is
-    // not declared, so the sprite icon is dropped and the title is empty.
-    : WndTitledMessage(std::string(), text) {
-	(void)questgiver;
-}
+    // Java: super( questgiver.sprite(), Messages.titleCase( questgiver.name() ),
+    //              text ).
+    // The NPC's sprite is a non-owning raw pointer (the scene's sprite group
+    // owns it) and WndTitledMessage takes an owning Ref<Image>, so the icon is
+    // omitted; the title is the real titleCase(name()).
+    : WndTitledMessage(
+          messages::Messages::titleCase(questgiver.name()).str(), text) {}
 
 }  // namespace windows
 }  // namespace shatteredpixeldungeon

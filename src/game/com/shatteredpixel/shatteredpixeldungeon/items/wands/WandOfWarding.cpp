@@ -24,12 +24,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Vertigo.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WardSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
@@ -252,10 +254,15 @@ void WandOfWarding::onZap(const mechanics::Ballistica& bolt) {
 			} else {
 				ward->wandHeal(lvl);
 			}
+			// Java: ch.sprite.emitter().burst(MagicMissile.WardParticle.UP,
+			//       ((Ward) ch).tier);
 			if (ch->sprite != nullptr) {
-				unportedMethod(
-					"WandOfWarding::onZap",
-					"CharSprite::emitter and MagicMissile.WardParticle");
+				watabou::noosa::particles::Emitter* const emitter =
+					ch->sprite->emitter();
+				if (emitter != nullptr) {
+					emitter->burst(effects::MagicMissile::WardParticle::UP,
+					               ward->tier);
+				}
 			}
 		} else {
 			utils::GLog::w(messages::Messages::get(messageClass(), "bad_location"));
@@ -274,10 +281,15 @@ void WandOfWarding::onZap(const mechanics::Ballistica& bolt) {
 		ward->wandLevel = buffedLvl();
 		addWard(ward);
 		level.occupyCell(*ward);
+		// Java: ward.sprite.emitter().burst(MagicMissile.WardParticle.UP,
+		//       ward.tier);
 		if (static_cast<actors::Char&>(*ward).sprite != nullptr) {
-			unportedMethod(
-				"WandOfWarding::onZap",
-				"CharSprite::emitter and MagicMissile.WardParticle");
+			watabou::noosa::particles::Emitter* const emitter =
+				static_cast<actors::Char&>(*ward).sprite->emitter();
+			if (emitter != nullptr) {
+				emitter->burst(effects::MagicMissile::WardParticle::UP,
+				               ward->tier);
+			}
 		}
 		level.pressCell(target);
 	}
@@ -460,8 +472,11 @@ void WandOfWarding::Ward::upgrade(int32_t lvl) {
 		tier++;
 		viewDistance++;
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("Ward::upgrade",
-			               "WardSprite::updateTier and sprite placement");
+			// Java: ((WardSprite)sprite).updateTier(tier); sprite.place(pos);
+			static_cast<actors::sprites::WardSprite*>(
+				static_cast<Char&>(*this).sprite)
+				->updateTier(tier);
+			static_cast<Char&>(*this).sprite->place(pos);
 		}
 		// Java: GameScene.updateFog(pos, viewDistance+1); -- rendering only.
 	}
@@ -659,8 +674,10 @@ void WandOfWarding::Ward::throwItems() {}
 void WandOfWarding::Ward::updateSpriteState() {
 	NPC::updateSpriteState();
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Ward::updateSpriteState",
-		               "WardSprite::updateTier and sprite placement");
+		static_cast<actors::sprites::WardSprite*>(
+			static_cast<Char&>(*this).sprite)
+			->updateTier(tier);
+		static_cast<Char&>(*this).sprite->place(pos);
 	}
 }
 

@@ -48,15 +48,11 @@ const messages::MessageClass WND_CHANGE_BINDING = {
     "$WndChangeBinding",
     nullptr};
 
-// KeyBindings.getKeyName() is not ported. Key codes in this tree are HAL
-// semantic actions, so the HAL's own human-readable name is the closest
-// equivalent; 0 is Java's Input.Keys.UNKNOWN.
+// Java: KeyBindings.getKeyName( int keyCode ) -- ported. Key codes in this
+// tree are HAL semantic actions, and the HAL's human-readable name is what
+// KeyBindings::getKeyName maps (see KeyBindings.h).
 std::string keyName(int keyCode) {
-	if (keyCode == 0) return "None";
-	if (keyCode > 0 && keyCode < HAL_ACT_COUNT) {
-		return hal_action_name(keyCode);
-	}
-	return "Keycode " + std::to_string(keyCode);
+	return watabou::input::KeyBindings::getKeyName(keyCode);
 }
 
 int wrapWidth(const watabou::noosa::BitmapText& text, int screenWidth) {

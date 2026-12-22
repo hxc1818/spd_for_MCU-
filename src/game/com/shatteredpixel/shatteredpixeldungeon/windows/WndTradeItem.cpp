@@ -28,6 +28,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CurrencyIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 
 namespace spd {
 namespace game {
@@ -253,8 +254,8 @@ void WndTradeItem::hide() {
 	ui::CurrencyIndicator::showGold = false;
 
 	if (owner_ != nullptr) {
-		// TODO(WndBag): owner_->hide(); WndBag is owned by the other
-		// windows batch and is only forward-declared here.
+		// Java (:226-228): the bag window that opened this one is hidden too.
+		owner_->hide();
 	}
 	if (selling_) {
 		// Java: if (selling) Shopkeeper.sell();

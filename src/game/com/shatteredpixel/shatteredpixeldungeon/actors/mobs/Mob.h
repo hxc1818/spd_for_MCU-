@@ -54,10 +54,9 @@
 //     the Item-instance form is not represented (createLoot() refuses it).
 //
 // LOUD, DOCUMENTED STUBS (each names the Java lines and what to port):
-//   createLoot()'s Item-instance form, rollToDropLoot()'s drop / ring / lucky /
-//   soul-eater tails, defenseProc(), doAttack(), onAttackComplete(), damage(),
-//   die()'s cause-dependent and Wraith tails, info(), description(),
-//   and every branch that mutates the hero.
+//   createLoot()'s Item-instance form and an unregistered loot class,
+//   sprite() for a spriteClass with no C++ sprite, and every branch that
+//   mutates the hero without a hero to mutate.
 //
 // OWNERSHIP: Mob is Ref-owned (Char's enable_shared_from_this). `enemy` and
 // `recentlyAttackedBy` are non-owning raw Char pointers, exactly like Java
@@ -336,10 +335,10 @@ public:
 	void destroy() override;
 
 	// Java: @Override public void die(Object cause) (:1022-1074). The cause
-	// is Char's in-flight token (Char::deathCause()): the Chasm EXP halving is
-	// ported; the cause-based talent triggers are still guarded/documented at
-	// their site. The ENEMY loot roll runs rollToDropLoot(); the Wraith tail
-	// refuses.
+	// is Char's in-flight token (Char::deathCause()): the Chasm EXP halving,
+	// the hurt-assist tracker, the Lethal Momentum/Haste talent triggers and
+	// the SoulMark Wraith spawn are ported. The bare-class-token limit for
+	// Weapon/Weapon.Enchantment causes is Char.h's.
 	void die() override;
 
 	// -----------------------------------------------------------------
@@ -390,12 +389,18 @@ public:
 	// Java: public void beckon(int cell) (:1177-1185)
 	void beckon(int cell);
 
-	// Java: public String description() (:1187-1189) -- LOUD REFUSAL
-	// (Messages.get(this, ...) needs the mob message-class chain).
+	// Java: public String description() (:1187-1189) -- Messages.get(this,
+	// "desc") resolved from javaClassName() through the Mob message chain.
 	virtual spd::String description();
 
-	// Java: public String info() (:1191-1199) -- LOUD REFUSAL
-	// (ChampionEnemy).
+	// Port seam for Java's Messages.get(this, ...): the MessageClass chain of
+	// this mob's runtime class -- javaClassName() followed by Mob's own Java
+	// ancestors (Mob -> Char -> Actor -> Object). Intermediate mob superclasses
+	// are not representable without RTTI.
+	const messages::MessageClass* messageClass() const;
+
+	// Java: public String info() (:1191-1199) -- description() plus every
+	// ChampionEnemy buff's name/desc.
 	virtual spd::String info();
 
 	// Java: public void notice() (:1201-1203)
@@ -584,15 +589,12 @@ private:
 	// (:1732)
 	static spd::ArrayList<spd::Ref<Mob>> heldAllies;
 
+protected:
 	// The Ref `this` needs wherever Java passed the Mob into the Level
-	// containers (mobs.remove/add take Ref<Mob>). Unmanaged instances are
-	// outside the ownership contract and refuse loudly.
+	// containers (mobs.remove/add take Ref<Mob>) or into UI state
+	// (BossHealthBar::assignBoss). Unmanaged instances are outside the
+	// ownership contract and refuse loudly.
 	spd::Ref<Mob> selfRef();
-
-	// Java: `AscensionChallenge.enemySpeedModifier(this)` (:904). The
-	// headless reading is documented in Mob.cpp: no hero -> no ascension
-	// buff -> 1.
-	float ascensionEnemySpeedModifier();
 };
 
 }  // namespace mobs

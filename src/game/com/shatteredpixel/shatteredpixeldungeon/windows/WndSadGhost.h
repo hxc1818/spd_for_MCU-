@@ -11,14 +11,12 @@
 // enchants/inscribes it, says farewell and completes the quest.
 //
 // PORT NOTES / SEAMS
-//   * IconTitle is not ported: WndTitledMessage's TextTitleBar renders the
-//     title text without the boss sprite.
+//   * windows.IconTitle is the real widget; the boss sprite icon is a
+//     CharSprite (an Image), so the title bar is Java's IconTitle.
 //   * ui.ItemButton is not ported; InventorySlot is the local seam.
-//   * RewardWindow extends WndInfoItem in Java. WndInfoItem is not in this
-//     worker's assignment, so the port's RewardWindow extends WndTitledMessage
-//     with the item name/description and Java's confirm/cancel buttons.
-//   * GLog and Ghost.yell() are not ported (documented TODOs); the item
-//     hand-over, level drop, ghost death and quest completion are real.
+//   * RewardWindow is Java's WndInfoItem subclass (WndInfoItem is ported).
+//   * GLog is ported; Ghost.yell() is not declared in the port, so its two
+//     GLog lines are inlined at the call site.
 //   * RenderedTextBlock is replaced by BitmapText.
 #pragma once
 

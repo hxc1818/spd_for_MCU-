@@ -13,14 +13,22 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Flare.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Honeypot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfExperience.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/brews/UnstableBrew.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/ExoticPotion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfDivineInspiration.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ExoticScroll.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfMetamorphosis.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/spells/UnstableSpell.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/generated_stones.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ExoticCrystals.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/noosa/Visual.h"
@@ -207,10 +215,10 @@ spd::Ref<Item> genMidValueConsumable() {
 			return newItem(i->javaClassName());
 		}
 		case 3:
-			// Java: return Random.Int(2) == 0 ? new UnstableBrew()
-			//                                  : new UnstableSpell();
-			unportedMethod("RingOfWealth::genMidValueConsumable",
-			               "UnstableBrew and UnstableSpell");
+			if (wu::Random::Int(2) == 0) {
+				return spd::makeRef<potions::brews::UnstableBrew>();
+			}
+			return spd::makeRef<spells::UnstableSpell>();
 		case 4:
 			return spd::makeRef<bombs::Bomb>();
 		case 5:
@@ -233,19 +241,17 @@ spd::Ref<Item> genHighValueConsumable() {
 		case 1:
 			return spd::makeRef<stones::StoneOfEnchantment>();
 		case 2:
-			// Java: return Random.Float() <
-			//     ExoticCrystals.consumableExoticChance()
-			//     ? new PotionOfDivineInspiration() : new PotionOfExperience();
-			unportedMethod("RingOfWealth::genHighValueConsumable",
-			               "ExoticCrystals, PotionOfDivineInspiration and "
-			               "PotionOfExperience's selection draw");
+			if (wu::Random::Float() <
+			    trinkets::ExoticCrystals::consumableExoticChance()) {
+				return spd::makeRef<potions::exotic::PotionOfDivineInspiration>();
+			}
+			return spd::makeRef<potions::PotionOfExperience>();
 		case 3:
-			// Java: return Random.Float() <
-			//     ExoticCrystals.consumableExoticChance()
-			//     ? new ScrollOfMetamorphosis() : new ScrollOfTransmutation();
-			unportedMethod("RingOfWealth::genHighValueConsumable",
-			               "ExoticCrystals, ScrollOfMetamorphosis and "
-			               "ScrollOfTransmutation's selection draw");
+			if (wu::Random::Float() <
+			    trinkets::ExoticCrystals::consumableExoticChance()) {
+				return spd::makeRef<scrolls::exotic::ScrollOfMetamorphosis>();
+			}
+			return spd::makeRef<scrolls::ScrollOfTransmutation>();
 	}
 }
 
@@ -483,30 +489,36 @@ void RingOfWealth::restoreFromBundle(spd::Bundle& bundle) {
 	dropsToRare = bundle.getInt(kDropsToRare);
 }
 
-// Java (:189-208). The Flare VFX are unported; the guard and the tier reset
-// are Java's.
+// Java (:189-208).
 void RingOfWealth::showFlareForBonusDrop(watabou::noosa::Visual* vis) {
 	if (vis == nullptr || vis->parent == nullptr) {
 		return;
 	}
-	const int32_t tier = latestDropTier();
-	latestDropTier() = 0;
-	switch (tier) {
+	switch (latestDropTier()) {
 		default:
 			break;  // do nothing
 		case 1:
-			unportedMethod("RingOfWealth::showFlareForBonusDrop",
-			               "Flare (green, 6/20)");
+			spd::makeRef<effects::Flare>(6, 20.0f)
+				->color(0x00FF00, true)
+				.show(*vis->parent, *vis, 3.0f);
+			break;
 		case 2:
-			unportedMethod("RingOfWealth::showFlareForBonusDrop",
-			               "Flare (blue, 6/24)");
+			spd::makeRef<effects::Flare>(6, 24.0f)
+				->color(0x00AAFF, true)
+				.show(*vis->parent, *vis, 3.33f);
+			break;
 		case 3:
-			unportedMethod("RingOfWealth::showFlareForBonusDrop",
-			               "Flare (purple, 6/28)");
+			spd::makeRef<effects::Flare>(6, 28.0f)
+				->color(0xAA00FF, true)
+				.show(*vis->parent, *vis, 3.67f);
+			break;
 		case 4:
-			unportedMethod("RingOfWealth::showFlareForBonusDrop",
-			               "Flare (orange, 6/32)");
+			spd::makeRef<effects::Flare>(6, 32.0f)
+				->color(0xFFAA00, true)
+				.show(*vis->parent, *vis, 4.0f);
+			break;
 	}
+	latestDropTier() = 0;
 }
 
 // ---------------------------------------------------------------------------

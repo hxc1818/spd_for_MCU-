@@ -20,31 +20,17 @@
 //     defaultQuantity() = 2 (:256-259) and value() = round(super/2)
 //     (:261-264).
 //
-// WHAT IS A LOUD STUB (aborts naming the missing classes, never a silent
-// no-op):
-//   * execute()'s TIP branch (:75-81) -- GameScene.selectItem and the
-//     WndBag.ItemSelector field have no port; the selector also filters
-//     Plant.Seed, and most seed classes are unported.
-//   * every bow-dependent branch. Crossbow is NOT ported, so `bow` (Java
-//     :117, protected static Crossbow) is a null Ref<Item> placeholder:
-//     updateCrossbow() only ever clears it (a Crossbow instance cannot
-//     exist), and min/max/info/proc/throwSound/hasEnchant abort if it is
-//     ever non-null. `Crossbow$ChargedShot` is likewise unported.
-//   * proc() (:155-166): the bow call is stubbed as above, and the remaining
-//     body delegates to MissileWeapon::proc(), which is itself a loud stub
-//     in this tree; processChargedShot() keeps Java's structure.
-//   * onThrow() (:174-180) delegates to MissileWeapon::onThrow(), a loud
-//     stub.
-//   * decrementDurability() (:213-219): the base is real, the ChargedShot
-//     detach is a stub. C++ NOTE: MissileWeapon::decrementDurability is not
-//     virtual, so this is a SHADOW, not an override -- a call through
-//     MissileWeapon* binds the base and skips this, where Java dispatched.
-//     Unobservable today because the only base call site is
-//     MissileWeapon::rangedHit, itself a loud stub.
-//   * throwSound() (:221-229): the bow branch needs Sample/Assets; the
-//     fallback is Item::throwSound(), a loud stub.
-//   * info() (:231-244): the temporary-Crossbow identification branch is a
-//     stub; the no-bow path is MissileWeapon::info().
+// PORTED IN FULL (logic identical): execute()'s TIP branch (the WndBag seed
+// selector and its WndOptions flow), every bow-dependent branch (Crossbow and
+// Crossbow$ChargedShot are ported: min/max, hasEnchant, proc, throwSound,
+// info's temporary-bow swap), processChargedShot() (:184-211, the cloned
+// PathFinder distance map, the VFX-priority ability-kill Actor and the
+// recursive proc) and decrementDurability()'s ChargedShot detach.
+//
+// C++ NOTE: MissileWeapon::decrementDurability is not virtual, so
+// decrementDurability() here is a SHADOW, not an override -- a call through
+// MissileWeapon* binds the base and skips this, where Java dispatched. The
+// only base call site is MissileWeapon::rangedHit.
 //
 // C++ SHADOW vs VIRTUAL: hasEnchant (Weapon.h, non-virtual) and
 // decrementDurability (MissileWeapon.h, non-virtual) are declared again here
@@ -89,7 +75,7 @@ public:
 	// Java (:68-73).
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:75-81). The TIP branch is a loud stub (WndBag is unported).
+	// Java (:75-81).
 	void execute(actors::hero::Hero* hero,
 	             const spd::String& action) override;
 
@@ -122,7 +108,7 @@ public:
 	// Java (:174-180).
 	void onThrow(int32_t cell) override;
 
-	// Java (:184-211). The charged-shot body is a loud stub (bow is null).
+	// Java (:184-211).
 	void processChargedShot(actors::Char* target, int dmg);
 
 	// Java (:213-219). SHADOW: MissileWeapon::decrementDurability is not
@@ -162,10 +148,9 @@ protected:
 
 	// Java (:117): protected static Crossbow bow;
 	//
-	// Crossbow is NOT ported, so no instance can exist and this stays null.
-	// It is typed Ref<Item> only so updateCrossbow() can hold the result of
-	// the (impossible) instanceof branches; every read is guarded by a null
-	// test that aborts when it is non-null. See Dart.cpp.
+	// The hero's equipped/backup Crossbow, or null. Typed Ref<Item> so this
+	// header stays free of Crossbow.h; every read proves the dynamic class
+	// with isInstanceOf(kCrossbowName) and then static_casts. See Dart.cpp.
 	static spd::Ref<Item> bow;
 
 private:

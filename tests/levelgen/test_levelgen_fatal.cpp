@@ -5,8 +5,6 @@
 // only "the child died" as a pass (a child that survives returns 42).
 //
 // WHAT IS FATAL ON PURPOSE
-//   * Generator selecting a melee weapon: Weapon::random() is a loud stub
-//     (Enchantment/ParchmentScrap) -- Weapon.cpp.
 //   * ConnectionRoom.createRoom() on depth 0 (no chance row) -- the Java
 //     chances[0] is null.
 //   * StandardRoom.createRoom() on depth 0 (no chance row) -- the Java
@@ -14,8 +12,10 @@
 //     positive depth constructs a room instead of aborting.
 //   * RegularLevel.initRooms() at depth 0: EntranceRoom.createEntrance() has
 //     no chance-table row for depth 0 (Java's chances[0] is null).
-//   * Level::reset() with a mob in the level: Level's mob loop is still a
-//     loud stub.
+//
+// Generator selecting a melee weapon and Level::reset() with a mob are no
+// longer fatal: Weapon::random() and Level's mob loop are ported, so they are
+// positive checks in runPositiveChecks().
 
 #include <cstdio>
 #include <cstdlib>
@@ -25,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/ConnectionRoom.h"
@@ -102,11 +103,6 @@ void seedGenerator(int64_t seed) {
 
 // -- the cases: each one MUST abort ------------------------------------------
 
-void caseGeneratorUnportedWeapon() {
-	seedGenerator(0x5EED);
-	Generator::random(Generator::Category::WEP_T1);
-}
-
 void caseConnectionDepthZero() {
 	watabou::Random::resetGenerators();
 	watabou::Random::pushGenerator(0x5EED);
@@ -126,26 +122,58 @@ void caseRegularLevelInitRooms() {
 	level.triggerInitRooms();
 }
 
-void caseLevelResetMob() {
-	// Level::reset() still refuses at its mob loop (the ported Mob::reset()
-	// is not wired there yet).
-	PreludeLevel level;
-	level.mobs.add(spd::makeRef<spdn::actors::mobs::Rat>());
-	level.reset();
-}
-
 struct Case {
 	const char* name;
 	void (*fn)();
 };
 
 const Case kCases[] = {
-	{"generator-unported-weapon", caseGeneratorUnportedWeapon},
 	{"connection-depth-zero", caseConnectionDepthZero},
 	{"standard-room-depth-zero", caseStandardRoomDepthZero},
 	{"regular-level-init-rooms", caseRegularLevelInitRooms},
-	{"level-reset-mob", caseLevelResetMob},
 };
+
+// -- positive checks for cases whose refusal closed --------------------------
+
+int runPositiveChecks() {
+	int failures = 0;
+
+	// generator-unported-weapon is no longer fatal: Weapon::random() is
+	// ported, so WEP_T1 generates a real tier-1 melee weapon.
+	seedGenerator(0x5EED);
+	const spd::Ref<items::Item> generated =
+		Generator::random(Generator::Category::WEP_T1);
+	if (generated == nullptr ||
+	    !generated->isInstanceOf(
+	        "com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
+	        "MeleeWeapon")) {
+		std::fprintf(stderr,
+		             "FAIL: Generator::random(WEP_T1) is not a melee weapon\n");
+		++failures;
+	} else if (static_cast<items::weapon::melee::MeleeWeapon&>(*generated)
+	               .tier != 1) {
+		std::fprintf(stderr,
+		             "FAIL: Generator::random(WEP_T1) is not tier 1\n");
+		++failures;
+	}
+
+	// level-reset-mob is no longer fatal: Level::reset() runs Mob::reset()
+	// and removes a mob that refuses to reset (Mob::reset is false by
+	// default; Rat does not override it).
+	{
+		PreludeLevel level;
+		level.mobs.add(spd::makeRef<spdn::actors::mobs::Rat>());
+		level.reset();
+		if (!level.mobs.isEmpty()) {
+			std::fprintf(
+				stderr,
+				"FAIL: Level::reset() kept a mob that refused to reset\n");
+			++failures;
+		}
+	}
+
+	return failures == 0 ? 0 : 1;
+}
 
 // -- re-exec plumbing --------------------------------------------------------
 
@@ -204,5 +232,7 @@ int main(int argc, char** argv) {
 		std::fprintf(stderr, "FAIL: cannot locate this binary for re-exec\n");
 		return 1;
 	}
-	return runParent(exe);
+	const int positiveFailures = runPositiveChecks();
+	const int fatalFailures = runParent(exe);
+	return positiveFailures == 0 && fatalFailures == 0 ? 0 : 1;
 }

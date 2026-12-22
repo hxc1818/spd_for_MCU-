@@ -14,13 +14,15 @@
 //   * rejuvenating-no-hero   -- the fade reads Dungeon.hero.pointsInTalent;
 //   * artifact-enhanced-rings -- EnhancedRings;
 //   * talent-value-of-unknown -- Enum.valueOf's IllegalArgumentException;
-//   * armor-ability-use-targeting -- GameScene.selectCell (the targeting flow
-//                               has no ported entry point);
 //   * save-without-talents   -- Talent.storeTalentsInBundle indexes four tiers
 //                               (Java's AIOOBE on an uninitialised hero).
 //
 // ArmorAbility::icon() is no longer fatal: the base returns HeroIcon.NONE
 // (ArmorAbility.java:107-109) and test_wave43_hero_forms pins that value.
+//
+// armor-ability-use-targeting is no longer fatal either: GameScene::selectCell
+// is wired (wave40), and tests/hero/test_wave40_hero_targeting.cpp pins the
+// targeting listener install.
 
 #include <cstdio>
 #include <cstdlib>
@@ -39,9 +41,6 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/WarriorArmor.h"
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -57,35 +56,13 @@ namespace game = spd::game::com::shatteredpixel::shatteredpixeldungeon;
 namespace actors = game::actors;
 namespace buffs = actors::buffs;
 namespace hero = actors::hero;
-namespace abilities = hero::abilities;
 namespace talent = hero::talent;
-namespace items = game::items;
 
 using actors::Actor;
 using actors::Char;
 using buffs::Buff;
 using hero::Hero;
 using hero::Talent;
-
-class FatalArmorAbility : public abilities::ArmorAbility {
-public:
-	const char* javaClassName() const override {
-		return "com.testtalent.FatalArmorAbility";
-	}
-	std::vector<Talent> talents() override { return {Talent::BODY_SLAM}; }
-
-	// Non-empty prompt: ArmorAbility::use takes the targeting branch, whose
-	// GameScene.selectCell entry point is unported.
-	spd::String targetingPrompt() override { return spd::String("target"); }
-
-protected:
-	void activate(items::armor::ClassArmor& armor, Hero& target,
-	              int32_t cell) override {
-		(void)armor;
-		(void)target;
-		(void)cell;
-	}
-};
 
 spd::Ref<testhero::TestHero> makeHero() {
 	testhero::resetWorld();
@@ -124,13 +101,6 @@ void caseTalentValueOfUnknown() {
 	hero::talentValueOf("NOT_A_TALENT");
 }
 
-void caseArmorAbilityUseTargeting() {
-	const auto abil = spd::makeRef<FatalArmorAbility>();
-	const auto armor = spd::makeRef<items::armor::WarriorArmor>();
-	const spd::Ref<Hero> h = spd::makeRef<Hero>();
-	abil->use(*armor, *h);
-}
-
 void caseSaveWithoutTalents() {
 	Hero h;
 	spd::Bundle bundle;
@@ -147,7 +117,6 @@ const Case kCases[] = {
 	{"rejuvenating-no-hero", caseRejuvenatingNoHero},
 	{"artifact-enhanced-rings", caseArtifactEnhancedRings},
 	{"talent-value-of-unknown", caseTalentValueOfUnknown},
-	{"armor-ability-use-targeting", caseArmorAbilityUseTargeting},
 	{"save-without-talents", caseSaveWithoutTalents},
 };
 

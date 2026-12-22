@@ -10,6 +10,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/watabou/noosa/BitmapText.h"
@@ -36,6 +38,31 @@ int wrapWidth(const watabou::noosa::BitmapText& text, int screenWidth) {
 	return static_cast<int>(
 	    std::lround(static_cast<float>(screenWidth) / sx));
 }
+
+// Java's anonymous CellSelector.Listener (:85-96). The window is hidden before
+// the selection completes, so the listener owns the ability pointer instead of
+// reading the window's abilityBeingUsed field.
+class MonkAbilityListener : public scenes::CellSelector::Listener {
+public:
+	explicit MonkAbilityListener(
+	    actors::buffs::MonkEnergy::MonkAbility* ability)
+	    : ability_(ability) {}
+
+	void onSelect(std::optional<int32_t> cell) override {
+		if (ability_ == nullptr || Dungeon::hero == nullptr) return;
+		std::optional<int> target;
+		if (cell.has_value()) target = static_cast<int>(*cell);
+		ability_->doAbility(*Dungeon::hero, target);
+	}
+
+	std::string prompt() override {
+		return ability_ != nullptr ? ability_->targetingPrompt().str()
+		                           : std::string();
+	}
+
+private:
+	actors::buffs::MonkEnergy::MonkAbility* ability_;
+};
 
 }  // namespace
 
@@ -86,9 +113,9 @@ WndMonkAbilities::WndMonkAbilities(actors::buffs::MonkEnergy& energyBuff)
 			actors::buffs::MonkEnergy::MonkAbility* ab = abil;
 			spd::Ref<actors::hero::Hero> hero = Dungeon::hero;
 			if (!ab->targetingPrompt().empty()) {
-				abilityBeingUsed = ab;
-				// TODO: CellSelector is not ported, so
-				// GameScene.selectCell(listener) cannot be started.
+				// GameScene.selectCell installs the listener and its prompt.
+				scenes::GameScene::selectCell(
+				    spd::makeRef<MonkAbilityListener>(ab));
 			} else if (hero) {
 				ab->doAbility(*hero, std::nullopt);
 			}

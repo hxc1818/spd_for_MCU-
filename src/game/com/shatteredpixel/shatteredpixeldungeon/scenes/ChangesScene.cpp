@@ -66,9 +66,6 @@ using watabou::noosa::Image;
 using watabou::noosa::NinePatch;
 using watabou::noosa::ui::Component;
 
-// Java: PixelScene.MIN_HEIGHT_FULL (not declared in the ported PixelScene.h).
-constexpr float MIN_HEIGHT_FULL = 200.0f;
-
 // Java: PixelScene.getCommonInsets() (not declared in the ported PixelScene.h).
 // The HAL has no system bars, cutouts or safe insets, so every edge is 0.
 watabou::utils::RectF commonInsets() {

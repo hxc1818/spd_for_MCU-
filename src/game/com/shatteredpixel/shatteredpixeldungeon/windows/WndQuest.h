@@ -9,11 +9,10 @@
 // title-cased name, its sprite as the icon and the quest text.
 //
 // PORT NOTES / SEAMS
-//   * CharSprite and Char::name() are not ported: the sprite icon is dropped
-//     and the title is empty for now (WndTitledMessage's text path). The quest
-//     text is still laid out exactly. TODO: pass
-//     questgiver.sprite() / Messages.titleCase(questgiver.name()) once those
-//     declarations exist.
+//   * The title is the real titleCase(questgiver.name()); the sprite icon is
+//     omitted because the NPC's CharSprite is a non-owning raw pointer (the
+//     scene's sprite group owns it) while WndTitledMessage takes an owning
+//     Ref<Image>. The quest text is laid out exactly.
 #pragma once
 
 #include <string>

@@ -22,11 +22,11 @@
 //     (a loud stub in Hero.cpp).
 //   * Dungeon::saveGame/loadGame/deleteGame/preview/observe/switchLevel:
 //     loud stubs naming Hero, items, scenes and the save stack.
-//   * Level::drop/activateTransition: loud stubs naming Item/Heap/Hero/Trap;
-//     pressCell is a partial port that still refuses on unported
-//     terrain/traps/plants (the case steps on a trap). createMob is ported,
-//     so its case empties the class registry to reach MobSpawner's loud
-//     missing-registration abort.
+//   * Level::activateTransition: a loud stub naming Trap; pressCell is a
+//     partial port that still refuses on unported terrain/traps/plants (the
+//     case steps on a trap). createMob is ported, so its case empties the
+//     class registry to reach MobSpawner's loud missing-registration abort.
+//     Level::drop is ported (wave40) and is a positive check now.
 //   * Level::restoreFromBundle(): an old save version is Java's
 //     RuntimeException("old save"); a heap element goes through the registry
 //     and aborts naming com...items.Heap.
@@ -121,13 +121,6 @@ void caseSwitchLevel() {
     game::Dungeon::switchLevel(level, 4);  // aborts at hero.pos
 }
 
-void caseLevelDrop() {
-    spd::Ref<testdungeon::TestLevel> level =
-        spd::makeRef<testdungeon::TestLevel>();
-    level->setSize(3, 3);
-    level->drop(nullptr, 4);
-}
-
 void caseLevelCreateMob() {
     // createMob() is ported. With the registry emptied, MobSpawner's rotation
     // lookup is the loud IllegalStateException: a dropped registration is
@@ -205,13 +198,30 @@ const Case kCases[] = {
     {"dungeon-preview", caseDungeonPreview},
     {"dungeon-observe", caseDungeonObserve},
     {"dungeon-switchlevel", caseSwitchLevel},
-    {"level-drop", caseLevelDrop},
     {"level-createmob", caseLevelCreateMob},
     {"level-activatetransition", caseLevelActivateTransition},
     {"level-presscell", caseLevelPressCell},
     {"level-oldsave", caseLevelOldSave},
     {"level-heap-restore", caseLevelHeapRestore},
 };
+
+// -- positive checks for cases whose refusal closed --------------------------
+
+// level-drop is no longer fatal: Level::drop is ported (wave40). Java's
+// null-item branch returns a dummy heap that never enters the level.
+int runPositiveChecks() {
+    const spd::Ref<testdungeon::TestLevel> level =
+        spd::makeRef<testdungeon::TestLevel>();
+    level->setSize(3, 3);
+    const auto dummy = level->drop(nullptr, 4);
+    if (dummy == nullptr || level->heaps.get(4) != nullptr) {
+        std::fprintf(
+            stderr,
+            "FAIL: Level::drop(null) is not Java's detached dummy heap\n");
+        return 1;
+    }
+    return 0;
+}
 
 // -- re-exec plumbing --------------------------------------------------------
 
@@ -272,5 +282,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "FAIL: cannot locate this binary for re-exec\n");
         return 1;
     }
-    return runParent(exe);
+    const int positiveFailures = runPositiveChecks();
+    const int fatalFailures = runParent(exe);
+    return positiveFailures == 0 && fatalFailures == 0 ? 0 : 1;
 }

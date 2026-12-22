@@ -530,14 +530,12 @@ protected:
 		add(sep1);
 
 		// Add the UI-size slider only if the device has enough space.
-		// TODO: PixelScene.MIN_WIDTH_FULL/MIN_HEIGHT_FULL are not ported;
-		// the landscape minimums stand in.
 		const float wMin =
 		    static_cast<float>(watabou::noosa::Game::width) /
-		    scenes::PixelScene::MIN_WIDTH_L;
+		    scenes::PixelScene::MIN_WIDTH_FULL;
 		const float hMin =
 		    static_cast<float>(watabou::noosa::Game::height) /
-		    scenes::PixelScene::MIN_HEIGHT_L;
+		    scenes::PixelScene::MIN_HEIGHT_FULL;
 		if (std::min(wMin, hMin) >=
 		    2.0f * watabou::noosa::Game::density) {
 			spd::Ref<LambdaSlider> slider = spd::makeRef<LambdaSlider>(

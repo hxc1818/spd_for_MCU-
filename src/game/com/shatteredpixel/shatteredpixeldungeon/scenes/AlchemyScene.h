@@ -12,37 +12,30 @@
 // optional side pane shows the alchemy guide.
 //
 // PORT NOTES / SEAMS
-//   * WndJournal.AlchemyTab is not ported: AlchemyGuideTab is a local
-//     placeholder Component keeping its setRect()/updateList() surface and
-//     showing the guide title (journal::Document::ALCHEMY_GUIDE).
-//   * windows.IconTitle is not ported: IconTitle in the .cpp is the local
-//     icon + centred-label helper with the same layout (the
-//     WndTitledMessage.h precedent). ui.ExitButton is not ported either:
-//     ExitButton in the .cpp is a Button with the same corner placement that
-//     switches to GameScene.
-//   * Chrome, Icons, ItemSlot, RedButton, StyledButton, RenderedTextBlock,
-//     IconButton, Window and WndMessage ARE ported and used for real.
-//   * SkinnedBlock and TextureCache.createGradient are not ported: `water` is
-//     a ColorBlock placeholder whose scroll offset is tracked in waterScroll,
-//     and the vignette gradient collapses to its middle colour.
-//   * effects.Speck / SparkParticle are not ported: the Emitters exist and are
-//     positioned like Java's, but no particle factory is installed, so the
-//     pour/start/burst calls are documented no-ops.
-//   * RadialMenu, WndBag, WndEnergizeItem, WndInfoItem, WndJournal,
-//     WndKeyBindings, Toolbar, StatusPane and TrinketCatalyst.WndTrinket are
-//     not ported; each call site keeps Java's structure and documents the
-//     missing window.
-//   * Dungeon.saveAll(), Badges.saveGlobal() and Journal.saveGlobal() are loud
-//     stubs in this build: the save blocks are documented no-ops until the
-//     save layer can run.
+//   * WndJournal.AlchemyTab is the real tab: it is created through
+//     WndJournal::createSceneTab(3) (Java constructs it directly) and its
+//     updateList() is forwarded through WndJournal::updateAlchemyTab().
+//   * windows.IconTitle and ui.ExitButton are the real classes. The icon-title
+//     fade subclasses in showIdentify() and the ExitButton that switches to
+//     GameScene are local subclasses, exactly like Java's anonymous ones.
+//   * RadialMenu, WndBag (including Placeholder and ItemSelector),
+//     WndEnergizeItem, WndInfoItem and WndKeyBindings are ported and wired.
+//   * SkinnedBlock is ported and used for the water backdrop; Level::waterTex()
+//     is the asset path string in the port, resolved through Texture::get().
+//     The vignette gradient is still built by hand (TextureCache's gradient
+//     helper is not ported).
+//   * effects.Speck and SparkParticle are ported: the emitters install the
+//     same factories as Java.
+//   * TrinketCatalyst.WndTrinket and TrinketCatalyst.Recipe are not ported;
+//     those two call sites keep Java's structure and document the gap.
+//   * getCommonInsets() is the HAL safe-inset query, which has no equivalent:
+//     the desktop/embedded targets have no system bars, cutouts or insets, so
+//     every edge is 0.
 //   * Messages.get(this, ...) needs a class record: ALCHEMY_SCENE in the .cpp
 //     is the binary name with no message superclass (PixelScene declares none).
 //   * Java's `synchronized (inputs)` blocks are dropped (single-threaded port).
 //   * Dungeon.hero dereferences are guarded: Java NPEs when no hero is
 //     installed, the port skips the hero-only step instead.
-//   * Item inventory operations (collect/detach/detachAll) and Level::drop are
-//     loud stubs in the item/level layer, so crafting and slot clearing refuse
-//     loudly until those systems land; the scene keeps Java's call structure.
 //   * `item` is both a Java field and a method in InputButton; the field is
 //     item_ and the methods keep Java's names (the Item.h rule).
 #pragma once
@@ -53,8 +46,8 @@
 #include "compat/compat.h"
 #include "compat/java_list.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
-#include "game/com/watabou/noosa/ColorBlock.h"
 #include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/SkinnedBlock.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
@@ -63,7 +56,7 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 
-// Unported dependencies, forward-declared in their Java packages.
+// Dependencies forward-declared in their Java packages.
 namespace actors {
 namespace hero {
 class Belongings;
@@ -87,6 +80,12 @@ class AlchemyScene : public PixelScene {
 public:
 	// Java: private static final int BTN_SIZE = 28; (:112). Public for tests.
 	static constexpr int BTN_SIZE = 28;
+
+	// PORT ADDITION (no RTTI): Java tests `scene() instanceof AlchemyScene` in
+	// WndEnergizeItem.energize() (:155) and elsewhere. The active instance is
+	// that identity; create() sets it and destroy() clears it, like
+	// GameScene::scene.
+	inline static AlchemyScene* instance = nullptr;
 
 	// Game::SceneFactory entry point (Java switches by class token).
 	static spd::Ref<watabou::noosa::Scene> createScene();
@@ -138,8 +137,10 @@ private:
 	// The anonymous IconButton that blinks the "+" while energy is needed
 	// (:429-460).
 	class EnergyAddButton;
-	// Local stand-in for WndJournal.AlchemyTab (not ported).
-	class AlchemyGuideTab;
+	// Java's anonymous Button inventory selector (:229-315).
+	class InvSelectorButton;
+	// Java's itemSelector field (:545-575).
+	class ItemSelectorImpl;
 
 	// Java: private void updateState() (:588-656).
 	void updateState();
@@ -149,9 +150,14 @@ private:
 	//     Class<? extends T> itemClass ) (:577-586). The only Java caller
 	// passes Item.class, so the -fno-rtti port returns every non-null input.
 	spd::ArrayList<spd::Ref<items::Item>> filterInput();
-	// Java's bag-selector open (WndBag.getBag(itemSelector)); WndBag is not
-	// ported, so the call site documents the missing window.
+	// Java's shared item-insert body: itemSelector.onSelect (:558-574) and the
+	// RadialMenu item callback (:286-304).
+	void selectItem(spd::Ref<items::Item> item);
+	// Java: AlchemyScene.this.addToFront(WndBag.getBag(itemSelector)).
 	void openItemSelector();
+
+	// Java: protected WndBag.ItemSelector itemSelector (:545).
+	spd::Ref<ItemSelectorImpl> itemSelector;
 
 	// Java: private static final InputButton[] inputs = new InputButton[3];
 	// private static final CombineButton[] combines ...
@@ -174,9 +180,7 @@ private:
 	spd::Ref<watabou::noosa::particles::Emitter> bubbleEmitter;
 	spd::Ref<watabou::noosa::particles::Emitter> sparkEmitter;
 	spd::Ref<watabou::noosa::particles::Emitter> lowerBubbles;
-	spd::Ref<watabou::noosa::ColorBlock> water;
-	// Port-only: SkinnedBlock.offset() scroll accumulated by update().
-	float waterScroll = 0.0f;
+	spd::Ref<watabou::noosa::SkinnedBlock> water;
 
 	// Java: private Image energyIcon; private RenderedTextBlock energyLeft;
 	// private IconButton energyAdd; private boolean energyAddBlinking
@@ -188,8 +192,10 @@ private:
 
 	// Java: private static boolean splitAlchGuide = false; (:108)
 	inline static bool splitAlchGuide = false;
-	// Java: private WndJournal.AlchemyTab alchGuide = null; (:109)
-	spd::Ref<AlchemyGuideTab> alchGuide;
+	// Java: private WndJournal.AlchemyTab alchGuide = null; (:109). The tab's
+	// body is private to WndJournal.cpp, so the reference is the Component
+	// base and updateList() goes through WndJournal::updateAlchemyTab().
+	spd::Ref<watabou::noosa::ui::Component> alchGuide;
 	// Java: private static int centerW; (:110)
 	inline static int centerW = 0;
 

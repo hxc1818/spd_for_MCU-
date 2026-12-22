@@ -20,8 +20,7 @@
 //     GameScene::layoutTags() (flip-indicators checkbox). The language picker
 //     and credits window stay out with Languages and SPDSettings::language().
 //   * Device/platform capability checks: PlatformSupport::supportsFullScreen()
-//     exists but no PlatformSupport instance is exposed, and
-//     PixelScene::MIN_WIDTH_FULL/MIN_HEIGHT_FULL are not ported; the closest
+//     exists but no PlatformSupport instance is exposed; the closest
 //     available constants/assumptions are used and noted at the call site.
 //   * OptionSlider and CheckBox are two-phase constructs; local
 //     LambdaSlider/LambdaCheckBox subclasses call init() and route their

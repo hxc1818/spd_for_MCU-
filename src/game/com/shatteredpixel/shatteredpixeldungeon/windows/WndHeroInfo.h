@@ -12,8 +12,9 @@
 // PORT NOTES / SEAMS
 //   * TalentsPane/TalentButton are ported: the Talents tab builds the real
 //     TalentsPane(INFO) after clearing tier 3 (shown with subclasses).
-//   * HeroClass::armorAbilities() is not ported, so the Abilities tab lists
-//     nothing (TODO); its title/message are kept.
+//   * HeroClass::armorAbilities() is ported: the Abilities tab builds one
+//     description + info button per class ability, opening the real
+//     WndInfoArmorAbility.
 //   * RenderedTextBlock is replaced by BitmapText.
 //   * WndHeroInfo::offset SHADOWS the non-virtual Window::offset.
 #pragma once

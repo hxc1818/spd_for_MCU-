@@ -19,28 +19,24 @@
 //   * name()/description() (:111-131) through the port's MessageClass chain
 //     seam (see Monk.h; Char::name() itself is not ported, so name() is a
 //     fresh virtual here, not a C++ override);
-//   * act()'s reveal prelude (:133-145), with the GLog/Speck/Sample tail
-//     refused when the mimic is in the hero's FOV;
+//   * act()'s reveal prelude (:133-145), including the GLog/Speck/Sample tail
+//     when the mimic is in the hero's FOV;
 //   * interact()'s hero branch (:154-173): stopHiding, hero.busy(), the
 //     invisible/TimeBubble/timeFreeze check, doAttack or the enemy switch +
-//     hero.spendAndNext; Char::interact (the non-hero branch) is unported and
-//     refuses;
+//     hero.spendAndNext; the non-hero branch is Char::interact;
 //   * onAttackComplete()'s neutral tail (:175-183);
 //   * defenseProc()/damage()/die() wakeups (:185-210);
-//   * stopHiding() (:212-222), with the hero-FOV announcement refused;
+//   * stopHiding() (:212-222), including the hero-FOV announcement;
 //   * stealthy(), damageRoll(), drRoll(), beckon(), attackSkill(), setLevel(),
 //     adjustStats(), spawningWeight(), reset() (:224-292);
 //   * spawnAt's construction/placement/prize flow (:294-330) and
-//     generatePrize() (:332-359), with MimicTooth handled by the headless
-//     policy below;
-//   * rollToDropLoot()'s stored-item loop (:271-281): the loop calls
-//     Dungeon.level.drop(), which is a loud stub in this build, then clears
-//     `items` and runs Mob's loot roll.
+//     generatePrize() (:332-359), with MimicTooth::stealthyMimics() real;
+//   * rollToDropLoot()'s stored-item loop (:271-281): each item is dropped on
+//     the level and its heap sprite plays the drop, then `items` is cleared
+//     and Mob's loot roll runs.
 //
-// HEADLESS POLICY for MimicTooth (:325-327, :355-358): with no hero there are
-// no belongings, so trinketLevel(MimicTooth) is Java's -1 and
-// stealthyMimics() is false; with a hero the trinket is unported and the call
-// refuses loudly rather than guessing. Same rule as Mob::lootChance().
+// HEADLESS POLICY for MimicTooth (:325-327, :355-358): MimicTooth is ported,
+// so stealthyMimics() answers from trinketLevel (Java's -1 with no hero).
 //
 // REPRESENTATION DECISIONS
 //   * Java's `ArrayList<Item> items` starts null and null is meaningful (it
@@ -49,8 +45,8 @@
 //     because a member named `items` would hide the `items` namespace.
 //   * Java's `Class mimicType` parameter becomes the dotted Java class name
 //     (nullptr = Java's null), exactly like Mob::loot and Wraith::spawnAt.
-//     Mimic, GoldenMimic and CrystalMimic are ported; EbonyMimic and any other
-//     Mimic subclass remain unported and refuse here.
+//     Mimic, GoldenMimic, CrystalMimic and EbonyMimic are ported; any other
+//     Mimic subclass refuses here.
 //   * stopHiding()/setLevel()/generatePrize() stay virtual so the subclasses'
 //     Java overrides dispatch, as they do in Java -- spawnAt() constructs a
 //     GoldenMimic and calls setLevel()/generatePrize() on the Mimic-typed Ref.

@@ -74,6 +74,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMetamorphChoose.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Point.h"
@@ -376,6 +377,19 @@ bool isPiranha(const actors::Char* ch) {
 	const char* const className = ch->javaClassName();
 	return std::strcmp(className, kPiranha) == 0 ||
 	       std::strcmp(className, kPhantomPiranha) == 0;
+}
+
+// Java: Dungeon.fail(cause) -- the cause's Class token. The object exists, so
+// its class is normally registered; a class with no entry still carries its
+// name (Dungeon::fail only reads it), exactly like Chasm's kChasmClass.
+void dungeonFail(const char* javaClassName) {
+	const spd::Class* const cls = spd::findClass(javaClassName);
+	if (cls != nullptr) {
+		Dungeon::fail(cls);
+		return;
+	}
+	const spd::Class local{javaClassName, nullptr};
+	Dungeon::fail(&local);
 }
 
 // Java: GameScene.add(Blob.seed(...)) -- Blob.seed's registry lookup plus
@@ -876,13 +890,12 @@ public:
 			if (!damager->isAlive()) {
 				if (sameAsHero(user) && origin != nullptr) {
 					Badges::validateDeathFromFriendlyMagic();
-					// Java: Dungeon.fail( origin ); then GLog.n(...).
-					unportedMethod("CursedWand$HealthTransfer::effect",
-					               "Dungeon::fail");
+					dungeonFail(origin->javaClassName());
+					utils::GLog::n(messages::Messages::get(
+						&kCursedWandClass, "ondeath", origin->name()));
 				} else {
 					Badges::validateDeathFromEnemyMagic();
-					unportedMethod("CursedWand$HealthTransfer::effect",
-					               "Dungeon::fail");
+					dungeonFail(toHeal->javaClassName());
 				}
 			}
 		}
@@ -970,12 +983,12 @@ public:
 				} else if (sameAsHero(ch)) {
 					if (sameAsHero(user) && origin != nullptr) {
 						Badges::validateDeathFromFriendlyMagic();
-						unportedMethod("CursedWand$LightningBolt::effect",
-						               "Dungeon::fail");
+						dungeonFail(origin->javaClassName());
+						utils::GLog::n(messages::Messages::get(
+							&kCursedWandClass, "ondeath", origin->name()));
 					} else {
 						Badges::validateDeathFromEnemyMagic();
-						unportedMethod("CursedWand$LightningBolt::effect",
-						               "Dungeon::fail");
+						dungeonFail(user->javaClassName());
 					}
 				}
 			}
@@ -1405,12 +1418,12 @@ public:
 			if (sameAsHero(ch) && !ch->isAlive()) {
 				if (sameAsHero(user) && origin != nullptr) {
 					Badges::validateDeathFromFriendlyMagic();
-					unportedMethod("CursedWand$ConeOfColors::effect",
-					               "Dungeon::fail");
+					dungeonFail(origin->javaClassName());
+					utils::GLog::n(messages::Messages::get(
+						&kCursedWandClass, "ondeath", origin->name()));
 				} else {
 					Badges::validateDeathFromEnemyMagic();
-					unportedMethod("CursedWand$ConeOfColors::effect",
-					               "Dungeon::fail");
+					dungeonFail(user->javaClassName());
 				}
 			}
 		}
@@ -1602,11 +1615,9 @@ public:
 	             const mechanics::Ballistica&, bool positiveOnly) override {
 		// Triggers the metamorph effect if positive only.
 		if (positiveOnly) {
-			// Java: GameScene.show(new
-			// ScrollOfMetamorphosis.WndMetamorphChoose()); -- the window is
-			// unported UI and the choice has real game-state effects.
-			unportedMethod("CursedWand$RandomTransmogrify::effect",
-			               "ScrollOfMetamorphosis::WndMetamorphChoose");
+			scenes::GameScene::show(
+				spd::makeRef<windows::WndMetamorphChoose>());
+			return true;
 		}
 
 		if (origin == nullptr || !sameAsHero(user)) {
@@ -1663,8 +1674,7 @@ public:
 		const spd::Ref<items::Heap> heap =
 			level.drop(transmuted, caster->pos);
 		if (heap != nullptr && heap->sprite != nullptr) {
-			unportedMethod("CursedWand$RandomTransmogrify::effect",
-			               "ItemSprite::drop");
+			heap->sprite->drop();
 		}
 		return true;
 	}
