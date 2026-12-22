@@ -37,8 +37,7 @@
 //     registry-built fist restored through putBundlable/get.
 //
 // FATAL PATHS, NOT RUN IN-PROCESS
-//   * RustedFist::damage with a plain source: the deferred-damage branch needs
-//     the unported Viscosity$DeferedDamage and refuses (re-exec case).
+//   * YogFist::doAttack(null): the null-enemy guard throws (re-exec case).
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
@@ -1076,6 +1075,19 @@ void testRustedFist() {
 		checkEq(fist->HP, 300,
 		        "an invulnerable RustedFist takes no damage");
 	}
+	// A plain hit away from Yog routes into the ported
+	// Viscosity.DeferedDamage instead of refusing.
+	{
+		openLevel(40);
+		const auto fist = spd::makeRef<ExposedRustedFist>();
+		fist->pos = 10;
+		fist->HP = fist->HT = 300;
+		fist->damage(10, actors::Char::DamageSource("com.test.YogHit"));
+		check(fist->buff(kDeferredDamageName) != nullptr,
+		      "a plain hit attaches Viscosity$DeferedDamage");
+		checkEq(fist->HP, 300,
+		        "the deferred hit itself deals no immediate HP loss");
+	}
 	// zap() applies Cripple for 4 turns.
 	{
 		openLevel(40);
@@ -1308,12 +1320,10 @@ void testBundleRoundTrip() {
 // Fatal cases (re-exec)
 // ---------------------------------------------------------------------------
 
-void caseRustedFistPlainDamage() {
-	openLevel(40);
+void caseDoAttackNullEnemy() {
+	openLevel();
 	const auto fist = spd::makeRef<ExposedRustedFist>();
-	fist->pos = 10;  // far from the Yog anchor: not invulnerable
-	fist->HP = fist->HT = 300;
-	fist->damage(10, actors::Char::DamageSource("com.test.YogHit"));
+	fist->doAttack(nullptr);  // the null-enemy guard throws
 }
 
 struct Case {
@@ -1322,7 +1332,7 @@ struct Case {
 };
 
 const Case kCases[] = {
-	{"rusted-plain-damage", caseRustedFistPlainDamage},
+	{"do-attack-null-enemy", caseDoAttackNullEnemy},
 };
 
 // -- re-exec plumbing (same shape as tests/mobs/test_elemental.cpp) ----------
