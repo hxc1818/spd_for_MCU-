@@ -27,6 +27,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Torch.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/journal/DocumentPage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/journal/GuidePage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/CrystalKey.h"
@@ -38,6 +39,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/FigureEightBuilder.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/LoopBuilder.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
@@ -617,22 +619,26 @@ void RegularLevel::createItems() {
 	// Java (:474-708): separate generators so held items, meta progress and
 	// talents cannot affect levelgen.
 
-	// torches (DARKNESS challenge). Torch is unported: the draw sequence of
-	// the branch is preserved up to its first `new Torch()`.
+	// torches (DARKNESS challenge).
 	Random::pushGenerator(Random::Long());
 	if (Dungeon::isChallenged(Challenges::DARKNESS)) {
-		const int cell = randomDropCell();
+		int cell = randomDropCell();
 		if (mapAt(*this, cell) == Terrain::HIGH_GRASS ||
 		    mapAt(*this, cell) == Terrain::FURROWED_GRASS) {
 			mapAt(*this, cell) = Terrain::GRASS;
 			losBlocking[static_cast<size_t>(cell)] = 0;
 		}
+		drop(spd::makeRef<items::Torch>(), cell);
+		// add a second torch to help with the larger floor
 		if (feeling == Feeling::LARGE) {
-			const int cell2 = randomDropCell();
-			(void)cell2;
+			cell = randomDropCell();
+			if (mapAt(*this, cell) == Terrain::HIGH_GRASS ||
+			    mapAt(*this, cell) == Terrain::FURROWED_GRASS) {
+				mapAt(*this, cell) = Terrain::GRASS;
+				losBlocking[static_cast<size_t>(cell)] = 0;
+			}
+			drop(spd::makeRef<items::Torch>(), cell);
 		}
-		unportedMethod("RegularLevel::createItems (torch)",
-		               "Torch");
 	}
 	Random::popGenerator();
 
@@ -1020,10 +1026,31 @@ int RegularLevel::randomDropCell(const char* roomTypeName) {
 
 				// items cannot spawn on traps which destroy items
 				if (t != nullptr) {
-					unportedMethod("RegularLevel::randomDropCell",
-					               "Trap subclasses (BurningTrap, BlazingTrap, "
-					               "ChillingTrap, FrostTrap, ExplosiveTrap, "
-					               "DisintegrationTrap, PitfallTrap)");
+					static constexpr const char* kItemDestroyingTraps[] = {
+					    "com.shatteredpixel.shatteredpixeldungeon.levels."
+					    "traps.BurningTrap",
+					    "com.shatteredpixel.shatteredpixeldungeon.levels."
+					    "traps.BlazingTrap",
+					    "com.shatteredpixel.shatteredpixeldungeon.levels."
+					    "traps.ChillingTrap",
+					    "com.shatteredpixel.shatteredpixeldungeon.levels."
+					    "traps.FrostTrap",
+					    "com.shatteredpixel.shatteredpixeldungeon.levels."
+					    "traps.ExplosiveTrap",
+					    "com.shatteredpixel.shatteredpixeldungeon.levels."
+					    "traps.DisintegrationTrap",
+					    "com.shatteredpixel.shatteredpixeldungeon.levels."
+					    "traps.PitfallTrap"};
+					bool destroysItems = false;
+					for (const char* trapName : kItemDestroyingTraps) {
+						if (t->isInstanceOf(trapName)) {
+							destroysItems = true;
+							break;
+						}
+					}
+					if (destroysItems) {
+						continue;
+					}
 				}
 				return pos;
 			}

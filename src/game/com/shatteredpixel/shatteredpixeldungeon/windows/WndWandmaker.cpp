@@ -16,9 +16,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Rotberry.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventorySlot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoItem.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Game.h"
 
@@ -37,6 +41,12 @@ const messages::MessageClass WND_WANDMAKER = {
 // Java reuses WndSadGhost's confirm/cancel strings here.
 const messages::MessageClass WND_SAD_GHOST = {
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndSadGhost", nullptr};
+
+// Java: Messages.get(Dungeon.hero, ...) resolves against the Hero class. Hero
+// declares no messageClass() seam, so the descriptor is repeated here; the
+// you_now_have key lives under actors.hero.hero.
+const messages::MessageClass HERO_MESSAGES = {
+    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero", nullptr};
 
 constexpr int WIDTH = 120;
 constexpr int BTN_SIZE = 32;
@@ -64,18 +74,12 @@ private:
 	WndWandmaker* owner_;
 };
 
-// SEAM: Java's RewardWindow extends WndInfoItem (not ported); this keeps the
-// item text and confirm/cancel behaviour on WndTitledMessage.
-class WndWandmaker::RewardWindow : public WndTitledMessage {
+// Java's RewardWindow extends WndInfoItem (:133-157): the item info window
+// with the confirm/cancel buttons underneath.
+class WndWandmaker::RewardWindow : public WndInfoItem {
 public:
 	RewardWindow(WndWandmaker* owner, spd::Ref<items::Item> item)
-	    : WndTitledMessage(
-	          messages::Messages::titleCase(item ? item->name()
-	                                             : spd::String())
-	              .str(),
-	          item ? item->desc().str() : std::string()),
-	      owner_(owner),
-	      item_(std::move(item)) {
+	    : WndInfoItem(item), owner_(owner), item_(std::move(item)) {
 		spd::Ref<ui::RedButton> btnConfirm = ui::RedButton::create(
 		    messages::Messages::get(&WND_SAD_GHOST, "confirm").str());
 		btnConfirm->setOnClick([this]() {
@@ -106,18 +110,29 @@ private:
 };
 
 void WndWandmaker::RewardItemButton::onClick() {
-	if (owner_ == nullptr || !item()) return;
-	spd::Ref<ui::Window> reward = spd::makeRef<RewardWindow>(owner_, item());
-	addToWindow(reward);
+	if (owner_ == nullptr) return;
+	// Java (:73-84, :93-99): both wand buttons only open the reward window
+	// while the quest item is still carried and the wand exists.
+	if (Dungeon::hero &&
+	    Dungeon::hero->belongings.contains(owner_->questItem_.get()) &&
+	    item()) {
+		spd::Ref<ui::Window> reward =
+		    spd::makeRef<RewardWindow>(owner_, item());
+		addToWindow(reward);
+	} else {
+		// Java's unqualified hide() is WndWandmaker.this.hide().
+		owner_->hide();
+	}
 }
 
 WndWandmaker::WndWandmaker(actors::mobs::npcs::Wandmaker& wandmaker,
                            spd::Ref<items::Item> item)
     : Window(), wandmaker_(&wandmaker), questItem_(std::move(item)) {
-	spd::Ref<TextTitleBar> titlebar = spd::makeRef<TextTitleBar>(
-	    questItem_
-	        ? messages::Messages::titleCase(questItem_->name()).str()
-	        : std::string());
+	spd::Ref<windows::IconTitle> titlebar = spd::makeRef<windows::IconTitle>(
+	    spd::makeRef<sprites::ItemSprite>(
+	        questItem_ ? questItem_->image() : 0, nullptr),
+	    questItem_ ? messages::Messages::titleCase(questItem_->name()).str()
+	               : std::string());
 	titlebar->setRect(0.0f, 0.0f, static_cast<float>(WIDTH), 0.0f);
 	add(titlebar);
 
@@ -185,9 +200,9 @@ void WndWandmaker::selectReward(spd::Ref<items::Item> reward) {
 
 	reward->identify(false);
 	if (hero && reward->doPickUp(hero.get())) {
-		// TODO: GLog is not ported:
-		//   GLog.i(Messages.capitalize(Messages.get(Dungeon.hero,
-		//       "you_now_have", reward.name())));
+		utils::GLog::i(messages::Messages::capitalize(
+		    messages::Messages::get(&HERO_MESSAGES, "you_now_have",
+		                            reward->name())));
 	} else if (Dungeon::level) {
 		// Heap.sprite.drop() is not representable (opaque sprite layer).
 		Dungeon::level->drop(reward, wandmaker
@@ -196,9 +211,23 @@ void WndWandmaker::selectReward(spd::Ref<items::Item> reward) {
 	}
 
 	if (wandmaker) {
-		// TODO: wandmaker.yell(...) and wandmaker.sprite.die() are not
-		// declared in the port.
+		// Java: wandmaker.yell( Messages.get(this, "farewell",
+		//   Messages.titleCase(Dungeon.hero.name())) ); -- Mob::yell is
+		// GLog.newLine() + GLog.n( "%s: \"%s\" ", titleCase(name()), str ),
+		// inlined because yell() is not declared in the port.
+		utils::GLog::newLine();
+		utils::GLog::n(spd::String("%s: \"%s\" "),
+		               messages::Messages::titleCase(wandmaker->name()),
+		               messages::Messages::get(
+		                   &WND_WANDMAKER, "farewell",
+		                   messages::Messages::titleCase(hero ? hero->name()
+		                                                      : spd::String())));
+		// Mob declares a sprite() method that hides Char's sprite field.
+		actors::sprites::CharSprite* sprite =
+		    static_cast<actors::Char*>(wandmaker)->sprite;
 		wandmaker->destroy();
+		// Java (:128): wandmaker.sprite.die(). Headless has no sprite.
+		if (sprite != nullptr) sprite->die();
 	}
 
 	actors::mobs::npcs::Wandmaker::Quest::complete();

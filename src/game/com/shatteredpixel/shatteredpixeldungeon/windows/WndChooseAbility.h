@@ -11,11 +11,10 @@
 // one button per class armor ability, and cancel.
 //
 // PORT NOTES / SEAMS
-//   * SEAM: HeroClass::armorAbilities() is not ported, so the ability-button
-//     loop is a TODO and the shuffle confirmation cannot pick an ability.
-//     Everything else (title, body, cancel, button geometry) is real.
-//   * SEAM: HeroIcon(ArmorAbility) exists; WndInfoArmorAbility is ported in
-//     this batch.
+//   * The ability loop and both WndOptions confirmations are wired to the real
+//     HeroClass::armorAbilities(), HeroIcon(ArmorAbility), WndInfoArmorAbility
+//     and KingsCrown::upgradeArmor() (whose ClassArmor tail refuses in the
+//     items layer -- see KingsCrown.h).
 //   * IconButton::hoverText() has no C++ counterpart in the ported Button, so
 //     that override is a documented omission.
 #pragma once

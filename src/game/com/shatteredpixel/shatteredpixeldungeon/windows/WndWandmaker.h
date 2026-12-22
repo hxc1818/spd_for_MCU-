@@ -11,15 +11,12 @@
 // says farewell, destroys the NPC and completes the quest.
 //
 // PORT NOTES / SEAMS
-//   * IconTitle is not ported: WndTitledMessage's TextTitleBar renders the
-//     title text without the item sprite.
+//   * windows.IconTitle is the real widget (item sprite + title).
 //   * ui.ItemButton is not ported; InventorySlot is the local seam.
-//   * RewardWindow extends WndInfoItem in Java. WndInfoItem is not in this
-//     worker's assignment, so the port's RewardWindow extends WndTitledMessage
-//     with the item name/description and Java's confirm/cancel buttons.
-//   * GLog and Wandmaker.yell()/sprite.die() are not ported (documented
-//     TODOs); the item hand-over, level drop, NPC destroy and quest completion
-//     are real.
+//   * RewardWindow is Java's WndInfoItem subclass (WndInfoItem is ported).
+//   * GLog is ported; Wandmaker.yell() is not declared in the port, so its
+//     GLog lines are inlined at the call site. sprite.die() runs on the
+//     linked CharSprite when the scene has one (headless: no sprite).
 //   * RenderedTextBlock is replaced by BitmapText.
 #pragma once
 

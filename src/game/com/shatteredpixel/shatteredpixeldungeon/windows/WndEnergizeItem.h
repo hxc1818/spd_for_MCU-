@@ -14,11 +14,10 @@
 // PORT NOTES / SEAMS
 //   * WndBag is forward-declared here (the constructor takes its raw borrow)
 //     and fully included by the .cpp, where the ItemSelector lives and
-//     openItemSelector() shows the bag. GameScene::selectItem() is still a
-//     documented seam, so its WndBag fallback branch is inlined (the
-//     WndBlacksmith pattern).
-//   * SEAM: AlchemyScene and GLog are not ported. The AlchemyScene branch is a
-//     TODO; the EnergyCrystal pickup path is real.
+//     openItemSelector() shows the bag.
+//   * AlchemyScene is reached through its active-instance pointer (the no-RTTI
+//     stand-in for `scene() instanceof AlchemyScene`), so both the alchemy and
+//     the EnergyCrystal branches are real. GLog is ported.
 //   * Trinket detection is Item::isInstanceOf (no RTTI), the port's
 //     established replacement for `instanceof`.
 #pragma once
@@ -51,16 +50,16 @@ public:
 	void hide() override;
 
 	// Java: public static void energizeAll(Item item)
-	static void energizeAll(items::Item& item);
+	static void energizeAll(const spd::Ref<items::Item>& item);
 	// Java: public static void energizeOne(Item item)
-	static void energizeOne(items::Item& item);
+	static void energizeOne(const spd::Ref<items::Item>& item);
 
 	// Java: public static WndBag openItemSelector(). Shows the WndBag selector
 	// and returns the shown window (null when there is no scene).
 	static WndBag* openItemSelector();
 
 private:
-	static void energize(items::Item& item);
+	static void energize(const spd::Ref<items::Item>& item);
 
 	WndBag* owner_ = nullptr;
 };

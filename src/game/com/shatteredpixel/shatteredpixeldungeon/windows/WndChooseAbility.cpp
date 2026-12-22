@@ -3,21 +3,27 @@
 // See WndChooseAbility.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndChooseAbility.h"
 
+#include <array>
 #include <cmath>
 #include <string>
 #include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoArmorAbility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -38,10 +44,12 @@ const messages::MessageClass kWndChooseAbilityClass{
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndChooseAbility",
     &kWindowClass};
 
-// Java's anonymous WndOptions opened by the shuffle button.
+// Java's anonymous WndOptions opened by the shuffle button (:74-95).
 class RandomConfirmOptions : public WndOptions {
 public:
-	explicit RandomConfirmOptions(WndChooseAbility* parent)
+	RandomConfirmOptions(WndChooseAbility* parent,
+	                     items::KingsCrown* crown, items::armor::Armor* armor,
+	                     actors::hero::Hero* hero)
 	    : WndOptions(ui::get(ui::Icons::SHUFFLE),
 	                 messages::Messages::get(&kWndChooseAbilityClass,
 	                                         "random_title")
@@ -54,32 +62,138 @@ public:
 	                         .str(),
 	                     messages::Messages::get(&kWndChooseAbilityClass, "no")
 	                         .str()}),
-	      parent_(parent) {}
+	      parent_(parent), crown_(crown), armor_(armor), hero_(hero) {}
 
 protected:
 	void onSelect(int index) override {
 		WndOptions::onSelect(index);
-		if (index == 0 && parent_ != nullptr) {
-			parent_->hide();
-			// TODO(HeroClass::armorAbilities): Java picks
-			//   ArmorAbility abil = Random.oneOf(
-			//       hero.heroClass.armorAbilities());
-			//   crown.upgradeArmor(hero, armor, abil);
-			//   GameScene.show(new WndInfoArmorAbility(
-			//       hero.heroClass, abil));
-			// The class armor-ability table is not ported.
+		if (index != 0 || parent_ == nullptr) return;
+
+		// Copy everything out before hide() can destroy this window.
+		WndChooseAbility* parent = parent_;
+		items::KingsCrown* crown = crown_;
+		items::armor::Armor* armor = armor_;
+		actors::hero::Hero* hero = hero_;
+
+		parent->hide();
+		if (hero == nullptr) return;
+
+		// Java: ArmorAbility abil = Random.oneOf(hero.heroClass.armorAbilities()).
+		const std::array<spd::Ref<actors::hero::abilities::ArmorAbility>, 3>
+		    abilities = actors::hero::armorAbilities(hero->heroClass);
+		spd::Ref<actors::hero::abilities::ArmorAbility> ability =
+		    watabou::utils::Random::oneOf(abilities.data(), abilities.size());
+
+		// Java: crown.upgradeArmor(hero, armor, abil); (the no-crown branch
+		// uses a fresh KingsCrown).
+		if (crown != nullptr) {
+			crown->upgradeArmor(hero, armor, ability);
+		} else {
+			spd::makeRef<items::KingsCrown>()->upgradeArmor(hero, nullptr,
+			                                               ability);
 		}
+		scenes::GameScene::show(
+		    spd::makeRef<WndInfoArmorAbility>(hero->heroClass, *ability));
 	}
 
 private:
 	WndChooseAbility* parent_;
+	items::KingsCrown* crown_;
+	items::armor::Armor* armor_;
+	actors::hero::Hero* hero_;
+};
+
+// Java's anonymous WndOptions opened by an ability button (:205-240).
+class AbilityConfirmOptions : public WndOptions {
+public:
+	AbilityConfirmOptions(WndChooseAbility* parent,
+	                      items::KingsCrown* crown,
+	                      items::armor::Armor* armor,
+	                      actors::hero::Hero* hero,
+	                      spd::Ref<actors::hero::abilities::ArmorAbility> ability)
+	    : WndOptions(spd::makeRef<ui::HeroIcon>(*ability),
+	                 messages::Messages::titleCase(ability->name()).str(),
+	                 messages::Messages::get(&kWndChooseAbilityClass,
+	                                         "are_you_sure")
+	                     .str(),
+	                 std::vector<std::string>{
+	                     messages::Messages::get(&kWndChooseAbilityClass, "yes")
+	                         .str(),
+	                     messages::Messages::get(&kWndChooseAbilityClass, "no")
+	                         .str()}),
+	      parent_(parent),
+	      crown_(crown),
+	      armor_(armor),
+	      hero_(hero),
+	      ability_(std::move(ability)) {}
+
+protected:
+	void onSelect(int index) override {
+		if (index != 0 || parent_ == nullptr || parent_->parent == nullptr) {
+			hide();
+			return;
+		}
+
+		WndChooseAbility* parent = parent_;
+		items::KingsCrown* crown = crown_;
+		items::armor::Armor* armor = armor_;
+		actors::hero::Hero* hero = hero_;
+		spd::Ref<actors::hero::abilities::ArmorAbility> ability = ability_;
+
+		hide();
+		parent->hide();
+		if (hero == nullptr) return;
+
+		if (crown != nullptr) {
+			crown->upgradeArmor(hero, armor, ability);
+		} else {
+			spd::makeRef<items::KingsCrown>()->upgradeArmor(hero, nullptr,
+			                                               ability);
+		}
+		Statistics::qualifiedForRandomVictoryBadge = false;
+	}
+
+private:
+	WndChooseAbility* parent_;
+	items::KingsCrown* crown_;
+	items::armor::Armor* armor_;
+	actors::hero::Hero* hero_;
+	spd::Ref<actors::hero::abilities::ArmorAbility> ability_;
+};
+
+// Java's anonymous IconButton that opens WndInfoArmorAbility (:248-253).
+class AbilityInfoIconButton : public ui::IconButton {
+public:
+	AbilityInfoIconButton(
+	    actors::hero::HeroClass cls,
+	    spd::Ref<actors::hero::abilities::ArmorAbility> ability)
+	    : IconButton(ui::get(ui::Icons::INFO)),
+	      cls_(cls),
+	      ability_(std::move(ability)) {}
+
+protected:
+	void onClick() override {
+		scenes::GameScene::show(
+		    spd::makeRef<WndInfoArmorAbility>(cls_, *ability_));
+	}
+
+private:
+	actors::hero::HeroClass cls_;
+	spd::Ref<actors::hero::abilities::ArmorAbility> ability_;
 };
 
 // Java's anonymous IconButton around Icons.SHUFFLE.
 class RandomAbilityButton : public ui::IconButton {
 public:
-	RandomAbilityButton(WndChooseAbility* parent)
-	    : IconButton(ui::get(ui::Icons::SHUFFLE)), parent_(parent) {
+	RandomAbilityButton(WndChooseAbility* parent,
+	                    items::KingsCrown* crown,
+	                    items::armor::Armor* armor,
+	                    actors::hero::Hero* hero)
+	    : IconButton(ui::get(ui::Icons::SHUFFLE)),
+	      parent_(parent),
+	      crown_(crown),
+	      armor_(armor),
+	      hero_(hero) {
 		init();
 	}
 
@@ -102,11 +216,15 @@ public:
 protected:
 	void onClick() override {
 		ui::IconButton::onClick();
-		scenes::GameScene::show(spd::makeRef<RandomConfirmOptions>(parent_));
+		scenes::GameScene::show(spd::makeRef<RandomConfirmOptions>(
+		    parent_, crown_, armor_, hero_));
 	}
 
 private:
 	WndChooseAbility* parent_;
+	items::KingsCrown* crown_;
+	items::armor::Armor* armor_;
+	actors::hero::Hero* hero_;
 };
 
 }  // namespace
@@ -148,7 +266,7 @@ WndChooseAbility::WndChooseAbility(items::KingsCrown* crown,
 	//       if (crown != null) add(random);
 	if (crown != nullptr) {
 		spd::Ref<RandomAbilityButton> random =
-		    spd::makeRef<RandomAbilityButton>(this);
+		    spd::makeRef<RandomAbilityButton>(this, crown, armor, &hero);
 		random->setRect(static_cast<float>(WIDTH - 16), 0.0f, 16.0f, 16.0f);
 		add(random);
 	}
@@ -177,10 +295,42 @@ WndChooseAbility::WndChooseAbility(items::KingsCrown* crown,
 	// Java: float pos = body.bottom() + 3*GAP;
 	float pos = body->bottom() + 3.0f * GAP;
 
-	// TODO(HeroClass::armorAbilities): Java loops the class's armor
-	// abilities here, adding a RedButton per ability plus an info
-	// IconButton, then advances pos. The table is not ported.
-	(void)hero;  // only read by the unported loop
+	// Java: for (ArmorAbility ability : hero.heroClass.armorAbilities())
+	actors::hero::Hero* const heroPtr = &hero;
+	const std::array<spd::Ref<actors::hero::abilities::ArmorAbility>, 3>
+	    abilities = actors::hero::armorAbilities(hero.heroClass);
+	for (const spd::Ref<actors::hero::abilities::ArmorAbility>& ability :
+	     abilities) {
+		// Java: RedButton abilityButton = new RedButton(
+		//           ability.shortDesc(), 6 ) { onClick -> WndOptions };
+		spd::Ref<ui::RedButton> abilityButton =
+		    ui::RedButton::create(ability->shortDesc().str(), 6);
+		abilityButton->leftJustify = true;
+		abilityButton->multiline = true;
+		abilityButton->setSize(static_cast<float>(WIDTH - 20),
+		                       abilityButton->reqHeight() + 2);
+		abilityButton->setRect(0.0f, pos, static_cast<float>(WIDTH - 20),
+		                       abilityButton->reqHeight() + 2);
+		abilityButton->setOnClick([this, crown, armor, heroPtr, ability]() {
+			scenes::GameScene::show(spd::makeRef<AbilityConfirmOptions>(
+			    this, crown, armor, heroPtr, ability));
+		});
+		add(abilityButton);
+
+		// Java: IconButton abilityInfo = new IconButton(
+		//           Icons.get( Icons.INFO ) ) { onClick -> WndInfoArmorAbility }.
+		spd::Ref<AbilityInfoIconButton> abilityInfo =
+		    spd::makeRef<AbilityInfoIconButton>(hero.heroClass, ability);
+		abilityInfo->init();
+		abilityInfo->setRect(
+		    static_cast<float>(WIDTH - 20),
+		    abilityButton->top() + (abilityButton->height() - 20) / 2.0f,
+		    20.0f, 20.0f);
+		add(abilityInfo);
+
+		// Java: pos = abilityButton.bottom() + GAP;
+		pos = abilityButton->bottom() + GAP;
+	}
 
 	// Java: RedButton cancelButton =
 	//           new RedButton(Messages.get(this, "cancel")) {

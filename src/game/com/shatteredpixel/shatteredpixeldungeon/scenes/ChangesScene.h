@@ -16,8 +16,6 @@
 //   * PixelScene::getCommonInsets() is not declared in the ported PixelScene.
 //     commonInsets() below returns an empty rect (the HAL has no system bars or
 //     cutouts), documented per scene.
-//   * PixelScene.MIN_HEIGHT_FULL is not declared either; the Java constant is
-//     200, kept here verbatim.
 //   * Music playback is not wired (asset seam).
 //   * Java's `scene instanceof ChangesScene` check becomes activeScene_, the
 //     instance registered by create()/destroy() (the port has no RTTI).

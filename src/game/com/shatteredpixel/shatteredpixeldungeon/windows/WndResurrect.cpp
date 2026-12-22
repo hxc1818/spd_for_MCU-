@@ -14,8 +14,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
 #include "game/com/watabou/noosa/BitmapText.h"
@@ -82,8 +85,8 @@ protected:
 	void onClick() override {
 		if (owner_ == nullptr) return;
 		owner_->btnPressed = first_ ? owner_->btnItem1 : owner_->btnItem2;
-		// TODO: GameScene.selectItem(itemSelector) is not ported, so the bag
-		// selector cannot be opened from a slot yet.
+		// Java: GameScene.selectItem( itemSelector ).
+		scenes::GameScene::selectItem(owner_->itemSelector);
 	}
 
 private:
@@ -135,8 +138,10 @@ WndResurrect::WndResurrect(spd::Ref<items::Ankh> ankh) : Window() {
 	// so a raw constructor cannot build the owning reference; the creator
 	// installs it immediately after makeRef (Hero::die).
 
-	// IconTitle(new ItemSprite(ankh.image(), null), title): icon dropped.
-	spd::Ref<TextTitleBar> title = spd::makeRef<TextTitleBar>(
+	// Java: IconTitle title = new IconTitle(new ItemSprite(ankh.image(), null),
+	//     Messages.titleCase(Messages.get(this, "title"))).
+	spd::Ref<windows::IconTitle> title = spd::makeRef<windows::IconTitle>(
+	    spd::makeRef<sprites::ItemSprite>(ankh ? ankh->image() : 0, nullptr),
 	    messages::Messages::titleCase(
 	        messages::Messages::get(&WND_RESURRECT, "title"))
 	        .str());
@@ -237,9 +242,10 @@ void WndResurrect::resurrect(spd::Ref<items::Ankh> ankh) {
 		item2->item()->keptThoughLostInvent = true;
 	}
 
-	// TODO: InterlevelScene is not ported:
-	//   InterlevelScene.mode = InterlevelScene.Mode.RESURRECT;
-	//   Game.switchScene(InterlevelScene.class);
+	// Java: InterlevelScene.mode = InterlevelScene.Mode.RESURRECT;
+	//       Game.switchScene( InterlevelScene.class );
+	scenes::InterlevelScene::mode = scenes::InterlevelScene::Mode::RESURRECT;
+	watabou::noosa::Game::switchScene(scenes::InterlevelScene::createScene);
 }
 
 void WndResurrect::destroy() {

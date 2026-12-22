@@ -8,6 +8,7 @@
 #include <functional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
@@ -18,28 +19,44 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/EnergyCrystal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/LiquidMetal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Recipe.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/AlchemistsToolkit.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/TrinketCatalyst.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Journal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Button.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ExitButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemSlot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RadialMenu.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndEnergizeItem.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoItem.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndJournal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndKeyBindings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMessage.h"
+#include "game/com/watabou/input/ControllerHandler.h"
+#include "game/com/watabou/input/GameAction.h"
+#include "game/com/watabou/input/KeyBindings.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -65,11 +82,8 @@ using ui::IconButton;
 using ui::ItemSlot;
 using ui::RenderedTextBlock;
 
-// Java: PixelScene.MIN_HEIGHT_FULL (not declared in the ported PixelScene.h).
-constexpr float MIN_HEIGHT_FULL = 200.0f;
-
-// Java: PixelScene.getCommonInsets() (not declared in the ported PixelScene.h).
-// The HAL has no system bars, cutouts or safe insets, so every edge is 0.
+// Java: PixelScene.getCommonInsets(). The HAL has no system bars, cutouts or
+// safe insets on the desktop/embedded targets, so every edge is 0.
 watabou::utils::RectF commonInsets() {
 	return watabou::utils::RectF(0, 0, 0, 0);
 }
@@ -90,16 +104,10 @@ spd::Ref<RenderedTextBlock> renderText(const std::string& str, int pxSize) {
 const messages::MessageClass ALCHEMY_SCENE = {
     "com.shatteredpixel.shatteredpixeldungeon.scenes.AlchemyScene", nullptr};
 
-// Java: WndJournal's layout constants used by the guide window (:487-491).
-constexpr int WND_JOURNAL_WIDTH_P = 126;
-constexpr int WND_JOURNAL_HEIGHT_P = 180;
-constexpr int WND_JOURNAL_WIDTH_L = 216;
-constexpr int WND_JOURNAL_HEIGHT_L = 130;
-
-// Java: StatusPane.FLASH_RATE = (float)(Math.PI*1.5f) -- StatusPane is not
-// ported, so the constant is kept verbatim here.
-constexpr float FLASH_RATE = static_cast<float>(3.141592653589793 * 1.5);
-
+// Java: Messages.get(Toolbar.class, ...). Toolbar declares no messageClass()
+// seam in the port, so the binary name descriptor is repeated here.
+const messages::MessageClass TOOLBAR = {
+    "com.shatteredpixel.shatteredpixeldungeon.ui.Toolbar", nullptr};
 
 // Java: Belongings.getAllSimilar(Item) (Belongings.java:315-329), which the
 // ported Belongings does not declare. Same iterator, same lost-inventory
@@ -132,125 +140,66 @@ std::string energyLabel(
 	return text;
 }
 
-// Local stand-in for windows.IconTitle (not ported): an icon followed by a
-// wrapping label, with the icon/label/alpha surface AlchemyScene uses. The
-// fade behaviour reproduces the two anonymous subclasses in showIdentify().
-class IconTitle : public Component {
+// Java's two anonymous IconTitle subclasses in showIdentify() (:890-922): the
+// real windows.IconTitle plus the fade-out / fade-in-then-out update modes.
+class FadingIconTitle : public windows::IconTitle {
 public:
-	IconTitle(spd::Ref<Image> icon, const std::string& label) {
-		imIcon_ = icon != nullptr ? std::move(icon) : spd::makeRef<Image>();
-		tfLabel_ = spd::makeRef<RenderedTextBlock>(9);
-		tfLabel_->zoom(PixelScene::defaultZoom);
-		tfLabel_->hardlight(ui::Window::TITLE_COLOR);
-		tfLabel_->setHightlighting(false);
-		add(imIcon_);
-		add(tfLabel_);
-		tfLabel_->text(label);
-		layout();
-	}
-
-	// Java IconTitle.reqWidth(): imIcon.width() + tfLabel.width() + GAP.
-	float reqWidth() const {
-		return imIcon_->widthScaled() + tfLabel_->width() + GAP;
-	}
-
-	// Java IconTitle.alpha()/alpha(float).
-	float alpha() const { return imIcon_->alpha(); }
-	void alpha(float value) {
-		tfLabel_->alpha(value);
-		imIcon_->alpha(value);
-	}
-
-	// The oldName anonymous subclass (:890-899): fade out, then erase.
-	void setFadeOut() { fade_ = Fade::OUT; }
-	// The newName anonymous subclass (:901-922): fade in, then fade out
-	// together with the background patch.
+	explicit FadingIconTitle(spd::Ref<items::Item> item)
+	    : windows::IconTitle(std::move(item)) {}
+	void setFadeOut() { mode_ = Mode::OUT; }
+	// The newName subclass (:901-922): fade in, then fade out together with
+	// the background patch.
 	void setFadeInOut(spd::Ref<NinePatch> bg) {
-		fade_ = Fade::IN_OUT;
-		fadeBg_ = std::move(bg);
-		fadingIn_ = true;
+		mode_ = Mode::IN_OUT;
+		bg_ = std::move(bg);
+		fading_ = false;
 	}
 
 	void update() override {
-		Component::update();
-		switch (fade_) {
-		case Fade::NONE:
+		windows::IconTitle::update();
+		switch (mode_) {
+		case Mode::NONE:
 			break;
-		case Fade::OUT:
+		case Mode::OUT:
 			alpha(alpha() - watabou::noosa::Game::elapsed);
 			if (alpha() <= 0) killAndErase();
 			break;
-		case Fade::IN_OUT:
-			if (fadingIn_) {
+		case Mode::IN_OUT:
+			if (!fading_) {
 				alpha(alpha() + watabou::noosa::Game::elapsed);
-				if (alpha() >= 1) fadingIn_ = false;
+				if (alpha() >= 1) fading_ = true;
 			} else {
 				alpha(alpha() - watabou::noosa::Game::elapsed);
-				if (fadeBg_ != nullptr) fadeBg_->alpha(alpha());
+				if (bg_ != nullptr) bg_->alpha(alpha());
 				if (alpha() <= 0) {
 					killAndErase();
-					if (fadeBg_ != nullptr) fadeBg_->killAndErase();
+					if (bg_ != nullptr) bg_->killAndErase();
 				}
 			}
 			break;
 		}
 	}
 
-protected:
-	void layout() override {
-		imIcon_->x = x_ + std::max(0.0f, 8.0f - imIcon_->widthScaled() / 2);
-		imIcon_->y = y_ + std::max(0.0f, 8.0f - imIcon_->heightScaled() / 2);
-		PixelScene::align(imIcon_.get());
-
-		const int imWidth =
-		    static_cast<int>(std::max(imIcon_->widthScaled(), 16.0f));
-		const int imHeight =
-		    static_cast<int>(std::max(imIcon_->heightScaled(), 16.0f));
-
-		tfLabel_->maxWidth(static_cast<int>(width_ - (imWidth + GAP)));
-		tfLabel_->setPos(x_ + imWidth + GAP,
-		                 imHeight > tfLabel_->height()
-		                     ? y_ + (imHeight - tfLabel_->height()) / 2
-		                     : y_);
-		PixelScene::align(tfLabel_.get());
-
-		height_ = std::max(static_cast<float>(imHeight), tfLabel_->height());
-	}
-
 private:
-	enum class Fade { NONE, OUT, IN_OUT };
+	enum class Mode { NONE, OUT, IN_OUT };
 
-	static constexpr float GAP = 2.0f;
-
-	spd::Ref<Image> imIcon_;
-	spd::Ref<RenderedTextBlock> tfLabel_;
-	Fade fade_ = Fade::NONE;
-	bool fadingIn_ = false;
-	spd::Ref<NinePatch> fadeBg_;
+	Mode mode_ = Mode::NONE;
+	bool fading_ = false;
+	spd::Ref<NinePatch> bg_;
 };
 
-// Local stand-in for ui.ExitButton (not ported): the same icon button in the
-// same corner. AlchemyScene's Java anonymous subclass switches to GameScene
-// instead of TitleScene.
-class ExitButton : public IconButton {
-public:
-	ExitButton() : IconButton(ui::get(ui::Icons::EXIT)) {
-		// Java ExitButton ctor: width = landscape && !desktop ? 40 : 20;
-		// height = 20. The HAL is a desktop target. Component's fields are
-		// width_/height_ (the width()/height() methods keep Java's names).
-		width_ = 20.0f;
-		height_ = 20.0f;
-	}
-
+// Java's anonymous ExitButton subclass (:140-145): the real ui.ExitButton,
+// switching to GameScene instead of TitleScene. Java's onClick does not call
+// super.
+class AlchemyExitButton : public ui::ExitButton {
 protected:
 	void onClick() override {
-		IconButton::onClick();
 		watabou::noosa::Game::switchScene(GameScene::createScene);
 	}
 };
 
 // Java's anonymous IconButton subclasses: the callback fields replace the
-// overridden onClick()/keyAction().
+// overridden onClick()/keyAction()/hoverText().
 class CallbackIconButton : public IconButton {
 public:
 	explicit CallbackIconButton(spd::Ref<Image> icon)
@@ -258,6 +207,7 @@ public:
 
 	std::function<void()> onClickCallback;
 	std::function<watabou::input::GameAction()> keyActionCallback;
+	std::function<std::string()> hoverTextCallback;
 
 protected:
 	void onClick() override {
@@ -267,6 +217,10 @@ protected:
 	watabou::input::GameAction keyAction() override {
 		if (keyActionCallback) return keyActionCallback();
 		return IconButton::keyAction();
+	}
+	std::string hoverText() override {
+		if (hoverTextCallback) return hoverTextCallback();
+		return IconButton::hoverText();
 	}
 };
 
@@ -278,6 +232,7 @@ public:
 
 	std::function<void()> onClickCallback;
 	std::function<watabou::input::GameAction()> keyActionCallback;
+	std::function<std::string()> hoverTextCallback;
 
 protected:
 	void onClick() override {
@@ -288,68 +243,231 @@ protected:
 		if (keyActionCallback) return keyActionCallback();
 		return ui::RedButton::keyAction();
 	}
+	std::string hoverText() override {
+		if (hoverTextCallback) return hoverTextCallback();
+		return ui::RedButton::hoverText();
+	}
 };
 
-// OutputSlot's ItemSlot: Java opens WndInfoItem on click (:1157-1164), which is
-// not ported, so the branch logs instead.
+// Java's anonymous RadialMenu subclasses: the callback field replaces the
+// overridden onSelect().
+class CallbackRadialMenu : public ui::RadialMenu {
+public:
+	CallbackRadialMenu(const std::string& title, const std::string& desc,
+	                   const std::vector<std::string>& texts,
+	                   const std::vector<spd::Ref<Image>>& icons,
+	                   std::function<void(int, bool)> callback)
+	    : RadialMenu(title, desc, texts, icons),
+	      callback_(std::move(callback)) {}
+
+	void onSelect(int idx, bool alt) override {
+		ui::RadialMenu::onSelect(idx, alt);
+		if (callback_) callback_(idx, alt);
+	}
+
+private:
+	std::function<void(int, bool)> callback_;
+};
+
+// Java's anonymous StyledButton (:470-510): keyAction JOURNAL and the guide
+// title hover text, which the create() factory cannot express.
+class GuideButton : public ui::StyledButton {
+public:
+	GuideButton()
+	    : StyledButton(Chrome::Type::TOAST_TR,
+	                   messages::Messages::get(&ALCHEMY_SCENE, "guide").str()) {
+	}
+
+	watabou::input::GameAction keyAction() override {
+		return SPDAction::JOURNAL();
+	}
+
+	std::string hoverText() override {
+		return messages::Messages::titleCase(
+		           journal::Document::title(journal::Document::ALCHEMY_GUIDE))
+		    .str();
+	}
+};
+
+// Java's OutputSlot ItemSlot (:1157-1164): opens WndInfoItem on click.
 class OutputItemSlot : public ItemSlot {
 public:
-	OutputItemSlot() = default;
+	explicit OutputItemSlot(AlchemyScene& scene) : scene_(scene) {}
 
 protected:
 	void onClick() override {
 		ItemSlot::onClick();
 		if (visible && item_ != nullptr && !item_->trueName().empty()) {
-			spd::javaLog("AlchemyScene: WndInfoItem is not ported");
+			scene_.addToFront(spd::makeRef<windows::WndInfoItem>(item_));
 		}
 	}
+
+private:
+	AlchemyScene& scene_;
 };
 
-// Java's anonymous Button inventory selector (:229-315). RadialMenu is not
-// ported; the item-filtering data side is kept for the backpack.
-class InvSelectorButton : public ui::Button {
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// AlchemyScene::ItemSelectorImpl (Java's itemSelector field, :545-575).
+// ---------------------------------------------------------------------------
+class AlchemyScene::ItemSelectorImpl : public windows::WndBag::ItemSelector {
 public:
-	InvSelectorButton() = default;
+	explicit ItemSelectorImpl(AlchemyScene& scene) : scene_(scene) {}
+
+	std::string textPrompt() override {
+		return messages::Messages::get(&ALCHEMY_SCENE, "select").str();
+	}
+
+	bool itemSelectable(spd::Ref<items::Item> item) override {
+		return items::Recipe::usableInRecipe(*item);
+	}
+
+	void onSelect(spd::Ref<items::Item> item) override {
+		scene_.selectItem(std::move(item));
+	}
+
+private:
+	AlchemyScene& scene_;
+};
+
+// ---------------------------------------------------------------------------
+// AlchemyScene::InvSelectorButton (Java's anonymous Button, :229-315).
+// ---------------------------------------------------------------------------
+class AlchemyScene::InvSelectorButton : public ui::Button {
+public:
+	explicit InvSelectorButton(AlchemyScene& scene) : scene_(scene) {}
 
 protected:
 	void onClick() override {
 		ui::Button::onClick();
 		if (Dungeon::hero == nullptr) return;
 
-		// Java builds a RadialMenu of bags (Belongings.getBags, also
-		// unported) and then a RadialMenu of the bag's items. Only the
-		// backpack can be named here.
-		actors::hero::Belongings& inv = Dungeon::hero->belongings;
-		const spd::ArrayList<spd::Ref<items::Item>> bagItems =
-		    inv.backpack.items;
+		// Java: ArrayList<Bag> bags = Dungeon.hero.belongings.getBags();
+		const std::vector<items::bags::Bag*> bags =
+		    Dungeon::hero->belongings.getBags();
 
-		spd::ArrayList<spd::Ref<items::Item>> items = bagItems;
-		for (const spd::Ref<items::Item>& i : bagItems) {
-			if (inv.lostInventory() && !i->keptThroughLostInventory()) {
+		std::vector<std::string> names;
+		std::vector<spd::Ref<Image>> images;
+		for (items::bags::Bag* bag : bags) {
+			names.push_back(messages::Messages::titleCase(bag->name()).str());
+			images.push_back(spd::makeRef<sprites::ItemSprite>(
+			    static_cast<items::Item*>(bag)));
+		}
+
+		std::string info;
+		if (watabou::input::ControllerHandler::controllerActive) {
+			info += watabou::input::KeyBindings::getKeyName(
+			            watabou::input::KeyBindings::getFirstKeyForAction(
+			                watabou::input::GameAction::leftClick(), true)) +
+			        ": " +
+			        messages::Messages::get(&TOOLBAR, "container_select").str() +
+			        "\n";
+			info += watabou::input::KeyBindings::getKeyName(
+			            watabou::input::KeyBindings::getFirstKeyForAction(
+			                watabou::input::GameAction::back(), true)) +
+			        ": " +
+			        messages::Messages::get(&TOOLBAR, "container_cancel").str();
+		} else {
+			info += messages::Messages::get(
+			            windows::WndKeyBindings::staticMessageClass(),
+			            SPDAction::LEFT_CLICK().name())
+			            .str() +
+			        ": " +
+			        messages::Messages::get(&TOOLBAR, "container_select").str() +
+			        "\n";
+			info += watabou::input::KeyBindings::getKeyName(
+			            watabou::input::KeyBindings::getFirstKeyForAction(
+			                watabou::input::GameAction::back(), false)) +
+			        ": " +
+			        messages::Messages::get(&TOOLBAR, "container_cancel").str();
+		}
+
+		scene_.addToFront(spd::makeRef<CallbackRadialMenu>(
+		    messages::Messages::get(&TOOLBAR, "container_prompt").str(), info,
+		    names, images,
+		    [this, bags](int idx, bool) { onBagSelected(bags, idx); }));
+	}
+
+	watabou::input::GameAction keyAction() override {
+		return SPDAction::INVENTORY_SELECTOR();
+	}
+
+private:
+	// Java's first RadialMenu.onSelect (:251-307).
+	void onBagSelected(const std::vector<items::bags::Bag*>& bags, int idx) {
+		if (idx < 0 || idx >= static_cast<int>(bags.size())) {
+			// Java's ArrayList.get throws ArrayIndexOutOfBoundsException.
+			spd::throwJavaException("ArrayIndexOutOfBoundsException",
+			                        "AlchemyScene::InvSelectorButton bag=%d",
+			                        idx);
+		}
+		items::bags::Bag* bag = bags[static_cast<size_t>(idx)];
+		// Java: ArrayList<Item> items = (ArrayList<Item>) bag.items.clone();
+		spd::ArrayList<spd::Ref<items::Item>> items = bag->items;
+
+		for (const spd::Ref<items::Item>& i : bag->items) {
+			if (Dungeon::hero != nullptr &&
+			    Dungeon::hero->belongings.lostInventory() &&
+			    !i->keptThroughLostInventory()) {
 				items.remove(i);
 			}
 			if (!items::Recipe::usableInRecipe(*i)) items.remove(i);
 		}
 
 		if (items.isEmpty()) {
-			watabou::noosa::Game::scene()->addToFront(
-			    spd::makeRef<windows::WndMessage>(
-			        messages::Messages::get(&ALCHEMY_SCENE, "no_items").str()));
+			scene_.addToFront(spd::makeRef<windows::WndMessage>(
+			    messages::Messages::get(&ALCHEMY_SCENE, "no_items").str()));
 			return;
 		}
 
-		// RadialMenu / WndBag / WndKeyBindings / Toolbar are not ported.
-		spd::javaLog(
-		    "AlchemyScene: RadialMenu is not ported; %d items selectable",
-		    items.size());
+		std::vector<std::string> itemNames;
+		std::vector<spd::Ref<Image>> itemIcons;
+		for (const spd::Ref<items::Item>& i : items) {
+			itemNames.push_back(
+			    messages::Messages::titleCase(i->name()).str());
+			itemIcons.push_back(spd::makeRef<sprites::ItemSprite>(i.get()));
+		}
+
+		std::string info;
+		if (watabou::input::ControllerHandler::controllerActive) {
+			info += watabou::input::KeyBindings::getKeyName(
+			            watabou::input::KeyBindings::getFirstKeyForAction(
+			                watabou::input::GameAction::leftClick(), true)) +
+			        ": " + messages::Messages::get(&TOOLBAR, "item_select").str() +
+			        "\n";
+			info += watabou::input::KeyBindings::getKeyName(
+			            watabou::input::KeyBindings::getFirstKeyForAction(
+			                watabou::input::GameAction::back(), true)) +
+			        ": " + messages::Messages::get(&TOOLBAR, "item_cancel").str();
+		} else {
+			info += messages::Messages::get(
+			            windows::WndKeyBindings::staticMessageClass(),
+			            SPDAction::LEFT_CLICK().name())
+			            .str() +
+			        ": " + messages::Messages::get(&TOOLBAR, "item_select").str() +
+			        "\n";
+			info += watabou::input::KeyBindings::getKeyName(
+			            watabou::input::KeyBindings::getFirstKeyForAction(
+			                watabou::input::GameAction::back(), false)) +
+			        ": " + messages::Messages::get(&TOOLBAR, "item_cancel").str();
+		}
+
+		scene_.addToFront(spd::makeRef<CallbackRadialMenu>(
+		    messages::Messages::get(&TOOLBAR, "item_prompt").str(), info,
+		    itemNames, itemIcons,
+		    [this, items](int idx2, bool) {
+			    if (idx2 < 0 || idx2 >= static_cast<int>(items.size())) {
+				    spd::throwJavaException(
+				        "ArrayIndexOutOfBoundsException",
+				        "AlchemyScene::InvSelectorButton item=%d", idx2);
+			    }
+			    scene_.selectItem(items.get(idx2));
+		    }));
 	}
 
-	watabou::input::GameAction keyAction() override {
-		return SPDAction::INVENTORY_SELECTOR();
-	}
+	AlchemyScene& scene_;
 };
-
-}  // namespace
 
 // ---------------------------------------------------------------------------
 // AlchemyScene::InputButton (Java :954-1059).
@@ -411,17 +529,21 @@ protected:
 		owner_.scene_.openItemSelector();
 	}
 	bool onLongClick() override {
-		// Java shows WndInfoItem and returns true (:993-1000); the window is
-		// not ported, so nothing happens.
 		if (owner_.item_ != nullptr) {
-			spd::javaLog("AlchemyScene: WndInfoItem is not ported");
+			owner_.scene_.addToFront(
+			    spd::makeRef<windows::WndInfoItem>(owner_.item_));
+			return true;
 		}
 		return false;
 	}
 	watabou::input::GameAction keyAction() override {
 		// only the first empty button accepts key input
 		for (const spd::Ref<InputButton>& i : inputs) {
-			if (i != nullptr && i->item_ == nullptr) {
+			if (i != nullptr &&
+			    (i->item_ == nullptr ||
+			     i->item_->isInstanceOf(
+			         "com.shatteredpixel.shatteredpixeldungeon.windows."
+			         "WndBag$Placeholder"))) {
 				if (i.get() == &owner_) {
 					return SPDAction::INVENTORY();
 				} else {
@@ -436,6 +558,9 @@ protected:
 			return messages::Messages::get(&ALCHEMY_SCENE, "add").str();
 		}
 		return ItemSlot::hoverText();
+	}
+	watabou::input::GameAction secondaryTooltipAction() override {
+		return SPDAction::INVENTORY_SELECTOR();
 	}
 
 private:
@@ -470,10 +595,11 @@ void AlchemyScene::InputButton::layout() {
 void AlchemyScene::InputButton::item(spd::Ref<items::Item> value) {
 	if (value == nullptr) {
 		item_ = nullptr;
-		// Java: slot.item( new WndBag.Placeholder( SOMETHING ) ). The
-		// placeholder is part of the unported bag UI; an empty slot shows
-		// nothing instead.
-		if (slot != nullptr) slot->item(nullptr);
+		// Java: slot.item( new WndBag.Placeholder( SOMETHING ) ).
+		if (slot != nullptr) {
+			slot->item(spd::makeRef<windows::WndBag::Placeholder>(
+			    sprites::ItemSpriteSheet::SOMETHING));
+		}
 	} else {
 		item_ = value;
 		if (slot != nullptr) slot->item(item_);
@@ -520,6 +646,11 @@ void AlchemyScene::CombineButton::createChildren() {
 		}
 		return watabou::input::GameAction::none();
 	};
+	btn->hoverTextCallback = []() {
+		return messages::Messages::get(&ALCHEMY_SCENE, "craft").str();
+	};
+	// Java: button.icon( Icons.get( Icons.ARROW ) ).
+	btn->icon(ui::get(ui::Icons::ARROW));
 	btn->init();
 	button = btn;
 	add(button);
@@ -572,6 +703,8 @@ void AlchemyScene::CombineButton::enable(bool enabled, int cost) {
 // ---------------------------------------------------------------------------
 class AlchemyScene::OutputSlot : public Component {
 public:
+	explicit OutputSlot(AlchemyScene& scene) : scene_(scene) {}
+
 	// Java: public void item( Item item )
 	void item(spd::Ref<items::Item> item) {
 		if (slot != nullptr) slot->item(std::move(item));
@@ -584,7 +717,7 @@ protected:
 		bg = Chrome::get(Chrome::Type::TOAST_TR);
 		add(bg);
 
-		slot = spd::makeRef<OutputItemSlot>();
+		slot = spd::makeRef<OutputItemSlot>(scene_);
 		slot->init();
 		slot->item(nullptr);
 		add(slot);
@@ -604,6 +737,7 @@ protected:
 	}
 
 private:
+	AlchemyScene& scene_;
 	// Java: protected NinePatch bg; protected ItemSlot slot;
 	spd::Ref<NinePatch> bg;
 	spd::Ref<ItemSlot> slot;
@@ -614,14 +748,16 @@ private:
 // ---------------------------------------------------------------------------
 class AlchemyScene::EnergyAddButton : public IconButton {
 public:
-	explicit EnergyAddButton(AlchemyScene& scene) : scene_(scene) {}
+	explicit EnergyAddButton(AlchemyScene& scene)
+	    : IconButton(ui::get(ui::Icons::PLUS)), scene_(scene) {}
 
 	void update() override {
 		IconButton::update();
 		if (scene_.energyAddBlinking) {
 			time_ += watabou::noosa::Game::elapsed;
 			icon_->brightness(
-			    0.5f + std::fabs(static_cast<float>(std::cos(FLASH_RATE * time_))));
+			    0.5f + std::fabs(static_cast<float>(
+			               std::cos(ui::StatusPane::FLASH_RATE * time_))));
 		} else {
 			if (time_ > 0) icon_->resetColor();
 			time_ = 0;
@@ -631,51 +767,21 @@ public:
 protected:
 	void onClick() override {
 		IconButton::onClick();
-		// Java: WndEnergizeItem.openItemSelector() -- the window is not ported.
-		spd::javaLog("AlchemyScene: WndEnergizeItem is not ported");
+		// Java: WndEnergizeItem.openItemSelector();
+		windows::WndEnergizeItem::openItemSelector();
 	}
 
 	watabou::input::GameAction keyAction() override {
 		return SPDAction::TAG_ACTION();
 	}
 
+	std::string hoverText() override {
+		return messages::Messages::get(&ALCHEMY_SCENE, "energize").str();
+	}
+
 private:
 	AlchemyScene& scene_;
 	float time_ = 0.0f;
-};
-
-// ---------------------------------------------------------------------------
-// AlchemyScene::AlchemyGuideTab -- local stand-in for WndJournal.AlchemyTab
-// (not ported). Keeps setRect()/updateList() and shows the guide title.
-// ---------------------------------------------------------------------------
-class AlchemyScene::AlchemyGuideTab : public Component {
-public:
-	AlchemyGuideTab() = default;
-
-	// Java: public void updateList() -- the page list belongs to WndJournal.
-	void updateList() {
-		if (title_ == nullptr) return;
-		title_->text(
-		    journal::Document::title(journal::Document::ALCHEMY_GUIDE).str());
-		layout();
-	}
-
-protected:
-	void createChildren() override {
-		Component::createChildren();
-		title_ = spd::makeRef<RenderedTextBlock>(9);
-		title_->zoom(PixelScene::defaultZoom);
-		add(title_);
-	}
-
-	void layout() override {
-		if (title_ == nullptr) return;
-		title_->maxWidth(static_cast<int>(width_));
-		title_->setPos(x_, y_);
-	}
-
-private:
-	spd::Ref<RenderedTextBlock> title_;
 };
 
 // ---------------------------------------------------------------------------
@@ -692,16 +798,29 @@ void AlchemyScene::create() {
 
 	// Java instance initializer (:114-116).
 	inGameScene = true;
+	// The no-RTTI stand-in for `instanceof AlchemyScene` at other call sites.
+	instance = this;
+
+	// Java's field initializer (:545): the selector is shared by the bag
+	// window and the radial menu's item insertion.
+	itemSelector = spd::makeRef<ItemSelectorImpl>(*this);
 
 	int w = watabou::noosa::Camera::main->width;
 	int h = watabou::noosa::Camera::main->height;
 	const watabou::utils::RectF insets = commonInsets();
 
 	// Java: water = new SkinnedBlock( w, h, Dungeon.level.waterTex() );
-	// SkinnedBlock is not ported; a ColorBlock keeps the backdrop role.
-	water = spd::makeRef<watabou::noosa::ColorBlock>(
-	    static_cast<float>(w), static_cast<float>(h),
-	    static_cast<int>(0xFF1E4A6Eu));
+	//       water.autoAdjust = true;
+	// Level::waterTex() is the asset path string in the port; Texture::get
+	// resolves it through the HAL loader (null when the level has no water or
+	// the asset is missing, which draws nothing).
+	spd::Ref<watabou::noosa::Texture> waterTex;
+	if (Dungeon::level != nullptr && Dungeon::level->waterTex() != nullptr) {
+		waterTex = watabou::noosa::Texture::get(Dungeon::level->waterTex());
+	}
+	water = spd::makeRef<watabou::noosa::SkinnedBlock>(
+	    static_cast<float>(w), static_cast<float>(h), waterTex);
+	water->autoAdjust = true;
 	add(water);
 
 	// Java: Image im = new Image( TextureCache.createGradient(0x66000000,
@@ -729,8 +848,8 @@ void AlchemyScene::create() {
 	h -= static_cast<int>(insets.top + insets.bottom);
 
 	// Java: ExitButton btnExit = new ExitButton(){ onClick -> GameScene }.
-	auto btnExit = spd::makeRef<ExitButton>();
-	btnExit->init();
+	// ExitButton's constructor already runs init().
+	auto btnExit = spd::makeRef<AlchemyExitButton>();
 	btnExit->setRect(insets.left + w - btnExit->width(), insets.top,
 	                 btnExit->width(), btnExit->height());
 	add(btnExit);
@@ -741,7 +860,7 @@ void AlchemyScene::create() {
 	lowerBubbles = spd::makeRef<watabou::noosa::particles::Emitter>();
 	add(lowerBubbles);
 
-	auto title = spd::makeRef<IconTitle>(
+	auto title = spd::makeRef<windows::IconTitle>(
 	    ui::get(ui::Icons::ALCHEMY),
 	    messages::Messages::get(&ALCHEMY_SCENE, "title").str());
 	title->setSize(200, 0);
@@ -772,14 +891,13 @@ void AlchemyScene::create() {
 		guideBG->x = insets.left + w - left - guideBG->width;
 		add(guideBG);
 
-		alchGuide = spd::makeRef<AlchemyGuideTab>();
-		alchGuide->init();
-		add(alchGuide);
-		alchGuide->setRect(guideBG->x + guideBG->marginLeft(),
-		                   guideBG->y + guideBG->marginTop(),
-		                   guideBG->width - guideBG->marginHor(),
-		                   guideBG->height - guideBG->marginVer());
-		alchGuide->updateList();
+		// Java: alchGuide = new WndJournal.AlchemyTab(); add(alchGuide);
+		//       alchGuide.setRect( ... ).
+		alchGuide = windows::WndJournal::createSceneTab(
+		    *this, 3, guideBG->x + guideBG->marginLeft(),
+		    guideBG->y + guideBG->marginTop(),
+		    guideBG->width - guideBG->marginHor(),
+		    guideBG->height - guideBG->marginVer());
 	} else {
 		splitAlchGuide = false;
 	}
@@ -821,7 +939,7 @@ void AlchemyScene::create() {
 		pos += BTN_SIZE + 2;
 	}
 
-	auto invSelector = spd::makeRef<InvSelectorButton>();
+	auto invSelector = spd::makeRef<InvSelectorButton>(*this);
 	invSelector->init();
 	add(invSelector);
 
@@ -832,6 +950,9 @@ void AlchemyScene::create() {
 		updateState();
 	};
 	cancelBtn->keyActionCallback = []() { return SPDAction::BACK(); };
+	cancelBtn->hoverTextCallback = []() {
+		return messages::Messages::get(&ALCHEMY_SCENE, "cancel").str();
+	};
 	cancelBtn->init();
 	cancelBtn->setRect(left + 8, static_cast<float>(pos + 2), 16, 16);
 	cancelBtn->enable(false);
@@ -846,6 +967,9 @@ void AlchemyScene::create() {
 		}
 	};
 	repeatBtn->keyActionCallback = []() { return SPDAction::TAG_RESUME(); };
+	repeatBtn->hoverTextCallback = []() {
+		return messages::Messages::get(&ALCHEMY_SCENE, "repeat").str();
+	};
 	repeatBtn->init();
 	repeatBtn->setRect(left + 24, static_cast<float>(pos + 2), 16, 16);
 	repeatBtn->enable(false);
@@ -860,7 +984,7 @@ void AlchemyScene::create() {
 		combines[static_cast<size_t>(i)] = combo;
 		combines[static_cast<size_t>(i)]->enable(false);
 
-		auto output = spd::makeRef<OutputSlot>();
+		auto output = spd::makeRef<OutputSlot>(*this);
 		output->init();
 		outputs[static_cast<size_t>(i)] = output;
 		outputs[static_cast<size_t>(i)]->item(nullptr);
@@ -903,8 +1027,8 @@ void AlchemyScene::create() {
 	lowerBubbles->pos(0, static_cast<float>(pos), static_cast<float>(2 * centerW),
 	                  static_cast<float>(std::max(0, h - pos)));
 	lowerBubbles->autoKill = false;
-	// Java: lowerBubbles.pour( Speck.factory( Speck.BUBBLE ), 0.1f ) -- Speck
-	// is not ported, so no particle factory is installed.
+	// Java: lowerBubbles.pour( Speck.factory( Speck.BUBBLE ), 0.1f )
+	lowerBubbles->pour(effects::Speck::factory(effects::Speck::BUBBLE), 0.1f);
 
 	energyLeft = renderText(energyLabel(toolkit), 9);
 	energyLeft->setPos(centerW - energyLeft->width() / 2,
@@ -936,9 +1060,8 @@ void AlchemyScene::create() {
 	sparkEmitter->autoKill = false;
 	add(sparkEmitter);
 
-	auto btnGuide = ui::StyledButton::create(
-	    Chrome::Type::TOAST_TR,
-	    messages::Messages::get(&ALCHEMY_SCENE, "guide").str());
+	auto btnGuide = spd::makeRef<GuideButton>();
+	btnGuide->init();
 	btnGuide->setOnClick([this]() {
 		if (watabou::noosa::Camera::main->width >= 300 &&
 		    watabou::noosa::Camera::main->height >= MIN_HEIGHT_FULL) {
@@ -951,22 +1074,19 @@ void AlchemyScene::create() {
 			int ww;
 			int hh;
 			if (landscape()) {
-				ww = WND_JOURNAL_WIDTH_L;
-				hh = WND_JOURNAL_HEIGHT_L + 8;
+				ww = windows::WndJournal::WIDTH_L;
+				hh = windows::WndJournal::HEIGHT_L + 8;
 			} else {
-				ww = WND_JOURNAL_WIDTH_P;
-				hh = WND_JOURNAL_HEIGHT_P + 10;
+				ww = windows::WndJournal::WIDTH_P;
+				hh = windows::WndJournal::HEIGHT_P + 10;
 			}
 			auto wnd = spd::makeRef<ui::Window>(ww, hh);
-			auto tab = spd::makeRef<AlchemyGuideTab>();
-			tab->init();
-			wnd->add(tab);
-			tab->setRect(0, 0, static_cast<float>(ww), static_cast<float>(hh));
+			windows::WndJournal::createSceneTab(
+			    *wnd, 3, 0, 0, static_cast<float>(ww),
+			    static_cast<float>(hh));
 			addToFront(wnd);
 		}
 	});
-	// Java: keyAction() = SPDAction.JOURNAL -- StyledButton has no keyAction
-	// hook in the port's create() factory, so the keyboard shortcut is a seam.
 	btnGuide->icon(spd::makeRef<sprites::ItemSprite>(
 	    sprites::ItemSpriteSheet::ALCH_PAGE));
 	btnGuide->setSize(btnGuide->reqWidth() + 4, 18);
@@ -988,7 +1108,7 @@ void AlchemyScene::create() {
 			    cataItem);
 			if (cata->hasRolledTrinkets()) {
 				// Java: addToFront( new TrinketCatalyst.WndTrinket( cata ) );
-				// WndTrinket is not ported.
+				// WndTrinket is not ported (see TrinketCatalyst.h).
 				spd::javaLog(
 				    "AlchemyScene: TrinketCatalyst.WndTrinket is not ported");
 			}
@@ -998,17 +1118,16 @@ void AlchemyScene::create() {
 	fadeIn();
 
 	saveNeeded = false;
-	// Java: Dungeon.saveAll(); Badges.saveGlobal(); Journal.saveGlobal();
-	// All three are loud stubs in this build, so the block is documented
-	// rather than run.
+	Dungeon::saveAll();
+	Badges::saveGlobal();
+	journal::Journal::saveGlobal();
 }
 
 // Java: public void update() (:534-538).
 void AlchemyScene::update() {
 	PixelScene::update();
-	// Java: water.offset( 0, -5 * Game.elapsed ). SkinnedBlock is not ported;
-	// the scroll is tracked for the placeholder.
-	waterScroll -= 5 * watabou::noosa::Game::elapsed;
+	// Java: water.offset( 0, -5 * Game.elapsed ).
+	water->offset(0, -5 * watabou::noosa::Game::elapsed);
 }
 
 // Java: protected void onBackPressed() (:540-543).
@@ -1027,6 +1146,30 @@ spd::ArrayList<spd::Ref<items::Item>> AlchemyScene::filterInput() {
 		if (item != nullptr) filtered.add(item);
 	}
 	return filtered;
+}
+
+// Java's shared insertion body: itemSelector.onSelect (:558-574) and the
+// RadialMenu item callback (:286-304).
+void AlchemyScene::selectItem(spd::Ref<items::Item> item) {
+	if (item == nullptr || inputs[0] == nullptr) return;
+	if (Dungeon::hero == nullptr) return;
+
+	for (const spd::Ref<InputButton>& input : inputs) {
+		if (input != nullptr && input->item() == nullptr) {
+			if (item->isInstanceOf(
+			        items::LiquidMetal::staticMessageClass()->name) ||
+			    item->isInstanceOf(
+			        items::weapon::missiles::MissileWeapon::staticMessageClass()
+			            ->name)) {
+				input->item(
+				    item->detachAll(&Dungeon::hero->belongings.backpack));
+			} else {
+				input->item(item->detach(&Dungeon::hero->belongings.backpack));
+			}
+			break;
+		}
+	}
+	updateState();
 }
 
 // Java: private void updateState() (:588-656).
@@ -1100,15 +1243,16 @@ void AlchemyScene::updateState() {
 
 		if (cost > availableEnergy) {
 			// Java also tests `recipe instanceof TrinketCatalyst.Recipe`.
-			// That nested recipe class is not ported, so no recipe in this
-			// build can match and the prompt stays off.
+			// That nested recipe class is not ported (see
+			// TrinketCatalyst.h), so no recipe in this build can match and
+			// the prompt stays off.
 		}
 	}
 
 	energyAddBlinking = promptToAddEnergy;
 
 	if (alchGuide != nullptr) {
-		alchGuide->updateList();
+		windows::WndJournal::updateAlchemyTab(*alchGuide);
 	}
 }
 
@@ -1135,11 +1279,9 @@ void AlchemyScene::combine(int slot) {
 		if (toolkit != nullptr) {
 			cost = toolkit->consumeEnergy(cost);
 		}
-		// Java: Catalog.countUses( EnergyCrystal.class, cost ). EnergyCrystal
-		// is not registered in this build (the generated registry lists it as
-		// unported), so findClass returns null and Catalog would refuse it.
-		if (const spd::Class* energyCrystal = spd::findClass(
-		        "com.shatteredpixel.shatteredpixeldungeon.items.EnergyCrystal")) {
+		// Java: Catalog.countUses( EnergyCrystal.class, cost ).
+		if (const spd::Class* energyCrystal =
+		        spd::findClass(items::EnergyCrystal::staticMessageClass()->name)) {
 			journal::Catalog::countUses(energyCrystal, cost);
 		}
 		Dungeon::energy -= cost;
@@ -1185,7 +1327,7 @@ void AlchemyScene::combine(int slot) {
 	}
 
 	if (alchGuide != nullptr) {
-		alchGuide->updateList();
+		windows::WndJournal::updateAlchemyTab(*alchGuide);
 	}
 }
 
@@ -1196,9 +1338,10 @@ void AlchemyScene::craftItem(
     spd::Ref<items::Item> result) {
 	(void)ingredients;
 	// Java: bubbleEmitter.start( Speck.factory( Speck.BUBBLE ), 0.01f, 100 );
-	// smokeEmitter.burst( Speck.factory( Speck.WOOL ), 10 ); -- Speck is not
-	// ported, so the emitters stay inert.
-	//
+	bubbleEmitter->start(effects::Speck::factory(effects::Speck::BUBBLE), 0.01f,
+	                     100);
+	// Java: smokeEmitter.burst( Speck.factory( Speck.WOOL ), 10 );
+	smokeEmitter->burst(effects::Speck::factory(effects::Speck::WOOL), 10);
 	// Java: Sample.INSTANCE.play( Assets.Sounds.PUFF ).
 	watabou::noosa::Sample::instance().play(Assets::Sounds::PUFF);
 
@@ -1213,9 +1356,9 @@ void AlchemyScene::craftItem(
 	Badges::validateItemsCrafted();
 
 	saveNeeded = false;
-	// Java: Dungeon.saveAll(); Badges.saveGlobal(); Journal.saveGlobal();
-	// All three are loud stubs in this build, so the block is documented
-	// rather than run.
+	Dungeon::saveAll();
+	Badges::saveGlobal();
+	journal::Journal::saveGlobal();
 
 	for (const spd::Ref<InputButton>& input : inputs) {
 		if (input != nullptr && input->item() != nullptr) {
@@ -1291,7 +1434,7 @@ void AlchemyScene::clearSlots() {
 	if (cancel != nullptr) cancel->enable(false);
 	if (repeat != nullptr) repeat->enable(lastRecipe != nullptr);
 	if (alchGuide != nullptr) {
-		alchGuide->updateList();
+		windows::WndJournal::updateAlchemyTab(*alchGuide);
 	}
 }
 
@@ -1306,9 +1449,12 @@ void AlchemyScene::createEnergy() {
 	energyAdd->setPos(energyLeft->right(), energyAdd->top());
 	align(energyAdd.get());
 
-	// Java: bubbleEmitter.start( Speck.BUBBLE ); sparkEmitter.burst(
-	// SparkParticle.FACTORY, 20 ); Sample.INSTANCE.play( LIGHTNING ) --
-	// particles are not ported, the sound is.
+	// Java: bubbleEmitter.start( Speck.factory( Speck.BUBBLE ), 0.01f, 100 );
+	bubbleEmitter->start(effects::Speck::factory(effects::Speck::BUBBLE), 0.01f,
+	                     100);
+	// Java: sparkEmitter.burst( SparkParticle.FACTORY, 20 );
+	sparkEmitter->burst(effects::particles::SparkParticle::FACTORY, 20);
+	// Java: Sample.INSTANCE.play( Assets.Sounds.LIGHTNING ).
 	watabou::noosa::Sample::instance().play(Assets::Sounds::LIGHTNING);
 
 	// queue a save here, as items may be in the input windows and we don't
@@ -1324,14 +1470,10 @@ void AlchemyScene::showIdentify(spd::Ref<items::Item> item) {
 
 	auto BG = Chrome::get(Chrome::Type::TOAST);
 
-	auto oldName = spd::makeRef<IconTitle>(
-	    spd::makeRef<sprites::ItemSprite>(item.get()),
-	    messages::Messages::titleCase(item->title()).str());
+	auto oldName = spd::makeRef<FadingIconTitle>(item);
 	oldName->setFadeOut();
 	item->identify();
-	auto newName = spd::makeRef<IconTitle>(
-	    spd::makeRef<sprites::ItemSprite>(item.get()),
-	    messages::Messages::titleCase(item->title()).str());
+	auto newName = spd::makeRef<FadingIconTitle>(item);
 	newName->alpha(-0.5f);
 	newName->setFadeInOut(BG);
 
@@ -1365,8 +1507,9 @@ void AlchemyScene::onPause() {
 		saveNeeded = false;
 		clearSlots();
 		updateState();
-		// Java saves the game, badges and journal here; all three are loud
-		// stubs in this build.
+		Dungeon::saveAll();
+		Badges::saveGlobal();
+		journal::Journal::saveGlobal();
 	}
 	PixelScene::onPause();
 }
@@ -1379,16 +1522,17 @@ void AlchemyScene::destroy() {
 	}
 
 	saveNeeded = false;
-	// Java saves the game, badges and journal here; all three are loud stubs
-	// in this build.
+	Dungeon::saveAll();
+	Badges::saveGlobal();
+	journal::Journal::saveGlobal();
 
+	instance = nullptr;
 	PixelScene::destroy();
 }
 
-// Java's bag selector open (WndBag.getBag( itemSelector )); the bag window and
-// its ItemSelector are not ported.
+// Java: AlchemyScene.this.addToFront(WndBag.getBag(itemSelector)).
 void AlchemyScene::openItemSelector() {
-	spd::javaLog("AlchemyScene: WndBag is not ported");
+	addToFront(windows::WndBag::getBag(itemSelector));
 }
 
 // Java: public static void assignToolkit( AlchemistsToolkit toolkit )

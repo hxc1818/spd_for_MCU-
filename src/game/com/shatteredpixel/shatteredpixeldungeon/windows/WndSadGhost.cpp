@@ -16,9 +16,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FetidRatSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollTricksterSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GreatCrabSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventorySlot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoItem.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 #include "game/com/watabou/noosa/Game.h"
 
@@ -33,6 +39,12 @@ namespace {
 
 const messages::MessageClass WND_SAD_GHOST = {
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndSadGhost", nullptr};
+
+// Java: Messages.get(Dungeon.hero, ...) resolves against the Hero class. Hero
+// declares no messageClass() seam, so the descriptor is repeated here; the
+// you_now_have key lives under actors.hero.hero.
+const messages::MessageClass HERO_MESSAGES = {
+    "com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero", nullptr};
 
 constexpr int WIDTH = 120;
 constexpr int BTN_SIZE = 32;
@@ -67,18 +79,12 @@ private:
 	WndSadGhost* owner_;
 };
 
-// SEAM: Java's RewardWindow extends WndInfoItem (not ported); this keeps the
-// same item text and confirm/cancel behaviour on WndTitledMessage.
-class WndSadGhost::RewardWindow : public WndTitledMessage {
+// Java's RewardWindow extends WndInfoItem (:132-159): the item info window
+// with the confirm/cancel buttons underneath.
+class WndSadGhost::RewardWindow : public WndInfoItem {
 public:
 	RewardWindow(WndSadGhost* owner, spd::Ref<items::Item> item)
-	    : WndTitledMessage(
-	          messages::Messages::titleCase(item ? item->name()
-	                                             : spd::String())
-	              .str(),
-	          item ? item->desc().str() : std::string()),
-	      owner_(owner),
-	      item_(std::move(item)) {
+	    : WndInfoItem(item), owner_(owner), item_(std::move(item)) {
 		spd::Ref<ui::RedButton> btnConfirm = ui::RedButton::create(
 		    messages::Messages::get(&WND_SAD_GHOST, "confirm").str());
 		btnConfirm->setOnClick([this]() {
@@ -118,10 +124,12 @@ WndSadGhost::WndSadGhost(actors::mobs::npcs::Ghost& ghost, int type)
     : Window(), ghost_(&ghost) {
 	std::string titleText;
 	std::string messageText;
+	spd::Ref<watabou::noosa::Image> titleIcon;
 
 	switch (type) {
 		case 1:
 		default:
+			titleIcon = spd::makeRef<actors::sprites::FetidRatSprite>();
 			titleText =
 			    messages::Messages::get(&WND_SAD_GHOST, "rat_title").str();
 			messageText =
@@ -130,6 +138,7 @@ WndSadGhost::WndSadGhost(actors::mobs::npcs::Ghost& ghost, int type)
 			    messages::Messages::get(&WND_SAD_GHOST, "give_item").str();
 			break;
 		case 2:
+			titleIcon = spd::makeRef<actors::sprites::GnollTricksterSprite>();
 			titleText =
 			    messages::Messages::get(&WND_SAD_GHOST, "gnoll_title").str();
 			messageText =
@@ -138,6 +147,7 @@ WndSadGhost::WndSadGhost(actors::mobs::npcs::Ghost& ghost, int type)
 			    messages::Messages::get(&WND_SAD_GHOST, "give_item").str();
 			break;
 		case 3:
+			titleIcon = spd::makeRef<actors::sprites::GreatCrabSprite>();
 			titleText =
 			    messages::Messages::get(&WND_SAD_GHOST, "crab_title").str();
 			messageText =
@@ -147,10 +157,8 @@ WndSadGhost::WndSadGhost(actors::mobs::npcs::Ghost& ghost, int type)
 			break;
 	}
 
-	// IconTitle(new FetidRatSprite(), ...): the boss sprite icon is not
-	// drawn (CharSprite is not an IconTitle widget in this tree).
-	spd::Ref<TextTitleBar> titlebar =
-	    spd::makeRef<TextTitleBar>(titleText);
+	spd::Ref<IconTitle> titlebar =
+	    spd::makeRef<IconTitle>(titleIcon, titleText);
 	titlebar->setRect(0.0f, 0.0f, static_cast<float>(WIDTH), 0.0f);
 	add(titlebar);
 
@@ -215,9 +223,9 @@ void WndSadGhost::selectReward(spd::Ref<items::Item> reward) {
 
 	reward->identify(false);
 	if (Dungeon::hero && reward->doPickUp(Dungeon::hero.get())) {
-		// TODO: GLog is not ported:
-		//   GLog.i(Messages.capitalize(Messages.get(Dungeon.hero,
-		//       "you_now_have", reward.name())));
+		utils::GLog::i(messages::Messages::capitalize(
+		    messages::Messages::get(&HERO_MESSAGES, "you_now_have",
+		                            reward->name())));
 	} else if (Dungeon::level) {
 		// Heap.sprite.drop() is not representable (the sprite layer is
 		// opaque); the item is still dropped into the level.
@@ -227,7 +235,13 @@ void WndSadGhost::selectReward(spd::Ref<items::Item> reward) {
 	}
 
 	if (ghost) {
-		// TODO: ghost.yell(...) is not declared in the port.
+		// Java: ghost.yell( Messages.get(this, "farewell") ); -- Mob::yell is
+		// GLog.newLine() + GLog.n( "%s: \"%s\" ", titleCase(name()), str ),
+		// inlined because yell() is not declared in the port.
+		utils::GLog::newLine();
+		utils::GLog::n(spd::String("%s: \"%s\" "),
+		               messages::Messages::titleCase(ghost->name()),
+		               messages::Messages::get(&WND_SAD_GHOST, "farewell"));
 		ghost->die();
 	}
 

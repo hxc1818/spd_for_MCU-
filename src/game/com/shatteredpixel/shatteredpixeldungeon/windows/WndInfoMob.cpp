@@ -57,8 +57,10 @@ public:
 		name->hardlight(ui::Window::TITLE_COLOR);
 		add(name);
 
-		// TODO(Mob::sprite): Java does image = mob.sprite(); add(image).
-		// Mob::sprite() is a loud refusal until the concrete sprites land.
+		// TODO(Mob::sprite ownership): Java does image = mob.sprite();
+		// add(image). Mob::sprite() is ported, but it returns a raw pointer
+		// owned by the session sprite pool while this member would have to be
+		// an owning Ref<Image> to be added as a child.
 		image = nullptr;
 
 		// Java: health = new HealthBar(); health.level(mob);
