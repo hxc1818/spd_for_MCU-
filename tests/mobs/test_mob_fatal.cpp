@@ -12,7 +12,6 @@
 //   * destroy-hero        -- the hero-gated kill tail (Badges, Bestiary,
 //                            AscensionChallenge, Hero exp) is unported;
 //   * createLoot          -- items are unported (a concurrent batch owns them);
-//   * fov-hero            -- Level::updateFieldOfView's Hero sight family;
 //   * doAttack            -- the combat family (attack, Invisibility);
 //   * damage              -- Char.damage and the src instanceof hierarchy;
 //   * rollToDropLoot      -- createLoot/Dungeon.level.drop/rings.
@@ -95,18 +94,6 @@ void caseCreateLoot() {
 	mob->createLoot();
 }
 
-void caseFovHero() {
-	openLevel();
-	const auto hero = spd::makeRef<TestHero>();
-	hero->pos = 27;
-	hero->HP = 10;
-	testmobs::heroSlot() = hero.get();
-	game::Dungeon::setHeroCharProvider(&testmobs::heroProvider);
-
-	hero->fieldOfView.assign(game::Dungeon::level->length(), 0);
-	game::Dungeon::level->updateFieldOfView(*hero, hero->fieldOfView);
-}
-
 void caseDoAttack() {
 	openLevel();
 	const auto mob = spd::makeRef<MobTestMob>();
@@ -148,7 +135,6 @@ const Case kCases[] = {
 	{"sprite", caseSprite},
 	{"destroy-hero", caseDestroyHero},
 	{"create-loot", caseCreateLoot},
-	{"fov-hero", caseFovHero},
 	{"do-attack", caseDoAttack},
 	{"damage", caseDamage},
 	{"roll-to-drop-loot", caseRollToDropLoot},

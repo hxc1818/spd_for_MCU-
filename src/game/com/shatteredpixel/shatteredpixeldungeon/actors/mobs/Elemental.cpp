@@ -10,6 +10,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -24,9 +25,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Frost.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Splash.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/Embers.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/RatSkull.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/CursedWand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -187,6 +197,26 @@ spd::Ref<Char> refOf(Char* ch) {
 	return ch->shared_from_this();
 }
 
+// Java's anonymous Callback after Music.fadeOut: replay the level music.
+class PlayLevelMusicCallback : public watabou::utils::Callback {
+public:
+	void call() override {
+		if (Dungeon::level != nullptr) {
+			Dungeon::level->playLevelMusic();
+		}
+	}
+};
+
+// Java's anonymous Callback after CursedWand.cursedZap: next().
+class NextAfterZap : public watabou::utils::Callback {
+public:
+	explicit NextAfterZap(Char& ch) : ch_(ch) {}
+	void call() override { ch_.next(); }
+
+private:
+	Char& ch_;
+};
+
 // Java dereferences Dungeon.level directly; the port refuses loudly when it
 // is null instead of dereferencing a null Ref.
 levels::Level& levelOrThrow(const char* what) {
@@ -205,6 +235,24 @@ bool waterAt(const levels::Level& level, int32_t cell, const char* what) {
 		                        "%s: cell %d is outside the map", what, cell);
 	}
 	return level.water[static_cast<std::size_t>(cell)] != 0;
+}
+
+bool heroFovAt(const levels::Level& level, int32_t cell, const char* what) {
+	if (cell < 0 || static_cast<std::size_t>(cell) >= level.heroFOV.size()) {
+		spd::throwJavaException("ArrayIndexOutOfBoundsException",
+		                        "%s: cell %d is outside heroFOV", what, cell);
+	}
+	return level.heroFOV[static_cast<std::size_t>(cell)] != 0;
+}
+
+// Java: Messages.get(Char.class, ...) -- the Char -> Actor -> Object chain.
+const messages::MessageClass* charMessageClass() {
+	static const messages::MessageClass kObject{"java.lang.Object", nullptr};
+	static const messages::MessageClass kActor{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObject};
+	static const messages::MessageClass kChar{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActor};
+	return &kChar;
 }
 
 bool solidAt(const levels::Level& level, int32_t cell, const char* what) {
@@ -384,13 +432,15 @@ bool Elemental::doAttack(Char* enemy) {
 		return Mob::doAttack(enemy);
 	}
 
-	// The bolt reaches. Java's sprite branch is representable only when a
-	// sprite exists; the headless sprite is null, so Java takes the else
-	// branch (zap + true). A real sprite would need CharSprite.
-	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Elemental::doAttack()",
-		               "CharSprite's visible/zap animation "
-		               "(Elemental.java:151-153)");
+	// Java (:151-157):
+	//   if (sprite != null && (sprite.visible || enemy.sprite.visible)) {
+	//       sprite.zap( enemy.pos ); return false;
+	//   } else { zap(); return true; }
+	if (static_cast<Char&>(*this).sprite != nullptr &&
+	    (static_cast<Char&>(*this).sprite->visible ||
+	     (enemy->sprite != nullptr && enemy->sprite->visible))) {
+		static_cast<Char&>(*this).sprite->zap(enemy->pos);
+		return false;
 	}
 	zap();
 	return true;
@@ -423,9 +473,8 @@ void Elemental::zap() {
 		// Java: enemy.sprite.showStatus( CharSprite.NEUTRAL,
 		//                                enemy.defenseVerb() ); (:179)
 		if (foe->sprite != nullptr) {
-			unportedMethod("Elemental::zap()",
-			               "CharSprite::showStatus and enemy.defenseVerb() "
-			               "(Elemental.java:179)");
+			foe->sprite->showStatus(sprites::CharSprite::NEUTRAL,
+			                        foe->defenseVerb());
 		}
 	}
 
@@ -484,11 +533,8 @@ void Elemental::restoreFromBundle(spd::Bundle& bundle) {
 
 // Java: public static Class<? extends Elemental> random() (:604-618)
 const spd::Class* Elemental::random() {
-	// TODO(RatSkull): Java multiplies by RatSkull.exoticChanceMultiplier().
-	// RatSkull is unported; with no RatSkull equipped Java's
-	// trinketLevel() is -1 and the multiplier is exactly 1f, the only state
-	// this port can represent. A hero carrying the trinket needs its level.
-	const float altChance = 1 / 50.0f;
+	const float altChance =
+		1 / 50.0f * items::trinkets::RatSkull::exoticChanceMultiplier();
 	if (Random::Float() < altChance) {
 		return classNamed(kChaosElementalName, "Elemental::random");
 	}
@@ -541,10 +587,13 @@ void Elemental::FireElemental::meleeProc(Char* enemy, int32_t damage) {
 				->reignite(*enemy);
 			// Linker anchor, not a call: see kLinkBurning.
 			(void)kLinkBurning;
-			if (enemy->sprite != nullptr) {
-				unportedMethod("FireElemental::meleeProc()",
-				               "Splash.at, CharSprite::center and Mob::blood "
-				               "(Elemental.java:245)");
+			// Java: if (enemy.sprite.visible)
+			//     Splash.at( enemy.sprite.center(), sprite.blood(), 5 );
+			if (enemy->sprite != nullptr && enemy->sprite->visible &&
+			    static_cast<Char&>(*this).sprite != nullptr) {
+				effects::Splash::at(enemy->sprite->center(),
+				                    static_cast<Char&>(*this).sprite->blood(),
+				                    5);
 			}
 		}
 	}
@@ -563,10 +612,12 @@ void Elemental::FireElemental::rangedProc(Char* enemy) {
 		// Linker anchor, not a call: see kLinkBurning.
 		(void)kLinkBurning;
 	}
-	if (enemy->sprite != nullptr) {
-		unportedMethod("FireElemental::rangedProc()",
-		               "Splash.at, CharSprite::center and Mob::blood "
-		               "(Elemental.java:254)");
+	// Java: if (enemy.sprite.visible)
+	//     Splash.at( enemy.sprite.center(), sprite.blood(), 5 );
+	if (enemy->sprite != nullptr && enemy->sprite->visible &&
+	    static_cast<Char&>(*this).sprite != nullptr) {
+		effects::Splash::at(enemy->sprite->center(),
+		                    static_cast<Char&>(*this).sprite->blood(), 5);
 	}
 }
 
@@ -608,12 +659,14 @@ bool Elemental::NewbornFireElemental::act() {
 
 		// Java: if (sprite != null && (sprite.visible ||
 		//                               Dungeon.level.heroFOV[targetingPos]))
-		// CharSprite is unported, so a non-null sprite refuses; the
-		// headless null sprite takes the else branch exactly like Java.
-		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("NewbornFireElemental::act()",
-			               "CharSprite's visible and zap animation and "
-			               "Dungeon.level.heroFOV (Elemental.java:278-284)");
+		//           { sprite.zap( targetingPos ); return false; }
+		//       else { zap(); return true; }
+		if (static_cast<Char&>(*this).sprite != nullptr &&
+		    (static_cast<Char&>(*this).sprite->visible ||
+		     heroFovAt(levelOrThrow("NewbornFireElemental::act"),
+		               targetingPos, "NewbornFireElemental::act"))) {
+			static_cast<Char&>(*this).sprite->zap(targetingPos);
+			return false;
 		}
 		zap();
 		return true;
@@ -739,10 +792,12 @@ bool Elemental::NewbornFireElemental::doAttack(Char* enemy) {
 
 	// The bolt does not reach the enemy: the charged zap fires anyway
 	// (Java's final else at :342-352).
-	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("NewbornFireElemental::doAttack()",
-		               "CharSprite's visible/zap animation and "
-		               "Dungeon.level.heroFOV (Elemental.java:344-350)");
+	if (static_cast<Char&>(*this).sprite != nullptr &&
+	    (static_cast<Char&>(*this).sprite->visible ||
+	     heroFovAt(level, targetingPos,
+	               "NewbornFireElemental::doAttack"))) {
+		static_cast<Char&>(*this).sprite->zap(targetingPos);
+		return false;
 	}
 	zap();
 	return true;
@@ -774,9 +829,6 @@ void Elemental::NewbornFireElemental::zap() {
 			const int32_t amount =
 				waterAt(level, cell, "NewbornFireElemental::zap") ? 2 : 8;
 			// Java: GameScene.add(Blob.seed(cell, amount, Fire.class)).
-			// GameScene.add(Blob) is Actor.add plus the blob sprite; the
-			// actor half is ported and the sprite half is guarded when a
-			// scene exists (the headless build has none).
 			const spd::Ref<blobs::Blob> gas =
 				blobs::Blob::seed(cell, amount, fireClass);
 			if (!gas) {
@@ -785,14 +837,11 @@ void Elemental::NewbornFireElemental::zap() {
 					"NewbornFireElemental::zap(): Blob.seed returned null "
 					"(Elemental.java:366)");
 			}
-			Actor::add(gas);
+			// GameScene::add schedules the blob and adds its sprite when a
+			// scene exists (the headless build has none).
+			scenes::GameScene::add(gas);
 			// Linker anchor, not a call: see kLinkFire.
 			(void)kLinkFire;
-			if (scenes::GameScene::scene != nullptr) {
-				unportedMethod(
-					"NewbornFireElemental::zap()",
-					"GameScene::addBlobSprite (Elemental.java:366-369)");
-			}
 
 			Char* const victim = Actor::findChar(cell);
 			if (victim != nullptr && victim != this) {
@@ -846,13 +895,25 @@ void Elemental::NewbornFireElemental::meleeProc(Char* enemy, int32_t damage) {
 void Elemental::NewbornFireElemental::die() {
 	Elemental::die();
 	if (alignment == Char::Alignment::ENEMY) {
-		// TODO(Embers): Dungeon.level.drop(new Embers(), pos) and the Music
-		// fade are unported; Statistics.questScores[1] += 2000 is ported but
-		// Java assigns it after the drop, so it is not applied before the
-		// refusal.
-		unportedMethod("NewbornFireElemental::die()",
-		               "items.quest.Embers, Music and the quest score "
-		               "(Elemental.java:415-433)");
+		// Java: Dungeon.level.drop( new Embers(), pos ).sprite.drop();
+		levels::Level& level = levelOrThrow("NewbornFireElemental::die");
+		const spd::Ref<items::Heap> heap =
+			level.drop(spd::makeRef<items::quest::Embers>(), pos);
+		if (heap != nullptr && heap->sprite != nullptr) {
+			heap->sprite->drop();
+		}
+		// assign score here as player may choose to keep the embers
+		if (Statistics::questScores.size() <= 1) {
+			spd::throwJavaException(
+				"ArrayIndexOutOfBoundsException",
+				"NewbornFireElemental::die(): questScores has no index 1 "
+				"(Elemental.java:419)");
+		}
+		Statistics::questScores[1] += 2000;
+		// Java posts the fade to the render thread; the port is
+		// single-threaded, so it runs inline.
+		watabou::noosa::Music::instance().fadeOut(
+			1.0f, spd::makeRef<PlayLevelMusicCallback>());
 	}
 }
 
@@ -862,11 +923,14 @@ bool Elemental::NewbornFireElemental::reset() {
 }
 
 // Java: @Override public String description() (:441-452)
-// Mob::description() is already the documented refusal for the mob Messages
-// chain, so the desc_ally/desc_boss append is unreachable; the refusal is
-// delegated unchanged.
 spd::String Elemental::NewbornFireElemental::description() {
-	return Mob::description();
+	spd::String desc = Mob::description();
+	if (summonedALly) {
+		desc = desc + " " + messages::Messages::get(messageClass(), "desc_ally");
+	} else {
+		desc = desc + " " + messages::Messages::get(messageClass(), "desc_boss");
+	}
+	return desc;
 }
 
 // Java: @Override public void storeInBundle(Bundle bundle) (:456-460)
@@ -937,10 +1001,12 @@ void Elemental::FrostElemental::meleeProc(Char* enemy, int32_t damage) {
 		blobs::Freezing::freeze(enemy->pos);
 		// Linker anchor, not a call: see kLinkFreezing.
 		(void)kLinkFreezing;
-		if (enemy->sprite != nullptr) {
-			unportedMethod("FrostElemental::meleeProc()",
-			               "Splash.at, CharSprite::center and Mob::blood "
-			               "(Elemental.java:497)");
+		// Java: if (enemy.sprite.visible)
+		//     Splash.at( enemy.sprite.center(), sprite.blood(), 5 );
+		if (enemy->sprite != nullptr && enemy->sprite->visible &&
+		    static_cast<Char&>(*this).sprite != nullptr) {
+			effects::Splash::at(enemy->sprite->center(),
+			                    static_cast<Char&>(*this).sprite->blood(), 5);
 		}
 	}
 }
@@ -954,10 +1020,12 @@ void Elemental::FrostElemental::rangedProc(Char* enemy) {
 	blobs::Freezing::freeze(enemy->pos);
 	// Linker anchor, not a call: see kLinkFreezing.
 	(void)kLinkFreezing;
-	if (enemy->sprite != nullptr) {
-		unportedMethod("FrostElemental::rangedProc()",
-		               "Splash.at, CharSprite::center and Mob::blood "
-		               "(Elemental.java:504)");
+	// Java: if (enemy.sprite.visible)
+	//     Splash.at( enemy.sprite.center(), sprite.blood(), 5 );
+	if (enemy->sprite != nullptr && enemy->sprite->visible &&
+	    static_cast<Char&>(*this).sprite != nullptr) {
+		effects::Splash::at(enemy->sprite->center(),
+		                    static_cast<Char&>(*this).sprite->blood(), 5);
 	}
 }
 
@@ -1004,27 +1072,34 @@ void Elemental::ShockElemental::meleeProc(Char* enemy, int32_t damage) {
 		ch->damage(spd::Math::round(static_cast<float>(damage) * 0.4f),
 		           Char::DamageSource(kShocking));
 		if (ch == Dungeon::heroChar() && !ch->isAlive()) {
-			unportedMethod("ShockElemental::meleeProc()",
-			               "Badges::validateDeathFromEnemyMagic, "
-			               "Dungeon::fail and GLog (Elemental.java:531-535)");
+			Badges::validateDeathFromEnemyMagic();
+			Dungeon::fail(spd::findClass(javaClassName()));
+			utils::GLog::n(messages::Messages::capitalize(
+				messages::Messages::get(charMessageClass(), "kill",
+				                        name())));
 		}
 	}
 
-	// Java: boolean visible = sprite.visible || enemy.sprite.visible; ...
-	// CharSprite is unported, so any sprite refuses; the headless null
-	// sprites make `visible` false and skip the Lightning/sound block.
-	if (static_cast<Char&>(*this).sprite != nullptr ||
-	    enemy->sprite != nullptr) {
-		unportedMethod("ShockElemental::meleeProc()",
-		               "CharSprite::visible, Lightning and Sample "
-		               "(Elemental.java:538-546)");
-	}
+	// Java (:538-546):
+	//   boolean visible = sprite.visible || enemy.sprite.visible;
+	//   for (Char ch : affected) if (ch.sprite.visible) visible = true;
+	//   if (visible) { sprite.parent.addToFront(new Lightning(arcs, null));
+	//                  Sample.INSTANCE.play(Assets.Sounds.LIGHTNING); }
+	// shockingArc() does not collect the Lightning.Arc list, so the purely
+	// visual arc drawing stays refused; the visible test itself is real.
+	bool visible = (static_cast<Char&>(*this).sprite != nullptr &&
+	                static_cast<Char&>(*this).sprite->visible) ||
+	               (enemy->sprite != nullptr && enemy->sprite->visible);
 	for (Char* const ch : affected) {
-		if (ch->sprite != nullptr) {
-			unportedMethod("ShockElemental::meleeProc()",
-			               "CharSprite::visible, Lightning and Sample "
-			               "(Elemental.java:538-546)");
+		if (ch->sprite != nullptr && ch->sprite->visible) {
+			visible = true;
 		}
+	}
+	if (visible) {
+		unportedMethod(
+			"ShockElemental::meleeProc()",
+			"the Lightning.Arc list Shocking.arc collects "
+			"(Elemental.java:538-546); the sound is audio-only");
 	}
 }
 
@@ -1072,17 +1147,12 @@ void Elemental::ChaosElemental::meleeProc(Char* enemy, int32_t damage) {
 		spd::throwJavaException("NullPointerException",
 		                        "ChaosElemental::meleeProc(): enemy is null");
 	}
-	levels::Level& level = levelOrThrow("ChaosElemental::meleeProc");
-	(void)level;
 	// Java builds the aim first, then asks CursedWand for a random valid
 	// effect and runs it synchronously.
 	const mechanics::Ballistica aim(pos, enemy->pos,
 	                                mechanics::Ballistica::STOP_TARGET);
-	(void)aim;
-	// TODO(CursedWand): the wand's effect table is unported.
-	unportedMethod("ChaosElemental::meleeProc()",
-	               "CursedWand::randomValidEffect and CursedEffect::effect "
-	               "(Elemental.java:569-572)");
+	items::wands::CursedWand::randomValidEffect(nullptr, this, aim, false)
+		.effect(nullptr, this, aim, false);
 }
 
 // Java: @Override protected void zap() (:575-585) -- skips the accuracy
@@ -1112,16 +1182,12 @@ void Elemental::ChaosElemental::rangedProc(Char* enemy) {
 		spd::throwJavaException("NullPointerException",
 		                        "ChaosElemental::rangedProc(): enemy is null");
 	}
-	levels::Level& level = levelOrThrow("ChaosElemental::rangedProc");
-	(void)level;
 	const mechanics::Ballistica aim(pos, enemy->pos,
 	                                mechanics::Ballistica::STOP_TARGET);
-	(void)aim;
-	// TODO(CursedWand): cursedZap's effect table and its after-effect
-	// Callback (which calls next()) are unported.
-	unportedMethod("ChaosElemental::rangedProc()",
-	               "CursedWand::cursedZap and its Callback "
-	               "(Elemental.java:595-600)");
+	// Java: CursedWand.cursedZap(null, this, aim, new Callback() {
+	//           public void call(){ next(); } });
+	items::wands::CursedWand::cursedZap(
+		nullptr, this, aim, spd::makeRef<NextAfterZap>(*this));
 }
 
 }  // namespace mobs

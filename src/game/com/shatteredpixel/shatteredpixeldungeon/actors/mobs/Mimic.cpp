@@ -14,13 +14,20 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalMimic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/EbonyMimic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GoldenMimic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/MimicTooth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -99,18 +106,10 @@ bool charsContainChar(Char* ch) {
 	return false;
 }
 
-// Java: MimicTooth.stealthyMimics() (Mimic.java:325, :355). With no hero there
-// are no belongings, so trinketLevel(MimicTooth) is Java's -1 and the answer is
-// false (the same headless policy as Mob::lootChance). With a hero the trinket
-// is unported: refuse rather than guess.
+// Java: MimicTooth.stealthyMimics() (Mimic.java:325, :355).
 bool stealthyMimics(const char* where) {
-	if (Dungeon::heroChar() != nullptr) {
-		unportedMethod(
-			where,
-			"MimicTooth::stealthyMimics() (the trinket reads the hero's "
-			"belongings, Mimic.java:325/355)");
-	}
-	return false;
+	(void)where;
+	return items::trinkets::MimicTooth::stealthyMimics();
 }
 
 // Java's Messages.get(this, ...) walks getClass()'s superclass chain. No RTTI:
@@ -238,9 +237,9 @@ bool Mimic::add(const spd::Ref<buffs::Buff>& buff) {
 		    alignment == Alignment::NEUTRAL) {
 			alignment = Alignment::ENEMY;
 			stopHiding();
+			// Java: if (sprite != null) sprite.idle(); (Mimic.java:104)
 			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod("Mimic::add()",
-				               "CharSprite::idle (Mimic.java:104)");
+				static_cast<Char&>(*this).sprite->idle();
 			}
 		}
 		return true;
@@ -274,14 +273,20 @@ spd::String Mimic::description() {
 bool Mimic::act() {
 	if (alignment == Alignment::NEUTRAL && state != PASSIVE) {
 		alignment = Alignment::ENEMY;
+		// Java: if (sprite != null) sprite.idle(); (Mimic.java:137)
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("Mimic::act()", "CharSprite::idle (Mimic.java:137)");
+			static_cast<Char&>(*this).sprite->idle();
 		}
 		levels::Level& mapLevel = levelOrThrow("Mimic::act()");
 		if (heroFovAt(mapLevel, pos, "Mimic::act()")) {
-			unportedMethod(
-				"Mimic::act()",
-				"GLog, CellEmitter/Speck and Sample (Mimic.java:138-142)");
+			// Java (:139-141): GLog.w(Messages.get(this, "reveal"));
+			//   CellEmitter.get(pos).burst(Speck.factory(Speck.STAR), 10);
+			//   Sample.INSTANCE.play(Assets.Sounds.MIMIC);
+			utils::GLog::w(
+				messages::Messages::get(mimicMessageClass(), "reveal"));
+			effects::CellEmitter::get(pos)->burst(
+				effects::Speck::factory(effects::Speck::STAR), 10);
+			watabou::noosa::Sample::instance().play(Assets::Sounds::MIMIC);
 		}
 	}
 	return Mob::act();
@@ -297,9 +302,9 @@ actors::sprites::CharSprite* Mimic::sprite() {
 // Java: @Override public boolean interact(Char c) (:154-173)
 bool Mimic::interact(Char* c) {
 	if (alignment != Alignment::NEUTRAL || c != Dungeon::hero.get()) {
-		// Java: return super.interact(c); -- Char::interact is not ported.
-		unportedMethod("Mimic::interact()",
-		               "Char::interact (Mimic.java:157)");
+		// Java: return super.interact(c); (Mimic.java:157) -- Mob does not
+		// override, so this is Char's.
+		return Char::interact(c);
 	}
 
 	stopHiding();
@@ -316,11 +321,9 @@ bool Mimic::interact(Char* c) {
 	// Java: Dungeon.hero.busy(); (:161)
 	h.busy();
 
-	// Java: Dungeon.hero.sprite.operate(pos); (:162) -- rendering only. The
-	// headless hero has no sprite; a real one refuses.
+	// Java: Dungeon.hero.sprite.operate(pos); (:162)
 	if (static_cast<Char&>(h).sprite != nullptr) {
-		unportedMethod("Mimic::interact()",
-		               "CharSprite::operate (Mimic.java:162)");
+		static_cast<Char&>(h).sprite->operate(pos);
 	}
 
 	// Java (:163-165):
@@ -334,8 +337,7 @@ bool Mimic::interact(Char* c) {
 
 	// Java (:167-171)
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Mimic::interact()",
-		               "CharSprite::idle (Mimic.java:168)");
+		static_cast<Char&>(*this).sprite->idle();
 	}
 	alignment = Alignment::ENEMY;
 	h.spendAndNext(1.0f);
@@ -390,9 +392,9 @@ void Mimic::die() {
 void Mimic::stopHiding() {
 	state = HUNTING;
 
+	// Java: if (sprite != null) sprite.idle(); (Mimic.java:214)
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Mimic::stopHiding()",
-		               "CharSprite::idle (Mimic.java:214)");
+		static_cast<Char&>(*this).sprite->idle();
 	}
 
 	if (charsContainChar(this)) {
@@ -408,9 +410,14 @@ void Mimic::stopHiding() {
 					"(Mimic.java:217)");
 			}
 			target = hero->pos;
-			unportedMethod(
-				"Mimic::stopHiding()",
-				"GLog, CellEmitter/Speck and Sample (Mimic.java:218-220)");
+			// Java (:218-220): GLog.w(Messages.get(this, "reveal"));
+			//   CellEmitter.get(pos).burst(Speck.factory(Speck.STAR), 10);
+			//   Sample.INSTANCE.play(Assets.Sounds.MIMIC);
+			utils::GLog::w(
+				messages::Messages::get(mimicMessageClass(), "reveal"));
+			effects::CellEmitter::get(pos)->burst(
+				effects::Speck::factory(effects::Speck::STAR), 10);
+			watabou::noosa::Sample::instance().play(Assets::Sounds::MIMIC);
 		}
 	}
 }
@@ -486,9 +493,8 @@ void Mimic::rollToDropLoot() {
 					"(Mimic.java:276)");
 			}
 			if (heap->sprite != nullptr) {
-				unportedMethod(
-					"Mimic::rollToDropLoot()",
-					"Heap.sprite.drop (Mimic.java:276)");
+				// Java: Dungeon.level.drop(item, pos).sprite.drop();
+				heap->sprite->drop();
 			}
 		}
 		items_.reset();
@@ -548,13 +554,18 @@ spd::Ref<Mimic> Mimic::spawnAt(
 	               "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
 	               "CrystalMimic") == 0) {
 		m = spd::makeRef<CrystalMimic>();
+	} else if (std::strcmp(
+	               mimicType,
+	               "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	               "EbonyMimic") == 0) {
+		m = spd::makeRef<EbonyMimic>();
 	} else {
-		// Java (:311-316): EbonyMimic, or Reflection.newInstance for any
-		// other Mimic subclass. Neither is ported.
+		// Java (:311-316): Reflection.newInstance for any other Mimic
+		// subclass; its name has no C++ class here.
 		unportedMethod(
 			"Mimic::spawnAt()",
-			"a Mimic subclass other than Mimic, GoldenMimic or CrystalMimic "
-			"(EbonyMimic or Reflection.newInstance, Mimic.java:311-316)");
+			"Reflection.newInstance for a Mimic subclass other than Mimic, "
+			"GoldenMimic, CrystalMimic or EbonyMimic (Mimic.java:311-316)");
 	}
 
 	// Java: m.items = new ArrayList<>(Arrays.asList(items));
