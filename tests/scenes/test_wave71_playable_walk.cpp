@@ -103,15 +103,24 @@ void sendKey(int code, bool pressed) {
 // One tap of a movement key: press, one frame, release. Returns the frames
 // rendered until the hero left `from`.
 bool g_sawMotion = false;
+bool g_movedWhileMoving = false;
 
 int walkUntilMoved(Game& game, Hero* hero, int from, int budget) {
 	int frames = 0;
+	int posAtMotionStart = -1;
 	while (frames < budget) {
 		game.render();
 		++frames;
 		if (hero != nullptr && hero->sprite != nullptr &&
 		    hero->sprite->isMoving) {
 			g_sawMotion = true;
+			if (posAtMotionStart == -1) {
+				posAtMotionStart = hero->pos;
+			} else if (hero->pos != posAtMotionStart) {
+				// A second turn while the first move still animates is the
+				// instant-teleport bug (Java's actor thread waits).
+				g_movedWhileMoving = true;
+			}
 		}
 		if (hero != nullptr && hero->pos != from) break;
 	}
@@ -251,6 +260,8 @@ int main() {
 	phase("animation");
 	check(g_sawMotion,
 	      "the hero sprite ran a move animation (isMoving was seen)");
+	check(!g_movedWhileMoving,
+	      "the hero takes no second turn while its sprite is moving");
 
 	phase("wait turn");
 	sendKey(HAL_ACT_WAIT_OR_PICKUP, true);
