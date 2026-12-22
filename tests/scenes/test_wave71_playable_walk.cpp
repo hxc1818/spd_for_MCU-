@@ -10,15 +10,18 @@
 //     position changes - the whole input -> HeroAction -> Char::move ->
 //     Level::occupyCell chain runs with a live GameScene (sprites, tilemaps,
 //     HUD), not the sprite-less soak world.
-//  3. Several consecutive moves keep the invariants: the hero stays inside
-//     the level, stays alive, the scene stays registered, and no frame
-//     aborts.
-//  4. A wait turn (HAL_ACT_WAIT_OR_PICKUP) lets the mobs act through the same
-//     pump without aborting.
+//  3. Walking off an open door runs Door::leave() and shuts the door (the
+//     interactive crash before Wave 71 aborted there).
+//  4. The hero sprite runs its move animation (isMoving is observed).
+//  5. A wait turn lets the mobs act through the same pump without aborting.
 //
-// This is the closest headless match of "enter the game and walk a few steps"
-// (the interactive crash report); the real textures are absent, but the
-// sprite/scene objects and the turn pump are real.
+// The walk happens on a carved run of plain EMPTY floor so it never steps on
+// a level transition (the entrance cell the hero starts on would otherwise
+// trigger an ascend at depth 1 and generate the depth-0 DeadEndLevel).
+//
+// This is the closest headless match of "enter the game and walk a few steps";
+// the real textures are absent, but the sprite/scene objects and the turn pump
+// are real.
 
 #include <cstddef>
 #include <cstdint>
@@ -59,7 +62,8 @@ using spd::game::com::watabou::input::KeyEvent;
 using spd::game::com::watabou::input::PointerEvent;
 using spd::game::com::watabou::noosa::Game;
 
-namespace actors = spd::game::com::shatteredpixel::shatteredpixeldungeon::actors;
+namespace actors =
+    spd::game::com::shatteredpixel::shatteredpixeldungeon::actors;
 
 namespace {
 
@@ -72,6 +76,12 @@ void check(bool ok, const char* what) {
 		std::fprintf(stderr, "FAIL: %s\n", what);
 		++g_failures;
 	}
+}
+
+// stderr, not stdout: a ctest abort keeps the unbuffered lines, so a crash
+// names its phase in the CI log.
+void phase(const char* what) {
+	std::fprintf(stderr, "[walk] %s\n", what);
 }
 
 void sendPointer(int x, int y, int id, PointerEvent::Type type, int button) {
@@ -90,9 +100,8 @@ void sendKey(int code, bool pressed) {
 	KeyEvent::processKeyEvents();
 }
 
-// Renders until the hero leaves `from` (or the budget runs out). Returns the
-// number of frames rendered. Records whether the hero sprite was ever seen
-// mid-motion (the walk animation the interactive build plays).
+// One tap of a movement key: press, one frame, release. Returns the frames
+// rendered until the hero left `from`.
 bool g_sawMotion = false;
 
 int walkUntilMoved(Game& game, Hero* hero, int from, int budget) {
@@ -107,6 +116,14 @@ int walkUntilMoved(Game& game, Hero* hero, int from, int budget) {
 		if (hero != nullptr && hero->pos != from) break;
 	}
 	return frames;
+}
+
+void tapAndWalk(Game& game, Hero* hero, int action, int budget = 120) {
+	const int from = hero->pos;
+	sendKey(action, true);
+	game.render();
+	sendKey(action, false);
+	walkUntilMoved(game, hero, from, budget);
 }
 
 }  // namespace
@@ -129,6 +146,7 @@ int main() {
 	game.setFrameDelta(1.0f / 60.0f);
 	for (int i = 0; i < 4; ++i) game.render();
 
+	phase("title");
 	TitleScene* title = static_cast<TitleScene*>(Game::scene());
 	check(title != nullptr, "TitleScene is the active scene");
 	if (title != nullptr && title->playButton() != nullptr) {
@@ -138,6 +156,7 @@ int main() {
 	}
 	game.render();
 
+	phase("game scene");
 	check(GameScene::scene != nullptr, "PLAY boots a live GameScene");
 	check(Dungeon::hero != nullptr, "PLAY starts a run (hero)");
 	check(Dungeon::level != nullptr, "PLAY starts a run (level)");
@@ -158,121 +177,91 @@ int main() {
 		return 1;
 	}
 
-	const int start = hero->pos;
-	int moves = 0;
-
-	// Try each direction once; a door, a mob or an obstacle can block one.
-	const int dirs[4] = {HAL_ACT_N, HAL_ACT_S, HAL_ACT_W, HAL_ACT_E};
-	for (int round = 0; round < 2 && moves < 4; ++round) {
-		for (const int dir : dirs) {
-			if (moves >= 4) break;
-			const int from = hero->pos;
-			sendKey(dir, true);
-			game.render();
-			sendKey(dir, false);
-			const int frames = walkUntilMoved(game, hero, from, 120);
-			if (hero->pos != from) {
-				++moves;
-				std::printf("[walk] move %d: %d -> %d after %d frames\n",
-				            moves, from, hero->pos, frames);
+	// Carve a deterministic three-cell run of plain EMPTY floor away from any
+	// level transition: the hero stands on the first cell, an open door on the
+	// second, the third is the landing. Walking here can never trigger an
+	// ascend/descend (which is what a start-cell walk did at depth 1).
+	const int w = level->width();
+	int fromCell = -1;
+	int doorCell = -1;
+	int toCell = -1;
+	for (int y = 1; y < level->height() - 1 && doorCell < 0; ++y) {
+		for (int x = 1; x < w - 2 && doorCell < 0; ++x) {
+			const int a = y * w + x;
+			const int b = a + 1;
+			const int c = a + 2;
+			if (level->map[static_cast<size_t>(a)] != Terrain::EMPTY ||
+			    level->map[static_cast<size_t>(b)] != Terrain::EMPTY ||
+			    level->map[static_cast<size_t>(c)] != Terrain::EMPTY) {
+				continue;
 			}
-			check(level->insideMap(hero->pos),
-			      "the hero stays inside the level");
-			check(hero->isAlive(), "the hero stays alive while walking");
-			check(GameScene::scene != nullptr,
-			      "the scene stays registered while walking");
+			if (actors::Actor::findChar(a) != nullptr ||
+			    actors::Actor::findChar(b) != nullptr ||
+			    actors::Actor::findChar(c) != nullptr) {
+				continue;
+			}
+			if (level->heaps.get(a) != nullptr ||
+			    level->heaps.get(b) != nullptr ||
+			    level->heaps.get(c) != nullptr) {
+				continue;
+			}
+			fromCell = a;
+			doorCell = b;
+			toCell = c;
 		}
 	}
+	check(doorCell >= 0, "the starter level has a free three-cell run");
+	if (doorCell < 0) {
+		std::fprintf(stderr, "%d of %d checks FAILED\n", g_failures, g_checks);
+		return 1;
+	}
 
-	check(moves >= 1, "at least one walking move happened");
-	check(hero->pos != start || moves == 0,
-	      "the hero actually changed cell");
+	// The hero is placed on the run's first cell. occupyCell is not run for
+	// the teleport itself (Char::move runs it for the walk below).
+	hero->pos = fromCell;
+	Level::set(doorCell, Terrain::OPEN_DOOR);
+	Level::set(toCell, Terrain::EMPTY);
+	Dungeon::observe();
+	game.render();
+
+	phase("walk onto the open door");
+	tapAndWalk(game, hero, HAL_ACT_E);
+	check(hero->pos == doorCell, "the hero walked onto the open door");
+
+	// Door::leave() shuts the door only with no heap and at most one char on
+	// it; read that state before walking off.
+	int charsOnDoor = 0;
+	for (const spd::Ref<actors::Actor>& actor : actors::Actor::chars()) {
+		if (actor->charPos() == doorCell) ++charsOnDoor;
+	}
+	const bool willShut =
+	    level->heaps.get(doorCell) == nullptr && charsOnDoor <= 1;
+
+	phase("walk off the open door");
+	tapAndWalk(game, hero, HAL_ACT_E);
+	check(hero->pos == toCell, "the hero walked off the door");
+	check(level->map[static_cast<size_t>(doorCell)] ==
+	          (willShut ? Terrain::DOOR : Terrain::OPEN_DOOR),
+	      "Door::leave closes the door behind the hero");
+
+	phase("walk back onto the closed door");
+	tapAndWalk(game, hero, HAL_ACT_W);
+	check(hero->pos == doorCell, "the hero walked back onto the door");
+
+	phase("animation");
 	check(g_sawMotion,
 	      "the hero sprite ran a move animation (isMoving was seen)");
 
-	// ------------------------------ door leave: the interactive crash
-	// Char::move() on an OPEN_DOOR cell runs Door::leave() (Java :1311-1313).
-	// Carve a deterministic three-cell run of EMPTY floor, put the hero on the
-	// first cell and an open door in the middle, then walk east twice: onto
-	// the door and off it. Before the fix this aborted with the loud
-	// UnsupportedOperationException.
-	{
-		const int w = level->width();
-		int fromCell = -1;
-		int doorCell = -1;
-		int toCell = -1;
-		for (int y = 1; y < level->height() - 1 && doorCell < 0; ++y) {
-			for (int x = 1; x < w - 2 && doorCell < 0; ++x) {
-				const int a = y * w + x;
-				const int b = a + 1;
-				const int c = a + 2;
-				if (level->map[static_cast<size_t>(a)] != Terrain::EMPTY ||
-				    level->map[static_cast<size_t>(b)] != Terrain::EMPTY ||
-				    level->map[static_cast<size_t>(c)] != Terrain::EMPTY) {
-					continue;
-				}
-				if (actors::Actor::findChar(a) != nullptr ||
-				    actors::Actor::findChar(b) != nullptr ||
-				    actors::Actor::findChar(c) != nullptr) {
-					continue;
-				}
-				if (level->heaps.get(a) != nullptr ||
-				    level->heaps.get(b) != nullptr ||
-				    level->heaps.get(c) != nullptr) {
-					continue;
-				}
-				fromCell = a;
-				doorCell = b;
-				toCell = c;
-			}
-		}
-		check(doorCell >= 0, "the starter level has a free three-cell run");
-		if (doorCell >= 0) {
-			hero->pos = fromCell;
-			Level::set(doorCell, Terrain::OPEN_DOOR);
-			Level::set(toCell, Terrain::EMPTY);
-			Dungeon::observe();
-			game.render();
-
-			sendKey(HAL_ACT_E, true);
-			game.render();
-			sendKey(HAL_ACT_E, false);
-			walkUntilMoved(game, hero, fromCell, 120);
-			check(hero->pos == doorCell,
-			      "the hero walked onto the open door");
-
-			// Door::leave() shuts the door only with no heap and at most one
-			// char on it; read that state before walking off.
-			int charsOnDoor = 0;
-			for (const spd::Ref<actors::Actor>& actor :
-			     actors::Actor::chars()) {
-				if (actor->charPos() == doorCell) ++charsOnDoor;
-			}
-			const bool willShut = level->heaps.get(doorCell) == nullptr &&
-			                      charsOnDoor <= 1;
-
-			sendKey(HAL_ACT_E, true);
-			game.render();
-			sendKey(HAL_ACT_E, false);
-			walkUntilMoved(game, hero, doorCell, 120);
-			check(hero->pos == toCell, "the hero walked off the door");
-			check(level->map[static_cast<size_t>(doorCell)] ==
-			          (willShut ? Terrain::DOOR : Terrain::OPEN_DOOR),
-			      "Door::leave closes the door behind the hero");
-		}
-	}
-
-	// A wait turn: the hero spends a turn, the mobs act through the same pump.
+	phase("wait turn");
 	sendKey(HAL_ACT_WAIT_OR_PICKUP, true);
 	game.render();
 	sendKey(HAL_ACT_WAIT_OR_PICKUP, false);
 	for (int i = 0; i < 30; ++i) game.render();
 	check(hero->isAlive(), "the hero survives a wait turn");
-	check(GameScene::scene != nullptr,
-	      "the scene survives a mob turn");
+	check(GameScene::scene != nullptr, "the scene survives a mob turn");
+	check(level->insideMap(hero->pos), "the hero stays inside the level");
 
-	std::printf("[walk] moves=%d hero=%d hp=%d\n", moves, hero->pos,
-	            hero->HP);
+	std::fprintf(stderr, "[walk] done hero=%d hp=%d\n", hero->pos, hero->HP);
 
 	game.destroy();
 	GameMain::resetDemoState();
