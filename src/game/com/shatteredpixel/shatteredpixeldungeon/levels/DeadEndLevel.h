@@ -21,7 +21,7 @@
 //   * randomRespawnCell() (:118-121): entrance() - width().
 //
 // GUARDED / UNPORTED DEPENDENCIES (named at the site in the .cpp)
-//   * tilesTex()/waterTex() (:46-54): Assets is unported -> nullptr.
+//   * tilesTex()/waterTex() (:46-54): the real Assets path is returned.
 //   * Bones in createItems(): the remains payload cannot be read.
 //
 // SHADOWING, NOT OVERRIDING: Level declares createMob() and addRespawner()
@@ -70,7 +70,7 @@ public:
 	int randomRespawnCell(actors::Char* ch) override;
 
 	// Java: @Override public String tilesTex() (:46-49) /
-	// public String waterTex() (:51-54). GUARDED (Assets unported).
+	// public String waterTex() (:51-54).
 	const char* tilesTex() const override;
 	const char* waterTex() const override;
 };

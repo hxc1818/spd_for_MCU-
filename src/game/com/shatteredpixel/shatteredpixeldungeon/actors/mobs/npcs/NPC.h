@@ -11,16 +11,11 @@
 // PORTED:
 //   * the instance initializer (:30-36): HP = HT = 1, EXP = 0,
 //     alignment = NEUTRAL and state = PASSIVE;
-//   * act() (:38-45): the heroFOV Bestiary bookkeeping, then super.act();
+//   * act() (:38-45): the heroFOV Bestiary bookkeeping (journal/Bestiary is
+//     ported), then super.act();
 //   * beckon(int) (:47-49): a no-op, so an NPC never walks to a beckoned cell.
 //
 // SEAMS (each documented at its site in the .cpp):
-//   * Bestiary is unported. With no hero there is no journal to update and the
-//     call is skipped; with a hero present it is real state and refuses loudly
-//     (the same hero-gated policy Trap.cpp uses).
-//   * interact(Char): Char::interact is not ported (Char.h), so NPC declares a
-//     fresh virtual seam. Its base body refuses loudly; subclasses (Sheep)
-//     override it.
 //   * beckon(int) is a C++ SHADOW, not an override: the frozen Mob.h declares
 //     Mob::beckon non-virtual (DemonSpawner.h documents the same divergence).
 //     Direct calls on an NPC dispatch to the no-op; Mob-typed calls skip it.
@@ -52,10 +47,10 @@ public:
 	// C++ SHADOW of the non-virtual Mob::beckon (see the header note).
 	void beckon(int cell);
 
-	// Java: inherited Char.interact(Char) (:232-... of Char.java). Char::interact
-	// is not ported, so this is a fresh virtual seam, not a C++ override. The
-	// base body refuses loudly; Sheep overrides it.
-	virtual bool interact(Char* c);
+	// Java: inherited Char.interact(Char) (Char.java:246-310). NPC does not
+	// override it in Java; this forwards to the ported Char body. Virtual
+	// because Sheep/RatKing override it.
+	bool interact(Char* c) override;
 };
 
 }  // namespace npcs

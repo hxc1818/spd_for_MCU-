@@ -9,10 +9,9 @@
 // charge decision, abilityInfo()/upgradeAbilityStat() over the real Messages
 // data, and the class identity.
 //
-// LOUD STUB: duelistAbility(), because it calls Sword.cleaveAbility and
-// Sword.CleaveTracker, which are not ported. baseChargeUse() keeps Java's
-// exact-class buff test by name, so it stays faithful (and simply never
-// matches) until CleaveTracker exists.
+// duelistAbility() delegates to the ported Sword::cleaveAbility; CleaveTracker
+// exists in the Sword translation unit, so baseChargeUse()'s exact-class buff
+// test can match.
 //
 // ASSETS: Java's `image = ItemSpriteSheet.WORN_SHORTSWORD` and
 // `hitSound = Assets.Sounds.HIT_SLASH` are unported asset constants. The image
@@ -53,7 +52,7 @@ protected:
 	int baseChargeUse(actors::hero::Hero* hero,
 	                  actors::Char* target) override;
 
-	// Java (:56-61). LOUD STUB: Sword.cleaveAbility is unported.
+	// Java (:56-61).
 	void duelistAbility(actors::hero::Hero* hero, int32_t target) override;
 
 public:

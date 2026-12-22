@@ -3,12 +3,21 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Crossbow.h"
 
 #include <cstring>
+#include <limits>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfBlastWave.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -27,6 +36,9 @@ const char* const kName =
 const char* const kChargedShot =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
 	"Crossbow$ChargedShot";
+// Java's anonymous Actor in accuracyFactor().
+const char* const kKillCreditActorName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow$1";
 
 }  // namespace
 
@@ -72,10 +84,14 @@ Crossbow::Crossbow() {
 bool Crossbow::doUnequip(actors::hero::Hero* hero, bool collect,
                          bool single) {
 	if (KindOfWeapon::doUnequip(hero, collect, single)) {
-		// Java: clear ChargedShot when no crossbow remains equipped. That
-		// reads hero.buff and hero.belongings, so it is a loud stub.
-		unportedMethod("Crossbow::doUnequip(clear charged shot)",
-		               "Hero::belongings, Crossbow$ChargedShot and Buff");
+		if (hero != nullptr && hero->buff(kChargedShot) != nullptr &&
+		    !(hero->belongings.weapon() != nullptr &&
+		      hero->belongings.weapon()->isInstanceOf(kName)) &&
+		    !(hero->belongings.secondWep() != nullptr &&
+		      hero->belongings.secondWep()->isInstanceOf(kName))) {
+			// clear charged shot if no crossbow is equipped
+			hero->buff(kChargedShot)->detach();
+		}
 		return true;
 	}
 	return false;
@@ -89,11 +105,57 @@ float Crossbow::accuracyFactor(actors::Char* owner, actors::Char* target) {
 			"Crossbow::accuracyFactor: owner is null (Java NPE'd at "
 			"owner.buff, Crossbow.java:66)");
 	}
+	if (target == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Crossbow::accuracyFactor: target is null (Java NPE'd at "
+			"target.isAlive, Crossbow.java:72)");
+	}
 	if (owner->buff(kChargedShot) != nullptr) {
-		// Java schedules a VFX-priority Actor that reports onAbilityKill
-		// when a hero's charged shot kills the target, then returns +inf.
-		unportedMethod("Crossbow::accuracyFactor(charged shot)",
-		               "Actor scheduling, Hero and onAbilityKill");
+		// Java's anonymous VFX-priority Actor (:67-77): on the next frame it
+		// credits an ability kill if a hero's charged shot killed the target.
+		class KillCreditActor : public actors::Actor {
+		public:
+			KillCreditActor(const spd::Ref<actors::Char>& owner,
+			                const spd::Ref<actors::Char>& target)
+				: owner_(owner), target_(target) {
+				actPriority_ = VFX_PRIO;
+			}
+
+			const char* javaClassName() const override {
+				return kKillCreditActorName;
+			}
+
+			spd::Ref<actors::Actor> self_;
+
+		protected:
+			bool act() override {
+				actors::hero::Hero* const hero = owner_->asHero();
+				if (hero != nullptr && !target_->isAlive()) {
+					MeleeWeapon::onAbilityKill(hero, target_.get());
+				}
+				actors::Actor::remove(self_);
+				self_ = nullptr;
+				return true;
+			}
+
+		private:
+			spd::Ref<actors::Char> owner_;
+			spd::Ref<actors::Char> target_;
+		};
+
+		if (owner->weak_from_this().expired() ||
+		    target->weak_from_this().expired()) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"Crossbow::accuracyFactor: a combatant has no shared owner, "
+				"so Java's actor reference cannot be held");
+		}
+		const spd::Ref<KillCreditActor> actor = spd::makeRef<KillCreditActor>(
+			owner->shared_from_this(), target->shared_from_this());
+		actor->self_ = actor;
+		actors::Actor::add(actor);
+		return std::numeric_limits<float>::infinity();
 	}
 	return MeleeWeapon::accuracyFactor(owner, target);
 }
@@ -102,10 +164,31 @@ float Crossbow::accuracyFactor(actors::Char* owner, actors::Char* target) {
 int Crossbow::proc(actors::Char* attacker, actors::Char* defender,
                    int damage) {
 	const int dmg = MeleeWeapon::proc(attacker, defender, damage);
-	// Java's stronger elastic effect: trace a Ballistica past the defender,
-	// knock them back with WandOfBlastWave, then detach ChargedShot.
-	unportedMethod("Crossbow::proc(elastic)",
-	               "Ballistica, WandOfBlastWave and Crossbow$ChargedShot");
+
+	// stronger elastic effect
+	if (Dungeon::hero != nullptr && attacker == Dungeon::hero.get() &&
+	    Dungeon::hero->buff(kChargedShot) != nullptr &&
+	    // not proccing from a dart
+	    Dungeon::hero->belongings.attackingWeapon() != nullptr &&
+	    Dungeon::hero->belongings.attackingWeapon().get() ==
+		    static_cast<items::KindOfWeapon*>(this)) {
+		// trace a ballistica to our target (which will also extend past them)
+		const mechanics::Ballistica first(
+			attacker->pos, defender->pos, mechanics::Ballistica::STOP_TARGET);
+		if (!first.collisionPos.has_value()) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Crossbow::proc: Ballistica.collisionPos is null");
+		}
+		// trim it to just be the part that goes past them
+		const mechanics::Ballistica trajectory(
+			*first.collisionPos, first.path.get(first.path.size() - 1),
+			mechanics::Ballistica::PROJECTILE);
+		// knock them back along that ballistica
+		wands::WandOfBlastWave::throwChar(*defender, trajectory, 4, true,
+		                                 true, this);
+		attacker->buff(kChargedShot)->detach();
+	}
 	return dmg;
 }
 
@@ -145,15 +228,26 @@ spd::String Crossbow::statsInfo() {
 // Java (:141-153).
 void Crossbow::duelistAbility(actors::hero::Hero* hero, int32_t target) {
 	(void)target;
-	if (hero != nullptr && hero->buff(kChargedShot) != nullptr) {
-		// Java: GLog.w(Messages.get(this, "ability_cant_use"));
-		unportedMethod("Crossbow::duelistAbility(cant_use)", "GLog");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Crossbow::duelistAbility: hero is null (Java NPE'd at hero.buff, "
+			"Crossbow.java:143)");
 	}
-	// Java: beforeAbilityUsed, Buff.affect(ChargedShot), sprite.operate,
-	// hero.next, afterAbilityUsed.
-	unportedMethod("Crossbow::duelistAbility",
-	               "beforeAbilityUsed, Buff, Hero sprite/next and "
-	               "afterAbilityUsed");
+	if (hero->buff(kChargedShot) != nullptr) {
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "ability_cant_use"));
+		return;
+	}
+
+	beforeAbilityUsed(hero, nullptr);
+	actors::buffs::Buff::affect<ChargedShot>(hero->shared_from_this(),
+	                                         kChargedShot);
+	if (hero->sprite != nullptr) {
+		hero->sprite->operate(hero->pos);
+	}
+	hero->next();
+	afterAbilityUsed(hero);
 }
 
 // Java (:155-162).

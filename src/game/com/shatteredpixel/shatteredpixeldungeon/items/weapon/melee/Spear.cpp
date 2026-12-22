@@ -6,7 +6,22 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Pushing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfBlastWave.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -21,6 +36,24 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Spear";
+
+// Java reads Dungeon.level.heroFOV[target] unchecked. Report the exception
+// instead of reading out of bounds (the Sai.cpp helper).
+bool heroFovAt(int32_t pos) {
+	if (Dungeon::level == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Spear::spikeAbility: Dungeon.level is null (Java NPE'd at "
+			"Dungeon.level.heroFOV, Spear.java:91)");
+	}
+	if (pos < 0 || static_cast<size_t>(pos) >= Dungeon::level->heroFOV.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"Spear::spikeAbility: heroFOV[%d] is out of range (length %d)",
+			pos, static_cast<int>(Dungeon::level->heroFOV.size()));
+	}
+	return Dungeon::level->heroFOV[static_cast<size_t>(pos)] != 0;
+}
 
 }  // namespace
 
@@ -75,16 +108,78 @@ spd::String Spear::upgradeAbilityStat(int32_t level) {
 // Java (:85-129).
 void Spear::spikeAbility(actors::hero::Hero* hero, int32_t target,
                          float dmgMulti, int dmgBoost, MeleeWeapon& wep) {
-	(void)hero;
-	(void)target;
-	(void)dmgMulti;
-	(void)dmgBoost;
-	(void)wep;
-	unportedMethod("Spear::spikeAbility",
-	               "Hero, Actor, Dungeon, GLog, AttackIndicator, Callback, "
-	               "Pushing, Ballistica, WandOfBlastWave, Sample, Invisibility "
-	               "and MeleeWeapon::beforeAbilityUsed/afterAbilityUsed/"
-	               "onAbilityKill");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Spear::spikeAbility: hero is null (Java NPE'd at "
+			"hero.isCharmedBy, Spear.java:91)");
+	}
+	// Java's `if (target == null) return;` has no C++ equivalent: target is a
+	// plain int with no null value, so every call is a selected target.
+
+	actors::Char* const enemy = actors::Actor::findChar(target);
+	if (enemy == nullptr || enemy == hero || hero->isCharmedBy(*enemy) ||
+	    !heroFovAt(target)) {
+		utils::GLog::w(
+			messages::Messages::get(wep.messageClass(), "ability_no_target"));
+		return;
+	}
+
+	// Java: hero.belongings.abilityWeapon = wep; ... = null;
+	if (wep.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"Spear::spikeAbility: the weapon (%s) has no shared owner; "
+			"Java's reference always existed, construct it with spd::makeRef",
+			wep.javaClassName());
+	}
+	hero->belongings.abilityWeapon = spd::Ref<items::KindOfWeapon>(
+		wep.shared_from_this(), static_cast<items::KindOfWeapon*>(&wep));
+	if (!hero->canAttack(enemy) ||
+	    Dungeon::level->adjacent(hero->pos, enemy->pos)) {
+		utils::GLog::w(messages::Messages::get(wep.messageClass(),
+		                                      "ability_target_range"));
+		hero->belongings.abilityWeapon = nullptr;
+		return;
+	}
+	hero->belongings.abilityWeapon = nullptr;
+
+	// Java's hero.sprite.attack(enemy.pos, Callback) callback body runs
+	// inline (no sprite in the headless port; the Sickle::harvestAbility
+	// precedent).
+	wep.beforeAbilityUsed(hero, enemy);
+	ui::AttackIndicator::target(enemy);
+	const int oldPos = enemy->pos;
+	// do not push if enemy has moved, or another push is active (e.g. elastic)
+	if (hero->attack(enemy, dmgMulti, static_cast<float>(dmgBoost),
+	                 static_cast<float>(actors::Char::INFINITE_ACCURACY))) {
+		if (enemy->isAlive() && enemy->pos == oldPos &&
+		    !effects::Pushing::pushingExistsForChar(*enemy)) {
+			// trace a ballistica to our target (which will also extend past
+			// them)
+			const mechanics::Ballistica first(
+				hero->pos, enemy->pos, mechanics::Ballistica::STOP_TARGET);
+			if (!first.collisionPos.has_value()) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Spear::spikeAbility: Ballistica.collisionPos is null");
+			}
+			// trim it to just be the part that goes past them
+			const mechanics::Ballistica trajectory(
+				*first.collisionPos, first.path.get(first.path.size() - 1),
+				mechanics::Ballistica::PROJECTILE);
+			// knock them back along that ballistica
+			wands::WandOfBlastWave::throwChar(*enemy, trajectory, 1, true, false,
+			                           hero);
+		} else if (!enemy->isAlive()) {
+			MeleeWeapon::onAbilityKill(hero, enemy);
+		}
+		watabou::noosa::Sample::instance().play(
+			Assets::Sounds::HIT_STRONG);
+	}
+	actors::buffs::Invisibility::dispel();
+	hero->spendAndNext(hero->attackDelay());
+	wep.afterAbilityUsed(hero);
 }
 
 // ---------------------------------------------------------------------------

@@ -11,8 +11,10 @@
 //     the BREW default action and the `warmUpDelay` field;
 //   * actions() (:61-71) -- BREW always while equipped/uncursed/not
 //     Magic-Immune, ENERGIZE below the level cap;
-//   * execute() (:73-144): the BREW and ENERGIZE gates and the maxLevels
-//     computation the energy window would show;
+//   * execute() (:73-144): the BREW and ENERGIZE gates, the GLog lines, the
+//     AlchemyScene.assignToolkit + Game.switchScene handoff and the ENERGIZE
+//     WndOptions callback (Dungeon.energy, Sample, hero.sprite.operate,
+//     upgrade, Catalog);
 //   * status() (:146-153): the warming-up percentage;
 //   * passiveBuff() (:155-158), charge() (:160-169), availableEnergy()/
 //     consumeEnergy() (:171-180), desc() (:182-193), doEquip() (:195-203) and
@@ -20,15 +22,9 @@
 //   * AlchemistsToolkit$kitEnergy (:219-259): act()'s warm-up countdown and
 //     gainCharge()'s per-hero-level energy generation.
 //
-// GUARDED STUBS (named, never silently dropped):
-//   * AlchemyScene.assignToolkit/Game.switchScene and the ENERGIZE WndOptions
-//     (:84-140) are UI-only and unported. Headless there is no scene, so the
-//     action branches stop after their gates; a real GameScene refuses.
-//   * GLog lines (need_to_equip/cursed/not_ready/need_energy) are UI and are
-//     skipped with a comment at the call site.
-//   * Catalog.countUse()/countUses() are statistics and are skipped with a
-//     comment; Sample audio and hero.sprite.operate() are guarded on the null
-//     headless sprite.
+// SEAMS:
+//   * image = ItemSpriteSheet.ARTIFACT_TOOLKIT is an asset id and is omitted
+//     like every other image in the headless port.
 //   * doEquip() calls Artifact::doEquip() (Java's super.doEquip), so the
 //     cannot-wear-two/VaultLevel gates, the KindofMisc slot bookkeeping and
 //     identify() all run before the warm-up reset.
@@ -104,7 +100,7 @@ public:
 protected:
 	// Java (:59): private float warmUpDelay;
 	// VISIBILITY NOTE: protected here (not private) so the unit test can pin
-	// the warm-up curve without the unported windows; nothing else changed.
+	// the warm-up curve without the window; nothing else changed.
 	float warmUpDelay = 0.0f;
 };
 

@@ -4,7 +4,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/LloydsBeacon.h"
 
 #include <cstring>
+#include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -12,11 +14,20 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/utils/Callback.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -26,8 +37,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace artifacts {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -70,6 +79,39 @@ bool regenerationOn() {
 bool isMob(actors::Char& ch) {
 	return ch.asHero() == nullptr;
 }
+
+// Java's anonymous CellSelector.Listener zapper (:190-268). Kept as a named
+// local class because C++ has no anonymous subclasses.
+class ZapListener : public scenes::CellSelector::Listener {
+public:
+	explicit ZapListener(spd::Ref<LloydsBeacon> beacon)
+	    : beacon_(std::move(beacon)) {}
+
+	void onSelect(std::optional<int32_t> cell) override {
+		beacon_->onSelectZap(cell);
+	}
+
+	std::string prompt() override { return beacon_->prompt().c_str(); }
+
+private:
+	spd::Ref<LloydsBeacon> beacon_;
+};
+
+// Java's anonymous Callback around the MagicMissile bolt (:220-255). Holds
+// Refs so the beacon and the target survive the animation, like Java's
+// captured references.
+class BeaconMissileCallback : public watabou::utils::Callback {
+public:
+	BeaconMissileCallback(spd::Ref<LloydsBeacon> beacon,
+	                      spd::Ref<actors::Char> ch)
+	    : beacon_(std::move(beacon)), ch_(std::move(ch)) {}
+
+	void call() override { beacon_->teleportTargetTo(ch_.get()); }
+
+private:
+	spd::Ref<LloydsBeacon> beacon_;
+	spd::Ref<actors::Char> ch_;
+};
 
 }  // namespace
 
@@ -139,7 +181,9 @@ void LloydsBeacon::execute(actors::hero::Hero* hero,
 	if (action.equals(AC_SET) || action.equals(AC_RETURN)) {
 		if (Dungeon::bossLevel() || !Dungeon::interfloorTeleportAllowed()) {
 			hero->spend(LloydsBeacon::TIME_TO_USE);
-			// GLog.w(Messages.get(this, "preventing")); -- log.
+			// Java (:115): GLog.w(Messages.get(this, "preventing")).
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "preventing"));
 			return;
 		}
 
@@ -151,7 +195,9 @@ void LloydsBeacon::execute(actors::hero::Hero* hero,
 				actors::Actor::findChar(hero->pos + offset);
 			if (ch != nullptr &&
 			    ch->alignment == actors::Char::Alignment::ENEMY) {
-				// GLog.w(Messages.get(this, "creatures")); -- log.
+				// Java (:122): GLog.w(Messages.get(this, "creatures")).
+				utils::GLog::w(
+					messages::Messages::get(messageClass(), "creatures"));
 				return;
 			}
 		}
@@ -162,18 +208,21 @@ void LloydsBeacon::execute(actors::hero::Hero* hero,
 		const int32_t chargesToUse = Dungeon::depth > 20 ? 2 : 1;
 
 		if (!isEquipped(hero)) {
-			// GLog.i(Messages.get(Artifact.class, "need_to_equip")); -- log.
-			// QuickSlotButton.cancel(); -- quickslot UI, unported.
+			// Java (:134-135): GLog.i(Messages.get(Artifact.class,
+			// "need_to_equip")); QuickSlotButton.cancel().
+			utils::GLog::i(messages::Messages::get(
+				Artifact::staticMessageClass(), "need_to_equip"));
+			ui::QuickSlotButton::cancel();
 		} else if (charge_ < chargesToUse) {
-			// GLog.i(Messages.get(this, "no_charge")); -- log.
-			// QuickSlotButton.cancel(); -- quickslot UI, unported.
+			// Java (:138-139): GLog.i(Messages.get(this, "no_charge"));
+			// QuickSlotButton.cancel().
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "no_charge"));
+			ui::QuickSlotButton::cancel();
 		} else {
-			// Java: GameScene.selectCell(zapper); -- CellSelector is UI and
-			// unported. The listener's body is onSelectZap() below.
-			if (scenes::GameScene::scene != nullptr) {
-				unportedMethod("LloydsBeacon::execute(ZAP)",
-				               "CellSelector/GameScene.selectCell");
-			}
+			// Java (:142): GameScene.selectCell(zapper).
+			scenes::GameScene::selectCell(spd::makeRef<ZapListener>(
+				std::static_pointer_cast<LloydsBeacon>(selfRef())));
 		}
 	} else if (action.equals(AC_SET)) {
 		returnDepth = Dungeon::depth;
@@ -183,10 +232,13 @@ void LloydsBeacon::execute(actors::hero::Hero* hero,
 		hero->busy();
 
 		if (hero->sprite != nullptr) {
-			unportedMethod("LloydsBeacon::execute(SET)", "HeroSprite");
+			// Java (:153): hero.sprite.operate( hero.pos ).
+			hero->sprite->operate(hero->pos);
 		}
-		// Sample.INSTANCE.play(Assets.Sounds.BEACON) -- audio.
-		// GLog.i(Messages.get(this, "return")); -- log.
+		// Java (:154): Sample.INSTANCE.play( Assets.Sounds.BEACON ).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::BEACON);
+		// Java (:156): GLog.i(Messages.get(this, "return")).
+		utils::GLog::i(messages::Messages::get(messageClass(), "return"));
 	} else if (action.equals(AC_RETURN)) {
 		if (returnDepth == Dungeon::depth) {
 			items::scrolls::ScrollOfTeleportation::appear(*hero, returnPos);
@@ -208,9 +260,15 @@ void LloydsBeacon::execute(actors::hero::Hero* hero,
 							m->pos += i;
 							if (static_cast<actors::Char&>(*m).sprite !=
 							    nullptr) {
-								unportedMethod(
-									"LloydsBeacon::execute(RETURN)",
-									"CharSprite.point/worldToCamera");
+								// Java (:168): m.sprite.point(
+								// m.sprite.worldToCamera(m.pos)).
+								actors::sprites::CharSprite* const
+									sprite =
+										static_cast<actors::Char&>(*m)
+											.sprite;
+								watabou::utils::PointF camera =
+									sprite->worldToCamera(m->pos);
+								sprite->point(camera);
 							}
 							break;
 						}
@@ -222,11 +280,14 @@ void LloydsBeacon::execute(actors::hero::Hero* hero,
 			// GameScene.updateFog(); -- tilemap rendering.
 		} else {
 			levels::Level::beforeTransition();
-			// InterlevelScene.mode = RETURN; returnDepth; returnPos;
-			// Game.switchScene(InterlevelScene.class) -- InterlevelScene is
-			// unported (and beforeTransition above is a loud stub).
-			unportedMethod("LloydsBeacon::execute(RETURN)",
-			               "InterlevelScene");
+			// Java (:180-183): InterlevelScene.mode = RETURN; returnDepth;
+			// returnPos; Game.switchScene(InterlevelScene.class).
+			scenes::InterlevelScene::mode =
+				scenes::InterlevelScene::Mode::RETURN;
+			scenes::InterlevelScene::returnDepth = returnDepth;
+			scenes::InterlevelScene::returnPos = returnPos;
+			watabou::noosa::Game::switchScene(
+				scenes::InterlevelScene::createScene);
 		}
 	}
 }
@@ -264,17 +325,29 @@ void LloydsBeacon::onSelectZap(std::optional<int32_t> target) {
 			items::scrolls::ScrollOfTeleportation::teleportChar(*curUser);
 			curUser->spendAndNext(1.0f);
 		} else {
-			// Sample.INSTANCE.play(Assets.Sounds.ZAP) -- audio.
+			// Java (:212-255).
+			watabou::noosa::Sample::instance().play(Assets::Sounds::ZAP);
+			const spd::Ref<BeaconMissileCallback> callback =
+				spd::makeRef<BeaconMissileCallback>(
+					std::static_pointer_cast<LloydsBeacon>(selfRef()),
+					ch != nullptr ? ch->shared_from_this() : nullptr);
 			if (curUser->sprite != nullptr) {
-				unportedMethod("LloydsBeacon::onSelectZap(zap)",
-				               "CharSprite and MagicMissile");
+				// Java (:213-220): curUser.sprite.zap(bolt.collisionPos);
+				// curUser.busy(); MagicMissile.boltFromChar(
+				// curUser.sprite.parent, MagicMissile.BEACON,
+				// curUser.sprite, bolt.collisionPos, new Callback() ...).
+				curUser->sprite->zap(*bolt.collisionPos);
+				curUser->busy();
+				effects::MagicMissile::boltFromChar(
+					*curUser->sprite->parent,
+					effects::MagicMissile::BEACON, curUser->sprite,
+					*bolt.collisionPos, callback);
+			} else {
+				// Headless: no sprite, so the bolt is VFX-only and its callback
+				// runs synchronously.
+				curUser->busy();
+				callback->call();
 			}
-			curUser->busy();
-
-			// Java: MagicMissile.boltFromChar(..., new Callback() { ... }).
-			// The bolt is VFX; headless it completes instantly, so the
-			// callback body runs here.
-			teleportTargetTo(ch);
 		}
 	}
 }
@@ -306,11 +379,17 @@ void LloydsBeacon::teleportTargetTo(actors::Char* ch) {
 		} while (pos == -1);
 
 		if (pos == -1 || Dungeon::bossLevel()) {
-			// GLog.w(Messages.get(ScrollOfTeleportation.class, "no_tele"));
-			// -- log.
+			// Java (:236): GLog.w(Messages.get(ScrollOfTeleportation.class,
+			// "no_tele")).
+			utils::GLog::w(messages::Messages::get(
+				items::scrolls::ScrollOfTeleportation::staticMessageClass(),
+				"no_tele"));
 		} else if (actors::Char::hasProp(ch,
 		                                 actors::Char::Property::IMMOVABLE)) {
-			// GLog.w(Messages.get(LloydsBeacon.class, "tele_fail")); -- log.
+			// Java (:240): GLog.w(Messages.get(LloydsBeacon.class,
+			// "tele_fail")).
+			utils::GLog::w(
+				messages::Messages::get(staticMessageClass(), "tele_fail"));
 		} else {
 			ch->pos = pos;
 			if (isMob(*ch) &&
@@ -320,8 +399,11 @@ void LloydsBeacon::teleportTargetTo(actors::Char* ch) {
 					static_cast<actors::mobs::Mob*>(ch)->WANDERING;
 			}
 			if (ch->sprite != nullptr) {
-				unportedMethod("LloydsBeacon::teleportTargetTo",
-				               "CharSprite.place/visible");
+				// Java (:248-249): ch.sprite.place(ch.pos);
+				// ch.sprite.visible = Dungeon.level.heroFOV[pos].
+				ch->sprite->place(ch->pos);
+				ch->sprite->visible =
+					Dungeon::level->heroFOV[static_cast<size_t>(pos)] != 0;
 			}
 		}
 	}
@@ -361,7 +443,8 @@ void LloydsBeacon::charge(actors::hero::Hero* target, float amount) {
 Item& LloydsBeacon::upgrade() {
 	if (level() == levelCap) return *this;
 	chargeCap++;
-	// GLog.p(Messages.get(this, "levelup")); -- log.
+	// Java (:296): GLog.p(Messages.get(this, "levelup")).
+	utils::GLog::p(messages::Messages::get(messageClass(), "levelup"));
 	return Item::upgrade();
 }
 

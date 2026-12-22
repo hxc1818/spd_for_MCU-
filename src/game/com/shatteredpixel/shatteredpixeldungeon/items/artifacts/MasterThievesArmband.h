@@ -11,7 +11,7 @@
 //     chargeCap = 5 + level()/2, STEAL default action;
 //   * actions() (:71-81);
 //   * execute(STEAL) (:83-111): the equip/charge/curse gates, curUser, and
-//     usesTargeting (the cell selector itself is UI and unported);
+//     usesTargeting (the real GameScene.selectCell with a Listener adapter);
 //   * the targeter's decision logic (:113-211) as onSelectTarget() and
 //     stealFromMob(): adjacency, the Shopkeeper/Mimic/alignment filters, the
 //     surprise bonus, loot-chance multiplier, the StolenTracker bookkeeping,
@@ -25,19 +25,18 @@
 // REFUSALS AND REPRESENTABLE REDUCTIONS (each guarded, never silently dropped):
 //   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
 //     ring slots; tests place the armband in the misc slot.
-//   * CellSelector/GameScene.selectCell, the sprite attack animation and its
-//     Callback are unported: execute() refuses when a GameScene exists, and
-//     onSelectTarget() runs stealFromMob() synchronously (headless, no
-//     animation) but refuses if the hero has a sprite.
+//   * The sprite attack animation is real: with a sprite the Callback runs
+//     stealFromMob() from the animation, headless it runs synchronously.
 //   * Mob::lootChance() refuses whenever a hero exists, so the post-attack
 //     branch after that call aborts in this build; the code itself is Java's.
 //   * item.doPickUp() and Dungeon.level.drop().sprite.drop() reach loud stubs /
-//     unported sprites; the Item-instance form is written exactly.
+//     ported sprites; the Item-instance form is written exactly.
 //   * Artifact.artifactProc() is not in the ported Artifact base; a file-local
-//     exact copy runs the representable branches and refuses the GuidingLight
-//     ones (that spell class is unported).
-//   * Surprise.hit() is VFX; GLog lines, Sample audio, Catalog.countUse() and
-//     the sprite updates are UI/statistics work; each is skipped with a comment.
+//     exact copy runs every branch (GuidingLight$Illuminated and
+//     Talent$SearingLightCooldown are ported).
+//   * Surprise.hit(), GLog lines, Sample audio, Catalog.countUse() and the
+//     sprite updates run for real; sprite work is skipped when the headless
+//     sprite is null.
 //   * Hero::earnExp still refuses when a Thievery is attached (Hero.cpp's
 //     stub), so gainCharge() is driven directly by tests until that lands.
 #pragma once

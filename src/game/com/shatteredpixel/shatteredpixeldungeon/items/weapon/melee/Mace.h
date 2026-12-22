@@ -5,14 +5,11 @@
 //   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/
 //   melee/Mace.java (131 lines)
 //
-// PORTED: the tier-3 instance data (ACC 1.28), max(int),
-// targetingPrompt(), abilityInfo()/upgradeAbilityStat() over the real Messages
-// data, and the class identity.
-//
-// LOUD STUB: duelistAbility() computes Java's damage boost and delegates to
-// heavyBlowAbility(), whose body needs Hero, Actor, Dungeon, GLog,
-// AttackIndicator, Callback, Sample, Daze, Invisibility and the MeleeWeapon
-// ability hooks.
+// PORTED: the tier-3 instance data (ACC 1.28), max(int), targetingPrompt(),
+// duelistAbility() and the static heavyBlowAbility() helper (Actor, GLog,
+// AttackIndicator, Sample, Daze, Invisibility and the MeleeWeapon ability
+// hooks), abilityInfo()/upgradeAbilityStat() over the real Messages data, and
+// the class identity.
 
 #pragma once
 
@@ -48,8 +45,8 @@ public:
 	// Java (:79-82).
 	spd::String upgradeAbilityStat(int32_t level) override;
 
-	// Java (:84-129). LOUD STUB. Java's `Integer target` is nullable; passing
-	// a value here means "target selected" (the stub aborts anyway).
+	// Java (:84-129). Java's `Integer target` is nullable; passing a value
+	// here means "target selected".
 	static void heavyBlowAbility(actors::hero::Hero* hero, int32_t target,
 	                             float dmgMulti, int dmgBoost,
 	                             MeleeWeapon& wep);

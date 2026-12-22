@@ -8,6 +8,7 @@
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
@@ -16,7 +17,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/SpiritBow.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Imp.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -42,13 +50,86 @@ const char* const kMirrorSwordName =
 // the save format.
 const char* const REWARD = "reward";
 
-// Loud refusal for a dependency that has no port yet (the Mob.cpp policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
+// The Messages class chain VaultMirror.java walks: VaultMirror -> NPC -> Mob
+// -> Char -> Actor -> java.lang.Object.
+const messages::MessageClass kObjectClass{"java.lang.Object", nullptr};
+const messages::MessageClass kActorClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObjectClass};
+const messages::MessageClass kCharClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
+const messages::MessageClass kMobClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob", &kCharClass};
+const messages::MessageClass kNpcClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC",
+	&kMobClass};
+const messages::MessageClass kVaultMirrorClass{kName, &kNpcClass};
+// Messages.get(Dungeon.hero, ...) chain: Hero -> Char -> Actor -> Object.
+const messages::MessageClass kHeroClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero", &kCharClass};
+
+// Java's anonymous WndOptions subclass in interact() (:132-150).
+class MirrorOptions : public windows::WndOptions {
+public:
+	MirrorOptions(spd::Ref<watabou::noosa::Image> icon,
+	              const std::string& title, const std::string& message,
+	              const std::vector<std::string>& options,
+	              VaultMirror* mirror, hero::Hero* hero)
+	    : WndOptions(std::move(icon), title, message, options),
+	      mirror_(mirror),
+	      hero_(hero) {}
+
+protected:
+	void onSelect(int index) override {
+		WndOptions::onSelect(index);
+		if (index != 0) {
+			return;
+		}
+		// Java: GameScene.show(new WndTitledMessage(sprite(),
+		//     Messages.titleCase(name()), Messages.get(VaultMirror.class,
+		//     "scene_take")));
+		spd::Ref<watabou::noosa::Image> icon;
+		if (spd::Ref<actors::sprites::CharSprite> const fresh =
+		        mirror_->newSprite()) {
+			icon = fresh;
+		}
+		scenes::GameScene::show(spd::makeRef<windows::WndTitledMessage>(
+			icon,
+			messages::Messages::titleCase(
+				messages::Messages::get(&kVaultMirrorClass, "name"))
+				.str(),
+			messages::Messages::get(&kVaultMirrorClass, "scene_take").str()));
+
+		// Java: if (reward.doPickUp((Hero) c)) { GLog.i( Messages.capitalize(
+		//     Messages.get(Dungeon.hero, "you_now_have", reward.name())) ); }
+		//     else { Dungeon.level.drop(reward, c.pos).sprite.drop(); }
+		const spd::Ref<items::Item> reward = mirror_->reward;
+		if (reward->doPickUp(hero_)) {
+			utils::GLog::i(
+				messages::Messages::capitalize(messages::Messages::get(
+					&kHeroClass, "you_now_have", reward->name()))
+					.str());
+		} else {
+			if (!Dungeon::level) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"MirrorOptions::onSelect(): Dungeon.level is null "
+					"(VaultMirror.java:144)");
+			}
+			spd::Ref<items::Heap> dropped =
+				Dungeon::level->drop(reward, hero_->pos);
+			if (dropped != nullptr && dropped->sprite != nullptr) {
+				dropped->sprite->drop();
+			}
+		}
+		// Java: Imp.Quest.mirrorUsed = true; reward = null;
+		Imp::Quest::mirrorUsed = true;
+		mirror_->reward = nullptr;
+	}
+
+private:
+	VaultMirror* mirror_;
+	hero::Hero* hero_;
+};
 
 // Dungeon.level for Java's direct dereference. Named levelOrThrow, never
 // requireLevel: Mob's private requireLevel() would hide a same-named helper.
@@ -82,10 +163,13 @@ void VaultMirror::throwItems() {
 	if (heap == nullptr) {
 		return;  // Java: heap == null
 	}
-	// Level::drop is a loud stub in this build, so the call below is the
-	// documented refusal. The chained Heap.sprite.drop(pos) is skipped:
-	// ItemSprite is unported and can only be null.
-	level.drop(heap->pickUp(), pos + level.width());
+	// Java: Dungeon.level.drop( heap.pickUp(), pos + Dungeon.level.width() )
+	//     .sprite.drop( pos );
+	const spd::Ref<items::Heap> dropped =
+		level.drop(heap->pickUp(), pos + level.width());
+	if (dropped != nullptr && dropped->sprite != nullptr) {
+		dropped->sprite->drop(pos);
+	}
 }
 
 // Java: public void createReward(HeroClass cls) (:69-99)
@@ -185,11 +269,80 @@ bool VaultMirror::interact(Char* c) {
 	// `c instanceof Hero`: with -fno-rtti this is the exact-name cast seam.
 	// Hero has no subclasses in the Java tree, so asHero() is exact.
 	if (c != nullptr && c->asHero() != nullptr) {
-		// The window body needs WndOptions/WndTitledMessage (unported UI),
-		// plus the hero pickup flow, GLog and the Imp quest inside onSelect.
-		unportedMethod("VaultMirror::interact()",
-		               "WndOptions/WndTitledMessage and the reward pickup UI "
-		               "(VaultMirror.java:104-155)");
+		hero::Hero* const hero = c->asHero();
+		// Java: ShatteredPixelDungeon.runOnRenderThread(new Callback() { ... });
+		// -- render-thread callbacks run inline in the port.
+		if (reward != nullptr) {
+			// Java: String sceneText = Messages.get(VaultMirror.class,
+			//     "approach") + "\n\n";
+			spd::String sceneText =
+				messages::Messages::get(&kVaultMirrorClass, "approach") +
+				"\n\n";
+			switch (hero->heroClass) {
+			case hero::HeroClass::WARRIOR:
+				sceneText = sceneText + messages::Messages::get(
+					&kVaultMirrorClass, "scene_warrior");
+				break;
+			case hero::HeroClass::MAGE:
+				sceneText = sceneText + messages::Messages::get(
+					&kVaultMirrorClass, "scene_mage");
+				break;
+			case hero::HeroClass::ROGUE:
+				sceneText = sceneText + messages::Messages::get(
+					&kVaultMirrorClass, "scene_rogue");
+				break;
+			case hero::HeroClass::HUNTRESS:
+				sceneText = sceneText + messages::Messages::get(
+					&kVaultMirrorClass, "scene_huntress");
+				break;
+			case hero::HeroClass::DUELIST:
+				sceneText = sceneText + messages::Messages::get(
+					&kVaultMirrorClass, "scene_duelist");
+				break;
+			case hero::HeroClass::CLERIC:
+				sceneText = sceneText + messages::Messages::get(
+					&kVaultMirrorClass, "scene_cleric");
+				break;
+			}
+			// Java: sceneText += "\n\n" + Messages.get(VaultMirror.class,
+			//     "scene_final");
+			sceneText = sceneText + "\n\n" +
+			            messages::Messages::get(&kVaultMirrorClass,
+			                                    "scene_final");
+
+			// Java: GameScene.show(new WndOptions(sprite(),
+			//     Messages.titleCase(name()), sceneText,
+			//     Messages.get(VaultMirror.class, "take")) { onSelect ... });
+			std::vector<std::string> options{
+				messages::Messages::get(&kVaultMirrorClass, "take").str()};
+			spd::Ref<watabou::noosa::Image> icon;
+			if (spd::Ref<actors::sprites::CharSprite> const fresh =
+			        newSprite()) {
+				icon = fresh;
+			}
+			scenes::GameScene::show(spd::makeRef<MirrorOptions>(
+				icon,
+				messages::Messages::titleCase(
+					messages::Messages::get(&kVaultMirrorClass, "name"))
+					.str(),
+				sceneText.str(), options, this, hero));
+		} else {
+			// Java: GameScene.show(new WndTitledMessage(sprite(),
+			//     Messages.titleCase(name()), Messages.get(VaultMirror.class,
+			//     "scene_nothing")));
+			spd::Ref<watabou::noosa::Image> icon;
+			if (spd::Ref<actors::sprites::CharSprite> const fresh =
+			        newSprite()) {
+				icon = fresh;
+			}
+			scenes::GameScene::show(spd::makeRef<windows::WndTitledMessage>(
+				icon,
+				messages::Messages::titleCase(
+					messages::Messages::get(&kVaultMirrorClass, "name"))
+					.str(),
+				messages::Messages::get(&kVaultMirrorClass, "scene_nothing")
+					.str()));
+		}
 	}
 	return false;
 }

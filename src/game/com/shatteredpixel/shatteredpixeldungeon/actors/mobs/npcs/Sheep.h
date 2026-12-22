@@ -11,23 +11,21 @@
 //
 // PORTED:
 //   * the instance initializer (:40-42): spriteClass = SheepSprite;
-//   * act() (:46-56): the heroFOV Bestiary line, HP = 0, destroy(), then the
-//     sprite tail (skipped while headless, refused if a sprite ever exists);
+//   * act() (:46-56): the heroFOV Bestiary line, HP = 0, destroy(), then
+//     sprite.die() when a sprite is linked (headless has none);
 //   * initialize(float) (:58-61): the lifespan field and the randomised
 //     spend(lifespan + Random.Float(-2, 2));
 //   * defenseSkill() = INFINITE_EVASION (:63-66);
 //   * damage() / add() immunities (:68-76);
-//   * interact(Char) (:78-91): the Bestiary + status-message lines, the
-//     hero spendAndNext and the woolly-bomb dispel (lifespan >= 20).
+//   * interact(Char) (:78-91): the Bestiary line, the sprite status message,
+//     the hero spendAndNext, the sheep bleat and the woolly-bomb dispel
+//     (lifespan >= 20);
 //   * the "lifespan" save key (:93-105).
 //
 // SEAMS (documented at each site in the .cpp):
-//   * Bestiary is unported: skipped without a hero, refused with one.
-//   * sprite.showStatus/die need CharSprite: the headless sprite is null, a
-//     real one refuses loudly.
-//   * Messages.get(this, ...) is only consumed by the sprite status line, so
-//     it is part of the same refusal.
-//   * Sample/Assets audio is not ported and carries no headless state.
+//   * sprite.showStatus/die are real CharSprite calls, but a null sprite
+//     (the headless world) has nothing to draw on, so the visual line is
+//     skipped there.
 //
 // The class registers itself by hand in Sheep.cpp, so the generated save
 // registry drops its stub.

@@ -6,6 +6,7 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sai.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -44,13 +45,9 @@ spd::String Gauntlet::targetingPrompt() {
 
 // Java (:51-56).
 void Gauntlet::duelistAbility(actors::hero::Hero* hero, int32_t target) {
-	(void)hero;
-	(void)target;
-	// Java: int dmgBoost = augment.damageFactor(5 + buffedLvl());
-	//       Sai.comboStrikeAbility(hero, target, 0, dmgBoost, this);
-	unportedMethod("Gauntlet::duelistAbility",
-	               "Sai::comboStrikeAbility (Hero, Actor, Dungeon, "
-	               "AttackIndicator, Invisibility, Sample and Sai)");
+	// +(5+lvl) damage, roughly +50% base damage, +50% scaling
+	const int dmgBoost = augment.damageFactor(5 + buffedLvl());
+	Sai::comboStrikeAbility(hero, target, 0.0f, dmgBoost, *this);
 }
 
 // Java (:58-66).

@@ -6,13 +6,11 @@
 //   melee/Spear.java (131 lines)
 //
 // PORTED: the tier-2 instance data (DLY 1.5 -- 0.67x speed; RCH 2 -- extra
-// reach), max(int), targetingPrompt(), abilityInfo()/upgradeAbilityStat()
-// over the real Messages data, and the class identity.
-//
-// LOUD STUB: duelistAbility() computes Java's damage boost and delegates to
-// spikeAbility(), whose body needs Hero, Actor, Dungeon, GLog,
-// AttackIndicator, Callback, Pushing, Ballistica, WandOfBlastWave, Sample,
-// Invisibility and the MeleeWeapon ability hooks.
+// reach), max(int), targetingPrompt(), duelistAbility() and the static
+// spikeAbility() helper (Actor, GLog, AttackIndicator, Pushing, Ballistica,
+// WandOfBlastWave, Sample, Invisibility and the MeleeWeapon ability hooks),
+// abilityInfo()/upgradeAbilityStat() over the real Messages data, and the
+// class identity.
 
 #pragma once
 
@@ -48,8 +46,8 @@ public:
 	// Java (:80-83).
 	spd::String upgradeAbilityStat(int32_t level) override;
 
-	// Java (:85-129). LOUD STUB. Java's `Integer target` is nullable;
-	// passing a value here means "target selected" (the stub aborts anyway).
+	// Java (:85-129). Java's `Integer target` is nullable; passing a value
+	// here means "target selected".
 	static void spikeAbility(actors::hero::Hero* hero, int32_t target,
 	                         float dmgMulti, int dmgBoost,
 	                         MeleeWeapon& wep);

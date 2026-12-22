@@ -5,14 +5,27 @@
 
 #include <cstdint>
 #include <cstring>
+#include <memory>
+#include <string>
+#include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/AlchemyScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -21,8 +34,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace artifacts {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -55,6 +66,78 @@ bool hasMagicImmune(actors::Char* target, const char* where) {
 	}
 	return target->buff(kMagicImmune) != nullptr;
 }
+
+// Java's anonymous WndOptions in the ENERGIZE branch (:104-139). Kept as a
+// named local class because C++ has no anonymous subclasses.
+class KitEnergizeOptions : public windows::WndOptions {
+public:
+	KitEnergizeOptions(spd::Ref<AlchemistsToolkit> toolkit, int32_t maxLevels)
+	    : WndOptions(
+	          spd::makeRef<sprites::ItemSprite>(
+	              sprites::ItemSpriteSheet::ARTIFACT_TOOLKIT),
+	          messages::Messages::titleCase(toolkit->name()).str(),
+	          messages::Messages::get(toolkit->messageClass(), "energize_desc")
+	              .str(),
+	          maxLevels > 1
+	              ? std::vector<std::string>{
+	                    messages::Messages::get(toolkit->messageClass(),
+	                                            "energize_1")
+	                        .str(),
+	                    messages::Messages::get(toolkit->messageClass(),
+	                                            "energize_all", 6 * maxLevels,
+	                                            maxLevels)
+	                        .str()}
+	              : std::vector<std::string>{
+	                    messages::Messages::get(toolkit->messageClass(),
+	                                            "energize_1")
+	                        .str()}),
+	      toolkit_(std::move(toolkit)), maxLevels_(maxLevels) {}
+
+protected:
+	void onSelect(int index) override {
+		WndOptions::onSelect(index);
+
+		if (index == 0 || index == 1) {
+			const int32_t levels = index == 0 ? 1 : maxLevels_;
+			Dungeon::energy -= 6 * levels;
+			watabou::noosa::Sample::instance().play(Assets::Sounds::DRINK);
+			watabou::noosa::Sample::instance().playDelayed(
+			    watabou::noosa::Sample::idFor(Assets::Sounds::PUFF), 0.5f);
+			if (Dungeon::hero != nullptr && Dungeon::hero->sprite != nullptr) {
+				Dungeon::hero->sprite->operate(Dungeon::hero->pos);
+			}
+			if (index == 0) {
+				toolkit_->upgrade();
+			} else {
+				toolkit_->upgrade(maxLevels_);
+			}
+			const spd::Class* const cls =
+			    spd::findClass(toolkit_->javaClassName());
+			if (cls != nullptr) {
+				if (index == 0) {
+					journal::Catalog::countUse(cls);
+				} else {
+					journal::Catalog::countUses(cls, maxLevels_);
+				}
+			}
+		}
+	}
+
+	bool hasIcon(int index) override {
+		(void)index;
+		return true;
+	}
+
+	spd::Ref<watabou::noosa::Image> getIcon(int index) override {
+		(void)index;
+		return spd::makeRef<sprites::ItemSprite>(
+		    sprites::ItemSpriteSheet::ENERGY);
+	}
+
+private:
+	spd::Ref<AlchemistsToolkit> toolkit_;
+	int32_t maxLevels_;
+};
 
 }  // namespace
 
@@ -102,41 +185,45 @@ void AlchemistsToolkit::execute(actors::hero::Hero* hero,
 
 	if (action.equals(AC_BREW)) {
 		if (!isEquipped(hero)) {
-			// GLog.i(Messages.get(this, "need_to_equip")) -- unported log.
+			// Java: GLog.i(Messages.get(this, "need_to_equip"));
+			utils::GLog::i(
+			    messages::Messages::get(messageClass(), "need_to_equip"));
 		} else if (cursed) {
-			// GLog.w(Messages.get(this, "cursed")) -- unported log.
+			// Java: GLog.w(Messages.get(this, "cursed"));
+			utils::GLog::w(messages::Messages::get(messageClass(), "cursed"));
 		} else if (warmUpDelay > 0) {
-			// GLog.w(Messages.get(this, "not_ready")) -- unported log.
+			// Java: GLog.w(Messages.get(this, "not_ready"));
+			utils::GLog::w(
+			    messages::Messages::get(messageClass(), "not_ready"));
 		} else {
-			// Java: AlchemyScene.assignToolkit(this);
-			//       Game.switchScene(AlchemyScene.class);
-			// AlchemyScene and Game are UI-only and unported. Headless there
-			// is no scene to switch to; a real scene refuses.
-			if (scenes::GameScene::scene != nullptr) {
-				unportedMethod("AlchemistsToolkit::execute(AC_BREW)",
-				               "AlchemyScene and Game");
-			}
+			// Java (:85-86): AlchemyScene.assignToolkit(this);
+			//                Game.switchScene(AlchemyScene.class);
+			scenes::AlchemyScene::assignToolkit(
+			    std::static_pointer_cast<AlchemistsToolkit>(selfRef()));
+			watabou::noosa::Game::switchScene(
+			    scenes::AlchemyScene::createScene);
 		}
 	} else if (action.equals(AC_ENERGIZE)) {
 		if (!isEquipped(hero)) {
-			// GLog.i(Messages.get(this, "need_to_equip")) -- unported log.
+			// Java: GLog.i(Messages.get(this, "need_to_equip"));
+			utils::GLog::i(
+			    messages::Messages::get(messageClass(), "need_to_equip"));
 		} else if (cursed) {
-			// GLog.w(Messages.get(this, "cursed")) -- unported log.
+			// Java: GLog.w(Messages.get(this, "cursed"));
+			utils::GLog::w(messages::Messages::get(messageClass(), "cursed"));
 		} else if (Dungeon::energy < 6) {
-			// GLog.w(Messages.get(this, "need_energy")) -- unported log.
+			// Java: GLog.w(Messages.get(this, "need_energy"));
+			utils::GLog::w(
+			    messages::Messages::get(messageClass(), "need_energy"));
 		} else {
-			// The energy-per-level bound the window would offer.
 			const int32_t maxLevels =
 				spd::Math::min(levelCap - level(), Dungeon::energy / 6);
-			// Java: GameScene.show(new WndOptions(...) { onSelect ->
-			// Dungeon.energy -= 6*levels; Sample; upgrade(levels);
-			// Catalog.countUses(...); }) (:104-139). WndOptions is UI-only
-			// and unported; headless nothing happens, a real scene refuses.
-			(void)maxLevels;
-			if (scenes::GameScene::scene != nullptr) {
-				unportedMethod("AlchemistsToolkit::execute(AC_ENERGIZE)",
-				               "WndOptions, Sample and Catalog");
-			}
+			// Java (:104-139): GameScene.show(new WndOptions(...) { onSelect ->
+			// Dungeon.energy -= 6*levels; Sample; hero.sprite.operate;
+			// upgrade(levels); Catalog.countUses(...); }).
+			scenes::GameScene::show(spd::makeRef<KitEnergizeOptions>(
+			    std::static_pointer_cast<AlchemistsToolkit>(selfRef()),
+			    maxLevels));
 		}
 	}
 

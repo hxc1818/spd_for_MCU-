@@ -6,8 +6,11 @@
 #include <cstring>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -43,16 +46,35 @@ int Scimitar::max(int32_t lvl) {
 	return 4 * (tier + 1) + lvl * (tier + 1);
 }
 
+// Java (:73-89): public static class SwordDance extends FlavourBuff. Defined
+// here, before duelistAbility(), so Buff::prolong<SwordDance> sees the
+// complete type (the Sickle::HarvestBleedTracker precedent); the method
+// bodies keep their Java position below.
+class Scimitar::SwordDance : public actors::buffs::FlavourBuff {
+public:
+	SwordDance();
+
+	int32_t icon() override;
+	float iconFadePercent() override;
+
+	const char* javaClassName() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+	const messages::MessageClass* messageClass() const override;
+};
+
 // Java (:49-57).
 void Scimitar::duelistAbility(actors::hero::Hero* hero, int32_t target) {
-	(void)hero;
 	(void)target;
-	// Java: beforeAbilityUsed(hero, null);
-	//       Buff.prolong(hero, SwordDance.class, 3+buffedLvl());
-	//       hero.sprite.operate(hero.pos); hero.next(); afterAbilityUsed(hero);
-	unportedMethod("Scimitar::duelistAbility",
-	               "SwordDance buff, Hero sprite and MeleeWeapon::"
-	               "beforeAbilityUsed/afterAbilityUsed");
+	beforeAbilityUsed(hero, nullptr);
+	// 1 turn less as using the ability is instant
+	actors::buffs::Buff::prolong<SwordDance>(
+		hero->shared_from_this(), kSwordDanceName,
+		3.0f + static_cast<float>(buffedLvl()));
+	if (hero->sprite != nullptr) {
+		hero->sprite->operate(hero->pos);
+	}
+	hero->next();
+	afterAbilityUsed(hero);
 }
 
 // Java (:59-66).
@@ -110,20 +132,9 @@ bool Scimitar::isInstanceOf(const char* javaClassName) const {
 }
 
 // ---------------------------------------------------------------------------
-// Scimitar$SwordDance (:73-89).
+// Scimitar$SwordDance (:73-89) method bodies. The class definition sits
+// above, before duelistAbility().
 // ---------------------------------------------------------------------------
-
-class Scimitar::SwordDance : public actors::buffs::FlavourBuff {
-public:
-	SwordDance();
-
-	int32_t icon() override;
-	float iconFadePercent() override;
-
-	const char* javaClassName() const override;
-	bool isInstanceOf(const char* javaClassName) const override;
-	const messages::MessageClass* messageClass() const override;
-};
 
 Scimitar::SwordDance::SwordDance() {
 	announced = true;

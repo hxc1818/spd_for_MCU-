@@ -108,10 +108,12 @@ public:
 	// (:165-199).
 	int32_t attackProc(Char* enemy, int32_t damage) override;
 
+	// Java: @Override public CharSprite sprite() (:201-213).
+	actors::sprites::CharSprite* sprite() override;
+
 	const char* javaClassName() const override;
 
-	// Java: public int armTier; (:67). Kept public; see the header note for
-	// why act() cannot update it yet.
+	// Java: public int armTier; (:67).
 	int32_t armTier = 0;
 
 private:

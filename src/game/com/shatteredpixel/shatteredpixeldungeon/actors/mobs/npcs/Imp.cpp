@@ -17,11 +17,22 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/PlateArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/DwarfToken.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/AmbitiousImpRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndImpOld.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndQuest.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -56,13 +67,6 @@ const char* const HAZRD_FREEBIES = "hazard_freebies";
 const char* const SCORE = "score";
 const char* const REWARD_OPTIONS = "reward_options";
 const char* const MIRROR_USED = "mirror_used";
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 levels::Level& levelOrThrow(const char* method) {
 	if (!Dungeon::level) {
@@ -139,6 +143,26 @@ const messages::MessageClass kNpcClass{
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC",
 	&kMobClass};
 const messages::MessageClass kImpClass{kName, &kNpcClass};
+
+// Java's anonymous WndQuest subclass inside interact() (:158-168): when it
+// hides, the quest is marked given and the second intro line is told.
+class ImpQuestIntroWindow : public windows::WndQuest {
+public:
+	ImpQuestIntroWindow(Imp& imp, const std::string& text)
+	    : WndQuest(imp, text), imp_(imp) {}
+
+	void hide() override {
+		WndQuest::hide();
+
+		Imp::Quest::given_ = true;
+		Imp::Quest::completed = false;
+
+		imp_.tell(messages::Messages::get(&kImpClass, "quest_intro_2"));
+	}
+
+private:
+	Imp& imp_;
+};
 
 }  // namespace
 
@@ -245,12 +269,94 @@ spd::ArrayList<spd::Ref<levels::rooms::Room>>& Imp::Quest::spawn(
 	spd::ArrayList<spd::Ref<levels::rooms::Room>>& rooms) {
 	if (!spawned && Dungeon::depth > 16 &&
 	    watabou::utils::Random::Int(20 - Dungeon::depth) == 0) {
-		// Java: rooms.add(new AmbitiousImpRoom()); then the artifact/ring/
-		// weapon/armor/wand reward generation. The room class and most of the
-		// reward items are unported.
-		unportedMethod("Imp::Quest::spawn()",
-		               "levels.rooms.quest.AmbitiousImpRoom and the quest "
-		               "reward generation (Imp.java:308-353)");
+		rooms.add(spd::makeRef<levels::rooms::quest::AmbitiousImpRoom>());
+		spawned = true;
+
+		oldQuest = false;
+		reward = nullptr;
+		score = 0;
+
+		given_ = false;
+		mirrorUsed = false;
+
+		rewardOptions.clear();
+		spd::Ref<items::Item> artif = items::Generator::randomArtifact();
+		// generate a ring instead
+		if (artif != nullptr) {
+			// Java: ((Artifact)artif.identify(false)).transferUpgrade(5);
+			static_cast<items::artifacts::Artifact&>(artif->identify(false))
+				.transferUpgrade(5);
+		} else {
+			artif = items::Generator::random(items::Generator::Category::RING);
+			// we delay the ID on rings until the boss is defeated
+			artif->level(watabou::utils::Random::IntRange(2, 4));
+		}
+		rewardOptions.add(artif);
+
+		spd::Ref<items::Item> ring;
+		do {
+			ring = items::Generator::random(items::Generator::Category::RING);
+			// Java: ring.getClass() == artif.getClass() -- exact class name.
+		} while (std::strcmp(ring->javaClassName(), artif->javaClassName()) ==
+		         0);
+		// we delay the ID on rings until the boss is defeated
+		ring->level(watabou::utils::Random::IntRange(2, 4));
+		rewardOptions.add(ring);
+
+		if (watabou::utils::Random::Int(2) == 0) {
+			// Java: rewardOptions.add(((Weapon)Generator.random(WEP_T5))
+			//     .enchant().identify(false).level(...));
+			spd::Ref<items::Item> weaponReward =
+				items::Generator::random(items::Generator::Category::WEP_T5);
+			std::static_pointer_cast<items::weapon::Weapon>(weaponReward)
+				->enchant()
+				.identify(false)
+				.level(watabou::utils::Random::IntRange(2, 4));
+			rewardOptions.add(weaponReward);
+			spd::Ref<items::Item> missileReward =
+				items::Generator::random(items::Generator::Category::MIS_T4);
+			std::static_pointer_cast<items::weapon::Weapon>(missileReward)
+				->enchant()
+				.identify(false)
+				.level(watabou::utils::Random::IntRange(3, 5));
+			rewardOptions.add(missileReward);
+		} else {
+			spd::Ref<items::Item> missileReward =
+				items::Generator::random(items::Generator::Category::MIS_T5);
+			std::static_pointer_cast<items::weapon::Weapon>(missileReward)
+				->enchant()
+				.identify(false)
+				.level(watabou::utils::Random::IntRange(2, 4));
+			rewardOptions.add(missileReward);
+			spd::Ref<items::Item> weaponReward =
+				items::Generator::random(items::Generator::Category::WEP_T4);
+			std::static_pointer_cast<items::weapon::Weapon>(weaponReward)
+				->enchant()
+				.identify(false)
+				.level(watabou::utils::Random::IntRange(3, 5));
+			rewardOptions.add(weaponReward);
+		}
+		// Java: rewardOptions.add(new PlateArmor().inscribe()
+		//     .identify(false).level(Random.IntRange(2, 4)));
+		spd::Ref<items::Item> plate = spd::makeRef<items::armor::PlateArmor>();
+		static_cast<items::armor::Armor&>(*plate)
+			.inscribe()
+			.identify(false)
+			.level(watabou::utils::Random::IntRange(2, 4));
+		rewardOptions.add(plate);
+		// Java: Wand w = (Wand) Generator.random(WAND);
+		//     w.identify(false).level(...); w.curCharges = w.maxCharges;
+		spd::Ref<items::Item> wandItem =
+			items::Generator::random(items::Generator::Category::WAND);
+		items::wands::Wand& wand =
+			static_cast<items::wands::Wand&>(*wandItem);
+		wand.identify(false).level(watabou::utils::Random::IntRange(2, 4));
+		wand.curCharges = wand.maxCharges;
+		rewardOptions.add(wandItem);
+
+		for (const spd::Ref<items::Item>& i : rewardOptions) {
+			i->cursed = false;
+		}
 	}
 
 	return rooms;
@@ -283,7 +389,8 @@ void Imp::Quest::oldComplete() {
 	completed = true;
 
 	questScoreAt(3) = 4000;
-	// Java: Notes.remove( Notes.Landmark.IMP ); -- journal bookkeeping.
+	// Java: Notes.remove( Notes.Landmark.IMP );
+	journal::Notes::remove(journal::Notes::Landmark::IMP);
 }
 
 // Java: public static void complete( int score ) (:385-391). The parameter
@@ -293,7 +400,8 @@ void Imp::Quest::complete(int32_t scoreValue) {
 
 	Imp::Quest::score = scoreValue;
 	questScoreAt(3) += scoreValue;
-	// Java: Notes.remove( Notes.Landmark.IMP ); -- journal bookkeeping.
+	// Java: Notes.remove( Notes.Landmark.IMP );
+	journal::Notes::remove(journal::Notes::Landmark::IMP);
 }
 
 // Java: public static boolean isCompleted() (:393-395)
@@ -367,8 +475,13 @@ bool Imp::act() {
 			if (hero != nullptr) {
 				// Java: yell( Messages.get(this, "hey",
 				//     Messages.titleCase(Dungeon.hero.name())) );
-				unportedMethod("Imp::act()",
-				               "GLog (yell) and Hero::name() (Imp.java:89)");
+				// Hero::name() is not ported; className() is Java's name()
+				// whenever no disguise buff is active.
+				yell(messages::Messages::get(
+					&kImpClass, "hey",
+					messages::Messages::titleCase(
+						Dungeon::hero->className())));
+				seenBefore = true;
 			}
 			// With no hero there is nobody to greet; Java NPE'd on the name.
 		}
@@ -405,11 +518,15 @@ bool Imp::reset() {
 
 // Java: @Override public boolean interact(Char c) (:119-185).
 bool Imp::interact(Char* c) {
-	// Java: sprite.turnTo( pos, Dungeon.hero.pos ); -- VFX only; a null
-	// sprite is the headless state, a real one refuses.
+	// Java: sprite.turnTo( pos, Dungeon.hero.pos ); -- real with a linked
+	// sprite; Dungeon.hero is dereferenced in Java, so a null hero NPEs.
+	if (!Dungeon::hero) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Imp::interact(): Dungeon.hero is null (Imp.java:122)");
+	}
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Imp::interact()",
-		               "CharSprite::turnTo (Imp.java:122)");
+		static_cast<Char&>(*this).sprite->turnTo(pos, Dungeon::hero->pos);
 	}
 
 	if (c != Dungeon::hero.get()) {
@@ -419,33 +536,48 @@ bool Imp::interact(Char* c) {
 	// pre v4.4.0 logic
 	if (Quest::oldQuest) {
 		if (Quest::given_) {
-			if (!Dungeon::hero) {
-				spd::throwJavaException(
-					"NullPointerException",
-					"Imp::interact(): Dungeon.hero is null (Imp.java:132)");
-			}
 			const spd::Ref<items::Item> tokens =
 				Dungeon::hero->belongings.getItem(kDwarfToken);
 			if (tokens != nullptr &&
 			    (tokens->quantity() >= 5 ||
 			     (!Quest::alternative && tokens->quantity() >= 4))) {
-				// Java: Game.runOnRenderThread(... WndImpOld ...);
-				unportedMethod("Imp::interact()",
-				               "WndImpOld (Imp.java:137)");
+				// Java: Game.runOnRenderThread(... GameScene.show(
+				//     new WndImpOld(Imp.this, tokens)) ...); -- inline.
+				scenes::GameScene::show(spd::makeRef<windows::WndImpOld>(
+					*this,
+					std::static_pointer_cast<items::quest::DwarfToken>(
+						tokens)));
 			} else {
+				// Java: tell(Quest.alternative ? Messages.get(this,
+				//     "old_monks_2", titleCase(hero.name())) : ...);
+				// Hero::name() is not ported; className() stands in.
 				tell(messages::Messages::get(
 					&kImpClass,
-					Quest::alternative ? "old_monks_2" : "old_golems_2"));
+					Quest::alternative ? "old_monks_2" : "old_golems_2",
+					messages::Messages::titleCase(
+						Dungeon::hero->className())));
 			}
 		} else {
-			tell(messages::Messages::get(&kImpClass, "old_intro"));
+			// Java: tell(Messages.get(this, "old_intro") + "\n\n" +
+			//     (Quest.alternative ? Messages.get(this, "old_monks_1", ...)
+			//                        : Messages.get(this, "old_golems_1", ...)));
+			tell(messages::Messages::get(&kImpClass, "old_intro") + "\n\n" +
+			     messages::Messages::get(
+			         &kImpClass,
+			         Quest::alternative ? "old_monks_1" : "old_golems_1",
+			         messages::Messages::titleCase(
+			             Dungeon::hero->className())));
 			Quest::given_ = true;
 			Quest::completed = false;
 		}
 	} else {
 		if (!Quest::given()) {
-			// Java: Game.runOnRenderThread(... WndQuest ...);
-			unportedMethod("Imp::interact()", "WndQuest (Imp.java:158)");
+			// Java: Game.runOnRenderThread(... GameScene.show(
+			//     new WndQuest(Imp.this, ...) { hide() { ... } }) ...); --
+			// inline; the hide override is ImpQuestIntroWindow.
+			scenes::GameScene::show(spd::makeRef<ImpQuestIntroWindow>(
+				*this, messages::Messages::get(&kImpClass, "quest_intro_1")
+				           .str()));
 		} else if (!Quest::isCompleted()) {
 			tell(messages::Messages::get(&kImpClass, "quest_in_progress"));
 		} else {
@@ -469,14 +601,23 @@ bool Imp::interact(Char* c) {
 void Imp::flee() {
 	// Java: yell( Messages.get(this, "cya", Messages.titleCase(
 	//     Dungeon.hero.name())) );
-	// The first statement already needs GLog and the hero name.
-	unportedMethod("Imp::flee()", "GLog (yell) and Hero::name() (Imp.java:198)");
+	// Hero::name() is not ported; className() stands in.
+	yell(messages::Messages::get(
+		&kImpClass, "cya",
+		messages::Messages::titleCase(Dungeon::hero->className())));
+
+	destroy();
+	// Java: sprite.die();
+	if (static_cast<Char&>(*this).sprite != nullptr) {
+		static_cast<Char&>(*this).sprite->die();
+	}
 }
 
 // Java: private void tell( String text ) (:187-194).
 void Imp::tell(const spd::String& text) {
-	(void)text;
-	unportedMethod("Imp::tell()", "WndQuest (Imp.java:191)");
+	// Java: Game.runOnRenderThread(new Callback() { ... GameScene.show(
+	//     new WndQuest( Imp.this, text )); ... }); -- inline in the port.
+	scenes::GameScene::show(spd::makeRef<windows::WndQuest>(*this, text.str()));
 }
 
 const char* Imp::javaClassName() const {

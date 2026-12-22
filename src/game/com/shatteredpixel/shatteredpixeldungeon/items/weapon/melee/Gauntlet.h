@@ -9,8 +9,7 @@
 // targetingPrompt(), abilityInfo()/upgradeAbilityStat() over the real
 // Messages data, and the class identity.
 //
-// LOUD STUB: duelistAbility() -- Sai::comboStrikeAbility is not ported (Sai
-// itself is not in this tree).
+// duelistAbility() delegates to Sai::comboStrikeAbility, which is ported.
 //
 // ASSETS: Java's `image = ItemSpriteSheet.GAUNTLETS` and
 // `hitSound = Assets.Sounds.HIT_CRUSH` are unported asset constants. The image
@@ -48,7 +47,7 @@ public:
 	// Java (:46-49).
 	spd::String targetingPrompt() override;
 
-	// Java (:51-56). LOUD STUB.
+	// Java (:51-56).
 	void duelistAbility(actors::hero::Hero* hero, int32_t target) override;
 
 	// Java (:58-66).

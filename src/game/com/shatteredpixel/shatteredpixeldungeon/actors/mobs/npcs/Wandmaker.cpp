@@ -14,18 +14,29 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/CeremonialCandle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/CorpseDust.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/Embers.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/MassGraveRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/RitualSiteRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/RotGardenRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Rotberry.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndQuest.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndWandmaker.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -67,6 +78,13 @@ const char* const kRotHeart =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RotHeart";
 const char* const kCeremonialCandle =
 	"com.shatteredpixel.shatteredpixeldungeon.items.quest.CeremonialCandle";
+// The quest items interact() looks up in the hero's belongings.
+const char* const kCorpseDust =
+	"com.shatteredpixel.shatteredpixeldungeon.items.quest.CorpseDust";
+const char* const kEmbers =
+	"com.shatteredpixel.shatteredpixeldungeon.items.quest.Embers";
+const char* const kRotberrySeed =
+	"com.shatteredpixel.shatteredpixeldungeon.plants.Rotberry$Seed";
 
 // Java: private static final String NODE = "wandmaker"; and node keys
 // (:239-247). Save format, verbatim.
@@ -77,13 +95,6 @@ const char* const GIVEN = "given";
 const char* const WAND1 = "wand1";
 const char* const WAND2 = "wand2";
 const char* const RITUALPOS = "ritualpos";
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 int32_t& questScoreAt(size_t i) {
 	if (i >= Statistics::questScores.size()) {
@@ -113,9 +124,38 @@ bool boolAt(const watabou::utils::BoolArray& a, int32_t i, const char* where) {
 	return a[static_cast<size_t>(i)] != 0;
 }
 
-// The Messages class chain Wandmaker.java walks is not needed yet: every
-// interact path refuses at its window before a message is ported. It is added
-// with the first real Messages.get call (the Fire.cpp pattern).
+// The Messages class chain Wandmaker.java walks: Wandmaker -> NPC -> Mob ->
+// Char -> Actor -> java.lang.Object.
+const messages::MessageClass kObjectClass{"java.lang.Object", nullptr};
+const messages::MessageClass kActorClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObjectClass};
+const messages::MessageClass kCharClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
+const messages::MessageClass kMobClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob", &kCharClass};
+const messages::MessageClass kNpcClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC",
+	&kMobClass};
+const messages::MessageClass kWandmakerClass{kName, &kNpcClass};
+
+// Java's anonymous WndQuest subclass in interact() (:201-207): when it hides,
+// it shows the second intro page.
+class WandmakerIntroWindow : public windows::WndQuest {
+public:
+	WandmakerIntroWindow(Wandmaker& maker, const std::string& text,
+	                     const std::string& nextText)
+	    : WndQuest(maker, text), maker_(maker), nextText_(nextText) {}
+
+	void hide() override {
+		WndQuest::hide();
+		scenes::GameScene::show(
+			spd::makeRef<windows::WndQuest>(maker_, nextText_));
+	}
+
+private:
+	Wandmaker& maker_;
+	std::string nextText_;
+};
 
 }  // namespace
 
@@ -275,9 +315,20 @@ spd::ArrayList<spd::Ref<levels::rooms::Room>>& Wandmaker::Quest::spawnRoom(
 		if (type == 0) type = watabou::utils::Random::Int(3) + 1;
 
 		// Java: rooms.add(new MassGraveRoom()/RitualSiteRoom()/RotGardenRoom());
-		unportedMethod("Wandmaker::Quest::spawnRoom()",
-		               "levels.rooms.quest.MassGraveRoom/RitualSiteRoom/"
-		               "RotGardenRoom (Wandmaker.java:360-370)");
+		switch (type) {
+		case 2:
+			rooms.add(spd::makeRef<levels::rooms::quest::RitualSiteRoom>());
+			break;
+		case 3:
+			rooms.add(spd::makeRef<levels::rooms::quest::RotGardenRoom>());
+			break;
+		case 1:
+		default:
+			rooms.add(spd::makeRef<levels::rooms::quest::MassGraveRoom>());
+			break;
+		}
+
+		questRoomSpawned = true;
 	}
 	return rooms;
 }
@@ -376,7 +427,8 @@ void Wandmaker::Quest::complete() {
 	wand1 = nullptr;
 	wand2 = nullptr;
 
-	// Java: Notes.remove( Notes.Landmark.WANDMAKER ); -- journal bookkeeping.
+	// Java: Notes.remove( Notes.Landmark.WANDMAKER );
+	journal::Notes::remove(journal::Notes::Landmark::WANDMAKER);
 	// other quests award score when their boss is defeated
 	if (type == 1) {
 		questScoreAt(1) += 2000;
@@ -438,10 +490,15 @@ bool Wandmaker::reset() {
 
 // Java: @Override public boolean interact(Char c) (:103-215).
 bool Wandmaker::interact(Char* c) {
-	// Java: sprite.turnTo( pos, Dungeon.hero.pos ); -- VFX only.
+	// Java: sprite.turnTo( pos, Dungeon.hero.pos ); -- real with a linked
+	// sprite; Dungeon.hero is dereferenced in Java, so a null hero NPEs.
+	if (!Dungeon::hero) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Wandmaker::interact(): Dungeon.hero is null (Wandmaker.java:105)");
+	}
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Wandmaker::interact()",
-		               "CharSprite::turnTo (Wandmaker.java:105)");
+		static_cast<Char&>(*this).sprite->turnTo(pos, Dungeon::hero->pos);
 	}
 
 	if (c != Dungeon::hero.get()) {
@@ -449,15 +506,101 @@ bool Wandmaker::interact(Char* c) {
 	}
 
 	if (Quest::given) {
-		// Java (:111-153): look the quest item up by type, then show
-		// WndWandmaker or WndQuest.
-		unportedMethod("Wandmaker::interact()",
-		               "WndWandmaker/WndQuest (Wandmaker.java:128-152)");
+		spd::Ref<items::Item> item;
+		switch (Quest::type) {
+		case 2:
+			item = Dungeon::hero->belongings.getItem(kEmbers);
+			break;
+		case 3:
+			item = Dungeon::hero->belongings.getItem(kRotberrySeed);
+			break;
+		case 1:
+		default:
+			item = Dungeon::hero->belongings.getItem(kCorpseDust);
+			break;
+		}
+
+		if (item != nullptr) {
+			// Java: Game.runOnRenderThread(... GameScene.show(
+			//     new WndWandmaker(Wandmaker.this, item)) ...); -- inline.
+			scenes::GameScene::show(
+				spd::makeRef<windows::WndWandmaker>(*this, item));
+		} else {
+			spd::String msg;
+			switch (Quest::type) {
+			case 2:
+				msg = messages::Messages::get(
+					&kWandmakerClass, "reminder_ember",
+					messages::Messages::titleCase(
+						Dungeon::hero->className()));
+				break;
+			case 3:
+				msg = messages::Messages::get(
+					&kWandmakerClass, "reminder_berry",
+					messages::Messages::titleCase(
+						Dungeon::hero->className()));
+				break;
+			case 1:
+			default:
+				msg = messages::Messages::get(
+					&kWandmakerClass, "reminder_dust",
+					messages::Messages::titleCase(
+						Dungeon::hero->className()));
+				break;
+			}
+			scenes::GameScene::show(
+				spd::makeRef<windows::WndQuest>(*this, msg.str()));
+		}
 	} else {
-		// Java (:155-212): class-specific intro messages, WndQuest, then
-		// Quest.given = true.
-		unportedMethod("Wandmaker::interact()",
-		               "WndQuest (Wandmaker.java:198-211)");
+		// Hero::name() is not ported; className() is Java's name() whenever
+		// no disguise buff is active.
+		spd::String msg1;
+		spd::String msg2;
+		switch (Dungeon::hero->heroClass) {
+		case hero::HeroClass::WARRIOR:
+			msg1 = msg1 + messages::Messages::get(&kWandmakerClass, "intro_warrior");
+			break;
+		case hero::HeroClass::ROGUE:
+			msg1 = msg1 + messages::Messages::get(&kWandmakerClass, "intro_rogue");
+			break;
+		case hero::HeroClass::MAGE:
+			msg1 = msg1 + messages::Messages::get(
+				&kWandmakerClass, "intro_mage",
+				messages::Messages::titleCase(Dungeon::hero->className()));
+			break;
+		case hero::HeroClass::HUNTRESS:
+			msg1 = msg1 + messages::Messages::get(&kWandmakerClass, "intro_huntress");
+			break;
+		case hero::HeroClass::DUELIST:
+			msg1 = msg1 + messages::Messages::get(&kWandmakerClass, "intro_duelist");
+			break;
+		case hero::HeroClass::CLERIC:
+			msg1 = msg1 + messages::Messages::get(&kWandmakerClass, "intro_cleric");
+			break;
+		}
+
+		msg1 = msg1 + messages::Messages::get(&kWandmakerClass, "intro_1");
+
+		switch (Quest::type) {
+		case 1:
+			msg2 = msg2 + messages::Messages::get(&kWandmakerClass, "intro_dust");
+			break;
+		case 2:
+			msg2 = msg2 + messages::Messages::get(&kWandmakerClass, "intro_ember");
+			break;
+		case 3:
+			msg2 = msg2 + messages::Messages::get(&kWandmakerClass, "intro_berry");
+			break;
+		}
+
+		msg2 = msg2 + messages::Messages::get(&kWandmakerClass, "intro_2");
+
+		// Java: Game.runOnRenderThread(... GameScene.show(new WndQuest(...)
+		//     { hide() { ... show second page ... } }) ...); -- inline.
+		scenes::GameScene::show(spd::makeRef<WandmakerIntroWindow>(
+			*this, msg1.str(), msg2.str()));
+
+		Quest::given = true;
 	}
 
 	return true;

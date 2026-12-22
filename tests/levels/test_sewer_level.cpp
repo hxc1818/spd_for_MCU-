@@ -8,7 +8,7 @@
 //     values are private to RegularPainter and not observable here);
 //   * trapClasses()/trapChances() are the Java lists: only WornDartTrap on
 //     depth 1, the eleven-class list (with matching chances) deeper;
-//   * tilesTex()/waterTex() are null (Assets unported);
+//   * tilesTex()/waterTex() return the real Assets paths;
 //   * buildFlagMaps() marks REGION_DECO / REGION_DECO_ALT cells flamable;
 //   * destroy() maps REGION_DECO -> WATER and REGION_DECO_ALT -> EMPTY_SP while
 //     keeping the base EMPTY -> EMBERS behaviour;
@@ -20,12 +20,25 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/SewerLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -63,8 +76,8 @@ void testColoursAndTextures() {
 	levels::SewerLevel level;
 	check(level.color1 == 0x48763c, "color1 is the sewers green");
 	check(level.color2 == 0x59994a, "color2 is the sewers green");
-	check(level.tilesTex() == nullptr, "tilesTex is null (Assets unported)");
-	check(level.waterTex() == nullptr, "waterTex is null (Assets unported)");
+	check(std::strcmp(level.tilesTex(), Assets::Environment::TILES_SEWERS) == 0, "tilesTex matches Java");
+	check(std::strcmp(level.waterTex(), Assets::Environment::WATER_SEWERS) == 0, "waterTex matches Java");
 	level.playLevelMusic();  // guarded no-op
 	check(true, "playLevelMusic is a guarded no-op");
 }

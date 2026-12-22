@@ -8,15 +8,21 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Preparation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -25,8 +31,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace artifacts {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -39,9 +43,8 @@ const char* const kCloakStealthName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 	"CloakOfShadows$cloakStealth";
 
-// Buffs the ported bodies name. MagicImmune and Preparation are unported, so
-// only their names can be queried; LockedFloor and the Protective Shadows
-// tracker are ported.
+// Buffs the ported bodies name. MagicImmune and Preparation are ported;
+// LockedFloor and the Protective Shadows tracker are ported too.
 const char* const kMagicImmune =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
 const char* const kPreparation =
@@ -111,7 +114,7 @@ spd::ArrayList<spd::String> CloakOfShadows::actions(
 			"hero.hasTalent, CloakOfShadows.java:72)");
 	}
 
-	// MagicImmune is unported; the check is exact and can only be null today.
+	// MagicImmune suppresses the action when present.
 	const bool magicImmune = hero->buff(kMagicImmune) != nullptr;
 
 	if ((isEquipped(hero) ||
@@ -136,8 +139,7 @@ void CloakOfShadows::execute(actors::hero::Hero* hero,
 			"hero.buff, CloakOfShadows.java:86)");
 	}
 
-	// Java (:86): MagicImmune suppresses the whole action. The buff is
-	// unported, so the name check can only be null in this build.
+	// Java (:86): MagicImmune suppresses the whole action.
 	if (hero->buff(kMagicImmune) != nullptr) return;
 
 	if (!action.equals(AC_STEALTH)) return;
@@ -145,23 +147,28 @@ void CloakOfShadows::execute(actors::hero::Hero* hero,
 	if (activeBuff_ == nullptr) {
 		if (!isEquipped(hero) &&
 		    !hero->hasTalent(actors::hero::Talent::LIGHT_CLOAK)) {
-			// GLog.i(Messages.get(Artifact.class, "need_to_equip")) -- the
-			// message log is unported; no game state changes.
+			// Java (:91): GLog.i(Messages.get(Artifact.class,
+			// "need_to_equip")).
+			utils::GLog::i(messages::Messages::get(
+				Artifact::staticMessageClass(), "need_to_equip"));
 		} else if (cursed) {
-			// GLog.i(Messages.get(this, "cursed")) -- unported log.
+			// Java (:92): GLog.i(Messages.get(this, "cursed")).
+			utils::GLog::i(messages::Messages::get(messageClass(), "cursed"));
 		} else if (charge_ <= 0) {
-			// GLog.i(Messages.get(this, "no_charge")) -- unported log.
+			// Java (:93): GLog.i(Messages.get(this, "no_charge")).
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "no_charge"));
 		} else {
 			hero->spend(1.0f);
 			hero->busy();
-			// Sample.INSTANCE.play(Assets.Sounds.MELD) -- audio unported.
+			// Java (:97): Sample.INSTANCE.play(Assets.Sounds.MELD).
+			watabou::noosa::Sample::instance().play(Assets::Sounds::MELD);
 			activeBuff_ = activeBuff();
 			activeBuff_->attachTo(*hero);
 			actors::hero::talent::onArtifactUsed();
-			// hero.sprite.operate(hero.pos) -- CharSprite unported.
 			if (hero->sprite != nullptr) {
-				unportedMethod("CloakOfShadows::execute(sprite.operate)",
-				               "HeroSprite");
+				// Java (:101): hero.sprite.operate(hero.pos).
+				hero->sprite->operate(hero->pos);
 			}
 		}
 	} else {
@@ -173,14 +180,13 @@ void CloakOfShadows::execute(actors::hero::Hero* hero,
 		if (hero->invisible <= 0) {
 			if (const spd::Ref<actors::buffs::Buff> prep =
 			        hero->buff(kPreparation)) {
-				// Preparation is unported, but detaching it through Buff* is
-				// exact (Invisibility.h's note).
+				// Java (:106-107): hero.buff(Preparation.class).detach().
 				prep->detach();
 			}
 		}
 		if (hero->sprite != nullptr) {
-			unportedMethod("CloakOfShadows::execute(sprite.operate)",
-			               "HeroSprite");
+			// Java (:109): hero.sprite.operate( hero.pos ).
+			hero->sprite->operate(hero->pos);
 		}
 	}
 }
@@ -476,11 +482,9 @@ int32_t CloakOfShadows::cloakStealth::icon() {
 	return ui::BuffIndicator::INVISIBLE;
 }
 
-// Java (:282-285): icon.brightness(0.6f) needs the unported Image layer.
+// Java (:282-285).
 void CloakOfShadows::cloakStealth::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	unportedMethod("CloakOfShadows$cloakStealth::tintIcon",
-	               "com.watabou.noosa.Image brightness");
+	icon.brightness(0.6f);
 }
 
 // Java (:287-290).
@@ -505,11 +509,11 @@ bool CloakOfShadows::cloakStealth::attachTo(actors::Char& target) {
 		if (target.asHero() != nullptr) {
 			actors::hero::Hero& hero = *target.asHero();
 			if (hero.subClass == actors::hero::HeroSubClass::ASSASSIN) {
-				// Buff.affect(target, Preparation.class) -- Preparation is
-				// unported; refuse instead of inventing a buff.
-				unportedMethod(
-					"CloakOfShadows$cloakStealth::attachTo(ASSASSIN)",
-					"Preparation");
+				// Java (:306-308): Buff.affect(target, Preparation.class).
+				const spd::Ref<actors::Char> targetRef =
+					target.shared_from_this();
+				actors::buffs::Buff::affect<actors::buffs::Preparation>(
+					targetRef, kPreparation);
 			}
 			if (hero.hasTalent(
 			        actors::hero::Talent::PROTECTIVE_SHADOWS)) {
@@ -545,7 +549,9 @@ bool CloakOfShadows::cloakStealth::act() {
 		if (cloak_->charge_ < 0) {
 			cloak_->charge_ = 0;
 			detach();
-			// GLog.w(Messages.get(this, "no_charge")) -- unported log.
+			// Java (:327): GLog.w(Messages.get(this, "no_charge")).
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "no_charge"));
 			if (target == nullptr) {
 				spd::throwJavaException(
 					"NullPointerException",
@@ -597,10 +603,16 @@ bool CloakOfShadows::cloakStealth::act() {
 			if (cloak_->exp >= (cloak_->level() + 1) * 50 &&
 			    cloak_->level() < cloak_->levelCap) {
 				cloak_->upgrade();
-				// Catalog.countUse(CloakOfShadows.class) -- Catalog only
-				// records statistics, unported.
+				// Java (:344): Catalog.countUse(CloakOfShadows.class).
+				const spd::Class* const cls =
+					spd::findClass(cloak_->javaClassName());
+				if (cls != nullptr) {
+					journal::Catalog::countUse(cls);
+				}
 				cloak_->exp -= cloak_->level() * 50;
-				// GLog.p(Messages.get(this, "levelup")) -- unported log.
+				// Java (:346): GLog.p(Messages.get(this, "levelup")).
+				utils::GLog::p(
+					messages::Messages::get(messageClass(), "levelup"));
 			}
 			turnsToCost = 4;
 		}
@@ -626,14 +638,15 @@ void CloakOfShadows::cloakStealth::dispel() {
 	detach();
 }
 
-// Java (:367-371). Headless: the sprite is null, so nothing happens (Java
-// would NPE on a null sprite too; Invisibility.cpp keeps the same guard).
+// Java (:367-371).
 void CloakOfShadows::cloakStealth::fx(bool on) {
 	if (target == nullptr || target->sprite == nullptr) {
 		return;
 	}
-	if (on || target->invisible == 0) {
-		unportedMethod("CloakOfShadows$cloakStealth::fx", "CharSprite");
+	if (on) {
+		target->sprite->add(actors::sprites::CharSprite::State::INVISIBLE);
+	} else if (target->invisible == 0) {
+		target->sprite->remove(actors::sprites::CharSprite::State::INVISIBLE);
 	}
 }
 

@@ -39,21 +39,19 @@
 //   HashMap<Class,Integer> seedColors
 //       NOT PORTED (see below)
 //
-// The WndBag.ItemSelector is a UI object; its decisions are kept as plain
-// members (textPrompt/itemSelectable/onSelectSeed), exactly like HornOfPlenty.
-// The CellSelector.Listener is likewise reduced to onSelectCell(optional).
+// The WndBag.ItemSelector and the CellSelector.Listener are real adapters now
+// (SeedItemSelector / RootCellListener in the .cpp); the Sandals members
+// textPrompt/itemSelectable/onSelectSeed and onSelectCell are their bodies.
 //
 // REFUSALS AND REPRESENTABLE REDUCTIONS (each guarded, never silently dropped):
 //   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
 //     ring slots; tests place the sandals in the misc slot.
-//   * GameScene.selectItem/selectCell are UI: execute() refuses when a
-//     GameScene exists and does nothing headless; the selector bodies below
-//     are the logic those windows would run.
+//   * GameScene.selectItem/selectCell run for real through the adapters.
 //   * glowing() returns ItemSprite.Glowing (sprite layer) and the seedColors
 //     map only feeds it and Splash.at -- both UI, so neither is declared here.
-//   * onSelectCell()'s visual tail is skipped: CellEmitter bursts, Splash.at,
-//     Sample audio and GLog. Plant::activate() is per-plant; a plant refuses
-//     only on its own unported visual branch (each names it).
+//   * onSelectCell()'s visual tail: CellEmitter bursts and Splash.at stay VFX
+//     stubs; Sample audio and GLog run for real. Plant::activate() is per-plant;
+//     a plant refuses only on its own unported visual branch (each names it).
 //   * Reflection.newInstance(curSeedEffect) is the class registry; classes
 //     whose checked-in registry entry is still an unportedClass() stub abort
 //     with their Java name (integration regenerates the registry).

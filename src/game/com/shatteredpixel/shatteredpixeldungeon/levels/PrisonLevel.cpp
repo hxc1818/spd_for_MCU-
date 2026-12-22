@@ -235,15 +235,12 @@ spd::Ref<painters::Painter> PrisonLevel::painter() {
 
 // Java: @Override public String tilesTex() (:116-119)
 const char* PrisonLevel::tilesTex() const {
-	// unported: Assets.Environment.TILES_PRISON. nullptr is the base class's
-	// safe value (Level::tilesTex()).
-	return nullptr;
+	return Assets::Environment::TILES_PRISON;
 }
 
 // Java: @Override public String waterTex() (:121-124)
 const char* PrisonLevel::waterTex() const {
-	// unported: Assets.Environment.WATER_PRISON.
-	return nullptr;
+	return Assets::Environment::WATER_PRISON;
 }
 
 // Java: @Override protected Class<?>[] trapClasses() (:126-132)

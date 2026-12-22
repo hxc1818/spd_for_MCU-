@@ -9,16 +9,26 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Lightning.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -66,13 +76,19 @@ const char* const SCANS_MADE = "shots_fired";
 const char* const WARNING = "warning";
 const char* const RECENT_ZAPS = "recent_zaps";
 
-// Loud refusal for a dependency that has no port yet (the Mob.cpp policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
+// The Messages class chain VaultSentry.java walks: VaultSentry -> NPC -> Mob
+// -> Char -> Actor -> java.lang.Object.
+const messages::MessageClass kObjectClass{"java.lang.Object", nullptr};
+const messages::MessageClass kActorClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObjectClass};
+const messages::MessageClass kCharClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
+const messages::MessageClass kMobClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob", &kCharClass};
+const messages::MessageClass kNpcClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC",
+	&kMobClass};
+const messages::MessageClass kVaultSentryClass{kName, &kNpcClass};
 
 // Dungeon.level for Java's direct dereference. Named levelOrThrow, never
 // requireLevel: Mob's private requireLevel() would hide a same-named helper.
@@ -151,12 +167,7 @@ bool VaultSentry::act() {
 
 	if (!seen && heroFovAt(level, pos, "VaultSentry::act()")) {
 		// Java: Bestiary.setSeen(getClass()); seen = true; (:81-84)
-		// Bestiary is the hero's journal and is unported: skipped with no
-		// hero, refused with one (NPC::act's policy). `seen` is still set,
-		// exactly where Java sets it.
-		if (Dungeon::hero != nullptr) {
-			unportedMethod("VaultSentry::act()", "Bestiary");
-		}
+		journal::Bestiary::setSeen(spd::findClass(javaClassName()));
 		seen = true;
 	}
 
@@ -241,15 +252,36 @@ bool VaultSentry::act() {
 							// Java: if (ch.sprite.visible || sprite.visible) {
 							//           Sample...; sprite.parent.add(new
 							//               Lightning(...)); ... } (:130-141)
-							// The headless sprites are null: the visual is
-							// skipped. A real sprite would need
-							// CharSprite/Sample/Lightning/SparkParticle.
-							if (ch->sprite != nullptr ||
-							    static_cast<Char&>(*this).sprite != nullptr) {
-								unportedMethod(
-									"VaultSentry::act()",
-									"CharSprite, Sample, Lightning and "
-									"SparkParticle (VaultSentry.java:130-141)");
+							// A null sprite is the headless world; CharSprite,
+							// Lightning, SparkParticle and the emitter are ported.
+							sprites::CharSprite* const self =
+								static_cast<Char&>(*this).sprite;
+							sprites::CharSprite* const target = ch->sprite;
+							if ((target != nullptr && target->visible) ||
+							    (self != nullptr && self->visible)) {
+								watabou::noosa::Sample::instance().play(
+									Assets::Sounds::LIGHTNING);
+								if (self != nullptr &&
+								    self->parent != nullptr &&
+								    target != nullptr) {
+									self->parent->add(
+										spd::makeRef<effects::Lightning>(
+											self->center(),
+											target->destinationCenter(),
+											nullptr));
+								}
+								if (target != nullptr && target->visible) {
+									if (watabou::noosa::particles::Emitter*
+									        const e =
+									            scenes::GameScene::emitter()) {
+										e->pos(target->destinationCenter());
+										e->burst(
+											effects::particles::
+												SparkParticle::FACTORY,
+											3);
+									}
+									target->flash();
+								}
 							}
 
 							if (ch == Dungeon::hero.get()) {
@@ -281,11 +313,12 @@ bool VaultSentry::act() {
 									// Dungeon.fail(this);
 									// GLog.n(Messages.get(this, "ondeath"));
 									// (:148-152)
-									unportedMethod(
-										"VaultSentry::act()",
-										"Badges::validateDeathFromEnemyMagic, "
-										"Dungeon::fail and GLog "
-										"(VaultSentry.java:148-152)");
+									Badges::validateDeathFromEnemyMagic();
+									Dungeon::fail(
+										spd::findClass(javaClassName()));
+									utils::GLog::n(
+										messages::Messages::get(
+											&kVaultSentryClass, "ondeath"));
 								}
 							}
 						}
@@ -293,9 +326,11 @@ bool VaultSentry::act() {
 						// checkedCell is not ported. With no scene there is
 						// nothing to mark (skipped); a real scene refuses.
 						if (scenes::GameScene::scene != nullptr) {
-							unportedMethod(
-								"VaultSentry::act()",
-								"GameScene::checkedCell (VaultSentry.java:155)");
+							spd::throwJavaException(
+								"UnsupportedOperationException",
+								"VaultSentry::act() is not implemented yet: "
+								"it needs GameScene::checkedCell, which is "
+								"not ported (VaultSentry.java:155)");
 						}
 					}
 				}
@@ -306,9 +341,10 @@ bool VaultSentry::act() {
 		//             ShatteredPixelDungeon.realTime) {
 		//           Sample.INSTANCE.play(Assets.Sounds.ZAP, 0.5f);
 		//           SFXLastPlayed = ShatteredPixelDungeon.realTime; } (:161-164)
-		// Audio only; ShatteredPixelDungeon.realTime has no C++ counterpart
-		// and there is no headless sound state, so the block is not
-		// represented.
+		if (visible && SFXLastPlayed + 80 < watabou::noosa::Game::realTime) {
+			watabou::noosa::Sample::instance().play(Assets::Sounds::ZAP, 0.5f);
+			SFXLastPlayed = watabou::noosa::Game::realTime;
+		}
 
 		scanDirIdx++;
 		if (scanDirIdx >= static_cast<int32_t>(scanDirs.size())) {
@@ -405,24 +441,6 @@ bool VaultSentry::reset() {
 bool VaultSentry::interact(Char* c) {
 	(void)c;
 	return true;
-}
-
-// Java: Char.throwItems() (:211-226), reached from act() every turn because
-// this mob is IMMOVABLE. See VaultLaser::throwItems() for the full Java body
-// and the exactness note; the same representable state is passed through and
-// a HEAP-typed heap refuses at Level::drop.
-void VaultSentry::throwItems() {
-	levels::Level& level = levelOrThrow("VaultSentry::throwItems()");
-	const spd::Ref<items::Heap>* const found = level.heaps.find(pos);
-	if (found == nullptr || *found == nullptr) {
-		return;  // Java: heap == null
-	}
-	if ((*found)->type != items::Heap::Type::HEAP) {
-		return;  // Java: heap.type == Heap.Type.HEAP is false
-	}
-	unportedMethod("VaultSentry::throwItems()",
-	               "Dungeon.level.drop and Heap.sprite.drop (Char.java:219-224); "
-	               "Tengu's BombItem/ShockerItem exclusions are unported too");
 }
 
 // Java: @Override public void storeInBundle(Bundle bundle) (:259-281)

@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include "compat/Bundle.h"
@@ -13,6 +15,7 @@
 #include "compat/java_list.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
@@ -20,11 +23,26 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CurrencyIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTradeItem.h"
+#include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -46,18 +64,17 @@ const char* const kAscensionChallenge =
 	"AscensionChallenge";
 const char* const kArmor =
 	"com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor";
+const char* const kMissileWeapon =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
+	"MissileWeapon";
+const char* const kUpgradedSetTracker =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
+	"MissileWeapon$UpgradedSetTracker";
 
 // Java: public static String BUYBACK_ITEMS = "buyback_items"; (:327)
 // public static String TURNS_SINCE_HARMED = "turns_since_harmed"; (:329)
 const char* const BUYBACK_ITEMS = "buyback_items";
 const char* const TURNS_SINCE_HARMED = "turns_since_harmed";
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 levels::Level& levelOrThrow(const char* method) {
 	if (!Dungeon::level) {
@@ -99,6 +116,9 @@ const messages::MessageClass kNpcClass{
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC",
 	&kMobClass};
 const messages::MessageClass kShopkeeperClass{kName, &kNpcClass};
+// Messages.get(Heap.class, ...) chain: Heap -> java.lang.Object.
+const messages::MessageClass kHeapClass{
+	"com.shatteredpixel.shatteredpixeldungeon.items.Heap", &kObjectClass};
 
 // Java's anonymous `new Actor() { { actPriority = VFX_PRIO; } ... }` inside
 // processHarm() (:117-155). It holds its outer Shopkeeper like a Java inner
@@ -172,6 +192,134 @@ private:
 	spd::Ref<Shopkeeper> shop_;
 };
 
+// Java: private static WndBag.ItemSelector itemSelector = ... (:217-235).
+class ShopItemSelector : public windows::WndBag::ItemSelector {
+public:
+	std::string textPrompt() override {
+		return messages::Messages::get(&kShopkeeperClass, "sell").str();
+	}
+
+	bool itemSelectable(spd::Ref<items::Item> item) override {
+		return item != nullptr && Shopkeeper::canSell(*item);
+	}
+
+	void onSelect(spd::Ref<items::Item> item) override {
+		if (item != nullptr && Dungeon::hero != nullptr &&
+		    Dungeon::hero->isAlive()) {
+			// Java: WndBag parentWnd = sell();
+			//       GameScene.show( new WndTradeItem( item, parentWnd ) );
+			spd::Ref<windows::WndBag> parentWnd = Shopkeeper::sell();
+			scenes::GameScene::show(spd::makeRef<windows::WndTradeItem>(
+				item, parentWnd.get()));
+		}
+	}
+};
+
+// Java's anonymous WndOptions subclass in interact() (:256-305).
+class ShopOptions : public windows::WndOptions {
+public:
+	ShopOptions(spd::Ref<watabou::noosa::Image> icon,
+	            const std::string& title, const std::string& message,
+	            const std::vector<std::string>& options,
+	            spd::Ref<Shopkeeper> shop)
+	    : WndOptions(std::move(icon), title, message, options),
+	      shop_(std::move(shop)) {
+		// PORT-ONLY: the base constructor laid the body out before this
+		// subclass existed; re-run it so enabled()/hasIcon()/getIcon()
+		// dispatch here (the WndOptionsCondensed rule).
+		clearBody();
+		layoutBody(bodyPos_, message, options);
+	}
+
+protected:
+	void onSelect(int index) override {
+		WndOptions::onSelect(index);
+		if (index == 0) {
+			// Java: sell();
+			Shopkeeper::sell();
+		} else if (index == 1) {
+			// Java: GameScene.show(new WndTitledMessage(sprite(),
+			//     Messages.titleCase(name()), chatText()));
+			spd::Ref<watabou::noosa::Image> icon;
+			if (spd::Ref<sprites::CharSprite> const fresh =
+			        shop_->newSprite()) {
+				icon = fresh;
+			}
+			scenes::GameScene::show(
+				spd::makeRef<windows::WndTitledMessage>(
+					icon,
+					messages::Messages::titleCase(messages::Messages::get(
+						&kShopkeeperClass, "name"))
+						.str(),
+					shop_->chatText().str()));
+		} else if (index > 1) {
+			// Java: GLog.i(Messages.get(Shopkeeper.this, "buyback"));
+			utils::GLog::i(
+				messages::Messages::get(&kShopkeeperClass, "buyback"));
+			// Java: Item returned = buybackItems.remove(index-2);
+			const spd::Ref<items::Item> returned =
+				shop_->buybackItems.remove(index - 2);
+			// Java: Dungeon.gold -= returned.value();
+			//       Statistics.goldCollected -= returned.value();
+			Dungeon::gold -= returned->value();
+			Statistics::goldCollected -= returned->value();
+			// Java: if (returned instanceof MissileWeapon &&
+			//     returned.isUpgradable()) Buff.affect(Dungeon.hero,
+			//     MissileWeapon.UpgradedSetTracker.class).levelThresholds.put(
+			//     ((MissileWeapon) returned).setID, returned.level());
+			if (returned->isInstanceOf(kMissileWeapon) &&
+			    returned->isUpgradable()) {
+				buffs::Buff::affect<
+					items::weapon::missiles::MissileWeapon::
+						UpgradedSetTracker>(Dungeon::hero, kUpgradedSetTracker)
+					->levelThresholds.put(
+						static_cast<
+							items::weapon::missiles::MissileWeapon*>(
+							returned.get())
+							->setID,
+						returned->level());
+			}
+			// Java: if (!returned.doPickUp(Dungeon.hero))
+			//           Dungeon.level.drop(returned, Dungeon.hero.pos);
+			if (!returned->doPickUp(Dungeon::hero.get())) {
+				Dungeon::level->drop(returned, Dungeon::hero->pos);
+			}
+		}
+	}
+
+	bool enabled(int index) override {
+		if (index > 1) {
+			// Java: return Dungeon.gold >= buybackItems.get(index-2).value();
+			return Dungeon::gold >= shop_->buybackItems.get(index - 2)->value();
+		}
+		return WndOptions::enabled(index);
+	}
+
+	bool hasIcon(int index) override {
+		return index > 1;
+	}
+
+	spd::Ref<watabou::noosa::Image> getIcon(int index) override {
+		if (index > 1) {
+			// Java: return new ItemSprite(buybackItems.get(index-2));
+			return spd::makeRef<
+				::spd::game::com::shatteredpixel::shatteredpixeldungeon::
+					sprites::ItemSprite>(
+				shop_->buybackItems.get(index - 2).get());
+		}
+		return nullptr;
+	}
+
+	void hide() override {
+		WndOptions::hide();
+		// Java: CurrencyIndicator.showGold = false;
+		ui::CurrencyIndicator::showGold = false;
+	}
+
+private:
+	spd::Ref<Shopkeeper> shop_;
+};
+
 }  // namespace
 
 // Java: public static int MAX_BUYBACK_HISTORY = 3; (:70)
@@ -196,11 +344,15 @@ bool Shopkeeper::act() {
 		turnsSinceHarmed++;
 	}
 
-	// Java: sprite.turnTo( pos, Dungeon.hero.pos ); -- CharSprite is unported.
-	// A null sprite is the headless state; a real one refuses.
+	// Java: sprite.turnTo( pos, Dungeon.hero.pos ); -- real with a linked
+	// sprite; Dungeon.hero is dereferenced in Java, so a null hero NPEs.
+	if (!Dungeon::hero) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Shopkeeper::act(): Dungeon.hero is null (Shopkeeper.java:87)");
+	}
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Shopkeeper::act()",
-		               "CharSprite::turnTo (Shopkeeper.java:87)");
+		static_cast<Char&>(*this).sprite->turnTo(pos, Dungeon::hero->pos);
 	}
 	spend(TICK);
 	return NPC::act();
@@ -232,8 +384,8 @@ void Shopkeeper::processHarm() {
 
 	if (turnsSinceHarmed == -1) {
 		turnsSinceHarmed = 0;
-		// Java: yell( Messages.get(this, "warn") ); -- Mob::yell refuses
-		// because GLog is unported; the message is its only effect.
+		// Java: yell( Messages.get(this, "warn") );
+		yell(messages::Messages::get(&kShopkeeperClass, "warn"));
 
 		// use a new actor as we can't clear the gas while we're in the middle
 		// of processing it
@@ -258,11 +410,20 @@ void Shopkeeper::processHarm() {
 void Shopkeeper::flee() {
 	destroy();
 
-	// Java: Notes.remove( landmark() ); -- journal bookkeeping, skipped.
-	// Java: GLog.newLine(); GLog.n( Messages.get(this, "flee") ); -- text only.
+	// Java: Notes.remove( landmark() );
+	journal::Notes::remove(journal::Notes::Landmark::SHOP);
+	// Java: GLog.newLine(); GLog.n( Messages.get(this, "flee") );
+	utils::GLog::newLine();
+	utils::GLog::n(messages::Messages::get(&kShopkeeperClass, "flee"));
+
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Shopkeeper::flee()",
-		               "CharSprite::killAndErase (Shopkeeper.java:172)");
+		// Java: sprite.killAndErase();
+		static_cast<Char&>(*this).sprite->killAndErase();
+		// Java: CellEmitter.get(pos).burst(ElmoParticle.FACTORY, 6);
+		if (watabou::noosa::particles::Emitter* const emitter =
+		        effects::CellEmitter::get(pos)) {
+			emitter->burst(effects::particles::ElmoParticle::FACTORY, 6);
+		}
 	}
 }
 
@@ -274,7 +435,16 @@ void Shopkeeper::destroy() {
 		if (heap->type == items::Heap::Type::FOR_SALE) {
 			// Java: if (ShatteredPixelDungeon.scene() instanceof GameScene)
 			//     CellEmitter.get(heap.pos).burst(ElmoParticle.FACTORY, 4);
-			// Scene/effects are unported -- VFX only, skipped.
+			if (scenes::GameScene::scene != nullptr &&
+			    watabou::noosa::Game::scene() ==
+			        static_cast<watabou::noosa::Scene*>(
+			            scenes::GameScene::scene)) {
+				if (watabou::noosa::particles::Emitter* const emitter =
+				        effects::CellEmitter::get(heap->pos)) {
+					emitter->burst(effects::particles::ElmoParticle::FACTORY,
+					               4);
+				}
+			}
 			if (heap->size() == 1) {
 				heap->destroy();
 			} else {
@@ -299,10 +469,13 @@ int32_t Shopkeeper::sellPrice(items::Item& item) {
 	                            (Dungeon::depth / 5 + 1));
 }
 
-// Java: public static WndBag sell() (:205-207) -- the return type is dropped
-// with the unported window.
-void Shopkeeper::sell() {
-	unportedMethod("Shopkeeper::sell()", "WndBag and the item selector");
+// Java: public static WndBag sell() (:205-207).
+spd::Ref<windows::WndBag> Shopkeeper::sell() {
+	// Java: return GameScene.selectItem( itemSelector );
+	// Function-local so the selector exists on first use (static-init order).
+	static const spd::Ref<windows::WndBag::ItemSelector> selector =
+		spd::makeRef<ShopItemSelector>();
+	return scenes::GameScene::selectItem(selector);
 }
 
 // Java: public static boolean canSell(Item item) (:209-215).
@@ -322,11 +495,55 @@ bool Shopkeeper::interact(Char* c) {
 	if (c != Dungeon::hero.get()) {
 		return true;
 	}
-	// Java: Game.runOnRenderThread(... the sell/talk/buyback WndOptions ...).
-	// The window stack is not ported.
-	unportedMethod("Shopkeeper::interact()",
-	               "WndOptions/WndTradeItem/WndBag and the shop UI "
-	               "(Shopkeeper.java:242-307)");
+	// Java: Game.runOnRenderThread(new Callback() { ... }); -- render-thread
+	// callbacks run inline in the port.
+	const int maxLen = scenes::PixelScene::landscape() ? 30 : 25;
+	std::vector<std::string> options;
+	options.push_back(
+		messages::Messages::get(&kShopkeeperClass, "sell").str());
+	options.push_back(
+		messages::Messages::get(&kShopkeeperClass, "talk").str());
+	for (const spd::Ref<items::Item>& item : buybackItems) {
+		std::string option = messages::Messages::get(
+			&kHeapClass, "for_sale", item->value(),
+			messages::Messages::titleCase(item->title())).str();
+		if (static_cast<int>(option.length()) > maxLen) {
+			option = option.substr(0, static_cast<size_t>(maxLen - 3)) + "...";
+		}
+		options.push_back(option);
+	}
+	// Java: CurrencyIndicator.showGold = true;
+	ui::CurrencyIndicator::showGold = true;
+
+	if (weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"Shopkeeper::interact(): this Shopkeeper has no shared owner; "
+			"construct it with spd::makeRef or the class registry");
+	}
+	// Java: GameScene.show(new WndOptions(sprite(),
+	//     Messages.titleCase(name()), description(), options) { ... });
+	spd::Ref<watabou::noosa::Image> icon;
+	if (spd::Ref<sprites::CharSprite> const fresh = newSprite()) {
+		icon = fresh;
+	}
+	scenes::GameScene::show(spd::makeRef<ShopOptions>(
+		icon,
+		messages::Messages::titleCase(
+			messages::Messages::get(&kShopkeeperClass, "name"))
+			.str(),
+		description().str(), options,
+		std::static_pointer_cast<Shopkeeper>(shared_from_this())));
+
+	return true;
+}
+
+// Java: @Override public String description() (Mob.java:1187-1189) --
+// Messages.get(this, "desc"); with this Message chain that is the shopkeeper
+// description. Mob's no-RTTI base body is a loud refusal, so the exact Java
+// result is returned here.
+spd::String Shopkeeper::description() {
+	return messages::Messages::get(&kShopkeeperClass, "desc");
 }
 
 // Java: public String chatText() (:311-325).

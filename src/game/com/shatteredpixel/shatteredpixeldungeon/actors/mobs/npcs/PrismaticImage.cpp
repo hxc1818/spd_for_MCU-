@@ -11,9 +11,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PrismaticGuard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/PrismaticSprite.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -82,18 +85,17 @@ bool PrismaticImage::act() {
 		deathTimer--;
 
 		if (deathTimer > 0) {
-			// Java: sprite.alpha((deathTimer + 3) / 8f); -- CharSprite unported.
+			// Java: sprite.alpha((deathTimer + 3) / 8f);
 			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod("PrismaticImage::act()",
-				               "CharSprite::alpha (PrismaticImage.java:78)");
+				static_cast<Char&>(*this).sprite->alpha(
+					static_cast<float>(deathTimer + 3) / 8.0f);
 			}
 			spend(TICK);
 		} else {
 			destroy();
-			// Java: sprite.die(); -- CharSprite unported.
+			// Java: sprite.die();
 			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod("PrismaticImage::act()",
-				               "CharSprite::die (PrismaticImage.java:82)");
+				static_cast<Char&>(*this).sprite->die();
 			}
 		}
 		return true;
@@ -101,11 +103,13 @@ bool PrismaticImage::act() {
 
 	if (deathTimer != -1) {
 		// Java: if (paralysed == 0) sprite.remove(CharSprite.State.PARALYSED);
-		//       sprite.resetColor(); -- both are CharSprite-only.
+		//       deathTimer = -1; sprite.resetColor();
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("PrismaticImage::act()",
-			               "CharSprite::remove/resetColor "
-			               "(PrismaticImage.java:88-90)");
+			if (paralysed == 0) {
+				static_cast<Char&>(*this).sprite->remove(
+					actors::sprites::CharSprite::State::PARALYSED);
+			}
+			static_cast<Char&>(*this).sprite->resetColor();
 		}
 		deathTimer = -1;
 	}
@@ -116,18 +120,26 @@ bool PrismaticImage::act() {
 		hero = foundChar != nullptr ? foundChar->asHero() : nullptr;
 		if (hero == nullptr) {
 			destroy();
-			// Java: sprite.die(); -- CharSprite unported.
+			// Java: sprite.die();
 			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod("PrismaticImage::act()",
-				               "CharSprite::die (PrismaticImage.java:97)");
+				static_cast<Char&>(*this).sprite->die();
 			}
 			return true;
 		}
 	}
 
-	// SEAM: Java (:102-105) updates armTier from hero.tier() and calls
-	// PrismaticSprite.updateArmor. Both are ported but the push is not wired
-	// (VFX-only), so armTier keeps its initial/saved value.
+	// Java: if (hero.tier() != armTier) { armTier = hero.tier();
+	//     ((PrismaticSprite)sprite).updateArmor( armTier ); } (:102-105)
+	if (hero->tier() != armTier) {
+		armTier = hero->tier();
+		if (static_cast<Char&>(*this).sprite != nullptr) {
+			static_cast<::spd::game::com::shatteredpixel::
+			               shatteredpixeldungeon::actors::sprites::
+			                   PrismaticSprite*>(
+				static_cast<Char&>(*this).sprite)
+				->updateArmor(armTier);
+		}
+	}
 
 	return NPC::act();
 }
@@ -141,11 +153,10 @@ bool PrismaticImage::act() {
 void PrismaticImage::die() {
 	if (deathTimer == -1) {
 		deathTimer = 5;
-		// Java: sprite.add(CharSprite.State.PARALYSED); -- sprite-only.
+		// Java: sprite.add(CharSprite.State.PARALYSED);
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("PrismaticImage::die()",
-			               "CharSprite::add(PARALYSED) "
-			               "(PrismaticImage.java:117)");
+			static_cast<Char&>(*this).sprite->add(
+				actors::sprites::CharSprite::State::PARALYSED);
 		}
 	}
 }
@@ -175,9 +186,7 @@ void PrismaticImage::duplicate(hero::Hero& hero, int hp) {
 	heroID = this->hero->id();
 	this->HP = hp;
 	// Java: HT = PrismaticGuard.maxHP( hero );
-	unportedMethod("PrismaticImage::duplicate()",
-	               "actors.buffs.PrismaticGuard::maxHP "
-	               "(PrismaticImage.java:148)");
+	HT = buffs::PrismaticGuard::maxHP(hero);
 }
 
 // Java: @Override public int damageRoll() (:151-158).
@@ -261,6 +270,26 @@ const char* PrismaticImage::javaClassName() const {
 	return kName;
 }
 
+// Java: @Override public CharSprite sprite() (:224-236).
+actors::sprites::CharSprite* PrismaticImage::sprite() {
+	actors::sprites::CharSprite* const s = Mob::sprite();
+
+	const spd::Ref<Actor> found = Actor::findById(heroID);
+	Char* const foundChar = found != nullptr ? found->asChar() : nullptr;
+	hero = foundChar != nullptr ? foundChar->asHero() : nullptr;
+	if (hero != nullptr) {
+		armTier = hero->tier();
+	} else {
+		armTier = 1;
+	}
+	if (s != nullptr) {
+		static_cast<::spd::game::com::shatteredpixel::shatteredpixeldungeon::
+		                actors::sprites::PrismaticSprite*>(s)
+			->updateArmor(armTier);
+	}
+	return s;
+}
+
 // ---------------------------------------------------------------------------
 // Wandering
 // ---------------------------------------------------------------------------
@@ -284,10 +313,12 @@ bool PrismaticImage::Wandering::act(bool enemyInFOV, bool justAlerted) {
 		//       CellEmitter.get(pos).start(...);
 		//       sprite.die();
 		//       Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
-		// The PrismaticGuard buff is real state and unported; VFX/audio only
-		// follow it.
+		// PrismaticGuard is ported, but its set(PrismaticImage) overload is
+		// not (only set(int HP) exists; the buff file is outside this lane).
+		// The VFX after it (CellEmitter/Speck, sprite.die, Sample) are ported
+		// and become reachable once that overload lands.
 		unportedMethod("PrismaticImage$Wandering::act()",
-		               "actors.buffs.PrismaticGuard "
+		               "actors.buffs.PrismaticGuard::set(PrismaticImage) "
 		               "(PrismaticImage.java:250)");
 	}
 	return Mob::Wandering::act(enemyInFOV, justAlerted);

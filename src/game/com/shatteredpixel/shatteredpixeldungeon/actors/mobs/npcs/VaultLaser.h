@@ -22,16 +22,13 @@
 //     the 3.3.X fallback.
 //
 // SEAMS (documented at each site in the .cpp):
-//   * Bestiary is unported: skipped without a hero, refused with one.
-//   * CharSprite/CellEmitter/PurpleParticle/Beam/Sample/Assets are unported:
-//     every visual/audio call is skipped while the sprite is null (the
-//     headless state) and refuses loudly if a sprite ever exists.
 //   * Eye$DeathGaze is a Java marker class with no C++ class; the damage
 //     source is its dotted name.
 //   * Imp.Quest is unported, so hazardFreebies cannot be non-zero in this
 //     build and Statistics.questScores[3] takes Java's else branch.
-//   * Badges/Dungeon.fail/GLog (the dead-hero tail) refuse loudly.
-//   * Dungeon.observe() is a loud stub; it runs only when a hero exists.
+//   * The beam visual, the sprite flash and the collective SFX throttle need
+//     a linked sprite / a scene; they are skipped in the headless world
+//     (sprite is null), exactly like Java's null checks.
 //   * GameScene.targetedCell is wired (a no-op without a scene).
 //
 // The class registers itself by hand in VaultLaser.cpp, so the generated save
@@ -109,17 +106,10 @@ public:
 
 	const char* javaClassName() const override;
 
-protected:
-	// Java: Char.throwItems() (:211-226), reached from act() every turn
-	// because this mob is IMMOVABLE. Char::throwItems() is a loud stub, so the
-	// representable state (no heap on the cell) is reproduced here instead.
-	void throwItems() override;
-
 private:
 	// Java: private static long SFXLastPlayed = 0; (:68). The collective audio
-	// throttle; the audio path that reads/writes it is not ported
-	// (ShatteredPixelDungeon.realTime has no C++ counterpart), so it is never
-	// touched. Kept for parity.
+	// throttle, now driven by Game::realTime (the port of
+	// ShatteredPixelDungeon.realTime).
 	static int64_t SFXLastPlayed;
 
 	// Java's laserDirs[laserDirIdx]. A null array NPEs and an out-of-range

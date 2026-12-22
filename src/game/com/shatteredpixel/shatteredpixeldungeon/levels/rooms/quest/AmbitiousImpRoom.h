@@ -86,6 +86,7 @@ public:
 		const char* desc(int x, int y) override;
 		spd::Ref<spd::game::com::watabou::noosa::Image> image(int x,
 		                                                     int y);
+		spd::Ref<spd::game::com::watabou::noosa::Tilemap> create();
 		const char* javaClassName() const override;
 	};
 

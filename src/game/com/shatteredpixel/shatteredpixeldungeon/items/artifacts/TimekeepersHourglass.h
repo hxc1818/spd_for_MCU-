@@ -37,11 +37,11 @@
 // dropped):
 //   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
 //     ring slots; tests place the hourglass in the misc slot.
-//   * WndOptions (:113-151) is UI-only: execute(ACTIVATE) refuses when a
-//     GameScene exists; onSelectActivateOption(index) is the option body.
-//   * Sample audio, GLog lines, Catalog.setSeen/countUses, GameScene.pickUp,
-//     CharSprite state changes and Emitter.freezeEmitters are UI/audio/
-//     statistics work, each skipped with a comment at its call site.
+//   * WndOptions (:113-151) is ported: execute(ACTIVATE) shows the real
+//     ActivateOptions window (ItemSprite icon) whose onSelect runs
+//     onSelectActivateOption(index).
+//   * Sample audio, GLog lines, Catalog.setSeen/countUses, GameScene.pickUp and
+//     CharSprite state changes run for real; Emitter.freezeEmitters is set.
 //   * Dungeon.observe() is a loud stub unless a test hook is installed.
 //   * Rotberry is unported: disarmPresses() tests it by dotted name through
 //     Plant::isInstanceOf, so the "keep the Rotberry" branch can never match

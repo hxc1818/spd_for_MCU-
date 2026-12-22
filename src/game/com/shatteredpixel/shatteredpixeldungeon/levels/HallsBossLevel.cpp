@@ -188,15 +188,12 @@ void HallsBossLevel::playLevelMusic() {
 
 // Java: @Override public String tilesTex() (:96-98)
 const char* HallsBossLevel::tilesTex() const {
-	// unported: Assets.Environment.TILES_HALLS. nullptr is the base class's
-	// safe value (Level::tilesTex()).
-	return nullptr;
+	return Assets::Environment::TILES_HALLS;
 }
 
 // Java: @Override public String waterTex() (:101-103)
 const char* HallsBossLevel::waterTex() const {
-	// unported: Assets.Environment.WATER_HALLS.
-	return nullptr;
+	return Assets::Environment::WATER_HALLS;
 }
 
 // Java: @Override protected boolean build() (:106-197)
@@ -574,9 +571,8 @@ spd::String HallsBossLevel::tileDesc(int tile) {
 // Java's instance initializer (:413-418):
 //   texture = Assets.Environment.HALLS_SP; tileW = 9; tileH = 8;
 HallsBossLevel::CenterPieceVisuals::CenterPieceVisuals() {
-	// TODO(Assets.Environment.HALLS_SP): Assets is not ported, so the halls
-	// tile texture cannot be loaded. `texture` keeps its null default and
-	// CustomTilemap::create() refuses loudly if it is reached.
+	// Java: texture = Assets.Environment.HALLS_SP.
+	texture = watabou::noosa::Texture::get(Assets::Environment::HALLS_SP);
 	tileW = 9;
 	tileH = 8;
 }

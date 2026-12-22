@@ -11,6 +11,7 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
@@ -29,6 +30,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -235,7 +237,7 @@ void WandOfWarding::onZap(const mechanics::Ballistica& bolt) {
 		}
 		ch = actors::Actor::findChar(target);
 		if (ch != nullptr && !isWard(*ch)) {
-			// GLog.w(Messages.get(this, "bad_location")) -- unported.
+			utils::GLog::w(messages::Messages::get(messageClass(), "bad_location"));
 			level.pressCell(boltCollision);
 			return;
 		}
@@ -256,7 +258,7 @@ void WandOfWarding::onZap(const mechanics::Ballistica& bolt) {
 					"CharSprite::emitter and MagicMissile.WardParticle");
 			}
 		} else {
-			// GLog.w(Messages.get(this, "bad_location")) -- unported.
+			utils::GLog::w(messages::Messages::get(messageClass(), "bad_location"));
 			level.pressCell(target);
 		}
 	} else if (target < 0 ||
@@ -264,7 +266,7 @@ void WandOfWarding::onZap(const mechanics::Ballistica& bolt) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
 		                        "WandOfWarding::onZap: passable[%d]", target);
 	} else if (level.passable[static_cast<size_t>(target)] == 0) {
-		// GLog.w(Messages.get(this, "bad_location")) -- unported.
+		utils::GLog::w(messages::Messages::get(messageClass(), "bad_location"));
 		level.pressCell(target);
 	} else {
 		const spd::Ref<Ward> ward = spd::makeRef<Ward>();
@@ -559,9 +561,9 @@ bool WandOfWarding::Ward::doAttack(actors::Char* attacker) {
 	const bool visible = fieldOfViewAt(pos) ||
 	                     fieldOfViewAt(attacker->pos);
 	if (visible) {
-		// Java: sprite.zap(enemy.pos); -- WardSprite/CharSprite unported.
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("Ward::doAttack", "WardSprite::zap");
+			static_cast<Char&>(*this).sprite->zap(attacker->pos);
+			return false;
 		}
 		// Headless: no sprite animation can ever fire onZapComplete(), so its
 		// body (zap(); next();) runs synchronously. Java returns false here
@@ -593,11 +595,10 @@ void WandOfWarding::Ward::zap() {
 	}
 
 	if (!foe->isAlive() && foe == Dungeon::heroChar()) {
-		// Badges.validateDeathFromFriendlyMagic(); GLog.n(...);
-		// Dungeon.fail(WandOfWarding.class) -- none of the three is ported.
-		unportedMethod("Ward::zap",
-		               "Badges::validateDeathFromFriendlyMagic, GLog and "
-		               "Dungeon::fail");
+		Badges::validateDeathFromFriendlyMagic();
+		utils::GLog::n(messages::Messages::capitalize(
+			messages::Messages::get(messageClass(), "kill", name())));
+		Dungeon::fail(spd::findClass(kName));
 	}
 
 	totalZaps++;

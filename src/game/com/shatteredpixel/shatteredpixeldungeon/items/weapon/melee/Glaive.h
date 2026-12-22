@@ -6,11 +6,9 @@
 //   melee/Glaive.java (74 lines)
 //
 // PORTED: the tier-5 instance data (hitSoundPitch, DLY, RCH), max(int),
-// targetingPrompt(), abilityInfo()/upgradeAbilityStat() over the real
-// Messages data, and the class identity.
-//
-// LOUD STUB: duelistAbility() -- Spear::spikeAbility is not ported (Spear
-// itself is not in this tree).
+// targetingPrompt(), duelistAbility() (delegating to Spear::spikeAbility),
+// abilityInfo()/upgradeAbilityStat() over the real Messages data, and the
+// class identity.
 //
 // ASSETS: Java's `image = ItemSpriteSheet.GLAIVE` and
 // `hitSound = Assets.Sounds.HIT_SLASH` are unported asset constants. The image
@@ -48,7 +46,7 @@ public:
 	// Java (:47-50).
 	spd::String targetingPrompt() override;
 
-	// Java (:52-57). LOUD STUB.
+	// Java (:52-57).
 	void duelistAbility(actors::hero::Hero* hero, int32_t target) override;
 
 	// Java (:59-62).

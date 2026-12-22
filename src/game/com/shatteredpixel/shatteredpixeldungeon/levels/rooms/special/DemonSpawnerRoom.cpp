@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DemonSpawner.h"
@@ -147,9 +148,9 @@ const char* DemonSpawnerRoom::javaClassName() const {
 
 // Java's instance initializer (:86-88): texture = Assets.Environment.HALLS_SP.
 DemonSpawnerRoom::CustomFloor::CustomFloor() {
-	// TODO(Assets.Environment.HALLS_SP): Assets is not ported, so the halls
-	// tile texture cannot be loaded. `texture` keeps its null default and
-	// CustomTilemap::create() refuses loudly if it is reached.
+	// Java: texture = Assets.Environment.HALLS_SP.
+	texture = watabou::noosa::Texture::get(
+	    shatteredpixeldungeon::Assets::Environment::HALLS_SP);
 }
 
 // Java: @Override public Tilemap create() (:90-121). SHADOW of the

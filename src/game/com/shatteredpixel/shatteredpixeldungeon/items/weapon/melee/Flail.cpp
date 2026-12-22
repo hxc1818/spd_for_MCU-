@@ -8,12 +8,18 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -32,6 +38,9 @@ const char* const kName =
 const char* const kSpinName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
 	"Flail$SpinAbilityTracker";
+// Java's anonymous Actor in accuracyFactor().
+const char* const kSpinResetActorName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Flail$1";
 
 // Java (:57): private static int spinBoost = 0. File-local because only this
 // translation unit touches it (Java's private static is the same scope).
@@ -121,10 +130,7 @@ int Flail::max(int32_t lvl) {
 int Flail::damageRoll(actors::Char* owner) {
 	const int dmg = MeleeWeapon::damageRoll(owner) + gSpinBoost;
 	if (gSpinBoost > 0) {
-		gSpinBoost = 0;
-		// Java: Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG);
-		unportedMethod("Flail::damageRoll(spin boost)",
-		               "Sample and Assets.Sounds.HIT_STRONG");
+		watabou::noosa::Sample::instance().play(Assets::Sounds::HIT_STRONG);
 	}
 	gSpinBoost = 0;
 	return dmg;
@@ -138,12 +144,68 @@ float Flail::accuracyFactor(actors::Char* owner, actors::Char* target) {
 			"Flail::accuracyFactor: owner is null (Java NPE'd at owner.buff, "
 			"Flail.java:69)");
 	}
-	if (owner->buff(kSpinName) != nullptr && gSpinBoost == 0) {
-		// Java schedules a VFX-priority Actor, detaches the tracker and sets
-		// spinBoost from its spin count before returning +inf.
-		unportedMethod("Flail::accuracyFactor(spin)",
-		               "Actor scheduling, SpinAbilityTracker::detach and "
-		               "Hero::isAlive");
+	if (target == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Flail::accuracyFactor: target is null (Java NPE'd at "
+			"target.isAlive, Flail.java:77)");
+	}
+	const spd::Ref<actors::buffs::Buff> spinBase = owner->buff(kSpinName);
+	if (spinBase != nullptr && gSpinBoost == 0) {
+		// Java's anonymous VFX-priority Actor (:72-83): after the attack it
+		// clears the boost and credits an ability kill if the target died.
+		class SpinResetActor : public actors::Actor {
+		public:
+			SpinResetActor(const spd::Ref<actors::Char>& owner,
+			               const spd::Ref<actors::Char>& target)
+				: owner_(owner), target_(target) {
+				actPriority_ = VFX_PRIO;
+			}
+
+			const char* javaClassName() const override {
+				return kSpinResetActorName;
+			}
+
+			spd::Ref<actors::Actor> self_;
+
+		protected:
+			bool act() override {
+				gSpinBoost = 0;
+				actors::hero::Hero* const hero = owner_->asHero();
+				if (hero != nullptr && !target_->isAlive()) {
+					MeleeWeapon::onAbilityKill(hero, target_.get());
+				}
+				actors::Actor::remove(self_);
+				self_ = nullptr;
+				return true;
+			}
+
+		private:
+			spd::Ref<actors::Char> owner_;
+			spd::Ref<actors::Char> target_;
+		};
+
+		if (owner->weak_from_this().expired() ||
+		    target->weak_from_this().expired()) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"Flail::accuracyFactor: a combatant has no shared owner, so "
+				"Java's actor reference cannot be held");
+		}
+		const spd::Ref<SpinResetActor> actor =
+			spd::makeRef<SpinResetActor>(owner->shared_from_this(),
+			                             target->shared_from_this());
+		actor->self_ = actor;
+		actors::Actor::add(actor);
+
+		// we detach and calculate bonus here in case the attack misses
+		const spd::Ref<SpinAbilityTracker> spin =
+			std::static_pointer_cast<SpinAbilityTracker>(spinBase);
+		spin->detach();
+		// +(8+2*lvl) damage per spin, roughly +40% base damage, +45% scaling
+		// so +120% base dmg, +135% scaling at 3 spins
+		gSpinBoost = spin->spins * augment.damageFactor(8 + 2 * buffedLvl());
+		return std::numeric_limits<float>::infinity();
 	} else if (gSpinBoost != 0) {
 		return std::numeric_limits<float>::infinity();
 	}
@@ -165,20 +227,37 @@ int Flail::baseChargeUse(actors::hero::Hero* hero,
 // Java (:105-127).
 void Flail::duelistAbility(actors::hero::Hero* hero, int32_t target) {
 	(void)target;
-	if (hero != nullptr) {
-		const spd::Ref<SpinAbilityTracker> spin =
-			std::static_pointer_cast<SpinAbilityTracker>(
-				hero->buff(kSpinName));
-		if (spin != nullptr && spin->spins >= 3) {
-			// Java: GLog.w(Messages.get(this, "spin_warn")); return;
-			unportedMethod("Flail::duelistAbility(spin_warn)", "GLog");
-		}
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Flail::duelistAbility: hero is null (Java NPE'd at hero.buff, "
+			"Flail.java:108)");
 	}
-	// Java: beforeAbilityUsed, Buff.affect/prolong, Sample, sprite.operate,
-	// spendAndNext, BuffIndicator.refreshHero, afterAbilityUsed.
-	unportedMethod("Flail::duelistAbility",
-	               "beforeAbilityUsed, Buff, Sample, Hero sprite/spendAndNext, "
-	               "BuffIndicator and afterAbilityUsed");
+	spd::Ref<SpinAbilityTracker> spin =
+		std::static_pointer_cast<SpinAbilityTracker>(hero->buff(kSpinName));
+	if (spin != nullptr && spin->spins >= 3) {
+		utils::GLog::w(messages::Messages::get(messageClass(), "spin_warn"));
+		return;
+	}
+
+	beforeAbilityUsed(hero, nullptr);
+	if (spin == nullptr) {
+		spin = actors::buffs::Buff::affect<SpinAbilityTracker>(
+			hero->shared_from_this(), kSpinName, 3.0f);
+	}
+
+	spin->spins++;
+	actors::buffs::Buff::prolong<SpinAbilityTracker>(
+		hero->shared_from_this(), kSpinName, 3.0f);
+	watabou::noosa::Sample::instance().play(
+		Assets::Sounds::CHAINS, 1.0f, 0.9f + 0.1f * static_cast<float>(spin->spins));
+	if (hero->sprite != nullptr) {
+		hero->sprite->operate(hero->pos);
+	}
+	hero->spendAndNext(actors::Actor::TICK);
+	ui::BuffIndicator::refreshHero();
+
+	afterAbilityUsed(hero);
 }
 
 // Java (:129-137).

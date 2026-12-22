@@ -136,14 +136,16 @@ public:
 	// Java: public void flee() (:196-202).
 	void flee();
 
+	// Java: private void tell( String text ) (:187-194). Private in Java;
+	// public here because the file-local quest-intro window calls it (the
+	// Sheep::lifespan rule).
+	void tell(const spd::String& text);
+
 	const char* javaClassName() const override;
 
 private:
 	// Java: private boolean seenBefore = false; (:63)
 	bool seenBefore = false;
-
-	// Java: private void tell( String text ) (:187-194)
-	void tell(const spd::String& text);
 };
 
 }  // namespace npcs

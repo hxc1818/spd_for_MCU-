@@ -11,23 +11,23 @@
 //   * the nested Wandering state (:72-82) -- it rejects heaps and the level
 //     exit as destinations;
 //   * landmark()/act()/defenseSkill()/speed()/chooseEnemy()/damage()/add()/
-//     reset() (:84-127);
-//   * interact()'s branch structure (:129-214) up to each window, including
-//     the quest-boss construction and respawn cell;
+//     reset() (:84-127), including Notes.remove on the AscensionChallenge path;
+//   * interact() (:129-214): the sprite turn, the ghost SFX, WndSadGhost/
+//     WndQuest, the quest-boss spawn (GameScene.add) and the music-replay
+//     window;
 //   * the nested Quest state class (:216-408): fields/defaults, reset(), the
 //     "sadGhost" save node and every key, store/restore, spawn()'s gate and
 //     placement (the armour/weapon generation runs until an unported factory),
-//     process()/active()/complete()/processed()/completed().
+//     process() (GLog, SFX, music), active()/complete()/processed()/completed().
 //
-// GUARDED (loud, never a silent state change):
+// SEAMS (documented at each site in the .cpp):
 //   * AscensionChallenge (:91): by dotted name when a hero exists; no hero is
 //     Java's "hero has nothing" branch.
-//   * WndSadGhost/WndQuest and Game.runOnRenderThread: UI unported.
-//   * Notes.remove(landmark()) (:93, :398): journal bookkeeping.
-//   * sprite.turnTo, Sample, Music, GLog: VFX/audio/text, refused or skipped.
-//   * GameScene::add(Mob) is not in the ported GameScene surface.
 //   * Generator/Weapon.Enchantment/Armor.Glyph/ParchmentScrap: the generation
 //     is written faithfully until the first unported factory.
+//   * the sprite turn runs only with a linked sprite; headless has none.
+//   * Hero::name() is not ported; interact() uses className() (equal whenever
+//     no disguise buff is active).
 #pragma once
 
 #include <cstdint>

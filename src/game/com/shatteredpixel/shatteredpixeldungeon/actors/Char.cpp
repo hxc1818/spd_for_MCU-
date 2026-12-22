@@ -79,6 +79,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Door.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Earthroot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.h"
@@ -2480,10 +2481,8 @@ void Char::move(int step) {
 // Java: public void move(int step, boolean travelling) (:1299-1327).
 //
 // PORTED: Vertigo's random-step redirection (:1301-1309, all guards intact),
-// previousPos bookkeeping, pos assignment, the sprite visibility update
-// (:1322-1324) and occupyCell.
-// LOUD REFUSALS: Door.leave (:1311-1313) and occupyCell()'s unported parts
-// (Level.cpp documents which).
+// the open-door Door.leave (:1311-1313), previousPos bookkeeping, pos
+// assignment, the sprite visibility update (:1322-1324) and occupyCell.
 void Char::move(int step, bool travelling) {
 	if (!Dungeon::level) {
 		spd::throwJavaException("NullPointerException",
@@ -2512,10 +2511,8 @@ void Char::move(int step, bool travelling) {
 	}
 
 	if (level.map[static_cast<size_t>(pos)] == levels::Terrain::OPEN_DOOR) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Char::move(): standing on an open door needs Door::leave "
-			"(Char.java:1311-1313), which is not ported");
+		// Java (:1311-1313): the door shuts behind a character leaving it.
+		levels::features::Door::leave(pos);
 	}
 
 	if (travelling) {

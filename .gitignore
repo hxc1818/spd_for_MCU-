@@ -51,3 +51,6 @@ assets/*.h
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# CI artifact extracted for local play (never commit binaries)
+pc-windows/

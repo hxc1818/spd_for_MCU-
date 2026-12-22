@@ -7,6 +7,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -228,8 +229,22 @@ const char* AmbitiousImpRoom::javaClassName() const {
 // Java's instance initializer (:146-150): texture = CITY_QUEST;
 // tileW = tileH = 5.
 AmbitiousImpRoom::QuestEntrance::QuestEntrance() {
+	// Java: texture = Assets.Environment.CITY_QUEST.
+	texture =
+	    watabou::noosa::Texture::get(Assets::Environment::CITY_QUEST);
 	tileW = 5;
 	tileH = 5;
+}
+
+// Java: @Override public Tilemap create() (:156-160). The Java field
+// TEX_WIDTH = 256 is the full width of the city quest sheet.
+spd::Ref<spd::game::com::watabou::noosa::Tilemap>
+AmbitiousImpRoom::QuestEntrance::create() {
+	const int TEX_WIDTH = 256;
+	spd::Ref<spd::game::com::watabou::noosa::Tilemap> v =
+	    CustomTilemap::create();
+	v->map(mapSimpleImage(0, 0, TEX_WIDTH), 5);
+	return v;
 }
 
 const char* AmbitiousImpRoom::QuestEntrance::name(int x, int y) {
@@ -270,6 +285,9 @@ const char* AmbitiousImpRoom::QuestEntrance::javaClassName() const {
 // Java's instance initializer (:185-189): texture = CITY_QUEST;
 // tileW = 7; tileH = 3.
 AmbitiousImpRoom::WallBanners::WallBanners() {
+	// Java: texture = Assets.Environment.CITY_QUEST.
+	texture =
+	    watabou::noosa::Texture::get(Assets::Environment::CITY_QUEST);
 	tileW = 7;
 	tileH = 3;
 }
@@ -280,12 +298,12 @@ void AmbitiousImpRoom::WallBanners::pos(int cell) {
 }
 
 // Java: @Override public Tilemap create() (:200-238).
-//
-// super.create() cannot run (texture is null: Assets is unported), but the
-// banner selection is level-derived and consumes Random.Int(2) draws, so the
-// exact data computation is kept here before the documented refusal.
 spd::Ref<spd::game::com::watabou::noosa::Tilemap>
 AmbitiousImpRoom::WallBanners::create() {
+	// Java: Tilemap v = super.create();
+	spd::Ref<spd::game::com::watabou::noosa::Tilemap> v =
+	    CustomTilemap::create();
+
 	const int BANNER_1 = 80;
 	const int BANNER__BOTTOM = 82;
 	// Java declares BANNER_2 = 81 but never uses it.
@@ -327,8 +345,8 @@ AmbitiousImpRoom::WallBanners::create() {
 	}
 
 	// Java: v.map(data, tileW); return v;
-	unportedMethod("WallBanners::create",
-	               "Assets texture and the noosa Tilemap layer");
+	v->map(data, tileW);
+	return v;
 }
 
 // Java: @Override public Image image(int tileX, int tileY) { return null; }
@@ -351,6 +369,9 @@ const char* AmbitiousImpRoom::WallBanners::javaClassName() const {
 // Java's instance initializer (:248-252): texture = CITY_QUEST;
 // tileW = tileH = 3.
 AmbitiousImpRoom::EntranceBarrier::EntranceBarrier() {
+	// Java: texture = Assets.Environment.CITY_QUEST.
+	texture =
+	    watabou::noosa::Texture::get(Assets::Environment::CITY_QUEST);
 	tileW = 3;
 	tileH = 3;
 }
@@ -368,9 +389,9 @@ const char* AmbitiousImpRoom::EntranceBarrier::javaClassName() const {
 	return kEntranceBarrierName;
 }
 
-// Java's create() override (:255-276) builds an animated Tilemap (alpha from
-// Game.timeTotal). It is not overridden here: with no texture and no noosa
-// tilemap layer the inherited create() is the documented refusal.
+// Java's create() override (:255-276) builds a Tilemap whose update() pulses
+// alpha from Game.timeTotal. The inherited create() draws the same tiles
+// statically; the pulse is visual-only and stays a documented difference.
 
 }  // namespace quest
 }  // namespace rooms

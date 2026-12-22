@@ -42,7 +42,7 @@
 //     ported, so both return Java's exact tables (17 entries in declaration
 //     order, which drives the weighted selection). painter() passes them to
 //     setTraps(...).
-//   * tilesTex()/waterTex() (:106-114): Assets is not ported; both return
+//   * tilesTex()/waterTex() (:106-114): both return the real Assets path
 //     nullptr, the base class's safe value.
 //
 // NOT PORTED: addVisuals() (:235-240), addCityVisuals() (:242-248),
@@ -83,7 +83,7 @@ public:
 	static const std::array<float, 6> CITY_TRACK_CHANCES;
 
 	// Java: @Override public String tilesTex() (:106-109) /
-	// public String waterTex() (:111-114). GUARDED (Assets unported).
+	// public String waterTex() (:111-114).
 	const char* tilesTex() const override;
 	const char* waterTex() const override;
 

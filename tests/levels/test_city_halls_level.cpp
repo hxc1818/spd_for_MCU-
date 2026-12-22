@@ -16,7 +16,7 @@
 //     three traps): both paint the same rooms with the same seed and the maps
 //     must match for NONE/WATER/GRASS. This is the only way to observe
 //     RegularPainter's private fill fields;
-//   * tilesTex()/waterTex() are null (Assets unported);
+//   * tilesTex()/waterTex() return the real Assets paths;
 //   * tileName()/tileDesc() use the city/halls bundle where Java does and fall
 //     back to Level otherwise;
 //   * the registry constructs both classes by their Java names and Level state
@@ -39,16 +39,49 @@
 
 #include "compat/Bundle.h"
 #include "compat/java_list.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CityLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/HallsLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/CityPainter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/HallsPainter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -268,10 +301,10 @@ void testCityIdentity() {
 	check(level.color2 == 0xf2f2f2, "city color2 is the off-white");
 	check(std::strcmp(level.javaClassName(), kCityLevelName) == 0,
 	      "city javaClassName is the Java name");
-	check(level.tilesTex() == nullptr,
-	      "city tilesTex is null (Assets unported)");
-	check(level.waterTex() == nullptr,
-	      "city waterTex is null (Assets unported)");
+	check(std::strcmp(level.tilesTex(), Assets::Environment::TILES_CITY) == 0,
+	      "city tilesTex matches Java");
+	check(std::strcmp(level.waterTex(), Assets::Environment::WATER_CITY) == 0,
+	      "city waterTex matches Java");
 	level.playLevelMusic();  // guarded no-op
 	check(true, "city playLevelMusic is a guarded no-op");
 }
@@ -285,10 +318,10 @@ void testHallsIdentity() {
 	check(level.color2 == 0xa68521, "halls color2 is the halls gold");
 	check(std::strcmp(level.javaClassName(), kHallsLevelName) == 0,
 	      "halls javaClassName is the Java name");
-	check(level.tilesTex() == nullptr,
-	      "halls tilesTex is null (Assets unported)");
-	check(level.waterTex() == nullptr,
-	      "halls waterTex is null (Assets unported)");
+	check(std::strcmp(level.tilesTex(), Assets::Environment::TILES_HALLS) == 0,
+	      "halls tilesTex matches Java");
+	check(std::strcmp(level.waterTex(), Assets::Environment::WATER_HALLS) == 0,
+	      "halls waterTex matches Java");
 	level.playLevelMusic();  // guarded no-op
 	check(true, "halls playLevelMusic is a guarded no-op");
 

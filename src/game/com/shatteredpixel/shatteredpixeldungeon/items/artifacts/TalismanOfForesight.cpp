@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -17,15 +18,21 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/GuidingLight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -35,8 +42,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace artifacts {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -99,9 +104,9 @@ bool isMimic(actors::Char& ch) {
 }
 
 // Artifact.artifactProc(Char, int, int) (Artifact.java:158-180). The ported
-// Artifact base does not carry it, so this is an exact file-local copy: the
-// SUNRAY branch is real (Blindness is ported), the two GuidingLight branches
-// refuse because that spell class is unported.
+// Artifact base does not carry it, so this is an exact file-local copy:
+// GuidingLight$Illuminated and Talent$SearingLightCooldown are ported, so
+// every branch runs for real.
 void artifactProc(actors::Char& target, int32_t artifLevel,
                   int32_t chargesUsed) {
 	(void)artifLevel;
@@ -116,15 +121,24 @@ void artifactProc(actors::Char& target, int32_t artifLevel,
 
 	if (Dungeon::hero->subClass == actors::hero::HeroSubClass::PRIEST &&
 	    target.buff(kIlluminated) != nullptr) {
-		unportedMethod("artifactProc(PRIEST)", "GuidingLight$Illuminated");
+		target.buff(kIlluminated)->detach();
+		target.damage(
+			5 + Dungeon::hero->lvl,
+			actors::Char::DamageSource(
+				actors::hero::spells::GuidingLight::INSTANCE.messageClass()
+					->name));
 	}
 
 	if (target.alignment != actors::Char::Alignment::ALLY &&
 	    Dungeon::hero->heroClass != actors::hero::HeroClass::CLERIC &&
 	    Dungeon::hero->hasTalent(actors::hero::Talent::SEARING_LIGHT) &&
 	    Dungeon::hero->buff(kSearingLightCooldown) == nullptr) {
-		unportedMethod("artifactProc(SEARING_LIGHT)",
-		               "GuidingLight$Illuminated");
+		actors::buffs::Buff::affect<
+			actors::hero::spells::GuidingLight::Illuminated>(
+			target.shared_from_this(), kIlluminated);
+		actors::buffs::Buff::affect<
+			actors::hero::talent::SearingLightCooldown>(
+			Dungeon::hero->shared_from_this(), kSearingLightCooldown, 20.0f);
 	}
 
 	if (target.alignment != actors::Char::Alignment::ALLY &&
@@ -139,6 +153,25 @@ void artifactProc(actors::Char& target, int32_t artifLevel,
 		}
 	}
 }
+
+// Java's anonymous CellSelector.Listener scry (:138-268). Kept as a named
+// local class because C++ has no anonymous subclasses.
+class ScryListener : public scenes::CellSelector::Listener {
+public:
+	explicit ScryListener(spd::Ref<TalismanOfForesight> talisman)
+	    : talisman_(std::move(talisman)) {}
+
+	void onSelect(std::optional<int32_t> cell) override {
+		talisman_->onSelectScry(cell);
+	}
+
+	std::string prompt() override {
+		return talisman_->scryPrompt().c_str();
+	}
+
+private:
+	spd::Ref<TalismanOfForesight> talisman_;
+};
 
 }  // namespace
 
@@ -195,16 +228,17 @@ void TalismanOfForesight::execute(actors::hero::Hero* hero,
 
 	if (action.equals(AC_SCRY)) {
 		if (!isEquipped(hero)) {
-			// GLog.i(Messages.get(Artifact.class, "need_to_equip")) -- log.
+			// Java (:89): GLog.i(Messages.get(Artifact.class, "need_to_equip")).
+			utils::GLog::i(messages::Messages::get(
+				Artifact::staticMessageClass(), "need_to_equip"));
 		} else if (charge_ < 5) {
-			// GLog.i(Messages.get(this, "low_charge")) -- log.
+			// Java (:90): GLog.i(Messages.get(this, "low_charge")).
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "low_charge"));
 		} else {
-			// Java: GameScene.selectCell(scry); -- CellSelector is UI and
-			// unported. The listener's body is onSelectScry() below.
-			if (scenes::GameScene::scene != nullptr) {
-				unportedMethod("TalismanOfForesight::execute(SCRY)",
-				               "CellSelector/GameScene.selectCell");
-			}
+			// Java (:91): GameScene.selectCell(scry).
+			scenes::GameScene::selectCell(spd::makeRef<ScryListener>(
+				std::static_pointer_cast<TalismanOfForesight>(selfRef())));
 		}
 	}
 }
@@ -237,8 +271,10 @@ void TalismanOfForesight::charge(actors::hero::Hero* target, float amount) {
 		if (charge_ >= chargeCap) {
 			charge_ = chargeCap;
 			partialCharge = 0.0f;
-			// GLog.p(Messages.get(TalismanOfForesight.class, "full_charge"))
-			// -- unported log.
+			// Java: GLog.p(Messages.get(TalismanOfForesight.class,
+			//                          "full_charge")).
+			utils::GLog::p(
+				messages::Messages::get(staticMessageClass(), "full_charge"));
 		}
 		Item::updateQuickslot();
 	}
@@ -429,8 +465,15 @@ void TalismanOfForesight::onSelectScry(std::optional<int32_t> target) {
 	if (exp >= 50 + 50 * level() && level() < levelCap) {
 		exp -= 50 + 50 * level();
 		upgrade();
-		// Catalog.countUse(TalismanOfForesight.class) -- statistics only.
-		// GLog.p(Messages.get(TalismanOfForesight.class, "levelup")) -- log.
+		// Java (:242): Catalog.countUse(TalismanOfForesight.class).
+		const spd::Class* const cls = spd::findClass(javaClassName());
+		if (cls != nullptr) {
+			journal::Catalog::countUse(cls);
+		}
+		// Java (:243): GLog.p(Messages.get(TalismanOfForesight.class,
+		//                                "levelup")).
+		utils::GLog::p(
+			messages::Messages::get(staticMessageClass(), "levelup"));
 	}
 	Item::updateQuickslot();
 
@@ -452,14 +495,16 @@ void TalismanOfForesight::onSelectScry(std::optional<int32_t> target) {
 	// GameScene.updateFog() -- tilemap rendering.
 
 	if (curUser->sprite != nullptr) {
-		// Java: curUser.sprite.zap(target); -- CharSprite is unported.
-		unportedMethod("TalismanOfForesight::onSelectScry(sprite.zap)",
-		               "CharSprite");
+		// Java (:255): curUser.sprite.zap(target).
+		curUser->sprite->zap(selected);
 	}
 	curUser->spendAndNext(actors::Actor::TICK);
-	// Sample.INSTANCE.play(Assets.Sounds.SCAN) and, if (noticed), SECRET --
-	// audio.
-	(void)noticed;
+	// Java (:257-258): Sample.INSTANCE.play(Assets.Sounds.SCAN);
+	//                  if (noticed) Sample.INSTANCE.play(Assets.Sounds.SECRET).
+	watabou::noosa::Sample::instance().play(Assets::Sounds::SCAN);
+	if (noticed) {
+		watabou::noosa::Sample::instance().play(Assets::Sounds::SECRET);
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -512,8 +557,11 @@ bool TalismanOfForesight::Foresight::act() {
 			talisman_->charge_++;
 			if (talisman_->charge_ >= talisman_->chargeCap) {
 				talisman_->partialCharge = 0.0f;
-				// GLog.p(Messages.get(TalismanOfForesight.class,
-				//       "full_charge")) -- unported log.
+				// Java: GLog.p(Messages.get(TalismanOfForesight.class,
+				//                          "full_charge")).
+				utils::GLog::p(messages::Messages::get(
+					TalismanOfForesight::staticMessageClass(),
+					"full_charge"));
 			}
 			Item::updateQuickslot();
 		}
@@ -585,7 +633,9 @@ void TalismanOfForesight::Foresight::checkAwareness() {
 	if (smthFound && !talisman_->cursed &&
 	    target->buff(kMagicImmune) == nullptr) {
 		if (!talisman_->warn) {
-			// GLog.w(Messages.get(this, "uneasy")) -- unported log.
+			// Java: GLog.w(Messages.get(this, "uneasy")).
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "uneasy"));
 			actors::hero::Hero* const hero = target->asHero();
 			if (hero != nullptr) {
 				hero->interrupt();

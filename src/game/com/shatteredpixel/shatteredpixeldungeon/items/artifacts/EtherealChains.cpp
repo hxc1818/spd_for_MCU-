@@ -9,8 +9,10 @@
 #include <limits>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Blindness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
@@ -19,11 +21,21 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/GuidingLight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Chains.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Effects.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/BArray.h"
+#include "game/com/watabou/utils/Callback.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -34,8 +46,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace artifacts {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -51,10 +61,12 @@ const char* const kMagicImmune =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
 const char* const kCripple =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple";
+const char* const kBlindness =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness";
 const char* const kLockedFloor =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor";
 
-// The unported buffs Artifact.artifactProc names.
+// GuidingLight and Talent's SearingLightCooldown are ported.
 const char* const kIlluminated =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
 	"GuidingLight$Illuminated";
@@ -113,6 +125,83 @@ bool regenerationOn() {
 	return true;
 }
 
+// Artifact.artifactProc(Char, int, int) (Artifact.java:158-180). The ported
+// Artifact base does not carry it, so this is an exact file-local copy:
+// GuidingLight$Illuminated and Talent$SearingLightCooldown are ported, so
+// every branch runs for real.
+void artifactProc(actors::Char& target, int32_t artifLevel,
+                  int32_t chargesUsed) {
+	(void)artifLevel;
+	(void)chargesUsed;
+
+	if (Dungeon::hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"artifactProc: Dungeon.hero is null (Java NPE'd at "
+			"Dungeon.hero.subClass, Artifact.java:159)");
+	}
+
+	if (Dungeon::hero->subClass == actors::hero::HeroSubClass::PRIEST &&
+	    target.buff(kIlluminated) != nullptr) {
+		target.buff(kIlluminated)->detach();
+		target.damage(
+			5 + Dungeon::hero->lvl,
+			actors::Char::DamageSource(
+				actors::hero::spells::GuidingLight::INSTANCE.messageClass()
+					->name));
+	}
+
+	if (target.alignment != actors::Char::Alignment::ALLY &&
+	    Dungeon::hero->heroClass != actors::hero::HeroClass::CLERIC &&
+	    Dungeon::hero->hasTalent(actors::hero::Talent::SEARING_LIGHT) &&
+	    Dungeon::hero->buff(kSearingLightCooldown) == nullptr) {
+		actors::buffs::Buff::affect<
+			actors::hero::spells::GuidingLight::Illuminated>(
+			target.shared_from_this(), kIlluminated);
+		actors::buffs::Buff::affect<
+			actors::hero::talent::SearingLightCooldown>(
+			Dungeon::hero->shared_from_this(), kSearingLightCooldown, 20.0f);
+	}
+
+	if (target.alignment != actors::Char::Alignment::ALLY &&
+	    Dungeon::hero->heroClass != actors::hero::HeroClass::CLERIC &&
+	    Dungeon::hero->hasTalent(actors::hero::Talent::SUNRAY)) {
+		// 15/25% chance
+		if (com::watabou::utils::Random::Int(20) <
+		    1 + 2 * Dungeon::hero->pointsInTalent(
+		            actors::hero::Talent::SUNRAY)) {
+			actors::buffs::Buff::prolong<actors::buffs::Blindness>(
+				target.shared_from_this(), kBlindness, 4.0f);
+		}
+	}
+}
+
+// Java's anonymous CellSelector.Listener caster (:122-151). Kept as a named
+// local class because C++ has no anonymous subclasses.
+class CastListener : public scenes::CellSelector::Listener {
+public:
+	explicit CastListener(spd::Ref<EtherealChains> chains)
+	    : chains_(std::move(chains)) {}
+
+	void onSelect(std::optional<int32_t> cell) override {
+		// Java's onSelect(Integer target): `target != null` becomes the int
+		// parameter the selector guarantees.
+		if (cell.has_value()) chains_->castAt(*cell);
+	}
+
+	std::string prompt() override { return chains_->prompt().c_str(); }
+
+private:
+	spd::Ref<EtherealChains> chains_;
+};
+
+// The Chains effect only wants a completion hook; the pull's state changes run
+// inline below (Pushing is visual-only), so the hook is empty.
+class ChainAnimationDone : public watabou::utils::Callback {
+public:
+	void call() override {}
+};
+
 }  // namespace
 
 // Java (:60-70).
@@ -164,23 +253,25 @@ void EtherealChains::execute(actors::hero::Hero* hero,
 		curUser = hero;
 
 		if (!isEquipped(hero)) {
-			// GLog.i(Messages.get(Artifact.class, "need_to_equip")) -- log.
+			// Java (:91): GLog.i(Messages.get(Artifact.class,
+			// "need_to_equip")).
+			utils::GLog::i(messages::Messages::get(
+				Artifact::staticMessageClass(), "need_to_equip"));
 			usesTargeting = false;
 		} else if (charge_ < 1) {
-			// GLog.i(Messages.get(this, "no_charge")) -- unported log.
+			// Java (:93): GLog.i(Messages.get(this, "no_charge")).
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "no_charge"));
 			usesTargeting = false;
 		} else if (cursed) {
-			// GLog.w(Messages.get(this, "cursed")) -- unported log.
+			// Java (:95): GLog.w(Messages.get(this, "cursed")).
+			utils::GLog::w(messages::Messages::get(messageClass(), "cursed"));
 			usesTargeting = false;
 		} else {
 			usesTargeting = true;
-			// Java: GameScene.selectCell(caster); -- the cell selector is
-			// UI-only and unported. Headless there is no scene; the listener
-			// body is castAt(), which the unit test drives directly.
-			if (scenes::GameScene::scene != nullptr) {
-				unportedMethod("EtherealChains::execute(AC_CAST)",
-				               "GameScene::selectCell and CellSelector");
-			}
+			// Java (:98): GameScene.selectCell(caster).
+			scenes::GameScene::selectCell(spd::makeRef<CastListener>(
+				std::static_pointer_cast<EtherealChains>(selfRef())));
 		}
 	}
 }
@@ -274,7 +365,10 @@ void EtherealChains::castAt(int32_t target) {
 		if (com::watabou::utils::PathFinder::distance
 		        [static_cast<size_t>(curUser->pos)] ==
 		    std::numeric_limits<int32_t>::max()) {
-			// GLog.w(Messages.get(EtherealChains.class, "cant_reach")).
+			// Java: GLog.w(Messages.get(EtherealChains.class,
+			//                           "cant_reach")).
+			utils::GLog::w(
+				messages::Messages::get(staticMessageClass(), "cant_reach"));
 			return;
 		}
 
@@ -317,7 +411,8 @@ void EtherealChains::chainEnemy(mechanics::Ballistica& chain,
 	}
 
 	if (enemy->properties().contains(actors::Char::Property::IMMOVABLE)) {
-		// GLog.w(Messages.get(this, "cant_pull")) -- unported log.
+		// Java (:157): GLog.w( Messages.get(this, "cant_pull") ).
+		utils::GLog::w(messages::Messages::get(messageClass(), "cant_pull"));
 		return;
 	}
 
@@ -334,7 +429,9 @@ void EtherealChains::chainEnemy(mechanics::Ballistica& chain,
 	}
 
 	if (bestPos == -1) {
-		// GLog.i(Messages.get(this, "does_nothing")) -- unported log.
+		// Java (:173): GLog.i(Messages.get(this, "does_nothing")).
+		utils::GLog::i(
+			messages::Messages::get(messageClass(), "does_nothing"));
 		return;
 	}
 
@@ -342,19 +439,25 @@ void EtherealChains::chainEnemy(mechanics::Ballistica& chain,
 
 	const int32_t chargeUse = level.distance(enemy->pos, pulledPos);
 	if (chargeUse > charge_) {
-		// GLog.w(Messages.get(this, "no_charge")) -- unported log.
+		// Java (:181): GLog.w( Messages.get(this, "no_charge") ).
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_charge"));
 		return;
 	}
 
 	hero->busy();
-	// throwSound() plays a Sample; audio is unported.
-	// Sample.INSTANCE.play(Assets.Sounds.CHAINS) -- audio, unported.
-	// hero.sprite.parent.add(new Chains(...)) -- the chain sprite and its
-	// callback are visual; a real sprite refuses, the null headless one lets
-	// the callback body run inline below (Pushing is visual-only too).
-	if (hero->sprite != nullptr) {
-		unportedMethod("EtherealChains::chainEnemy(effects)",
-		               "Chains, Effects, Sample and CharSprite");
+	// Java (:186-187): throwSound(); Sample.INSTANCE.play(CHAINS).
+	throwSound();
+	watabou::noosa::Sample::instance().play(Assets::Sounds::CHAINS);
+	if (hero->sprite != nullptr && enemy->sprite != nullptr) {
+		// Java (:188-212): hero.sprite.parent.add(new Chains(
+		// hero.sprite.center(), enemy.sprite.center(),
+		// Effects.Type.ETHEREAL_CHAIN, callback)). The callback's Pushing is
+		// visual-only and its body runs inline below, so the animation is
+		// added with an empty completion hook.
+		hero->sprite->parent->add(spd::makeRef<effects::Chains>(
+			hero->sprite->center(), enemy->sprite->center(),
+			effects::Effects::Type::ETHEREAL_CHAIN,
+			spd::makeRef<ChainAnimationDone>()));
 	}
 
 	// Java: Actor.add(new Pushing(enemy, enemy.pos, pulledPos, callback));
@@ -371,25 +474,7 @@ void EtherealChains::chainEnemy(mechanics::Ballistica& chain,
 	// GameScene.updateFog() -- visual only.
 	hero->spendAndNext(1.0f);
 
-	// Artifact.artifactProc(enemy, visiblyUpgraded(), chargeUse) -- not
-	// declared by this build's Artifact.h. Its exact guards are evaluated
-	// here; if one could fire, refuse instead of silently skipping it.
-	if (Dungeon::hero != nullptr) {
-		const bool illuminated =
-			Dungeon::hero->buff(kIlluminated) != nullptr;
-		const bool enemies =
-			enemy->alignment != actors::Char::Alignment::ALLY &&
-			Dungeon::hero->heroClass != actors::hero::HeroClass::CLERIC;
-		if ((Dungeon::hero->subClass == actors::hero::HeroSubClass::PRIEST &&
-		     illuminated) ||
-		    (enemies &&
-		     Dungeon::hero->hasTalent(actors::hero::Talent::SEARING_LIGHT) &&
-		     Dungeon::hero->buff(kSearingLightCooldown) == nullptr) ||
-		    (enemies && Dungeon::hero->hasTalent(actors::hero::Talent::SUNRAY))) {
-			unportedMethod("EtherealChains::chainEnemy(artifactProc)",
-			               "Artifact::artifactProc");
-		}
-	}
+	artifactProc(*enemy, visiblyUpgraded(), chargeUse);
 
 	hero->next();
 }
@@ -412,8 +497,10 @@ void EtherealChains::chainLocation(mechanics::Ballistica& chain,
 
 	// don't pull if rooted
 	if (hero->rooted) {
-		// PixelScene.shake(1, 1f) -- visual only.
-		// GLog.w(Messages.get(EtherealChains.class, "rooted")).
+		// Java (:220): PixelScene.shake( 1, 1f ) -- visual only.
+		// Java (:221): GLog.w( Messages.get(EtherealChains.class, "rooted") ).
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "rooted"));
 		return;
 	}
 
@@ -421,7 +508,9 @@ void EtherealChains::chainLocation(mechanics::Ballistica& chain,
 	if (level.solid[static_cast<size_t>(collision)] != 0 ||
 	    !(level.passable[static_cast<size_t>(collision)] != 0 ||
 	      level.avoid[static_cast<size_t>(collision)] != 0)) {
-		// GLog.i(Messages.get(this, "inside_wall")).
+		// Java (:228): GLog.i( Messages.get(this, "inside_wall") ).
+		utils::GLog::i(
+			messages::Messages::get(messageClass(), "inside_wall"));
 		return;
 	}
 
@@ -434,7 +523,9 @@ void EtherealChains::chainLocation(mechanics::Ballistica& chain,
 		}
 	}
 	if (!solidFound) {
-		// GLog.i(Messages.get(EtherealChains.class, "nothing_to_grab")).
+		// Java (:241): GLog.i( Messages.get(EtherealChains.class, "nothing_to_grab") ).
+		utils::GLog::i(
+			messages::Messages::get(staticMessageClass(), "nothing_to_grab"));
 		return;
 	}
 
@@ -442,18 +533,27 @@ void EtherealChains::chainLocation(mechanics::Ballistica& chain,
 
 	const int32_t chargeUse = level.distance(hero->pos, newHeroPos);
 	if (chargeUse > charge_) {
-		// GLog.w(Messages.get(EtherealChains.class, "no_charge")).
+		// Java (:249): GLog.w( Messages.get(EtherealChains.class, "no_charge") ).
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "no_charge"));
 		return;
 	}
 
 	hero->busy();
-	// throwSound() plays a Sample; audio is unported.
-	// Sample.INSTANCE.play(Assets.Sounds.CHAINS) -- audio, unported.
-	// hero.sprite.parent.add(new Chains(...)) -- visual; see chainEnemy.
+	// Java (:254-255): throwSound(); Sample.INSTANCE.play(CHAINS).
+	throwSound();
+	watabou::noosa::Sample::instance().play(Assets::Sounds::CHAINS);
 	if (hero->sprite != nullptr) {
-		unportedMethod("EtherealChains::chainLocation(effects)",
-		               "Chains, Effects, Sample, DungeonTilemap and "
-		               "CharSprite");
+		// Java (:256-278): hero.sprite.parent.add(new Chains(
+		// hero.sprite.center(), DungeonTilemap.raisedTileCenterToWorld(
+		// newHeroPos), Effects.Type.ETHEREAL_CHAIN, callback)). The callback's
+		// Pushing is visual-only and its body runs inline below, so the
+		// animation is added with an empty completion hook.
+		hero->sprite->parent->add(spd::makeRef<effects::Chains>(
+			hero->sprite->center(),
+			tiles::DungeonTilemap::raisedTileCenterToWorld(newHeroPos),
+			effects::Effects::Type::ETHEREAL_CHAIN,
+			spd::makeRef<ChainAnimationDone>()));
 	}
 
 	// Java: Actor.add(new Pushing(hero, hero.pos, newHeroPos, callback));
@@ -565,8 +665,15 @@ void EtherealChains::chainsRecharge::gainExp(float levelPortion) {
 	if (chains_->exp > 100 + chains_->level() * 100 &&
 	    chains_->level() < chains_->levelCap) {
 		chains_->exp -= 100 + chains_->level() * 100;
-		// GLog.p(Messages.get(this, "levelup")) -- unported log.
-		// Catalog.countUses(EtherealChains.class, 2) -- statistics.
+		// Java: GLog.p(Messages.get(this, "levelup")).
+		utils::GLog::p(
+			messages::Messages::get(messageClass(), "levelup"));
+		// Java: Catalog.countUses(EtherealChains.class, 2).
+		const spd::Class* const cls =
+			spd::findClass(chains_->javaClassName());
+		if (cls != nullptr) {
+			journal::Catalog::countUses(cls, 2);
+		}
 		chains_->upgrade();
 	}
 }

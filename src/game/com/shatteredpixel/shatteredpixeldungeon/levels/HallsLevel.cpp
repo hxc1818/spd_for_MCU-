@@ -240,15 +240,12 @@ void HallsLevel::create() {
 
 // Java: @Override public String tilesTex() (:125-128)
 const char* HallsLevel::tilesTex() const {
-	// unported: Assets.Environment.TILES_HALLS. nullptr is the base class's
-	// safe value (Level::tilesTex()).
-	return nullptr;
+	return Assets::Environment::TILES_HALLS;
 }
 
 // Java: @Override public String waterTex() (:130-133)
 const char* HallsLevel::waterTex() const {
-	// unported: Assets.Environment.WATER_HALLS.
-	return nullptr;
+	return Assets::Environment::WATER_HALLS;
 }
 
 // Java: @Override protected Class<?>[] trapClasses() (:135-141)

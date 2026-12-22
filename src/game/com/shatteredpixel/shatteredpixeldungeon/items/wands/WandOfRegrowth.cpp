@@ -20,11 +20,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Roots.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Dewdrop.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/ColorMath.h"
 #include "game/com/watabou/utils/GameMath.h"
@@ -589,14 +592,16 @@ void WandOfRegrowth::Dewcatcher::activate(actors::Char* ch) {
 
 	for (int32_t i = 0; i < nDrops && !candidates.empty(); i++) {
 		const int32_t c = *wu::Random::element(candidates);
-		(void)c;
-		// Java: if (heaps.get(c) == null)
-		//           Dungeon.level.drop(new Dewdrop(), c).sprite.drop(pos);
-		//       else Dungeon.level.drop(new Dewdrop(), c).sprite.drop(c);
-		// Both branches need Dewdrop (unported), Level::drop and the heap
-		// sprite.
-		unportedMethod("Dewcatcher::activate",
-		               "Dewdrop, Level::drop and the heap sprite");
+		const bool empty = level.heaps.get(c) == nullptr;
+		const spd::Ref<items::Heap> heap =
+			level.drop(spd::makeRef<items::Dewdrop>(), c);
+		// Java: .sprite.drop(...) -- the heap sprite is null headless.
+		if (heap->sprite != nullptr) {
+			heap->sprite->drop(empty ? pos : c);
+		}
+		// Java: candidates.remove(c) -- ArrayList.remove(Integer) is by value.
+		candidates.erase(
+			std::find(candidates.begin(), candidates.end(), c));
 	}
 }
 

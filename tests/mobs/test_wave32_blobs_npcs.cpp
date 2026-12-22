@@ -68,6 +68,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Wandmaker.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -120,6 +121,10 @@ void resetWorld() {
 	mobs::Mob::clearHeldAllies();
 	game::Dungeon::depth = 0;
 	game::Statistics::questScores.assign(5, 0);
+	// The NPC paths record journal notes; the real game loads Notes at boot,
+	// so a bare test world initialises them here (Notes::reset documents the
+	// same requirement).
+	game::journal::Notes::reset();
 	spd::game::com::watabou::utils::Random::resetGenerators();
 }
 

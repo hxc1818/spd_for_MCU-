@@ -6,6 +6,7 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Spear.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -45,13 +46,10 @@ spd::String Glaive::targetingPrompt() {
 
 // Java (:52-57).
 void Glaive::duelistAbility(actors::hero::Hero* hero, int32_t target) {
-	(void)hero;
-	(void)target;
-	// Java: int dmgBoost = augment.damageFactor(12 + Math.round(2.5f*buffedLvl()));
-	//       Spear.spikeAbility(hero, target, 1, dmgBoost, this);
-	unportedMethod("Glaive::duelistAbility",
-	               "Spear::spikeAbility (Hero, Actor, Dungeon, "
-	               "AttackIndicator, Invisibility, Sample and Spear)");
+	// +(12+2.5*lvl) damage, roughly +55% base damage, +55% scaling
+	const int dmgBoost =
+		augment.damageFactor(12 + spd::Math::round(2.5f * buffedLvl()));
+	Spear::spikeAbility(hero, target, 1.0f, dmgBoost, *this);
 }
 
 // Java (:59-62).

@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -18,13 +19,25 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/GuidingLight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SpectralWallParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/CrystalKey.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/GoldenKey.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/IronKey.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfBlastWave.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -35,8 +48,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace artifacts {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -54,7 +65,7 @@ const char* const kKeyReplacementTrackerName =
 
 const char* const kMagicImmune =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
-// GuidingLight is unported; its buff names are all the artifactProc copy needs.
+// GuidingLight and Talent's SearingLightCooldown are ported.
 const char* const kSearingLightCooldown =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
 	"SearingLightCooldown";
@@ -109,9 +120,9 @@ bool flagAt(const spd::game::com::watabou::utils::BoolArray& flags, int32_t i,
 
 // Artifact.artifactProc(Char, int, int) (Artifact.java:158-180). The ported
 // Artifact base does not carry it (Artifact.h documents that), so this is an
-// exact file-local copy, the same one MasterThievesArmband.cpp keeps: the
-// SUNRAY branch is real (Blindness is ported), the two GuidingLight branches
-// refuse because that spell class is unported.
+// exact file-local copy, the same one MasterThievesArmband.cpp keeps:
+// GuidingLight$Illuminated and Talent$SearingLightCooldown are ported, so
+// every branch runs for real.
 void artifactProc(actors::Char& target, int32_t artifLevel,
                   int32_t chargesUsed) {
 	(void)artifLevel;
@@ -126,15 +137,24 @@ void artifactProc(actors::Char& target, int32_t artifLevel,
 
 	if (Dungeon::hero->subClass == actors::hero::HeroSubClass::PRIEST &&
 	    target.buff(kIlluminated) != nullptr) {
-		unportedMethod("artifactProc(PRIEST)", "GuidingLight$Illuminated");
+		target.buff(kIlluminated)->detach();
+		target.damage(
+			5 + Dungeon::hero->lvl,
+			actors::Char::DamageSource(
+				actors::hero::spells::GuidingLight::INSTANCE.messageClass()
+					->name));
 	}
 
 	if (target.alignment != actors::Char::Alignment::ALLY &&
 	    Dungeon::hero->heroClass != actors::hero::HeroClass::CLERIC &&
 	    Dungeon::hero->hasTalent(actors::hero::Talent::SEARING_LIGHT) &&
 	    Dungeon::hero->buff(kSearingLightCooldown) == nullptr) {
-		unportedMethod("artifactProc(SEARING_LIGHT)",
-		               "GuidingLight$Illuminated");
+		actors::buffs::Buff::affect<
+			actors::hero::spells::GuidingLight::Illuminated>(
+			target.shared_from_this(), kIlluminated);
+		actors::buffs::Buff::affect<
+			actors::hero::talent::SearingLightCooldown>(
+			Dungeon::hero->shared_from_this(), kSearingLightCooldown, 20.0f);
 	}
 
 	if (target.alignment != actors::Char::Alignment::ALLY &&
@@ -149,6 +169,23 @@ void artifactProc(actors::Char& target, int32_t artifLevel,
 		}
 	}
 }
+
+// Java's anonymous CellSelector.Listener targeter (:129-393). Kept as a named
+// local class because C++ has no anonymous subclasses.
+class TargeterListener : public scenes::CellSelector::Listener {
+public:
+	explicit TargeterListener(spd::Ref<SkeletonKey> key)
+	    : key_(std::move(key)) {}
+
+	void onSelect(std::optional<int32_t> cell) override {
+		key_->onSelectTarget(cell);
+	}
+
+	std::string prompt() override { return key_->prompt().c_str(); }
+
+private:
+	spd::Ref<SkeletonKey> key_;
+};
 
 }  // namespace
 
@@ -204,16 +241,17 @@ void SkeletonKey::execute(actors::hero::Hero* hero,
 		curUser = hero;
 
 		if (!isEquipped(hero)) {
-			// GLog.i(Messages.get(Artifact.class, "need_to_equip")).
+			// Java (:95): GLog.i(Messages.get(Artifact.class,
+			// "need_to_equip")).
+			utils::GLog::i(messages::Messages::get(
+				Artifact::staticMessageClass(), "need_to_equip"));
 		} else if (cursed) {
-			// GLog.w(Messages.get(this, "cursed")).
+			// Java (:97): GLog.w(Messages.get(this, "cursed")).
+			utils::GLog::w(messages::Messages::get(messageClass(), "cursed"));
 		} else {
-			// Java: GameScene.selectCell(targeter); -- UI. The listener body
-			// is onSelectTarget().
-			if (scenes::GameScene::scene != nullptr) {
-				unportedMethod("SkeletonKey::execute(INSERT)",
-				               "GameScene.selectCell");
-			}
+			// Java (:99): GameScene.selectCell(targeter).
+			scenes::GameScene::selectCell(spd::makeRef<TargeterListener>(
+				std::static_pointer_cast<SkeletonKey>(selfRef())));
 		}
 	}
 }
@@ -228,8 +266,13 @@ void SkeletonKey::gainExp(int32_t xpGain) {
 	if (exp > 4 + level()) {
 		exp -= 4 + level();
 		upgrade();
-		// GLog.p(Messages.get(this, "levelup")).
-		// Catalog.countUse(SkeletonKey.class) -- statistics only.
+		// Java (:123): GLog.p(Messages.get(this, "levelup")).
+		utils::GLog::p(messages::Messages::get(messageClass(), "levelup"));
+		// Java (:124): Catalog.countUse(SkeletonKey.class).
+		const spd::Class* const cls = spd::findClass(javaClassName());
+		if (cls != nullptr) {
+			journal::Catalog::countUse(cls);
+		}
 	}
 }
 
@@ -264,7 +307,10 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 	}
 
 	if (targetCell == curUser->pos) {
-		// GLog.w(Messages.get(SkeletonKey.class, "invalid_target")).
+		// Java (:137): GLog.w(Messages.get(SkeletonKey.class,
+		// "invalid_target")).
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "invalid_target"));
 		return;
 	}
 
@@ -273,24 +319,35 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 			mapAt(level.map, targetCell, "SkeletonKey::onSelectTarget(map)");
 
 		if (terrain == levels::Terrain::LOCKED_EXIT) {
-			// GLog.w(Messages.get(SkeletonKey.class, "wont_open")).
+			// Java (:143): GLog.w(Messages.get(SkeletonKey.class,
+			// "wont_open")).
+			utils::GLog::w(
+				messages::Messages::get(staticMessageClass(), "wont_open"));
 			return;
 		}
 		if (terrain == levels::Terrain::LOCKED_DOOR) {
 			if (level.locked || Dungeon::branch != 0) {
-				// GLog.w(Messages.get(SkeletonKey.class, "wont_open")).
+				// Java (:148): GLog.w(Messages.get(SkeletonKey.class,
+				// "wont_open")).
+				utils::GLog::w(messages::Messages::get(
+					staticMessageClass(), "wont_open"));
 				return;
 			}
 			if (charge_ < 1) {
-				// GLog.i(Messages.get(SkeletonKey.class, "iron_charges")).
+				// Java (:152): GLog.i(Messages.get(SkeletonKey.class,
+				// "iron_charges")).
+				utils::GLog::i(messages::Messages::get(
+					staticMessageClass(), "iron_charges"));
 				return;
 			}
+			// Java (:155-168): Sample.UNLOCK; curUser.sprite.operate(
+			// target, callback). The callback body runs inline here.
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::UNLOCK);
 			if (curUser->sprite != nullptr) {
-				unportedMethod("SkeletonKey::onSelectTarget(iron door)",
-				               "HeroSprite::operate and Callback");
+				curUser->sprite->operate(targetCell);
 			}
 			curUser->busy();
-			// Sample.INSTANCE.play(Assets.Sounds.UNLOCK) -- audio.
 
 			// Callback body.
 			actors::buffs::Buff::affect<KeyReplacementTracker>(
@@ -302,33 +359,46 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 			gainExp(2 + 1);
 			actors::hero::talent::onArtifactUsed();
 			curUser->spendAndNext(actors::Actor::TICK);
+			if (curUser->sprite != nullptr) {
+				curUser->sprite->idle();
+			}
 			return;
 		}
 		if (terrain == levels::Terrain::HERO_LKD_DR) {
+			// Java (:174-184): Sample.UNLOCK; curUser.sprite.operate(
+			// target, callback). The callback body runs inline here.
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::UNLOCK);
 			if (curUser->sprite != nullptr) {
-				unportedMethod("SkeletonKey::onSelectTarget(hero-locked door)",
-				               "HeroSprite::operate and Callback");
+				curUser->sprite->operate(targetCell);
 			}
 			curUser->busy();
-			// Sample.INSTANCE.play(Assets.Sounds.UNLOCK) -- audio.
 
 			// Callback body: no charge cost, no artifact on-use.
 			levels::Level::set(targetCell, levels::Terrain::DOOR);
 			// GameScene.updateMap(target) -- rendering only.
 			curUser->spendAndNext(actors::Actor::TICK);
+			if (curUser->sprite != nullptr) {
+				curUser->sprite->idle();
+			}
 			return;
 		}
 		if (terrain == levels::Terrain::CRYSTAL_DOOR) {
 			if (charge_ < 5) {
-				// GLog.i(Messages.get(SkeletonKey.class, "crystal_charges")).
+				// Java (:190): GLog.i(Messages.get(SkeletonKey.class,
+				// "crystal_charges")).
+				utils::GLog::i(messages::Messages::get(
+					staticMessageClass(), "crystal_charges"));
 				return;
 			}
+			// Java (:193-211): Sample.UNLOCK; curUser.sprite.operate(
+			// target, callback). The callback body runs inline here.
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::UNLOCK);
 			if (curUser->sprite != nullptr) {
-				unportedMethod("SkeletonKey::onSelectTarget(crystal door)",
-				               "HeroSprite::operate and Callback");
+				curUser->sprite->operate(targetCell);
 			}
 			curUser->busy();
-			// Sample.INSTANCE.play(Assets.Sounds.UNLOCK) -- audio.
 
 			// Callback body.
 			actors::buffs::Buff::affect<KeyReplacementTracker>(
@@ -339,19 +409,29 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 			charge_ -= 5;
 			gainExp(2 + 5);
 			actors::hero::talent::onArtifactUsed();
-			// Sample teleport and CellEmitter Speck -- audio/VFX.
+			// Java (:203): Sample.INSTANCE.play(Assets.Sounds.TELEPORT).
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::TELEPORT);
+			// CellEmitter.get(target).start(Speck...) -- VFX only.
 			curUser->spendAndNext(actors::Actor::TICK);
+			if (curUser->sprite != nullptr) {
+				curUser->sprite->idle();
+			}
 
 			// if there is a distant well landmark above, remove it.
-			// Notes is unported, so the removal refuses loudly.
-			unportedMethod("SkeletonKey::onSelectTarget(crystal door)",
-			               "Notes::remove(Notes.Landmark.DISTANT_WELL)");
+			// Java (:209): Notes.remove(Notes.Landmark.DISTANT_WELL,
+			//                          Dungeon.depth - 1).
+			journal::Notes::remove(journal::Notes::Landmark::DISTANT_WELL,
+			                       Dungeon::depth - 1);
 			return;
 		}
 		if (terrain == levels::Terrain::DOOR ||
 		    terrain == levels::Terrain::OPEN_DOOR) {
 			if (charge_ < 2) {
-				// GLog.i(Messages.get(SkeletonKey.class, "lock_charges")).
+				// Java (:217): GLog.i(Messages.get(SkeletonKey.class,
+				// "lock_charges")).
+				utils::GLog::i(messages::Messages::get(
+					staticMessageClass(), "lock_charges"));
 				return;
 			}
 
@@ -402,18 +482,21 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 						*toMove, push, 1, false, false, this);
 					artifactProc(*toMove, visiblyUpgraded(), 2);
 				} else {
-					// GLog.w(Messages.get(SkeletonKey.class,
-					//                      "lock_no_space")).
+					// Java (:251): GLog.w(Messages.get(SkeletonKey.class,
+					// "lock_no_space")).
+					utils::GLog::w(messages::Messages::get(
+						staticMessageClass(), "lock_no_space"));
 					return;
 				}
 			}
 
+			// Java (:256-284): Sample.UNLOCK; curUser.sprite.operate(
+			// target, callback). The callback body runs inline here.
+			watabou::noosa::Sample::instance().play(Assets::Sounds::UNLOCK);
 			if (curUser->sprite != nullptr) {
-				unportedMethod("SkeletonKey::onSelectTarget(lock door)",
-				               "HeroSprite::operate and Callback");
+				curUser->sprite->operate(targetCell);
 			}
 			curUser->busy();
-			// Sample.INSTANCE.play(Assets.Sounds.UNLOCK) -- audio.
 
 			// Callback body.
 			levels::Level::set(targetCell, levels::Terrain::HERO_LKD_DR);
@@ -422,6 +505,9 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 			gainExp(2);
 			actors::hero::talent::onArtifactUsed();
 			curUser->spendAndNext(actors::Actor::TICK);
+			if (curUser->sprite != nullptr) {
+				curUser->sprite->idle();
+			}
 
 			// throw items inside the door in random directions
 			const spd::Ref<Heap> heap = level.heaps.get(targetCell);
@@ -435,8 +521,6 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 				}
 				if (!candidates.isEmpty()) {
 					while (!heap->isEmpty()) {
-						// Level::drop is a loud stub in this build; the
-						// heap sprite drop is UI.
 						const spd::Ref<Item> picked = heap->pickUp();
 						const int32_t destination =
 							*com::watabou::utils::Random::element(candidates.vec());
@@ -444,10 +528,8 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 							level.drop(picked, destination);
 						if (dropped != nullptr &&
 						    dropped->sprite != nullptr) {
-							unportedMethod(
-								"SkeletonKey::onSelectTarget"
-								"(heap.sprite.drop)",
-								"ItemSprite");
+							// Java (:279): ...sprite.drop(target).
+							dropped->sprite->drop(targetCell);
 						}
 					}
 				}
@@ -457,15 +539,19 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 		const spd::Ref<Heap> heap = level.heaps.get(targetCell);
 		if (heap != nullptr && heap->type == Heap::Type::LOCKED_CHEST) {
 			if (charge_ < 2) {
-				// GLog.i(Messages.get(SkeletonKey.class, "gold_charges")).
+				// Java (:290): GLog.i(Messages.get(SkeletonKey.class,
+				// "gold_charges")).
+				utils::GLog::i(messages::Messages::get(
+					staticMessageClass(), "gold_charges"));
 				return;
 			}
+			// Java (:293-305): Sample.UNLOCK; curUser.sprite.operate(
+			// target, callback). The callback body runs inline here.
+			watabou::noosa::Sample::instance().play(Assets::Sounds::UNLOCK);
 			if (curUser->sprite != nullptr) {
-				unportedMethod("SkeletonKey::onSelectTarget(gold chest)",
-				               "HeroSprite::operate and Callback");
+				curUser->sprite->operate(targetCell);
 			}
 			curUser->busy();
-			// Sample.INSTANCE.play(Assets.Sounds.UNLOCK) -- audio.
 
 			// Callback body.
 			actors::buffs::Buff::affect<KeyReplacementTracker>(
@@ -477,19 +563,26 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 			gainExp(2 + 2);
 			actors::hero::talent::onArtifactUsed();
 			curUser->spendAndNext(actors::Actor::TICK);
+			if (curUser->sprite != nullptr) {
+				curUser->sprite->idle();
+			}
 			return;
 		}
 		if (heap != nullptr && heap->type == Heap::Type::CRYSTAL_CHEST) {
 			if (charge_ < 5) {
-				// GLog.i(Messages.get(SkeletonKey.class, "crystal_charges")).
+				// Java (:311): GLog.i(Messages.get(SkeletonKey.class,
+				// "crystal_charges")).
+				utils::GLog::i(messages::Messages::get(
+					staticMessageClass(), "crystal_charges"));
 				return;
 			}
+			// Java (:314-326): Sample.UNLOCK; curUser.sprite.operate(
+			// target, callback). The callback body runs inline here.
+			watabou::noosa::Sample::instance().play(Assets::Sounds::UNLOCK);
 			if (curUser->sprite != nullptr) {
-				unportedMethod("SkeletonKey::onSelectTarget(crystal chest)",
-				               "HeroSprite::operate and Callback");
+				curUser->sprite->operate(targetCell);
 			}
 			curUser->busy();
-			// Sample.INSTANCE.play(Assets.Sounds.UNLOCK) -- audio.
 
 			// Callback body.
 			actors::buffs::Buff::affect<KeyReplacementTracker>(
@@ -501,12 +594,18 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 			gainExp(2 + 5);
 			actors::hero::talent::onArtifactUsed();
 			curUser->spendAndNext(actors::Actor::TICK);
+			if (curUser->sprite != nullptr) {
+				curUser->sprite->idle();
+			}
 			return;
 		}
 	}
 
 	if (charge_ < 2) {
-		// GLog.i(Messages.get(SkeletonKey.class, "wall_charges")).
+		// Java (:334): GLog.i(Messages.get(SkeletonKey.class,
+		// "wall_charges")).
+		utils::GLog::i(
+			messages::Messages::get(staticMessageClass(), "wall_charges"));
 		return;
 	}
 
@@ -537,16 +636,20 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 
 	if (flagAt(level.solid, closest,
 	           "SkeletonKey::onSelectTarget(solid)")) {
-		// GLog.w(Messages.get(SkeletonKey.class, "invalid_target")).
+		// Java (:352): GLog.w(Messages.get(SkeletonKey.class,
+		// "invalid_target")).
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "invalid_target"));
 		return;
 	}
 
+	// Java (:357-382): Sample.UNLOCK; curUser.sprite.operate(target,
+	// callback). The callback body runs inline here.
+	watabou::noosa::Sample::instance().play(Assets::Sounds::UNLOCK);
 	if (curUser->sprite != nullptr) {
-		unportedMethod("SkeletonKey::onSelectTarget(wall)",
-		               "HeroSprite::operate and Callback");
+		curUser->sprite->operate(targetCell);
 	}
 	curUser->busy();
-	// Sample.INSTANCE.play(Assets.Sounds.UNLOCK) -- audio.
 
 	// Callback body.
 	placeWall(curUser->pos +
@@ -578,10 +681,14 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 
 	Dungeon::observe();
 	// GameScene.updateFog() -- rendering only.
-	// Sample teleport -- audio.
+	// Java (:376): Sample.INSTANCE.play(Assets.Sounds.TELEPORT).
+	watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
 
 	actors::hero::talent::onArtifactUsed();
 	curUser->spendAndNext(actors::Actor::TICK);
+	if (curUser->sprite != nullptr) {
+		curUser->sprite->idle();
+	}
 }
 
 // Java (:466-477).
@@ -606,13 +713,11 @@ void SkeletonKey::placeWall(int32_t pos, int32_t knockbackDIR) {
 
 	if (!flagAt(level.solid, pos, "SkeletonKey::placeWall(solid)") ||
 	    wallHasCharge) {
-		// Java: GameScene.add(Blob.seed(pos, 10, KeyWall.class));
-		// Blob.seed runs the registry (its checked-in entry is still a stub)
-		// and puts the blob in level.blobs.
-		actors::blobs::Blob::seed(pos, 10, keyWallClass);
-		if (scenes::GameScene::scene != nullptr) {
-			unportedMethod("SkeletonKey::placeWall",
-			               "GameScene.add(Blob)");
+		// Java (:570): GameScene.add(Blob.seed(pos, 10, KeyWall.class)).
+		const spd::Ref<actors::blobs::Blob> seeded =
+			actors::blobs::Blob::seed(pos, 10, keyWallClass);
+		if (seeded != nullptr) {
+			scenes::GameScene::add(seeded);
 		}
 
 		actors::Char* const ch = actors::Actor::findChar(pos);
@@ -873,8 +978,8 @@ void SkeletonKey::KeyWall::onUpdateCellFlags(levels::Level& l, int32_t cell) {
 void SkeletonKey::KeyWall::use(effects::BlobEmitter* emitter) {
 	Blob::use(emitter);
 	if (emitter != nullptr) {
-		unportedMethod("KeyWall::use",
-		               "BlobEmitter::pour and SpectralWallParticle");
+		// Java: emitter.pour( SpectralWallParticle.FACTORY, 0.4f ).
+		emitter->pour(effects::particles::SpectralWallParticle::FACTORY, 0.4f);
 	}
 }
 
@@ -998,33 +1103,48 @@ void SkeletonKey::KeyReplacementTracker::processCrystalLockOpened() {
 	processExcessKeys();
 }
 
-// Java (:636-663). PARTIAL: the guards are real; the key removal needs Notes,
-// which is not ported.
+// Java (:636-663).
 void SkeletonKey::KeyReplacementTracker::processExcessKeys() {
 	int32_t keysNeeded = intAt(ironKeysNeeded, Dungeon::depth,
 	                           "KeyReplacementTracker::processExcessKeys");
 	bool removed = false;
 	if (keysNeeded >= 0) {
-		// while (Notes.keyCount(new IronKey(Dungeon.depth)) > keysNeeded) {
-		//     Notes.remove(new IronKey(Dungeon.depth)); removed = true;
-		// }
-		unportedMethod("KeyReplacementTracker::processExcessKeys",
-		               "Notes::keyCount/remove (IronKey)");
+		// Java: while (Notes.keyCount(new IronKey(Dungeon.depth)) >
+		//                keysNeeded) { Notes.remove(...); removed = true; }
+		while (journal::Notes::keyCount(items::keys::IronKey(Dungeon::depth)) >
+		       keysNeeded) {
+			journal::Notes::remove(
+				spd::makeRef<items::keys::IronKey>(Dungeon::depth));
+			removed = true;
+		}
 	}
 	keysNeeded = intAt(goldenKeysNeeded, Dungeon::depth,
 	                   "KeyReplacementTracker::processExcessKeys");
 	if (keysNeeded >= 0) {
-		unportedMethod("KeyReplacementTracker::processExcessKeys",
-		               "Notes::keyCount/remove (GoldenKey)");
+		while (journal::Notes::keyCount(
+		           items::keys::GoldenKey(Dungeon::depth)) > keysNeeded) {
+			journal::Notes::remove(
+				spd::makeRef<items::keys::GoldenKey>(Dungeon::depth));
+			removed = true;
+		}
 	}
 	keysNeeded = intAt(crystalKeysNeeded, Dungeon::depth,
 	                   "KeyReplacementTracker::processExcessKeys");
 	if (keysNeeded >= 0) {
-		unportedMethod("KeyReplacementTracker::processExcessKeys",
-		               "Notes::keyCount/remove (CrystalKey)");
+		while (journal::Notes::keyCount(
+		           items::keys::CrystalKey(Dungeon::depth)) > keysNeeded) {
+			journal::Notes::remove(
+				spd::makeRef<items::keys::CrystalKey>(Dungeon::depth));
+			removed = true;
+		}
 	}
 	if (removed) {
-		// GameScene.updateKeyDisplay(); GLog.i(... "discard").
+		// Java (:660-661): GameScene.updateKeyDisplay();
+		//                  GLog.i(Messages.get(SkeletonKey.class, "discard")).
+		scenes::GameScene::updateKeyDisplay();
+		utils::GLog::i(
+			messages::Messages::get(SkeletonKey::staticMessageClass(),
+			                        "discard"));
 	}
 }
 

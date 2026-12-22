@@ -9,8 +9,12 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
@@ -92,15 +96,41 @@ spd::String RoundShield::upgradeAbilityStat(int32_t level) {
 	return spd::String(std::to_string(5 + level));
 }
 
+// Java (:101-143): public static class GuardTracker extends FlavourBuff.
+// Defined here, before guardAbility(), so Buff::prolong<GuardTracker> sees the
+// complete type (the Sickle::HarvestBleedTracker precedent); the method bodies
+// keep their Java position below.
+class RoundShield::GuardTracker : public actors::buffs::FlavourBuff {
+public:
+	GuardTracker();
+
+	int32_t icon() override;
+	float iconFadePercent() override;
+
+	void storeInBundle(Bundle& bundle) const override;
+	void restoreFromBundle(Bundle& bundle) override;
+
+	const char* javaClassName() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+	const messages::MessageClass* messageClass() const override;
+
+	// Java: public boolean hasBlocked = false; (:109)
+	bool hasBlocked = false;
+};
+
 // Java (:93-99).
 void RoundShield::guardAbility(actors::hero::Hero* hero, int32_t duration,
                                MeleeWeapon& wep) {
-	(void)hero;
-	(void)duration;
-	(void)wep;
-	unportedMethod("RoundShield::guardAbility",
-	               "GuardTracker buff, Hero sprite and MeleeWeapon::"
-	               "beforeAbilityUsed/afterAbilityUsed");
+	wep.beforeAbilityUsed(hero, nullptr);
+	actors::buffs::Buff::prolong<GuardTracker>(
+		hero->shared_from_this(), kGuardTrackerName,
+		static_cast<float>(duration))
+		->hasBlocked = false;
+	if (hero->sprite != nullptr) {
+		hero->sprite->operate(hero->pos);
+	}
+	hero->spendAndNext(actors::Actor::TICK);
+	wep.afterAbilityUsed(hero);
 }
 
 // ---------------------------------------------------------------------------
@@ -144,26 +174,9 @@ bool RoundShield::isInstanceOf(const char* javaClassName) const {
 }
 
 // ---------------------------------------------------------------------------
-// RoundShield$GuardTracker (:101-143).
+// RoundShield$GuardTracker (:101-143) method bodies. The class definition
+// sits above, before guardAbility().
 // ---------------------------------------------------------------------------
-
-class RoundShield::GuardTracker : public actors::buffs::FlavourBuff {
-public:
-	GuardTracker();
-
-	int32_t icon() override;
-	float iconFadePercent() override;
-
-	void storeInBundle(Bundle& bundle) const override;
-	void restoreFromBundle(Bundle& bundle) override;
-
-	const char* javaClassName() const override;
-	bool isInstanceOf(const char* javaClassName) const override;
-	const messages::MessageClass* messageClass() const override;
-
-	// Java: public boolean hasBlocked = false; (:109)
-	bool hasBlocked = false;
-};
 
 RoundShield::GuardTracker::GuardTracker() {
 	announced = true;

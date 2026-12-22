@@ -45,18 +45,57 @@
 
 #include "hal_stub.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/DeadEndLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/HallsBossLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/HallsLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/LastLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/FileUtils.h"
 #include "game/com/watabou/utils/Random.h"
@@ -154,10 +193,10 @@ void testCreation() {
 	check(hallsBoss.color1 == 0x801500, "HallsBossLevel color1 is the halls red");
 	check(hallsBoss.color2 == 0xa68521, "HallsBossLevel color2 is the halls gold");
 	check(hallsBoss.viewDistance == 4, "HallsBossLevel clamps viewDistance to 4");
-	check(hallsBoss.tilesTex() == nullptr,
-	      "HallsBossLevel tilesTex is null (Assets unported)");
-	check(hallsBoss.waterTex() == nullptr,
-	      "HallsBossLevel waterTex is null (Assets unported)");
+	check(std::strcmp(hallsBoss.tilesTex(), Assets::Environment::TILES_HALLS) == 0,
+	      "HallsBossLevel tilesTex matches Java");
+	check(std::strcmp(hallsBoss.waterTex(), Assets::Environment::WATER_HALLS) == 0,
+	      "HallsBossLevel waterTex matches Java");
 	// playLevelMusic() reads the exit tile, so it needs a built level (Java
 	// only calls it from GameScene once the level exists); covered in
 	// testHallsBossBuild() instead.
@@ -168,10 +207,10 @@ void testCreation() {
 	check(last.color1 == 0x801500, "LastLevel color1 is the halls red");
 	check(last.color2 == 0xa68521, "LastLevel color2 is the halls gold");
 	check(last.viewDistance == 4, "LastLevel clamps viewDistance to 4");
-	check(last.tilesTex() == nullptr,
-	      "LastLevel tilesTex is null (Assets unported)");
-	check(last.waterTex() == nullptr,
-	      "LastLevel waterTex is null (Assets unported)");
+	check(std::strcmp(last.tilesTex(), Assets::Environment::TILES_HALLS) == 0,
+	      "LastLevel tilesTex matches Java");
+	check(std::strcmp(last.waterTex(), Assets::Environment::WATER_HALLS) == 0,
+	      "LastLevel waterTex matches Java");
 	check(levels::LastLevel::AMULET_POS == 12 * 16 + 8,
 	      "AMULET_POS is 12*WIDTH + MID");
 	last.playLevelMusic();  // guarded no-op
@@ -181,10 +220,10 @@ void testCreation() {
 	      "DeadEndLevel javaClassName is the Java name");
 	check(deadEnd.color1 == 0x534f3e, "DeadEndLevel color1 is the caves olive");
 	check(deadEnd.color2 == 0xb9d661, "DeadEndLevel color2 is the caves green");
-	check(deadEnd.tilesTex() == nullptr,
-	      "DeadEndLevel tilesTex is null (Assets unported)");
-	check(deadEnd.waterTex() == nullptr,
-	      "DeadEndLevel waterTex is null (Assets unported)");
+	check(std::strcmp(deadEnd.tilesTex(), Assets::Environment::TILES_CAVES) == 0,
+	      "DeadEndLevel tilesTex matches Java");
+	check(std::strcmp(deadEnd.waterTex(), Assets::Environment::WATER_HALLS) == 0,
+	      "DeadEndLevel waterTex matches Java");
 }
 
 void testHallsBossBuild() {

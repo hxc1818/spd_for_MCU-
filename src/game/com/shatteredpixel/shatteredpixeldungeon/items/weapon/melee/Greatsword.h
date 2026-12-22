@@ -10,10 +10,9 @@
 // the real Messages data, and the class identity. Greatsword does not
 // override max(int), so MeleeWeapon's tier formula is inherited.
 //
-// LOUD STUB: duelistAbility() -- Sword::cleaveAbility and the nested
-// Sword.CleaveTracker are not ported (Sword itself is not in this tree).
-// baseChargeUse() keeps Java's exact-class buff test by name, so it stays
-// faithful (and simply never matches) until CleaveTracker exists.
+// duelistAbility() delegates to the ported Sword::cleaveAbility; CleaveTracker
+// exists in the Sword translation unit, so baseChargeUse()'s exact-class buff
+// test can match.
 //
 // ASSETS: Java's `image = ItemSpriteSheet.GREATSWORD` and
 // `hitSound = Assets.Sounds.HIT_SLASH` are unported asset constants. The image
@@ -47,7 +46,7 @@ public:
 	// Java (:49-52).
 	spd::String targetingPrompt() override;
 
-	// Java (:54-59). LOUD STUB.
+	// Java (:54-59).
 	void duelistAbility(actors::hero::Hero* hero, int32_t target) override;
 
 	// Java (:61-69).
