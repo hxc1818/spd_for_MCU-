@@ -279,6 +279,14 @@ int main() {
 		// hero has parked again.
 		for (int frame = 0; frame < 30 && !hero->ready_; ++frame) {
 			game.render();
+			if (frame < 10) {
+				std::fprintf(stderr,
+				             "[step] 3f park f%d ready=%d acts=%d moving=%d\n",
+				             frame, hero->ready_ ? 1 : 0, hero->acts,
+				             hero->sprite != nullptr && hero->sprite->isMoving
+				                 ? 1
+				                 : 0);
+			}
 		}
 
 		step("3g post-move checks");

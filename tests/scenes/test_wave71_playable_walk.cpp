@@ -134,6 +134,12 @@ void tapAndWalk(Game& game, Hero* hero, int action, int budget = 120) {
 	int guard = 0;
 	while (hero->sprite != nullptr && hero->sprite->isMoving && guard < 120) {
 		game.render();
+		if (guard < 8) {
+			std::fprintf(stderr,
+			             "[walk] wait f%d pos=%d ready=%d moving=%d\n", guard,
+			             hero->pos, hero->ready_ ? 1 : 0,
+			             hero->sprite->isMoving ? 1 : 0);
+		}
 		++guard;
 	}
 	const int from = hero->pos;
