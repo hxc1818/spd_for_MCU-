@@ -7,20 +7,29 @@
 #include "compat/compat.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Ooze.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/DriedRose.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/WornKey.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/GooBlob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GooSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -232,9 +241,9 @@ bool Goo::act() {
 	//           sprite.idle(); }
 	if (state != HUNTING && pumpedUp > 0) {
 		pumpedUp = 0;
-		// GooSprite::idle is sprite-only VFX; the headless sprite is null.
+		// Java: sprite.idle(); (Goo.java:106) -- inherited CharSprite::idle.
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("Goo::act()", "GooSprite::idle (Goo.java:106)");
+			static_cast<Char&>(*this).sprite->idle();
 		}
 	}
 
@@ -264,9 +273,12 @@ bool Goo::act() {
 		// The status line is sprite-only VFX; the FOV read itself is real.
 		if (heroFovAt(level, pos, "Goo::act()")) {
 			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod(
-					"Goo::act()",
-					"CharSprite::showStatusWithIcon (Goo.java:120)");
+				// Java: sprite.showStatusWithIcon( CharSprite.POSITIVE,
+				//     Integer.toString(healInc), FloatingText.HEALING );
+				static_cast<Char&>(*this).sprite->showStatusWithIcon(
+					sprites::CharSprite::POSITIVE,
+					spd::String(std::to_string(healInc)),
+					effects::FloatingText::HEALING);
 			}
 		}
 
@@ -278,14 +290,10 @@ bool Goo::act() {
 			// Java: BossHealthBar.bleed(false);
 			//       ((GooSprite)sprite).spray(false);
 			//       HP = Math.min(HP, HT);
-			// The first two are UI/VFX only; the HP clamp is game state.
-			// BossHealthBar is unported UI (see Goo.h), so its bleed flag is
-			// skipped, and the spray is a sprite animation.
+			ui::BossHealthBar::bleed(false);
 			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod(
-					"Goo::act()",
-					"GooSprite::spray (Goo.java:127); BossHealthBar::bleed is "
-					"unported UI");
+				static_cast<sprites::GooSprite*>(
+					static_cast<Char&>(*this).sprite)->spray(false);
 			}
 			HP = spd::Math::min(HP, HT);
 		}
@@ -358,11 +366,9 @@ int32_t Goo::attackProc(Char* enemy, int32_t damage) {
 	if (Random::Int(3) == 0) {
 		buffs::Buff::affect<buffs::Ooze>(refOf(enemy), kOoze)
 			->set(buffs::Ooze::DURATION);
-		// Java: enemy.sprite.burst( 0x000000, 5 ) -- pure VFX.
+		// Java: enemy.sprite.burst( 0x000000, 5 );
 		if (enemy != nullptr && enemy->sprite != nullptr) {
-			unportedMethod(
-				"Goo::attackProc()",
-				"CharSprite::burst (Goo.java:159), which is not ported");
+			enemy->sprite->burst(0x000000, 5);
 		}
 		// Linker anchor, not a call: see kLinkOoze.
 		(void)kLinkOoze;
@@ -382,22 +388,22 @@ void Goo::updateSpriteState() {
 
 	if (pumpedUp > 0) {
 		// Java: ((GooSprite)sprite).pumpUp( pumpedUp );
-		// GooSprite is unported; the headless sprite is null.
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("Goo::updateSpriteState()",
-			               "GooSprite::pumpUp (Goo.java:174)");
+			static_cast<sprites::GooSprite*>(
+				static_cast<Char&>(*this).sprite)->pumpUp(pumpedUp);
 		}
 	}
 }
 
 // Java: @Override protected boolean doAttack( Char enemy ) (:179-228)
 bool Goo::doAttack(Char* enemy) {
+	sprites::CharSprite* const sprite = static_cast<Char&>(*this).sprite;
+
 	if (pumpedUp == 1) {
 		pumpedUp++;
 		// Java: ((GooSprite)sprite).pumpUp( pumpedUp );
-		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("Goo::doAttack()",
-			               "GooSprite::pumpUp (Goo.java:182)");
+		if (sprite != nullptr) {
+			static_cast<sprites::GooSprite*>(sprite)->pumpUp(pumpedUp);
 		}
 		spend(attackDelay());
 		return true;
@@ -406,28 +412,32 @@ bool Goo::doAttack(Char* enemy) {
 	if (pumpedUp >= 2 || Random::Int((HP * 2 <= HT) ? 2 : 5) > 0) {
 		levels::Level& level = levelOrThrow("Goo::doAttack()");
 		const bool visible = heroFovAt(level, pos, "Goo::doAttack()");
-		(void)visible;
 
-		// Java's visible branch starts a GooSprite animation and lets
-		// onAttackComplete() apply the hit; the invisible branch attacks
-		// immediately. The port has no sprite and no animation callback, so
-		// both branches perform the attack synchronously here. A real sprite
-		// would need the unported animations.
-		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod(
-				"Goo::doAttack()",
-				"GooSprite::pumpAttack/attack/triggerEmitters "
-				"(Goo.java:190-199)");
+		if (visible && sprite != nullptr) {
+			// Java: if (pumpedUp >= 2) ((GooSprite)sprite).pumpAttack();
+			//       else sprite.attack(enemy.pos);
+			if (pumpedUp >= 2) {
+				static_cast<sprites::GooSprite*>(sprite)->pumpAttack();
+			} else {
+				static_cast<sprites::GooSprite*>(sprite)->attack(enemy->pos);
+			}
+			// The animation completes through GooSprite's callback ->
+			// Mob::onAttackComplete(); Java returns !visible.
+			return false;
 		}
 
+		// Invisible, or headless (no sprite to animate): attack now. A null
+		// sprite is Java's NPE; the port completes the action instead (the
+		// Mob::doAttack headless policy).
+		if (pumpedUp >= 2 && sprite != nullptr) {
+			static_cast<sprites::GooSprite*>(sprite)->triggerEmitters();
+		}
 		// Java: attack(enemy) -- the final Char.attack(Char) dispatches to
 		// Goo's four-argument override. C++ cannot override the frozen
 		// non-virtual base, so spell the shadow explicitly.
 		Goo::attack(enemy, 1.0f, 0.0f, 1.0f);
 		buffs::Invisibility::dispel(*this);
 		spend(attackDelay());
-		// Java returns !visible because a visible attack waits for the
-		// animation callback; with no animation the action is complete.
 		return true;
 	}
 
@@ -453,21 +463,20 @@ bool Goo::doAttack(Char* enemy) {
 	}
 
 	// Java: ((GooSprite)sprite).pumpUp( pumpedUp );
-	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Goo::doAttack()",
-		               "GooSprite::pumpUp (Goo.java:219)");
+	if (sprite != nullptr) {
+		static_cast<sprites::GooSprite*>(sprite)->pumpUp(pumpedUp);
 	}
 
 	levels::Level& level = levelOrThrow("Goo::doAttack()");
 	if (heroFovAt(level, pos, "Goo::doAttack()")) {
 		// Java: sprite.showStatus( WARNING, Messages.get(this, "!!!") );
 		//       GLog.n( Messages.get(this, "pumpup") );
-		// Both are presentation only: the sprite line is unported VFX and
-		// GLog is an unported UI log. No game state changes.
-		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("Goo::doAttack()",
-			               "CharSprite::showStatus and GLog (Goo.java:221-224)");
+		if (sprite != nullptr) {
+			sprite->showStatus(
+				sprites::CharSprite::WARNING,
+				messages::Messages::get(messageClass(), "!!!"));
 		}
+		utils::GLog::n(messages::Messages::get(messageClass(), "pumpup"));
 	}
 
 	return true;
@@ -497,10 +506,9 @@ bool Goo::attack(Char* enemy, float dmgMulti, float dmgBonus, float accMulti) {
 bool Goo::getCloser(int target) {
 	if (pumpedUp != 0) {
 		pumpedUp = 0;
-		// Java: sprite.idle();
+		// Java: sprite.idle(); (Goo.java:247)
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("Goo::getCloser()",
-			               "GooSprite::idle (Goo.java:247)");
+			static_cast<Char&>(*this).sprite->idle();
 		}
 	}
 	return Mob::getCloser(target);
@@ -510,10 +518,9 @@ bool Goo::getCloser(int target) {
 bool Goo::getFurther(int target) {
 	if (pumpedUp != 0) {
 		pumpedUp = 0;
-		// Java: sprite.idle();
+		// Java: sprite.idle(); (Goo.java:256)
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("Goo::getFurther()",
-			               "GooSprite::idle (Goo.java:256)");
+			static_cast<Char&>(*this).sprite->idle();
 		}
 	}
 	return Mob::getFurther(target);
@@ -521,31 +528,30 @@ bool Goo::getFurther(int target) {
 
 // Java: @Override public void damage(int dmg, Object src) (:262-280)
 void Goo::damage(int32_t dmg, const Char::DamageSource& src) {
+	levels::Level& level = levelOrThrow("Goo::damage()");
 	// Java: if (!BossHealthBar.isAssigned()){
 	//           BossHealthBar.assignBoss( this ); Dungeon.level.seal(); }
-	// BossHealthBar is unported UI: assignBoss only updates the bar. The
-	// seal IS game state and is idempotent (Level.seal no-ops once locked),
-	// so calling it unconditionally is equivalent to Java's first-time gate
-	// while the bar is unported.
-	levels::Level& level = levelOrThrow("Goo::damage()");
-	level.seal();
+	if (!ui::BossHealthBar::isAssigned()) {
+		ui::BossHealthBar::assignBoss(selfRef());
+		level.seal();
+	}
 
 	const bool bleeding = (HP * 2 <= HT);
 	Mob::damage(dmg, src);
 
 	if ((HP * 2 <= HT) && !bleeding) {
-		// Java: BossHealthBar.bleed(true);
-		//       sprite.showStatus(WARNING, Messages.get(this, "enraged"));
-		//       ((GooSprite)sprite).spray(true);
-		//       yell(Messages.get(this, "gluuurp"));
-		// BossHealthBar is unported UI, the sprite lines are unported VFX
-		// and yell only writes to GLog (UI). None changes game state.
+		// Java (:270-273): BossHealthBar.bleed(true);
+		//   sprite.showStatus(WARNING, Messages.get(this, "enraged"));
+		//   ((GooSprite)sprite).spray(true); yell(Messages.get(this, "gluuurp"));
+		ui::BossHealthBar::bleed(true);
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod(
-				"Goo::damage()",
-				"BossHealthBar::bleed, CharSprite::showStatus, "
-				"GooSprite::spray and GLog (Goo.java:270-273)");
+			static_cast<Char&>(*this).sprite->showStatus(
+				sprites::CharSprite::WARNING,
+				messages::Messages::get(messageClass(), "enraged"));
+			static_cast<sprites::GooSprite*>(
+				static_cast<Char&>(*this).sprite)->spray(true);
 		}
+		yell(messages::Messages::get(messageClass(), "gluuurp"));
 	}
 
 	// Java: LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
@@ -605,9 +611,9 @@ void Goo::die() {
 		}
 	}
 
-	// Java: Badges.validateBossSlain(); -- Badges is unported UI.
+	Badges::validateBossSlain();
 	if (Statistics::qualifiedForBossChallengeBadge) {
-		// Java: Badges.validateBossChallengeCompleted(); -- unported UI.
+		Badges::validateBossChallengeCompleted();
 	}
 	if (Statistics::bossScores.empty()) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
@@ -615,25 +621,30 @@ void Goo::die() {
 	}
 	Statistics::bossScores[0] += 1000;
 
-	// Java: yell( Messages.get(this, "defeated") ); -- GLog is unported UI.
+	yell(messages::Messages::get(messageClass(), "defeated"));
 }
 
 // Java: @Override public void notice() (:312-324)
 void Goo::notice() {
 	Mob::notice();
 
-	// Java: if (!BossHealthBar.isAssigned()) {
-	//           BossHealthBar.assignBoss(this); Dungeon.level.seal();
-	//           yell(Messages.get(this, "notice"));
-	//           for (Char ch : Actor.chars())
-	//               if (ch instanceof DriedRose.GhostHero)
-	//                   ((DriedRose.GhostHero) ch).sayBoss();
-	//       }
-	// BossHealthBar/yell are unported UI; the seal is game state and
-	// idempotent (see Goo::damage). DriedRose is unported and no
-	// GhostHero can exist in this build, so the loop has no subject.
 	levels::Level& level = levelOrThrow("Goo::notice()");
-	level.seal();
+	if (!ui::BossHealthBar::isAssigned()) {
+		ui::BossHealthBar::assignBoss(selfRef());
+		level.seal();
+		yell(messages::Messages::get(messageClass(), "notice"));
+		for (const spd::Ref<Actor>& a : Actor::chars()) {
+			Char* const ch = a->asChar();
+			if (ch != nullptr &&
+			    std::strcmp(
+			        ch->javaClassName(),
+			        "com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+			        "DriedRose$GhostHero") == 0) {
+				static_cast<items::artifacts::DriedRose::GhostHero*>(ch)
+					->sayBoss();
+			}
+		}
+	}
 }
 
 // Java: @Override public void storeInBundle( Bundle bundle ) (:330-336)
@@ -651,7 +662,10 @@ void Goo::restoreFromBundle(spd::Bundle& bundle) {
 
 	// Java: if (state != SLEEPING) BossHealthBar.assignBoss(this);
 	//       if ((HP*2 <= HT)) BossHealthBar.bleed(true);
-	// Unported UI: both only update the health bar; no game state.
+	// The bar assignment needs a Ref<Mob>, and a bundle restore constructs the
+	// object through the registry factory before any shared owner exists
+	// (Mob::selfRef would refuse), so it is skipped; bleed() is pure UI state
+	// and is skipped with it. Neither changes game state.
 
 	healInc = bundle.getInt(HEALINC);
 }

@@ -29,11 +29,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Ooze.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Roots.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Sleep.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Viscosity.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FistSprite.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -406,11 +410,12 @@ bool YogFist::doAttack(Char* enemy) {
 	// Java: if (sprite != null && (sprite.visible || enemy.sprite.visible))
 	//           { sprite.zap(enemy.pos); return false; }
 	// else { zap(); return true; }
-	// CharSprite is unported: the headless sprite is null, so Java takes the
-	// else branch exactly.
-	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("YogFist::doAttack()",
-		               "FistSprite::visible/zap (YogFist.java:138-140)");
+	if (static_cast<Char&>(*this).sprite != nullptr &&
+	    (static_cast<Char&>(*this).sprite->visible ||
+	     (enemy->sprite != nullptr && enemy->sprite->visible))) {
+		static_cast<sprites::FistSprite*>(static_cast<Char&>(*this).sprite)
+			->zap(enemy->pos);
+		return false;
 	}
 	zap();
 	return true;
@@ -730,12 +735,9 @@ void YogFist::SoiledFist::zap() {
 	} else {
 		// Java: enemy.sprite.showStatus(CharSprite.NEUTRAL,
 		//                               enemy.defenseVerb());
-		// CharSprite is unported; a null sprite has nothing to show and a
-		// real one would refuse.
 		if (foe->sprite != nullptr) {
-			unportedMethod("SoiledFist::zap()",
-			               "CharSprite::showStatus/defenseVerb "
-			               "(YogFist.java:371)");
+			foe->sprite->showStatus(sprites::CharSprite::NEUTRAL,
+			                        foe->defenseVerb());
 		}
 	}
 
@@ -800,9 +802,10 @@ bool YogFist::RottingFist::act() {
 		// Java: sprite.showStatusWithIcon(POSITIVE, Integer.toString(HT/50),
 		//                                FloatingText.HEALING);
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("RottingFist::act()",
-			               "CharSprite::showStatusWithIcon and FloatingText "
-			               "(YogFist.java:413)");
+			static_cast<Char&>(*this).sprite->showStatusWithIcon(
+				sprites::CharSprite::POSITIVE,
+				spd::String(std::to_string(HT / 50)),
+				effects::FloatingText::HEALING);
 		}
 		HP = spd::Math::min(HT, HP + HT / 50);
 	}
@@ -873,10 +876,9 @@ int32_t YogFist::RottingFist::attackProc(Char* enemy, int32_t damage) {
 			->set(buffs::Ooze::DURATION);
 		// Linker anchor, not a call: see kLinkOoze.
 		(void)kLinkOoze;
-		// Java: enemy.sprite.burst( 0xFF000000, 5 ) -- pure VFX.
+		// Java: enemy.sprite.burst( 0xFF000000, 5 );
 		if (enemy->sprite != nullptr) {
-			unportedMethod("RottingFist::attackProc()",
-			               "CharSprite::burst (YogFist.java:454)");
+			enemy->sprite->burst(0xFF000000, 5);
 		}
 	}
 
@@ -914,14 +916,12 @@ void YogFist::RustedFist::damage(int32_t dmg,
 		if (dmg >= 0) {
 			// Java: Buff.affect(this, Viscosity.DeferedDamage.class)
 			//           .extend(dmg);
-			//       sprite.showStatus(WARNING, ...);
-			// Viscosity is unported: there is no class to attach, so the
-			// deferred damage cannot be represented and refuses loudly.
-			unportedMethod(
-				"RustedFist::damage()",
-				"items.armor.glyphs.Viscosity$DeferedDamage "
-				"(YogFist.java:485-486); a source already named "
-				"Viscosity$DeferedDamage takes Java's else branch");
+			buffs::Buff::affect<
+				items::armor::glyphs::Viscosity::DeferedDamage>(
+				refOf(this), kDeferredDamageName)
+				->extend(static_cast<float>(dmg));
+			// Java: sprite.showStatus(WARNING, ...) is the status line; the
+			// deferred-damage pool above is the game state.
 		}
 	} else {
 		YogFist::damage(dmg, src);
@@ -993,9 +993,8 @@ void YogFist::BrightFist::zap() {
 		// Java: enemy.sprite.showStatus(CharSprite.NEUTRAL,
 		//                               enemy.defenseVerb());
 		if (foe->sprite != nullptr) {
-			unportedMethod("BrightFist::zap()",
-			               "CharSprite::showStatus/defenseVerb "
-			               "(YogFist.java:538)");
+			foe->sprite->showStatus(sprites::CharSprite::NEUTRAL,
+			                        foe->defenseVerb());
 		}
 	}
 }
@@ -1103,9 +1102,8 @@ void YogFist::DarkFist::zap() {
 		// Java: enemy.sprite.showStatus(CharSprite.NEUTRAL,
 		//                               enemy.defenseVerb());
 		if (foe->sprite != nullptr) {
-			unportedMethod("DarkFist::zap()",
-			               "CharSprite::showStatus/defenseVerb "
-			               "(YogFist.java:608)");
+			foe->sprite->showStatus(sprites::CharSprite::NEUTRAL,
+			                        foe->defenseVerb());
 		}
 	}
 }

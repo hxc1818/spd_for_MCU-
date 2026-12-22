@@ -1043,15 +1043,6 @@ void caseDoAttackNullEnemy() {
 	fire->doAttack(nullptr);
 }
 
-void caseChaosMeleeProc() {
-	openLevel();
-	const auto chaos = spd::makeRef<ExposedChaosElemental>();
-	const auto enemy = spd::makeRef<TestEnemy>();
-	enemy->pos = 10;
-	chaos->pos = 9;
-	chaos->meleeProc(enemy.get(), 3);
-}
-
 struct Case {
 	const char* name;
 	void (*fn)();
@@ -1059,7 +1050,6 @@ struct Case {
 
 const Case kCases[] = {
 	{"do-attack-null-enemy", caseDoAttackNullEnemy},
-	{"chaos-melee-proc", caseChaosMeleeProc},
 };
 
 // -- re-exec plumbing (same shape as tests/mobs/test_dm100.cpp) --------------

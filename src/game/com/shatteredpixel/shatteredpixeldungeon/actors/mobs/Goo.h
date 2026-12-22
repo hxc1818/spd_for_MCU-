@@ -28,21 +28,16 @@
 //     LockedFloor time credit;
 //   * storeInBundle/restoreFromBundle (:326-348) with Java's exact keys.
 //
-// SEAMS / LIMITATIONS (unported dependencies, documented at each site in the
-// .cpp):
-//   * CharSprite/GooSprite -- the sprite package is unported. Every visual
-//     call (pumpUp/pumpAttack/attack/idle/spray/triggerEmitters, the status
-//     lines) is guarded by a null sprite (the only representable state) and a
-//     non-null sprite refuses loudly.
-//   * BossHealthBar -- unported UI. assignBoss/bleed only update the bar, so
-//     they are skipped; the gameplay half of the same block (Dungeon.level
-//     .seal()) is preserved. With the bar unported the seal is idempotent, so
-//     sealing unconditionally is equivalent to Java's first-time gate.
-//   * Badges, GLog, GameScene.bossSlain, DriedRose.GhostHero -- unported UI /
-//     quest hooks; skipped where they are pure presentation.
+// SEAMS / LIMITATIONS (documented at each site in the .cpp):
+//   * restoreFromBundle's BossHealthBar.assignBoss(this)/bleed(...) are
+//     skipped: a bundle restore constructs through the registry before any
+//     shared owner exists, so Mob::selfRef() cannot hand the bar a Ref<Mob>.
+//     Both only update the bar; no game state.
+//   * GameScene.bossSlain() -- the boss-slain banner and music -- is not
+//     ported; the level unseal, the key and the blob drops are.
 //
 // die() drops the WornKey and the 2-4 GooBlobs at the Java site (Level::drop
-// and Heap are ported); only the sprite half of each drop is VFX.
+// and Heap are ported); the sprite half of each drop is VFX.
 //
 // NAME DEVIATIONS: none. Java's private pumpedUp/healInc are public here so
 // the unit test can read and set them (the Guard convention).

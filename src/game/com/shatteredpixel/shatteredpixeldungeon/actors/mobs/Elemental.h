@@ -23,20 +23,9 @@
 //
 // SEAMS / LIMITATIONS (unported dependencies, documented at each site in the
 // .cpp):
-//   * CharSprite -- the sprite package is unported. Every visual branch is
-//     guarded by a null sprite (the only representable state) and refuses
-//     loudly if a sprite ever exists.
-//   * RatSkull.exoticChanceMultiplier() in random(): RatSkull is unported.
-//     With no RatSkull equipped Java returns 1f, the only state this port can
-//     represent, so the factor is written as 1f with a TODO.
 //   * Shocking.arc(): the enchantment is unported. Its gameplay half (the
 //     distance-map spread and the 40% damage) is reproduced locally; the
-//     Lightning.Arc/particle half is VFX and is skipped headless.
-//   * CursedWand in ChaosElemental: unported, so both procs are loud
-//     refusals. Its stats and cooldown bookkeeping are still faithful.
-//   * ScrollOfRecharging / ScrollOfTransmutation loot and Embers: the item
-//     classes are unported; the loot names are kept with TODOs.
-//   * Statistics quest scores are ported; Music/GLog/CellEmitter are not.
+//     Lightning.Arc/particle half is VFX and stays a narrow refusal.
 //
 // NESTED CLASSES: the concrete subclasses are registered under their JVM
 // binary names (with '$'); the abstract base is not restorable and is not
