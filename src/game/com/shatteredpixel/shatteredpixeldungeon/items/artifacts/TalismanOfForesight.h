@@ -10,7 +10,8 @@
 //   * the instance initializer (:56-67): exp 0, levelCap 10, charge 0,
 //     partial 0, chargeCap 100, SCRY default action;
 //   * actions() (:71-80) and execute(SCRY) (:82-93): the equip / 5% charge
-//     gates, with the cell selector itself guarded (see below);
+//     gates, then the real GameScene.selectCell with a CellSelector.Listener
+//     adapter;
 //   * passiveBuff() (:95-98), charge() (:100-116), desc() (:118-132) and
 //     maxDist() (:134-136);
 //   * the scry listener body (:138-268) as onSelectScry()/scryPrompt():
@@ -36,15 +37,12 @@
 // dropped):
 //   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
 //     ring slots; tests place the talisman in the misc slot.
-//   * CellSelector/GameScene.selectCell is UI and unported: execute(SCRY)
-//     refuses when a GameScene exists; the listener body is onSelectScry(),
-//     callable directly.
 //   * GameScene.checkedCell(), GameScene.discoverTile(), GameScene.updateFog()
 //     and ScrollOfMagicMapping.discover() are rendering / particle work (the
 //     last is a loud VFX stub). They are skipped with a comment, the
 //     WandOfPrismaticLight rule; Dungeon.level.discover() IS called for real.
 //   * curUser.sprite.zap(), Sample audio, GLog lines and Catalog.countUse()
-//     are sprite/audio/log/statistics work and are skipped with a comment.
+//     run for real; the zap is skipped when the headless sprite is null.
 //   * Dungeon.observe() is a loud stub unless a test hook is installed;
 //     Dungeon.hero.checkVisibleMobs() is called exactly like Java.
 //   * CharAwareness/HeapAwareness detach() calls Dungeon.observe(); with no

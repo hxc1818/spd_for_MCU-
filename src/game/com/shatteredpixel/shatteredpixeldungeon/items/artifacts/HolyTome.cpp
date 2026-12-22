@@ -8,9 +8,12 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/QuickSlot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/ClericSpell.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/GuidingLight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Judgement.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/LayOnHands.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/LifeLinkSpell.h"
@@ -25,8 +28,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Sunray.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/WallOfLight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ActionIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndClericSpells.h"
 
 namespace spd {
 namespace game {
@@ -35,8 +45,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace artifacts {
-
-using items::unportedMethod;
 
 // Static-archive linkage: the wave 34B cleric spells are only listed as TODO
 // comments in ClericSpell::getSpellList()/getAllSpells() so far, and nothing
@@ -81,8 +89,7 @@ const char* const kTomeRechargeName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 	"HolyTome$TomeRecharge";
 
-// Buffs the ported bodies name. MagicImmune is unported, so only its name can
-// be queried; LockedFloor is ported.
+// Buffs the ported bodies name. MagicImmune and LockedFloor are ported.
 const char* const kMagicImmune =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
 const char* const kLockedFloor =
@@ -148,7 +155,7 @@ spd::ArrayList<spd::String> HolyTome::actions(actors::hero::Hero* hero) {
 			"HolyTome.java:71)");
 	}
 
-	// MagicImmune is unported; the check is exact and can only be null today.
+	// Java (:71): MagicImmune suppresses the action.
 	const bool magicImmune = hero->buff(kMagicImmune) != nullptr;
 
 	if ((isEquipped(hero) ||
@@ -171,40 +178,47 @@ void HolyTome::execute(actors::hero::Hero* hero, const spd::String& action) {
 			"HolyTome.java:84)");
 	}
 
-	// Java (:84): MagicImmune suppresses the whole action. The buff is
-	// unported, so the name check can only be null in this build.
+	// Java (:84): MagicImmune suppresses the whole action.
 	if (hero->buff(kMagicImmune) != nullptr) return;
 
 	if (!action.equals(AC_CAST)) return;
 
 	if (!isEquipped(hero) &&
 	    !hero->hasTalent(actors::hero::Talent::LIGHT_READING)) {
-		// GLog.i(Messages.get(Artifact.class, "need_to_equip")) -- the message
-		// log is unported; no game state changes.
+		// Java (:89): GLog.i(Messages.get(Artifact.class, "need_to_equip")).
+		utils::GLog::i(messages::Messages::get(
+			Artifact::staticMessageClass(), "need_to_equip"));
 	} else if (cursed) {
-		// GLog.i(Messages.get(this, "cursed")) -- unported log.
+		// Java (:91): GLog.i(Messages.get(this, "cursed")).
+		utils::GLog::i(messages::Messages::get(messageClass(), "cursed"));
 	} else {
-		// Java: GameScene.show(new WndClericSpells(this, hero, false));
-		// WndClericSpells is UI-only and unported. Headless there is no
-		// scene to show it on, so nothing happens; a real scene refuses.
-		if (scenes::GameScene::scene != nullptr) {
-			unportedMethod("HolyTome::execute(AC_CAST)", "WndClericSpells");
-		}
+		// Java (:92): GameScene.show(new WndClericSpells(this, hero, false)).
+		scenes::GameScene::show(
+			spd::makeRef<windows::WndClericSpells>(*this, *hero, false));
 	}
 }
 
 // Java (:102-109).
 int32_t HolyTome::targetingPos(actors::hero::Hero* user, int32_t dst) {
-	if (targetingSpell == nullptr) {
-		// Java falls through to super.targetingPos, which is Item's
-		// Ballistica loud stub in this build.
+	if (targetingSpell == nullptr || targetingSpell->targetingFlags() == -1) {
 		return Item::targetingPos(user, dst);
 	}
-	// Java: new Ballistica(user.pos, dst, targetingSpell.targetingFlags())
-	// .collisionPos -- both Ballistica's trajectory and ClericSpell are
-	// unported.
-	unportedMethod("HolyTome::targetingPos(targetingSpell)",
-	               "ClericSpell and Ballistica");
+	if (user == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"HolyTome::targetingPos: user is null (Java NPE'd at user.pos, "
+			"HolyTome.java:107)");
+	}
+	const mechanics::Ballistica bolt(user->pos, dst,
+	                                 targetingSpell->targetingFlags());
+	// Java unboxes the Integer collisionPos, so a null would NPE there too.
+	if (!bolt.collisionPos.has_value()) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"HolyTome::targetingPos: Ballistica::collisionPos is null (Java "
+			"unboxed the Integer, HolyTome.java:107)");
+	}
+	return *bolt.collisionPos;
 }
 
 // ---------------------------------------------------------------------------
@@ -303,8 +317,8 @@ bool HolyTome::canCast(actors::hero::Hero* hero,
 			"HolyTome::canCast: spell is null (Java NPE'd at "
 			"spell.chargeUse, HolyTome.java:148)");
 	}
-	unportedMethod("HolyTome::canCast(spell)",
-	               "ClericSpell (chargeUse/canCast)");
+	// Java (:148-149): charge >= spell.chargeUse(hero) && spell.canCast(hero).
+	return charge_ >= spell->chargeUse(*hero) && spell->canCast(*hero);
 }
 
 // Java (:152-181).
@@ -347,10 +361,14 @@ void HolyTome::spendCharge(float chargesSpent) {
 
 	if (exp >= (level() + 1) * 50 && level() < levelCap) {
 		upgrade();
-		// Catalog.countUse(HolyTome.class) -- Catalog only records
-		// statistics, unported.
+		// Java (:174): Catalog.countUse(HolyTome.class).
+		const spd::Class* const cls = spd::findClass(javaClassName());
+		if (cls != nullptr) {
+			journal::Catalog::countUse(cls);
+		}
 		exp -= level() * 50;
-		// GLog.p(Messages.get(this, "levelup")) -- unported log.
+		// Java (:176): GLog.p(Messages.get(this, "levelup")).
+		utils::GLog::p(messages::Messages::get(messageClass(), "levelup"));
 	}
 
 	Item::updateQuickslot();
@@ -439,14 +457,22 @@ void HolyTome::setQuickSpell(actors::hero::spells::ClericSpell* spell) {
 	if (quickSpell == spell) {
 		quickSpell = nullptr;  // re-assigning the same spell clears it
 		if (passiveBuff_ != nullptr) {
-			// ActionIndicator.clearAction((ActionIndicator.Action)
-			// passiveBuff) -- UI-only, unported.
+			// Java: ActionIndicator.clearAction((Action) passiveBuff).
+			ui::ActionIndicator::clearAction(
+				spd::Ref<ui::ActionIndicator::Action>(passiveBuff_,
+				                                     static_cast<
+				                                         TomeRecharge*>(
+				                                         passiveBuff_.get())));
 		}
 	} else {
 		quickSpell = spell;
 		if (passiveBuff_ != nullptr) {
-			// ActionIndicator.setAction((ActionIndicator.Action)
-			// passiveBuff) -- UI-only, unported.
+			// Java: ActionIndicator.setAction((Action) passiveBuff).
+			ui::ActionIndicator::setAction(
+				spd::Ref<ui::ActionIndicator::Action>(passiveBuff_,
+				                                     static_cast<
+				                                         TomeRecharge*>(
+				                                         passiveBuff_.get())));
 		}
 	}
 }
@@ -459,28 +485,32 @@ void HolyTome::setQuickSpell(actors::hero::spells::ClericSpell* spell) {
 void HolyTome::storeInBundle(spd::Bundle& bundle) const {
 	Artifact::storeInBundle(bundle);
 	if (quickSpell != nullptr) {
-		// Java: bundle.put(QUICK_CLS, quickSpell.getClass()); -- getClass() is
-		// RTTI, forbidden here, and ClericSpell's registry-name seam is
-		// unported. quickSpell can only be null in this build (setQuickSpell
-		// has no ClericSpell to receive), so this guard is honest but unreached.
-		unportedMethod("HolyTome::storeInBundle(quickSpell)", "ClericSpell");
+		// Java: bundle.put(QUICK_CLS, quickSpell.getClass()). Bundle encodes a
+		// Class as its "class " + binary name string, so the exact same text is
+		// written here from the spell's -fno-rtti message-class identity.
+		bundle.putString(QUICK_CLS, std::string("class ") +
+		                               quickSpell->messageClass()->name);
 	}
 }
 
 // Java (:255-266). Java resolves the saved class against
-// ClericSpell.getAllSpells(); that class is unported. The quick spell is a UI
-// convenience only, so a saved value is ignored with one warning instead of
-// making the whole tome unloadable (Item's quickslotpos rule).
+// ClericSpell.getAllSpells(); the port matches the same binary name through
+// each spell's messageClass() identity.
 void HolyTome::restoreFromBundle(spd::Bundle& bundle) {
 	Artifact::restoreFromBundle(bundle);
+	quickSpell = nullptr;
 	if (bundle.contains(QUICK_CLS)) {
-		static bool warned = false;
-		if (!warned) {
-			warned = true;
-			spd::javaLog(
-				"HolyTome::restoreFromBundle: ignoring \"quick_cls\" -- "
-				"ClericSpell is not ported; the tome loads without its "
-				"quick spell");
+		std::string cls = bundle.getString(QUICK_CLS);
+		const std::string prefix = "class ";
+		if (cls.compare(0, prefix.size(), prefix) == 0) {
+			cls.erase(0, prefix.size());
+		}
+		for (actors::hero::spells::ClericSpell* const spell :
+		     actors::hero::spells::ClericSpell::getAllSpells()) {
+			if (spell != nullptr &&
+			    cls == spell->messageClass()->name) {
+				quickSpell = spell;
+			}
 		}
 	}
 }
@@ -489,11 +519,15 @@ void HolyTome::restoreFromBundle(spd::Bundle& bundle) {
 // TomeRecharge (:268-371).
 // ---------------------------------------------------------------------------
 
-// Java (:271-278): the super attach, then the ActionIndicator icon refresh
-// (UI-only, unported).
+// Java (:271-278).
 bool HolyTome::TomeRecharge::attachTo(actors::Char& target) {
 	if (Artifact::ArtifactBuff::attachTo(target)) {
 		// Java: if (quickSpell != null) ActionIndicator.setAction(this);
+		if (tome_ != nullptr && tome_->quickSpell != nullptr) {
+			ui::ActionIndicator::setAction(
+				spd::Ref<ui::ActionIndicator::Action>(shared_from_this(),
+				                                     this));
+		}
 		return true;
 	}
 	return false;
@@ -502,7 +536,9 @@ bool HolyTome::TomeRecharge::attachTo(actors::Char& target) {
 // Java (:280-284).
 void HolyTome::TomeRecharge::detach() {
 	actors::buffs::Buff::detach();
-	// ActionIndicator.clearAction(this) -- UI-only, unported.
+	// Java: ActionIndicator.clearAction(this).
+	ui::ActionIndicator::clearAction(
+		spd::Ref<ui::ActionIndicator::Action>(shared_from_this(), this));
 }
 
 // Java (:286-318): the recharge curve, cap clamp and TICK.
@@ -566,7 +602,7 @@ bool HolyTome::TomeRecharge::act() {
 }
 
 // Java (:320-323).
-spd::String HolyTome::TomeRecharge::actionName() {
+std::string HolyTome::TomeRecharge::actionName() {
 	if (tome_ == nullptr) {
 		spd::throwJavaException(
 			"IllegalStateException",
@@ -578,7 +614,7 @@ spd::String HolyTome::TomeRecharge::actionName() {
 			"TomeRecharge::actionName: quickSpell is null (Java NPE'd at "
 			"quickSpell.name(), HolyTome.java:322)");
 	}
-	unportedMethod("HolyTome$TomeRecharge::actionName", "ClericSpell");
+	return tome_->quickSpell->name().str();
 }
 
 // Java (:325-328).
@@ -594,8 +630,7 @@ int32_t HolyTome::TomeRecharge::actionIcon() {
 			"TomeRecharge::actionIcon: quickSpell is null (Java NPE'd at "
 			"quickSpell.icon(), HolyTome.java:327)");
 	}
-	unportedMethod("HolyTome$TomeRecharge::actionIcon",
-	               "ClericSpell and HeroIcon");
+	return tome_->quickSpell->icon() + ui::HeroIcon::SPELL_ACTION_OFFSET;
 }
 
 // Java (:330-337).
@@ -606,12 +641,20 @@ int32_t HolyTome::TomeRecharge::indicatorColor() {
 			"TomeRecharge::indicatorColor on a buff with no HolyTome owner");
 	}
 	if (tome_->quickSpell == nullptr) {
-		// Java: quickSpell == GuidingLight.INSTANCE is false for null, so
-		// the else branch is exact.
 		return INDICATOR_COLOR;
 	}
-	unportedMethod("HolyTome$TomeRecharge::indicatorColor",
-	               "ClericSpell and GuidingLight");
+	if (tome_->quickSpell == &actors::hero::spells::GuidingLight::INSTANCE) {
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"TomeRecharge::indicatorColor: Dungeon.hero is null (Java "
+				"NPE'd at quickSpell.chargeUse, HolyTome.java:332)");
+		}
+		if (tome_->quickSpell->chargeUse(*Dungeon::hero) == 0) {
+			return 0x0063ff;
+		}
+	}
+	return INDICATOR_COLOR;
 }
 
 // Java (:339-370).
@@ -623,21 +666,50 @@ void HolyTome::TomeRecharge::doAction() {
 	}
 
 	if (tome_->cursed) {
-		// GLog.w(Messages.get(HolyTome.this, "cursed")) -- unported log.
+		// Java (:342): GLog.w(Messages.get(HolyTome.this, "cursed")).
+		utils::GLog::w(
+			messages::Messages::get(tome_->messageClass(), "cursed"));
 		return;
 	}
 
 	if (!tome_->canCast(Dungeon::hero.get(), tome_->quickSpell)) {
-		// GLog.w(Messages.get(HolyTome.this, "no_spell")) -- unported log.
+		// Java (:347): GLog.w(Messages.get(HolyTome.this, "no_spell")).
+		utils::GLog::w(
+			messages::Messages::get(tome_->messageClass(), "no_spell"));
 		return;
 	}
 
-	// Java: QuickSlotButton.targetingSlot / Dungeon.quickslot.getItem /
-	// QuickSlotButton.autoAim / GameScene.handleCell / quickSpell.onCast /
-	// QuickSlotButton.useTargeting -- QuickSlotButton and GameScene's cell
-	// handling are unported, and the spell calls need ClericSpell.
-	unportedMethod("HolyTome$TomeRecharge::doAction",
-	               "QuickSlotButton, ClericSpell and GameScene");
+	if (ui::QuickSlotButton::targetingSlot != -1 &&
+	    Dungeon::quickslot.getItem(ui::QuickSlotButton::targetingSlot) ==
+	        tome_->selfRef()) {
+		tome_->targetingSpell = tome_->quickSpell;
+		const int cell = ui::QuickSlotButton::autoAim(
+			ui::QuickSlotButton::lastTarget, tome_->selfRef());
+
+		if (cell != -1) {
+			scenes::GameScene::handleCell(cell);
+		} else {
+			// couldn't auto-aim, just target the position and hope for the
+			// best.
+			if (ui::QuickSlotButton::lastTarget == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"TomeRecharge::doAction: lastTarget is null (Java "
+					"NPE'd at lastTarget.pos, HolyTome.java:360)");
+			}
+			scenes::GameScene::handleCell(
+				ui::QuickSlotButton::lastTarget->pos);
+		}
+	} else {
+		tome_->quickSpell->onCast(*tome_, *Dungeon::hero);
+
+		if (tome_->quickSpell->targetingFlags() != -1 &&
+		    Dungeon::quickslot.contains(tome_->selfRef())) {
+			tome_->targetingSpell = tome_->quickSpell;
+			ui::QuickSlotButton::useTargeting(
+				Dungeon::quickslot.getSlot(tome_->selfRef()));
+		}
+	}
 }
 
 const char* HolyTome::TomeRecharge::javaClassName() const {

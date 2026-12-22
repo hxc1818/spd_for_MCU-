@@ -237,7 +237,7 @@ public:
 
 	// Java (:444-447). Char::canInteract is not ported; this is the same
 	// method shape, not a C++ override.
-	bool canInteract(actors::Char* c);
+	bool canInteract(actors::Char* c) override;
 
 	bool act() override;
 

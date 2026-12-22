@@ -6,6 +6,7 @@
 #include <string>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sword.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -54,13 +55,9 @@ spd::String Greatsword::targetingPrompt() {
 
 // Java (:54-59).
 void Greatsword::duelistAbility(actors::hero::Hero* hero, int32_t target) {
-	(void)hero;
-	(void)target;
-	// Java: int dmgBoost = augment.damageFactor(7 + buffedLvl());
-	//       Sword.cleaveAbility(hero, target, 1, dmgBoost, this);
-	unportedMethod("Greatsword::duelistAbility",
-	               "Sword::cleaveAbility (Hero, Actor, Dungeon, "
-	               "AttackIndicator, Invisibility, Sample and CleaveTracker)");
+	// +(7+lvl) damage, roughly +40% base dmg, +30% scaling
+	const int dmgBoost = augment.damageFactor(7 + buffedLvl());
+	Sword::cleaveAbility(hero, target, 1.0f, dmgBoost, *this);
 }
 
 // Java (:61-69).

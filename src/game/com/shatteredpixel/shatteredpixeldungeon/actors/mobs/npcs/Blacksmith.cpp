@@ -4,6 +4,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
+#include <string>
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
@@ -14,13 +16,22 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/DarkGold.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/Pickaxe.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/BlacksmithRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBlacksmith.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndQuest.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -69,13 +80,6 @@ const char* const SMITH_REWARDS = "smith_rewards";
 const char* const ENCHANT = "enchant";
 const char* const GLYPH = "glyph";
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 int32_t& questScoreAt(size_t i) {
 	if (i >= Statistics::questScores.size()) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
@@ -99,6 +103,66 @@ const messages::MessageClass kNpcClass{
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC",
 	&kMobClass};
 const messages::MessageClass kBlacksmithClass{kName, &kNpcClass};
+
+// Messages.get(Dungeon.hero, ...) chain: Hero -> Char -> Actor -> Object.
+const messages::MessageClass kHeroClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero", &kCharClass};
+
+// Java: Notes.remove(landmark()) -- landmark() is a dotted enum name or null.
+// A null Landmark matches no record in Java, so it removes nothing.
+void removeLandmark(const char* landmarkName) {
+	if (landmarkName == nullptr) {
+		return;
+	}
+	const char* const dot = std::strrchr(landmarkName, '.');
+	journal::Notes::remove(
+		journal::Notes::landmarkValueOf(dot != nullptr ? dot + 1 : landmarkName));
+}
+
+// Java's anonymous WndQuest subclass inside interact() (:114-134): on hide it
+// marks the quest given, hands out the pickaxe and shows the second page.
+class BlacksmithIntroWindow : public windows::WndQuest {
+public:
+	BlacksmithIntroWindow(Blacksmith& smith, const std::string& text,
+	                      const std::string& nextText)
+	    : WndQuest(smith, text), smith_(smith), nextText_(nextText) {}
+
+	void hide() override {
+		WndQuest::hide();
+
+		Blacksmith::Quest::given_ = true;
+		Blacksmith::Quest::completed_ = false;
+		spd::Ref<items::Item> pick =
+			Blacksmith::Quest::pickaxe != nullptr
+				? Blacksmith::Quest::pickaxe
+				: spd::Ref<items::Item>(spd::makeRef<items::quest::Pickaxe>());
+		if (pick->doPickUp(Dungeon::hero.get())) {
+			// Java: GLog.i( Messages.capitalize(Messages.get(
+			//     Dungeon.hero, "you_now_have", pick.name()) ));
+			utils::GLog::i(
+				messages::Messages::capitalize(messages::Messages::get(
+					&kHeroClass, "you_now_have", pick->name()))
+					.str());
+		} else {
+			// Java: Dungeon.level.drop( pick, Dungeon.hero.pos ).sprite.drop();
+			spd::Ref<items::Heap> dropped =
+				Dungeon::level->drop(pick, Dungeon::hero->pos);
+			if (dropped != nullptr && dropped->sprite != nullptr) {
+				dropped->sprite->drop();
+			}
+		}
+		Blacksmith::Quest::pickaxe = nullptr;
+
+		if (!nextText_.empty()) {
+			scenes::GameScene::show(
+				spd::makeRef<windows::WndQuest>(smith_, nextText_));
+		}
+	}
+
+private:
+	Blacksmith& smith_;
+	std::string nextText_;
+};
 
 }  // namespace
 
@@ -135,9 +199,8 @@ void Blacksmith::Quest::reset() {
 
 	favor = 0;
 	// Java: pickaxe = new Pickaxe().identify(false);
-	// SEAM: items.quest.Pickaxe is not ported. The only representable state is
-	// no pickaxe; every branch that needs the real item refuses below.
-	pickaxe = nullptr;
+	pickaxe = spd::makeRef<items::quest::Pickaxe>();
+	pickaxe->identify(false);
 	freePickaxe = false;
 	reforges = 0;
 	hardens = 0;
@@ -256,9 +319,14 @@ spd::ArrayList<spd::Ref<levels::rooms::Room>>& Blacksmith::Quest::spawn(
 	    watabou::utils::Random::Int(15 - Dungeon::depth) == 0) {
 		// Java: rooms.add(new BlacksmithRoom()); spawned = true;
 		// type = Random.IntRange(1, 2); given = false; generateRewards(true);
-		unportedMethod("Blacksmith::Quest::spawn()",
-		               "levels.rooms.quest.BlacksmithRoom "
-		               "(Blacksmith.java:350)");
+		rooms.add(spd::makeRef<levels::rooms::quest::BlacksmithRoom>());
+		spawned = true;
+
+		// Currently cannot roll the fungi quest, as it is not fully implemented
+		type = watabou::utils::Random::IntRange(1, 2);
+
+		given_ = false;
+		generateRewards(true);
 	}
 	return rooms;
 }
@@ -377,20 +445,20 @@ void Blacksmith::Quest::complete() {
 		gold->detachAll(&Dungeon::hero->belongings.backpack);
 	}
 
-	const spd::Ref<items::Item> pick =
-		Dungeon::hero->belongings.getItem(kPickaxe);
+	const spd::Ref<items::quest::Pickaxe> pick =
+		std::static_pointer_cast<items::quest::Pickaxe>(
+			Dungeon::hero->belongings.getItem(kPickaxe));
 	if (pick == nullptr) {
-		// Java would NPE at pick.isEquipped; the item is unported here.
-		unportedMethod("Blacksmith::Quest::complete()",
-		               "items.quest.Pickaxe (Blacksmith.java:453)");
+		spd::throwJavaException(
+			"NullPointerException",
+			"Blacksmith::Quest::complete(): the hero has no Pickaxe "
+			"(Java NPE'd at pick.isEquipped, Blacksmith.java:454)");
 	}
 	if (pick->isEquipped(Dungeon::hero.get())) {
 		const bool wasCursed = pick->cursed;
 		pick->cursed = false;  // so that it can always be removed
-		// Java: pick.doUnequip(Dungeon.hero, false); -- Pickaxe's weapon
-		// surface is unported.
-		unportedMethod("Blacksmith::Quest::complete()",
-		               "items.quest.Pickaxe::doUnequip (Blacksmith.java:457)");
+		// Java: pick.doUnequip(Dungeon.hero, false);
+		pick->doUnequip(Dungeon::hero.get(), false);
 		pick->cursed = wasCursed;
 	}
 	pick->detach(&Dungeon::hero->belongings.backpack);
@@ -438,20 +506,21 @@ bool Blacksmith::act() {
 	// No hero -> no ascension buff (the Mob.cpp headless policy).
 	if (hero != nullptr && hero->buff(kAscensionChallenge) != nullptr) {
 		die();
-		// Java: Notes.remove( landmark() ); -- journal bookkeeping.
+		// Java: Notes.remove( landmark() );
+		removeLandmark(landmark());
 		return true;
 	} else if (!Quest::rewardsAvailable() && Quest::completed()) {
-		// Java: Notes.remove( landmark() ); -- journal bookkeeping.
+		// Java: Notes.remove( landmark() );
+		removeLandmark(landmark());
 	}
 	return NPC::act();
 }
 
 // Java: @Override public boolean interact(Char c) (:78-169).
 bool Blacksmith::interact(Char* c) {
-	// Java: sprite.turnTo( pos, c.pos ); -- VFX only, CharSprite unported.
-	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Blacksmith::interact()",
-		               "CharSprite::turnTo (Blacksmith.java:81)");
+	// Java: sprite.turnTo( pos, c.pos ); -- real with a linked sprite.
+	if (static_cast<Char&>(*this).sprite != nullptr && c != nullptr) {
+		static_cast<Char&>(*this).sprite->turnTo(pos, c->pos);
 	}
 
 	if (c != Dungeon::hero.get()) {
@@ -459,19 +528,108 @@ bool Blacksmith::interact(Char* c) {
 	}
 
 	if (!Quest::given_) {
-		// Java (:87-136): builds the class-specific and quest-specific intro
-		// messages, shows WndQuest, and on hide marks the quest given and
-		// hands out the Pickaxe. The window is unported.
-		unportedMethod("Blacksmith::interact()",
-		               "WndQuest and the blacksmith quest UI "
-		               "(Blacksmith.java:111-136)");
-	} else if (!Quest::completed()) {
-		// Java (:138-146): reminder + the quest-type reminder, then tell(msg).
-		tell(messages::Messages::get(&kBlacksmithClass, "reminder"));
+		if (!Dungeon::hero) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Blacksmith::interact(): Dungeon.hero is null (Java NPE'd at "
+				"hero.heroClass, Blacksmith.java:92)");
+		}
+		spd::String msg1;
+		spd::String msg2;
+
+		switch (Dungeon::hero->heroClass) {
+		case hero::HeroClass::WARRIOR:
+			msg1 = msg1 +
+			       messages::Messages::get(&kBlacksmithClass,
+			                               "intro_quest_warrior");
+			break;
+		case hero::HeroClass::MAGE:
+			msg1 = msg1 +
+			       messages::Messages::get(&kBlacksmithClass,
+			                               "intro_quest_mage");
+			break;
+		case hero::HeroClass::ROGUE:
+			msg1 = msg1 +
+			       messages::Messages::get(&kBlacksmithClass,
+			                               "intro_quest_rogue");
+			break;
+		case hero::HeroClass::HUNTRESS:
+			msg1 = msg1 +
+			       messages::Messages::get(&kBlacksmithClass,
+			                               "intro_quest_huntress");
+			break;
+		case hero::HeroClass::DUELIST:
+			msg1 = msg1 +
+			       messages::Messages::get(&kBlacksmithClass,
+			                               "intro_quest_duelist");
+			break;
+		case hero::HeroClass::CLERIC:
+			msg1 = msg1 +
+			       messages::Messages::get(&kBlacksmithClass,
+			                               "intro_quest_cleric");
+			break;
+		}
+
+		msg1 = msg1 + "\n\n" +
+		       messages::Messages::get(&kBlacksmithClass, "intro_quest_start");
+
+		switch (Quest::type) {
+		case Quest::CRYSTAL:
+			msg2 = msg2 + messages::Messages::get(&kBlacksmithClass,
+			                                      "intro_quest_crystal");
+			break;
+		case Quest::GNOLL:
+			msg2 = msg2 + messages::Messages::get(&kBlacksmithClass,
+			                                      "intro_quest_gnoll");
+			break;
+		case Quest::FUNGI:
+			msg2 = msg2 + messages::Messages::get(&kBlacksmithClass,
+			                                      "intro_quest_fungi");
+			break;
+		}
+
+		// Java: Game.runOnRenderThread(... GameScene.show(new WndQuest(...)
+		//     { hide() { ... } }) ...); -- inline; the hide override is
+		// BlacksmithIntroWindow.
+		scenes::GameScene::show(spd::makeRef<BlacksmithIntroWindow>(
+			*this, msg1.str(), msg2.str()));
+	} else if (!Quest::completed_) {
+		spd::String msg =
+			messages::Messages::get(&kBlacksmithClass, "reminder") + "\n\n";
+		switch (Quest::type) {
+		case Quest::CRYSTAL:
+			msg = msg + messages::Messages::get(&kBlacksmithClass,
+			                                    "reminder_crystal");
+			break;
+		case Quest::GNOLL:
+			msg = msg +
+			      messages::Messages::get(&kBlacksmithClass, "reminder_gnoll");
+			break;
+		case Quest::FUNGI:
+			msg = msg +
+			      messages::Messages::get(&kBlacksmithClass, "reminder_fungi");
+			break;
+		}
+		tell(msg);
 	} else if (Quest::rewardsAvailable()) {
-		// Java (:148-160): WndSmith/WndBlacksmith.
-		unportedMethod("Blacksmith::interact()",
-		               "WndBlacksmith (Blacksmith.java:150-160)");
+		if (!Dungeon::hero) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Blacksmith::interact(): Dungeon.hero is null "
+				"(Blacksmith.java:155)");
+		}
+		// Java: Game.runOnRenderThread(... if (Quest.smithRewards != null &&
+		//     Quest.smiths > 0) GameScene.show(new WndBlacksmith.WndSmith(...));
+		//     else GameScene.show(new WndBlacksmith(...)); ...); -- inline.
+		// The port's empty list stands for Java's null smithRewards.
+		if (!Quest::smithRewards.isEmpty() && Quest::smiths > 0) {
+			scenes::GameScene::show(
+				spd::makeRef<windows::WndBlacksmith::WndSmith>(
+					*this, *Dungeon::hero));
+		} else {
+			scenes::GameScene::show(spd::makeRef<windows::WndBlacksmith>(
+				*this, *Dungeon::hero));
+		}
 	} else {
 		tell(messages::Messages::get(&kBlacksmithClass, "get_lost"));
 	}
@@ -481,8 +639,10 @@ bool Blacksmith::interact(Char* c) {
 
 // Java: private void tell( String text ) (:171-178).
 void Blacksmith::tell(const spd::String& text) {
-	(void)text;
-	unportedMethod("Blacksmith::tell()", "WndQuest (Blacksmith.java:175)");
+	// Java: Game.runOnRenderThread(... GameScene.show(new WndQuest(
+	//     Blacksmith.this, text)) ...); -- inline in the port.
+	scenes::GameScene::show(
+		spd::makeRef<windows::WndQuest>(*this, text.str()));
 }
 
 // Java: @Override public int defenseSkill( Char enemy ) (:180-183)

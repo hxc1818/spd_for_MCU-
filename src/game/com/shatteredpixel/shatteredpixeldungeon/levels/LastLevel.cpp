@@ -146,14 +146,12 @@ void LastLevel::playLevelMusic() {
 
 // Java: @Override public String tilesTex() (:63-66)
 const char* LastLevel::tilesTex() const {
-	// unported: Assets.Environment.TILES_HALLS.
-	return nullptr;
+	return Assets::Environment::TILES_HALLS;
 }
 
 // Java: @Override public String waterTex() (:68-71)
 const char* LastLevel::waterTex() const {
-	// unported: Assets.Environment.WATER_HALLS.
-	return nullptr;
+	return Assets::Environment::WATER_HALLS;
 }
 
 // Java: @Override public void buildFlagMaps() (:73-83)

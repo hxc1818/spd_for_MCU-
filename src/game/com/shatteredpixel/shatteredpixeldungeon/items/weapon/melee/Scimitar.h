@@ -12,8 +12,8 @@
 // PORTED: the nested SwordDance FlavourBuff, so the registry no longer needs a
 // stub for it.
 //
-// LOUD STUB: duelistAbility(), whose body needs the Hero sprite and
-// MeleeWeapon::beforeAbilityUsed/afterAbilityUsed.
+// PORTED: duelistAbility() over Buff::prolong<SwordDance> and the ability
+// hooks.
 
 #pragma once
 
@@ -51,8 +51,7 @@ public:
 	class SwordDance;
 
 protected:
-	// Java (:49-57). LOUD STUB: SwordDance, Hero sprite and the ability
-	// hooks are unported.
+	// Java (:49-57).
 	void duelistAbility(actors::hero::Hero* hero, int32_t target) override;
 
 public:

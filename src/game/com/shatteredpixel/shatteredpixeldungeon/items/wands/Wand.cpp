@@ -231,14 +231,14 @@ bool Wand::tryToZap(actors::hero::Hero* owner, int32_t target) {
 	}
 	if (owner->buff(kWildMagicTrackerName) == nullptr &&
 	    owner->buff(kMagicImmuneName) != nullptr) {
-		// GLog.w(Messages.get(this, "no_magic")) -- unported message log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_magic"));
 		return false;
 	}
 	if (owner->buff(kWildMagicTrackerName) != nullptr ||
 	    curCharges >= chargesPerCast()) {
 		return true;
 	}
-	// GLog.w(Messages.get(this, "fizzles")) -- unported message log.
+	utils::GLog::w(messages::Messages::get(messageClass(), "fizzles"));
 	return false;
 }
 

@@ -33,22 +33,17 @@
 //   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
 //     ring slots; the unit test places the cloak in the misc slot to exercise
 //     the real charge/activation logic.
-//   * cloakRecharge::act() calls Regeneration.regenOn(), an unported class.
-//     Its whole body is the ported LockedFloor consult (Regeneration.java:
-//     115-121), reproduced here; nothing else of Regeneration is invented.
-//   * MagicImmune is unported, so the name check can only ever be null; it
-//     stays exact (a present buff suppresses the effect) and a non-null one
-//     is handled just like Java.
-//   * cloakStealth::attachTo's Assassin->Preparation branch refuses loudly
-//     (Preparation is unported); the Protective Shadows tracker is ported
-//     and attached for real. cloakStealth::fx()/tintIcon() refuse when a
-//     sprite/image exists (CharSprite/Image are unported; headless they are
-//     null and the fx is Java's guarded no-op).
+//   * cloakRecharge::act() calls the real Regeneration::regenOn().
+//   * MagicImmune IS ported; the buff check is real.
+//   * cloakStealth::attachTo's Assassin->Preparation branch attaches the real
+//     Preparation buff; the Protective Shadows tracker is ported and attached
+//     for real. cloakStealth::fx()/tintIcon() run the real CharSprite state
+//     queue and Image brightness; fx is skipped when the headless sprite is
+//     null.
 //   * GLog lines (need_to_equip/cursed/no_charge/levelup) and
-//     Catalog.countUse() are skipped with a comment: GLog is a UI log and
-//     Catalog only records statistics, neither changes game state.
-//   * Sample/Assets audio and hero.sprite.operate() are skipped headless
-//     (sprite is null; a non-null sprite refuses, as elsewhere).
+//     Catalog.countUse() run for real.
+//   * Sample/Assets audio and hero.sprite.operate() run for real; the sprite
+//     call is skipped when the headless sprite is null.
 //
 // The two unused Java constants (STEALTHED, cloakStealth's BARRIER_INC) are
 // omitted: nothing in the Java class reads them.

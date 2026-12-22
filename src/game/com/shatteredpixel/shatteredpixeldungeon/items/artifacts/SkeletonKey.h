@@ -48,22 +48,21 @@
 // REFUSALS AND REPRESENTABLE REDUCTIONS (each guarded, never silently dropped):
 //   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
 //     ring slots; tests place the key in the misc slot.
-//   * GameScene.selectCell, updateMap/updateFog, the sprite operate/idle
-//     animations, Sample audio, CellEmitter particles and GLog lines are
-//     UI/audio: execute() refuses when a GameScene exists, and the headless
-//     callback runs without them.
-//   * Notes is not ported: the crystal-door landmark removal and
-//     processExcessKeys()'s keyCount/remove reach a loud refusal.
+//   * GameScene.selectCell runs through a CellSelector.Listener adapter; the
+//     sprite operate/idle animations, Sample audio and GLog lines run for real
+//     (the sprite calls are skipped headless). updateMap/updateFog and
+//     CellEmitter particles stay rendering-only comments.
+//   * Notes IS ported: the crystal-door landmark removal and
+//     processExcessKeys()'s keyCount/remove/updateKeyDisplay run for real.
 //   * Heap::open() and Level::drop() are loud stubs in this build, so the
 //     chest-open and door-item-relocation callbacks abort at those calls.
 //   * Blob.seed(KeyWall.class) goes through the class registry, whose
 //     checked-in entry is still an unportedClass() stub (integration
 //     regenerates it); a KeyWall already present in level.blobs is reused.
-//   * GameScene.add(Blob) is not in the M1 GameScene port: with a scene the
-//     call refuses, headless it is skipped (level.blobs already has the blob).
+//   * GameScene.add(Blob) is ported: the seeded blob is added for real.
 //   * Artifact.artifactProc() is not in the ported Artifact base; a file-local
-//     exact copy runs the representable branches and refuses the GuidingLight
-//     ones (that spell class is unported).
+//     exact copy runs every branch (GuidingLight$Illuminated and
+//     Talent$SearingLightCooldown are ported).
 //   -fno-rtti identity: every nested class spells its JVM binary name.
 #pragma once
 

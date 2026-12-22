@@ -29,7 +29,7 @@
 //     THEME_FINALE special case at depth 1, through the Music facade.
 //
 // GUARDED (unported dependency, no silent skip)
-//   * tilesTex()/waterTex() (:109-117): Assets is not ported; both return
+//   * tilesTex()/waterTex() (:109-117): both return the real Assets path
 //     nullptr, the base class's safe value.
 //   * createMobs() (:139-143): Ghost.Quest.spawn() is not ported; the base
 //     pass (whose MobSpawner rotation and placement are now wired) runs.
@@ -72,7 +72,7 @@ public:
 	static const std::array<float, 6> SEWER_TRACK_CHANCES;
 
 	// Java: @Override public String tilesTex() (:109-112) /
-	// public String waterTex() (:114-117). GUARDED (Assets unported).
+	// public String waterTex() (:114-117).
 	const char* tilesTex() const override;
 	const char* waterTex() const override;
 

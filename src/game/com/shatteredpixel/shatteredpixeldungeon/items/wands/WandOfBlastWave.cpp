@@ -14,11 +14,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Door.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
@@ -103,19 +107,12 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	return ch.shared_from_this();
 }
 
-// Java: `Dungeon.level.traps.get(cell) instanceof TenguDartTrap`. TenguDartTrap
-// is unported, so an instance can only arrive from a future port/save; refuse
-// loudly rather than press its cell.
+// Java: `Dungeon.level.traps.get(cell) instanceof TenguDartTrap`. The trap
+// class is ported, so the type test is the -fno-rtti isInstanceOf chain.
 bool isTenguDartTrap(levels::Level& level, int cell) {
 	requireCell(level, cell, "WandOfBlastWave::onZap");
 	const spd::Ref<levels::traps::Trap> trap = level.traps.get(cell);
-	if (trap == nullptr) {
-		return false;
-	}
-	if (trap->isInstanceOf(kTenguDartTrapName)) {
-		unportedMethod("WandOfBlastWave::onZap", "TenguDartTrap");
-	}
-	return false;
+	return trap != nullptr && trap->isInstanceOf(kTenguDartTrapName);
 }
 
 }  // namespace
@@ -271,9 +268,7 @@ void WandOfBlastWave::throwChar(actors::Char& ch,
 		// Something caused movement or added chars before pushing resolved,
 		// cancel to be safe.
 		if (ch.sprite != nullptr) {
-			// Java: ch.sprite.place(ch.pos);
-			unportedMethod("WandOfBlastWave::throwChar",
-			               "CharSprite::place");
+			ch.sprite->place(ch.pos);
 		}
 		return;
 	}
@@ -301,8 +296,7 @@ void WandOfBlastWave::throwChar(actors::Char& ch,
 	}
 	if (closeDoors &&
 	    level.map[static_cast<size_t>(oldPos)] == levels::Terrain::OPEN_DOOR) {
-		// Java: Door.leave(oldPos);
-		unportedMethod("WandOfBlastWave::throwChar", "Door::leave");
+		levels::features::Door::leave(oldPos);
 	}
 	level.occupyCell(ch);
 	if (isDungeonHero(ch)) {
@@ -332,17 +326,21 @@ void WandOfBlastWave::onHit(actors::Char* attacker,
 	if (defender->buff(kParalysisName) != nullptr &&
 	    defender->buff(kTrackerName) == nullptr) {
 		defender->buff(kParalysisName)->detach();
-		// Java: int dmg = Hero.heroDamageIntRange(8+2*buffedLvl(),
-		//                                         12+3*buffedLvl());
-		//       defender.damage(Math.round(procChanceMultiplier(attacker)
-		//                                   * dmg), this);
-		//       BlastWave.blast(defender.pos);
-		//       Sample.INSTANCE.play(Assets.Sounds.BLAST);
-		//       Buff.prolong(defender, BWaveOnHitTracker.class, 3f);
-		(void)attacker;
+		const int dmg = actors::hero::Hero::heroDamageIntRange(
+			8 + 2 * buffedLvl(), 12 + 3 * buffedLvl());
+		defender->damage(
+			spd::Math::round(procChanceMultiplier(*attacker) *
+			                 static_cast<float>(dmg)),
+			actors::Char::DamageSource(javaClassName()));
+		// Java: BlastWave.blast(defender.pos); -- a visual-only Image effect
+		// that is not ported (see onZap).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::BLAST);
+
+		// brief immunity, to prevent stacking absurd damage with it with
+		// things like para gas
+		actors::buffs::Buff::prolong<BWaveOnHitTracker>(
+			refOf(*defender), kTrackerName, 3.0f);
 		(void)kLinkBWaveOnHitTracker;
-		unportedMethod("WandOfBlastWave::onHit",
-		               "Hero::heroDamageIntRange, BlastWave and Sample");
 	}
 }
 

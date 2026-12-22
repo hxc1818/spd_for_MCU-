@@ -452,15 +452,12 @@ void CavesBossLevel::playLevelMusic() {
 
 // Java: @Override public String tilesTex() (:96-99)
 const char* CavesBossLevel::tilesTex() const {
-	// unported: Assets.Environment.TILES_CAVES. nullptr is the base class's
-	// safe value (CavesLevel does the same).
-	return nullptr;
+	return Assets::Environment::TILES_CAVES;
 }
 
 // Java: @Override public String waterTex() (:101-104)
 const char* CavesBossLevel::waterTex() const {
-	// unported: Assets.Environment.WATER_CAVES.
-	return nullptr;
+	return Assets::Environment::WATER_CAVES;
 }
 
 // ---------------------------------------------------------------------------

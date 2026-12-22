@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -20,14 +21,23 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/GuidingLight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalMimic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GoldenMimic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mimic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Surprise.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/utils/Callback.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -37,8 +47,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace artifacts {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -125,10 +133,9 @@ bool isMob(actors::Char& ch) {
 }
 
 // Artifact.artifactProc(Char, int, int) (Artifact.java:158-180). The ported
-// Artifact base does not carry it, so this is an exact file-local copy: the
-// SUNRAY branch is real (Blindness is ported), the two GuidingLight branches
-// refuse because that spell class is unported. SearingLightCooldown's registry
-// entry travels with Talent.cpp, which onArtifactUsed() already links.
+// Artifact base does not carry it, so this is an exact file-local copy:
+// GuidingLight$Illuminated and Talent$SearingLightCooldown are ported, so
+// every branch runs for real.
 void artifactProc(actors::Char& target, int32_t artifLevel,
                   int32_t chargesUsed) {
 	(void)artifLevel;
@@ -143,16 +150,24 @@ void artifactProc(actors::Char& target, int32_t artifLevel,
 
 	if (Dungeon::hero->subClass == actors::hero::HeroSubClass::PRIEST &&
 	    target.buff(kIlluminated) != nullptr) {
-		unportedMethod("artifactProc(PRIEST)",
-		               "GuidingLight$Illuminated");
+		target.buff(kIlluminated)->detach();
+		target.damage(
+			5 + Dungeon::hero->lvl,
+			actors::Char::DamageSource(
+				actors::hero::spells::GuidingLight::INSTANCE.messageClass()
+					->name));
 	}
 
 	if (target.alignment != actors::Char::Alignment::ALLY &&
 	    Dungeon::hero->heroClass != actors::hero::HeroClass::CLERIC &&
 	    Dungeon::hero->hasTalent(actors::hero::Talent::SEARING_LIGHT) &&
 	    Dungeon::hero->buff(kSearingLightCooldown) == nullptr) {
-		unportedMethod("artifactProc(SEARING_LIGHT)",
-		               "GuidingLight$Illuminated");
+		actors::buffs::Buff::affect<
+			actors::hero::spells::GuidingLight::Illuminated>(
+			target.shared_from_this(), kIlluminated);
+		actors::buffs::Buff::affect<
+			actors::hero::talent::SearingLightCooldown>(
+			Dungeon::hero->shared_from_this(), kSearingLightCooldown, 20.0f);
 	}
 
 	if (target.alignment != actors::Char::Alignment::ALLY &&
@@ -167,6 +182,39 @@ void artifactProc(actors::Char& target, int32_t artifLevel,
 		}
 	}
 }
+
+// Java's anonymous CellSelector.Listener targeter (:113-211). Kept as a named
+// local class because C++ has no anonymous subclasses.
+class StealListener : public scenes::CellSelector::Listener {
+public:
+	explicit StealListener(spd::Ref<MasterThievesArmband> armband)
+	    : armband_(std::move(armband)) {}
+
+	void onSelect(std::optional<int32_t> cell) override {
+		armband_->onSelectTarget(cell);
+	}
+
+	std::string prompt() override { return armband_->prompt().c_str(); }
+
+private:
+	spd::Ref<MasterThievesArmband> armband_;
+};
+
+// Java's anonymous Callback around stealFromMob(ch) (:127-130): the attack
+// animation calls it. Holds Refs so the armband and the mob survive the
+// animation, like Java's captured references.
+class StealCallback : public watabou::utils::Callback {
+public:
+	StealCallback(spd::Ref<MasterThievesArmband> armband,
+	              spd::Ref<actors::mobs::Mob> ch)
+	    : armband_(std::move(armband)), ch_(std::move(ch)) {}
+
+	void call() override { armband_->stealFromMob(*ch_); }
+
+private:
+	spd::Ref<MasterThievesArmband> armband_;
+	spd::Ref<actors::mobs::Mob> ch_;
+};
 
 }  // namespace
 
@@ -224,23 +272,24 @@ void MasterThievesArmband::execute(actors::hero::Hero* hero,
 		curUser = hero;
 
 		if (!isEquipped(hero)) {
-			// GLog.i(Messages.get(Artifact.class, "need_to_equip")) -- log.
+			// Java: GLog.i(Messages.get(Artifact.class, "need_to_equip")).
+			utils::GLog::i(messages::Messages::get(
+				Artifact::staticMessageClass(), "need_to_equip"));
 			usesTargeting = false;
 		} else if (charge_ < 1) {
-			// GLog.i(Messages.get(this, "no_charge")) -- log.
+			// Java: GLog.i(Messages.get(this, "no_charge")).
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "no_charge"));
 			usesTargeting = false;
 		} else if (cursed) {
-			// GLog.w(Messages.get(this, "cursed")) -- log.
+			// Java: GLog.w(Messages.get(this, "cursed")).
+			utils::GLog::w(messages::Messages::get(messageClass(), "cursed"));
 			usesTargeting = false;
 		} else {
 			usesTargeting = true;
-			// Java: GameScene.selectCell(targeter); -- CellSelector is UI and
-			// unported. The listener's body is onSelectTarget() below.
-			if (scenes::GameScene::scene != nullptr) {
-				unportedMethod(
-					"MasterThievesArmband::execute(STEAL)",
-					"CellSelector/GameScene.selectCell");
-			}
+			// Java (:107): GameScene.selectCell(targeter).
+			scenes::GameScene::selectCell(spd::makeRef<StealListener>(
+				std::static_pointer_cast<MasterThievesArmband>(selfRef())));
 		}
 	}
 }
@@ -266,7 +315,8 @@ void MasterThievesArmband::onSelectTarget(std::optional<int32_t> target) {
 
 	if (!Dungeon::level->adjacent(curUser->pos, *target) ||
 	    actors::Actor::findChar(*target) == nullptr) {
-		// GLog.w(Messages.get(this, "no_target")) -- log.
+		// Java: GLog.w(Messages.get(this, "no_target")).
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_target"));
 	} else {
 		actors::Char* const ch = actors::Actor::findChar(*target);
 		if (ch == nullptr) {
@@ -277,22 +327,31 @@ void MasterThievesArmband::onSelectTarget(std::optional<int32_t> target) {
 				"MasterThievesArmband.java:123)");
 		}
 		if (std::strcmp(ch->javaClassName(), kShopkeeper) == 0) {
-			// GLog.w(Messages.get(this, "steal_shopkeeper")); -- log.
+			// Java: GLog.w(Messages.get(this, "steal_shopkeeper")).
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "steal_shopkeeper"));
 		} else if (ch->alignment != actors::Char::Alignment::ENEMY &&
 		           !(isMimic(*ch) &&
 		             ch->alignment == actors::Char::Alignment::NEUTRAL)) {
-			// GLog.w(Messages.get(this, "no_target")); -- log.
+			// Java: GLog.w(Messages.get(this, "no_target")).
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "no_target"));
 		} else if (isMob(*ch)) {
 			curUser->busy();
-			// Java: curUser.sprite.attack(target, new Callback() { ... }).
-			// CharSprite and the callback timing are unported; headless the
-			// animation is instantaneous, so the callback body runs here.
+			// Java (:127-130): curUser.sprite.attack(target, new Callback()
+			// { call() { stealFromMob(ch); } }). Headless (null sprite) the
+			// animation is instantaneous, so the callback body runs directly.
 			if (curUser->sprite != nullptr) {
-				unportedMethod(
-					"MasterThievesArmband::onSelectTarget(sprite.attack)",
-					"CharSprite and Callback");
+				curUser->sprite->attack(
+					*target,
+					spd::makeRef<StealCallback>(
+						std::static_pointer_cast<MasterThievesArmband>(
+							selfRef()),
+						std::static_pointer_cast<actors::mobs::Mob>(
+							ch->shared_from_this())));
+			} else {
+				stealFromMob(static_cast<actors::mobs::Mob&>(*ch));
 			}
-			stealFromMob(static_cast<actors::mobs::Mob&>(*ch));
 		}
 	}
 }
@@ -306,7 +365,8 @@ void MasterThievesArmband::stealFromMob(actors::mobs::Mob& ch) {
 			"at curUser, MasterThievesArmband.java:136)");
 	}
 
-	// Sample.INSTANCE.play(Assets.Sounds.HIT) -- audio.
+	// Java (:134): Sample.INSTANCE.play(Assets.Sounds.HIT).
+	watabou::noosa::Sample::instance().play(Assets::Sounds::HIT);
 
 	const bool surprised = ch.surprisedBy(curUser, false);
 	float lootMultiplier = 1.0f + 0.1f * level();
@@ -316,8 +376,9 @@ void MasterThievesArmband::stealFromMob(actors::mobs::Mob& ch) {
 
 	if (surprised) {
 		lootMultiplier += 0.5f;
-		// Surprise.hit(ch) -- floating-text VFX.
-		// Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG) -- audio.
+		// Java (:144-145): Surprise.hit(ch); Sample.play(HIT_STRONG).
+		effects::Surprise::hit(ch);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::HIT_STRONG);
 		debuffDuration += 2;
 		exp += 2;
 	}
@@ -339,7 +400,10 @@ void MasterThievesArmband::stealFromMob(actors::mobs::Mob& ch) {
 	const spd::Ref<actors::Char> chRef = ch.shared_from_this();
 
 	if (lootChance == 0.0f) {
-		// GLog.w(Messages.get(this, "no_steal")); -- log.
+		// Java (:159): GLog.w(Messages.get(MasterThievesArmband.class,
+		//                              "no_steal")).
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "no_steal"));
 	} else if (com::watabou::utils::Random::Float() <= lootChance) {
 		const spd::Ref<items::Item> loot = ch.createLoot();
 		if (loot == nullptr) {
@@ -350,7 +414,10 @@ void MasterThievesArmband::stealFromMob(actors::mobs::Mob& ch) {
 				"MasterThievesArmband.java:162)");
 		}
 		if (Challenges::isItemBlocked(loot->isInstanceOf(kDewdrop))) {
-			// GLog.i(Messages.get(this, "failed_steal")); -- log.
+			// Java (:163): GLog.i(Messages.get(MasterThievesArmband.class,
+			//                              "failed_steal")).
+			utils::GLog::i(messages::Messages::get(staticMessageClass(),
+			                                       "failed_steal"));
 			actors::buffs::Buff::affect<StolenTracker>(chRef, kStolenTracker)
 				->setItemStolen(false);
 		} else {
@@ -367,18 +434,23 @@ void MasterThievesArmband::stealFromMob(actors::mobs::Mob& ch) {
 				}
 				const spd::Ref<items::Heap> heap =
 					Dungeon::level->drop(loot, curUser->pos);
+				// Java (:170): ...drop(loot, curUser.pos).sprite.drop().
 				if (heap != nullptr && heap->sprite != nullptr) {
-					unportedMethod(
-						"MasterThievesArmband::stealFromMob(heap.sprite.drop)",
-						"ItemSprite");
+					heap->sprite->drop();
 				}
 			}
-			// GLog.i(Messages.get(this, "stole_item", loot.name())); -- log.
+			// Java (:172): GLog.i(Messages.get(MasterThievesArmband.class,
+			//                               "stole_item", loot.name())).
+			utils::GLog::i(messages::Messages::get(
+				staticMessageClass(), "stole_item", loot->name()));
 			actors::buffs::Buff::affect<StolenTracker>(chRef, kStolenTracker)
 				->setItemStolen(true);
 		}
 	} else {
-		// GLog.i(Messages.get(this, "failed_steal")); -- log.
+		// Java (:176): GLog.i(Messages.get(MasterThievesArmband.class,
+		//                               "failed_steal")).
+		utils::GLog::i(
+			messages::Messages::get(staticMessageClass(), "failed_steal"));
 		actors::buffs::Buff::affect<StolenTracker>(chRef, kStolenTracker)
 			->setItemStolen(false);
 	}
@@ -403,8 +475,15 @@ void MasterThievesArmband::stealFromMob(actors::mobs::Mob& ch) {
 	while (exp >= (10 + spd::Math::round(3.33f * level())) &&
 	       level() < levelCap) {
 		exp -= 10 + spd::Math::round(3.33f * level());
-		// Catalog.countUse(MasterThievesArmband.class) -- statistics only.
-		// GLog.p(Messages.get(this, "level_up")); -- log.
+		// Java (:193): Catalog.countUse(MasterThievesArmband.class).
+		const spd::Class* const cls = spd::findClass(javaClassName());
+		if (cls != nullptr) {
+			journal::Catalog::countUse(cls);
+		}
+		// Java (:194): GLog.p(Messages.get(MasterThievesArmband.class,
+		//                               "level_up")).
+		utils::GLog::p(
+			messages::Messages::get(staticMessageClass(), "level_up"));
 		upgrade();
 	}
 	Item::updateQuickslot();
@@ -441,7 +520,8 @@ void MasterThievesArmband::charge(actors::hero::Hero* target, float amount) {
 			partialCharge -= 1.0f;
 		}
 		if (charge_ >= chargeCap) {
-			// GLog.p(Messages.get(this, "full")); -- log.
+			// Java: GLog.p(Messages.get(this, "full")).
+			utils::GLog::p(messages::Messages::get(messageClass(), "full"));
 			partialCharge = 0.0f;
 			charge_ = chargeCap;
 		}
@@ -538,7 +618,9 @@ void MasterThievesArmband::Thievery::gainCharge(float levelPortion) {
 			Item::updateQuickslot();
 
 			if (armband_->charge_ == armband_->chargeCap) {
-				// GLog.p(Messages.get(this, "full")); -- log.
+				// Java: GLog.p(Messages.get(this, "full")).
+				utils::GLog::p(
+					messages::Messages::get(messageClass(), "full"));
 				armband_->partialCharge = 0.0f;
 			}
 		}
@@ -563,7 +645,9 @@ bool MasterThievesArmband::Thievery::steal(items::Item& item) {
 
 	armband_->charge_ -= chargesUsed;
 	armband_->exp += 4 * chargesUsed;
-	// GLog.i(Messages.get(this, "stole_item", item.name())); -- log.
+	// Java: GLog.i(Messages.get(this, "stole_item", item.name())).
+	utils::GLog::i(messages::Messages::get(messageClass(), "stole_item",
+	                                     item.name()));
 
 	actors::hero::talent::onArtifactUsed();
 	while (armband_->exp >=
@@ -571,8 +655,15 @@ bool MasterThievesArmband::Thievery::steal(items::Item& item) {
 	       armband_->level() < armband_->levelCap) {
 		armband_->exp -=
 			10 + spd::Math::round(3.33f * armband_->level());
-		// Catalog.countUse(MasterThievesArmband.class) -- statistics only.
-		// GLog.p(Messages.get(this, "level_up")); -- log.
+		// Java: Catalog.countUse(MasterThievesArmband.class).
+		const spd::Class* const cls =
+			spd::findClass(armband_->javaClassName());
+		if (cls != nullptr) {
+			journal::Catalog::countUse(cls);
+		}
+		// Java: GLog.p(Messages.get(this, "level_up")).
+		utils::GLog::p(
+			messages::Messages::get(messageClass(), "level_up"));
 		armband_->upgrade();
 	}
 	Item::updateQuickslot();

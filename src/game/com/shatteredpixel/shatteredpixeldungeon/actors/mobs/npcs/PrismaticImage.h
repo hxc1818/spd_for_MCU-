@@ -97,6 +97,9 @@ public:
 	// (:214-222).
 	int32_t attackProc(Char* enemy, int32_t damage) override;
 
+	// Java: @Override public CharSprite sprite() (:224-236).
+	actors::sprites::CharSprite* sprite() override;
+
 	const char* javaClassName() const override;
 
 	// Java: public int armTier; (:67)

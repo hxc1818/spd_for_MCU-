@@ -14,10 +14,9 @@
 // baseChargeUse()'s exact-class buff test can match and the registry no longer
 // needs a stub for it.
 //
-// LOUD STUB: duelistAbility() computes Java's damage boost and delegates to
-// cleaveAbility(), whose body needs Hero, Actor, Dungeon, GLog,
-// AttackIndicator, Callback, Sample, Invisibility and the MeleeWeapon ability
-// hooks.
+// PORTED: duelistAbility() and cleaveAbility() (Actor, GLog,
+// AttackIndicator, Sample, Invisibility, CleaveTracker and the MeleeWeapon
+// ability hooks).
 
 #pragma once
 
@@ -48,8 +47,8 @@ public:
 	// Java (:81-84).
 	spd::String upgradeAbilityStat(int32_t level) override;
 
-	// Java (:86-133). LOUD STUB. Java's `Integer target` is nullable;
-	// passing a value here means "target selected" (the stub aborts anyway).
+	// Java (:86-133). Java's `Integer target` is nullable; passing a value
+	// here means "target selected".
 	static void cleaveAbility(actors::hero::Hero* hero, int32_t target,
 	                          float dmgMulti, int dmgBoost,
 	                          MeleeWeapon& wep);

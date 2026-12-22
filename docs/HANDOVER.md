@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`e2a6c479` (2026-12-21), after Waves 5-69.
+`d2bc9a13` (2026-12-21), after Waves 5-70.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -132,10 +132,10 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `e2a6c479` (after Wave 69): **432**
+- **CI:** the last recorded full run is at `d2bc9a13` (after Wave 70): **435**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **432/432** (Wave 68 alone
-  was 431/431 at `a4134964`). The Debug
+  `gcc-release` and `gcc-debug-noexcept` - passed **435/435** (Wave 69 alone
+  was 432/432 at `e2a6c479`). The Debug
   noexcept leg had exhausted the ubuntu runner's disk at Wave 53 (the final
   links died with `No space left on device` while every test passed on the
   other legs), so `pc.yml` removes preinstalled SDKs (dotnet, Android, ghc,
@@ -146,13 +146,13 @@ this first when resuming work.
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
   once-seen transient flake (risk 6) stays unexplained.
-- **Counts at `e2a6c479`:** source list **1323** core source files
+- **Counts at `d2bc9a13`:** source list **1323** core source files
   (`cmake/spd_sources.cmake`; +1 in Wave 66 for `ui/UiAtlas.cpp` - before it
   the last production additions were Wave 60's `GooParticle.cpp` and
   `WallBlockingTilemap.cpp`); class registry **1106 restorable** bundlable
   classes with **8 unported stubs** (the permanent Java-semantics exclusions -
   see "What is not ported yet"), **1131 hand-registered**, 1 alias (all
-  unchanged in Waves 66-69), and every hand-registration TU anchored into the
+  unchanged in Waves 66-70), and every hand-registration TU anchored into the
   link (Wave 56); and the `-DSPD_PICO=ON` build **exits 0** (`PICO_EC=0`, last
   recorded at the Wave 37 gate).
 - **PC runtime smoke test passes:** `spd_pc.exe --selftest` exits 0
@@ -210,7 +210,7 @@ this first when resuming work.
   `levels.prison_boss_level`), and Wave 29 17/17 at `fd3bcd3` (12.38s: all
   Wave 29 and modified targets).
 - **The RP2350 target builds but has no real board behind it yet (pins
-  unassigned through Wave 69).** The
+  unassigned through Wave 70).** The
   `-DSPD_PICO=ON` build exits 0, but every LCD/touch/SD/I2S/PSRAM pin in
   `src/hal/rp2350/board_pins.h` (included by `boards/spd_rp2350.h`) is
   unassigned (`0xFF`) until the schematic is fixed, and the RP2350 HAL keeps
@@ -1505,6 +1505,33 @@ this first when resuming work.
     its adoption, the glyph call sites and the RNG draw order) plus extended
     boss-level (virtual dispatch) and frontend (`WelcomeScene` torch) suites.
   - CI (`e2a6c479`): 432/432 on all three legs.
+- **Wave 70 - plant VFX, consumable semantics and the frontend bestiary**
+  (`d2bc9a13`; merged into main at `9aaca5d0`).
+  - Plants: 12 `unportedMethod` VFX sites closed across `Blindweed`,
+    `Fadeleaf`, `Earthroot`, `Firebloom`, `Rotberry`, `Sorrowmoss`,
+    `Starflower`, `Sungrass` and `Swiftthistle` - the `CellEmitter` bursts,
+    `Flare`, `SpellSprite`, the health status line and `TimeBubble`'s
+    freeze/paralyse - with the headless guards keeping the gameplay.
+  - Consumables: `PotionOfPurity::apply` now runs `GLog.w`, `BlobImmunity`'s
+    prolong through the hero's shared owner and `SpellSprite::show`;
+    `ScrollOfRemoveCurse` derives from the real `InventoryScroll` with the
+    real selector path, the READ sample, the GLog tails and `preferredBag`
+    (`cleanseBelongings` removed).
+  - Frontend: `TerrainFeaturesTilemap::growPlant` runs Java's `ScaleTweener`
+    growth (origin/scale/point) with a completion that kills the image and
+    updates the map; `HeroDisguise::fx` calls `GameScene::updateAvatar()`;
+    `WndJournal`'s catalog bestiary Mob branch is ported - registry
+    instantiate, the `sprite->Image` copy, the 17x17 clip, `Mimic`/`Pylon`/
+    `CrystalSpire` alignment, the `Ward` tier pre-tint and `enemy_count`, with
+    a `Messages.get(mob,key)` superclass fallback and bestiary entries without
+    a C++ sprite left as documented seams.
+  - Docs (lane D): verified-stale emitter-pool/Pushing/detachAll comments
+    corrected across 13 sprite headers, 3 level/mob files and 14 item headers.
+  - Tests: new `test_wave70_plant_vfx`, `test_wave70_consumables` and
+    `test_wave70_frontend`; `test_potion_of_purity`/`test_scroll_of_remove_curse`
+    updated to the real semantics, and `test_wave60_tilemap_wiring` ticks the
+    grow tween.
+  - CI (`d2bc9a13`): 435/435 on all three legs.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
@@ -1627,8 +1654,8 @@ the porting policy.
 5. `Char`/`Hero`/`Mob` ownership of `Ref`s: a parked `Actor::current` can
    dangle if destroyed without remove/unpark.
 6. A transient single ctest failure was seen once during a full run at
-   `5f55962` and never reproduced (green runs since, including 432/432 in CI
-   at `e2a6c479`). Watch for flakes.
+   `5f55962` and never reproduced (green runs since, including 435/435 in CI
+   at `d2bc9a13`). Watch for flakes.
 7. The RP2350 pinout is unassigned and `boards/spd_rp2350.h` is unverified
    against the real pico-sdk; hardware bring-up is untested.
 8. The RP2350 HAL is still WAV-only for decoding (no OGG/MP3) and its I2S
@@ -1700,33 +1727,32 @@ After adding sources or registering classes, regenerate (never hand-edit):
 ## Suggested next steps
 
 1. **Remaining UI seams and art** - the documented per-window TODOs (the
-   catalog bestiary grid entries, `WndBag$Placeholder` registry exclusion),
-   the `HeroDisguise::updateAvatar` call site (the `GameScene` hook
-   exists), and the last placeholder HUD/buff art and particle sheets. The
+   bestiary entries without a C++ sprite plus the `Messages.get(mob,key)`
+   superclass fallback, `WndBag$Placeholder` registry exclusion) and the last
+   placeholder HUD/buff art and particle sheets. The
    retrying-atlas tails named in Wave 67 (the lazy
    `ItemSpriteSheet::Icons::film` accessor, the recycled
    `Wound`/`Surprise`/`Ripple` re-texturing and `Chrome`'s pre-install
    nine-patches) are closed.
 2. **Remaining tilemap seams** - `GridTileMap` is the only unported tilemap
-   class (rendering-only), and `TerrainFeaturesTilemap::growPlant`'s
-   `ScaleTweener` waits on noosa tweeners.
+   class (rendering-only).
 3. **RP2350 hardware bring-up** - settle the schematic pinout, compile
    `boards/spd_rp2350.h` against the real SDK, validate the PIO I2S sink on a
    board and validate the Pico HAL (`docs/RP2350.md` walks the pin worksheet
    and the bring-up order).
-4. **Remaining loud refusals inside ported classes** - the remaining plant
-   VFX bursts (`Fadeleaf`'s heroFOV Speck, the per-plant CellEmitter tails),
-   the per-wand visual/audio tails, `ScrollOfRemoveCurse` still deriving from
-   `Scroll`, `PotionOfPurity::apply`'s skipped buff/GLog/SpellSprite, and the
+4. **Remaining loud refusals inside ported classes** - the long-tail
+   refusals in actors/mobs, items/artifacts, items/wands and melee, plus the
    tracker hooks each name at its call site.
-5. **RP2350 audio** - the Pico HAL is still WAV-only; port the OGG/MP3 decode
-   path (or keep the offline staging) now that the I2S sink exists.
+5. **RP2350 audio** - the Pico HAL stays WAV-only: OGG/MP3 decode is deferred
+   by the documented memory budget (`docs/RP2350.md`), so the offline WAV
+   staging remains the portable path while the I2S sink waits for hardware.
 6. **Docs** - keep this file, `docs/CI.md`, `docs/ASSETS.md`, `docs/SAVES.md`,
    `docs/RP2350.md` and `docs/PORTING.md` current as the tree moves. The
    comment sweep is done: the "emitter pool is unported" notes in the sprite
    headers, the "Pushing is unported" notes
    (`HallsBossLevel.cpp`, `Swarm.cpp`, `GnollGeomancer.h`) and the
    "detachAll is a stub" claims in the item headers were re-checked against
-   the code and corrected (the headless absence guards stay).
+   the code and corrected (the headless absence guards stay); Wave 70 extended
+   the sweep to 13 sprite headers, 3 level/mob files and 14 item headers.
 
 Java reference tree (read-only): `E:\整合\项目\spn\shattered-pixel-dungeon`.

@@ -13,8 +13,7 @@
 // included), so the registry no longer needs a stub for it. tintIcon() stays
 // unported: watabou::noosa::Image has no tint()/resetColor() in this port.
 //
-// LOUD STUB: duelistAbility() delegates to guardAbility(), whose body needs
-// the Hero sprite and MeleeWeapon::beforeAbilityUsed/afterAbilityUsed.
+// PORTED: guardAbility() over GuardTracker and the ability hooks.
 
 #pragma once
 
@@ -59,8 +58,7 @@ public:
 	// Java (:88-91).
 	spd::String upgradeAbilityStat(int32_t level) override;
 
-	// Java (:93-99). LOUD STUB: the Hero sprite and the ability hooks are
-	// unported.
+	// Java (:93-99).
 	static void guardAbility(actors::hero::Hero* hero, int32_t duration,
 	                         MeleeWeapon& wep);
 

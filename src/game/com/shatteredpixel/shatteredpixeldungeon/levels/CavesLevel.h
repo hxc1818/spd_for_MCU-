@@ -38,7 +38,7 @@
 //     Level::activateTransition() exactly like Java's else branch.
 //   * trapClasses()/trapChances() (:177-191): all Trap subclasses are ported,
 //     so both return Java's exact tables (14 entries, declaration order).
-//   * tilesTex()/waterTex() (:167-175): Assets is not ported; both return
+//   * tilesTex()/waterTex() (:167-175): both return the real Assets path
 //     nullptr, the base class's safe value.
 //
 // NOT PORTED: addVisuals() (:232-237), addCavesVisuals() (:239-249), Vein
@@ -77,7 +77,7 @@ public:
 	static const std::array<float, 6> CAVES_TRACK_CHANCES;
 
 	// Java: @Override public String tilesTex() (:167-170) /
-	// public String waterTex() (:172-175). GUARDED (Assets unported).
+	// public String waterTex() (:172-175).
 	const char* tilesTex() const override;
 	const char* waterTex() const override;
 

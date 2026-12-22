@@ -9,8 +9,7 @@
 // abilityInfo()/upgradeAbilityStat() over the real Messages data, and the
 // class identity.
 //
-// LOUD STUB: duelistAbility() computes Java's damage boost and delegates to
-// Mace::heavyBlowAbility, which is a loud stub in this wave.
+// duelistAbility() delegates to the ported Mace::heavyBlowAbility.
 //
 // REGISTRATION: SPD_REGISTER_CLASS lives in this class's .cpp (moved out of
 // the retired generated registry file); MeleeWeapon.cpp keeps the translation

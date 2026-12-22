@@ -26,22 +26,24 @@
 //     Cripple, partial rollover, and gainExp()'s exp/level math.
 //
 // GUARDED STUBS (named, never silently dropped):
-//   * GameScene.selectCell(caster), Chains/Effects/Pushing sprites, Sample
-//     audio, PixelScene.shake and GameScene.updateFog() are UI/audio/visual.
-//     A null headless sprite skips them with a comment; a real one refuses.
-//   * GLog lines are UI and are skipped with a comment at the call site.
+//   * GameScene.selectCell(caster) is ported through a CellSelector.Listener
+//     adapter; Chains/Effects sprites are added for real. Sample audio and
+//     GLog lines run for real. PixelScene.shake and GameScene.updateFog() stay
+//     visual-only comments.
+//   * The Chains animation's callback body runs inline (Pushing is a
+//     visual-only actor), so the chain is added with an empty completion hook.
 //   * Dungeon.observe() is a loud stub today; tests install its documented
 //     setObserveHookForTest() seam, a real caller refuses.
-//   * Artifact.artifactProc(...) is not declared by this build's Artifact.h.
-//     Its exact guards are evaluated; if one could fire the call refuses
-//     instead of silently skipping a gameplay effect.
+//   * Artifact.artifactProc(...) is not declared by this build's Artifact.h;
+//     a file-local exact copy runs every branch (GuidingLight$Illuminated and
+//     Talent$SearingLightCooldown are ported).
 //   * MiningLevel is unported, so `Dungeon.level instanceof MiningLevel` can
 //     only be false; the reachability check keeps Java's exact remainder.
 //
 // VISIBILITY NOTE: Java's chainEnemy/chainLocation are private and the
 // CellSelector.Listener is an anonymous field. castAt/prompt and the two pull
 // methods are public/protected here so the unit test can exercise the pull
-// mechanics without the unported cell selector; nothing else changed.
+// mechanics without the cell selector adapter; nothing else changed.
 //
 // chainsRecharge is a non-static inner class in Java, so the port keeps an
 // explicit `chains_` borrow, set by EtherealChains::passiveBuff().

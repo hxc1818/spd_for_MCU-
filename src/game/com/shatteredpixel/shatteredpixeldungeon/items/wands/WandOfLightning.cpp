@@ -8,6 +8,7 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -15,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/BArray.h"
@@ -116,9 +118,10 @@ void WandOfLightning::onZap(const mechanics::Ballistica& bolt) {
 			ch->damage(Math::round(damageRoll() * multiplier * 0.5f),
 			           actors::Char::DamageSource(kName));
 			if (!curUser->isAlive()) {
-				unportedMethod("WandOfLightning::onZap",
-				               "Badges.validateDeathFromFriendlyMagic, "
-				               "Dungeon.fail and GLog");
+				Badges::validateDeathFromFriendlyMagic();
+				Dungeon::fail(spd::findClass(kName));
+				utils::GLog::n(messages::Messages::get(messageClass(),
+				                                      "ondeath"));
 			}
 		} else {
 			ch->damage(Math::round(damageRoll() * multiplier),

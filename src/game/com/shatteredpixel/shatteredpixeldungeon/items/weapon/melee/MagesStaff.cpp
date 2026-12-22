@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ArtifactRecharge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/CounterBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -19,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -27,6 +29,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
 #include "game/com/watabou/noosa/Gizmo.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
@@ -41,8 +44,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace weapon {
 namespace melee {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -175,9 +176,17 @@ void MagesStaff::execute(actors::hero::Hero* hero, const spd::String& action) {
 
 	} else if (action.equals(AC_ZAP)) {
 		if (wand == nullptr) {
-			// GameScene.show(new WndUseItem(null, this));
-			unportedMethod("MagesStaff::execute(ZAP)",
-			               "GameScene.show and WndUseItem");
+			if (weak_from_this().expired()) {
+				spd::throwJavaException(
+					"IllegalStateException",
+					"MagesStaff::execute(ZAP): the staff has no shared "
+					"owner, so WndUseItem cannot take a Ref<Item>");
+			}
+			scenes::GameScene::show(spd::makeRef<windows::WndUseItem>(
+				nullptr,
+				spd::Ref<items::Item>(
+					shared_from_this(),
+					static_cast<items::Item*>(this))));
 			return;
 		}
 
@@ -217,9 +226,11 @@ int MagesStaff::proc(actors::Char* attacker, actors::Char* defender,
 	actors::hero::Hero* const hero = attacker->asHero();
 	if (hero != nullptr &&
 	    hero->hasTalent(actors::hero::Talent::MYSTICAL_CHARGE)) {
-		// ArtifactRecharge.chargeArtifacts(hero,
-		//     hero.pointsInTalent(Talent.MYSTICAL_CHARGE)/2f);
-		unportedMethod("MagesStaff::proc(MYSTICAL_CHARGE)", "ArtifactRecharge");
+		actors::buffs::ArtifactRecharge::chargeArtifacts(
+			*hero,
+			static_cast<float>(hero->pointsInTalent(
+				actors::hero::Talent::MYSTICAL_CHARGE)) /
+				2.0f);
 	}
 
 	const spd::Ref<actors::buffs::Buff> empoweredBuff =
@@ -248,8 +259,7 @@ int MagesStaff::proc(actors::Char* attacker, actors::Char* defender,
 	if (wand != nullptr && hero != nullptr &&
 	    hero->subClass == actors::hero::HeroSubClass::BATTLEMAGE) {
 		if (wand->curCharges < wand->maxCharges) wand->partialCharge += 0.5f;
-		// ScrollOfRecharging.charge(hero) -- unported gameplay effect.
-		unportedMethod("MagesStaff::proc(BATTLEMAGE)", "ScrollOfRecharging");
+		scrolls::ScrollOfRecharging::charge(*hero);
 		wand->onHit(attacker, defender, damage);
 	}
 

@@ -138,7 +138,7 @@ public:
 
 	// Java (:252-255). Char::name() is not ported, so this is a fresh method
 	// (the Mimic::name() convention).
-	spd::String name();
+	spd::String name() override;
 
 	// Java (:257-296). The parameter is renamed lvl: Java's `wandLevel`
 	// parameter shadows the field, which C++ forbids here.
@@ -184,7 +184,7 @@ public:
 	void destroy() override;
 
 	// Java (:447-450). Char::canInteract is not ported: a fresh seam.
-	bool canInteract(actors::Char* c);
+	bool canInteract(actors::Char* c) override;
 
 	// Java (:452-475). NPC::interact is the port's seam.
 	bool interact(actors::Char* c) override;

@@ -60,6 +60,10 @@ namespace items {
 class Item;
 }
 
+namespace windows {
+class WndBag;
+}
+
 namespace actors {
 namespace mobs {
 namespace npcs {
@@ -102,9 +106,8 @@ public:
 	// Java: public static int sellPrice(Item item) (:200-203).
 	static int32_t sellPrice(items::Item& item);
 
-	// Java: public static WndBag sell() (:205-207). WndBag is not ported, so
-	// the return type is dropped and the body refuses.
-	static void sell();
+	// Java: public static WndBag sell() (:205-207).
+	static spd::Ref<windows::WndBag> sell();
 
 	// Java: public static boolean canSell(Item item) (:209-215).
 	static bool canSell(items::Item& item);
@@ -114,6 +117,10 @@ public:
 
 	// Java: public String chatText() (:311-325).
 	spd::String chatText();
+
+	// Java: @Override public String description() (Mob.java:1187-1189) --
+	// Messages.get(this, "desc") resolved through the Shopkeeper chain.
+	spd::String description() override;
 
 	// Java: @Override public void storeInBundle(Bundle) (:331-336) /
 	// restoreFromBundle(Bundle) (:338-348).

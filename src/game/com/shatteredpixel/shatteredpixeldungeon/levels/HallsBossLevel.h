@@ -37,7 +37,7 @@
 //   * tileName()/tileDesc() (:367-402) through the HallsLevel message chain.
 //
 // GUARDED / UNPORTED DEPENDENCIES (each named at its site in the .cpp)
-//   * tilesTex()/waterTex() (:96-103): Assets is unported -> nullptr.
+//   * tilesTex()/waterTex() (:96-103): the real Assets path is returned.
 //   * CellEmitter / Pushing in seal()/unseal(): VFX and the visual push actor
 //     are unported; the push itself is reproduced by moving the char. The
 //     Music callbacks ARE wired inline (no render thread in the port).
@@ -121,7 +121,7 @@ public:
 	void playLevelMusic() override;
 
 	// Java: @Override public String tilesTex() (:96-98) /
-	// public String waterTex() (:101-103). GUARDED (Assets unported).
+	// public String waterTex() (:101-103).
 	const char* tilesTex() const override;
 	const char* waterTex() const override;
 

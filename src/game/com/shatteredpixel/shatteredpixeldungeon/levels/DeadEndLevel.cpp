@@ -1,13 +1,17 @@
 // SPD-MCU -- port of
 // com.shatteredpixel.shatteredpixeldungeon.levels.DeadEndLevel (SPN v4.0.3).
 // See DeadEndLevel.h for what is ported and what is guarded.
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/DeadEndLevel.h"
 
 #include <cstddef>
 #include <cstdint>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -46,15 +50,12 @@ const char* DeadEndLevel::javaClassName() const {
 
 // Java: @Override public String tilesTex() (:46-49)
 const char* DeadEndLevel::tilesTex() const {
-	// unported: Assets.Environment.TILES_CAVES. nullptr is the base class's
-	// safe value (Level::tilesTex()).
-	return nullptr;
+	return Assets::Environment::TILES_CAVES;
 }
 
 // Java: @Override public String waterTex() (:51-54)
 const char* DeadEndLevel::waterTex() const {
-	// unported: Assets.Environment.WATER_HALLS.
-	return nullptr;
+	return Assets::Environment::WATER_HALLS;
 }
 
 // Java: @Override protected boolean build() (:56-91)

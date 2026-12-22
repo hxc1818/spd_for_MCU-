@@ -20,22 +20,20 @@
 //     (Regeneration reads it), so only its identity is ported.
 //
 // GUARDED STUBS (named, never silently dropped):
-//   * the WndOptions confirmation (:101-114) is UI-only and unported. Headless
-//     there is no scene to show it on, so execute(PRICK) stops after the
-//     damage computation; a real GameScene refuses. prick() itself is fully
-//     ported and the unit test drives it directly.
-//   * Earthroot$Armor, HolyWard$HolyArmBuff and WandOfLivingEarth$RockArmor
-//     absorb hooks refuse when present (those classes are unported).
-//   * Hero.sprite.operate()/emitter(), Sample audio and FloatingText are
-//     sprite/audio work; with the headless null sprite they are skipped, a
-//     non-null sprite refuses.
+//   * the WndOptions confirmation (:101-114) is ported: execute(PRICK) shows
+//     the real window whose choice calls prick(Dungeon.hero).
+//   * Earthroot$Armor and WandOfLivingEarth$RockArmor absorb hooks run for
+//     real; MagicImmune and HolyWard$HolyArmBuff are ported too, so the Holy
+//     Ward reduction executes.
+//   * Hero.sprite.operate()/emitter(), Sample audio, FloatingText, GLog and
+//     Catalog.countUse() run for real; the sprite calls are skipped when the
+//     headless sprite is null.
 //   * Badges.validateDeathFromFriendlyMagic(), Dungeon.fail() and GLog on the
-//     death branch refuse (all unported); Catalog.countUse() is statistics and
-//     is skipped with a comment.
+//     death branch run for real.
 //
 // VISIBILITY NOTE: Java's minPrickDmg/maxPrickDmg/prick are private. They are
 // protected here so the unit test can pin the exact damage and level scaling
-// without the unported window; nothing else changed.
+// without the window; nothing else changed.
 
 #pragma once
 
@@ -99,7 +97,8 @@ protected:
 
 // Java (:234-236), out of line: `public class chaliceRegen extends
 // ArtifactBuff {}` -- a marker whose only Java body is a comment pointing at
-// Regeneration. Regeneration is unported, so the marker carries no behaviour.
+// Regeneration. Regeneration is ported, so the marker carries no behaviour of
+// its own.
 class ChaliceOfBlood::chaliceRegen : public Artifact::ArtifactBuff {
 public:
 	const char* javaClassName() const override;

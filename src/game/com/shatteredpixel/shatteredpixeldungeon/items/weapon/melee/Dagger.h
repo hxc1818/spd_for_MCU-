@@ -5,13 +5,11 @@
 //   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/
 //   melee/Dagger.java (144 lines)
 //
-// PORTED: the tier-1 stats, max(int), the non-Hero damage path, the targeting
-// prompt, abilityInfo()/upgradeAbilityStat() over the real Messages data, and
-// the class identity.
-//
-// LOUD STUBS: the surprise-attack branch of damageRoll() (Hero, Mob), the
-// Duelist sneak ability and its static helper (Hero, PathFinder, GameScene,
-// effects).
+// PORTED: the tier-1 stats, max(int), damageRoll() including the surprise
+// branch (Hero, Mob, heroDamageIntRange, STR), the targeting prompt,
+// abilityInfo()/upgradeAbilityStat() over the real Messages data, the Duelist
+// sneak ability and its static helper (PathFinder, GameScene, CellEmitter,
+// Speck, Sample, Invisibility), and the class identity.
 //
 // ASSETS: Java's `image = ItemSpriteSheet.DAGGER` and
 // `hitSound = Assets.Sounds.HIT_STAB` are unported asset constants. The image
@@ -42,8 +40,8 @@ public:
 	using MeleeWeapon::max;
 	int max(int32_t lvl) override;
 
-	// Java (:61-80). The Hero/Mob surprise branch is a loud stub; the
-	// fallback is MeleeWeapon::damageRoll.
+	// Java (:61-80). The surprise branch is ported; the fallback is
+	// MeleeWeapon::damageRoll.
 	int damageRoll(actors::Char* owner) override;
 
 	// Java (:82-89).
@@ -59,9 +57,8 @@ public:
 	// Java (:105-108): Integer.toString(2+level).
 	spd::String upgradeAbilityStat(int32_t level) override;
 
-	// Java (:110-143). LOUD STUB: Hero, PathFinder, Dungeon, GameScene,
-	// CellEmitter, Speck and Sample. Java's `Integer target` is nullable;
-	// passing a value here means "target selected" (the stub aborts anyway).
+	// Java (:110-143). Java's `Integer target` is nullable; passing a value
+	// here means "target selected".
 	static void sneakAbility(actors::hero::Hero* hero, int32_t target,
 	                         int32_t maxDist, int32_t invisTurns,
 	                         MeleeWeapon& wep);

@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -18,12 +19,19 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/GuidingLight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -34,8 +42,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace artifacts {
 
-using items::unportedMethod;
-
 namespace {
 
 const char* const kName =
@@ -45,8 +51,9 @@ const char* const kNaturalismName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 	"SandalsOfNature$Naturalism";
 
-// Classes the ported bodies name. MagicImmune has no C++ port yet, so only its
-// Java name is queried; Plant.Seed is the real ported seed base.
+// Classes the ported bodies name. MagicImmune and GuidingLight are ported, so
+// the buff() checks and the artifact proc are real; Plant.Seed is the ported
+// seed base.
 const char* const kMagicImmune =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
 const char* const kPlantSeed =
@@ -54,7 +61,6 @@ const char* const kPlantSeed =
 const char* const kPlantsPrefix =
 	"com.shatteredpixel.shatteredpixeldungeon.plants.";
 
-// GuidingLight is unported; its buff names are all the artifactProc copy needs.
 const char* const kSearingLightCooldown =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
 	"SearingLightCooldown";
@@ -200,9 +206,9 @@ const spd::Class* requireClass(const Item& item) {
 
 // Artifact.artifactProc(Char, int, int) (Artifact.java:158-180). The ported
 // Artifact base does not carry it (Artifact.h documents that), so this is an
-// exact file-local copy, the same one MasterThievesArmband.cpp keeps: the
-// SUNRAY branch is real (Blindness is ported), the two GuidingLight branches
-// refuse because that spell class is unported.
+// exact file-local copy, the same one MasterThievesArmband.cpp keeps:
+// GuidingLight$Illuminated and Talent$SearingLightCooldown are ported, so
+// every branch runs for real.
 void artifactProc(actors::Char& target, int32_t artifLevel,
                   int32_t chargesUsed) {
 	(void)artifLevel;
@@ -217,15 +223,24 @@ void artifactProc(actors::Char& target, int32_t artifLevel,
 
 	if (Dungeon::hero->subClass == actors::hero::HeroSubClass::PRIEST &&
 	    target.buff(kIlluminated) != nullptr) {
-		unportedMethod("artifactProc(PRIEST)", "GuidingLight$Illuminated");
+		target.buff(kIlluminated)->detach();
+		target.damage(
+			5 + Dungeon::hero->lvl,
+			actors::Char::DamageSource(
+				actors::hero::spells::GuidingLight::INSTANCE.messageClass()
+					->name));
 	}
 
 	if (target.alignment != actors::Char::Alignment::ALLY &&
 	    Dungeon::hero->heroClass != actors::hero::HeroClass::CLERIC &&
 	    Dungeon::hero->hasTalent(actors::hero::Talent::SEARING_LIGHT) &&
 	    Dungeon::hero->buff(kSearingLightCooldown) == nullptr) {
-		unportedMethod("artifactProc(SEARING_LIGHT)",
-		               "GuidingLight$Illuminated");
+		actors::buffs::Buff::affect<
+			actors::hero::spells::GuidingLight::Illuminated>(
+			target.shared_from_this(), kIlluminated);
+		actors::buffs::Buff::affect<
+			actors::hero::talent::SearingLightCooldown>(
+			Dungeon::hero->shared_from_this(), kSearingLightCooldown, 20.0f);
 	}
 
 	if (target.alignment != actors::Char::Alignment::ALLY &&
@@ -240,6 +255,56 @@ void artifactProc(actors::Char& target, int32_t artifLevel,
 		}
 	}
 }
+
+// Java's anonymous WndBag.ItemSelector (:288-331). Kept as a named local class
+// because C++ has no anonymous subclasses.
+class SeedItemSelector : public windows::WndBag::ItemSelector {
+public:
+	explicit SeedItemSelector(spd::Ref<SandalsOfNature> sandals)
+	    : sandals_(std::move(sandals)) {}
+
+	std::string textPrompt() override {
+		return sandals_->textPrompt().c_str();
+	}
+
+	const spd::Class* preferredBag() override {
+		return spd::findClass(
+			"com.shatteredpixel.shatteredpixeldungeon.items.bags."
+			"VelvetPouch");
+	}
+
+	bool itemSelectable(spd::Ref<items::Item> item) override {
+		return item != nullptr && sandals_->itemSelectable(*item);
+	}
+
+	void onSelect(spd::Ref<items::Item> item) override {
+		sandals_->onSelectSeed(item.get());
+	}
+
+private:
+	spd::Ref<SandalsOfNature> sandals_;
+};
+
+// Java's anonymous CellSelector.Listener cellSelector (:333-372). Kept as a
+// named local class because C++ has no anonymous subclasses.
+class RootCellListener : public scenes::CellSelector::Listener {
+public:
+	explicit RootCellListener(spd::Ref<SandalsOfNature> sandals)
+	    : sandals_(std::move(sandals)) {}
+
+	void onSelect(std::optional<int32_t> cell) override {
+		sandals_->onSelectCell(cell);
+	}
+
+	std::string prompt() override {
+		return messages::Messages::get(
+			SandalsOfNature::staticMessageClass(), "prompt_target")
+			.c_str();
+	}
+
+private:
+	spd::Ref<SandalsOfNature> sandals_;
+};
 
 }  // namespace
 
@@ -298,26 +363,26 @@ void SandalsOfNature::execute(actors::hero::Hero* hero,
 	if (hero->buff(kMagicImmune) != nullptr) return;
 
 	if (action.equals(AC_FEED)) {
-		// Java: GameScene.selectItem(itemSelector); -- the window is UI and
-		// unported. Its decisions are the members below.
-		if (scenes::GameScene::scene != nullptr) {
-			unportedMethod("SandalsOfNature::execute(FEED)",
-			               "GameScene.selectItem");
-		}
+		// Java (:145): GameScene.selectItem(itemSelector).
+		scenes::GameScene::selectItem(spd::makeRef<SeedItemSelector>(
+			std::static_pointer_cast<SandalsOfNature>(selfRef())));
 	} else if (action.equals(AC_ROOT) && !cursed) {
 		if (!isEquipped(hero)) {
-			// GLog.i(Messages.get(Artifact.class, "need_to_equip")).
+			// Java: GLog.i(Messages.get(Artifact.class, "need_to_equip")).
+			utils::GLog::i(messages::Messages::get(
+				Artifact::staticMessageClass(), "need_to_equip"));
 		} else if (curSeedEffect == nullptr) {
-			// GLog.i(Messages.get(this, "no_effect")).
+			// Java: GLog.i(Messages.get(this, "no_effect")).
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "no_effect"));
 		} else if (charge_ < requireSeedInfo(curSeedEffect).chargeReq) {
-			// GLog.i(Messages.get(this, "low_charge")).
+			// Java: GLog.i(Messages.get(this, "low_charge")).
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "low_charge"));
 		} else {
-			// Java: GameScene.selectCell(cellSelector); -- UI. Headless the
-			// selector's body is onSelectCell() below.
-			if (scenes::GameScene::scene != nullptr) {
-				unportedMethod("SandalsOfNature::execute(ROOT)",
-				               "GameScene.selectCell");
-			}
+			// Java (:153): GameScene.selectCell(cellSelector).
+			scenes::GameScene::selectCell(spd::makeRef<RootCellListener>(
+				std::static_pointer_cast<SandalsOfNature>(selfRef())));
 		}
 	}
 }
@@ -497,7 +562,12 @@ void SandalsOfNature::onSelectSeed(Item* item) {
 	}
 	actors::hero::Hero& hero = *Dungeon::hero;
 
-	// hero.sprite.operate(hero.pos) -- sprite layer; Sample audio -- skipped.
+	if (hero.sprite != nullptr) {
+		// Java (:312): hero.sprite.operate( hero.pos ).
+		hero.sprite->operate(hero.pos);
+	}
+	// Java (:313): Sample.INSTANCE.play( Assets.Sounds.PLANT ).
+	watabou::noosa::Sample::instance().play(Assets::Sounds::PLANT);
 	hero.busy();
 	hero.spend(actors::Actor::TICK);
 
@@ -505,12 +575,23 @@ void SandalsOfNature::onSelectSeed(Item* item) {
 	if (seeds.size() >= 3 + (level() * 2)) {
 		seeds.clear();
 		upgrade();
-		// Catalog.countUses(SandalsOfNature.class, ...) -- statistics only.
+		// Java (:320): Catalog.countUses(SandalsOfNature.class,
+		//                                level() == 3 ? 4 : 3).
+		const spd::Class* const cls = spd::findClass(javaClassName());
+		if (cls != nullptr) {
+			journal::Catalog::countUses(cls, level() == 3 ? 4 : 3);
+		}
 		if (level() >= 1 && level() <= 3) {
-			// GLog.p(Messages.get(SandalsOfNature.class, "levelup")).
+			// Java (:322): GLog.p(Messages.get(SandalsOfNature.class,
+			//                                "levelup")).
+			utils::GLog::p(
+				messages::Messages::get(staticMessageClass(), "levelup"));
 		}
 	} else {
-		// GLog.i(Messages.get(SandalsOfNature.class, "absorb_seed")).
+		// Java (:326): GLog.i(Messages.get(SandalsOfNature.class,
+		//                                "absorb_seed")).
+		utils::GLog::i(
+			messages::Messages::get(staticMessageClass(), "absorb_seed"));
 	}
 
 	item->detach(&hero.belongings.backpack);
@@ -541,7 +622,10 @@ void SandalsOfNature::onSelectCell(std::optional<int32_t> cell) {
 	if (!flagAt(Dungeon::level->heroFOV, target,
 	            "SandalsOfNature::onSelectCell(heroFOV)") ||
 	    Dungeon::level->distance(curUser->pos, target) > 3) {
-		// GLog.w(Messages.get(SandalsOfNature.class, "out_of_range")).
+		// Java (:340): GLog.w(Messages.get(SandalsOfNature.class,
+		//                               "out_of_range")).
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "out_of_range"));
 		return;
 	}
 
@@ -590,8 +674,13 @@ void SandalsOfNature::onSelectCell(std::optional<int32_t> cell) {
 	// is per-plant; an unported visual branch refuses inside the plant.
 	plant->activate(actors::Actor::findChar(target));
 
-	// Sample.INSTANCE.play(Assets.Sounds.PLANT) and the delayed TRAMPLE sound
-	// with Random.Float(0.96f, 1.05f) -- audio only.
+	// Java (:353-354): Sample.INSTANCE.play(Assets.Sounds.PLANT);
+	//                  Sample.INSTANCE.playDelayed(Assets.Sounds.TRAMPLE,
+	//                      0.25f, 1, Random.Float(0.96f, 1.05f)).
+	watabou::noosa::Sample::instance().play(Assets::Sounds::PLANT);
+	watabou::noosa::Sample::instance().playDelayed(
+		watabou::noosa::Sample::idFor(Assets::Sounds::TRAMPLE), 0.25f, 1.0f,
+		com::watabou::utils::Random::Float(0.96f, 1.05f));
 
 	actors::Char* const occupant = actors::Actor::findChar(target);
 	if (occupant != nullptr) {

@@ -7,15 +7,23 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BodyForm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WornShortsword.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MirrorSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -53,13 +61,6 @@ const char* const kHolyWepBuff =
 // Java: private static final String HEROID = "hero_id"; (:89)
 const char* const HEROID = "hero_id";
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // The Messages chain MirrorInvis walks: MirrorInvis -> Invisibility ->
 // FlavourBuff -> Buff -> Actor -> java.lang.Object.
 const messages::MessageClass kObjectClass{"java.lang.Object", nullptr};
@@ -76,6 +77,22 @@ const messages::MessageClass kInvisibilityClass{
 	&kFlavourBuffClass};
 const messages::MessageClass kMirrorInvisClass{kMirrorInvis,
                                                &kInvisibilityClass};
+
+// The Messages class chain MirrorImage.java walks: MirrorImage -> NPC -> Mob
+// -> Char -> Actor -> java.lang.Object.
+const messages::MessageClass kCharClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
+const messages::MessageClass kMobClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob", &kCharClass};
+const messages::MessageClass kNpcClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC",
+	&kMobClass};
+const messages::MessageClass kMirrorImageClass{kName, &kNpcClass};
+
+// Java: com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.
+// HolyWeapon.INSTANCE is the damage source; -fno-rtti records its class name.
+const char* const kHolyWeapon =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWeapon";
 
 }  // namespace
 
@@ -145,19 +162,26 @@ bool MirrorImage::act() {
 		hero = foundChar != nullptr ? foundChar->asHero() : nullptr;
 		if (hero == nullptr) {
 			die();
-			// Java: sprite.killAndErase(); -- CharSprite is unported.
+			// Java: sprite.killAndErase();
 			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod("MirrorImage::act()",
-				               "CharSprite::killAndErase (MirrorImage.java:76)");
+				static_cast<Char&>(*this).sprite->killAndErase();
 			}
 			return true;
 		}
 	}
 
-	// SEAM: Java (:81-84) updates armTier from hero.tier() and calls
-	// MirrorSprite.updateArmor. Hero::tier() and MirrorSprite are ported but
-	// the push is not wired (VFX-only), so armTier keeps its initial/saved
-	// value.
+	// Java: if (hero.tier() != armTier) { armTier = hero.tier();
+	//     ((MirrorSprite)sprite).updateArmor( armTier ); } (:81-84)
+	if (hero->tier() != armTier) {
+		armTier = hero->tier();
+		if (static_cast<Char&>(*this).sprite != nullptr) {
+			static_cast<::spd::game::com::shatteredpixel::
+			               shatteredpixeldungeon::actors::sprites::
+			                   MirrorSprite*>(
+				static_cast<Char&>(*this).sprite)
+				->updateArmor(armTier);
+		}
+	}
 
 	return NPC::act();
 }
@@ -297,23 +321,44 @@ int32_t MirrorImage::attackProc(Char* enemy, int32_t damage) {
 			// Java: Dungeon.fail(this);
 			//       GLog.n( Messages.capitalize(Messages.get(Char.class,
 			//           "kill", name())) );
-			unportedMethod("MirrorImage::attackProc()",
-			               "Dungeon::fail and GLog (MirrorImage.java:180-181)");
+			Dungeon::fail(spd::findClass(javaClassName()));
+			utils::GLog::n(messages::Messages::capitalize(
+				messages::Messages::get(&kCharClass, "kill",
+				                        messages::Messages::get(
+				                            &kMirrorImageClass, "name")))
+				.str());
 		}
 		return result;
 	} else {
 		// hero benefits from holy weapon and body form when unarmed, so do
 		// mirror images
 		const bool wasEnemy = enemy->alignment == Alignment::ENEMY;
-		if (hero->buff(kBodyFormBuff) != nullptr) {
-			unportedMethod("MirrorImage::attackProc()",
-			               "hero.spells.BodyForm (MirrorImage.java:187-190)");
+		const spd::Ref<buffs::Buff> bodyForm = hero->buff(kBodyFormBuff);
+		if (bodyForm != nullptr &&
+		    static_cast<hero::spells::BodyForm::BodyFormBuff*>(bodyForm.get())
+		            ->enchant() != nullptr) {
+			// Java: damage = hero.buff(BodyFormBuff.class).enchant().proc(
+			//     new WornShortsword(), this, enemy, damage);
+			items::weapon::melee::WornShortsword sword;
+			result = static_cast<hero::spells::BodyForm::BodyFormBuff*>(
+			             bodyForm.get())
+			             ->enchant()
+			             ->proc(sword, *this, *enemy, result);
 		}
 		if (!wasEnemy || enemy->alignment == Alignment::ENEMY) {
 			if (hero->buff(kHolyWepBuff) != nullptr) {
-				unportedMethod("MirrorImage::attackProc()",
-				               "hero.spells.HolyWeapon "
-				               "(MirrorImage.java:191-196)");
+				// Java: int dmg = hero.subClass == HeroSubClass.PALADIN ? 6 : 2;
+				//       enemy.damage(Math.round(dmg *
+				//           Weapon.Enchantment.genericProcChanceMultiplier(this)),
+				//           HolyWeapon.INSTANCE);
+				const int32_t dmg =
+					hero->subClass == hero::HeroSubClass::PALADIN ? 6 : 2;
+				enemy->damage(
+					spd::Math::round(
+						static_cast<float>(dmg) *
+						items::weapon::Weapon::Enchantment::
+							genericProcChanceMultiplier(*this)),
+					Char::DamageSource(kHolyWeapon));
 			}
 		}
 		return result;
@@ -322,6 +367,26 @@ int32_t MirrorImage::attackProc(Char* enemy, int32_t damage) {
 
 const char* MirrorImage::javaClassName() const {
 	return kName;
+}
+
+// Java: @Override public CharSprite sprite() (:201-213).
+actors::sprites::CharSprite* MirrorImage::sprite() {
+	actors::sprites::CharSprite* const s = Mob::sprite();
+
+	const spd::Ref<Actor> found = Actor::findById(heroID);
+	Char* const foundChar = found != nullptr ? found->asChar() : nullptr;
+	hero = foundChar != nullptr ? foundChar->asHero() : nullptr;
+	if (hero != nullptr) {
+		armTier = hero->tier();
+	} else {
+		armTier = 1;
+	}
+	if (s != nullptr) {
+		static_cast<::spd::game::com::shatteredpixel::shatteredpixeldungeon::
+		                actors::sprites::MirrorSprite*>(s)
+			->updateArmor(armTier);
+	}
+	return s;
 }
 
 namespace {

@@ -29,7 +29,7 @@
 //     the base pass runs (it stops at Level::createMob, still a loud stub).
 //   * trapClasses()/trapChances() (:126-140): all Trap subclasses are ported,
 //     so both return Java's exact tables (14 entries, declaration order).
-//   * tilesTex()/waterTex() (:116-124): Assets is not ported; both return
+//   * tilesTex()/waterTex() (:116-124): both return the real Assets path
 //     nullptr, the base class's safe value.
 //   * Level::occupyCell() is not virtual in the port (Level.h), so PrisonLevel's
 //     occupyCell() (:142-148) hides it and only binds on a PrisonLevel&.
@@ -80,7 +80,7 @@ public:
 	static const std::array<float, 6> PRISON_TRACK_CHANCES;
 
 	// Java: @Override public String tilesTex() (:116-119) /
-	// public String waterTex() (:121-124). GUARDED (Assets unported).
+	// public String waterTex() (:121-124).
 	const char* tilesTex() const override;
 	const char* waterTex() const override;
 

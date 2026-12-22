@@ -45,7 +45,7 @@
 //
 // GUARDED (unported dependency, named at the site, never a silent state
 // change):
-//   * tilesTex()/waterTex() (:107-115): Assets is unported -> nullptr.
+//   * tilesTex()/waterTex() (:107-115): the real Assets path is returned.
 //   * createItems() (:606-626): the IronKey(10) drop and the bones-remains
 //     branch (Bones::get under the pushed generator, randomRespawnCell(null)
 //     position draw, REMAINS heaps) are wired.
@@ -175,7 +175,7 @@ public:
 	void playLevelMusic() override;
 
 	// Java: @Override public String tilesTex() (:107-110) / waterTex()
-	// (:112-115). GUARDED: Assets is unported -> nullptr.
+	// (:112-115). GUARDED: the real Assets path is returned.
 	const char* tilesTex() const override;
 	const char* waterTex() const override;
 

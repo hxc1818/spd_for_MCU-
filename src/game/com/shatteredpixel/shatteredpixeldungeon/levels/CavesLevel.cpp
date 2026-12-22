@@ -227,15 +227,12 @@ bool CavesLevel::activateTransition(
 
 // Java: @Override public String tilesTex() (:167-170)
 const char* CavesLevel::tilesTex() const {
-	// unported: Assets.Environment.TILES_CAVES. nullptr is the base class's
-	// safe value (Level::tilesTex()).
-	return nullptr;
+	return Assets::Environment::TILES_CAVES;
 }
 
 // Java: @Override public String waterTex() (:172-175)
 const char* CavesLevel::waterTex() const {
-	// unported: Assets.Environment.WATER_CAVES.
-	return nullptr;
+	return Assets::Environment::WATER_CAVES;
 }
 
 // Java: @Override protected Class<?>[] trapClasses() (:177-183)

@@ -15,19 +15,17 @@
 //   * landmark() (:89-92);
 //   * act() (:94-112): the depth-relative walk to the exit/entrance,
 //     including destroy() and the sprite tail;
-//   * interact()'s branch structure (:116-168) and description()
-//     (:170-181) up to the first unported dependency.
+//   * interact() (:116-168): the yells, the crown WndOptions (upgrade /
+//     armour-ability info / decline) and the Ratmogrify branches;
+//   - description() (:170-181): the Ratmogrify crown text, the Holiday
+//     variants and the base "desc".
 //
-// GUARDED (loud, never a silent state change):
-//   * yell() and GLog: Mob::yell refuses (GLog unported), so every greeting
-//     path refuses where Java would print.
-//   * WndOptions/WndInfoArmorAbility/Badges and the crown upgrade:
-//     `Dungeon.hero.armorAbility instanceof Ratmogrify` is an exact class-name
-//     test (Ratmogrify is unported, so it cannot exist today), and the crown UI
-//     refuses.
-//   * Holiday (:174-177): unported, so description() refuses after the
-//     Ratmogrify branch.
-//   * sprite.turnTo/killAndErase/resetAnims: CharSprite unported.
+// SEAMS (documented at each site in the .cpp):
+//   * the sprite calls (turnTo/killAndErase/resetAnims) run only with a
+//     linked sprite; headless has none.
+//   * WndOptions/WndInfoArmorAbility are ported and shown; the crown
+//     upgrade itself ends in KingsCrown::upgradeArmor's ClassArmor seam
+//     (KingsCrown.cpp, not owned here).
 #pragma once
 
 #include <cstdint>

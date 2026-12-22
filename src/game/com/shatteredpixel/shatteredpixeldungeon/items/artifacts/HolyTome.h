@@ -36,45 +36,29 @@
 //     KindofMisc::doUnequip clears the artifact slot).
 //
 // GUARDED STUBS (an unported dependency is named, never silently dropped):
-//   * ClericSpell is unported and is only FORWARD-DECLARED here -- no
-//     unported header is included. Its methods cannot be called, so these
-//     hooks refuse loudly: targetingPos() (:102-109), the spell half of
-//     canCast() (:145-150), setQuickSpell()'s ActionIndicator calls
-//     (:231-243), TomeRecharge::actionName()/actionIcon()/indicatorColor()
-//     (:320-337) and the spell half of TomeRecharge::doAction() (:339-370).
-//     canCast() still evaluates Java's short-circuit conditions in order --
-//     access, then MagicImmune -- and returns false exactly where Java does
-//     before it would touch the spell. A null spell at the point Java would
-//     dereference it is a reproduced NullPointerException.
-//   * WndClericSpells (:92): headless (no GameScene) the window branch is a
-//     no-op; with a real GameScene it refuses loudly.
-//   * ActionIndicator (:235, :240, :273, :283) is UI-only: skipped with a
-//     comment, the same rule Item::updateQuickslot follows.
-//   * GuidingLight.INSTANCE (:332): the indicator colour for a non-null quick
-//     spell needs it and ClericSpell::chargeUse, so it refuses; with no quick
-//     spell the Java condition is false and the else colour is exact.
-//   * QuickSlotButton/GameScene.handleCell and ClericSpell::onCast
-//     (:351-368): refuse when reached.
-//   * MagicImmune is unported, so the buff() name check can only ever be
-//     null in this build; it is kept exact (a present buff suppresses the
-//     effect exactly as in Java), the CloakOfShadows rule.
-//   * Regeneration.regenOn() (:289) is unported, but its whole static body is
-//     the LockedFloor consult, reproduced here exactly (as in
-//     CloakOfShadows.cpp); nothing else of Regeneration is invented.
-//   * Catalog.countUse() and the GLog lines are statistics/UI and skipped
-//     with a comment at the call site.
+//   * ClericSpell IS ported: targetingPos() (:102-109), canCast() (:145-150),
+//     setQuickSpell()'s ActionIndicator calls (:231-243) and TomeRecharge's
+//     action surface (:320-370) call its real chargeUse/canCast/name/icon/
+//     targetingFlags/onCast. A null spell at the point Java would dereference
+//     it is a reproduced NullPointerException.
+//   * WndClericSpells (:92) is ported and shown through GameScene.
+//   * ActionIndicator (:235, :240, :273, :283) is ported; TomeRecharge
+//     implements ActionIndicator.Action like Java.
+//   * GuidingLight.INSTANCE (:332) is ported; the indicator colour is exact.
+//   * QuickSlotButton/GameScene.handleCell (:351-368) are ported and wired.
+//   * MagicImmune IS ported; the buff() checks are real.
+//   * Regeneration IS ported; TomeRecharge::act() keeps the exact static body
+//     it shares with the other artifacts.
+//   * Catalog.countUse() and the GLog lines run for real.
 //
 // NOT PORTED (UI/asset-only, no headless state): the item sprite asset
-// (image = ItemSpriteSheet.ARTIFACT_TOME), the ActionIndicator.Action
-// interface and its widget updates, WndClericSpells, QuickSlotButton's
-// targeting flow, GuidingLight's highlighted indicator colour and HeroIcon.
-// Every call site is guarded in the sections above.
+// (image = ItemSpriteSheet.ARTIFACT_TOME) and HeroIcon's visuals.
 //
 // FIELD NOTES: TomeRecharge is a non-static inner class in Java, so the port
-// keeps an explicit `tome_` borrow (set by passiveBuff()); Java's
-// ActionIndicator.Action interface is omitted because ActionIndicator is
-// unported. `quickSpell`/`targetingSpell` borrow the statically held spell
-// singletons, so they stay raw pointers (Buff::target's rule).
+// keeps an explicit `tome_` borrow (set by passiveBuff()); TomeRecharge also
+// implements ActionIndicator.Action like Java. `quickSpell`/`targetingSpell`
+// borrow the statically held spell singletons, so they stay raw pointers
+// (Buff::target's rule).
 #pragma once
 
 #include <cstdint>
@@ -83,6 +67,7 @@
 #include "compat/compat.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ActionIndicator.h"
 
 namespace spd {
 namespace game {
@@ -177,9 +162,10 @@ private:
 
 // Java (:268-371), out of line. The Java inner class has an implicit outer
 // reference; the port keeps it explicitly (`tome_`), set by
-// HolyTome::passiveBuff(). Java implements ActionIndicator.Action here; the
-// interface is unported, so the four action methods are plain members.
-class HolyTome::TomeRecharge : public Artifact::ArtifactBuff {
+// HolyTome::passiveBuff(). Java implements ActionIndicator.Action here, and
+// the port does too, so the four action methods are overrides.
+class HolyTome::TomeRecharge : public Artifact::ArtifactBuff,
+                               public ui::ActionIndicator::Action {
 public:
 	HolyTome* tome_ = nullptr;
 
@@ -193,16 +179,16 @@ public:
 	bool act() override;
 
 	// Java (:320-323).
-	spd::String actionName();
+	std::string actionName() override;
 
 	// Java (:325-328).
-	int32_t actionIcon();
+	int32_t actionIcon() override;
 
 	// Java (:330-337).
-	int32_t indicatorColor();
+	int32_t indicatorColor() override;
 
 	// Java (:339-370).
-	void doAction();
+	void doAction() override;
 
 	const char* javaClassName() const override;
 	bool isInstanceOf(const char* javaClassName) const override;

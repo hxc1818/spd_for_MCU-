@@ -22,8 +22,8 @@
 //   * buffedVisiblyUpgraded() (:157-164) -- see the non-virtual note;
 //   * proc() (:166-192): the EmpoweredStrike damage multiplier, the
 //     Battlemage wand charging and Wand::onHit call, and the tracker detach.
-//     The Mystical Charge / ArtifactRecharge and ScrollOfRecharging effects
-//     are loud guards; super.proc() is Weapon's ported proc;
+//     Mystical Charge/ArtifactRecharge and ScrollOfRecharging are real;
+//     super.proc() is Weapon's ported proc;
 //   * reachFactor() (:194-203): the Battlemage/WandOfDisintegration bonus
 //     over Wand::procChanceMultiplier;
 //   * collect() (:205-215) and onDetach() (:217-220);
@@ -44,12 +44,9 @@
 // WHAT IS A LOUD STUB / GUARD (never a silent no-op):
 //   * execute(IMBUE) opens the real named ItemSelector through
 //     GameScene::selectItem (a no-op with no active scene, the headless rule);
-//     execute(ZAP) with no wand needs WndUseItem and aborts. IMBUE sets
+//     execute(ZAP) with no wand shows a real WndUseItem. IMBUE sets
 //     curUser first, exactly like Java.
-//   * proc()'s ArtifactRecharge.chargeArtifacts() and
-//     ScrollOfRecharging.charge() are unported gameplay effects: they abort
-//     when their branch is reached. Sample/Assets audio is skipped with a
-//     comment (audio only).
+//   * Sample/Assets audio is skipped with a comment (audio only).
 //   * GLog lines and Badges.validateItemLevelAquired() are skipped with
 //     comments: a message log and an achievement, neither changes game state
 //     (the ScrollOfUpgrade policy).

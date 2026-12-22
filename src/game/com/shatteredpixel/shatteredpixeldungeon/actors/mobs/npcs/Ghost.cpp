@@ -4,9 +4,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -22,9 +24,19 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/generated_armor_pieces.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/SewerLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndQuest.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndSadGhost.h"
+#include "game/com/watabou/noosa/audio/Music.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/utils/Callback.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -57,12 +69,44 @@ const char* const ARMOR = "armor";
 const char* const ENCHANT = "enchant";
 const char* const GLYPH = "glyph";
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
+// The Messages class chain Ghost.java walks: Ghost -> NPC -> Mob -> Char ->
+// Actor -> java.lang.Object.
+const messages::MessageClass kObjectClass{"java.lang.Object", nullptr};
+const messages::MessageClass kActorClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObjectClass};
+const messages::MessageClass kCharClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
+const messages::MessageClass kMobClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob", &kCharClass};
+const messages::MessageClass kNpcClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC",
+	&kMobClass};
+const messages::MessageClass kGhostClass{kName, &kNpcClass};
+
+// Java: process()/interact()'s anonymous Callback that replays the level music
+// once the 1s fade-out completes.
+class ReplayLevelMusicCallback : public watabou::utils::Callback {
+public:
+	void call() override {
+		if (Dungeon::level != nullptr) {
+			Dungeon::level->playLevelMusic();
+		}
+	}
+};
+
+// Java's anonymous WndQuest subclass in interact() (:193-206): on hide it
+// fades the music out and replays the level music.
+class QuestIntroWindow : public windows::WndQuest {
+public:
+	QuestIntroWindow(Ghost& ghost, const std::string& text)
+	    : WndQuest(ghost, text) {}
+
+	void hide() override {
+		WndQuest::hide();
+		watabou::noosa::Music::instance().fadeOut(
+			1.0f, spd::makeRef<ReplayLevelMusicCallback>());
+	}
+};
 
 levels::Level& levelOrThrow(const char* method) {
 	if (!Dungeon::level) {
@@ -291,12 +335,16 @@ void Ghost::Quest::spawn(levels::SewerLevel& level, levels::rooms::Room& room) {
 void Ghost::Quest::process() {
 	if (spawned && given && !processed_ && (depth == Dungeon::depth)) {
 		// Java: GLog.n( Messages.get(Ghost.class, "find_me") );
-		// Sample.INSTANCE.play(Assets.Sounds.GHOST); -- text/audio only.
+		utils::GLog::n(messages::Messages::get(&kGhostClass, "find_me"));
+		// Java: Sample.INSTANCE.play(Assets.Sounds.GHOST);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::GHOST);
 		processed_ = true;
 		questScoreAt(0) += 1000;
 
-		// Java: Game.runOnRenderThread(... Music.fadeOut ...
-		// Dungeon.level.playLevelMusic()); -- audio only, skipped.
+		// Java: Game.runOnRenderThread(... Music.INSTANCE.fadeOut(1f, ...)); --
+		// render-thread callbacks run inline in the port.
+		watabou::noosa::Music::instance().fadeOut(
+			1.0f, spd::makeRef<ReplayLevelMusicCallback>());
 	}
 }
 
@@ -310,7 +358,8 @@ void Ghost::Quest::complete() {
 	weapon = nullptr;
 	armor = nullptr;
 
-	// Java: Notes.remove( Notes.Landmark.GHOST ); -- journal bookkeeping.
+	// Java: Notes.remove( Notes.Landmark.GHOST );
+	journal::Notes::remove(journal::Notes::Landmark::GHOST);
 }
 
 // Java: public static boolean processed() (:401-403)
@@ -368,7 +417,8 @@ bool Ghost::act() {
 	// Java: if (Dungeon.hero.buff(AscensionChallenge.class) != null)
 	if (hero != nullptr && hero->buff(kAscensionChallenge) != nullptr) {
 		die();
-		// Java: Notes.remove( landmark() ); -- journal bookkeeping.
+		// Java: Notes.remove( landmark() );
+		journal::Notes::remove(journal::Notes::Landmark::GHOST);
 		return true;
 	}
 	return NPC::act();
@@ -410,12 +460,13 @@ bool Ghost::reset() {
 
 // Java: @Override public boolean interact(Char c) (:129-214).
 bool Ghost::interact(Char* c) {
-	// Java: sprite.turnTo( pos, c.pos ); -- VFX only.
-	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Ghost::interact()",
-		               "CharSprite::turnTo (Ghost.java:131)");
+	// Java: sprite.turnTo( pos, c.pos ); -- real with a linked sprite.
+	if (static_cast<Char&>(*this).sprite != nullptr && c != nullptr) {
+		static_cast<Char&>(*this).sprite->turnTo(pos, c->pos);
 	}
-	// Java: Sample.INSTANCE.play( Assets.Sounds.GHOST ); -- audio only.
+
+	// Java: Sample.INSTANCE.play( Assets.Sounds.GHOST );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::GHOST);
 
 	if (c != Dungeon::hero.get()) {
 		return NPC::interact(c);
@@ -425,24 +476,62 @@ bool Ghost::interact(Char* c) {
 		if (Quest::weapon != nullptr) {
 			if (Quest::processed_) {
 				// Java: GameScene.show(new WndSadGhost(Ghost.this, Quest.type));
-				unportedMethod("Ghost::interact()", "WndSadGhost (Ghost.java:145)");
+				scenes::GameScene::show(
+					spd::makeRef<windows::WndSadGhost>(*this, Quest::type));
 			} else {
 				// Java: GameScene.show(new WndQuest(Ghost.this, ...));
-				unportedMethod("Ghost::interact()", "WndQuest (Ghost.java:158)");
+				switch (Quest::type) {
+				case 2:
+					scenes::GameScene::show(spd::makeRef<windows::WndQuest>(
+						*this,
+						messages::Messages::get(&kGhostClass, "gnoll_2")
+							.str()));
+					break;
+				case 3:
+					scenes::GameScene::show(spd::makeRef<windows::WndQuest>(
+						*this,
+						messages::Messages::get(&kGhostClass, "crab_2")
+							.str()));
+					break;
+				case 1:
+				default:
+					scenes::GameScene::show(spd::makeRef<windows::WndQuest>(
+						*this,
+						messages::Messages::get(&kGhostClass, "rat_2")
+							.str()));
+					break;
+				}
 			}
 		}
 	} else {
+		if (!Dungeon::hero) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Ghost::interact(): Dungeon.hero is null (Ghost.java:176)");
+		}
+		// Hero::name() is not ported (Hero.h); className() is Java's name()
+		// whenever no disguise buff is active.
 		spd::Ref<Mob> questBoss;
+		spd::String txtQuest;
 		switch (Quest::type) {
 		case 2:
 			questBoss = spd::makeRef<GnollTrickster>();
+			txtQuest = messages::Messages::get(
+				&kGhostClass, "gnoll_1",
+				messages::Messages::titleCase(Dungeon::hero->className()));
 			break;
 		case 3:
 			questBoss = spd::makeRef<GreatCrab>();
+			txtQuest = messages::Messages::get(
+				&kGhostClass, "crab_1",
+				messages::Messages::titleCase(Dungeon::hero->className()));
 			break;
 		case 1:
 		default:
 			questBoss = spd::makeRef<FetidRat>();
+			txtQuest = messages::Messages::get(
+				&kGhostClass, "rat_1",
+				messages::Messages::titleCase(Dungeon::hero->className()));
 			break;
 		}
 
@@ -451,10 +540,12 @@ bool Ghost::interact(Char* c) {
 
 		if (questBoss->pos != -1) {
 			// Java: GameScene.add(questBoss); Quest.given = true;
-			// Game.runOnRenderThread(... WndQuest ... Music ...);
-			unportedMethod("Ghost::interact()",
-			               "GameScene::add(Mob) and WndQuest "
-			               "(Ghost.java:188-208)");
+			scenes::GameScene::add(questBoss);
+			Quest::given = true;
+			// Java: Game.runOnRenderThread(... GameScene.show(new WndQuest(...)
+			//     { hide() { ... Music ... } }) ...) -- inline in the port.
+			scenes::GameScene::show(
+				spd::makeRef<QuestIntroWindow>(*this, txtQuest.str()));
 		}
 	}
 

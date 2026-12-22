@@ -6,6 +6,7 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Mace.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -43,13 +44,10 @@ spd::String BattleAxe::targetingPrompt() {
 
 // Java (:51-56).
 void BattleAxe::duelistAbility(actors::hero::Hero* hero, int32_t target) {
-	(void)hero;
-	(void)target;
-	// Java: int dmgBoost = augment.damageFactor(5 + Math.round(1.5f*buffedLvl()));
-	//       Mace.heavyBlowAbility(hero, target, 1, dmgBoost, this);
-	unportedMethod("BattleAxe::duelistAbility",
-	               "Mace::heavyBlowAbility (Hero, Actor, Dungeon, "
-	               "AttackIndicator, Invisibility, Sample and Mace)");
+	// +(5+1.5*lvl) damage, roughly +40% base dmg, +50% scaling
+	const int dmgBoost =
+		augment.damageFactor(5 + spd::Math::round(1.5f * buffedLvl()));
+	Mace::heavyBlowAbility(hero, target, 1.0f, dmgBoost, *this);
 }
 
 // Java (:58-66).

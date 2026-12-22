@@ -272,15 +272,12 @@ void CityBossLevel::playLevelMusic() {
 
 // Java: @Override public String tilesTex() (:106-109)
 const char* CityBossLevel::tilesTex() const {
-	// unported: Assets.Environment.TILES_CITY. nullptr is the base class's
-	// safe value (Level::tilesTex()).
-	return nullptr;
+	return Assets::Environment::TILES_CITY;
 }
 
 // Java: @Override public String waterTex() (:111-114)
 const char* CityBossLevel::waterTex() const {
-	// unported: Assets.Environment.WATER_CITY.
-	return nullptr;
+	return Assets::Environment::WATER_CITY;
 }
 
 // Java: @Override public void storeInBundle(Bundle bundle) (:118-122)

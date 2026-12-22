@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -21,13 +22,22 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/GuidingLight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -37,8 +47,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace artifacts {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -97,9 +105,9 @@ void javaNext(actors::Char& ch) {
 }
 
 // Artifact.artifactProc(Char, int, int) (Artifact.java:158-180). The ported
-// Artifact base does not carry it, so this is an exact file-local copy: the
-// SUNRAY branch is real (Blindness is ported), the two GuidingLight branches
-// refuse because that spell class is unported.
+// Artifact base does not carry it, so this is an exact file-local copy:
+// GuidingLight$Illuminated and Talent$SearingLightCooldown are ported, so
+// every branch runs for real.
 void artifactProc(actors::Char& target, int32_t artifLevel,
                   int32_t chargesUsed) {
 	(void)artifLevel;
@@ -114,15 +122,24 @@ void artifactProc(actors::Char& target, int32_t artifLevel,
 
 	if (Dungeon::hero->subClass == actors::hero::HeroSubClass::PRIEST &&
 	    target.buff(kIlluminated) != nullptr) {
-		unportedMethod("artifactProc(PRIEST)", "GuidingLight$Illuminated");
+		target.buff(kIlluminated)->detach();
+		target.damage(
+			5 + Dungeon::hero->lvl,
+			actors::Char::DamageSource(
+				actors::hero::spells::GuidingLight::INSTANCE.messageClass()
+					->name));
 	}
 
 	if (target.alignment != actors::Char::Alignment::ALLY &&
 	    Dungeon::hero->heroClass != actors::hero::HeroClass::CLERIC &&
 	    Dungeon::hero->hasTalent(actors::hero::Talent::SEARING_LIGHT) &&
 	    Dungeon::hero->buff(kSearingLightCooldown) == nullptr) {
-		unportedMethod("artifactProc(SEARING_LIGHT)",
-		               "GuidingLight$Illuminated");
+		actors::buffs::Buff::affect<
+			actors::hero::spells::GuidingLight::Illuminated>(
+			target.shared_from_this(), kIlluminated);
+		actors::buffs::Buff::affect<
+			actors::hero::talent::SearingLightCooldown>(
+			Dungeon::hero->shared_from_this(), kSearingLightCooldown, 20.0f);
 	}
 
 	if (target.alignment != actors::Char::Alignment::ALLY &&
@@ -137,6 +154,33 @@ void artifactProc(actors::Char& target, int32_t artifLevel,
 		}
 	}
 }
+
+// Java's anonymous WndOptions in execute(ACTIVATE) (:113-151). Kept as a
+// named local class because C++ has no anonymous subclasses.
+class ActivateOptions : public windows::WndOptions {
+public:
+	explicit ActivateOptions(spd::Ref<TimekeepersHourglass> hourglass)
+	    : WndOptions(
+	          spd::makeRef<sprites::ItemSprite>(
+	              sprites::ItemSpriteSheet::ARTIFACT_HOURGLASS),
+	          messages::Messages::titleCase(hourglass->name()).str(),
+	          messages::Messages::get(hourglass->messageClass(), "prompt")
+	              .str(),
+	          {messages::Messages::get(hourglass->messageClass(), "stasis")
+	               .str(),
+	           messages::Messages::get(hourglass->messageClass(), "freeze")
+	               .str()}),
+	      hourglass_(std::move(hourglass)) {}
+
+protected:
+	void onSelect(int index) override {
+		WndOptions::onSelect(index);
+		hourglass_->onSelectActivateOption(index);
+	}
+
+private:
+	spd::Ref<TimekeepersHourglass> hourglass_;
+};
 
 }  // namespace
 
@@ -203,25 +247,30 @@ void TimekeepersHourglass::execute(actors::hero::Hero* hero,
 
 	if (action.equals(AC_ACTIVATE)) {
 		if (!isEquipped(hero)) {
-			// GLog.i(Messages.get(Artifact.class, "need_to_equip")) -- log.
+			// Java (:104): GLog.i(Messages.get(Artifact.class, "need_to_equip")).
+			utils::GLog::i(messages::Messages::get(
+				Artifact::staticMessageClass(), "need_to_equip"));
 		} else if (activeBuff_ != nullptr) {
 			if (!activeBuff_->isInstanceOf(kTimeStasisName)) {
 				// do nothing for stasis; otherwise deactivate
 				const spd::Ref<ArtifactBuff> buff = activeBuff_;
 				buff->detach();
-				// GLog.i(Messages.get(this, "deactivate")) -- log.
+				// Java (:109): GLog.i(Messages.get(this, "deactivate")).
+				utils::GLog::i(messages::Messages::get(messageClass(),
+				                                      "deactivate"));
 			}
 		} else if (charge_ <= 0) {
-			// GLog.i(Messages.get(this, "no_charge")) -- log.
+			// Java (:111): GLog.i(Messages.get(this, "no_charge")).
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "no_charge"));
 		} else if (cursed) {
-			// GLog.i(Messages.get(this, "cursed")) -- log.
+			// Java (:112): GLog.i(Messages.get(this, "cursed")).
+			utils::GLog::i(messages::Messages::get(messageClass(), "cursed"));
 		} else {
-			// Java: GameScene.show(new WndOptions(...)); -- UI and unported.
-			// The option body is onSelectActivateOption() below.
-			if (scenes::GameScene::scene != nullptr) {
-				unportedMethod("TimekeepersHourglass::execute(ACTIVATE)",
-				               "WndOptions");
-			}
+			// Java (:113-151): GameScene.show(new WndOptions(...)).
+			scenes::GameScene::show(spd::makeRef<ActivateOptions>(
+				std::static_pointer_cast<TimekeepersHourglass>(
+					selfRef())));
 		}
 	}
 }
@@ -258,9 +307,11 @@ bool TimekeepersHourglass::doUnequip(actors::hero::Hero* hero, bool collect,
 // The WndOptions choice body (:120-149). index 0 = stasis, 1 = freeze.
 void TimekeepersHourglass::onSelectActivateOption(int32_t index) {
 	if (index == 0) {
-		// GLog.i(Messages.get(TimekeepersHourglass.class, "onstasis")) -- log.
+		// Java (:122): GLog.i(Messages.get(TimekeepersHourglass.class, "onstasis")).
+		utils::GLog::i(messages::Messages::get(messageClass(), "onstasis"));
 		scenes::GameScene::flash(static_cast<int32_t>(0x80FFFFFFu));
-		// Sample.INSTANCE.play(Assets.Sounds.TELEPORT) -- audio.
+		// Java (:124): Sample.INSTANCE.play(Assets.Sounds.TELEPORT).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
 
 		const spd::Ref<timeStasis> stasis = spd::makeRef<timeStasis>();
 		stasis->hourglass_ = this;
@@ -290,9 +341,11 @@ void TimekeepersHourglass::onSelectActivateOption(int32_t index) {
 			}
 		}
 
-		// GLog.i(Messages.get(TimekeepersHourglass.class, "onfreeze")) -- log.
+		// Java (:138): GLog.i(Messages.get(TimekeepersHourglass.class, "onfreeze")).
+		utils::GLog::i(messages::Messages::get(messageClass(), "onfreeze"));
 		scenes::GameScene::flash(static_cast<int32_t>(0x80FFFFFFu));
-		// Sample.INSTANCE.play(Assets.Sounds.TELEPORT) -- audio.
+		// Java (:140): Sample.INSTANCE.play(Assets.Sounds.TELEPORT).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
 
 		if (Dungeon::hero == nullptr) {
 			spd::throwJavaException(
@@ -571,23 +624,19 @@ void TimekeepersHourglass::timeStasis::detach() {
 	Dungeon::observe();
 }
 
-// Java (:340-347). CharSprite is unported: a null sprite is a no-op, a real
-// one refuses when Java would touch it.
+// Java (:340-347).
 void TimekeepersHourglass::timeStasis::fx(bool on) {
 	if (target == nullptr || target->sprite == nullptr) {
 		return;
 	}
 	if (on) {
-		unportedMethod("TimekeepersHourglass$timeStasis::fx(add)",
-		               "CharSprite.State.PARALYSED");
+		target->sprite->add(actors::sprites::CharSprite::State::PARALYSED);
 	} else {
 		if (target->paralysed == 0) {
-			unportedMethod("TimekeepersHourglass$timeStasis::fx(remove)",
-			               "CharSprite.State.PARALYSED");
+			target->sprite->remove(actors::sprites::CharSprite::State::PARALYSED);
 		}
 		if (target->invisible == 0) {
-			unportedMethod("TimekeepersHourglass$timeStasis::fx(remove)",
-			               "CharSprite.State.INVISIBLE");
+			target->sprite->remove(actors::sprites::CharSprite::State::INVISIBLE);
 		}
 	}
 }
@@ -753,12 +802,11 @@ void TimekeepersHourglass::timeFreeze::detach() {
 	javaNext(*target);
 }
 
-// Java (:433-446). CharSprite/Emitter are unported: a null sprite is a no-op,
-// a real one refuses where Java would change it.
+// Java (:433-446).
 void TimekeepersHourglass::timeFreeze::fx(bool on) {
 	if (target == nullptr || target->asHero() == nullptr) return;
 
-	// Emitter.freezeEmitters = on -- the particle layer is unported.
+	watabou::noosa::particles::Emitter::freezeEmitters = on;
 	if (Dungeon::level == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",
@@ -770,11 +818,11 @@ void TimekeepersHourglass::timeFreeze::fx(bool on) {
 		// base-qualified read spells the field (Mob.h).
 		if (static_cast<actors::Char&>(*mob).sprite != nullptr) {
 			if (on) {
-				unportedMethod("TimekeepersHourglass$timeFreeze::fx",
-				               "CharSprite.State.PARALYSED");
+				static_cast<actors::Char&>(*mob).sprite->add(
+				    actors::sprites::CharSprite::State::PARALYSED);
 			} else if (mob->paralysed <= 0) {
-				unportedMethod("TimekeepersHourglass$timeFreeze::fx",
-				               "CharSprite.State.PARALYSED");
+				static_cast<actors::Char&>(*mob).sprite->remove(
+				    actors::sprites::CharSprite::State::PARALYSED);
 			}
 		}
 	}
@@ -850,11 +898,11 @@ bool TimekeepersHourglass::sandBag::doPickUp(actors::hero::Hero* hero,
 			"hero.belongings, TimekeepersHourglass.java:510)");
 	}
 
-	// Java: Catalog.setSeen(getClass()); -- journal state, Catalog unported.
-	// Java: Statistics.itemTypesDiscovered.add(getClass()); -- real state; the
-	// registry entry is exactly Java's Class object.
+	// Java (:508-509): Catalog.setSeen(getClass());
+	// Statistics.itemTypesDiscovered.add(getClass());
 	const spd::Class* const cls = spd::findClass(javaClassName());
 	if (cls != nullptr) {
+		journal::Catalog::setSeen(cls);
 		Statistics::itemTypesDiscovered.add(cls);
 	}
 
@@ -866,19 +914,31 @@ bool TimekeepersHourglass::sandBag::doPickUp(actors::hero::Hero* hero,
 			: nullptr;
 	if (hourglass != nullptr && !hourglass->cursed) {
 		hourglass->upgrade();
-		// Catalog.countUses(hourglass.getClass(), 2) -- statistics.
-		// Sample.INSTANCE.play(Assets.Sounds.DEWDROP) -- audio.
-		if (hourglass->level() == hourglass->levelCap) {
-			// GLog.p(Messages.get(this, "maxlevel")) -- log.
-		} else {
-			// GLog.i(Messages.get(this, "levelup")) -- log.
+		// Java (:513): Catalog.countUses(hourglass.getClass(), 2).
+		const spd::Class* const hourglassCls =
+			spd::findClass(hourglass->javaClassName());
+		if (hourglassCls != nullptr) {
+			journal::Catalog::countUses(hourglassCls, 2);
 		}
-		// Java: GameScene.pickUp(this, pos); -- heap/toolbar UI, unported.
-		(void)pos;
+		// Java (:514): Sample.INSTANCE.play(Assets.Sounds.DEWDROP).
+		watabou::noosa::Sample::instance().play(Assets::Sounds::DEWDROP);
+		if (hourglass->level() == hourglass->levelCap) {
+			// Java (:516): GLog.p(Messages.get(this, "maxlevel")).
+			utils::GLog::p(
+				messages::Messages::get(messageClass(), "maxlevel"));
+		} else {
+			// Java (:518): GLog.i(Messages.get(this, "levelup")).
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "levelup"));
+		}
+		// Java (:519): GameScene.pickUp(this, pos).
+		scenes::GameScene::pickUp(selfRef(), pos);
 		hero->spendAndNext(pickupDelay());
 		return true;
 	} else {
-		// GLog.w(Messages.get(this, "no_hourglass")) -- log.
+		// Java (:523): GLog.w(Messages.get(this, "no_hourglass")).
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "no_hourglass"));
 		return false;
 	}
 }

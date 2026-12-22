@@ -6,11 +6,22 @@
 #include <cstring>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -32,6 +43,24 @@ const char* const kName =
 const char* const kCleaveTrackerName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
 	"Sword$CleaveTracker";
+
+// Java reads Dungeon.level.heroFOV[target] unchecked. Report the exception
+// instead of reading out of bounds (the Sai.cpp helper).
+bool heroFovAt(int32_t pos) {
+	if (Dungeon::level == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Sword::cleaveAbility: Dungeon.level is null (Java NPE'd at "
+			"Dungeon.level.heroFOV, Sword.java:92)");
+	}
+	if (pos < 0 || static_cast<size_t>(pos) >= Dungeon::level->heroFOV.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"Sword::cleaveAbility: heroFOV[%d] is out of range (length %d)",
+			pos, static_cast<int>(Dungeon::level->heroFOV.size()));
+	}
+	return Dungeon::level->heroFOV[static_cast<size_t>(pos)] != 0;
+}
 
 }  // namespace
 
@@ -82,18 +111,89 @@ spd::String Sword::upgradeAbilityStat(int32_t level) {
 		std::to_string(augment.damageFactor(max(level) + dmgBoost)));
 }
 
+// Java (:135-149): public static class CleaveTracker extends FlavourBuff.
+// Defined here, before cleaveAbility(), so Buff::prolong<CleaveTracker> sees
+// the complete type (the Sickle::HarvestBleedTracker precedent); the method
+// bodies keep their Java position below.
+class Sword::CleaveTracker : public actors::buffs::FlavourBuff {
+public:
+	CleaveTracker();
+
+	int32_t icon() override;
+	float iconFadePercent() override;
+
+	const char* javaClassName() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+	const messages::MessageClass* messageClass() const override;
+};
+
 // Java (:86-133).
 void Sword::cleaveAbility(actors::hero::Hero* hero, int32_t target,
                           float dmgMulti, int dmgBoost, MeleeWeapon& wep) {
-	(void)hero;
-	(void)target;
-	(void)dmgMulti;
-	(void)dmgBoost;
-	(void)wep;
-	unportedMethod("Sword::cleaveAbility",
-	               "Hero, Actor, Dungeon, GLog, AttackIndicator, Callback, "
-	               "Sample, Invisibility, CleaveTracker and MeleeWeapon::"
-	               "beforeAbilityUsed/afterAbilityUsed/onAbilityKill");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Sword::cleaveAbility: hero is null (Java NPE'd at "
+			"hero.isCharmedBy, Sword.java:92)");
+	}
+	// Java's `if (target == null) return;` has no C++ equivalent: target is a
+	// plain int with no null value, so every call is a selected target.
+
+	actors::Char* const enemy = actors::Actor::findChar(target);
+	if (enemy == nullptr || enemy == hero || hero->isCharmedBy(*enemy) ||
+	    !heroFovAt(target)) {
+		utils::GLog::w(
+			messages::Messages::get(wep.messageClass(), "ability_no_target"));
+		return;
+	}
+
+	// Java: hero.belongings.abilityWeapon = wep; ... = null;
+	if (wep.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"Sword::cleaveAbility: the weapon (%s) has no shared owner; "
+			"Java's reference always existed, construct it with spd::makeRef",
+			wep.javaClassName());
+	}
+	hero->belongings.abilityWeapon = spd::Ref<items::KindOfWeapon>(
+		wep.shared_from_this(), static_cast<items::KindOfWeapon*>(&wep));
+	if (!hero->canAttack(enemy)) {
+		utils::GLog::w(messages::Messages::get(wep.messageClass(),
+		                                      "ability_target_range"));
+		hero->belongings.abilityWeapon = nullptr;
+		return;
+	}
+	hero->belongings.abilityWeapon = nullptr;
+
+	// Java's hero.sprite.attack(enemy.pos, Callback) callback body runs
+	// inline (no sprite in the headless port; the Sickle::harvestAbility
+	// precedent).
+	wep.beforeAbilityUsed(hero, enemy);
+	ui::AttackIndicator::target(enemy);
+	if (hero->attack(enemy, dmgMulti, static_cast<float>(dmgBoost),
+	                 static_cast<float>(actors::Char::INFINITE_ACCURACY))) {
+		watabou::noosa::Sample::instance().play(Assets::Sounds::HIT_STRONG);
+	}
+
+	actors::buffs::Invisibility::dispel();
+
+	if (!enemy->isAlive()) {
+		hero->next();
+		MeleeWeapon::onAbilityKill(hero, enemy);
+		if (hero->buff(kCleaveTrackerName) != nullptr) {
+			hero->buff(kCleaveTrackerName)->detach();
+		} else {
+			// 1 less as attack was instant
+			actors::buffs::Buff::prolong<CleaveTracker>(
+				hero->shared_from_this(), kCleaveTrackerName, 4.0f);
+		}
+	} else {
+		hero->spendAndNext(hero->attackDelay());
+		if (hero->buff(kCleaveTrackerName) != nullptr) {
+			hero->buff(kCleaveTrackerName)->detach();
+		}
+	}
+	wep.afterAbilityUsed(hero);
 }
 
 // ---------------------------------------------------------------------------
@@ -137,20 +237,9 @@ bool Sword::isInstanceOf(const char* javaClassName) const {
 }
 
 // ---------------------------------------------------------------------------
-// Sword$CleaveTracker (:135-149).
+// Sword$CleaveTracker (:135-149) method bodies. The class definition sits
+// above, before cleaveAbility(), so Buff::prolong sees the complete type.
 // ---------------------------------------------------------------------------
-
-class Sword::CleaveTracker : public actors::buffs::FlavourBuff {
-public:
-	CleaveTracker();
-
-	int32_t icon() override;
-	float iconFadePercent() override;
-
-	const char* javaClassName() const override;
-	bool isInstanceOf(const char* javaClassName) const override;
-	const messages::MessageClass* messageClass() const override;
-};
 
 Sword::CleaveTracker::CleaveTracker() {
 	type = buffType::POSITIVE;

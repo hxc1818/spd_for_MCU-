@@ -31,7 +31,7 @@
 //     obtained, through the Music facade.
 //
 // GUARDED / UNPORTED DEPENDENCIES (each named at its site in the .cpp)
-//   * tilesTex()/waterTex() (:63-71): Assets is unported -> nullptr.
+//   * tilesTex()/waterTex() (:63-71): the real Assets path is returned.
 //   * addVisuals() (:249-254): the noosa visual layer is unported. The nested
 //     CustomTilemap classes (CustomFloor, CenterPieceVisuals, CenterPieceWalls,
 //     :256-384) ARE ported below and wired into build() like Java; only their
@@ -119,7 +119,7 @@ public:
 	void playLevelMusic() override;
 
 	// Java: @Override public String tilesTex() (:63-66) /
-	// public String waterTex() (:68-71). GUARDED (Assets unported).
+	// public String waterTex() (:68-71).
 	const char* tilesTex() const override;
 	const char* waterTex() const override;
 

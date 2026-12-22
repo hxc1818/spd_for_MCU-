@@ -156,15 +156,12 @@ void SewerLevel::playLevelMusic() {
 
 // Java: @Override public String tilesTex() (:109-112)
 const char* SewerLevel::tilesTex() const {
-	// unported: Assets.Environment.TILES_SEWERS. nullptr is the base class's
-	// safe value (Level::tilesTex()).
-	return nullptr;
+	return Assets::Environment::TILES_SEWERS;
 }
 
 // Java: @Override public String waterTex() (:114-117)
 const char* SewerLevel::waterTex() const {
-	// unported: Assets.Environment.WATER_SEWERS.
-	return nullptr;
+	return Assets::Environment::WATER_SEWERS;
 }
 
 // Java: @Override protected int standardRooms(boolean forceMax) (:87-92)

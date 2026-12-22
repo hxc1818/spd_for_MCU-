@@ -6,15 +6,27 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Beam.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/PurpleParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -54,13 +66,19 @@ const char* const SHOTS = "shots";
 const char* const SHOTS_FIRED = "shots_fired";
 const char* const WARNING = "warning";
 
-// Loud refusal for a dependency that has no port yet (the Mob.cpp policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
+// The Messages class chain VaultLaser.java walks: VaultLaser -> NPC -> Mob ->
+// Char -> Actor -> java.lang.Object.
+const messages::MessageClass kObjectClass{"java.lang.Object", nullptr};
+const messages::MessageClass kActorClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObjectClass};
+const messages::MessageClass kCharClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
+const messages::MessageClass kMobClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob", &kCharClass};
+const messages::MessageClass kNpcClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC",
+	&kMobClass};
+const messages::MessageClass kVaultLaserClass{kName, &kNpcClass};
 
 // Dungeon.level for Java's direct dereference. Named levelOrThrow, never
 // requireLevel: Mob's private requireLevel() would hide a same-named helper.
@@ -129,12 +147,7 @@ bool VaultLaser::act() {
 
 	if (!seen && heroFovAt(level, pos, "VaultLaser::act()")) {
 		// Java: Bestiary.setSeen(getClass()); seen = true; (:76-77)
-		// Bestiary is the hero's journal and is unported: skipped with no
-		// hero, refused with one (NPC::act's policy). `seen` is still set,
-		// exactly where Java sets it.
-		if (Dungeon::hero != nullptr) {
-			unportedMethod("VaultLaser::act()", "Bestiary");
-		}
+		journal::Bestiary::setSeen(spd::findClass(javaClassName()));
 		seen = true;
 	}
 
@@ -173,13 +186,17 @@ bool VaultLaser::act() {
 				//           CellEmitter.center( pos ).burst(
 				//               PurpleParticle.BURST, Random.IntRange( 1, 2 ) );
 				//       } (:98-101)
-				// The headless sprite is null: the visual is skipped. A real
-				// sprite would need CharSprite/CellEmitter/PurpleParticle.
-				if (ch->sprite != nullptr) {
-					unportedMethod(
-						"VaultLaser::act()",
-						"CharSprite::flash and CellEmitter/PurpleParticle "
-						"(VaultLaser.java:98-101)");
+				// A null sprite is the headless world; CharSprite and the
+				// particle layer are ported, so a linked sprite gets the real
+				// flash and burst.
+				if (ch->sprite != nullptr && ch->sprite->visible) {
+					ch->sprite->flash();
+					if (watabou::noosa::particles::Emitter* const emitter =
+					        effects::CellEmitter::center(pos)) {
+						emitter->burst(
+							effects::particles::PurpleParticle::BURST,
+							Random::IntRange(1, 2));
+					}
 				}
 
 				if (ch == Dungeon::hero.get()) {
@@ -210,10 +227,10 @@ bool VaultLaser::act() {
 						//       Dungeon.fail( this );
 						//       GLog.n( Messages.get(this, "ondeath") );
 						// (:110-114)
-						unportedMethod(
-							"VaultLaser::act()",
-							"Badges::validateDeathFromEnemyMagic, "
-							"Dungeon::fail and GLog (VaultLaser.java:110-114)");
+						Badges::validateDeathFromEnemyMagic();
+						Dungeon::fail(spd::findClass(javaClassName()));
+						utils::GLog::n(messages::Messages::get(
+							&kVaultLaserClass, "ondeath"));
 					}
 				}
 			}
@@ -223,22 +240,34 @@ bool VaultLaser::act() {
 			// Java: sprite.parent.add(new Beam.DeathRay(sprite.center(),
 			//     DungeonTilemap.raisedTileCenterToWorld(beam.collisionPos)));
 			//       if (SFXLastPlayed+80 < ShatteredPixelDungeon.realTime)
-			//           Sample.INSTANCE.play(Assets.Sounds.RAY, 0.5f); ...
-			// (:118-124)
-			// Beam/DungeonTilemap/Sample are unported. The headless sprite is
-			// null, so the visual is skipped; a real sprite refuses.
-			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod("VaultLaser::act()",
-				               "Beam::DeathRay, DungeonTilemap and Sample "
-				               "(VaultLaser.java:118-124)");
+			//           Sample.INSTANCE.play(Assets.Sounds.RAY, 0.5f);
+			//       SFXLastPlayed = ShatteredPixelDungeon.realTime; (:118-124)
+			sprites::CharSprite* const self = static_cast<Char&>(*this).sprite;
+			if (self != nullptr && self->parent != nullptr) {
+				if (!beam.collisionPos) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"VaultLaser::act(): beam.collisionPos is null "
+						"(unboxed at VaultLaser.java:119)");
+				}
+				self->parent->add(spd::makeRef<effects::Beam::DeathRay>(
+					self->center(),
+					tiles::DungeonTilemap::raisedTileCenterToWorld(
+						*beam.collisionPos)));
+			}
+			// The collective SFX throttle; Game::realTime is the port of
+			// ShatteredPixelDungeon.realTime.
+			if (SFXLastPlayed + 80 < watabou::noosa::Game::realTime) {
+				watabou::noosa::Sample::instance().play(Assets::Sounds::RAY,
+				                                       0.5f);
+				SFXLastPlayed = watabou::noosa::Game::realTime;
 			}
 		}
 
 		if (observe) {
 			// Java: Dungeon.observe(); (:126-128). It refreshes the hero's
 			// view of the changed map: with no hero there is no view to
-			// refresh (Java would NPE), and with a hero the ported observe()
-			// is a loud stub.
+			// refresh (Java would NPE); observe() itself is ported.
 			if (Dungeon::hero != nullptr) {
 				Dungeon::observe();
 			}
@@ -325,33 +354,6 @@ bool VaultLaser::reset() {
 bool VaultLaser::interact(Char* c) {
 	(void)c;
 	return true;
-}
-
-// Java: Char.throwItems() (:211-226), reached from act() every turn because
-// this mob is IMMOVABLE. Java:
-//   Heap heap = Dungeon.level.heaps.get(pos);
-//   if (heap != null && heap.type == Heap.Type.HEAP
-//           && !(heap.peek() instanceof Tengu.BombAbility.BombItem)
-//           && !(heap.peek() instanceof Tengu.ShockerAbility.ShockerItem)) {
-//       ... Dungeon.level.drop(heap.pickUp(), Random.element(candidates))
-//               .sprite.drop(pos);
-//   }
-// The representable state is "no heap on the cell" (Java does nothing) and it
-// is passed through. A HEAP-typed heap would end in Level::drop, a loud stub,
-// so it refuses; Tengu's two item exclusions are unported and cannot exist
-// here, so the refusal is exact for this build (the Pylon/RotHeart pattern).
-void VaultLaser::throwItems() {
-	levels::Level& level = levelOrThrow("VaultLaser::throwItems()");
-	const spd::Ref<items::Heap>* const found = level.heaps.find(pos);
-	if (found == nullptr || *found == nullptr) {
-		return;  // Java: heap == null
-	}
-	if ((*found)->type != items::Heap::Type::HEAP) {
-		return;  // Java: heap.type == Heap.Type.HEAP is false
-	}
-	unportedMethod("VaultLaser::throwItems()",
-	               "Dungeon.level.drop and Heap.sprite.drop (Char.java:219-224); "
-	               "Tengu's BombItem/ShockerItem exclusions are unported too");
 }
 
 // Java: @Override public void storeInBundle(Bundle bundle) (:204-214)

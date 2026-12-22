@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -18,13 +19,23 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/GuidingLight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ExoticScroll.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -35,7 +46,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace artifacts {
 
-using items::unportedMethod;
 using items::scrolls::Scroll;
 
 namespace {
@@ -125,9 +135,9 @@ spd::String scrollName(const spd::Class& cls) {
 }
 
 // Artifact.artifactProc(Char, int, int) (Artifact.java:158-180). The ported
-// Artifact base does not carry it, so this is an exact file-local copy: the
-// SUNRAY branch is real (Blindness is ported), the two GuidingLight branches
-// refuse because that spell class is unported.
+// Artifact base does not carry it, so this is an exact file-local copy:
+// GuidingLight$Illuminated and Talent$SearingLightCooldown are ported, so
+// every branch runs for real.
 void artifactProc(actors::Char& target, int32_t artifLevel,
                   int32_t chargesUsed) {
 	(void)artifLevel;
@@ -142,15 +152,24 @@ void artifactProc(actors::Char& target, int32_t artifLevel,
 
 	if (Dungeon::hero->subClass == actors::hero::HeroSubClass::PRIEST &&
 	    target.buff(kIlluminated) != nullptr) {
-		unportedMethod("artifactProc(PRIEST)", "GuidingLight$Illuminated");
+		target.buff(kIlluminated)->detach();
+		target.damage(
+			5 + Dungeon::hero->lvl,
+			actors::Char::DamageSource(
+				actors::hero::spells::GuidingLight::INSTANCE.messageClass()
+					->name));
 	}
 
 	if (target.alignment != actors::Char::Alignment::ALLY &&
 	    Dungeon::hero->heroClass != actors::hero::HeroClass::CLERIC &&
 	    Dungeon::hero->hasTalent(actors::hero::Talent::SEARING_LIGHT) &&
 	    Dungeon::hero->buff(kSearingLightCooldown) == nullptr) {
-		unportedMethod("artifactProc(SEARING_LIGHT)",
-		               "GuidingLight$Illuminated");
+		actors::buffs::Buff::affect<
+			actors::hero::spells::GuidingLight::Illuminated>(
+			target.shared_from_this(), kIlluminated);
+		actors::buffs::Buff::affect<
+			actors::hero::talent::SearingLightCooldown>(
+			Dungeon::hero->shared_from_this(), kSearingLightCooldown, 20.0f);
 	}
 
 	if (target.alignment != actors::Char::Alignment::ALLY &&
@@ -165,6 +184,61 @@ void artifactProc(actors::Char& target, int32_t artifLevel,
 		}
 	}
 }
+
+// Java's anonymous WndBag.ItemSelector (:372-415). Kept as a named local
+// class because C++ has no anonymous subclasses.
+class BookItemSelector : public windows::WndBag::ItemSelector {
+public:
+	explicit BookItemSelector(spd::Ref<UnstableSpellbook> book)
+	    : book_(std::move(book)) {}
+
+	std::string textPrompt() override { return book_->textPrompt().c_str(); }
+
+	const spd::Class* preferredBag() override {
+		return spd::findClass(kScrollHolder);
+	}
+
+	bool itemSelectable(spd::Ref<items::Item> item) override {
+		return item != nullptr && book_->itemSelectable(*item);
+	}
+
+	void onSelect(spd::Ref<items::Item> item) override {
+		book_->onSelectScroll(item.get());
+	}
+
+private:
+	spd::Ref<UnstableSpellbook> book_;
+};
+
+// Java's anonymous WndOptions in doReadEffect() (:166-195). Kept as a named
+// local class because C++ has no anonymous subclasses.
+class ReadOptions : public windows::WndOptions {
+public:
+	ReadOptions(spd::Ref<UnstableSpellbook> book,
+	            spd::Ref<UnstableSpellbook::ExploitHandler> handler,
+	            const spd::String& scrollName, const spd::String& exoticName)
+	    : WndOptions(
+	          spd::makeRef<sprites::ItemSprite>(
+	              sprites::ItemSpriteSheet::ARTIFACT_SPELLBOOK),
+	          messages::Messages::get(book->messageClass(), "prompt").str(),
+	          messages::Messages::get(book->messageClass(), "read_empowered")
+	              .str(),
+	          {scrollName.str(), exoticName.str()}),
+	      book_(std::move(book)), handler_(std::move(handler)) {}
+
+	// Java (:191-194): onBackPressed() { //do nothing }.
+	void onBackPressed() override {}
+
+protected:
+	void onSelect(int index) override {
+		WndOptions::onSelect(index);
+		book_->onSelectReadOption(*handler_, index);
+	}
+
+private:
+	spd::Ref<UnstableSpellbook> book_;
+	spd::Ref<UnstableSpellbook::ExploitHandler> handler_;
+};
 
 }  // namespace
 
@@ -254,23 +328,26 @@ void UnstableSpellbook::execute(actors::hero::Hero* hero,
 
 	if (action.equals(AC_READ)) {
 		if (hero->buff(kBlindness) != nullptr) {
-			// GLog.w(Messages.get(this, "blinded")) -- log.
+			// Java (:127): GLog.w(Messages.get(this, "blinded")).
+			utils::GLog::w(messages::Messages::get(messageClass(), "blinded"));
 		} else if (!isEquipped(hero)) {
-			// GLog.i(Messages.get(Artifact.class, "need_to_equip")) -- log.
+			// Java (:128): GLog.i(Messages.get(Artifact.class, "need_to_equip")).
+			utils::GLog::i(messages::Messages::get(
+				Artifact::staticMessageClass(), "need_to_equip"));
 		} else if (charge_ <= 0) {
-			// GLog.i(Messages.get(this, "no_charge")) -- log.
+			// Java (:129): GLog.i(Messages.get(this, "no_charge")).
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "no_charge"));
 		} else if (cursed) {
-			// GLog.i(Messages.get(this, "cursed")) -- log.
+			// Java (:130): GLog.i(Messages.get(this, "cursed")).
+			utils::GLog::i(messages::Messages::get(messageClass(), "cursed"));
 		} else {
 			doReadEffect(hero);
 		}
 	} else if (action.equals(AC_ADD)) {
-		// Java: GameScene.selectItem(itemSelector); -- WndBag is UI and
-		// unported. The selector's decisions are the members further down.
-		if (scenes::GameScene::scene != nullptr) {
-			unportedMethod("UnstableSpellbook::execute(ADD)",
-			               "WndBag/GameScene.selectItem");
-		}
+		// Java (:136): GameScene.selectItem(itemSelector).
+		scenes::GameScene::selectItem(spd::makeRef<BookItemSelector>(
+			std::static_pointer_cast<UnstableSpellbook>(selfRef())));
 	}
 }
 
@@ -318,13 +395,24 @@ void UnstableSpellbook::doReadEffect(actors::hero::Hero* hero) {
 				hero->shared_from_this(), kExploitHandler);
 		handler->scroll_ = scroll;
 
-		// Java: GameScene.show(new WndOptions(...) { onSelect(int index)
-		// {...} }); -- UI and unported. The callback body is
-		// onSelectReadOption(); headless the handler stays attached.
-		if (scenes::GameScene::scene != nullptr) {
-			unportedMethod("UnstableSpellbook::doReadEffect(WndOptions)",
-			               "WndOptions");
+		// Java (:166-195): GameScene.show(new WndOptions(...) { onSelect ... }).
+		const char* const exoticName =
+			items::scrolls::exotic::ExoticScroll::exoticFor(
+				scroll->javaClassName());
+		if (exoticName == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"UnstableSpellbook::doReadEffect: no exotic mapping for %s "
+				"(Java: Messages.get(ExoticScroll.regToExo.get(...), \"name\") "
+				"with a null class, UnstableSpellbook.java:170)",
+				scroll->javaClassName());
 		}
+		const messages::MessageClass exoticChain{
+			exoticName,
+			items::scrolls::exotic::ExoticScroll::staticMessageClass()};
+		scenes::GameScene::show(spd::makeRef<ReadOptions>(
+			std::static_pointer_cast<UnstableSpellbook>(selfRef()), handler,
+			scroll->trueName(), messages::Messages::get(&exoticChain, "name")));
 	} else {
 		checkForArtifactProc(curUser, *scroll);
 		scroll->doRead();
@@ -579,32 +667,51 @@ void UnstableSpellbook::onSelectScroll(Item* item) {
 		for (int32_t i = 0; (i <= 1 && i < scrolls_.size()); i++) {
 			if (itemClass != nullptr && scrolls_.get(i) == itemClass) {
 				if (hero.sprite != nullptr) {
-					// Java: hero.sprite.operate(hero.pos) and
-					// hero.sprite.emitter().burst(ElmoParticle.FACTORY, 12).
-					unportedMethod(
-						"UnstableSpellbook::onSelectScroll(sprite)",
-						"HeroSprite, ElmoParticle");
+					// Java (:395): hero.sprite.operate( hero.pos ).
+					hero.sprite->operate(hero.pos);
 				}
 				hero.busy();
 				hero.spend(2.0f);
-				// Sample.INSTANCE.play(Assets.Sounds.BURNING) -- audio.
+				// Java (:398): Sample.INSTANCE.play(Assets.Sounds.BURNING).
+				watabou::noosa::Sample::instance().play(
+					Assets::Sounds::BURNING);
+				if (hero.sprite != nullptr) {
+					// Java (:399): hero.sprite.emitter().burst(
+					// ElmoParticle.FACTORY, 12 ).
+					if (watabou::noosa::particles::Emitter* const emitter =
+					        hero.sprite->emitter()) {
+						emitter->burst(
+							effects::particles::ElmoParticle::FACTORY, 12);
+					}
+				}
 
 				scrolls_.remove(i);
 				item->detach(&hero.belongings.backpack);
 
 				upgrade();
-				// Catalog.countUse(UnstableSpellbook.class) -- statistics.
-				// GLog.i(Messages.get(UnstableSpellbook.class,
-				//       "infuse_scroll")) -- log.
+				// Java (:405): Catalog.countUse(UnstableSpellbook.class).
+				const spd::Class* const bookClass =
+					spd::findClass(javaClassName());
+				if (bookClass != nullptr) {
+					journal::Catalog::countUse(bookClass);
+				}
+				// Java (:406): GLog.i(Messages.get(UnstableSpellbook.class,
+				//                              "infuse_scroll")).
+				utils::GLog::i(messages::Messages::get(
+					staticMessageClass(), "infuse_scroll"));
 				return;
 			}
 		}
-		// GLog.w(Messages.get(UnstableSpellbook.class, "unable_scroll")) --
-		// log.
+		// Java (:410): GLog.w(Messages.get(UnstableSpellbook.class,
+		//                               "unable_scroll")).
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "unable_scroll"));
 	} else if (item != nullptr && item->isInstanceOf(kScroll) &&
 	           !item->isIdentified()) {
-		// GLog.w(Messages.get(UnstableSpellbook.class, "unknown_scroll")) --
-		// log.
+		// Java (:411-412): GLog.w(Messages.get(UnstableSpellbook.class,
+		//                                "unknown_scroll")).
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "unknown_scroll"));
 	}
 }
 

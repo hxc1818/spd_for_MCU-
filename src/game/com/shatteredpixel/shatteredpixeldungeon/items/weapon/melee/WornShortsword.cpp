@@ -8,6 +8,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sword.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -57,13 +58,9 @@ spd::String WornShortsword::targetingPrompt() {
 
 // Java (:56-61).
 void WornShortsword::duelistAbility(actors::hero::Hero* hero, int32_t target) {
-	(void)hero;
-	(void)target;
-	// Java: int dmgBoost = augment.damageFactor(3 + buffedLvl());
-	//       Sword.cleaveAbility(hero, target, 1, dmgBoost, this);
-	unportedMethod("WornShortsword::duelistAbility",
-	               "Sword::cleaveAbility (Hero, Actor, Dungeon, "
-	               "AttackIndicator, Invisibility, Sample and CleaveTracker)");
+	// +(3+lvl) damage, roughly +55% base dmg, +67% scaling
+	const int dmgBoost = augment.damageFactor(3 + buffedLvl());
+	Sword::cleaveAbility(hero, target, 1.0f, dmgBoost, *this);
 }
 
 // Java (:63-71).

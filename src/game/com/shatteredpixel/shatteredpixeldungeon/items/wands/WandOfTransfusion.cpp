@@ -8,6 +8,7 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -16,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
@@ -221,12 +223,9 @@ void WandOfTransfusion::damageHero(int32_t damage) {
 	curUser->damage(damage, actors::Char::DamageSource(javaClassName()));
 
 	if (!curUser->isAlive()) {
-		// Java: Badges.validateDeathFromFriendlyMagic();
-		//       Dungeon.fail(this);
-		//       GLog.n(Messages.get(this, "ondeath"));
-		unportedMethod("WandOfTransfusion::damageHero",
-		               "Badges.validateDeathFromFriendlyMagic, Dungeon.fail "
-		               "and GLog");
+		Badges::validateDeathFromFriendlyMagic();
+		Dungeon::fail(spd::findClass(kName));
+		utils::GLog::n(messages::Messages::get(messageClass(), "ondeath"));
 	}
 }
 

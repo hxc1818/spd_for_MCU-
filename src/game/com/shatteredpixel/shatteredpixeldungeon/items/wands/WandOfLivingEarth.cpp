@@ -16,9 +16,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/ColorMath.h"
@@ -571,9 +573,10 @@ void WandOfLivingEarth::EarthGuardian::setInfo(
 		HT = 16 + 8 * wandLevel;
 	}
 	if (HP != 0 && static_cast<Char&>(*this).sprite != nullptr) {
-		// Java: sprite.showStatusWithIcon(POSITIVE, ..., FloatingText.HEALING)
-		unportedMethod("EarthGuardian::setInfo",
-		               "CharSprite::showStatusWithIcon and FloatingText");
+		static_cast<Char&>(*this).sprite->showStatusWithIcon(
+			actors::sprites::CharSprite::POSITIVE,
+			spd::String(std::to_string(healthToAdd).c_str()),
+			effects::FloatingText::HEALING);
 	}
 	HP = Math::min(HT, HP + healthToAdd);
 	// Half of the hero's evasion.

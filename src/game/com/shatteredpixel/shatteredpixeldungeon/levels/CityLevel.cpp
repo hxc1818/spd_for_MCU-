@@ -208,15 +208,12 @@ int CityLevel::specialRooms(bool forceMax) {
 
 // Java: @Override public String tilesTex() (:106-109)
 const char* CityLevel::tilesTex() const {
-	// unported: Assets.Environment.TILES_CITY. nullptr is the base class's
-	// safe value (Level::tilesTex()).
-	return nullptr;
+	return Assets::Environment::TILES_CITY;
 }
 
 // Java: @Override public String waterTex() (:111-114)
 const char* CityLevel::waterTex() const {
-	// unported: Assets.Environment.WATER_CITY.
-	return nullptr;
+	return Assets::Environment::WATER_CITY;
 }
 
 // Java: @Override protected Painter painter() (:116-122)

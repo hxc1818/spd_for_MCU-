@@ -6,7 +6,9 @@
 
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
 namespace game {
@@ -21,13 +23,26 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.ImpShopkeeper";
+const char* const kAscensionChallenge =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+	"AscensionChallenge";
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
+// The Messages class chain ImpShopkeeper.java walks: ImpShopkeeper ->
+// Shopkeeper -> NPC -> Mob -> Char -> Actor -> java.lang.Object.
+const messages::MessageClass kObjectClass{"java.lang.Object", nullptr};
+const messages::MessageClass kActorClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObjectClass};
+const messages::MessageClass kCharClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
+const messages::MessageClass kMobClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob", &kCharClass};
+const messages::MessageClass kNpcClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC",
+	&kMobClass};
+const messages::MessageClass kShopkeeperClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper",
+	&kNpcClass};
+const messages::MessageClass kImpShopkeeperClass{kName, &kShopkeeperClass};
 
 bool heroFovAt(levels::Level& level, int cell, const char* where) {
 	if (cell < 0 || static_cast<size_t>(cell) >= level.heroFOV.size()) {
@@ -55,18 +70,27 @@ bool ImpShopkeeper::act() {
 				"ImpShopkeeper::act(): Dungeon.level is null");
 		}
 		if (heroFovAt(*Dungeon::level, pos, "ImpShopkeeper::act()")) {
-			// Java: if (Dungeon.hero.buff(AscensionChallenge.class) == null)
-			//           yell(Messages.get(this, "greetings",
-			//                Messages.titleCase(Dungeon.hero.name())));
-			//       else yell(... "greetings_ascent" ...);
-			// Both branches end in yell(), which refuses (GLog unported) and
-			// whose text needs Hero::name() (unported). With no hero the gate
-			// has no subject, the headless policy NPC::act documents.
-			if (Dungeon::heroChar() != nullptr) {
-				unportedMethod("ImpShopkeeper::act()",
-				               "GLog (yell) and Hero::name() "
-				               "(ImpShopkeeper.java:42-44)");
+			// Java dereferences Dungeon.hero in both yell branches.
+			if (!Dungeon::hero) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"ImpShopkeeper::act(): Dungeon.hero is null "
+					"(ImpShopkeeper.java:42)");
 			}
+			// Hero::name() is not ported; className() is Java's name()
+			// whenever no disguise buff is active.
+			const spd::String heroName = messages::Messages::titleCase(
+				Dungeon::hero->className());
+			if (Dungeon::hero->buff(kAscensionChallenge) == nullptr) {
+				// Java: yell(Messages.get(this, "greetings", ...));
+				yell(messages::Messages::get(&kImpShopkeeperClass,
+				                             "greetings", heroName));
+			} else {
+				// Java: yell(Messages.get(this, "greetings_ascent", ...));
+				yell(messages::Messages::get(&kImpShopkeeperClass,
+				                             "greetings_ascent", heroName));
+			}
+			seenBefore = true;
 		}
 	}
 

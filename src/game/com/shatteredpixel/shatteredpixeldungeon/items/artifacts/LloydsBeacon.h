@@ -26,13 +26,12 @@
 //   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
 //     ring slots; tests place the beacon in the misc slot.
 //   * CellSelector/GameScene.selectCell, QuickSlotButton.cancel(), the sprite
-//     zap/place/visible calls and MagicMissile are unported: execute() refuses
-//     when a GameScene exists, and onSelectZap() refuses if the hero has a
-//     sprite; headless the bolt is instantaneous, so the callback body runs.
-//   * InterlevelScene is unported: the cross-depth RETURN calls the real
-//     Level::beforeTransition() first, then refuses.
-//   * GameScene.updateFog() is tilemap rendering, GLog lines are the message
-//     log, Sample is audio; each is skipped with a comment.
+//     zap/place/visible calls and MagicMissile all run for real now; headless
+//     (null sprite) the bolt is VFX-only, so the callback body runs directly.
+//   * InterlevelScene IS ported: the cross-depth RETURN calls the real
+//     Level::beforeTransition() first, then sets mode/returnDepth/returnPos and
+//     switches scene.
+//   * GameScene.updateFog() is tilemap rendering; GLog and Sample run for real.
 //   * ItemSprite.Glowing (glowing()) belongs to the sprite layer and is not in
 //     the ported Item base, so it has no declaration here.
 #pragma once

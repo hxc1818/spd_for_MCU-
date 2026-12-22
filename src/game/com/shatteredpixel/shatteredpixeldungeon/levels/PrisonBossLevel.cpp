@@ -466,15 +466,12 @@ void PrisonBossLevel::playLevelMusic() {
 
 // Java: @Override public String tilesTex() (:107-110)
 const char* PrisonBossLevel::tilesTex() const {
-	// unported: Assets.Environment.TILES_PRISON. nullptr is the base class's
-	// safe value (PrisonLevel does the same).
-	return nullptr;
+	return Assets::Environment::TILES_PRISON;
 }
 
 // Java: @Override public String waterTex() (:112-115)
 const char* PrisonBossLevel::waterTex() const {
-	// unported: Assets.Environment.WATER_PRISON.
-	return nullptr;
+	return Assets::Environment::WATER_PRISON;
 }
 
 // ---------------------------------------------------------------------------

@@ -36,7 +36,7 @@
 //     super.create()) still runs.
 //   * trapClasses()/trapChances() (:135-149): all Trap subclasses are ported,
 //     so both return Java's exact tables (18 entries, declaration order).
-//   * tilesTex()/waterTex() (:125-133): Assets is not ported; both return
+//   * tilesTex()/waterTex() (:125-133): both return the real Assets path
 //     nullptr, the base class's safe value.
 //
 // NOT PORTED: addVisuals() (:189-194), addHallsVisuals() (:196-202), Stream
@@ -80,7 +80,7 @@ public:
 	void create() override;
 
 	// Java: @Override public String tilesTex() (:125-128) /
-	// public String waterTex() (:130-133). GUARDED (Assets unported).
+	// public String waterTex() (:130-133).
 	const char* tilesTex() const override;
 	const char* waterTex() const override;
 

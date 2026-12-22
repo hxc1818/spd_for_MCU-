@@ -5,15 +5,10 @@
 //   core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/items/weapon/
 //   melee/Dirk.java (96 lines)
 //
-// PORTED: the tier-2 instance data (hitSoundPitch), max(int),
-// targetingPrompt(), useTargeting(), abilityInfo()/upgradeAbilityStat() over
-// the real Messages data, the duelistAbility() delegate into the ported
-// Dagger::sneakAbility stub, and the class identity.
-//
-// LOUD STUBS: the surprise branch of damageRoll() -- Hero::attackTarget() and
-// Mob::surprisedBy() exist, but Hero::heroDamageIntRange() (ThirteenLeafClover)
-// does not, so the branch cannot produce a damage value; Dagger::sneakAbility
-// is itself a loud stub.
+// PORTED: the tier-2 instance data (hitSoundPitch), max(int), damageRoll()
+// including the surprise branch, targetingPrompt(), useTargeting(),
+// abilityInfo()/upgradeAbilityStat() over the real Messages data, the
+// duelistAbility() delegate into Dagger::sneakAbility, and the class identity.
 //
 // ASSETS: Java's `image = ItemSpriteSheet.DIRK` and
 // `hitSound = Assets.Sounds.HIT_STAB` are unported asset constants. The image

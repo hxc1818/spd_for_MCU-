@@ -6,16 +6,31 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <functional>
+#include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfLivingEarth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Earthroot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -26,8 +41,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace artifacts {
 
-using items::unportedMethod;
-
 namespace {
 
 const char* const kName =
@@ -36,14 +49,14 @@ const char* const kChaliceRegenName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 	"ChaliceOfBlood$chaliceRegen";
 
-// Buffs the ported bodies name. MagicImmune is unported, so only its name can
-// be queried; Hunger IS ported (Wave 28A) and the starving check uses it.
+// Buffs the ported bodies name. MagicImmune and Hunger IS ported; the
+// Earthroot/RockArmor buffs are cast from the ported registry objects.
 const char* const kMagicImmune =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
 const char* const kHunger =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger";
 
-// Unported classes the ported bodies name (dotted Java names).
+// Dotted Java names the ported bodies name for the absorb hooks.
 const char* const kEarthrootArmor =
 	"com.shatteredpixel.shatteredpixeldungeon.plants.Earthroot$Armor";
 const char* const kHolyArmBuff =
@@ -71,6 +84,36 @@ bool heroIsStarving(actors::hero::Hero& hero) {
 	(void)kLinkHunger;
 	return hunger->isStarving();
 }
+
+// Java's anonymous WndOptions in execute(AC_PRICK) (:101-114). Kept as a
+// named local class because C++ has no anonymous subclasses; onSelect is the
+// callback execute() builds, so the protected prick() stays reachable.
+class PrickOptions : public windows::WndOptions {
+public:
+	PrickOptions(ChaliceOfBlood& chalice, int32_t minDmg, int32_t maxDmg,
+	             float deathChance, std::function<void(int)> onSelect)
+	    : WndOptions(
+	          spd::makeRef<sprites::ItemSprite>(
+	              sprites::ItemSpriteSheet::ARTIFACT_CHALICE1),
+	          messages::Messages::titleCase(chalice.name()).str(),
+	          messages::Messages::get(
+	              chalice.messageClass(), "prick_warn", minDmg, maxDmg,
+	              messages::Messages::decimalFormat("#.##",
+	                                                 100 * deathChance))
+	              .str(),
+	          {messages::Messages::get(chalice.messageClass(), "yes").str(),
+	           messages::Messages::get(chalice.messageClass(), "no").str()}),
+	      onSelect_(std::move(onSelect)) {}
+
+protected:
+	void onSelect(int index) override {
+		WndOptions::onSelect(index);
+		if (onSelect_) onSelect_(index);
+	}
+
+private:
+	std::function<void(int)> onSelect_;
+};
 
 }  // namespace
 
@@ -137,17 +180,14 @@ void ChaliceOfBlood::execute(actors::hero::Hero* hero,
 			}
 		}
 
-		// Java: GameScene.show(new WndOptions(...) { onSelect -> prick(...) })
-		// (:101-114). WndOptions is UI-only and unported. Headless there is no
-		// scene to show it on, so nothing happens; with a real scene the
-		// confirmation refuses (prick() itself is exercised by the unit test).
-		(void)minDmg;
-		(void)maxDmg;
-		(void)deathChance;
-		if (scenes::GameScene::scene != nullptr) {
-			unportedMethod("ChaliceOfBlood::execute(AC_PRICK)",
-			               "WndOptions");
-		}
+		// Java (:101-114): GameScene.show(new WndOptions(...) { onSelect ->
+		// prick(Dungeon.hero) }).
+		scenes::GameScene::show(spd::makeRef<PrickOptions>(
+			*this, minDmg, maxDmg, deathChance, [this](int index) {
+				if (index == 0) {
+					prick(Dungeon::hero.get());
+				}
+			}));
 	}
 }
 
@@ -180,40 +220,51 @@ void ChaliceOfBlood::prick(actors::hero::Hero* hero) {
 		minPrickDmg(), maxPrickDmg());
 
 	// need to process on-hit effects manually
-	if (hero->buff(kEarthrootArmor) != nullptr) {
-		unportedMethod("ChaliceOfBlood::prick(Earthroot)",
-		               "Earthroot$Armor::absorb");
+	if (const spd::Ref<actors::buffs::Buff> armor =
+	        hero->buff(kEarthrootArmor)) {
+		// Java (:131-134): Earthroot.Armor armor = ...; damage =
+		// armor.absorb(damage).
+		damage = static_cast<plants::Earthroot::Armor*>(armor.get())
+		             ->absorb(damage);
 	}
 
 	if (hero->buff(kMagicImmune) != nullptr &&
 	    hero->buff(kHolyArmBuff) != nullptr) {
-		// MagicImmune is unported (so its buff can only be absent today), but
-		// the reduction itself is plain state and is exactly Java's.
 		damage -= hero->subClass == actors::hero::HeroSubClass::PALADIN ? 3
 		                                                               : 1;
 	}
 
-	if (hero->buff(kRockArmor) != nullptr) {
-		unportedMethod("ChaliceOfBlood::prick(RockArmor)",
-		               "WandOfLivingEarth$RockArmor::absorb");
+	if (const spd::Ref<actors::buffs::Buff> rockArmor =
+	        hero->buff(kRockArmor)) {
+		// Java (:140-143): RockArmor rockArmor = ...; damage =
+		// rockArmor.absorb(damage).
+		damage = static_cast<items::wands::WandOfLivingEarth::RockArmor*>(
+		             rockArmor.get())
+		             ->absorb(damage);
 	}
 
 	damage -= hero->drRoll();
 
 	if (hero->sprite != nullptr) {
-		// Java: hero.sprite.operate(hero.pos); -- CharSprite is unported.
-		unportedMethod("ChaliceOfBlood::prick(sprite)", "CharSprite::operate");
+		// Java (:147): hero.sprite.operate( hero.pos ).
+		hero->sprite->operate(hero->pos);
 	}
 	hero->busy();
 	hero->spend(actors::Actor::TICK);
-	// GLog.w(Messages.get(this, "onprick")) -- unported message log.
+	// Java (:150): GLog.w( Messages.get(this, "onprick") ).
+	utils::GLog::w(messages::Messages::get(messageClass(), "onprick"));
 	if (damage <= 0) {
 		damage = 1;
 	} else if (hero->sprite != nullptr) {
-		// Java: Sample.INSTANCE.play(Assets.Sounds.CURSED);
-		//       hero.sprite.emitter().burst(ShadowParticle.CURSE, ...);
-		unportedMethod("ChaliceOfBlood::prick(effects)",
-		               "Sample, Assets and ShadowParticle");
+		// Java (:154-155): Sample.INSTANCE.play(Assets.Sounds.CURSED);
+		//                  hero.sprite.emitter().burst( ShadowParticle.CURSE,
+		//                                               4+(damage/10) );
+		watabou::noosa::Sample::instance().play(Assets::Sounds::CURSED);
+		if (watabou::noosa::particles::Emitter* const emitter =
+		        hero->sprite->emitter()) {
+			emitter->burst(effects::particles::ShadowParticle::CURSE,
+			               4 + (damage / 10));
+		}
 	}
 
 	// Java passes `this` (an Item) as the source object; the port's
@@ -222,14 +273,19 @@ void ChaliceOfBlood::prick(actors::hero::Hero* hero) {
 	hero->damage(damage, actors::Char::DamageSource(javaClassName()));
 
 	if (!hero->isAlive()) {
-		// Java: Badges.validateDeathFromFriendlyMagic();
-		//       Dungeon.fail(this);
-		//       GLog.n(Messages.get(this, "ondeath"));
-		unportedMethod("ChaliceOfBlood::prick(ondeath)",
-		               "Badges, Dungeon::fail and GLog");
+		// Java (:161-163): Badges.validateDeathFromFriendlyMagic();
+		//                  Dungeon.fail( this );
+		//                  GLog.n( Messages.get(this, "ondeath") );
+		Badges::validateDeathFromFriendlyMagic();
+		Dungeon::fail(spd::findClass(javaClassName()));
+		utils::GLog::n(messages::Messages::get(messageClass(), "ondeath"));
 	} else {
 		upgrade();
-		// Catalog.countUse(getClass()) -- statistics, unported.
+		// Java (:166): Catalog.countUse(getClass()).
+		const spd::Class* const cls = spd::findClass(javaClassName());
+		if (cls != nullptr) {
+			journal::Catalog::countUse(cls);
+		}
 	}
 }
 
@@ -261,10 +317,12 @@ void ChaliceOfBlood::charge(actors::hero::Hero* target, float amount) {
 		target->HP = spd::Math::min(
 			target->HT, target->HP + static_cast<int32_t>(heal));
 		if (target->sprite != nullptr) {
-			// Java: target.sprite.showStatusWithIcon(CharSprite.POSITIVE,
-			//       Integer.toString((int)heal), FloatingText.HEALING);
-			unportedMethod("ChaliceOfBlood::charge(status)",
-			               "CharSprite and FloatingText");
+			// Java (:207): target.sprite.showStatusWithIcon(CharSprite.POSITIVE,
+			// Integer.toString((int)heal), FloatingText.HEALING).
+			target->sprite->showStatusWithIcon(
+				actors::sprites::CharSprite::POSITIVE,
+				spd::String(std::to_string(static_cast<int32_t>(heal))),
+				effects::FloatingText::HEALING);
 		}
 
 		if (target->HP == target->HT) {

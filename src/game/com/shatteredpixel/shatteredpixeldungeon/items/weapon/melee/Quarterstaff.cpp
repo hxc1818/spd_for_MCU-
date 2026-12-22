@@ -7,8 +7,11 @@
 #include <cstring>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -49,16 +52,35 @@ int Quarterstaff::defenseFactor(actors::Char* owner) {
 	return 2;  // 2 extra defence
 }
 
+// Java (:78-94): public static class DefensiveStance extends FlavourBuff.
+// Defined here, before duelistAbility(), so Buff::prolong<DefensiveStance>
+// sees the complete type (the Sickle::HarvestBleedTracker precedent); the
+// method bodies keep their Java position below.
+class Quarterstaff::DefensiveStance : public actors::buffs::FlavourBuff {
+public:
+	DefensiveStance();
+
+	int32_t icon() override;
+	float iconFadePercent() override;
+
+	const char* javaClassName() const override;
+	bool isInstanceOf(const char* javaClassName) const override;
+	const messages::MessageClass* messageClass() const override;
+};
+
 // Java (:54-62).
 void Quarterstaff::duelistAbility(actors::hero::Hero* hero, int32_t target) {
-	(void)hero;
 	(void)target;
-	// Java: beforeAbilityUsed(hero, null);
-	//       Buff.prolong(hero, DefensiveStance.class, 3 + buffedLvl());
-	//       hero.sprite.operate(hero.pos); hero.next(); afterAbilityUsed(hero);
-	unportedMethod("Quarterstaff::duelistAbility",
-	               "DefensiveStance buff, Hero sprite and MeleeWeapon::"
-	               "beforeAbilityUsed/afterAbilityUsed");
+	beforeAbilityUsed(hero, nullptr);
+	// 1 turn less as using the ability is instant
+	actors::buffs::Buff::prolong<DefensiveStance>(
+		hero->shared_from_this(), kDefensiveStanceName,
+		3.0f + static_cast<float>(buffedLvl()));
+	if (hero->sprite != nullptr) {
+		hero->sprite->operate(hero->pos);
+	}
+	hero->next();
+	afterAbilityUsed(hero);
 }
 
 // Java (:64-71).
@@ -116,20 +138,9 @@ bool Quarterstaff::isInstanceOf(const char* javaClassName) const {
 }
 
 // ---------------------------------------------------------------------------
-// Quarterstaff$DefensiveStance (:78-94).
+// Quarterstaff$DefensiveStance (:78-94) method bodies. The class definition
+// sits above, before duelistAbility().
 // ---------------------------------------------------------------------------
-
-class Quarterstaff::DefensiveStance : public actors::buffs::FlavourBuff {
-public:
-	DefensiveStance();
-
-	int32_t icon() override;
-	float iconFadePercent() override;
-
-	const char* javaClassName() const override;
-	bool isInstanceOf(const char* javaClassName) const override;
-	const messages::MessageClass* messageClass() const override;
-};
 
 Quarterstaff::DefensiveStance::DefensiveStance() {
 	announced = true;

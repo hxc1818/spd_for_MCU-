@@ -5,7 +5,10 @@
 #include <cstring>
 #include <string>
 
+#include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
@@ -48,11 +51,25 @@ int Dirk::max(int32_t lvl) {
 // Java (:47-66).
 int Dirk::damageRoll(actors::Char* owner) {
 	if (isHero(owner)) {
-		// Java: hero.attackTarget(), Mob.surprisedBy, Hero.heroDamageIntRange,
-		// hero.STR(). The first two are ported; heroDamageIntRange (and the
-		// ThirteenLeafClover it rolls against) is not, so the branch aborts.
-		unportedMethod("Dirk::damageRoll(surprise)",
-		               "Hero::heroDamageIntRange and ThirteenLeafClover");
+		// Hero has no subclasses in the Java tree, so the exact-name test is
+		// the instanceof above and the downcast is sound.
+		actors::hero::Hero* const hero =
+			static_cast<actors::hero::Hero*>(owner);
+		actors::Char* const enemy = hero->attackTarget();
+		actors::mobs::Mob* const mob =
+			enemy != nullptr ? enemy->asMob() : nullptr;
+		if (mob != nullptr && mob->surprisedBy(hero)) {
+			// deals 67% toward max to max on surprise, instead of min to max.
+			const int diff = max() - min();
+			int damage = augment.damageFactor(
+				actors::hero::Hero::heroDamageIntRange(
+					min() + spd::Math::round(diff * 0.67f), max()));
+			const int exStr = hero->STR() - STRReq();
+			if (exStr > 0) {
+				damage += actors::hero::Hero::heroDamageIntRange(0, exStr);
+			}
+			return damage;
+		}
 	}
 	return MeleeWeapon::damageRoll(owner);
 }

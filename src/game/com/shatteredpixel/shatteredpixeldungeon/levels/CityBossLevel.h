@@ -125,7 +125,7 @@ public:
 	void playLevelMusic() override;
 
 	// Java: @Override public String tilesTex() (:106-109) /
-	// public String waterTex() (:111-114). GUARDED (Assets unported).
+	// public String waterTex() (:111-114).
 	const char* tilesTex() const override;
 	const char* waterTex() const override;
 

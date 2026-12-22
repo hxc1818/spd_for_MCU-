@@ -67,6 +67,9 @@ public:
 	// Java: @Override public boolean reset() (:134-137)
 	bool reset() override;
 
+	// Java: @Override public String description() (Mob.java:1187-1189).
+	spd::String description() override;
+
 	const char* javaClassName() const override;
 
 protected:

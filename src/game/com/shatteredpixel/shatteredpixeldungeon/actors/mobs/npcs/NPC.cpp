@@ -6,6 +6,7 @@
 
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 
 namespace spd {
@@ -18,14 +19,6 @@ namespace mobs {
 namespace npcs {
 
 namespace {
-
-// Loud refusal for a dependency that has no port yet (the Mob.cpp policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Dungeon.level for Java's direct dereference. Named levelOrThrow, never
 // requireLevel: Mob's private requireLevel() would hide a same-named helper
@@ -65,12 +58,14 @@ NPC::NPC() {
 bool NPC::act() {
 	levels::Level& level = levelOrThrow("NPC::act()");
 	if (heroFovAt(level, pos, "NPC::act()")) {
-		// Java: Bestiary.setSeen(getClass());
-		// The bestiary is the hero's journal and is not ported. With no hero
-		// there is no journal to update; with one, the update is real state and
-		// refuses loudly (Trap::trigger's policy, Trap.cpp).
-		if (Dungeon::hero != nullptr) {
-			unportedMethod("NPC::act()", "Bestiary");
+		// Java: Bestiary.setSeen(getClass()); -- Bestiary is ported
+		// (journal/Bestiary); getClass() is the concrete binary name
+		// (-fno-rtti), resolved through the class registry like Mob::destroy().
+		// A name with no registry entry has no Class object to key the
+		// bestiary by (findClass returns null, as does Java's forName on
+		// failure), so there is nothing to mark.
+		if (const spd::Class* const cls = spd::findClass(javaClassName())) {
+			journal::Bestiary::setSeen(cls);
 		}
 	}
 
@@ -82,11 +77,10 @@ void NPC::beckon(int cell) {
 	(void)cell;
 }
 
-// Java: Char.interact(Char) -- not ported (Char.h). The base body of the seam
-// refuses; Sheep's override runs its own logic without calling this.
+// Java: Char.interact(Char) -- NPC does not override it, so the inherited
+// Char body (the place swap) runs. Char::interact is ported (Char.cpp).
 bool NPC::interact(Char* c) {
-	(void)c;
-	unportedMethod("NPC::interact()", "Char::interact");
+	return Char::interact(c);
 }
 
 }  // namespace npcs

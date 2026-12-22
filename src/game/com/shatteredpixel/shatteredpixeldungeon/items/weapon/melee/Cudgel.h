@@ -9,8 +9,7 @@
 // targetingPrompt(), abilityInfo()/upgradeAbilityStat() over the real
 // Messages data, and the class identity.
 //
-// LOUD STUB: duelistAbility() -- Mace::heavyBlowAbility is not ported (Mace
-// itself is not in this tree).
+// duelistAbility() delegates to Mace::heavyBlowAbility, which is ported.
 //
 // ASSETS: Java's `image = ItemSpriteSheet.CUDGEL` and
 // `hitSound = Assets.Sounds.HIT_CRUSH` are unported asset constants. The image
@@ -48,7 +47,7 @@ public:
 	// Java (:48-51).
 	spd::String targetingPrompt() override;
 
-	// Java (:53-58). LOUD STUB.
+	// Java (:53-58).
 	void duelistAbility(actors::hero::Hero* hero, int32_t target) override;
 
 	// Java (:60-68).

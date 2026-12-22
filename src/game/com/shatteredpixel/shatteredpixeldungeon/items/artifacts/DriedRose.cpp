@@ -5,9 +5,11 @@
 
 #include <cstddef>
 #include <cstring>
+#include <memory>
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -19,9 +21,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndQuest.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -167,21 +174,26 @@ void DriedRose::execute(actors::hero::Hero* hero, const spd::String& action) {
 		if (hero->buff(kMagicImmune) != nullptr) return;
 
 		if (!ghostQuestCompleted()) {
-			// Java: GameScene.show(new WndUseItem(null, this)); -- UI. Skipped
-			// headless, refused when a scene exists.
-			if (scenes::GameScene::scene != nullptr) {
-				unportedMethod("DriedRose::execute(SUMMON)",
-				               "WndUseItem");
-			}
+			// Java (:155): GameScene.show(new WndUseItem(null, this)).
+			scenes::GameScene::show(spd::makeRef<windows::WndUseItem>(
+				nullptr,
+				std::static_pointer_cast<DriedRose>(selfRef())));
 		} else {
 			// Java's `else if (ghost != null)` can never be true: GhostHero
 			// is not ported, so this build has no ghost object.
 			if (!isEquipped(hero)) {
-				// GLog.i(Messages.get(Artifact.class, "need_to_equip")).
+				// Java (:157): GLog.i(Messages.get(Artifact.class,
+				// "need_to_equip")).
+				utils::GLog::i(messages::Messages::get(
+					Artifact::staticMessageClass(), "need_to_equip"));
 			} else if (charge_ != chargeCap) {
-				// GLog.i(Messages.get(this, "no_charge")).
+				// Java (:158): GLog.i(Messages.get(this, "no_charge")).
+				utils::GLog::i(
+					messages::Messages::get(messageClass(), "no_charge"));
 			} else if (cursed) {
-				// GLog.i(Messages.get(this, "cursed")).
+				// Java (:159): GLog.i(Messages.get(this, "cursed")).
+				utils::GLog::i(
+					messages::Messages::get(messageClass(), "cursed"));
 			} else {
 				if (Dungeon::level == nullptr) {
 					spd::throwJavaException(
@@ -209,7 +221,9 @@ void DriedRose::execute(actors::hero::Hero* hero, const spd::String& action) {
 						"DriedRose::execute(SUMMON)",
 						"DriedRose$GhostHero (DirectableAlly is not ported)");
 				} else {
-					// GLog.i(Messages.get(this, "no_space")).
+					// Java (:204): GLog.i(Messages.get(this, "no_space")).
+					utils::GLog::i(messages::Messages::get(messageClass(),
+					                                      "no_space"));
 				}
 			}
 		}
@@ -579,10 +593,10 @@ DriedRose::Petal::Petal() {
 
 // Java (:499-527).
 bool DriedRose::Petal::doPickUp(actors::hero::Hero* hero, int32_t pos) {
-	(void)pos;
-	// Catalog.setSeen(getClass()) -- journal state, Catalog unported.
+	// Java (:501): Catalog.setSeen(getClass()).
 	const spd::Class* const cls = spd::findClass(javaClassName());
 	if (cls != nullptr) {
+		journal::Catalog::setSeen(cls);
 		Statistics::itemTypesDiscovered.add(cls);
 	}
 
@@ -597,27 +611,38 @@ bool DriedRose::Petal::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 		hero->belongings.getItem(kDriedRose);
 
 	if (roseItem == nullptr) {
-		// GLog.w(Messages.get(this, "no_rose")).
+		// Java (:506): GLog.w( Messages.get(this, "no_rose") ).
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_rose"));
 		return false;
 	}
 
 	DriedRose* const rose = static_cast<DriedRose*>(roseItem.get());
 	if (rose->level() >= rose->levelCap) {
-		// GLog.i(Messages.get(this, "no_room")).
+		// Java (:509): GLog.i( Messages.get(this, "no_room") ).
+		utils::GLog::i(messages::Messages::get(messageClass(), "no_room"));
 		hero->spendAndNext(pickupDelay());
 		return true;
 	}
 
 	rose->upgrade();
-	// Catalog.countUse(rose.getClass()) -- statistics only.
+	// Java (:515): Catalog.countUse(rose.getClass()).
+	const spd::Class* const roseCls =
+		spd::findClass(rose->javaClassName());
+	if (roseCls != nullptr) {
+		journal::Catalog::countUse(roseCls);
+	}
 	if (rose->level() == rose->levelCap) {
-		// GLog.p(Messages.get(this, "maxlevel")).
+		// Java (:517): GLog.p( Messages.get(this, "maxlevel") ).
+		utils::GLog::p(messages::Messages::get(messageClass(), "maxlevel"));
 	} else {
-		// GLog.i(Messages.get(this, "levelup")).
+		// Java (:519): GLog.i( Messages.get(this, "levelup") ).
+		utils::GLog::i(messages::Messages::get(messageClass(), "levelup"));
 	}
 
-	// Sample.INSTANCE.play(Assets.Sounds.DEWDROP) -- audio.
-	// GameScene.pickUp(this, pos) -- UI.
+	// Java (:521): Sample.INSTANCE.play( Assets.Sounds.DEWDROP ).
+	watabou::noosa::Sample::instance().play(Assets::Sounds::DEWDROP);
+	// Java (:522): GameScene.pickUp(this, pos).
+	scenes::GameScene::pickUp(selfRef(), pos);
 	hero->spendAndNext(pickupDelay());
 	return true;
 }
@@ -1062,11 +1087,13 @@ bool DriedRose::GhostHero::interact(actors::Char* c) {
 	updateRose();
 	if (c == Dungeon::hero.get() && rose_ != nullptr && !rose_->talkedTo) {
 		rose_->talkedTo = true;
-		// Java: Game.runOnRenderThread(... GameScene.show(new
-		// WndQuest(...))); -- UI. Skipped headless, refused if a scene exists.
-		if (scenes::GameScene::scene != nullptr) {
-			unportedMethod("GhostHero::interact", "WndQuest");
-		}
+		// Java (:755-760): Game.runOnRenderThread(... GameScene.show(new
+		// WndQuest(GhostHero.this, Messages.get(GhostHero.this, "introduce")))).
+		// Headless the callback runs synchronously (the MasterThievesArmband
+		// rule).
+		scenes::GameScene::show(spd::makeRef<windows::WndQuest>(
+			*this,
+			messages::Messages::get(messageClass(), "introduce").str()));
 		return true;
 	}
 	return NPC::interact(c);

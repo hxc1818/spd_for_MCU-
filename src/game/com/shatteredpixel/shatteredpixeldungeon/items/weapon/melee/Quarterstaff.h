@@ -12,8 +12,8 @@
 // PORTED: the nested DefensiveStance FlavourBuff, so the registry no longer
 // needs a stub for it.
 //
-// LOUD STUB: duelistAbility(), whose body needs the Hero sprite and
-// MeleeWeapon::beforeAbilityUsed/afterAbilityUsed.
+// PORTED: duelistAbility() over Buff::prolong<DefensiveStance> and the ability
+// hooks.
 
 #pragma once
 
@@ -54,8 +54,7 @@ public:
 	class DefensiveStance;
 
 protected:
-	// Java (:54-62). LOUD STUB: DefensiveStance, Hero sprite and the ability
-	// hooks are unported.
+	// Java (:54-62).
 	void duelistAbility(actors::hero::Hero* hero, int32_t target) override;
 
 public:

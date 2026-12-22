@@ -7,13 +7,10 @@
 //
 // PORTED: the tier-4 instance data (hitSoundPitch), max(int), the dart
 // min/max formulas, statsInfo() over the real Messages data, abilityInfo()/
-// upgradeAbilityStat(), the class identity, and the nested ChargedShot buff's
-// identity, announcement state and Messages chain.
-//
-// LOUD STUBS: doUnequip()'s charged-shot cleanup (Hero::belongings),
-// accuracyFactor()'s VFX actor scheduling (Actor, Hero, onAbilityKill),
-// proc()'s elastic knockback (Ballistica, WandOfBlastWave) and
-// duelistAbility() (GLog, before/afterAbilityUsed, Buff, Hero sprite).
+// upgradeAbilityStat(), doUnequip()'s charged-shot cleanup, accuracyFactor()'s
+// VFX actor, proc()'s elastic knockback, duelistAbility(), the class identity,
+// and the nested ChargedShot buff's identity, announcement state and Messages
+// chain.
 //
 // ASSETS: Java's `image = ItemSpriteSheet.CROSSBOW` and `hitSound =
 // Assets.Sounds.HIT` are unported asset constants. The image id stays 0 and
@@ -38,18 +35,15 @@ public:
 	// Java (:39-47): the instance initializer.
 	Crossbow();
 
-	// Java (:49-62). PARTIAL: super.doUnequip() is ported (Wave 58); the
-	// charged-shot cleanup after it is the remaining loud stub.
+	// Java (:49-62). super.doUnequip() plus the charged-shot cleanup.
 	bool doUnequip(actors::hero::Hero* hero, bool collect,
 	               bool single) override;
 
-	// Java (:64-82). PARTIAL: the charged-shot check and the +inf decision
-	// are kept; scheduling the VFX actor is a loud stub.
+	// Java (:64-82). The charged-shot check, the VFX actor and +inf.
 	float accuracyFactor(actors::Char* owner,
 	                     actors::Char* target) override;
 
-	// Java (:84-107). LOUD STUB: Weapon::proc is a stub and the elastic
-	// knockback needs Ballistica/WandOfBlastWave.
+	// Java (:84-107). Weapon::proc plus the elastic knockback.
 	int proc(actors::Char* attacker, actors::Char* defender,
 	         int damage) override;
 
@@ -67,7 +61,7 @@ public:
 	// Java (:133-139).
 	spd::String statsInfo() override;
 
-	// Java (:141-153). LOUD STUB.
+	// Java (:141-153).
 	void duelistAbility(actors::hero::Hero* hero, int32_t target) override;
 
 	// Java (:155-162).

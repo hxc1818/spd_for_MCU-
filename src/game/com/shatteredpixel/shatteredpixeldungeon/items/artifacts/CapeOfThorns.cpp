@@ -10,9 +10,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -128,7 +130,8 @@ bool CapeOfThorns::Thorns::act() {
 	if (cape_->cooldown > 0) {
 		cape_->cooldown--;
 		if (cape_->cooldown == 0) {
-			// GLog.w(Messages.get(this, "inert")) -- unported message log.
+			// Java (:85): GLog.w( Messages.get(this, "inert") ).
+			utils::GLog::w(messages::Messages::get(messageClass(), "inert"));
 		}
 		Item::updateQuickslot();
 	}
@@ -154,7 +157,9 @@ int32_t CapeOfThorns::Thorns::proc(int32_t damage, actors::Char* attacker,
 		if (cape_->charge_ >= cape_->chargeCap) {
 			cape_->charge_ = 0;
 			cape_->cooldown = 10 + cape_->level();
-			// GLog.p(Messages.get(this, "radiating")) -- unported log.
+			// Java (:99): GLog.p( Messages.get(this, "radiating") ).
+			utils::GLog::p(
+				messages::Messages::get(messageClass(), "radiating"));
 		}
 	}
 
@@ -182,8 +187,15 @@ int32_t CapeOfThorns::Thorns::proc(int32_t damage, actors::Char* attacker,
 		    cape_->level() < cape_->levelCap) {
 			cape_->exp -= (cape_->level() + 1) * 5;
 			cape_->upgrade();
-			// Catalog.countUse(CapeOfThorns.class) -- statistics, unported.
-			// GLog.p(Messages.get(this, "levelup")) -- unported log.
+			// Java (:116): Catalog.countUse(CapeOfThorns.class).
+			const spd::Class* const cls =
+				spd::findClass(cape_->javaClassName());
+			if (cls != nullptr) {
+				journal::Catalog::countUse(cls);
+			}
+			// Java (:117): GLog.p( Messages.get(this, "levelup") ).
+			utils::GLog::p(
+				messages::Messages::get(messageClass(), "levelup"));
 		}
 	}
 	Item::updateQuickslot();

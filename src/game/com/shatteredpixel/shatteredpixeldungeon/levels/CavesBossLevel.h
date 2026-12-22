@@ -43,7 +43,7 @@
 //
 // GUARDED (unported dependency, named at the site, never a silent state
 // change):
-//   * tilesTex()/waterTex() (:96-104): Assets is unported -> nullptr, the base
+//   * tilesTex()/waterTex() (:96-104): the real Assets path is returned, the base
 //     class's safe value (SewerLevel/CavesLevel precedent).
 //   * the visuals' textures: Assets.Environment.CAVES_BOSS is unported, so
 //     CustomTilemap::texture stays null with a TODO(Assets) at each instance
@@ -124,7 +124,7 @@ public:
 	void playLevelMusic() override;
 
 	// Java: @Override public String tilesTex() (:96-99) / waterTex()
-	// (:101-104). GUARDED: Assets is unported -> nullptr.
+	// (:101-104). GUARDED: the real Assets path is returned.
 	const char* tilesTex() const override;
 	const char* waterTex() const override;
 

@@ -8,6 +8,7 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/RoundShield.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -63,12 +64,8 @@ spd::String Greatshield::statsInfo() {
 
 // Java (:65-68).
 void Greatshield::duelistAbility(actors::hero::Hero* hero, int32_t target) {
-	(void)hero;
 	(void)target;
-	// Java: RoundShield.guardAbility(hero, 3+buffedLvl(), this);
-	unportedMethod("Greatshield::duelistAbility",
-	               "RoundShield::guardAbility (Hero, RoundShield$GuardTracker, "
-	               "Buff, Actor and the windows)");
+	RoundShield::guardAbility(hero, 3 + buffedLvl(), *this);
 }
 
 // Java (:70-77).

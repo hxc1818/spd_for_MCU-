@@ -6,10 +6,15 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -30,13 +35,23 @@ const char* const kName =
 // spelling is the save format.
 const char* const kLifespan = "lifespan";
 
-// Loud refusal for a dependency that has no port yet (the Mob.cpp policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
+// Java: private static final String[] LINE_KEYS = {"Baa!", "Baa?", "Baa.",
+// "Baa..."}; (:38). The order is the Random.element draw order.
+const char* LINE_KEYS[] = {"Baa!", "Baa?", "Baa.", "Baa..."};
+
+// The Messages class chain Sheep.java walks: Sheep -> NPC -> Mob -> Char ->
+// Actor -> java.lang.Object.
+const messages::MessageClass kObjectClass{"java.lang.Object", nullptr};
+const messages::MessageClass kActorClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObjectClass};
+const messages::MessageClass kCharClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
+const messages::MessageClass kMobClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob", &kCharClass};
+const messages::MessageClass kNpcClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC",
+	&kMobClass};
+const messages::MessageClass kSheepClass{kName, &kNpcClass};
 
 // Dungeon.level for Java's direct dereference. Named levelOrThrow, never
 // requireLevel: Mob's private requireLevel() would hide a same-named helper.
@@ -71,21 +86,17 @@ Sheep::Sheep() {
 bool Sheep::act() {
 	levels::Level& level = levelOrThrow("Sheep::act()");
 	if (heroFovAt(level, pos, "Sheep::act()")) {
-		// Java: Bestiary.setSeen(getClass()); -- unported journal state.
-		// Skipped without a hero, refused with one (NPC::act's policy).
-		if (Dungeon::hero != nullptr) {
-			unportedMethod("Sheep::act()", "Bestiary");
-		}
+		// Java: Bestiary.setSeen(getClass());
+		journal::Bestiary::setSeen(spd::findClass(javaClassName()));
 	}
 
 	HP = 0;
-	destroy();
 
-	// Java: sprite.die(); (:54) -- CharSprite is unported. The headless sprite
-	// is null; a real one refuses loudly (the Mob-subclass rule reads the
-	// Char-level field with a base qualification).
+	destroy();
+	// Java: sprite.die(); -- the sprite is null only in the headless world
+	// (Char.h's non-owning back-reference policy); CharSprite::die() is ported.
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Sheep::act()", "CharSprite::die (Sheep.java:54)");
+		static_cast<Char&>(*this).sprite->die();
 	}
 	return true;
 }
@@ -117,18 +128,18 @@ bool Sheep::add(const spd::Ref<buffs::Buff>& buff) {
 
 // Java: @Override public boolean interact(Char c) (:78-91)
 bool Sheep::interact(Char* c) {
-	// Java: Bestiary.setSeen(getClass()); -- unported journal state, same
-	// hero-gated policy as act().
-	if (Dungeon::hero != nullptr) {
-		unportedMethod("Sheep::interact()", "Bestiary");
-	}
+	// Java: Bestiary.setSeen(getClass());
+	journal::Bestiary::setSeen(spd::findClass(javaClassName()));
 
 	// Java: sprite.showStatus( CharSprite.NEUTRAL, Messages.get(this,
-	//         Random.element( LINE_KEYS )) ); (:81). Both halves are
-	// sprite-side; the message is only consumed there.
+	//         Random.element( LINE_KEYS )) ); (:81). Both the message and the
+	// Random draw are real; the sprite is null only headless.
+	const spd::String line = messages::Messages::get(
+		&kSheepClass,
+		spd::game::com::watabou::utils::Random::element(LINE_KEYS, 4));
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Sheep::interact()",
-		               "CharSprite::showStatus and Messages.get (Sheep.java:81)");
+		static_cast<Char&>(*this).sprite->showStatus(
+			sprites::CharSprite::NEUTRAL, line);
 	}
 
 	// Java: if (c == Dungeon.hero) (:82)
@@ -144,9 +155,11 @@ bool Sheep::interact(Char* c) {
 		Dungeon::hero->spendAndNext(1.0f);
 
 		// Java: Sample.INSTANCE.play( Assets.Sounds.SHEEP, 1,
-		//         Random.Float(0.91f, 1.1f) ); (:84). Audio only -- and the
-		// Random draw exists only for the sound, so it is not consumed either;
-		// headless has no audio state.
+		//         Random.Float(0.91f, 1.1f) ); (:84). The pitch draw is kept
+		// even when audio is disabled so the RNG sequence matches Java.
+		watabou::noosa::Sample::instance().play(
+			Assets::Sounds::SHEEP, 1.0f,
+			spd::game::com::watabou::utils::Random::Float(0.91f, 1.1f));
 
 		// Java: if (lifespan >= 20) spend(-cooldown()); (:86-88) -- a
 		// woolly-bomb sheep can be dispelled by interacting.

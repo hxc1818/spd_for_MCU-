@@ -13,12 +13,13 @@
 //     drawn once through Random.chances (the deck order is Java's), and
 //     ScrollOfTransmutation is removed;
 //   * actions() (:106-116) and execute(READ/ADD) (:118-138): the blindness/
-//     equip/charge/curse gates, with the item selector guarded (see below);
+//     equip/charge/curse gates; ADD runs GameScene.selectItem with the real
+//     WndBag.ItemSelector adapter;
 //   * doReadEffect() (:140-203): the charge spend, the scroll roll loop
 //     (half frequency for Identify/RemoveCurse/MagicMapping, no
 //     Transmutation), anonymize/talentChance/curItem/curUser, the
-//     ExploitHandler attach and the read dispatch. The WndOptions itself is
-//     UI; its callback is onSelectReadOption();
+//     ExploitHandler attach and the WndOptions menu (its callback is
+//     onSelectReadOption());
 //   * checkForArtifactProc() (:205-220) for the AOE scrolls and Rage;
 //   * ExploitHandler (:223-256): VFX priority, the act() that forces the
 //     pending scroll to be read, the "scroll" Bundle key;
@@ -34,17 +35,14 @@
 // dropped):
 //   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
 //     ring slots; tests place the book in the misc slot.
-//   * WndBag/WndOptions/GameScene.selectItem/show are UI: execute(ADD) and
-//     doReadEffect()'s menu branch refuse when a GameScene exists; headless
-//     they leave the ExploitHandler attached for onSelectReadOption().
 //   * Game.runOnRenderThread: headless the callback runs synchronously
 //     (ExploitHandler::act), the MasterThievesArmband callback rule.
 //   * Scroll.execute() still refuses whenever ANY bookRecharge is attached
 //     (Scroll.cpp's stub predates this class); doReadEffect's direct
 //     scroll.doRead() calls do not go through it.
-//   * hero.sprite.operate()/emitter(), Sample audio and GLog lines are UI/
-//     audio work, each skipped with a comment; Catalog.countUse() is
-//     statistics.
+//   * hero.sprite.operate()/emitter(), Sample audio, GLog lines and
+//     Catalog.countUse() run for real; the sprite calls are skipped when the
+//     headless sprite is null.
 //   * ExoticScroll IS ported (the generated exotic scrolls too), so the
 //     exotic conversion is real where its registry entry is linked;
 //     ScrollHolder, Bag and Generator ARE ported.
@@ -109,7 +107,7 @@ public:
 	// Java (:140-203). Public in Java.
 	void doReadEffect(actors::hero::Hero* hero);
 
-	// The WndOptions callback (:172-189), without the unported window.
+	// The WndOptions callback (:172-189).
 	// `handler` is the ExploitHandler attached by doReadEffect(); index 0
 	// reads the regular scroll, index 1 the exotic counterpart.
 	void onSelectReadOption(ExploitHandler& handler, int32_t index);
@@ -134,8 +132,8 @@ public:
 	void storeInBundle(spd::Bundle& bundle) const override;
 	void restoreFromBundle(spd::Bundle& bundle) override;
 
-	// The WndBag.ItemSelector decisions (:372-415), without the unported
-	// window. onSelectScroll() is Java's onSelect(Item) body.
+	// The WndBag.ItemSelector decisions (:372-415).
+	// onSelectScroll() is Java's onSelect(Item) body.
 	spd::String textPrompt();
 	const char* preferredBag();
 	bool itemSelectable(Item& item);

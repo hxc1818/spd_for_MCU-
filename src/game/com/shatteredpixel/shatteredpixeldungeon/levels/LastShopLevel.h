@@ -59,7 +59,7 @@ public:
 	const char* javaClassName() const override;
 
 	// Java: @Override public String tilesTex() (:53-56) /
-	// public String waterTex() (:58-61). GUARDED (Assets unported).
+	// public String waterTex() (:58-61).
 	const char* tilesTex() const override;
 	const char* waterTex() const override;
 
