@@ -26,6 +26,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 
 #include "hal/hal.h"
 #include "hal_stub.h"
@@ -163,6 +164,13 @@ int main() {
 	hal_display_init(480, 320);
 
 	// The save layer: every slot file lives under a fresh scratch directory.
+	// The stub filesystem keeps the directory between runs, so wipe it first -
+	// a leftover game.dat would fail the "no save before the pause" check and
+	// a leftover ranking record would inflate the game-over count.
+	{
+		std::error_code ec;
+		std::filesystem::remove_all("spd_wave46_transitions", ec);
+	}
 	hal_stub_files_reset("spd_wave46_transitions");
 	watabou::utils::FileUtils::setDefaultFileProperties(
 	    watabou::utils::FileUtils::FileType::Local, spd::String(""));

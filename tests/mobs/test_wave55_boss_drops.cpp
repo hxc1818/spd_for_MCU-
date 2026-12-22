@@ -26,6 +26,8 @@
 #include <cstdio>
 #include <cstring>
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "MobFixture.h"
 #include "TestLevel.h"
@@ -37,6 +39,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Poison.h"
+#include "compat/Bundle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
@@ -406,6 +410,14 @@ int main() {
 	hal_stub_files_reset("spd_wave55_boss_drops");
 	watabou::FileUtils::setDefaultFileProperties(
 		watabou::FileUtils::FileType::Local, spd::String(""));
+	// Mob::die's badge tail reads Badges.global; in the game it is loaded at
+	// boot, so the test installs an empty badge set (an empty bundle keeps it
+	// off the filesystem), the same convention as test_wave49_proc_tails.
+	{
+		spd::Bundle emptyBadges;
+		emptyBadges.putStringArray("badges", std::vector<std::string>());
+		game::Badges::loadGlobal(emptyBadges);
+	}
 
 	testGooDrops();
 	testDM300Drops();
