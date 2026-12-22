@@ -11,15 +11,17 @@
 //   * act-no-level        -- Dungeon.level dereference with no level;
 //   * search              -- the unported search body;
 //   * die/resurrect/live  -- the death and revival families;
-//   * attack-skill        -- the combat family;
 //   * operate-complete    -- the skeleton key's isCursed() seam in
 //                            onOperateComplete (the bare call is now legal);
 //   * visible-empty       -- index % 0 on an empty visible list;
 //   * belongings-restore-artifact -- a save carrying an unported Artifact slot;
 //   * earn-exp-level      -- the level-up tail (Badges);
 //   * preview             -- GamesInProgress::Info;
-//   * hero-char-unwired   -- Dungeon.hero set with no heroChar provider;
-//   * act-visible-mob     -- checkVisibleMobs' target selection.
+//   * hero-char-unwired   -- Dungeon.hero set with no heroChar provider.
+//
+// attack-skill and act-visible-mob are no longer fatal: Hero::attackSkill
+// (RingOfForce::fightingUnarmed included) and checkVisibleMobs are ported, so
+// they are positive checks in runPositiveChecks() below.
 
 #include <cstdio>
 #include <cstdlib>
@@ -36,6 +38,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/SkeletonKey.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfForce.h"
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -87,15 +90,6 @@ void caseResurrect() {
 void caseLive() {
 	hero::Hero h;
 	h.live();
-}
-
-void caseAttackSkill() {
-	// Unarmed is now the exact Java result (10 with no ring/talent); a
-	// weapon reaches RingOfForce::fightingUnarmed's unported table.
-	hero::Hero h;
-	h.belongings.weapon_ =
-		spd::makeRef<items::weapon::melee::Dagger>();
-	h.attackSkill(nullptr);
 }
 
 void caseOperateComplete() {
@@ -150,21 +144,6 @@ void caseHeroCharUnwired() {
 	game::Dungeon::heroChar();
 }
 
-void caseActVisibleMob() {
-	testhero::resetWorld();
-	const auto level = testhero::makeOpenLevel(8, 8);
-	level->heroFOV[27] = 1;
-
-	const auto mob = spd::makeRef<FatalMob>();
-	mob->pos = 27;
-	level->mobs.add(mob);
-
-	testhero::TestHero h;
-	h.pos = 26;
-	h.ready_ = true;
-	h.act();
-}
-
 struct Case {
 	const char* name;
 	void (*fn)();
@@ -176,15 +155,62 @@ const Case kCases[] = {
 	{"die", caseDie},
 	{"resurrect", caseResurrect},
 	{"live", caseLive},
-	{"attack-skill", caseAttackSkill},
 	{"operate-complete", caseOperateComplete},
 	{"visible-empty", caseVisibleEmpty},
 	{"belongings-restore-artifact", caseBelongingsRestoreArtifact},
 	{"earn-exp-level", caseEarnExpLevel},
 	{"preview", casePreview},
 	{"hero-char-unwired", caseHeroCharUnwired},
-	{"act-visible-mob", caseActVisibleMob},
 };
+
+// -- positive checks for cases whose refusal closed --------------------------
+
+int runPositiveChecks() {
+	int failures = 0;
+	auto check = [&failures](bool ok, const char* what) {
+		if (!ok) {
+			std::fprintf(stderr, "FAIL: %s\n", what);
+			++failures;
+		}
+	};
+
+	// attack-skill: Hero::attackSkill is fully ported, RingOfForce::
+	// fightingUnarmed included. A Dagger has ACC 1.0 and no talent multiplies
+	// it, so with no encumbrance the default 10 is the result.
+	{
+		hero::Hero h;
+		h.STR_ = 100;  // no encumbrance: accuracyFactor stays 1.0
+		h.belongings.weapon_ =
+			spd::makeRef<items::weapon::melee::Dagger>();
+		check(!items::rings::RingOfForce::fightingUnarmed(h),
+		      "a Dagger is not an unarmed attack");
+		check(h.attackSkill(nullptr) == 10,
+		      "attackSkill with a Dagger is the base 10");
+	}
+
+	// act-visible-mob: checkVisibleMobs fills the visible-enemy list.
+	{
+		testhero::resetWorld();
+		const auto level = testhero::makeOpenLevel(8, 8);
+		level->heroFOV[27] = 1;
+
+		const auto mob = spd::makeRef<FatalMob>();
+		mob->pos = 27;
+		level->mobs.add(mob);
+
+		testhero::TestHero h;
+		h.pos = 26;
+		h.ready_ = true;
+		h.act();
+
+		const auto visible = h.getVisibleEnemies();
+		check(visible.size() == 1 && visible.get(0).get() == mob.get(),
+		      "checkVisibleMobs collects the FOV enemy");
+		testhero::resetWorld();
+	}
+
+	return failures == 0 ? 0 : 1;
+}
 
 // -- re-exec plumbing --------------------------------------------------------
 
@@ -243,5 +269,7 @@ int main(int argc, char** argv) {
 		std::fprintf(stderr, "FAIL: cannot locate this binary for re-exec\n");
 		return 1;
 	}
-	return runParent(exe);
+	const int positiveFailures = runPositiveChecks();
+	const int fatalFailures = runParent(exe);
+	return positiveFailures == 0 && fatalFailures == 0 ? 0 : 1;
 }
