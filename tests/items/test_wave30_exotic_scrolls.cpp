@@ -25,6 +25,9 @@
 //     immune-target Charm branch, the cancel paths, and Enthralled identity.
 // 13. Fatal paths (subprocess, like tests/items/test_exotic_scroll.cpp): the
 //     documented loud refusals abort instead of silently doing nothing.
+//     The Enchantment/Sirens selector cases are no longer fatal: both selector
+//     seams are wired (GameScene::selectItem/selectCell), and the hook paths
+//     are pinned in testEnchantment/testSirensSong.
 //
 // All actors stand on INTERIOR cells of a 9x9 map (x,y in [1..7]). Items are
 // constructed with spd::makeRef<T>() whenever setCurrent() may run (Item's
@@ -905,24 +908,6 @@ void caseMetamorphosisWindow() {
 	scroll->doRead();
 }
 
-void caseEnchantmentSelector() {
-	TestEnv env;
-	const spd::Ref<hero_ns::Hero> hero = makeHero(env, 2, 2);
-	const spd::Ref<exotic::ScrollOfEnchantment> scroll =
-		spd::makeRef<exotic::ScrollOfEnchantment>();
-	scroll->setCurrent(hero.get());
-	scroll->doRead();
-}
-
-void caseSirensSelector() {
-	TestEnv env;
-	const spd::Ref<hero_ns::Hero> hero = makeHero(env, 2, 2);
-	const spd::Ref<exotic::ScrollOfSirensSong> scroll =
-		spd::makeRef<exotic::ScrollOfSirensSong>();
-	scroll->setCurrent(hero.get());
-	scroll->doRead();
-}
-
 void caseSirensEnthrall() {
 	TestEnv env;
 	const spd::Ref<hero_ns::Hero> hero = makeHero(env, 2, 2);
@@ -946,8 +931,6 @@ const Case kCases[] = {
 	{"divination-no-pools", caseDivinationNoPools},
 	{"passage-unlocked", casePassageUnlocked},
 	{"metamorphosis-window", caseMetamorphosisWindow},
-	{"enchantment-selector", caseEnchantmentSelector},
-	{"sirens-selector", caseSirensSelector},
 	{"sirens-enthrall", caseSirensEnthrall},
 };
 

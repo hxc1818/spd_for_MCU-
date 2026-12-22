@@ -26,15 +26,14 @@
 //     -- Java NPEs at Dungeon.hero.buff.
 //   * onthrow-no-level: hero set, Dungeon.level null -- Java NPEs at
 //     Dungeon.level.pit.
-//   * onthrow-drop: a pit cell with nobody on it -- super.onThrow reaches
-//     Level::drop, still a loud stub.
-//   * inventory-throw: InventoryStone always calls super.onThrow -- the same
-//     Level::drop stub.
 //   * inventory-execute-use / inventory-direct-activate: GameScene.selectItem
 //     and WndBag are UI, so activate()/directActivate() abort.
 //   * inventory-execute-use-null-hero: Java NPEs at hero.buff.
 //   * inventory-use-animation: after spend/busy, HeroSprite.operate and Sample
 //     are unported.
+//
+// onthrow-drop / inventory-throw are no longer fatal: Level::drop is ported
+// (wave40), so testOnThrowDrops/testInventoryThrow assert the dropped item.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -53,6 +52,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/InventoryStone.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/Runestone.h"
@@ -343,7 +343,8 @@ void testAnonymize() {
             "image stays 0 (STONE_HOLDER is an unported asset id)");
 
     // InventoryStone takes the super.onThrow branch, but anonymous skips it:
-    // with a level installed a non-anonymous throw would abort in Level::drop.
+    // with a level installed a non-anonymous throw lands in Level::drop (see
+    // testInventoryThrow).
     resetWorld();
     spdn::Dungeon::level = makeLevel(5, 5);
     const spd::Ref<TestInventoryStone> inv =
@@ -368,6 +369,55 @@ void testOnThrowActivate() {
     // Cell 12 is plain floor: the branch is the else (activate), not the drop.
     stone->onThrow(12);
     checkEq(stone->lastActivated, 12, "activate received the thrown cell");
+    resetWorld();
+}
+
+// A pit throw with nobody on the cell: Runestone::onThrow takes the drop
+// branch and Level::drop hands the stone to Dungeon.droppedItems(depth+1).
+void testOnThrowDrops() {
+    resetWorld();
+    installHero();
+    const spd::Ref<TestLevel> level = makeLevel(5, 5);
+    spdn::Dungeon::level = level;
+    const int32_t oldDepth = spdn::Dungeon::depth;
+    spdn::Dungeon::depth = 3;
+    spdn::Dungeon::droppedItems.clear();
+
+    level->pit[12] = 1;
+    const spd::Ref<stones::Runestone::PlaceHolder> stone =
+        spd::makeRef<stones::Runestone::PlaceHolder>();
+    stone->onThrow(12);
+
+    const spd::ArrayList<spd::Ref<items::Item>>* const dropped =
+        spdn::Dungeon::droppedItems.find(4);
+    check(dropped != nullptr, "the pit throw reaches the next depth");
+    if (dropped != nullptr) {
+        checkEq(dropped->size(), 1, "exactly one item fell");
+        check(dropped->get(0).get() == stone.get(),
+              "the dropped stone is the thrown one");
+    }
+    check(level->heaps.get(12) == nullptr, "nothing stays on the pit cell");
+
+    spdn::Dungeon::droppedItems.clear();
+    spdn::Dungeon::depth = oldDepth;
+    resetWorld();
+}
+
+// InventoryStone always takes super.onThrow: the stone lands in a heap.
+void testInventoryThrow() {
+    resetWorld();
+    const spd::Ref<TestLevel> level = makeLevel(5, 5);
+    spdn::Dungeon::level = level;
+
+    const spd::Ref<TestInventoryStone> stone =
+        spd::makeRef<TestInventoryStone>();
+    stone->onThrow(12);
+
+    const spd::Ref<items::Heap> heap = level->heaps.get(12);
+    check(heap != nullptr, "the thrown InventoryStone lands in a heap");
+    if (heap != nullptr) {
+        check(heap->peek().get() == stone.get(), "the heap holds the stone");
+    }
     resetWorld();
 }
 
@@ -451,23 +501,6 @@ void caseOnThrowNoLevel() {
     stone.onThrow(0);  // Dungeon.level.pit -> NPE
 }
 
-void caseOnThrowDrop() {
-    installHero();
-    const spd::Ref<TestLevel> level = makeLevel(5, 5);
-    spdn::Dungeon::level = level;
-    level->pit[12] = 1;
-    const spd::Ref<stones::Runestone::PlaceHolder> stone =
-        spd::makeRef<stones::Runestone::PlaceHolder>();
-    stone->onThrow(12);  // pit with no char -> Item::onThrow -> Level::drop
-}
-
-void caseInventoryThrow() {
-    spdn::Dungeon::level = makeLevel(5, 5);
-    const spd::Ref<TestInventoryStone> stone =
-        spd::makeRef<TestInventoryStone>();
-    stone->onThrow(12);  // instanceof InventoryStone -> Item::onThrow
-}
-
 void caseInventoryExecuteUse() {
     installHero();
     const spd::Ref<TestInventoryStone> stone =
@@ -504,8 +537,6 @@ struct Case {
 const Case kCases[] = {
     {"onthrow-no-hero", caseOnThrowNoHero},
     {"onthrow-no-level", caseOnThrowNoLevel},
-    {"onthrow-drop", caseOnThrowDrop},
-    {"inventory-throw", caseInventoryThrow},
     {"inventory-execute-use", caseInventoryExecuteUse},
     {"inventory-execute-use-null-hero", caseInventoryExecuteUseNullHero},
     {"inventory-direct-activate", caseInventoryDirectActivate},
@@ -571,6 +602,8 @@ int main(int argc, char** argv) {
     testBundle();
     testAnonymize();
     testOnThrowActivate();
+    testOnThrowDrops();
+    testInventoryThrow();
     testInventoryStone();
 
     if (g_failures != 0) {

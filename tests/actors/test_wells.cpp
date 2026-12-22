@@ -25,8 +25,7 @@
 // FATAL PATHS (re-executed subprocesses, because spd::throwJavaException
 // aborts and this build is -fno-exceptions):
 //   * use(null) for both waters -- Java's NPE at the emitter call;
-//   * WellWater::affect with no hero -- Java's NPE at Dungeon.hero.pos;
-//   * WellWater::affect moving an unaffected heap -- Level::drop is a stub.
+//   * WellWater::affect with no hero -- Java's NPE at Dungeon.hero.pos.
 // The parent accepts any nonzero code except -1 and the two sentinels:
 // Windows aborts can return negative NTSTATUS values such as 0xc0000409, so
 // `rc > 0` would be wrong.
@@ -414,6 +413,48 @@ void testWellWaterAffectHeap() {
 		h->pos = kCell - 1;
 		check(!probe.affect(kCell), "an empty cell is not affected");
 	}
+
+	// (e) affectItem refuses the item (null): Java moves the heap to a
+	// passable neighbour through Level::drop, and the water stays behind.
+	{
+		// Every neighbour is passable, so the do/while exits immediately.
+		for (int32_t dy = -1; dy <= 1; dy++) {
+			for (int32_t dx = -1; dx <= 1; dx++) {
+				if (dx == 0 && dy == 0) continue;
+				level->passable[static_cast<size_t>(kCell + dx +
+				                                    dy * kWidth)] = 1;
+			}
+		}
+
+		const spd::Ref<TestItem> item = spd::makeRef<TestItem>();
+		const spd::Ref<items::Heap> heap = spd::makeRef<items::Heap>();
+		heap->pos = kCell;
+		heap->drop(item);
+		level->heaps.put(kCell, heap);
+
+		probe.seed(*level, kCell, 5);
+		probe.returnNull = true;
+		check(!probe.affect(kCell), "an unconverted item is not consumed");
+		check(level->heaps.get(kCell) == nullptr,
+		      "the emptied heap is removed from its cell");
+
+		int moved = 0;
+		for (int32_t dy = -1; dy <= 1; dy++) {
+			for (int32_t dx = -1; dx <= 1; dx++) {
+				if (dx == 0 && dy == 0) continue;
+				const spd::Ref<items::Heap> neighbour =
+					level->heaps.get(kCell + dx + dy * kWidth);
+				if (neighbour != nullptr && neighbour->peek() == item) {
+					++moved;
+				}
+			}
+		}
+		check(moved == 1, "Level::drop put the item on one neighbour");
+		check(probe.cur[static_cast<size_t>(kCell)] == 5,
+		      "the water is not consumed when the item is not converted");
+		probe.returnNull = false;
+		level->heaps.remove(kCell);
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -602,37 +643,6 @@ void fatalWellWaterNoHero() {
 	probe.affect(kCell);  // Dungeon.hero is null -> NPE
 }
 
-void fatalWellWaterDropStub() {
-	const spd::Ref<TestLevel> level = spd::makeRef<TestLevel>();
-	level->setSize(kWidth, kWidth);
-	spdn::Dungeon::level = level;
-
-	const spd::Ref<heroes::Hero> h = spd::makeRef<heroes::Hero>();
-	h->pos = kCell - 1;
-	installHero(h);
-
-	// Every neighbour is passable, so the do/while exits immediately.
-	for (int32_t dy = -1; dy <= 1; dy++) {
-		for (int32_t dx = -1; dx <= 1; dx++) {
-			if (dx == 0 && dy == 0) {
-				continue;
-			}
-			level->passable[static_cast<size_t>(kCell + dx + dy * kWidth)] = 1;
-		}
-	}
-
-	const spd::Ref<TestItem> item = spd::makeRef<TestItem>();
-	const spd::Ref<items::Heap> heap = spd::makeRef<items::Heap>();
-	heap->pos = kCell;
-	heap->drop(item);
-	level->heaps.put(kCell, heap);
-
-	ProbeWellWater probe;
-	probe.seed(*level, kCell, 5);
-	probe.returnNull = true;
-	probe.affect(kCell);  // Level::drop is a stub -> abort
-}
-
 struct Case {
 	const char* name;
 	void (*fn)();
@@ -642,7 +652,6 @@ const Case kFatalCases[] = {
 	{"waterofhealth-use-null", fatalWaterOfHealthUseNull},
 	{"waterofawareness-use-null", fatalWaterOfAwarenessUseNull},
 	{"wellwater-no-hero", fatalWellWaterNoHero},
-	{"wellwater-drop-stub", fatalWellWaterDropStub},
 };
 
 std::string selfExePath() {
