@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`d2bc9a13` (2026-12-21), after Waves 5-70.
+`cd692191` (2026-12-22), after Waves 5-73.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -145,7 +145,9 @@ this first when resuming work.
   Wave 45 RNG-order fixes (left-to-right evaluation of
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
-  once-seen transient flake (risk 6) stays unexplained.
+  once-seen transient flake (risk 6) stays unexplained. Wave 73 has no CI
+  run yet: it was verified locally on the Windows clang build, full suite
+  **440/440** from an ASCII source path (see the Wave 73 entry).
 - **Counts at `d2bc9a13`:** source list **1323** core source files
   (`cmake/spd_sources.cmake`; +1 in Wave 66 for `ui/UiAtlas.cpp` - before it
   the last production additions were Wave 60's `GooParticle.cpp` and
@@ -1532,6 +1534,56 @@ this first when resuming work.
     updated to the real semantics, and `test_wave60_tilemap_wiring` ticks the
     grow tween.
   - CI (`d2bc9a13`): 435/435 on all three legs.
+- **Wave 73 - refusal sweep across mobs, items and UI, plus a fatal-test
+  refresh** (`cd692191`; lanes `feat/w73-actors`, `feat/w73-items`,
+  `feat/w73-ui`, `feat/w73-fatal`). 207 refusal sites closed across the three
+  content lanes.
+  - Mob refusals (lane A, 66 sites): the `Mob` core is real - `onAdd`'s
+    AscensionChallenge stat modifier, `act`'s PowerBuff fog update,
+    swarm-intel tracking, ChampionEnemy reach in `canAttack`, GuidingLight in
+    `defenseSkill`, the SoulMark restoration in `defenseProc`, Ascension
+    speed, Wand/ClericSpell/ArmorAbility aggro in `damage`, `die`'s
+    hazard-assist badges, Lethal Momentum/Haste and Wraith tail, exotic loot
+    conversion, `description()`/`info()` through the new
+    `Mob::messageClass()` chain, and the Hunting/Fleeing sprite tails;
+    `Goo` is fully closed; `Elemental` (zap/Splash branches, the Newborn
+    act/die/description, the Shock kill tail, Chaos `CursedWand`), `Mimic`
+    (stealth query, sprite, reveals, heap drop, Ebony dispatch) and `YogFist`
+    (fist zap, status/defense verbs, Rotting heal/burst, Rusted Viscosity)
+    got their sprite/status tails.
+  - Item refusals (lane B, 84 sites): `Heap` down to one seam (the tomb,
+    remains, haunted and bonus-drop opens, sprite refreshes, every
+    burn/freeze/explode content family, `burnFX`/`evaporateFX`, `destroy`,
+    the FOR_SALE title, crystal-chest info and Guidebook pruning);
+    `MissileWeapon`, `Dart`, `RingOfForce` and `RingOfWealth` are closed to
+    0; `SpiritBow` and `CursedWand` are down to 2 each and `WandOfWarding`
+    to 2.
+  - UI refusals (lane C, 57 sites): `AlchemyScene` on its real components
+    (water, `IconTitle`, `ExitButton`, journal tabs, bubbles, the item
+    selectors, `WndEnergizeItem`, save calls), the window bodies (`WndStory`,
+    `WndSadGhost`, `WndWandmaker`, `WndResurrect`, `WndMonkAbilities`,
+    `WndHeroInfo`, `WndChooseAbility`, `WndQuest`, `WndInfoCell`,
+    `WndKeyBindings`, `WndTradeItem`, `WndEnergizeItem`, `WndJournal`),
+    `PixelScene::MIN_WIDTH_FULL`/`MIN_HEIGHT_FULL`, `SentryRoom`'s
+    act/zap/sprite and `RegularLevel`'s DARKNESS torches and trap-safe drop
+    cells.
+  - Fatal-test refresh (lane D): 11 `SURVIVED` expectations across 7 suites
+    were stale (a refusal closed in an earlier wave, the test never
+    updated). 8 became positive checks of the ported behaviour (wells' heap
+    drop, dungeon's detached dummy heap, hero attack skill and visible
+    enemies, runestone pit/throw drops, generator's tier-1 weapon and level
+    reset) and 3 were deleted because the behaviour is already asserted
+    elsewhere (armor-ability targeting, the enchantment and siren
+    selectors).
+  - Integration fixes: `mobs.wave55_boss_drops` loads an empty Badges global
+    before the bosses die, and `scenes.wave46_transitions` wipes its stub
+    filesystem scratch directory first (a leftover save/ranking record from
+    a previous run failed it).
+  - Verification (local, no CI run for this wave yet): the windows-ninja
+    clang 23 Debug build, and the full 440-test suite run from an ASCII
+    source path - **440/440 passed** after the lanes and the fatal refresh
+    (the main `E:\` checkout's non-ASCII path breaks the tests' narrow-char
+    golden-file reads, so the full run was made in a `P:\` worktree).
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
