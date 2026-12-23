@@ -29,16 +29,6 @@
 //
 // SEAMS / LIMITATIONS (unported dependencies, documented at each site in the
 // .cpp):
-//   * CharSprite -- the sprite package is unported, so `sprite` is always
-//     null. GolemSprite.teleParticles and sprite.zap are VFX-only; a non-null
-//     sprite refuses loudly and the null-sprite branch (Java's else) runs.
-//   * ScrollOfTeleportation.appear -- the class is unported. Its headless-
-//     observable effect is `ch.move(pos,false)` (Char.move already calls
-//     Level.occupyCell); every other line is sprite/audio/camera VFX. The
-//     helper in Golem.cpp reproduces the move and refuses the VFX half.
-//   * Imp.Quest.oldProcess -- Imp is unported and its quest statics cannot be
-//     evaluated, so rollToDropLoot() refuses before Mob's loot roll (a silent
-//     skip would lose the quest side effect).
 //   * PinCushion and MagicImmune are unported buffs; like every buff class they
 //     are named by their dotted Java name through Char::buff(name) (-fno-rtti,
 //     Buff.h's rule), so a test double can exercise the branches.
@@ -87,8 +77,8 @@ public:
 	// Java: @Override public float lootChance() (:77-82)
 	float lootChance() override;
 
-	// Java: @Override public void rollToDropLoot() (:84-88). Imp's quest
-	// hook is unported, so the body refuses loudly.
+	// Java: @Override public void rollToDropLoot() (:84-88). Imp.Quest's
+	// oldProcess hook is ported, so the body is Java's two calls.
 	void rollToDropLoot() override;
 
 	// Java: public Item createLoot() (:90-98)

@@ -1307,6 +1307,11 @@ public:
 	}
 };
 
+// Port addition: WelcomeScene shows the nested class, whose body lives here.
+spd::Ref<ui::Window> WndSettings::arabicWarn() {
+	return spd::makeRef<WndArabicWarn>();
+}
+
 // ------------------------------------------------------------- WndSettings
 
 WndSettings::WndSettings() : WndTabbed() {

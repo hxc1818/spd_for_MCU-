@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ScrollPane.h"
@@ -211,7 +212,8 @@ void ChangesScene::create() {
 		auto langWarn = spd::makeRef<ChangeInfo>(
 		    "", true,
 		    messages::Messages::get(&CHANGES_SCENE, "lang_warn").str());
-		langWarn->hardlight(0xFFFF00);  // CharSprite.WARNING is not ported
+		// Java: ci.hardlight(CharSprite.WARNING).
+		langWarn->hardlight(actors::sprites::CharSprite::WARNING);
 		changeInfos.push_back(langWarn);
 	}
 

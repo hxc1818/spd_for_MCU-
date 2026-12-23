@@ -259,10 +259,9 @@ void AmuletScene::onExitClick() {
 		    "(Java passed Amulet.class here)");
 	}
 	Dungeon::win(cause);
-	// TODO(Wave 47 lane A): Rankings::submit reaches Badges::displayBadge for
-	// a first unlock (e.g. GAMES_PLAYED_1 on a first win) and that refuses
-	// while a scene exists, because PixelScene.showBadge is unported
-	// (Badges.cpp, outside this lane). The record write happens after it.
+	// Rankings::submit -> Badges::displayBadge -> PixelScene::showBadge are
+	// all ported now, so the first-unlock banner path is real (headless it is
+	// skipped: no scene or no badges atlas).
 	// Java: Dungeon.deleteGame( GamesInProgress.curSlot, true ).
 	Dungeon::deleteGame(GamesInProgress::curSlot, true);
 	Badges::saveGlobal();

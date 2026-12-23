@@ -8,13 +8,22 @@
 #include <vector>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HoldFast.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
 #include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/GameMath.h"
 
 namespace spd {
@@ -27,15 +36,12 @@ namespace items {
 namespace {
 
 const char* const kName =
-	"com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal";
-const char* const kWarriorShieldName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal";const char* const kWarriorShieldName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal$WarriorShield";
 const char* const kArmorName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor";
 const char* const kCombo =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo";
-const char* const kHoldFast =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HoldFast";
 const char* const kLockedFloor =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor";
 
@@ -57,6 +63,39 @@ bool containsName(const std::vector<const char*>& names, const char* name) {
 	}
 	return false;
 }
+
+// Java (:206-230): the static WndBag.ItemSelector the AFFIX action opens.
+class ArmorSelector : public windows::WndBag::ItemSelector {
+public:
+	explicit ArmorSelector(BrokenSeal& seal) : seal_(seal) {}
+
+	std::string textPrompt() override {
+		return messages::Messages::get(seal_.messageClass(), "prompt").str();
+	}
+
+	// Java: public Class<?extends Bag> preferredBag(){
+	//           return Belongings.Backpack.class; }
+	const spd::Class* preferredBag() override {
+		return spd::findClass(
+			"com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+			"Belongings$Backpack");
+	}
+
+	// Java: return item instanceof Armor;
+	bool itemSelectable(spd::Ref<items::Item> item) override {
+		return item != nullptr && item->isInstanceOf(kArmorName);
+	}
+
+	void onSelect(spd::Ref<items::Item> item) override {
+		if (item != nullptr && item->isInstanceOf(kArmorName)) {
+			seal_.affixToArmor(static_cast<armor::Armor*>(item.get()),
+			                   &seal_);
+		}
+	}
+
+private:
+	BrokenSeal& seal_;
+};
 
 }  // namespace
 
@@ -126,13 +165,12 @@ void BrokenSeal::execute(actors::hero::Hero* hero, const spd::String& action) {
 	Item::execute(hero, action);
 	if (action.equals(AC_AFFIX)) {
 		// Java: curItem = this; GameScene.selectItem(armorSelector);
-		// Item::execute already set curItem; the selector is UI.
-		unportedMethod("BrokenSeal::execute(AFFIX)",
-		               "GameScene::selectItem and WndBag::ItemSelector");
+		curItem = selfRef();
+		scenes::GameScene::selectItem(spd::makeRef<ArmorSelector>(*this));
 	} else if (action.equals(AC_INFO)) {
 		// Java: GameScene.show(new WndUseItem(null, this));
-		unportedMethod("BrokenSeal::execute(INFO_WINDOW)",
-		               "GameScene and WndUseItem");
+		scenes::GameScene::show(
+			spd::makeRef<windows::WndUseItem>(nullptr, selfRef()));
 	}
 }
 
@@ -143,45 +181,116 @@ void BrokenSeal::affixToArmor(armor::Armor* armor, Item* outgoing) {
 	}
 
 	if (!armor->cursedKnown) {
-		// Java: GLog.w(Messages.get(BrokenSeal.class, "unknown_armor"));
-		// GLog is unported and this branch changes no state, so it is
-		// skipped, not faked.
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "unknown_armor"));
 		return;
 	} else if (armor->cursed &&
 	           (getGlyph() == nullptr || !getGlyph()->curse())) {
-		// Java: GLog.w(Messages.get(BrokenSeal.class, "cursed_armor")); --
-		// same log-only branch.
+		utils::GLog::w(messages::Messages::get(messageClass(),
+		                                      "cursed_armor"));
 		return;
 	} else if (armor->glyph != nullptr && getGlyph() != nullptr &&
 	           (canTransferGlyph() ||
 	            (outgoing != nullptr && outgoing->isInstanceOf(kName))) &&
 	           std::strcmp(armor->glyph->javaClassName(),
 	                       getGlyph()->javaClassName()) != 0) {
-		// Java shows a WndOptions and does the transfer in its callback
-		// (:138-167). The window is UI; the choice it offers is not
-		// representable without it.
-		unportedMethod("BrokenSeal::affixToArmor(glyph choice)",
-		               "GameScene, WndOptions and ItemSprite");
+		// Java (:138-167): WndOptions with the two glyph names; the choice
+		// runs in its callbacks and the tail below is the other branch.
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"BrokenSeal::affixToArmor: Dungeon.hero is null (Java NPE'd "
+				"at Dungeon.hero.next, BrokenSeal.java:165)");
+		}
+		if (scenes::GameScene::scene != nullptr) {
+			class GlyphChoice : public windows::WndOptions {
+			public:
+				GlyphChoice(const spd::Ref<BrokenSeal>& seal,
+				            armor::Armor& armor, Item* outgoing)
+				    : windows::WndOptions(
+				          messages::Messages::get(seal->messageClass(),
+				                                  "choose_title")
+				              .str(),
+				          messages::Messages::get(seal->messageClass(),
+				                                  "choose_desc",
+				                                  armor.glyph->name(),
+				                                  seal->getGlyph()->name())
+				              .str(),
+				          {armor.glyph->name().str(),
+				           seal->getGlyph()->name().str()}),
+				      seal_(seal), armor_(armor), outgoing_(outgoing) {}
+
+				void hide() override {
+					windows::WndOptions::hide();
+					if (Dungeon::hero != nullptr) {
+						Dungeon::hero->next();
+					}
+				}
+
+			protected:
+				void onSelect(int index) override {
+					if (index == -1) return;
+
+					if (outgoing_ == seal_.get()) {
+						seal_->detach(&Dungeon::hero->belongings.backpack);
+					} else if (outgoing_ != nullptr &&
+					           outgoing_->isInstanceOf(kArmorName)) {
+						static_cast<armor::Armor*>(outgoing_)->detachSeal();
+					}
+
+					if (index == 0) seal_->setGlyph(nullptr);
+					// if index is 1, then the glyph transfer happens in
+					// affixSeal
+
+					utils::GLog::p(messages::Messages::get(
+						seal_->messageClass(), "affix"));
+					if (Dungeon::hero->sprite != nullptr) {
+						Dungeon::hero->sprite->operate(Dungeon::hero->pos);
+					}
+					watabou::noosa::Sample::instance().play(
+						Assets::Sounds::UNLOCK);
+					armor_.affixSeal(seal_);
+				}
+
+			private:
+				spd::Ref<BrokenSeal> seal_;
+				armor::Armor& armor_;
+				Item* outgoing_;
+			};
+
+			scenes::GameScene::show(spd::makeRef<GlyphChoice>(
+				std::static_pointer_cast<BrokenSeal>(selfRef()), *armor,
+				outgoing));
+		}
+		return;
 	}
 
 	if (outgoing == this) {
-		// Java: detach(Dungeon.hero.belongings.backpack); -- the backpack is
-		// the unported Bag (Belongings::backpackItems has no Bag object).
-		unportedMethod("BrokenSeal::affixToArmor(detach seal)",
-		               "Dungeon.hero.belongings backpack (Bag)");
+		// Java: detach(Dungeon.hero.belongings.backpack);
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"BrokenSeal::affixToArmor: Dungeon.hero is null (Java NPE'd "
+				"at Dungeon.hero.belongings, BrokenSeal.java:171)");
+		}
+		detach(&Dungeon::hero->belongings.backpack);
 	} else if (outgoing != nullptr && outgoing->isInstanceOf(kArmorName)) {
 		static_cast<armor::Armor*>(outgoing)->detachSeal();
 	}
 
-	// Java: GLog.p(...), Dungeon.hero.sprite.operate(...),
-	// Sample.INSTANCE.play(Assets.Sounds.UNLOCK) -- GLog, HeroSprite and
-	// Sample are unported. The hero dereference itself is Java's NPE.
+	// Java (:176-180): GLog.p, the hero sprite's operate, the UNLOCK sample,
+	// the seal attachment and the hero's next turn.
 	if (Dungeon::hero == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",
 			"BrokenSeal::affixToArmor: Dungeon.hero is null (Java NPE'd at "
 			"Dungeon.hero.sprite, BrokenSeal.java:157)");
 	}
+	utils::GLog::p(messages::Messages::get(messageClass(), "affix"));
+	if (Dungeon::hero->sprite != nullptr) {
+		Dungeon::hero->sprite->operate(Dungeon::hero->pos);
+	}
+	watabou::noosa::Sample::instance().play(Assets::Sounds::UNLOCK);
 	armor->affixSeal(std::static_pointer_cast<BrokenSeal>(selfRef()));
 	Dungeon::hero->next();
 }
@@ -350,19 +459,19 @@ bool BrokenSeal::WarriorShield::act() {
 				"BrokenSeal::WarriorShield::act: Dungeon.hero is null (Java "
 				"NPE'd at Dungeon.hero.visibleEnemies, BrokenSeal.java:324)");
 		}
-		if (Dungeon::hero->buff(kCombo) != nullptr) {
-			// Java: Dungeon.hero.buff(Combo.class) == null -- Combo is
-			// unported, so the branch it would take cannot be evaluated.
-			unportedMethod("BrokenSeal::WarriorShield::act", "Combo");
-		}
-		if (Dungeon::hero->visibleEnemies() == 0) {
-			// Java: turnsSinceEnemies += HoldFast.buffDecayFactor(target);
-			// With no HoldFast buff attached the factor is exactly 1.
-			if (target != nullptr && target->buff(kHoldFast) != nullptr) {
-				unportedMethod("BrokenSeal::WarriorShield::act",
-				               "HoldFast::buffDecayFactor");
+		// Java: if (Dungeon.hero.visibleEnemies() == 0 &&
+		//           Dungeon.hero.buff(Combo.class) == null) {
+		//         turnsSinceEnemies += HoldFast.buffDecayFactor(target); ... }
+		if (Dungeon::hero->visibleEnemies() == 0 &&
+		    Dungeon::hero->buff(kCombo) == nullptr) {
+			if (target == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"BrokenSeal::WarriorShield::act: target is null (Java "
+					"NPE'd at HoldFast.buffDecayFactor, BrokenSeal.java:325)");
 			}
-			turnsSinceEnemies += 1.0f;
+			turnsSinceEnemies +=
+				actors::buffs::HoldFast::buffDecayFactor(*target);
 			if (turnsSinceEnemies >= 5) {
 				if (cooldown > 0) {
 					const float percentLeft =

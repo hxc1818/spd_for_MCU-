@@ -231,7 +231,7 @@ public:
 	static spd::Ref<watabou::noosa::BitmapText> renderTextBlock(int pxSize);
 
 	// Java: public static void shake(float magnitude, float duration)
-	// (:410-413). SPDSettings.screenShake() is not ported.
+	// (:410-413). The magnitude is scaled by SPDSettings.screenShake().
 	static void shake(float magnitude, float duration);
 
 	// Java: public static void showBadge( Badges.Badge badge ) (:382-408).

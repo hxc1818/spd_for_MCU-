@@ -18,11 +18,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Doom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PinCushion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CrystalGuardianSprite.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -277,8 +281,14 @@ bool CrystalGuardian::attack(Char* enemy, float dmgMulti, float dmgBonus,
 int32_t CrystalGuardian::defenseProc(Char* enemy, int32_t damage) {
 	if (recovering_) {
 		// this triggers before blocking, so the dmg is block-bypassing
-		// SEAM: sprite.showStatusWithIcon(NEGATIVE, ..., PHYS_DMG_NO_BLOCK) --
-		// VFX.
+		// Java: sprite.showStatusWithIcon(CharSprite.NEGATIVE,
+		//         Integer.toString(damage), FloatingText.PHYS_DMG_NO_BLOCK);
+		if (static_cast<Char&>(*this).sprite != nullptr) {
+			static_cast<Char&>(*this).sprite->showStatusWithIcon(
+				sprites::CharSprite::NEGATIVE,
+				spd::String(std::to_string(damage)),
+				effects::FloatingText::PHYS_DMG_NO_BLOCK);
+		}
 		HP = std::max(1, HP - damage);
 		damage = -1;
 	}
@@ -302,12 +312,14 @@ bool CrystalGuardian::isAlive() const {
 
 		if (!self->recovering_) {
 			self->recovering_ = true;
-			// SEAM: Bestiary.setSeen(getClass());
-			//       Bestiary.countEncounter(getClass()); -- unported journal.
+			// Java: Bestiary.setSeen(getClass());
+			//       Bestiary.countEncounter(getClass());
+			journal::Bestiary::setSeen(spd::findClass(javaClassName()));
+			journal::Bestiary::countEncounter(spd::findClass(javaClassName()));
 			if (static_cast<Char&>(*self).sprite != nullptr) {
-				unportedMethod("CrystalGuardian::isAlive()",
-				               "CrystalGuardianSprite::crumple "
-				               "(CrystalGuardian.java:168)");
+				static_cast<sprites::CrystalGuardianSprite*>(
+					static_cast<Char&>(*self).sprite)
+					->crumple();
 			}
 		}
 	}

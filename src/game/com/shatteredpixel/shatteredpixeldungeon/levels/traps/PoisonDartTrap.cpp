@@ -9,6 +9,7 @@
 
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -17,6 +18,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Poison.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -36,14 +39,6 @@ const char* const kPoison =
 const char* const kHazardAssistTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap$"
 	"HazardAssistTracker";
-
-// Loud refusal for a dependency that has no port yet (Trap.cpp's policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Java dereferences Dungeon.level directly (viewDistance, trueDistance,
 // heroFOV): a null level is its NullPointerException.
@@ -269,8 +264,11 @@ void PoisonDartTrap::activate() {
 				Statistics::bossScores[1] -= 100;
 			}
 			if (!targetRef->isAlive()) {
-				unportedMethod("PoisonDartTrap::activate(hero death)",
-				               "Dungeon.fail, GLog and Badges");
+				Dungeon::fail(spd::findClass(javaClassName()));
+				utils::GLog::n(messages::Messages::get(messageClass(), "ondeath"));
+				if (reclaimed) {
+					Badges::validateDeathFromFriendlyMagic();
+				}
 			}
 		}
 	}

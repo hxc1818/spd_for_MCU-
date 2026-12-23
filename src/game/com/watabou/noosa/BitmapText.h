@@ -84,6 +84,10 @@ public:
 	// Baseline row inside the glyph cell (Java PixelScene: pixelFont.baseLine
 	// = 6).
 	float baseLine() const { return 6.0f; }
+
+	// Port-only no-RTTI tag (Visual::isBitmapText): ActionIndicator.layout
+	// stands in for Java's `secondVis instanceof BitmapText`.
+	bool isBitmapText() const override { return true; }
 	int lineCount() const { return nLines_; }
 
 	// ---- port-only font metrics (shared by drawing and tests) ------------

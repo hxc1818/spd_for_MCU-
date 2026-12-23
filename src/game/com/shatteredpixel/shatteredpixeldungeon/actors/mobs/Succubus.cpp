@@ -2,6 +2,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Succubus.h"
 
 #include <cstring>
+#include <string>
 #include <vector>
 
 #include "compat/Bundle.h"
@@ -14,10 +15,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Light.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -75,15 +80,6 @@ spd::Ref<buffs::Barrier> (*volatile const kLinkBarrier)() = []() {
 	return spd::makeRef<buffs::Barrier>();
 };
 
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Buff::affect takes a Ref<Char> because Char is Ref-owned. A null enemy is
 // Java's null target (the factory in Buff.h refuses it with a
 // NullPointerException, exactly where Java NPE'd); a char without a shared
@@ -106,32 +102,9 @@ spd::Ref<Char> refOf(Char* ch) {
 // The headless-observable subset of
 //   ScrollOfTeleportation.appear( Char ch, int pos )   (ScrollOfTeleportation
 //                                                       .java:292-323)
-// ScrollOfTeleportation is unported. Its only gameplay line is
-// `ch.move( pos, false )` (Char.move itself calls Level.occupyCell); the rest is
-// sprite motion/placement, an AlphaTweener, Speck emitters, camera follow and a
-// teleport sound. With the headless null sprite those branches are unreachable,
-// so the move is reproduced and a non-null sprite (which would reach them)
-// refuses instead of silently dropping the VFX (the Golem.cpp precedent).
-void appear(Char& ch, int dest) {
-	// Java: ch.sprite.interruptMotion(); (:294)
-	if (ch.sprite != nullptr) {
-		unportedMethod("ScrollOfTeleportation::appear",
-		               "CharSprite::interruptMotion (ScrollOfTeleportation.java:"
-		               "294)");
-	}
-
-	// Java: the heroFOV sound/emitter checks (:296-302) are audio/visual only.
-	ch.move(dest, false);
-
-	// Java (:305-322): sprite placement, the AlphaTweener, the emitter or
-	// Camera.main.panFollow. All of them are sprite-side; the null sprite
-	// skips them.
-	if (ch.sprite != nullptr) {
-		unportedMethod("ScrollOfTeleportation::appear",
-		               "CharSprite::place/alpha/emitter and Camera "
-		               "(ScrollOfTeleportation.java:305-322)");
-	}
-}
+// is ported in ScrollOfTeleportation.cpp; call the canonical port instead of
+// duplicating it here (it reproduces the gameplay line `ch.move( pos, false )`
+// and documents the sprite/audio tail as rendering).
 
 // Java's Reflection.newInstance over a Generator.Category class list. The
 // registry is the -fno-rtti replacement; an unported class refuses loudly
@@ -234,11 +207,11 @@ int32_t Succubus::attackProc(Char* enemy, int32_t damage) {
 			HP = HT;
 			if (shield < 5 && static_cast<Char&>(*this).sprite != nullptr) {
 				// Mob::sprite() hides Char's `sprite` field, so the field is
-				// read through the base. The status text is VFX only.
-				unportedMethod(
-					"Succubus::attackProc()",
-					"CharSprite::showStatusWithIcon and FloatingText::HEALING "
-					"(Succubus.java:85)");
+				// read through the base.
+				static_cast<Char&>(*this).sprite->showStatusWithIcon(
+					sprites::CharSprite::POSITIVE,
+					spd::String(std::to_string(5 - shield)),
+					effects::FloatingText::HEALING);
 			}
 
 			if (weak_from_this().expired()) {
@@ -254,18 +227,17 @@ int32_t Succubus::attackProc(Char* enemy, int32_t damage) {
 			(void)kLinkBarrier;
 
 			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod(
-					"Succubus::attackProc()",
-					"CharSprite::showStatusWithIcon and FloatingText::"
-					"SHIELDING (Succubus.java:89)");
+				static_cast<Char&>(*this).sprite->showStatusWithIcon(
+					sprites::CharSprite::POSITIVE,
+					spd::String(std::to_string(shield)),
+					effects::FloatingText::SHIELDING);
 			}
 		} else {
 			HP += 5 + damage;
 			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod(
-					"Succubus::attackProc()",
-					"CharSprite::showStatusWithIcon and FloatingText::HEALING "
-					"(Succubus.java:92)");
+				static_cast<Char&>(*this).sprite->showStatusWithIcon(
+					sprites::CharSprite::POSITIVE, spd::String("5"),
+					effects::FloatingText::HEALING);
 			}
 		}
 
@@ -288,14 +260,19 @@ int32_t Succubus::attackProc(Char* enemy, int32_t damage) {
 		//           enemy.sprite.centerEmitter().start(...HEART...);
 		//           Sample.INSTANCE.play(Assets.Sounds.CHARMS);
 		//       } (:101-104)
-		// The emitter and the sound are sprite/audio only. The headless
-		// sprite is null; a real sprite would need CharSprite, which is not
-		// ported.
-		if (enemy->sprite != nullptr) {
-			unportedMethod(
-				"Succubus::attackProc()",
-				"CharSprite::centerEmitter, Speck::HEART and Sample "
-				"(Succubus.java:102-103)");
+		// The charm sound is audio only; the heart particles run when a live
+		// scene provides the emitter.
+		if (enemy->sprite != nullptr && Dungeon::level != nullptr) {
+			levels::Level& level = *Dungeon::level;
+			const size_t at = static_cast<size_t>(enemy->pos);
+			if (at < level.heroFOV.size() && level.heroFOV[at] != 0) {
+				watabou::noosa::particles::Emitter* const emitter =
+					enemy->sprite->centerEmitter();
+				if (emitter != nullptr) {
+					emitter->start(
+						effects::Speck::factory(effects::Speck::HEART), 0.2f, 5);
+				}
+			}
 		}
 	}
 
@@ -435,7 +412,7 @@ bool Succubus::blink(int target) {
 		}
 	}
 
-	appear(*this, cell);
+	items::scrolls::ScrollOfTeleportation::appear(*this, cell);
 
 	blinkCooldown = Random::IntRange(4, 6);
 	return true;

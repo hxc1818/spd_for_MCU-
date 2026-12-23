@@ -43,10 +43,9 @@
 //   * InterFloorTeleport -- the weighted depth draw is real, then
 //     Level::beforeTransition() (a loud stub) refuses; the InterlevelScene
 //     switch is UI.
-//   * SpawnGoldenMimic -- the mimic candidate scan (including its
-//     Random.element draw) is real, then Mimic.spawnAt(pos, Class, boolean,
-//     Item...) refuses: that exact overload is PRIVATE in Mimic.h, and the
-//     public overloads all pass useDecks=true, a different RNG stream.
+//   * SpawnGoldenMimic -- fully ported (Wave 74): the candidate scan, the
+//     public Mimic.spawnAt(pos, Class, useDecks=false, Items...), the star
+//     burst, the positive-only Enthralled branch and the reward do/while.
 //   * AbortRetryFail -- Dungeon::saveAll() is a loud stub; the language check
 //     and the self-destruct window are unreachable.
 //   * RandomTransmogrify -- the positive-only branch shows the unported

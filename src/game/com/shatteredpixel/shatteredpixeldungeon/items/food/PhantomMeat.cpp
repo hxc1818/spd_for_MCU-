@@ -7,9 +7,13 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barkskin.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 
 namespace spd {
 namespace game {
@@ -44,8 +48,7 @@ int PhantomMeat::value() {
 	return 30 * quantity();
 }
 
-// Java (:51-59). The Barkskin prefix is real; the method refuses at
-// Invisibility, then keeps the remaining Java steps written in order.
+// Java (:51-59).
 void PhantomMeat::effect(actors::hero::Hero* hero) {
 	if (hero == nullptr) {
 		spd::throwJavaException(
@@ -55,13 +58,25 @@ void PhantomMeat::effect(actors::hero::Hero* hero) {
 	}
 	// Java (:53).
 	actors::buffs::Barkskin::conditionallyAppend(*hero, hero->HT / 4, 1);
-	// Java (:54): Buff.affect(hero, Invisibility.class, DURATION). Needs a
-	// Ref<Char>; only the raw Hero borrow exists here.
-	unportedMethod("PhantomMeat::effect",
-	               "Invisibility buff (Buff::affect needs a Ref<Char>) and "
-	               "the HeroSprite status text");
+	// Java (:54): Buff.affect(hero, Invisibility.class, DURATION).
+	if (hero->weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"PhantomMeat::effect: %s has no shared owner, so Buff::affect "
+			"cannot take a Ref<Char>", hero->javaClassName());
+	}
+	actors::buffs::Buff::affect<actors::buffs::Invisibility>(
+		hero->shared_from_this(),
+		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility",
+		actors::buffs::Invisibility::DURATION);
 	// Java (:55-57).
 	hero->HP = std::min(hero->HP + hero->HT / 4, hero->HT);
+	if (hero->sprite != nullptr) {
+		hero->sprite->showStatusWithIcon(
+			sprites::CharSprite::POSITIVE,
+			spd::String(std::to_string(hero->HT / 4)),
+			effects::FloatingText::HEALING);
+	}
 	potions::PotionOfHealing::cure(*hero);
 }
 

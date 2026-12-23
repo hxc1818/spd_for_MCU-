@@ -18,21 +18,13 @@
 // .cpp):
 //   * Light -- Wave 22A delivers actors/buffs/Light.h alongside this wave;
 //     viewDistance is Light.DISTANCE (6), exactly Java's field initialiser.
-//   * ScrollOfTeleportation.appear -- the class is unported. Its headless-
-//     observable effect is `ch.move(pos,false)` (Char.move already calls
-//     Level.occupyCell); every other line is sprite/audio/camera VFX. The
-//     helper in Succubus.cpp reproduces the move and refuses the VFX half
-//     (the Golem.cpp precedent).
-//   * CharSprite -- the sprite package is unported, so `sprite` is always
-//     null. attackProc's showStatusWithIcon calls are VFX-only; a non-null
-//     sprite refuses loudly and the null-sprite branch updates exactly the
-//     gameplay state (HP, Barrier shield).
-//   * Sample/Assets -- the CHARMS sound and the Speck heart emitter are
-//     audio/visual only; the heroFOV read that gates them is skipped with
-//     them.
+//   * Sample/Assets -- the CHARMS sound is audio only and is skipped.
 //   * createLoot selects from Generator.Category.SCROLL's Java class list and
 //     instantiates through the class registry: a selected scroll that is not
 //     ported yet refuses loudly, exactly like Generator's own selection.
+//
+// ScrollOfTeleportation.appear, CharSprite's showStatusWithIcon and the Speck
+// heart emitter are now ported and are called directly.
 //
 // C++ SHADOW, NOT AN OVERRIDE: Mob::getCloser(int) is non-virtual in the
 // frozen Mob.h, so Succubus's Java override is a shadow here (the DM201.h

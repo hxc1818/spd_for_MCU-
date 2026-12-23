@@ -6,10 +6,16 @@
 #include <cstring>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfCleansing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 
 namespace spd {
 namespace game {
@@ -77,11 +83,12 @@ int CleansingDart::proc(actors::Char* attacker, actors::Char* defender,
 	} else if (attacker->alignment == defender->alignment) {
 		// Java: PotionOfCleansing.cleanse(defender,
 		//     PotionOfCleansing.Cleanse.DURATION*2f);
-		unportedMethod("CleansingDart::proc", "PotionOfCleansing");
+		potions::exotic::PotionOfCleansing::cleanse(
+			*defender,
+			potions::exotic::PotionOfCleansing::Cleanse::DURATION * 2.0f);
+		return 0;  // also skips on-hit fx like enchants for allies
 	} else {
 		for (const spd::Ref<actors::buffs::Buff>& b : defender->buffs()) {
-			// Both instanceof tests are false while those classes have no
-			// C++ port (an unported class can never be a runtime class).
 			if (!b->isInstanceOf(kChampionEnemy) &&
 			    b->type == actors::buffs::Buff::buffType::POSITIVE &&
 			    !b->isInstanceOf(kChargedShot)) {
@@ -96,15 +103,46 @@ int CleansingDart::proc(actors::Char* attacker, actors::Char* defender,
 			defender->die();
 			return TippedDart::proc(attacker, defender, damage);
 		}
-		// Java: if (defender instanceof Mob) { schedule a FlavourBuff that
-		// resets HUNTING/FLEEING to WANDERING, beckons the Mob to a random
-		// destination and shows the lost icon. }
-		//
-		// `instanceof Mob` cannot be decided: Char carries no isInstanceOf
-		// seam in this port (the same gap ThrowingKnife.cpp documents).
-		unportedMethod("CleansingDart::proc",
-		               "Mob (the instanceof test has no -fno-rtti seam on "
-		               "Char), FlavourBuff, beckon and the sprite");
+		// Java: if (defender instanceof Mob) { schedule a FlavourBuff ... }
+		// Hero and Mob are the only direct Char subclasses, so a non-Hero
+		// Char is a Mob (the Blindweed convention).
+		if (defender->asHero() == nullptr) {
+			// The delay keeps the dart's damage from breaking wandering.
+			class WanderReset : public actors::buffs::FlavourBuff {
+			public:
+				explicit WanderReset(actors::Char* defender)
+				    : defender_(defender) {
+					actPriority_ = VFX_PRIO;
+				}
+
+				bool act() override {
+					actors::mobs::Mob& mob =
+						static_cast<actors::mobs::Mob&>(*defender_);
+					if (mob.state == mob.HUNTING ||
+					    mob.state == mob.FLEEING) {
+						mob.state = mob.WANDERING;
+					}
+					if (Dungeon::level == nullptr) {
+						spd::throwJavaException(
+							"NullPointerException",
+							"CleansingDart::proc: Dungeon.level is null "
+							"(Java NPE'd at randomDestination)");
+					}
+					mob.beckon(
+						Dungeon::level->randomDestination(defender_));
+					if (defender_->sprite != nullptr) {
+						defender_->sprite->showLost();
+					}
+					return actors::buffs::FlavourBuff::act();
+				}
+
+			private:
+				actors::Char* defender_;
+			};
+			const spd::Ref<WanderReset> buff =
+				spd::makeRef<WanderReset>(defender);
+			buff->attachTo(*defender);
+		}
 	}
 
 	return TippedDart::proc(attacker, defender, damage);

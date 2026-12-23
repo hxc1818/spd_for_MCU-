@@ -15,6 +15,7 @@
 #include "compat/java_list.h"
 #include "compat/java_map.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
@@ -43,6 +44,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/TimeStasis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mimic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/NPC.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Sheep.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.h"
@@ -58,6 +60,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfSirensSong.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/WondrousResin.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/BurningTrap.h"
@@ -79,6 +83,7 @@
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -154,6 +159,8 @@ const char* const kEnthralled =
 const char* const kDelayedPit =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps."
 	"PitfallTrap$DelayedPit";
+const char* const kGoldenMimicName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GoldenMimic";
 
 const char* const kConfusionGas =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ConfusionGas";
@@ -256,8 +263,8 @@ spd::Ref<actors::blobs::Fire> (*volatile const kLinkFire)() = []() {
 };
 
 void keepEffectClassesLinked() {
-	// Named by the unreachable positive branch of SpawnGoldenMimic (it
-	// refuses at Mimic::spawnAt first), kept so the name is not lost.
+	// The positive branch of SpawnGoldenMimic names this buff through
+	// Buff::affect<T>, so its registration must stay linked.
 	(void)kEnthralled;
 	(void)kLinkBurning;
 	(void)kLinkFrost;
@@ -1533,7 +1540,7 @@ public:
 class CursedWand::SpawnGoldenMimic : public CursedWand::CursedEffect {
 public:
 	bool effect(items::Item*, actors::Char*,
-	             const mechanics::Ballistica& bolt, bool) override {
+	             const mechanics::Ballistica& bolt, bool positiveOnly) override {
 		levels::Level& level = requireLevel("CursedWand$SpawnGoldenMimic");
 		const int cell = collisionPosOf(bolt, "CursedWand$SpawnGoldenMimic");
 		actors::Char* const ch = actors::Actor::findChar(cell);
@@ -1557,25 +1564,50 @@ public:
 
 		// Java: Mimic mimic = Mimic.spawnAt(spawnCell, GoldenMimic.class,
 		//                                  false);
-		// The exact overload Mimic.spawnAt(int, Class, boolean, Item...) is
-		// PRIVATE in Mimic.h, and every public overload passes useDecks=true,
-		// which draws from a different RNG stream (Generator.random vs
-		// randomUsingDefaults). Calling one of those would change the game's
-		// RNG state, so refuse after the draws above instead.
-		//
-		// Everything after the call is therefore unreachable too (listed for
-		// the audit): mimic.stopHiding(); mimic.alignment = ENEMY; the MIMIC
-		// sound; the CellEmitter star burst; mimic.items.clear();
-		// GameScene.add(mimic); the positive-only
-		// Buff.affect(mimic, ScrollOfSirensSong.Enthralled.class) branch; the
-		// reward do/while over Generator WEAPON/ARMOR/RING/WAND while
-		// reward.level() < 1 and mimic.items.add(reward); and
-		// Dungeon.level.occupyCell(mimic).
-		(void)spawnCell;
-		unportedMethod(
-			"CursedWand$SpawnGoldenMimic::effect",
-			"Mimic::spawnAt(int, Class, boolean, Item...) (private in the "
-			"C++ port)");
+		const spd::Ref<actors::mobs::Mimic> mimic =
+			actors::mobs::Mimic::spawnAt(spawnCell, kGoldenMimicName, false,
+			                            {});
+		mimic->stopHiding();
+		mimic->alignment = actors::Char::Alignment::ENEMY;
+		// play vfx/sfx manually as mimic isn't in the scene yet
+		watabou::noosa::Sample::instance().play(Assets::Sounds::MIMIC, 1.0f,
+		                                       0.85f);
+		watabou::noosa::particles::Emitter* const emitter =
+			effects::CellEmitter::get(mimic->pos);
+		if (emitter != nullptr) {
+			emitter->burst(effects::Speck::factory(effects::Speck::STAR), 10);
+		}
+		if (mimic->items_.has_value()) {
+			mimic->items_->clear();
+		}
+		addMobToScene(mimic, "CursedWand$SpawnGoldenMimic");
+
+		// mimic is enthralled, but also contains no extra reward, if
+		// positive only
+		if (positiveOnly) {
+			actors::buffs::Buff::affect<
+				items::scrolls::exotic::ScrollOfSirensSong::Enthralled>(
+				mimic, kEnthralled);
+		} else {
+			spd::Ref<items::Item> reward;
+			items::Generator::Category const categories[4] = {
+				items::Generator::Category::WEAPON,
+				items::Generator::Category::ARMOR,
+				items::Generator::Category::RING,
+				items::Generator::Category::WAND,
+			};
+			do {
+				reward = items::Generator::randomUsingDefaults(
+					Random::oneOf(categories, static_cast<size_t>(4)));
+			} while (reward->level() < 1);
+			if (mimic->items_.has_value()) {
+				mimic->items_->add(reward);
+			}
+		}
+
+		level.occupyCell(*mimic);
+
+		return true;
 	}
 };
 

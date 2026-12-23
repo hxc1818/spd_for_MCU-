@@ -5,10 +5,12 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <string>
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -35,9 +37,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FistSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -169,15 +173,6 @@ spd::Ref<blobs::StormCloud> (*volatile const kLinkStormCloud)() = []() {
 	return spd::makeRef<blobs::StormCloud>();
 };
 
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Java dereferences Dungeon.level directly; the port refuses loudly when it
 // is null instead of dereferencing a null Ref.
 levels::Level& levelOrThrow(const char* where) {
@@ -186,6 +181,16 @@ levels::Level& levelOrThrow(const char* where) {
 		                        "%s: Dungeon.level is null", where);
 	}
 	return *Dungeon::level;
+}
+
+// Java: Messages.get(Char.class, ...) -- the Char -> Actor -> Object chain.
+const messages::MessageClass* charMessageClass() {
+	static const messages::MessageClass kObject{"java.lang.Object", nullptr};
+	static const messages::MessageClass kActor{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObject};
+	static const messages::MessageClass kChar{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActor};
+	return &kChar;
 }
 
 // Java indexes the level arrays unchecked; out of range is
@@ -384,8 +389,9 @@ bool YogFist::isInvulnerable(const char* effect) {
 	const bool near = isNearYog();
 	if (near && !invulnWarned) {
 		invulnWarned = true;
-		// Java: GLog.w(Messages.get(this, "invuln_warn")) -- the message log
-		// is unported (pure presentation), so only the flag is kept.
+		// Java: GLog.w(Messages.get(this, "invuln_warn"))
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "invuln_warn"));
 	}
 	if (near) {
 		return true;  // Java's || short-circuits the super call.
@@ -836,10 +842,14 @@ void YogFist::RottingFist::damage(int32_t dmg, const Char::DamageSource& src) {
 		bleeding->announced = false;
 		bleeding->attachTo(*this);
 		bleeding->set(static_cast<float>(dmg) * 0.6f);
+		// Java: sprite.showStatus(CharSprite.WARNING,
+		//     Messages.titleCase(b.name()) + " " + (int)b.level()); (:436)
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("RottingFist::damage()",
-			               "CharSprite::showStatus and Messages "
-			               "(YogFist.java:436)");
+			static_cast<Char&>(*this).sprite->showStatus(
+				sprites::CharSprite::WARNING,
+				messages::Messages::titleCase(bleeding->name()) + " " +
+					spd::String(std::to_string(
+						static_cast<int32_t>(bleeding->level()))));
 		}
 	} else {
 		YogFist::damage(dmg, src);
@@ -985,9 +995,10 @@ void YogFist::BrightFist::zap() {
 		(void)kLinkBlindness;
 
 		if (!foe->isAlive() && foe == Dungeon::heroChar()) {
-			unportedMethod("BrightFist::zap()",
-			               "Badges::validateDeathFromEnemyMagic, Dungeon::fail "
-			               "and GLog (YogFist.java:530-534)");
+			Badges::validateDeathFromEnemyMagic();
+			Dungeon::fail(spd::findClass(javaClassName()));
+			utils::GLog::n(messages::Messages::get(
+				charMessageClass(), "kill", name()));
 		}
 	} else {
 		// Java: enemy.sprite.showStatus(CharSprite.NEUTRAL,
@@ -1094,9 +1105,10 @@ void YogFist::DarkFist::zap() {
 		}
 
 		if (!foe->isAlive() && foe == Dungeon::heroChar()) {
-			unportedMethod("DarkFist::zap()",
-			               "Badges::validateDeathFromEnemyMagic, Dungeon::fail "
-			               "and GLog (YogFist.java:600-604)");
+			Badges::validateDeathFromEnemyMagic();
+			Dungeon::fail(spd::findClass(javaClassName()));
+			utils::GLog::n(messages::Messages::get(
+				charMessageClass(), "kill", name()));
 		}
 	} else {
 		// Java: enemy.sprite.showStatus(CharSprite.NEUTRAL,

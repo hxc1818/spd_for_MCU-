@@ -33,6 +33,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WardSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -699,10 +700,60 @@ bool WandOfWarding::Ward::interact(actors::Char* c) {
 	if (Dungeon::hero == nullptr || c != Dungeon::hero.get()) {
 		return true;
 	}
-	// Java: Game.runOnRenderThread(new Callback() { ... new WndOptions(...) });
-	unportedMethod("Ward::interact",
-	               "WndOptions, Game::runOnRenderThread and the ward "
-	               "dismiss callback");
+	// Java: Game.runOnRenderThread(new Callback() { ... GameScene.show(
+	//           new WndOptions( sprite(), title, body, confirm, cancel ){
+	//             onSelect(index) { if (index == 0) die(null); }
+	//             hide() { super.hide(); Dungeon.hero.next(); } }) });
+	// The port is single-threaded and runs the UI call directly when a scene
+	// is live (the Hero::actBuy rule).
+	if (scenes::GameScene::scene != nullptr) {
+		class DismissOptions : public windows::WndOptions {
+		public:
+			explicit DismissOptions(const spd::Ref<Ward>& ward)
+			    : windows::WndOptions(
+			          messages::Messages::get(ward->messageClass(),
+			                                  "dismiss_title")
+			              .str(),
+			          messages::Messages::get(ward->messageClass(),
+			                                  "dismiss_body")
+			              .str(),
+			          {messages::Messages::get(ward->messageClass(),
+			                                   "dismiss_confirm")
+			               .str(),
+			           messages::Messages::get(ward->messageClass(),
+			                                   "dismiss_cancel")
+			               .str()}),
+			      ward_(ward) {}
+
+			void hide() override {
+				windows::WndOptions::hide();
+				if (Dungeon::hero != nullptr) {
+					Dungeon::hero->next();
+				}
+			}
+
+		protected:
+			void onSelect(int index) override {
+				if (index == 0) {
+					ward_->die();
+				}
+			}
+
+		private:
+			spd::Ref<Ward> ward_;
+		};
+
+		const spd::Ref<Ward> self =
+			std::static_pointer_cast<Ward>(weak_from_this().lock());
+		if (self == nullptr) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"Ward::interact: the Ward has no shared owner, so the "
+				"dismiss window cannot hold Java's strong reference");
+		}
+		scenes::GameScene::show(spd::makeRef<DismissOptions>(self));
+	}
+	return true;
 }
 
 // Java (:477-489).

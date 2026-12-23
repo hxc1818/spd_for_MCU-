@@ -19,12 +19,15 @@
 //     single living neighbour takes exactly
 //     max(0, NormalIntRange(6,12) - (dr1 + dr2)) with the draws replayed in
 //     Java's order; the next draw proves the stream was not shifted.
+//  8. die()'s Earthroot.Armor branch: a neighbour carrying the ported Armor
+//     buff takes the flat reduction twice, with the same draw order.
 //
-// REFUSAL PATHS (not called here): die()'s AscensionChallenge, RockArmor,
-// Earthroot Armor, ShieldOfLight, HolyWard and heroKilled(tail) branches all
-// abort the process. They need test doubles/heroes that this file does not
-// install; see Skeleton.cpp for each condition. Never call one in-process --
-// use the self-reexec pattern of test_mob_fatal.cpp if they need coverage.
+// REFUSAL PATHS (not called here): die()'s Chasm cause check is unreachable in
+// this build (see Skeleton.cpp). AscensionChallenge, RockArmor,
+// ShieldOfLight, HolyWard and the heroKilled tail are ported dependencies and
+// are exercised only where a test installs the needed hero/buff; never call a
+// still-refusing branch in-process -- use the self-reexec pattern of
+// test_mob_fatal.cpp if one needs coverage.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
@@ -42,11 +45,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Skeleton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Earthroot.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace {
@@ -386,6 +391,66 @@ void testDieExplosion() {
 	        "die consumes exactly the explosion's draws");
 }
 
+// ---------------------------------------------------------------------------
+// 8. die(): the Earthroot.Armor flat reduction, applied twice
+// ---------------------------------------------------------------------------
+
+void testDieEarthrootArmor() {
+	resetWorld();
+	const auto level = spd::makeRef<TestLevel>();
+	testmobs::makeOpen(*level, 8, 8);
+	game::Dungeon::level = level;
+
+	const auto skel = spd::makeRef<mobs::Skeleton>();
+	skel->pos = 27;
+	skel->alignment = actors::Char::Alignment::ALLY;
+	level->mobs.add(skel);
+	actors::Actor::add(skel);
+
+	const auto neighbour = spd::makeRef<MobTestMob>();
+	neighbour->pos = 28;
+	neighbour->HP = 100;
+	neighbour->HT = 100;
+	level->mobs.add(neighbour);
+	actors::Actor::add(neighbour);
+
+	// Java: ch.buff( Earthroot.Armor.class ); the dotted-name query is exact,
+	// so Buff::affect's unchecked cast is the Java cast.
+	const spd::Ref<game::plants::Earthroot::Armor> armor =
+		actors::buffs::Buff::affect<game::plants::Earthroot::Armor>(
+			neighbour, "com.shatteredpixel.shatteredpixeldungeon.plants."
+			           "Earthroot$Armor");
+	armor->level(10);  // keeps pos_ == neighbour->pos for absorb()
+
+	const int64_t seed = 0x5eeda3b0;
+
+	// Replay Java's order inside the one iteration: the damage draw, the
+	// Armor absorb (blocking() reads no RNG), then two drRoll() draws; one
+	// control draw after.
+	watabou::Random::pushGenerator(seed);
+	const int32_t dmg0 = watabou::Random::NormalIntRange(6, 12);
+	const int32_t block =
+		std::min<int32_t>(dmg0, armor->blocking());
+	const int32_t preDmg = dmg0;
+	const int32_t absorbed = preDmg - block;
+	const int32_t afterArmor = absorbed - (preDmg - absorbed);
+	actors::Char& asChar = *neighbour;
+	const int32_t dr1 = asChar.actors::Char::drRoll();
+	const int32_t dr2 = asChar.actors::Char::drRoll();
+	const int32_t control = watabou::Random::NormalIntRange(0, 7);
+	watabou::Random::popGenerator();
+
+	watabou::Random::pushGenerator(seed);
+	skel->die();
+	const int32_t after = watabou::Random::NormalIntRange(0, 7);
+	watabou::Random::popGenerator();
+
+	checkEq(neighbour->HP, 100 - std::max(0, afterArmor - (dr1 + dr2)),
+	        "the neighbour takes the Earthroot Armor reduction twice");
+	checkEq(after, control,
+	        "the Armor branch consumes exactly the explosion's draws");
+}
+
 }  // namespace
 
 int main() {
@@ -396,6 +461,7 @@ int main() {
 	testCreateLoot();
 	testRegistryRoundTrip();
 	testDieExplosion();
+	testDieEarthrootArmor();
 
 	std::printf("%d checks, %d failure(s)\n", g_checks, g_failures);
 	return g_failures == 0 ? 0 : 1;

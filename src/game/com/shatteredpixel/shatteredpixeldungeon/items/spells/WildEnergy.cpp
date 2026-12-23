@@ -11,6 +11,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Recharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/CursedWand.h"
+#include "game/com/watabou/utils/Callback.h"
 
 namespace spd {
 namespace game {
@@ -80,8 +82,15 @@ WildEnergy::WildEnergy() {
 
 // Java (:42-45): CursedWand.cursedZap(this, curUser, bolt, callback).
 void WildEnergy::fx(mechanics::Ballistica& bolt) {
-	(void)bolt;
-	unportedMethod("WildEnergy::fx", "CursedWand::cursedZap");
+	// The base seam runs fx() then affectTarget() itself (TargetedSpell), so
+	// the callback cursedZap would chain into affectTarget is a no-op here.
+	class NoOpCallback : public com::watabou::utils::Callback {
+	public:
+		void call() override {}
+	};
+	const spd::Ref<com::watabou::utils::Callback> callback =
+		spd::makeRef<NoOpCallback>();
+	wands::CursedWand::cursedZap(this, curUser, bolt, callback);
 }
 
 // Java (:48-62).

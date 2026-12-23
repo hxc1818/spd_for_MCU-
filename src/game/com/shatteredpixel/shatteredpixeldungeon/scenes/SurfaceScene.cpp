@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfWarding.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/RankingsScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/EarthGuardianSprite.h"
@@ -289,10 +290,14 @@ public:
 		y = ty_ - scale.y * height;
 	}
 
+protected:
 	// Java: @Override protected void updateMatrix() { super.updateMatrix();
 	//     Matrix.skewX( matrix, (float)(angle / Matrix.G2RAD) ); }
-	// SEAM: Visual::updateMatrix is not virtual in the port, so the skew is
-	// not applied. The cos() sway above is the rest of the animation.
+	void updateMatrix() override {
+		Image::updateMatrix();
+		// Matrix.G2RAD is (float)(PI / 180): angle_ is in radians.
+		matrix_.skewX(static_cast<float>(angle_) / 0.017453292519943295f);
+	}
 
 private:
 	// Java: private float tx; private float ty;
@@ -330,9 +335,12 @@ spd::Ref<watabou::noosa::Scene> SurfaceScene::createScene() {
 void SurfaceScene::create() {
 	PixelScene::create();
 
-	// Java plays the THEME_2/THEME_1 playlist; Music::playTracks is ported
-	// (Wave 64) but this call site still starts one track.
-	watabou::noosa::Music::instance().play(Assets::Music::THEME_2);
+	// Java: Music.INSTANCE.playTracks(
+	//     new String[]{THEME_2, THEME_1}, new float[]{1, 1}, false).
+	const char* const tracks[] = {Assets::Music::THEME_2,
+	                              Assets::Music::THEME_1};
+	const float chances[] = {1.0f, 1.0f};
+	watabou::noosa::Music::instance().playTracks(tracks, chances, 2, false);
 
 	uiCamera->visible = false;
 
@@ -564,12 +572,11 @@ void SurfaceScene::create() {
 		frame->hardlight(0xDDEEFF);
 	}
 
-	// Java switches to RankingsScene, which is not ported: TitleScene is the
-	// documented fallback scene.
+	// Java: Game.switchScene( RankingsScene.class ).
 	auto gameOver = ui::RedButton::create(
 	    messages::Messages::get(&SURFACE_SCENE_MESSAGE_CLASS, "exit").str());
 	gameOver->setOnClick([]() {
-		watabou::noosa::Game::switchScene(TitleScene::createScene);
+		watabou::noosa::Game::switchScene(RankingsScene::createScene);
 	});
 	gameOver->setSize(static_cast<float>(SKY_WIDTH - FRAME_MARGIN_X * 2),
 	                  static_cast<float>(BUTTON_HEIGHT));

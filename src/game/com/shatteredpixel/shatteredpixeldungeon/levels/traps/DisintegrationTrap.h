@@ -21,12 +21,12 @@
 //     calls (:86-90) -- Beam, DungeonTilemap and the sound layer are
 //     unported; the branch only produces visuals.
 //
+// PORTED: the hero-death branch (target == Dungeon.hero && !isAlive,
+// :92-100) -- Badges.validateDeathFromGrimOrDisintTrap(), Dungeon.fail(this),
+// GLog.n(Messages.get(this, "ondeath")) and
+// Badges.validateDeathFromFriendlyMagic().
+//
 // GUARDED (unported dependencies, loud):
-//   * the hero-death branch (target == Dungeon.hero && !isAlive, :92-100):
-//     Badges.validateDeathFromGrimOrDisintTrap(), Dungeon.fail(this),
-//     GLog.n(Messages.get(this, "ondeath")) and
-//     Badges.validateDeathFromFriendlyMagic() are unported. The port refuses
-//     loudly instead of losing the death bookkeeping (WornDartTrap's policy).
 //   * Dungeon.level is dereferenced directly by Java (viewDistance,
 //     trueDistance, heaps, heroFOV); a null level is Java's NPE, raised
 //     loudly.

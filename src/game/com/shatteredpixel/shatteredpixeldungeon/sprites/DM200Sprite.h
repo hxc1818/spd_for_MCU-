@@ -13,8 +13,6 @@
 // and the 21x18 frame size are exact and the UVs are the sheet's when it loads.
 //   * Vault passes 24 to the protected DM200Sprite(int) constructor (Java's
 //     virtual texOffset() cannot dispatch from a C++ constructor).
-//   * SEAM: GLog.w( Messages.get( DM200.class, "vent" ) ) -- the mob's message
-//     class lives outside this lane (actors/mobs/DM200).
 //   * zap(int)/place(int)/die() SHADOW CharSprite members (non-virtual here).
 #pragma once
 

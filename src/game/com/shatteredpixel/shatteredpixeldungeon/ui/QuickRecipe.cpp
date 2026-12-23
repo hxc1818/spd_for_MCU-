@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/AlchemyScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
@@ -185,14 +186,16 @@ public:
 			group = group->parent;
 		}
 
-		// TODO(AlchemyScene): Java casts the current scene to AlchemyScene and
-		// calls populate(ingredients, Dungeon.hero.belongings). AlchemyScene
-		// IS ported and populate() is public, but there is no
-		// ShatteredPixelDungeon.scene() accessor and no RTTI / scene-kind
-		// marker to establish that Game::scene() is an AlchemyScene. The arrow
-		// is always disabled in this build (see the constructor), so this
-		// branch is unreachable.
-		(void)owner_;
+		// Java: ((AlchemyScene)ShatteredPixelDungeon.scene()).populate(
+		//           ingredients, Dungeon.hero.belongings);
+		// AlchemyScene::instance is the no-RTTI scene identity (AlchemyScene.h).
+		// The arrow is only enabled inside that scene (see the constructor), so
+		// a null instance means the window was built outside it.
+		if (scenes::AlchemyScene::instance != nullptr &&
+		    Dungeon::hero != nullptr) {
+			scenes::AlchemyScene::instance->populate(
+			    owner_->ingredients, Dungeon::hero->belongings);
+		}
 	}
 
 	// Java: public void hardlightText( int color )
@@ -282,9 +285,9 @@ QuickRecipe::QuickRecipe(items::Recipe& r,
 		arrow_->icon()->tint(1.0f, 1.0f, 0.0f, 1.0f);
 		// Java: if (!(ShatteredPixelDungeon.scene() instanceof AlchemyScene))
 		//           arrow.enable(false);
-		// The instanceof test has no C++ equivalent (no RTTI, no scene-kind
-		// marker), so the arrow keeps the safe default: disabled.
-		arrow_->enable(false);
+		if (scenes::AlchemyScene::instance == nullptr) {
+			arrow_->enable(false);
+		}
 	} else {
 		arrow_->icon()->color(0.0f, 0.0f, 0.0f);
 		arrow_->enable(false);

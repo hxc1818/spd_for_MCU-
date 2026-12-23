@@ -9,7 +9,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CloakOfShadows.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 
 namespace spd {
 namespace game {
@@ -53,12 +57,23 @@ void SupplyRation::satisfy(actors::hero::Hero* hero) {
 	Food::satisfy(hero);
 	// Java (:61): the direct heal is real.
 	hero->HP = std::min(hero->HP + 5, hero->HT);
-	// Java (:62): hero.sprite.showStatusWithIcon(...).
-	// Java (:64-68): CloakOfShadows in belongings, directCharge and
-	// ScrollOfRecharging.
-	unportedMethod("SupplyRation::satisfy",
-	               "HeroSprite status text, CloakOfShadows and "
-	               "ScrollOfRecharging");
+	// Java (:62): hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, "5",
+	//           FloatingText.HEALING );
+	if (hero->sprite != nullptr) {
+		hero->sprite->showStatusWithIcon(
+			sprites::CharSprite::POSITIVE, spd::String("5"),
+			effects::FloatingText::HEALING);
+	}
+	// Java (:64-68): the cloak charge and the recharging scroll.
+	const spd::Ref<items::Item> cloakItem = hero->belongings.getItem(
+		"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+		"CloakOfShadows");
+	if (cloakItem != nullptr) {
+		items::artifacts::CloakOfShadows* const cloak =
+			static_cast<items::artifacts::CloakOfShadows*>(cloakItem.get());
+		cloak->directCharge(1);
+		items::scrolls::ScrollOfRecharging::charge(*hero);
+	}
 }
 
 // Java (:71-74).

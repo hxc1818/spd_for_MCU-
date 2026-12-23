@@ -14,13 +14,12 @@
 //   * the outer button: constructor, onClick() limit check, hoverText();
 //   * WndNoteTypeSelect (a WndOptions), WndDepthSelect and WndItemtypeSelect
 //     (both WndTitledMessage), including the item visual comparator;
+//   * the WndBag.ItemSelector behind the "new_inv" branch, opened through
+//     GameScene::selectItem();
 //   * addNote() through the ported WndTextInput, and CustomNoteWindow
 //     (extended from the ported WndJournalItem).
 //
 // SEAMS / TODOs (each names the missing Java class at its call site)
-//   * itemSelector is a WndBag.ItemSelector and its branch needs
-//     GameScene::selectItem(), which the GameScene port does not expose, so
-//     WndNoteTypeSelect's "new_inv" branch stays a TODO.
 //   * CustomNoteWindow's parent checks use port-only typed parameters instead
 //     of Java's `instanceof` (-fno-rtti).
 //   * WndNoteTypeSelect's static NOTE_SELECT_INSTANCE is a raw borrow here:
