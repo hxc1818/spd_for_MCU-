@@ -22,8 +22,8 @@
 //   * GameScene.add(Mob) is not in the M1 GameScene port: its scheduler half
 //     is reproduced exactly as Ghoul.cpp does (Dungeon.level.mobs.add, then,
 //     when a scene exists, Actor.addDelayed + spendToWhole);
-//   * Bestiary is unported: skipped without a hero, refused with one (the
-//     hero-gated policy Trap::trigger uses).
+//   * Bestiary is ported: the trap under each sheep is recorded through
+//     findClass(t.javaClassName()) exactly like Trap::trigger().
 //
 // LINK ANCHOR: the batch's static-archive rule -- a never-called volatile
 // thunk kLinkSheep (read as `(void)kLinkSheep` in activate()) keeps

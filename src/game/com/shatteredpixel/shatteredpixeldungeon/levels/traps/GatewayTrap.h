@@ -24,11 +24,10 @@
 //   * the class identity and Messages chain;
 //   * SPD_REGISTER_CLASS for the registry.
 //
-// GUARDED (unported dependencies; each site in the .cpp names its Java lines):
-//   * the plain-HEAP branches (:71-81, :136-145): Heap::pickUp() and
-//     Honeypot.ShatteredPot ARE ported, but Level::drop is a loud stub and
-//     Sample/CellEmitter/Speck are unported. The refusal happens BEFORE
-//     pickUp() mutates the heap, so an item is never lost silently.
+// PORTED: the plain-HEAP branches (:71-81, :136-145): Heap::pickUp(),
+// Level::drop, the Honeypot.ShatteredPot re-point, Sample/CellEmitter/Speck
+// and the visited/mapped bookkeeping. The local respawn cell shadows the
+// loop's `cell` in Java too (the port names it respawnCell).
 //
 // When telePos == -1 and the nine cells hold no char and no plain heap,
 // activate() is a clean no-op -- exactly Java's behaviour, and the state the

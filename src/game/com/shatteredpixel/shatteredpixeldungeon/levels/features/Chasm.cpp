@@ -7,8 +7,12 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -16,12 +20,23 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/WeakFloorRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/Texture.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -56,14 +71,58 @@ const messages::MessageClass kObjectMessageClass{"java.lang.Object", nullptr};
 const messages::MessageClass kChasmMessageClass{kChasmName,
                                                &kObjectMessageClass};
 
-// Loud refusal for a dependency that has no port yet (the Trap.cpp policy):
-// a silent skip would act on missing state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
+// Java: private static int heroPos; (:55)
+int heroPos = 0;
+
+// Java's anonymous WndOptions in heroJump (:62-94): it ignores clicks for its
+// first 0.2s and only confirms the jump if the hero is still on heroPos.
+class ChasmJumpWindow : public windows::WndOptions {
+public:
+	ChasmJumpWindow(spd::Ref<watabou::noosa::Image> icon,
+	                const std::string& title, const std::string& message,
+	                const std::vector<std::string>& options,
+	                spd::Ref<actors::hero::Hero> hero)
+	    : WndOptions(std::move(icon), title, message, options),
+	      hero_(std::move(hero)) {}
+
+	// Java: @Override public synchronized void update() { super.update();
+	//        elapsed += Game.elapsed; }
+	void update() override {
+		windows::WndOptions::update();
+		elapsed_ += watabou::noosa::Game::elapsed;
+	}
+
+	// Java: @Override public void hide() { if (elapsed > 0.2f)
+	//        super.hide(); }
+	void hide() override {
+		if (elapsed_ > 0.2f) {
+			windows::WndOptions::hide();
+		}
+	}
+
+protected:
+	// Java: @Override protected void onSelect( int index ) { if (index == 0
+	//        && elapsed > 0.2f) { if (Dungeon.hero.pos == heroPos) {
+	//        jumpConfirmed = true; hero.resume(); } } }
+	void onSelect(int index) override {
+		if (index == 0 && elapsed_ > 0.2f) {
+			if (!Dungeon::hero) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Chasm::heroJump: Dungeon.hero is null (Java NPEs at "
+					"Dungeon.hero.pos, Chasm.java:87)");
+			}
+			if (Dungeon::hero->pos == heroPos) {
+				Chasm::jumpConfirmed = true;
+				hero_->resume();
+			}
+		}
+	}
+
+private:
+	float elapsed_ = 0.0f;
+	spd::Ref<actors::hero::Hero> hero_;
+};
 
 // Static-archive linkage: these classes are referenced only through the
 // Buff::affect/prolong templates and dotted names, so an explicit thunk keeps
@@ -100,12 +159,36 @@ void Chasm::onDeath() {
 
 // Java: public static void heroJump(final Hero hero) (:57-97)
 void Chasm::heroJump(const spd::Ref<actors::hero::Hero>& hero) {
-	(void)hero;
-	// Java stores hero.pos, then shows a WndOptions on the render thread and
-	// resumes the hero when index 0 is picked. WndOptions/GameScene.show are
-	// unported, so the whole interaction refuses.
-	unportedMethod("Chasm::heroJump",
-	               "WndOptions, GameScene::show and the render-thread callback");
+	if (!hero) {
+		spd::throwJavaException("NullPointerException",
+		                        "Chasm::heroJump: hero is null (Java NPEs at "
+		                        "hero.pos, Chasm.java:58)");
+	}
+	// Java: heroPos = hero.pos;
+	heroPos = hero->pos;
+
+	// Java: Game.runOnRenderThread(new Callback() { ... GameScene.show(...) }).
+	// The port is single-threaded, so the callback body runs inline.
+	if (Dungeon::level == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Chasm::heroJump: Dungeon.level is null (Java NPEs at "
+			"Dungeon.level.tilesTex(), Chasm.java:63)");
+	}
+	// Java: new Image(Dungeon.level.tilesTex(), 176, 16, 16, 16).
+	spd::Ref<watabou::noosa::Image> icon;
+	const char* const tilesTex = Dungeon::level->tilesTex();
+	if (tilesTex != nullptr) {
+		icon = spd::makeRef<watabou::noosa::Image>(
+			watabou::noosa::Texture::get(tilesTex), 176, 16, 16, 16);
+	}
+	scenes::GameScene::show(spd::makeRef<ChasmJumpWindow>(
+		icon, messages::Messages::get(&kChasmMessageClass, "chasm").str(),
+		messages::Messages::get(&kChasmMessageClass, "jump").str(),
+		std::vector<std::string>{
+			messages::Messages::get(&kChasmMessageClass, "yes").str(),
+			messages::Messages::get(&kChasmMessageClass, "no").str()},
+		hero));
 }
 
 // Java: public static void heroFall(int pos) (:99-121)
@@ -113,13 +196,11 @@ void Chasm::heroFall(int pos) {
 	// Java: jumpConfirmed = false;
 	jumpConfirmed = false;
 
-	// Java: Sample.INSTANCE.play(Assets.Sounds.FALLING); -- audio only, so a
-	// documented no-op in the headless port (the Trap::trigger policy).
-	(void)pos;
+	// Java: Sample.INSTANCE.play( Assets.Sounds.FALLING );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::FALLING);
 
-	// Java: Level.beforeTransition(); -- Level::beforeTransition is still a
-	// loud stub in this tree, so calling it would abort before Chasm's own
-	// logic runs. A future Level port must call it here.
+	// Java: Level.beforeTransition();
+	Level::beforeTransition();
 
 	const spd::Ref<actors::hero::Hero> hero = Dungeon::hero;
 	if (!hero) {
@@ -130,20 +211,47 @@ void Chasm::heroFall(int pos) {
 	}
 
 	if (hero->isAlive()) {
-		// Java: Dungeon.hero.interrupt(); (:108) -- ported.
+		// Java: Dungeon.hero.interrupt(); (:108)
 		hero->interrupt();
-		// Java: InterlevelScene.mode = Mode.FALL; the WeakFloorRoom check sets
-		// fallIntoPit and removes the DISTANT_WELL landmark; then
-		// Game.switchScene(InterlevelScene.class) (:109-117).
-		unportedMethod("Chasm::heroFall",
-		               "InterlevelScene (mode/fallIntoPit/switchScene), "
-		               "WeakFloorRoom, Notes::remove and Level::beforeTransition");
+		// Java: InterlevelScene.mode = InterlevelScene.Mode.FALL;
+		//       if (Dungeon.level instanceof RegularLevel &&
+		//           ((RegularLevel)Dungeon.level).room( pos )
+		//               instanceof WeakFloorRoom){
+		//           InterlevelScene.fallIntoPit = true;
+		//           Notes.remove(Notes.Landmark.DISTANT_WELL);
+		//       } else {
+		//           InterlevelScene.fallIntoPit = false;
+		//       }
+		//       Game.switchScene( InterlevelScene.class ); (:109-117)
+		scenes::InterlevelScene::mode = scenes::InterlevelScene::Mode::FALL;
+		if (Dungeon::level == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Chasm::heroFall: Dungeon.level is null (Java NPEs at the "
+				"instanceof, Chasm.java:110)");
+		}
+		RegularLevel* const regular = Dungeon::level->asRegularLevel();
+		bool weakFloor = false;
+		if (regular != nullptr) {
+			const spd::Ref<rooms::Room> room = regular->room(pos);
+			if (room != nullptr &&
+			    room->isInstanceOf(rooms::special::WeakFloorRoom::JAVA_CLASS_NAME)) {
+				weakFloor = true;
+			}
+		}
+		if (weakFloor) {
+			scenes::InterlevelScene::fallIntoPit = true;
+			journal::Notes::remove(journal::Notes::Landmark::DISTANT_WELL);
+		} else {
+			scenes::InterlevelScene::fallIntoPit = false;
+		}
+		watabou::noosa::Game::switchScene(scenes::InterlevelScene::createScene);
 	} else {
-		// Java: Dungeon.hero.sprite.visible = false; (:119) -- the headless
-		// port has no sprite, and a non-null one cannot be represented.
+		// Java: Dungeon.hero.sprite.visible = false; (:119) -- a visual-only
+		// state; the headless port has no sprite.
 		actors::Char& constHero = *hero;
 		if (constHero.sprite != nullptr) {
-			unportedMethod("Chasm::heroFall", "CharSprite::visible");
+			constHero.sprite->visible = false;
 		}
 	}
 }

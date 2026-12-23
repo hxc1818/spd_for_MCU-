@@ -21,13 +21,17 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/SacrificialFire.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mimic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Statue.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Ghost.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Torch.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/DriedRose.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/SupplyRation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/journal/DocumentPage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/journal/GuidePage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/CrystalKey.h"
@@ -84,6 +88,19 @@ namespace secret_ = rooms::secret;
 namespace special_ = rooms::special;
 
 namespace {
+
+// Java's Talent$CachedRationsDropped binary name (Talent.cpp's macro).
+const char* const kCachedRationsDroppedName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"CachedRationsDropped";
+
+// Static-archive linkage: CachedRationsDropped is reached only through
+// Buff::affect's template and its dotted name, so an explicit thunk keeps its
+// TU (and SPD_REGISTER_CLASS initialiser) linked in.
+spd::Ref<actors::hero::Talent::CachedRationsDropped> (*volatile const
+	kLinkCachedRationsDropped)() = []() {
+	return spd::makeRef<actors::hero::Talent::CachedRationsDropped>();
+};
 
 [[noreturn]] void unportedMethod(const char* method, const char* dependency) {
 	spd::throwJavaException(
@@ -665,15 +682,47 @@ void RegularLevel::createItems() {
 	// dried rose petals
 	Random::pushGenerator(Random::Long());
 	{
-		const spd::Ref<Item> rose = Dungeon::hero->belongings.getItem(
+		if (!Dungeon::hero) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"RegularLevel::createItems: Dungeon.hero is null "
+				"(RegularLevel.java:512)");
+		}
+		const spd::Ref<Item> roseItem = Dungeon::hero->belongings.getItem(
 			"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 			"DriedRose");
-		if (rose != nullptr) {
-			// The rest needs DriedRose::isIdentified/cursed/droppedPetals,
-			// Ghost.Quest.completed() and DriedRose.Petal. Guarded exactly
-			// like Java (the hero must own a rose).
-			unportedMethod("RegularLevel::createItems (dried rose)",
-			               "DriedRose petal drop (RegularLevel.java:511-531)");
+		// Java: if (rose != null && rose.isIdentified() && !rose.cursed &&
+		//           Ghost.Quest.completed()){
+		if (roseItem != nullptr) {
+			// The exact-name match proves the dynamic type, so the downcast
+			// is Java's cast.
+			auto* const rose =
+				static_cast<items::artifacts::DriedRose*>(roseItem.get());
+			if (rose->isIdentified() && !rose->cursed &&
+			    actors::mobs::npcs::Ghost::Quest::completed()) {
+				// aim to drop 1 petal every 2 floors
+				const int petalsNeeded = static_cast<int>(std::ceil(
+					static_cast<float>((Dungeon::depth / 2) -
+					                   rose->droppedPetals) /
+					3.0f));
+
+				for (int i = 1; i <= petalsNeeded; i++) {
+					// the player may miss a single petal and still max their
+					// rose.
+					if (rose->droppedPetals < 11) {
+						const spd::Ref<Item> item =
+							spd::makeRef<items::artifacts::DriedRose::Petal>();
+						const int cell = randomDropCell();
+						drop(item, cell)->type = Heap::Type::HEAP;
+						if (mapAt(*this, cell) == Terrain::HIGH_GRASS ||
+						    mapAt(*this, cell) == Terrain::FURROWED_GRASS) {
+							mapAt(*this, cell) = Terrain::GRASS;
+							losBlocking[static_cast<size_t>(cell)] = 0;
+						}
+						rose->droppedPetals++;
+					}
+				}
+			}
 		}
 	}
 	Random::popGenerator();
@@ -681,9 +730,51 @@ void RegularLevel::createItems() {
 	// cached rations
 	Random::pushGenerator(Random::Long());
 	if (Dungeon::hero->hasTalent(actors::hero::Talent::CACHED_RATIONS)) {
-		unportedMethod("RegularLevel::createItems (cached rations)",
-		               "Talent.CachedRationsDropped and SupplyRation "
-		               "(RegularLevel.java:535-562)");
+		// Java: Talent.CachedRationsDropped dropped =
+		//           Buff.affect(Dungeon.hero,
+		//                       Talent.CachedRationsDropped.class);
+		(void)kLinkCachedRationsDropped;
+		const spd::Ref<actors::hero::Talent::CachedRationsDropped> dropped =
+			actors::buffs::Buff::affect<
+				actors::hero::Talent::CachedRationsDropped>(
+				Dungeon::hero, kCachedRationsDroppedName);
+		// Java: int targetFloor = (int)(2 + dropped.count());
+		//       if (dropped.count() > 4) targetFloor++;
+		int targetFloor = static_cast<int>(2 + dropped->count());
+		if (dropped->count() > 4) targetFloor++;
+		if (Dungeon::depth >= targetFloor &&
+		    dropped->count() <
+		        2 + 2 * Dungeon::hero->pointsInTalent(
+		                    actors::hero::Talent::CACHED_RATIONS)) {
+			int cell;
+			int tries = 100;
+			bool valid;
+			do {
+				cell = randomDropCell(
+					rooms::special::SpecialRoom::JAVA_CLASS_NAME);
+				const RoomRef cellRoom = cell != -1 ? room(cell) : nullptr;
+				valid = cell != -1 &&
+				        !(cellRoom != nullptr &&
+				          cellRoom->isInstanceOf(
+					          rooms::secret::SecretRoom::JAVA_CLASS_NAME)) &&
+				        !(cellRoom != nullptr &&
+				          cellRoom->isInstanceOf(
+					          rooms::special::ShopRoom::JAVA_CLASS_NAME)) &&
+				        mapAt(*this, cell) != Terrain::EMPTY_SP &&
+				        mapAt(*this, cell) != Terrain::WATER &&
+				        mapAt(*this, cell) != Terrain::PEDESTAL;
+			} while (tries-- > 0 && !valid);
+			if (valid) {
+				if (mapAt(*this, cell) == Terrain::HIGH_GRASS ||
+				    mapAt(*this, cell) == Terrain::FURROWED_GRASS) {
+					mapAt(*this, cell) = Terrain::GRASS;
+					losBlocking[static_cast<size_t>(cell)] = 0;
+				}
+				drop(spd::makeRef<items::food::SupplyRation>(), cell)->type =
+					Heap::Type::CHEST;
+				dropped->countUp(2);
+			}
+		}
 	}
 	Random::popGenerator();
 
@@ -725,9 +816,11 @@ void RegularLevel::createItems() {
 	Random::pushGenerator(Random::Long());
 	if (journal::Document::allPagesFound(
 			journal::Document::ADVENTURERS_GUIDE)) {
+		// Java (:591-651) needs RegionLorePage.pageForDoc and the page
+		// registry; RegionLorePage::pageForDoc is itself a loud stub in this
+		// tree.
 		unportedMethod("RegularLevel::createItems (lore pages)",
-		               "RegionLorePage::pageForDoc and Document::page registry "
-		               "(RegularLevel.java:591-651)");
+		               "RegionLorePage::pageForDoc");
 	}
 	Random::popGenerator();
 
@@ -769,12 +862,12 @@ void RegularLevel::createItems() {
 		}
 		const int pos = *Random::element(candidateCells.vec());
 		(void)pos;
-		// Java: Mimic.spawnAt(pos, EbonyMimic.class, false). The four-argument
-		// overload (Class + useDecks) is private in the port, and EbonyMimic
-		// is not spawnable through the public ones.
+		// Java: Mimic.spawnAt(pos, EbonyMimic.class, false). EbonyMimic is
+		// ported and Mimic::spawnAt dispatches to it, but the
+		// (Class, boolean) overload is private in Mimic.h (public in Java),
+		// so this site cannot call it.
 		unportedMethod("RegularLevel::createItems (ebony mimic)",
-		               "the private Mimic::spawnAt(Class, boolean) overload and "
-		               "EbonyMimic (RegularLevel.java:653-682)");
+		               "Mimic::spawnAt(Class, boolean) is private in the port");
 	}
 	Random::popGenerator();
 

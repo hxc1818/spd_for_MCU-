@@ -19,14 +19,13 @@
 //   * the Crystal branch's findInternalCells() flood and sealed-vault loop,
 //     the vein scatter, and the Gnoll branch's door sealing/boulder field, in
 //     Java's exact draw order;
-//   * the Fungi branch's high-grass conversion and grass ellipses.
+//   * the Fungi branch's high-grass conversion and grass ellipses;
+//   * the Gnoll branch's GnollSapper spawnPos/linkPartner and the
+//     GnollRockfallTrap placement through Level::setTrap.
 //
-// GUARDED (unported dependencies; each refuses at exactly the Java line):
+// REMAINING SEAM:
 //   * CrystalGuardian / FungalSentry / GnollSapper / GnollGuard are resolved
 //     through the runtime class registry; a missing entry refuses by name.
-//   * GnollSapper::linkPartner and Level::setTrap have no C++ port at all, so
-//     the Gnoll branch refuses after the mobs are constructed (with real
-//     classes registered) at those calls.
 //   * Blacksmith.Quest.Type() goes through the MineQuest seam.
 #pragma once
 

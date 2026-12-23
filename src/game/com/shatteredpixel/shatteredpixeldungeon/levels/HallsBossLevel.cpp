@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <cstring>
 #include <optional>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include "compat/Bundle.h"
@@ -17,9 +19,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/YogDzewa.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Amulet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/HallsLevel.h"
@@ -29,7 +34,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/noosa/Tilemap.h"
 #include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -67,6 +75,14 @@ const char* const kAmulet =
 const char* const kAscensionChallenge =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
 	"AscensionChallenge";
+
+// Static-archive linkage: AscensionChallenge is reached only through
+// Buff::affect's template and its dotted name, so an explicit thunk keeps its
+// TU (and SPD_REGISTER_CLASS initialiser) linked in.
+spd::Ref<actors::buffs::AscensionChallenge> (*volatile const
+	kLinkAscensionChallenge)() = []() {
+	return spd::makeRef<actors::buffs::AscensionChallenge>();
+};
 
 // The nested CustomTilemap classes' JVM binary names (used for the -fno-rtti
 // `instanceof` tests in unseal() and as the registry identities).
@@ -133,6 +149,42 @@ Level& levelOrThrow(const char* method) {
 	}
 	return *Dungeon::level;
 }
+
+// Java's anonymous WndOptions in activateTransition (:343-356): "Continue!"
+// starts the ascension challenge and re-runs the base transition; "Stop for
+// Now" just closes.
+class AscentOptions : public windows::WndOptions {
+public:
+	AscentOptions(spd::Ref<watabou::noosa::Image> icon,
+	              const std::string& title, const std::string& message,
+	              const std::vector<std::string>& options,
+	              HallsBossLevel& owner,
+	              spd::Ref<actors::hero::Hero> hero,
+	              spd::Ref<features::LevelTransition> transition)
+	    : WndOptions(std::move(icon), title, message, options),
+	      owner_(owner),
+	      hero_(std::move(hero)),
+	      transition_(std::move(transition)) {}
+
+protected:
+	void onSelect(int index) override {
+		if (index == 0) {
+			// Java: Buff.affect(hero, AscensionChallenge.class);
+			//       Statistics.highestAscent = 25;
+			//       HallsBossLevel.super.activateTransition(hero, transition);
+			(void)kLinkAscensionChallenge;
+			actors::buffs::Buff::affect<actors::buffs::AscensionChallenge>(
+				hero_, kAscensionChallenge);
+			Statistics::highestAscent = 25;
+			owner_.Level::activateTransition(hero_, transition_);
+		}
+	}
+
+private:
+	HallsBossLevel& owner_;
+	spd::Ref<actors::hero::Hero> hero_;
+	spd::Ref<features::LevelTransition> transition_;
+};
 
 // Registered by hand, so the generated registry drops its stub. The literal
 // must be spelled here (not through a constant): tools/gen_class_registry.py
@@ -493,27 +545,32 @@ bool HallsBossLevel::activateTransition(
 				"NullPointerException",
 				"HallsBossLevel::activateTransition(): hero is null");
 		}
-		// Java: hero.belongings.getItem(Amulet.class) != null. Amulet is
-		// ported in parallel; the dotted name is the stable identity.
+		// Java: hero.belongings.getItem(Amulet.class) != null.
 		const bool hasAmulet = hero->belongings.getItem(kAmulet) != nullptr;
-		// Java: hero.buff(AscensionChallenge.class) == null. The buff is
-		// unported, so the query can only be null -- but ask by name so the
-		// check stays correct when it lands.
+		// Java: hero.buff(AscensionChallenge.class) == null.
 		const bool hasAscension =
 			hero->buff(kAscensionChallenge) != nullptr;
 		if (hasAmulet && !hasAscension) {
-			// unported: the GameScene WndOptions prompt (Amulet title/desc/
-			// yes/no), whose onSelect does Buff.affect(hero,
-			// AscensionChallenge), Statistics.highestAscent = 25 and then
-			// super.activateTransition(). The window UI and the buff do not
-			// exist in the port; refusing is the documented policy, never a
-			// silent false.
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"HallsBossLevel::activateTransition(REGULAR_ENTRANCE with "
-				"the Amulet) is not implemented yet: it needs the "
-				"WndOptions ascent prompt, AscensionChallenge and "
-				"InterlevelScene, which are not ported");
+			// Java: Game.runOnRenderThread(() -> GameScene.show(
+			//           new WndOptions( new ItemSprite(ItemSpriteSheet.AMULET),
+			//               Messages.get(Amulet.class, "ascent_title"),
+			//               Messages.get(Amulet.class, "ascent_desc"),
+			//               Messages.get(Amulet.class, "ascent_yes"),
+			//               Messages.get(Amulet.class, "ascent_no") ){ ... }));
+			//       return false; (:340-359)
+			// The render thread runs inline in the port.
+			const messages::MessageClass* const amuletMessages =
+				items::Amulet::staticMessageClass();
+			scenes::GameScene::show(spd::makeRef<AscentOptions>(
+				spd::makeRef<sprites::ItemSprite>(
+					sprites::ItemSpriteSheet::AMULET),
+				messages::Messages::get(amuletMessages, "ascent_title").str(),
+				messages::Messages::get(amuletMessages, "ascent_desc").str(),
+				std::vector<std::string>{
+					messages::Messages::get(amuletMessages, "ascent_yes").str(),
+					messages::Messages::get(amuletMessages, "ascent_no").str()},
+				*this, hero, transition));
+			return false;
 		}
 	}
 

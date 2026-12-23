@@ -541,15 +541,26 @@ void testExplosiveTerrainDestruction() {
 // Fatal cases: re-exec the binary as a child, only "the child died" passes.
 // ---------------------------------------------------------------------------
 
-void fatalGatewayHeap() {
+// The heap branch now runs for real (Level::drop is ported): the item is
+// picked up and dropped at the respawn cell, and telePos records it.
+void testGatewayHeapDrop() {
 	WorldScope world;
 	const spd::Ref<TestLevel> level = installLevel();
 	const spd::Ref<items::Heap> heap = spd::makeRef<items::Heap>();
+	const spd::Ref<items::Item> item = spd::makeRef<items::Item>();
+	heap->items.add(item);
 	level->heaps.put(25, heap);
+
 	const spd::Ref<traps::GatewayTrap> trap =
 		spd::makeRef<traps::GatewayTrap>();
 	trap->set(24);
-	trap->activate();  // Level::drop is a loud stub
+	trap->activate();
+
+	bool relocated = false;
+	for (const spd::Ref<items::Heap>& h : level->heaps.valueList()) {
+		if (h != nullptr && h->items.contains(item)) relocated = true;
+	}
+	check(relocated, "the picked-up item is dropped somewhere else");
 }
 
 void fatalExplosiveNullLevel() {
@@ -565,7 +576,6 @@ struct Case {
 };
 
 const Case kFatalCases[] = {
-	{"gateway-heap", fatalGatewayHeap},
 	{"explosive-null-level", fatalExplosiveNullLevel},
 };
 
@@ -630,6 +640,7 @@ int main(int argc, char** argv) {
 	testGatewayRestoredTelePos();
 	testGatewayCharTeleport();
 	testGatewayTeleportToLocation();
+	testGatewayHeapDrop();
 	testGeyserFields();
 	testGeyserWaterAndFire();
 	testGeyserCenterKnockback();

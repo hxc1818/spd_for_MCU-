@@ -37,6 +37,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/HighGrass.h"
@@ -485,6 +486,17 @@ int main() {
 		check(quest::MineQuest::type() == quest::MineQuest::Type::GNOLL,
 		      "MineQuest reads the installed provider");
 		quest::MineQuest::setTypeFn(nullptr);
+
+		// With no provider, type() reads Blacksmith::Quest.Type().
+		const int32_t oldType = spdn::actors::mobs::npcs::Blacksmith::Quest::type;
+		spdn::actors::mobs::npcs::Blacksmith::Quest::type =
+			spdn::actors::mobs::npcs::Blacksmith::Quest::FUNGI;
+		check(quest::MineQuest::type() == quest::MineQuest::Type::FUNGI,
+		      "MineQuest falls back to Blacksmith::Quest::Type()");
+		spdn::actors::mobs::npcs::Blacksmith::Quest::type = 0;
+		check(quest::MineQuest::type() == quest::MineQuest::Type::NONE,
+		      "an unknown Blacksmith quest maps to MineQuest::Type::NONE");
+		spdn::actors::mobs::npcs::Blacksmith::Quest::type = oldType;
 	}
 
 	// -----------------------------------------------------------------------

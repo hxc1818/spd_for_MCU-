@@ -14,20 +14,14 @@
 //   * DelayedPit::act(): drops every item of a plain heap into
 //     Dungeon.droppedItems(depth+1) and removes the heap; a FOR_SALE heap is
 //     left alone; returns true and detaches when the hero does not fall.
+//   * Chasm::heroFall(): with a live hero it sets InterlevelScene.mode to FALL,
+//     clears fallIntoPit on a non-RegularLevel and switches scene (a no-op with
+//     no Game instance). The hero standing on a DelayedPit cell falls through
+//     it and DelayedPit::act() returns false.
 //   * DelayedPit save round-trip: positions/depth/branch/ignore_allies.
 //   * registry construction for PitfallTrap, DelayedPit and Falling.
 //
 // Every map is 7x7 and every actor sits on an interior cell.
-//
-// FATAL PATHS (re-executed subprocesses, because throwJavaException aborts and
-// this build is -fno-exceptions):
-//   * Chasm::heroFall() with a live hero (InterlevelScene is unported);
-//   * DelayedPit::act() with the hero standing on one of its positions
-//     (Chasm.heroFall is the above).
-// A child that walks into a fatal case and survives returns 42, so "the fatal
-// call is missing" differs from "the child crashed". The parent accepts any
-// nonzero code except -1 and the two sentinels (Windows aborts can be negative
-// NTSTATUS values).
 //
 // No gtest: plain checks and a nonzero exit.
 
@@ -60,15 +54,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Chasm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/PitfallTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/watabou/utils/PathFinder.h"
-
-#if defined(_WIN32)
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
-#else
-#include <unistd.h>
-#endif
 
 namespace {
 
@@ -136,12 +123,18 @@ struct WorldScope {
 	spd::game::com::watabou::utils::SparseArray<
 		spd::ArrayList<spd::Ref<items::Item>>>
 		oldDroppedItems;
+	spdn::scenes::InterlevelScene::Mode oldMode;
+	bool oldFallIntoPit;
+	bool oldJumpConfirmed;
 
 	WorldScope()
 	    : oldLevel(spdn::Dungeon::level), oldHero(spdn::Dungeon::hero),
 	      oldDepth(spdn::Dungeon::depth),
 	      oldBranch(spdn::Dungeon::branch),
-	      oldDroppedItems(spdn::Dungeon::droppedItems) {
+	      oldDroppedItems(spdn::Dungeon::droppedItems),
+	      oldMode(spdn::scenes::InterlevelScene::mode),
+	      oldFallIntoPit(spdn::scenes::InterlevelScene::fallIntoPit),
+	      oldJumpConfirmed(features::Chasm::jumpConfirmed) {
 		actors::Actor::clear();
 		spdn::Dungeon::level = nullptr;
 		spdn::Dungeon::hero = nullptr;
@@ -149,6 +142,10 @@ struct WorldScope {
 		spdn::Dungeon::depth = 0;
 		spdn::Dungeon::branch = 0;
 		spdn::Dungeon::droppedItems.clear();
+		spdn::scenes::InterlevelScene::mode =
+			spdn::scenes::InterlevelScene::Mode::NONE;
+		spdn::scenes::InterlevelScene::fallIntoPit = false;
+		features::Chasm::jumpConfirmed = false;
 	}
 
 	~WorldScope() {
@@ -159,6 +156,9 @@ struct WorldScope {
 		spdn::Dungeon::depth = oldDepth;
 		spdn::Dungeon::branch = oldBranch;
 		spdn::Dungeon::droppedItems = oldDroppedItems;
+		spdn::scenes::InterlevelScene::mode = oldMode;
+		spdn::scenes::InterlevelScene::fallIntoPit = oldFallIntoPit;
+		features::Chasm::jumpConfirmed = oldJumpConfirmed;
 	}
 };
 
@@ -455,19 +455,31 @@ void testRegistry() {
 }
 
 // ---------------------------------------------------------------------------
-// Fatal cases
+// heroFall (InterlevelScene is ported)
 // ---------------------------------------------------------------------------
 
-void fatalHeroFallAlive() {
+void testHeroFallAlive() {
 	WorldScope world;
 	installLevel();
 	const spd::Ref<ProbeHero> hero = installHero(24);
 	hero->HT = 20;
 	hero->HP = 20;
+	spdn::scenes::InterlevelScene::mode =
+		spdn::scenes::InterlevelScene::Mode::NONE;
+	spdn::scenes::InterlevelScene::fallIntoPit = true;
+	features::Chasm::jumpConfirmed = true;
+
 	features::Chasm::heroFall(24);
+
+	check(!features::Chasm::jumpConfirmed, "heroFall clears jumpConfirmed");
+	check(spdn::scenes::InterlevelScene::mode ==
+	          spdn::scenes::InterlevelScene::Mode::FALL,
+	      "heroFall sets InterlevelScene mode to FALL");
+	check(!spdn::scenes::InterlevelScene::fallIntoPit,
+	      "a non-RegularLevel clears fallIntoPit");
 }
 
-void fatalDelayedPitHeroFalls() {
+void testDelayedPitHeroFalls() {
 	WorldScope world;
 	const spd::Ref<TestLevel> level = installLevel();
 	const spd::Ref<ProbeHero> hero = installHero(24);  // on the trap
@@ -475,70 +487,22 @@ void fatalDelayedPitHeroFalls() {
 	spdn::Dungeon::branch = 0;
 	const spd::Ref<traps::PitfallTrap::DelayedPit> pit = activatePitfall(
 		*level, hero);
+	check(pit != nullptr, "activate appends DelayedPit to the hero");
 	if (!pit) return;
-	pit->act();  // herofell -> Chasm.heroFall -> unported InterlevelScene
-}
 
-struct Case {
-	const char* name;
-	void (*fn)();
-};
-
-const Case kFatalCases[] = {
-	{"hero-fall-alive", fatalHeroFallAlive},
-	{"delayed-pit-hero-falls", fatalDelayedPitHeroFalls},
-};
-
-std::string selfExePath() {
-#if defined(_WIN32)
-	char buf[MAX_PATH];
-	DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
-	if (n == 0 || n >= MAX_PATH) return std::string();
-	return std::string(buf, n);
-#else
-	char buf[4096];
-	ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-	if (n <= 0) return std::string();
-	buf[n] = '\0';
-	return std::string(buf, static_cast<size_t>(n));
-#endif
-}
-
-const int kSurvived = 42;
-const int kBadCase = 43;
-
-int runChild(const char* name) {
-	for (const Case& c : kFatalCases) {
-		if (std::string(c.name) == name) {
-			std::fprintf(stderr, "fatal-case %s: entering\n", name);
-			c.fn();
-			std::fprintf(stderr, "fatal-case %s: SURVIVED, expected abort\n",
-			             name);
-			return kSurvived;
-		}
-	}
-	std::fprintf(stderr, "fatal-case: no such case '%s'\n", name);
-	return kBadCase;
-}
-
-int runParent(const std::string& exe) {
-	int failures = 0;
-	for (const Case& c : kFatalCases) {
-		const std::string cmd = "\"" + exe + "\" " + c.name;
-		const int rc = std::system(cmd.c_str());
-		const bool died =
-			rc != 0 && rc != -1 && rc != kSurvived && rc != kBadCase;
-		std::printf("  %-28s -> child exit %d (%s)\n", c.name, rc,
-		            died ? "aborted as expected" : "DID NOT ABORT");
-		if (!died) ++failures;
-	}
-	return failures;
+	const bool more = pit->act();  // herofell -> Chasm.heroFall
+	check(!more, "act returns false when the hero fell");
+	check(spdn::scenes::InterlevelScene::mode ==
+	          spdn::scenes::InterlevelScene::Mode::FALL,
+	      "the hero's fall went through Chasm::heroFall");
+	check(hero->buff(kDelayedPitName) == nullptr, "DelayedPit detaches");
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
-	if (argc > 1) return runChild(argv[1]);
+	(void)argc;
+	(void)argv;
 
 	testMobFallDead();
 	testMobFallAlive();
@@ -547,16 +511,11 @@ int main(int argc, char** argv) {
 	testPitfallActivate();
 	testDelayedPitHeap();
 	testDelayedPitBundle();
+	testHeroFallAlive();
+	testDelayedPitHeroFalls();
 	testRegistry();
 
-	const std::string exe = selfExePath();
-	if (exe.empty()) {
-		std::fprintf(stderr, "FAIL: cannot locate this binary for re-exec\n");
-		return 1;
-	}
-	const int fatalFailures = runParent(exe);
-
-	if (g_failures != 0 || fatalFailures != 0) {
+	if (g_failures != 0) {
 		std::fprintf(stderr, "%d of %d checks FAILED\n", g_failures, g_checks);
 		return 1;
 	}

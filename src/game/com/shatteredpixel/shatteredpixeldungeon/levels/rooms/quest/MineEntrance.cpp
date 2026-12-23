@@ -12,6 +12,7 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Patch.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -94,13 +95,21 @@ MineQuest::TypeFn MineQuest::typeFn() {
 }
 
 MineQuest::Type MineQuest::type() {
-	if (typeFn_ == nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"MineQuest::type is not implemented yet: it needs "
-			"Blacksmith::Quest::Type, which is not ported");
+	// A test/provider override wins; otherwise Java reads
+	// Blacksmith.Quest.Type() directly (Blacksmith is ported).
+	if (typeFn_ != nullptr) {
+		return typeFn_();
 	}
-	return typeFn_();
+	switch (actors::mobs::npcs::Blacksmith::Quest::Type()) {
+	case actors::mobs::npcs::Blacksmith::Quest::CRYSTAL:
+		return Type::CRYSTAL;
+	case actors::mobs::npcs::Blacksmith::Quest::GNOLL:
+		return Type::GNOLL;
+	case actors::mobs::npcs::Blacksmith::Quest::FUNGI:
+		return Type::FUNGI;
+	default:
+		return Type::NONE;
+	}
 }
 
 // ---------------------------------------------------------------------------

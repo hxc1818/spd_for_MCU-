@@ -11,6 +11,11 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Bat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalWisp.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/FungalSpinner.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollGuard.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/FigureEightBuilder.h"
@@ -71,9 +76,17 @@ const bool kRegistered = SPD_REGISTER_CLASS(
 
 const char* MiningLevel::javaClassName() const { return JAVA_CLASS_NAME; }
 
-// Java: @Override public String tilesTex() -- GUARDED: Blacksmith.Quest.Type()
-// and Assets are unported; the CavesLevel value (nullptr) is the safe one.
-const char* MiningLevel::tilesTex() const { return CavesLevel::tilesTex(); }
+// Java: @Override public String tilesTex() (:72-83)
+const char* MiningLevel::tilesTex() const {
+	switch (actors::mobs::npcs::Blacksmith::Quest::Type()) {
+	case actors::mobs::npcs::Blacksmith::Quest::CRYSTAL:
+		return Assets::Environment::TILES_CAVES_CRYSTAL;
+	case actors::mobs::npcs::Blacksmith::Quest::GNOLL:
+		return Assets::Environment::TILES_CAVES_GNOLL;
+	default:
+		return Assets::Environment::TILES_CAVES;
+	}
+}
 
 // Java: @Override public void playLevelMusic() (:85-88)
 void MiningLevel::playLevelMusic() {
@@ -105,13 +118,18 @@ int MiningLevel::mobLimit() const { return CavesLevel::mobLimit() - 1; }
 // SHADOW -- Level::respawnCooldown is non-virtual in the C++ base.
 float MiningLevel::respawnCooldown() { return 3 * TIME_TO_RESPAWN; }
 
-// Java: @Override public Mob createMob() (:158-170). SHADOW + GUARDED.
+// Java: @Override public Mob createMob() (:158-170).
 spd::Ref<actors::mobs::Mob> MiningLevel::createMob() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"MiningLevel::createMob() is not implemented yet: it needs "
-		"Blacksmith.Quest.Type() and the Bat/CrystalWisp/GnollGuard/"
-		"FungalSpinner mobs, which are not ported");
+	switch (actors::mobs::npcs::Blacksmith::Quest::Type()) {
+	case actors::mobs::npcs::Blacksmith::Quest::CRYSTAL:
+		return spd::makeRef<actors::mobs::CrystalWisp>();
+	case actors::mobs::npcs::Blacksmith::Quest::GNOLL:
+		return spd::makeRef<actors::mobs::GnollGuard>();
+	case actors::mobs::npcs::Blacksmith::Quest::FUNGI:
+		return spd::makeRef<actors::mobs::FungalSpinner>();
+	default:
+		return spd::makeRef<actors::mobs::Bat>();
+	}
 }
 
 // Java: @Override public void rollForChampion(Mob m) -- no champions here.
@@ -223,13 +241,12 @@ spd::Ref<painters::Painter> MiningLevel::painter() {
 	spd::Ref<painters::MiningLevelPainter> p =
 		spd::makeRef<painters::MiningLevelPainter>();
 	p->setGold(Random::NormalIntRange(45, 47));
-	// UNPORTED: Blacksmith.Quest.Type() == FUNGI selects water 0.1/6 and
-	// grass 0.65/3. The quest is unported, so the default branch is used.
-	spd::javaLog(
-		"MiningLevel::painter(): UNPORTED Blacksmith.Quest.Type(); using the "
-		"default water/grass values");
-	p->setWater(0.35f, 6);
-	p->setGrass(0.10f, 3);
+	// Java (:148-149): the FUNGI quest selects water 0.1/6 and grass 0.65/3.
+	const bool fungi =
+		actors::mobs::npcs::Blacksmith::Quest::Type() ==
+		actors::mobs::npcs::Blacksmith::Quest::FUNGI;
+	p->setWater(fungi ? 0.1f : 0.35f, 6);
+	p->setGrass(fungi ? 0.65f : 0.10f, 3);
 	return p;
 }
 

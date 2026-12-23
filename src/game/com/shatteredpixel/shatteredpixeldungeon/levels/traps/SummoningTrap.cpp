@@ -3,6 +3,7 @@
 // and the guard notes.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/SummoningTrap.h"
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -11,7 +12,12 @@
 #include "compat/java_list.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -27,14 +33,6 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.SummoningTrap";
-
-// Loud refusal for a dependency that has no port yet (Trap.cpp's policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Java dereferences Dungeon.level directly (passable/avoid): a null level is
 // its NullPointerException.
@@ -124,21 +122,63 @@ void SummoningTrap::activate() {
 	//               mob.pos = point;
 	//               GameScene.add( mob, DELAY );
 	//               mobs.add( mob ); } } (:74-89)
-	if (!respawnPoints.isEmpty()) {
-		unportedMethod(
-			"SummoningTrap::activate(spawn)",
-			"Level::createMob, Char::hasProp/Property.LARGE, GameScene::add "
-			"and the Mob state field");
+	spd::ArrayList<spd::Ref<actors::mobs::Mob>> mobs;
+	for (const int32_t point : respawnPoints) {
+		spd::Ref<actors::mobs::Mob> mob = level.createMob();
+		while (actors::Char::hasProp(mob.get(),
+		                             actors::Char::Property::LARGE) &&
+		       !flagAt(level.openSpace, point, "SummoningTrap::activate")) {
+			mob = level.createMob();
+		}
+		if (mob != nullptr) {
+			if (mob->state != mob->PASSIVE) {
+				mob->state = mob->WANDERING;
+			}
+			mob->pos = point;
+			// GameScene.add(Mob, float) is not in the M1 GameScene port; its
+			// body is reproduced here (GameScene.java:1176-1185) exactly as
+			// FlockTrap.cpp does:
+			//   Dungeon.level.mobs.add(mob);
+			//   delay = (float)Math.ceil(Actor.now() + delay) - Actor.now();
+			//   if (scene != null) { scene.addMobSprite(mob);
+			//                       Actor.addDelayed(mob, delay);
+			//                       mob.spendToWhole(); }
+			level.mobs.add(mob);
+			const float actualDelay =
+				static_cast<float>(std::ceil(
+					static_cast<double>(actors::Actor::now()) +
+					static_cast<double>(DELAY))) -
+				actors::Actor::now();
+			if (scenes::GameScene::scene != nullptr) {
+				// scene.addMobSprite(mob) -- rendering only; the scheduler
+				// half below is what game logic needs.
+				actors::Actor::addDelayed(mob, actualDelay);
+				mob->spendToWhole();
+			}
+			mobs.add(mob);
+		}
 	}
 
 	// Java's post-spawn loop (:91-104) re-triggers the trap under each new mob
 	// (disarm/reveal/Bestiary/activate), then calls
 	// ScrollOfTeleportation.appear(mob, mob.pos) and Dungeon.level.occupyCell.
-	// ScrollOfTeleportation.appear and occupyCell ARE ported now, and
-	// Trap::disarm/reveal/activate are too; Bestiary is not. The loop still
-	// iterates the mobs from the spawn loop above, which refuses before any
-	// mob exists (Level::createMob), so it stays unreachable until spawning
-	// lands.
+	for (const spd::Ref<actors::mobs::Mob>& mob : mobs) {
+		const spd::Ref<Trap> t = level.traps.get(mob->pos);
+		if (t != nullptr && t->active) {
+			if (t->disarmedByActivation) {
+				t->disarm();
+			}
+			t->reveal();
+			// Java: Bestiary.setSeen(t.getClass());
+			//       Bestiary.countEncounter(t.getClass());
+			const spd::Class* const trapClass = spd::findClass(t->javaClassName());
+			journal::Bestiary::setSeen(trapClass);
+			journal::Bestiary::countEncounter(trapClass);
+			t->activate();
+		}
+		items::scrolls::ScrollOfTeleportation::appear(*mob, mob->pos);
+		level.occupyCell(*mob);
+	}
 }
 
 const char* SummoningTrap::javaClassName() const {

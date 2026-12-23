@@ -35,6 +35,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Tilemap.h"
@@ -783,11 +784,9 @@ void CavesBossLevel::seal() {
 			    PathFinder::NEIGHBOURS8[static_cast<size_t>(Random::Int(8))];
 		} while (!flagAt(level.passable, n, "CavesBossLevel::seal"));
 		ch->pos = n;
-		// Java: ch.sprite.place(n); -- the sprite package is unported, so a
-		// null sprite is the only representable state.
+		// Java: ch.sprite.place(n); -- visual-only, skipped headless.
 		if (ch->sprite != nullptr) {
-			unportedMethod("CavesBossLevel::seal()",
-			               "CharSprite::place (CavesBossLevel.java:322)");
+			ch->sprite->place(n);
 		}
 	}
 
@@ -1423,23 +1422,22 @@ void CavesBossLevel::PylonEnergy::evolve() {
 					ch->damage(Random::NormalIntRange(6, 12),
 					           actors::Char::DamageSource(kElectricityName));
 
-					// Java: ch.sprite.flash(); -- sprites are unported.
+					// Java: ch.sprite.flash(); -- visual-only, skipped headless.
 					if (ch->sprite != nullptr) {
-						unportedMethod(
-							"PylonEnergy::evolve()",
-							"CharSprite::flash (CavesBossLevel.java:915)");
+						ch->sprite->flash();
 					}
 
 					if (ch == Dungeon::heroChar()) {
 						// Java: if (energySourceSprite != null &&
 						//   energySourceSprite instanceof PylonSprite)
 						//   Statistics.qualifiedForBossChallengeBadge = false;
-						// PylonSprite is unported, so any non-null sprite
-						// cannot be classified here.
+						// PylonSprite is ported, but CharSprite carries no
+						// class-name seam, so instanceof cannot be tested.
 						if (energySourceSprite != nullptr) {
 							unportedMethod(
 								"PylonEnergy::evolve()",
-								"PylonSprite (CavesBossLevel.java:918-921)");
+								"instanceof PylonSprite (no CharSprite "
+								"class-name seam; CavesBossLevel.java:918-921)");
 						}
 						if (Statistics::bossScores.size() < 3) {
 							spd::throwJavaException(

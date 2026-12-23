@@ -25,9 +25,10 @@
 //     are unported.
 //   * createMobs() is faithful up to Level.createMob(), which needs MobSpawner
 //     and the mob tables (unported; Level::createMob aborts).
-//   * createItems() is ported end to end; the few branches whose dependency
-//     is still missing (Torch, dried-rose petals, cached rations, lore pages,
-//     ebony mimics) refuse behind Java's exact guard, never before a draw.
+//   * createItems() is ported end to end; the two branches whose dependency
+//     is still missing (lore pages: RegionLorePage::pageForDoc; ebony mimics:
+//     Mimic::spawnAt(Class, boolean) is private in the port) refuse behind
+//     Java's exact guard, never before a draw.
 //   * levelExplorePercent() is fully ported (heap/blob/mob/door/crystal-key
 //     room accounting).
 #pragma once

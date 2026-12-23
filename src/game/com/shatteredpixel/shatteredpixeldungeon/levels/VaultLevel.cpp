@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstring>
+#include <vector>
 
 #include "compat/compat.h"
 #include "compat/java_math.h"
@@ -261,22 +262,76 @@ spd::Ref<items::Item> VaultLevel::createConsumabe(int tier) {
 		"classes");
 }
 
-// Java: public Item findT2SolveItem() (:515-526). GUARDED.
-spd::Ref<items::Item> VaultLevel::findT2SolveItem() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"VaultLevel::findT2SolveItem() is not implemented yet: it needs "
-		"findPrizeItem(Class), StoneOfBlink/PotionOfInvisibility identity and "
-		"the prize item list");
+// Java: static Class<?extends Item>[] T2SolveItems / T3SolveItems, each
+// { StoneOfBlink.class, PotionOfInvisibility.class } (:493-496, :510-513).
+// The array is shuffled in place on every call, exactly like Java (the order
+// persists between calls). Both classes are ported and registered.
+namespace {
+
+std::vector<const spd::Class*>& solveItems(bool useT3) {
+	static std::vector<const spd::Class*> t2{
+		spd::findClass(
+			"com.shatteredpixel.shatteredpixeldungeon.items.stones."
+			"StoneOfBlink"),
+		spd::findClass(
+			"com.shatteredpixel.shatteredpixeldungeon.items.potions."
+			"PotionOfInvisibility")};
+	static std::vector<const spd::Class*> t3{
+		spd::findClass(
+			"com.shatteredpixel.shatteredpixeldungeon.items.stones."
+			"StoneOfBlink"),
+		spd::findClass(
+			"com.shatteredpixel.shatteredpixeldungeon.items.potions."
+			"PotionOfInvisibility")};
+	return useT3 ? t3 : t2;
 }
 
-// Java: public Item findT3SolveItem() (:498-508). GUARDED.
+}  // namespace
+
+// Java: public Item findT3SolveItem() (:498-508)
 spd::Ref<items::Item> VaultLevel::findT3SolveItem() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"VaultLevel::findT3SolveItem() is not implemented yet: it needs "
-		"findPrizeItem(Class), StoneOfBlink/PotionOfInvisibility identity and "
-		"the prize item list");
+	std::vector<const spd::Class*>& items = solveItems(true);
+	// Java shuffles the Class[] with SPN's own forward-loop shuffle, not
+	// Collections.shuffle(List).
+	Random::shuffle(items.data(), items.size());
+	spd::Ref<items::Item> result;
+	for (const spd::Class* const itemCls : items) {
+		if (itemCls == nullptr) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"VaultLevel::findT3SolveItem(): a solve item class is not "
+				"registered");
+		}
+		result = findPrizeItem(itemCls);
+		if (result != nullptr) {
+			return result;
+		}
+	}
+	return nullptr;
+}
+
+// Java: public Item findT2SolveItem() (:515-526)
+spd::Ref<items::Item> VaultLevel::findT2SolveItem() {
+	std::vector<const spd::Class*>& items = solveItems(false);
+	// Java shuffles the Class[] with SPN's own forward-loop shuffle, not
+	// Collections.shuffle(List).
+	Random::shuffle(items.data(), items.size());
+	spd::Ref<items::Item> result;
+	for (const spd::Class* const itemCls : items) {
+		if (itemCls == nullptr) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"VaultLevel::findT2SolveItem(): a solve item class is not "
+				"registered");
+		}
+		result = findPrizeItem(itemCls);
+		if (result != nullptr) {
+			return result;
+		}
+	}
+	// if we can't find a T2 solve, try to place a T3 solve instead (instead
+	// of having it be floor loot)
+	return findT3SolveItem();
 }
 
 // Java: @Override protected ArrayList<Room> initRooms() (:148-171)

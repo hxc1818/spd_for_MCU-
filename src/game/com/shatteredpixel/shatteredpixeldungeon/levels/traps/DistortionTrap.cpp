@@ -20,7 +20,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Piranha.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Statue.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Wraith.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/RatKing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -40,14 +42,6 @@ using spd::game::com::watabou::utils::Random;
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.DistortionTrap";
-
-// Loud refusal for a dependency that has no port yet (Trap.cpp's policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Java dereferences Dungeon.level directly (passable, avoid, openSpace,
 // traps, mobs): a null level is its NullPointerException.
@@ -162,19 +156,18 @@ void DistortionTrap::activate() {
 		if (summoned == 1) {
 			// Java: case 1: if (Dungeon.depth != 5 && Random.Int(100) == 0){
 			//           mob = new RatKing(); break; }
-			// RatKing is not ported; refuse exactly where Java would build it.
 			if (Dungeon::depth != 5 && Random::Int(100) == 0) {
-				unportedMethod("DistortionTrap::activate(RatKing)",
-				               "RatKing");
+				mob = spd::makeRef<actors::mobs::npcs::RatKing>();
+			} else {
+				// Falls through to case 3/5/default.
+				int floor;
+				do {
+					floor = Random::Int(25);
+				} while (Dungeon::bossLevel(floor));
+				mob = spawnFromClass(
+					actors::mobs::MobSpawner::getMobRotation(floor).get(0),
+					"DistortionTrap::activate");
 			}
-			// Falls through to case 3/5/default.
-			int floor;
-			do {
-				floor = Random::Int(25);
-			} while (Dungeon::bossLevel(floor));
-			mob = spawnFromClass(
-				actors::mobs::MobSpawner::getMobRotation(floor).get(0),
-				"DistortionTrap::activate");
 		} else if (summoned == 2) {
 			// Java: case 2: switch (Random.Int(4)) { ... } (:110-128)
 			const int roll = Random::Int(4);
@@ -280,11 +273,10 @@ void DistortionTrap::activate() {
 			t->reveal();
 			// Java: Bestiary.setSeen(t.getClass());
 			//       Bestiary.countEncounter(t.getClass());
-			// The journal is unported: nothing to update without a hero,
-			// loud with one (Trap::trigger's policy).
-			if (Dungeon::hero != nullptr) {
-				unportedMethod("DistortionTrap::activate", "Bestiary");
-			}
+			const spd::Class* const trapClass =
+				spd::findClass(t->javaClassName());
+			journal::Bestiary::setSeen(trapClass);
+			journal::Bestiary::countEncounter(trapClass);
 			t->activate();
 		}
 		items::scrolls::ScrollOfTeleportation::appear(*mob, mob->pos);

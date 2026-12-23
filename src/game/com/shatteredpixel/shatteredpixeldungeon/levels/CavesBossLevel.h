@@ -53,12 +53,15 @@
 //   * createItems() (:221-235): the bones-remains branch (Bones::get under the
 //     pushed generator, randomRespawnCell(null) position draw, REMAINS heaps)
 //     is wired; the generator push/pop is exact.
-//   * seal()'s sprite placement, the CellEmitter/Sample VFX-SFX and the
+//   * seal()'s char sprite placement and flash() ARE wired when a sprite
+//     exists (headless has none); the CellEmitter/Sample VFX-SFX and the
 //     GameScene.add(boss) scene tail (sprite + Actor.addDelayed + spendToWhole)
-//     are unported; each is named where Java touches it. The seal/unseal Music
-//     calls ARE wired inline.
+//     are named where Java touches them. The seal/unseal Music calls ARE wired
+//     inline.
 //   * PylonEnergy's DIRECTED_SPARKS emitter factory and energySourceSprite
 //     spark attraction: the BlobEmitter/SparkParticle layer is unported.
+//     `energySourceSprite instanceof PylonSprite` has no CharSprite class-name
+//     seam (-fno-rtti), so a non-null source still refuses loudly.
 //
 // NOT IN THIS SPD VERSION: the task brief mentions destroy()/wallBlocking/
 // setMap diggable logic, but CavesBossLevel.java v4.0.3 has no such override
@@ -301,8 +304,8 @@ public:
 	void fullyClear() override;
 
 	// Java: private static CharSprite energySourceSprite = null; (:940).
-	// The sprite package is unported, so it is always null here; any other
-	// value can only come from a future sprite port.
+	// Set from a DM300's sprite in eliminatePylon(); the DIRECTED_SPARKS
+	// factory that could also set it is unported.
 	static actors::sprites::CharSprite* energySourceSprite;
 
 protected:
