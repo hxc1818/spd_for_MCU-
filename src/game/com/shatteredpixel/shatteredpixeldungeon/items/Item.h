@@ -448,6 +448,12 @@ public:
 	// itself; subclasses link their own name onto it.
 	virtual bool isInstanceOf(const char* javaClassName) const;
 
+	// The Ref Java's `this` always is (any Java object reference). Public
+	// because Java code hands items across classes freely (a window
+	// constructor, a selector callback); an unmanaged instance refuses
+	// loudly, the rule Buff::selfRef()/Char::selfRefAsActor() apply.
+	spd::Ref<Item> selfRef();
+
 protected:
 	// Java (:580-587) keys, private in Java -- file-local in Item.cpp, like
 	// Buff's MNEMONIC_EXTENDED.
@@ -466,10 +472,6 @@ protected:
 	// type and is a Ref because Java's static field keeps it alive.
 	class Thrower;
 	static spd::Ref<scenes::CellSelector::Listener> thrower;
-
-	// The Ref Java's `this` always is. Unmanaged instance -> loud refusal,
-	// the rule Buff::selfRef()/Char::selfRefAsActor() already apply.
-	spd::Ref<Item> selfRef();
 };
 
 }  // namespace items
