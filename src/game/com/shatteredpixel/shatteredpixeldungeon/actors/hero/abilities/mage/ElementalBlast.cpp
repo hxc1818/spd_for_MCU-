@@ -692,8 +692,8 @@ void ElementalBlast::activate(items::armor::ClassArmor& armor, Hero& hero,
 							         effectMulti *
 							         static_cast<float>(charsHit) *
 							         5.0f));
-					if (m->sprite != nullptr) {
-						m->sprite->centerEmitter()->burst(
+					if (m->sprite() != nullptr) {
+						m->sprite()->centerEmitter()->burst(
 							effects::MagicMissile::EarthParticle::ATTRACT,
 							8 + charsHit);
 					}
