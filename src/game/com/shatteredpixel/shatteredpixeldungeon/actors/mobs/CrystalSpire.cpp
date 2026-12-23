@@ -625,16 +625,16 @@ bool CrystalSpire::interact(Char* c) {
 
 				levels::Level& level = levelOrThrow(
 					"CrystalSpire::interact(attack callback)");
-				if (fieldOfView.empty() ||
-				    fieldOfView.size() !=
+				if (spire_.fieldOfView.empty() ||
+				    spire_.fieldOfView.size() !=
 					    static_cast<std::size_t>(level.length())) {
-					fieldOfView.assign(
+					spire_.fieldOfView.assign(
 						static_cast<std::size_t>(level.length()), 0);
-					level.updateFieldOfView(spire_, fieldOfView);
+					level.updateFieldOfView(spire_, spire_.fieldOfView);
 				}
 
 				for (int32_t i = 0; i < level.length(); i++) {
-					if (flagAt(fieldOfView, i,
+					if (flagAt(spire_.fieldOfView, i,
 					           "CrystalSpire::interact(fieldOfView)") &&
 					    terrainAt(level, i,
 					              "CrystalSpire::interact(map)") ==
@@ -649,7 +649,7 @@ bool CrystalSpire::interact(Char* c) {
 				for (const spd::Ref<Actor>& actor : Actor::chars()) {
 					Char* const ch = actor->asChar();
 					if (ch == nullptr) continue;
-					if (!flagAt(fieldOfView, ch->pos,
+					if (!flagAt(spire_.fieldOfView, ch->pos,
 					            "CrystalSpire::interact(fieldOfView)")) {
 						continue;
 					}
