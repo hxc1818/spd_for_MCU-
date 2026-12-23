@@ -12,18 +12,14 @@
 //   * the anonymous WndBag.ItemSelector's logic (:42-94) as plain methods:
 //     textPrompt(), itemSelectable() and onSelect().
 //
-// THE SELECTOR: WndBag is the unported window layer. setSelectItemHookForTest()
-// installs a hook that receives the selector (this spell) instead of the UI; a
-// test can then call onSelect() itself. Without a hook selectItem() refuses
-// loudly.
+// THE SELECTOR: WndBag is ported, so selectItem() builds Java's anonymous
+// WndBag.ItemSelector as a small adapter and calls GameScene::selectItem.
+// setSelectItemHookForTest() still installs a hook that receives the selector
+// (this spell) instead of the UI; a test can then call onSelect() itself.
 //
-// WHAT IS A LOUD STUB / NOT PORTED:
-//   * `curItem = detach(curUser.belongings.backpack)` -- Item::detach and
-//     detachAll are fully ported, but the .cpp still skips the assignment
-//     (Item::execute already set curItem to this spell, the same object when
-//     quantity == 1).
-//   * curUser.sprite.operate() -- the sprite layer refuses for a real sprite.
-//   * Sample READ, Catalog.countUse -- audio and the journal.
+// WHAT IS A LOUD STUB / NOT PORTED: nothing in the Java flow any more --
+// detach(), the sprite operate, Sample READ and Catalog.countUse are all
+// ported (the sprite tail stays guarded for a headless hero).
 //
 // BUNDLE: InventorySpell adds no save keys (Item's format is the whole item).
 #pragma once

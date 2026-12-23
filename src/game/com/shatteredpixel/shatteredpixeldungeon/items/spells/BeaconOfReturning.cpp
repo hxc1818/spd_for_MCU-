@@ -4,9 +4,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/spells/BeaconOfReturning.h"
 
 #include <cstring>
+#include <string>
 #include <vector>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -15,8 +17,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -28,7 +40,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace spells {
 
-using items::unportedMethod;
 using spd::game::com::watabou::utils::Random;
 
 namespace {
@@ -92,10 +103,36 @@ void BeaconOfReturning::onCast(actors::hero::Hero& hero) {
 	if (tracker == nullptr && returnDepth == -1) {
 		setBeacon(hero);
 	} else {
-		// GameScene.show(new WndOptions(...)) -- the window layer is
-		// unported; onOptionSelected() is its onSelect.
-		unportedMethod("BeaconOfReturning::onCast",
-		               "GameScene::show and WndOptions");
+		// Java: GameScene.show(new WndOptions(...)) whose onSelect is
+		// onOptionSelected().
+		class Options : public windows::WndOptions {
+		public:
+			Options(BeaconOfReturning& beacon, actors::hero::Hero& hero,
+			        const std::string& title, const std::string& message,
+			        const std::vector<std::string>& options)
+			    : WndOptions(spd::makeRef<sprites::ItemSprite>(&beacon),
+			                 title, message, options),
+			      beacon_(beacon),
+			      hero_(hero) {}
+
+		protected:
+			void onSelect(int index) override {
+				beacon_.onOptionSelected(index, hero_);
+			}
+
+		private:
+			BeaconOfReturning& beacon_;
+			actors::hero::Hero& hero_;
+		};
+
+		scenes::GameScene::show(spd::makeRef<Options>(
+			*this, hero,
+			messages::Messages::titleCase(name()).str(),
+			messages::Messages::get(staticMessageClass(), "wnd_body").str(),
+			std::vector<std::string>{
+				messages::Messages::get(staticMessageClass(), "wnd_set").str(),
+				messages::Messages::get(staticMessageClass(), "wnd_return")
+					.str()}));
 	}
 }
 
@@ -111,13 +148,13 @@ void BeaconOfReturning::onOptionSelected(int32_t index,
 
 // Java (:114-141).
 void BeaconOfReturning::setBeacon(actors::hero::Hero& hero) {
-	// Notes.remove(Notes.Landmark.BEACON_LOCATION, ...) -- Notes is unported
-	// (both calls below only clear journal markers).
 	if (returnDepth != -1) {
-		// Notes.remove(...)
+		journal::Notes::remove(journal::Notes::Landmark::BEACON_LOCATION,
+		                       returnDepth);
 	}
-	if (hero.buff(kTrackerName) != nullptr) {
-		// Notes.remove(...)
+	if (const spd::Ref<BeaconTracker> oldTracker = trackerOf(hero)) {
+		journal::Notes::remove(journal::Notes::Landmark::BEACON_LOCATION,
+		                       oldTracker->returnDepth);
 	}
 
 	const spd::Ref<BeaconTracker> tracker =
@@ -128,20 +165,22 @@ void BeaconOfReturning::setBeacon(actors::hero::Hero& hero) {
 	tracker->returnBranch = Dungeon::branch;
 	tracker->returnPos = hero.pos;
 
-	// Notes.add(Notes.Landmark.BEACON_LOCATION, tracker.returnDepth)
+	journal::Notes::add(journal::Notes::Landmark::BEACON_LOCATION,
+	                    tracker->returnDepth);
 
 	hero.spend(1.0f);
 	hero.busy();
 
-	// GLog.i(Messages.get(this, "set")) -- the message log.
+	// Java: GLog.i(Messages.get(this, "set"));
+	utils::GLog::i(messages::Messages::get(messageClass(), "set"));
 
-	// hero.sprite.operate(hero.pos) -- sprite layer.
+	// Java: hero.sprite.operate(hero.pos);
 	if (hero.sprite != nullptr) {
-		unportedMethod("BeaconOfReturning::setBeacon(sprite.operate)",
-		               "HeroSprite");
+		hero.sprite->operate(hero.pos);
 	}
-	// Sample BEACON -- audio.
-	updateQuickslot();
+	// Java: Sample.INSTANCE.play(Assets.Sounds.BEACON);
+	watabou::noosa::Sample::instance().play(Assets::Sounds::BEACON);
+	Item::updateQuickslot();
 }
 
 // Java (:143-227).
@@ -202,7 +241,11 @@ void BeaconOfReturning::returnBeacon(actors::hero::Hero& hero) {
 					Dungeon::level->occupyCell(*toPush);
 				}
 			} else {
-				// GLog.w(Messages.get(ScrollOfTeleportation.class, "no_tele"))
+				// Java: GLog.w(Messages.get(ScrollOfTeleportation.class,
+				//     "no_tele"));
+				utils::GLog::w(messages::Messages::get(
+					scrolls::ScrollOfTeleportation::staticMessageClass(),
+					"no_tele"));
 				return;
 			}
 		}
@@ -216,35 +259,48 @@ void BeaconOfReturning::returnBeacon(actors::hero::Hero& hero) {
 
 	} else {
 		if (!Dungeon::interfloorTeleportAllowed()) {
-			// GLog.w(Messages.get(this, "preventing"))
+			// Java: GLog.w(Messages.get(this, "preventing"));
+			utils::GLog::w(messages::Messages::get(messageClass(),
+			                                      "preventing"));
 			return;
 		}
 
 		// Cannot return to mining or vault level.
 		if (tracker->returnDepth >= 11 && tracker->returnDepth <= 19 &&
 		    tracker->returnBranch == 1) {
-			// GLog.w(Messages.get(ScrollOfTeleportation.class, "no_tele"))
+			// Java: GLog.w(Messages.get(ScrollOfTeleportation.class,
+			//     "no_tele"));
+			utils::GLog::w(messages::Messages::get(
+				scrolls::ScrollOfTeleportation::staticMessageClass(),
+				"no_tele"));
 			return;
 		}
 
 		levels::Level::beforeTransition();
 		actors::buffs::Invisibility::dispel();
-		// InterlevelScene.mode = RETURN; InterlevelScene.returnDepth/... =
-		// tracker...; Game.switchScene(InterlevelScene.class) -- the scene
-		// layer is unported.
-		unportedMethod("BeaconOfReturning::returnBeacon",
-		               "InterlevelScene");
+		// Java (:208-212): InterlevelScene.mode = RETURN; returnDepth/
+		// returnBranch/returnPos = tracker...; Game.switchScene.
+		scenes::InterlevelScene::mode = scenes::InterlevelScene::Mode::RETURN;
+		scenes::InterlevelScene::returnDepth = tracker->returnDepth;
+		scenes::InterlevelScene::returnBranch = tracker->returnBranch;
+		scenes::InterlevelScene::returnPos = tracker->returnPos;
+		watabou::noosa::Game::switchScene(
+			scenes::InterlevelScene::createScene);
 	}
 
 	if (quantity() == 1) {
-		// Notes.remove(...)
+		journal::Notes::remove(journal::Notes::Landmark::BEACON_LOCATION,
+		                       tracker->returnDepth);
 		if (tracker->target != nullptr) {
 			tracker->detach();
 		}
 	}
-	// detach(hero.belongings.backpack) -- Item::detach ends in the loud
-	// detachAll() stub at quantity 1, so the beacon is not consumed.
-	// Catalog.countUse(getClass()) -- Catalog is unported.
+	// Java: detach(hero.belongings.backpack);
+	detach(&hero.belongings.backpack);
+	// Java: Catalog.countUse(getClass());
+	if (const spd::Class* const cls = spd::findClass(kName)) {
+		journal::Catalog::countUse(cls);
+	}
 	if (Random::Float() < talentChance) {
 		const spd::Class* const cls = spd::findClass(kName);
 		if (cls != nullptr) {
@@ -264,7 +320,8 @@ void BeaconOfReturning::onThrow(int32_t cell) {
 				"NPE'd at Dungeon.hero.belongings, BeaconOfReturning.java:96)");
 		}
 		if (Dungeon::hero->belongings.getItem(kName) == nullptr) {
-			// Notes.remove(Notes.Landmark.BEACON_LOCATION, returnDepth)
+			journal::Notes::remove(journal::Notes::Landmark::BEACON_LOCATION,
+			                       returnDepth);
 		}
 		returnDepth = -1;
 	}
@@ -274,7 +331,8 @@ void BeaconOfReturning::onThrow(int32_t cell) {
 // Java (:105-112).
 void BeaconOfReturning::doDrop(actors::hero::Hero* hero) {
 	if (returnDepth != -1) {
-		// Notes.remove(Notes.Landmark.BEACON_LOCATION, returnDepth)
+		journal::Notes::remove(journal::Notes::Landmark::BEACON_LOCATION,
+		                       returnDepth);
 		returnDepth = -1;
 	}
 	Item::doDrop(hero);

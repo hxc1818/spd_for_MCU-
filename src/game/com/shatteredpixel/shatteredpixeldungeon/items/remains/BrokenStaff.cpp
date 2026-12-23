@@ -4,9 +4,14 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -20,6 +25,8 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.remains.BrokenStaff";
+const char* const kWandCharger =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand$Charger";
 
 }  // namespace
 
@@ -36,12 +43,16 @@ void BrokenStaff::doEffect(actors::hero::Hero* hero) {
 			"hero.belongings, BrokenStaff.java:38)");
 	}
 
-	// Java: hero.belongings.charge(1f); (:38) -- Belongings::charge is not
-	// ported. It changes inventory state, so this refuses instead of skipping.
-	// The following ScrollOfRecharging.charge(hero) and the CHARGEUP sound
-	// (:39-40) are unreachable until it lands.
-	unportedMethod("BrokenStaff::doEffect",
-	               "Belongings::charge (the scroll charge and audio follow it)");
+	// Java: hero.belongings.charge(1f); -- Belongings' Java body only calls
+	// gainCharge() on every attached Wand.Charger.
+	for (const spd::Ref<actors::buffs::Buff>& buff :
+	     hero->buffs(kWandCharger)) {
+		static_cast<wands::Wand::Charger&>(*buff).gainCharge(1.0f);
+	}
+	// Java: ScrollOfRecharging.charge(hero);
+	scrolls::ScrollOfRecharging::charge(*hero);
+	// Java: Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
+	watabou::noosa::Sample::instance().play(Assets::Sounds::CHARGEUP);
 }
 
 // ---------------------------------------------------------------------------

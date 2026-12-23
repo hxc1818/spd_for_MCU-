@@ -51,8 +51,9 @@ public:
 	spd::String hitSound_;
 	float hitSoundPitch = 1.0f;
 
-	// Java (:49-92). The Champion branch needs HeroSubClass and WndOptions;
-	// everything else falls through to EquipableItem::execute().
+	// Java (:49-92). The Champion branch opens the ported WndOptions
+	// primary/secondary window; everything else falls through to
+	// EquipableItem::execute().
 	void execute(actors::hero::Hero* hero, const spd::String& action) override;
 
 	// Java (:94-97). Null hero -> false (Java's first conjunct); otherwise

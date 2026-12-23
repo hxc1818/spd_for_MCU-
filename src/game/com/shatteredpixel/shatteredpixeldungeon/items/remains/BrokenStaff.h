@@ -10,12 +10,9 @@
 //     ScrollOfRecharging.charge(hero);
 //     Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
 //
-// LOUD STUB: Belongings.charge(float) is not in the ported Belongings. It is a
-// real state change (it recharges wands/artifacts/rings in the inventory), so
-// skipping it would silently change gameplay -- doEffect aborts naming it.
-// The two following statements (the real ScrollOfRecharging particle helper
-// and the audio) therefore never run; ScrollOfRecharging::charge is ported and
-// would be Java's own no-op sprite burst.
+// FULLY PORTED: Belongings.charge(float) is Java's loop over the attached
+// Wand.Charger buffs (each gainCharge()), all ported; ScrollOfRecharging::charge
+// and the CHARGEUP sample follow.
 //
 // ASSETS: image = ItemSpriteSheet.BROKEN_STAFF is not reproducible; image_
 // keeps Item's default 0 (the Dagger policy).

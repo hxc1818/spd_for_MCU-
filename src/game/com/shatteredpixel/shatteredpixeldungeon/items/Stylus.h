@@ -13,21 +13,21 @@
 //     refusals, then the glyph inscription, the hero feedback and the 2-turn
 //     spend.
 //
-// LOUD STUBS / SEAMS (each names its missing dependency):
-//   * execute(INSCRIBE) -- GameScene.selectItem and the WndBag item selector
-//     are unported UI. inscribe() is public so the effect stays reachable.
-//   * GLog (the identify/cursed/inscribed messages) is unported; the three
-//     refusals still return without touching the armor.
-//   * Catalog.countUse(), Enchanting.show(), PurpleParticle and the hero
-//     sprite operate/centerEmitter are unported. The sprite tail is guarded:
-//     a headless hero (null sprite) skips it, a real sprite refuses.
-//   * detach(curUser.belongings.backpack) -- Item::detachAll() is fully
-//     ported, but the .cpp still skips the call, so the stylus is not
-//     consumed here.
-//   * Armor::inscribe() is itself a loud stub (it needs Glyph::random), so the
-//     port splits the tail into inscribeGlyph(): the default calls
-//     Armor::inscribe(), and a test can override it to observe the flow
-//     without changing Armor.
+// WHAT IS PORTED:
+//   * execute(INSCRIBE) opens the real WndBag selector through
+//     GameScene.selectItem (the InventoryScroll pattern: the anonymous
+//     selector is kept as plain methods and selectItem() builds the adapter);
+//   * inscribe(Armor) is the full Java body: the GLog messages, the detach,
+//     Catalog.countUse, the glyph roll, the hero feedback (operate,
+//     centerEmitter + PurpleParticle.BURST, Enchanting.show, Sample) and the
+//     2-turn spend.
+//
+// SEAMS:
+//   * Armor::inscribe() is real since Wave 68, so inscribeGlyph()'s default
+//     calls it; the method stays virtual so a test can observe the flow
+//     without rolling a glyph.
+//   * The sprite feedback is guarded: a headless hero (null sprite) skips it,
+//     a real sprite runs it.
 #pragma once
 
 #include "compat/Bundle.h"
@@ -59,8 +59,16 @@ public:
 	// Java (:57-62).
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:64-75). LOUD STUB at the item selector.
+	// Java (:64-75).
 	void execute(actors::hero::Hero* hero, const spd::String& action) override;
+
+	// Java's anonymous WndBag.ItemSelector (:118-141), kept as plain methods.
+	spd::String textPrompt();
+	bool itemSelectable(Item& item);
+	void onSelect(Item* item);
+
+	// Java: GameScene.selectItem(itemSelector).
+	void selectItem();
 
 	// Java (:77-80).
 	bool isUpgradable() override;
@@ -68,17 +76,16 @@ public:
 	// Java (:82-85).
 	bool isIdentified() override;
 
-	// Java: private void inscribe(Armor armor) (:87-111). Public here so the
-	// effect is reachable without the unported selector.
+	// Java: private void inscribe(Armor armor) (:87-111).
 	void inscribe(armor::Armor& armor);
 
 	// The pre-check half of inscribe(): cursed-known, not cursed, no curse
-	// glyph. A port helper (not in Java) so the branches are testable.
+	// glyph. It logs Java's identify/cursed warnings and returns false.
 	bool canInscribe(armor::Armor& armor) const;
 
-	// The unported glyph-roll tail of inscribe(). Default: Armor::inscribe()
-	// (a loud stub that needs Glyph::random). Virtual so a test can observe
-	// that inscribe() reached it without touching Armor.
+	// The glyph-roll tail of inscribe(). Default: Armor::inscribe(). Virtual
+	// so a test can observe that inscribe() reached it without rolling a
+	// glyph.
 	virtual void inscribeGlyph(armor::Armor& armor);
 
 	// Java (:113-116).

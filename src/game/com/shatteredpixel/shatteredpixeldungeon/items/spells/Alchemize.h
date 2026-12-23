@@ -18,6 +18,8 @@
 // kept as a documented constant), the static parentWnd (a WndBag, UI-only),
 // and WndAlchemizeItem itself (WndInfoItem/RedButton/windows). onSelect()
 // refuses loudly at the window; a test drives consumeAlchemize() directly.
+// The selector adapter itself is real: textPrompt/itemSelectable run through
+// GameScene.selectItem (Shopkeeper::canSell is ported).
 //
 // BUNDLE: Alchemize adds no save keys (Item's format is the whole item).
 #pragma once

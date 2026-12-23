@@ -8,7 +8,9 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bless.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Daze.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hex.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -39,8 +41,6 @@ const char* const kDaze =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Daze";
 const char* const kChampionEnemy =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy";
-const char* const kAscensionChallenge =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge";
 
 // Bless/Hex/Daze are only ever named by string here (their presence is all
 // the factor needs), so without these never-called thunks a static library
@@ -82,15 +82,13 @@ int Stone::proc(Armor& armor, actors::Char& attacker,
 	if (attacker.buff(kDaze) != nullptr) accuracy *= 0.5f;
 	// Java: for (ChampionEnemy buff : attacker.buffs(ChampionEnemy.class))
 	//           accuracy *= buff.evasionAndAccuracyFactor();
-	if (!attacker.buffs(kChampionEnemy).isEmpty()) {
-		unportedMethod("Stone::proc",
-		               "ChampionEnemy::evasionAndAccuracyFactor");
+	for (const spd::Ref<actors::buffs::Buff>& buff :
+	     attacker.buffs(kChampionEnemy)) {
+		accuracy *= static_cast<actors::buffs::ChampionEnemy&>(*buff)
+		                .evasionAndAccuracyFactor();
 	}
 	// Java: accuracy *= AscensionChallenge.statModifier(attacker);
-	// The modifier is 1 with no AscensionChallenge attached.
-	if (attacker.buff(kAscensionChallenge) != nullptr) {
-		unportedMethod("Stone::proc", "AscensionChallenge::statModifier");
-	}
+	accuracy *= actors::buffs::AscensionChallenge::statModifier(attacker);
 	// Java dereferences Dungeon.hero unconditionally here.
 	if (Dungeon::hero == nullptr) {
 		spd::throwJavaException(
@@ -113,12 +111,14 @@ int Stone::proc(Armor& armor, actors::Char& attacker,
 	if (defender.buff(kHex) != nullptr) evasion *= 0.8f;
 	if (defender.buff(kDaze) != nullptr) evasion *= 0.5f;
 	if (!defender.buffs(kChampionEnemy).isEmpty()) {
-		unportedMethod("Stone::proc",
-		               "ChampionEnemy::evasionAndAccuracyFactor");
+		for (const spd::Ref<actors::buffs::Buff>& buff :
+		     defender.buffs(kChampionEnemy)) {
+			evasion *= static_cast<actors::buffs::ChampionEnemy&>(*buff)
+			               .evasionAndAccuracyFactor();
+		}
 	}
-	if (defender.buff(kAscensionChallenge) != nullptr) {
-		unportedMethod("Stone::proc", "AscensionChallenge::statModifier");
-	}
+	// Java: evasion *= AscensionChallenge.statModifier(defender);
+	evasion *= actors::buffs::AscensionChallenge::statModifier(defender);
 	if (Dungeon::hero == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",

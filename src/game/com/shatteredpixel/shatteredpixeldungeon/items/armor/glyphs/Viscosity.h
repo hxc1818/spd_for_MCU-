@@ -14,8 +14,8 @@
 //     returns the rest. `level` is a Java-private field the enclosing glyph
 //     writes and the tracker reads -- public here (C++ gives the enclosing
 //     class no access to a nested class's privates; Java does). The
-//     Talent.WarriorFoodImmunity early-out is unported and refuses when that
-//     buff is attached; the generic proc multiplier is the ported
+//     Talent.WarriorFoodImmunity early-out is ported over its dotted Java
+//     name; the generic proc multiplier is the ported
 //     Armor::Glyph::genericProcChanceMultiplier.
 //   * DeferedDamage (:106-176): the DOT buff. extend() adds to the pool and
 //     schedules the first tick, act() deals max(1, 10% of the pool) per turn
@@ -23,8 +23,8 @@
 //     Java-protected; public here for the same nesting reason plus the tests.
 //
 // NOT PORTED: the PURPLE ItemSprite.GLowing (the C++ Glyph surface has no
-// glowing()), the CharSprite.showStatus warning text, and the hero-death tail
-// (Badges, Dungeon.fail, GLog) -- it refuses loudly when it would run.
+// glowing()). The tracker's status text and the hero-death tail are real
+// (CharSprite.showStatus, Badges, Dungeon.fail, GLog).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"

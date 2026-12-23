@@ -8,20 +8,19 @@
 //   * the pre-3.3.0 save fields (:57-60) and the instance initializer
 //     (:45-50): talentChance = 1/OUT_QUANTITY;
 //   * onCast() (:62-89): with no tracker and no legacy depth the beacon is
-//     set; otherwise Java opens a WndOptions. The window is unported, so
-//     onCast() refuses there and onOptionSelected() is the port-only seam for
-//     the window's onSelect (0 = set, 1 = return);
+//     set; otherwise the real WndOptions opens and onOptionSelected() is its
+//     onSelect (0 = set, 1 = return);
 //   * onThrow()/doDrop()'s return-depth reset (:94-112);
 //   * setBeacon() (:114-141) and returnBeacon() (:143-227), including the
 //     same-level Pushing case (the Pushing actor itself is a visual; the
-//     position change and occupyCell are kept) and the inter-level branch,
-//     which refuses at InterlevelScene (unported);
+//     position change and occupyCell are kept) and the inter-level branch
+//     through InterlevelScene's RETURN mode;
 //   * desc() (:229-243), the save hooks (:255-275) and value()/energyVal()
 //     (:277-287).
 //
-// NOT PORTED: ItemSprite.Glowing (Item has no glowing in this port), Notes,
-// GLog, Sample, the sprite operate calls, Catalog, Badges and the nested
-// Recipe (Recipe is unported).
+// NOT PORTED: ItemSprite.Glowing (Item has no glowing in this port) and the
+// nested Recipe (Recipe is unported). Notes, GLog, Sample, the sprite operate
+// calls, Catalog and Badges are real.
 //
 // NESTED CLASS: BeaconTracker is declared inside BeaconOfReturning and defined
 // after it, with its own registry entry under the '$' binary name.
@@ -55,7 +54,7 @@ public:
 	BeaconOfReturning();
 	~BeaconOfReturning() override = default;
 
-	// Java (:62-89). LOUD REFUSAL when the WndOptions would open.
+	// Java (:62-89).
 	void onCast(actors::hero::Hero& hero) override;
 
 	// Port-only seam for WndOptions.onSelect (:80-87): index 0 sets the

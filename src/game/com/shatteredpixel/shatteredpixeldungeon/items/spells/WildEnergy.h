@@ -6,12 +6,11 @@
 //   WildEnergy.java (91 lines):
 //
 //   * the instance initializer (:33-39): targeting and talentChance;
-//   * fx() (:42-45): CursedWand.cursedZap -- CursedWand is unported, so this
-//     is a loud refusal (the wand effect is not a visual-only tail);
+//   * fx() (:42-45): CursedWand.cursedZap -- the CursedWand port's fx seam runs
+//     the zap callback synchronously;
 //   * affectTarget() (:48-62): the reader's Recharging and ArtifactRecharge
-//     buffs are real. The belongings charge is guarded: Belongings::charge is
-//     unported, but it only calls gainCharge() on attached Wand.Charger buffs,
-//     so with none attached it is Java's no-op; one attached refuses.
+//     buffs are real, and the belongings charge is Java's loop over the
+//     attached Wand.Charger buffs (each gainCharge(1f));
 //   * value()/energyVal() (:64-72).
 //
 // NOT PORTED (no headless state): Sample audio and SpellSprite VFX, plus the
@@ -36,7 +35,7 @@ public:
 	WildEnergy();
 	~WildEnergy() override = default;
 
-	// Java (:42-45). LOUD REFUSAL: CursedWand is unported.
+	// Java (:42-45).
 	void fx(mechanics::Ballistica& bolt) override;
 
 	// Java (:48-62).

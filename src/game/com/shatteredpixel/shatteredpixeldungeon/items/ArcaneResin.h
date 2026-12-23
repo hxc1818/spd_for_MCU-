@@ -15,9 +15,12 @@
 //     brew(), sampleOutput() and resinQuantity() are the real Java
 //     arithmetic, including the Mage/Wand Preservation talent bonus.
 //
-// LOUD STUB: execute(APPLY) calls GameScene.selectItem(itemSelector)
-// (:73). The WndBag.ItemSelector inner class (:93-148) belongs to the
-// unported window layer and is NOT ported; the selection stub names it.
+// THE SELECTOR: execute(APPLY) calls GameScene.selectItem(itemSelector)
+// (:73), exactly Java. The anonymous WndBag.ItemSelector (:93-148) is kept as
+// plain methods (textPrompt/itemSelectable/onSelect) and selectItem() builds
+// the adapter that forwards them to the real WndBag::ItemSelector, the
+// InventoryScroll pattern. The item's own onSelect() is public so a test can
+// drive it without the window.
 //
 // The nested Recipe is not Bundlable (Java declares no such thing), so it is
 // not registered.
@@ -55,11 +58,22 @@ public:
 	// Java (:58-63).
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:65-76). LOUD STUB at GameScene.selectItem.
+	// Java (:65-76).
 	void execute(actors::hero::Hero* hero,
 	             const spd::String& action) override;
 	// C++ hides the base overload of the same name; Java keeps both.
 	using Item::execute;
+
+	// Java's anonymous WndBag.ItemSelector (:93-148), kept as plain methods
+	// (the InventoryScroll pattern). onSelect( null ) is Java's cancelled
+	// selection and does nothing here.
+	spd::String textPrompt();
+	bool itemSelectable(Item& item);
+	void onSelect(Item* item);
+
+	// Java: GameScene.selectItem(itemSelector). Opens the real WndBag flow
+	// (a no-op with no active scene, like Java's null-scene guard).
+	void selectItem();
 
 	// Java (:78-81).
 	bool isUpgradable() override;

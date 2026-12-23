@@ -32,8 +32,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace wands {
 
-using items::unportedMethod;
-
 namespace {
 
 const char* const kName =
@@ -158,9 +156,11 @@ void WandOfLightning::onHit(actors::Char* attacker, actors::Char* defender,
 		const spd::Ref<actors::Char> target =
 			attacker->weak_from_this().lock();
 		if (!target) {
-			unportedMethod("WandOfLightning::onHit",
-			               "an attacker with no owning Ref (Buff::prolong "
-			               "takes spd::Ref<Char>)");
+			spd::throwJavaException(
+				"IllegalStateException",
+				"WandOfLightning::onHit: unmanaged Char (%s); "
+				"Buff::prolong needs the shared reference Java's GC always "
+				"had", attacker->javaClassName());
 		}
 		actors::buffs::Buff::prolong<LightningCharge>(
 			target, kLightningChargeName, powerMulti * LightningCharge::DURATION);

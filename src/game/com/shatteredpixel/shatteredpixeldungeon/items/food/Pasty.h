@@ -18,8 +18,8 @@
 //     sound assets -- not reproducible, so the port keeps Food's defaults
 //     (the Dagger policy);
 //   * name()/desc() (:174-224) and satisfy() (:103-172), ported branch for
-//     branch. satisfy()'s WINTER_HOLIDAYS branch still refuses:
-//     Belongings::charge(float) is not in the ported Belongings.
+//     branch (WINTER_HOLIDAYS charges the hero's wands and calls
+//     ScrollOfRecharging::charge).
 //
 // BUNDLE: Pasty adds no save keys (Item's format is the whole item). The
 // Holiday-based sprite/name are not saved state in Java either.
@@ -51,7 +51,7 @@ public:
 	// base behaviour.
 	void eatSFX() override;
 
-	// Java (:103-172). WINTER_HOLIDAYS refuses (Belongings::charge).
+	// Java (:103-172).
 	void satisfy(actors::hero::Hero* hero) override;
 
 	// Java (:174-224).

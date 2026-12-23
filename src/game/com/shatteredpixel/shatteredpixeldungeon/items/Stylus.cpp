@@ -3,10 +3,22 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Stylus.h"
 
 #include <cstring>
+#include <string>
 
+#include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Enchanting.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/PurpleParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -19,6 +31,11 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.Stylus";
+const char* const kArmorName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor";
+const char* const kBackpackName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$"
+	"Backpack";
 
 }  // namespace
 
@@ -42,11 +59,68 @@ void Stylus::execute(actors::hero::Hero* hero, const spd::String& action) {
 	Item::execute(hero, action);
 	if (action.equals(AC_INSCRIBE)) {
 		curUser = hero;
-		// Java: GameScene.selectItem(itemSelector); -- the WndBag selector is
-		// unported UI. inscribe() below is the reachable effect.
-		unportedMethod("Stylus::execute(INSCRIBE)",
-		               "GameScene::selectItem and WndBag::ItemSelector");
+		// Java: GameScene.selectItem(itemSelector);
+		selectItem();
 	}
+}
+
+// Java's anonymous WndBag.ItemSelector (:118-141), kept as plain methods.
+
+// Java (:121-123).
+spd::String Stylus::textPrompt() {
+	return messages::Messages::get(messageClass(), "prompt");
+}
+
+// Java (:131-133): item instanceof Armor.
+bool Stylus::itemSelectable(Item& item) {
+	return item.isInstanceOf(kArmorName);
+}
+
+// Java (:136-140).
+void Stylus::onSelect(Item* item) {
+	if (item == nullptr) {
+		return;
+	}
+	if (!item->isInstanceOf(kArmorName)) {
+		// Java's unchecked `(Armor) item` cast throws ClassCastException.
+		spd::throwJavaException(
+			"ClassCastException",
+			"Stylus::onSelect: %s is not an Armor", item->javaClassName());
+	}
+	inscribe(static_cast<armor::Armor&>(*item));
+}
+
+// Java: GameScene.selectItem(itemSelector).
+void Stylus::selectItem() {
+	class Selector : public windows::WndBag::ItemSelector {
+	public:
+		explicit Selector(Stylus& stylus) : stylus_(stylus) {}
+
+		std::string textPrompt() override { return stylus_.textPrompt().str(); }
+
+		const spd::Class* preferredBag() override {
+			return spd::findClass(kBackpackName);
+		}
+
+		bool itemSelectable(spd::Ref<Item> item) override {
+			if (item == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Stylus::Selector::itemSelectable: item is null "
+					"(Java NPE'd in itemSelectable)");
+			}
+			return stylus_.itemSelectable(*item);
+		}
+
+		void onSelect(spd::Ref<Item> item) override {
+			stylus_.onSelect(item.get());
+		}
+
+	private:
+		Stylus& stylus_;
+	};
+
+	scenes::GameScene::selectItem(spd::makeRef<Selector>(*this));
 }
 
 // Java (:77-80).
@@ -62,12 +136,11 @@ bool Stylus::isIdentified() {
 // Java (:87-111). The pre-check half, factored out for the unit test.
 bool Stylus::canInscribe(armor::Armor& armor) const {
 	if (!armor.cursedKnown) {
-		// GLog.w(Messages.get(this, "identify")) -- the message log is
-		// unported.
+		utils::GLog::w(messages::Messages::get(messageClass(), "identify"));
 		return false;
 	}
 	if (armor.cursed || armor.hasCurseGlyph()) {
-		// GLog.w(Messages.get(this, "cursed")) -- unported.
+		utils::GLog::w(messages::Messages::get(messageClass(), "cursed"));
 		return false;
 	}
 	return true;
@@ -86,30 +159,37 @@ void Stylus::inscribe(armor::Armor& armor) {
 			"curUser.belongings, Stylus.java:97)");
 	}
 
-	// Java: detach(curUser.belongings.backpack) (:97). Item::detachAll() is a
-	// loud stub in this build, so the stylus is not consumed here.
-	// Java: Catalog.countUse(getClass()) (:98) -- Catalog is unported.
-	// Java: GLog.w(Messages.get(this, "inscribed")) (:100) -- GLog is
-	// unported.
+	// Java: detach(curUser.belongings.backpack) (:97).
+	detach(&curUser->belongings.backpack);
+	// Java: Catalog.countUse(getClass()) (:98).
+	journal::Catalog::countUse(spd::findClass(kName));
+
+	// Java: GLog.w(Messages.get(this, "inscribed")) (:100).
+	utils::GLog::w(messages::Messages::get(messageClass(), "inscribed"));
 
 	inscribeGlyph(armor);
 
-	// Java: curUser.sprite.operate(curUser.pos);
-	//       curUser.sprite.centerEmitter().start(PurpleParticle.BURST, ...);
-	//       Enchanting.show(curUser, armor);
-	//       Sample.INSTANCE.play(Assets.Sounds.BURNING); (:104-107)
+	// Java (:104-107): curUser.sprite.operate(curUser.pos);
+	//   curUser.sprite.centerEmitter().start(PurpleParticle.BURST, 0.05f, 10);
+	//   Enchanting.show(curUser, armor);
+	//   Sample.INSTANCE.play(Assets.Sounds.BURNING);
 	if (curUser->sprite != nullptr) {
-		unportedMethod("Stylus::inscribe",
-		               "HeroSprite::operate/centerEmitter, PurpleParticle, "
-		               "Enchanting and Sample");
+		curUser->sprite->operate(curUser->pos);
+		watabou::noosa::particles::Emitter* const emitter =
+			curUser->sprite->centerEmitter();
+		if (emitter != nullptr) {
+			emitter->start(effects::particles::PurpleParticle::BURST, 0.05f,
+			               10);
+		}
+		effects::Enchanting::show(*curUser, armor);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::BURNING);
 	}
 
 	curUser->spend(TIME_TO_INSCRIBE);
 	curUser->busy();
 }
 
-// Java (:103): armor.inscribe(). Armor's own body is a loud stub because
-// Glyph::random is unported -- see Armor.cpp. A test overrides this seam.
+// Java (:103): armor.inscribe().
 void Stylus::inscribeGlyph(armor::Armor& armor) {
 	armor.inscribe();
 }
