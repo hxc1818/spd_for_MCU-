@@ -145,7 +145,7 @@ void testTomahawkBleedWithHero() {
 }
 
 void testShurikenTintIcon() {
-	watabou::noosa::Image icon;
+	spd::game::com::watabou::noosa::Image icon;
 	const spd::Ref<missiles::Shuriken::ShurikenInstantTracker>
 		tracker = spd::makeRef<missiles::Shuriken::ShurikenInstantTracker>();
 	tracker->tintIcon(icon);
