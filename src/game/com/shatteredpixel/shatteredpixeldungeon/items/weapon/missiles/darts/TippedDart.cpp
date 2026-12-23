@@ -245,7 +245,7 @@ void TippedDart::execute(actors::hero::Hero* hero,
 					dart_->detachAll(&hero_->belongings.backpack);
 					const spd::Ref<Dart> plain = spd::makeRef<Dart>();
 					plain->quantity(dart_->quantity());
-					plain->collect();
+					plain->collect(&hero_->belongings.backpack);
 
 					hero_->spend(1.0f);
 					hero_->busy();
@@ -256,7 +256,7 @@ void TippedDart::execute(actors::hero::Hero* hero,
 					dart_->detach(&hero_->belongings.backpack);
 					const spd::Ref<Dart> one = spd::makeRef<Dart>();
 					one->quantity(1);
-					if (!one->collect()) {
+					if (!one->collect(&hero_->belongings.backpack)) {
 						if (Dungeon::level == nullptr) {
 							spd::throwJavaException(
 								"NullPointerException",
