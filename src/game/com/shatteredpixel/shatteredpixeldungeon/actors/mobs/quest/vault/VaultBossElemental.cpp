@@ -10,6 +10,8 @@
 #include "compat/compat.h"
 #include "compat/java_math.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -23,6 +25,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PinCushion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Lightning.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/FlameParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/AntiMagic.h"
@@ -31,8 +37,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/VaultBossElementalSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/Group.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Point.h"
@@ -151,6 +163,18 @@ const char* const CHASE_END_CELL = "end_cell";
 // the first, exactly like Java).
 const char* const kElementalFormNames[] = {"FIRE", "FROST", "SHOCK",
                                            "UNSTABLE"};
+
+// Messages.get(this, ...) chain: Object -> Actor -> Char -> Mob ->
+// VaultBossElemental.
+const messages::MessageClass kMsgObjectClass{"java.lang.Object", nullptr};
+const messages::MessageClass kMsgActorClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kMsgObjectClass};
+const messages::MessageClass kMsgCharClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kMsgActorClass};
+const messages::MessageClass kMsgMobClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob",
+	&kMsgCharClass};
+const messages::MessageClass kVaultBossMessageClass{kName, &kMsgMobClass};
 
 // Linker anchors, not calls: a static library drops a TU nothing references,
 // and these buff/blob classes are only named at runtime through the registry.
@@ -443,13 +467,44 @@ void VaultBossElemental::setElementalForm(ElementalForm newForm) {
 
 	form = newForm;
 
-	// Java: boolean wasTurned = sprite.flipHorizontal; ... sprite.flipHorizontal
-	// = wasTurned; -- CharSprite is unported.
+	// Java: boolean wasTurned = sprite.flipHorizontal; ... the updateForm and
+	// emitter bursts ... sprite.flipHorizontal = wasTurned; (:170-196, :207)
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("VaultBossElemental::setElementalForm()",
-		               "VaultBossElementalSprite::updateForm, the emitter "
-		               "bursts, sprite.flipHorizontal and Sample "
-		               "(VaultBossElemental.java:170-196, :207)");
+		sprites::CharSprite& sprite = *static_cast<Char&>(*this).sprite;
+		const bool wasTurned = sprite.flipHorizontal;
+
+		static_cast<sprites::VaultBossElementalSprite*>(&sprite)->updateForm();
+		// Java: AttackIndicator.target(this); -- unported UI.
+
+		watabou::noosa::particles::Emitter* const emitter = sprite.emitter();
+		if (*form == ElementalForm::FIRE) {
+			// Java: e.burst(FlameParticle.FACTORY, 50);
+			//       Sample.INSTANCE.play(Assets.Sounds.BURNING, 2f);
+			if (emitter != nullptr) {
+				emitter->burst(effects::particles::FlameParticle::FACTORY, 50);
+			}
+			watabou::noosa::Sample::instance().play(Assets::Sounds::BURNING,
+			                                       2.0f);
+		} else if (*form == ElementalForm::FROST) {
+			// Java: e.burst(MagicMissile.MagicParticle.FACTORY, 50);
+			//       Sample.INSTANCE.play(Assets.Sounds.GAS, 2f);
+			if (emitter != nullptr) {
+				emitter->burst(effects::MagicMissile::MagicParticle::FACTORY,
+				               50);
+			}
+			watabou::noosa::Sample::instance().play(Assets::Sounds::GAS, 2.0f);
+		} else if (*form == ElementalForm::SHOCK) {
+			// Java: e.burst(SparkParticle.FACTORY, 50);
+			//       Sample.INSTANCE.play(Assets.Sounds.LIGHTNING, 2f);
+			if (emitter != nullptr) {
+				emitter->burst(
+					effects::particles::SparkParticle::FACTORY, 50);
+			}
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::LIGHTNING, 2.0f);
+		}
+
+		sprite.flipHorizontal = wasTurned;
 	}
 
 	if (*form == ElementalForm::FIRE) {
@@ -516,10 +571,14 @@ bool VaultBossElemental::act() {
 		// Java: if (sprite != null && (sprite.visible || enemy.sprite.visible))
 		// { sprite.zap(spTargetCell); ... return false; } else { zap(); ...
 		// return true; }
-		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("VaultBossElemental::act()",
-			               "CharSprite::visible/zap (VaultBossElemental.java:"
-			               "230-234)");
+		if (static_cast<Char&>(*this).sprite != nullptr &&
+		    (static_cast<Char&>(*this).sprite->visible ||
+		     (enemy->sprite != nullptr && enemy->sprite->visible))) {
+			static_cast<sprites::VaultBossElementalSprite*>(
+				static_cast<Char&>(*this).sprite)
+				->zap(spTargetCell);
+			lastEnemyPos = enemy->pos;
+			return false;
 		}
 		zap();
 		lastEnemyPos = enemy->pos;
@@ -559,11 +618,9 @@ bool VaultBossElemental::act() {
 				setupLightningChase();
 			}
 			// not an actual attack, do nothing
-			// Java: sprite.operate(enemy.pos); -- CharSprite is unported.
+			// Java: sprite.operate(enemy.pos);
 			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod("VaultBossElemental::act()",
-				               "CharSprite::operate (VaultBossElemental.java:"
-				               "267)");
+				static_cast<Char&>(*this).sprite->operate(enemy->pos);
 			}
 			envAttackCooldown = Random::NormalIntRange(10, 15);
 			// shock form gets faster abilities
@@ -642,23 +699,40 @@ int32_t VaultBossElemental::defenseProc(Char* enemy, int32_t damage) {
 
 	if (form == ElementalForm::SHOCK && isHero(enemy) &&
 	    !heroAttackingMissile()) {
-		// Java: enemy.sprite.parent.addToFront(new Lightning(...)); -- VFX.
-		if (enemy->sprite != nullptr ||
-		    static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("VaultBossElemental::defenseProc()",
-			               "Lightning, CharSprite::centerEmitter/flash and "
-			               "Sample (VaultBossElemental.java:324-329)");
+		// Java: enemy.sprite.parent.addToFront(new Lightning(
+		//     sprite.center(), enemy.sprite.center(), null)); (:324)
+		if (static_cast<Char&>(*this).sprite != nullptr &&
+		    enemy->sprite != nullptr && enemy->sprite->parent != nullptr) {
+			enemy->sprite->parent->addToFront(spd::makeRef<effects::Lightning>(
+				static_cast<Char&>(*this).sprite->center(),
+				enemy->sprite->center(), spd::Ref<watabou::utils::Callback>()));
 		}
 		enemy->damage(Random::IntRange(5, 10),
 		              Char::DamageSource(kShockingName));
-		// Sample.INSTANCE.play(Assets.Sounds.LIGHTNING); -- audio only.
+		// Java: Sample.INSTANCE.play(Assets.Sounds.LIGHTNING);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::LIGHTNING);
 		scenes::PixelScene::shake(2.0f, 0.3f);
-		if (!enemy->isAlive()) {
-			unportedMethod("VaultBossElemental::defenseProc()",
-			               "Badges::validateDeathFromEnemyMagic and "
-			               "Dungeon::fail (VaultBossElemental.java:330-333)");
+		// Java: enemy.sprite.centerEmitter().burst(SparkParticle.FACTORY, 3);
+		//       enemy.sprite.flash(); (:328-329)
+		if (enemy->sprite != nullptr) {
+			watabou::noosa::particles::Emitter* const emitter =
+				enemy->sprite->centerEmitter();
+			if (emitter != nullptr) {
+				emitter->burst(
+					effects::particles::SparkParticle::FACTORY, 3);
+			}
+			enemy->sprite->flash();
 		}
-		// Java: GLog.w(Messages.get(this, "shock_resist")); -- text only.
+		if (!enemy->isAlive()) {
+			// Java: Badges.validateDeathFromEnemyMagic();
+			//       Dungeon.fail(this); (:330-333)
+			Badges::validateDeathFromEnemyMagic();
+			Dungeon::fail(spd::findClass(kName));
+		} else {
+			// Java: GLog.w(Messages.get(this, "shock_resist"));
+			utils::GLog::w(messages::Messages::get(
+				&kVaultBossMessageClass, "shock_resist"));
+		}
 	}
 
 	return Mob::defenseProc(enemy, damage);
@@ -977,16 +1051,10 @@ void VaultBossElemental::doFireBall(int cell) {
 
 		// CellEmitter.get(target).burst(FlameParticle.FACTORY, 10): VFX only.
 
-		// Java: GameScene.add(Blob.seed(target, 2, Fire.class)) -- Actor.add
-		// is the scheduler half; the blob sprite half is unported.
-		Actor::add(blobs::Blob::seed(target, 2, fireClass));
+		// Java: GameScene.add(Blob.seed(target, 2, Fire.class)) (:660).
+		scenes::GameScene::add(blobs::Blob::seed(target, 2, fireClass));
 		// Linker anchor, not a call: see kLinkFire.
 		(void)kLinkFire;
-		if (scenes::GameScene::scene != nullptr) {
-			unportedMethod("VaultBossElemental::doFireBall()",
-			               "GameScene::addBlobSprite "
-			               "(VaultBossElemental.java:660)");
-		}
 
 		Char* const ch = Actor::findChar(target);
 		if (ch != nullptr &&
@@ -1346,10 +1414,18 @@ bool VaultBossElemental::FrostCone::act() {
 					questScorePenalty(3, 100);
 					// Sample.INSTANCE.play(Assets.Sounds.SHATTER) is audio.
 					if (!ch->isAlive()) {
-						unportedMethod(
-							"VaultBossElemental$FrostCone::act()",
-							"Badges::validateDeathFromEnemyMagic and "
-							"Dungeon::fail (VaultBossElemental.java:937-940)");
+						// Java: Badges.validateDeathFromEnemyMagic();
+						//       Dungeon.fail(target); (:937-940)
+						Badges::validateDeathFromEnemyMagic();
+						if (target == nullptr) {
+							spd::throwJavaException(
+								"NullPointerException",
+								"VaultBossElemental$FrostCone::act(): "
+								"target is null (Java NPEs at "
+								"Dungeon.fail)");
+						}
+						Dungeon::fail(
+							spd::findClass(target->javaClassName()));
 					}
 				}
 			}
@@ -1790,21 +1866,32 @@ void VaultBossElemental::LightningChase::shockChar(Char* ch) {
 	buffs::Buff::affect<ShockResist>(
 		refOf(ch, "VaultBossElemental$LightningChase::shockChar"),
 		kShockResistName);
-	// ch.sprite.centerEmitter().burst(...); ch.sprite.flash(): VFX.
+	// Java: ch.sprite.centerEmitter().burst(SparkParticle.FACTORY, 3);
+	//       ch.sprite.flash(); (:1430-1431)
 	if (ch->sprite != nullptr) {
-		unportedMethod("VaultBossElemental$LightningChase::shockChar()",
-		               "CharSprite::centerEmitter/flash "
-		               "(VaultBossElemental.java:1430-1431)");
+		watabou::noosa::particles::Emitter* const emitter =
+			ch->sprite->centerEmitter();
+		if (emitter != nullptr) {
+			emitter->burst(effects::particles::SparkParticle::FACTORY, 3);
+		}
+		ch->sprite->flash();
 	}
 	if (isHero(ch)) {
-		// Sample LIGHTNING -- audio only.
+		// Java: Sample.INSTANCE.play(Assets.Sounds.LIGHTNING);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::LIGHTNING);
 		scenes::PixelScene::shake(2.0f, 0.3f);
 		questScorePenalty(3, 100);
 		if (!ch->isAlive()) {
-			unportedMethod(
-				"VaultBossElemental$LightningChase::shockChar()",
-				"Badges::validateDeathFromEnemyMagic and Dungeon::fail "
-				"(VaultBossElemental.java:1436-1439)");
+			// Java: Badges.validateDeathFromEnemyMagic();
+			//       Dungeon.fail(target); (:1436-1439)
+			Badges::validateDeathFromEnemyMagic();
+			if (target == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"VaultBossElemental$LightningChase::shockChar(): "
+					"target is null (Java NPEs at Dungeon.fail)");
+			}
+			Dungeon::fail(spd::findClass(target->javaClassName()));
 		}
 	}
 }
@@ -1898,32 +1985,57 @@ void VaultBossElemental::doLightningBolt(int cell) {
 			buffs::Buff::affect<ShockResist>(
 				refOf(ch, "VaultBossElemental::doLightningBolt"),
 				kShockResistName);
-			// ch.sprite.centerEmitter().burst(...); ch.sprite.flash(): VFX.
+			// Java: ch.sprite.centerEmitter().burst(SparkParticle.FACTORY, 3);
+			//       ch.sprite.flash(); (:1250-1251)
 			if (ch->sprite != nullptr) {
-				unportedMethod(
-					"VaultBossElemental::doLightningBolt()",
-					"CharSprite::centerEmitter/flash "
-					"(VaultBossElemental.java:1250-1251)");
+				watabou::noosa::particles::Emitter* const emitter =
+					ch->sprite->centerEmitter();
+				if (emitter != nullptr) {
+					emitter->burst(
+						effects::particles::SparkParticle::FACTORY, 3);
+				}
+				ch->sprite->flash();
 			}
 			if (isHero(ch)) {
-				// Sample LIGHTNING -- audio only.
+				// Java: Sample.INSTANCE.play(Assets.Sounds.LIGHTNING);
+				watabou::noosa::Sample::instance().play(
+					Assets::Sounds::LIGHTNING);
 				scenes::PixelScene::shake(2.0f, 0.3f);
 				questScorePenalty(3, 100);
 				if (!ch->isAlive()) {
-					unportedMethod(
-						"VaultBossElemental::doLightningBolt()",
-						"Badges::validateDeathFromEnemyMagic and "
-						"Dungeon::fail (VaultBossElemental.java:1256-1259)");
+					// Java: Badges.validateDeathFromEnemyMagic();
+					//       Dungeon.fail(this); (:1256-1259)
+					Badges::validateDeathFromEnemyMagic();
+					Dungeon::fail(spd::findClass(kName));
 				}
 			}
 		}
 	}
 
-	// Java: sprite.parent.add(new Lightning(...)) twice -- CharSprite VFX.
-	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("VaultBossElemental::doLightningBolt()",
-		               "Lightning and CharSprite (VaultBossElemental.java:"
-		               "1264-1267)");
+	// Java: sprite.parent.add(new Lightning(
+	//     cell + CIRCLE8[lightningOfs], cell + CIRCLE8[lightningOfs+4], null));
+	//       and the [+2, +6] arc (:1264-1267).
+	const auto circle = [](int32_t index) {
+		if (index < 0 ||
+		    static_cast<size_t>(index) >= PathFinder::CIRCLE8.size()) {
+			spd::throwJavaException(
+				"ArrayIndexOutOfBoundsException",
+				"VaultBossElemental::doLightningBolt(): "
+				"PathFinder.CIRCLE8[%d] outside the %d-entry array",
+				index, static_cast<int>(PathFinder::CIRCLE8.size()));
+		}
+		return PathFinder::CIRCLE8[static_cast<size_t>(index)];
+	};
+	if (static_cast<Char&>(*this).sprite != nullptr &&
+	    static_cast<Char&>(*this).sprite->parent != nullptr) {
+		watabou::noosa::Group* const parent =
+			static_cast<Char&>(*this).sprite->parent;
+		parent->add(spd::makeRef<effects::Lightning>(
+			cell + circle(lightningOfs), cell + circle(lightningOfs + 4),
+			spd::Ref<watabou::utils::Callback>()));
+		parent->add(spd::makeRef<effects::Lightning>(
+			cell + circle(lightningOfs + 2), cell + circle(lightningOfs + 6),
+			spd::Ref<watabou::utils::Callback>()));
 	}
 }
 

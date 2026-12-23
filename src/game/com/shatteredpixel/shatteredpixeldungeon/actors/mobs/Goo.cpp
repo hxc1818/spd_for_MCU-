@@ -81,15 +81,6 @@ spd::Ref<buffs::Ooze> (*volatile const kLinkOoze)() = []() {
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo", Goo);
 
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Dungeon.level for direct dereferences. Java NPEs when it is null; the port
 // refuses loudly instead of touching a null Ref (the Mob.cpp policy, but this
 // helper is file-local: Mob::requireLevel is private and hidden here).

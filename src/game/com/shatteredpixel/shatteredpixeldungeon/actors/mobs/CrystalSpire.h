@@ -31,16 +31,16 @@
 //     (:214).
 //
 // SEAMS / LIMITATIONS:
-//   * interact() needs Hero::belongings and the Pickaxe item, both unported:
-//     the hero branch refuses loudly. The non-hero branch returns true.
-//   * BossHealthBar, GLog, Dungeon.fail, Splash, Sample, CharSprite and the
-//     Music fade are unported UI/VFX/SFX: skipped where they have no
-//     game-state effect, refused where Java would then run gameplay (hero
-//     death). GameScene.targetedCell is wired (a no-op without a scene).
+//   * interact() needs the Pickaxe item (unported): the hero branch refuses
+//     loudly. The non-hero branch returns true.
+//   * BossHealthBar, Splash and the Music fade are unported UI/VFX/SFX:
+//     skipped where they have no game-state effect. GLog, Dungeon.fail,
+//     Sample and CharSprite are ported and called for real.
+//     GameScene.targetedCell is wired (a no-op without a scene).
 //   * Actor.add(new Pushing(...)) is a visual actor; the position change and
 //     occupyCell that Java performs after it are ported.
 //   * The "sprite" key is written as Java's Class toString ("class X") but
-//     restoring a sprite class is a no-op: sprites are unported.
+//     restoring a sprite class is a no-op: the sprite is created by the scene.
 //   * beckon() is a C++ SHADOW of the non-virtual Mob::beckon.
 #pragma once
 
@@ -110,12 +110,6 @@ public:
 	// Java: public static class SpireSpike{} (:214) -- the magic damage
 	// source. Not a Bundlable, so no registry entry.
 	class SpireSpike {};
-
-protected:
-	// Java: Char.throwItems() (Char.java:211-226), called from act() because
-	// this mob is IMMOVABLE. Reproduced for the representable state (no heap
-	// on the cell); a HEAP-typed heap refuses at the unported drop.
-	void throwItems() override;
 
 private:
 	// Java: private void diamondAOEAttack() (:216-232)

@@ -22,23 +22,16 @@
 // (:248-267), the resistances block (:269-273) and the Hunting state
 // (:275-285).
 //
-// SEAMS / LIMITATIONS (unported dependencies, documented at each site in the
-// .cpp):
-//   * CharSprite (EyeSprite::charge/idle/turnTo/zap) -- the sprite package is
-//     unported. With the headless null sprite the visual call is skipped; a
-//     non-null sprite refuses loudly. When heroFOV makes Java take the
-//     animated zap-and-callback path, the port refuses instead of silently
-//     skipping the delayed deathGaze.
-//   * the heroFOV flash/PurpleParticle burst and the miss showStatus line --
-//     sprite VFX, refused when a hero FOV makes them run.
-//   * Dungeon.observe() -- a loud stub. It only refreshes the hero's view, so
-//     with no hero it is skipped (Java would NPE); a hero refuses.
-//   * Badges/Dungeon.fail/GLog -- the hero-killed tail of deathGaze refuses.
-//   * AscensionChallenge.statModifier -- exactly 1 without the buff; a hero
-//     carrying it refuses (the Shaman/Warlock convention).
-//   * Dewdrop -- not ported. The constructor stores its dotted class name in
-//     Mob's Class slot, and createLoot()'s dew branch refuses; the SEED and
-//     STONE branches are real Generator calls.
+// SEAMS / LIMITATIONS (documented at each site in the .cpp):
+//   * The sprite layer is only reached when a scene attached a sprite: the
+//     headless world has Char::sprite == null, so every visual call is
+//     guarded (Java would NPE). EyeSprite (charge/idle/turnTo/zap and the
+//     onComplete callback that runs deathGaze + next), CharSprite
+//     flash/showStatus and PurpleParticle are ported and called for real when
+//     a sprite exists. With no sprite, the animated zap path refuses instead
+//     of silently skipping the delayed deathGaze.
+//   * AscensionChallenge.statModifier is called directly; its own Ratmogrify
+//     guard is the only refusal left inside it.
 //   * WandOfDisintegration and DisintegrationTrap resistances are stored as
 //     dotted class names (Char's resistances are strings under -fno-rtti).
 //

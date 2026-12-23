@@ -31,20 +31,17 @@
 //     (alignment is restored BEFORE super, target_neighbour after).
 //
 // SEAMS / LIMITATIONS (each named at its site in the .cpp):
-//   * PylonSprite/CharSprite -- the sprite package is unported. Every visual
-//     call is guarded by a null sprite; a real sprite refuses loudly. Java's
-//     sprite() override (which activates the PylonSprite) is not represented:
-//     Mob::sprite() itself is a loud refusal in this build.
-//   * Lightning/CellEmitter/SparkParticle/Sample in act() and the sprite
-//     flash in shockChar() are unported VFX/SFX with no game-state effect.
-//   * DM300 is unported; the `instanceof DM300` exclusion is an exact dotted-
-//     name compare (the -fno-rtti class identity), which no instance can
-//     satisfy yet.
-//   * CavesBossLevel::eliminatePylon() in die() is unported: a non-Caves
-//     level is Java's ClassCastException, a CavesBossLevel refuses loudly at
-//     the missing method.
-//   * Dungeon.fail(DM300.class) and GLog.n(...) in the dead-hero tail are
-//     unported and refuse where Java touches them.
+//   * The sprite layer is only reached when a scene attached a sprite: the
+//     headless world has Char::sprite == null, so every visual call is
+//     guarded (Java would NPE). PylonSprite, CharSprite::flash/hideAlert/
+//     hideLost, Lightning, CellEmitter, SparkParticle and the LIGHTNING sound
+//     are ported and called for real when a sprite exists.
+//   * throwItems() is inherited from Char (fully ported, including the Tengu
+//     BombItem/ShockerItem exclusions and Level::drop).
+//   * CavesBossLevel::eliminatePylon() is called from die(); a non-Caves level
+//     raises Java's ClassCastException. Dungeon.fail(DM300.class) and
+//     GLog.n(Messages.get(Electricity.class, "ondeath")) are wired in
+//     shockChar()'s dead-hero tail.
 //
 // NAME DEVIATIONS: none. Java's private targetNeighbor is public here so the
 // unit test can pin the rotation deterministically (the Goo convention).
@@ -110,12 +107,6 @@ public:
 
 	// Java: @Override public void restoreFromBundle(Bundle bundle) (:229-234)
 	void restoreFromBundle(spd::Bundle& bundle) override;
-
-protected:
-	// Java: Char.throwItems() (:211-226), reached from act() because this mob
-	// is IMMOVABLE. Reproduced for the representable state (no heap on the
-	// cell); a heap refuses at the unported drop.
-	void throwItems() override;
 
 private:
 	// Java: private void shockChar(Char ch) (:135-149)

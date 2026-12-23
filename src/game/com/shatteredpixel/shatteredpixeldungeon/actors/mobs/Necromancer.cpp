@@ -5,20 +5,32 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
+#include <string>
 #include <vector>
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Adrenaline.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Beam.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Pushing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/NecromancerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -59,6 +71,14 @@ const char* const SUMMONING_POS = "summoning_pos";
 // Java: private static final String MY_SKELETON = "my_skeleton"; (:137)
 const char* const MY_SKELETON = "my_skeleton";
 
+// Messages class chain for Messages.get(Char.class, "kill", name())
+// (Necromancer.java:236): Char -> Actor -> java.lang.Object.
+const messages::MessageClass kMsgObjectClass{"java.lang.Object", nullptr};
+const messages::MessageClass kMsgActorClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kMsgObjectClass};
+const messages::MessageClass kMsgCharClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kMsgActorClass};
+
 // Adrenaline is named here only as a string (Buff::affect takes the dotted
 // name), so this TU would otherwise reference no out-of-line Adrenaline
 // symbol. A static library then drops Adrenaline.cpp.obj and its
@@ -77,15 +97,6 @@ spd::Ref<buffs::Adrenaline> (*volatile const kLinkAdrenaline)() = []() {
 // createLoot() keeps this anchor alive.
 spd::Ref<items::potions::PotionOfHealing> (*volatile const kLinkPotionOfHealing)() =
 	[]() { return spd::makeRef<items::potions::PotionOfHealing>(); };
-
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Java indexes boolean[] unchecked and throws when the cell is outside the
 // level; the port's BoolArray is a std::vector, so reproduce Java's throw.
@@ -231,12 +242,12 @@ bool Necromancer::act() {
 		summoning = false;
 		// Java: if (sprite instanceof NecromancerSprite)
 		//           ((NecromancerSprite)sprite).cancelSummoning();
-		// -fno-rtti cannot ask the sprite's type; a real sprite refuses
-		// rather than guessing whether it is a NecromancerSprite.
+		// Exact sprite class (-fno-rtti static downcast, the Goo/Pylon
+		// convention); a headless null sprite skips it.
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod(
-				"Necromancer::act()",
-				"NecromancerSprite::cancelSummoning (Necromancer.java:81)");
+			static_cast<sprites::NecromancerSprite*>(
+				static_cast<Char&>(*this).sprite)
+				->cancelSummoning();
 		}
 	}
 	return Mob::act();
@@ -352,33 +363,60 @@ void Necromancer::restoreFromBundle(spd::Bundle& bundle) {
 
 // Java: public void onZapComplete() (:167-197)
 //
-// Java returns immediately when mySkeleton.sprite is null. The headless port
-// has no sprites at all, so a literal port would make the heal/Adrenaline
-// unreachable and untestable. DOCUMENTED DIVERGENCE: with a null sprite the
-// visual calls (Beam.HealthRay, Sample, showStatusWithIcon, FloatingText) are
-// skipped but the gameplay effect is kept; a non-null sprite refuses, since
-// its animation is unported.
+// Java returns immediately when mySkeleton.sprite is null. DOCUMENTED
+// DIVERGENCE: the port keeps the heal/Adrenaline gameplay effect with a null
+// sprite (so headless tests can reach it) and skips only the visual calls
+// (Beam.HealthRay, Sample, showStatusWithIcon), each guarded by the sprite it
+// needs.
 void Necromancer::onZapComplete() {
 	if (mySkeleton == nullptr || !mySkeleton->isAlive()) {
 		return;
 	}
 
 	Char& skeleton = static_cast<Char&>(*mySkeleton);
-	if (skeleton.sprite != nullptr) {
-		unportedMethod(
-			"Necromancer::onZapComplete()",
-			"Beam.HealthRay, Sample, CharSprite::showStatusWithIcon and "
-			"FloatingText (Necromancer.java:175-183)");
-	}
+	// Java returns when the skeleton has no sprite. The port keeps the
+	// gameplay effect headless (documented divergence) and performs each
+	// visual call only when the sprite it needs exists.
+	const bool skeletonVisible =
+		skeleton.sprite != nullptr && skeleton.sprite->visible;
+	Char& self = static_cast<Char&>(*this);
+	const bool necroVisible = self.sprite != nullptr && self.sprite->visible;
+
+	// Java's shared visual tail of both branches:
+	//   sprite.parent.add(new Beam.HealthRay(sprite.center(),
+	//                                        mySkeleton.sprite.center()));
+	//   Sample.INSTANCE.play( Assets.Sounds.RAY );
+	const auto drawHealthRay = [&]() {
+		if (self.sprite != nullptr && self.sprite->parent != nullptr &&
+		    skeleton.sprite != nullptr) {
+			self.sprite->parent->add(spd::makeRef<effects::Beam::HealthRay>(
+				self.sprite->center(), skeleton.sprite->center()));
+		}
+		watabou::noosa::Sample::instance().play(Assets::Sounds::RAY);
+	};
 
 	// heal skeleton first
 	if (mySkeleton->HP < mySkeleton->HT) {
+		if (necroVisible || skeletonVisible) {
+			drawHealthRay();
+		}
 		// Java: mySkeleton.HP = Math.min(mySkeleton.HP + mySkeleton.HT/5,
 		//                              mySkeleton.HT); (:180)
 		mySkeleton->HP =
 			std::min(mySkeleton->HP + mySkeleton->HT / 5, mySkeleton->HT);
+		if (skeletonVisible) {
+			// Java: mySkeleton.sprite.showStatusWithIcon( CharSprite.POSITIVE,
+			//     Integer.toString( mySkeleton.HT/5 ), FloatingText.HEALING );
+			skeleton.sprite->showStatusWithIcon(
+				sprites::CharSprite::POSITIVE,
+				spd::String(std::to_string(mySkeleton->HT / 5)),
+				effects::FloatingText::HEALING);
+		}
 		// otherwise give it adrenaline
 	} else if (mySkeleton->buff(kAdrenaline) == nullptr) {
+		if (necroVisible || skeletonVisible) {
+			drawHealthRay();
+		}
 		// Java: Buff.affect(mySkeleton, Adrenaline.class, 3f); (:193)
 		buffs::Buff::affect<buffs::Adrenaline>(mySkeleton, kAdrenaline, 3.0f);
 		// Linker anchor, not a call: see kLinkAdrenaline.
@@ -423,13 +461,11 @@ void Necromancer::summonMinion() {
 				summoningPos = pushPos;
 			} else {
 				// Java: Actor.add(new Pushing(ch, ch.pos, pushPos));
-				// Pushing is a purely visual actor; the sprite package is
-				// unported, so the animation is skipped while the position
-				// change below is kept. A real sprite refuses, like Ghoul.
+				// Pushing is a visual-only actor; scheduled only with a
+				// sprite (the Ghoul convention, Ghoul.cpp:226-234).
 				if (static_cast<Char&>(*ch).sprite != nullptr) {
-					unportedMethod(
-						"Necromancer::summonMinion()",
-						"Pushing (Necromancer.java:221)");
+					Actor::add(spd::makeRef<effects::Pushing>(
+						ch->shared_from_this(), ch->pos, pushPos));
 				}
 
 				// Java: ch.pos = pushPos;
@@ -449,11 +485,13 @@ void Necromancer::summonMinion() {
 				if (blocker == Dungeon::heroChar() && !blocker->isAlive()) {
 					// Java: Badges.validateDeathFromEnemyMagic();
 					//       Dungeon.fail(this);
-					//       GLog.n(...);
-					unportedMethod(
-						"Necromancer::summonMinion()",
-						"Badges::validateDeathFromEnemyMagic, Dungeon::fail "
-						"and GLog (Necromancer.java:234-236)");
+					//       GLog.n(Messages.capitalize(
+					//           Messages.get(Char.class, "kill", name())));
+					Badges::validateDeathFromEnemyMagic();
+					Dungeon::fail(spd::findClass(kName));
+					utils::GLog::n(messages::Messages::capitalize(
+						messages::Messages::get(&kMsgCharClass, "kill",
+						                        name())));
 				}
 			}
 
@@ -488,18 +526,15 @@ void Necromancer::summonMinion() {
 		}
 	} else {
 		// Java: ScrollOfTeleportation.appear(mySkeleton, summoningPos);
-		// (:259). The scroll is unported, and silently moving the skeleton
-		// would drop appear()'s own effects (visuals, cell occupancy).
-		unportedMethod(
-			"Necromancer::summonMinion()",
-			"ScrollOfTeleportation::appear (Necromancer.java:259)");
+		// (:259)
+		items::scrolls::ScrollOfTeleportation::appear(*mySkeleton, summoningPos);
 	}
 
 	// Java: ((NecromancerSprite)sprite).finishSummoning(); (:261)
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod(
-			"Necromancer::summonMinion()",
-			"NecromancerSprite::finishSummoning (Necromancer.java:261)");
+		static_cast<sprites::NecromancerSprite*>(
+			static_cast<Char&>(*this).sprite)
+			->finishSummoning();
 	}
 }
 
@@ -596,9 +631,9 @@ bool Necromancer::Hunting::act(bool enemyInFOV, bool justAlerted) {
 
 				// Java: sprite.zap( summoningPos ); (:320)
 				if (static_cast<Char&>(necro).sprite != nullptr) {
-					unportedMethod(
-						"Necromancer::Hunting::act()",
-						"NecromancerSprite::zap (Necromancer.java:320)");
+					static_cast<sprites::NecromancerSprite*>(
+						static_cast<Char&>(necro).sprite)
+						->zap(necro.summoningPos);
 				}
 
 				if (heroFovAt(level, necro.pos,
@@ -680,15 +715,28 @@ bool Necromancer::Hunting::act(bool enemyInFOV, bool justAlerted) {
 						//     summoning = true; summoningPos = telePos;
 						//     sprite.zap(telePos); ... interrupt ...
 						//     spend(TICK); } (:372-380)
-						// -fno-rtti cannot read `sprite.visible`; a real
-						// sprite refuses instead of guessing whether the
-						// animation would have run.
-						if (static_cast<Char&>(necro).sprite != nullptr) {
-							unportedMethod(
-								"Necromancer::Hunting::act()",
-								"NecromancerSprite::zap and "
-								"Dungeon.hero.interrupt "
-								"(Necromancer.java:372-380)");
+						if (static_cast<Char&>(necro).sprite != nullptr &&
+						    static_cast<Char&>(necro).sprite->visible) {
+							necro.summoning = true;
+							necro.summoningPos = telePos;
+							static_cast<sprites::NecromancerSprite*>(
+								static_cast<Char&>(necro).sprite)
+								->zap(telePos);
+							if (heroFovAt(level, necro.pos,
+							              "Necromancer::Hunting::act()") ||
+							    heroFovAt(level, necro.summoningPos,
+							              "Necromancer::Hunting::act()")) {
+								if (!Dungeon::hero) {
+									spd::throwJavaException(
+										"NullPointerException",
+										"Necromancer::Hunting::act(): "
+										"Dungeon.hero is null (Java NPEs at "
+										"interrupt)");
+								}
+								Dungeon::hero->interrupt();
+							}
+							// 2 ticks total, it can't be the first summon
+							necro.spend(Actor::TICK);
 						}
 					}
 				}
@@ -699,14 +747,16 @@ bool Necromancer::Hunting::act(bool enemyInFOV, bool justAlerted) {
 				// zap skeleton
 				if (necro.mySkeleton->HP < necro.mySkeleton->HT ||
 				    necro.mySkeleton->buff(kAdrenaline) == nullptr) {
-					if (static_cast<Char&>(necro).sprite != nullptr) {
-						// Java: sprite.zap(mySkeleton.pos); return false;
-						unportedMethod(
-							"Necromancer::Hunting::act()",
-							"NecromancerSprite::zap (Necromancer.java:"
-							"391)");
+					// Java: if (sprite != null && sprite.visible) {
+					//           sprite.zap(mySkeleton.pos); return false;
+					//       } else { onZapComplete(); } (:390-395)
+					if (static_cast<Char&>(necro).sprite != nullptr &&
+					    static_cast<Char&>(necro).sprite->visible) {
+						static_cast<sprites::NecromancerSprite*>(
+							static_cast<Char&>(necro).sprite)
+							->zap(necro.mySkeleton->pos);
+						return false;
 					} else {
-						// Java: onZapComplete(); (:394)
 						necro.onZapComplete();
 					}
 				}

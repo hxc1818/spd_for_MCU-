@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -166,11 +167,9 @@ void Electricity::evolve() {
 						if (!ch->isAlive() && ch == Dungeon::heroChar()) {
 							// Java: Dungeon.fail(this);
 							//       GLog.n(Messages.get(this, "ondeath"));
-							spd::throwJavaException(
-								"UnsupportedOperationException",
-								"Electricity::evolve: Dungeon::fail and "
-								"utils.GLog are not ported (Electricity.java:"
-								"79-80)");
+							Dungeon::fail(spd::findClass(kName));
+							utils::GLog::n(messages::Messages::get(
+								&kElectricityClass, "ondeath"));
 						}
 					}
 				}

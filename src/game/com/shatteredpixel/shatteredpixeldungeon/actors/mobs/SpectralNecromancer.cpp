@@ -8,14 +8,21 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Wraith.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Pushing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRemoveCurse.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpectralNecromancerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -43,14 +50,13 @@ const char* const kTormentedSpiritName =
 // Java: private static final String WRAITH_IDS = "wraith_ids"; (:84)
 const char* const WRAITH_IDS = "wraith_ids";
 
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
+// Messages class chain for Messages.get(Char.class, "kill", name())
+// (SpectralNecromancer.java:138): Char -> Actor -> java.lang.Object.
+const messages::MessageClass kMsgObjectClass{"java.lang.Object", nullptr};
+const messages::MessageClass kMsgActorClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kMsgObjectClass};
+const messages::MessageClass kMsgCharClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kMsgActorClass};
 
 // Java indexes boolean[] unchecked and throws when the cell is outside the
 // level; the port's BoolArray is a std::vector, so reproduce Java's throw.
@@ -100,13 +106,12 @@ bool SpectralNecromancer::act() {
 		summoning = false;
 		// Java: if (sprite instanceof SpectralNecromancerSprite)
 		//           ((SpectralNecromancerSprite)sprite).cancelSummoning();
-		// -fno-rtti cannot ask the sprite's type; a real sprite refuses
-		// rather than guessing whether it is a SpectralNecromancerSprite.
+		// The sprite class is exact here (-fno-rtti static downcast, the
+		// Goo/Pylon convention); a headless null sprite skips it.
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod(
-				"SpectralNecromancer::act()",
-				"SpectralNecromancerSprite::cancelSummoning "
-				"(SpectralNecromancer.java:52-54)");
+			static_cast<sprites::SpectralNecromancerSprite*>(
+				static_cast<Char&>(*this).sprite)
+				->cancelSummoning();
 		}
 	}
 	return Necromancer::act();
@@ -142,13 +147,13 @@ void SpectralNecromancer::rollToDropLoot() {
 
 	// Java: Dungeon.level.drop( new ScrollOfRemoveCurse(), pos + ofs )
 	//           .sprite.drop( pos ); (:69)
-	level.drop(spd::makeRef<items::scrolls::ScrollOfRemoveCurse>(),
-	           pos + ofs);
-	// Heap and its sprite are unported; if drop() ever returns, the visual
-	// tail still cannot run.
-	unportedMethod(
-		"SpectralNecromancer::rollToDropLoot()",
-		"Heap::sprite.drop (SpectralNecromancer.java:69)");
+	const spd::Ref<items::Heap> dropped =
+		level.drop(spd::makeRef<items::scrolls::ScrollOfRemoveCurse>(),
+		           pos + ofs);
+	// The heap's ItemSprite exists only when a scene created it.
+	if (dropped != nullptr && dropped->sprite != nullptr) {
+		dropped->sprite->drop(pos);
+	}
 }
 
 // Java: @Override public void die(Object cause) (:72-82)
@@ -166,17 +171,13 @@ void SpectralNecromancer::die() {
 			continue;
 		}
 		const char* const name = c->javaClassName();
-		if (std::strcmp(name, kWraithName) == 0) {
+		// Java: a instanceof Wraith -- TormentedSpirit extends Wraith, and
+		// both are ported, so both names take the same (Wraith) cast and the
+		// virtual die() dispatch.
+		if (std::strcmp(name, kWraithName) == 0 ||
+		    std::strcmp(name, kTormentedSpiritName) == 0) {
 			if (c->alignment == alignment) {
 				std::static_pointer_cast<Wraith>(a)->die();
-			}
-		} else if (std::strcmp(name, kTormentedSpiritName) == 0) {
-			// Java's `instanceof Wraith` also matches the unported subclass.
-			if (c->alignment == alignment) {
-				unportedMethod(
-					"SpectralNecromancer::die()",
-					"TormentedSpirit (extends Wraith but is not ported, "
-					"SpectralNecromancer.java:76)");
 			}
 		}
 	}
@@ -248,14 +249,12 @@ void SpectralNecromancer::summonMinion() {
 					"SpectralNecromancer::summonMinion(): the char at the "
 					"summoning cell vanished (SpectralNecromancer.java:125)");
 			}
-			// Java: Actor.add( new Pushing( ch, ch.pos, pushPos ) );
-			// Pushing is a purely visual actor; the sprite package is
-			// unported, so the animation is skipped while the position change
-			// below is kept. A real sprite refuses, like Ghoul.
+			// Java: Actor.add( new Pushing( ch, ch.pos, pushPos ) ); (:125)
+			// Pushing is a visual-only actor; the port schedules it only when
+			// a sprite exists (the Ghoul convention, Ghoul.cpp:226-234).
 			if (static_cast<Char&>(*ch).sprite != nullptr) {
-				unportedMethod(
-					"SpectralNecromancer::summonMinion()",
-					"Pushing (SpectralNecromancer.java:125)");
+				Actor::add(spd::makeRef<effects::Pushing>(
+					ch->shared_from_this(), ch->pos, pushPos));
 			}
 
 			// Java: ch.pos = pushPos; Dungeon.level.occupyCell( ch );
@@ -281,11 +280,14 @@ void SpectralNecromancer::summonMinion() {
 						"Necromancer$SummoningBlockDamage"));
 				if (blocker == Dungeon::heroChar() && !blocker->isAlive()) {
 					// Java: Badges.validateDeathFromEnemyMagic();
-					//       Dungeon.fail(this); GLog.n(...);
-					unportedMethod(
-						"SpectralNecromancer::summonMinion()",
-						"Badges::validateDeathFromEnemyMagic, Dungeon::fail "
-						"and GLog (SpectralNecromancer.java:136-138)");
+					//       Dungeon.fail(this);
+					//       GLog.n(Messages.capitalize(
+					//           Messages.get(Char.class, "kill", name())));
+					Badges::validateDeathFromEnemyMagic();
+					Dungeon::fail(spd::findClass(kName));
+					utils::GLog::n(messages::Messages::capitalize(
+						messages::Messages::get(&kMsgCharClass, "kill",
+						                        name())));
 				}
 			}
 
@@ -313,10 +315,9 @@ void SpectralNecromancer::summonMinion() {
 
 	// Java: ((SpectralNecromancerSprite)sprite).finishSummoning(); (:156)
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod(
-			"SpectralNecromancer::summonMinion()",
-			"SpectralNecromancerSprite::finishSummoning "
-			"(SpectralNecromancer.java:156)");
+		static_cast<sprites::SpectralNecromancerSprite*>(
+			static_cast<Char&>(*this).sprite)
+			->finishSummoning();
 	}
 
 	// Java: for (Buff b : buffs())

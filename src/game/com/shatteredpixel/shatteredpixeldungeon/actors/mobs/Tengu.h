@@ -33,22 +33,22 @@
 //     (:1102-1139).
 //
 // PORT SEAMS / LIMITATIONS (each documented at its site in the .cpp):
-//   * PrisonBossLevel is unported. Its State enum is mirrored as
-//     PrisonBossState and installable through setPrisonBossStateForTest();
-//     progress() is recorded in progressCalls instead of being run. A level
-//     that actually claims to be a PrisonBossLevel refuses loudly rather than
-//     silently guessing its state.
+//   * The PrisonBossLevel.State enum is mirrored as PrisonBossState and
+//     installable through setPrisonBossStateForTest() for test fixtures; on a
+//     real PrisonBossLevel the state is read from the level itself. progress()
+//     is recorded in progressCalls instead of being run.
 //   * TengusMask is dropped at the Java site when the hero has no subclass
 //     (Level::drop and Heap are ported); only the sprite half is VFX.
-//   * The sprite layer (TenguSprite, MissileSprite, Lightning, CellEmitter,
-//     FloatingText, particles), audio (Sample/Music), GLog, Badges,
-//     BossStatistics UI, BossHealthBar, GameScene and DriedRose are unported.
-//     Visual call sites are guarded by the null sprite (the only representable
-//     state) and a non-null sprite refuses loudly; the boss-health-bar
-//     assignment is modelled with the bossBarAssigned stand-in.
+//   * The sprite/audio layer is reached only when a scene attached a sprite
+//     (headless Char::sprite is null): TenguSprite, CharSprite, Lightning,
+//     CellEmitter, Speck, Sample and GLog are ported and called for real;
+//     the boss-health-bar assignment is modelled with the bossBarAssigned
+//     stand-in. Badges, BossStatistics UI, BossHealthBar and DriedRose stay
+//     unported UI.
 //   * The missile callback in throwBomb/throwShocker is asynchronous VFX in
 //     Java. The port performs the representable gameplay synchronously: the
-//     item is armed on its target cell and thrower.next() runs immediately.
+//     sprite zap is drawn, then the item is armed on its target cell and
+//     thrower.next() runs immediately.
 //   * Hero statistics counters ARE ported: the badge flag is cleared and
 //     bossScores[1] adjusted exactly where Java does it, with the same
 //     array-bounds refusal DM300 uses.
@@ -82,11 +82,10 @@ namespace mobs {
 
 class Tengu : public Mob {
 public:
-	// PORT SEAM -- PrisonBossLevel is unported. This mirrors
-	// PrisonBossLevel.State's declaration order exactly (START, FIGHT_START,
-	// FIGHT_PAUSE, FIGHT_ARENA, WON). A test installs it with
-	// setPrisonBossStateForTest(); a level whose javaClassName() is the real
-	// PrisonBossLevel refuses loudly (its state cannot be read here).
+	// PORT SEAM -- this mirrors PrisonBossLevel.State's declaration order
+	// exactly (START, FIGHT_START, FIGHT_PAUSE, FIGHT_ARENA, WON). A real
+	// PrisonBossLevel is read directly; test fixtures install a state with
+	// setPrisonBossStateForTest().
 	enum class PrisonBossState {
 		START,
 		FIGHT_START,
