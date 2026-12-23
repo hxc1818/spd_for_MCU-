@@ -136,6 +136,12 @@ public:
 	// Java: public boolean explodesDestructively() (:89-91).
 	virtual bool explodesDestructively();
 
+	// PORT ADDITION: Java's Fuse is nested in Bomb, so its
+	// bomb.explosionRange() reaches the protected member (same package). A
+	// C++ nested class has no such access through a Bomb&, so ArcaneBombFuse
+	// uses this public forwarder -- still the virtual call, for every Bomb.
+	int32_t explosionRangeForFuse();
+
 	// Java: @Override public boolean isSimilar(Item item) (:84-87).
 	bool isSimilar(const Item& item) const override;
 
@@ -160,9 +166,8 @@ public:
 	// Java: @Override public boolean isIdentified() (:223-226).
 	bool isIdentified() override;
 
-	// Java: @Override public Item random() (:228-236). The DoubleBomb
-	// replacement cannot be returned through Item& (callers ignore the
-	// result), so that branch refuses; see Bomb.cpp.
+	// Java: @Override public Item random() (:228-236). The DoubleBomb roll is
+	// kept alive by this Bomb and returned by reference (see randomResult_).
 	Item& random() override;
 
 	// Java: @Override public int value() (:243-246).
@@ -200,6 +205,13 @@ protected:
 private:
 	// Java: private static boolean lightingFuse = false (:80).
 	static bool lightingFuse;
+
+	// PORT ADDITION (Wave 77): Java's random() returns a fresh DoubleBomb on
+	// a 0 roll. A C++ Item& cannot transfer ownership, so the rolled item is
+	// kept alive here and the returned reference points at it. Callers that
+	// ignore the result (Generator) behave exactly like Java; a caller that
+	// needs to own it (ArmoryRoom) still detects the identity change.
+	spd::Ref<Item> randomResult_;
 
 	// Java: private static final String AC_LIGHTTHROW = "LIGHTTHROW"
 	// (:82). Private in Java; only Bomb.cpp uses it.

@@ -55,8 +55,8 @@
 // UI/FX: MagicMissile, Lightning, CellEmitter/Speck bursts, Splash,
 // SpellSprite.show, Flare, GameScene windows and Sample audio are skipped as
 // documented no-ops (no RNG, no game state) except the windows, which refuse
-// loudly. CharSprite calls are refused only when a sprite actually exists
-// (the headless sprite is null).
+// loudly. CharSprite calls (SheepPolymorph's killAndErase) run only when a
+// sprite actually exists (the headless sprite is null).
 //
 // -fno-rtti SEAMS (see Item.h / Char.h): `origin instanceof Wand` is
 // Item::isInstanceOf(Wand's name); `ch instanceof Hero` is Char::asHero();

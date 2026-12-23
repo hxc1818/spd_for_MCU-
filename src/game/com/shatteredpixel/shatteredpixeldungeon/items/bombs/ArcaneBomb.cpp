@@ -167,7 +167,7 @@ class ArcaneBomb::ArcaneBombFuse::GooWarnActor
 	: public actors::Actor,
 	  public std::enable_shared_from_this<GooWarnActor> {
 public:
-	GooWarnActor(ArcaneBomb& bomb, spd::Ref<ArcaneBombFuse> fuse)
+	GooWarnActor(Bomb& bomb, spd::Ref<ArcaneBombFuse> fuse)
 	    : bomb_(&bomb), fuse_(std::move(fuse)) {
 		// Java: { actPriority = VFX_PRIO; }
 		actPriority_ = actors::Actor::VFX_PRIO;
@@ -205,7 +205,7 @@ protected:
 			//           bomb.explosionRange());
 			wutils::BoolArray passable = wutils::BArray::not_(level.solid);
 			wutils::PathFinder::buildDistanceMap(bombPos, passable,
-			                                    bomb_->explosionRange());
+			                                    bomb_->explosionRangeForFuse());
 
 			// Java: Emitter e = CellEmitter.get(i);
 			//       if (e != null) { e.pour(GooParticle.FACTORY, 0.03f);
@@ -231,7 +231,7 @@ protected:
 	}
 
 private:
-	ArcaneBomb* bomb_;
+	Bomb* bomb_;
 	spd::Ref<ArcaneBombFuse> fuse_;
 };
 
@@ -241,27 +241,9 @@ private:
 Bomb::Fuse& ArcaneBomb::ArcaneBombFuse::ignite(Bomb& bomb) {
 	Bomb::Fuse::ignite(bomb);
 
-	// Java's actor calls bomb.explosionRange() (protected in Bomb; Java's
-	// same-package access allows it). A C++ nested class may only reach a
-	// protected member through an object of the derived class, so the port
-	// uses the public ArcaneBomb override after a guarded downcast.
-	//
-	// The refusal stays as a defensive precondition check rather than a
-	// live-path branch: ArcaneBomb::createFuse is the only producer of this
-	// fuse, and every live ignite pairs it with its own ArcaneBomb
-	// (Bomb::onThrow, Bomb::restoreFromBundle). ignite(Bomb&) is public, so
-	// a mismatched pair is still representable in C++ and must not be UB.
-	if (!bomb.isInstanceOf(kName)) {
-		unportedMethod(
-			"ArcaneBomb$ArcaneBombFuse::ignite",
-			"a Bomb::explosionRange() accessor on the public surface (the "
-			"port's nested class cannot reach Bomb's protected member)");
-	}
-
 	const spd::Ref<ArcaneBombFuse> self =
 		std::static_pointer_cast<ArcaneBombFuse>(shared_from_this());
-	actors::Actor::add(spd::makeRef<GooWarnActor>(
-		static_cast<ArcaneBomb&>(bomb), self));
+	actors::Actor::add(spd::makeRef<GooWarnActor>(bomb, self));
 	return *this;
 }
 
