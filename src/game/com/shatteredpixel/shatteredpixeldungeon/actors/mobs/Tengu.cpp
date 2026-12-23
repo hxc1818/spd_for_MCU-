@@ -35,6 +35,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Terror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Lightning.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
