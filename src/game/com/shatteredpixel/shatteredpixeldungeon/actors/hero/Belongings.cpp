@@ -108,8 +108,11 @@ int Belongings::charge(float charge) {
 spd::Ref<items_ns::Item> Belongings::randomUnequipped() {
 	if (owner_->buff(LOST_INVENTORY_NAME) != nullptr) return nullptr;
 
-	return spd::game::com::watabou::utils::Random::element(
-		backpack.items.vec());
+	// Random::element(vector) returns a pointer (nullptr on an empty vector),
+	// Java's null-for-empty element.
+	const spd::Ref<items_ns::Item>* const picked =
+		spd::game::com::watabou::utils::Random::element(backpack.items.vec());
+	return (picked != nullptr) ? *picked : nullptr;
 }
 
 spd::Ref<items_ns::KindOfWeapon> Belongings::weapon() const {
