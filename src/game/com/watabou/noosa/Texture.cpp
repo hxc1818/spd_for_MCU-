@@ -2,7 +2,10 @@
 #include "game/com/watabou/noosa/Texture.h"
 
 #include <cstdio>
+#include <cstdlib>
+#include <map>
 #include <memory>
+#include <string>
 
 #include "game/com/watabou/noosa/Color.h"
 #include "game/com/watabou/utils/BitmapCache.h"
@@ -76,6 +79,16 @@ spd::Ref<Texture> Texture::get(const std::string& assetName) {
 	// same logical path through BitmapCache's HAL loader.
 	const std::shared_ptr<Bitmap> bitmap =
 	    utils::BitmapCache::get(assetName);
+	// Diagnostic: SPD_TRACE_ASSETS=1 prints every texture resolution (once
+	// per name) so a placeholder fallback can be traced to its asset.
+	if (std::getenv("SPD_TRACE_ASSETS") != nullptr) {
+		static std::map<std::string, bool> traced;
+		if (traced.find(assetName) == traced.end()) {
+			traced[assetName] = true;
+			std::fprintf(stderr, "[tex] %s -> %s\n", assetName.c_str(),
+			             bitmap != nullptr ? "ok" : "NULL");
+		}
+	}
 	if (bitmap == nullptr) {
 		// A failed decode is never cached, exactly like Java (the exception
 		// leaves `all` untouched, so a later load can still succeed).
