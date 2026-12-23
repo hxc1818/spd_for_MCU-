@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/ChargrilledMeat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/FrozenCarpaccio.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/MysteryMeat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/journal/DocumentPage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfWealth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
@@ -629,13 +630,24 @@ void Heap::restoreFromBundle(spd::Bundle& bundle) {
 	for (spd::Bundlable* b : bundle.getCollection(ITEMS)) {
 		if (b == nullptr) continue;  // Java's removeAll(singleton(null))
 		const spd::Ref<Item> item(static_cast<Item*>(b));
+		// Java (:441-443): if (item instanceof DocumentPage
+		//     && ( !((DocumentPage) item).document().pageNames().contains(
+		//              ((DocumentPage) item).page())
+		//       || ((DocumentPage) item).document().isPageFound(
+		//              ((DocumentPage) item).page()))) items.remove(item);
 		// Java removes document pages the player already has or that no
-		// longer exist. DocumentPage::document() has no honest value in the
-		// port (journal.Document is a static-only class with no instances),
-		// so that half keeps refusing.
+		// longer exist.
 		if (item->isInstanceOf(DOCUMENT_PAGE)) {
-			unportedMethod("Heap::restoreFromBundle(journal pruning)",
-			               "DocumentPage::document");
+			journal::DocumentPage* const page =
+				static_cast<journal::DocumentPage*>(item.get());
+			const journal::DocumentPage::Document::Type doc =
+				page->document();
+			if (!journal::DocumentPage::Document::pageNames(doc).contains(
+			        page->page()) ||
+			    journal::DocumentPage::Document::isPageFound(doc,
+			                                                 page->page())) {
+				continue;
+			}
 		}
 		// Java: if (item instanceof Guidebook &&
 		//       Document.ADVENTURERS_GUIDE.isPageRead(0)) items.remove(item);

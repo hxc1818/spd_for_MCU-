@@ -5,10 +5,22 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Preparation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndChooseSubclass.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -21,6 +33,8 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.TengusMask";
+const char* const kPreparationName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Preparation";
 
 }  // namespace
 
@@ -39,21 +53,26 @@ spd::ArrayList<spd::String> TengusMask::actions(actors::hero::Hero* hero) {
 	return actions;
 }
 
-// Java (:64-76). The window is UI; curUser is Java's own assignment.
+// Java (:64-76).
 void TengusMask::execute(actors::hero::Hero* hero, const spd::String& action) {
 	Item::execute(hero, action);
 	if (action.equals(AC_WEAR)) {
 		curUser = hero;
+		if (hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"TengusMask::execute(WEAR): hero is null (Java NPE'd at "
+				"WndChooseSubclass, TengusMask.java:73)");
+		}
 		// Java: GameScene.show(new WndChooseSubclass(this, hero));
-		// The window drives choose(); without it the action cannot proceed.
-		unportedMethod("TengusMask::execute(WEAR)", "WndChooseSubclass");
+		scenes::GameScene::show(
+			spd::makeRef<windows::WndChooseSubclass>(*this, *hero));
 	}
 }
 
 // Java (:78-82).
 bool TengusMask::doPickUp(actors::hero::Hero* hero, int32_t pos) {
-	// Java: Badges.validateMastery(); -- an achievement hook with no headless
-	// state; Badges is unported, so it is skipped, not faked.
+	Badges::validateMastery();
 	return Item::doPickUp(hero, pos);
 }
 
@@ -77,7 +96,8 @@ void TengusMask::choose(actors::hero::HeroSubClass way) {
 	}
 
 	detach(&curUser->belongings.backpack);
-	// Java: Catalog.countUse(getClass()); -- journal state, Catalog unported.
+	// Java: Catalog.countUse(getClass());
+	journal::Catalog::countUse(spd::findClass(javaClassName()));
 
 	curUser->spend(actors::Actor::TICK);
 	curUser->busy();
@@ -86,17 +106,34 @@ void TengusMask::choose(actors::hero::HeroSubClass way) {
 	actors::hero::talent::initSubclassTalents(*curUser);
 
 	if (way == actors::hero::HeroSubClass::ASSASSIN && curUser->invisible > 0) {
-		// Java: Buff.affect(curUser, Preparation.class); -- Preparation is
-		// unported; a gameplay buff is refused rather than silently skipped.
-		unportedMethod("TengusMask::choose", "Preparation");
+		// Java: Buff.affect(curUser, Preparation.class);
+		const spd::Ref<actors::Char> curRef =
+			curUser->weak_from_this().lock();
+		if (!curRef) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"TengusMask::choose: the hero has no shared owner, so "
+				"Buff::affect cannot take a Ref<Char>");
+		}
+		actors::buffs::Buff::affect<actors::buffs::Preparation>(
+			curRef, kPreparationName);
 	}
 
-	// Java: curUser.sprite.operate(curUser.pos);
-	//       Sample.INSTANCE.play(Assets.Sounds.MASTERY);
-	//       Emitter e = curUser.sprite.centerEmitter(); ...
-	//       GLog.p(Messages.get(this, "used"));
-	// Sprite, audio, particles and the message log are unported; the "used"
-	// text stays reachable through Messages by the class chain.
+	// Java (:109-115): sprite.operate, Sample MASTERY, the Speck.MASK emitter
+	// and GLog.p(Messages.get(this, "used")).
+	if (curUser->sprite != nullptr) {
+		curUser->sprite->operate(curUser->pos);
+	}
+	watabou::noosa::Sample::instance().play(Assets::Sounds::MASTERY);
+	if (curUser->sprite != nullptr) {
+		watabou::noosa::particles::Emitter* const e =
+			curUser->sprite->centerEmitter();
+		if (e != nullptr) {
+			e->pos(e->x - 2, e->y - 6, 4, 4);
+			e->start(effects::Speck::factory(effects::Speck::MASK), 0.05f, 20);
+		}
+	}
+	utils::GLog::p(messages::Messages::get(messageClass(), "used"));
 }
 
 // ---------------------------------------------------------------------------

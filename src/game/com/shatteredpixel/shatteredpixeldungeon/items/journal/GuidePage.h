@@ -9,9 +9,8 @@
 //   * document() (:34-37) returns Document.ADVENTURERS_GUIDE;
 //   * desc() (:39-42) formats the guide page title into the "desc" message.
 //
-// LOUD STUBS: journal.Document is not ported (see DocumentPage.h), so
-// document() aborts instead of fabricating an identity, and desc() cannot call
-// Document::pageTitle().
+// LOUD STUB: none for document()/desc() -- journal.Document is ported (see
+// DocumentPage.h).
 //
 // ASSETS: image = ItemSpriteSheet.GUIDE_PAGE is not reproducible; image_ keeps
 // Item's default 0 (the Dagger policy).
@@ -31,10 +30,10 @@ class GuidePage : public DocumentPage {
 public:
 	GuidePage();
 
-	// Java (:34-37). LOUD STUB: journal.Document is unported.
-	Document* document() const override;
+	// Java (:34-37).
+	Document::Type document() const override;
 
-	// Java (:39-42). LOUD STUB: needs Document::pageTitle().
+	// Java (:39-42).
 	spd::String desc() override;
 
 	// -fno-rtti seams (see Item.h).

@@ -8,6 +8,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfUpgrade.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfEnchantment.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -38,9 +40,7 @@ StoneOfAugmentation::StoneOfAugmentation() {
 
 // Java (:48-51): return ScrollOfEnchantment.enchantable(item);
 bool StoneOfAugmentation::usableOnItem(Item& item) const {
-	(void)item;
-	unportedMethod("StoneOfAugmentation::usableOnItem",
-	               "ScrollOfEnchantment::enchantable");
+	return scrolls::exotic::ScrollOfEnchantment::enchantable(item);
 }
 
 // Java (:53-58): GameScene.show(new WndAugment(item));
@@ -65,15 +65,21 @@ void StoneOfAugmentation::apply(weapon::Weapon& weapon,
 
 	if (!anonymous) {
 		// Java: curItem.detach(curUser.belongings.backpack);
-		// -- the Bag detach is the documented limitation (Item::detachAll is a
-		// loud stub), so the stone is not consumed here.
-		// Java: Catalog.countUse(getClass()); -- Catalog is unported.
+		//       Catalog.countUse(getClass());
 		if (curUser == nullptr) {
 			spd::throwJavaException(
 				"NullPointerException",
 				"StoneOfAugmentation::apply: curUser is null (Java NPE'd at "
-				"curUser.pos, StoneOfAugmentation.java:68)");
+				"curUser.belongings, StoneOfAugmentation.java:66)");
 		}
+		if (curItem == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"StoneOfAugmentation::apply: curItem is null (Java NPE'd at "
+				"curItem.detach, StoneOfAugmentation.java:66)");
+		}
+		curItem->detach(&curUser->belongings.backpack);
+		journal::Catalog::countUse(spd::findClass(javaClassName()));
 		actors::hero::talent::onRunestoneUsed(
 			*curUser, curUser->pos, spd::findClass(javaClassName()));
 	}
@@ -92,14 +98,22 @@ void StoneOfAugmentation::apply(armor::Armor& armor,
 	scrolls::ScrollOfUpgrade::upgrade(curUser);
 
 	if (!anonymous) {
-		// Java: curItem.detach(curUser.belongings.backpack); -- Bag limitation.
-		// Java: Catalog.countUse(getClass()); -- Catalog is unported.
+		// Java: curItem.detach(curUser.belongings.backpack);
+		//       Catalog.countUse(getClass());
 		if (curUser == nullptr) {
 			spd::throwJavaException(
 				"NullPointerException",
 				"StoneOfAugmentation::apply: curUser is null (Java NPE'd at "
-				"curUser.pos, StoneOfAugmentation.java:80)");
+				"curUser.belongings, StoneOfAugmentation.java:78)");
 		}
+		if (curItem == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"StoneOfAugmentation::apply: curItem is null (Java NPE'd at "
+				"curItem.detach, StoneOfAugmentation.java:78)");
+		}
+		curItem->detach(&curUser->belongings.backpack);
+		journal::Catalog::countUse(spd::findClass(javaClassName()));
 		actors::hero::talent::onRunestoneUsed(
 			*curUser, curUser->pos, spd::findClass(javaClassName()));
 	}

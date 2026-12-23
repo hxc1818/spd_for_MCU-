@@ -7,13 +7,17 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/SnipersMark.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -31,6 +35,8 @@ const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ForceCube";
 const char* const kTenguDartTrapName =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.TenguDartTrap";
+const char* const kSnipersMark =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SnipersMark";
 
 // Java indexes Dungeon.level.pit[cell] directly; the port checks the index
 // first so a bad cell is the same Java exception, not UB.
@@ -154,10 +160,11 @@ void ForceCube::onThrow(int32_t cell) {
 	for (actors::Char* const target : targets) {
 		Item::curUser->shoot(target, this);
 		if (target == Dungeon::hero.get() && !target->isAlive()) {
-			// Java (:118-122): Badges.validateDeathFromFriendlyMagic();
-			// Dungeon.fail(this); GLog.n(Messages.get(this, "ondeath"));
-			unportedMethod("ForceCube::onThrow",
-			               "Badges, Dungeon::fail and GLog");
+			// Java (:118-122).
+			Badges::validateDeathFromFriendlyMagic();
+			Dungeon::fail(spd::findClass(javaClassName()));
+			utils::GLog::n(
+				messages::Messages::get(messageClass(), "ondeath"));
 		}
 	}
 
@@ -166,9 +173,45 @@ void ForceCube::onThrow(int32_t cell) {
 	if (Item::curUser->subClass == actors::hero::HeroSubClass::SNIPER &&
 	    primaryTarget != nullptr && primaryTarget->isActive()) {
 		// Java (:123-141): an anonymous Actor at VFX_PRIO-1 hands the
-		// primary target's id to the hero's SnipersMark.
-		unportedMethod("ForceCube::onThrow",
-		               "SnipersMark and the anonymous Actor");
+		// primary target's id to the hero's SnipersMark on the next frame.
+		class MarkActor : public actors::Actor {
+		public:
+			explicit MarkActor(const spd::Ref<actors::Char>& target)
+				: target_(target) {
+				actPriority_ = VFX_PRIO - 1;
+			}
+
+			spd::Ref<actors::Actor> self_;
+
+		protected:
+			bool act() override {
+				if (Dungeon::hero != nullptr) {
+					const spd::Ref<actors::buffs::Buff> buff =
+						Dungeon::hero->buff(kSnipersMark);
+					if (buff != nullptr && target_->isActive()) {
+						static_cast<actors::buffs::SnipersMark*>(buff.get())
+							->object = target_->id();
+					}
+				}
+				actors::Actor::remove(self_);
+				self_ = nullptr;
+				return true;
+			}
+
+		private:
+			spd::Ref<actors::Char> target_;
+		};
+
+		if (primaryTarget->weak_from_this().expired()) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"ForceCube::onThrow: the primary target has no shared "
+				"owner, so Java's actor reference cannot be held");
+		}
+		const spd::Ref<MarkActor> actor = spd::makeRef<MarkActor>(
+			primaryTarget->shared_from_this());
+		actor->self_ = actor;
+		actors::Actor::add(actor);
 	}
 
 	// Java (:142-144): WandOfBlastWave.BlastWave.blast(cell) is the

@@ -5,7 +5,20 @@
 
 #include <cstring>
 
+#include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ArtifactRecharge.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TargetHealthIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/Holiday.h"
 
 namespace spd {
 namespace game {
@@ -23,6 +36,12 @@ const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.food.Pasty";
 const char* const kFishLeftoverName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.food.Pasty$FishLeftover";
+const char* const kCharmName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm";
+const char* const kBarrierName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier";
+const char* const kPotionOfExperience =
+	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience";
 
 }  // namespace
 
@@ -47,26 +66,189 @@ void Pasty::eatSFX() {
 	Food::eatSFX();
 }
 
-// Java (:103-172). The Holiday switch has real effects (energy adjustment,
-// FishLeftover, artifact recharge, charm, exp, healing, barrier). Holiday is
-// unported and the first branch changes state BEFORE super.satisfy, so the
-// method refuses rather than silently applying the NONE branch.
+// Java (:103-172).
 void Pasty::satisfy(actors::hero::Hero* hero) {
-	(void)hero;
-	unportedMethod("Pasty::satisfy",
-	               "Holiday and its effects (energy, FishLeftover, "
-	               "ArtifactRecharge, Charm, Barrier, ScrollOfRecharging)");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Pasty::satisfy: hero is null (Java NPE'd at hero.belongings, "
+			"Pasty.java:110)");
+	}
+
+	if (utils::Holiday::getCurrentHoliday() ==
+	    utils::Holiday::Type::LUNAR_NEW_YEAR) {
+		// Main item only clears 300 hunger on lunar new year...
+		energy = Food::HUNGRY;
+	}
+
+	Food::satisfy(hero);
+
+	switch (utils::Holiday::getCurrentHoliday()) {
+		default:
+			break;  // do nothing extra
+		case utils::Holiday::Type::LUNAR_NEW_YEAR: {
+			// ...but it also awards an extra item that restores 150 hunger.
+			const spd::Ref<FishLeftover> left = spd::makeRef<FishLeftover>();
+			if (!left->collect()) {
+				if (Dungeon::level == nullptr) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"Pasty::satisfy: Dungeon.level is null (Java NPE'd "
+						"at Dungeon.level.drop, Pasty.java:119)");
+				}
+				// Java: Dungeon.level.drop(left, hero.pos).sprite.drop();
+				// -- the heap is real, the sprite drop is visual.
+				Dungeon::level->drop(left, hero->pos);
+			}
+			break;
+		}
+		case utils::Holiday::Type::APRIL_FOOLS:
+			// Java: Sample.INSTANCE.play(Assets.Sounds.MIMIC); -- audio, then
+			// FALLS THROUGH to EASTER (no break in Java).
+			[[fallthrough]];
+		case utils::Holiday::Type::EASTER:
+			actors::buffs::ArtifactRecharge::chargeArtifacts(*hero, 2.0f);
+			items::scrolls::ScrollOfRecharging::charge(*hero);
+			break;
+		case utils::Holiday::Type::PRIDE: {
+			actors::Char* target = nullptr;
+
+			// Charms an adjacent non-boss enemy, prioritizing the one the
+			// hero is focusing on.
+			for (const spd::Ref<actors::Actor>& a :
+			     actors::Actor::chars()) {
+				actors::Char* const ch = a->asChar();
+				if (ch != nullptr &&
+				    !ch->properties().contains(
+				        actors::Char::Property::BOSS) &&
+				    !ch->properties().contains(
+				        actors::Char::Property::MINIBOSS) &&
+				    ch->alignment == actors::Char::Alignment::ENEMY &&
+				    Dungeon::level != nullptr &&
+				    Dungeon::level->adjacent(hero->pos, ch->pos)) {
+					if (target == nullptr ||
+					    (ui::TargetHealthIndicator::instance != nullptr &&
+					     ch == ui::TargetHealthIndicator::instance
+					              ->target())) {
+						target = ch;
+					}
+				}
+			}
+
+			if (target != nullptr) {
+				const spd::Ref<actors::Char> targetRef =
+					target->weak_from_this().lock();
+				if (!targetRef) {
+					spd::throwJavaException(
+						"IllegalStateException",
+						"Pasty::satisfy: %s has no shared owner, so "
+						"Buff::affect cannot take it (Java's GC reference "
+						"always existed)",
+						target->javaClassName());
+				}
+				actors::buffs::Buff::affect<actors::buffs::Charm>(
+					targetRef, kCharmName, 5.0f)
+					->object = hero->id();
+			}
+			// Java: hero.sprite.emitter().burst(RainbowParticle.BURST, 15);
+			// -- visual.
+			break;
+		}
+		case utils::Holiday::Type::SHATTEREDPD_BIRTHDAY:
+		case utils::Holiday::Type::PD_BIRTHDAY: {
+			// Gives 10% of level in exp, min of 2.
+			const int32_t expToGive = Math::max(2, hero->maxExp() / 10);
+			// Java: hero.sprite.showStatusWithIcon(...) -- visual.
+			hero->earnExp(expToGive, kPotionOfExperience);
+			break;
+		}
+		case utils::Holiday::Type::HALLOWEEN: {
+			// Heals for 5% max hp, min of 3.
+			const int32_t toHeal = Math::max(3, hero->HT / 20);
+			hero->HP = Math::min(hero->HP + toHeal, hero->HT);
+			// Java: hero.sprite.showStatusWithIcon(...) -- visual.
+			break;
+		}
+		case utils::Holiday::Type::WINTER_HOLIDAYS:
+			unportedMethod("Pasty::satisfy(WINTER_HOLIDAYS)",
+			               "Belongings::charge");
+			break;
+		case utils::Holiday::Type::NEW_YEARS: {
+			// Shields for 10% of max hp, min of 5.
+			const int32_t toShield = Math::max(5, hero->HT / 10);
+			const spd::Ref<actors::Char> heroRef =
+				hero->weak_from_this().lock();
+			if (!heroRef) {
+				spd::throwJavaException(
+					"IllegalStateException",
+					"Pasty::satisfy: the hero has no shared owner, so "
+					"Buff::affect cannot take it");
+			}
+			actors::buffs::Buff::affect<actors::buffs::Barrier>(
+				heroRef, kBarrierName)
+				->setShield(toShield);
+			// Java: hero.sprite.showStatusWithIcon(...) -- visual.
+			break;
+		}
+	}
 }
 
-// Java (:174-198). Holiday is unported; NONE/default is Java's own
-// super.name() branch, which is the only one the port can represent.
+// Java (:174-198).
 spd::String Pasty::name() {
-	return Food::name();
+	switch (utils::Holiday::getCurrentHoliday()) {
+		case utils::Holiday::Type::NONE:
+		default:
+			return Food::name();
+		case utils::Holiday::Type::LUNAR_NEW_YEAR:
+			return messages::Messages::get(messageClass(), "fish_name");
+		case utils::Holiday::Type::APRIL_FOOLS:
+			return messages::Messages::get(messageClass(), "amulet_name");
+		case utils::Holiday::Type::EASTER:
+			return messages::Messages::get(messageClass(), "egg_name");
+		case utils::Holiday::Type::PRIDE:
+			return messages::Messages::get(messageClass(), "rainbow_name");
+		case utils::Holiday::Type::SHATTEREDPD_BIRTHDAY:
+			return messages::Messages::get(messageClass(),
+			                               "shattered_name");
+		case utils::Holiday::Type::HALLOWEEN:
+			return messages::Messages::get(messageClass(), "pie_name");
+		case utils::Holiday::Type::PD_BIRTHDAY:
+			return messages::Messages::get(messageClass(), "vanilla_name");
+		case utils::Holiday::Type::WINTER_HOLIDAYS:
+			return messages::Messages::get(messageClass(), "cane_name");
+		case utils::Holiday::Type::NEW_YEARS:
+			return messages::Messages::get(messageClass(),
+			                               "sparkling_name");
+	}
 }
 
-// Java (:200-224). Same NONE/default branch.
+// Java (:200-224).
 spd::String Pasty::desc() {
-	return Food::desc();
+	switch (utils::Holiday::getCurrentHoliday()) {
+		case utils::Holiday::Type::NONE:
+		default:
+			return Food::desc();
+		case utils::Holiday::Type::LUNAR_NEW_YEAR:
+			return messages::Messages::get(messageClass(), "fish_desc");
+		case utils::Holiday::Type::APRIL_FOOLS:
+			return messages::Messages::get(messageClass(), "amulet_desc");
+		case utils::Holiday::Type::EASTER:
+			return messages::Messages::get(messageClass(), "egg_desc");
+		case utils::Holiday::Type::PRIDE:
+			return messages::Messages::get(messageClass(), "rainbow_desc");
+		case utils::Holiday::Type::SHATTEREDPD_BIRTHDAY:
+			return messages::Messages::get(messageClass(),
+			                               "shattered_desc");
+		case utils::Holiday::Type::HALLOWEEN:
+			return messages::Messages::get(messageClass(), "pie_desc");
+		case utils::Holiday::Type::PD_BIRTHDAY:
+			return messages::Messages::get(messageClass(), "vanilla_desc");
+		case utils::Holiday::Type::WINTER_HOLIDAYS:
+			return messages::Messages::get(messageClass(), "cane_desc");
+		case utils::Holiday::Type::NEW_YEARS:
+			return messages::Messages::get(messageClass(),
+			                               "sparkling_desc");
+	}
 }
 
 // Java (:226-229).

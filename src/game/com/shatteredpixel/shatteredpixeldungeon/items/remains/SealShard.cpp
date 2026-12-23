@@ -3,12 +3,17 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/remains/SealShard.h"
 
 #include <cstring>
+#include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -41,21 +46,22 @@ void SealShard::doEffect(actors::hero::Hero* hero) {
 	}
 
 	// Java: Buff.affect(hero, Barrier.class).incShield(Math.round(hero.HT/5f));
+	const int32_t shield = spd::Math::round(static_cast<float>(hero->HT) / 5.0f);
 	actors::buffs::Buff::affect<actors::buffs::Barrier>(
 		RemainsItem::charRef(*hero), kBarrier)
-		->incShield(spd::Math::round(static_cast<float>(hero->HT) / 5.0f));
+		->incShield(shield);
 
-	// Java: hero.sprite.showStatusWithIcon(CharSprite.POSITIVE,
-	//     Integer.toString(Math.round(hero.HT/5f)), FloatingText.SHIELDING);
-	// (:42) -- CharSprite and FloatingText are unported. A headless hero has
-	// no sprite, which is Java's own no-op state; a real sprite refuses.
+	// Java (:42): hero.sprite.showStatusWithIcon(CharSprite.POSITIVE,
+	//     Integer.toString(Math.round(hero.HT/5f)), FloatingText.SHIELDING).
 	if (hero->sprite != nullptr) {
-		unportedMethod("SealShard::doEffect(shield text)",
-		               "CharSprite and FloatingText");
+		hero->sprite->showStatusWithIcon(
+			actors::sprites::CharSprite::POSITIVE,
+			spd::String(std::to_string(shield).c_str()),
+			effects::FloatingText::SHIELDING);
 	}
 
-	// Java (:43): Sample.INSTANCE.play(Assets.Sounds.UNLOCK) -- audio only;
-	// the sound id is an unported Assets constant.
+	// Java (:43): Sample.INSTANCE.play(Assets.Sounds.UNLOCK).
+	watabou::noosa::Sample::instance().play(Assets::Sounds::UNLOCK);
 }
 
 // ---------------------------------------------------------------------------

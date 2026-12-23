@@ -25,7 +25,9 @@
 // LOUD STUBS (abort naming the missing dependency, never a silent no-op):
 //   * onHit's damage roll: BlastWave and Sample.
 //   * fx(): the FORCE MagicMissile is VFX (staffFx is ported).
-//   * the hero-death tail of throwChar: Badges, GLog and Dungeon.fail.
+//   * the hero-death tail of throwChar keeps a refusal only when the caller
+//     could not name its cause's class: the cause is a const void*. Callers
+//     that pass causeClass/friendlyMagic run Badges, GLog and Dungeon.fail.
 //   * closeDoors over an OPEN_DOOR: Door::leave is unported.
 //
 // SKIPPED (visual/audio only, no headless state):
@@ -37,8 +39,8 @@
 //
 // REPRESENTATION
 //   * Java's `Object cause` is `const void*`, matching GeyserTrap::source: the
-//     port has no common Object root, and the value is only consumed by the
-//     unported hero-death tail.
+//     port has no common Object root. causeClass/friendlyMagic are port-only
+//     companions (see throwChar): a const void* carries no RTTI.
 //   * Java's `Ballistica trajectory` is passed by const reference: the body
 //     only reads path/dist.
 //   * Java's `1 + finalDist/2f` is kept as float arithmetic.
@@ -82,9 +84,17 @@ public:
 	using Wand::onZap;
 
 	// Java (:120-193). `cause` is Java's Object; see the representation note.
+	// causeClass/friendlyMagic are port-only: a const void* carries no RTTI,
+	// so an items caller that knows its type passes the class Dungeon::fail
+	// records and whether Java's `cause instanceof Wand
+	// || cause instanceof Weapon.Enchantment` holds. A caller that cannot say
+	// leaves them null/false, and the hero-death tail refuses loudly instead
+	// of guessing.
 	static void throwChar(actors::Char& ch,
 	                      const mechanics::Ballistica& trajectory, int32_t power,
-	                      bool closeDoors, bool collideDmg, const void* cause);
+	                      bool closeDoors, bool collideDmg, const void* cause,
+	                      const spd::Class* causeClass = nullptr,
+	                      bool friendlyMagic = false);
 
 	// Java (:195): public static class Knockback{} -- the damage source's
 	// identity (`new Knockback()`); carries no state.

@@ -16,6 +16,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Amok.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AllyBuff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bleeding.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Blindness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
@@ -44,6 +46,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -53,8 +56,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace wands {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -193,16 +194,11 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	return ch.shared_from_this();
 }
 
-// Java: AscensionChallenge.AscensionCorruptResist(enemy). AscensionChallenge
-// is unported. With no hero there is no ascension buff and Java's answer is 0;
-// with a hero the challenge state cannot be read, so refuse.
+// Java: AscensionChallenge.AscensionCorruptResist(enemy). Ported in
+// AscensionChallenge (:214-240).
 float ascensionCorruptResist(actors::mobs::Mob& enemy) {
-	(void)enemy;
-	if (Dungeon::hero != nullptr) {
-		unportedMethod("WandOfCorruption::enemyResist",
-		               "AscensionChallenge::AscensionCorruptResist");
-	}
-	return 0.0f;
+	return static_cast<float>(
+		actors::buffs::AscensionChallenge::ascensionCorruptResist(enemy));
 }
 
 // The exact-class lookup Java spells MAJOR_DEBUFFS.containsKey(cls).
@@ -463,8 +459,8 @@ void WandOfCorruption::debuffEnemy(actors::mobs::Mob& enemy,
 void WandOfCorruption::corruptEnemy(actors::mobs::Mob& enemy) {
 	// Cannot re-corrupt or doom an enemy, so give them a major debuff instead.
 	if (enemy.buff(kCorruption) != nullptr || enemy.buff(kDoom) != nullptr) {
-		// Java: GLog.w(Messages.get(this, "already_corrupted")); -- the
-		// message log is unported UI.
+		utils::GLog::w(messages::Messages::get(
+			WandOfCorruption::staticMessageClass(), "already_corrupted"));
 		return;
 	}
 
@@ -473,19 +469,19 @@ void WandOfCorruption::corruptEnemy(actors::mobs::Mob& enemy) {
 		actors::buffs::Corruption::corruptionHeal(enemy);
 
 		// Java: AllyBuff.affectAndLoot(enemy, curUser, Corruption.class).
-		// The attach head is real: Corruption is an AllyBuff, so attachTo()
-		// flips the enemy's alignment to ALLY. The loot/EXP/badge tail needs
-		// a hero; with none there is no recipient, so it is skipped, and
-		// with one the unported tail refuses.
-		Buff::affect<actors::buffs::Corruption>(refOf(enemy), kCorruption);
-		// Linker anchors, not calls: see the thunks above.
-		(void)kLinkCorruption;
-		if (Dungeon::hero != nullptr) {
-			unportedMethod(
-				"WandOfCorruption::corruptEnemy",
-				"AllyBuff::affectAndLoot's loot, Statistics, Bestiary, "
-				"AscensionChallenge, Hero::earnExp and MonkEnergy tail");
+		// AllyBuff::affectAndLoot is ported (:56-83): it applies the ally
+		// buff and, if it attached to what was an enemy, grants the loot,
+		// statistics, bestiary, AscensionChallenge, exp and MonkEnergy tail.
+		if (curUser == nullptr) {
+			// Java NPEs at Dungeon.hero inside AllyBuff.affectAndLoot.
+			spd::throwJavaException(
+				"NullPointerException",
+				"WandOfCorruption::corruptEnemy: curUser is null (Java NPE'd "
+				"at AllyBuff.affectAndLoot, WandOfCorruption.java:232)");
 		}
+		actors::buffs::AllyBuff::affectAndLoot(enemy, *curUser, kCorruption);
+		// Linker anchor, not a call: see the thunks above.
+		(void)kLinkCorruption;
 	} else {
 		Buff::affect<actors::buffs::Doom>(refOf(enemy), kDoom);
 		// Linker anchor, not a call: see the thunks above.

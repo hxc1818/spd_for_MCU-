@@ -185,21 +185,21 @@ int32_t Wand::targetingPos(actors::hero::Hero* user, int32_t dst) {
 	return *bolt.collisionPos;
 }
 
-// Java (:138). The effect seam. The Ballistica is threaded through: concrete
-// wands override this signature.
+// Java (:138). The effect seam: abstract in Java, so there is no body to
+// port; Wand itself is concrete only for the save registry.
 void Wand::onZap(const mechanics::Ballistica& bolt) {
 	(void)bolt;
-	unportedMethod("Wand::onZap",
-	               "the wand effect (no concrete wand is instantiated)");
+	unportedMethod("Wand::onZap", "a Java body (the method is abstract, Wand.java:138)");
 }
 
-// Java (:140). The effect seam.
+// Java (:140). The effect seam, abstract in Java.
 void Wand::onHit(actors::Char* attacker, actors::Char* defender,
                  int32_t damage) {
 	(void)attacker;
 	(void)defender;
 	(void)damage;
-	unportedMethod("Wand::onHit", "the wand effect, MagesStaff and Char");
+	unportedMethod("Wand::onHit",
+	               "a Java body (the method is abstract, Wand.java:140)");
 }
 
 // Java (:142-148): not affected by enchantment proc chance changers.

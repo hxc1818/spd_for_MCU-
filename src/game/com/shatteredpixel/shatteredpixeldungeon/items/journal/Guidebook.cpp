@@ -4,8 +4,18 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GameLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/input/ControllerHandler.h"
+#include "game/com/watabou/input/KeyBindings.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -20,6 +30,24 @@ namespace {
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.journal.Guidebook";
 
+// Java: Messages.get(Hero.class, ...) resolves against the Hero class. Hero
+// declares no messageClass() seam, so the descriptor is repeated here (the
+// WndWandmaker pattern); you_now_have lives under actors.hero.hero.
+const messages::MessageClass HERO_MESSAGES = {
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero", nullptr};
+
+// Java: Messages.get(GameScene.class, ...). GameScene is not a Bundlable and
+// has no messageClass of its own, so the chain is built here: its keys live
+// under scenes.gamescene.
+const messages::MessageClass* gameSceneMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                  nullptr};
+	static const messages::MessageClass kGameSceneClass{
+		"com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene",
+		&kObjectClass};
+	return &kGameSceneClass;
+}
+
 }  // namespace
 
 // Java's instance initialiser (:41-43): image = ItemSpriteSheet.MASTERY, an
@@ -28,14 +56,53 @@ Guidebook::Guidebook() {}
 
 // Java (:45-68).
 bool Guidebook::doPickUp(actors::hero::Hero* hero, int32_t pos) {
-	(void)hero;
-	(void)pos;
-	// Java (:47-53) first marks seven pages found through Document; then
-	// (:55-66) GameScene, GameLog/GLog, SPDSettings, KeyBindings, Sample and
-	// hero.spendAndNext. journal.Document alone is enough to stop here.
-	unportedMethod("Guidebook::doPickUp",
-	               "journal.Document, GameScene, GameLog/GLog, SPDSettings, "
-	               "KeyBindings and Sample");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Guidebook::doPickUp: hero is null (Java NPE'd at "
+			"hero.spendAndNext, Guidebook.java:66)");
+	}
+
+	// Java (:47-53): mark seven guide pages found.
+	Document::findPage(Document::ADVENTURERS_GUIDE, Document::GUIDE_INTRO);
+	Document::findPage(Document::ADVENTURERS_GUIDE, Document::GUIDE_EXAMINING);
+	Document::findPage(Document::ADVENTURERS_GUIDE, Document::GUIDE_SURPRISE_ATKS);
+	Document::findPage(Document::ADVENTURERS_GUIDE, Document::GUIDE_IDING);
+	Document::findPage(Document::ADVENTURERS_GUIDE, Document::GUIDE_FOOD);
+	Document::findPage(Document::ADVENTURERS_GUIDE, Document::GUIDE_ALCHEMY);
+	Document::findPage(Document::ADVENTURERS_GUIDE, Document::GUIDE_DIEING);
+
+	// Java: GameScene.pickUpJournal(this, pos);
+	scenes::GameScene::pickUpJournal(selfRef(), pos);
+
+	// We do this here so the pickup message appears before the tutorial text.
+	ui::GameLog::wipe();
+	utils::GLog::i(messages::Messages::capitalize(
+		messages::Messages::get(&HERO_MESSAGES, "you_now_have", name())));
+	if (SPDSettings::interfaceSize() == 0) {
+		utils::GLog::p(messages::Messages::get(
+			gameSceneMessageClass(), "tutorial_guidebook_mobile"));
+	} else {
+		utils::GLog::p(messages::Messages::get(
+			gameSceneMessageClass(), "tutorial_guidebook_desktop",
+			spd::String(watabou::input::KeyBindings::getKeyName(
+				watabou::input::KeyBindings::getFirstKeyForAction(
+					SPDAction::JOURNAL(),
+					watabou::input::ControllerHandler::
+						isControllerConnected()))
+				            .c_str())));
+	}
+
+	// Java: GameScene.flashForDocument(Document.ADVENTURERS_GUIDE,
+	//                                 Document.GUIDE_INTRO);
+	scenes::GameScene::flashForDocument(Document::ADVENTURERS_GUIDE,
+	                                   Document::GUIDE_INTRO);
+
+	// Java: Sample.INSTANCE.play( Assets.Sounds.ITEM );
+	watabou::noosa::Sample::instance().play(Assets::Sounds::ITEM);
+
+	hero->spendAndNext(pickupDelay());
+	return true;
 }
 
 // Java (:70-73).

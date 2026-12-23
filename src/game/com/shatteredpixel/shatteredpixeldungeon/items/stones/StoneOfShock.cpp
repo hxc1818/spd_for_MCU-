@@ -5,14 +5,18 @@
 #include <cstring>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/EnergyParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -72,7 +76,8 @@ void StoneOfShock::activate(int32_t cell) {
 	using spd::game::com::watabou::utils::BArray;
 	using spd::game::com::watabou::utils::PathFinder;
 
-	// Java: Sample.INSTANCE.play(Assets.Sounds.LIGHTNING) (:50) -- audio.
+	// Java: Sample.INSTANCE.play(Assets.Sounds.LIGHTNING) (:50).
+	watabou::noosa::Sample::instance().play(Assets::Sounds::LIGHTNING);
 	// Java: ArrayList<Lightning.Arc> arcs = new ArrayList<>() (:52) -- VFX.
 
 	int hits = 0;
@@ -106,19 +111,29 @@ void StoneOfShock::activate(int32_t cell) {
 
 	if (hits > 0) {
 		// Java: curUser.sprite.parent.addToFront(new Lightning(arcs, null));
-		//       curUser.sprite.centerEmitter().burst(...); (:70-71)
-		// -- sprite VFX. The Java code dereferences curUser first, so a null
-		// curUser is its NPE.
+		// -- the Lightning arc layer is VFX (unported). Java dereferences
+		// curUser first, so a null curUser is its NPE.
 		if (curUser == nullptr) {
 			spd::throwJavaException(
 				"NullPointerException",
 				"StoneOfShock::activate: curUser is null (Java NPE'd at "
 				"curUser.sprite, StoneOfShock.java:70)");
 		}
-		// Java: Sample.INSTANCE.play(Assets.Sounds.LIGHTNING) (:72) -- audio.
-		// Java: curUser.belongings.charge(1f + hits) (:74).
+		// Java: curUser.sprite.centerEmitter().burst(EnergyParticle.FACTORY,
+		//       10);
+		if (curUser->sprite != nullptr) {
+			watabou::noosa::particles::Emitter* const emitter =
+				curUser->sprite->centerEmitter();
+			if (emitter != nullptr) {
+				emitter->burst(
+					effects::particles::EnergyParticle::FACTORY, 10);
+			}
+		}
+		// Java: Sample.INSTANCE.play(Assets.Sounds.LIGHTNING);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::LIGHTNING);
+		// Java: curUser.belongings.charge(1f + hits);
 		unportedMethod("StoneOfShock::activate",
-		               "Hero::belongings.charge and Lightning");
+		               "Belongings::charge");
 	}
 }
 

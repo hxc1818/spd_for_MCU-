@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/PowerOfMany.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
@@ -34,8 +35,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace wands {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -168,10 +167,10 @@ void WandOfLivingEarth::onZap(const mechanics::Ballistica& bolt) {
 		newGuardian->setInfo(*curUser, buffedLvl(), buff->armor);
 
 		if (buff->powerOfManyTurns > 0) {
-			// Only PowerOfMany.PowerBuff ever sets powerOfManyTurns, and it
-			// is unported, so this state cannot be reached yet.
-			unportedMethod("WandOfLivingEarth::onZap",
-			               "PowerOfMany$PowerBuff");
+			// Java: Buff.affect(guardian, PowerOfMany.PowerBuff.class,
+			//                   buff.powerOfManyTurns);
+			Buff::affect<actors::hero::abilities::cleric::PowerBuff>(
+				newGuardian, kPowerBuff, buff->powerOfManyTurns);
 		}
 
 		if (ch != nullptr) {
@@ -695,18 +694,19 @@ bool WandOfLivingEarth::EarthGuardian::Wandering::act(bool enemyInFOV,
 			->addArmor(guardian_.wandLevel, guardian_.HP);
 
 		if (guardian_.buff(kPowerBuff) != nullptr) {
-			// PowerOfMany.PowerBuff is unported; it is also the only setter of
-			// powerOfManyTurns, so this branch cannot run in this build.
-			unportedMethod("EarthGuardian::Wandering::act",
-			               "PowerOfMany$PowerBuff");
+			// Java (:469-470): Buff.affect(Dungeon.hero, RockArmor.class)
+			//   .powerOfManyTurns = buff(PowerBuff.class).cooldown()+1;
+			Buff::affect<RockArmor>(Dungeon::hero, kRockArmor)
+				->powerOfManyTurns =
+				guardian_.buff(kPowerBuff)->cooldown() + 1.0f;
 		}
 
 		// Java: Dungeon.hero.sprite.centerEmitter().burst(...) -- visual.
 		guardian_.destroy();
-		// Java: sprite.die(); -- CharSprite is unported. The headless sprite
-		// is null; a real one refuses loudly.
+		// Java: sprite.die(); -- the sprite is null only in the headless
+		// world; CharSprite::die() is ported.
 		if (static_cast<Char&>(guardian_).sprite != nullptr) {
-			unportedMethod("EarthGuardian::Wandering::act", "CharSprite::die");
+			static_cast<Char&>(guardian_).sprite->die();
 		}
 		return true;
 	}

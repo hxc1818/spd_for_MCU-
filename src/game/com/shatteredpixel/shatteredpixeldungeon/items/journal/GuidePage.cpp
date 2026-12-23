@@ -26,17 +26,15 @@ const char* const kName =
 GuidePage::GuidePage() {}
 
 // Java (:34-37): return Document.ADVENTURERS_GUIDE;
-DocumentPage::Document* GuidePage::document() const {
-	unportedMethod("GuidePage::document",
-	               "journal.Document (its enum constants and registry are not "
-	               "ported)");
+DocumentPage::Document::Type GuidePage::document() const {
+	return Document::ADVENTURERS_GUIDE;
 }
 
 // Java (:39-42): Messages.get(this, "desc", document().pageTitle(page())).
 spd::String GuidePage::desc() {
-	unportedMethod("GuidePage::desc",
-	               "journal.Document::pageTitle (journal.Document is not "
-	               "ported)");
+	return messages::Messages::get(
+		messageClass(), "desc",
+		Document::pageTitle(document(), page()));
 }
 
 // ---------------------------------------------------------------------------

@@ -26,6 +26,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Sungrass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -41,8 +42,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace wands {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -77,6 +76,8 @@ const char* const kDwarfKingName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing";
 const char* const kPlantSeedName =
 	"com.shatteredpixel.shatteredpixeldungeon.plants.Plant$Seed";
+const char* const kSungrassHealth =
+	"com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass$Health";
 
 const char* const kNPCName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC";
@@ -351,11 +352,11 @@ int WandOfRegrowth::chargeLimit(int32_t heroLvl, int32_t wndLvl) {
 	                              (1.0f + static_cast<float>(ratio)));
 }
 
-// Java (:218-242). The grass detection is real; the healing tail needs the
-// MagesStaff parameter (dropped by the seam) and Sungrass.Health.
+// Java (:218-242). The grass detection is real; the healing tail uses
+// buffedLvl() in place of Java's staff.buffedLvl() (the onHit seam drops the
+// MagesStaff parameter, the WandOfPrismaticLight convention).
 void WandOfRegrowth::onHit(actors::Char* attacker, actors::Char* defender,
                            int32_t damage) {
-	(void)damage;
 	if (attacker == nullptr || defender == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",
@@ -379,10 +380,27 @@ void WandOfRegrowth::onHit(actors::Char* attacker, actors::Char* defender,
 	}
 
 	if (grass) {
-		// Java reads staff.buffedLvl() (:232) -- the MagesStaff parameter is
-		// gone -- then boosts Sungrass.Health, which is not ported.
-		unportedMethod("WandOfRegrowth::onHit",
-		               "MagesStaff (its buffed level) and Sungrass.Health");
+		const int level_ = Math::max(0, buffedLvl());
+
+		// lvl 0 - 16%, lvl 1 - 21%, lvl 2 - 25%.
+		int healing = Math::round(
+			static_cast<float>(damage) * static_cast<float>(level_ + 2) /
+			static_cast<float>(level_ + 6) / 2.0f);
+		healing = Math::round(static_cast<float>(healing) *
+		                      procChanceMultiplier(*attacker));
+
+		const spd::Ref<actors::Char> target = attacker->weak_from_this().lock();
+		if (!target) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"WandOfRegrowth::onHit: %s has no shared owner, so "
+				"Buff::affect cannot take it (Java's GC reference always "
+				"existed)",
+				attacker->javaClassName());
+		}
+		actors::buffs::Buff::affect<plants::Sungrass::Health>(target,
+		                                                     kSungrassHealth)
+			->boost(healing);
 	}
 }
 
@@ -829,11 +847,10 @@ bool WandOfRegrowth::Lotus::act() {
 	NPC::act();
 	if (--HP <= 0) {
 		destroy();
-		// Java: sprite.die(); -- CharSprite is unported. The headless sprite
-		// is null; a real one refuses loudly (the Mob-subclass rule reads the
-		// Char-level field with a base qualification).
+		// Java: sprite.die(); -- the sprite is null only in the headless
+		// world; CharSprite::die() is ported.
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("Lotus::act", "CharSprite::die");
+			static_cast<Char&>(*this).sprite->die();
 		}
 	}
 	return true;

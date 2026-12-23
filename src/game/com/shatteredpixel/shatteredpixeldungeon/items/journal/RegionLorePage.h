@@ -13,9 +13,9 @@
 //     registered with their JVM binary names, e.g.
 //     "...journal.RegionLorePage$Sewers".
 //
-// LOUD STUB: pageForDoc and every nested document() need journal.Document,
-// which is not ported (see DocumentPage.h). The classes themselves, their save
-// round trip (document's "page" key) and their identity seams are complete.
+// LOUD STUB: none -- journal.Document is ported (see DocumentPage.h). The
+// classes themselves, their save round trip (document's "page" key) and their
+// identity seams are complete.
 //
 // ASSETS: the five `image = ItemSpriteSheet.*_PAGE` assignments are unported
 // asset ids; image_ keeps Item's default 0 (the Dagger policy).
@@ -33,18 +33,18 @@ namespace journal {
 
 class RegionLorePage {
 public:
-	// Java's enum reference, carried opaquely until journal.Document lands.
+	// Java's enum reference: Document::Type, the port of the enum.
 	using Document = ::spd::game::com::shatteredpixel::shatteredpixeldungeon::
 		journal::Document;
 
-	// Java (:29-37). LOUD STUB: the switch needs Document's enum constants.
-	static spd::Ref<DocumentPage> pageForDoc(Document* doc);
+	// Java (:29-37).
+	static spd::Ref<DocumentPage> pageForDoc(Document::Type doc);
 
 	// Java (:39-48).
 	class Sewers : public DocumentPage {
 	public:
 		Sewers();
-		Document* document() const override;
+		Document::Type document() const override;
 		const char* javaClassName() const override;
 		static const messages::MessageClass* staticMessageClass();
 		const messages::MessageClass* messageClass() const override;
@@ -55,7 +55,7 @@ public:
 	class Prison : public DocumentPage {
 	public:
 		Prison();
-		Document* document() const override;
+		Document::Type document() const override;
 		const char* javaClassName() const override;
 		static const messages::MessageClass* staticMessageClass();
 		const messages::MessageClass* messageClass() const override;
@@ -66,7 +66,7 @@ public:
 	class Caves : public DocumentPage {
 	public:
 		Caves();
-		Document* document() const override;
+		Document::Type document() const override;
 		const char* javaClassName() const override;
 		static const messages::MessageClass* staticMessageClass();
 		const messages::MessageClass* messageClass() const override;
@@ -77,7 +77,7 @@ public:
 	class City : public DocumentPage {
 	public:
 		City();
-		Document* document() const override;
+		Document::Type document() const override;
 		const char* javaClassName() const override;
 		static const messages::MessageClass* staticMessageClass();
 		const messages::MessageClass* messageClass() const override;
@@ -88,7 +88,7 @@ public:
 	class Halls : public DocumentPage {
 	public:
 		Halls();
-		Document* document() const override;
+		Document::Type document() const override;
 		const char* javaClassName() const override;
 		static const messages::MessageClass* staticMessageClass();
 		const messages::MessageClass* messageClass() const override;

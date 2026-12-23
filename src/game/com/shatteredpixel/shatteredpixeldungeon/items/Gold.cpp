@@ -3,9 +3,19 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
 
 #include <cstring>
+#include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -37,13 +47,47 @@ spd::ArrayList<spd::String> Gold::actions(actors::hero::Hero* hero) {
 	return spd::ArrayList<spd::String>();
 }
 
-// Java (:59-77). LOUD STUB -- see Gold.h.
+// Java (:59-77).
 bool Gold::doPickUp(actors::hero::Hero* hero, int32_t pos) {
-	(void)hero;
-	(void)pos;
-	unportedMethod("Gold::doPickUp",
-	               "Catalog, Statistics.itemTypesDiscovered, Badges, "
-	               "GameScene.pickUp, HeroSprite/FloatingText and Sample");
+	const spd::Class* const cls = spd::findClass(javaClassName());
+	if (cls == nullptr) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"Gold::doPickUp: %s is not registered", javaClassName());
+	}
+	// Java: Catalog.setSeen(getClass());
+	//       Statistics.itemTypesDiscovered.add(getClass());
+	journal::Catalog::setSeen(cls);
+	Statistics::itemTypesDiscovered.add(cls);
+
+	Dungeon::gold += quantity();
+	Statistics::goldCollected += quantity();
+	Badges::validateGoldCollected();
+
+	scenes::GameScene::pickUp(selfRef(), pos);
+
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Gold::doPickUp: hero is null (Java NPE'd at hero.sprite, "
+			"Gold.java:70)");
+	}
+	if (hero->sprite != nullptr) {
+		hero->sprite->showStatusWithIcon(
+			actors::sprites::CharSprite::NEUTRAL,
+			spd::String(std::to_string(quantity()).c_str()),
+			effects::FloatingText::GOLD);
+	}
+	hero->spendAndNext(pickupDelay());
+
+	// Java: Sample.INSTANCE.play(Assets.Sounds.GOLD, 1, 1,
+	//                            Random.Float(0.9f, 1.1f));
+	// The pitch draw stays in the RNG order even though audio is optional.
+	const float pitch = com::watabou::utils::Random::Float(0.9f, 1.1f);
+	watabou::noosa::Sample::instance().play(Assets::Sounds::GOLD, 1.0f, pitch);
+
+	updateQuickslot();
+	return true;
 }
 
 // Java (:79-82).

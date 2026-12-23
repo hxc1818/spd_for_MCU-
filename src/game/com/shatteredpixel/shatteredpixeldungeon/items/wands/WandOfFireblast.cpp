@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -34,8 +35,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace wands {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -308,8 +307,8 @@ float WandOfFireblast::procChanceFor(actors::Char& defender) {
 	return spd::Math::min(1.0f, procChance);
 }
 
-// Java (:157-212). The proc-chance half is ported; the proc's body needs the
-// unported visual/audio layers and Hero.heroDamageIntRange.
+// Java (:157-212). The stats particles and the SmokeParticle bursts are
+// visual-only; everything that changes game state is ported.
 void WandOfFireblast::onHit(actors::Char* attacker,
                             actors::Char* defender, int32_t damage) {
 	(void)damage;
@@ -323,16 +322,45 @@ void WandOfFireblast::onHit(actors::Char* attacker,
 	procChance *= Wand::procChanceMultiplier(*attacker);
 
 	if (wu::Random::Float() < procChance) {
-		// powerMulti scales the unported damage below.
 		const float powerMulti = spd::Math::max(1.0f, procChance);
-		(void)powerMulti;
-		// The body then bursts BlastParticle/SmokeParticle through
-		// CellEmitter, destroys and clears the 3x3 fire, detaches Burning,
-		// damages enemies with Hero.heroDamageIntRange and plays the blast
-		// Sample -- none of which is ported.
-		unportedMethod("WandOfFireblast::onHit",
-		               "CellEmitter/BlastParticle/SmokeParticle, "
-		               "Hero::heroDamageIntRange and Sample");
+
+		levels::Level& level = requireLevel("WandOfFireblast::onHit");
+		const spd::Ref<actors::blobs::Blob> fire =
+			level.blobs.get(fireClass());
+
+		// Java: CellEmitter.center(defender.pos).burst(...); -- visual.
+
+		// Explode, dealing damage to enemies in 3x3, and clearing all fire.
+		if (fire != nullptr) {
+			for (const int32_t i : wu::PathFinder::NEIGHBOURS9) {
+				const int32_t cell = defender->pos + i;
+				// Java: CellEmitter.get(defender.pos+i).burst(...); -- visual.
+				if (actors::blobs::Blob::volumeAt(cell, fireClass()) > 0) {
+					level.destroy(cell);
+					scenes::GameScene::updateMap(cell);
+					fire->clear(cell);
+				}
+
+				actors::Char* const ch = actors::Actor::findChar(cell);
+				if (ch != nullptr) {
+					if (ch->buff(kBurning) != nullptr) {
+						ch->buff(kBurning)->detach();
+					}
+					if (ch->alignment == actors::Char::Alignment::ENEMY) {
+						// Damage of a 2-charge zap.
+						const int32_t dmg =
+							actors::hero::Hero::heroDamageIntRange(
+								2 + 2 * buffedLvl(), 8 + 4 * buffedLvl());
+						ch->damage(
+							spd::Math::round(powerMulti *
+							                static_cast<float>(dmg)),
+							actors::Char::DamageSource(javaClassName()));
+					}
+				}
+			}
+		}
+
+		watabou::noosa::Sample::instance().play(Assets::Sounds::BLAST);
 	}
 }
 

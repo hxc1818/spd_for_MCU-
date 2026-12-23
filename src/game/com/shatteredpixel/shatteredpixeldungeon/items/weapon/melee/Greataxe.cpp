@@ -5,7 +5,19 @@
 #include <cstring>
 #include <string>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -20,6 +32,26 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greataxe";
+
+// Java reads Dungeon.level.heroFOV[target] unchecked. Report the exception
+// instead of reading out of bounds (the Sword.cpp helper).
+bool heroFovAt(int32_t pos) {
+	if (Dungeon::level == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Greataxe::duelistAbility: Dungeon.level is null (Java NPE'd at "
+			"Dungeon.level.heroFOV, Greataxe.java:79)");
+	}
+	if (pos < 0 ||
+	    static_cast<size_t>(pos) >= Dungeon::level->heroFOV.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"Greataxe::duelistAbility: heroFOV[%d] is out of range (length "
+			"%d)",
+			pos, static_cast<int>(Dungeon::level->heroFOV.size()));
+	}
+	return Dungeon::level->heroFOV[static_cast<size_t>(pos)] != 0;
+}
 
 }  // namespace
 
@@ -50,14 +82,69 @@ spd::String Greataxe::targetingPrompt() {
 
 // Java (:67-115).
 void Greataxe::duelistAbility(actors::hero::Hero* hero, int32_t target) {
-	(void)hero;
-	(void)target;
-	// Java's early exits are all GLog messages (GLog is unported), the attack
-	// itself is Hero::attack/Callback/AttackIndicator/Invisibility/Sample.
-	unportedMethod("Greataxe::duelistAbility",
-	               "GLog, Hero sprite/Callback, Actor, Dungeon.level FOV, "
-	               "Belongings.abilityWeapon, AttackIndicator, Invisibility and "
-	               "Sample");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Greataxe::duelistAbility: hero is null (Java NPE'd at hero.HP, "
+			"Greataxe.java:69)");
+	}
+	if (static_cast<float>(hero->HP) / static_cast<float>(hero->HT) >= 0.5f) {
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "ability_cant_use"));
+		return;
+	}
+
+	// Java's `if (target == null) return;` has no C++ equivalent: target is a
+	// plain int with no null value, so every call is a selected target.
+
+	actors::Char* const enemy = actors::Actor::findChar(target);
+	if (enemy == nullptr || enemy == hero || hero->isCharmedBy(*enemy) ||
+	    !heroFovAt(target)) {
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "ability_no_target"));
+		return;
+	}
+
+	// Java: hero.belongings.abilityWeapon = this; ... = null;
+	if (weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"Greataxe::duelistAbility: the weapon (%s) has no shared owner; "
+			"Java's reference always existed, construct it with spd::makeRef",
+			javaClassName());
+	}
+	hero->belongings.abilityWeapon = spd::Ref<items::KindOfWeapon>(
+		shared_from_this(), static_cast<items::KindOfWeapon*>(this));
+	if (!hero->canAttack(enemy)) {
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "ability_target_range"));
+		hero->belongings.abilityWeapon = nullptr;
+		return;
+	}
+	hero->belongings.abilityWeapon = nullptr;
+
+	// Java's hero.sprite.attack(enemy.pos, Callback) callback body runs
+	// inline (no sprite in the headless port; the Sword::cleaveAbility
+	// precedent).
+	beforeAbilityUsed(hero, enemy);
+	ui::AttackIndicator::target(enemy);
+
+	// +(15+(2*lvl)) damage, roughly +60% base damage, +55% scaling.
+	const int dmgBoost = augment.damageFactor(15 + 2 * buffedLvl());
+
+	if (hero->attack(enemy, 1.0f, static_cast<float>(dmgBoost),
+	                 static_cast<float>(actors::Char::INFINITE_ACCURACY))) {
+		watabou::noosa::Sample::instance().play(Assets::Sounds::HIT_STRONG);
+	}
+
+	actors::buffs::Invisibility::dispel();
+	if (!enemy->isAlive()) {
+		hero->next();
+		MeleeWeapon::onAbilityKill(hero, enemy);
+	} else {
+		hero->spendAndNext(hero->attackDelay());
+	}
+	afterAbilityUsed(hero);
 }
 
 // Java (:117-125).

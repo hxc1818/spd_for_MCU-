@@ -13,6 +13,7 @@
 #include "compat/compat.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -122,8 +123,8 @@ void ArcaneBomb::explode(int32_t cell) {
 		//           Badges.validateDeathFromFriendlyMagic();
 		//           Dungeon.fail(this); } (:82-85)
 		if (isDungeonHero(*ch) && !ch->isAlive()) {
-			unportedMethod("ArcaneBomb::explode(hero death)",
-			               "Badges and Dungeon::fail");
+			Badges::validateDeathFromFriendlyMagic();
+			Dungeon::fail(spd::findClass(javaClassName()));
 		}
 	}
 }

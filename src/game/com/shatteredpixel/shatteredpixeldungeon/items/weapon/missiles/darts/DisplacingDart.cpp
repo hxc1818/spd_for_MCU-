@@ -10,7 +10,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TalismanOfForesight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -32,6 +34,9 @@ namespace {
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts."
 	"DisplacingDart";
+const char* const kCharAwarenessName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"TalismanOfForesight$CharAwareness";
 
 }  // namespace
 
@@ -124,8 +129,20 @@ int DisplacingDart::proc(actors::Char* attacker, actors::Char* defender,
 				// Java: Buff.append(attacker,
 				//     TalismanOfForesight.CharAwareness.class, 5f)
 				//     .charID = defender.id();
-				unportedMethod("DisplacingDart::proc",
-				               "TalismanOfForesight$CharAwareness");
+				const spd::Ref<actors::Char> attackerRef =
+					attacker->weak_from_this().lock();
+				if (!attackerRef) {
+					spd::throwJavaException(
+						"IllegalStateException",
+						"DisplacingDart::proc: %s has no shared owner, so "
+						"Buff::append cannot take it (Java's GC reference "
+						"always existed)",
+						attacker->javaClassName());
+				}
+				actors::buffs::Buff::append<
+					items::artifacts::TalismanOfForesight::CharAwareness>(
+					attackerRef, kCharAwarenessName)
+					->charID = defender->id();
 			}
 		}
 	}

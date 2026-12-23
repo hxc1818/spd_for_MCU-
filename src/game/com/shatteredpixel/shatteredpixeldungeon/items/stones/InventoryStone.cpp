@@ -5,8 +5,14 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -15,8 +21,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace stones {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -28,6 +32,36 @@ const char* const kMagicImmuneName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune";
 
 }  // namespace
+
+// Java (:90-122): the anonymous WndBag.ItemSelector, as a nested class so it
+// can reach InventoryStone's protected/private members.
+class InventoryStone::Selector : public windows::WndBag::ItemSelector {
+public:
+	explicit Selector(InventoryStone& stone) : stone_(&stone) {}
+
+	std::string textPrompt() override {
+		return stone_->inventoryTitle().str();
+	}
+
+	const spd::Class* preferredBag() override {
+		return stone_->preferredBag;
+	}
+
+	bool itemSelectable(spd::Ref<items::Item> item) override {
+		// WndBag never offers a null entry; Java's usableOnItem(null) would
+		// NPE, so a null is not selectable.
+		return item != nullptr && stone_->usableOnItem(*item);
+	}
+
+	void onSelect(spd::Ref<items::Item> item) override {
+		// Java's onSelect dispatches through the curItem static, which
+		// InventoryStone::onSelect already reproduces exactly.
+		stone_->onSelect(item.get());
+	}
+
+private:
+	InventoryStone* stone_;
+};
 
 // Java (:39-41). Runestone's initializer already ran (stackable, THROW); this
 // one only replaces the default action.
@@ -63,18 +97,15 @@ void InventoryStone::execute(actors::hero::Hero* hero,
 	}
 }
 
-// Java (:60-63). LOUD STUB: GameScene.selectItem(itemSelector) opens the
-// unported WndBag UI.
+// Java (:60-63).
 void InventoryStone::activate(int32_t cell) {
 	(void)cell;
-	unportedMethod("InventoryStone::activate",
-	               "GameScene::selectItem and WndBag::ItemSelector");
+	scenes::GameScene::selectItem(spd::makeRef<Selector>(*this));
 }
 
-// Java (:65-67). Same stub: it opens the same selector directly.
+// Java (:65-67).
 void InventoryStone::directActivate() {
-	unportedMethod("InventoryStone::directActivate",
-	               "GameScene::selectItem and WndBag::ItemSelector");
+	scenes::GameScene::selectItem(spd::makeRef<Selector>(*this));
 }
 
 // Java (:92-95): the selector's textPrompt().
@@ -116,12 +147,14 @@ void InventoryStone::useAnimation() {
 	}
 	curUser->spend(1.0f);
 	curUser->busy();
-	// curUser.sprite.operate(curUser.pos) -- HeroSprite/sprite layer is
-	// unported (the sprite is null headless); Sample.INSTANCE.play(
-	// Assets.Sounds.READ) -- audio is unported. Invisibility.dispel() follows
-	// them in Java.
-	unportedMethod("InventoryStone::useAnimation",
-	               "HeroSprite::operate and Sample");
+	// Java: curUser.sprite.operate(curUser.pos); -- the sprite is null only in
+	// the headless world.
+	if (curUser->sprite != nullptr) {
+		curUser->sprite->operate(curUser->pos);
+	}
+	// Java: Sample.INSTANCE.play(Assets.Sounds.READ); Invisibility.dispel();
+	watabou::noosa::Sample::instance().play(Assets::Sounds::READ);
+	actors::buffs::Invisibility::dispel();
 }
 
 // Java (:78-80).
