@@ -134,8 +134,10 @@ bool LostBackpack::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 
 	// Java (:82): ((HeroSprite)hero.sprite).updateArmor(); -- HeroSprite is
 	// ported; the sprite is null only in the headless world.
-	if (hero->sprite != nullptr) {
-		static_cast<sprites::HeroSprite*>(hero->sprite)->updateArmor();
+	if (static_cast<Char&>(*hero).sprite != nullptr) {
+		static_cast<actors::sprites::HeroSprite*>(
+			static_cast<Char&>(*hero).sprite)
+			->updateArmor();
 	}
 
 	// Java (:84): Notes.remove(Notes.Landmark.LOST_PACK);
