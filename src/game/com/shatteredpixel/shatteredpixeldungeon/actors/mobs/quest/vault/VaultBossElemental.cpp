@@ -197,15 +197,6 @@ spd::Ref<blobs::Fire> (*volatile const kLinkFire)() = []() {
 	return spd::makeRef<blobs::Fire>();
 };
 
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Buff::affect takes a Ref<Char> because Char is Ref-owned. A null char is
 // Java's null target (the factory refuses it with a NullPointerException); a
 // char without a shared owner cannot yield a Ref, so refuse first -- the
@@ -794,10 +785,13 @@ void VaultBossElemental::damage(int32_t dmg, const Char::DamageSource& src) {
 			if (src.isInstanceOf(kWandName) ||
 			    src.isInstanceOf(kClericSpellName)) {
 				// Java: Dungeon.hero.belongings.charge(0.2f);
-				// Belongings has no charge() in this port.
-				unportedMethod("VaultBossElemental::damage()",
-				               "Belongings::charge and the Hero's inventory "
-				               "(VaultBossElemental.java:385)");
+				if (!Dungeon::hero) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"VaultBossElemental::damage(): Dungeon.hero is null "
+						"(VaultBossElemental.java:385)");
+				}
+				Dungeon::hero->belongings.charge(0.2f);
 			}
 			// Sample HIT_STRONG -- audio only.
 			dmg += 10;

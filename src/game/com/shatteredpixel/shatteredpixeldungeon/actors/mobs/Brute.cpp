@@ -3,14 +3,19 @@
 
 #include <cmath>
 #include <cstring>
+#include <string>
 
 #include "compat/Bundle.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -34,26 +39,6 @@ const char* const kRageName =
 
 // Java: private static final String HAS_RAGED = "has_raged"; (:114)
 const char* const HAS_RAGED = "has_raged";
-
-// -fno-rtti: exact dotted names stand in for Java's instanceof / class tests.
-const char* const kAscensionChallenge =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
-	"AscensionChallenge";
-const char* const kAscensionBuffBlocker =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
-	"AscensionChallenge$AscensionBuffBlocker";
-const char* const kTransmogRat =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
-	"Ratmogrify$TransmogRat";
-
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Registered by hand, so the generated registry drops their stubs. The
 // literals must be spelled here (not through kName): tools/gen_class_registry.py
@@ -186,12 +171,12 @@ void Brute::triggerEnrage() {
 	rage = buffs::Buff::affect<BruteRage>(shared_from_this(), kRageName);
 	rage->setShield(HT / 2 + 4);
 
-	// Java: sprite.showStatusWithIcon(...) -- CharSprite and FloatingText are
-	// unported. The headless sprite is null; a real one refuses loudly.
+	// Java: sprite.showStatusWithIcon( CharSprite.POSITIVE,
+	//     Integer.toString(HT/2), FloatingText.SHIELDING ); (:106)
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Brute::triggerEnrage()",
-		               "CharSprite::showStatusWithIcon and FloatingText."
-		               "SHIELDING (Brute.java:106)");
+		static_cast<Char&>(*this).sprite->showStatusWithIcon(
+			sprites::CharSprite::POSITIVE, std::to_string(HT / 2),
+			effects::FloatingText::SHIELDING);
 	}
 
 	if (!Dungeon::level) {
@@ -209,14 +194,8 @@ void Brute::triggerEnrage() {
 			pos, static_cast<int>(level.heroFOV.size()));
 	}
 	if (level.heroFOV[static_cast<size_t>(pos)] != 0) {
-		// Java: SpellSprite.show(this, SpellSprite.BERSERK) -- unported VFX.
-		// Skipped headless like every other visual (Healing.cpp:50); a real
-		// sprite would need the unported SpellSprite, so refuse that loudly.
-		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("Brute::triggerEnrage()",
-			               "SpellSprite::show(SpellSprite.BERSERK) "
-			               "(Brute.java:107-109)");
-		}
+		// Java: SpellSprite.show(this, SpellSprite.BERSERK) (:107-109).
+		effects::SpellSprite::show(*this, effects::SpellSprite::BERSERK);
 	}
 
 	spend(TICK);
@@ -239,34 +218,9 @@ void Brute::restoreFromBundle(spd::Bundle& bundle) {
 }
 
 // Port seam: AscensionChallenge.statModifier(Char) (AscensionChallenge.java:
-// 105-125). The unported pieces are refused in Java's own order:
-//   * no hero, or the hero has no AscensionChallenge -> exactly 1;
-//   * TransmogRat remaps the char to its original -> unported;
-//   * AscensionBuffBlocker -> exactly 1f;
-//   * the modifiers map -> unported.
+// 105-125), delegated to the ported implementation.
 float Brute::ascensionStatModifier(Char& ch) {
-	Char* const hero = Dungeon::heroChar();
-	if (hero == nullptr || hero->buff(kAscensionChallenge) == nullptr) {
-		return 1.0f;
-	}
-
-	// Java: if (ch instanceof Ratmogrify.TransmogRat) ch = ...getOriginal();
-	// -fno-rtti: TransmogRat is unported, so an exact-name test covers every
-	// representable instance (a test double can only claim the exact name).
-	if (std::strcmp(ch.javaClassName(), kTransmogRat) == 0) {
-		unportedMethod("AscensionChallenge::statModifier",
-		               "Ratmogrify.TransmogRat::getOriginal "
-		               "(AscensionChallenge.java:110-112)");
-	}
-
-	// Java: if (ch.buff(AscensionBuffBlocker.class) != null) return 1f;
-	if (ch.buff(kAscensionBuffBlocker) != nullptr) {
-		return 1.0f;
-	}
-
-	unportedMethod("AscensionChallenge::statModifier",
-	               "the AscensionChallenge modifiers map "
-	               "(AscensionChallenge.java:118-125)");
+	return buffs::AscensionChallenge::statModifier(ch);
 }
 
 // Port seam: Math.round(base * statModifier(target)). `base` is 4 for

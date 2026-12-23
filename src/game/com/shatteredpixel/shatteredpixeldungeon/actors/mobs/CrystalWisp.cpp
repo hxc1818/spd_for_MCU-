@@ -7,6 +7,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
@@ -14,6 +15,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -57,13 +60,6 @@ const char* const kSpriteRed =
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalWisp",
 	CrystalWisp);
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 levels::Level& levelOrThrow(const char* where) {
 	if (!Dungeon::level) {
@@ -214,12 +210,23 @@ bool CrystalWisp::doAttack(Char* enemy) {
 
 	// Java: if (sprite != null && (sprite.visible || enemy.sprite.visible))
 	//         { sprite.zap(enemy.pos); return false; }
-	// The sprite package is unported. The field is read through Char because
-	// Mob::sprite() hides it.
-	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod(
-			"CrystalWisp::doAttack()",
-			"CharSprite::visible/zap (CrystalWisp.java:106-107)");
+	// The field is read through Char because Mob::sprite() hides it.
+	sprites::CharSprite* const selfSprite = static_cast<Char&>(*this).sprite;
+	if (selfSprite != nullptr) {
+		bool visible = selfSprite->visible;
+		if (!visible) {
+			if (enemy->sprite == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"CrystalWisp::doAttack(): enemy.sprite is null (Java NPEs "
+					"at enemy.sprite.visible, CrystalWisp.java:106)");
+			}
+			visible = enemy->sprite->visible;
+		}
+		if (visible) {
+			selfSprite->zap(enemy->pos);
+			return false;
+		}
 	}
 	// The else branch: zap() and return true.
 	zap();
@@ -253,16 +260,17 @@ void CrystalWisp::zap() {
 		if (!foe->isAlive() && foe == Dungeon::heroChar()) {
 			// Java: Badges.validateDeathFromEnemyMagic();
 			//       Dungeon.fail( this ); GLog.n( ... ); (:135-139)
-			unportedMethod(
-				"CrystalWisp::zap()",
-				"Badges, Dungeon::fail and GLog (CrystalWisp.java:135-139)");
+			Badges::validateDeathFromEnemyMagic();
+			Dungeon::fail(spd::findClass(javaClassName()));
+			utils::GLog::n(messages::Messages::get(messageClass(),
+			                                    "beam_kill"));
 		}
 	} else {
-		// Java: enemy.sprite.showStatus(...) -- visual only; with the headless
-		// null sprite it is skipped, a real one refuses.
+		// Java: enemy.sprite.showStatus( CharSprite.NEUTRAL,
+		//                                enemy.defenseVerb() );
 		if (foe->sprite != nullptr) {
-			unportedMethod("CrystalWisp::zap()",
-			               "CharSprite::showStatus (CrystalWisp.java:141)");
+			foe->sprite->showStatus(sprites::CharSprite::NEUTRAL,
+			                        foe->defenseVerb());
 		}
 	}
 }

@@ -28,24 +28,14 @@
 //   * reset()/damageRoll()/attackSkill()/drRoll() (:116-134).
 //
 // SEAMS / LIMITATIONS:
-//   * sprite.die() (:65) is a CharSprite visual: skipped with the headless
-//     null sprite, refused loudly with a real one.
-//   * The ToxicGas seed's GameScene.add() is Actor.add plus the blob sprite.
-//     The actor half is ported; a non-null GameScene refuses at the unported
-//     sprite half (Elemental's precedent).
-//   * Bestiary.skipCountingEncounters (:99, :105) is unported bookkeeping, so
-//     the two assignments are skipped; the RotLasher loop between them is
-//     ported exactly.
-//   * die()'s `new Rotberry.Seed()` (:111) has no port (there is no
-//     plants/Rotberry.h), and Dungeon.level.drop is a loud stub. Java adds the
-//     +2000 quest score AFTER the drop, so the score is not applied before
-//     the refusal (Elemental::NewbornFireElemental::die()'s precedent).
+//   * sprite.die() (:65) is a CharSprite visual: a null sprite is a no-op
+//     headless, a real one runs CharSprite::die().
+//   * Bestiary.skipCountingEncounters (:99, :105) is ported and set around the
+//     RotLasher loop, exactly like Java.
 //   * beckon()/getCloser() are C++ SHADOWS, not overrides: frozen Mob.h
 //     declares both non-virtual (Mob.h documents the same divergence for
 //     fixTime).
-//   * throwItems(): Char::throwItems() is a loud refusal for the whole body.
-//     This override reproduces Java's exact behaviour for the representable
-//     states and refuses at the unported drop, like DemonSpawner's.
+//   * throwItems(): delegates to the fully ported Char::throwItems().
 //
 // The class registers itself by hand in RotHeart.cpp, so the generated save
 // registry drops its stub.

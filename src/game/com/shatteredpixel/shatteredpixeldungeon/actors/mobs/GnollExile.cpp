@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -48,13 +49,6 @@ const char* const SEEN_NOTIF_CD = "seen_notif_cd";
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollExile",
 	GnollExile);
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 levels::Level& levelOrThrow(const char* where) {
 	if (!Dungeon::level) {
@@ -245,8 +239,8 @@ void GnollExile::rollToDropLoot() {
 				"(GnollExile.java:115)");
 		}
 		if (heap->sprite != nullptr) {
-			unportedMethod("GnollExile::rollToDropLoot()",
-			               "Heap.sprite.drop (GnollExile.java:115)");
+			// Java: .sprite.drop( pos )
+			heap->sprite->drop(pos);
 		}
 	}
 }

@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollGuard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollSapper.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/DarkGold.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
@@ -711,9 +712,9 @@ spd::String GnollGeomancer::description() {
 void GnollGeomancer::die() {
 	Mob::die();
 
-	// SEAM: Blacksmith.Quest.beatBoss(); -- the Blacksmith NPC is unported
-	// (actors/mobs/npcs is another Wave 32A worker's territory).
-	// SEAM: Sample.INSTANCE.playDelayed(...); PixelScene.shake( 3, 0.7f );
+	// Java: Blacksmith.Quest.beatBoss();
+	npcs::Blacksmith::Quest::beatBoss();
+	// Sample.INSTANCE.playDelayed(...); PixelScene.shake( 3, 0.7f );
 	//       GameScene.bossSlain(); Music fade/end -- audio/UI.
 	scenes::PixelScene::shake(3, 0.7f);
 

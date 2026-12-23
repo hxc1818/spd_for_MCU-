@@ -11,8 +11,6 @@
 // saved, and a restored swarm with generation > 0 grants no EXP.
 //
 // GUARDED (unported dependencies, documented at each site in the .cpp):
-//   * Burning (:131-133) -- no C++ port; split() refuses loudly if one is
-//     attached rather than silently dropping it.
 //   * Pushing (:111) -- a visual-only effect actor; with the headless null
 //     sprite Java's act() is a no-op, so it is skipped with a comment.
 //   * GameScene.add(Mob, float) (:108) -- GameScene is ported as the M1

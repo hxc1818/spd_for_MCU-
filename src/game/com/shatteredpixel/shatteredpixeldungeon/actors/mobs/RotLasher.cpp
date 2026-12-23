@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <string>
 
 #include "compat/compat.h"
 #include "compat/java_math.h"
@@ -16,6 +17,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -49,15 +52,6 @@ const char* const kToxicGas =
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RotLasher",
 	RotLasher);
-
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Dungeon.level for the direct dereferences. Java throws NullPointerException;
 // the port has no null Ref dereference.
@@ -137,13 +131,13 @@ bool RotLasher::act() {
 			// Java: sprite.showStatusWithIcon(CharSprite.POSITIVE,
 			//     Integer.toString(Math.min(5, HT - HP)),
 			//     FloatingText.HEALING); (:60)
-			// CharSprite and FloatingText are unported: the headless sprite is
-			// null, and a real one refuses loudly. Mob::sprite() hides Char's
-			// field, so it is read through the Char base.
+			// Mob::sprite() hides Char's field, so it is read through the Char
+			// base; a null sprite is a no-op headless.
 			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod("RotLasher::act()",
-				               "CharSprite::showStatusWithIcon and "
-				               "FloatingText.HEALING (RotLasher.java:60)");
+				static_cast<Char&>(*this).sprite->showStatusWithIcon(
+					sprites::CharSprite::POSITIVE,
+					std::to_string(spd::Math::min(5, HT - HP)),
+					effects::FloatingText::HEALING);
 			}
 			HP = spd::Math::min(HT, HP + 5);
 		}
@@ -156,11 +150,9 @@ void RotLasher::damage(int32_t dmg, const Char::DamageSource& src) {
 	(void)kLinkBurning;
 	if (src.isInstanceOf(kBurning)) {
 		destroy();
-		// Java: sprite.die(); (:70) -- a visual only. The headless sprite is
-		// null; a real one refuses loudly.
+		// Java: sprite.die(); (:70) -- a null sprite is a no-op headless.
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("RotLasher::damage()", "CharSprite::die "
-			               "(RotLasher.java:70)");
+			static_cast<Char&>(*this).sprite->die();
 		}
 	} else {
 		Mob::damage(dmg, src);
@@ -279,24 +271,9 @@ bool RotLasher::Waiting::noticeEnemy() {
 // so it refuses; Tengu's two item exclusions are unported and cannot exist
 // here, so the refusal is exact for this build. (Same seam as DemonSpawner.)
 void RotLasher::throwItems() {
-	if (!Dungeon::level) {
-		spd::throwJavaException(
-			"NullPointerException",
-			"RotLasher::throwItems(): Dungeon.level is null (Java NPEs at "
-			"Dungeon.level.heaps, Char.java:212)");
-	}
-	const spd::Ref<items::Heap>* const found =
-		Dungeon::level->heaps.find(pos);
-	if (found == nullptr || *found == nullptr) {
-		return;  // Java: heap == null
-	}
-	if ((*found)->type != items::Heap::Type::HEAP) {
-		return;  // Java: heap.type == Heap.Type.HEAP is false
-	}
-	unportedMethod("RotLasher::throwItems()",
-	               "Dungeon.level.drop and Heap.sprite.drop "
-	               "(Char.java:219-224); Tengu's BombItem/ShockerItem "
-	               "exclusions are unported too");
+	// Java: Char.throwItems() (Char.java:211-226), fully ported, including
+	// Level::drop and the Tengu bomb-item exclusions.
+	Char::throwItems();
 }
 
 }  // namespace mobs

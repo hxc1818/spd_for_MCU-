@@ -7,6 +7,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -14,9 +15,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PrismaticGuard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/PrismaticSprite.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -41,18 +45,13 @@ const char* const kBurning =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning";
 const char* const kAllyBuff =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff";
+const char* const kPrismaticGuardName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PrismaticGuard";
 
 // Java: private static final String HEROID = "hero_id"; (:127)
 // private static final String TIMER = "timer"; (:128)
 const char* const HEROID = "hero_id";
 const char* const TIMER = "timer";
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 }  // namespace
 
@@ -309,17 +308,28 @@ bool PrismaticImage::Wandering::act(bool enemyInFOV, bool justAlerted) {
 		}
 		// Java: Buff.affect(hero, PrismaticGuard.class).set(
 		//           PrismaticImage.this);
-		//       destroy();
-		//       CellEmitter.get(pos).start(...);
-		//       sprite.die();
-		//       Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
-		// PrismaticGuard is ported, but its set(PrismaticImage) overload is
-		// not (only set(int HP) exists; the buff file is outside this lane).
-		// The VFX after it (CellEmitter/Speck, sprite.die, Sample) are ported
-		// and become reachable once that overload lands.
-		unportedMethod("PrismaticImage$Wandering::act()",
-		               "actors.buffs.PrismaticGuard::set(PrismaticImage) "
-		               "(PrismaticImage.java:250)");
+		if (image_.hero->weak_from_this().expired()) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"PrismaticImage$Wandering::act(): the hero has no shared "
+				"owner, so Buff::affect cannot take a Ref<Char> "
+				"(PrismaticImage.java:250)");
+		}
+		Buff::affect<PrismaticGuard>(image_.hero->shared_from_this(),
+		                             kPrismaticGuardName)
+			->set(image_);
+		destroy();
+		// Java: CellEmitter.get(pos).start( Speck.factory(Speck.LIGHT),
+		//       0.2f, 3 );
+		effects::CellEmitter::get(pos)->start(
+			effects::Speck::factory(effects::Speck::LIGHT), 0.2f, 3);
+		// Java: sprite.die();
+		if (static_cast<Char&>(image_).sprite != nullptr) {
+			static_cast<Char&>(image_).sprite->die();
+		}
+		// Java: Sample.INSTANCE.play( Assets.Sounds.TELEPORT );
+		watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
+		return true;
 	}
 	return Mob::Wandering::act(enemyInFOV, justAlerted);
 }

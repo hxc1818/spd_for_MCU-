@@ -25,18 +25,9 @@
 //     drive the delegation with a test weapon that overrides proc().
 //   * Enchantment::random() in createWeapon() is a loud stub; Generator
 //     itself is ported.
-//   * RatSkull.exoticChanceMultiplier() in random(): RatSkull is unported.
-//     With no RatSkull equipped Java returns 1f, the only representable
-//     state, so the factor is written as 1f with a TODO (the Elemental
-//     convention).
-//   * Level::drop() is a loud stub (Item/Heap), so die()'s drop refuses after
-//     identifying the weapon; Heap.sprite.drop is part of the same refusal.
-//     Corrupting.CorruptingTracker is unported and name-tested.
-//   * Notes.Landmark is unported: landmark() returns the dotted enum constant
-//     name, and destroy() skips the journal removal (the DemonSpawner
-//     convention).
-//   * GLog and Dungeon.fail in attackProc()'s hero-kill tail are unported, so
-//     that tail is a loud refusal.
+//   * Corrupting.CorruptingTracker is unported and name-tested.
+//   * landmark() returns the dotted enum constant name (Mob's -fno-rtti
+//     seam); destroy() maps it back through Notes::landmarkValueOf.
 //   * beckon(int) is a C++ SHADOW, not an override: Mob::beckon is non-virtual
 //     in the frozen base (the Monk::spend rule).
 //   * spriteClass is the dotted Java name (sprites are unported).

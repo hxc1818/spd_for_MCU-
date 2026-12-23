@@ -117,6 +117,13 @@ public:
 	void lostInventory(bool val);
 	bool lostInventory() const;
 
+	// Java: public int charge( float charge ) (:405-415) -- charges every
+	// Wand.Charger buff on the owner and returns how many it charged.
+	int charge(float charge);
+
+	// Java: public Item randomUnequipped() (:399-403).
+	spd::Ref<items::Item> randomUnequipped();
+
 	// Java (:118-164): the lost-inventory filtered accessors. Java's methods
 	// are non-const; the port marks them const because the filter only reads.
 	spd::Ref<items::KindOfWeapon> weapon() const;

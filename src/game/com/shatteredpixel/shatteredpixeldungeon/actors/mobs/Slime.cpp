@@ -5,6 +5,7 @@
 
 #include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
@@ -24,8 +25,6 @@ const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Slime";
 
 // -fno-rtti class tests spell the exact dotted Java name (Buff.h's rule).
-const char* const kAscensionChallenge =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge";
 const char* const kMeleeWeapon =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon";
 
@@ -75,25 +74,12 @@ int32_t Slime::attackSkill(Char* target) {
 //   dmg = (int)(scaledDmg*AscensionChallenge.statModifier(this));
 //   super.damage(dmg, src);
 //
-// unported: AscensionChallenge. statModifier() is exactly 1 when there is no
-// hero or the hero carries no AscensionChallenge (AscensionChallenge.java:
-// 105-108), so scaleFactor == 1 and the body below is Java's exact arithmetic.
-// NOTE: at 1 the curve is NOT the identity for dmg >= 5 (6 incoming -> 5
-// damage, per the Java comment), so it must be kept -- dropping it would
-// remove the slime damage cap outside the challenge too. A hero WITH the buff
-// needs the unported modifiers map (:109-125) -> refuse, never guess a factor.
+// NOTE: even at 1 the curve is NOT the identity for dmg >= 5 (6 incoming ->
+// 5 damage, per the Java comment), so it must be kept. statModifier() is
+// called twice, exactly like Java.
 void Slime::damage(int32_t dmg, const Char::DamageSource& src) {
-	Char* const hero = Dungeon::heroChar();
-	if (hero != nullptr && hero->buff(kAscensionChallenge) != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Slime::damage() is not implemented yet: it needs "
-			"AscensionChallenge::statModifier's modifiers map "
-			"(AscensionChallenge.java:105-125), which is not ported");
-	}
-
-	// scaleFactor == 1: float scaledDmg = dmg/1;
-	float scaledDmg = static_cast<float>(dmg);
+	const float scaleFactor = buffs::AscensionChallenge::statModifier(*this);
+	float scaledDmg = static_cast<float>(dmg) / scaleFactor;
 	if (scaledDmg >= 5.0f) {
 		// Java rounds the inner expression in float, then widens for
 		// Math.sqrt: 8*(scaledDmg - 4) + 1 is float arithmetic.
@@ -103,8 +89,10 @@ void Slime::damage(int32_t dmg, const Char::DamageSource& src) {
 		                std::sqrt(static_cast<double>(inner)) - 1.0) /
 		                2.0f;
 	}
-	// Java: dmg = (int)(scaledDmg * 1); -- truncation toward zero.
-	dmg = static_cast<int32_t>(scaledDmg);
+	// Java: dmg = (int)(scaledDmg*AscensionChallenge.statModifier(this));
+	// -- truncation toward zero, with the second statModifier call Java makes.
+	dmg = static_cast<int32_t>(
+		scaledDmg * buffs::AscensionChallenge::statModifier(*this));
 	Mob::damage(dmg, src);
 }
 

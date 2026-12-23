@@ -35,7 +35,6 @@
 //  * GhoulLifeLink::fx(true) without a live GameScene throws Java's NPE
 //    (GameScene.addSprite dereferences scene).
 //  * GhoulLifeLink::restoreFromBundle() with no "ghoul" member refuses (NPE).
-//  * searchForHost() meeting the unported DwarfKing$DKGhoul refuses.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
@@ -811,7 +810,7 @@ void caseRestoreMissingGhoul() {
 	link->restoreFromBundle(bundle);  // null "ghoul" -> NPE
 }
 
-void caseDKGhoulHost() {
+void testDKGhoulHost() {
 	resetWorld();
 	const auto level = openLevel();
 	const auto dk = spd::makeRef<TestDKGhoul>();
@@ -821,8 +820,9 @@ void caseDKGhoulHost() {
 
 	const auto dying = spd::makeRef<mobs::Ghoul>();
 	dying->pos = 41;
-	// dk is a Ghoul in Java but its C++ port does not exist: refuse.
-	(void)mobs::Ghoul::GhoulLifeLink::searchForHost(*dying);
+	const auto found = mobs::Ghoul::GhoulLifeLink::searchForHost(*dying);
+	check(found != nullptr, "searchForHost accepts a DKGhoul host");
+	check(found == dk, "the found host is the DKGhoul");
 }
 
 const int kSurvived = 42;  // child walked into the case and lived: a BUG
@@ -848,12 +848,6 @@ int runChild(const char* name) {
 		std::fprintf(stderr,
 		             "fatal-case restoreMissingGhoul: SURVIVED, expected "
 		             "abort\n");
-		return kSurvived;
-	}
-	if (std::string(name) == "dkGhoulHost") {
-		std::fprintf(stderr, "fatal-case dkGhoulHost: entering\n");
-		caseDKGhoulHost();
-		std::fprintf(stderr, "fatal-case dkGhoulHost: SURVIVED, expected abort\n");
 		return kSurvived;
 	}
 	std::fprintf(stderr, "fatal-case: no such case '%s'\n", name);
@@ -910,6 +904,7 @@ int main(int argc, char** argv) {
 	testGhoulSave();
 	testLifeLinkSave();
 	testHostSaveRestoresLink();
+	testDKGhoulHost();
 	testRegistry();
 
 	runFatalCase("markedOnRemove",
@@ -918,8 +913,6 @@ int main(int argc, char** argv) {
 	             "GhoulLifeLink::fx throws Java's NPE without a GameScene");
 	runFatalCase("restoreMissingGhoul",
 	             "GhoulLifeLink::restoreFromBundle refuses on a missing ghoul");
-	runFatalCase("dkGhoulHost",
-	             "searchForHost refuses on the unported DwarfKing$DKGhoul");
 
 	std::printf("%d checks, %d failure(s)\n", g_checks, g_failures);
 	return g_failures == 0 ? 0 : 1;

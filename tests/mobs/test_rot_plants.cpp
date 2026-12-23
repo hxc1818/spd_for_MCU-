@@ -32,8 +32,9 @@
 //     without touching another Mob.
 // 13. A Burning source destroys the heart; an ordinary source damages it.
 // 14. The bundle round-trip and the registry round-trip.
-// 15. RotHeart::die() refuses at the unported Rotberry seed drop (a
-//     subprocess death case: throwJavaException aborts by design).
+// 15. RotHeart::die() drops the Rotberry seed through Level::drop and adds
+//     2000 to the quest score (a positive case; a dead over-levelled hero
+//     gates out Mob.die's loot/destroy tail).
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
@@ -64,6 +65,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/RotHeart.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/RotLasher.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -102,6 +104,8 @@ const char* const kBurningName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning";
 const char* const kCrippleName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple";
+const char* const kRotberrySeedName =
+	"com.shatteredpixel.shatteredpixeldungeon.plants.Rotberry$Seed";
 
 int g_failures = 0;
 int g_checks = 0;
@@ -643,39 +647,15 @@ void testHeartRegistry() {
 }
 
 // ---------------------------------------------------------------------------
-// Subprocess death case: throwJavaException aborts, so the refusal has to be
-// observed from a child process (the tests/*_fatal.cpp pattern).
+// RotHeart::die(): the Rotberry seed drop and the +2000 quest score.
+// A dead over-levelled hero gates out Mob.die's loot roll and destroy tail.
 // ---------------------------------------------------------------------------
 
-std::string selfExePath() {
-#if defined(_WIN32)
-	char buf[MAX_PATH];
-	const DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
-	if (n == 0 || n >= MAX_PATH) return std::string();
-	return std::string(buf, n);
-#else
-	char buf[4096];
-	const ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-	if (n <= 0) return std::string();
-	buf[n] = '\0';
-	return std::string(buf, static_cast<size_t>(n));
-#endif
-}
-
-const int kSurvived = 42;  // child walked into the case and lived: a BUG
-const int kBadCase = 43;   // parent handed the child an unknown case
-
-int runChild(const char* name) {
-	if (std::strcmp(name, "rot-heart-die") != 0) {
-		std::fprintf(stderr, "fatal-case: no such case '%s'\n", name);
-		return kBadCase;
-	}
-
-	// Rebuild the world the parent would have: a level, the heart, and a
-	// dead over-levelled hero so Mob.die's loot roll and destroy tail are
-	// gated out before RotHeart::die's own unported drop.
+void testHeartDieDropsSeed() {
+	resetWorld();
 	const auto level = openLevel();
 	const auto heart = addHeart(level, 40);
+
 	const auto heroRef = spd::makeRef<hero::Hero>();
 	heroRef->pos = 41;
 	heroRef->lvl = 33;
@@ -684,25 +664,26 @@ int runChild(const char* name) {
 	game::Dungeon::hero = heroRef;
 	game::Dungeon::setHeroCharProvider(&heroProvider);
 
-	std::fprintf(stderr, "fatal-case %s: entering\n", name);
+	const int scoreBefore = game::Statistics::questScores[1];
 	heart->die();
-	std::fprintf(stderr, "fatal-case %s: SURVIVED, expected abort\n", name);
-	return kSurvived;
-}
 
-bool deathCasePasses(const std::string& exe) {
-	const std::string cmd = "\"" + exe + "\" rot-heart-die";
-	const int rc = std::system(cmd.c_str());
-	const bool died = rc != 0 && rc != -1 && rc != kSurvived && rc != kBadCase;
-	std::printf("  %-22s -> child exit %d (%s)\n", "rot-heart-die", rc,
-	            died ? "aborted as expected" : "DID NOT ABORT");
-	return died;
+	checkEq(game::Statistics::questScores[1], scoreBefore + 2000,
+	        "RotHeart::die adds 2000 to questScores[1]");
+	const spd::Ref<items::Heap> heap = level->heaps.get(40);
+	check(heap != nullptr, "RotHeart::die drops a heap on its cell");
+	if (heap != nullptr) {
+		const spd::Ref<items::Item> top = heap->peek();
+		check(top != nullptr &&
+		          top->isInstanceOf(kRotberrySeedName),
+		      "the heap holds the Rotberry seed");
+	}
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
-	if (argc > 1) return runChild(argv[1]);
+	(void)argc;
+	(void)argv;
 	testLasherDefaults();
 	testLasherImmobility();
 	testLasherWaiting();
@@ -721,16 +702,7 @@ int main(int argc, char** argv) {
 	testHeartBurning();
 	testHeartSave();
 	testHeartRegistry();
-
-	resetWorld();
-	const std::string exe = selfExePath();
-	if (exe.empty()) {
-		std::fprintf(stderr,
-		             "FAIL: cannot locate this binary for re-exec\n");
-		return 1;
-	}
-	check(deathCasePasses(exe),
-	      "RotHeart::die refuses at the unported Rotberry drop");
+	testHeartDieDropsSeed();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "%d/%d checks FAILED\n", g_failures, g_checks);

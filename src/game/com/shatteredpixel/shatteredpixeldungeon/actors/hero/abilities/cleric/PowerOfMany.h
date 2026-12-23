@@ -45,12 +45,11 @@
 //     getPoweredAlly(), talents() and messageClass().
 //
 // LOUD, DOCUMENTED STUBS:
-//   * PowerOfMany::targetingPrompt() -- with no PrismaticGuard/RockArmor
-//     buff and no Stasis ally (all unported, the only representable state)
-//     the Java result is exact: prompt_ally for a LightAlly, prompt_default
-//     for no ally, null (the empty String) otherwise. An attached
-//     PrismaticGuard or RockArmor test double refuses, because isEmpowered()
-//     has no port.
+//   * PowerOfMany::targetingPrompt() -- the PrismaticGuard/RockArmor
+//     isEmpowered() checks are real (both buffs are ported); the Stasis ally
+//     is queried by getStasisAlly(). The remaining Java result is exact:
+//     prompt_ally for a LightAlly, prompt_default for no ally, null (the
+//     empty String) otherwise.
 //   * PowerOfMany::useTargeting() is a C++ SHADOW of the non-virtual
 //     ArmorAbility::useTargeting (frozen base): a PowerOfMany-typed call
 //     returns false like Java, an ArmorAbility-typed call binds the base.
@@ -59,9 +58,9 @@
 //     the CavesBossLevel::seal precedent), the PowerBuff and Barrier
 //     applications and the armor charge are real; GLog messages and the
 //     sprite/Sample calls are skipped (GLog unported, Mageroyal precedent).
-//   * PowerBuff::icon() and LightAlly's state visuals -- BuffIndicator.
-//     MANY_POWER has no ported constant (BuffIndicator.h is outside this
-//     batch), CharSprite/LightAllySprite are unported.
+//   * PowerBuff::fx() and LightAlly's state visuals -- CharSprite/
+//     LightAllySprite are unported (PowerBuff::icon() is real:
+//     BuffIndicator::MANY_POWER).
 //   * PowerBuff::detach()'s Dungeon.observe/GameScene.updateFog fog refresh
 //     refuses as one unit (Dungeon::observe is a loud stub, updateFog is
 //     unported).
@@ -132,8 +131,7 @@ public:
 	// Java's instance initializer (:205-208): POSITIVE + announced.
 	PowerBuff();
 
-	// Java: @Override public int icon() (:210-213) -- LOUD STUB, see the
-	// header.
+	// Java: @Override public int icon() (:210-213) -- BuffIndicator.MANY_POWER.
 	int32_t icon() override;
 
 	// Java: @Override public float iconFadePercent() (:215-218).

@@ -114,8 +114,8 @@ public:
 	virtual spd::String name();
 	spd::String description() override;
 
-	// Java (:187-190): never interactable. Char::canInteract is not ported.
-	bool canInteract(Char* c);
+	// Java (:187-190): never interactable.
+	bool canInteract(Char* c) override;
 
 	// Java (:199-203).
 	void syncToHero(Hero& hero);

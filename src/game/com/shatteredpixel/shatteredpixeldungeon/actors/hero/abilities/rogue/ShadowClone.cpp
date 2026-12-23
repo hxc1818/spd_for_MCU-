@@ -243,10 +243,17 @@ float ShadowAlly::speed() {
 	return speedValue;
 }
 
-// Java (:273-282). Char.canInteract is not ported at all.
+// Java (:273-282).
 bool ShadowAlly::canInteract(Char* c) {
-	(void)c;
-	items::unportedMethod("ShadowAlly::canInteract", "Char::canInteract");
+	if (mobs::npcs::NPC::canInteract(c)) {
+		return true;
+	} else if (levelFor("ShadowAlly::canInteract").distance(pos, c->pos) <=
+	           requireHero("ShadowAlly::canInteract")
+	               .pointsInTalent(Talent::PERFECT_COPY)) {
+		return true;
+	} else {
+		return false;
+	}
 }
 
 // Java (:284-312).

@@ -22,12 +22,6 @@
 //   * the Hunting and Fleeing state overrides.
 //
 // GUARDED (unported dependencies, named at each site in Spinner.cpp):
-//   * sprite.zap()/sprite.visible in Hunting::act and Fleeing::act -- the
-//     sprite package is unported; with the headless null sprite Java takes
-//     the else branch (shootWeb), which is ported. A non-null sprite refuses.
-//   * AscensionChallenge.statModifier(this) in attackProc -- 1 when the hero
-//     carries no AscensionChallenge (the only representable state); a hero
-//     with the buff needs the unported modifiers map and refuses.
 //   * Dungeon.hero.interrupt() in shootWeb -- Hero::interrupt is ported, but
 //     a missing hero is Java's NPE and refuses as NullPointerException.
 //   * GameScene.add(Blob)'s addBlobSprite tail in applyWebToCell -- rendering

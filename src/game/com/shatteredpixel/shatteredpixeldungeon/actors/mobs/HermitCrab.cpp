@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 
 namespace spd {
 namespace game {
@@ -31,13 +32,6 @@ const char* const kName =
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.HermitCrab",
 	HermitCrab);
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 levels::Level& levelOrThrow(const char* where) {
 	if (!Dungeon::level) {
@@ -90,8 +84,8 @@ void HermitCrab::rollToDropLoot() {
 				"(HermitCrab.java:45)");
 		}
 		if (heap->sprite != nullptr) {
-			unportedMethod("HermitCrab::rollToDropLoot()",
-			               "Heap.sprite.drop (HermitCrab.java:45)");
+			// Java: .sprite.drop( pos )
+			heap->sprite->drop(pos);
 		}
 	}
 }

@@ -24,14 +24,14 @@
 //     levelGenStatue is NOT saved and restores true.
 //  7. Registry round-trip through spd::newInstance.
 //  8. die(): a CorruptingTracker (name-tested) skips both drops, so the mob
-//     dies without touching the unported Heap; the weapon/armor stay owned
-//     and unidentified.
+//     dies without dropping; the weapon/armor stay owned. Without the tracker
+//     die() drops them through Level::drop into a Heap (and the ItemSprite
+//     drop is a headless no-op).
 //
 // REFUSALS (subprocess cases at the bottom, each MUST abort):
-//   die-drop       -- die() without the tracker reaches Level::drop (Heap).
 //   weapon-proc    -- attackProc() with a real weapon reaches Weapon::proc.
 //   armor-proc     -- ArmoredStatue::defenseProc reaches Armor::proc.
-// createWeapon() is not run here; the drop/proc paths below are the pinned
+// createWeapon() is not run here; the proc paths below are the pinned
 // refusals.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
@@ -60,6 +60,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Statue.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WornShortsword.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/watabou/utils/Random.h"
@@ -676,6 +677,53 @@ void testDeathDropSkippedWhenCorrupted() {
 }
 
 // ---------------------------------------------------------------------------
+// 8b. die(): the weapon/armor drops (Level::drop + Heap)
+// ---------------------------------------------------------------------------
+
+void testDeathDropsGear() {
+	const auto level = openLevel();
+
+	const auto statue = spd::makeRef<mobs::Statue>();
+	statue->pos = 30;
+	statue->HP = statue->HT = 15;
+	statue->alignment = actors::Char::Alignment::ALLY;
+	const auto weapon = spd::makeRef<melee::WornShortsword>();
+	statue->weapon_ = weapon;
+	level->mobs.add(statue);
+	actors::Actor::add(statue);
+
+	statue->die();
+	checkEq(statue->HP, 0, "Statue dies");
+	const spd::Ref<items::Heap> weaponHeap = level->heaps.get(30);
+	check(weaponHeap != nullptr, "die() drops the weapon onto the level");
+	if (weaponHeap != nullptr) {
+		check(weaponHeap->items.contains(weapon),
+		      "the heap holds the weapon");
+	}
+
+	const auto armored = spd::makeRef<mobs::ArmoredStatue>();
+	armored->pos = 31;
+	armored->HP = armored->HT = 30;
+	armored->alignment = actors::Char::Alignment::ALLY;
+	armored->weapon_ = spd::makeRef<melee::WornShortsword>();
+	const auto armor = spd::makeRef<armor::ClothArmor>();
+	armored->armor_ = armor;
+	level->mobs.add(armored);
+	actors::Actor::add(armored);
+
+	armored->die();
+	checkEq(armored->HP, 0, "ArmoredStatue dies");
+	const spd::Ref<items::Heap> armorHeap = level->heaps.get(31);
+	check(armorHeap != nullptr,
+	      "ArmoredStatue die() drops the armor onto the level");
+	if (armorHeap != nullptr) {
+		check(armorHeap->items.contains(armor), "the heap holds the armor");
+		check(armorHeap->items.contains(armored->weapon_),
+		      "ArmoredStatue also drops its weapon");
+	}
+}
+
+// ---------------------------------------------------------------------------
 // 9. description(): the message-class chains
 // ---------------------------------------------------------------------------
 
@@ -717,16 +765,6 @@ void testDescriptions() {
 // Fatal cases: each of these MUST abort (unported dependencies).
 // ---------------------------------------------------------------------------
 
-void caseDieDrop() {
-	openLevel();
-	const auto statue = spd::makeRef<mobs::Statue>();
-	statue->pos = 30;
-	statue->HP = statue->HT = 15;
-	statue->alignment = actors::Char::Alignment::ALLY;
-	statue->weapon_ = spd::makeRef<melee::WornShortsword>();
-	statue->die();
-}
-
 void caseWeaponProc() {
 	openLevel();
 	const auto statue = spd::makeRef<mobs::Statue>();
@@ -759,7 +797,6 @@ struct Case {
 };
 
 const Case kCases[] = {
-	{"die-drop", caseDieDrop},
 	{"weapon-proc", caseWeaponProc},
 	{"armor-proc", caseArmorProc},
 };
@@ -825,6 +862,7 @@ int main(int argc, char** argv) {
 	testBundleRoundTrip();
 	testRegistry();
 	testDeathDropSkippedWhenCorrupted();
+	testDeathDropsGear();
 	testDescriptions();
 
 	std::printf("%d checks, %d failure(s)\n", g_checks, g_failures);

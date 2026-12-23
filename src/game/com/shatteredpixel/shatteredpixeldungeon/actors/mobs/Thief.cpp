@@ -9,9 +9,18 @@
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Honeypot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -35,6 +44,10 @@ const char* const ITEM = "item";
 // -fno-rtti: exact dotted class names stand in for Java's instanceof.
 const char* const kItemName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.Item";
+const char* const kHoneypot =
+	"com.shatteredpixel.shatteredpixeldungeon.items.Honeypot";
+const char* const kShatteredPot =
+	"com.shatteredpixel.shatteredpixeldungeon.items.Honeypot$ShatteredPot";
 // Every Item lives under this package; used as the pre-cast sanity check in
 // restoreFromBundle (see there).
 const char* const kItemsPrefix =
@@ -178,15 +191,25 @@ float Thief::lootChance() {
 //       item = null;
 //   }
 //   super.rollToDropLoot();
-// Level::drop is a loud stub and Honeypot.ShatteredPot is unported. Refuse
-// BEFORE clearing item, so a stolen item is never lost silently.
 void Thief::rollToDropLoot() {
 	if (item != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Thief::rollToDropLoot() is not implemented yet: it needs "
-			"Level::drop and Honeypot.ShatteredPot::dropPot "
-			"(Thief.java:101-104), which are not ported");
+		if (!Dungeon::level) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Thief::rollToDropLoot(): Dungeon.level is null "
+				"(Thief.java:100)");
+		}
+		const spd::Ref<items::Heap> heap =
+			Dungeon::level->drop(item, pos);
+		if (heap->sprite != nullptr) {
+			heap->sprite->drop();
+		}
+		// updates position
+		if (item->isInstanceOf(kShatteredPot)) {
+			static_cast<items::Honeypot::ShatteredPot*>(item.get())
+				->dropPot(this, pos);
+		}
+		item = nullptr;
 	}
 	Mob::rollToDropLoot();
 }
@@ -243,11 +266,17 @@ int32_t Thief::attackProc(Char* enemy, int32_t damage) {
 //   return super.defenseProc(enemy, damage);
 int32_t Thief::defenseProc(Char* enemy, int32_t damage) {
 	if (state == FLEEING) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Thief::defenseProc() is not implemented yet: it needs "
-			"Level::drop and Heap::sprite for the fleeing Gold drop "
-			"(Thief.java:139-141), which are not ported");
+		if (!Dungeon::level) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Thief::defenseProc(): Dungeon.level is null "
+				"(Thief.java:140)");
+		}
+		const spd::Ref<items::Heap> heap =
+			Dungeon::level->drop(spd::makeRef<items::Gold>(), pos);
+		if (heap->sprite != nullptr) {
+			heap->sprite->drop();
+		}
 	}
 	return Mob::defenseProc(enemy, damage);
 }
@@ -269,16 +298,29 @@ int32_t Thief::defenseProc(Char* enemy, int32_t damage) {
 //   } else {
 //       return false;
 //   }
-// Belongings::randomUnequipped has no C++ port, and the tail needs the
-// quickslot, GLog and Honeypot. Returning false would silently hide the theft,
-// so the first unported call refuses.
 bool Thief::steal(actors::hero::Hero& hero) {
-	(void)hero;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Thief::steal() is not implemented yet: it needs "
-		"Belongings::randomUnequipped and the quickslot/GLog/Honeypot tail "
-		"(Thief.java:148-168), which are not ported");
+	const spd::Ref<items::Item> toSteal =
+		hero.belongings.randomUnequipped();
+	if (toSteal != nullptr && !toSteal->unique && toSteal->level() < 1) {
+		utils::GLog::w(messages::Messages::get(messageClass(), "stole",
+		                                     toSteal->name()));
+		if (!toSteal->stackable) {
+			Dungeon::quickslot.convertToPlaceholder(toSteal);
+		}
+		items::Item::updateQuickslot();
+		item = toSteal->detach(&hero.belongings.backpack);
+		// Java: `item instanceof ...` is false for null.
+		if (item != nullptr && item->isInstanceOf(kHoneypot)) {
+			item = static_cast<items::Honeypot*>(item.get())
+			           ->shatter(this, pos);
+		} else if (item != nullptr && item->isInstanceOf(kShatteredPot)) {
+			static_cast<items::Honeypot::ShatteredPot*>(item.get())
+				->pickupPot(this);
+		}
+		return true;
+	} else {
+		return false;
+	}
 }
 
 // Java: @Override public String description() (:171-180)
@@ -287,17 +329,14 @@ bool Thief::steal(actors::hero::Hero& hero) {
 //       desc += Messages.get(this, "carries", item.name() );
 //   }
 //   return desc;
-// The base Mob::description() is itself a documented refusal (Messages), so
-// only the item tail can add information: refuse it explicitly first.
 spd::String Thief::description() {
+	spd::String desc = Mob::description();
 	if (item != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Thief::description() is not implemented yet: the carries tail "
-			"needs Messages.get(Thief.class, \"carries\", item.name()) "
-			"(Thief.java:175-177), which is not ported");
+		desc = desc + "\n\n" +
+		       messages::Messages::get(messageClass(), "carries",
+		                               item->name());
 	}
-	return Mob::description();
+	return desc;
 }
 
 // Java: private class Wandering extends Mob.Wandering (:182-195)
@@ -376,12 +415,40 @@ void Thief::Fleeing::escaped() {
 			}
 			// Java: Dungeon.level.distance(Dungeon.hero.pos, pos) >= 6
 			if (level.distance(hero->pos, pos) >= 6) {
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"Thief::Fleeing::escaped() is not implemented yet: it "
-					"needs randomRespawnCell, sprite.place/visible, "
-					"CellEmitter/Speck and GLog (Thief.java:204-224), which "
-					"are not ported");
+				int count = 32;
+				int newPos;
+				do {
+					newPos = level.randomRespawnCell(&thief_);
+					if (count-- <= 0) break;
+				} while (newPos == -1 ||
+				         level.heroFOV[static_cast<std::size_t>(newPos)] ||
+				         level.distance(newPos, pos) < (count / 3));
+				if (newPos != -1) {
+					thief_.pos = newPos;
+					if (static_cast<Char&>(thief_).sprite != nullptr) {
+						static_cast<Char&>(thief_).sprite->place(newPos);
+						static_cast<Char&>(thief_).sprite->visible =
+							level.heroFOV[static_cast<std::size_t>(newPos)];
+						if (level.heroFOV[static_cast<std::size_t>(
+							    newPos)]) {
+							if (watabou::noosa::particles::Emitter*
+							        const emitter =
+							            effects::CellEmitter::get(
+							                newPos)) {
+								emitter->burst(
+									effects::Speck::factory(
+										effects::Speck::WOOL),
+									6);
+							}
+						}
+					}
+				}
+				if (thief_.item != nullptr) {
+					utils::GLog::n(messages::Messages::get(
+						thief_.messageClass(), "escapes",
+						thief_.item->name()));
+				}
+				thief_.item = nullptr;
 			}
 		}
 	}

@@ -11,11 +11,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Poison.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -49,23 +51,12 @@ const char* const kTerror =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror";
 const char* const kDread =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread";
-const char* const kAscensionChallenge =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge";
 
 // Registered by hand, so the generated registry drops its stub. The literal
 // must be spelled here (not through kName): tools/gen_class_registry.py
 // recognises registrations by their string literal.
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Spinner", Spinner);
-
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Java dereferences Dungeon.level directly (NPE when null).
 levels::Level& currentLevel(const char* where) {
@@ -212,19 +203,9 @@ int32_t Spinner::attackProc(Char* enemy, int32_t damage) {
 		// duration = Math.round(duration *
 		//                       (AscensionChallenge.statModifier(this)/2f +
 		//                        0.5f));
-		Char* const hero = Dungeon::heroChar();
-		if (hero != nullptr && hero->buff(kAscensionChallenge) != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Spinner::attackProc() is not implemented yet: it needs "
-				"AscensionChallenge::statModifier's modifiers map "
-				"(AscensionChallenge.java:105-125), which is not ported");
-		}
-		// statModifier is exactly 1 in the representable world state, so the
-		// float factor is 1/2f + 0.5f = 1.0f; Math.round is Java's
-		// floor(x + 0.5), not C's round.
 		const int32_t duration = spd::Math::round(
-			static_cast<float>(baseDuration) * (1.0f / 2.0f + 0.5f));
+			static_cast<float>(baseDuration) *
+			(buffs::AscensionChallenge::statModifier(*this) / 2.0f + 0.5f));
 
 		// Java: Buff.affect(enemy, Poison.class).set(duration);
 		if (enemy == nullptr) {
@@ -416,14 +397,29 @@ bool Spinner::Hunting::act(bool enemyInFOV, bool justAlerted) {
 		if (spinner_.webPos() != -1) {
 			// Java: if (sprite != null &&
 			//           (sprite.visible || enemy.sprite.visible))
-			if (static_cast<Char&>(spinner_).sprite != nullptr) {
-				unportedMethod(
-					"Spinner::Hunting::act()",
-					"CharSprite::visible/zap (Spinner.java:234-236)");
-			} else {
-				spinner_.shootWeb();
-				return true;
+			sprites::CharSprite* const selfSprite =
+				static_cast<Char&>(spinner_).sprite;
+			if (selfSprite != nullptr) {
+				bool visible = selfSprite->visible;
+				if (!visible) {
+					if (spinner_.enemy == nullptr ||
+					    spinner_.enemy->sprite == nullptr) {
+						spd::throwJavaException(
+							"NullPointerException",
+							"Spinner::Hunting::act(): enemy sprite is null "
+							"(Java NPEs at enemy.sprite.visible, "
+							"Spinner.java:234)");
+					}
+					visible = spinner_.enemy->sprite->visible;
+				}
+				if (visible) {
+					selfSprite->zap(spinner_.webPos());
+					spinner_.shotWebVisually = true;
+					return false;
+				}
 			}
+			spinner_.shootWeb();
+			return true;
 		}
 	}
 
@@ -455,14 +451,29 @@ bool Spinner::Fleeing::act(bool enemyInFOV, bool justAlerted) {
 		if (spinner_.webPos() != -1) {
 			// Java: if (sprite != null &&
 			//           (sprite.visible || enemy.sprite.visible))
-			if (static_cast<Char&>(spinner_).sprite != nullptr) {
-				unportedMethod(
-					"Spinner::Fleeing::act()",
-					"CharSprite::visible/zap (Spinner.java:261-263)");
-			} else {
-				spinner_.shootWeb();
-				return true;
+			sprites::CharSprite* const selfSprite =
+				static_cast<Char&>(spinner_).sprite;
+			if (selfSprite != nullptr) {
+				bool visible = selfSprite->visible;
+				if (!visible) {
+					if (spinner_.enemy == nullptr ||
+					    spinner_.enemy->sprite == nullptr) {
+						spd::throwJavaException(
+							"NullPointerException",
+							"Spinner::Fleeing::act(): enemy sprite is null "
+							"(Java NPEs at enemy.sprite.visible, "
+							"Spinner.java:261)");
+					}
+					visible = spinner_.enemy->sprite->visible;
+				}
+				if (visible) {
+					selfSprite->zap(spinner_.webPos());
+					spinner_.shotWebVisually = true;
+					return false;
+				}
 			}
+			spinner_.shootWeb();
+			return true;
 		}
 	}
 

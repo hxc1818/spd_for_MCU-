@@ -20,9 +20,8 @@
 //  5. The three classes round-trip their inherited bundle keys and are
 //     registered in the class registry.
 //
-// FATAL PATHS (re-exec'd child only -- spd::throwJavaException aborts):
-//   * golden-desc-hero -- MimicTooth.stealthyMimics() with a hero;
-//   * crystal-steal    -- Belongings::randomUnequipped is unported.
+// No fatal subprocess cases remain: MimicTooth.stealthyMimics(), the hero
+// description path and CrystalMimic::steal are all ported now.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
@@ -200,6 +199,18 @@ void testGoldenNameAndDescription() {
 	      "a disguised GoldenMimic describes a locked chest");
 	check(desc.byteLength() > chestDesc.byteLength(),
 	      "without a hero it appends the hidden hint");
+
+	// With a hero and no MimicTooth equipped, MimicTooth::stealthyMimics()
+	// is false, so the hidden hint is still appended.
+	game::Dungeon::hero = spd::makeRef<hero::Hero>();
+	game::Dungeon::setHeroCharProvider(&heroProvider);
+	const spd::String heroDesc = golden->description();
+	check(heroDesc.startsWith(chestDesc),
+	      "with a hero a disguised GoldenMimic still describes a locked chest");
+	check(heroDesc.byteLength() > chestDesc.byteLength(),
+	      "with no MimicTooth the hidden hint is still appended");
+	game::Dungeon::hero = nullptr;
+	game::Dungeon::setHeroCharProvider(nullptr);
 
 	golden->alignment = actors::Char::Alignment::ENEMY;
 	const spd::String hostileName = golden->name();
@@ -499,23 +510,18 @@ void testRegistryRoundTrip() {
 // Fatal paths -- re-exec'd child only
 // ---------------------------------------------------------------------------
 
-void caseGoldenDescHero() {
+// The steal path against a real hero with an empty backpack: randomUnequipped
+// returns null, so steal is Java's no-op and attackProc completes.
+void testCrystalStealFromHero() {
 	resetWorld();
-	game::Dungeon::hero = spd::makeRef<hero::Hero>();
-	game::Dungeon::setHeroCharProvider(&heroProvider);
-	const auto golden = spd::makeRef<mobs::GoldenMimic>();
-	golden->description();  // MimicTooth.stealthyMimics() is unported
-}
-
-void caseCrystalSteal() {
-	resetWorld();
-	const auto level = openLevel();
-	(void)level;
+	openLevel();
 	game::Dungeon::hero = spd::makeRef<hero::Hero>();
 	game::Dungeon::setHeroCharProvider(&heroProvider);
 	const auto crystal = spd::makeRef<mobs::CrystalMimic>();
 	crystal->pos = 40;
-	crystal->attackProc(game::Dungeon::hero.get(), 0);
+	const int32_t damage =
+		crystal->attackProc(game::Dungeon::hero.get(), 3);
+	check(damage >= 0, "attackProc against the hero runs the steal path");
 }
 
 // cleanse() (TormentedSpirit.java:56-84) is a positive case now that Armor's
@@ -537,67 +543,11 @@ void testCleanse() {
 	      "the dropped heap holds the prize");
 }
 
-struct Case {
-	const char* name;
-	void (*fn)();
-};
-
-const Case kCases[] = {
-	{"golden-desc-hero", caseGoldenDescHero},
-	{"crystal-steal", caseCrystalSteal},
-};
-
-const int kSurvived = 42;  // child walked into the case and lived: a BUG
-const int kBadCase = 43;   // parent handed the child an unknown case
-
-int runChild(const char* name) {
-	for (const Case& c : kCases) {
-		if (std::string(c.name) == name) {
-			std::fprintf(stderr, "fatal-case %s: entering\n", name);
-			c.fn();
-			std::fprintf(stderr, "fatal-case %s: SURVIVED, expected abort\n",
-			             name);
-			return kSurvived;
-		}
-	}
-	std::fprintf(stderr, "fatal-case: no such case '%s'\n", name);
-	return kBadCase;
-}
-
-std::string selfExePath() {
-#if defined(_WIN32)
-	char buf[MAX_PATH];
-	DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
-	if (n == 0 || n >= MAX_PATH) return std::string();
-	return std::string(buf, n);
-#else
-	char buf[4096];
-	ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-	if (n <= 0) return std::string();
-	buf[n] = '\0';
-	return std::string(buf, static_cast<size_t>(n));
-#endif
-}
-
-int runParent(const std::string& exe) {
-	int failures = 0;
-	for (const Case& c : kCases) {
-		const std::string cmd = "\"" + exe + "\" " + c.name;
-		const int rc = std::system(cmd.c_str());
-		// Never rc > 0: Windows aborts can return negative NTSTATUS values.
-		const bool died =
-			rc != 0 && rc != -1 && rc != kSurvived && rc != kBadCase;
-		std::printf("  %-20s -> child exit %d (%s)\n", c.name, rc,
-		            died ? "aborted as expected" : "DID NOT ABORT");
-		if (!died) ++failures;
-	}
-	return failures == 0 ? 0 : 1;
-}
-
 }  // namespace
 
 int main(int argc, char** argv) {
-	if (argc > 1) return runChild(argv[1]);
+	(void)argc;
+	(void)argv;
 
 	testGoldenDefaults();
 	testGoldenSetLevel();
@@ -612,16 +562,9 @@ int main(int argc, char** argv) {
 	testTormentedStats();
 	testTormentedBundle();
 	testCleanse();
+	testCrystalStealFromHero();
 	testGoldenBundle();
 	testRegistryRoundTrip();
-
-	const std::string exe = selfExePath();
-	if (exe.empty()) {
-		std::fprintf(stderr, "FAIL: cannot locate this binary for re-exec\n");
-		++g_failures;
-	} else {
-		g_failures += runParent(exe);
-	}
 
 	std::printf("%d checks, %d failure(s)\n", g_checks, g_failures);
 	return g_failures == 0 ? 0 : 1;

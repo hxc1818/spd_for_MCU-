@@ -10,9 +10,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -41,15 +43,6 @@ const char* const kItemsPrefix =
 	"com.shatteredpixel.shatteredpixeldungeon.items.";
 const char* const kArmorClassName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor";
-
-// Loud refusal for a dependency that has no port yet (same policy as Mob.cpp's
-// unportedMethod).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Dungeon.level for Java's direct dereferences. Named levelOrThrow, never
 // requireLevel: Mob's private requireLevel() would hide a same-named helper
@@ -213,9 +206,12 @@ int32_t ArmoredStatue::defenseSkill(Char* enemy) {
 void ArmoredStatue::die() {
 	if (buff(kCorruptingTracker) == nullptr) {
 		requireArmor().identify(false);
-		levelOrThrow("ArmoredStatue::die()").drop(armor_, pos);
-		unportedMethod("ArmoredStatue::die()",
-		               "Heap::sprite.drop (ArmoredStatue.java:119)");
+		const spd::Ref<items::Heap> heap =
+			levelOrThrow("ArmoredStatue::die()").drop(armor_, pos);
+		// Java: .sprite.drop(); -- a null sprite is a no-op headless.
+		if (heap->sprite != nullptr) {
+			heap->sprite->drop();
+		}
 	}
 	Statue::die();
 }
