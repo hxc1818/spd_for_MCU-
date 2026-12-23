@@ -4,6 +4,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/mage/WildMagic.h"
 
 #include <cstring>
+#include <memory>
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
@@ -296,6 +297,47 @@ private:
 	int32_t cell_;
 };
 
+// Java's anonymous Actor in afterZap (:231-243): scheduled after the rest of
+// the turn's actors (actPriority VFX_PRIO-1), it zaps the next wand and
+// removes itself. Its Java binary name is WildMagic$7 (the 7th anonymous
+// class in WildMagic.java); it is never saved as itself, exactly like Java's.
+class WildMagic::ZapActor : public Actor,
+                            public std::enable_shared_from_this<ZapActor> {
+public:
+	ZapActor(WildMagic& owner,
+	         const spd::ArrayList<spd::Ref<items::wands::Wand>>& wands,
+	         Hero& hero, Char* ch, int32_t target)
+		: owner_(&owner), wands_(wands), hero_(&hero), ch_(ch),
+		  target_(target) {
+		// Java's instance initializer: { actPriority = VFX_PRIO-1; }
+		actPriority_ = VFX_PRIO - 1;
+	}
+	~ZapActor() override = default;
+
+	const char* javaClassName() const override {
+		return "com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+		       "mage.WildMagic$7";
+	}
+
+	bool act() override {
+		const spd::Ref<ZapActor> self =
+			std::static_pointer_cast<ZapActor>(shared_from_this());
+		owner_->wildMagicActor = self;
+		// Java: zapWand(wands, hero, ch == null ? target : ch.pos);
+		owner_->zapWand(wands_, *hero_,
+		                ch_ == nullptr ? target_ : ch_->pos);
+		Actor::remove(self);
+		return false;
+	}
+
+private:
+	WildMagic* owner_;
+	spd::ArrayList<spd::Ref<items::wands::Wand>> wands_;
+	Hero* hero_;
+	Char* ch_;
+	int32_t target_;
+};
+
 // Java (:137-216).
 void WildMagic::zapWand(spd::ArrayList<spd::Ref<items::wands::Wand>> wands,
                         Hero& hero, int32_t cell) {
@@ -341,18 +383,15 @@ void WildMagic::afterZap(spd::Ref<items::wands::Wand> cur,
 		wildMagicActor = nullptr;
 	}
 
-	// Java: Char ch = Actor.findChar(target); -- only used by the VFX actor
-	// below, which is unported.
+	// Java: Char ch = Actor.findChar(target);
+	Char* const ch = Actor::findChar(target);
 	if (!wands.isEmpty() && hero.isAlive()) {
 		// Java: Actor.add(new Actor(){ { actPriority = VFX_PRIO-1; }
 		//   protected boolean act() { wildMagicActor = this;
 		//     zapWand(wands, hero, ch == null ? target : ch.pos);
 		//     Actor.remove(this); return false; } });
-		// hero.next();
-		items::unportedMethod(
-			"WildMagic::afterZap",
-			"the wand VFX actor scheduling (Java's anonymous Actor "
-			"subclass that calls zapWand, WildMagic.java:231-244)");
+		Actor::add(spd::makeRef<ZapActor>(*this, wands, hero, ch, target));
+		hero.next();
 	} else {
 		if (hero.buff(kWildMagicTracker) != nullptr) {
 			hero.buff(kWildMagicTracker)->detach();

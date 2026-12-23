@@ -6,11 +6,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -18,10 +20,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Blindness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Haste.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalGuardian.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalWisp.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Splash.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/Pickaxe.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
@@ -29,7 +39,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CrystalSpireSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/utils/Callback.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -64,6 +76,10 @@ const char* const kCripple =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple";
 const char* const kBlindness =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness";
+const char* const kParalysis =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis";
+const char* const kHaste =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Haste";
 
 // Java's save keys (:493-497).
 const char* const SPRITE = "sprite";
@@ -106,19 +122,32 @@ spd::Ref<CrystalWisp> (*volatile const kLinkWisp)() = []() {
 	return spd::makeRef<CrystalWisp>();
 };
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 levels::Level& levelOrThrow(const char* where) {
 	if (!Dungeon::level) {
 		spd::throwJavaException("NullPointerException",
 		                        "%s: Dungeon.level is null", where);
 	}
 	return *Dungeon::level;
+}
+
+Hero& requireHero(const char* where) {
+	if (!Dungeon::hero) {
+		spd::throwJavaException("NullPointerException",
+		                        "%s: Dungeon.hero is null", where);
+	}
+	return *Dungeon::hero;
+}
+
+// Java indexes PathFinder.distance unchecked; the port's vector throws, so
+// reproduce Java's exception instead of reading out of bounds.
+int32_t pathDistanceAt(int32_t pos, const char* where) {
+	if (pos < 0 || static_cast<std::size_t>(pos) >=
+	                   PathFinder::distance.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException", "%s: index %d, length %d",
+			where, pos, static_cast<int>(PathFinder::distance.size()));
+	}
+	return PathFinder::distance[static_cast<std::size_t>(pos)];
 }
 
 bool flagAt(const spd::game::com::watabou::utils::BoolArray& a, int32_t cell,
@@ -524,14 +553,271 @@ bool CrystalSpire::add(const spd::Ref<buffs::Buff>& buff) {
 // Java: @Override public boolean interact(Char c) (:314-471)
 bool CrystalSpire::interact(Char* c) {
 	if (c != Dungeon::heroChar()) {
+		// Java: return true.
 		return true;
 	}
-	// Java (:317): Pickaxe p = Dungeon.hero.belongings.getItem(Pickaxe.class);
-	// and then the whole sprite-attack callback. The Pickaxe item is unported.
-	unportedMethod(
-		"CrystalSpire::interact()",
-		"items.quest.Pickaxe and the attack callback "
-		"(CrystalSpire.java:317-467)");
+
+	Hero& hero = requireHero("CrystalSpire::interact()");
+
+	// Java: final Pickaxe p = Dungeon.hero.belongings.getItem(Pickaxe.class);
+	//       if (p == null) return true;
+	const spd::Ref<items::Item> pickaxeItem =
+		hero.belongings.getItem(kPickaxe);
+	if (pickaxeItem == nullptr) {
+		return true;
+	}
+	const spd::Ref<items::quest::Pickaxe> p =
+		std::static_pointer_cast<items::quest::Pickaxe>(pickaxeItem);
+
+	// Java's anonymous Callback (:323-466): the pickaxe swing's completion.
+	// A local class in a member function keeps the enclosing class's access.
+	class PickaxeCallback : public watabou::utils::Callback {
+	public:
+		PickaxeCallback(CrystalSpire& spire, Hero& hero,
+		                const spd::Ref<items::quest::Pickaxe>& pickaxe)
+			: spire_(spire), hero_(hero), p_(pickaxe) {}
+
+		void call() override {
+			// does its own special damage calculation that's only influenced
+			// by pickaxe level and augment. The spire is pretended to be the
+			// owner so hero str/equipment do not factor in.
+			const int32_t dmg = p_->damageRoll(&spire_);
+
+			spire_.damage(dmg, Char::DamageSource(p_->javaClassName()));
+			spire_.abilityCooldown -= static_cast<float>(dmg) / 10.0f;
+
+			if (static_cast<Char&>(spire_).sprite != nullptr) {
+				if (hero_.sprite != nullptr) {
+					static_cast<Char&>(spire_)
+						.sprite->bloodBurstA(
+							hero_.sprite->center(), dmg);
+				}
+				static_cast<Char&>(spire_).sprite->flash();
+			}
+
+			// SEAM: BossHealthBar.bleed(HP <= HT/3); -- unported UI.
+
+			if (spire_.isAlive()) {
+				// Java: Sample.INSTANCE.play(Assets.Sounds.SHATTER, ...);
+				// -- audio.
+				if (static_cast<Char&>(spire_).sprite != nullptr) {
+					static_cast<sprites::CrystalSpireSprite*>(
+						static_cast<Char&>(spire_).sprite)
+						->updateIdle();
+				}
+			} else {
+				// Java: Sample SHATTER/ROCKS, Game.runOnRenderThread's
+				// Music fadeOut/end -- audio and UI, skipped.
+				scenes::PixelScene::shake(3.0f, 0.7f);
+				npcs::Blacksmith::Quest::beatBoss();
+
+				// SEAM: GameScene.bossSlain(); -- unported scene banner.
+
+				const spd::Class* const spireClass = spd::findClass(kName);
+				if (spireClass == nullptr) {
+					spd::throwJavaException(
+						"IllegalStateException",
+						"CrystalSpire::interact(): CrystalSpire is not "
+						"registered");
+				}
+				journal::Bestiary::setSeen(spireClass);
+				journal::Bestiary::countEncounter(spireClass);
+
+				levels::Level& level = levelOrThrow(
+					"CrystalSpire::interact(attack callback)");
+				if (fieldOfView.empty() ||
+				    fieldOfView.size() !=
+					    static_cast<std::size_t>(level.length())) {
+					fieldOfView.assign(
+						static_cast<std::size_t>(level.length()), 0);
+					level.updateFieldOfView(spire_, fieldOfView);
+				}
+
+				for (int32_t i = 0; i < level.length(); i++) {
+					if (flagAt(fieldOfView, i,
+					           "CrystalSpire::interact(fieldOfView)") &&
+					    terrainAt(level, i,
+					              "CrystalSpire::interact(map)") ==
+					        levels::Terrain::MINE_CRYSTAL) {
+						levels::Level::set(i, levels::Terrain::EMPTY);
+						scenes::GameScene::updateMap(i);
+						effects::Splash::at(i, 0xFFFFFF, 5);
+					}
+				}
+
+				journal::Bestiary::skipCountingEncounters = true;
+				for (const spd::Ref<Actor>& actor : Actor::chars()) {
+					Char* const ch = actor->asChar();
+					if (ch == nullptr) continue;
+					if (!flagAt(fieldOfView, ch->pos,
+					            "CrystalSpire::interact(fieldOfView)")) {
+						continue;
+					}
+					if (isA(ch, kCrystalGuardian)) {
+						// Java: ch.damage(ch.HT, new SpireSpike());
+						ch->damage(ch->HT,
+						           Char::DamageSource(kSpireSpike));
+					}
+					if (isA(ch, kCrystalWisp)) {
+						buffs::Buff::affect<buffs::Blindness>(
+							charRef(*ch, "CrystalSpire::interact()"),
+							kBlindness, 5.0f);
+					}
+				}
+				journal::Bestiary::skipCountingEncounters = false;
+			}
+
+			spire_.hits++;
+
+			if (spire_.hits == 1) {
+				utils::GLog::w(messages::Messages::get(
+					spire_.messageClass(), "warning"));
+				scenes::PixelScene::shake(1.0f, 0.7f);
+				// Java: Sample.INSTANCE.play(Assets.Sounds.MINE); -- audio.
+			} else if (spire_.hits >= 3) {
+				if (spire_.hits == 3) {
+					// Java: Sample ROCKS -- audio.
+					scenes::PixelScene::shake(3.0f, 0.7f);
+					utils::GLog::n(messages::Messages::get(
+						spire_.messageClass(), "alert"));
+					// SEAM: BossHealthBar.assignBoss(spire_); -- UI.
+
+					// delay first attack by 1 turn
+					spire_.abilityCooldown = 1.0f;
+				}
+
+				bool affectingGuardians = false;
+				for (const spd::Ref<Actor>& actor : Actor::chars()) {
+					Char* const ch = actor->asChar();
+					if (ch == nullptr) continue;
+					if (isA(ch, kCrystalWisp)) {
+						CrystalWisp& wisp =
+							static_cast<CrystalWisp&>(*ch);
+						if (wisp.state != wisp.HUNTING &&
+						    wisp.target != spire_.pos) {
+							wisp.beckon(spire_.pos);
+						}
+					} else if (isA(ch, kCrystalGuardian)) {
+						CrystalGuardian& guardian =
+							static_cast<CrystalGuardian&>(*ch);
+						if (guardian.state != guardian.HUNTING &&
+						    guardian.target != spire_.pos) {
+							affectingGuardians = true;
+						}
+					}
+				}
+
+				// build a pathfind route to the guardians: cripple close
+				// sleeping guardians to give more time, haste far awake
+				// guardians to punish waking them.
+				if (affectingGuardians) {
+					levels::Level& level = levelOrThrow(
+						"CrystalSpire::interact(guardians)");
+
+					watabou::utils::BoolArray passable(
+						static_cast<std::size_t>(level.length()), 0);
+					for (int32_t i = 0; i < level.length(); i++) {
+						if (terrainAt(
+							    level, i,
+							    "CrystalSpire::interact(passable)") ==
+						    levels::Terrain::MINE_CRYSTAL) {
+							passable[static_cast<std::size_t>(i)] =
+								1;
+						} else {
+							// grab from tiles themselves, ignore blobs
+							// that affect terrain
+							const int32_t terr = terrainAt(
+								level, i,
+								"CrystalSpire::interact(passable)");
+							if (terr < 0 || terr >= 256) {
+								spd::throwJavaException(
+									"ArrayIndexOutOfBoundsException",
+									"CrystalSpire::interact(passable): "
+									"terrain %d outside 256",
+									terr);
+							}
+							passable[static_cast<std::size_t>(i)] =
+								(levels::Terrain::flags[static_cast<
+									 std::size_t>(terr)] &
+								 levels::Terrain::PASSABLE) != 0;
+						}
+					}
+					PathFinder::buildDistanceMap(spire_.pos, passable);
+
+					for (const spd::Ref<Actor>& actor : Actor::chars()) {
+						Char* const ch = actor->asChar();
+						if (ch == nullptr) continue;
+						if (!isA(ch, kCrystalGuardian)) continue;
+						CrystalGuardian& guardian =
+							static_cast<CrystalGuardian&>(*ch);
+						const int32_t distance = pathDistanceAt(
+							guardian.pos,
+							"CrystalSpire::interact(distance)");
+
+						if (guardian.state == guardian.SLEEPING) {
+							guardian.aggro(Dungeon::hero.get());
+							guardian.beckon(spire_.pos);
+
+							// delays sleeping guardians that happen to be
+							// near to the crystal
+							if (distance < 20) {
+								buffs::Buff::affect<buffs::Paralysis>(
+									charRef(
+										guardian,
+										"CrystalSpire::interact()"),
+									kParalysis,
+									static_cast<float>(20 -
+									                   distance));
+							}
+						} else if (guardian.state !=
+							       guardian.HUNTING &&
+						           guardian.target != spire_.pos) {
+							guardian.beckon(spire_.pos);
+							if (guardian.state != spire_.HUNTING) {
+								guardian.aggro(Dungeon::hero.get());
+							}
+
+							// speeds up already woken guardians that
+							// aren't very close
+							if (distance > 8) {
+								buffs::Buff::affect<buffs::Haste>(
+									charRef(
+										guardian,
+										"CrystalSpire::interact()"),
+									kHaste,
+									static_cast<float>(spd::Math::max(
+										15,
+										spd::Math::round(
+											static_cast<float>(
+												distance - 8) /
+											2.0f))));
+							}
+						}
+					}
+				}
+			}
+
+			buffs::Invisibility::dispel(hero_);
+			hero_.spendAndNext(p_->delayFactor(&spire_));
+		}
+
+	private:
+		CrystalSpire& spire_;
+		Hero& hero_;
+		spd::Ref<items::quest::Pickaxe> p_;
+	};
+
+	// Java: Dungeon.hero.sprite.attack(pos, callback);
+	const spd::Ref<watabou::utils::Callback> callback =
+		spd::makeRef<PickaxeCallback>(*this, hero, p);
+	if (hero.sprite != nullptr) {
+		hero.sprite->attack(pos, callback);
+	} else {
+		// Headless: no attack animation will ever invoke the callback, so run
+		// it now (its only delayed part is the hero turn spend).
+		callback->call();
+	}
+	return false;
 }
 
 // Java: @Override public float spawningWeight() (:488-491) -- return 0.

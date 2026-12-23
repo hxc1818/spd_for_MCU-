@@ -30,8 +30,6 @@
 //     GameScene lets fx(true) link and crumple the downed ghoul's sprite.
 //
 // FATAL PATHS (re-exec'd child only, never in-process):
-//  * onRemove() of a life-linked ghoul carrying SacrificialFire$Marked
-//    refuses at the unported prolong.
 //  * GhoulLifeLink::fx(true) without a live GameScene throws Java's NPE
 //    (GameScene.addSprite dereferences scene).
 //  * GhoulLifeLink::restoreFromBundle() with no "ghoul" member refuses (NPE).
@@ -53,6 +51,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/SacrificialFire.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Ghoul.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
@@ -784,16 +783,33 @@ void testRegistry() {
 }
 
 // ---------------------------------------------------------------------------
-// 8. Fatal paths -- re-exec'd children only
+// 8. onRemove of a life-linked ghoul carrying SacrificialFire.Marked
 // ---------------------------------------------------------------------------
 
-void caseMarkedOnRemove() {
+void testMarkedOnRemove() {
 	resetWorld();
 	const auto ghoul = spd::makeRef<TestGhoul>();
 	ghoul->beingLifeLinked = true;
-	attachNamed(*ghoul, kSacrificialFireMarked);
-	ghoul->runOnRemove();  // SacrificialFire.Marked prolong refuses
+	ghoul->timesDowned = 2;
+
+	// Java's Marked is a real FlavourBuff; attach it directly (no registry).
+	const spd::Ref<game::actors::blobs::SacrificialFire::Marked> marked =
+		spd::makeRef<game::actors::blobs::SacrificialFire::Marked>();
+	marked->attachTo(*ghoul);
+	const float before = marked->cooldown();
+
+	ghoul->runOnRemove();
+
+	check(ghoul->buff(kSacrificialFireMarked) != nullptr,
+	      "onRemove keeps the Marked attached");
+	const float delta = marked->cooldown() - before;
+	check(delta > 9.99f && delta < 10.01f,
+	      "onRemove prolongs the Marked by timesDowned*5 = 10 turns");
 }
+
+// ---------------------------------------------------------------------------
+// 9. Fatal paths -- re-exec'd children only
+// ---------------------------------------------------------------------------
 
 void caseFxSprite() {
 	resetWorld();
@@ -829,13 +845,6 @@ const int kSurvived = 42;  // child walked into the case and lived: a BUG
 const int kBadCase = 43;   // parent handed the child an unknown case
 
 int runChild(const char* name) {
-	if (std::string(name) == "markedOnRemove") {
-		std::fprintf(stderr, "fatal-case markedOnRemove: entering\n");
-		caseMarkedOnRemove();
-		std::fprintf(stderr,
-		             "fatal-case markedOnRemove: SURVIVED, expected abort\n");
-		return kSurvived;
-	}
 	if (std::string(name) == "fxSprite") {
 		std::fprintf(stderr, "fatal-case fxSprite: entering\n");
 		caseFxSprite();
@@ -906,9 +915,8 @@ int main(int argc, char** argv) {
 	testHostSaveRestoresLink();
 	testDKGhoulHost();
 	testRegistry();
+	testMarkedOnRemove();
 
-	runFatalCase("markedOnRemove",
-	             "Ghoul::onRemove refuses at SacrificialFire.Marked");
 	runFatalCase("fxSprite",
 	             "GhoulLifeLink::fx throws Java's NPE without a GameScene");
 	runFatalCase("restoreMissingGhoul",

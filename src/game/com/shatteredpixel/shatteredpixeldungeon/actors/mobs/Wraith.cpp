@@ -12,9 +12,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/TormentedSpirit.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ChallengeParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/CorpseDust.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/RatSkull.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/Group.h"
+#include "game/com/watabou/noosa/tweeners/AlphaTweener.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -33,6 +39,13 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Wraith";
+// The two Wraith subclasses, by JVM binary name: TormentedSpirit and
+// CorpseDust's nested DustWraith (both ported).
+const char* const kTormentedSpiritName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.TormentedSpirit";
+const char* const kDustWraithName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.quest.CorpseDust$"
+	"DustWraith";
 
 // Java: private static final float SPAWN_DELAY = 2f; (:42)
 constexpr float SPAWN_DELAY = 2.0f;
@@ -243,16 +256,19 @@ spd::Ref<Wraith> Wraith::spawnAt(int pos, const char* wraithClass,
 		} else {
 			w = spd::makeRef<Wraith>();
 		}
+	} else if (std::strcmp(wraithClass, kTormentedSpiritName) == 0) {
+		// Java: w = Reflection.newInstance(wraithClass); (:151-152).
+		w = spd::makeRef<TormentedSpirit>();
+	} else if (std::strcmp(wraithClass, kDustWraithName) == 0) {
+		w = spd::makeRef<items::quest::CorpseDust::DustWraith>();
+	} else if (std::strcmp(wraithClass, kName) != 0) {
+		// Java: w = Reflection.newInstance(wraithClass); (:151-152).
+		// An unknown Wraith subclass cannot be constructed.
+		unportedMethod(
+			"Wraith::spawnAt()",
+			"Reflection.newInstance of an unknown Wraith subclass "
+			"(Wraith.java:151-152)");
 	} else {
-		if (std::strcmp(wraithClass, kName) != 0) {
-			// Java: w = Reflection.newInstance(wraithClass); (:151-152).
-			// Only Wraith itself is ported; a subclass cannot be
-			// constructed.
-			unportedMethod(
-				"Wraith::spawnAt()",
-				"Reflection.newInstance of a Wraith subclass other than "
-				"Wraith (Wraith.java:151-152)");
-		}
 		w = spd::makeRef<Wraith>();
 	}
 
@@ -265,16 +281,28 @@ spd::Ref<Wraith> Wraith::spawnAt(int pos, const char* wraithClass,
 	// Java: Dungeon.level.occupyCell(w); (:158)
 	mapLevel.occupyCell(*w);
 
-	// Java: w.sprite.alpha( 0 );
-	//       w.sprite.parent.add( new AlphaTweener( w.sprite, 1, 0.5f ) );
-	//       ... w.sprite.emitter().burst( ShadowParticle.CURSE, 5 ); (:160-167)
-	// Rendering only: skipped while the headless sprite is null (Java would
-	// NPE), and a real sprite cannot be animated without the sprite package.
-	if (static_cast<Char&>(*w).sprite != nullptr) {
-		unportedMethod(
-			"Wraith::spawnAt()",
-			"WraithSprite alpha/AlphaTweener/ShadowParticle "
-			"(Wraith.java:160-167)");
+	// Java (:160-167):
+	//   w.sprite.alpha( 0 );
+	//   w.sprite.parent.add( new AlphaTweener( w.sprite, 1, 0.5f ) );
+	//   if (w instanceof TormentedSpirit) w.sprite.emitter().burst(
+	//       ChallengeParticle.FACTORY, 10 );
+	//   else w.sprite.emitter().burst( ShadowParticle.CURSE, 5 );
+	// The headless sprite is null (Java would NPE); a real one animates.
+	actors::sprites::CharSprite* const sprite = static_cast<Char&>(*w).sprite;
+	if (sprite != nullptr) {
+		sprite->alpha(0);
+		if (sprite->parent != nullptr) {
+			sprite->parent->add(
+				spd::makeRef<watabou::noosa::tweeners::AlphaTweener>(
+					sprite, 1, 0.5f));
+		}
+		if (std::strcmp(w->javaClassName(), kTormentedSpiritName) == 0) {
+			sprite->emitter()->burst(
+				effects::particles::ChallengeParticle::FACTORY, 10);
+		} else {
+			sprite->emitter()->burst(effects::particles::ShadowParticle::CURSE,
+			                         5);
+		}
 	}
 
 	return w;

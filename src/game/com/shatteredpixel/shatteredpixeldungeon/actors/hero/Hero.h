@@ -243,11 +243,6 @@ public:
 	// bundle) (:354-365), now that GamesInProgress::Info is ported.
 	static void preview(GamesInProgress::Info& info, spd::Bundle& bundle);
 
-	// Port-only reduced overload kept for the existing fatal-path test: it
-	// has no Info to fill, so it keeps the loud refusal. Prefer the overload
-	// above, which is Java's method.
-	static void preview(spd::Bundle& bundle);
-
 	// -----------------------------------------------------------------
 	// Talents (:367-420).
 	// -----------------------------------------------------------------

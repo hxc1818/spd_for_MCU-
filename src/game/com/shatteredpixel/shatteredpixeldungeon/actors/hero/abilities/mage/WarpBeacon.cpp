@@ -4,17 +4,39 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/mage/WarpBeacon.h"
 
 #include <cstring>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
+#include "compat/compat.h"
+#include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Pushing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -79,6 +101,204 @@ int32_t pathDistanceAt(int32_t pos, const char* where) {
 	return watabou::utils::PathFinder::distance[static_cast<size_t>(pos)];
 }
 
+// The Ref Java's `this`/a Char argument always is. Unmanaged instance ->
+// loud refusal (the Mob::selfRef() rule).
+spd::Ref<Char> charRef(Char& ch, const char* where) {
+	if (ch.weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"%s: %s has no shared owner; construct it with spd::makeRef or "
+			"the class registry",
+			where, ch.javaClassName());
+	}
+	return ch.shared_from_this();
+}
+
+// Java's anonymous WndOptions subclass in activate() (:86-197). It owns Refs
+// where Java's inner class kept GC references, so the dialog's callback can
+// outlive the call that opened it.
+class WarpOptions : public windows::WndOptions {
+public:
+	WarpOptions(spd::Ref<watabou::noosa::Image> icon,
+	            const std::string& title, const std::string& message,
+	            const std::vector<std::string>& options, WarpBeacon& owner,
+	            spd::Ref<WarpBeaconTracker> tracker, spd::Ref<Hero> hero,
+	            spd::Ref<items::armor::ClassArmor> armor)
+	    : WndOptions(std::move(icon), title, message, options),
+	      owner_(owner), tracker_(std::move(tracker)),
+	      hero_(std::move(hero)), armor_(std::move(armor)) {}
+
+	WarpOptions(const std::string& title, const std::string& message,
+	            const std::vector<std::string>& options, WarpBeacon& owner,
+	            spd::Ref<WarpBeaconTracker> tracker, spd::Ref<Hero> hero,
+	            spd::Ref<items::armor::ClassArmor> armor)
+	    : WndOptions(title, message, options), owner_(owner),
+	      tracker_(std::move(tracker)), hero_(std::move(hero)),
+	      armor_(std::move(armor)) {}
+
+protected:
+	void onSelect(int index) override {
+		if (index == 0) {
+			if (tracker_->depth != Dungeon::depth &&
+			    !hero_->hasTalent(Talent::LONGRANGE_WARP)) {
+				// Java: GLog.w(Messages.get(WarpBeacon.class, "depths"));
+				utils::GLog::w(messages::Messages::get(
+					owner_.messageClass(), "depths"));
+				return;
+			}
+
+			float chargeNeeded = owner_.chargeUse(*hero_);
+			if (tracker_->depth != Dungeon::depth) {
+				chargeNeeded *=
+					1.833f -
+					0.333f *
+						static_cast<float>(hero_->pointsInTalent(
+							Talent::LONGRANGE_WARP));
+			}
+
+			if (armor_->charge < chargeNeeded) {
+				// Java: GLog.w(Messages.get(ClassArmor.class, "low_charge"));
+				utils::GLog::w(messages::Messages::get(
+					items::armor::ClassArmor::staticMessageClass(),
+					"low_charge"));
+				return;
+			}
+
+			armor_->charge -= chargeNeeded;
+			// Java: armor.updateQuickslot(); -- static in the port.
+			items::Item::updateQuickslot();
+
+			if (tracker_->depth == Dungeon::depth &&
+			    tracker_->branch == Dungeon::branch) {
+				Char* existing = Actor::findChar(tracker_->pos);
+
+				if (existing != nullptr && existing != hero_.get()) {
+					if (hero_->hasTalent(Talent::TELEFRAG)) {
+						const int32_t heroHP =
+							hero_->HP + hero_->shielding();
+						const int32_t heroDmg =
+							5 * hero_->pointsInTalent(Talent::TELEFRAG);
+						hero_->damage(spd::Math::min(heroDmg, heroHP - 1),
+						              Char::DamageSource(kName));
+
+						const int32_t damage =
+							Hero::heroDamageIntRange(
+								10 * hero_->pointsInTalent(
+									     Talent::TELEFRAG),
+								15 * hero_->pointsInTalent(
+									     Talent::TELEFRAG));
+						if (existing->sprite != nullptr) {
+							existing->sprite->flash();
+							existing->sprite->bloodBurstA(
+								existing->sprite->center(), damage);
+						}
+						existing->damage(damage,
+						                 Char::DamageSource(kName));
+
+						// Java: Sample HIT_CRUSH/HIT_STRONG -- audio.
+
+						// handle rare cases where damage causes char
+						// swapping or movement
+						if (Actor::findChar(existing->pos) != existing) {
+							existing = Actor::findChar(existing->pos);
+						}
+					}
+
+					if (existing != nullptr && existing->isAlive() &&
+					    existing->pos == tracker_->pos) {
+						Char* const toPush =
+							Char::hasProp(existing,
+							              Char::Property::IMMOVABLE)
+								? hero_.get()
+								: existing;
+
+						std::vector<int32_t> candidates;
+						levels::Level& level = requireLevel(
+							"WarpBeacon$WarpOptions::onSelect");
+						for (const int32_t n :
+						     watabou::utils::PathFinder::NEIGHBOURS8) {
+							const int32_t cell = tracker_->pos + n;
+							if (!flagAt(
+								    level.solid, cell,
+								    "WarpBeacon::activate(solid)") &&
+							    Actor::findChar(cell) == nullptr &&
+							    (!Char::hasProp(
+								     toPush, Char::Property::LARGE) ||
+							     flagAt(
+								     level.openSpace, cell,
+								     "WarpBeacon::activate(openSpace)"))) {
+								candidates.push_back(cell);
+							}
+						}
+						watabou::utils::Random::shuffle(candidates);
+
+						if (!candidates.empty()) {
+							items::scrolls::ScrollOfTeleportation::appear(
+								*hero_, tracker_->pos);
+							Actor::add(spd::makeRef<effects::Pushing>(
+								charRef(*toPush,
+								        "WarpBeacon$WarpOptions"),
+								toPush->pos, candidates[0]));
+							toPush->pos = candidates[0];
+							level.occupyCell(*toPush);
+							hero_->next();
+						} else {
+							utils::GLog::w(messages::Messages::get(
+								items::scrolls::
+									ScrollOfTeleportation::
+										staticMessageClass(),
+								"no_tele"));
+						}
+					} else {
+						items::scrolls::ScrollOfTeleportation::appear(
+							*hero_, tracker_->pos);
+					}
+				} else {
+					items::scrolls::ScrollOfTeleportation::appear(
+						*hero_, tracker_->pos);
+				}
+
+				buffs::Invisibility::dispel();
+				Dungeon::observe();
+				// GameScene.updateFog(); -- tilemap rendering.
+				hero_->checkVisibleMobs();
+				ui::AttackIndicator::updateState();
+			} else {
+				if (!Dungeon::interfloorTeleportAllowed()) {
+					utils::GLog::w(messages::Messages::get(
+						items::scrolls::ScrollOfTeleportation::
+							staticMessageClass(),
+						"no_tele"));
+					return;
+				}
+
+				// transition before dispel, to cancel out trap effects
+				levels::Level::beforeTransition();
+				buffs::Invisibility::dispel();
+				scenes::InterlevelScene::mode =
+					scenes::InterlevelScene::Mode::RETURN;
+				scenes::InterlevelScene::returnDepth = tracker_->depth;
+				scenes::InterlevelScene::returnBranch = tracker_->branch;
+				scenes::InterlevelScene::returnPos = tracker_->pos;
+				watabou::noosa::Game::switchScene(
+					scenes::InterlevelScene::createScene);
+			}
+		} else if (index == 1) {
+			const spd::Ref<buffs::Buff> trackerBuff =
+				hero_->buff(kWarpBeaconTracker);
+			if (trackerBuff != nullptr) {
+				trackerBuff->detach();
+			}
+		}
+	}
+
+private:
+	WarpBeacon& owner_;
+	spd::Ref<WarpBeaconTracker> tracker_;
+	spd::Ref<Hero> hero_;
+	spd::Ref<items::armor::ClassArmor> armor_;
+};
+
 }  // namespace
 
 // Java's instance initializer (:233-235).
@@ -86,13 +306,17 @@ WarpBeaconTracker::WarpBeaconTracker() {
 	revivePersists = true;
 }
 
-// Java (:243-250). CellEmitter/MagicMissile particles are unported; the
-// emitter-off branch is real (the field is only ever set by the refused
-// branch, so it stays null in this build).
+// Java (:243-250). The emitter is created on the scene when the beacon's
+// depth matches; with no scene CellEmitter::center returns null and the pour
+// is skipped (Java would NPE).
 void WarpBeaconTracker::fx(bool on) {
 	if (on && depth == Dungeon::depth) {
-		items::unportedMethod("WarpBeacon$WarpBeaconTracker::fx",
-		                      "CellEmitter and MagicMissile.WardParticle");
+		e = effects::CellEmitter::center(pos);
+		// Java would NPE when no scene is active; the port's factory
+		// returns null, so the pour is skipped.
+		if (e != nullptr) {
+			e->pour(effects::MagicMissile::WardParticle::UP, 0.05f);
+		}
 	} else if (e != nullptr) {
 		e->on = false;
 	}
@@ -153,28 +377,48 @@ int32_t WarpBeacon::targetedPos(Char& user, int32_t dst) {
 // Java (:77-229).
 void WarpBeacon::activate(items::armor::ClassArmor& armor, Hero& hero,
                           int32_t target) {
-	(void)armor;  // only the refused window flow below would touch it.
-
 	// Java's `Integer target` is null or a cell; negative is the port's null.
 	if (target < 0) {
 		return;
 	}
 
 	if (hero.buff(kWarpBeaconTracker) != nullptr) {
-		// Java: GameScene.show(new WndOptions(...) { onSelect(index) {
-		//   index 0: depth gate, charge math, armor.charge (ClassArmor),
-		//            ScrollOfTeleportation.appear, Pushing,
-		//            Dungeon.observe, GameScene.updateFog,
-		//            hero.checkVisibleMobs, AttackIndicator.updateState,
-		//            or the InterlevelScene return;
-		//   index 1: hero.buff(WarpBeaconTracker.class).detach();
-		// }}).
-		// The dialog is interactive UI and its callback needs the unported
-		// classes named above.
-		items::unportedMethod(
-			"WarpBeacon::activate(beacon window)",
-			"the WndOptions onSelect flow: ClassArmor, InterlevelScene, "
-			"Pushing and AttackIndicator");
+		// Java (:86-197): GameScene.show(new WndOptions(...) { onSelect }).
+		const spd::Ref<WarpBeaconTracker> tracker =
+			std::static_pointer_cast<WarpBeaconTracker>(
+				hero.buff(kWarpBeaconTracker));
+
+		const std::string title = messages::Messages::titleCase(name()).str();
+		const std::string message =
+			messages::Messages::get(messageClass(), "window_desc",
+			                        tracker->depth)
+				.str();
+		const std::vector<std::string> options = {
+			messages::Messages::get(messageClass(), "window_tele").str(),
+			messages::Messages::get(messageClass(), "window_clear").str(),
+			messages::Messages::get(messageClass(), "window_cancel").str()};
+
+		const spd::Ref<Hero> heroRef =
+			std::static_pointer_cast<Hero>(charRef(hero, "WarpBeacon::activate"));
+		if (armor.weak_from_this().expired()) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"WarpBeacon::activate: ClassArmor has no shared owner");
+		}
+		const spd::Ref<items::armor::ClassArmor> armorRef =
+			std::static_pointer_cast<items::armor::ClassArmor>(
+				armor.shared_from_this());
+
+		if (hero.sprite != nullptr) {
+			// Java: new Image(hero.sprite) -- a copy of the sprite's image.
+			scenes::GameScene::show(spd::makeRef<WarpOptions>(
+				spd::makeRef<watabou::noosa::Image>(*hero.sprite), title,
+				message, options, *this, tracker, heroRef, armorRef));
+		} else {
+			// The icon is the only sprite-side part; headless has none.
+			scenes::GameScene::show(spd::makeRef<WarpOptions>(
+				title, message, options, *this, tracker, heroRef, armorRef));
+		}
 	} else {
 		levels::Level& level = requireLevel("WarpBeacon::activate");
 

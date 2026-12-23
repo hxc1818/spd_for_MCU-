@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 #include <vector>
 
 #include "compat/Bundle.h"
@@ -16,13 +17,17 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollGuard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollSapper.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Splash.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/DarkGold.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/Pickaxe.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfBlastWave.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -31,10 +36,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollGeomancerSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
+#include "game/com/watabou/utils/Callback.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -105,13 +112,6 @@ const bool kBoulderRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer$"
 	"Boulder",
 	GnollGeomancer::Boulder);
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 levels::Level& levelOrThrow(const char* where) {
 	if (!Dungeon::level) {
@@ -345,13 +345,135 @@ bool GnollGeomancer::interact(Char* c) {
 		// Java: return super.interact(c);
 		return Char::interact(c);
 	}
-	// Java (:197-262): the Pickaxe from hero.belongings, then the hero's
-	// sprite-attack callback that damages the rock armor and triggers the
-	// boss phase transitions. Pickaxe is unported.
-	unportedMethod(
-		"GnollGeomancer::interact()",
-		"items.quest.Pickaxe and the sprite attack callback "
-		"(GnollGeomancer.java:197-262)");
+
+	// Java: final Pickaxe p = Dungeon.hero.belongings.getItem(Pickaxe.class);
+	//       if (p == null) return true;
+	if (!Dungeon::hero) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"GnollGeomancer::interact(): Dungeon.hero is null "
+			"(GnollGeomancer.java:197 dereferences it)");
+	}
+	const spd::Ref<items::Item> pickaxeItem =
+		Dungeon::hero->belongings.getItem(kPickaxe);
+	if (pickaxeItem == nullptr) {
+		return true;
+	}
+	const spd::Ref<items::quest::Pickaxe> p =
+		std::static_pointer_cast<items::quest::Pickaxe>(pickaxeItem);
+
+	// Java's anonymous Callback (:203-262): the pickaxe swing's completion.
+	// A local class in a member function keeps the enclosing class's access.
+	class PickaxeCallback : public watabou::utils::Callback {
+	public:
+		PickaxeCallback(GnollGeomancer& geomancer,
+		                const spd::Ref<items::quest::Pickaxe>& pickaxe)
+			: geomancer_(geomancer), p_(pickaxe) {}
+
+		void call() override {
+			// does its own special damage calculation that's only influenced
+			// by pickaxe level and augment. The geomancer is pretended to be
+			// the owner so hero str/equipment do not factor in.
+			int32_t dmg = p_->damageRoll(&geomancer_);
+
+			bool wasSleeping = geomancer_.state == geomancer_.SLEEPING;
+
+			// ensure we don't do enough damage to break the armor at the start
+			if (wasSleeping) dmg = spd::Math::min(dmg, 15);
+
+			const spd::Ref<RockArmor> armor =
+				std::static_pointer_cast<RockArmor>(
+					geomancer_.buff(kRockArmorName));
+			if (armor == nullptr) {
+				// Java NPEs at buff(RockArmor.class).shielding().
+				spd::throwJavaException(
+					"NullPointerException",
+					"GnollGeomancer::interact(): RockArmor is null "
+					"(GnollGeomancer.java:215)");
+			}
+			dmg = spd::Math::min(dmg, armor->shielding());
+
+			geomancer_.damage(
+				dmg, Char::DamageSource(p_->javaClassName()));
+			if (static_cast<Char&>(geomancer_).sprite != nullptr) {
+				if (Dungeon::hero && Dungeon::hero->sprite != nullptr) {
+					static_cast<Char&>(geomancer_)
+						.sprite->bloodBurstA(
+							Dungeon::hero->sprite->center(), dmg);
+				}
+				static_cast<Char&>(geomancer_).sprite->flash();
+			}
+
+			geomancer_.hits++;
+			if (geomancer_.hits == 1) {
+				utils::GLog::w(messages::Messages::get(
+					geomancerMessageClass(), "warning"));
+			}
+			if (geomancer_.hits == 3) {
+				utils::GLog::n(messages::Messages::get(
+					geomancerMessageClass(), "alert"));
+				wasSleeping = false;
+				geomancer_.spend(Actor::TICK);
+				if (static_cast<Char&>(geomancer_).sprite != nullptr) {
+					static_cast<Char&>(geomancer_).sprite->idle();
+				}
+
+				geomancer_.carveRockAndDash();
+
+				geomancer_.state = geomancer_.HUNTING;
+				geomancer_.enemy = Dungeon::hero.get();
+				// SEAM: BossHealthBar.assignBoss(geomancer_); -- unported UI.
+
+				levels::Level& level = levelOrThrow(
+					"GnollGeomancer::interact(attack callback)");
+				for (const spd::Ref<mobs::Mob>& m : level.mobs) {
+					if (isA(m.get(), kGnollGuard)) {
+						m->aggro(Dungeon::hero.get());
+						if (!static_cast<GnollGuard&>(*m)
+						         .hasSapper()) {
+							m->beckon(geomancer_.pos);
+						}
+					} else if (isA(m.get(), kGnollSapper)) {
+						m->aggro(Dungeon::hero.get());
+					}
+				}
+			}
+
+			if (wasSleeping) {
+				geomancer_.state = geomancer_.SLEEPING;
+				geomancer_.alerted = false;
+			}
+
+			if (geomancer_.buff(kRockArmorName) == nullptr) {
+				if (static_cast<Char&>(geomancer_).sprite != nullptr) {
+					effects::Splash::around(
+						static_cast<Char&>(geomancer_).sprite, 0x555555,
+						30);
+					static_cast<Char&>(geomancer_).sprite->idle();
+				}
+			}
+
+			// Java: Sample.INSTANCE.play(Assets.Sounds.MINE, 1f, ...) -- audio.
+			buffs::Invisibility::dispel(*Dungeon::hero);
+			Dungeon::hero->spendAndNext(p_->delayFactor(&geomancer_));
+		}
+
+	private:
+		GnollGeomancer& geomancer_;
+		spd::Ref<items::quest::Pickaxe> p_;
+	};
+
+	// Java: Dungeon.hero.sprite.attack(pos, callback);
+	const spd::Ref<watabou::utils::Callback> callback =
+		spd::makeRef<PickaxeCallback>(*this, p);
+	if (Dungeon::hero->sprite != nullptr) {
+		Dungeon::hero->sprite->attack(pos, callback);
+	} else {
+		// Headless: no attack animation will ever invoke the callback, so run
+		// it now (its only delayed part is the hero turn spend).
+		callback->call();
+	}
+	return false;
 }
 
 // Java: @Override public void damage(int dmg, Object src) (:268-295)

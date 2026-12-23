@@ -33,10 +33,8 @@
 //     the wraith_ids bundle round-trip.
 //  9. Every JVM name in this family is registered (Wraith, Necromancer,
 //     Necromancer$NecroSkeleton, SpectralNecromancer, Adrenaline).
-//
-// FATAL PATHS (re-exec'd child only, never in-process):
-//  * Wraith::spawnAt(pos, TormentedSpirit.class) still needs Java's
-//    Reflection.newInstance for a Wraith subclass other than Wraith.
+// 10. Wraith.spawnAt constructs both ported Wraith subclasses by class name
+//     (TormentedSpirit, CorpseDust$DustWraith).
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
@@ -87,6 +85,9 @@ const char* const kWraithName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Wraith";
 const char* const kTormentedSpiritName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.TormentedSpirit";
+const char* const kDustWraithName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.quest.CorpseDust$"
+	"DustWraith";
 const char* const kNecromancerName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Necromancer";
 const char* const kNecroSkeletonName =
@@ -695,15 +696,27 @@ void testRegistry() {
 }
 
 // ---------------------------------------------------------------------------
-// Fatal paths -- re-exec'd children only
+// Wraith subclasses: both ported subclasses are constructible by class name
+// (no fatal path remains here).
 // ---------------------------------------------------------------------------
 
-void caseWraithSubclassRefusal() {
+void testWraithSubclassSpawn() {
 	resetWorld();
 	openLevel();
-	// Only Wraith itself can be constructed here: a TormentedSpirit class
-	// argument still hits the Reflection.newInstance refusal.
-	(void)mobs::Wraith::spawnAt(40, kTormentedSpiritName);
+
+	const auto t = mobs::Wraith::spawnAt(40, kTormentedSpiritName);
+	check(t != nullptr, "spawnAt builds a TormentedSpirit");
+	if (t != nullptr) {
+		check(std::strcmp(t->javaClassName(), kTormentedSpiritName) == 0,
+		      "the TormentedSpirit class argument constructs TormentedSpirit");
+	}
+
+	const auto d = mobs::Wraith::spawnAt(41, kDustWraithName);
+	check(d != nullptr, "spawnAt builds a DustWraith");
+	if (d != nullptr) {
+		check(std::strcmp(d->javaClassName(), kDustWraithName) == 0,
+		      "the DustWraith class argument constructs DustWraith");
+	}
 }
 
 // A second summonMinion with a live skeleton teleports it through
@@ -726,74 +739,18 @@ void testTeleportExistingSkeleton() {
 	        "a second summon teleports the existing skeleton");
 }
 
-struct Case {
-	const char* name;
-	void (*fn)();
-};
-
-const Case kCases[] = {
-	{"wraith-subclass", caseWraithSubclassRefusal},
-};
-
-// -- re-exec plumbing (same shape as tests/mobs/test_warlock.cpp) ----------
-
-std::string selfExePath() {
-#if defined(_WIN32)
-	char buf[MAX_PATH];
-	DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
-	if (n == 0 || n >= MAX_PATH) return std::string();
-	return std::string(buf, n);
-#else
-	char buf[4096];
-	ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
-	if (n <= 0) return std::string();
-	buf[n] = '\0';
-	return std::string(buf, static_cast<size_t>(n));
-#endif
-}
-
-const int kSurvived = 42;  // child walked into the case and lived: a BUG
-const int kBadCase = 43;   // parent handed the child an unknown case
-
-int runChild(const char* name) {
-	for (const Case& c : kCases) {
-		if (std::string(c.name) == name) {
-			std::fprintf(stderr, "fatal-case %s: entering\n", name);
-			c.fn();
-			std::fprintf(stderr, "fatal-case %s: SURVIVED, expected abort\n",
-			             name);
-			return kSurvived;
-		}
-	}
-	std::fprintf(stderr, "fatal-case: no such case '%s'\n", name);
-	return kBadCase;
-}
-
-int runParent(const std::string& exe) {
-	int failures = 0;
-	for (const Case& c : kCases) {
-		const std::string cmd = "\"" + exe + "\" " + c.name;
-		const int rc = std::system(cmd.c_str());
-		// Never rc > 0: Windows aborts can return negative NTSTATUS values.
-		const bool died =
-			rc != 0 && rc != -1 && rc != kSurvived && rc != kBadCase;
-		std::printf("  %-20s -> child exit %d (%s)\n", c.name, rc,
-		            died ? "aborted as expected" : "DID NOT ABORT");
-		if (!died) ++failures;
-	}
-	return failures == 0 ? 0 : 1;
-}
-
 }  // namespace
 
 int main(int argc, char** argv) {
-	if (argc > 1) return runChild(argv[1]);
+	(void)argc;
+	(void)argv;
 
 	testWraithDefaults();
 	testWraithStats();
 	testWraithSave();
 	testWraithSpawn();
 	testWraithSpawnNoClass();
+	testWraithSubclassSpawn();
 	testNecromancerDefaults();
 	testNecromancerLootChance();
 	testNecromancerDrRoll();
@@ -807,13 +764,6 @@ int main(int argc, char** argv) {
 	testSpectralSave();
 	testRegistry();
 	testTeleportExistingSkeleton();
-
-	const std::string exe = selfExePath();
-	if (exe.empty()) {
-		std::fprintf(stderr, "FAIL: cannot locate this binary for re-exec\n");
-		return 1;
-	}
-	g_failures += runParent(exe);
 
 	std::printf("%d checks, %d failure(s)\n", g_checks, g_failures);
 	return g_failures == 0 ? 0 : 1;

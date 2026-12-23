@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Corruption.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PinCushion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -61,15 +62,6 @@ const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.PhantomPiranha",
 	PhantomPiranha);
 
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Dungeon.level for the direct dereferences. Java throws
 // NullPointerException; the port has no null Ref dereference.
 levels::Level& levelOrThrow(const char* where) {
@@ -91,40 +83,6 @@ void requireLevelCell(const levels::Level& level, int32_t cell,
 			"ArrayIndexOutOfBoundsException",
 			"%s: cell %d outside the %d-cell level", where, cell,
 			level.length());
-	}
-}
-
-// The headless-observable subset of
-//   ScrollOfTeleportation.appear( Char ch, int pos )
-//     (ScrollOfTeleportation.java:292-323)
-// ScrollOfTeleportation is unported. Its only gameplay line is
-// `ch.move( pos, false )` (Char.move itself calls Level.occupyCell); the rest
-// is sprite motion/placement, an AlphaTweener, Speck emitters, camera follow
-// and a teleport sound. With the headless null sprite those branches are
-// unreachable, so the move is reproduced and a non-null sprite (which would
-// reach them) refuses instead of silently dropping the VFX (the Golem.cpp
-// pattern).
-void appear(Char& ch, int dest) {
-	// Java: ch.sprite.interruptMotion(); (:294)
-	if (ch.sprite != nullptr) {
-		unportedMethod("ScrollOfTeleportation::appear",
-		               "CharSprite::interruptMotion (ScrollOfTeleportation.java:"
-		               "294)");
-	}
-
-	// Java: the heroFOV sound/emitter checks (:296-302) are audio/visual only.
-	ch.move(dest, false);
-
-	// Java: if (ch.pos == pos) { ch.sprite.interruptMotion();
-	//                            ch.sprite.place(pos); } (:305-308)
-	// Java: if (ch.invisible == 0) { ch.sprite.alpha(0); ...
-	//         new AlphaTweener(...); } (:310-313)
-	// Java: ch.sprite.emitter().start(...) or Camera.main.panFollow(...)
-	// (:315-322). All of them are sprite-side; the null sprite skips them.
-	if (ch.sprite != nullptr) {
-		unportedMethod("ScrollOfTeleportation::appear",
-		               "CharSprite::place/alpha/emitter and Camera "
-		               "(ScrollOfTeleportation.java:305-322)");
 	}
 }
 
@@ -214,7 +172,8 @@ void PhantomPiranha::damage(int32_t dmg, const Char::DamageSource& src) {
 					if (pin != nullptr) {
 						pin->detach();
 					}
-					appear(*this, *Random::element(candidates));
+					items::scrolls::ScrollOfTeleportation::appear(
+						*this, *Random::element(candidates));
 					aggro(dmgSource);
 				} else {
 					teleportAway();

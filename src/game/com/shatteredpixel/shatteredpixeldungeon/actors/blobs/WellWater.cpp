@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -158,10 +159,10 @@ bool WellWater::affect(int32_t pos) {
 				heap->replace(oldItem, newItem);
 			}
 
-			// Java: heap.sprite.link(); -- ItemSprite is unported.
+			// Java: heap.sprite.link(); -- the heap's sprite is non-owning and
+			// null headless (Java's is always non-null).
 			if (heap->sprite != nullptr) {
-				items::unportedMethod("WellWater::affect(heap.sprite.link)",
-				                      "ItemSprite");
+				heap->sprite->link();
 			}
 			clear(pos);
 			return true;
@@ -177,11 +178,11 @@ bool WellWater::affect(int32_t pos) {
 		         flagAt(level.avoid, newPlace, "WellWater::affect") == 0);
 
 		// Java: Dungeon.level.drop( heap.pickUp(), newPlace ).sprite.drop( pos );
-		// Level::drop is a LOUD STUB in this build (Item/Heap).
+		// Level::drop is a LOUD STUB in this build (Item/Heap); the returned
+		// heap's sprite is null headless (Java's is always non-null).
 		const spd::Ref<items::Heap> dropped = level.drop(heap->pickUp(), newPlace);
 		if (dropped != nullptr && dropped->sprite != nullptr) {
-			items::unportedMethod("WellWater::affect(dropped.sprite.drop)",
-			                      "ItemSprite");
+			dropped->sprite->drop(pos);
 		}
 		return false;
 	}

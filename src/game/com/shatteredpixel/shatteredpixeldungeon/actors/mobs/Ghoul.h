@@ -45,8 +45,8 @@
 //     GhoulLifeLink::updateVisibility() is fully ported (it only sets
 //     CharSprite::visible from the hero FOV) and GameScene::afterObserve
 //     calls the Ghoul half through updateLifeLinkVisibility().
-//   * SacrificialFire.Marked (:184-186): the blob is unported, so prolonging
-//     its Marked buff is a loud refusal; revivePersists buffs are kept and
+//   * SacrificialFire.Marked (:184-186): the Marked is prolonged by
+//     timesDowned*5 through Buff::prolong; revivePersists buffs are kept and
 //     every other buff is detached exactly like Java.
 //   * Challenge.DuelParticipant / Challenge.SpectatorFreeze (:265, :364):
 //     the two classes are only ever tested by exact dotted name here, which

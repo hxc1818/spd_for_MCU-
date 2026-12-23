@@ -2282,9 +2282,9 @@ void Mob::rollToDropLoot() {
 // Java: public Item createLoot() (:1140-1166).
 //
 // PORTED: the Generator.Category form, the Class form (with the exotic
-// conversion) and the missing-class refusal. REFUSED: the Item-instance form
-// -- the port has no slot for it, and Java's null case shares that else
-// branch.
+// conversion) and the missing-class refusal. The Item-instance form has no
+// slot in the port, so the final else returns null exactly like Java's null
+// case (see Mob.h).
 spd::Ref<items::Item> Mob::createLoot() {
 	const int forms = (loot != nullptr ? 1 : 0) +
 	                  (lootCategory.has_value() ? 1 : 0);
@@ -2328,11 +2328,13 @@ spd::Ref<items::Item> Mob::createLoot() {
 		return items::Generator::random(cls);
 	}
 
-	// Java (:1160-1164): item = (Item)loot;
-	unportedMethod("Mob::createLoot()",
-	               "the Item-instance form of loot (Mob.java:1160-1164); the "
-	               "port has no Item slot and Java's null case shares this "
-	               "else branch");
+	// Java (:1160-1164): item = (Item)loot; -- with the port's `loot` being a
+	// Class-name slot (Mob.h), the only representable value here is null, and
+	// Java returns null for it. An Item INSTANCE has no slot in the port; the
+	// mobs that assign one in Java (Eye's Dewdrop, GreatCrab's
+	// MysteryMeat.quantity(2)) express it through the Class slot and their own
+	// createLoot() overrides.
+	return nullptr;
 }
 
 // Java: public float spawningWeight() (:1169-1171) -- 1.

@@ -26,14 +26,13 @@
 // LOUD STUBS / SKIPPED:
 //   * the MagicMissile ray/zap animations: noosa effects are unported; the
 //     callback body runs inline (WandOfBlastWave's Pushing precedent).
-//   * the per-cell damage line calls Hero.heroDamageIntRange, which is not
-//     ported: activate() refuses there. Everything after it in the callback
-//     (per-wand char effects, self effects, Reactive Barrier, spendAndNext)
-//     is therefore unreachable and documented in the .cpp.
 //   * hero.sprite.operate and Sample audio are not represented (the armor
 //     charge is real).
 //   * the effectTypes map is visual-only (MagicMissile constants) and is not
 //     represented.
+//   * sprite-only statements inside the callback (emitter bursts, status
+//     icons) are guarded on a non-null sprite; the headless build has none.
+//     The gameplay half (damage, buffs, Barrier, spendAndNext) is real.
 #pragma once
 
 #include <cstdint>
