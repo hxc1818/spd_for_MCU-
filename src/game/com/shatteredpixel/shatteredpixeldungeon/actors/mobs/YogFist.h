@@ -38,11 +38,9 @@
 //
 // SEAMS / LIMITATIONS (unported dependencies, documented at each site in the
 // .cpp):
-//   * CharSprite/FistSprite -- the sprite package is unported. Every visual
-//     branch is guarded by a null sprite (the only representable state) and
-//     refuses loudly if a sprite ever exists.
-//   * FistSprite, CellEmitter, Speck, LeafParticle, FloatingText, GLog and
-//     Badges -- unported VFX/UI; the gameplay half of each statement is kept.
+//   * CharSprite/FistSprite, CellEmitter, Speck, LeafParticle, FloatingText,
+//     GLog and Badges are now ported; the sprite branches are implemented and
+//     only run when a sprite is linked.
 //   * Viscosity (items.armor.glyphs) -- unported. RustedFist's deferred-damage
 //     branch refuses loudly; a source already named Viscosity$DeferedDamage
 //     still takes Java's else branch (super.damage) by dotted name.
@@ -161,8 +159,8 @@ protected:
 	bool canRangedInMelee = true;
 
 private:
-	// Java: private boolean invulnWarned = false; (:112). Its only effect was
-	// the GLog warning, which is unported (see the .cpp).
+	// Java: private boolean invulnWarned = false; (:112). Gates the one-time
+	// GLog warning in isInvulnerable().
 	bool invulnWarned = false;
 };
 

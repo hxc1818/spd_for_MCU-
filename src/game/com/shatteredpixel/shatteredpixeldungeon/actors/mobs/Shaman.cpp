@@ -6,8 +6,10 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hex.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
@@ -17,6 +19,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -54,9 +59,6 @@ const char* const kHex =
 const char* const kEarthenBolt = "com.shatteredpixel.shatteredpixeldungeon."
                                  "actors.mobs.Shaman$EarthenBolt";
 
-const char* const kAscensionChallenge =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge";
-
 // The three debuff buffs are named here only as strings (Buff::prolong takes
 // the dotted name) and through their compile-time DURATION, so this TU would
 // otherwise reference no out-of-line symbol of theirs. A static library then
@@ -93,15 +95,6 @@ const bool kPurpleRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman$"
 	"PurpleShaman",
 	Shaman::PurpleShaman);
-
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Buff::prolong takes a Ref<Char> because Char is Ref-owned. A null enemy is
 // Java's null target (the factory in Buff.h refuses it with a
@@ -252,13 +245,15 @@ bool Shaman::doAttack(Char* enemy) {
 		return Mob::doAttack(enemy);
 	}
 
-	// The bolt reaches. Java's sprite branch is representable only when a
-	// sprite exists; the headless sprite is null, so Java takes the else
-	// branch (zap + true). A real sprite would need CharSprite, unported.
-	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Shaman::doAttack()",
-		               "CharSprite's visible/zap animation "
-		               "(Shaman.java:100-102)");
+	// Java (:100-102):
+	//   if (sprite != null && (sprite.visible || enemy.sprite.visible)) {
+	//       sprite.zap( enemy.pos ); return false;
+	//   } else { zap(); return true; }
+	if (static_cast<Char&>(*this).sprite != nullptr &&
+	    (static_cast<Char&>(*this).sprite->visible ||
+	     (enemy->sprite != nullptr && enemy->sprite->visible))) {
+		static_cast<Char&>(*this).sprite->zap(enemy->pos);
+		return false;
 	}
 	zap();
 	return true;
@@ -285,20 +280,12 @@ void Shaman::zap() {
 		int32_t dmg = Random::NormalIntRange(6, 15);
 
 		// Java: dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
-		// (:126) statModifier is exactly 1 with no hero, or with a hero that
-		// carries no AscensionChallenge (AscensionChallenge.java:105-108),
-		// the only representable state. A hero WITH the buff needs the
-		// unported modifiers map: refuse, never guess a factor (Slime/
-		// Skeleton convention). The RNG draw above happened first, like Java.
-		Char* const hero = Dungeon::heroChar();
-		if (hero != nullptr && hero->buff(kAscensionChallenge) != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Shaman::zap() is not implemented yet: it needs "
-				"AscensionChallenge::statModifier's modifiers map "
-				"(AscensionChallenge.java:105-125), which is not ported");
-		}
-		dmg = spd::Math::round(static_cast<float>(dmg) * 1.0f);
+		// (:126). statModifier is exactly 1 with no hero, or with a hero that
+		// carries no AscensionChallenge; otherwise the ported modifier table
+		// scales it (and the unported TransmogRat remap still refuses inside
+		// statModifier). The RNG draw above happened first, like Java.
+		dmg = spd::Math::round(static_cast<float>(dmg) *
+		                      buffs::AscensionChallenge::statModifier(*this));
 
 		// Java: enemy.damage( dmg, new EarthenBolt() ); (:127)
 		foe->damage(dmg, Char::DamageSource(kEarthenBolt));
@@ -310,22 +297,18 @@ void Shaman::zap() {
 		//       } (:129-133)
 		// Dungeon.hero is read again here, after the damage, like Java.
 		if (!foe->isAlive() && foe == Dungeon::heroChar()) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Shaman::zap() is not implemented yet: it needs "
-				"Badges::validateDeathFromEnemyMagic, Dungeon::fail and GLog "
-				"(Shaman.java:129-133), which are not ported");
+			Badges::validateDeathFromEnemyMagic();
+			Dungeon::fail(spd::findClass(javaClassName()));
+			utils::GLog::n(messages::Messages::get(messageClass(),
+			                                      "bolt_kill"));
 		}
 
 	} else {
 		// Java: enemy.sprite.showStatus( CharSprite.NEUTRAL,
 		//                                enemy.defenseVerb() ); (:135)
-		// The headless sprite is null, so there is nothing to draw; a real
-		// sprite would need CharSprite::showStatus, which is unported.
 		if (foe->sprite != nullptr) {
-			unportedMethod("Shaman::zap()",
-			               "CharSprite::showStatus and enemy.defenseVerb() "
-			               "(Shaman.java:135)");
+			foe->sprite->showStatus(sprites::CharSprite::NEUTRAL,
+			                        foe->defenseVerb());
 		}
 	}
 }

@@ -12,11 +12,11 @@
 // GUARDED (unported dependencies, documented at each site in the .cpp):
 //   * die()'s Chasm cause check -- the cause parameter is gone with Char's
 //     signature, and nothing in this build can carry that cause.
-//   * die()'s AscensionChallenge.statModifier, RockArmor, Earthroot Armor,
-//     ShieldOfLight tracker/talent, HolyWard and the heroKilled tail
-//     (Dungeon.fail/GLog) -- the modifier-1 path is ported; each unported
-//     branch refuses loudly if a test double or hero could reach it.
 //   * die()'s bone sound -- audio only, skipped.
+//
+// die()'s AscensionChallenge.statModifier, RockArmor, Earthroot Armor,
+// ShieldOfLight tracker/talent, HolyWard and the heroKilled tail
+// (Dungeon.fail/GLog) are now ported dependencies and are implemented.
 #pragma once
 
 #include <cstdint>

@@ -6,14 +6,23 @@
 #include <cstddef>
 
 #include "compat/Bundle.h"
+#include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWard.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/ShieldOfLight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfLivingEarth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Earthroot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TargetHealthIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -34,8 +43,6 @@ const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Skeleton";
 
 // -fno-rtti class tests spell the exact dotted Java name (Buff.h's rule).
-const char* const kAscensionChallenge =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge";
 const char* const kRockArmor =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands."
 	"WandOfLivingEarth$RockArmor";
@@ -115,49 +122,44 @@ void Skeleton::die() {
 
 		// Java: damage = Math.round( damage *
 		//     AscensionChallenge.statModifier(this) ); (:82)
-		// statModifier is exactly 1 with no hero, or with a hero that has no
-		// AscensionChallenge attached (AscensionChallenge.java:105-108), so
-		// the product is float(damage) and Math.round(float) -- floor(x+0.5f)
-		// as an int -- is the identity for the positive values above. A hero
-		// that DOES carry the buff needs the unported modifiers map
-		// (AscensionChallenge.java:109-125): refuse, never guess a factor.
-		Char* const heroChar = Dungeon::heroChar();
-		if (heroChar != nullptr &&
-		    heroChar->buff(kAscensionChallenge) != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Skeleton::die() is not implemented yet: it needs "
-				"AscensionChallenge::statModifier's modifiers map "
-				"(AscensionChallenge.java:105-125), which is not ported");
-		}
-		const float scale = 1.0f;
-		damage = static_cast<int32_t>(
-			std::floor(static_cast<float>(damage) * scale + 0.5f));
+		damage = spd::Math::round(
+			static_cast<float>(damage) *
+			buffs::AscensionChallenge::statModifier(*this));
 
 		// all sources of DR are 2x effective vs. bone explosion
 		// this does not consume extra uses of rock armor and earthroot armor
 
 		// Java: WandOfLivingEarth.RockArmor rockArmor =
 		//     ch.buff(WandOfLivingEarth.RockArmor.class);
-		//     if (rockArmor != null) { ... absorb, % reduction twice ... }
-		// (:87-92). RockArmor is unported and a test double CAN attach it.
-		if (ch->buff(kRockArmor) != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Skeleton::die() is not implemented yet: it needs "
-				"WandOfLivingEarth$RockArmor::absorb (Skeleton.java:87-92), "
-				"which is not ported");
+		//     if (rockArmor != null) {
+		//         int preDmg = damage;
+		//         damage = rockArmor.absorb(damage);
+		//         damage *= Math.round(damage/(float)preDmg); }
+		// (:87-92). The dotted-name query is exact (-fno-rtti), so the cast
+		// to the concrete buff is Java's checked cast.
+		const spd::Ref<buffs::Buff> rockArmorBuff = ch->buff(kRockArmor);
+		if (rockArmorBuff != nullptr) {
+			const int32_t preDmg = damage;
+			damage = static_cast<items::wands::WandOfLivingEarth::RockArmor*>(
+				rockArmorBuff.get())
+				->absorb(damage);
+			// preDmg is a 6-12+ roll, so the Java float division is defined.
+			damage *= static_cast<int32_t>(spd::Math::round(
+				static_cast<float>(damage) / static_cast<float>(preDmg)));
 		}
 
 		// Java: Earthroot.Armor armor = ch.buff( Earthroot.Armor.class );
-		//     if (damage > 0 && armor != null) { ... flat reduction twice ... }
-		// (:94-99). Earthroot$Armor is unported.
-		if (damage > 0 && ch->buff(kEarthrootArmor) != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Skeleton::die() is not implemented yet: it needs "
-				"Earthroot$Armor::absorb (Skeleton.java:94-99), which is "
-				"not ported");
+		//     if (damage > 0 && armor != null) {
+		//         int preDmg = damage;
+		//         damage = armor.absorb( damage );
+		//         damage -= (preDmg - damage); }
+		// (:94-99).
+		const spd::Ref<buffs::Buff> earthrootBuff = ch->buff(kEarthrootArmor);
+		if (damage > 0 && earthrootBuff != nullptr) {
+			const int32_t preDmg = damage;
+			damage = static_cast<plants::Earthroot::Armor*>(earthrootBuff.get())
+				->absorb(damage);
+			damage -= (preDmg - damage);
 		}
 
 		// Java: if (ch.buff(MagicImmune.class) == null) { ... } (:101-122)
@@ -165,45 +167,51 @@ void Skeleton::die() {
 			// Java: ShieldOfLight.ShieldOfLightTracker shield =
 			//     ch.buff(ShieldOfLight.ShieldOfLightTracker.class);
 			//     if (shield != null && shield.object == id()) { ... }
-			// (:102-107). The tracker is unported; even its `object == id()`
-			// comparison cannot be evaluated, so its mere presence refuses
-			// (rather than guessing which branch Java would take).
-			if (ch->buff(kShieldOfLightTracker) != nullptr) {
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"Skeleton::die() is not implemented yet: it needs "
-					"ShieldOfLight$ShieldOfLightTracker's object/id(), "
-					"Talent points and TargetHealthIndicator "
-					"(Skeleton.java:102-107), which are not ported");
-			}
-
-			// Java: else if (ch == Dungeon.hero
-			//         && Dungeon.hero.heroClass != HeroClass.CLERIC
-			//         && Dungeon.hero.hasTalent(Talent.SHIELD_OF_LIGHT)
-			//         && TargetHealthIndicator.instance.target() == this) {
-			//     if (Random.Int(6) < 1 + pointsInTalent(...)) damage -= 2; }
-			// (:108-116). The target() check is unported; refusing when the
-			// first three conditions hold never guesses whether it matched.
-			if (ch == Dungeon::hero.get() &&
-			    Dungeon::hero->heroClass != hero::HeroClass::CLERIC &&
-			    Dungeon::hero->hasTalent(hero::Talent::SHIELD_OF_LIGHT)) {
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"Skeleton::die() is not implemented yet: it needs "
-					"TargetHealthIndicator::instance.target() and "
-					"Talent points (Skeleton.java:108-116), which are not "
-					"ported");
+			// (:102-107). object is exposed through Buff::buffObject().
+			const spd::Ref<buffs::Buff> shield =
+				ch->buff(kShieldOfLightTracker);
+			if (shield != nullptr && shield->buffObject() == id()) {
+				if (Dungeon::hero == nullptr) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"Skeleton::die(): Dungeon.hero is null "
+						"(Skeleton.java:104)");
+				}
+				const int32_t min =
+					1 + Dungeon::hero->pointsInTalent(
+					        hero::Talent::SHIELD_OF_LIGHT);
+				damage -= Random::NormalIntRange(min, 2 * min);
+				damage -= Random::NormalIntRange(min, 2 * min);  // twice
+				damage = std::max(damage, 0);
+			} else if (ch == Dungeon::hero.get() &&
+			           Dungeon::hero->heroClass != hero::HeroClass::CLERIC &&
+			           Dungeon::hero->hasTalent(
+			               hero::Talent::SHIELD_OF_LIGHT) &&
+			           ui::TargetHealthIndicator::instance != nullptr &&
+			           ui::TargetHealthIndicator::instance->target() ==
+			               this) {
+				// 33/50%
+				if (Random::Int(6) <
+				    1 + Dungeon::hero->pointsInTalent(
+				            hero::Talent::SHIELD_OF_LIGHT)) {
+					damage -= 2;  // doubled
+				}
 			}
 
 			// Java: if (ch.buff(HolyWard.HolyArmBuff.class) != null){
-			//     damage -= Dungeon.hero.subClass == HeroSubClass.PALADIN ? 6 : 2;
-			// } (:118-121). HolyArmBuff is unported.
+			//     damage -= Dungeon.hero.subClass == HeroSubClass.PALADIN
+			//               ? 6 : 2; } (:118-121)
 			if (ch->buff(kHolyArmBuff) != nullptr) {
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"Skeleton::die() is not implemented yet: it needs "
-					"Hero::subClass and HolyWard$HolyArmBuff "
-					"(Skeleton.java:118-121), which are not ported");
+				if (Dungeon::hero == nullptr) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"Skeleton::die(): Dungeon.hero is null "
+						"(Skeleton.java:120)");
+				}
+				damage -= Dungeon::hero->subClass ==
+						          hero::HeroSubClass::PALADIN
+						      ? 6
+						      : 2;
 			}
 		}
 
@@ -260,10 +268,8 @@ void Skeleton::die() {
 	//     GLog.n( Messages.get(this, "explo_kill") );
 	// } (:137-140)
 	if (heroKilled) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Skeleton::die() is not implemented yet: it needs Dungeon::fail "
-			"and GLog (Skeleton.java:137-140), which are not ported");
+		Dungeon::fail(spd::findClass(javaClassName()));
+		utils::GLog::n(messages::Messages::get(messageClass(), "explo_kill"));
 	}
 }
 

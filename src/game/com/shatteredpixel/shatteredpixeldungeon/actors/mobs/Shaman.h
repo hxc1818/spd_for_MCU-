@@ -18,13 +18,6 @@
 //
 // SEAMS / LIMITATIONS (unported dependencies, documented at each site in the
 // .cpp):
-//   * CharSprite -- the sprite package is unported. doAttack's
-//     `sprite.zap()` branch and zap's miss status line are guarded by a null
-//     sprite (the only representable state) and refuse loudly if a sprite
-//     ever exists.
-//   * AscensionChallenge.statModifier -- exactly 1 without the buff; a hero
-//     carrying it refuses (the Slime/Skeleton convention).
-//   * Badges/Dungeon.fail/GLog -- the hero-killed tail of zap refuses.
 //   * Sample/Assets -- the debuff sound is audio only and is skipped.
 //   * EarthenBolt is a marker class with no members; -fno-rtti represents it
 //     by its JVM binary name in Char::DamageSource, exactly like
@@ -32,6 +25,10 @@
 //   * description() delegates to Mob's documented Messages refusal: the
 //     port has no mob message-class chain yet, so Java's spell_desc append
 //     cannot be reached.
+//
+// The sprite zap branch and miss status line (CharSprite), the
+// AscensionChallenge stat modifier and the hero-killed tail (Badges,
+// Dungeon.fail, GLog) are now ported dependencies and are implemented.
 //
 // NESTED CLASSES: RedShaman, BlueShaman and PurpleShaman are concrete
 // Bundlables and are registered under their JVM binary names (with '$'); the

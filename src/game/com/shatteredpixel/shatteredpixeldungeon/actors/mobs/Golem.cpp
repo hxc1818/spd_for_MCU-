@@ -12,9 +12,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Imp.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GolemSprite.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -54,48 +58,12 @@ const char* const kMagicImmune =
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Golem", Golem);
 
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // The headless-observable subset of
 //   ScrollOfTeleportation.appear( Char ch, int pos )   (ScrollOfTeleportation
 //                                                       .java:292-323)
-// ScrollOfTeleportation is unported. Its only gameplay line is
-// `ch.move( pos, false )` (Char.move itself calls Level.occupyCell); the rest is
-// sprite motion/placement, an AlphaTweener, Speck emitters, camera follow and a
-// teleport sound. With the headless null sprite those branches are unreachable,
-// so the move is reproduced and a non-null sprite (which would reach them)
-// refuses instead of silently dropping the VFX.
-void appear(Char& ch, int dest) {
-	// Java: ch.sprite.interruptMotion(); (:294)
-	if (ch.sprite != nullptr) {
-		unportedMethod("ScrollOfTeleportation::appear",
-		               "CharSprite::interruptMotion (ScrollOfTeleportation.java:"
-		               "294)");
-	}
-
-	// Java: the heroFOV sound/emitter checks (:296-302) are audio/visual only.
-	ch.move(dest, false);
-
-	// Java: if (ch.pos == pos) { ch.sprite.interruptMotion();
-	//                            ch.sprite.place(pos); } (:305-308)
-	// Java: if (ch.invisible == 0) { ch.sprite.alpha(0);
-	//         ch.sprite.parent.add(new AlphaTweener(...)); } (:310-313)
-	// Java: ch.sprite.emitter().start(...) or Camera.main.panFollow(...)
-	// (:315-322). All of them are sprite-side; the null sprite skips them.
-
-	if (ch.sprite != nullptr) {
-		unportedMethod("ScrollOfTeleportation::appear",
-		               "CharSprite::place/alpha/emitter and Camera "
-		               "(ScrollOfTeleportation.java:305-322)");
-	}
-}
+// is ported in ScrollOfTeleportation.cpp; call the canonical port instead of
+// duplicating it here (it reproduces the gameplay line `ch.move( pos, false )`
+// and documents the sprite/audio tail as rendering).
 
 }  // namespace
 
@@ -171,14 +139,9 @@ float Golem::lootChance() {
 // Java: @Override public void rollToDropLoot() (:84-88)
 //   Imp.Quest.oldProcess( this );
 //   super.rollToDropLoot();
-// Imp is unported, and oldProcess's conditions read Imp.Quest's static quest
-// state (spawned/oldQuest/given/completed/alternative) which cannot be
-// evaluated here. Refuse before Mob's loot roll: skipping the quest hook
-// silently would lose the DwarfToken drop, and Mob's roll has its own
-// unported tails anyway.
 void Golem::rollToDropLoot() {
-	unportedMethod("Golem::rollToDropLoot()",
-	               "Imp::Quest::oldProcess (Golem.java:86)");
+	npcs::Imp::Quest::oldProcess(*this);
+	Mob::rollToDropLoot();
 }
 
 // Java: (:90-98)
@@ -231,13 +194,11 @@ bool Golem::act() {
 	enemyTeleCooldown--;
 
 	if (teleporting) {
-		// Java: ((GolemSprite)sprite).teleParticles(false); -- a particle
-		// burst, no gameplay state. The headless sprite is null; a real one
-		// would need the unported GolemSprite.
+		// Java: ((GolemSprite)sprite).teleParticles(false); (:129)
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("Golem::act()",
-			               "GolemSprite::teleParticles(false) "
-			               "(Golem.java:129)");
+			static_cast<sprites::GolemSprite*>(
+				static_cast<Char&>(*this).sprite)
+				->teleParticles(false);
 		}
 
 		if (!selfTeleport(target)) {
@@ -304,7 +265,7 @@ bool Golem::selfTeleport(int cell) {
 		pin->detach();
 	}
 
-	appear(*this, cell);
+	items::scrolls::ScrollOfTeleportation::appear(*this, cell);
 	selfTeleCooldown = 100;
 	return true;
 }
@@ -379,17 +340,14 @@ void Golem::teleportEnemy() {
 	}
 
 	if (bestPos != enemy->pos) {
-		appear(*enemy, bestPos);
+		items::scrolls::ScrollOfTeleportation::appear(*enemy, bestPos);
 
 		hero::Hero* const asHeroChar = enemy->asHero();
 		if (asHeroChar != nullptr) {
 			asHeroChar->interrupt();
 			// Java: Dungeon.observe(); GameScene.updateFog(); (:181-182)
-			// Dungeon::observe is only a loud stub and GameScene is unported
-			// (updateFog is rendering). interrupt() above is the ported part.
-			unportedMethod("Golem::teleportEnemy()",
-			               "Dungeon::observe and GameScene::updateFog "
-			               "(Golem.java:181-182)");
+			Dungeon::observe();
+			scenes::GameScene::updateFog();
 		}
 	}
 
@@ -454,11 +412,11 @@ bool Golem::Wandering::continueWandering() {
 		return golem_.moveSprite(oldPos, golem_.pos);
 	} else if (!Dungeon::bossLevel() && golem_.target != -1 &&
 	           golem_.target != golem_.pos && golem_.selfTeleCooldown <= 0) {
-		// Java: ((GolemSprite)sprite).teleParticles(true); -- VFX only.
+		// Java: ((GolemSprite)sprite).teleParticles(true); (:210)
 		if (static_cast<Char&>(golem_).sprite != nullptr) {
-			unportedMethod("Golem::Wandering::continueWandering()",
-			               "GolemSprite::teleParticles(true) "
-			               "(Golem.java:210)");
+			static_cast<sprites::GolemSprite*>(
+				static_cast<Char&>(golem_).sprite)
+				->teleParticles(true);
 		}
 		golem_.teleporting = true;
 		golem_.spend(2 * Actor::TICK);
@@ -528,11 +486,17 @@ bool Golem::Hunting::act(bool enemyInFOV, bool justAlerted) {
 		// Java: if (sprite != null && (sprite.visible || enemy.sprite.visible))
 		//           { sprite.zap( enemy.pos ); return false; }
 		//       else { teleportEnemy(); return true; }
-		// The headless sprite is null, so Java takes the else branch exactly.
-		// A real sprite would need CharSprite::zap/visible.
-		if (static_cast<Char&>(golem_).sprite != nullptr) {
-			unportedMethod("Golem::Hunting::act()",
-			               "CharSprite::zap/visible (Golem.java:241-243)");
+		sprites::GolemSprite* const golemSprite =
+			static_cast<Char&>(golem_).sprite != nullptr
+				? static_cast<sprites::GolemSprite*>(
+					  static_cast<Char&>(golem_).sprite)
+				: nullptr;
+		if (golemSprite != nullptr &&
+		    (golemSprite->visible ||
+		     (golem_.enemy->sprite != nullptr &&
+		      golem_.enemy->sprite->visible))) {
+			golemSprite->zap(golem_.enemy->pos);
+			return false;
 		}
 		golem_.teleportEnemy();
 		return true;
@@ -541,9 +505,18 @@ bool Golem::Hunting::act(bool enemyInFOV, bool justAlerted) {
 		return golem_.moveSprite(oldPos, golem_.pos);
 	} else if (!Char::hasProp(golem_.enemy, Char::Property::IMMOVABLE) &&
 	           golem_.canTele(golem_.target)) {
-		if (static_cast<Char&>(golem_).sprite != nullptr) {
-			unportedMethod("Golem::Hunting::act()",
-			               "CharSprite::zap/visible (Golem.java:254-256)");
+		// Java: the same sprite.zap/visible branch (:254-256).
+		sprites::GolemSprite* const golemSprite =
+			static_cast<Char&>(golem_).sprite != nullptr
+				? static_cast<sprites::GolemSprite*>(
+					  static_cast<Char&>(golem_).sprite)
+				: nullptr;
+		if (golemSprite != nullptr &&
+		    (golemSprite->visible ||
+		     (golem_.enemy->sprite != nullptr &&
+		      golem_.enemy->sprite->visible))) {
+			golemSprite->zap(golem_.enemy->pos);
+			return false;
 		}
 		golem_.teleportEnemy();
 		return true;
@@ -594,11 +567,11 @@ bool Golem::Hunting::handleUnreachableTarget(bool enemyInFOV,
 
 		if (!Dungeon::bossLevel() && golem_.target != -1 &&
 		    golem_.target != golem_.pos && golem_.selfTeleCooldown <= 0) {
-			// Java: ((GolemSprite)sprite).teleParticles(true); -- VFX only.
+			// Java: ((GolemSprite)sprite).teleParticles(true); (:278)
 			if (static_cast<Char&>(golem_).sprite != nullptr) {
-				unportedMethod(
-					"Golem::Hunting::handleUnreachableTarget()",
-					"GolemSprite::teleParticles(true) (Golem.java:278)");
+				static_cast<sprites::GolemSprite*>(
+					static_cast<Char&>(golem_).sprite)
+					->teleParticles(true);
 			}
 			golem_.teleporting = true;
 			// Already spent a turn swapping states, so just one more here.

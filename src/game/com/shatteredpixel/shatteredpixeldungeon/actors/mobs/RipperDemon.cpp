@@ -15,7 +15,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/RipperSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -309,15 +313,25 @@ bool RipperDemon::Hunting::act(bool enemyInFOV, bool justAlerted) {
 		}
 
 		// Java (:189): sprite.visible = Dungeon.level.heroFOV[pos] ||
-		// heroFOV[leapPos] || heroFOV[endPos]; -- a sprite write, visual only.
-		// Java (:190): sprite.jump(pos, leapPos, callback); -- the animation.
-		// With the null sprite both are skipped; a real sprite needs
-		// RipperSprite (unported), so refuse instead of guessing.
+		// heroFOV[leapPos] || heroFOV[endPos];
 		if (static_cast<Char&>(ripper_).sprite != nullptr) {
-			unportedMethod(
-				"RipperDemon::Hunting::act()",
-				"RipperSprite::jump/leapPrep/idle, CharSprite::flash/"
-				"showStatus, Pushing and Sample (RipperDemon.java:189-215)");
+			static_cast<Char&>(ripper_).sprite->visible =
+				flagAt(level.heroFOV, ripper_.pos,
+				       "RipperDemon::Hunting::act(): heroFOV") ||
+				flagAt(level.heroFOV, ripper_.leapPos,
+				       "RipperDemon::Hunting::act(): heroFOV") ||
+				flagAt(level.heroFOV, endPos,
+				       "RipperDemon::Hunting::act(): heroFOV");
+		}
+
+		// Java (:190): sprite.jump(pos, leapPos, callback); -- the deferred
+		// animation. The port runs the callback body (:192-214) immediately
+		// below instead of registering it with the jump animation, so the
+		// jump itself stays refused: RipperSprite::jump's Callback wiring.
+		if (static_cast<Char&>(ripper_).sprite != nullptr) {
+			unportedMethod("RipperDemon::Hunting::act()",
+			               "RipperSprite::jump's deferred Callback "
+			               "(RipperDemon.java:190)");
 		}
 
 		// The jump callback (:192-214), run immediately (see above).
@@ -338,22 +352,18 @@ bool RipperDemon::Hunting::act(bool enemyInFOV, bool justAlerted) {
 				// volatile load keeps Bleeding.cpp.obj (and its registry
 				// entry) in the link.
 				(void)kLinkBleeding;
-				// Java: leapVictim.sprite.flash();
-				// Sample.INSTANCE.play(Assets.Sounds.HIT); -- visual/audio.
+				// Java: leapVictim.sprite.flash(); (:197). The HIT sound is
+				// audio only and is skipped.
 				if (leapVictim->sprite != nullptr) {
-					unportedMethod(
-						"RipperDemon::Hunting::act()",
-						"CharSprite::flash and Sample (RipperDemon.java:197-198)");
+					leapVictim->sprite->flash();
 				}
 			} else {
 				// Java: leapVictim.sprite.showStatus(CharSprite.NEUTRAL,
-				//           leapVictim.defenseVerb());
-				// Sample.INSTANCE.play(Assets.Sounds.MISS); (:200-201)
+				//           leapVictim.defenseVerb()); (:200). The MISS sound
+				// is audio only and is skipped.
 				if (leapVictim->sprite != nullptr) {
-					unportedMethod(
-						"RipperDemon::Hunting::act()",
-						"CharSprite::showStatus and Sample "
-						"(RipperDemon.java:200-201)");
+					leapVictim->sprite->showStatus(
+						sprites::CharSprite::NEUTRAL, leapVictim->defenseVerb());
 				}
 			}
 		}
@@ -365,7 +375,10 @@ bool RipperDemon::Hunting::act(bool enemyInFOV, bool justAlerted) {
 
 		ripper_.pos = endPos;
 		ripper_.leapPos = -1;
-		// Java: sprite.idle(); -- visual.
+		// Java: sprite.idle(); (:211)
+		if (static_cast<Char&>(ripper_).sprite != nullptr) {
+			static_cast<Char&>(ripper_).sprite->idle();
+		}
 		levelOrThrow("RipperDemon::Hunting::act()").occupyCell(ripper_);
 		ripper_.next();
 		return false;
@@ -398,10 +411,9 @@ bool RipperDemon::Hunting::act(bool enemyInFOV, bool justAlerted) {
 	if (enemyInFOV) {
 		ripper_.target = ripper_.enemy->pos;
 	} else if (ripper_.enemy == nullptr) {
-		// Java: sprite.showLost(); -- visual only with the null sprite.
+		// Java: sprite.showLost(); (:237)
 		if (static_cast<Char&>(ripper_).sprite != nullptr) {
-			unportedMethod("RipperDemon::Hunting::act()",
-			               "CharSprite::showLost (RipperDemon.java:237)");
+			static_cast<Char&>(ripper_).sprite->showLost();
 		}
 		ripper_.state = ripper_.WANDERING;
 		ripper_.target = static_cast<Mob::Wandering&>(*ripper_.WANDERING)
@@ -486,19 +498,17 @@ bool RipperDemon::Hunting::act(bool enemyInFOV, bool justAlerted) {
 				//       ((RipperSprite)sprite).leapPrep(leapPos);
 				//       Dungeon.hero.interrupt();
 				//   }
-				// GLog is unported (message only) and leapPrep is the sprite
-				// branch (refused below for a non-null sprite); targetedCell
-				// and the hero interrupt are ported.
 				if (flagAt(level.heroFOV, ripper_.pos,
 				           "RipperDemon::Hunting::act(): heroFOV") ||
 				    flagAt(level.heroFOV, ripper_.leapPos,
 				           "RipperDemon::Hunting::act(): heroFOV")) {
+					utils::GLog::w(messages::Messages::get(
+						ripper_.messageClass(), "leap"));
 					scenes::GameScene::targetedCell(ripper_.leapPos, delay);
 					if (static_cast<Char&>(ripper_).sprite != nullptr) {
-						unportedMethod(
-							"RipperDemon::Hunting::act()",
-							"RipperSprite::leapPrep and GLog "
-							"(RipperDemon.java:272-274)");
+						static_cast<sprites::RipperSprite*>(
+							static_cast<Char&>(ripper_).sprite)
+							->leapPrep(ripper_.leapPos);
 					}
 					if (!Dungeon::hero) {
 						spd::throwJavaException(
@@ -520,10 +530,9 @@ bool RipperDemon::Hunting::act(bool enemyInFOV, bool justAlerted) {
 	} else {
 		ripper_.spend(Actor::TICK);
 		if (!enemyInFOV) {
-			// Java: sprite.showLost(); -- visual only with the null sprite.
+			// Java: sprite.showLost(); (:290)
 			if (static_cast<Char&>(ripper_).sprite != nullptr) {
-				unportedMethod("RipperDemon::Hunting::act()",
-				               "CharSprite::showLost (RipperDemon.java:290)");
+				static_cast<Char&>(ripper_).sprite->showLost();
 			}
 			ripper_.state = ripper_.WANDERING;
 			ripper_.target =
