@@ -8,6 +8,7 @@
 #include <string>
 #include <utility>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
@@ -26,12 +27,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TitleBackground.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndHardNotification.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndSettings.h"
+#include "game/com/watabou/input/ControllerHandler.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/ColorBlock.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/Texture.h"
+#include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/FileUtils.h"
 #include "game/com/watabou/utils/RectF.h"
 
@@ -92,10 +96,11 @@ bool cleanTempFiles() {
 	return watabou::utils::FileUtils::cleanTempFiles();
 }
 
-// TODO(ControllerHandler): com.watabou.input.ControllerHandler is not ported;
-// no controller is ever reported connected.
+// Java: ControllerHandler.isControllerConnected(). The handler is ported; the
+// HAL has no controller backend on PC, so it reports connected only when one
+// marks it active.
 bool controllerConnected() {
-	return false;
+	return watabou::input::ControllerHandler::isControllerConnected();
 }
 
 // Java: PixelScene.getCommonInsets() (not declared in the ported
@@ -212,8 +217,12 @@ void WelcomeScene::create() {
 		return;
 	}
 
-	// Java: Music.INSTANCE.playTracks(THEME_1, THEME_2). Music::playTracks is
-	// ported (Wave 64); this scene does not start its music yet.
+	// Java: Music.INSTANCE.playTracks(
+	//     new String[]{THEME_1, THEME_2}, new float[]{1, 1}, false).
+	const char* const tracks[] = {Assets::Music::THEME_1,
+	                              Assets::Music::THEME_2};
+	const float chances[] = {1.0f, 1.0f};
+	watabou::noosa::Music::instance().playTracks(tracks, chances, 2, false);
 
 	if (uiCamera != nullptr) uiCamera->visible = false;
 
@@ -364,8 +373,8 @@ void WelcomeScene::create() {
 	}
 
 	if (messages::Messages::languageCode() == "ar") {
-		// TODO(WndSettings): WndSettings.WndArabicWarn is not ported; the
-		// warning window is skipped. The language check itself is kept.
+		// Java: addToFront(new WndSettings.WndArabicWarn()).
+		addToFront(windows::WndSettings::arabicWarn());
 	}
 }
 

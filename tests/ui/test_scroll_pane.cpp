@@ -13,9 +13,11 @@
 //  4. PointerController: wheel events scroll the content camera, dragging past
 //     the threshold scrolls it and cancels the click, a plain click reaches
 //     ScrollPane::onClick in content-camera coordinates.
-//  5. The key listener scrolls while HAL_ACT_ZOOM_IN/OUT are held (the
-//     SPDAction seam), gates the accumulated keyScroll to [-1, 1], and update()
-//     applies 150 px/s of scroll.
+//  5. The key listener scrolls while the SPDAction::ZOOM_IN/OUT bindings are
+//     held (KeyBindings.getActionForKey, exactly like Java), gates the
+//     accumulated keyScroll to [-1, 1], and update() applies 150 px/s of
+//     scroll. An unbound HAL code does nothing even when it is the raw code a
+//     zoom action used to be compared against.
 //  6. Teardown: destroy() and the destructor unregister the key listener, the
 //     scroll listener and the content camera.
 
@@ -23,8 +25,10 @@
 
 #include "hal/hal.h"
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ScrollPane.h"
+#include "game/com/watabou/input/KeyBindings.h"
 #include "game/com/watabou/input/KeyEvent.h"
 #include "game/com/watabou/input/PointerEvent.h"
 #include "game/com/watabou/input/ScrollEvent.h"
@@ -38,6 +42,7 @@
 
 using namespace spd::game::com::watabou;
 
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::SPDAction;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::PixelScene;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::ui::ScrollPane;
 
@@ -304,6 +309,11 @@ int main() {
 
 	// -------------------------------------------------- 5: key scrolling
 	{
+		// The listener compares KeyBindings.getActionForKey(...) against
+		// SPDAction.ZOOM_IN/OUT, so the default HAL bindings must be installed
+		// (the game does this at boot).
+		SPDAction::installDefaultBindings();
+
 		noosa::Camera::reset();
 		auto scene = spd::makeRef<noosa::Scene>();
 		auto content = spd::makeRef<noosa::ui::Component>();
@@ -351,6 +361,14 @@ int main() {
 		sendKey(HAL_ACT_ZOOM_IN, false);
 		pane->update();
 		checkNear(cc->scroll.y, 30, "keyScroll back to 0");
+
+		// The listener reads the GameAction binding, not the raw HAL code:
+		// the same key event stops scrolling once its binding is removed.
+		input::KeyBindings::unbind(HAL_ACT_ZOOM_IN);
+		sendKey(HAL_ACT_ZOOM_IN, true);
+		pane->update();
+		checkNear(cc->scroll.y, 30, "an unbound key does not scroll");
+		input::KeyBindings::bind(HAL_ACT_ZOOM_IN, SPDAction::ZOOM_IN());
 
 		scene->destroy();
 	}

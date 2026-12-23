@@ -23,8 +23,8 @@
 //     scene-kind check.
 //   * ShatteredPixelDungeon.platform.openURI() is not ported; openURI() in the
 //     .cpp logs the URL (documented TODO).
-//   * News.parseArticleIcon() is not ported (see News.h): the generic NEWS
-//     icon stands in for the article icon.
+//   * News.parseArticleIcon() is ported and used for both the article button
+//     and the article window.
 //   * Game.platform.connectedToUnmeteredNetwork() is not ported:
 //     connectedToUnmeteredNetwork() returns true (desktop assumption).
 //   * messages.Languages is not ported: the English check is the language code

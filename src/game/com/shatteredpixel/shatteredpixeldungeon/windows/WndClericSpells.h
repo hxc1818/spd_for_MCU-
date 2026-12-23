@@ -13,8 +13,8 @@
 //
 // PORT NOTES / SEAMS
 //   * QuickSlotButton and RightClickMenu are ported: the right-click menu is
-//     built and useTargeting() is called. GLog is not ported, so the
-//     "no_spell" warning stays a TODO.
+//     built and useTargeting() is called, and the "no_spell" warning goes
+//     through the ported GLog.
 //   * HeroIcon(ClericSpell) is blocked, but ClericSpell::icon() is ported, so
 //     the button uses HeroIcon(spell.icon()) -- the same frame id.
 //   * IconButton::hoverText() has no C++ counterpart; documented omission.

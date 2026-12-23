@@ -15,12 +15,11 @@
 //   * Java's constructor runs createChildren() through Component. C++ cannot
 //     dispatch to a virtual from a constructor, so makeRef + init() (or the
 //     create() factory) is the pattern here, exactly like Tag.
-//   * Java's Action.primaryVisual() returns `new HeroIcon(this)`. The
-//     HeroIcon(Action) constructor is blocked in this port (see HeroIcon.h),
-//     so the default returns HeroIcon(actionIcon()), which is the same frame
-//     the Java constructor would pick.
-//   * layout()'s BitmapText baseline special case cannot be reproduced
-//     without RTTI; the generic Visual height is used (TODO in the .cpp).
+//   * Java's Action.primaryVisual() returns `new HeroIcon(this)`; the
+//     HeroIcon(Action) constructor is ported.
+//   * layout()'s BitmapText baseline special case uses the port-only no-RTTI
+//     tag Visual::isBitmapText() (overridden by BitmapText), then
+//     BitmapText::baseLine() exactly like Java's instanceof branch.
 //   * Dungeon.hero is null outside a run; Java would NPE, the port treats it as
 //     "not ready" (alpha 1, clicks ignored).
 //

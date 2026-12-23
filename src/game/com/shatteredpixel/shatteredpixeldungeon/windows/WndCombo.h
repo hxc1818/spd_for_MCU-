@@ -10,10 +10,10 @@
 // and description; a move is only enabled while the combo has enough hits.
 //
 // PORT NOTES / SEAMS
-//   * SEAM: Combo::ComboMove's Java title()/desc(count) helpers are not
-//     ported (Combo.h documents the omission). The button keeps the move's
-//     enum name and the "combo_req" line that Combo does expose; the
-//     description tail is a TODO.
+//   * ComboMove.title()/desc(count) are file-local helpers in the .cpp: the
+//     enum's message chain (Combo$ComboMove -> Enum -> Object) is spelled out
+//     there and the ENHANCED_COMBO branch reads Hero::pointsInTalent. Combo.h
+//     (another lane) still documents the omission, so the helpers live here.
 //   * Java builds an ItemSprite for the hero's weapon but never adds it; the
 //     port keeps the same read and discards the sprite (documented).
 //   * Java hides the window before combo.useMove(move); the port calls

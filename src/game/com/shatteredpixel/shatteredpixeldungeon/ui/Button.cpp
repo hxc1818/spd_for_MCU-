@@ -77,9 +77,8 @@ protected:
 			    watabou::input::ControllerHandler::controllerActive);
 		}
 		if (key != 0) {
-			// TODO(KeyBindings::getKeyName): Java appends " _(<key name>)_"
-			// here; KeyBindings::getKeyName is ported, but this hint is not
-			// appended yet.
+			// Java: text += " _(" + KeyBindings.getKeyName(key) + ")_";
+			text += " _(" + watabou::input::KeyBindings::getKeyName(key) + ")_";
 		}
 
 		owner_->hoverTip = spd::makeRef<Tooltip>(owner_, text, 80);

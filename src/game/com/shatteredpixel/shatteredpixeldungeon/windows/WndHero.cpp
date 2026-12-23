@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -14,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HeroDisguise.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
@@ -77,6 +79,28 @@ spd::Ref<WndTabbed::Tab> lambdaTab(WndTabbed* owner,
                                  std::function<void(bool)> callback) {
 	return spd::makeRef<LambdaIconTab>(owner, std::move(icon),
 	                                  std::move(callback));
+}
+
+// Java: Hero.name() (Hero.java:427-433): the disguise's class title while
+// HeroDisguise is attached, else className(). Hero.cpp (another lane) does not
+// declare the override, so the body is repeated here.
+spd::String heroName(actors::hero::Hero& hero) {
+	const spd::Ref<actors::buffs::Buff> disguiseBuff = hero.buff(
+	    "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeroDisguise");
+	if (disguiseBuff != nullptr) {
+		const spd::Ref<actors::buffs::HeroDisguise> disguise =
+			std::static_pointer_cast<actors::buffs::HeroDisguise>(
+			    disguiseBuff);
+		if (!disguise->getDisguise().has_value()) {
+			// Java NPEs: getDisguise() is null until fx() has rolled it.
+			spd::throwJavaException(
+				"NullPointerException",
+				"WndHero::heroName: HeroDisguise has no disguise class yet "
+				"(Java NPE'd at getDisguise().title(), Hero.java:429)");
+		}
+		return actors::hero::heroClassTitle(*disguise->getDisguise());
+	}
+	return hero.className();
 }
 
 // Java: GameScene.show(w) when the current scene is a GameScene, else
@@ -151,12 +175,9 @@ public:
 		spd::Ref<actors::hero::Hero> hero = Dungeon::hero;
 		if (!hero) return;
 
-		// TODO: Hero::name() is not ported (Char::name() exists but walks
-		// the base Object->Actor->Char chain), so this always takes Java's
-		// first branch (name equals class name).
 		const spd::String titleText = messages::Messages::upperCase(
 		    messages::Messages::get(&WND_HERO_STATS_TAB, "title", hero->lvl,
-		                            hero->className()));
+		                            heroName(*hero)));
 		spd::Ref<IconTitle> title = spd::makeRef<IconTitle>();
 		title->icon(actors::sprites::HeroSprite::avatar(*hero));
 		title->label(titleText.str());

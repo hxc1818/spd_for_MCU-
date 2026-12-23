@@ -702,11 +702,8 @@ void InterlevelScene::update() {
 
 			timeLeft_ -= Game::elapsed;
 			if (timeLeft_ <= 0) {
-				// TODO(Wave 66 lane A): Java starts the level music in
-				// GameScene.create() -- Dungeon.level.playLevelMusic() right
-				// after the hero/level null guard (GameScene.java:228). The
-				// level overrides are ported, but GameScene.* is owned by
-				// another lane this wave, so the call is not wired here.
+				// The level music starts in GameScene::create()
+				// (Dungeon.level.playLevelMusic(), GameScene.java:228).
 				Game::switchScene(GameScene::createScene);
 				// removes potential listener for continue
 				watabou::input::KeyEvent::clearListeners();

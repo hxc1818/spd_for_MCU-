@@ -9,7 +9,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM201.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpritesAMFrames.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/Callback.h"
@@ -112,8 +114,12 @@ void DM200Sprite::zap(int cell) {
 	    cell, spd::makeRef<DM200ZapCallback>(ch));
 	// Java: Sample.INSTANCE.play( Assets.Sounds.GAS );
 	watabou::noosa::Sample::instance().play(Assets::Sounds::GAS);
-	// SEAM: GLog.w( Messages.get( DM200.class, "vent" ) ) -- the mob's message
-	// class lives outside this lane (actors/mobs/DM200).
+	// Java: GLog.w( Messages.get( DM200.class, "vent" ) ).
+	// The mob's MessageClass is not exposed from actors/mobs, so the binary
+	// name is spelled here (the class itself is ported).
+	static const messages::MessageClass kDM200Class{
+	    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM200", nullptr};
+	utils::GLog::w(messages::Messages::get(&kDM200Class, "vent"));
 }
 
 // Java: @Override public void place(int cell) (:80-85)

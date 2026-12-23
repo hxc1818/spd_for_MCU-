@@ -57,6 +57,17 @@ struct Transform2D {
 		a = na; b = nb; c = nc; d = nd;
 	}
 
+	// M = M * skewX(angle). `angle` is in DEGREES (Java Matrix.skewX:
+	// e += -a*tan(angle*G2RAD); f += -b*tan(angle*G2RAD)).
+	void skewX(float angleDegrees) {
+		constexpr float kG2Rad = 0.01745329251994329576923690768489f;
+		const double t = std::tan(static_cast<double>(angleDegrees) * kG2Rad);
+		e = static_cast<float>(static_cast<double>(e) -
+		                       static_cast<double>(a) * t);
+		f = static_cast<float>(static_cast<double>(f) -
+		                       static_cast<double>(b) * t);
+	}
+
 	// M = M * S(sx, sy)
 	void scale(float sx, float sy) {
 		a *= sx;

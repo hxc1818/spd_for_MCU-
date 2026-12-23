@@ -29,6 +29,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
@@ -131,17 +132,9 @@ void showWindow(const spd::Ref<ui::Window>& w) {
 	}
 }
 
-// Java: GameScene.selectItem(selector). GameScene has no selectItem() in the
-// port, so its WndBag fallback branch is inlined (the inventory-pane branch is
-// not available).
+// Java: GameScene.selectItem(selector).
 void selectItem(const spd::Ref<WndBag::ItemSelector>& selector) {
-	if (scenes::GameScene::scene != nullptr &&
-	    watabou::noosa::Game::scene() ==
-	        static_cast<watabou::noosa::Scene*>(scenes::GameScene::scene)) {
-		scenes::GameScene::show(WndBag::getBag(selector));
-	} else if (watabou::noosa::Game::scene() != nullptr) {
-		watabou::noosa::Game::scene()->addToFront(WndBag::getBag(selector));
-	}
+	scenes::GameScene::selectItem(selector);
 }
 
 // Java's anonymous ItemButton subclasses in WndReforge/WndSmith.
@@ -401,11 +394,10 @@ WndBlacksmith::WndBlacksmith(actors::mobs::npcs::Blacksmith& troll,
 	//       titlebar.label( Messages.titleCase( troll.name() ) );
 	//       titlebar.setRect( 0, 0, width, 0 );
 	//       add( titlebar );
-	// TODO(Mob::sprite ownership): Mob::sprite() and the concrete sprites are
-	// ported, but IconTitle::icon takes an owning Ref<Image> while the sprite
-	// is owned by Mob's session sprite pool and returned as a raw pointer, so
-	// there is no owning handle to pass here.
+	// Mob::sprite() hands out a session-owned raw pointer, so the owning
+	// factory half newSprite() is used (Mob.h); null for an unported sprite.
 	spd::Ref<IconTitle> titlebar = spd::makeRef<IconTitle>();
+	titlebar->icon(trollPtr->newSprite());
 	titlebar->label(blacksmithName(*trollPtr));
 	titlebar->setRect(0.0f, 0.0f, static_cast<float>(width), 0.0f);
 	add(titlebar);

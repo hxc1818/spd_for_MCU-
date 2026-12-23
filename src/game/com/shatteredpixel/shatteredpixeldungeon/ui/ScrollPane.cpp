@@ -4,8 +4,9 @@
 
 #include <utility>
 
-#include "hal/hal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/watabou/input/KeyBindings.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/Point.h"
@@ -21,15 +22,10 @@ bool ScrollPane::KeyListener::onSignal(
     const spd::Ref<watabou::input::KeyEvent>& keyEvent) {
 	if (pane_ == nullptr || !keyEvent) return false;
 
-	// SEAM: SPDAction and KeyBindings are ported, but this listener still
-	// compares raw HAL codes. Java does
-	//     GameAction action = KeyBindings.getActionForKey( keyEvent );
-	//     if (action == SPDAction.ZOOM_IN) ...
-	// KeyEvent::code already carries the HAL's semantic action (KeyEvent.h)
-	// and hal.h names exactly these two actions. Moving to the GameAction
-	// comparison would remove the raw-code test.
-	const int action = keyEvent->code;
-	if (action == HAL_ACT_ZOOM_IN) {
+	// Java: GameAction action = KeyBindings.getActionForKey( keyEvent );
+	const watabou::input::GameAction action =
+	    watabou::input::KeyBindings::getActionForKey(*keyEvent);
+	if (action == SPDAction::ZOOM_IN()) {
 		if (keyEvent->pressed) {
 			pane_->keyScroll += 1;
 		} else {
@@ -38,7 +34,7 @@ bool ScrollPane::KeyListener::onSignal(
 		pane_->keyScroll =
 		    watabou::utils::GameMath::gate(-1.0f, pane_->keyScroll, 1.0f);
 		return true;
-	} else if (action == HAL_ACT_ZOOM_OUT) {
+	} else if (action == SPDAction::ZOOM_OUT()) {
 		if (keyEvent->pressed) {
 			pane_->keyScroll -= 1;
 		} else {

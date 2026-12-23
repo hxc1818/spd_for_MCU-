@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BadgeBanner.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndJournal.h"
@@ -266,9 +267,24 @@ void PixelScene::destroy() {
 	uiCamera = nullptr;
 }
 
-// Java (:329-331). SPDSettings.interfaceSize() is not ported.
+// Java (:329-331): interfaceSize() > 0 forces the landscape/large UI.
+// SPDSettings::interfaceSize() is ported without Java's "not enough space for
+// the full UI" clamp (SPDSettings.h documents that omission), so the clamp is
+// applied here from the same values Java uses: PixelScene.MIN_*_FULL and
+// Game.density. A window too small for the full UI behaves as size 0.
 bool PixelScene::landscape() {
-	return watabou::noosa::Game::width > watabou::noosa::Game::height;
+	int size = SPDSettings::interfaceSize();
+	if (size > 0) {
+		const float wMin = static_cast<float>(watabou::noosa::Game::width) /
+		                   MIN_WIDTH_FULL;
+		const float hMin = static_cast<float>(watabou::noosa::Game::height) /
+		                   MIN_HEIGHT_FULL;
+		if (std::min(wMin, hMin) < 2 * watabou::noosa::Game::density) {
+			size = 0;
+		}
+	}
+	return size > 0 ||
+	       watabou::noosa::Game::width > watabou::noosa::Game::height;
 }
 
 // Java (:352-354).
@@ -320,8 +336,9 @@ spd::Ref<watabou::noosa::BitmapText> PixelScene::renderTextBlock(
 	return text;
 }
 
-// Java (:410-413). SPDSettings.screenShake() is not ported.
+// Java (:410-413): magnitude *= SPDSettings.screenShake().
 void PixelScene::shake(float magnitude, float duration) {
+	magnitude *= static_cast<float>(SPDSettings::screenShake());
 	if (watabou::noosa::Camera::main) {
 		watabou::noosa::Camera::main->shake(magnitude, duration);
 	}

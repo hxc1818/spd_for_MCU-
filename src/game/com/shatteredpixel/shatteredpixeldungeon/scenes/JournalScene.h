@@ -25,16 +25,14 @@
 //   * PixelScene.getCommonInsets() is not declared in the ported PixelScene.
 //     commonInsets() returns an empty rect: the HAL has no system bars or
 //     cutouts. Same rectangle, same layout arithmetic.
-//   * Potion.clearColors(), Scroll.clearLabels() and Ring.clearGems() are not
-//     declared in the headless item bases (their ItemStatusHandler is the
-//     identification seam), so those three calls are documented seams here.
-//   * TerrainFeaturesTilemap is not ported, so the texture re-initialisation is
-//     a seam; the scene does not need it to lay out.
+//   * Potion.clearColors(), Scroll.clearLabels() and Ring.clearGems() are
+//     called, matching Java.
+//   * Java's `new TerrainFeaturesTilemap(...)` texture re-initialisation is
+//     omitted: the feature atlas is a cached Texture::get and the tilemap
+//     instance is owned by GameScene, so there is no texture-loss path here.
 //   * Badges.loadGlobal()/saveGlobal() and Journal.loadGlobal() are wired
 //     through the ported FileUtils; a missing save file is an empty profile.
-//   * Music.playTracks(String[], float[], boolean) is ported (Wave 64), but
-//     this scene still calls Music.play(THEME_1) only, so the second theme
-//     and the loop flag are dropped.
+//   * Music.playTracks(THEME_1, THEME_2) with the loop flag off matches Java.
 //   * StyledButton.hoverText() has no counterpart in the ported Button; the
 //     tooltips are therefore not shown.
 #pragma once

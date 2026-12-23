@@ -12,13 +12,11 @@
 // PORT NOTES / SEAMS
 //   * Java's `width`/`height` fields are the port's width_/height_.
 //   * WndInfoItem IS ported: clicking an ingredient or the output opens it.
-//   * The arrow's onClick cannot populate AlchemyScene: AlchemyScene is
-//     ported and populate() is public, but there is no
-//     ShatteredPixelDungeon.scene() accessor and no RTTI / scene-kind marker
-//     to establish that the current scene is an AlchemyScene
-//     (PixelScene::inGameScene is shared by every game scene). The arrow is
-//     always disabled in this build anyway (see the .cpp); the parent Window
-//     search before that call is ported.
+//   * The arrow's onClick populates the active AlchemyScene through its
+//     no-RTTI `instance` marker (AlchemyScene.h), and the arrow is only
+//     enabled inside that scene, exactly like Java's
+//     `scene() instanceof AlchemyScene` test. The parent Window search before
+//     that call is ported.
 //   * Dungeon.hero.belongings.getAllSimilar() is not in the ported Belongings
 //     (getSimilar() is): its Java body is inlined here (see getAllSimilar in
 //     the .cpp).

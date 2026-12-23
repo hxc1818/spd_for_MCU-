@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
@@ -33,6 +34,12 @@ const messages::MessageClass kWindowClass{
 const messages::MessageClass kWndComboClass{
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndCombo",
     &kWindowClass};
+// Messages.get(this, ...) chain for a ComboMove: the nested enum's binary
+// name, then Enum, then Object (Messages.java walks getSuperclass()).
+const messages::MessageClass kEnumClass{"java.lang.Enum", &kObjectClass};
+const messages::MessageClass kComboMoveClass{
+    "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo$ComboMove",
+    &kEnumClass};
 
 // Java iterates Combo.ComboMove.values(). C++ has no enum reflection; the
 // constants in declaration order (Combo.h).
@@ -42,6 +49,66 @@ constexpr std::array<actors::buffs::Combo::ComboMove, 5> kComboMoves{
     actors::buffs::Combo::ComboMove::PARRY,
     actors::buffs::Combo::ComboMove::CRUSH,
     actors::buffs::Combo::ComboMove::FURY};
+
+// Java: ComboMove.name() -- the enum constant's uppercase spelling.
+const char* comboMoveName(actors::buffs::Combo::ComboMove move) {
+	return actors::buffs::Combo::COMBO_MOVE_NAMES[static_cast<int>(move)];
+}
+
+// Java: ComboMove.title() -- Messages.get(this, name() + ".name").
+spd::String comboMoveTitle(actors::buffs::Combo::ComboMove move) {
+	return messages::Messages::get(
+	    &kComboMoveClass, spd::String(comboMoveName(move)) + ".name");
+}
+
+// Java: ComboMove.desc(int count) (Combo.java:315-345). The talent branch
+// mirrors Dungeon.hero.pointsInTalent(Talent.ENHANCED_COMBO); a missing hero
+// is guarded instead of Java's NPE (this window only opens from the hero).
+spd::String comboMoveDesc(actors::buffs::Combo::ComboMove move, int count) {
+	using Move = actors::buffs::Combo::ComboMove;
+	const int talent =
+	    Dungeon::hero != nullptr
+	        ? Dungeon::hero->pointsInTalent(actors::hero::Talent::ENHANCED_COMBO)
+	        : 0;
+	const spd::String key(comboMoveName(move));
+	switch (move) {
+	case Move::CLOBBER:
+	default:
+		if (count >= 7 && talent >= 1) {
+			return messages::Messages::get(&kComboMoveClass,
+			                               key + ".empower_desc");
+		}
+		return messages::Messages::get(&kComboMoveClass, key + ".desc");
+	case Move::SLAM:
+		if (count >= 3 && talent >= 3) {
+			return messages::Messages::get(&kComboMoveClass,
+			                               key + ".empower_desc", count / 3,
+			                               count * 20);
+		}
+		return messages::Messages::get(&kComboMoveClass, key + ".desc",
+		                               count * 20);
+	case Move::PARRY:
+		if (count >= 9 && talent >= 2) {
+			return messages::Messages::get(&kComboMoveClass,
+			                               key + ".empower_desc");
+		}
+		return messages::Messages::get(&kComboMoveClass, key + ".desc");
+	case Move::CRUSH:
+		if (count >= 3 && talent >= 3) {
+			return messages::Messages::get(&kComboMoveClass,
+			                               key + ".empower_desc", count / 3,
+			                               count * 25);
+		}
+		return messages::Messages::get(&kComboMoveClass, key + ".desc",
+		                               count * 25);
+	case Move::FURY:
+		if (count >= 3 && talent >= 3) {
+			return messages::Messages::get(&kComboMoveClass,
+			                               key + ".empower_desc", count / 3);
+		}
+		return messages::Messages::get(&kComboMoveClass, key + ".desc");
+	}
+}
 
 }  // namespace
 
@@ -100,19 +167,12 @@ WndCombo::WndCombo(actors::buffs::Combo& combo) : Window() {
 		// Java: String text = "_" + Messages.titleCase(move.title()) + " "
 		//       + Messages.get(this, "combo_req", move.comboReq) + ":_ "
 		//       + move.desc(combo.getComboCount());
-		// TODO(Combo::ComboMove): title()/desc(count) are not ported; the
-		// enum name stands in for the title and the description is omitted.
-		const std::string moveName =
-		    messages::Messages::titleCase(spd::String(
-		        actors::buffs::Combo::COMBO_MOVE_NAMES[static_cast<int>(
-		            move)]))
-		        .str();
 		const std::string text =
-		    "_" + moveName + " " +
-		    messages::Messages::get(&kWndComboClass, "combo_req",
-		                            actors::buffs::Combo::comboReq(move))
-		        .str() +
-		    ":_";
+		    ("_" + messages::Messages::titleCase(comboMoveTitle(move)) + " " +
+		     messages::Messages::get(&kWndComboClass, "combo_req",
+		                             actors::buffs::Combo::comboReq(move)) +
+		     ":_ " + comboMoveDesc(move, combo.getComboCount()))
+		        .str();
 
 		// Java: RedButton moveBtn = new RedButton(text, 6) {
 		//           onClick() { super.onClick(); hide();

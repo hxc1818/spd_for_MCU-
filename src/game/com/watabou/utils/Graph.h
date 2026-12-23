@@ -30,12 +30,9 @@
 // Iteration order of `out` is the iteration order of the Java collection and is
 // part of the result (see buildPath below), so implementors must preserve it.
 //
-// TODO(Room port): Room.edges() (Room.java:407) builds `new ArrayList<>()` and
-// fills it from `connected.keySet()` on every call. That is an allocation per
-// node per buildDistanceMap, i.e. per turn. When Room is ported it must append
-// into the caller's buffer (as TestNode does in GraphInstantiate.cpp) and must
-// walk `connected` in the SAME order the Java HashMap does, because that order
-// feeds the buildPath tie-break. Both facts belong to Room, not here.
+// Room is ported: Room::edges() (Room.cpp, Java Room.java:407) appends into the
+// caller's buffer and walks `connected` in the documented order, which feeds
+// the buildPath tie-break (see the note in Room.cpp).
 //
 // Verifying this file: the algorithms are templates, so they are only compiled
 // when instantiated. GraphInstantiate.cpp does that (with assertions on the

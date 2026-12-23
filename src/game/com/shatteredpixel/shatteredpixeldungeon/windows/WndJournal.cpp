@@ -14,9 +14,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/Key.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
@@ -31,9 +33,17 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/BlacksmithSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GhostSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ImpSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/RatKingSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ShopkeeperSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/SpawnerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/StatueSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WandmakerSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WardSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/TerrainFeaturesTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BadgesGrid.h"
@@ -527,6 +537,238 @@ int WndJournal::AlchemyTab::currentPageIdx = 0;
 
 // --------------------------------------------------------------- NotesTab
 
+namespace {
+
+// Java: Notes.Record.icon()/secondIcon() (Notes.java:82-84 base, :156-...,
+// :312-..., :441-...). journal.Notes is outside this lane and keeps them as a
+// documented seam, so the same switches are built here from the records'
+// public fields (the CustomNoteButton::customRecordIcon pattern).
+// `itemSprite` is Java's `icon instanceof ItemSprite` (GridItem's typed copy).
+struct NoteIcon {
+	spd::Ref<watabou::noosa::Image> image;
+	bool itemSprite = false;
+};
+
+template <class S>
+spd::Ref<watabou::noosa::Image> spriteImage() {
+	S sprite;
+	return spd::makeRef<watabou::noosa::Image>(sprite);
+}
+
+bool isRecord(const journal::Notes::Record& rec, const char* javaClassName) {
+	return rec.isInstanceOf(javaClassName);
+}
+
+NoteIcon recordIcon(const journal::Notes::Record& rec) {
+	using Notes = journal::Notes;
+
+	// Java: KeyRecord.icon() -> new ItemSprite(key).
+	if (isRecord(
+	        rec,
+	        "com.shatteredpixel.shatteredpixeldungeon.journal.Notes$KeyRecord")) {
+		const Notes::KeyRecord& keyRec =
+		    static_cast<const Notes::KeyRecord&>(rec);
+		if (keyRec.key == nullptr) {
+			spd::throwJavaException(
+			    "NullPointerException",
+			    "WndJournal.NotesTab: KeyRecord.icon with a null key (Java "
+			    "NPE'd at new ItemSprite(key), Notes.java:312)");
+		}
+		return {spd::makeRef<sprites::ItemSprite>(keyRec.key.get()), true};
+	}
+
+	// Java: CustomRecord.icon() (Notes.java:441-452).
+	if (isRecord(
+	        rec,
+	        "com.shatteredpixel.shatteredpixeldungeon.journal.Notes$"
+	        "CustomRecord")) {
+		const Notes::CustomRecord& customRec =
+		    static_cast<const Notes::CustomRecord&>(rec);
+		switch (customRec.type) {
+		case Notes::CustomType::DEPTH:
+			return {ui::get(ui::Icons::STAIRS), false};
+		case Notes::CustomType::ITEM_TYPE:
+		case Notes::CustomType::SPECIFIC_ITEM: {
+			if (customRec.itemClass == nullptr) {
+				spd::throwJavaException(
+				    "NullPointerException",
+				    "WndJournal.NotesTab: CustomRecord.icon with a null "
+				    "itemClass (Java Reflection.newInstance(null))");
+			}
+			spd::Bundlable* const raw =
+			    spd::newInstance(customRec.itemClass->name);
+			if (raw == nullptr) {
+				spd::throwJavaException(
+				    "UnsupportedOperationException",
+				    "WndJournal.NotesTab: %s is not ported",
+				    customRec.itemClass->name);
+			}
+			spd::Ref<items::Item> item(static_cast<items::Item*>(raw));
+			return {spd::makeRef<sprites::ItemSprite>(item.get()), true};
+		}
+		case Notes::CustomType::TEXT:
+		default:
+			return {ui::get(ui::Icons::SCROLL_COLOR), false};
+		}
+	}
+
+	// Java: LandmarkRecord.icon() (Notes.java:156-...).
+	if (isRecord(rec, "com.shatteredpixel.shatteredpixeldungeon.journal.Notes$"
+	                  "LandmarkRecord")) {
+		const Notes::LandmarkRecord& lm =
+		    static_cast<const Notes::LandmarkRecord&>(rec);
+		switch (lm.landmark) {
+		case Notes::Landmark::CHASM_FLOOR:
+			return {ui::get(ui::Icons::STAIRS_CHASM), false};
+		case Notes::Landmark::WATER_FLOOR:
+			return {ui::get(ui::Icons::STAIRS_WATER), false};
+		case Notes::Landmark::GRASS_FLOOR:
+			return {ui::get(ui::Icons::STAIRS_GRASS), false};
+		case Notes::Landmark::DARK_FLOOR:
+			return {ui::get(ui::Icons::STAIRS_DARK), false};
+		case Notes::Landmark::LARGE_FLOOR:
+			return {ui::get(ui::Icons::STAIRS_LARGE), false};
+		case Notes::Landmark::TRAPS_FLOOR:
+			return {ui::get(ui::Icons::STAIRS_TRAPS), false};
+		case Notes::Landmark::SECRETS_FLOOR:
+			return {ui::get(ui::Icons::STAIRS_SECRETS), false};
+
+		case Notes::Landmark::SHOP:
+			if (lm.depth() == 20) {
+				return {spriteImage<actors::sprites::ImpSprite>(), false};
+			}
+			return {spriteImage<actors::sprites::ShopkeeperSprite>(), false};
+		case Notes::Landmark::ALCHEMY:
+			return {ui::get(ui::Icons::ALCHEMY), false};
+		case Notes::Landmark::GARDEN:
+			return {ui::get(ui::Icons::GRASS), false};
+		case Notes::Landmark::DISTANT_WELL:
+			return {ui::get(ui::Icons::DISTANT_WELL), false};
+		case Notes::Landmark::WELL_OF_HEALTH:
+			return {ui::get(ui::Icons::WELL_HEALTH), false};
+		case Notes::Landmark::WELL_OF_AWARENESS:
+			return {ui::get(ui::Icons::WELL_AWARENESS), false};
+		case Notes::Landmark::SACRIFICIAL_FIRE:
+			return {ui::get(ui::Icons::SACRIFICE_ALTAR), false};
+		case Notes::Landmark::STATUE:
+			return {spriteImage<actors::sprites::StatueSprite>(), false};
+
+		case Notes::Landmark::LOST_PACK:
+			return {ui::get(ui::Icons::BACKPACK_LRG), false};
+		case Notes::Landmark::BEACON_LOCATION:
+			return {spd::makeRef<sprites::ItemSprite>(
+			            sprites::ItemSpriteSheet::RETURN_BEACON),
+			        true};
+
+		case Notes::Landmark::GHOST:
+			return {spriteImage<actors::sprites::GhostSprite>(), false};
+		case Notes::Landmark::RAT_KING:
+			return {spriteImage<actors::sprites::RatKingSprite>(), false};
+		case Notes::Landmark::WANDMAKER:
+			return {spriteImage<actors::sprites::WandmakerSprite>(), false};
+		case Notes::Landmark::TROLL:
+			return {spriteImage<actors::sprites::BlacksmithSprite>(), false};
+		case Notes::Landmark::IMP:
+			return {spriteImage<actors::sprites::ImpSprite>(), false};
+
+		case Notes::Landmark::DEMON_SPAWNER:
+			return {spriteImage<actors::sprites::SpawnerSprite>(), false};
+		}
+	}
+
+	// Java: Record.icon() -> Icons.STAIRS.get().
+	return {ui::get(ui::Icons::STAIRS), false};
+}
+
+spd::Ref<watabou::noosa::Visual> recordSecondIcon(
+    const journal::Notes::Record& rec) {
+	using Notes = journal::Notes;
+
+	// Java: KeyRecord.secondIcon() (Notes.java:317-325): the quantity text.
+	if (isRecord(
+	        rec,
+	        "com.shatteredpixel.shatteredpixeldungeon.journal.Notes$KeyRecord")) {
+		const Notes::KeyRecord& keyRec =
+		    static_cast<const Notes::KeyRecord&>(rec);
+		if (keyRec.quantity() > 1) {
+			spd::Ref<watabou::noosa::BitmapText> text =
+			    spd::makeRef<watabou::noosa::BitmapText>(
+			        std::to_string(keyRec.quantity()));
+			text->measure();
+			return text;
+		}
+		return nullptr;
+	}
+
+	// Java: CustomRecord.secondIcon() (Notes.java:455-475).
+	if (isRecord(
+	        rec,
+	        "com.shatteredpixel.shatteredpixeldungeon.journal.Notes$"
+	        "CustomRecord")) {
+		const Notes::CustomRecord& customRec =
+		    static_cast<const Notes::CustomRecord&>(rec);
+		switch (customRec.type) {
+		case Notes::CustomType::DEPTH: {
+			spd::Ref<watabou::noosa::BitmapText> text =
+			    spd::makeRef<watabou::noosa::BitmapText>(
+			        std::to_string(customRec.depth()));
+			text->measure();
+			return text;
+		}
+		case Notes::CustomType::ITEM_TYPE:
+		case Notes::CustomType::SPECIFIC_ITEM: {
+			if (customRec.itemClass == nullptr) {
+				spd::throwJavaException(
+				    "NullPointerException",
+				    "WndJournal.NotesTab: CustomRecord.secondIcon with a "
+				    "null itemClass (Java Reflection.newInstance(null))");
+			}
+			spd::Bundlable* const raw =
+			    spd::newInstance(customRec.itemClass->name);
+			if (raw == nullptr) {
+				spd::throwJavaException(
+				    "UnsupportedOperationException",
+				    "WndJournal.NotesTab: %s is not ported",
+				    customRec.itemClass->name);
+			}
+			spd::Ref<items::Item> item(static_cast<items::Item*>(raw));
+			if (item->isIdentified() && item->icon != -1) {
+				return WndJournal::catalogSecondIcon(item->icon);
+			}
+			return nullptr;
+		}
+		case Notes::CustomType::TEXT:
+		default:
+			return nullptr;
+		}
+	}
+
+	// Java: Record.secondIcon() -> null.
+	return nullptr;
+}
+
+// Java's anonymous ScrollingGridPane.GridItem inside NotesTab.updateList():
+// a click opens the record's detail window.
+class NoteGridItem : public ui::ScrollingGridPane::GridItem {
+public:
+	NoteGridItem(spd::Ref<watabou::noosa::Image> icon, bool itemSprite,
+	             std::function<void()> onClick)
+	    : GridItem(std::move(icon), itemSprite), onClick_(std::move(onClick)) {
+		init();
+	}
+
+	bool onClick(float px, float py) override {
+		if (!inside(px, py)) return false;
+		onClick_();
+		return true;
+	}
+
+private:
+	std::function<void()> onClick_;
+};
+
+}  // namespace
+
 class WndJournal::NotesTab : public watabou::noosa::ui::Component {
 public:
 	void relayout() { layout(); }
@@ -539,9 +781,94 @@ public:
 		grid->addHeader(
 		    messages::Messages::get(&NOTES_TAB, "desc").str(), 6, true);
 
-		// TODO: custom notes and per-floor records. Notes::Record::icon()/
-		// secondIcon() are not ported, so record grid items cannot be built
-		// yet; the headers and the custom-note button are.
+		// Java: ArrayList<Notes.CustomRecord> customRecs =
+		//           Notes.getRecords(Notes.CustomRecord.class);
+		const spd::Class* const customClass = spd::findClass(
+		    "com.shatteredpixel.shatteredpixeldungeon.journal.Notes$"
+		    "CustomRecord");
+		if (customClass != nullptr) {
+			const spd::ArrayList<spd::Ref<journal::Notes::Record>>
+			    customRecs = journal::Notes::getRecords(customClass);
+			if (!customRecs.isEmpty()) {
+				grid->addHeader(
+				    "_" +
+				        messages::Messages::get(&NOTES_TAB, "custom_notes")
+				            .str() +
+				        "_ (" + std::to_string(customRecs.size()) + "/" +
+				        std::to_string(
+				            journal::Notes::customRecordLimit()) +
+				        ")");
+				for (const spd::Ref<journal::Notes::Record>& base :
+				     customRecs) {
+					spd::Ref<journal::Notes::CustomRecord> rec =
+					    std::static_pointer_cast<
+					        journal::Notes::CustomRecord>(base);
+					const NoteIcon icon = recordIcon(*rec);
+					spd::Ref<NoteGridItem> gridItem =
+					    spd::makeRef<NoteGridItem>(
+					        icon.image, icon.itemSprite, [rec]() {
+						        // Java: Sample.INSTANCE.play(
+						        //   Assets.Sounds.CLICK, .7f, .7f, 1.2f);
+						        watabou::noosa::Sample::instance().play(
+						            Assets::Sounds::CLICK, 0.7f, 1.2f);
+						        scenes::GameScene::show(spd::makeRef<
+						            ui::CustomNoteButton::
+						                CustomNoteWindow>(
+						            rec, WndJournal::INSTANCE,
+						            nullptr, true));
+					        });
+					const spd::Ref<watabou::noosa::Visual> second =
+					    recordSecondIcon(*rec);
+					if (second != nullptr) {
+						gridItem->addSecondIcon(second);
+					}
+					grid->addItem(gridItem);
+				}
+			}
+		}
+
+		// Java: for (int i = Statistics.deepestFloor; i > 0; i--).
+		for (int i = Statistics::deepestFloor; i > 0; i--) {
+			const spd::ArrayList<spd::Ref<journal::Notes::Record>> recs =
+			    journal::Notes::getRecords(i);
+
+			if (i == Dungeon::depth) {
+				grid->addHeader(
+				    "_" +
+				    messages::Messages::get(&NOTES_TAB, "floor_header", i)
+				        .str() +
+				    "_");
+			} else {
+				grid->addHeader(
+				    messages::Messages::get(&NOTES_TAB, "floor_header", i)
+				        .str());
+			}
+
+			for (const spd::Ref<journal::Notes::Record>& rec : recs) {
+				const NoteIcon icon = recordIcon(*rec);
+				spd::Ref<NoteGridItem> gridItem =
+				    spd::makeRef<NoteGridItem>(
+				        icon.image, icon.itemSprite, [rec]() {
+					        // Java: GameScene.show(new WndJournalItem(
+					        //   rec.icon(), Messages.titleCase(rec.title()),
+					        //   rec.desc())). Each call builds a new icon.
+					        const NoteIcon clickIcon = recordIcon(*rec);
+					        scenes::GameScene::show(
+					            spd::makeRef<WndJournalItem>(
+					                clickIcon.image,
+					                messages::Messages::titleCase(
+					                    rec->title())
+					                    .str(),
+					                rec->desc().str()));
+				        });
+				const spd::Ref<watabou::noosa::Visual> second =
+				    recordSecondIcon(*rec);
+				if (second != nullptr) {
+					gridItem->addSecondIcon(second);
+				}
+				grid->addItem(gridItem);
+			}
+		}
 
 		custom = spd::makeRef<ui::CustomNoteButton>();
 		grid->content()->add(custom);
@@ -1325,9 +1652,6 @@ public:
 					grid->addItem(gridItem);
 				}
 			}
-			// TODO(ScrollPane camera): Java also restores the per-tab scroll
-			// position (scrollPositions[currentItemIdx]); ScrollPane does not
-			// expose its content camera scroll offset in the port.
 		}
 
 		grid->setRect(x_, itemButtons[NUM_BUTTONS - 1]->bottom() + 1.0f,
@@ -1335,7 +1659,15 @@ public:
 		              height_ -
 		                  itemButtons[NUM_BUTTONS - 1]->height() - 1.0f);
 
-		grid->scrollTo(0.0f, 0.0f);
+		// Java: grid.scrollTo(0, scrollPositions[currentItemIdx]).
+		grid->scrollTo(0.0f, scrollPositions[currentItemIdx]);
+	}
+
+	// Java's anonymous ScrollingGridPane override inside createChildren():
+	//   scrollPositions[currentItemIdx] = content.camera.scroll.y;
+	void update() override {
+		watabou::noosa::ui::Component::update();
+		if (grid) scrollPositions[currentItemIdx] = grid->scrollY();
 	}
 
 protected:
@@ -1391,6 +1723,9 @@ private:
 	static constexpr int CONSUM_IDX = 1;
 	static constexpr int BESTIARY_IDX = 2;
 	static constexpr int LORE_IDX = 3;
+
+	// Java: private static float[] scrollPositions = new float[NUM_BUTTONS];
+	inline static float scrollPositions[NUM_BUTTONS] = {};
 
 	std::vector<spd::Ref<ui::RedButton>> itemButtons;
 	spd::Ref<ui::ScrollingGridPane> grid;

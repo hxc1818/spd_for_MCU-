@@ -10,14 +10,16 @@
 // followed by mob.info().
 //
 // PORT NOTES / SEAMS
-//   * SEAM: Mob::sprite() is a loud refusal in this build (concrete sprites
-//     are not ported), so the title has no sprite and lays out with a zero-
-//     sized image. The TODO names the call.
+//   * The title sprite comes from Mob::newSprite() (the owning factory half of
+//     Java's mob.sprite(); Mob.h), so a sprite class the port has not got
+//     leaves a zero-sized image and the layout guards stay.
 //   * BuffIndicator is built from the owning Ref<Char> found in
 //     Actor::chars() (the port's shared_ptr aliasing), so the buff row and its
 //     overflow layout are real.
-//   * SEAM: Char::name() is not declared in the port, so the name is looked up
-//     through the Messages class chain built from mob.javaClassName().
+//   * Char::name() exists, but its message chain is the base Char chain
+//     (Object -> Actor -> Char); a mob's Java runtime chain starts at its own
+//     class. The name is therefore looked up through the Messages class chain
+//     built from mob.javaClassName().
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"

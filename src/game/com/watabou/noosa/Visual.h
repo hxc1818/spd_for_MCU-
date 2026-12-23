@@ -100,6 +100,11 @@ public:
 
 	bool isVisible() override;
 
+	// Port-only no-RTTI tag for Java's `vis instanceof BitmapText`
+	// (ActionIndicator.layout uses BitmapText.baseLine()). BitmapText
+	// overrides it; every other Visual keeps false.
+	virtual bool isBitmapText() const { return false; }
+
 	// The eight shader uniforms exactly as NoosaScript.lighting() would push
 	// them: rm/gm/bm already scaled by NoosaScript::brightnessMulti, the rest
 	// unchanged. Consumed by Renderer's quad and triangle paths.
@@ -107,7 +112,9 @@ public:
 
 protected:
 	void updateMotion();
-	void updateMatrix();
+	// Virtual so subclasses can post-process the matrix (SurfaceScene's
+	// GrassPatch reproduces Java's Matrix.skewX override).
+	virtual void updateMatrix();
 
 	// The cached model matrix, equivalent to Java's Visual.matrix (2D part).
 	Transform2D matrix_;

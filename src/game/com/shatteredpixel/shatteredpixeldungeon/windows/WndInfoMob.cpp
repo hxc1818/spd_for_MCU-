@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HealthBar.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/watabou/noosa/Image.h"
@@ -57,11 +58,13 @@ public:
 		name->hardlight(ui::Window::TITLE_COLOR);
 		add(name);
 
-		// TODO(Mob::sprite ownership): Java does image = mob.sprite();
-		// add(image). Mob::sprite() is ported, but it returns a raw pointer
-		// owned by the session sprite pool while this member would have to be
-		// an owning Ref<Image> to be added as a child.
-		image = nullptr;
+		// Java: image = mob.sprite(); add( image );
+		// Mob::sprite() hands out a session-owned raw pointer, so the owning
+		// factory half newSprite() is used instead (Mob.h); a sprite class
+		// the port has not got yields null and no image.
+		spd::Ref<actors::sprites::CharSprite> sprite = mob.newSprite();
+		image = sprite;
+		if (image != nullptr) add(image);
 
 		// Java: health = new HealthBar(); health.level(mob);
 		//       if (!Char.hasProp(mob, Char.Property.OBJECT)) add(health);
@@ -150,8 +153,8 @@ private:
 	// Java: private static final int GAP = 2;
 	static constexpr int GAP = 2;
 
-	// Java: private CharSprite image;
-	watabou::noosa::Image* image = nullptr;
+	// Java: private CharSprite image; -- owning Ref, added as a child.
+	spd::Ref<watabou::noosa::Image> image;
 	// Java: private RenderedTextBlock name; private HealthBar health;
 	//         private BuffIndicator buffs;
 	spd::Ref<ui::RenderedTextBlock> name;
