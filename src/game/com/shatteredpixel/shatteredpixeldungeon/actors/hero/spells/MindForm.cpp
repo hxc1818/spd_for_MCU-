@@ -251,8 +251,8 @@ void MindForm::targetSelector::onSelect(std::optional<int32_t> target) {
 			}
 
 			// Java: Dungeon.hero.sprite.zap(cell); -- headless has no sprite.
-			if (hero.sprite != nullptr) {
-				hero.sprite->zap(cell);
+			if (hero.spriteField() != nullptr) {
+				hero.spriteField()->zap(cell);
 			}
 
 			// Java: attempts to target the cell aimed at if something is

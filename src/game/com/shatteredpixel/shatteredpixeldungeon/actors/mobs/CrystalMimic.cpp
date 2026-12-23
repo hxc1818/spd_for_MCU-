@@ -356,7 +356,7 @@ void CrystalMimic::steal(hero::Hero* hero) {
 		}
 		items::Item::updateQuickslot();
 
-		if (items_ == nullptr) {
+		if (!items_.has_value()) {
 			// Java's items list is never null in the constructor, but a
 			// restored/constructed edge could leave the optional empty.
 			spd::throwJavaException(

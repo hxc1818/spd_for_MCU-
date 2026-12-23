@@ -2144,8 +2144,8 @@ void onFoodEaten(Hero& hero, float foodVal, items::Item& foodSource) {
 			hero.HP = std::min(hero.HP + healing, hero.HT);
 			// Java: hero.sprite.showStatusWithIcon(CharSprite.POSITIVE,
 			//       Integer.toString(healing), FloatingText.HEALING);
-			if (hero.sprite != nullptr) {
-				hero.sprite->showStatusWithIcon(
+			if (hero.spriteField() != nullptr) {
+				hero.spriteField()->showStatusWithIcon(
 					sprites::CharSprite::POSITIVE, std::to_string(healing),
 					effects::FloatingText::HEALING);
 			}
@@ -2529,7 +2529,7 @@ void onArtifactUsed() {
 				removed = true;
 			}
 		}
-		if (removed && hero.sprite != nullptr) {
+		if (removed && hero.spriteField() != nullptr) {
 			// Java: new Flare(6, 32).color(0xFF4CD2, true).show(sprite, 2f)
 			// -- sprite VFX only.
 		}

@@ -409,10 +409,10 @@ void WarpBeacon::activate(items::armor::ClassArmor& armor, Hero& hero,
 			std::static_pointer_cast<items::armor::ClassArmor>(
 				armor.shared_from_this());
 
-		if (hero.sprite != nullptr) {
+		if (hero.spriteField() != nullptr) {
 			// Java: new Image(hero.sprite) -- a copy of the sprite's image.
 			scenes::GameScene::show(spd::makeRef<WarpOptions>(
-				spd::makeRef<watabou::noosa::Image>(*hero.sprite), title,
+				spd::makeRef<watabou::noosa::Image>(*hero.spriteField()), title,
 				message, options, *this, tracker, heroRef, armorRef));
 		} else {
 			// The icon is the only sprite-side part; headless has none.
