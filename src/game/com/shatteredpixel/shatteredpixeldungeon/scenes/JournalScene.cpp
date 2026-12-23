@@ -86,9 +86,9 @@ void JournalScene::create() {
 	Badges::loadGlobal();
 	journal::Journal::loadGlobal();
 	// Java: Potion.clearColors(); Scroll.clearLabels(); Ring.clearGems();
-	items::Potion::clearColors();
-	items::Scroll::clearLabels();
-	items::Ring::clearGems();
+	items::potions::Potion::clearColors();
+	items::scrolls::Scroll::clearLabels();
+	items::rings::Ring::clearGems();
 	//
 	// Java then does `new TerrainFeaturesTilemap(new SparseArray<>(),
 	// new SparseArray<>())` to re-initialise the feature texture after a
