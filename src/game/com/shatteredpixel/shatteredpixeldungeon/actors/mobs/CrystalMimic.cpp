@@ -426,8 +426,8 @@ void CrystalMimic::Fleeing::escaped() {
 			utils::GLog::n(messages::Messages::get(mob_.messageClass(),
 			                                      "escaped"));
 			mob_.destroy();
-			if (mob_.sprite != nullptr) {
-				mob_.sprite->killAndErase();
+			if (static_cast<Char&>(mob_).sprite != nullptr) {
+				static_cast<Char&>(mob_).sprite->killAndErase();
 			}
 		}
 	}
