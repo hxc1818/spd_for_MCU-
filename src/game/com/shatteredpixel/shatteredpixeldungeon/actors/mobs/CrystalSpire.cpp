@@ -810,8 +810,8 @@ bool CrystalSpire::interact(Char* c) {
 	// Java: Dungeon.hero.sprite.attack(pos, callback);
 	const spd::Ref<watabou::utils::Callback> callback =
 		spd::makeRef<PickaxeCallback>(*this, hero, p);
-	if (hero.spriteField() != nullptr) {
-		hero.spriteField()->attack(pos, callback);
+	if (static_cast<Char&>(hero).sprite != nullptr) {
+		static_cast<Char&>(hero).sprite->attack(pos, callback);
 	} else {
 		// Headless: no attack animation will ever invoke the callback, so run
 		// it now (its only delayed part is the hero turn spend).

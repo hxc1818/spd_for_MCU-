@@ -722,8 +722,8 @@ void ElementalBlast::activate(items::armor::ClassArmor& armor, Hero& hero,
 				static_cast<float>(charsHit) * 2.5f *
 				static_cast<float>(
 					hero.pointsInTalent(Talent::REACTIVE_BARRIER)));
-			if (hero.spriteField() != nullptr) {
-				hero.spriteField()->showStatusWithIcon(
+			if (static_cast<Char&>(hero).sprite != nullptr) {
+				static_cast<Char&>(hero).sprite->showStatusWithIcon(
 					sprites::CharSprite::POSITIVE,
 					spd::String(std::to_string(shielding)),
 					effects::FloatingText::SHIELDING);
