@@ -125,6 +125,11 @@ Scene* Game::scene() {
 	return instance->scene_.get();
 }
 
+Game::SceneFactory Game::currentSceneFactory() {
+	if (instance == nullptr) return nullptr;
+	return instance->sceneFactory_;
+}
+
 bool Game::switchingScene() {
 	if (instance == nullptr) return false;
 	return instance->requestedReset_;

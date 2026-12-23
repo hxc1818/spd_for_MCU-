@@ -20,7 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/FetidRatSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollTricksterSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GreatCrabSprite.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventorySlot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
@@ -66,11 +66,10 @@ void addToWindow(const spd::Ref<ui::Window>& w) {
 
 }  // namespace
 
-// Java's anonymous ItemButton for the weapon/armor reward slots.
-class WndSadGhost::RewardItemButton : public ui::InventorySlot {
+// Java's anonymous ItemButton for the weapon/armor reward slots (:84-102).
+class WndSadGhost::RewardItemButton : public ui::ItemButton {
 public:
-	RewardItemButton(WndSadGhost* owner, spd::Ref<items::Item> item)
-	    : InventorySlot(std::move(item)), owner_(owner) {}
+	explicit RewardItemButton(WndSadGhost* owner) : owner_(owner) {}
 
 protected:
 	void onClick() override;
@@ -114,6 +113,7 @@ private:
 	spd::Ref<items::Item> item_;
 };
 
+// Java: @Override protected void onClick() { GameScene.show(new RewardWindow(item())); }
 void WndSadGhost::RewardItemButton::onClick() {
 	if (owner_ == nullptr || !item()) return;
 	spd::Ref<ui::Window> reward = spd::makeRef<RewardWindow>(owner_, item());
@@ -170,11 +170,10 @@ WndSadGhost::WndSadGhost(actors::mobs::npcs::Ghost& ghost, int type)
 	add(message);
 
 	spd::Ref<RewardItemButton> btnWeapon =
-	    spd::makeRef<RewardItemButton>(this,
-	                                   spd::Ref<items::Item>(
-	                                       actors::mobs::npcs::Ghost::Quest::
-	                                           weapon));
+	    spd::makeRef<RewardItemButton>(this);
 	btnWeapon->init();
+	btnWeapon->item(spd::Ref<items::Item>(
+	    actors::mobs::npcs::Ghost::Quest::weapon));
 	btnWeapon->setRect(
 	    static_cast<float>(WIDTH - BTN_GAP) / 2.0f -
 	        static_cast<float>(BTN_SIZE),
@@ -184,11 +183,10 @@ WndSadGhost::WndSadGhost(actors::mobs::npcs::Ghost& ghost, int type)
 	add(btnWeapon);
 
 	spd::Ref<RewardItemButton> btnArmor =
-	    spd::makeRef<RewardItemButton>(this,
-	                                   spd::Ref<items::Item>(
-	                                       actors::mobs::npcs::Ghost::Quest::
-	                                           armor));
+	    spd::makeRef<RewardItemButton>(this);
 	btnArmor->init();
+	btnArmor->item(spd::Ref<items::Item>(
+	    actors::mobs::npcs::Ghost::Quest::armor));
 	btnArmor->setRect(btnWeapon->right() + static_cast<float>(BTN_GAP),
 	                  btnWeapon->top(), static_cast<float>(BTN_SIZE),
 	                  static_cast<float>(BTN_SIZE));

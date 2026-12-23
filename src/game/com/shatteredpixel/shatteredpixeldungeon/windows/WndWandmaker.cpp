@@ -18,7 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventorySlot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
@@ -61,11 +61,10 @@ void addToWindow(const spd::Ref<ui::Window>& w) {
 
 }  // namespace
 
-// Java's anonymous ItemButton for the two wand choices.
-class WndWandmaker::RewardItemButton : public ui::InventorySlot {
+// Java's anonymous ItemButton for the two wand choices (:77-103).
+class WndWandmaker::RewardItemButton : public ui::ItemButton {
 public:
-	RewardItemButton(WndWandmaker* owner, spd::Ref<items::Item> item)
-	    : InventorySlot(std::move(item)), owner_(owner) {}
+	explicit RewardItemButton(WndWandmaker* owner) : owner_(owner) {}
 
 protected:
 	void onClick() override;
@@ -161,10 +160,11 @@ WndWandmaker::WndWandmaker(actors::mobs::npcs::Wandmaker& wandmaker,
 	message->y = titlebar->bottom() + static_cast<float>(GAP);
 	add(message);
 
-	spd::Ref<RewardItemButton> btnWand1 = spd::makeRef<RewardItemButton>(
-	    this,
-	    spd::Ref<items::Item>(actors::mobs::npcs::Wandmaker::Quest::wand1));
+	spd::Ref<RewardItemButton> btnWand1 =
+	    spd::makeRef<RewardItemButton>(this);
 	btnWand1->init();
+	btnWand1->item(spd::Ref<items::Item>(
+	    actors::mobs::npcs::Wandmaker::Quest::wand1));
 	btnWand1->setRect(
 	    static_cast<float>(WIDTH - BTN_GAP) / 2.0f -
 	        static_cast<float>(BTN_SIZE),
@@ -173,10 +173,11 @@ WndWandmaker::WndWandmaker(actors::mobs::npcs::Wandmaker& wandmaker,
 	    static_cast<float>(BTN_SIZE), static_cast<float>(BTN_SIZE));
 	add(btnWand1);
 
-	spd::Ref<RewardItemButton> btnWand2 = spd::makeRef<RewardItemButton>(
-	    this,
-	    spd::Ref<items::Item>(actors::mobs::npcs::Wandmaker::Quest::wand2));
+	spd::Ref<RewardItemButton> btnWand2 =
+	    spd::makeRef<RewardItemButton>(this);
 	btnWand2->init();
+	btnWand2->item(spd::Ref<items::Item>(
+	    actors::mobs::npcs::Wandmaker::Quest::wand2));
 	btnWand2->setRect(btnWand1->right() + static_cast<float>(BTN_GAP),
 	                  btnWand1->top(), static_cast<float>(BTN_SIZE),
 	                  static_cast<float>(BTN_SIZE));

@@ -19,9 +19,8 @@
 //     installed by the creator (Hero::die) and cleared by destroy().
 //   * windows.IconTitle is the real widget (ankh sprite + title).
 //   * RenderedTextBlock is replaced by BitmapText.
-//   * ui.ItemButton is not ported. Its child widget, InventorySlot, stands in
-//     as the local seam: same item()/clear() surface and button hooks, but the
-//     Java item-button chrome is missing.
+//   * ui.ItemButton is ported (Wave 76): the two slots are Java's anonymous
+//     ItemButton subclasses with the RED_BUTTON chrome, not InventorySlot.
 //   * GameScene.selectItem() and InterlevelScene are ported: a slot click opens
 //     the bag selector and resurrect() switches to InterlevelScene's RESURRECT
 //     mode.
@@ -31,7 +30,7 @@
 
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventorySlot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
@@ -65,9 +64,9 @@ private:
 
 	void resurrect(spd::Ref<items::Ankh> ankh);
 
-	spd::Ref<ui::InventorySlot> btnItem1;
-	spd::Ref<ui::InventorySlot> btnItem2;
-	spd::Ref<ui::InventorySlot> btnPressed;
+	spd::Ref<ui::ItemButton> btnItem1;
+	spd::Ref<ui::ItemButton> btnItem2;
+	spd::Ref<ui::ItemButton> btnPressed;
 
 	spd::Ref<ui::RedButton> btnContinue;
 

@@ -109,17 +109,23 @@ watabou::utils::RectF commonInsets() {
 	return watabou::utils::RectF(0, 0, 0, 0);
 }
 
-// ASSET SEAM: instead of resolving interfaces/banners.png through
-// Texture::get like Java, this scene hands BannerSprites an explicit
-// placeholder texture at the real atlas size, 512x256 (every BannerSprites
-// rect fits in it). Each frame geometry is Java-exact; only the pixels are
-// placeholders.
+// Java: TextureCache.get( Assets.Interfaces.BANNERS ). The banner atlas is a
+// staged PNG and the decoder is ported, so the real 512x256 sheet resolves
+// through the HAL asset loader. A failed lookup is never cached (the UiAtlas
+// rule); the neutral stand-in keeps the real atlas size while there is no
+// loader (headless), so every BannerSprites rect stays Java-exact.
 const spd::Ref<Texture>& bannersTexture() {
-	static spd::Ref<Texture> tx;
-	if (tx == nullptr) {
-		tx = spd::makeRef<Texture>(spd::makeRef<Bitmap>(512, 256, 0xFF808080u));
+	static spd::Ref<Texture> resolved;
+	static spd::Ref<Texture> fallback;
+	if (resolved == nullptr) {
+		resolved = Texture::get(Assets::Interfaces::BANNERS);
 	}
-	return tx;
+	if (resolved != nullptr) return resolved;
+	if (fallback == nullptr) {
+		fallback =
+		    spd::makeRef<Texture>(spd::makeRef<Bitmap>(512, 256, 0xFF808080u));
+	}
+	return fallback;
 }
 
 // Java's anonymous Image subclass for the pulsing title glow (:129-143).

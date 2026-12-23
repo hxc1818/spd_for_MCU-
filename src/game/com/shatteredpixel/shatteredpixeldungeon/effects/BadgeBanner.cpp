@@ -3,6 +3,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BadgeBanner.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -153,10 +154,11 @@ void BadgeBanner::destroy() {
 namespace {
 
 // Java: private static HashMap<Integer, Point> highlightPositions (:143) plus
-// the static block that seeds MASTERY_COMBO (Badges.Badge.MASTERY_COMBO.image
-// == 68) with Point(3, 7).
+// the static block that seeds MASTERY_COMBO with Point(3, 7) (:144). Badges is
+// ported, so the atlas index comes from badgeImage() instead of the literal 68.
 std::unordered_map<int, Point>& highlightPositions() {
-	static std::unordered_map<int, Point> positions = {{68, Point(3, 7)}};
+	static std::unordered_map<int, Point> positions = {
+	    {Badges::badgeImage(Badges::Badge::MASTERY_COMBO), Point(3, 7)}};
 	return positions;
 }
 
