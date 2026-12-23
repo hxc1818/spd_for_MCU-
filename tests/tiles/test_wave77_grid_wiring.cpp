@@ -30,8 +30,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTerrainTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/GridTileMap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/WallOcclusionTilemap.h"
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Group.h"
 
