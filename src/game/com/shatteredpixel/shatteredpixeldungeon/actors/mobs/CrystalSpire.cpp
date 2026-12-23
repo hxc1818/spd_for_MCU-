@@ -130,7 +130,7 @@ levels::Level& levelOrThrow(const char* where) {
 	return *Dungeon::level;
 }
 
-Hero& requireHero(const char* where) {
+hero::Hero& requireHero(const char* where) {
 	if (!Dungeon::hero) {
 		spd::throwJavaException("NullPointerException",
 		                        "%s: Dungeon.hero is null", where);
@@ -557,7 +557,7 @@ bool CrystalSpire::interact(Char* c) {
 		return true;
 	}
 
-	Hero& hero = requireHero("CrystalSpire::interact()");
+	hero::Hero& hero = requireHero("CrystalSpire::interact()");
 
 	// Java: final Pickaxe p = Dungeon.hero.belongings.getItem(Pickaxe.class);
 	//       if (p == null) return true;
@@ -573,7 +573,7 @@ bool CrystalSpire::interact(Char* c) {
 	// A local class in a member function keeps the enclosing class's access.
 	class PickaxeCallback : public watabou::utils::Callback {
 	public:
-		PickaxeCallback(CrystalSpire& spire, Hero& hero,
+		PickaxeCallback(CrystalSpire& spire, hero::Hero& hero,
 		                const spd::Ref<items::quest::Pickaxe>& pickaxe)
 			: spire_(spire), hero_(hero), p_(pickaxe) {}
 
@@ -803,7 +803,7 @@ bool CrystalSpire::interact(Char* c) {
 
 	private:
 		CrystalSpire& spire_;
-		Hero& hero_;
+		hero::Hero& hero_;
 		spd::Ref<items::quest::Pickaxe> p_;
 	};
 
