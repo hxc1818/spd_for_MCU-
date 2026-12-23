@@ -10,6 +10,8 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/VaultFlameTraps.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultElemental.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/GridBuilder.h"
@@ -23,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultSimpleEnemyTreasureRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultTokensRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultTreasureRoom.h"
+#include "game/com/watabou/utils/Random.h"
 #include "game/com/watabou/noosa/audio/Music.h"
 
 namespace spd {
@@ -179,13 +182,60 @@ void VaultLevel::occupyCell(actors::Char& ch) {
 // Java: @Override public Actor addRespawner() { return null; } (:602-604)
 spd::Ref<actors::Actor> VaultLevel::addRespawner() { return nullptr; }
 
-// Java: @Override public Mob createMob() (:547-563). GUARDED.
+// Java: @Override public Mob createMob() (:547-563). PORTED: the T1/T2/T3
+// rotation, the extra oneOf picks, the shuffle and the VaultElemental branch
+// run in Java's exact draw order.
 spd::Ref<actors::mobs::Mob> VaultLevel::createMob() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"VaultLevel::createMob() is not implemented yet: it needs the Wave "
-		"33A vault mobs (VaultSkeleton/VaultDM100/VaultShaman/VaultDM200/"
-		"VaultGhoul/VaultElemental/VaultGolem), which are not ported");
+	// Java's T1Mobs/T2Mobs/T3Mobs (:528-543).
+	static const char* const kT1Mobs[] = {
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault."
+		"VaultSkeleton",
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault."
+		"VaultDM100"};
+	static const char* const kT2Mobs[] = {
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault."
+		"VaultShaman",
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault."
+		"VaultDM200",
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault."
+		"VaultGhoul"};
+	static const char* const kT3Mobs[] = {
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault."
+		"VaultElemental",
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault."
+		"VaultGolem"};
+
+	if (mobsToSpawn.empty()) {
+		// rotation is 3 mobs at each tier
+		for (const char* const name : kT1Mobs) {
+			mobsToSpawn.push_back(name);
+		}
+		mobsToSpawn.push_back(Random::oneOf(kT1Mobs, 2));
+		for (const char* const name : kT2Mobs) {
+			mobsToSpawn.push_back(name);
+		}
+		for (const char* const name : kT3Mobs) {
+			mobsToSpawn.push_back(name);
+		}
+		mobsToSpawn.push_back(Random::oneOf(kT3Mobs, 2));
+		Random::shuffle(mobsToSpawn);
+	}
+
+	const char* name = mobsToSpawn.front();
+	mobsToSpawn.erase(mobsToSpawn.begin());
+	// Java: if (cls == VaultElemental.class) cls = VaultElemental.random();
+	if (std::strcmp(name, kT3Mobs[0]) == 0) {
+		name = actors::mobs::quest::vault::VaultElemental::random()->name;
+	}
+
+	spd::Bundlable* const raw = spd::newInstance(name);
+	if (raw == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"VaultLevel::createMob(): registry has no entry for %s", name);
+	}
+	return spd::Ref<actors::mobs::Mob>(
+		static_cast<actors::mobs::Mob*>(raw));
 }
 
 // Java: @Override public void rollForChampion(Mob m) -- no champions here.

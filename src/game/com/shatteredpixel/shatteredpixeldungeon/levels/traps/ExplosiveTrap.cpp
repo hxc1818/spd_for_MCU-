@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -30,14 +31,6 @@ const char* const kName =
 const char* const kHazardAssistTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap$"
 	"HazardAssistTracker";
-
-// Loud refusal for a dependency that has no port yet (the Trap.cpp policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Java: `ch instanceof Mob` (Hero has no subclasses in the Java tree).
 bool isMob(actors::Char& ch) {
@@ -97,8 +90,7 @@ void ExplosiveTrap::activate() {
 				"(ExplosiveTrap.java:49)");
 		}
 		if (!Dungeon::hero->isAlive()) {
-			unportedMethod("ExplosiveTrap::activate(reclaimed hero death)",
-			               "Badges");
+			Badges::validateDeathFromFriendlyMagic();
 		}
 	}
 }

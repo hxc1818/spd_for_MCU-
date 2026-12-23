@@ -10,6 +10,7 @@
 #include "compat/compat.h"
 #include "compat/java_list.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -17,7 +18,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -54,14 +57,6 @@ const char* const kGnollGuard =
 spd::Ref<actors::buffs::Paralysis> (*volatile const kLinkParalysis)() = []() {
 	return spd::makeRef<actors::buffs::Paralysis>();
 };
-
-// Loud refusal for a dependency that has no port yet (Trap.cpp's policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Java dereferences Dungeon.level directly (solid, map, traps, plants,
 // heroFOV): a null level is its NullPointerException.
@@ -229,8 +224,12 @@ void GnollRockfallTrap::activate() {
 			//           if (reclaimed) Badges.validateDeathFromFriendlyMagic();
 			//       } (:96-100)
 			if (!chRef->isAlive() && isDungeonHero(*chRef)) {
-				unportedMethod("GnollRockfallTrap::activate(hero death)",
-				               "Dungeon::fail, GLog and Badges");
+				Dungeon::fail(spd::findClass(javaClassName()));
+				utils::GLog::n(
+					messages::Messages::get(messageClass(), "ondeath"));
+				if (reclaimed) {
+					Badges::validateDeathFromFriendlyMagic();
+				}
 			}
 		} else if (ch == nullptr && isMiningLevel(level) &&
 		           // Java: Dungeon.level.traps.get(cell) == null

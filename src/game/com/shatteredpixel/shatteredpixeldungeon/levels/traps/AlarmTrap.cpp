@@ -10,6 +10,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -23,15 +25,6 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap";
-
-// Loud refusal for a dependency that has no port yet (the Trap.cpp policy):
-// a silent skip would act on missing state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 }  // namespace
 
@@ -66,9 +59,8 @@ void AlarmTrap::activate() {
 	if (level->heroFOV[static_cast<size_t>(pos)] != 0) {
 		// Java: GLog.w(Messages.get(this, "alarm")); (:48)
 		//        CellEmitter.center(pos).start(Speck.factory(Speck.SCREAM),
-		//                                        0.3f, 3); (:49)
-		unportedMethod("AlarmTrap::activate(hero in FOV)",
-		               "GLog and CellEmitter/Speck");
+		//                                        0.3f, 3); (:49) -- VFX only.
+		utils::GLog::w(messages::Messages::get(messageClass(), "alarm"));
 	}
 
 	// Java: Sample.INSTANCE.play(Assets.Sounds.ALERT); (:52) -- audio only:

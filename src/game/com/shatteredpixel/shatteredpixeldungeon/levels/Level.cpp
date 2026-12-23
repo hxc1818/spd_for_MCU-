@@ -59,6 +59,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/DimensionalSundial.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/EyeOfNewt.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/MossyClump.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/TrapMechanism.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfRegrowth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/HeavyBoomerang.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
@@ -357,18 +359,6 @@ spd::Ref<actors::blobs::SacrificialFire::Marked> (
 	*volatile const kLinkSacrificialFireMarked)() =
 	[]() { return spd::makeRef<actors::blobs::SacrificialFire::Marked>(); };
 
-// ---------------------------------------------------------------------------
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would load or act on missing
-// objects, which is the undiagnosable failure mode.
-// ---------------------------------------------------------------------------
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported",
-		method, dependency);
-}
-
 // Java's `new X()` for a prelude item: the registry factory runs the real
 // constructor (and its RNG draws) when X is ported, and aborts at the call
 // site when it is not -- never before the Java would have drawn, never by
@@ -658,17 +648,20 @@ void Level::create() {
 				feeling = Feeling::SECRETS;
 				break;
 			default: {
-				// Pre-generate the floats so Random is called consistently
-				// (Java comment). The trinket chances are unported, so the
-				// decision aborts AFTER the two draws -- never before.
+				// Java pre-generates the floats so Random is called
+				// consistently regardless of which trinket (if any) fires.
 				const float mossyChance = Random::Float();
 				const float trapMechChance = Random::Float();
-				(void)mossyChance;
-				(void)trapMechChance;
-				unportedMethod(
-					"Level::create (level feeling)",
-					"MossyClump.overrideNormalLevelChance/getNextFeeling and "
-					"TrapMechanism.overrideNormalLevelChance/getNextFeeling");
+				if (mossyChance <
+				    items::trinkets::MossyClump::overrideNormalLevelChance()) {
+					feeling = items::trinkets::MossyClump::getNextFeeling();
+				} else if (trapMechChance <
+				           items::trinkets::TrapMechanism::
+				               overrideNormalLevelChance()) {
+					feeling = items::trinkets::TrapMechanism::getNextFeeling();
+				} else {
+					feeling = Feeling::NONE;
+				}
 			}
 			}
 		}

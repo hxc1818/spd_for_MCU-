@@ -16,10 +16,10 @@
 //   * SPD_REGISTER_CLASS for the registry.
 //
 // GUARDED (unported dependencies; the .cpp names the Java lines):
-//   * `reclaimed && !Dungeon.hero.isAlive()` -> Badges.validateDeathFrom
-//     FriendlyMagic() (:49-51);
 //   * the explosion's hero-death tail -> Badges/GLog/Dungeon.fail (inside
 //     Bomb::explode).
+// PORTED: `reclaimed && !Dungeon.hero.isAlive()` ->
+// Badges.validateDeathFromFriendlyMagic() (:49-51).
 //
 // The class registers itself by hand in ExplosiveTrap.cpp, so the generated
 // save registry drops its stub.

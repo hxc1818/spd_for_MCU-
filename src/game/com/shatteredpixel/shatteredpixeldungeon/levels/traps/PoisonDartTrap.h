@@ -37,12 +37,11 @@
 //   * Sample.INSTANCE.play(Assets.Sounds.HIT) (:115);
 //   * finalTarget.sprite.bloodBurstA / flash (:116-117).
 //
+// PORTED: the hero branch's death bookkeeping (:102-110) --
+// Dungeon.fail(), GLog.n(Messages.get(this, "ondeath")) and
+// Badges.validateDeathFromFriendlyMagic().
+//
 // GUARDED (unported dependencies, loud):
-//   * the hero branch's death bookkeeping (:102-110): Dungeon.fail(),
-//     GLog.n(Messages.get(this, "ondeath")) and
-//     Badges.validateDeathFromFriendlyMagic() are unported. When the branch
-//     is reached the port refuses loudly instead of losing it. The depth-10
-//     Statistics writes just before it are real and are kept.
 //   * Dungeon.level is dereferenced directly by Java (viewDistance,
 //     trueDistance, heroFOV); a null level is Java's NPE, raised loudly.
 //   * heroFOV[pos] / heroFOV[target.pos] are unchecked Java array reads; an

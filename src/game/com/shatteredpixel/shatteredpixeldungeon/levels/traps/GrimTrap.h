@@ -27,11 +27,10 @@
 // nothing to pause for and the body runs directly inside activate(); the
 // Actor.add/remove/next scheduling has no game state of its own.
 //
-// GUARDED (unported dependencies; the Java lines are named in the .cpp):
-//   * the hero-death tail inside the visible branch (:113-120): Sample, the
-//     Badges validators, Dungeon.fail and GLog are unported. It is reached
-//     only when the hero died from the blast, so the port refuses exactly
-//     there. The invisible branch (:129-132) never touches them.
+// PORTED: the hero-death tail inside the visible branch (:113-120) --
+// Badges.validateDeathFromGrimOrDisintTrap/validateDeathFromFriendlyMagic,
+// Dungeon.fail and GLog. Sample is audio only and is skipped. The invisible
+// branch (:129-132) never touches them.
 //
 // SKIPPED (pure VFX/audio, no headless state):
 //   * MagicMissile/SHADOW, DungeonTilemap, ShadowParticle bursts (:104-127),
