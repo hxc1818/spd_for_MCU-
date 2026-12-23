@@ -652,8 +652,11 @@ void Heap::restoreFromBundle(spd::Bundle& bundle) {
 		// Java: if (item instanceof Guidebook &&
 		//       Document.ADVENTURERS_GUIDE.isPageRead(0)) items.remove(item);
 		if (item->isInstanceOf(GUIDEBOOK) &&
-		    journal::Document::isPageRead(journal::Document::ADVENTURERS_GUIDE,
-		                                  0)) {
+		    spd::game::com::shatteredpixel::shatteredpixeldungeon::journal::
+		        Document::isPageRead(
+		            spd::game::com::shatteredpixel::shatteredpixeldungeon::
+		                journal::Document::ADVENTURERS_GUIDE,
+		            0)) {
 			continue;
 		}
 		items.add(item);
