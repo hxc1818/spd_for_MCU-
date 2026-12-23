@@ -31,13 +31,12 @@
 // scene exists -- addDelayed + spendToWhole).
 //
 // GUARDED (unported dependencies, loud):
-//   * RatKing (:100): not ported. Reached only on the 1% roll, so the port
-//     refuses at exactly that point instead of silently substituting a mob.
 //   * a rotation / RARE_ALTS entry that is not ported yet: its generated
 //     registry stub aborts in the factory (the standard unported-class guard),
 //     so the summon fails loudly rather than dropping a mob.
-//   * Bestiary (:154-155): the hero's journal is unported. With no hero there
-//     is nothing to update (Trap::trigger's policy); with one it refuses.
+//
+// PORTED: RatKing on the 1% roll (:100) and the Bestiary records for traps
+// under the summoned mobs (:154-155, through findClass(t.javaClassName())).
 //
 // A null Dungeon.level is Java's NPE and is raised as NullPointerException;
 // the boolean[] reads are checked like Java's array bounds.

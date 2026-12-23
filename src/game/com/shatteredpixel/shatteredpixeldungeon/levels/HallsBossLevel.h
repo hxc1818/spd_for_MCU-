@@ -33,7 +33,9 @@
 //   * restoreFromBundle() (:325-332): refreshes Yog-Dzewa's visibility;
 //   * activateTransition() (:335-364): the REGULAR_ENTRANCE + Amulet prompt
 //     condition is evaluated (Amulet by dotted name, AscensionChallenge by
-//     dotted buff name) and refused loudly because the window is unported;
+//     dotted buff name) and the WndOptions prompt is shown; its "Continue!"
+//     option affects AscensionChallenge, sets highestAscent and re-runs the
+//     base transition;
 //   * tileName()/tileDesc() (:367-402) through the HallsLevel message chain.
 //
 // GUARDED / UNPORTED DEPENDENCIES (each named at its site in the .cpp)

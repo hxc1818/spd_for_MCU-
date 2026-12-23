@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barkskin.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
@@ -60,14 +61,6 @@ const char* const kMiningLevel =
 int32_t javaMul(int32_t a, int32_t b) {
 	return static_cast<int32_t>(static_cast<uint32_t>(a) *
 	                            static_cast<uint32_t>(b));
-}
-
-// Loud refusal for a dependency that has no port yet (the Trap.cpp policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
 }
 
 // Java indexes level.map[pos] unchecked.
@@ -205,13 +198,11 @@ void HighGrass::trample(Level& level, int pos) {
 
 		// grass gives 1/3 the normal amount of loot in fungi level
 		if (Dungeon::level != nullptr &&
-		    std::strcmp(Dungeon::level->javaClassName(), kMiningLevel) == 0) {
-			// Java: ... && Blacksmith.Quest.Type() == Blacksmith.Quest.FUNGI
-			//       && Random.Int(3) != 0
-			// Blacksmith is not ported (Wave 32A), so the quest type cannot be
-			// read; Java's short circuit stops before it on other levels.
-			unportedMethod("HighGrass::trample(fungi)",
-			               "Blacksmith::Quest::Type");
+		    std::strcmp(Dungeon::level->javaClassName(), kMiningLevel) == 0 &&
+		    actors::mobs::npcs::Blacksmith::Quest::Type() ==
+			    actors::mobs::npcs::Blacksmith::Quest::FUNGI &&
+		    Random::Int(3) != 0) {
+			naturalismLevel = -1;
 		}
 
 		if (naturalismLevel >= 0) {

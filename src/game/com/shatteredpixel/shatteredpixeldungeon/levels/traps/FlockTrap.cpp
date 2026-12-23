@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Sheep.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/BArray.h"
@@ -41,14 +42,6 @@ const char* const kHazardAssistTracker =
 spd::Ref<actors::mobs::npcs::Sheep> (*volatile const kLinkSheep)() = []() {
 	return spd::makeRef<actors::mobs::npcs::Sheep>();
 };
-
-// Loud refusal for a dependency that has no port yet (the Mob.cpp policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Dungeon.level for Java's direct dereference (a null level is its NPE).
 Level& levelOrThrow(const char* where) {
@@ -160,11 +153,10 @@ void FlockTrap::activate() {
 				t->reveal();
 				// Java: Bestiary.setSeen(t.getClass());
 				//         Bestiary.countEncounter(t.getClass());
-				// Unported journal state: skipped without a hero, refused
-				// with one (Trap::trigger's policy).
-				if (Dungeon::hero != nullptr) {
-					unportedMethod("FlockTrap::activate()", "Bestiary");
-				}
+				const spd::Class* const trapClass =
+					spd::findClass(t->javaClassName());
+				journal::Bestiary::setSeen(trapClass);
+				journal::Bestiary::countEncounter(trapClass);
 				t->activate();
 			}
 

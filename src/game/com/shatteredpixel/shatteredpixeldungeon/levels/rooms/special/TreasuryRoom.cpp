@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/IronKey.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/MimicTooth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
@@ -38,13 +39,6 @@ using items::Heap;
 using items::Item;
 
 namespace {
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Java indexes level.map unchecked; a bad cell is an
 // ArrayIndexOutOfBoundsException there, never undefined behaviour.
@@ -84,14 +78,9 @@ void TreasuryRoom::paint(Level& level) {
 
 	int n = Random::IntRange(2, 3);
 	// Java: float mimicChance = 1/5f * MimicTooth.mimicChanceMultiplier();
-	float mimicChance = 1 / 5.0f;
-	// TODO(MimicTooth): not ported at this commit. Without the trinket
-	// equipped the multiplier is exactly 1f, the only state this port can
-	// represent (Mimic.h's headless policy); with a hero the lookup is real
-	// state and refuses instead of guessing.
-	if (Dungeon::hero != nullptr) {
-		unportedMethod("TreasuryRoom::paint", "MimicTooth");
-	}
+	// Without a hero trinketLevel() is -1 and the multiplier is exactly 1f.
+	const float mimicChance =
+		1 / 5.0f * items::trinkets::MimicTooth::mimicChanceMultiplier();
 	for (int i = 0; i < n; i++) {
 		spd::Ref<Item> item = level.findPrizeItem(spd::findClass(
 			"com.shatteredpixel.shatteredpixeldungeon.items.trinkets."

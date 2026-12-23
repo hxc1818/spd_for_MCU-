@@ -14,8 +14,8 @@
 //
 // PORTED:
 //   * sizeCatProbs {0,0,1} (GIANT), fill() 0.70f, mobSpawnWeight() 1;
-//   * paint()'s four branches and their exact draw order, up to the point a
-//     branch constructs an unported mob.
+//   * paint()'s four branches and their exact draw order, including
+//     GnollGeomancer::RockArmor (Buff::affect + setShield(50)).
 //
 // NAME/OVERRIDE DEVIATION: Java overrides StandardRoom.mobSpawnWeight(), but
 // the C++ StandardRoom declares it non-virtual (frozen header). This override
@@ -23,14 +23,13 @@
 // through StandardRoom*/Room* it does not -- the same documented divergence
 // RotHeart.h records for beckon()/getCloser().
 //
-// GUARDED:
-//   * CrystalSpire, FungalCore and GnollGeomancer are not ported at this
-//     commit (Wave 32A owns the Blacksmith family). They are resolved through
-//     the runtime class registry; with no registration the paint refuses
-//     loudly by Java name. GnollGeomancer.RockArmor is a nested class of an
-//     unported class and is named in that refusal.
+// REMAINING SEAM:
+//   * CrystalSpire, FungalCore and GnollGeomancer are resolved through the
+//     runtime class registry; with no registration the paint refuses loudly by
+//     Java name.
 //   * Blacksmith.Quest.Type() goes through the MineQuest seam
-//     (MineEntrance.h); without a provider paint refuses before the branches.
+//     (MineEntrance.h), which now reads Blacksmith::Quest::Type() when no
+//     provider is installed.
 #pragma once
 
 #include <array>

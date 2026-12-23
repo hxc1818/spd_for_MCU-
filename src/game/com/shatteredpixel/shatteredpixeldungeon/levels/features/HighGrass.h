@@ -30,12 +30,10 @@
 //   * the dew loot with the grassy-level halving through Level::feeling;
 //   * Camouflage::activate;
 //   * the GameScene tail: updateMap(pos), and Dungeon::observe() when the
-//     trampled cell is in the hero's FOV.
-//
-// GUARDED (unported dependency; refuses exactly where Java would use it):
-//   * Blacksmith.Quest.Type() for the MiningLevel fungi reduction -- Blacksmith
-//     is not ported (Wave 32A). A MiningLevel refuses; a non-mining level
-//     short-circuits before the quest read, exactly like Java's &&.
+//     trampled cell is in the hero's FOV;
+//   * the MiningLevel fungi reduction: Blacksmith::Quest::Type() (a ported
+//     static) is read only after the MiningLevel test, exactly like Java's &&,
+//     and Random::Int(3) only after that.
 //
 // SKIPPED (pure VFX/audio, no headless state):
 //   CellEmitter.get(pos).burst(LeafParticle.LEVEL_SPECIFIC, 4) -- effects are

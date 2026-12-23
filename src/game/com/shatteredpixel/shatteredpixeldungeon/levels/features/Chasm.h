@@ -13,7 +13,13 @@
 // heroLand() and detaches).
 //
 // PORTED:
-//   * heroFall(): jumpConfirmed reset, the alive/dead split, Hero::interrupt;
+//   * heroJump(): heroPos capture and the WndOptions confirmation (the
+//     render-thread callback runs inline; the window ignores clicks for its
+//     first 0.2s, and "yes" resumes the hero only if it is still on heroPos);
+//   * heroFall(): jumpConfirmed reset, the falling SFX, Level::beforeTransition,
+//     the alive/dead split, Hero::interrupt, InterlevelScene mode/fallIntoPit,
+//     the WeakFloorRoom check with Notes DISTANT_WELL removal, the
+//     InterlevelScene switch, and the dead-hero sprite hiding;
 //   * heroLand(): the Cripple prolong, the Bleeding level formula
 //     round(HT / (6 + 6*HP/HT)), and the fall damage
 //     max(HP/2, NormalIntRange(HP/2, HT/4)) with Chasm as the damage source;
@@ -21,11 +27,6 @@
 //   * Falling: actPriority = VFX_PRIO and act() = heroLand(); detach(); true.
 //
 // GUARDED (unported dependencies; the Java lines are named in the .cpp):
-//   * heroFall(): Level::beforeTransition() is a loud stub today, so it is
-//     NOT called; InterlevelScene (mode/fallIntoPit, Game.switchScene) and
-//     WeakFloorRoom are unported, so the alive-hero branch refuses loudly.
-//     The dead-hero branch's `hero.sprite.visible = false` only runs when a
-//     sprite exists, which the headless port cannot represent;
 //   * heroLand(): ElixirOfFeatherFall.FeatherBuff is unported, so Java's
 //     `b != null` branch can never be taken here. PixelScene::shake IS
 //     ported and is called for real. The hero's damage() remains the

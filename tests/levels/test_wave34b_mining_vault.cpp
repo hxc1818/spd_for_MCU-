@@ -52,8 +52,11 @@ using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
-#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfInvisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfBlink.h"
 
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/VaultLevel.h"
@@ -131,6 +134,7 @@ namespace standardRooms = rooms::standard;
 namespace painters = levels::painters;
 namespace builders = levels::builders;
 namespace features = levels::features;
+namespace items = spdn::items;
 namespace watabou = spd::game::com::watabou::utils;
 
 using watabou::Point;
@@ -194,6 +198,8 @@ public:
 	spd::Ref<painters::Painter> exposePainter() { return painter(); }
 	spd::Ref<builders::Builder> exposeBuilder() { return builder(); }
 	int exposeNTraps() { return nTraps(); }
+	// itemsToSpawn is protected in Level.
+	void clearSpawnItems() { itemsToSpawn.clear(); }
 };
 
 void testLevelIdentityAndRegistry() {
@@ -259,6 +265,46 @@ void testMiningLevelOverrides() {
 	check(std::strcmp(mining.tilesTex(), Assets::Environment::TILES_CAVES) == 0, "MiningLevel tilesTex matches Java");
 	mining.playLevelMusic();
 	check(true, "MiningLevel playLevelMusic is a guarded no-op");
+
+	// tilesTex/createMob dispatch on Blacksmith::Quest.Type().
+	const int32_t oldQuest =
+		spdn::actors::mobs::npcs::Blacksmith::Quest::type;
+	spdn::actors::mobs::npcs::Blacksmith::Quest::type =
+		spdn::actors::mobs::npcs::Blacksmith::Quest::CRYSTAL;
+	check(std::strcmp(mining.tilesTex(),
+	                  Assets::Environment::TILES_CAVES_CRYSTAL) == 0,
+	      "MiningLevel tilesTex is the crystal sheet for CRYSTAL");
+	check(std::strcmp(mining.createMob()->javaClassName(),
+	                  "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	                  "CrystalWisp") == 0,
+	      "MiningLevel createMob is CrystalWisp for CRYSTAL");
+
+	spdn::actors::mobs::npcs::Blacksmith::Quest::type =
+		spdn::actors::mobs::npcs::Blacksmith::Quest::GNOLL;
+	check(std::strcmp(mining.tilesTex(),
+	                  Assets::Environment::TILES_CAVES_GNOLL) == 0,
+	      "MiningLevel tilesTex is the gnoll sheet for GNOLL");
+	check(std::strcmp(mining.createMob()->javaClassName(),
+	                  "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	                  "GnollGuard") == 0,
+	      "MiningLevel createMob is GnollGuard for GNOLL");
+
+	spdn::actors::mobs::npcs::Blacksmith::Quest::type =
+		spdn::actors::mobs::npcs::Blacksmith::Quest::FUNGI;
+	check(std::strcmp(mining.tilesTex(), Assets::Environment::TILES_CAVES) ==
+	          0,
+	      "MiningLevel tilesTex is the caves sheet for FUNGI");
+	check(std::strcmp(mining.createMob()->javaClassName(),
+	                  "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	                  "FungalSpinner") == 0,
+	      "MiningLevel createMob is FungalSpinner for FUNGI");
+
+	spdn::actors::mobs::npcs::Blacksmith::Quest::type = 0;
+	check(std::strcmp(mining.createMob()->javaClassName(),
+	                  "com.shatteredpixel.shatteredpixeldungeon.actors.mobs."
+	                  "Bat") == 0,
+	      "MiningLevel createMob is Bat for the default quest");
+	spdn::actors::mobs::npcs::Blacksmith::Quest::type = oldQuest;
 
 	// tileName falls back to CavesLevel for non-mine tiles.
 	check(mining.tileName(levels::Terrain::EMPTY) ==
@@ -350,6 +396,31 @@ void testVaultLevelOverrides() {
 	vaultLevel.visited.assign(12, 0);
 	const float nan = vaultLevel.levelExplorePercent(1);
 	check(nan != nan, "levelExplorePercent with nothing discoverable is NaN");
+
+	// findT2/T3SolveItem: the in-place shuffled class lists are matched
+	// against the level's prize items through findPrizeItem(Class).
+	vaultLevel.clearSpawnItems();
+	vaultLevel.addItemToSpawn(spd::makeRef<items::stones::StoneOfBlink>());
+	const spd::Ref<items::Item> t3 = vaultLevel.findT3SolveItem();
+	check(t3 != nullptr &&
+	          t3->isInstanceOf(
+	              "com.shatteredpixel.shatteredpixeldungeon.items.stones."
+	              "StoneOfBlink"),
+	      "findT3SolveItem returns a placed StoneOfBlink");
+
+	vaultLevel.clearSpawnItems();
+	vaultLevel.addItemToSpawn(
+		spd::makeRef<items::potions::PotionOfInvisibility>());
+	const spd::Ref<items::Item> t2 = vaultLevel.findT2SolveItem();
+	check(t2 != nullptr &&
+	          t2->isInstanceOf(
+	              "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+	              "PotionOfInvisibility"),
+	      "findT2SolveItem returns a placed PotionOfInvisibility");
+
+	vaultLevel.clearSpawnItems();
+	check(vaultLevel.findT3SolveItem() == nullptr,
+	      "findT3SolveItem with no prize items is null");
 }
 
 // Direct-construction invariants shared by every concrete treasure room.

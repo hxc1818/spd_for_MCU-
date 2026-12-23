@@ -134,6 +134,13 @@ public:
 	}
 };
 
+// Trap is abstract, so the test's concrete subclass stands in for it in the
+// registry (the test_trap.cpp pattern). Its inherited javaClassName() matches
+// the key, so Bestiary.setSeen(t.getClass()) has a class to record.
+const bool kCountingTrapRegistered = SPD_REGISTER_CLASS(
+	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap",
+	CountingTrap);
+
 // ---------------------------------------------------------------------------
 // 1. NPC
 // ---------------------------------------------------------------------------

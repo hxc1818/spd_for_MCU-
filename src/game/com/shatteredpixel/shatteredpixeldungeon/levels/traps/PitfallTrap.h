@@ -26,9 +26,10 @@
 //     no-ops.
 //   * CellEmitter/PitfallParticle bursts (:65, :103) are visual only:
 //     documented no-ops.
-//   * heap.sprite.kill()/drop() and GameScene.discard(heap) (:125-127) need
-//     ItemSprite and the scene: the headless heap has a null sprite, so the
-//     sprite calls are no-ops and a non-null sprite refuses loudly.
+//   * heap.sprite.kill()/drop() and GameScene.discard(heap) (:125-127):
+//     ItemSprite::kill/drop are ported, but GameScene has no discard()
+//     (DiscardedItemSprite recycling); the headless heap has a null sprite, so
+//     the sprite calls are no-ops and a non-null sprite refuses loudly.
 //
 // The class registers itself by hand in PitfallTrap.cpp, as does its nested
 // DelayedPit FlavourBuff, so the generated save registry drops their stubs.

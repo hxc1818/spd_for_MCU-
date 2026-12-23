@@ -23,20 +23,16 @@
 //     BARRICADE (:231-325), falling back to CavesLevel exactly like Java;
 //   * painter() (:144-150) -- MiningLevelPainter with setGold(
 //     Random.NormalIntRange(45, 47)) and the water/grass settings; the
-//     Blacksmith quest type is unported, so the documented default branch
-//     (water 0.35/6, grass 0.10/3) is used and logged.
+//     Blacksmith quest type is read (Blacksmith::Quest::Type is ported).
 //   * the BRANCH_ENTRANCE half of activateTransition() returns false, which is
 //     what Java does in every path of that branch (:243-307).
 //
 // GUARDED (unported dependency, no silent skip)
-//   * tilesTex() (:72-83): Blacksmith.Quest.Type()/Assets -> base nullptr.
 //   * initRooms() (:90-121): the Mine* room family is unported; only the base
 //     entrance room is added and the other rooms are logged as skipped. RNG
 //     alignment is impossible without the real room constructors.
 //   * build() (:128-142): super.build() runs, but the BorderTopDarken/
 //     BorderWallsDarken custom tilemaps need noosa Tilemap/Image.
-//   * createMob() (:158-170): Blacksmith quest type and the Bat/CrystalWisp/
-//     GnollGuard/FungalSpinner mobs -> loud abort; SHADOW.
 //   * createItems() (:183-223): Bones, Generator, Heap/drop, Torch, Challenges.
 //   * randomDropCell() (:225-229): calls the base with the MineSmallRoom name;
 //     while MineSmallRoom is unported the base finds no matching room, runs its
@@ -72,7 +68,7 @@ public:
 	// Registry identity.
 	const char* javaClassName() const override;
 
-	// Java: @Override public String tilesTex() (:72-83). GUARDED.
+	// Java: @Override public String tilesTex() (:72-83).
 	const char* tilesTex() const override;
 
 	// Java: @Override public void playLevelMusic() (:85-88)
@@ -84,7 +80,7 @@ public:
 	// Java: @Override public float respawnCooldown() (:177-181). SHADOW.
 	float respawnCooldown();
 
-	// Java: @Override public Mob createMob() (:158-170). SHADOW + GUARDED.
+	// Java: @Override public Mob createMob() (:158-170). SHADOW.
 	spd::Ref<actors::mobs::Mob> createMob();
 
 	// Java: @Override public void rollForChampion(Mob m) (:172-175). SHADOW.

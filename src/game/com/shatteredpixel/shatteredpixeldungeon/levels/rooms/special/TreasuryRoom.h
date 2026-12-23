@@ -12,20 +12,12 @@
 // spawned elsewhere on the floor.
 //
 // PORTED: the whole layout, the chest/heap draw, the count draw, the position
-// retry loops, the mimic branch (Mimic IS ported), the extra-gold loop, the
-// locked door and the key spawn.
+// retry loops, the mimic chance (MimicTooth::mimicChanceMultiplier() and the
+// Mimic branch), the extra-gold loop, the locked door and the key spawn.
 //
 // REPRESENTATION DECISIONS: Heap::Type is a scoped enum, so the ternary stays
-// typed; Java's `Class` literal for TrinketCatalyst is a registry lookup.
-//
-// UNPORTED DEPENDENCIES (TODO at each site in the .cpp):
-//   * MimicTooth.mimicChanceMultiplier() -- MimicTooth is not ported. Without
-//     the trinket equipped the multiplier is exactly 1f (Mimic.h's headless
-//     policy, the only representable state); with a hero the trinket lookup is
-//     real state and refuses loudly.
-//   * TrinketCatalyst is resolved by Java name through the registry.
-//   * Level::drop() is a loud stub (Item/Heap), so each drop aborts after the
-//     draws Java makes before it.
+// typed; Java's `Class` literal for TrinketCatalyst is a registry lookup
+// (TrinketCatalyst is ported and registered).
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SpecialRoom.h"

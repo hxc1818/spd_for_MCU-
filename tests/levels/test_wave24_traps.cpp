@@ -486,6 +486,55 @@ void testDisarmingHeroWeaponSearch() {
 	      "the weapon stays equipped when no far cell exists");
 }
 
+// The spawn loop now runs for real (Level::createMob and the GameScene::add
+// body are ported); a depth-1 rotation has a mob for every free neighbour.
+void testSummoningSpawn() {
+	WorldScope world;
+	const spd::Ref<TestLevel> level = installLevel();
+	const int32_t oldDepth = spdn::Dungeon::depth;
+	spdn::Dungeon::depth = 1;
+
+	const spd::Ref<traps::SummoningTrap> trap =
+		spd::makeRef<traps::SummoningTrap>();
+	trap->set(24);
+	trap->activate();
+
+	check(level->mobs.size() >= 1 && level->mobs.size() <= 3,
+	      "the trap spawns one to three mobs");
+	bool adjacent = true;
+	for (const spd::Ref<actors::mobs::Mob>& m : level->mobs) {
+		bool near = false;
+		for (const int32_t offset : wutils::PathFinder::NEIGHBOURS8) {
+			if (m->pos == 24 + offset) near = true;
+		}
+		adjacent = adjacent && near;
+	}
+	check(adjacent, "every spawned mob stands on a neighbour of the trap");
+	spdn::Dungeon::depth = oldDepth;
+}
+
+// The heap branch now drops the item for real (Level::drop is ported).
+void testDisarmingHeapDrop() {
+	WorldScope world;
+	const spd::Ref<TestLevel> level = installLevel();
+	installHero(25);
+
+	const spd::Ref<items::Heap> heap = addHeap(*level, 24);
+	const spd::Ref<items::Item> item = spd::makeRef<items::Item>();
+	heap->items.add(item);
+
+	const spd::Ref<traps::DisarmingTrap> trap =
+		spd::makeRef<traps::DisarmingTrap>();
+	trap->set(24);
+	trap->activate();
+
+	bool relocated = false;
+	for (const spd::Ref<items::Heap>& h : level->heaps.valueList()) {
+		if (h != nullptr && h->items.contains(item)) relocated = true;
+	}
+	check(relocated, "the heap's item is dropped somewhere else");
+}
+
 // ---------------------------------------------------------------------------
 // Fatal cases: re-exec the binary as a child, only "the child died" passes.
 // ---------------------------------------------------------------------------
@@ -494,17 +543,6 @@ void fatalSummoningNullLevel() {
 	spdn::Dungeon::level = nullptr;
 	const spd::Ref<traps::SummoningTrap> trap =
 		spd::makeRef<traps::SummoningTrap>();
-	trap->activate();
-}
-
-void fatalSummoningSpawn() {
-	WorldScope world;
-	installLevel();
-	const spd::Ref<traps::SummoningTrap> trap =
-		spd::makeRef<traps::SummoningTrap>();
-	// every neighbour free -> the spawn block refuses (GameScene::add is
-	// unported); Level::createMob itself is ported.
-	trap->set(24);
 	trap->activate();
 }
 
@@ -540,17 +578,6 @@ void fatalDisarmingNullHero() {
 	trap->activate();
 }
 
-void fatalDisarmingHeapDrop() {
-	WorldScope world;
-	const spd::Ref<TestLevel> level = installLevel();
-	installHero(25);
-	addHeap(*level, 24);  // plain HEAP -> randomRespawnCell succeeds
-	const spd::Ref<traps::DisarmingTrap> trap =
-		spd::makeRef<traps::DisarmingTrap>();
-	trap->set(24);
-	trap->activate();  // Level::drop refuses
-}
-
 void fatalDisarmingStatue() {
 	WorldScope world;
 	installLevel();
@@ -571,12 +598,10 @@ struct Case {
 
 const Case kFatalCases[] = {
 	{"summoning-null-level", fatalSummoningNullLevel},
-	{"summoning-spawn", fatalSummoningSpawn},
 	{"cursing-null-level", fatalCursingNullLevel},
 	{"cursing-null-hero", fatalCursingNullHero},
 	{"disarming-null-level", fatalDisarmingNullLevel},
 	{"disarming-null-hero", fatalDisarmingNullHero},
-	{"disarming-heap-drop", fatalDisarmingHeapDrop},
 	{"disarming-statue", fatalDisarmingStatue},
 };
 
@@ -646,6 +671,8 @@ int main(int argc, char** argv) {
 	testDisarmingEmpty();
 	testDisarmingChestIgnored();
 	testDisarmingHeroWeaponSearch();
+	testDisarmingHeapDrop();
+	testSummoningSpawn();
 
 	const std::string exe = selfExePath();
 	if (exe.empty()) {
