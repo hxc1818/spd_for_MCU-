@@ -104,6 +104,7 @@ namespace levels {
 
 using spd::game::com::watabou::noosa::Music;
 using spd::game::com::watabou::utils::Random;
+using items::Generator;
 using rooms::Room;
 using rooms::quest::vault::VaultEntranceRoom;
 using rooms::quest::vault::VaultFinalRoom;
