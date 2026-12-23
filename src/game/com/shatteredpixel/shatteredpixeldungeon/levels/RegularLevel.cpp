@@ -100,9 +100,9 @@ const char* const kCachedRationsDroppedName =
 // Static-archive linkage: CachedRationsDropped is reached only through
 // Buff::affect's template and its dotted name, so an explicit thunk keeps its
 // TU (and SPD_REGISTER_CLASS initialiser) linked in.
-spd::Ref<actors::hero::Talent::CachedRationsDropped> (*volatile const
+spd::Ref<actors::hero::talent::CachedRationsDropped> (*volatile const
 	kLinkCachedRationsDropped)() = []() {
-	return spd::makeRef<actors::hero::Talent::CachedRationsDropped>();
+	return spd::makeRef<actors::hero::talent::CachedRationsDropped>();
 };
 
 // Java: Mimic.spawnAt(pos, EbonyMimic.class, false) (:680). The port's
@@ -760,9 +760,9 @@ void RegularLevel::createItems() {
 		//           Buff.affect(Dungeon.hero,
 		//                       Talent.CachedRationsDropped.class);
 		(void)kLinkCachedRationsDropped;
-		const spd::Ref<actors::hero::Talent::CachedRationsDropped> dropped =
+		const spd::Ref<actors::hero::talent::CachedRationsDropped> dropped =
 			actors::buffs::Buff::affect<
-				actors::hero::Talent::CachedRationsDropped>(
+				actors::hero::talent::CachedRationsDropped>(
 				Dungeon::hero, kCachedRationsDroppedName);
 		// Java: int targetFloor = (int)(2 + dropped.count());
 		//       if (dropped.count() > 4) targetFloor++;
@@ -909,7 +909,7 @@ void RegularLevel::createItems() {
 							"RegularLevel::createItems (lore pages): no "
 							"missing page (RegularLevel.java:635-636)");
 					}
-					const spd::Ref<DocumentPage> page =
+					const spd::Ref<items::journal::DocumentPage> page =
 						journal::RegionLorePage::pageForDoc(*regionDoc);
 					page->page(*pageToDrop);
 					const int cell = randomDropCell();
