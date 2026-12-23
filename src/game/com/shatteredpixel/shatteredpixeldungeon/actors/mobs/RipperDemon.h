@@ -28,15 +28,13 @@
 //     tail.
 //
 // SEAMS / LIMITATIONS (unported dependencies, named at each site in the .cpp):
-//   * CharSprite/RipperSprite and Sample: the sprite package and audio are
-//     unported, so the headless null sprite takes every Java visual branch's
-//     no-op form (the animation is skipped and the jump callback's gameplay
-//     runs immediately). A non-null sprite refuses loudly instead of guessing.
-//   * Pushing: a visual-only actor; skipped with the null sprite (Java's own
-//     Pushing.act does nothing when the sprite has no parent).
-//   * GLog/Messages: message only, skipped. GameScene.targetedCell is called
-//     (a no-op without a scene), and Dungeon.hero.interrupt() (the gameplay
-//     effect of that block) is called.
+//   * RipperSprite::jump's deferred Callback: the port runs the jump callback's
+//     gameplay body (:192-214) immediately, so only the jump animation itself
+//     refuses when a sprite is linked. CharSprite's visible/flash/showStatus/
+//     showLost, RipperSprite::leapPrep/idle and GLog are called directly.
+//   * Sample: audio only, skipped.
+//   * Pushing: a visual-only actor; skipped (Java's own Pushing.act does
+//     nothing when the sprite has no parent).
 //   * Light: the buff is delivered by Wave 22A; the constructor reads
 //     Light::DISTANCE, exactly like Java.
 //

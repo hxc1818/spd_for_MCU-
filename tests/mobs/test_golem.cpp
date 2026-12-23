@@ -31,9 +31,11 @@
 //     is re-rolled and the self-teleport scheduled exactly under Java's guard;
 //     it does nothing when the state is not WANDERING (:271-285).
 // 14. The dotted name is registered, so Bundle can rebuild the mob.
-// 15. Fatal paths, re-exec'd child only: rollToDropLoot's Imp guard, a null
-//     enemy in teleportEnemy, an out-of-range selfTeleport cell, act()'s
-//     teleport branch without a level, and the hero observe guard.
+// 15. rollToDropLoot(): Imp.Quest.oldProcess runs, and an over-levelled hero
+//     returns before Mob's RNG draws.
+// 16. Fatal paths, re-exec'd child only: a null enemy in teleportEnemy, an
+//     out-of-range selfTeleport cell, act()'s teleport branch without a level,
+//     and the hero observe guard.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
@@ -56,6 +58,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Golem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Imp.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -713,14 +716,37 @@ void testRegistryRoundTrip() {
 }
 
 // ---------------------------------------------------------------------------
-// 15. Fatal paths -- re-exec'd child only
+// 15. rollToDropLoot: Imp.Quest.oldProcess then Mob's loot roll
 // ---------------------------------------------------------------------------
 
-void caseRollToDropLoot() {
+void testRollToDropLoot() {
 	resetWorld();
+	mobs::npcs::Imp::Quest::reset();
 	const auto golem = spd::makeRef<mobs::Golem>();
+
+	// An over-levelled hero makes Mob::rollToDropLoot() return right after
+	// Golem's Imp hook, so the test pins "no refusal, no RNG draw".
+	game::Dungeon::hero = spd::makeRef<hero::Hero>();
+	game::Dungeon::hero->lvl = golem->maxLvl + 3;
+
+	const int64_t seed = 0x601e311;
+	watabou::Random::pushGenerator(seed);
 	golem->rollToDropLoot();
+	const int32_t after = watabou::Random::NormalIntRange(0, 1000);
+	watabou::Random::popGenerator();
+
+	watabou::Random::pushGenerator(seed);
+	const int32_t control = watabou::Random::NormalIntRange(0, 1000);
+	watabou::Random::popGenerator();
+
+	checkEq(after, control,
+	        "rollToDropLoot with an over-levelled hero consumes no RNG");
+	game::Dungeon::hero = nullptr;
 }
+
+// ---------------------------------------------------------------------------
+// 16. Fatal paths -- re-exec'd child only
+// ---------------------------------------------------------------------------
 
 void caseTeleportEnemyNullEnemy() {
 	openLevel();
@@ -761,7 +787,6 @@ struct Case {
 };
 
 const Case kCases[] = {
-	{"roll-to-drop-loot", caseRollToDropLoot},
 	{"teleport-enemy-null", caseTeleportEnemyNullEnemy},
 	{"self-teleport-out-of-range", caseSelfTeleportOutOfRange},
 	{"act-teleport-no-level", caseActTeleportNoLevel},
@@ -834,6 +859,7 @@ int main(int argc, char** argv) {
 	testHuntingTeleport();
 	testHandleUnreachableTarget();
 	testRegistryRoundTrip();
+	testRollToDropLoot();
 
 	const std::string exe = selfExePath();
 	if (exe.empty()) {

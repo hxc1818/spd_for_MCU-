@@ -69,13 +69,6 @@ const char* const kTimeFreeze =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 	"TimekeepersHourglass$timeFreeze";
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Dungeon.level for a direct dereference: Java NPEs, the port refuses loudly.
 levels::Level& levelOrThrow(const char* where) {
 	if (!Dungeon::level) {
@@ -560,12 +553,9 @@ spd::Ref<Mimic> Mimic::spawnAt(
 	               "EbonyMimic") == 0) {
 		m = spd::makeRef<EbonyMimic>();
 	} else {
-		// Java (:311-316): Reflection.newInstance for any other Mimic
-		// subclass; its name has no C++ class here.
-		unportedMethod(
-			"Mimic::spawnAt()",
-			"Reflection.newInstance for a Mimic subclass other than Mimic, "
-			"GoldenMimic, CrystalMimic or EbonyMimic (Mimic.java:311-316)");
+		// Java (:311-316): every other class falls through to a plain Mimic
+		// (there is no reflective instantiation in Mimic.java).
+		m = spd::makeRef<Mimic>();
 	}
 
 	// Java: m.items = new ArrayList<>(Arrays.asList(items));

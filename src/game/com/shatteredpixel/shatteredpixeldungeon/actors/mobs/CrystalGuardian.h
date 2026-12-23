@@ -34,9 +34,10 @@
 //   * act() calls Mob.processSwarmIntel(false) in Java; the frozen Mob.h
 //     declares it private, so a subclass cannot call it. The call is skipped
 //     with a SEAM comment (it only feeds swarm-intelligence timing).
-//   * PinCushion is detached for real; the sprite status line is a visual.
-//   * Bestiary.setSeen/countEncounter (:166-167) are unported journal state;
-//     CrystalGuardianSprite::crumple/endCrumple are visual.
+//   * PinCushion is detached for real; the sprite status line is called when a
+//     sprite is linked.
+//   * Bestiary.setSeen/countEncounter (:166-167) and
+//     CrystalGuardianSprite::crumple are called directly.
 //   * isInvulnerable(Class effect): -fno-rtti has no class hierarchy to walk
 //     from a name. The Char-assignability clause is answered exactly for the
 //     damage() path (the DamageSource keeps its Char pointer) and assumes the
