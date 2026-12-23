@@ -147,15 +147,6 @@ namespace utils = spd::game::com::watabou::utils;
 namespace spd_utils =
 	::spd::game::com::shatteredpixel::shatteredpixeldungeon::utils;
 
-// Loud refusal for a dependency with no port yet -- the same shape as
-// items::unportedMethod (Item.cpp) and levels' file-local one (Level.cpp).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // The shared reference Java passed around freely. Char is Ref-owned (Char.h);
 // an unmanaged char is outside the ownership contract and refuses loudly
 // rather than fabricate a dangling reference (Buff::selfRef's rule, and the
@@ -678,16 +669,6 @@ void Hero::preview(GamesInProgress::Info& info, spd::Bundle& bundle) {
 	info.subClass = static_cast<HeroSubClass>(
 		bundle.getEnum(SUBCLASS, HERO_SUB_CLASS_NAMES, HERO_SUB_CLASS_COUNT));
 	Belongings::preview(info, bundle);
-}
-
-// Port-only reduced overload pinned by tests/hero/test_hero_fatal.cpp
-// ("preview"): Java has only the Info overload above, so there is no Info to
-// fill here and the loud refusal stays.
-void Hero::preview(spd::Bundle& bundle) {
-	(void)bundle;
-	unportedMethod("Hero::preview(Bundle)",
-	               "a GamesInProgress::Info to fill; use "
-	               "Hero::preview(GamesInProgress::Info&, Bundle&)");
 }
 
 // ---------------------------------------------------------------------------

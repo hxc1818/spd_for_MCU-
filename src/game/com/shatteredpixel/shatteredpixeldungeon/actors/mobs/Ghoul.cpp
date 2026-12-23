@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/SacrificialFire.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Pushing.h"
@@ -71,15 +72,6 @@ const char* const TIMES_DOWNED = "times_downed";
 const char* const GHOUL = "ghoul";
 // Java: private static final String LEFT = "left"; (:341)
 const char* const LEFT = "left";
-
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Dungeon.level for the direct dereferences. Java throws
 // NullPointerException; the port has no null Ref dereference.
@@ -383,10 +375,12 @@ void Ghoul::onRemove() {
 		if (buff->isInstanceOf(kSacrificialFireMarked)) {
 			// Java: Buff.prolong(this, SacrificialFire.Marked.class,
 			//                    timesDowned*5);
-			// SacrificialFire is unported; prolonging a Marked we cannot
-			// construct would silently drop the fire mark.
-			unportedMethod("Ghoul::onRemove()",
-			               "SacrificialFire.Marked (Ghoul.java:184-186)");
+			// "don't remove and postpone so marked stays on". The Marked is
+			// already attached (it is the buff in hand), so prolong extends
+			// it rather than creating one. timesDowned*5 has no RNG draws.
+			buffs::Buff::prolong<blobs::SacrificialFire::Marked>(
+				selfRef(), kSacrificialFireMarked,
+				static_cast<float>(timesDowned * 5));
 		} else if (buff->revivePersists) {
 			// don't remove
 		} else {

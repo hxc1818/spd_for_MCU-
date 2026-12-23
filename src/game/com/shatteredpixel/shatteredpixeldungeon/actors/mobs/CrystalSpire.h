@@ -23,7 +23,9 @@
 //   * beckon()/reset() (:284-292);
 //   * damage()'s Pickaxe gate (:294-300) and isInvulnerable() (:302-305);
 //   * add() (immune to every buff, :307-310);
-//   * interact()'s structure (:314-471) up to the unported Pickaxe/belongings;
+//   * interact() (:314-471): the Pickaxe lookup and the sprite-attack
+//     callback (damage, ability cooldown, field-of-view sweep, Bestiary,
+//     guardian/wisp rally and the distance-map cripple/haste);
 //   * spawningWeight() (:488-491);
 //   * the "sprite"/"hits"/"ability_cooldown"/"targeted_cells" save keys
 //     (:493-536);
@@ -31,11 +33,10 @@
 //     (:214).
 //
 // SEAMS / LIMITATIONS:
-//   * interact() needs the Pickaxe item (unported): the hero branch refuses
-//     loudly. The non-hero branch returns true.
-//   * BossHealthBar, Splash and the Music fade are unported UI/VFX/SFX:
-//     skipped where they have no game-state effect. GLog, Dungeon.fail,
-//     Sample and CharSprite are ported and called for real.
+//   * BossHealthBar, GameScene.bossSlain and the Music fade are unported
+//     UI/VFX/SFX: skipped where they have no game-state effect. GLog,
+//     PixelScene.shake, Splash, Bestiary, Blacksmith.Quest, Sample and
+//     CharSprite are ported and called for real.
 //     GameScene.targetedCell is wired (a no-op without a scene).
 //   * Actor.add(new Pushing(...)) is a visual actor; the position change and
 //     occupyCell that Java performs after it are ported.

@@ -12,35 +12,39 @@
 //   * actions() (:113-135): the ghost-quest early return, SUMMON's
 //     equipped/full/uncursed/MagicImmune/no-ghost gates, DIRECT while a ghost
 //     id exists, and OUTFIT's identified/uncursed/not-in-the-vault gate;
-//   * defaultAction() (:137-144) (the `ghost` field is always null here, see
-//     below, so it is SUMMON);
-//   * execute() (:146-218): the SUMMON gates and its spawn-point scan (the
-//     GhostHero construction refuses), DIRECT's findGhost refusal and
-//     OUTFIT's skipped window;
-//   * findGhost()'s two branches (:220-232), both loud refusals;
+//   * defaultAction() (:137-144): DIRECT while the ghost resolves, else
+//     SUMMON;
+//   * execute() (:146-218): the SUMMON gates, its spawn-point scan and the
+//     GhostHero summon (add, occupy, spend/busy, first-summon yell, say lines,
+//     dispel, artifact-used hook, charge reset), DIRECT's findGhost + cell
+//     selector, OUTFIT's skipped window;
+//   * findGhost() (:220-232): the actor lookup (Java's ClassCastException kept
+//     for the non-ghost case), the Stasis ally fallback and the ID reset;
 //   * ghostStrength() (:234-236);
 //   * desc() (:238-274) with the level-cap hint, the cursed text, the
 //     weapon/armor lines and the strength line;
-//   * value() (:276-285) and status() (:287-302) as far as ghostID allows;
-//   * passiveBuff() (:304-307), charge() (:309-335) (the no-ghost branch is
-//     the only representable one), upgrade() (:337-353);
+//   * value() (:276-285) and status() (:287-302), including the ghost's HP
+//     percentage (Java's divide-by-zero stays a loud ArithmeticException);
+//   * passiveBuff() (:304-307), charge() (:309-335) (both the charge and the
+//     ghost-healing branches), upgrade() (:337-353);
 //   * ghostWeapon()/ghostArmor() (:355-361);
 //   * the Bundle pair (:363-395) with Java's exact keys and order:
 //     "talkedto", "firstsummon", "ghostID", "petals", then the conditional
 //     "weapon"/"armor";
-//   * roseRecharge::act() (:397-470): the ghost-id resolution/refusal, the
+//   * roseRecharge::act() (:397-470): the ghost resolution and healing, the
 //     charge curve, the Regeneration gate, the strict `>` rollover, the full
 //     reset, and the cursed Wraith spawn branch;
 //   * Petal (:490-539): stackable + dropsDownHeap, doPickUp (rose lookup,
 //     level-cap discard, upgrade, spends), isUpgradable() = false and
 //     isIdentified() = true.
 //
-// FIELD NAME MAP (no field is renamed; the table records the type changes):
+// FIELD NAME MAP (the table records the type changes; `ghost_` keeps Java's
+// field name with the port's trailing underscore):
 //
 //   Java field                         C++ field
 //   boolean talkedTo                   bool talkedTo
 //   boolean firstSummon                bool firstSummon
-//   GhostHero ghost                    NOT PORTED -- see below
+//   GhostHero ghost                    std::weak_ptr<GhostHero> ghost_
 //   int ghostID                        int32_t ghostID
 //   MeleeWeapon weapon                 spd::Ref<items::weapon::melee::MeleeWeapon> weapon
 //   Armor armor                        spd::Ref<items::armor::Armor> armor
@@ -51,12 +55,12 @@
 // fields and its two AI states (Wandering/Hunting) in and extends the ported
 // NPC -- the closest available base. GhostHero itself is complete: the rose
 // reference, stat updates, equipment hooks, combat overrides, ally direction,
-// save keys and the say* lines. The outer artifact still has no `ghost`
-// field: Java's DriedRose <-> GhostHero references form a cycle, which a
-// shared_ptr field would leak, so every place Java dereferences a resolved
-// ghost either stays on Java's null branch (charge/upgrade/defaultAction) or
-// refuses loudly (findGhost, status, roseRecharge, DIRECT). The nested
-// WndGhostHero window is UI and is skipped with a comment.
+// save keys and the say* lines. Java's DriedRose <-> GhostHero references form
+// a cycle, so the outer artifact holds `ghost` as a std::weak_ptr: every reader
+// locks it, and the level's mob list owns the GhostHero exactly as Java's actor
+// list does. findGhost(), execute(SUMMON/DIRECT), status(), charge(), upgrade(),
+// defaultAction() and roseRecharge use it. The nested WndGhostHero window is UI
+// and is skipped with a comment.
 //
 // GHOST QUEST SEAM: Ghost and its Quest are unported. The three Java gates
 // (actions/execute/desc) read a pluggable provider, default "not completed"
@@ -66,11 +70,8 @@
 // REFUSALS AND REPRESENTABLE REDUCTIONS (each guarded, never silently dropped):
 //   * isEquipped(hero) is KindofMisc's, which checks the artifact, misc and
 //     ring slots; tests place the rose in the misc slot.
-//   * GhostHero/WndGhostHero/WndQuest/WndUseItem/CellSelector and the sprite
-//     operate/idle calls are unported; the windows are skipped when no scene
-//     exists and refuse when one does.
-//   * Stasis.getStasisAlly() is a hero spell with no port, so findGhost()
-//     refuses on both branches rather than forgetting a ghost frozen in stasis.
+//   * WndGhostHero (the OUTFIT window) is unported; OUTFIT is skipped when no
+//     scene exists and refuses when one does.
 //   * GLog lines, Sample audio, CellEmitter particles, Catalog/Statistics
 //     bookkeeping, GameScene.pickUp and the four artifact image ids are
 //     UI/audio/statistics/asset work; each is skipped with a comment.
@@ -181,15 +182,18 @@ public:
 
 private:
 	// Java (:220-232). Private in Java; the nested roseRecharge and status()
-	// call it, and C++ nested classes keep that access.
-	void findGhost();
+	// call it, and C++ nested classes keep that access. Returns Java's
+	// resolved `ghost` field (stored weakly here), null when there is none.
+	spd::Ref<GhostHero> findGhost();
 
 	// Java (:98-105).
 	bool talkedTo = false;
 	bool firstSummon = false;
 
-	// Java (:101-102). `ghost` has no C++ counterpart -- GhostHero is not
-	// ported (see the header note).
+	// Java (:101-102). `ghost` is a weak reference: Java's DriedRose <->
+	// GhostHero references form a cycle, which a shared_ptr field would leak.
+	// The level's mob list owns the GhostHero, like Java's actor list.
+	std::weak_ptr<GhostHero> ghost_;
 	int32_t ghostID = 0;
 
 	// Java (:104-105).

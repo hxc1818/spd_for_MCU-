@@ -342,6 +342,11 @@ void BossHealthBar::bleed(bool value) { bleeding = value; }
 // Java: public static boolean isBleeding() (:292-294)
 bool BossHealthBar::isBleeding() { return isAssigned() && bleeding; }
 
+// Port-only test view, see BossHealthBar.h.
+BossHealthBar::Frames BossHealthBar::frames() const {
+	return Frames{bar, shieldHP, hp, Dot, skull};
+}
+
 }  // namespace ui
 }  // namespace shatteredpixeldungeon
 }  // namespace shatteredpixel

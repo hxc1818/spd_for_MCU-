@@ -431,11 +431,6 @@ public:
 	// Java: public static void preview(GamesInProgress.Info, Bundle)
 	// (:858-870).
 	static void preview(GamesInProgress::Info& info, spd::Bundle& bundle);
-	// PORT-ONLY reduced overload, pinned as a fatal path by tests/dungeon/
-	// test_dungeon_fatal.cpp: the real preview needs a GamesInProgress::Info,
-	// so this no-argument form keeps refusing loudly instead of silently
-	// doing nothing.
-	static void preview();
 
 	// Java: public static void updateLevelExplored() (:890-894). Ported:
 	// only the branch/RegularLevel/boss-level guard remains (levelExplorePercent

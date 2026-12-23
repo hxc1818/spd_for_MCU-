@@ -51,12 +51,13 @@
 //   * Items -- Item and Generator are ported. Java's single `loot` Object is
 //     split into typed slots (see the field note in the class): the Class form
 //     is the dotted name, the Generator.Category form is an optional enum, and
-//     the Item-instance form is not represented (createLoot() refuses it).
+//     the Item-instance form is not represented (no mob can store one; the
+//     mobs that assign an Item in Java express it through the Class slot and
+//     their own createLoot()).
 //
 // LOUD, DOCUMENTED STUBS (each names the Java lines and what to port):
-//   createLoot()'s Item-instance form and an unregistered loot class,
-//   sprite() for a spriteClass with no C++ sprite, and every branch that
-//   mutates the hero without a hero to mutate.
+//   an unregistered loot class, sprite() for a spriteClass with no C++
+//   sprite, and every branch that mutates the hero without a hero to mutate.
 //
 // OWNERSHIP: Mob is Ref-owned (Char's enable_shared_from_this). `enemy` and
 // `recentlyAttackedBy` are non-owning raw Char pointers, exactly like Java
@@ -362,12 +363,13 @@ public:
 
 	// Java: protected Object loot = null; (:1136). One Java slot holding one
 	// of three runtime forms; -fno-rtti cannot inspect an Object, so the port
-	// keeps typed slots and createLoot() refuses an ambiguous state:
+	// keeps typed slots:
 	//   * loot         -- the Class<? extends Item> form, dotted Java name
 	//                     (Gnoll/Crab already use it);
 	//   * lootCategory -- the Generator.Category form.
-	// The Item-instance form is not represented: createLoot() refuses it,
-	// which is also Java's else branch for a null slot.
+	// The Item-instance form is not represented: no mob can store one, so
+	// createLoot() returns null for the empty slots, exactly like Java's
+	// else branch for a null slot.
 	const char* loot = nullptr;
 	std::optional<items::Generator::Category> lootCategory;
 

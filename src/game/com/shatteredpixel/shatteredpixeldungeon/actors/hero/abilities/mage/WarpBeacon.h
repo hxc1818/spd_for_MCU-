@@ -21,18 +21,18 @@
 //     passable-or-avoid, the pit/solid/occupancy/unreachable checks, the
 //     tracker creation with pos/depth/branch, attachTo, Invisibility.dispel
 //     and spendAndNext.
+//   * activate()'s beacon-exists branch: the WndOptions dialog (teleport /
+//     clear / cancel) with its onSelect warp -- depth gate, ClassArmor
+//     charge, ScrollOfTeleportation.appear, the TELEFRAG damage and Pushing,
+//     Dungeon.observe, checkVisibleMobs, AttackIndicator, or the
+//     InterlevelScene return.
 //   * WarpBeaconTracker: revivePersists, pos/depth/branch, the
-//     "pos"/"depth"/"branch" save keys and fx()'s emitter-off half.
+//     "pos"/"depth"/"branch" save keys and fx()'s CellEmitter pour.
 //
-// LOUD STUBS / SKIPPED:
-//   * the beacon-exists branch of activate() is the WndOptions dialog whose
-//     onSelect does the warp: ClassArmor charge, ScrollOfTeleportation,
-//     Pushing, Dungeon.observe, AttackIndicator and InterlevelScene. The
-//     dialog is interactive UI and the warp flow needs those unported
-//     classes, so the branch refuses as a whole (GameScene.show() itself IS
-//     ported, but nothing can drive the selection headless).
-//   * WarpBeaconTracker::fx(true) with a matching depth needs CellEmitter and
-//     MagicMissile particles; refused. The emitter-off branch is real.
+// SEAMS / SKIPPED:
+//   * GameScene.updateFog() is tilemap rendering (skipped); the WndOptions
+//     icon falls back to the title-only constructor when the hero sprite is
+//     null headless: Java's `new Image(hero.sprite)` NPEs there.
 //   * hero.sprite.operate(target) and Sample audio are skipped.
 //   * targetedPos() is a SHADOW, not an override: ArmorAbility.h declares it
 //     non-virtual (frozen base).
@@ -73,7 +73,7 @@ public:
 	// particle layer owns the emitter.
 	watabou::noosa::particles::Emitter* e = nullptr;
 
-	// Java (:243-250). The particle half is refused, see the header.
+	// Java (:243-250). The emitter is a scene borrow, see the header.
 	void fx(bool on) override;
 
 	// Java (:252-270): POS/DEPTH/BRANCH.

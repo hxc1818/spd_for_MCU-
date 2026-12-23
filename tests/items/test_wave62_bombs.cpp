@@ -266,6 +266,29 @@ void testNoisemakerOverridesThroughBasePointer() {
 	check(fresh->fuse == nullptr, "the base-pointer freeze snuffed the fuse");
 }
 
+// ---------------------------------------------------------------------------
+// 5. ArcaneBombFuse on a plain Bomb (the explosionRange forwarder)
+// ---------------------------------------------------------------------------
+
+void testArcaneFuseOnPlainBomb() {
+	step("plain bomb: ArcaneBombFuse pours the warning through the forwarder");
+	resetWorld();
+	const spd::Ref<TestLevel> level = installLevel();
+	SceneFixture scene;
+
+	const spd::Ref<bombs::Bomb> bomb = spd::makeRef<bombs::Bomb>();
+	level->drop(bomb, 40);
+
+	const spd::Ref<bombs::Bomb::Fuse> fuse =
+		spd::makeRef<bombs::ArcaneBomb::ArcaneBombFuse>();
+	fuse->ignite(*bomb);
+	actors::Actor::processOne();
+
+	check(pouringEmitters(scene.scene->effects) > 0,
+	      "a plain Bomb's goo warning pours (no ArcaneBomb downcast)");
+	fuse->snuff();
+}
+
 }  // namespace
 
 int main() {
@@ -273,6 +296,7 @@ int main() {
 	testPlainFuseExplodes();
 	testFirebombFuseDispatch();
 	testNoisemakerOverridesThroughBasePointer();
+	testArcaneFuseOnPlainBomb();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "%d of %d checks FAILED\n", g_failures, g_checks);

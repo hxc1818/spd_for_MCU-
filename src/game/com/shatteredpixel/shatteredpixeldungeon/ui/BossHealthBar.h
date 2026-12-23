@@ -81,6 +81,19 @@ public:
 	// Java: public static boolean isBleeding() (:292-294)
 	static bool isBleeding();
 
+	// Port-only test view (Java keeps these Images private): the bar, the
+	// shield/HP/DOT overlays and the skull, so a HUD test can pin their
+	// interfaces/boss_hp.png source frames without RTTI (the StatusPane::bars
+	// precedent).
+	struct Frames {
+		spd::Ref<watabou::noosa::Image> bar;
+		spd::Ref<watabou::noosa::Image> shield;
+		spd::Ref<watabou::noosa::Image> hp;
+		spd::Ref<watabou::noosa::Image> dot;
+		spd::Ref<watabou::noosa::Image> skull;
+	};
+	Frames frames() const;
+
 protected:
 	// Java: @Override protected void createChildren() (:76-139)
 	void createChildren() override;

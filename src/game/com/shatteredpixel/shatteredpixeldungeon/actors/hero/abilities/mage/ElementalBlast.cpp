@@ -4,19 +4,43 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/mage/ElementalBlast.h"
 
 #include <cstring>
+#include <string>
 
+#include "compat/java_string.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Electricity.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Fire.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Freezing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Amok.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Blindness.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Corrosion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Frost.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Light.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Recharging.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Roots.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMagicMapping.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfBlastWave.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfLivingEarth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfWarding.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -24,6 +48,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -86,6 +111,41 @@ const char* const kFreezingName =
 const char* const kElectricityName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity";
 
+// Buff classes the char/self effects attach or query, by binary name.
+const char* const kParalysis =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis";
+const char* const kBurning =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning";
+const char* const kCorrosion =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corrosion";
+const char* const kFrost =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost";
+const char* const kBlindness =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness";
+const char* const kCharm =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm";
+const char* const kBarrier =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier";
+const char* const kAmok =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok";
+const char* const kRoots =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots";
+const char* const kRecharging =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Recharging";
+const char* const kLight =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Light";
+
+// Nested mob classes the per-wand effects test with instanceof.
+const char* const kWard =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands."
+	"WandOfWarding$Ward";
+const char* const kWardSentry =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands."
+	"WandOfWarding$Ward$WardSentry";
+const char* const kEarthGuardian =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands."
+	"WandOfLivingEarth$EarthGuardian";
+
 // Java: private static final HashMap<Class<?extends Wand>, Float>
 // damageFactors (:109-124). The Class keys are the dotted names; the
 // visual-only effectTypes map (:92-107) has no headless state and is omitted.
@@ -135,6 +195,23 @@ Hero& requireHero(const char* where) {
 		                        "%s: Dungeon.hero is null", where);
 	}
 	return *Dungeon::hero;
+}
+
+// Buff::affect takes a Ref<Char> because Char is Ref-owned. A char without a
+// shared owner cannot yield one (shared_from_this would hit bad_weak_ptr and
+// terminate), so refuse first -- the RipperDemon/Shaman convention.
+spd::Ref<Char> refOf(Char* ch) {
+	if (ch == nullptr) {
+		return spd::Ref<Char>();
+	}
+	if (ch->weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"ElementalBlast: %s has no shared owner, so Buff::affect cannot "
+			"take a Ref<Char>",
+			ch->javaClassName());
+	}
+	return ch->shared_from_this();
 }
 
 bool flagAt(const watabou::utils::BoolArray& a, int32_t pos,
@@ -336,6 +413,9 @@ void ElementalBlast::activate(items::armor::ClassArmor& armor, Hero& hero,
 			fire = level.blobs.get(fireClass);
 		}
 
+		// Java (:204): int charsHit = 0;
+		int32_t charsHit = 0;
+
 		for (int32_t cell : aoe.cells) {
 			// Cell effects.
 			if (wandIs(wandCls, kWandLightning)) {
@@ -414,21 +494,245 @@ void ElementalBlast::activate(items::armor::ClassArmor& armor, Hero& hero,
 				}
 			}
 
-			// Deal damage.
+			// ### Deal damage ###
 			// Java: Char mob = Actor.findChar(cell);
-			// int damage = Math.round(Hero.heroDamageIntRange(15, 25)
+			Char* const mob = Actor::findChar(cell);
+			// Java: int damage = Math.round(Hero.heroDamageIntRange(15, 25)
 			//     * effectMulti * damageFactors.get(finalWandCls));
-			// if (mob != null && damage > 0
-			//     && mob.alignment != Char.Alignment.ALLY) {
-			//   mob.damage(damage, Reflection.newInstance(finalWandCls));
-			//   charsHit++;
-			// }
-			// ... then the per-wand char effects, self effects,
-			// Reactive Barrier shielding and hero.spendAndNext(TICK).
-			(void)damageFactorFor(wandCls);
-			items::unportedMethod("ElementalBlast::activate(damage)",
-			                      "Hero::heroDamageIntRange");
+			// One RNG draw (heroDamageIntRange), so no operand-order hazard.
+			int32_t damage = spd::Math::round(
+				static_cast<float>(Hero::heroDamageIntRange(15, 25)) *
+				effectMulti * damageFactorFor(wandCls));
+
+			if (mob != nullptr && damage > 0 &&
+			    mob->alignment != Char::Alignment::ALLY) {
+				// Java: mob.damage(damage, Reflection.newInstance(finalWandCls));
+				// -fno-rtti: the DamageSource carries the wand's class name.
+				mob->damage(damage, Char::DamageSource(wandCls->name));
+				charsHit++;
+			}
+
+			// ### Other Char Effects ###
+			if (mob != nullptr && mob != &hero) {
+				if (wandIs(wandCls, kWandLightning)) {
+					if (mob->isAlive() &&
+					    mob->alignment != Char::Alignment::ALLY) {
+						buffs::Buff::affect<buffs::Paralysis>(
+							refOf(mob), kParalysis,
+							effectMulti * buffs::Paralysis::DURATION /
+								2.0f);
+					}
+				} else if (wandIs(wandCls, kWandFireblast)) {
+					if (mob->isAlive() &&
+					    mob->alignment != Char::Alignment::ALLY) {
+						buffs::Buff::affect<buffs::Burning>(refOf(mob),
+						                                    kBurning)
+							->reignite(*mob);
+					}
+				} else if (wandIs(wandCls, kWandCorrosion)) {
+					if (mob->isAlive() &&
+					    mob->alignment != Char::Alignment::ALLY) {
+						buffs::Buff::affect<buffs::Corrosion>(refOf(mob),
+						                                      kCorrosion)
+							->set(4.0f,
+							      spd::Math::round(6.0f * effectMulti));
+						charsHit++;
+					}
+				} else if (wandIs(wandCls, kWandBlastWave)) {
+					if (mob->alignment != Char::Alignment::ALLY) {
+						const mechanics::Ballistica aimFromHero(
+							hero.pos, mob->pos,
+							mechanics::Ballistica::WONT_STOP);
+						int32_t knockback =
+							aoeSize + 1 -
+							static_cast<int32_t>(level.trueDistance(
+								hero.pos, mob->pos));
+						knockback = static_cast<int32_t>(
+							static_cast<float>(knockback) * effectMulti);
+						if (!aimFromHero.collisionPos.has_value()) {
+							spd::throwJavaException(
+								"NullPointerException",
+								"ElementalBlast::activate: "
+								"Ballistica.collisionPos is null "
+								"(ElementalBlast.java:308)");
+						}
+						items::wands::WandOfBlastWave::throwChar(
+							*mob,
+							mechanics::Ballistica(
+								mob->pos, *aimFromHero.collisionPos,
+								mechanics::Ballistica::MAGIC_BOLT),
+							knockback, true, true, this);
+					}
+				} else if (wandIs(wandCls, kWandFrost)) {
+					if (mob->isAlive() &&
+					    mob->alignment != Char::Alignment::ALLY) {
+						buffs::Buff::affect<buffs::Frost>(
+							refOf(mob), kFrost,
+							effectMulti * buffs::Frost::DURATION);
+					}
+				} else if (wandIs(wandCls, kWandPrismaticLight)) {
+					if (mob->isAlive() &&
+					    mob->alignment != Char::Alignment::ALLY) {
+						buffs::Buff::prolong<buffs::Blindness>(
+							refOf(mob), kBlindness,
+							effectMulti * buffs::Blindness::DURATION /
+								2.0f);
+						charsHit++;
+					}
+				} else if (wandIs(wandCls, kWandWarding)) {
+					// Java: mob instanceof WandOfWarding.Ward (WardSentry
+					// extends Ward, so both binary names count).
+					const char* const mobName = mob->javaClassName();
+					if (std::strcmp(mobName, kWard) == 0 ||
+					    std::strcmp(mobName, kWardSentry) == 0) {
+						static_cast<items::wands::WandOfWarding::Ward*>(mob)
+							->wandHeal(0, effectMulti);
+						charsHit++;
+					}
+				} else if (wandIs(wandCls, kWandTransfusion)) {
+					if (mob->alignment == Char::Alignment::ALLY ||
+					    mob->buff(kCharm) != nullptr) {
+						int32_t healing =
+							spd::Math::round(10.0f * effectMulti);
+						int32_t shielding =
+							(mob->HP + healing) - mob->HT;
+						if (shielding > 0) {
+							healing -= shielding;
+							buffs::Buff::affect<buffs::Barrier>(
+								refOf(mob), kBarrier)
+								->setShield(shielding);
+						} else {
+							shielding = 0;
+						}
+						mob->HP += healing;
+
+						if (mob->sprite != nullptr) {
+							mob->sprite->emitter()->burst(
+								effects::Speck::factory(
+									effects::Speck::HEALING),
+								4);
+						}
+
+						if (healing > 0 && mob->sprite != nullptr) {
+							mob->sprite->showStatusWithIcon(
+								sprites::CharSprite::POSITIVE,
+								spd::String(std::to_string(healing)),
+								effects::FloatingText::HEALING);
+						}
+						if (shielding > 0 && mob->sprite != nullptr) {
+							mob->sprite->showStatusWithIcon(
+								sprites::CharSprite::POSITIVE,
+								spd::String(std::to_string(shielding)),
+								effects::FloatingText::SHIELDING);
+						}
+					} else {
+						if (!Char::hasProp(
+							    mob, Char::Property::UNDEAD)) {
+							const spd::Ref<buffs::Charm> charm =
+								buffs::Buff::affect<buffs::Charm>(
+									refOf(mob), kCharm,
+									effectMulti *
+										buffs::Charm::DURATION / 2.0f);
+							charm->object = hero.id();
+							charm->ignoreHeroAllies = true;
+							if (mob->sprite != nullptr) {
+								mob->sprite->centerEmitter()->start(
+									effects::Speck::factory(
+										effects::Speck::HEART),
+									0.2f, 3);
+							}
+						} else {
+							damage = spd::Math::round(
+								static_cast<float>(
+									Hero::heroDamageIntRange(15, 25)) *
+								effectMulti);
+							mob->damage(
+								damage,
+								Char::DamageSource(wandCls->name));
+							if (mob->sprite != nullptr) {
+								mob->sprite->emitter()->start(
+									effects::particles::ShadowParticle::UP,
+									0.05f, 10);
+							}
+						}
+					}
+					charsHit++;
+				} else if (wandIs(wandCls, kWandCorruption)) {
+					if (mob->isAlive() &&
+					    mob->alignment != Char::Alignment::ALLY) {
+						buffs::Buff::prolong<buffs::Amok>(
+							refOf(mob), kAmok, effectMulti * 5.0f);
+						charsHit++;
+					}
+				} else if (wandIs(wandCls, kWandRegrowth)) {
+					if (mob->alignment != Char::Alignment::ALLY) {
+						buffs::Buff::prolong<buffs::Roots>(
+							refOf(mob), kRoots,
+							effectMulti * buffs::Roots::DURATION);
+						charsHit++;
+					}
+				}
+			}
 		}
+
+		// ### Self-Effects ###
+		if (wandIs(wandCls, kWandMagicMissile)) {
+			buffs::Buff::affect<buffs::Recharging>(
+				refOf(&hero), kRecharging,
+				effectMulti * buffs::Recharging::DURATION / 2.0f);
+			effects::SpellSprite::show(hero, effects::SpellSprite::CHARGE);
+		} else if (wandIs(wandCls, kWandLivingEarth) && charsHit > 0) {
+			for (const spd::Ref<mobs::Mob>& m : level.mobs) {
+				if (std::strcmp(m->javaClassName(), kEarthGuardian) == 0) {
+					static_cast<
+						items::wands::WandOfLivingEarth::EarthGuardian&>(
+						*m)
+						.setInfo(hero, 0,
+						         spd::Math::round(
+							         effectMulti *
+							         static_cast<float>(charsHit) *
+							         5.0f));
+					if (m->sprite != nullptr) {
+						m->sprite->centerEmitter()->burst(
+							effects::MagicMissile::EarthParticle::ATTRACT,
+							8 + charsHit);
+					}
+					break;
+				}
+			}
+		} else if (wandIs(wandCls, kWandFrost)) {
+			const spd::Ref<buffs::Buff> burning = hero.buff(kBurning);
+			if (burning != nullptr) {
+				burning->detach();
+			}
+		} else if (wandIs(wandCls, kWandPrismaticLight)) {
+			if (Dungeon::isChallenged(Challenges::DARKNESS)) {
+				buffs::Buff::prolong<buffs::Light>(
+					refOf(&hero), kLight, effectMulti * 10.0f);
+			} else {
+				buffs::Buff::prolong<buffs::Light>(
+					refOf(&hero), kLight, effectMulti * 50.0f);
+			}
+		}
+
+		charsHit = spd::Math::min(
+			4 + hero.pointsInTalent(Talent::REACTIVE_BARRIER), charsHit);
+		if (charsHit > 0 && hero.hasTalent(Talent::REACTIVE_BARRIER)) {
+			const int32_t shielding = spd::Math::round(
+				static_cast<float>(charsHit) * 2.5f *
+				static_cast<float>(
+					hero.pointsInTalent(Talent::REACTIVE_BARRIER)));
+			if (hero.sprite != nullptr) {
+				hero.sprite->showStatusWithIcon(
+					sprites::CharSprite::POSITIVE,
+					spd::String(std::to_string(shielding)),
+					effects::FloatingText::SHIELDING);
+			}
+			buffs::Buff::affect<buffs::Barrier>(refOf(&hero), kBarrier)
+				->setShield(shielding);
+		}
+
+		hero.spendAndNext(Actor::TICK);
 	}
 }
 

@@ -19,17 +19,16 @@
 //     bookkeeping scan.
 //
 // GUARDS (never a silent state change):
-//   * journal.Notes is NOT ported: landmark() returns the dotted enum constant
-//     name (Mob.h/Foliage.h convention) and Notes.remove() is skipped with a
-//     comment -- journal bookkeeping, not gameplay state (DemonSpawner.cpp).
+//   * journal.Notes IS ported, but landmark() returns the dotted enum constant
+//     name (Mob.h/Foliage.h convention) while Notes::remove() takes the enum
+//     constant: affectCell()'s landmark cleanup stays a documented skip
+//     (journal bookkeeping, not gameplay state -- DemonSpawner.cpp).
 //   * GameScene.updateMap(cell) IS ported (the real tilemap repaint) and is
 //     called exactly like Java.
-//   * Heap::sprite / the dropped heap's sprite are ItemSprite, unported: the
-//     headless sprite is null and the calls are skipped; a non-null sprite
-//     refuses loudly (Item.h's unportedMethod convention).
-//   * Dungeon.level.drop() is a LOUD STUB in this build (Item/Heap), so the
-//     "move the heap item" branch aborts at that call -- the same failure the
-//     Java code would only avoid because its Level::drop exists.
+//   * Heap::sprite / the dropped heap's sprite are ItemSprite; the calls are
+//     made whenever the headless sprite is non-null (it usually is null).
+//   * Dungeon.level.drop() is ported (Level.cpp), so the "move the heap item"
+//     branch runs Java's real code.
 //
 // WellWater is abstract in Java (affectHero/affectItem), so it is NOT
 // registered in the class registry (SPD_REGISTER_CLASS needs `new T()`).

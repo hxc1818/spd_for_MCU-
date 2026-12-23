@@ -77,6 +77,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMetamorphChoose.h"
 #include "game/com/watabou/utils/BArray.h"
@@ -1145,10 +1146,9 @@ public:
 		sheep->initialize(10);
 		sheep->pos = ch->pos;
 		ch->destroy();
-		// Java: ch.sprite.killAndErase(); -- CharSprite is unported.
+		// Java: ch.sprite.killAndErase();
 		if (ch->sprite != nullptr) {
-			unportedMethod("CursedWand$SheepPolymorph::effect",
-			               "CharSprite::killAndErase");
+			ch->sprite->killAndErase();
 		}
 		removeMobFromLevel(*ch, "CursedWand$SheepPolymorph");
 		// Java: TargetHealthIndicator.instance.target(null); -- UI only.
