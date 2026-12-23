@@ -20,8 +20,8 @@
 //   * FileUtils is ported; cleanTempFiles() forwards to
 //     FileUtils::cleanTempFiles(), which reports false when no writable root is
 //     configured, keeping the save-warning flow dormant like a clean temp dir.
-//   * Game.platform's controller query is not ported: controllerConnected()
-//     returns false.
+//   * ControllerHandler is ported; controllerConnected() forwards
+//     isControllerConnected() (false on PC until a backend marks it active).
 //   * Music (THEME_1/THEME_2) and the glow-sign blend stay seams; the two
 //     Fireball torches are real (placeTorch constructs a Fireball, whose
 //     constructor resolves the tall/short sheets through Texture::get). The
@@ -29,8 +29,9 @@
 //     texture with the Java frame extents.
 //   * The ENTER path asks heroSelectSceneFactory() (the host can install
 //     HeroSelectScene::createScene) and falls back to TitleScene.
-//   * WndSettings.WndArabicWarn is not ported; the Arabic check is kept with a
-//     TODO.
+//   * WndSettings.WndArabicWarn is ported (nested body in WndSettings.cpp,
+//     exposed through WndSettings::arabicWarn()); the Arabic language check
+//     shows it.
 //   * updateVersion() keeps Java's structure, but the file-backed migration
 //     (Badges/Journal/Rankings load+save) stays dormant: Rankings::
 //     loadGameData() still misses its Belongings.identify() tail (Belongings

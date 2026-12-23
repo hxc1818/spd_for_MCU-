@@ -18,8 +18,8 @@
 //     counterpart: Sky is an Image over a pre-interpolated vertical gradient
 //     texture, and create() scales only its width (the texture already spans
 //     SKY_HEIGHT). Documented visual approximation.
-//   * GrassPatch's Matrix.skewX has no port hook (Visual::updateMatrix is not
-//     virtual here): the vertical cos() sway is kept, the skew is dropped.
+//   * GrassPatch's Matrix.skewX is applied in its updateMatrix() override
+//     (Visual::updateMatrix is virtual; Transform2D::skewX is Java's formula).
 //   * Calendar is not ported: dayTime reads the host clock through
 //     <ctime> (local hour, 8..19 = day), exactly Java's HOUR_OF_DAY test.
 //   * `Dungeon.hero.armorAbility instanceof Ratmogrify` becomes a compare of
@@ -27,11 +27,10 @@
 //   * `Dungeon.hero` may be null in the ported shell (Java would NPE); the
 //     scene falls back to the WARRIOR avatar and skips the hero-only pieces,
 //     documented at each site.
-//   * Music.INSTANCE.playTracks( [THEME_2, THEME_1], ... ) is ported (Wave 64)
-//     but this scene starts THEME_2 only.
-//   * Java switches to RankingsScene when leaving; RankingsScene is not
-//     ported, so the button goes to TitleScene::createScene (documented
-//     factory seam).
+//   * Music.INSTANCE.playTracks( [THEME_2, THEME_1], ... ) runs the real
+//     playlist.
+//   * Java switches to RankingsScene when leaving; the port's RankingsScene
+//     exists, see the .cpp for the current target.
 //   * PointerArea's anonymous onClick subclass becomes SkyPointerArea, a
 //     nested class so it can name the private Pet type.
 #pragma once

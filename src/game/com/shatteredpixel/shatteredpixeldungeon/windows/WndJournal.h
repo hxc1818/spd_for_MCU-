@@ -8,16 +8,17 @@
 // WHAT THIS IS: the journal window -- five tabs: Notes, Guide, Alchemy, Catalog
 // and Badges. Guide/Alchemy/Badges are populated views; the Catalog draws its
 // equipment/consumable/lore grids (bestiary entries stay a TODO) and the Notes
-// tab keeps its headers while the per-record grid items remain a TODO.
+// tab draws its custom-note and per-floor record grid items.
 //
 // PORT NOTES / SEAMS
 //   * The Guide tab is fully ported (ScrollingListPane + Document text); its
 //     list items use the region/guide page sprite.
 //   * The Alchemy tab keeps the page buttons, IconTitle page title, body,
 //     QuickRecipe rows with Java's row layout, and scrolling.
-//   * The Notes tab keeps the grid headers and adds the real CustomNoteButton;
-//     Notes::Record::icon()/secondIcon() are not ported, so record entries are
-//     still a TODO.
+//   * The Notes tab has the grid headers, the real CustomNoteButton and the
+//     record grid items. Notes::Record::icon()/secondIcon() are still a seam in
+//     journal/Notes (outside this lane), so the same switches are file-local in
+//     the .cpp, built from the records' public fields.
 //   * The Catalog tab keeps the four category buttons and the real
 //     equipment/consumable/lore grids. The equipment/consumable entries are
 //     built by instantiating their catalog classes through the registry and

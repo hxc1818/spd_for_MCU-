@@ -12,6 +12,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Journal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
@@ -98,18 +101,23 @@ void JournalScene::create() {
 	// initialises an empty profile, so this never aborts on first run.
 	Badges::loadGlobal();
 	journal::Journal::loadGlobal();
+	// Java: Potion.clearColors(); Scroll.clearLabels(); Ring.clearGems();
+	items::Potion::clearColors();
+	items::Scroll::clearLabels();
+	items::Ring::clearGems();
 	//
-	// SEAM(Potion, Scroll, Ring): clearColors()/clearLabels()/clearGems() are
-	// not declared in the headless item bases; the ItemStatusHandler that owns
-	// them is the documented identification seam.
-	//
-	// SEAM(TerrainFeaturesTilemap): not ported, so the texture re-init is
-	// omitted. Nothing below reads it.
+	// Java then does `new TerrainFeaturesTilemap(new SparseArray<>(),
+	// new SparseArray<>())` to re-initialise the feature texture after a
+	// possible GL context loss. The port's feature atlas is a cached
+	// Texture::get and the tilemap instance is owned by GameScene, so there is
+	// no texture-loss path to re-initialise here (TerrainFeaturesTilemap IS
+	// ported). Nothing below reads it.
 
 	// Java: Music.INSTANCE.playTracks({THEME_1, THEME_2}, {1, 1}, false).
-	// Music::playTracks is ported (Wave 64) but this call site still starts
-	// the first track only.
-	watabou::noosa::Music::instance().play(Assets::Music::THEME_1);
+	const char* const tracks[] = {Assets::Music::THEME_1,
+	                              Assets::Music::THEME_2};
+	const float volumes[] = {1.0f, 1.0f};
+	watabou::noosa::Music::instance().playTracks(tracks, volumes, 2, false);
 
 	if (uiCamera) uiCamera->visible = false;
 

@@ -54,6 +54,10 @@ public:
 
 	// Java: public static class WndArabicWarn extends WndTitledMessage.
 	class WndArabicWarn;
+	// Port addition for WelcomeScene: Java calls addToFront(new
+	// WndSettings.WndArabicWarn()), but the class body is private to
+	// WndSettings.cpp. Returns the warning window.
+	static spd::Ref<ui::Window> arabicWarn();
 
 private:
 	class DisplayTab;

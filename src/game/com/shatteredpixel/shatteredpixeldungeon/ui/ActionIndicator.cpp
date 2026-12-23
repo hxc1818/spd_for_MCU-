@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
+#include "game/com/watabou/noosa/BitmapText.h"
 
 namespace spd {
 namespace game {
@@ -22,9 +23,8 @@ int ActionIndicator::Action::actionIcon() { return HeroIcon::NONE; }
 
 // Java: default Visual primaryVisual() (:199-202)
 spd::Ref<watabou::noosa::Visual> ActionIndicator::Action::primaryVisual() {
-	// Java: new HeroIcon(this). The Action overload is blocked in this port
-	// (HeroIcon.h), so use the equivalent integer frame constructor.
-	return spd::makeRef<HeroIcon>(actionIcon());
+	// Java: new HeroIcon(this).
+	return spd::makeRef<HeroIcon>(*this);
 }
 
 // Java: default Visual secondaryVisual() (:204-207)
@@ -78,9 +78,17 @@ void ActionIndicator::layout() {
 			secondVis->x =
 			    primaryVis->center().x + 8 - secondVis->widthScaled();
 		}
-		// TODO: Java special-cases BitmapText and uses baseLine(); without
-		// RTTI the generic Visual height is the only option.
-		secondVis->y = primaryVis->center().y + 8 - secondVis->heightScaled();
+		// Java: if (secondVis instanceof BitmapText) txt.y = center.y + 8 -
+		// txt.baseLine(); else secondVis.y = center.y + 8 - secondVis.height();
+		// The no-RTTI tag is Visual::isBitmapText().
+		if (secondVis->isBitmapText()) {
+			const auto* txt =
+			    static_cast<const watabou::noosa::BitmapText*>(secondVis.get());
+			secondVis->y = primaryVis->center().y + 8 - txt->baseLine();
+		} else {
+			secondVis->y =
+			    primaryVis->center().y + 8 - secondVis->heightScaled();
+		}
 		scenes::PixelScene::align(secondVis.get());
 	}
 }

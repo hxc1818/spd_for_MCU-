@@ -22,13 +22,9 @@
 //     the port passes it explicitly (`pane_`, a non-owning back pointer).
 //   * Java's anonymous key listener becomes KeyListener, a proxy kept alive by
 //     `keyListener` because Signal listeners are spd::Ref-owned.
-//   * SEAM -- SPDAction and KeyBindings are ported, but this listener still
-//     compares raw HAL codes: Java compares
-//     KeyBindings.getActionForKey(keyEvent) against SPDAction.ZOOM_IN/ZOOM_OUT,
-//     while KeyEvent::code already carries the HAL's semantic action (see
-//     KeyEvent.h) and hal.h names exactly HAL_ACT_ZOOM_IN/HAL_ACT_ZOOM_OUT.
-//     Moving this listener to the GameAction comparison would remove the raw
-//     code test.
+//   * The key listener compares KeyBindings.getActionForKey(keyEvent) against
+//     SPDAction.ZOOM_IN/ZOOM_OUT, exactly like Java. The bindings must have been
+//     installed (SPDAction::installDefaultBindings or a loaded keybinds.dat).
 //   - Camera ownership: Java stores the content Camera in `content.camera`
 //     (a strong reference). Here `contentCamera_` owns it, `content_->camera_`
 //     points at it, and it is registered in Camera's static list exactly where
@@ -68,6 +64,16 @@ public:
 	void update() override;
 
 	void scrollTo(float x, float y);
+
+	// Port addition: Java reads `content.camera.scroll.y` directly (WndJournal's
+	// CatalogTab keeps one scroll position per tab). The camera is owned by
+	// contentCamera_ (see the Camera ownership note), so the offset is read
+	// through the content's camera.
+	float scrollY() const {
+		return content_ != nullptr && content_->camera_ != nullptr
+		           ? content_->camera_->scroll.y
+		           : 0.0f;
+	}
 
 	// Java: public Component content()
 	spd::Ref<watabou::noosa::ui::Component> content();

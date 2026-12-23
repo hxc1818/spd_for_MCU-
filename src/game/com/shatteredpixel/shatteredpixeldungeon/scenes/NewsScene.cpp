@@ -112,9 +112,9 @@ class WndArticle : public windows::WndTitledMessage {
 public:
 	explicit WndArticle(const NewsArticle& article)
 	    : WndTitledMessage(
-	          // SEAM: News.parseArticleIcon() is not ported; the generic news
-	          // icon stands in for the article icon.
-	          ui::get(Icons::NEWS), article.title, article.summary) {
+	          // Java: News.parseArticleIcon( article ).
+	          News::parseArticleIcon(article),
+	          article.title, article.summary) {
 		auto link = RedButton::create(
 		    messages::Messages::get(&NEWS_SCENE, "read_more").str());
 		const std::string url = article.URL;
@@ -136,9 +136,8 @@ public:
 		// C++ needs the explicit init() (see Component.h).
 		init();
 
-		// SEAM: News.parseArticleIcon() is not ported; the generic news icon
-		// stands in.
-		icon(ui::get(Icons::NEWS));
+		// Java: icon( News.parseArticleIcon( article ) ).
+		icon(News::parseArticleIcon(article_));
 
 		const int64_t lastRead = SPDSettings::newsLastRead();
 		if (lastRead > 0 && article_.date > lastRead) {

@@ -15,11 +15,10 @@
 //   * Java's virtual texOffset() is read from a constructor, where C++ cannot
 //     dispatch to a subclass override, so the constructor takes the offset.
 //     texOffset() stays pure virtual for the variants to override.
-//   * The CrystalGuardian mob is unported, so link()'s
-//     `instanceof CrystalGuardian && recovering()` branch is a no-op.
+//   * link()'s `instanceof CrystalGuardian && recovering()` branch compares
+//     the dotted class name and then crumples, exactly like Java.
 //   * scale.set(1.25f) is kept (Java's "temporary" 15x19 note).
 //   * link(Char) SHADOWS CharSprite::link (non-virtual here).
-// UNPORTED DEPENDENCIES: CrystalGuardian.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

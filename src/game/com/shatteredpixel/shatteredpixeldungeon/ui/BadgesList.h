@@ -15,11 +15,10 @@
 //     does both.
 //   * BadgeBanner.image() reads the badges atlas the host injects with
 //     BadgeBanner::setTexture() (Java: Assets.Interfaces.BADGES).
-//   * WndBadge (windows/WndBadge.java) is NOT ported: ListItem::onClick plays
-//     the click and leaves a documented TODO instead of opening it.
+//   * WndBadge is ported: ListItem::onClick plays the click and opens it.
 //   * ListItem is Java's private inner class; in C++ it is a nested class, so
 //     it has no implicit outer pointer -- it needs none, its click is
-//     self-contained apart from the missing window.
+//     self-contained.
 #pragma once
 
 #include "compat/compat.h"

@@ -11,8 +11,6 @@
 // REPRESENTATION: texture( Assets.Sprites.DM200 ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 21x18 frame size are exact and the UVs are the sheet's when it loads.
-// SEAM: GLog.w( Messages.get( DM201.class, "vent" ) ) -- the mob's message
-// class lives outside this lane (actors/mobs/DM201).
 // zap(int)/place(int)/die() SHADOW CharSprite members (non-virtual here).
 #pragma once
 

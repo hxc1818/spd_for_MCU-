@@ -44,6 +44,12 @@ constexpr const char* kScroll =
     "com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll";
 constexpr const char* kRing =
     "com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring";
+constexpr const char* kEquipableItem =
+    "com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem";
+constexpr const char* kWand =
+    "com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand";
+constexpr const char* kTrinket =
+    "com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket";
 
 constexpr const char* kCustomRecordName =
     "com.shatteredpixel.shatteredpixeldungeon.journal.Notes$CustomRecord";
@@ -163,6 +169,42 @@ public:
 
 private:
 	std::function<void(const std::string&)> onConfirmed_;
+};
+
+// Java's anonymous WndBag.ItemSelector in CustomNoteButton (:158-199). The
+// callback is set by WndNoteTypeSelect::onSelect, whose lambda keeps the
+// enclosing class's private access for CustomNoteButton::addNote.
+class NoteItemSelector : public windows::WndBag::ItemSelector {
+public:
+	std::function<void(spd::Ref<items::Item>)> onSelectItem;
+
+	std::string textPrompt() override {
+		return messages::Messages::get(customNoteMessageClass(),
+		                               "new_inv_prompt")
+		    .str();
+	}
+
+	bool hideAfterSelecting() override { return false; }
+
+	bool itemSelectable(spd::Ref<items::Item> item) override {
+		if (item == nullptr) return false;
+		const spd::Class* const cls = spd::findClass(item->javaClassName());
+		if (item->isInstanceOf(kEquipableItem)) {
+			// Java: a ring's note is per class, not per customNoteID.
+			if (item->isInstanceOf(kRing) &&
+			    journal::Notes::findCustomRecord(cls) != nullptr) {
+				return false;
+			}
+			return item->customNoteID == -1 ||
+			       journal::Notes::findCustomRecord(item->customNoteID) ==
+			           nullptr;
+		}
+		return journal::Notes::findCustomRecord(cls) == nullptr;
+	}
+
+	void onSelect(spd::Ref<items::Item> item) override {
+		if (onSelectItem) onSelectItem(std::move(item));
+	}
 };
 
 // Java's anonymous WndOptions inside CustomNoteWindow's delete button.
@@ -519,10 +561,39 @@ protected:
 		} else if (index == 1) {
 			scenes::GameScene::show(spd::makeRef<WndDepthSelect>());
 		} else if (index == 2) {
-			// TODO(GameScene::selectItem): Java calls
-			// GameScene.selectItem(itemSelector) with the WndBag.ItemSelector
-			// from CustomNoteButton.java. selectItem() is ported, but that
-			// selector is not, so the inventory branch cannot be opened yet.
+			// Java: GameScene.selectItem(itemSelector).
+			spd::Ref<NoteItemSelector> selector =
+			    spd::makeRef<NoteItemSelector>();
+			selector->onSelectItem = [](spd::Ref<items::Item> item) {
+				if (item == nullptr) return;
+				spd::Ref<journal::Notes::CustomRecord> custom;
+				if (item->isInstanceOf(kEquipableItem) ||
+				    item->isInstanceOf(kWand) ||
+				    item->isInstanceOf(kTrinket)) {
+					// Java: new Notes.CustomRecord(item, "", "");
+					custom = spd::makeRef<journal::Notes::CustomRecord>(
+					    *item, spd::String(), spd::String());
+					custom->assignID();
+					item->customNoteID = custom->id();
+				} else {
+					// Java: new Notes.CustomRecord(item.getClass(), "", "");
+					custom = spd::makeRef<journal::Notes::CustomRecord>(
+					    spd::findClass(item->javaClassName()), spd::String(),
+					    spd::String());
+					custom->assignID();
+				}
+				CustomNoteButton::addNote(
+				    nullptr, custom,
+				    messages::Messages::get(customNoteMessageClass(), "new_inv")
+				        .str(),
+				    messages::Messages::get(customNoteMessageClass(),
+				                            "new_item_title",
+				                            messages::Messages::titleCase(
+				                                item->name())
+				                                .str())
+				        .str());
+			};
+			scenes::GameScene::selectItem(selector);
 		} else {
 			scenes::GameScene::show(spd::makeRef<WndItemtypeSelect>());
 		}

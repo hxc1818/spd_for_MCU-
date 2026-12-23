@@ -15,14 +15,11 @@
 // REPRESENTATION DECISIONS: texture( Assets.Sprites.SPINNER ) is resolved through Texture::get --
 // The sheet resolves through Texture::get; the film comes from SpritesAMFrames.h,
 // so frame ids and the 16x16 frame size are exact and the UVs are the sheet's when it loads.
-//   * CharSprite has no `aura` field (the Aura gizmo is unported), so the
-//     second sendToBack is skipped.
-//   * MagicMissile bolt spawning (and with it the ((Spinner)ch).shootWeb()
-//     callback) and Sample are effect/audio wiring the sprites batch does not
-//     do; the animation half of zap() is preserved.
+//   * link() sends both the sprite and its aura (CharSprite::aura_) to the back,
+//     exactly like Java.
+//   * zap() spawns the MagicMissile bolt (with the ((Spinner)ch).shootWeb()
+//     callback) and plays the MISS sample.
 //   * link()/zap(int) SHADOW their non-virtual CharSprite members.
-//
-// UNPORTED DEPENDENCIES: MagicMissile, Sample, aura.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

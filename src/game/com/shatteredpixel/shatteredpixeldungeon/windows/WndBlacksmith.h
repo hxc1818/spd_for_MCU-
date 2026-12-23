@@ -14,9 +14,8 @@
 //
 // PORT NOTES / SEAMS
 //   * ui::ItemButton, WndBag and WndInfoItem ARE ported. WndReforge builds the
-//     two item buttons and opens the real WndBag selector; GameScene's
-//     selectItem() itself is not ported, so the WndBag fallback path
-//     (WndBag::getBag + GameScene::show) is inlined.
+//     two item buttons and opens the selector through the real
+//     GameScene::selectItem().
 //   * ui::GameLog, Sample and Item::evoke() ARE ported: the pickaxe message and
 //     the EVOKE call are wired. Assets::Sounds declares the paths, but the HAL
 //     has no sample-loading entry point and Sample::play() takes a numeric id,
@@ -25,10 +24,8 @@
 //     BrokenSeal drop and the badge validation; the MissileWeapon
 //     UpgradedSetTracker branch refuses loudly because its tracker is an
 //     unported stub in MissileWeapon.h.
-//   * CharSprite/BlacksmithSprite ARE ported, but Mob::sprite() is still a loud
-//     refusal (no sprite factory) and Char::sprite is a raw pointer while
-//     IconTitle::icon takes an owning Ref<Image>; the IconTitle keeps the text
-//     half.
+//   * CharSprite/BlacksmithSprite ARE ported; the IconTitle icon uses
+//     Mob::newSprite() (the owning factory half of Java's troll.sprite()).
 //   * The troll's name comes through the Messages class chain built from
 //     troll.javaClassName(): Char::name() exists but walks the base
 //     Object->Actor->Char chain, which cannot resolve Blacksmith's name.
