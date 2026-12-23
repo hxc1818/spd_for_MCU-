@@ -183,6 +183,11 @@ void ForceCube::onThrow(int32_t cell) {
 
 			spd::Ref<actors::Actor> self_;
 
+			const char* javaClassName() const override {
+				return "com.shatteredpixel.shatteredpixeldungeon.items.weapon."
+				       "missiles.ForceCube$MarkActor";
+			}
+
 		protected:
 			bool act() override {
 				if (Dungeon::hero != nullptr) {

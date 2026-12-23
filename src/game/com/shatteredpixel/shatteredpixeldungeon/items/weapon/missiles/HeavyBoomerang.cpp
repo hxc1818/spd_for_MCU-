@@ -168,7 +168,7 @@ bool HeavyBoomerang::CircleBack::act() {
 						targetChar != nullptr ? targetChar->asHero()
 						                      : nullptr;
 					if (heroTarget == nullptr ||
-					    !boomerang_->doPickUp(heroTarget)) {
+					    !boomerang_->doPickUp(heroTarget, heroTarget->pos)) {
 						Dungeon::level->drop(boomerang_, returnPos_);
 					}
 				}
