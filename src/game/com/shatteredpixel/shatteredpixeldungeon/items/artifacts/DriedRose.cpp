@@ -6,6 +6,8 @@
 #include <cstddef>
 #include <cstring>
 #include <memory>
+#include <optional>
+#include <string>
 #include <vector>
 
 #include "compat/java_math.h"
@@ -15,16 +17,23 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Stasis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Wraith.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndQuest.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
@@ -67,6 +76,10 @@ const char* const kItemsPrefix =
 	"com.shatteredpixel.shatteredpixeldungeon.items.";
 const char* const kWraith =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Wraith";
+// The nested ghost's binary name (also the GhostHero header's registry key).
+const char* const kGhostHeroName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"DriedRose$GhostHero";
 
 // Java (:363-369): private save keys.
 const char* const TALKEDTO = "talkedto";
@@ -95,6 +108,22 @@ bool flagAt(const spd::game::com::watabou::utils::BoolArray& flags, int32_t i,
 	}
 	return flags[static_cast<size_t>(i)] != 0;
 }
+
+// Java: DriedRose.ghostDirector (:472-488), the CellSelector.Listener that
+// reads the outer `ghost` field. The port pins the resolved ghost with a Ref
+// for as long as the selector holds the listener; the method bodies are
+// defined after GhostHero (the cell prompt needs its message class).
+class GhostDirector : public scenes::CellSelector::Listener {
+public:
+	explicit GhostDirector(const spd::Ref<DriedRose::GhostHero>& ghost)
+		: ghost_(ghost) {}
+
+	void onSelect(std::optional<int32_t> cell) override;
+	std::string prompt() override;
+
+private:
+	spd::Ref<DriedRose::GhostHero> ghost_;
+};
 
 }  // namespace
 
@@ -154,9 +183,11 @@ spd::ArrayList<spd::String> DriedRose::actions(actors::hero::Hero* hero) {
 	return actions;
 }
 
-// Java (:137-144). Java tests the `ghost` object, which cannot exist here
-// (GhostHero is unported), so the answer is always SUMMON.
+// Java (:137-144).
 spd::String DriedRose::defaultAction() {
+	if (ghost_.lock() != nullptr) {
+		return spd::String(AC_DIRECT);
+	}
 	return spd::String(AC_SUMMON);
 }
 
@@ -178,63 +209,120 @@ void DriedRose::execute(actors::hero::Hero* hero, const spd::String& action) {
 			scenes::GameScene::show(spd::makeRef<windows::WndUseItem>(
 				nullptr,
 				std::static_pointer_cast<DriedRose>(selfRef())));
+		} else if (ghost_.lock() != nullptr) {
+			// Java (:156): GLog.i( Messages.get(this, "spawned") ).
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "spawned"));
+		} else if (!isEquipped(hero)) {
+			// Java (:157): GLog.i(Messages.get(Artifact.class,
+			// "need_to_equip")).
+			utils::GLog::i(messages::Messages::get(
+				Artifact::staticMessageClass(), "need_to_equip"));
+		} else if (charge_ != chargeCap) {
+			// Java (:158): GLog.i(Messages.get(this, "no_charge")).
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "no_charge"));
+		} else if (cursed) {
+			// Java (:159): GLog.i(Messages.get(this, "cursed")).
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "cursed"));
 		} else {
-			// Java's `else if (ghost != null)` can never be true: GhostHero
-			// is not ported, so this build has no ghost object.
-			if (!isEquipped(hero)) {
-				// Java (:157): GLog.i(Messages.get(Artifact.class,
-				// "need_to_equip")).
-				utils::GLog::i(messages::Messages::get(
-					Artifact::staticMessageClass(), "need_to_equip"));
-			} else if (charge_ != chargeCap) {
-				// Java (:158): GLog.i(Messages.get(this, "no_charge")).
-				utils::GLog::i(
-					messages::Messages::get(messageClass(), "no_charge"));
-			} else if (cursed) {
-				// Java (:159): GLog.i(Messages.get(this, "cursed")).
-				utils::GLog::i(
-					messages::Messages::get(messageClass(), "cursed"));
-			} else {
-				if (Dungeon::level == nullptr) {
-					spd::throwJavaException(
-						"NullPointerException",
-						"DriedRose::execute: Dungeon.level is null (Java NPE'd "
-						"at Dungeon.level.passable, DriedRose.java:164)");
+			if (Dungeon::level == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"DriedRose::execute: Dungeon.level is null (Java NPE'd "
+					"at Dungeon.level.passable, DriedRose.java:164)");
+			}
+			spd::ArrayList<int32_t> spawnPoints;
+			for (const int32_t offset : com::watabou::utils::PathFinder::NEIGHBOURS8) {
+				const int32_t p = hero->pos + offset;
+				if (actors::Actor::findChar(p) == nullptr &&
+				    (flagAt(Dungeon::level->passable, p,
+				            "DriedRose::execute(passable)") ||
+				     flagAt(Dungeon::level->avoid, p,
+				            "DriedRose::execute(avoid)"))) {
+					spawnPoints.add(p);
 				}
-				spd::ArrayList<int32_t> spawnPoints;
-				for (const int32_t offset : com::watabou::utils::PathFinder::NEIGHBOURS8) {
-					const int32_t p = hero->pos + offset;
-					if (actors::Actor::findChar(p) == nullptr &&
-					    (flagAt(Dungeon::level->passable, p,
-					            "DriedRose::execute(passable)") ||
-					     flagAt(Dungeon::level->avoid, p,
-					            "DriedRose::execute(avoid)"))) {
-						spawnPoints.add(p);
+			}
+
+			if (!spawnPoints.isEmpty()) {
+				// Java (:170-201): ghost = new GhostHero(this);
+				//   ghostID = ghost.id(); ghost.pos = Random.element(spawnPoints);
+				const spd::Ref<GhostHero> ghost =
+					spd::makeRef<GhostHero>(*this);
+				ghost_ = ghost;
+				ghostID = ghost->id();
+				ghost->pos =
+					*com::watabou::utils::Random::element(spawnPoints.vec());
+
+				// Java: GameScene.add(ghost, 1f);
+				//       Dungeon.level.occupyCell(ghost);
+				scenes::GameScene::add(ghost, 1.0f);
+				Dungeon::level->occupyCell(*ghost);
+
+				// Java: CellEmitter.get(ghost.pos).start(...) -- VFX.
+
+				// Java: hero.spend(1f); hero.busy();
+				//       hero.sprite.operate(hero.pos);
+				hero->spend(1.0f);
+				hero->busy();
+				if (hero->sprite != nullptr) {
+					hero->sprite->operate(hero->pos);
+				}
+
+				if (!firstSummon) {
+					// Java: ghost.yell( Messages.get(GhostHero.class,
+					//   "hello", Messages.titleCase(Dungeon.hero.name())) );
+					if (Dungeon::hero == nullptr) {
+						spd::throwJavaException(
+							"NullPointerException",
+							"DriedRose::execute: Dungeon.hero is null (Java "
+							"NPE'd at Dungeon.hero.name, DriedRose.java:185)");
+					}
+					ghost->yell(messages::Messages::get(
+						GhostHero::staticMessageClass(), "hello",
+						messages::Messages::titleCase(Dungeon::hero->name())));
+					watabou::noosa::Sample::instance().play(
+						Assets::Sounds::GHOST);
+					firstSummon = true;
+				} else {
+					// Java: if (BossHealthBar.isAssigned()) ghost.sayBoss();
+					//       else ghost.sayAppeared();
+					if (ui::BossHealthBar::isAssigned()) {
+						ghost->sayBoss();
+					} else {
+						ghost->sayAppeared();
 					}
 				}
 
-				if (!spawnPoints.isEmpty()) {
-					// Java: ghost = new GhostHero(this); ... GhostHero extends
-					// DirectableAlly, which is not ported. The spawn position
-					// is already chosen exactly as Java chooses it.
-					unportedMethod(
-						"DriedRose::execute(SUMMON)",
-						"DriedRose$GhostHero (DirectableAlly is not ported)");
-				} else {
-					// Java (:204): GLog.i(Messages.get(this, "no_space")).
-					utils::GLog::i(messages::Messages::get(messageClass(),
-					                                      "no_space"));
-				}
+				// Java: Invisibility.dispel(hero);
+				//       Talent.onArtifactUsed(hero);
+				//       charge = 0; partialCharge = 0;
+				//       updateQuickslot();
+				actors::buffs::Invisibility::dispel(*hero);
+				actors::hero::talent::onArtifactUsed();
+				charge_ = 0;
+				partialCharge = 0.0f;
+				Item::updateQuickslot();
+			} else {
+				// Java (:204): GLog.i(Messages.get(this, "no_space")).
+				utils::GLog::i(messages::Messages::get(messageClass(),
+				                                      "no_space"));
 			}
 		}
 	} else if (action.equals(AC_DIRECT)) {
-		if (ghostID != 0) {
-			// Java: if (ghost == null && ghostID != 0) findGhost();
-			findGhost();
-			// If it resolved, Java would show the ghost director cell
-			// selector; that needs GhostHero and is UI.
-			unportedMethod("DriedRose::execute(DIRECT)",
-			               "DriedRose$GhostHero and CellSelector");
+		// Java: if (ghost == null && ghostID != 0) findGhost();
+		//       if (ghost != null && ghost != Stasis.getStasisAlly())
+		//           GameScene.selectCell(ghostDirector);
+		spd::Ref<GhostHero> ghost = ghost_.lock();
+		if (ghost == nullptr && ghostID != 0) {
+			ghost = findGhost();
+		}
+		if (ghost != nullptr &&
+		    static_cast<actors::Char*>(ghost.get()) !=
+		        actors::hero::spells::Stasis::getStasisAlly()) {
+			scenes::GameScene::selectCell(
+				spd::makeRef<GhostDirector>(ghost));
 		}
 	} else if (action.equals(AC_OUTFIT)) {
 		// Java: GameScene.show(new WndGhostHero(this)); -- UI.
@@ -244,18 +332,44 @@ void DriedRose::execute(actors::hero::Hero* hero, const spd::String& action) {
 	}
 }
 
-// Java (:220-232). Both branches need GhostHero; the second also consults
-// Stasis, which is unported.
-void DriedRose::findGhost() {
+// Java (:220-232).
+spd::Ref<DriedRose::GhostHero> DriedRose::findGhost() {
+	// Java: Actor a = Actor.findById(ghostID);
+	//       if (a != null) ghost = (GhostHero)a;
 	const spd::Ref<actors::Actor> a = actors::Actor::findById(ghostID);
 	if (a != nullptr) {
-		// Java: ghost = (GhostHero) a;
-		unportedMethod("DriedRose::findGhost", "DriedRose$GhostHero");
+		if (std::strcmp(a->javaClassName(), kGhostHeroName) != 0) {
+			// Java's cast throws ClassCastException; status() catches it,
+			// the other callers do not.
+			spd::throwJavaException(
+				"ClassCastException",
+				"DriedRose::findGhost: %s cannot be cast to GhostHero",
+				a->javaClassName());
+		}
+		ghost_ = std::static_pointer_cast<GhostHero>(a);
+	} else {
+		// Java: if (Stasis.getStasisAlly() instanceof GhostHero) {
+		//           ghost = (GhostHero) Stasis.getStasisAlly();
+		//           ghostID = ghost.id();
+		//       } else ghostID = 0;
+		actors::Char* const stasisAlly =
+			actors::hero::spells::Stasis::getStasisAlly();
+		if (stasisAlly != nullptr &&
+		    std::strcmp(stasisAlly->javaClassName(), kGhostHeroName) == 0) {
+			const spd::Ref<actors::Char> ally =
+				stasisAlly->weak_from_this().lock();
+			if (ally == nullptr) {
+				spd::throwJavaException(
+					"IllegalStateException",
+					"DriedRose::findGhost: the stasis ally has no shared owner");
+			}
+			ghost_ = std::static_pointer_cast<GhostHero>(ally);
+			ghostID = ghost_->id();
+		} else {
+			ghostID = 0;
+		}
 	}
-	// Java: if (Stasis.getStasisAlly() instanceof GhostHero) {...} else
-	// ghostID = 0. Refuse rather than silently forget a ghost in stasis.
-	unportedMethod("DriedRose::findGhost",
-	               "Stasis::getStasisAlly and DriedRose$GhostHero");
+	return ghost_.lock();
 }
 
 // Java (:234-236).
@@ -331,13 +445,31 @@ int DriedRose::value() {
 	return Item::value();
 }
 
-// Java (:287-302). The HP-percentage branch needs GhostHero; the null branch
-// is Artifact's charge display.
+// Java (:287-302).
 spd::String DriedRose::status() {
-	if (ghostID != 0) {
-		findGhost();
+	spd::Ref<GhostHero> ghost = ghost_.lock();
+	if (ghost == nullptr && ghostID != 0) {
+		// Java: try { findGhost(); } catch (ClassCastException e) {
+		//   ShatteredPixelDungeon.reportException(e); ghostID = 0; }
+		// The port has no exceptions: do the catch's reset when the id names
+		// another actor, otherwise resolve normally.
+		const spd::Ref<actors::Actor> a = actors::Actor::findById(ghostID);
+		if (a != nullptr &&
+		    std::strcmp(a->javaClassName(), kGhostHeroName) != 0) {
+			ghostID = 0;
+		} else {
+			ghost = findGhost();
+		}
 	}
-	return Artifact::status();
+	if (ghost == nullptr) {
+		return Artifact::status();
+	}
+	if (ghost->HT == 0) {
+		spd::throwJavaException(
+			"ArithmeticException",
+			"DriedRose::status: GhostHero HT is 0 (Java divides by zero)");
+	}
+	return spd::String(std::to_string((ghost->HP * 100) / ghost->HT)) + "%";
 }
 
 // ---------------------------------------------------------------------------
@@ -363,18 +495,33 @@ void DriedRose::charge(actors::hero::Hero* target, float amount) {
 	}
 	if (target->buff(kMagicImmune) != nullptr) return;
 
-	// Java's `if (ghost == null)` is always true here (GhostHero is not
-	// ported); the ghost-healing else branch is documented in the header.
-	if (charge_ < chargeCap) {
-		partialCharge += 4 * amount;
-		while (partialCharge >= 1.0f) {
-			charge_++;
-			partialCharge--;
+	const spd::Ref<GhostHero> ghost = ghost_.lock();
+	if (ghost == nullptr) {
+		if (charge_ < chargeCap) {
+			partialCharge += 4 * amount;
+			while (partialCharge >= 1.0f) {
+				charge_++;
+				partialCharge--;
+			}
+			if (charge_ >= chargeCap) {
+				charge_ = chargeCap;
+				partialCharge = 0;
+				// GLog.p(Messages.get(DriedRose.class, "charged")).
+			}
+			Item::updateQuickslot();
 		}
-		if (charge_ >= chargeCap) {
-			charge_ = chargeCap;
-			partialCharge = 0;
-			// GLog.p(Messages.get(DriedRose.class, "charged")).
+	} else if (ghost->HP < ghost->HT) {
+		// Java: int heal = Math.round((1 + level()/3f)*amount);
+		//       ghost.HP = Math.min( ghost.HT, ghost.HP + heal);
+		//       if (ghost.sprite != null) ghost.sprite.showStatusWithIcon(...)
+		const int32_t heal =
+			spd::Math::round((1 + level() / 3.0f) * amount);
+		ghost->HP = spd::Math::min(ghost->HT, ghost->HP + heal);
+		if (ghost->sprite != nullptr) {
+			ghost->sprite->showStatusWithIcon(
+				sprites::CharSprite::POSITIVE,
+				spd::String(std::to_string(heal)),
+				effects::FloatingText::HEALING);
 		}
 		Item::updateQuickslot();
 	}
@@ -387,8 +534,11 @@ Item& DriedRose::upgrade() {
 	// For upgrade transferring via well of transmutation
 	droppedPetals = spd::Math::max(level(), droppedPetals);
 
-	// Java updates the ghost's rose and HP here when a ghost exists; no ghost
-	// object can exist in this build.
+	// Java: ghost.updateRose(); ghost.HP = min(ghost.HP+8, ghost.HT);
+	if (const spd::Ref<GhostHero> ghost = ghost_.lock()) {
+		ghost->updateRose();
+		ghost->HP = spd::Math::min(ghost->HP + 8, ghost->HT);
+	}
 
 	return Item::upgrade();
 }
@@ -494,12 +644,47 @@ bool DriedRose::roseRecharge::act() {
 
 	spend(TICK);
 
-	if (rose_->ghostID != 0) {
-		// Java: if (ghost == null && ghostID != 0) findGhost();
-		rose_->findGhost();
+	// Java: if (ghost == null && ghostID != 0) findGhost();
+	//       if (ghost != null && !ghost.isAlive()) ghost = null;
+	spd::Ref<GhostHero> ghost = rose_->ghost_.lock();
+	if (ghost == nullptr && rose_->ghostID != 0) {
+		ghost = rose_->findGhost();
+	}
+	if (ghost != nullptr && !ghost->isAlive()) {
+		rose_->ghost_.reset();
+		ghost = nullptr;
 	}
 
-	// Java's ghost-healing branch needs a live GhostHero; none can exist here.
+	// rose does not charge while ghost hero is alive
+	if (ghost != nullptr && !rose_->cursed) {
+		if (target == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"roseRecharge::act: target is null (Java NPE'd at target.buff, "
+				"DriedRose.java:413)");
+		}
+		if (target->buff(kMagicImmune) == nullptr) {
+			// heals to full over 500 turns
+			if (ghost->HP < ghost->HT &&
+			    actors::buffs::Regeneration::regenOn()) {
+				rose_->partialCharge +=
+					(static_cast<float>(ghost->HT) / 500.0f) *
+					Artifact::rechargeSpeedMultiplier(*target);
+				Item::updateQuickslot();
+
+				while (rose_->partialCharge > 1.0f) {
+					ghost->HP++;
+					rose_->partialCharge--;
+					if (ghost->HP == ghost->HT) {
+						rose_->partialCharge = 0.0f;
+					}
+				}
+			} else {
+				rose_->partialCharge = 0.0f;
+			}
+			return true;
+		}
+	}
 
 	if (rose_->charge_ < rose_->chargeCap && !rose_->cursed) {
 		if (target == nullptr) {
@@ -705,9 +890,6 @@ bool DriedRose::isInstanceOf(const char* javaClassName) const {
 
 namespace {
 
-const char* const kGhostHeroName =
-	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
-	"DriedRose$GhostHero";
 const char* const kNoRoseDamageName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 	"DriedRose$GhostHero$NoRoseDamage";
@@ -884,6 +1066,13 @@ void DriedRose::GhostHero::updateRose() {
 		if (roseItem != nullptr) {
 			rose_ = std::static_pointer_cast<DriedRose>(roseItem);
 			rose_->ghostID = id();
+			// Java: rose.ghost = this. weak_from_this is empty while the
+			// constructor runs, so the self-reference is only set once the
+			// GhostHero is owned by a Ref (the level's mob list).
+			if (!weak_from_this().expired()) {
+				rose_->ghost_ = std::static_pointer_cast<GhostHero>(
+					weak_from_this().lock());
+			}
 		}
 	}
 
@@ -1110,6 +1299,8 @@ void DriedRose::GhostHero::destroy() {
 	updateRose();
 	// Java: TODO stasis?
 	if (rose_ != nullptr) {
+		// Java: rose.ghost = null;
+		rose_->ghost_.reset();
 		rose_->charge_ = 0;
 		rose_->partialCharge = 0.0f;
 		rose_->ghostID = -1;
@@ -1218,6 +1409,32 @@ bool DriedRose::GhostHero::Hunting::act(bool enemyInFOV,
 	}
 	return actors::mobs::Mob::Hunting::act(enemyInFOV, justAlerted);
 }
+
+// ---------------------------------------------------------------------------
+// DriedRose::ghostDirector (Java :472-488)
+// ---------------------------------------------------------------------------
+
+namespace {
+
+// Java: public void onSelect(Integer cell) (:475-482).
+void GhostDirector::onSelect(std::optional<int32_t> cell) {
+	if (!cell.has_value()) return;
+
+	watabou::noosa::Sample::instance().play(Assets::Sounds::GHOST);
+
+	ghost_->directTocell(*cell);
+}
+
+// Java: public String prompt() (:484-487).
+std::string GhostDirector::prompt() {
+	return "\"" +
+	       messages::Messages::get(DriedRose::GhostHero::staticMessageClass(),
+	                               "direct_prompt")
+	           .str() +
+	       "\"";
+}
+
+}  // namespace
 
 // ---------------------------------------------------------------------------
 // GhostHero's Messages / -fno-rtti seams.

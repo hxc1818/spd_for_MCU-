@@ -101,6 +101,12 @@ int32_t Bomb::explosionRange() {
 	return 1;
 }
 
+// PORT ADDITION: Bomb.h -- the public forwarder for Java's same-package
+// Fuse access to the protected explosionRange().
+int32_t Bomb::explosionRangeForFuse() {
+	return explosionRange();
+}
+
 // Java (:97-102).
 spd::ArrayList<spd::String> Bomb::actions(actors::hero::Hero* hero) {
 	spd::ArrayList<spd::String> actions = Item::actions(hero);
@@ -273,14 +279,12 @@ bool Bomb::isIdentified() {
 
 // Java (:228-236): switch (Random.Int(4)) { case 0: return new DoubleBomb();
 //                                         default: return this; }
-// The port's Item::random() returns a reference, and every caller ignores it
-// (Generator.cpp), so a fresh DoubleBomb would be dropped and the caller would
-// keep the plain Bomb. Refuse instead of silently changing the result.
+// The port's Item::random() returns a reference, so the fresh DoubleBomb is
+// owned by this Bomb and handed back by reference (see randomResult_).
 Item& Bomb::random() {
 	if (wutils::Random::Int(4) == 0) {
-		unportedMethod(
-			"Bomb::random(DoubleBomb)",
-			"an owning return type for Item::random (Java returns a new item)");
+		randomResult_ = spd::makeRef<DoubleBomb>();
+		return *randomResult_;
 	}
 	return *this;
 }
