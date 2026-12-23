@@ -47,14 +47,17 @@
 //   * occupyCell() (:580-600): super.occupyCell() runs; the Imp quest
 //     transition and VaultFinalRoom.processHeroStep() branch need Imp.Quest,
 //     InterlevelScene and the hero, so it is documented as unported.
-//   * createMob() (:547-563) and the loot API (createEquipment :381-426,
-//     createConsumabe :485-491, findT2/T3SolveItem :493-526): the vault mobs
-//     are Wave 33A registry stubs and the loot tables need Generator
-//     categories, item mutations and instanceof chains that the port does not
-//     have. They are declared and abort loudly when called.
+//   * createMob() (:547-563) is ported: the T1/T2/T3 rotation, the extra
+//     Random.oneOf picks, the Collections.shuffle and the VaultElemental
+//     random() branch all run in Java's draw order. The loot API
+//     (createEquipment :381-426, createConsumabe :485-491, findT2/T3SolveItem
+//     :493-526) still needs Generator categories, item mutations and
+//     instanceof chains that the port does not have; it aborts loudly.
 //   * unseal()'s music fade (:666-676) IS wired inline (there is no render
 //     thread in the port); see the .cpp.
 #pragma once
+
+#include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CityLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
@@ -109,7 +112,8 @@ public:
 	void occupyCell(actors::Char& ch) override;
 	// Java: @Override public Actor addRespawner() (:602-604) -- null.
 	spd::Ref<actors::Actor> addRespawner() override;
-	// Java: @Override public Mob createMob() (:547-563). GUARDED.
+	// Java: @Override public Mob createMob() (:547-563). PORTED: the class
+	// rotation is kept by name and instantiated through the registry.
 	// C++ SHADOW: Level::createMob is non-virtual.
 	spd::Ref<actors::mobs::Mob> createMob();
 	// Java: @Override public void rollForChampion(Mob m) (:565-568) -- no-op.
@@ -150,6 +154,12 @@ public:
 		bool isInstanceOf(const char* javaClassName) const override;
 		const messages::MessageClass* messageClass() const override;
 	};
+
+private:
+	// Java (:545): private ArrayList<Class<?extends Mob>> mobsToSpawn = ...
+	// The port keeps the dotted class names; VaultElemental is abstract and is
+	// resolved through VaultElemental::random() at creation time, as in Java.
+	std::vector<const char*> mobsToSpawn;
 
 protected:
 	// Java: @Override protected ArrayList<Room> initRooms() (:148-171)

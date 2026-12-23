@@ -36,6 +36,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Tilemap.h"
 #include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -84,6 +85,10 @@ const char* const kPylonName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Pylon";
 const char* const kElectricityName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity";
+// Blob has no messageClass() seam, so CavesBossLevel names Electricity's
+// message bundle directly (the Electricity.properties "ondeath" key).
+const messages::MessageClass kElectricityMessageClass{
+	kElectricityName, nullptr};
 const char* const kHazardAssistTrackerName =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap$"
 	"HazardAssistTracker";
@@ -1448,10 +1453,9 @@ void CavesBossLevel::PylonEnergy::evolve() {
 							// Java: Dungeon.fail(DM300.class);
 							//   GLog.n(Messages.get(Electricity.class,
 							//                       "ondeath"));
-							unportedMethod(
-								"PylonEnergy::evolve()",
-								"Dungeon::fail and GLog (CavesBossLevel.java:"
-								"924-925)");
+							Dungeon::fail(spd::findClass(kDM300Name));
+							utils::GLog::n(messages::Messages::get(
+								&kElectricityMessageClass, "ondeath"));
 						}
 					}
 				}

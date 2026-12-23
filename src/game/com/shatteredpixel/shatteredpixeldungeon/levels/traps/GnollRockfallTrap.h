@@ -25,9 +25,8 @@
 //   When those classes land their javaClassName() is exactly the string used
 //   here, so the checks start matching real instances.
 //
-// GUARDED (unported dependencies; the Java lines are named in the .cpp):
-//   * the hero-death tail (:96-100): Dungeon.fail, GLog and the Badges
-//     validator are unported, so it refuses exactly there.
+// PORTED: the hero-death tail (:96-100) -- Dungeon.fail, GLog and the Badges
+// validator.
 //
 // SKIPPED (pure VFX/audio, no headless state):
 //   * CellEmitter/Speck.ROCK (:78), PixelScene.shake and Sample.ROCKS

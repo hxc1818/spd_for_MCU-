@@ -14,14 +14,11 @@
 //   * name()/desc() through Trap's Messages lookup: messageClass() links this
 //     class onto Trap's chain, so levels.traps.alarmtrap.{name,desc} resolve.
 //
-// GUARDED (unported dependencies):
-//   * activate()'s heroFOV branch (:47-50): GLog.w(Messages.get(this,
-//     "alarm")) and CellEmitter.center(pos).start(Speck.factory(SCREAM),
-//     0.3f, 3). GLog is the UI log and the effects package is unported; when
-//     the hero can see the trap the branch refuses loudly instead of
-//     silently losing the alarm feedback.
-//   * Sample.INSTANCE.play(Assets.Sounds.ALERT) (:52) is audio only -- a
-//     documented no-op, exactly like Trap::trigger's TRAP sound.
+// PORTED: activate()'s heroFOV branch (:47-50) logs
+// GLog.w(Messages.get(this, "alarm")). CellEmitter.center(pos).start(
+// Speck.factory(SCREAM), 0.3f, 3) is VFX and is skipped.
+// Sample.INSTANCE.play(Assets.Sounds.ALERT) (:52) is audio only -- a
+// documented no-op, exactly like Trap::trigger's TRAP sound.
 //
 // The class registers itself by hand in AlarmTrap.cpp, so the generated save
 // registry drops its stub.

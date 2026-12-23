@@ -16,7 +16,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -33,14 +35,6 @@ const char* const kName =
 const char* const kGuardianName =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps."
 	"GuardianTrap$Guardian";
-
-// Loud refusal for a dependency that has no port yet (Trap.cpp's policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Java dereferences Dungeon.level directly (mobs, heroFOV, randomRespawnCell):
 // a null level is its NullPointerException.
@@ -87,8 +81,9 @@ void GuardianTrap::activate() {
 	//                                          0.3f, 3);
 	//       } (:52-55)
 	if (heroFovAt(level, pos, "GuardianTrap::activate")) {
-		unportedMethod("GuardianTrap::activate(hero in FOV)",
-		               "GLog and CellEmitter/Speck");
+		// Java: CellEmitter.center(pos).start( Speck.factory(Speck.SCREAM),
+		//                                  0.3f, 3); -- VFX only.
+		utils::GLog::w(messages::Messages::get(messageClass(), "alarm"));
 	}
 
 	// Java: Sample.INSTANCE.play( Assets.Sounds.ALERT ); (:57) -- audio only:

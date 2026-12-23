@@ -23,10 +23,8 @@
 // is the port's asX() seam (RegularLevel overrides it to return itself), and
 // the resulting pointer is used for the room(pos) call.
 //
-// GUARDED (unported dependencies; the Java lines are named in the .cpp):
-//   * the death tail (:108-112): Dungeon.fail(this), GLog.n(...) and the two
-//     Badges validators are unported. It is reached only when a char died and
-//     it was the hero, so the port refuses exactly there.
+// All of activate() is ported, including the death tail (:108-112):
+// Dungeon.fail(this), GLog.n(...) and the reclaimed Badges validator.
 //
 // SKIPPED (pure VFX/audio, no headless state):
 //   * CellEmitter/Speck.ROCK (:92), PixelScene.shake and Sample.ROCKS

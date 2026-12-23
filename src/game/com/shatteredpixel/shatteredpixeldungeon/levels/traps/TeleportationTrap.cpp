@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Honeypot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -32,15 +33,8 @@ const char* const kName =
 const char* const kHazardAssistTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap$"
 	"HazardAssistTracker";
-
-// Loud refusal for a dependency that has no port yet (the Trap.cpp policy):
-// a silent skip would act on missing state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
+const char* const kShatteredPot =
+	"com.shatteredpixel.shatteredpixeldungeon.items.Honeypot$ShatteredPot";
 
 // Java: `ch instanceof Mob` (Hero has no subclasses in the Java tree).
 bool isMob(actors::Char& ch) {
@@ -117,16 +111,18 @@ void TeleportationTrap::activate() {
 			//           Dungeon.level.drop(item, cell);
 			//           if (item instanceof Honeypot.ShatteredPot) ...
 			//           Sample...; CellEmitter...; } (:61-73)
-			// randomRespawnCell(), Heap::pickUp and Honeypot.ShatteredPot
-			// are ported, but the picked-up item has nowhere to go:
-			// Level::drop is a loud stub, and Sample and CellEmitter/Speck
-			// are unported. Refuse BEFORE mutating the heap, so no item is
-			// lost silently (the Thief::rollToDropLoot convention).
-			unportedMethod(
-				"TeleportationTrap::activate(heap)",
-				"Level::drop, Sample and CellEmitter/Speck (Heap::pickUp and "
-				"Honeypot.ShatteredPot are ported but the picked-up item has "
-				"nowhere to go)");
+			// The item is picked up before the -1 check, exactly like Java
+			// (a -1 cell loses it). Sample.TELEPORT and the Speck.LIGHT burst
+			// are VFX/audio and carry no headless state.
+			const int respawn = level->randomRespawnCell(nullptr);
+			const spd::Ref<items::Item> item = heap->pickUp();
+			if (respawn != -1) {
+				level->drop(item, respawn);
+				if (item->isInstanceOf(kShatteredPot)) {
+					static_cast<items::Honeypot::ShatteredPot*>(item.get())
+						->movePot(pos, respawn);
+				}
+			}
 		}
 	}
 }

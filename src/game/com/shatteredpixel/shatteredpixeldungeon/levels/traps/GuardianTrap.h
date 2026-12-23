@@ -22,10 +22,10 @@
 // as FlockTrap.cpp does (mobs.add, the ceil() delay and -- only when a scene
 // exists -- addDelayed + spendToWhole).
 //
-// GUARDED (unported dependencies, loud):
-//   * the heroFOV branch (:52-55): GLog.w and CellEmitter/Speck are unported.
-//   * Sample.INSTANCE.play(Assets.Sounds.ALERT) (:57) is audio only and is
-//     skipped.
+// PORTED: the heroFOV branch (:52-55) logs GLog.w(Messages.get(this,
+// "alarm")); CellEmitter/Speck is VFX and is skipped.
+// Sample.INSTANCE.play(Assets.Sounds.ALERT) (:57) is audio only and is
+// skipped.
 //
 // C++ SHADOW, not an override: Mob::beckon is non-virtual in the frozen base
 // (the Monk::spend rule), so Guardian::beckon hides Statue::beckon. Calls

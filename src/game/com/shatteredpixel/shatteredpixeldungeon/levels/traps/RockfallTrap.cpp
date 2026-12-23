@@ -9,6 +9,7 @@
 
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -17,6 +18,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -44,14 +47,6 @@ const char* const kHazardAssistTracker =
 spd::Ref<actors::buffs::Paralysis> (*volatile const kLinkParalysis)() = []() {
 	return spd::makeRef<actors::buffs::Paralysis>();
 };
-
-// Loud refusal for a dependency that has no port yet (Trap.cpp's policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Java dereferences Dungeon.level directly (traps, solid, heroFOV, width):
 // a null level is its NullPointerException.
@@ -221,8 +216,11 @@ void RockfallTrap::activate() {
 			//       GLog.n(Messages.get(this, "ondeath"));
 			//       if (reclaimed) Badges.validateDeathFromFriendlyMagic();
 			// (:108-112)
-			unportedMethod("RockfallTrap::activate(hero death)",
-			               "Dungeon::fail, GLog and Badges");
+			Dungeon::fail(spd::findClass(javaClassName()));
+			utils::GLog::n(messages::Messages::get(messageClass(), "ondeath"));
+			if (reclaimed) {
+				Badges::validateDeathFromFriendlyMagic();
+			}
 		}
 	}
 

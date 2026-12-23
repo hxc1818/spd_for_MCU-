@@ -16,13 +16,10 @@
 //     alone, exactly like Java;
 //   * name()/desc() through Trap's Messages lookup.
 //
-// GUARDED (unported dependencies; the Java lines are named in the .cpp):
-//   * a plain HEAP (:59-73): Level::drop is still a loud stub in this tree,
-//     and Sample/CellEmitter/Speck are unported. Heap::pickUp() and
-//     Honeypot.ShatteredPot ARE ported, but the picked-up item would have
-//     nowhere to go, so the refusal happens BEFORE the heap is mutated -- a
-//     picked-up item is never lost silently (the Thief::rollToDropLoot
-//     convention).
+// PORTED: a plain HEAP (:59-73) -- randomRespawnCell, Heap::pickUp,
+// Level::drop and Honeypot.ShatteredPot::movePot. Sample/CellEmitter/Speck
+// are VFX/audio and are skipped. A -1 respawn cell loses the picked-up item,
+// exactly like Java (pickUp happens before the check).
 //
 // A null Dungeon.level is Java's NPE at Dungeon.level.heaps and is raised as
 // NullPointerException.
