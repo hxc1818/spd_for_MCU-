@@ -315,13 +315,13 @@ bool PrismaticImage::Wandering::act(bool enemyInFOV, bool justAlerted) {
 				"owner, so Buff::affect cannot take a Ref<Char> "
 				"(PrismaticImage.java:250)");
 		}
-		Buff::affect<PrismaticGuard>(image_.hero->shared_from_this(),
-		                             kPrismaticGuardName)
+		buffs::Buff::affect<buffs::PrismaticGuard>(
+			image_.hero->shared_from_this(), kPrismaticGuardName)
 			->set(image_);
-		destroy();
+		image_.destroy();
 		// Java: CellEmitter.get(pos).start( Speck.factory(Speck.LIGHT),
 		//       0.2f, 3 );
-		effects::CellEmitter::get(pos)->start(
+		effects::CellEmitter::get(image_.pos)->start(
 			effects::Speck::factory(effects::Speck::LIGHT), 0.2f, 3);
 		// Java: sprite.die();
 		if (static_cast<Char&>(image_).sprite != nullptr) {
